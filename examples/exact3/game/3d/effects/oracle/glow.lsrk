@@ -1,0 +1,77 @@
+@export_abi
+pub fn test_g3_glow_tracks() -> bool:
+	facets fuel
+	var raw: FixedArray[u32, 22]=fixed_new()
+	var slots: FixedArray[u32, 12]=fixed_new()
+	var rgb: FixedArray[u32, 3]=fixed_new()
+	let glow=g3_glow_new(1)
+	if glow.track!=1: return false
+	var p: u32=0
+	for t in 0..<7:
+		let at=t*96
+		for j in 0..<11:
+			raw[11+j]=G3_GLOW_TRACKS.read_u32_le(at+4*j)
+		if not g3_glow_check(glow:, tracks: raw.as_slice()): return false
+		if not g3_glow_words(glow:, tracks: raw.as_slice(), edit dst: slots.as_mut_slice()): return false
+		for j in 0..<12:
+			if slots[j]!=G3_GLOW_TRACKS.read_u32_le(at+44+j*4): return false
+		let n=G3_GLOW_TRACKS.read_u32_le(at+92)
+		for j in 0..<n:
+			let tick=G3_GLOW_CLOCKS.read_u64_le(p)
+			var acc: u64=0xcbf29ce484222325
+			for byte in 0..<256:
+				let phase=gc_sampling_f32(byte)/256.0
+				if not g3_glow_drawn(words: slots.as_slice(), tick:, phase: f32_to_bits(phase), edit dst: rgb.as_mut_slice()): return false
+				for c in 0..<3:
+					acc=(acc^as_u64(rgb[c]))*%0x100000001b3
+					if byte==0 and rgb[c]!=G3_GLOW_CLOCKS.read_u32_le(p+16+c*4): return false
+					if byte==255 and rgb[c]!=G3_GLOW_CLOCKS.read_u32_le(p+28+c*4): return false
+			if acc!=G3_GLOW_CLOCKS.read_u64_le(p+8): return false
+			p=p+40
+	return p==G3_GLOW_CLOCKS.len
+
+@export_abi
+pub fn test_g3_glow_boundaries() -> bool:
+	facets fuel
+	var raw: FixedArray[u32, 22]=fixed_new()
+	var slots: FixedArray[u32, 12]=fixed_new()
+	var rgb: FixedArray[u32, 3]=fixed_new()
+	let glow=g3_glow_new(1)
+	if g3_glow_check(glow:, tracks: raw.as_slice().take(21)): return false
+	if g3_glow_words(glow:, tracks: raw.as_slice().take(21), edit dst: slots.as_mut_slice()): return false
+	if g3_glow_words(glow:, tracks: raw.as_slice(), edit dst: slots.as_mut_slice().take_mut(11)): return false
+	if g3_glow_drawn(words: slots.as_slice().take(11), tick: 0, phase: 0, edit dst: rgb.as_mut_slice()): return false
+	if g3_glow_drawn(words: slots.as_slice(), tick: 0, phase: 0, edit dst: rgb.as_mut_slice().take_mut(2)): return false
+	return true
+
+@export_abi
+pub fn test_g3_glow_nonfinite() -> bool:
+	facets fuel
+	var raw: FixedArray[u32, 22]=fixed_new()
+	let glow=g3_glow_new(1)
+	for c in 0..<6:
+		raw[11+c]=0x80000000
+		if not g3_glow_check(glow:, tracks: raw.as_slice()): return false
+		raw[11+c]=0x80000001
+		if g3_glow_check(glow:, tracks: raw.as_slice()): return false
+		raw[11+c]=0x7f800000
+		if g3_glow_check(glow:, tracks: raw.as_slice()): return false
+		raw[11+c]=0x7fc00001
+		if g3_glow_check(glow:, tracks: raw.as_slice()): return false
+		raw[11+c]=0x7f7fffff
+		if not g3_glow_check(glow:, tracks: raw.as_slice()): return false
+	return true
+
+@export_abi
+pub fn test_g3_glow_samples() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 12]=fixed_new()
+	var rgb: FixedArray[u32, 3]=fixed_new()
+	for j in 0..<24:
+		let at=j*72
+		for i in 0..<12:
+			slots[i]=G3_GLOW_DRAWN.read_u32_le(at+i*4)
+		if not g3_glow_drawn(words: slots.as_slice(), tick: G3_GLOW_DRAWN.read_u64_le(at+48), phase: G3_GLOW_DRAWN.read_u32_le(at+56), edit dst: rgb.as_mut_slice()): return false
+		for c in 0..<3:
+			if rgb[c]!=G3_GLOW_DRAWN.read_u32_le(at+60+c*4): return false
+	return true

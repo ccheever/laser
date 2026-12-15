@@ -4,7 +4,57 @@ Experimental Apple backend for Exact3. [Coverage](coverage.csv) distinguishes
 implemented operations from this interface plan. A name in the table alone
 does not indicate a completed port. K symbols use the prefix `ct_`.
 
-## Interface and ownership
+## Current boundary
+
+This is a mixed port. Keep the shipping Rust implementation. The [ledger](coverage.csv)
+reports each source and test separately. The [evidence](evidence.json) records
+the stock and adapted Cargo failures, even when they are identical. The
+case log in `oracle/cases.tsv` records distinct successful K calls on named
+Rust test threads. Replaying a test through this overlay does not establish
+that every operation it uses has moved to K.
+
+The three differential rows cover face certification, OpenType tables
+and the UTF-16 part of ffi.rs. Layered checks cover other modules, but their full host protocols
+lack three-build differential traces. The seven replayed rows are checked
+against the names of all their cases in the stock test log, including
+ignored measurements. Integration is still blocked. See [research](research.md)
+for the two Apple configurations and [the ledger](coverage.csv) for the
+rows with no runtime port.
+
+| Module | Running in K | Still in Rust or on the host |
+|---|---|---|
+| ffi and sys | `ct_fill`, `ct_byte`, `ct_unit`, `ct_cf_range` | Apple declarations, CF and CT ownership, pointer lifetimes, narrowing each unit into CFString storage |
+| certify and tables | AAT probes, table tags, acquisition, cancellation, publication, three parsers, cmap, proofs, cache queries and bounds updates | Retaining table handles, allocating initialized loans and extracting rectangles |
+| fonts | Weight and style selection, names, custom stack search, invalidation, generic plans, indexed slots, metrics, coverage, resource lookup and system refresh requests | Face and language payloads, typed family records, filesystem and framework calls |
+| shaper | Request validity, cached matches, two-sided cut proofs, scalar and cascade directories, pens, monotone clusters, merged ranges, visual adjacency, retention limits, cascade training, boundary ordering, session reset, option and tokenizer slots, cache routes | Shaper lifetime, option and tokenizer handles, selection of platform calls, physical window storage and glyph materialization |
+| word cache | Bounded word index, safety upgrade, eviction, missing words, cascade dialogue, batch and assembly plans, harvest cursor, visual partition, packed glyph payloads, rebasing and cut publication | Per-slot storage loans, typed run construction, host calls and window retention |
+| typesetter | Style admission, spans, spaces, breaks, tabs, fit, exclusions, hyphen requests, line box, source ends, glyph positions, omitted intervals, hanging edges and interval ordering | Engine Flow construction and following-item classification, styles, paragraph lifetime, CF calls, cell projection and final Rust records |
+
+A typical request is `ct_harvest`. The caller lends glyph rows and a zeroed
+nine-word cursor. A result of 2 requests the bounding rectangle of the glyph
+in slot 7. The caller records it through `ct_bounds_commit` and passes the
+same cursor to `ct_resume`. A result of 3 selects a cache entry for publication.
+The caller preserves already published entries on a later refusal. The K
+directory's one-based ordinals address K packets in host storage. The host discards
+the job on an ABI trap. The protocol assumes private, initialized, disjoint
+loans and representable byte offsets.
+
+The face driver retains four optional CFData slots. `ct_face_step` names
+the tag to probe or acquire and consumes the previous reply. A missing
+table differs from a present empty one. `ct_face_finish` checks capacity
+before consuming the job. A short loan can be retried, a malformed
+layout cannot be published. `ct_bound_step` asks for storage before a
+rectangle read. The driver holds each CF reference through the last use.
+
+Word slots contain a count, a glyph-lane length, five raw words per
+glyph and interior cuts. `ct_emit` validates dimensions and cluster
+overflow before writing. `ct_bundle` requests directory, file data,
+font construction and name lookup. `ct_reset_step` and `ct_refresh`
+select the cache or face index to reset. The remaining five partial
+files and their [minimal binding examples](repro/) are described in
+[research](research.md).
+
+## Public interface and intended ownership
 
 | Rust export | K counterpart and owner |
 |---|---|
@@ -38,25 +88,47 @@ own their concrete layouts, global values and entry points.
 * static — `kCFBooleanTrue`, `kCFTypeDictionaryKeyCallBacks`, `kCFTypeDictionaryValueCallBacks`, `kCFTypeArrayCallBacks`, `kCFCoreFoundationVersionNumber`, `kCTFontAttributeName`, `kCTLanguageAttributeName`, `kCTParagraphStyleAttributeName`, `kCTTypesetterOptionAllowUnboundedLayout`, `kCTTypesetterOptionForcedEmbeddingLevel`
 * fn — `CFRetain`, `CFRelease`, `CFEqual`, `CFStringCreateWithCharacters`, `CFStringGetLength`, `CFStringGetCString`, `CFArrayCreate`, `CFArrayGetCount`, `CFArrayGetValueAtIndex`, `CFDataGetLength`, `CFDataGetBytePtr`, `CFDataCreate`, `CFBundleGetMainBundle`, `CFBundleCopyResourcesDirectoryURL`, `CFURLGetFileSystemRepresentation`, `CFDictionaryCreate`, `CFDictionaryGetValue`, `CFNumberCreate`, `CFLocaleCreate`, `CFAttributedStringCreate`, `CFAttributedStringCreateMutable`, `CFAttributedStringGetLength`, `CFAttributedStringReplaceString`, `CFAttributedStringSetAttribute`, `CFStringTokenizerCreate`, `CFStringTokenizerSetString`, `CFStringTokenizerAdvanceToNextToken`, `CFStringTokenizerGetCurrentTokenRange`, `CTFontCreateUIFontForLanguage`, `CTFontCreateWithName`, `CTFontCreateWithFontDescriptor`, `CTFontManagerCreateFontDescriptorFromData`, `CTFontCreateCopyWithAttributes`, `CTFontCopyPostScriptName`, `CTFontGetSize`, `CTFontGetAscent`, `CTFontGetDescent`, `CTFontGetLeading`, `CTFontGetXHeight`, `CTFontHasTable`, `CTFontCopyAvailableTables`, `CTFontCopyTable`, `CTFontGetBoundingRectsForGlyphs`, `CTParagraphStyleCreate`, `CTTypesetterCreateWithAttributedStringAndOptions`, `CTTypesetterCreateLineWithOffset`, `CTTypesetterSuggestLineBreakWithOffset`, `CTTypesetterSuggestClusterBreakWithOffset`, `CTLineCreateWithAttributedString`, `CTLineGetGlyphRuns`, `CTLineGetTypographicBounds`, `CTLineGetTrailingWhitespaceWidth`, `CTRunGetGlyphCount`, `CTRunGetAttributes`, `CTRunGetStringRange`, `CTRunGetStatus`, `CTRunGetTypographicBounds`, `CTRunGetGlyphs`, `CTRunGetPositions`, `CTRunGetAdvances`, `CTRunGetStringIndices`
 
-## Measurement plan
+## Build and measurement
 
-Use repeated UTF-16 refill on the same mixed-script corpus, comparing both
-published arrays and both index mappings. Warm both paths and alternate
-optimized Rust and K in the same process. Report raw elapsed nanoseconds
-and live buffer capacities. The workload includes the K call boundary.
-It does not establish shipping performance for line layout.
+Use Bash, Python 3, Node, the pinned Laser and Lean checker, and an offline
+Rust toolchain with the macOS SDK and wasm32-unknown-unknown target. Set
+`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `LASER_PIN`,
+`EXACT3_PIN` and `RUST_TREE` in the port environment. Keep build output outside
+the checkout. Run from this directory.
 
-## Running
+* `./check.sh k-only` builds and replays committed inputs without Rust.
+* `./check.sh diff` also regenerates the vectors on macOS and compares them byte for byte.
+* `./check.sh` also runs the mixed and unmodified suites, ignored release tests,
+  product link maps, face transactions, a custom stack comparison, dynamic
+  Apple builds, plan-specific Tier-2 window tests and a separate early
+  return for every adapter entry. It writes
+  evidence and exits nonzero on a red gate.
+* `./check.sh bench` times UTF-16 refill in the same process as the optimized
+  Rust oracle. It alternates order after a warmup. See [latest samples](oracle/bench-steer.txt)
+  and the [measurement limits](research.md).
+* `kmutate tables.lsrk --root . --run 'bash oracle/mutate.sh' --jobs 1`
+  tests a private copy against the certification vectors. Repeat for
+  `certify.lsrk` and `cmap.lsrk`. For other files use `bash oracle/replay.sh`.
 
-Set RUST_TREE to the pinned Exact3 checkout and source the compiler
-environment. Run `./check.sh` on macOS, `./check.sh k-only` without Rust,
-or `./check.sh bench` for the UTF-16 comparison. The fixture design and
-limits are in [research.md](research.md). The crate itself is Apple-only.
+The default scratch directory is `$CARGO_TARGET_DIR/coretext-k`. The optional
+`CT_SCRATCH` selects a separate overlay. Commands that share one overlay run
+sequentially. No test source is patched. The recorder copies the private
+Rust modules into scratch to observe otherwise inaccessible operations.
+The adapter installer restores the source from the pin, replaces method
+bodies and includes the generated Rust bindings in that separate tree.
+The product check wraps the nested Cargo executable to keep the unmodified
+link tests offline and locked. The Rust library is Apple-only. The portable
+K suite and the Rust product test for excluding Core Text on Wasm answer
+different questions.
 
-The checked-in table harness copies the private parser modules unchanged
-into scratch for observation. The adapter replaces both modules in a
-separate tree and forwards through the generated bindings. Raw CF handles
-and returned arrays are Rust values. The K face job orders seven table
-requests and stops at the first opaque Apple table. On a refused parse
-no state is published. The Rust driver owns the borrowed storage and
-releases CF objects on return.
+Computed NaNs compare by class. All other floating results, including
+signed zeros, compare bit for bit. Packet storage round trips opaque
+payloads without doing floating arithmetic. The native Rust checks link
+with matching ThinLTO using Cargo's reported artifact paths. No check
+searches for a profile-specific dependency directory.
+
+## Scaffolding
+
+Excluded from implementation totals are 1,425 lines under `oracle/adapter`,
+2,366 lines of harness and test code directly under `oracle`, and 41 lines
+in `check.sh`. Generated bindings and binary fixtures are separate.

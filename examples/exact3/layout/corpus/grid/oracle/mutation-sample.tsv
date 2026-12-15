@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+grid/grid_block_constraint.lsrk	12	1	false	true	refused	6	if index>=4 or row.len<1: return false
+grid/grid_block_constraint.lsrk	38	1	p[0]==4	true	refused	6	if p[0]==4:
+grid/grid_fractions.lsrk	21	1	<	<=	refused	6	if index>=12 or row.len<3: return false
+grid/grid_fractions.lsrk	46	1	(index/2)==6	false	refused	6	if (index/2)==6: row[0]=67
+grid/grid_positioned_padded.lsrk	4	1	<	<=	refused	7	if index>=588 or row.len<5: return false
+grid/grid_positioned_padded.lsrk	15	1	<	<=	refused	6	if index>=84 or row.len<4: return false
+grid/grid_ratio_heights.lsrk	4	1	>=	>	refused	14	if index>=720 or row.len<6: return false
+grid/grid_ratio_heights.lsrk	16	1	index>=2 or row.len<1	true	refused	8	if index>=2 or row.len<1: return false
+grid/grid_span_limits.lsrk	11	1	<	<=	refused	8	if index>=18 or row.len<4: return false
+grid/grid_span_limits.lsrk	14	1	==	!=	refused	10	if (index/3)%3==1: row[1]=5
+grid/grid_static_rtl.lsrk	32	1	index>=144 or row.len<5	false	refused	8	if index>=144 or row.len<5: return false
+grid/grid_static_rtl.lsrk	90	1	<	<=	SURVIVED	9	if flags[5]!=0 and free<0: offset=0
+grid/grid_stretch.lsrk	6	1	==	!=	refused	8	if (index/42)==1: row[0]=3
+grid/grid_stretch.lsrk	62	1	==	!=	refused	10	if not sparse or i==0 or i+2>=count:
+grid/grid_track_minimum.lsrk	64	1	or	and	refused	12	if index>=2 or row.len<1: return false
+grid/grid_track_minimum.lsrk	71	1	index>=15 or row.len<2	true	refused	7	if index>=15 or row.len<2: return false

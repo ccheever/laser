@@ -1,9 +1,9 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "binary": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
+  "binary": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/native.lsrk --lean --json",
@@ -11,11 +11,11 @@
       "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
       "rustc --version"
     ],
-    "approved": 740,
-    "residual": 482,
-    "functions": 130,
-    "ir": "3a2b549dc29a5a7bea35a66a201184b726472dbefbee8095f4b8d19cd77f5ad8",
-    "source": "246c364db19acfef516899bdd728dee903011a1c637cebe2a77f5a7ae1124066"
+    "approved": 1079,
+    "residual": 628,
+    "functions": 221,
+    "ir": "18046cec54ee92d643c96ba4ecf99d5c566bcc907b75a653c1c851aba009f9cb",
+    "source": "1af52f1dc1c15a35d9deaa757b4dcd87068dff17368bd798b2c7e468e80fb62f"
   },
   "stress": [
     "1000000 envelopes, 10 PNGs",
@@ -24,6 +24,24 @@
   ],
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/publication.rs -o $WORK/publication",
+      "$WORK/publication",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/capture.rs -o $WORK/capture",
+      "$WORK/capture",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/reload.rs -o $WORK/reload",
+      "$WORK/reload",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/events.rs -o $WORK/events",
+      "$WORK/events",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/restore.rs -o $WORK/restore",
+      "$WORK/restore",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/screen.rs -o $WORK/screen",
+      "$WORK/screen",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/examples.rs -o $WORK/examples",
+      "$WORK/examples",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/atlas.rs -o $WORK/atlas",
+      "$WORK/atlas",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/store.rs -o $WORK/store",
+      "$WORK/store",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/script.rs -o $WORK/script",
       "$WORK/script",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/shelf.rs -o $WORK/shelf",
@@ -71,9 +89,35 @@
       "$LASER test $WORK/mutant14.lsrk",
       "$LASER test $WORK/mutant15.lsrk",
       "$LASER test $WORK/mutant16.lsrk",
-      "$LASER test $WORK/mutant17.lsrk"
+      "$LASER test $WORK/mutant17.lsrk",
+      "$LASER test $WORK/mutant18.lsrk",
+      "$LASER test $WORK/mutant19.lsrk",
+      "$LASER test $WORK/mutant20.lsrk",
+      "$LASER test $WORK/mutant21.lsrk",
+      "$LASER test $WORK/mutant22.lsrk",
+      "$LASER test $WORK/mutant23.lsrk",
+      "$LASER test $WORK/mutant24.lsrk",
+      "$LASER test $WORK/mutant25.lsrk",
+      "$LASER test $WORK/mutant26.lsrk",
+      "$LASER test $WORK/mutant27.lsrk",
+      "$LASER test $WORK/mutant28.lsrk",
+      "$LASER test $WORK/mutant29.lsrk",
+      "$LASER test $WORK/mutant30.lsrk",
+      "$LASER test $WORK/mutant31.lsrk",
+      "$LASER test $WORK/mutant32.lsrk",
+      "$LASER test $WORK/mutant33.lsrk",
+      "$LASER test $WORK/mutant34.lsrk"
     ],
     "vectors": {
+      "publication": 331,
+      "capture": 9,
+      "reload": 90,
+      "events": 244,
+      "restore": 54,
+      "screen": 152,
+      "examples": 50,
+      "atlas": 67,
+      "store": 57,
       "script": 97,
       "shelf": 47,
       "display": 231,
@@ -86,9 +130,186 @@
       "metrics": 24,
       "codecs": 91
     },
-    "tests": 1294,
+    "tests": 2358,
     "arms": 3,
-    "mutations_refused": 18,
+    "mutations_refused": 35,
+    "mutations": [
+      [
+        "publication",
+        "rounds: 1)\n\treturn gd_finish(v: h",
+        "rounds: 2)\n\treturn gd_finish(v: h"
+      ],
+      [
+        "publication",
+        "if (bits&0x7f800000)!=0x7f800000",
+        "if (bits&0x7f800000)==0x7f800000"
+      ],
+      [
+        "publication",
+        "key.len>=4",
+        "key.len>4"
+      ],
+      [
+        "publication",
+        "if entries>4096: return 4096",
+        "if entries>4096: return 4097"
+      ],
+      [
+        "publication",
+        "r>0.0 and b>0.0",
+        "r>=0.0 and b>0.0"
+      ],
+      [
+        "publication",
+        "(flags&24)==24",
+        "(flags&24)!=0"
+      ],
+      [
+        "publication",
+        "if not ok: return 10",
+        "if not ok: return 7"
+      ],
+      [
+        "reload",
+        "v.len>=5",
+        "v.len>5"
+      ],
+      [
+        "command",
+        "if gn_equal(word:, other: b\"RebuildSkipped\")",
+        "if false"
+      ],
+      [
+        "capture",
+        "if low<s[i]",
+        "if low>s[i]"
+      ],
+      [
+        "reload",
+        "s[colon]!=58",
+        "s[colon]==58"
+      ],
+      [
+        "events",
+        "kind==9 and not early",
+        "kind==9 and early"
+      ],
+      [
+        "restore",
+        "request==4 and empty",
+        "request==4 and not empty"
+      ],
+      [
+        "screen",
+        "if not apple:",
+        "if apple:"
+      ],
+      [
+        "examples",
+        "if not present:",
+        "if present:"
+      ],
+      [
+        "atlas",
+        "x%4==1+x/4",
+        "x%4==2+x/4"
+      ],
+      [
+        "store",
+        "s[1]==1 and seed==2",
+        "s[1]==0 and seed==2"
+      ],
+      [
+        "script",
+        "s[0]<state[0]",
+        "s[0]<=state[0]"
+      ],
+      [
+        "shelf",
+        "end-start>17",
+        "end-start>18"
+      ],
+      [
+        "display",
+        "tries>=3",
+        "tries>=2"
+      ],
+      [
+        "turn",
+        "streak>=4",
+        "streak>4"
+      ],
+      [
+        "pointer",
+        "scale*16.0",
+        "scale*15.0"
+      ],
+      [
+        "names",
+        "xdg[0]==47",
+        "xdg[0]!=47"
+      ],
+      [
+        "command",
+        "targets[count-1]>=v[0]",
+        "targets[count-1]>v[0]"
+      ],
+      [
+        "metrics",
+        ">=0.5",
+        ">0.5"
+      ],
+      [
+        "writer",
+        "attempt<1023",
+        "attempt<=1023"
+      ],
+      [
+        "pacing",
+        "elapsed_seconds>=1",
+        "elapsed_seconds>1"
+      ],
+      [
+        "pacing",
+        "1000000000000/",
+        "100000000000/"
+      ],
+      [
+        "pacing",
+        "step.nanos=1",
+        "step.nanos=2"
+      ],
+      [
+        "png",
+        "bytes<=65535",
+        "bytes<65535"
+      ],
+      [
+        "png",
+        "if flipped:",
+        "if not flipped:"
+      ],
+      [
+        "envelope",
+        "save>room",
+        "save>=room"
+      ],
+      [
+        "metrics",
+        "r==255 and g==255",
+        "r==254 and g==255"
+      ],
+      [
+        "metrics",
+        ">=threshold",
+        ">threshold"
+      ],
+      [
+        "metrics",
+        "if x<half",
+        "if x<=half"
+      ]
+    ],
     "reference": "Original pinned function bodies in isolation"
   },
   "rung3": null

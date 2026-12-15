@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from fixtures import scene_inputs
+from fixtures import scene_inputs, draw_inputs, worker_inputs
 
 def harvest(work, root):
     tree = work / "exact3"
@@ -22,12 +22,18 @@ def harvest(work, root):
     (examples / "at_password.in").write_text(source[begin:end])
     selection = (app / "src/selection.rs").read_text()
     excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
+    excerpts.append("use exact_apple_tool::selection::vector_sites;")
+    shutil.copyfile("oracle/roster.rs", examples / "at_roster.in")
+    shutil.copyfile("oracle/transforms.rs", examples / "at_transforms.in")
+    shutil.copyfile("oracle/tier.rs", examples / "at_tier.in")
+    shutil.copyfile("oracle/kinds.rs", examples / "at_kinds.in")
     shutil.copyfile("oracle/wake.rs", examples / "at_wake.in")
     shutil.copyfile("oracle/viewport.rs", examples / "at_viewport.in")
     shutil.copyfile("oracle/parents.rs", examples / "at_parents.in")
     for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(", "pub(crate) fn accessibility_hidden(",
                  "pub(crate) fn prompt_fields(", "pub(crate) fn header_search(",
                  "pub(crate) fn sdui(", "pub(crate) fn style_reads(", "pub(crate) fn app_sources(", "pub(crate) fn press_haptics(",
+                 "pub(crate) fn uses_box_transforms(", "fn scene_table(", "fn native_kind(", "pub(crate) fn kind_refusals(",
                  "pub(crate) fn image_control_hit(", "fn control_kind(",
                  "pub(crate) fn select_control(", "pub(crate) fn slider(",
                  "pub(crate) fn switch_control(", "pub(crate) fn date_picker("]:
@@ -57,6 +63,9 @@ def harvest(work, root):
         excerpts.append(canvas[start:end])
     (examples / "at_property.in").write_text("\n".join(excerpts) + "\n")
     scene_inputs(app, examples)
+    draw_inputs(app, examples)
+    worker_inputs(app, examples)
+    shutil.copyfile("oracle/draw.rs", examples / "at_draw.in")
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/links.rs", examples / "at_links.in")
     (examples / "at_link_words.in").write_text(Path("oracle/links.rs").read_text().split("fn link_record(")[0])

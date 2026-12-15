@@ -71,10 +71,10 @@ The unmodified default tests passed even with this defect.
 
 ## What the checks establish
 
-The release library has 548 of 1,291 check sites approved, with 743
-residual checks. The 85 test functions passed on native optimized,
+The initial library had 548 of 1,291 check sites approved, with 743
+residual checks. The initial 85 test functions passed on native optimized,
 ASan/UBSan with forced checks, Pilot and wasm under Node. Both suite
-verification runs report 1,126 approved and 758 residual. The forecast
+initial verification runs reported 1,126 approved and 758 residual. The forecast
 driver has 55 rows. The 12 endpoint observations are checked against
 Rust and expressed as cases in endpoints.lsrk. Sixteen ledger histories
 and one partial prefix supply 17 more rows. The portable drive replays
@@ -106,7 +106,7 @@ prefix on promotion. The new probes reject both. A separate bad test
 fixture returned `laser_test_gm_guard returned status 0 and value 0` and
 the mutation runner stopped with `the command does not pass on the
 unchanged copy` for two files. Supplying the command count fixed the
-fixture. Seed 1 samples one mutation per implementation file. Moving a
+fixture. The initial seed sampled one mutation per implementation file. Moving a
 line or adding a branch may change the sampled fault. This is limited
 evidence about the failure branches.
 
@@ -135,3 +135,76 @@ overhead and worst-case stamp compaction merit measurements in a live
 host. The bench compares one already-due decision. Its 192-byte Rust
 Forecast includes public data and callback storage. The 40-byte K timing
 subset excludes those. Neither size measures total process memory.
+
+## Independent audit preparation
+
+After the first integration pass the frame observer moved into K.
+A direct loan probe now observes an empty ledger immediately after
+retiring a nonzero submission id. Two timing field mutations showed why
+the host wire format must be checked separately. The new probe supplies
+four consecutive clock values and checks the ledger row itself after a
+frame. A second test checks the row position across a mode change.
+
+A generated binding logs a call only after the native status reports
+success. The audit requires every mount entry and the imported view
+validator. The separate forecast negative control bypasses the frame
+driver and checks the ordinary Rust assertion. A fresh probe compares
+28 lines of Rust and adapter output including public refusal text, invalid
+and non-finite view inputs, order of window errors and repeated unmount.
+NaN is an input to the view validator. Its result here is a refusal.
+The interface has no floating-point result to compare by NaN payload.
+
+Mount carries post text, record text and envelope bytes through native
+callbacks. It does not interpret a grammar. There is no parser, platform
+math operation, Unicode table, serde implementation or vendored base file.
+The ordered source list joins unedited host code. No silent finding was
+listed for mount at this pin.
+
+The word loans use u32 lengths. K checks the maximum batch of 858,993,459
+five-word replies, surface runs up to 2,147,483,647 pairs and a present
+command index up to 4,294,967,295. A larger index or projection returns
+`mount transport capacity exceeded`. This is a portability limit for
+exceptionally large native inputs. The probes simulate counts, with no
+claim about allocating objects of those sizes. Exhausting a submission
+counter produces a separate K signal. The adapter restores the Rust
+`submission ids exhausted` panic. Private ledger operations signal a
+missing eviction candidate, invalid drain range or eleventh picture.
+
+The larger sweep uses the same Pilot APIs as the base lane. The first
+attempt at forcing continuous execution on every request timed out.
+The new short cases use 20,000 units of Pilot fuel. The original 16 long
+histories retain 5,000,000. Timeouts fail the check. Each implementation
+uses the changed sources in the mutation directory together with its
+applicable committed replay inputs. Compiling the driver once keeps
+the trial independent of the native SDK and avoids compiling Lean and
+wasm for each changed copy. The unmutated suite still runs all targets.
+Only equivalences listed by file, line, edit and source are allowed.
+
+The clean archive ran 107 test functions on all three native arms
+and on wasm. With compiler update 4 both suite targets approved
+1,719 of 2,495 sites with 776 residual checks. The release library
+approved 558 of 1,317 with 759 residual. Comparing the native suite's
+residuals by function, location and kind against update 3 found no new
+sites. Lean discharged a bounds and an arithmetic check on the stamp
+move in gm_erase. The runtime tests look for successful returns from 21
+bindings, including the view operation from the shared host port.
+Coverage counts each original file once. The runner reads the files as
+bytes to check the newline counts against the committed inventory.
+The original Rust mutation script remains the sole partial test row.
+
+The full seed-1 sweep tried 385 mutations across the ten implementation
+files. 379 were refused. Six changes survived and are listed individually
+in mutation-survivors.tsv. Three affect an assignment at a tie in the
+forecast. An equal submission id and an equal live and remaining count
+give the same answer under either comparison. Moving a timestamp past
+an equal neighbor in the partial admission sort preserves the sequence.
+No mutation timed out in this run.
+
+The first leave-one-out experiment detected all 21 bypasses by call
+markers. Three selected cases had the same output with their binding
+skipped. Requiring a separate external difference initially failed for
+the wait bound because a zero-duration wait is already below the cap.
+The final probes select the holder's duration test, actual clock waits,
+a pending end and the unread record case. They require every bypass to
+change the stock transcript or fail an acceptance test as well as omit
+the call marker.

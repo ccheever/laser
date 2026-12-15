@@ -158,3 +158,35 @@ pub fn unpack(rows: &[u32], data: &[u8]) -> Value {
     }
     built[0].take()
 }
+
+// Columns used by the plan-analysis scans ABI. Preserve the bytecode
+// and unresolved derive references exactly as they are in Plan.
+pub fn scan_columns(p: &Plan) -> Vec<u8> {
+    fn column(b: &mut Vec<u8>, slot: usize, len: usize) {
+        let start = offset(b.len());
+        b[4 * slot..4 * slot + 4].copy_from_slice(&start.to_le_bytes());
+        b.extend(offset(len).to_le_bytes());
+    }
+    let mut b = vec![0; 96];
+    column(&mut b, 6, p.derives.len());
+    for r in &p.derives {
+        for v in [r.body.offset, r.body.len, r.unsettled as u32] {
+            b.extend(v.to_le_bytes());
+        }
+    }
+    column(&mut b, 7, p.actions.len());
+    for r in &p.actions {
+        for v in [r.body.offset, r.body.len, r.writes.start, r.writes.len] {
+            b.extend(v.to_le_bytes());
+        }
+    }
+    column(&mut b, 16, p.tools.len());
+    for r in &p.tools {
+        b.extend(r.action.0.to_le_bytes());
+    }
+    column(&mut b, 17, p.code.len());
+    b.extend(p.code.iter());
+    let size = offset(b.len());
+    b[88..92].copy_from_slice(&size.to_le_bytes());
+    b
+}

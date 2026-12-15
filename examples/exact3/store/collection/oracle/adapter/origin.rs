@@ -7,7 +7,7 @@ pub(crate) struct Origin<'a> {
     head_key: Vec<u8>,
     keys: [u8; 21],
     catalog: Vec<u8>,
-    h: RefCell<Vec<u64>>,
+    pub(crate) h: RefCell<Vec<u64>>,
 }
 
 fn why(code: u32, h: &[u64], name: &str) -> OriginRefusal {
@@ -135,4 +135,60 @@ pub(crate) fn store_reason(error: StoreRefusal) -> OriginRefusal {
         &[],
         "",
     )
+}
+
+impl<S: Store> Engine<'_, S> {
+    fn origin_tx(
+        &mut self,
+        kind: u32,
+        mut write: Option<(Vec<Write>, OriginHead)>,
+    ) -> Result<bool, OriginRefusal> {
+        let mut done = 0;
+        let mut failure_code = 0;
+        let mut ops = Vec::new();
+        let mut batch = None;
+        loop {
+            let origin = self.selected_origin()?;
+            done = col_boundary::col_origin_tx(kind, done, failure_code).unwrap();
+            match done {
+                10 => ops.push(Operation::Put(
+                    origin.keys[14..17].to_vec(),
+                    origin.catalog.clone(),
+                )),
+                11 => ops.push(Operation::Put(
+                    origin.head_key.clone(),
+                    records::encode_head(OriginHead::default()),
+                )),
+                12 => match Batch::new(std::mem::take(&mut ops)) {
+                    Ok(b) => batch = Some(b),
+                    Err(e) => failure_code = failure(e),
+                },
+                13 => {
+                    let (writes, head) = write.take().unwrap();
+                    batch =
+                        Some(origin.checked(records::stage(origin, &self.store, writes, head))?);
+                }
+                14 => batch = Some(Batch::default()),
+                15 => {
+                    let code = self
+                        .commit_store(batch.as_ref().unwrap(), Durability::Strict)
+                        .err()
+                        .map_or(0, failure);
+                    let origin = self.selected_origin()?;
+                    let result = col_boundary::col_origin_finish(
+                        &mut origin.h.borrow_mut(),
+                        kind != 2,
+                        code,
+                    )
+                    .unwrap();
+                    return match result {
+                        5 => Ok(true),
+                        6 => Ok(false),
+                        n => Err(why(n, &[], "")),
+                    };
+                }
+                n => return Err(why(n, &[], "")),
+            }
+        }
+    }
 }

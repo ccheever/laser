@@ -20,7 +20,7 @@
   `wasm-ld-18: error: ...: undefined symbol: __multi3`. I wanted a checked
   multiply. The known bounds allow `*%` and `+%` here. Resolved.
 
-## Partial files on 2f0700f0
+## Partial files
 
 These are inclusive source ranges that still need the host or a provider
 to finish the item, divided by the Rust newline counts. A mixed range
@@ -31,7 +31,7 @@ outside the production and test joins.
 
 ### src/authoring.rs — typed reflection
 
-294/659 lines (44.6%) in 16–53, 80–85, 271–304, 338–399, 419–420, 439,
+292/659 lines (44.3%) in 16–53, 80–85, 271–304, 338–399, 439,
 446–449, 465–495, 535–627 and 636–658. The missing capability is obtaining
 a game's typed description through the open Listing interface. In
 `repro/authoring.lsrk` a trait declaration produces
@@ -40,8 +40,9 @@ a game's typed description through the open Listing interface. In
 K handles projected node encoding, interning, tools, keys, eligibility,
 command checks and the export. Rust still calls Game, Authored, shape,
 about, field default encoders and derive implementations. It assembles
-Description, Node and Asset objects and renders outer tool errors. A
-closed descriptor manifest with shape, default and game-finalization
+Description, Node and Asset objects and supplies field and tool names.
+K selects the command tools and writes the complete error paths and text.
+A closed descriptor manifest with shape, default and game-finalization
 operations per game would supply the missing inputs. A fixed tag for the
 fixture game alone cannot describe arbitrary new games.
 
@@ -62,6 +63,24 @@ the queue roots, applies debug effects and constructs and raises host
 Fragments. A generated hook table with typed root retain, release and
 publish operations would let K own these lifetimes. Indices alone do
 not run a previously unseen maker or release its captured resources.
+
+### src/look_read.rs — release scope integration
+
+36/112 lines (32.1%) in 31, 34–36, 38–41, 56–57, 61, 71, 73–76,
+81–92, 98 and 104–110 include host operations or scope calls whose
+release integration remains untested.
+
+The bake field, accessor and description hook now follow the release
+Wasm configuration. The release probe compares the original and
+adapted functions on a stale description, a match and an absent bake.
+The game still supplies A::bake, its typed Data decoder and retained
+values, and the host records the dependency and raises the scope error.
+The native tests use the adapted presentation scopes. The release
+Wasm tests exercise the K scopes and the Rust bake functions separately.
+The complete adapted core library passes the release Wasm type check.
+Running the typed game through all three scopes still requires a Wasm
+link between core and the generated K module with shared slice storage. Keep this row
+partial until that integration is demonstrated.
 
 ### src/look_rows.rs — heterogeneous typed storage
 

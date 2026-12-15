@@ -1,18 +1,17 @@
 # Spatial physics lead
 
-Rotation has rung 2 evidence for its five files. The whole crate is
+Rotation, clipping, rounded contacts, scalar rows and pack execution have rung 2 evidence. The whole crate is
 blocked at integration. The lead branch is lane/game-physics-3d-lead.
 The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 2 | 367 |
+| 2, complete source | 7 | 2,638 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial mesh and convex source | 4 | 2,186 |
+| 1, partial mesh, convex and shadow source | 3 | 1,930 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed mesh seal and face preference tests | 2 | 327 |
-| Mesh tests under evaluation | 5 | 2,626 |
-| Other convex tests and unclaimed groups | 95 | 29,425 |
+| 1, replayed seal, face, scalar and pack tests | 5 | 678 |
+| 0, remaining and unclaimed | 93 | 29,685 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -42,7 +41,7 @@ the tag, owns the solve and carries unrounded momentum across the step.
   elapsed times were 8.71 ms Rust and 8.78 ms K. Median process peak
   memory was 20,979,712 bytes each. The shared host produced wide
   spreads. This is a baseline for one operation.
-* The repository gate passed, including 22 policy tests. The latest full rotation
+* The repository gate passed, including 22 policy tests. The previous full rotation
   run used compiler 2f0700f0 throughout. The complete check returns failure when
   either Cargo suite fails, even for matching failures.
 
@@ -60,8 +59,8 @@ statuses and assertion text matched after removing thread IDs.
    observe.rs:553 with “generated-4: loaded boundary”. Actual length
    5143, expected 5544. Byte 882 is 2 versus 0.
 3. Whole-crate K ownership needs the convex, mesh, geometry, bodies,
-   broad, terrain, rows, packs, search, drift, solver, commit and step
-   groups. The 288 vendored K files include ten physics-sources files.
+   broad, terrain, packs, search, drift, solver, commit and step
+   groups. The 294 vendored K files include ten physics-sources files.
    Neither rotation nor mesh uses a provider stand-in.
 
 For both assertions the pin's compact_save on the original fixture
@@ -74,24 +73,52 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 ## Current group status
 
 The revised steer assigns open groups to this lane in dependency order.
-Rotation is done at group scope. Mesh and convex are lead. Eleven groups
-remain open. No additional group directory was present at the last merge.
+Rotation and scalar rows have K providers. Mesh, convex and packs are lead.
+Nine groups remain open. No additional group directory was present at
+the last merge.
 
-The joined rotation and mesh build on native and Wasm has 682 approved
-sites and 431 residual checks on each. The [mesh evidence](mesh/evidence.json)
-has 100 native and Wasm tables, 84 sets of feature probes and 303
-three-arm tests including 210 codec checks. All 57 targeted edits and
-the adapter bypass were refused. The generator agreed on 1,000,000
-streams, including 332,864 valid meshes. The seal adapter passed 29
-selected unit tests and 10 integration cases with four ignored. The
-broader query mutation audit found four survivors and six timeouts.
-Additional boundary probes and a bounded walk are in progress.
+The joined rotation, convex, mesh and scalar row build on native and
+Wasm has 1,714 approved sites and 727 residual checks on each. The mesh check
+replayed 103 tables, including 87 accepted and 16 rejected, and passed
+309 three-arm tests including 213 codec checks. All 89 targeted edits
+were refused. The generator agreed on 1,000,000 streams, including
+332,864 valid meshes. The seal adapter passed 29 selected unit
+tests and 10 integration cases with four ignored.
 
 Convex sealing, saves, clipping, contact reduction, segment queries,
-SAT, simplex distance and fallback have 618 cases, 56 refused mutations
-and thirteen detected native adapter bypasses. A million generated hull
-streams agreed with Rust. The preceding adapter build passed eight
-face-preference tests, 22 geometry and authoring tests, five corpus
-tests and four dependent tests. The latter two suites respectively
-ignored 36 and one. The source material and mesh clipping adapters are
-being expanded. No whole-group convex or mesh pass is claimed.
+SAT, simplex distance and fallback have 901 cases, 127 refused mutations
+and 25 detected native adapter bypasses. A million generated hull
+streams agreed with Rust. The adapter passed eight face-preference tests,
+22 geometry and authoring tests, five corpus tests and four dependent
+tests. The latter two suites respectively ignored 36 and one. The
+broader convex mutation survey found 81 survivors in 371 trials. New
+cases refused 71. The ledger explains the remaining ten. The native
+hull projection calls K for Data and standalone vertex and support queries.
+
+Scalar contact, joint and rolling operations matched 513 cases on all
+three arms, Wasm and native. Lean approved 470 sites with 11 residual
+on each target. All 53 targeted edits and 18 independent native adapter
+bypasses changed results. A separate 120-edit sweep on 503 vectors
+refused 100, with no timeout. Added probes now refuse 14 of the other
+20. The ledger explains the six equivalent changes.
+
+The scalar projection passed all four held and four relaxation
+cases, 12 constraints and stacks cases and four active dependent cases.
+The extended unit suite passed 60 and failed one. The ignored
+drawn_resting_stacks case expects seed 16 to miss the sleep law and
+reports no miss. Unmodified Rust reproduced the failure in isolation.
+The full 61-case stock run also passed 60 and failed on seed 16.
+The latest full comparison matched test names, status and failure text.
+A previous run printed the seed 7 line in a different position in the
+parallel test. Both failure logs contained exactly the same lines.
+This third stock failure is separate from the two default-suite failures.
+
+Pack execution matched 250 differential cases on the three arms, Wasm
+and native. Lean approved 625 sites with 48 residual on each target.
+All 51 targeted mutations and 16 projection bypasses changed answers.
+The sweep refused 140 of 160 with no timeout. New cases now refuse
+17 more. The other three are equivalent. The native suite passed 19
+lane tests including the ignored 1,500-group sweep and the trace.
+Physics-hulls passed four and ignored one. The remaining Rust shadow
+dispatch needs body acceleration and held support relaxation from
+bodies and drift. The private word and reach comparisons run in K.

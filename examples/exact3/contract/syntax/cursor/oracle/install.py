@@ -132,3 +132,124 @@ replace("parser/blocks.rs", "    /// Execute ", "    pub(super) fn block_or_brac
         (adapter / "discard.rs").read_text() + "\n")
 replace("parser.rs", "    fn peek(&self) -> &Token", "    fn err<T>(",
         (adapter / "position.rs").read_text() + "\n")
+replace("parser/migration.rs", '    if !src.contains("option")', "        return src;",
+        "    if !syntax_ffi::cs_p_optional_pass(src.as_bytes()).unwrap() {\n")
+replace("parser/migration.rs", "    if let Some(file) = file.filter(", "        let mut state = [p.line_count", """    let result = syntax_ffi::cs_p_recovery_result(
+        lexed.len().try_into().unwrap(), file.as_ref().map_or(u32::MAX, |_| 0),
+        p.margin_ranges.len().try_into().unwrap(),
+    ).unwrap();
+    if result.value != 0 {
+        let file = file.unwrap();
+""")
+replace("parser/migration.rs", "    if lexed.is_empty()", "        return (parsed, p.edits);",
+        "    if result.status == 0 {\n")
+replace("parser/migration.rs", "    p.pos = start + 2;", "#[cfg(test)]\n#[derive(Clone, Copy, Debug, Default", """    let head = start.try_into().unwrap();
+    let count = tokens.len().try_into().unwrap();
+    let boundary = |at| syntax_ffi::cs_p_attribute_boundary(head, count, at).unwrap() as usize;
+    p.pos = boundary(u32::MAX);
+    p.attr_value()?;
+    Ok(p.tokens[boundary(p.pos.try_into().unwrap())].span)
+}
+
+""")
+replace("parser.rs", "    fn use_decl(", "    /// `fn name(param:", (adapter / "imports.rs").read_text() + "\n\n")
+replace("parser.rs", "    /// Whether the line begins", "    /// An attribute\x27s value.", (adapter / "elements.rs").read_text() + "\n")
+replace("parser.rs", "    fn literal_line(", "    fn action(", (adapter / "literals.rs").read_text() + "\n")
+replace("parser.rs", "    fn attr_value(&mut self)", "    fn call_args(&mut self)", (adapter / "attributes.rs").read_text())
+replace("parser.rs", "    fn call_args(&mut self)", "}\n\nfn describe(",
+        (adapter / "calls.rs").read_text())
+
+replace("parser.rs", "            errors.append(&mut self.recovered);",
+        "                    let declared = |name:", """            let result = self.declaration_result(
+                start, declared.is_err(), errors.len(), file.components.is_empty(),
+            );
+            errors.append(&mut self.recovered);
+            if let Err(error) = declared { errors.push(error); }
+            assert_eq!(result.value as usize, errors.len());
+            match result.status {
+                0 => continue,
+                23 => return Err(self.partial(None, errors)),
+                24 => {
+""")
+replace("parser.rs", "                Err(e) => {\n                    errors.push(e);",
+        "    fn partial(&mut self,", """                _ => panic!("unexpected declaration result"),
+            }
+        }
+    }
+
+""")
+replace("parser.rs", "    /// What the declaration refused", "    /// One top-level declaration",
+        (adapter / "recover.rs").read_text() + "\n" + (adapter / "resolve.rs").read_text() + "\n")
+replace("parser.rs", "                    let declared = |name:", "                    let mut message = [0; 80];",
+        "                    let deferred = self.resolve_calls(&file, &mut errors);\n")
+
+# Retain the typed output actions of each declaration child. Dispatch,
+# header diagnostics and timeline rows come from the K parser.
+file = src / "parser.rs"
+code = file.read_text()
+a = code.index("    /// One top-level declaration")
+b = code.index("    /// " + chr(96) + "use A, B as C", a)
+dispatch = code[a:b]
+def arm(word):
+    return '                TokenKind::Ident(w) if w == "' + word + '" => '
+def replace_arms(begin, end, value):
+    global dispatch
+    pos = dispatch.index(begin)
+    dispatch = dispatch[:pos] + value + dispatch[dispatch.index(end, pos):]
+replace_arms(arm("routes"), arm("type"), "                2 => file.routes = Some(self.routes_decl()?),\n")
+replace_arms(arm("enum"), arm("style"), """                5 => {
+                    if self.is_slate_enum_eq_ahead() {
+                        file.enums.push(self.slate_enum_eq_decl()?);
+                    } else {
+                        let span = self.expect_word("enum")?;
+                        let name = self.named_ident(span)?;
+                        self.parse_enum_vocab(name, span)?;
+                    }
+                }
+""")
+replace_arms(arm("timeline"), arm("color-profile"), "                15 => self.timeline_row(file)?,\n")
+replace_arms("                other => {", "\n            }\n        }\n        Ok(true)",
+             '                _ => panic!("unknown declaration"),')
+words = "font sound routes type collection enum style api assert preview app data decoration atom keyframes timeline color-profile theme fn source test component members use".split()
+for idx, word in enumerate(words):
+    if idx not in (2, 5, 15):
+        assert dispatch.count(arm(word)) == 1
+        dispatch = dispatch.replace(arm(word), f"                {idx} => ")
+dispatch = dispatch.replace("match self.peek_kind()", "match self.declaration_head(file.routes.is_some())?")
+dispatch = dispatch.replace('TokenKind::Ident(w) if matches!(w.as_str(), "always" | "after" | "never")', "24")
+dispatch = dispatch.replace('TokenKind::Ident(w) if LAUNCH.contains(&w.as_str())', "25")
+dispatch = dispatch.replace('TokenKind::Newline | TokenKind::Punct(";")', "26")
+dispatch = dispatch.replace("TokenKind::Eof", "27").replace('TokenKind::Punct("/-")', "28")
+assert "TokenKind::" not in dispatch
+file.write_text(code[:a] + (adapter / "heads.rs").read_text() + "\n" + dispatch + code[b:])
+replace("parser.rs", "    fn action(&mut self, comp_name:",
+        "    // K commits the cursor and child depth", "")
+replace("parser.rs", "    /// " + chr(96) + "fn name(param:",
+        "    /// One line of " + chr(96) + "attr=literal",
+        (adapter / "signatures.rs").read_text() + "\n")
+replace("parser.rs", "fn duplicate<T>(", "impl Parser<'_> {", "")
+replace("parser.rs", "fn describe(k: &TokenKind)", "// Thin projections in the integration copy.",
+        (adapter / "printed.rs").read_text() + "\n")
+replace("parser.rs", "        if !matches!(self.peek_kind(), TokenKind::Indent) {",
+        "        self.block_rest(item)", """        let (tokens, _) = self.loan.get_or_init(|| self.token_window(0, self.tokens.len()));
+        let r = syntax_ffi::cs_p_indent(self.pos.try_into().unwrap(), tokens).unwrap();
+        assert!(r.status <= 1);
+        self.pos = r.value as usize;
+        if r.status == 0 { return Ok(Vec::new()); }
+""")
+replace("parser.rs", "        let body = self.block(item)?;", "    // ---- declarations", """        let body = self.block(item)?;
+        let mut dst = vec![0; construct.len() + 64];
+        let n = syntax_ffi::cs_p_required(
+            body.len().try_into().unwrap(), construct.as_bytes(), &mut dst,
+        ).unwrap();
+        assert_ne!(n, u32::MAX);
+        if n == 0 { return Ok(body); }
+        dst.truncate(n as usize);
+        Err(SyntaxError {
+            id: "syntax-empty-block",
+            message: String::from_utf8(dst).unwrap(),
+            span,
+        })
+    }
+
+""")

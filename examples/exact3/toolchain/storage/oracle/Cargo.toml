@@ -11,3 +11,4 @@ exact-toolchain = { path = "reference/toolchain" }
 serde_json = "1"
 rustix = { version = "1", features = ["fs"] }
 serde = { version = "1", features = ["derive"] }
+exact-grants = { path = "reference/grants" }

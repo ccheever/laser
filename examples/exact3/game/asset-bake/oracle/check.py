@@ -86,6 +86,17 @@ def replay(line):
     if kind=="pack":
         enc,w,h,px,answer=args
         return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
+    if kind=="walk":
+        return f'return ab_walk_case(src:{raw(args[1])}, expected:{raw(args[2])}, injected:{args[0]})'
+    if kind=="modelstats":
+        return f'return ab_modelstats_case(src:{raw(args[1])}, expected:{raw(args[2])}, mask:{args[0]})'
+    if kind=="normalize":
+        return f'return ab_normalize_case(src:{raw(args[2])}, expected:{raw(args[3])}, bits:{args[0]}, code:{args[1]})'
+    if kind=="sheet":
+        return 'return ab_sheet_case('+', '.join(f'{key}:{raw(v)}' for key,v in zip(('header','names','rects','src','result','pixels'),args))+')'
+    if kind=="disk":
+        scenario,seed,trace,obs=args
+        return f'return ab_disk_case(scenario:{scenario}, seed:{seed}, trace:{raw(trace)}, obs:{raw(obs)})'
     if kind=="resample":
         w,h,size,srgb,src,expected=args
         return f'return ab_resample_case(src:{raw(src)}, expected:{raw(expected)}, w:{w}, h:{h}, size:{size}, srgb:{srgb})'
@@ -108,6 +119,11 @@ def rust(name):
     lib = target / profile
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy("oracle/zlib.rs",d)
+    shutil.copy("oracle/disk.rs",d)
+    shutil.copy("oracle/sheet.rs",d)
+    shutil.copy("oracle/model_facts.rs",d)
+    shutil.copy(root/'tests/models/mod.rs',d/'models.rs')
+    shutil.copy(root.parent/'clips/tests/fixtures/indexed.hex',d)
     for part in ["gltf_json","gltf_document","gltf_accessor"]:
         shutil.copy(root/f"src/{part}.rs",d)
     shutil.copy("oracle/document.rs",d)
@@ -118,6 +134,7 @@ def rust(name):
         data=read(mod)
         a=data.index(start)
         return data[a:data.index(end,a)]
+    (d/"walk.rs").write_text(Path('oracle/walk.rs').read_text()+section('disk','fn walk(', '/// The memo:'))
     (d/"budget.rs").write_text(read("gltf_animation_budget")+
         "\nimpl Budget { pub fn spent(&self)->usize {self.used} }\n")
     (d/"model.rs").write_text(section("lib","pub struct Fault","    pub(crate) fn nearest")+"}\n"+
@@ -186,9 +203,15 @@ def module(name):
     source=Path(name).read_text()
     if name=="vendor/game/math/scalar.lsrk":
         return source[:source.index("pub fn gm_sin(")]
+    if name=="vendor/game/asset/animation.lsrk":
+        return source[:source.index("@export_abi\npub fn ga_curve(")]
+    if name=="vendor/game/asset/model.lsrk":
+        return source[:source.index("// A failed lookup")]
+    if name=="vendor/game/asset/record.lsrk":
+        return source[source.index("@export_abi\npub fn ga_palette"):source.index("fn ga_put_rect")]
     if name=="vendor/game/asset/lib.lsrk":
         # Common byte helpers and constants precede the first crate export.
-        return source[:source.index("@export_abi")]
+        return source[:source.index("@export_abi",source.index("pub fn ga_hash("))]
     return re.sub(r'(?m)^from "fields.lsrk" import .*$', '', source)
 
 
@@ -241,6 +264,11 @@ wasm = int(run("node", "oracle/wasm.mjs", d / "suite.wasm"))
 assert wasm == a
 mutants = []
 for group, before, after in [
+        ("walk","entry[0]==46","entry[0]==47"),
+        ("normalize","*scale\n","*scale+1.0\n"),
+        ("modelstats","facts[3]=facts[3]/3","facts[3]=facts[3]/2"),
+        ("sheet","let v=(a/n)|","let v=(a/n+1)|"),
+        ("disk","s[2]+=1\n\t\t\ts[3]+=1","s[2]+=1\n\t\t\ts[3]+=2"),
         ("settings","h[10]=t[0]", "h[10]=t[0]+1"),
         ("manifest","h[3]>16384","h[3]>=16384"),
         ("resample","let weight=wx*wy","let weight=wx*wy*0.5"),

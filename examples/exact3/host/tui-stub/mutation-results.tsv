@@ -1,4 +1,124 @@
 file	line	class	was	became	result
+surface/args.lsrk	12	1	progress.len<4	true	refused
+surface/args.lsrk	12	1	progress.len<4	false	refused
+surface/args.lsrk	12	1	<	<=	refused
+surface/args.lsrk	22	1	!=	==	refused
+surface/args.lsrk	22	1	err.tag!=PLAN_OK	false	refused
+surface/args.lsrk	23	1	==	!=	refused
+surface/args.lsrk	26	1	list	true	refused
+surface/args.lsrk	26	1	list	false	refused
+surface/args.lsrk	28	1	arity!=count	false	refused
+surface/args.lsrk	28	1	!=	==	refused
+surface/args.lsrk	32	1	not nodes.push(cells.at(args.start+i))	true	refused
+surface/args.lsrk	32	1	not	(removed)	refused
+surface/args.lsrk	32	1	not nodes.push(cells.at(args.start+i))	false	refused
+surface/args.lsrk	34	1	not nodes.push(root)	true	refused
+surface/args.lsrk	34	1	not	(removed)	refused
+surface/args.lsrk	34	1	not nodes.push(root)	false	refused
+surface/args.lsrk	42	1	tag==2	false	refused
+surface/args.lsrk	42	1	tag==2	true	refused
+surface/args.lsrk	42	1	==	!=	refused
+surface/args.lsrk	45	1	as_u64(bytes)+as_u64(size)<=as_u64(text.len)	true	refused
+surface/args.lsrk	45	1	as_u64(bytes)+as_u64(size)<=as_u64(text.len)	false	refused
+surface/args.lsrk	46	1	<	<=	refused
+surface/args.lsrk	48	1	>=	>	refused
+surface/args.lsrk	48	1	tag>=5	true	refused
+surface/args.lsrk	48	1	tag>=5	false	refused
+surface/args.lsrk	52	1	<	<=	refused
+surface/args.lsrk	53	1	not	(removed)	refused
+surface/args.lsrk	53	1	not nodes.push(cells.at(span.start+j))	false	refused
+surface/args.lsrk	53	1	not nodes.push(cells.at(span.start+j))	true	refused
+surface/args.lsrk	54	1	i<header.len and i<data.len	false	refused
+surface/args.lsrk	54	1	i<header.len and i<data.len	true	refused
+surface/args.lsrk	54	1	<	<=	refused
+surface/args.lsrk	54	1	<	<=	refused
+surface/args.lsrk	60	1	>	>=	refused
+surface/args.lsrk	60	1	nodes.len>header.len or nodes.len>data.len or bytes>text.len	true	refused
+surface/args.lsrk	60	1	>	>=	refused
+surface/args.lsrk	60	1	nodes.len>header.len or nodes.len>data.len or bytes>text.len	false	refused
+surface/args.lsrk	60	1	or	and	refused
+surface/args.lsrk	60	1	or	and	refused
+surface/args.lsrk	60	1	>	>=	refused
+surface/conversion.lsrk	7	1	depth>64	false	refused
+surface/conversion.lsrk	8	1	reply	true	refused
+surface/conversion.lsrk	11	1	not	(removed)	refused
+surface/conversion.lsrk	13	1	and	or	refused
+surface/conversion.lsrk	14	1	==	!=	refused
+surface/conversion.lsrk	14	1	kind==4 and tag==5	true	refused
+surface/conversion.lsrk	15	1	not	(removed)	refused
+surface/conversion.lsrk	17	1	==	!=	refused
+surface/conversion.lsrk	17	1	==	!=	refused
+surface/conversion.lsrk	20	1	and	or	refused
+surface/conversion.lsrk	20	1	==	!=	refused
+surface/conversion.lsrk	22	1	==	!=	refused
+surface/conversion.lsrk	23	1	!=	==	refused
+surface/conversion.lsrk	23	1	tag!=0	false	refused
+surface/conversion.lsrk	23	1	tag!=0	true	refused
+surface/conversion.lsrk	24	1	==	!=	refused
+surface/conversion.lsrk	26	1	kind==1	false	refused
+surface/conversion.lsrk	27	1	tag!=1	true	refused
+surface/conversion.lsrk	27	1	!=	==	refused
+surface/conversion.lsrk	29	1	kind==2	false	refused
+surface/conversion.lsrk	30	1	kind==3	false	refused
+surface/conversion.lsrk	31	1	==	!=	refused
+surface/conversion.lsrk	31	1	kind==4	false	refused
+surface/conversion.lsrk	31	1	kind==4	true	refused
+surface/conversion.lsrk	32	1	==	!=	refused
+surface/conversion.lsrk	33	1	not	(removed)	refused
+surface/conversion.lsrk	36	1	not elem	true	refused
+surface/conversion.lsrk	37	1	tag!=6	false	refused
+surface/conversion.lsrk	39	1	!=	==	refused
+surface/conversion.lsrk	50	1	not	(removed)	refused
+surface/conversion.lsrk	50	1	not plan_writer_u8(edit dst: buf,v: as_u8(action))	true	refused
+surface/conversion.lsrk	52	1	not plan_writer_f64(edit dst: buf,v: payload)	true	refused
+surface/conversion.lsrk	54	1	payload>1	false	refused
+surface/conversion.lsrk	55	1	not	(removed)	refused
+surface/conversion.lsrk	56	1	==	!=	refused
+surface/conversion.lsrk	56	1	action==2	true	refused
+surface/conversion.lsrk	57	1	not	(removed)	refused
+surface/conversion.lsrk	59	1	payload>0xffffffff	true	refused
+surface/conversion.lsrk	60	1	not plan_writer_u32(edit dst: buf,v: as_u32(payload))	true	refused
+surface/conversion.lsrk	62	1	not plan_writer_into_vec(edit dst: buf,edit result: dst)	false	refused
+surface/frames.lsrk	4	1	>	>=	SURVIVED
+surface/frames.lsrk	4	1	not (n>0.0)	true	refused
+surface/frames.lsrk	5	1	pixels and n>=4294967295.0	false	refused
+surface/frames.lsrk	6	1	>=	>	SURVIVED
+surface/frames.lsrk	6	1	n>=18446744073709551616.0	true	refused
+surface/frames.lsrk	6	1	n>=18446744073709551616.0	false	SURVIVED
+surface/frames.lsrk	12	1	value.len==0 or not (n>=0.0) or (f64_to_bits(n)>>52)==2047	false	refused
+surface/frames.lsrk	12	1	>=	>	refused
+surface/frames.lsrk	13	1	false	true	refused
+surface/frames.lsrk	14	1	true	false	refused
+surface/frames.lsrk	18	1	>=	>	SURVIVED
+surface/frames.lsrk	18	1	prefix.len>=dst.len or value.len>=dst.len-prefix.len	false	refused
+surface/frames.lsrk	31	1	and	or	refused
+surface/frames.lsrk	31	1	>	>=	refused
+surface/frames.lsrk	31	1	or	and	refused
+surface/frames.lsrk	31	1	<	<=	refused
+surface/frames.lsrk	31	1	or	and	refused
+surface/frames.lsrk	31	1	!=	==	refused
+surface/frames.lsrk	32	1	==	!=	refused
+surface/frames.lsrk	39	1	pixels	false	refused
+surface/frames.lsrk	39	1	pixels	true	refused
+surface/frames.lsrk	40	1	(mask&1)!=0	true	refused
+surface/frames.lsrk	41	1	base_validate(fmt)!=as_u64(fmt.len)	true	refused
+surface/frames.lsrk	41	1	!=	==	refused
+surface/frames.lsrk	41	1	base_validate(fmt)!=as_u64(fmt.len)	false	refused
+surface/frames.lsrk	43	1	==	!=	refused
+surface/frames.lsrk	43	1	f==0	true	refused
+surface/frames.lsrk	44	1	!=	==	refused
+surface/frames.lsrk	44	1	(mask&2)!=0	true	refused
+surface/frames.lsrk	44	1	(mask&2)!=0	false	refused
+surface/frames.lsrk	45	1	!=	==	refused
+surface/frames.lsrk	45	1	base_validate(raster)!=as_u64(raster.len)	false	refused
+surface/frames.lsrk	47	1	==	!=	refused
+surface/frames.lsrk	48	1	!=	==	refused
+surface/frames.lsrk	49	1	base_validate(fit)!=as_u64(fit.len)	false	refused
+surface/frames.lsrk	49	1	!=	==	refused
+surface/frames.lsrk	51	1	s==0	true	refused
+surface/frames.lsrk	51	1	s==0	false	refused
+surface/frames.lsrk	51	1	==	!=	refused
+surface/frames.lsrk	55	1	err!=0	true	refused
 reload/hot.lsrk	9	1	op==7	false	refused
 reload/hot.lsrk	10	1	op==8	false	refused
 reload/hot.lsrk	15	1	s.len<5	true	refused
@@ -159,6 +279,46 @@ reload/native.lsrk	21	1	op==10 or op==11	true	refused
 reload/native.lsrk	21	1	==	!=	refused
 reload/native.lsrk	27	1	active	true	refused
 reload/native.lsrk	27	1	active	false	refused
+surface/properties.lsrk	7	1	n==0xffffffff	false	refused
+surface/properties.lsrk	15	1	cursor==1	false	refused
+surface/properties.lsrk	16	1	cursor==2	true	refused
+surface/properties.lsrk	16	1	==	!=	refused
+surface/properties.lsrk	16	1	cursor==2	false	refused
+surface/properties.lsrk	17	1	==	!=	refused
+surface/properties.lsrk	17	1	group==2	true	refused
+surface/properties.lsrk	18	1	cursor==0	false	refused
+surface/properties.lsrk	18	1	==	!=	refused
+surface/properties.lsrk	19	1	==	!=	refused
+surface/properties.lsrk	20	1	cursor==2	true	refused
+surface/properties.lsrk	21	1	==	!=	refused
+surface/properties.lsrk	21	1	cursor==3	true	refused
+surface/properties.lsrk	22	1	cursor==4	false	refused
+surface/properties.lsrk	22	1	==	!=	refused
+surface/properties.lsrk	23	1	cursor==5	false	refused
+surface/properties.lsrk	23	1	==	!=	refused
+surface/properties.lsrk	24	1	cursor==6	true	refused
+surface/properties.lsrk	26	1	cursor==0	false	refused
+surface/properties.lsrk	27	1	cursor==1	true	refused
+surface/properties.lsrk	28	1	cursor==2	true	refused
+surface/properties.lsrk	28	1	==	!=	refused
+surface/properties.lsrk	29	1	cursor==3	false	refused
+surface/properties.lsrk	30	1	cursor==4	false	refused
+surface/properties.lsrk	31	1	==	!=	refused
+surface/properties.lsrk	32	1	==	!=	refused
+surface/properties.lsrk	33	1	==	!=	refused
+surface/properties.lsrk	34	1	cursor==2	true	refused
+surface/properties.lsrk	35	1	==	!=	refused
+surface/properties.lsrk	35	1	cursor==3	false	refused
+surface/properties.lsrk	35	1	cursor==3	true	refused
+surface/properties.lsrk	36	1	group==5	true	refused
+surface/properties.lsrk	37	1	cursor==0	true	refused
+surface/properties.lsrk	37	1	==	!=	refused
+surface/properties.lsrk	38	1	cursor==1	true	refused
+surface/properties.lsrk	38	1	cursor==1	false	refused
+surface/properties.lsrk	39	1	cursor==2	false	refused
+surface/properties.lsrk	39	1	cursor==2	true	refused
+surface/properties.lsrk	40	1	cursor==3	false	refused
+surface/properties.lsrk	40	1	cursor==3	true	refused
 reload/ring.lsrk	8	1	<	<=	refused
 reload/ring.lsrk	8	1	state.len<3	true	refused
 reload/ring.lsrk	8	1	state.len<3	false	refused
@@ -199,6 +359,46 @@ reload/ring.lsrk	33	1	action!=3 or count<2	false	refused
 reload/ring.lsrk	33	1	!=	==	refused
 reload/ring.lsrk	33	1	<	<=	refused
 reload/ring.lsrk	33	1	or	and	refused
+surface/session.lsrk	10	1	state.len<2	true	refused
+surface/session.lsrk	10	1	state.len<2	false	refused
+surface/session.lsrk	16	1	op==1	false	refused
+surface/session.lsrk	19	1	==	!=	refused
+surface/session.lsrk	19	1	or	and	refused
+surface/session.lsrk	19	1	op==5 or op==6 or op==7	true	refused
+surface/session.lsrk	20	1	==	!=	refused
+surface/session.lsrk	23	1	==	!=	refused
+surface/session.lsrk	23	1	==	!=	refused
+surface/session.lsrk	23	1	op==3 or op==4 or op==2 or op==8 or op==9	false	refused
+surface/session.lsrk	24	1	x==0	false	refused
+surface/session.lsrk	25	1	op==3	true	refused
+surface/session.lsrk	26	1	==	!=	refused
+surface/session.lsrk	35	1	!=	==	refused
+surface/session.lsrk	35	1	op!=2 and op!=8 and op!=9	false	refused
+surface/session.lsrk	35	1	and	or	refused
+surface/session.lsrk	35	1	!=	==	refused
+surface/session.lsrk	48	1	<	<=	refused
+surface/session.lsrk	49	1	==	!=	refused
+surface/session.lsrk	49	1	keys[i]==target	true	refused
+surface/session.lsrk	53	1	<	<=	refused
+surface/session.lsrk	54	1	!=	==	refused
+surface/session.lsrk	54	1	keys[i]!=target	false	refused
+surface/session.lsrk	62	1	dst.len<s.len	false	refused
+surface/session.lsrk	62	1	<	<=	refused
+surface/session.lsrk	62	1	dst.len<s.len	true	refused
+surface/session.lsrk	63	1	<	<=	refused
+surface/session.lsrk	69	1	code==2	false	refused
+surface/session.lsrk	70	1	code==8	true	refused
+surface/session.lsrk	71	1	code==9	true	refused
+surface/session.lsrk	72	1	==	!=	refused
+surface/session.lsrk	74	1	==	!=	refused
+surface/session.lsrk	75	1	==	!=	refused
+surface/session.lsrk	75	1	==	!=	refused
+surface/session.lsrk	75	1	or	and	refused
+surface/session.lsrk	75	1	code==18 or code==19	false	refused
+surface/session.lsrk	76	1	==	!=	refused
+surface/session.lsrk	77	1	code==21	false	refused
+surface/session.lsrk	78	1	code==22	true	refused
+surface/session.lsrk	78	1	code==22	false	refused
 reload/shape.lsrk	13	1	==	!=	refused
 reload/shape.lsrk	14	1	kind==2	true	refused
 reload/shape.lsrk	31	1	>=	>	refused
@@ -239,6 +439,46 @@ reload/shape.lsrk	73	1	code==36	false	refused
 reload/shape.lsrk	74	1	code==37	false	refused
 reload/shape.lsrk	75	1	code==38	false	refused
 reload/shape.lsrk	76	1	==	!=	refused
+surface/signature.lsrk	10	1	!=	==	refused
+surface/signature.lsrk	10	1	or	and	refused
+surface/signature.lsrk	10	1	rows.len%4!=0 or base_validate(key)!=as_u64(key.len)	true	refused
+surface/signature.lsrk	10	1	rows.len%4!=0 or base_validate(key)!=as_u64(key.len)	false	refused
+surface/signature.lsrk	10	1	!=	==	refused
+surface/signature.lsrk	12	1	<	<=	refused
+surface/signature.lsrk	15	1	or	and	refused
+surface/signature.lsrk	15	1	end<start or end>names.len	false	refused
+surface/signature.lsrk	15	1	end<start or end>names.len	true	refused
+surface/signature.lsrk	15	1	<	<=	refused
+surface/signature.lsrk	15	1	>	>=	refused
+surface/signature.lsrk	16	2	-	+	refused
+surface/signature.lsrk	17	1	base_validate(name)!=as_u64(name.len)	false	refused
+surface/signature.lsrk	17	1	!=	==	refused
+surface/signature.lsrk	17	1	base_validate(name)!=as_u64(name.len)	true	refused
+surface/signature.lsrk	18	1	and	or	refused
+surface/signature.lsrk	18	1	==	!=	refused
+surface/signature.lsrk	18	1	name.len==key.len and name.eq_at(0,key)	false	refused
+surface/signature.lsrk	18	1	name.len==key.len and name.eq_at(0,key)	true	refused
+surface/signature.lsrk	19	2	+	-	refused
+surface/signature.lsrk	19	2	+	-	refused
+surface/signature.lsrk	19	2	+	-	refused
+surface/signature.lsrk	19	3	3	2	refused
+surface/signature.lsrk	19	3	3	4	refused
+surface/signature.lsrk	20	1	sig.first_param>params.len	false	refused
+surface/signature.lsrk	20	1	sig.first_param>params.len	true	refused
+surface/signature.lsrk	20	1	>	>=	refused
+surface/signature.lsrk	21	1	>	>=	refused
+surface/signature.lsrk	21	1	sig.param_count>params.len-sig.first_param	true	refused
+surface/signature.lsrk	21	1	sig.param_count>params.len-sig.first_param	false	refused
+surface/signature.lsrk	21	2	-	+	refused
+surface/signature.lsrk	22	1	sig.param_count>=dst.len	true	refused
+surface/signature.lsrk	22	1	sig.param_count>=dst.len	false	refused
+surface/signature.lsrk	22	1	>=	>	refused
+surface/signature.lsrk	22	3	0xffffffff	0x100000000	refused
+surface/signature.lsrk	22	3	0xffffffff	0xfffffffe	refused
+surface/signature.lsrk	24	1	<	<=	refused
+surface/signature.lsrk	24	2	+	-	refused
+surface/signature.lsrk	24	2	+	-	refused
+surface/signature.lsrk	25	2	+	-	refused
 reload/status.lsrk	8	1	!=	==	refused
 reload/status.lsrk	9	1	op==0	false	refused
 reload/status.lsrk	10	1	>	>=	refused

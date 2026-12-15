@@ -92,8 +92,19 @@ test('sites',body,[
     ('_access','+%as_u64(sites.rows.len)','+%1'),
     ('_encode','let at=sites.work+1','let at=sites.work'),
     ('_clone','len: part.len), work: sites.work','len: part.len), work: PLAN_NONE'),
-    ('_compare','l.result!=r.result','l.result!=l.result')])
+    ('_compare','l.result!=r.result','l.result!=l.result'),
+    ('_publish','sites.rows=PlanRange(start: mark, len: candidate.len)','sites.rows=PlanRange(start: mark, len: 0)'),
+    ('_iter','return plan_range_iter(span:, limit: rows.len)','return plan_range_iter(span:, limit: 0)')])
 evidence['files']['plan/src/collection/write_sites.rs']=2
+shutil.copyfile(oracle/'messages.rs',work/'messages.rs')
+trace=probe('messages')
+body=source('const PLAN_MESSAGES_TRACE: Slice[u8]='+trace+'\n'+(oracle/'messages.lsrk').read_text())
+verify('messages',body)
+test('messages',body,[
+    ('_quote','b"collection "','b"Collection "'),
+    ('_fetch','return dst.push(96)','return dst.push(97)'),
+    ('_operation','a: b"collection_sites"','a: b"collection_site"'),
+    ('_reason','declare exactly one collection','declare one collection')])
 shutil.copyfile(oracle/'pointers.rs',work/'pointers.rs')
 trace=probe('pointers')
 body=source('const PLAN_POINTER_TRACE: Slice[u8]='+trace+'\n'+(oracle/'pointers.lsrk').read_text())
@@ -105,6 +116,18 @@ test('pointers',body,[
     ('_kind','kinds.push(kind&255)','kinds.push(kind)'),
     ('_prefix','if cmp==-2 or','if cmp==2 or'),
     ('_tie','if pointers.at(first+y).len==0: return x','if pointers.at(first+y).len==0: return y')])
+entry=(oracle/'paths.lsrk').read_text()
+verify('paths',source(entry))
+run(laser,'build','paths.lsrk','--target=native64','--release','--lean',
+    '--emit-abi','pathsabi','--static-lib','libpaths.a',rung=1)
+env['PATHS_BINDINGS']=str(work/'pathsabi/paths.rs')
+run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'paths.rs',
+    '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,
+    '-L.','-lstatic=paths','-o','paths')
+generated,graph,invalid,tokens,conflicts=json.loads(run('./paths'))
+assert generated>=1000000 and all(0<n<generated for n in (graph,invalid,tokens,conflicts))
+evidence['paths']=dict(generated=generated,graphql=graph,invalid_utf8=invalid,
+                       tokenized=tokens,bad_pointer=conflicts)
 evidence['files']['plan/src/collection.rs']=2
 shutil.copyfile(oracle/'frame.rs',work/'frame.rs')
 trace=probe('frame')
@@ -157,14 +180,19 @@ env['ADMIT_BINDINGS']=str(work/'admitabi/admit.rs')
 run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'admit.rs',
     '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,
     '-L.','-lstatic=admit','-o','admit')
-calls,unique,counts,samples=json.loads(run('./admit'))
+calls,unique,counts,samples,generated=json.loads(run('./admit'))
+assert len(generated)==4 and all(sum(row)>=1000000 and all(row[:3]) for row in generated)
 assert calls==captured==472 and unique==distinct and sum(counts)==calls+4*unique
 assert all(counts) and samples>=20
 sample=work/'admit.bin'
-evidence['admit']=dict(selected=calls,distinct=unique,counts=counts,samples=samples,sha256=sha(sample))
+evidence['admit']=dict(selected=calls,distinct=unique,counts=counts,samples=samples,
+                       generated=generated,sha256=sha(sample))
 trace=literal(sample.read_bytes())
 body=source('const PLAN_ADMIT_TRACE: Slice[u8]='+trace+'\n'+entry+'\n'+(oracle/'admit_test.lsrk').read_text())
 test('admit_trace',body,[
+    ('_patch','body[at]=PLAN_COLLECTION_EACH','body[at]=PLAN_COLLECTION_ORDINARY_EACH'),
+    ('_digest','v: digest): return false','v: 0): return false'),
+    ('_counted','edit instructions:)!=0: return PLAN_NONE\n\treturn visits','edit instructions:)!=0: return PLAN_NONE\n\treturn 0'),
     ('_normalize','normalized[at]=PLAN_COLLECTION_ORDINARY_EACH','normalized[at]=PLAN_COLLECTION_EACH'),
     ('_direction','descending: (order>>32)==1','descending: (order>>32)!=1'),
     ('_virtual','if not virtualized or repeat.arm!=list.arm','if virtualized or repeat.arm!=list.arm'),
@@ -173,6 +201,8 @@ test('admit_trace',body,[
     ('_unit','if len==1 or len!=as_u32(hit)','if len==1 or len==as_u32(hit)'),
     ('_status','id: d.pending, initial: true','id: d.pending, initial: false'),
     ('_served','if ty.kind.wire!=5 or ty.elem!=d.shape','if ty.kind.wire==5 or ty.elem!=d.shape')])
+from integrate import integrated
+integrated(run,verify,source,work,oracle,rust,evidence)
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

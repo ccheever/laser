@@ -22,11 +22,12 @@ sizes, stream positions, limits and times in u64. Never store a loan in a
 job or serialize an address. Only checked constructors can admit a row to
 an owner. Public field access alone conveys no authority.
 
-At compiler 2f0700f0 stage the shared file next to each consumer and use
+At compiler 9d7587d8 stage the shared file next to each consumer and use
 `from "types.lsrk" import XtcSpan` for the names used. Native imports
 cover all 26 flat integer declarations. A two-consumer experiment
 (oracle/records.py) constructed and checked 145 fields in each module
-and passed all records to a sibling and back by value on 2f0700f0.
+and passed all records to a sibling and back by value on 2f0700f0
+and 9d7587d8.
 Contract-free, read-only integer record calls can cross this K module
 boundary. Keep the public host ABI on scalars and slices. Join bodies
 using mutable record arguments, private helpers, sums, arena arguments,

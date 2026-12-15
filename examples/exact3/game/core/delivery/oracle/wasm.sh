@@ -7,3 +7,4 @@ cat "$here/folds.lsrk" >> tests.lsrk
 "$LASER" build tests.lsrk --release --lean --target=wasm32 -o tests.wasm \
     --wasm-ld-arg -zstack-size=1048576
 node "$here/wasm.mjs" | tee wasm.json
+(cd "$here/../.." && bash delivery/oracle/fault.sh garden-wasm) | tee garden-wasm.log

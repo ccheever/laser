@@ -171,6 +171,7 @@ impl Output {
                 | SliceTail { span, .. }
                 | SliceTake { span, .. }
                 | FixedAsSlice { span, .. }
+                | ArenaAsSlice { span, .. }
                 | SliceReadLe { span, .. }
                 | V128LoadU { span, .. }
                 | V128Or { span, .. }

@@ -228,3 +228,118 @@ EDITS.update({
     "live_cutoff": ("cutoff: f64_from_bits(msg[9]), edit slot:", "cutoff: f64_from_bits(msg[8]), edit slot:"),
     "live_timer": ("slot[3]=msg[6]", "slot[3]=0"),
 })
+
+EDITS.update({
+    "site_occurrence": ("var chosen=occurrence", "var chosen=fixed"),
+    "site_declaration": ("chosen==0 and mode==0: chosen=declaration", "chosen==0 and mode==1: chosen=declaration"),
+    "site_handler": ("chosen==0 and mode==3: chosen=declaration", "chosen==0 and mode==2: chosen=declaration"),
+    "site_live": ("mode==2 and chosen!=0", "mode==2 and chosen==0"),
+    "site_role": ("else if repeated!=0:", "else if repeated==0:"),
+    "site_time": ("else if live!=0: source=3", "else if live!=0: source=0"),
+    "site_shown": ("var shown=live", "var shown: u64=0"),
+    "site_span": ("first+as_u64(events.len)>0x100000000", "first+as_u64(events.len)>=0x100000000"),
+    "site_event": ("if result>=2: msg[0]=result-1", "if result>=2: msg[0]=result"),
+})
+
+EDITS.update({
+    "payload_pointer": ("kind>=40 and kind<=42", "kind>40 and kind<=42"),
+    "payload_up": ("kind>=40 and kind<=42", "(kind==40 or kind==42)"),
+    "payload_full": ("and bound>=declared: take=0", "and bound>declared: take=0"),
+    "payload_control": ("if declared>bound:", "if declared>=bound:"),
+    "payload_record": ("if declared-bound>1: take=2", "if declared-bound>2: take=2"),
+    "payload_pair": ("if offered!=3 or kind!=17", "if offered!=3 and kind!=17"),
+    "payload_reorder": ("and declared-bound>2: take=3", "and declared-bound>3: take=3"),
+    "payload_limit": ("kind>255 or declared>0xffffffff", "kind>255 or declared>=0xffffffff"),
+})
+
+EDITS.update({
+    "canonical_header": ("bits: 0x31435845", "bits: 0x31435844"),
+    "canonical_clock": ("bits: s.clock, width: 8", "bits: settled, width: 8"),
+    "canonical_flat": ("msg[0]=cursor+1", "msg[0]=cursor"),
+    "canonical_mount": ("bits: settled, width: 8", "bits: s.clock, width: 8"),
+    "canonical_router": ("if router!=as_u64(i)+1", "if router!=as_u64(i)"),
+    "canonical_omit": ("i!=0 or (flags&2)==0", "i==0 or (flags&2)==0"),
+    "canonical_opaque": ("msg[2]=flags&1", "msg[2]=flags&2"),
+    "canonical_quadratic": ("msg[1]=count+count*count", "msg[1]=count*count"),
+    "canonical_empty": ("if count==0: msg[1]=1", "if count==0: msg[1]=0"),
+    "canonical_offset": ("if at>=skip:", "if at>skip:"),
+    "canonical_row": ("bits: as_u64(stop-start), width: 8", "bits: as_u64(stop), width: 8"),
+    "canonical_bytes": ("bits: as_u64(bytes[j]), width: 1", "bits: as_u64(bytes[start]), width: 1"),
+})
+
+EDITS.update({
+    "tail_pairs": ("msg.len<3 or timers.len%2!=0", "msg.len<3 or timers.len%2==0"),
+    "tail_flag": ("if timers[2*t]>1", "if timers[2*t]>2"),
+    "tail_modals": ("cursor: 0, bits: n, width: 8", "cursor: 0, bits: n+1, width: 8"),
+    "tail_length": ("bits: size, width: 8", "bits: size+1, width: 8"),
+    "tail_word": ("bits: rows.at(at), width:", "bits: rows.at(at-1), width:"),
+    "tail_count": ("bits: as_u64(count), width: 8", "bits: as_u64(count), width: 4"),
+    "tail_armed": ("bits: armed, width: 1", "bits: armed^1, width: 1"),
+    "tail_deadline": ("bits: timers[2*t+1], width: 8", "bits: timers[2*t], width: 8"),
+})
+
+EDITS.update({
+    "route_ids": ("if mapped==rank:", "if mapped!=rank:"),
+    "route_alias": ("==id: return as_u32(item)-1", "==id: return as_u32(item)"),
+    "route_selection": ("bits: as_u64(text[pos+i]), width: 1", "bits: as_u64(text[pos]), width: 1"),
+    "route_width": ("bits: as_u64(width), width: 8", "bits: as_u64(width), width: 4"),
+    "route_raw": ("if raw: cursor=", "if not raw: cursor="),
+    "route_epoch": ("if raw: cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[0], width: 8", "if raw: cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[1], width: 8"),
+    "route_tabs": ("bits: facts[2], width: 8", "bits: facts[1], width: 8"),
+    "route_depth": ("bits: count, width: 8)\n\t\tfor visit", "bits: count+1, width: 8)\n\t\tfor visit"),
+    "route_mapped": ("bits: as_u64(mapped), width: 8", "bits: facts[at], width: 8"),
+    "route_map": ("msg[3+as_u32(dest)]=facts[at]", "msg[3+as_u32(dest)]=as_u64(mapped)"),
+    "route_page": ("let dest=as_u64(rank)-offset", "let dest=as_u64(rank)"),
+    "route_trailing": ("if at!=facts.len or pos!=text.len", "if at!=facts.len and pos!=text.len"),
+})
+
+EDITS.update({
+    "scene_order": ("children[children.len-1-i]", "children[i]"),
+    "scene_slot": ("msg[0]!=walk.at(n-1)", "msg[0]!=walk.at(n-2)"),
+    "scene_missing": ("var site: u64=0xffffffff", "var site: u64=0"),
+    "scene_site": ("if msg[1]!=0: site=msg[1]-1", "if msg[1]!=0: site=msg[1]"),
+    "scene_level": ("base: n-2, depth: depth+1", "base: n-2, depth: depth"),
+    "scene_depth": ("bits: depth, width: 4", "bits: depth+1, width: 4"),
+    "scene_peek": ("let peek=msg[3]!=0", "let peek=msg[3]==0"),
+    "scene_empty": ("if text.len==0:\n\t\t\tcursor+=1", "if text.len==0:\n\t\t\tcursor+=2"),
+    "scene_work": ("if not peek: msg[0]=2", "if not peek: msg[0]=0"),
+    "scene_reread": ("msg[1]=walk.at(walk.len-1)", "msg[1]=walk.at(walk.len-2)"),
+    "scene_span": ("msg[1]>0x100000000 or msg[3]>1", "msg[1]>0x100000000 or msg[3]>2"),
+})
+
+EDITS.update({
+    "cells_present": ("msg[0]=1\n\t\treturn 0\n\tif facts.len<2", "msg[0]=0\n\t\treturn 0\n\tif facts.len<2"),
+    "cells_omit": ("if not omit and facts[at]==0", "if facts[at]==0"),
+    "cells_page": ("if not omit and facts[at]==0", "if not omit"),
+    "cells_span": ("if facts[i]<=end or facts[i]>as_u64(bytes.len)", "if facts[i]<end or facts[i]>as_u64(bytes.len)"),
+    "cells_flag": ("bytes[pos+1]==1: flag=1", "bytes[pos+1]==0: flag=1"),
+    "cells_part": ("bits: flag, width: 1", "bits: flag, width: 2"),
+    "cells_mutation": ("bits: facts[1], width: 8", "bits: facts[0], width: 8"),
+    "cells_pending": ("bytes[pos+1]==1: pending=1", "bytes[pos+1]==0: pending=1"),
+    "cells_failure": ("if bytes[stop]==5: failed=1", "if bytes[stop]==4: failed=1"),
+    "cells_work": ("msg[1]=facts[0]+facts[1]", "msg[1]=facts[0]"),
+})
+
+EDITS.update({
+    "chain_empty": ("if end-start<2: return 0", "if end-start<1: return 0"),
+    "chain_decimal": ("if id>0xffffffff: return 0", "if id>=0xffffffff: return 0"),
+    "chain_digits": ("if data[i]<48 or data[i]>57: return 0", "if data[i]<48 or data[i]>97: return 0"),
+    "chain_kind": ("(entry>>32)==117", "(entry>>32)==116"),
+    "chain_slot": ("(entry>>32)==115", "(entry>>32)==116"),
+    "chain_pop": ("if defs[top+1]==target: break", "if defs[top+1]!=target: break"),
+    "chain_first": ("let target=defs[first+id]", "let target=defs[first+id-1]"),
+    "chain_page": ("chain.at(offset+i)", "chain.at(i)"),
+    "chain_stack": ("if top>=first-1: return 8", "if top>=first-1: return 0"),
+})
+
+EDITS.update({
+    "failure_new_saved": ("if hit: return true", "if hit: return false"),
+    "failure_new_index": ("if wanted!=index: return false", "if wanted!=index: return true"),
+    "failure_new_head": ("event==2 or event==9", "event==0 or event==9"),
+    "failure_new_message": ("event==2 or event==9", "event==2 or event==8"),
+    "failure_new_tail": ("event==7 or event==8", "event==6 or event==8"),
+    "failure_new_more": ("event==7 or event==8", "event==7 or event==9"),
+    "failure_new_pending": ("event==11 or event==12", "event==10 or event==12"),
+    "failure_new_record": ("event==11 or event==12", "event==11 or event==10"),
+    "failure_new_kind": ("target==3 and (event==11", "target==1 and (event==11"),
+})

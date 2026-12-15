@@ -69,61 +69,62 @@ pub fn test_cp_session_protocol() -> bool:
 	var anchors: Arena[CpSessionAnchor]=arena_new(1)
 	var rows: Arena[u64]=arena_new(1)
 	var drained: Arena[u64]=arena_new(1)
+	var walk: Arena[u64]=arena_new(0)
 	var roots: Arena[CpSessionNumber]=arena_new(1)
 	var values: FixedArray[u64,1]=fixed_new()
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 1, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 1, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
 	msg[1]=1
 	msg[2]=2
 	msg[3]=4
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 0, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 0, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
 	msg[1]=1
 	msg[2]=1
 	msg[3]=4
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 0, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 0, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
 	msg[0]=0
 	msg[1]=1
 	msg[2]=1
 	msg[3]=4
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 0, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 0, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
 	msg[1]=4294967296
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 3, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 3, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
 	msg[1]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 3, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 6, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 9, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 11, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 9, key: b"\xff", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 9, key: b"", args: values.as_slice().take(1), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 3, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 6, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 9, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 11, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 9, key: b"\xff", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 9, key: b"", args: values.as_slice().take(1), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=3
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 12, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 12, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=1
 	msg[1]=4294967296
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 12, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 12, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
 	msg[1]=0
 	msg[2]=1
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 15, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 15, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
 	if msg[0]!=1: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 17, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 17, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=1
 	msg[1]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 16, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 16, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
 	msg[0]=1
 	msg[1]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 16, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 16, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 2, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 2, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
 	msg[1]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 17, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 20, key: b"", args: values.as_slice().take(1), edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 17, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 20, key: b"", args: values.as_slice().take(1), edit msg: msg.as_mut_slice())!=6: return false
 	msg[0]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 23, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 99, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 23, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 99, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	return roots.len==0 and anchors.len==0 and rows.len==0 and s.journal_end==0 and s.modal_end==0
 
 pub fn test_cp_session_intents() -> bool:
@@ -372,26 +373,27 @@ pub fn test_cp_change_key() -> bool:
 	s.ready=true
 	var rows: Arena[u64]=arena_new(0)
 	var drained: Arena[u64]=arena_new(0)
+	var walk: Arena[u64]=arena_new(0)
 	var roots: Arena[CpSessionNumber]=arena_new(0)
 	var anchors: Arena[CpSessionAnchor]=arena_new(0)
 	var args: FixedArray[u64,2]=fixed_new()
 	var msg: FixedArray[u64,10]=fixed_new()
 	msg[0]=1
 	msg[1]=0x8000000000000000
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	if s.has_change: return false
 	s.mounted=true
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	msg[0]=2
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0
 	msg[1]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 37, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 37, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	if msg[0]!=1 or msg[1]!=0x8000000000000000: return false
 	msg[0]=0
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	msg[0]=1
-	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 37, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op: 37, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	if msg[0]!=0: return false
 	args[0]=286
 	args[1]=0x7ff0000000000000
@@ -580,3 +582,235 @@ pub fn test_cp_session_completion_targets() -> bool:
 	msg[3]=0
 	msg[5]=2
 	return cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_site_order() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	for mode in 0..<4:
+		msg[0]=as_u64(mode)
+		msg[1]=0x100000000
+		msg[2]=5
+		msg[3]=3
+		var expected: u64=0x100000000
+		if mode==2: expected=1
+		if cp_session_site(edit msg: msg.as_mut_slice())!=0 or msg[0]!=expected: return false
+		msg[0]=as_u64(mode)
+		msg[1]=0
+		expected=5
+		if mode==2: expected=1
+		if mode==3: expected=3
+		if cp_session_site(edit msg: msg.as_mut_slice())!=0 or msg[0]!=expected: return false
+	msg[0]=4
+	if cp_session_site(edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=2
+	msg[3]=0x100000001
+	return cp_session_site(edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_role_order() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=1
+	msg[1]=2
+	if cp_session_role(edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=0: return false
+	msg[2]=1
+	if cp_session_role(edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=1: return false
+	msg[0]=0
+	msg[1]=0
+	if cp_session_role(edit msg: msg.as_mut_slice())!=0 or msg[0]!=3 or msg[1]!=1: return false
+	msg[2]=2
+	return cp_session_role(edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_handler_span() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=1
+	msg[1]=1
+	msg[2]=27
+	msg[3]=98
+	if cp_session_handler(events: b"abb", edit msg: msg.as_mut_slice())!=0 or msg[0]!=29: return false
+	msg[0]=2
+	if cp_session_handler(events: b"abb", edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=1
+	msg[2]=0xffffffff
+	if cp_session_handler(events: b"b", edit msg: msg.as_mut_slice())!=0 or msg[0]!=0x100000000: return false
+	msg[0]=1
+	return cp_session_handler(events: b"bb", edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_payload_bounds() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[1]=40
+	msg[2]=0xffffffffffffffff
+	msg[3]=0xffffffff
+	msg[4]=17
+	if cp_session_payload(edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=1
+	if cp_session_payload(edit msg: msg.as_mut_slice())!=8: return false
+	msg[4]=2
+	if cp_session_payload(edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=2
+	msg[4]=3
+	if cp_session_payload(edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=17
+	if cp_session_payload(edit msg: msg.as_mut_slice())!=0 or msg[0]!=2: return false
+	msg[2]=3
+	msg[3]=6
+	if cp_session_payload(edit msg: msg.as_mut_slice())!=0 or msg[0]!=3: return false
+	msg[3]=0x100000000
+	if cp_session_payload(edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=3
+	msg[3]=0
+	return cp_session_payload(edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_canonical_boundaries() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	s.mounted=true
+	var msg: FixedArray[u64,10]=fixed_new()
+	var ends: FixedArray[u64,2]=fixed_new()
+	ends[0]=1
+	msg[0]=5
+	if cp_session_canonical(s:, bytes: b"x", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8 or msg[0]!=5: return false
+	ends[1]=2
+	if cp_session_canonical(s:, bytes: b"x", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[3]=3
+	if cp_session_canonical(s:, bytes: b"xy", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[3]=0
+	msg[2]=8
+	if cp_session_canonical(s:, bytes: b"xy", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0xffffffffffffffff
+	msg[2]=4
+	if cp_session_canonical(s:, bytes: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==29 and msg[1]==1 and msg[3]==0
+
+pub fn test_cp_canonical_timer_bits() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var timers: FixedArray[u64,4]=fixed_new()
+	timers[1]=0x1234
+	timers[2]=1
+	timers[3]=0x7ff8000000000032
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice().take(3), edit msg: msg.as_mut_slice())!=8: return false
+	timers[0]=2
+	msg[0]=18
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice(), edit msg: msg.as_mut_slice())!=8 or msg[0]!=18: return false
+	timers[0]=0
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==26 and msg[3]==timers[3] and msg[4]==0
+
+pub fn test_cp_canonical_route_ids() -> bool:
+	facets no_gc, fuel
+	var facts: FixedArray[u64,14]=fixed_new()
+	facts[2]=1
+	facts[4]=3
+	facts[5]=0xffffffffffffffff
+	facts[8]=5
+	facts[11]=0xffffffffffffffff
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[2]=1
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=105 or msg[1]!=2 or msg[3]!=0xffffffffffffffff or msg[4]!=5: return false
+	msg[0]=1
+	msg[1]=0
+	msg[2]=1
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[3]!=5: return false
+	msg[0]=57
+	msg[1]=0
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[3]!=1 or msg[6]!=0: return false
+	msg[1]=0
+	facts[13]=1
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[13]=0
+	facts[4]=4
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[4]=3
+	facts[2]=0
+	return cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_scene_refusals() -> bool:
+	facets no_gc, fuel
+	var walk: Arena[u64]=arena_new(0)
+	var roots: FixedArray[u64,2]=fixed_new()
+	roots[0]=0xffffffffffffffff
+	roots[1]=7
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_session_scene(edit walk:, op: 62, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_scene(edit walk:, op: 61, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=roots[0]: return false
+	msg[0]=7
+	msg[1]=0
+	if cp_session_scene(edit walk:, op: 62, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=roots[0]
+	msg[1]=0x100000001
+	if cp_session_scene(edit walk:, op: 62, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0x100000000
+	msg[3]=2
+	if cp_session_scene(edit walk:, op: 62, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[3]=0
+	if cp_session_scene(edit walk:, op: 62, text: b"", children: roots.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=3 or msg[1]!=7 or msg[2]!=9 or msg[3]!=0xffffffff00000000: return false
+	if cp_session_scene(edit walk:, op: 61, text: b"", children: roots.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	return walk.len==0 and msg[0]==0 and msg[1]==0
+
+pub fn test_cp_canonical_cells() -> bool:
+	facets no_gc, fuel
+	var facts: FixedArray[u64,4]=fixed_new()
+	facts[1]=1
+	facts[2]=2
+	facts[3]=4
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=17
+	if cp_session_canonical_data(bytes: b"\x01\x01\x05\x03", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=19 or msg[1]!=1 or msg[3]!=257: return false
+	msg[0]=17
+	if cp_session_canonical_data(bytes: b"\x01\x00\x05\x03", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[3]!=256: return false
+	facts[2]=0
+	if cp_session_canonical_data(bytes: b"\x01\x00\x05\x03", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[2]=2
+	if cp_session_canonical_data(bytes: b"12345", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[0]=0xffffffffffffffff
+	if cp_session_canonical_data(bytes: b"1234", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[0]=0
+	facts[1]=0
+	msg[0]=0
+	if cp_session_canonical_data(bytes: b"", facts: facts.as_slice().take(2), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==17 and msg[1]==0 and msg[3]==1
+
+pub fn test_cp_chain_pop() -> bool:
+	facets no_gc, fuel
+	var defs: FixedArray[u64,6]=fixed_new()
+	defs[0]=3
+	defs[1]=7
+	defs[2]=9
+	defs[3]=11
+	defs[4]=9
+	defs[5]=12
+	var msg: FixedArray[u64,10]=fixed_new()
+	let path=b"/0:2:u0/12:+2:u1:2:u2:2:s0:2:u2"
+	if cp_session_chain(address: path, defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=2 or msg[1]!=0 or msg[2]!=2: return false
+	msg[0]=1
+	if cp_session_chain(address: path, defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=2 or msg[1]!=2: return false
+	msg[0]=0
+	if cp_session_chain(address: b":2:u2:2:u1:2:s1", defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=0: return false
+	if cp_session_chain(address: b":2:u9:2:s0", defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_chain(address: b":2:u0", defs: defs.as_slice().take(3), edit msg: msg.as_mut_slice())!=8: return false
+	let invalid=b":0::1:u:3:u+1:2:ua:2:x1:11:u4294967296:11:u4294967295:2:s2:3:u01/1:a:2:u0"
+	if cp_session_chain(address: invalid, defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==2 and msg[1]==0xffffffff and msg[2]==1
+
+pub fn test_cp_observer_index() -> bool:
+	facets no_gc
+	if cp_session_observe(target: 2, wanted: 4294967296, event: 8, index: 0, hit: false): return false
+	if cp_session_observe(target: 1, wanted: 2, event: 2, index: 1, hit: false): return false
+	if cp_session_observe(target: 3, wanted: 2, event: 11, index: 3, hit: false): return false
+	if not cp_session_observe(target: 3, wanted: 1, event: 12, index: 1, hit: false): return false
+	return cp_session_observe(target: 3, wanted: 1, event: 0, index: 0, hit: true)

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-exec checks/check.sh "$@"
+source checks/environment.sh
+python3 oracle/index.py "$@"

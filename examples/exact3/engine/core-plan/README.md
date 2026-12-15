@@ -45,9 +45,17 @@ and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
+The root and session checks use the published refresh.py to verify
+the lead's dependencies against base snapshot 006. An isolated
+copy of this directory needs CP_BASE_DIR set to the absolute path
+of examples/exact3/base. The parent also compares group copies to
+every published snapshot, reports older matches and rejects edited
+copies. The complete run freezes the snapshots and group sources
+in one temporary tree.
+
 Use `./check.sh replay` for a fresh Rust harvest and comparison on
 both lead owners. The index and session runs write replay-evidence.json
-in the root and session directories. Each includes the portable subset.
+in the root and session directories. Both include the full standalone wasm32 traces and the earlier scalar probes.
 This focused command excludes mutations, collaborator checks and the
 Rust integration runs. The default check still runs them all.
 
@@ -96,6 +104,13 @@ use K indices over Rust value loans. Only an accepted publication
 clears the pending table. The owner resolves resource names and
 checks settled value visibility, including retained results during
 a refresh. The graph supplies cells and complex value equality.
+
+In the scratch copy of exact-core-regions, the default check replaces
+the static site map with the upstream K trie and its adapter. The upstream Rust 2021 binding is a separate library. This also
+works with older owner binding generators that reserved gen. Only the overlay uses the rustc workspace wrapper.
+The plan still lends names, event and argument spans, and expressions.
+The joined check compiles the table in a prefixed archive, then forces
+it into the final link alongside both owner archives and the helpers.
 
 ## Running index interface
 
@@ -154,9 +169,10 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,445 lines and the index Rust adapter has 598. The
-session oracle has 3,000 lines and its adapter has 715 lines of Rust
-and 323 lines of Python. Shell launchers are separate. These counts
+root oracle has 3,647 lines and the index Rust adapter has 598. The
+session oracle has 4,274 lines and its adapter has 1,034 lines of Rust
+and 418 lines of Python. The unchanged regions fixture adds 134 lines
+of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -890,8 +906,8 @@ earn no source coverage.
 | `Session::target` | `cp_session_target` | session |
 | `Session::for_each_test_identifier` | `cp_session_for_each_test_identifier` | session |
 | `Session::handler` | `cp_session_handler` | session |
-| `Session::handler_row` | `cp_session_handler_row` | session |
-| `Session::node_site` | `cp_session_node_site` | session |
+| `Session::handler_row` | `cp_session_site mode 3 and cp_session_handler` | session |
+| `Session::node_site` | `cp_session_site mode 0` | session |
 | `Session::dispatch` | `cp_session_dispatch` | session |
 | `Session::dispatch_at` | `cp_session_dispatch_at` | session |
 | `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
@@ -1016,9 +1032,9 @@ earn no source coverage.
 | `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
 | `Session::journal_lines` | `CpSession.send` 10 or 50 | session |
-| `Session::site_of` | `cp_session_site_of` | session |
+| `Session::site_of` | `cp_session_site mode 1` | session |
 | `Session::armed_timers` | `cp_session_armed` | session |
-| `Session::is_live_slot` | `cp_session_is_live_slot` | session |
+| `Session::is_live_slot` | `cp_session_site mode 2` | session |
 | `Session::slot_by_name` | `CpSession.send op 33 on slots` | session |
 | `Session::derive_by_name` | `CpSession.send op 33 on derives` | session |
 | `Session::resource_asked_by_name` | `cp_session_named` (partial) | session |
@@ -1033,7 +1049,7 @@ earn no source coverage.
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
 | `Session::replace_design_plan` | `cp_session_replace_design_plan` | session |
 | `Session::failure_read_target` | `cp_session_failure_read_target` | session |
-| `Session::canonical_encode` | `cp_session_canonical_encode` | session |
+| `Session::canonical_encode` | `CpSession.send` 58–63 for clock, slots, routes, graph cells, modals, timers and scene traversal | session |
 | `CanonicalPlanOptions` | `CpCanonicalPlanOptions` | session |
 | `CanonicalPlanOptions::include_raw_epoch_seed` | `CpCanonicalPlanOptions.include_raw_epoch_seed` | session |
 | `CanonicalPlanOptions::omit_first_slot_seed` | `CpCanonicalPlanOptions.omit_first_slot_seed` | session |

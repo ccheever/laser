@@ -6,7 +6,9 @@ import struct
 def tests(data, cases):
     source = Path("oracle/replay.lsrk").read_text()+Path("oracle/cases.lsrk").read_text()
     for i,row in enumerate(data.splitlines()):
-        args = ", ".join(f"{n}: {v}" for n,v in zip("seed want_id spent live present empty".split(),row.split(),strict=True))
+        fields="seed want_id spent live present empty".split()
+        assert len(row.split()) == len(fields), row
+        args = ", ".join(f"{n}: {v}" for n,v in zip(fields,row.split()))
         source+=f"\npub fn test_la_graph_{i}() -> bool:\n\tfacets fuel\n\treturn la_graph_trace({args})\n"
     groups=defaultdict(list)
     for line in cases.splitlines():

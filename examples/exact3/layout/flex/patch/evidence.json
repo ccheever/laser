@@ -1,0 +1,156 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "ok": true,
+  "rung1": {
+    "commands": [
+      "laser verify flex.lsrk --lean --target=<target> --json",
+      "laser build flex.lsrk --lean --target=<target> --release --json and --emit-abi . on native64"
+    ],
+    "sha256": "7c2b0240c162745540b24fb184995f0ddc30fad7a5c1713189a40ce2709367e6",
+    "targets": {
+      "native64": {
+        "approved": 2160,
+        "total": 3661,
+        "residual": 1501
+      },
+      "wasm32": {
+        "approved": 2160,
+        "total": 3661,
+        "residual": 1501
+      }
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+    "passed": 67,
+    "ignored": 0,
+    "failed": 0
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p exact-layout-flex --jobs 1 --release -- --include-ignored",
+      "laser test patch.lsrk --target=native64 --json",
+      "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs patch=N",
+      "rebuild seeded faults with --target=wasm32 --release --lean and replay the original vectors"
+    ],
+    "observed": {
+      "command": "cargo test --offline --locked -p exact-layout-flex --jobs 1 --release -- --include-ignored",
+      "passed": 70,
+      "ignored": 0,
+      "failed": 0
+    },
+    "supplemental": 3,
+    "threads": [
+      "captures::captured_wrap_and_margin_rectangles",
+      "every_slice_matches_uninterrupted_layout",
+      "flex_patcher_rejects_container_gap_and_align_items_edits_with_child_edit",
+      "refusing_or_cancelling_an_inset_keeps_the_accepted_fragment",
+      "simple_inline::patch::min_trials",
+      "simple_inline::patch::patch_scenes",
+      "simple_inline::patch::rule_trials",
+      "style_edit_self_only_relative_inset_and_margin_patch_parity",
+      "tx_cold_inline_wrapped_and_column_flex_patches_match_fresh_and_rollback"
+    ],
+    "vectors": 14960,
+    "sha256": "25b968ff103a177bb86734a73c7e46f703f5ca8ab96697f579138ce25fcb2ae7",
+    "by_operation": {
+      "0": 15,
+      "1": 163,
+      "2": 3060,
+      "3": 149,
+      "4": 1443,
+      "5": 3364,
+      "6": 103,
+      "7": 1985,
+      "8": 2366,
+      "9": 746,
+      "10": 58,
+      "11": 2,
+      "12": 1506
+    },
+    "tests": 137,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": true,
+    "refused": [
+      "l>=0 and t>=0",
+      "d[7]!=d[8]: return false\n\tif la_overflow",
+      "d[27]==LA_HEIGHT_PROOF_UNPROVED",
+      "q[2]=d[16]\n\telse if op==4",
+      "q[3]=as_u32(not (main and cross))",
+      "q[4]=d[7]\n\t\tq[5]=d[8]",
+      "q[0]=5\n\t\treturn\n\tif d[6]==0",
+      "else if v>as_i32(d[1]): return",
+      "q[3]=as_u32(fx_s_content(v: d[9], edge: d[3]))",
+      "q[4]=d[11]\n\t\treturn\n\tif d[12]",
+      "if d[102]==0: return\n\tlet rows=d.tail(103)",
+      "q[4]=as_u32(fx_larger(a: outer, b: as_i32(q[4])))",
+      "q[2+q[2]]-q[3]>=8",
+      "n>=4 or (q[7]==0 and n==1)",
+      "if d[136]>=needed:",
+      "return not published",
+      "row[i]!=row[5+i]",
+      "if d[134]!=0 and d[135]==0",
+      "if d[122]!=q[14] or",
+      "q[18]=c[88]",
+      "q[14]=d[20]",
+      "q[26]=2\n\tq[28]=h",
+      "q[571]=q[11]\n\tq[2]=2",
+      "if q[5]!=0:\n\t\tq[0]=7",
+      "q[35]=fx_p_add(x: y, y: q[45])",
+      "if w!=c[117] or x!=c[132]",
+      "if not gap.ok: return false",
+      "and q[36]!=q[45]",
+      "if end-start>32:",
+      "if di-start>=32:",
+      "if j!=start and top!=q[39]",
+      "if held and q[k+2]==h",
+      "if as_i32(q[38])<as_i32(q[37])",
+      "q[573]=q[4]*4+4",
+      "q[10]=fx_p_add(x: q[10], y: q[5])",
+      "if cmd==3:\n\t\t\t\tq[0]=4",
+      "if v[0]==0 or as_i32(v[1])>as_i32(q[42])"
+    ]
+  },
+  "rung3": {
+    "adapter": "oracle/adapter/integrate.py with clang -O3 -ffp-contract=off and llvm-ar",
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0,
+        "skip_control": {
+          "command": "cargo test --offline --locked -p exact-layout-flex --release --no-fail-fast -- --include-ignored",
+          "env": {
+            "FX_TEST_SKIP_K": "1"
+          },
+          "refused": true,
+          "observed_before_failure": [
+            "fx_p_min",
+            "fx_p_rule"
+          ]
+        }
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-flex -- --include-ignored",
+        "passed": 68,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-block --release",
+        "passed": 155,
+        "ignored": 20,
+        "failed": 0
+      }
+    ]
+  }
+}

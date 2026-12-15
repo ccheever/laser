@@ -37,77 +37,58 @@ impl FaceCert {
         };
         ct_proof(a, kind, p.into(), c.into()).unwrap()
     }
-    pub(crate) fn is_glyph_untouched(&self, gid: u16) -> bool {
-        self.proof(0, 0, gid) != 0
-    }
     pub(crate) fn is_space_pair_safe(&self, p: u16, c: u16, cur: bool) -> bool {
         self.proof(if cur { 1 } else { 2 }, p, c) != 0
     }
     pub(crate) fn opentype_safe_space_gid(&self) -> Option<u16> {
         u16::try_from(self.proof(5, 0, 0)).ok()
     }
-    pub(crate) fn is_hyphen_right_safe(&self, p: u16, c: u16) -> bool {
-        self.proof(3, p, c) != 0
-    }
-    pub(crate) fn is_clean_base_barrier(&self, c: u16) -> bool {
-        self.proof(4, 0, c) != 0
-    }
-    pub(crate) fn cached_zero_left_overhang(&self, gid: u16) -> Option<bool> {
-        match ct_bounds_query(&self.left_overhang, gid.into()).unwrap() {
-            1 => Some(true),
-            2 => Some(false),
-            _ => None,
+    fn bounds(&mut self, font: &CtFont, missing: &[u16], cached: bool) -> bool {
+        let ids: Vec<_> = missing.iter().copied().map(u32::from).collect();
+        let request = ct_bound_step(&self.left_overhang, &ids, cached).unwrap();
+        if request as u32 != 3 {
+            return request == 1;
         }
+        if request >> 32 != 0 {
+            self.left_overhang.resize((request >> 32) as usize, 0);
+        }
+        let xs: Vec<_> = font.bounding_rects(missing).iter()
+            .map(|r| r.origin.x.to_bits()).collect();
+        assert!(ct_bounds_commit(&ids, &xs, &mut self.left_overhang).unwrap());
+        cached && ct_bound_step(&self.left_overhang, &ids, true).unwrap() == 1
     }
     pub(crate) fn ensure_left_overhangs(&mut self, font: &CtFont, missing: &[u16]) {
-        let ids: Vec<_> = missing.iter().copied().map(u32::from).collect();
-        let n = ct_bounds_size(&ids).unwrap() as usize;
-        if n == 0 {
-            return;
-        }
-        if n > self.left_overhang.len() {
-            self.left_overhang.resize(n, 0);
-        }
-        let xs: Vec<_> = font
-            .bounding_rects(missing)
-            .iter()
-            .map(|r| r.origin.x.to_bits())
-            .collect();
-        assert!(ct_bounds_commit(&ids, &xs, &mut self.left_overhang).unwrap());
+        self.bounds(font, missing, false);
     }
     pub(crate) fn has_zero_left_overhang(&mut self, font: &CtFont, gid: u16) -> bool {
-        if self.cached_zero_left_overhang(gid).is_none() {
-            self.ensure_left_overhangs(font, &[gid]);
-        }
-        self.cached_zero_left_overhang(gid).unwrap_or(false)
+        self.bounds(font, &[gid], true)
     }
 }
 fn analyze_face_tables(font: &CtFont) -> FaceSafety {
-    let mut done = 0;
+    let mut job = [0; 2];
     let mut found = false;
     let mut tables = [None, None, None, None];
     loop {
-        done = ct_face_request(done, found, false).unwrap();
-        match done {
+        let request = ct_face_step(&mut job, found, false).unwrap();
+        let tag = (request as u32).to_be_bytes();
+        match request >> 32 {
             0 => return FaceSafety::Unsafe,
-            1..=3 => found = font.has_table([*b"morx", *b"mort", *b"kerx"][done as usize - 1]),
-            4..=7 => {
-                let i = done as usize - 4;
-                tables[i] = font.table([*b"cmap", *b"kern", *b"GPOS", *b"GSUB"][i]);
-                found = tables[i].is_some();
+            1 => found = font.has_table(tag),
+            2 => {
+                let table = &mut tables[job[0] as usize - 4];
+                *table = font.table(tag);
+                found = table.is_some();
             }
-            8 => break,
+            3 => break,
             _ => unreachable!(),
         }
     }
-    let [c, k, p, s] = tables.each_ref().map(|x| x.as_ref().map(|d| d.bytes()));
-    analyze_raw_tables_with_hyphen(
-        c.and_then(|d| cmap_gid(d, 32)),
-        c.and_then(|d| cmap_gid(d, 45)),
-        k,
-        p,
-        s,
-    )
+    let [c, k, p, s] = tables.each_ref().map(|x| x.as_ref().map_or(&[][..], |d| d.bytes()));
+    let mut state = vec![0; ct_face_slots().unwrap() as usize];
+    if !ct_face_finish(&mut job, c, k, p, s, &mut state).unwrap() {
+        return FaceSafety::Unsafe;
+    }
+    publish(state)
 }
 #[cfg(test)]
 fn analyze_raw_tables(
@@ -118,6 +99,7 @@ fn analyze_raw_tables(
 ) -> FaceSafety {
     analyze_raw_tables_with_hyphen(sp, None, k, p, s)
 }
+#[cfg(test)]
 fn analyze_raw_tables_with_hyphen(
     sp: Option<u16>,
     hy: Option<u16>,
@@ -140,6 +122,9 @@ fn analyze_raw_tables_with_hyphen(
     {
         return FaceSafety::Unsafe;
     }
+    publish(state)
+}
+fn publish(state: Vec<u64>) -> FaceSafety {
     #[cfg(test)]
     let members = |i| {
         (0..=u16::MAX)
@@ -162,13 +147,4 @@ pub(crate) fn cmap_gid(d: &[u8], cp: u32) -> Option<CGGlyph> {
 pub(crate) fn cmap_ascii_mask(d: &[u8]) -> Option<[u64; 2]> {
     let mut a = [0; 2];
     ct_ascii(d, &mut a).unwrap().then_some(a)
-}
-pub(crate) fn is_safe_cjk_or_kana_slice(c: char) -> bool {
-    ct_cjk(c as u32).unwrap()
-}
-pub(crate) fn is_safe_thai_base(c: char) -> bool {
-    ct_thai(c as u32).unwrap()
-}
-pub(crate) fn is_safe_space_neighbor(c: char) -> bool {
-    ct_neighbor(c as u32).unwrap()
 }

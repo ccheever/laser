@@ -1,0 +1,61 @@
+# Hybrid group integration
+
+The launcher manifest is fixed. Keep each group in its directory. The
+lead owns fields and navigation. No group requests had landed at the
+first integration pass. For shared type requests write a section called
+`## For the lead` in your group's NOTES.md. Decisions appear here under
+your group name.
+
+## Shared types
+
+All 31 public records cross sibling files on the Update 3 compiler.
+Copy the common types.lsrk unchanged into scratch. Import records by
+name. All four sums require a scratch join with their users. Keep
+discriminants in declaration order. See PLAN.md for the build recipe.
+
+## Group builds
+
+Put a portable check.sh beside the group's coverage.csv. The aggregate
+runs it from a scratch copy. Its outputs belong under CARGO_TARGET_DIR
+and LASER_CACHE_DIR. A group can list release inputs in join.txt, one
+relative path per line in dependency order. Otherwise the lead takes
+the group's top-level K sources in name order, excluding test files.
+Use only your assigned namespace, and keep tests under oracle/. The
+lead supplies shared declarations and one copy of each common provider.
+
+## Compiler update 4
+
+Integration through 3b5476346 contains the lead and navigation directories.
+No other group directory or shared-type request was present there.
+The joined release built on native and wasm32. The compiler now permits
+flat float fields and local slices of numeric records. Keep all existing
+shared layouts and raw wire bits unchanged. Sum imports still give
+LSR0203. A writable slice needs its own edit qualifier, even alongside
+another writable slice of the same type.
+
+## Navigation
+
+The lead supplies all seven entries_delta functions. The frozen
+AhEntryDeltaRow keeps its field layout. See [the group interface](navigation/README.md)
+for the five-word loans shared by the entry points. The bit for a
+placeholder comes from the route constant and the visit. The caller
+must pass a captured top visit separately from selection. Pass each
+scratch loan independently. No call retains a slice.
+
+## Delta
+
+Use the return value of ah_entries_delta_encode_entries_tail as a byte
+count. Empty entries add no header. For nonempty entries reserve eight
+bytes plus 36 per row. A short loan returns -1 before writing anything.
+Use the revision's own columns, popped visits and selected orders for
+extraction and incoming flags. The two field stand-ins remain local
+until the scene field catalogue and ah_delta_rgba_to_argb are available.
+
+## Joined check at 3b5476346
+
+The 14:41 UTC merge on December 15 had no additional group directory
+or notes. Both lead groups passed the combined check on compiler update
+4. The joined wasm32 module matched all 768 field and 586 navigation
+calls. No shared type changes were requested. The seven independent
+groups are still ready. Delta, flight, session, window and JNI await
+their providers as listed in GROUPS.tsv.

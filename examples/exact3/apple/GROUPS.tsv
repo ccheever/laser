@@ -1,6 +1,6 @@
 group	paths	needs	ready	state
 lead	apple/link_table.rs,apple/src/links.rs,apple/src/accessibility.rs,apple/src/identifiers.rs,apple/src/revision.rs,apple/tests/roles.rs,apple/tests/swift_reader.rs	-	yes	lead
-snapshot	apple/src/snapshot.rs,apple/src/observation.rs,apple/src/snapshot_tests.rs	lead	yes	open
+snapshot	apple/src/snapshot.rs,apple/src/observation.rs,apple/src/snapshot_tests.rs	lead	yes	lead
 gestures	apple/src/gestures.rs	snapshot	yes	open
 text	apple/src/text.rs,apple/src/mac_text.rs,apple/src/tier2_text.rs,apple/tests/ascii_measure.rs,apple/tests/styled.rs	-	yes	open
 canvas	apple/canvas/commands.rs,apple/canvas/min_content.rs,apple/canvas/min_content_tests.rs,apple/canvas/session.rs,apple/canvas/session_inputs_tests.rs	lead,snapshot,text	yes	open

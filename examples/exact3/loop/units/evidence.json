@@ -1,0 +1,250 @@
+{
+  "passed": true,
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "e510c41a5d8280993aa103f4501d188f59d3d7bef6f27f22206e18bfe58adb0b",
+  "base_text_sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+  "trigger_sha256": "a93874f7e85ec213369b8894e70f4a2e4f643c79254f08c8305e5ec93e90238e",
+  "graph_sha256": "c049103fb8198b748b18ac084e4bc0da8b3e1bddb5c788b128c0ec7bcddc3329",
+  "rank_sha256": "49afcfb075bd1a392f5295c01e10293c2ff34e6e6a155ac86026018161496a73",
+  "events_sha256": "f9a61d52c30ae1ec51f0f521335cdeae0f64576bb8da82427210a160f3acb681",
+  "vectors_sha256": "078924035a8f7d1ad5433c1ded4c7aeadd2259cb5ce244d888046ca4fd5ab112",
+  "rung1": {
+    "native": {
+      "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
+      "approved": 239,
+      "residual": 283
+    },
+    "wasm32": {
+      "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
+      "approved": 239,
+      "residual": 283
+    }
+  },
+  "unicode": {
+    "command": "rustc --edition 2021 -O oracle/escapes.rs -o escapes && ./escapes",
+    "scalars": 1112064
+  },
+  "oracle": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- units::lo_trigger_cases units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
+    "passed": 8,
+    "cases": [
+      "units::budget::lo_price_cases",
+      "units::budget::lo_rank_cases",
+      "units::lo_boundaries",
+      "units::lo_graph_cases",
+      "units::lo_trigger_cases",
+      "units::table_checks::blocking_policy_refuses_each_invariant",
+      "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
+      "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
+    ],
+    "recorded": 4919
+  },
+  "comparison": {
+    "triggers": {
+      "cases": 18,
+      "queries": 394,
+      "messages": 272,
+      "wasm": 40,
+      "command": "node oracle/triggers.js units.wasm both oracle/triggers.jsonl triggers.jsonl"
+    },
+    "closures": {
+      "distinct": 168,
+      "wasm": 370,
+      "command": "node oracle/graph.js units.wasm oracle/graph.jsonl graph.jsonl"
+    },
+    "command": "laser test replay.lsrk --json",
+    "passed": 756,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "budget": {
+      "cases": 24,
+      "events": 836,
+      "wasm_events": 1672,
+      "wasm_command": "node oracle/budget.js units.wasm oracle/events.jsonl events.jsonl",
+      "distinct_rankings": 69,
+      "wasm_rankings": 142,
+      "rank_command": "node oracle/rank.js units.wasm oracle/rank.tsv rank.tsv"
+    },
+    "distinct": 4919,
+    "wasm": 9816,
+    "wasm_command": "node oracle/wasm.js units.wasm vectors.jsonl live.jsonl"
+  },
+  "trigger_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh step' --max 500 --jobs 2 --timeout 40",
+    "seeded": 215,
+    "refused": 215,
+    "explained": 0,
+    "timeout": 0
+  },
+  "diagnostic_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh message' --max 500 --jobs 2 --timeout 40",
+    "seeded": 162,
+    "refused": 161,
+    "explained": 1,
+    "timeout": 0
+  },
+  "trigger_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/triggers.js fault.wasm $MODE oracle/triggers.jsonl",
+    "refused": [
+      "dot",
+      "stat",
+      "charge",
+      "ordered",
+      "cancel",
+      "generation",
+      "quote",
+      "hex",
+      "explanation",
+      "invalid"
+    ]
+  },
+  "prior_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40",
+    "seeded": 275,
+    "refused": 269,
+    "explained": 6,
+    "timeout": 0
+  },
+  "price_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh price-fault' --max 500 --jobs 2 --timeout 40",
+    "seeded": 352,
+    "refused": 343,
+    "explained": 9,
+    "timeout": 0
+  },
+  "rank_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh rank-fault' --max 500 --jobs 2 --timeout 40",
+    "seeded": 159,
+    "refused": 148,
+    "explained": 11,
+    "timeout": 0
+  },
+  "graph_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh graph-fault' --max 500 --jobs 2 --timeout 40",
+    "seeded": 79,
+    "refused": 78,
+    "explained": 1,
+    "timeout": 0
+  },
+  "graph_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/graph.js fault.wasm oracle/graph.jsonl",
+    "refused": [
+      "absent",
+      "short",
+      "self",
+      "edges",
+      "leaf",
+      "order"
+    ]
+  },
+  "budget_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/budget.js fault.wasm oracle/events.jsonl",
+    "refused": [
+      "empty_prepare",
+      "ignore_command",
+      "same_amount",
+      "charge_twice",
+      "early_leave",
+      "last_active",
+      "rollback",
+      "backward",
+      "short",
+      "winner_price"
+    ]
+  },
+  "rank_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/rank.js fault.wasm oracle/rank.tsv",
+    "refused": [
+      "path_tie",
+      "descending",
+      "median",
+      "rounding",
+      "overflow",
+      "limit",
+      "retry"
+    ]
+  },
+  "mutations": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/wasm.js fault.wasm oracle/vectors.jsonl",
+    "refused": [
+      "gate",
+      "platform",
+      "measured",
+      "wall",
+      "cpu",
+      "multiple",
+      "saturation",
+      "unit_name",
+      "nested_unit",
+      "control",
+      "timing_input",
+      "scope",
+      "parent",
+      "literal",
+      "space",
+      "operand",
+      "malformed",
+      "command"
+    ]
+  },
+  "generated": {
+    "command": "cargo build --release --offline --locked -p exact-loop --example compare_units --message-format=json && compare_units compare",
+    "iterations": 1000000,
+    "price_events": 1000000,
+    "rankings": 1000000,
+    "closures": 1000000,
+    "triggers": 1000000,
+    "entries": [
+      "gate",
+      "hourly_host",
+      "price",
+      "hard_over",
+      "file_unit",
+      "control",
+      "game_path",
+      "literal",
+      "read_only_prepare"
+    ]
+  },
+  "adapter": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands units::lo_contract --test-threads=1",
+    "passed": 4,
+    "cases": [
+      "units::lo_contract",
+      "units::table_checks::blocking_policy_refuses_each_invariant",
+      "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
+      "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
+    ],
+    "claimed": false,
+    "bypass_command": "LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact units::lo_contract",
+    "bypasses_rejected": [
+      "gate",
+      "hourly_host",
+      "price",
+      "hard_over",
+      "file_unit",
+      "control",
+      "game_path",
+      "literal",
+      "read_only_prepare",
+      "price_start",
+      "price_event",
+      "rank",
+      "closure",
+      "trigger_step",
+      "trigger_message"
+    ]
+  },
+  "stock_diagnostic": {
+    "command": "bash check.sh stock",
+    "prior_log": "oracle/stock-failures.log",
+    "passed": false,
+    "rerun": false
+  }
+}

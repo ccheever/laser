@@ -1,0 +1,410 @@
+const SH_NON_SCALING: u32=1
+const SH_GRADIENT: u32=2
+const SH_SCRUBBABLE: u32=4
+const SH_LIGHT: u32=0x2563ebff
+const SH_DARK: u32=0x60a5faff
+
+pub fn sh_mark(tag: u32) -> u32:
+	if tag<=5: return tag
+	return 255
+
+// Rust's partition_point advances the base only when the predicate holds.
+pub fn sh_scrub(xs: Slice[f32], pointer: f32) -> u32:
+	if xs.len==0 or not vector_finite(pointer): return 0xffffffff
+	var size=xs.len
+	var low: u32=0
+	while size>1:
+		let half=size/2
+		let mid=low+half
+		if xs[mid]<pointer: low=mid
+		size-=half
+	var idx=low
+	if xs[low]<pointer: idx+=1
+	if idx==0: return 0
+	if idx>=xs.len: return xs.len-1
+	let left=f32_to_bits(pointer-xs[idx-1])&0x7fffffff
+	let right=f32_to_bits(xs[idx]-pointer)&0x7fffffff
+	if f32_from_bits(left)<=f32_from_bits(right): return idx-1
+	return idx
+
+pub fn sh_base64(src: Slice[u8], edit b: Slice[u8]) -> i64:
+	return base_encode64(s: src, edit dst: b)
+
+fn sh_uint(edit b: Slice[u8], edit c: SwIO, x: u64) -> unit:
+	var d: u64=1
+	while x/d>=10: d=d*10
+	while d!=0:
+		let _=sw_byte(edit b:, edit c:, v: 48+as_u32((x/d)%10))
+		d=d/10
+	return
+
+// Multiply the binary32 significand by 100 exactly. Round discarded
+// fractional bits to nearest even, including ties just below a carry.
+fn sh_coord(edit b: Slice[u8], edit c: SwIO, bits: u32) -> unit:
+	let a=bits&0x7fffffff
+	if a>0x7f800000:
+		let _=sw_text(edit b:, edit c:, t: b"NaN")
+		return
+	if bits!=a:
+		let _=sw_byte(edit b:, edit c:, v: 45)
+	if a==0x7f800000:
+		let _=sw_text(edit b:, edit c:, t: b"inf")
+		return
+	let e=a>>23
+	var m=as_u64((a&0x7fffff)|0x800000)*100
+	if e<150:
+		let shift=150-e
+		if shift>=32:
+			m=0
+		else:
+			let q=m>>shift
+			let half=as_u64(1)<<(shift-1)
+			let tail=m-(q<<shift)
+			m=q
+			if tail>half or (tail==half and (q&1)!=0): m+=1
+	if e<=150:
+		sh_uint(edit b:, edit c:, x: m/100)
+	else:
+		// Values are integral and can occupy 39 decimal digits.
+		var digits: FixedArray[u8,39]=fixed_new()
+		var n: u32=1
+		var v=m/100
+		digits[0]=as_u8(v%10)
+		v=v/10
+		while v!=0:
+			digits[n]=as_u8(v%10)
+			v=v/10
+			n+=1
+		let places=e-150
+		for j in 0..<places:
+			var carry: u32=0
+			let size=n
+			for i in 0..<size:
+				let val=as_u32(digits[i])*2+carry
+				digits[i]=as_u8(val%10)
+				carry=val/10
+			if carry!=0:
+				digits[n]=1
+				n+=1
+		let digits_used=n
+		for i in 0..<digits_used:
+			let _=sw_byte(edit b:, edit c:, v: 48+as_u32(digits[n-i-1]))
+	let _=sw_byte(edit b:, edit c:, v: 46)
+	let _=sw_byte(edit b:, edit c:, v: 48+as_u32((m/10)%10))
+	let _=sw_byte(edit b:, edit c:, v: 48+as_u32(m%10))
+	return
+
+// Target stride seven: projected x/y, series, point, raw x/y, label span.
+pub fn sh_hits(t: Slice[u64], labels: Slice[u8], edit b: Slice[u8]) -> u64:
+	var c=sw_io()
+	let count=t.len/7
+	for i in 0..<count:
+		if i!=0:
+			let _=sw_byte(edit b:, edit c:, v: 10)
+		let p=i*7
+		for j in 0..<4:
+			if j<2:
+				sh_coord(edit b:, edit c:, bits: as_u32(t[p+j]))
+			else:
+				sh_uint(edit b:, edit c:, x: t[p+j])
+			let _=sw_byte(edit b:, edit c:, v: 124)
+		let s=t[p+6]
+		if not sw_utf8(b: labels,s:): return 13
+		let len=sw_len(s)
+		for j in 0..<len:
+			var v=as_u32(labels[as_u32(s)+j])
+			if v==10 or v==13 or v==124: v=32
+			let _=sw_byte(edit b:, edit c:, v:)
+	return sh_result(c)
+
+fn sh_y(d: ShDomain, y: f64) -> f32:
+	let one: f32=1.0
+	return d.pad+(one-f64_to_f32((y-d.ymin)/d.dy))*d.h
+
+fn sh_target(edit t: Slice[u64], count, series, i: u32, x,y: f32, raw: Slice[u64]) -> unit:
+	// Insertion order already breaks ties by point index.
+	var j=count
+	let key=sh_sort_key(x)
+	while j>0:
+		let p=(j-1)*7
+		if sh_sort_key(f32_from_bits(as_u32(t[p])))<=key: break
+		for k in 0..<7:
+			t[p+k+7]=t[p+k]
+		j-=1
+	let p=j*7
+	t[p]=sw_pt(x)
+	t[p+1]=sw_pt(y)
+	t[p+2]=as_u64(series)
+	t[p+3]=as_u64(i)
+	t[p+4]=raw[i*2]
+	t[p+5]=raw[i*2+1]
+	t[p+6]=0
+	return
+
+fn sh_sort_key(x: f32) -> u32:
+	let bits=f32_to_bits(x)
+	if bits>=0x80000000: return ~bits
+	return bits|0x80000000
+
+fn sh_sin(x: f64) -> f64:
+	return f64_from_bits(base_sin(f64_to_bits(x)))
+fn sh_cos(x: f64) -> f64:
+	return f64_from_bits(base_cos(f64_to_bits(x)))
+
+fn sh_wedge(edit r: Slice[u32], start, i: u32, cx,cy,radius: f32, angle,sweep: f64) -> u32:
+	var light=SH_LIGHT
+	var dark=SH_DARK
+	if i%5==1:
+		light=0x0d9488ff
+		dark=0x2dd4bfff
+	if i%5==2:
+		light=0xd97706ff
+		dark=0xfbbf24ff
+	if i%5==3:
+		light=0xdc2626ff
+		dark=0xf87171ff
+	if i%5==4:
+		light=0x7c3aedff
+		dark=0xa78bfaff
+	var p=sh_shape(edit r:, p: start, kind: 1, light:, dark:, stroke: 0.0)
+	var steps: u32=1
+	let turns=sweep/1.5707963267948966
+	while steps<4 and u32_to_f64(steps)<turns: steps+=1
+	let n=steps
+	let step=sweep/u32_to_f64(n)
+	r[p]=n+3
+	p=sh_segment(edit r:,p: p+1,verb: 0,x: cx,y: cy)
+	p=sh_segment(edit r:,p:,verb: 1,x: cx+radius*f64_to_f32(sh_cos(angle)),y: cy+radius*f64_to_f32(sh_sin(angle)))
+	let k=(4.0/3.0)*f64_from_bits(base_tan(f64_to_bits(step*0.25)))
+	var a=angle
+	for j in 0..<n:
+		let b=a+step
+		let sa=sh_sin(a)
+		let ca=sh_cos(a)
+		let sb=sh_sin(b)
+		let cb=sh_cos(b)
+		p=sh_segment(edit r:,p:,verb: 2,x: cx+radius*f64_to_f32(ca-k*sa),y: cy+radius*f64_to_f32(sa+k*ca))
+		r[p]=f32_to_bits(cx+radius*f64_to_f32(cb+k*sb))
+		r[p+1]=f32_to_bits(cy+radius*f64_to_f32(sb-k*cb))
+		r[p+2]=f32_to_bits(cx+radius*f64_to_f32(cb))
+		r[p+3]=f32_to_bits(cy+radius*f64_to_f32(sb))
+		p+=4
+		a=b
+	r[p]=3
+	return p+1
+
+fn sh_pie(edit r: Slice[u32], start: u32, edit t: Slice[u64], series: u32, raw: Slice[u64], d: ShDomain) -> u32:
+	let cx=d.vw*0.5
+	let cy=d.vh*0.5
+	var radius=d.w
+	if d.h<radius: radius=d.h
+	radius=sw_max_pt(a: radius*0.5,b: 1.0)
+	var angle: f64= -1.5707963267948966
+	var p=start
+	let n=raw.len/2
+	var denom=d.total
+	if denom<=1.0e-12: denom=1.0
+	for i in 0..<n:
+		let y=f64_from_bits(raw[i*2+1])
+		if y<=0.0: continue
+		let sweep=(y/denom)*6.283185307179586
+		if sweep<=1.0e-5: continue
+		let count=r[2]
+		p=sh_wedge(edit r:, start: p, i:, cx:, cy:, radius:, angle:, sweep:)
+		let mid=angle+sweep*0.5
+		let x1=cx+radius*0.65*f64_to_f32(sh_cos(mid))
+		let y1=cy+radius*0.65*f64_to_f32(sh_sin(mid))
+		sh_target(edit t:, count:, series:, i:, x: x1,y: y1,raw:)
+		angle+=sweep
+	return p
+
+fn sh_plot(edit r: Slice[u32], start: u32, edit t: Slice[u64], mark, series: u32, raw: Slice[u64], d: ShDomain) -> u32:
+	if mark==4: return sh_pie(edit r:, start:, edit t:, series:, raw:, d:)
+	let n=raw.len/2
+	let base_y=sh_y(d:, y: d.ymin)
+	let slot=d.w/f64_to_f32(u32_to_f64(n))
+	let bar=sw_max_pt(a: slot*0.72,b: 1.0)
+	var p=start
+	var passes: u32=1
+	if mark==2: passes=2
+	let count=passes
+	for pass in 0..<count:
+		let area=mark==2 and pass==0
+		if area:
+			p=sh_shape(edit r:, p:, kind: 1, light: 0x2563eb40,dark: 0x60a5fa40,stroke: 0.0)
+			r[p]=n+3
+			p+=1
+		else if mark!=1 and mark!=3:
+			var stroke: f32=2.0
+			if mark==5: stroke=1.5
+			p=sh_shape(edit r:, p:, kind: 1,light: SH_LIGHT,dark: SH_DARK,stroke:)
+			r[p]=n
+			p+=1
+		for i in 0..<n:
+			var x=d.pad+f64_to_f32((f64_from_bits(raw[i*2])-d.xmin)/d.dx)*d.w
+			let y=sh_y(d:, y: f64_from_bits(raw[i*2+1]))
+			if mark==1:
+				x=d.pad+(f64_to_f32(u32_to_f64(i))+0.5)*slot
+				var top=y
+				if top>base_y or not vector_finite(top): top=base_y
+				let height=sw_max_pt(a: f32_from_bits(f32_to_bits(base_y-y)&0x7fffffff),b: 1.0)
+				p=sh_shape(edit r:,p:,kind: 3,light: SH_LIGHT,dark: SH_DARK,stroke: 0.0)
+				r[p]=f32_to_bits(x-bar*0.5)
+				r[p+1]=f32_to_bits(top)
+				r[p+2]=f32_to_bits(bar)
+				r[p+3]=f32_to_bits(height)
+				var rx=bar*0.25
+				var ry=height*0.25
+				if rx>2.0: rx=2.0
+				if ry>2.0: ry=2.0
+				r[p+4]=f32_to_bits(rx)
+				r[p+5]=f32_to_bits(ry)
+				p+=6
+			else if mark==3:
+				p=sh_shape(edit r:,p:,kind: 2,light: SH_LIGHT,dark: SH_DARK,stroke: 0.0)
+				r[p]=f32_to_bits(x)
+				r[p+1]=f32_to_bits(y)
+				r[p+2]=0x40600000
+				r[p+3]=0x40600000
+				p+=4
+			else:
+				var verb: u32=1
+				if i==0 and area:
+					p=sh_segment(edit r:,p:,verb: 0,x:,y: base_y)
+				else if i==0: verb=0
+				p=sh_segment(edit r:,p:,verb:,x:,y:)
+				if area and i+1==n:
+					p=sh_segment(edit r:,p:,verb: 1,x:,y: base_y)
+					r[p]=3
+					p+=1
+			if pass==0: sh_target(edit t:,count: i,series:,i:,x:,y:,raw:)
+	return p
+
+fn sh_domain(mark: u32, raw: Slice[u64], vw,vh: f32) -> ShDomain:
+	let n=raw.len/2
+	var xmin=f64_from_bits(raw[0])
+	var xmax=xmin
+	var ymin=f64_from_bits(raw[1])
+	var ymax=ymin
+	var total: f64=0.0
+	for i in 0..<n:
+		let x=f64_from_bits(raw[i*2])
+		let y=f64_from_bits(raw[i*2+1])
+		if x<xmin: xmin=x
+		if x>xmax: xmax=x
+		if y<ymin: ymin=y
+		if y>ymax: ymax=y
+		if y>0.0: total+=y
+	if (mark==1 or mark==2) and ymin>0.0: ymin=0.0
+	var dx=xmax-xmin
+	var dy=ymax-ymin
+	if dx<1.0e-12: dx=1.0
+	if dy<1.0e-12: dy=1.0
+	var pad: f32=8.0
+	if mark==5: pad=2.0
+	let w=sw_max_pt(a: vw-pad*2.0,b: 1.0)
+	let h=sw_max_pt(a: vh-pad*2.0,b: 1.0)
+	return ShDomain(xmin:,xmax:,ymin:,ymax:,dx:,dy:,total:,pad:,w:,h:,vw:,vh:)
+
+fn sh_tick(edit b: Slice[u8], edit c: SwIO, v: f64, fmt: u32) -> u64:
+	let p=c.p
+	let _=sw_format(edit b:,edit c:,x: v,fmt:)
+	return sw_span(p:,n: c.p-p)
+
+// Metadata words: flags, roles, gradient, domains, count, six ticks,
+// legend, then separate target rows with spans into the same text buffer.
+fn sh_describe(mark,fmt,count: u32, name: Slice[u8], d: ShDomain, edit m: Slice[u64], edit t: Slice[u64], edit b: Slice[u8]) -> u32:
+	m[0]=as_u64(SH_NON_SCALING|SH_SCRUBBABLE)
+	m[1]=1
+	m[2]=1
+	m[3]=0
+	m[4]=0
+	if mark==2:
+		m[0]=m[0]|as_u64(SH_GRADIENT)
+		m[3]=0x2563eb40
+		m[4]=0x2563eb05
+	m[5]=sw_pt(f64_to_f32(d.xmin))
+	m[6]=sw_pt(f64_to_f32(d.xmax))
+	m[7]=sw_pt(f64_to_f32(d.ymin))
+	m[8]=sw_pt(f64_to_f32(d.ymax))
+	m[9]=as_u64(count)
+	var c=sw_io()
+	m[17]=0
+	if mark!=5:
+		m[17]=3
+		m[10]=sh_tick(edit b:, edit c:,v: d.xmin,fmt: 1)
+		m[11]=sh_tick(edit b:, edit c:,v: d.xmin+0.5*(d.xmax-d.xmin),fmt: 1)
+		m[12]=sh_tick(edit b:, edit c:,v: d.xmax,fmt: 1)
+		m[13]=sh_tick(edit b:, edit c:,v: d.ymin,fmt:)
+		m[14]=sh_tick(edit b:, edit c:,v: d.ymin+0.5*(d.ymax-d.ymin),fmt:)
+		m[15]=sh_tick(edit b:, edit c:,v: d.ymax,fmt:)
+		m[16]=sw_span(p: c.p, n: name.len)
+		let _=sw_text(edit b:, edit c:, t: name)
+	for i in 0..<count:
+		let p=c.p
+		let j=i*7
+		let _=sw_format(edit b:,edit c:,x: f64_from_bits(t[j+4]),fmt: 1)
+		let _=sw_text(edit b:,edit c:,t: b": ")
+		let _=sw_format(edit b:,edit c:,x: f64_from_bits(t[j+5]),fmt:)
+		t[j+6]=sw_span(p:,n: c.p-p)
+	return c.err
+
+pub fn sh_lower_chart(mark,series: u32, name: Slice[u8], raw: Slice[u64], fmt: u32, vw,vh: f32, edit m: Slice[u64], edit t: Slice[u64], edit b: Slice[u8], edit wire: Slice[u8]) -> u64:
+	if not vector_finite(vw) or not vector_finite(vh) or vw<=0.0 or vh<=0.0 or vw>vector_RUNTIME_MAX_COORD or vh>vector_RUNTIME_MAX_COORD: return 1
+	let n=raw.len/2
+	if n==0: return 2
+	if n>120: return 3
+	for i in 0..<raw.len:
+		if not sw_finite(f64_from_bits(raw[i])): return 4
+	if sh_mark(mark)==255 or fmt>9 or raw.len%2!=0 or not sw_utf8(b: name,s: sh_span(name)): return 6
+	if m.len<18 or t.len<7*n: return 6
+	let d=sh_domain(mark:, raw:, vw:, vh:)
+	var label: FixedArray[u8,65536]=fixed_new()
+	var c=sw_io()
+	let _=sw_text(edit b: label.as_mut_slice(),edit c:,t: b" chart (")
+	sh_uint(edit b: label.as_mut_slice(),edit c:,x: as_u64(n))
+	let _=sw_text(edit b: label.as_mut_slice(),edit c:,t: b" points)")
+	let size=as_u64(name.len)+as_u64(c.p)
+	if size>65535: return (size<<32)|5
+	let len=c.p
+	for i in 0..<len:
+		let j=len-1-i
+		label[j+name.len]=label[j]
+	for i in 0..<name.len:
+		label[i]=name[i]
+	// 120 wedges with at most four cubic segments each, plus the label.
+	var r: FixedArray[u32,73728]=fixed_new()
+	let start=sh_record(edit r: r.as_mut_slice(),w: vw,h: vh,label: label.as_slice().take(as_u32(size)))
+	let end=sh_plot(edit r: r.as_mut_slice(), start:,edit t:, mark:,series:,raw:,d:)
+	let result=vector_try_encode(r: r.as_slice().take(end),edit dst: wire)
+	if as_u32(result)==23 and sw_len(result)>65536: return 15
+	if as_u32(result)!=0: return 6
+	let status=vector_validate_runtime_wire(wire.take(sw_len(result)))
+	if status!=0: return 10+as_u64(status)
+	var count=n
+	if mark==4: count=r[2]
+	if sh_describe(mark:,fmt:,count:,name:,d:,edit m:,edit t:,edit b:)!=0: return 6
+	return result
+
+pub fn sh_chart_error(status: u64, edit b: Slice[u8]) -> u32:
+	let e=as_u32(status)
+	var c=sw_io()
+	if e==1:
+		let _=sw_text(edit b:, edit c:, t: b"chart viewport dimensions out of finite bounds")
+	if e==2:
+		let _=sw_text(edit b:, edit c:, t: b"chart series has no points")
+	if e==3:
+		let _=sw_text(edit b:, edit c:, t: b"chart series exceeds 120-point runtime bound")
+	if e==4:
+		let _=sw_text(edit b:, edit c:, t: b"chart series contains non-finite coordinate")
+	if e==5:
+		return vector_encode_error(result: ((status>>32)<<32)|27,edit dst: b)
+	if e>=10:
+		let _=sw_text(edit b:,edit c:,t: b"runtime vector rejected: ")
+		if e==15:
+			let _=sw_text(edit b:,edit c:,t: b"vector wire exceeds 64 KiB budget")
+		if e==17:
+			let _=sw_text(edit b:,edit c:,t: b"non-finite float")
+		if e==18:
+			let _=sw_text(edit b:,edit c:,t: b"coordinate out of [-1e5, 1e5] range")
+	return c.p

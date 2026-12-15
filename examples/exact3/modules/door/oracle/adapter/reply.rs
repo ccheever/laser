@@ -49,16 +49,18 @@ impl ModuleDoor {
         req: u64,
     ) -> Vec<(u64, LeaseId)> {
         self.lease_transaction(reg, 105, &[req]);
+        let wakes = self.update_calls(req);
         self.sync_events(None, None);
-        self.update_calls(req)
+        wakes
     }
     pub fn retire_stale_call(&mut self, reg: &mut HostCoordinatorRegistry, req: u64) -> bool {
         self.import_fields();
         if self.lease_transaction(reg, 106, &[req]) == 0 {
+            assert_eq!(self.session.call(130, &[]), 1);
             return false;
         }
-        self.sync_events(None, None);
         self.update_calls(req);
+        self.sync_events(None, None);
         true
     }
     pub fn deliver_reply(
@@ -97,7 +99,7 @@ impl ModuleDoor {
         let k = &self.session;
         self.import_fields();
         let key = k.name("result");
-        let v = value.map_or(0, |v| k.value(0, key, v));
+        let v = value.map_or(0, |v| k.write_value(0, key, v, true));
         let mut cursor = 0;
         let mut ok = 0;
         let status = loop {
@@ -140,7 +142,8 @@ impl ModuleDoor {
             }
             _ => Err(k.invalid(status - 100)),
         };
+        let wakes = self.update_calls(request_id);
         self.sync_events(message, None);
-        (result, self.update_calls(request_id))
+        (result, wakes)
     }
 }

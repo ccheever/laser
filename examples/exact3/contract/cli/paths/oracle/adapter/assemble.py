@@ -19,3 +19,14 @@ def assemble(source):
         (here/'resolution.rs').read_text(),
         source[source.index('#[cfg(test)]'):],
     ])
+
+
+def with_missing(body):
+    """Use the local K dependency for real requests only."""
+    hook = 'crate::cx::missing_file_key('
+    assert body.count(hook)==1
+    assert body.count('exact_module_schema::local::')==2
+    body = body.replace('exact_module_schema::local::','cli_local_schema::local::')
+    marker = body.index('#[cfg(test)]')
+    return (body[:marker].replace(hook,'missing_file_key(')
+            + (here/'missing.rs').read_text() + body[marker:])

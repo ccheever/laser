@@ -23,6 +23,15 @@ mod decorations {
 }
 mod spelling;
 mod declaration_cases;
+mod paint_cases;
+mod scope_cases;
+mod decor_bind_cases;
+mod atom_form_cases;
+mod atom_faces_cases;
+mod atom_names_cases;
+mod atom_finish_cases;
+mod atom_style_cases;
+mod decor_json_cases;
 use declaration_cases::{fields,lint};
 mod tags {
     pub(crate) use crate::spelling::similar_attr;
@@ -122,8 +131,18 @@ fn main() {
     select_cases::run();
     select_cases::pairs();
     select_cases::merges();
+    select_cases::covers();
     declaration_cases::run();
     declaration_cases::indices();
+    paint_cases::run();
+    scope_cases::run();
+    decor_bind_cases::run();
+    atom_form_cases::run();
+    atom_faces_cases::run();
+    atom_names_cases::run();
+    atom_finish_cases::run();
+    atom_style_cases::run();
+    decor_json_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

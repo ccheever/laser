@@ -52,7 +52,14 @@ function compare(input,answer) {
   let off=52
   const get=()=>{off+=4;return answer.readUInt32LE(off-4)}
   const effects=[0,0,0,0,0]
-  for(let i=0;i<s[9]*4;i+=4)if(side[i])effects[side[i]-1]++
+  for(let i=0;i<s[9]*4;i+=4){
+    if(side[i])effects[side[i]-1]++
+    if(side[i]===3){
+      const read=id=>mem.toString('utf8',base(13)+ranges[2*id],base(13)+ranges[2*id+1])
+      assert.equal(read(side[i+2]),'write `case _ =>` for the default match arm')
+      assert.equal(read(side[i+3]),'case _')
+    }
+  }
   assert.deepEqual(effects,effects.map(()=>get()))
   for(let i=0;i<4*s[7];i++)assert.equal(events[i],get())
   let occ=0
@@ -119,6 +126,8 @@ function surface(input,answer){
     assert(step<100)
     assert.equal(api.laser_cs_ex_next(mode,words,text,loan(8,4),loan(7),loan(16),ret),0)
     const op=u(1)
+    if(!u(0)&&op===6)assert.equal(q[27],37*256)
+    if(!u(0)&&op===7)assert.equal(q[27],35*256)
     if(!u(0)&&[11,12].includes(op))assert.equal(q[27],38*256+6)
     if(u(0)||op===0||op===11)break
     if([4,10,24,28,36].includes(op))q[0]++

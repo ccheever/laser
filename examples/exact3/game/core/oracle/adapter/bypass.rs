@@ -35,3 +35,9 @@ mod emission;
 fn emission_admission() {
     assert_eq!(emission::observe(), include_str!("emissions.txt"));
 }
+
+mod resource_text;
+#[test]
+fn resource_refusals() {
+    assert_eq!(resource_text::observe(), include_str!("reasons.txt"));
+}

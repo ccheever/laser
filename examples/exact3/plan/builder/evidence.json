@@ -6,9 +6,9 @@
         "command": "$LASER verify intern.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 196,
+        "approved": 195,
         "sites": 284,
-        "residual": 88
+        "residual": 89
       },
       {
         "command": "$LASER build intern.lsrk --target=native64 --lean --release --static-lib libintern.a --emit-abi internabi",
@@ -19,9 +19,9 @@
         "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 697,
-        "sites": 1012,
-        "residual": 315
+        "approved": 701,
+        "sites": 1024,
+        "residual": 323
       },
       {
         "command": "$LASER build replay.lsrk --target=native64 --lean --release --static-lib libreplay.a --emit-abi replayabi",
@@ -32,9 +32,9 @@
         "command": "$LASER verify scenario.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 889,
-        "sites": 1286,
-        "residual": 397
+        "approved": 898,
+        "sites": 1304,
+        "residual": 406
       },
       {
         "command": "python3 $PLAN_SRC/builder/oracle/adapter/overlay.py source",
@@ -45,9 +45,9 @@
         "command": "$LASER verify construct.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2256,
-        "sites": 3569,
-        "residual": 1313
+        "approved": 2289,
+        "sites": 3611,
+        "residual": 1322
       },
       {
         "command": "$LASER build construct.lsrk --owner PlanConstruction --release --lean --static-lib libconstruct.a --emit-abi constructabi",
@@ -194,12 +194,60 @@
         "command": "$LASER test bounds.lsrk --target=native64 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 3,
+        "passed": 5,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bounds_tag.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 4,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if invalid and not plan_builder_present",
+          "if not invalid and not plan_builder_present"
+        ]
+      },
+      {
+        "command": "$LASER test bounds_validate.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 4,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "let supplied=(bits>>32)!=0 or",
+          "let supplied=(bits>>32)==0 or"
+        ]
+      },
+      {
+        "command": "$LASER test bounds_presence.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 4,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if id==PLAN_NONE: return PLAN_BUILDER_INVALID_ID",
+          "if id==PLAN_NONE: return 4294967295"
         ]
       },
       {
@@ -346,8 +394,8 @@
   "files": {
     "plan/src/builder.rs": 3
   },
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "pool_calls": {

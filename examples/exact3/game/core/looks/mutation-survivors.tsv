@@ -1,6 +1,6 @@
 file	line	was	became	reason
-restarts.lsrk	45	<	<=	When the ticks are equal the previous tick and the newly written tick have identical bits.
-restarts.lsrk	75	false	true	Only a clear (op 1) reads separate. This function always issues an observation (op 3).
+restarts.lsrk	53	<	<=	When the ticks are equal the previous tick and the newly written tick have identical bits.
+restarts.lsrk	83	false	true	Only a clear (op 1) reads separate. This function always issues an observation (op 3).
 limit.lsrk	29	>	>=	At pos equal to length the second guard rejects every size since all scalar widths are positive.
 limit.lsrk	35	>=	>	With high word 0x80000000 either magnitude exceeds the exact integer limit. Both branches return unit 3.
 tracks.lsrk	76	whole==0 and gc_sampling_u32(phase*scale)<bits	false	Before the start phase the sampling function already gave zero. The zero-duration fault also returns zero and the float-boundary fault cannot see a nonnegative elapsed time here.
@@ -9,3 +9,8 @@ rows.lsrk	100	and	or	Entity keys always have span zero. Equal instance spans ref
 rows.lsrk	165	>=	>	At equality the loop range is empty and the next return also yields end.
 transaction.lsrk	172	>	>=	At zero count the expire helper copies zero words and its return is unused.
 publish.lsrk	125	<	<=	At equality the u32 value is 4294967295, exactly GC_LOOKS_NONE returned by the fallback. Larger slots still take the fallback.
+directory.lsrk	64	<	<=	An equal comparison returns from the previous branch. Only negative and positive results reach this update.
+spare_index.lsrk	9	>	>=	At equality zero words remain, so the following check for the six-word header rejects the loan.
+spare_index.lsrk	26	<	<=	When the remaining range equals n the extra assignment writes the same length.
+spare_index.lsrk	88	>	>=	Updating the peak at equality copies its current value back into the same word.
+spare_index.lsrk	98	settled==GC_LOOKS_BAD_INDEX	false	The live run is checked before any write. At final settlement the old live bank still holds exactly that checked run. A rebuild copies without testing a run. Neither path can return a conflict.

@@ -470,6 +470,19 @@ fn col_case_primary(b: Slice[u8]) -> bool:
 	let bytes=b.tail(5+8*count)
 	let code=col_primary_encode(meta: meta.as_slice().take(count),bytes: bytes.take(n),only_row: b[0]!=0,marked: b[1]!=0,edit h: heap.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if code!=as_u32(b[2]): return false
+	if code==0 and b[0]==0 and b[1]==0:
+		var spec: FixedArray[u32,28]=fixed_new()
+		if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+		spec[5]=1
+		let used=as_u32(heap[6])
+		if col_patch_complete(spec: spec.as_slice(),record: bytes.tail(n),field: b"",present: false,old: meta.as_slice().take(0),bytes: b"",edit h: heap.as_mut_slice())!=1: return false
+		if not ca_init(edit h: heap.as_mut_slice()): return false
+		let c=col_one_collection(edit h: heap.as_mut_slice(),spec: spec.as_slice())
+		if c==0 or ca_marked(h: heap.as_slice(),c:): return false
+		if col_primary_append(src: bytes.tail(n),marked: false,edit h: heap.as_mut_slice())!=0: return false
+		let cap=as_u32(heap[0])
+		if col_patch_complete(spec: spec.as_slice(),record: bytes.tail(n),field: b"",present: false,old: meta.as_slice().take(0),bytes: b"",edit h: heap.as_mut_slice().take_mut(cap))!=1: return false
+		return col_eq(a: bytes.tail(n),b: dst.as_slice().take(used))
 	return code!=0 or col_eq(a: bytes.tail(n),b: dst.as_slice().take(as_u32(heap[6])))
 
 fn col_spec(b: Slice[u8],edit dst: Slice[u32]) -> u32:
@@ -532,6 +545,17 @@ fn col_case_locator(b: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,256]=fixed_new()
 	let size=as_u32(body[0])
 	let len=col_position_parts(spec: spec.as_slice().take(n),src: body.tail(1).take(size),locator: true,edit h: h.as_mut_slice(),edit plain: dst.as_mut_slice())
+	// A corrupt catalog with multiple apart entries must not leave a
+	// partially staged deletion group, even for a valid locator.
+	if n==35 and spec[6]==5 and len!=0:
+		spec[18]=1
+		spec[22]=1
+		var state: FixedArray[u64,31]=fixed_new()
+		state[24]=256
+		var cur: FixedArray[u8,1536]=fixed_new()
+		var log: FixedArray[u8,128]=fixed_new()
+		if col_reap_row(edit h: state.as_mut_slice(),edit cur: cur.as_mut_slice(),edit log: log.as_mut_slice(),spec: spec.as_slice().take(n),order: b"q",pos: body.tail(1).take(size),edit heap: h.as_mut_slice())!=8: return false
+		if state[0]!=0: return false
 	return col_eq(a: dst.as_slice().take(len),b: body.tail(1+size))
 
 fn col_case_checked(b: Slice[u8]) -> bool:
@@ -788,8 +812,12 @@ fn col_case_admit(b: Slice[u8]) -> bool:
 	let name=body.tail(3+app.len).take(as_u32(body[2+app.len])-1)
 	var h: FixedArray[u64,512]=fixed_new()
 	var keys: FixedArray[u8,21]=fixed_new()
+	h[7]=4294967296
 	var code=col_origin_select(spec: spec.as_slice().take(n),app:,name:,projected: body[0]!=0,edit h: h.as_mut_slice(),edit keys: keys.as_mut_slice())
-	if code==0: code=5
+	if code==0:
+		// The collection list starts just after the 14-word header.
+		if h[7]>=h[14] or h[15+as_u32(h[7])]!=h[6]: return false
+		code=5
 	return code==col_u32(src: body,at: 3+app.len+name.len)
 
 fn col_origin_result(h: Slice[u64],code: u32,b: Slice[u8],edit at: u32) -> bool:
@@ -822,6 +850,9 @@ fn col_origin_history(edit h: Slice[u64],expected,b: Slice[u8],occupied: bool,la
 	var now=col_origin_gate(h:,uncertain: false,opening: false,app: b"",name: b"")
 	if now==2: now=5
 	if not col_origin_result(h:,code: now,b:,edit at:): return false
+	if code==306:
+		let bound=as_u32(h[10])
+		if col_installed(edit h: h.take_mut(bound),expected:,installed: cat)!=CA_FULL: return false
 	return at==b.len
 
 fn col_case_recover(b: Slice[u8]) -> bool:

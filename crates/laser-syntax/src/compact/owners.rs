@@ -502,6 +502,22 @@ fn expand(
         .collect::<Vec<_>>();
     let mut defs = BTreeMap::new();
     let mut out = vec![];
+    // @ref LLP 0043.012#scope — expansion would otherwise hide owner state
+    // among ordinary private locals before elaboration. Include later sums.
+    let mut payloads = BTreeSet::new();
+    let mut sum = None;
+    for row in &rows {
+        if row.depth == 0 {
+            sum = match row.tokens.as_slice() {
+                ["sum", id, ":"] => Some(*id),
+                _ => None,
+            };
+        } else if let Some(id) = sum
+            && row.tokens.len() > 1
+        {
+            payloads.insert(id);
+        }
+    }
     let mut rest = rows.as_slice();
     while let Some(row) = rest.first() {
         let n = rest[1..]
@@ -527,6 +543,14 @@ fn expand(
                 ));
             }
             let def = Owner::parse(block)?;
+            for field in &def.fields {
+                if matches!(field.ty, [ty] if payloads.contains(ty)) {
+                    return Err(format!(
+                        "K line {}: private payloads cannot be owner state",
+                        field.number
+                    ));
+                }
+            }
             for line in &block[1..] {
                 if line.depth == 1 && !matches!(line.tokens[0], "fn" | "record") {
                     continue;

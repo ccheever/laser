@@ -18,7 +18,11 @@ def install_selection(tool):
     for shim, rust in [("queries.rs", "selection.rs"), ("canvas.rs", "selection/canvas.rs")]:
         target = tool / "src" / rust
         source = target.read_text()
-        for body in (adapter / shim).read_text().strip().split("\n\n"):
+        functions = (adapter / shim).read_text().strip()
+        if shim == "canvas.rs":
+            functions += "\n\n" + (adapter / "canvas_live.rs").read_text().strip()
+            source += "\n" + (adapter / "draw.rs").read_text()
+        for body in functions.split("\n\n"):
             signature = re.match(r"(?:pub(?:\(crate\))? )?fn \w+\(", body)[0]
             start = source.index(signature)
             end = source.index("\n}", start) + 2

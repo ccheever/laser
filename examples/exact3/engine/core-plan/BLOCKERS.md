@@ -27,7 +27,7 @@ owner CpStore:
 
 `laser build alone.lsrk --owner CpStore --release --lean --target=wasm32 -o alone.wasm`
 prints `--target requires standalone check, verify, build or native test`.
-Even a local arena, compiled with the same flags without --owner, fails.
+At dc92ac9b even a local arena without --owner failed.
 
 ```
 pub fn cp_alloc(x: u32) -> bool:
@@ -46,7 +46,10 @@ wasm32 clang failed (exit status: 1):
 ```
 
 Need a freestanding retained arena with explicit memory ownership.
-Build the owner natively and exercise the standalone numeric code in Wasm.
+At 9d7587d8 the owner command still fails with
+`--target requires check, verify, build or native test on a source file`.
+Internal arenas now work. All 34 index and 181 session tests pass in
+Node with a new set of local fields at each test entry.
 
 ## Shared record signatures at 378c10b8, resolved at 2f0700f0
 
@@ -336,3 +339,44 @@ the module there too.
 With aa1a78cb3 in an isolated target the adapted paint census builds.
 Its candidate matches the failing stock census byte for byte. The
 request for target isolation remains open for the full check.
+
+### Rust 2024 parameter in owner bindings at 2f0700f0
+
+An owner build of the vendored regions table fails on cr_node,
+cr_sites_mount, cr_control_id and cr_target. Reproduce in gen.lsrk
+
+```k
+@export_abi
+pub fn cp_generation(gen: u32) -> u32:
+	return gen
+
+owner CpTest:
+	count: u32=0
+
+	fn add(x: u32) -> u32:
+		count=x
+		return count
+```
+
+```sh
+"$LASER" build gen.lsrk --release --lean --owner CpTest --emit-abi abi --static-lib abi/libgen.a
+```
+
+The generated gen.rs fails at 48:32 with
+`expected identifier, found reserved keyword \`gen\``.
+The generated parameter is `gen: u32`. The binding needs `r#gen`
+at declarations and argument sites. The K above should compile as
+written. An independent native library without an owner and
+`rustc --edition=2021` on its generated binding succeeded with the
+unmodified K declarations. The regions adapter uses this route.
+
+Stripping @export_abi alone from the joined region declarations
+still generated the public cr_node parameter gen for both native
+owners. The helper build succeeded but both bindings reported 12
+errors. Keep cr_handler in the session graph and compile the complete
+region provider as a separate prefixed archive. This also lets the
+joined check force all objects into one link.
+
+At 9d7587d8 the gen example builds with the exact same command.
+The generated Rust binding now names the parameter laser_arg_0.
+The keyword issue is resolved.

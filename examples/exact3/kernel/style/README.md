@@ -711,3 +711,35 @@ ks_grad_geometry, ks_grad_premultiply and the placement sequence
 in [the ABI notes](gradients/NOTES.md). Rust still dispatches
 theme and wide lookups, interpolates resolved colors and produces
 the two text formats.
+
+The [calc group](calc/README.md) maps Node::value to ks_calc_value
+and ContainerUnit::parse to ks_calc_unit. Its tree reader and
+writer, author limits, unit reduction, owner selection and literal
+formatting share the [preorder interface](calc/NOTES.md).
+See its [ledger](calc/coverage.csv) for the expression grammar,
+generic indexing, token substitution and other Rust responsibilities.
+
+After a successful root check, every lead-owned group that ran
+also receives its current evidence. The invocation field identifies
+the joint run. The root replay, Rust comparisons, compiler identity
+and Wasm proof apply to the same joined library. The group report
+names its own refused mutations and preserves the focused command
+log under groups. The root evidence holds all siblings and the
+storage faults. Invoking a group directly still runs an independent
+comparison with its own focused mutation pass.
+
+The [grid group](grid/README.md) maps placement and line writing
+to ks_grid_placement and ks_grid_css. Use ks_grid_words for flow,
+item alignment and the none keyword. The track path uses
+ks_grid_token, ks_grid_template and ks_grid_allowed as described
+in [the call contracts](grid/NOTES.md). The [ledger](grid/coverage.csv)
+separates the grammar from Rust tokenization, calculation requests,
+typed storage and row dispatch.
+
+The [SVG group](svg/README.md) shares path parsing and segment
+storage with shapes. ks_svg_read, ks_svg_motion and ks_svg_points
+select the three output formats. The [contracts](svg/NOTES.md)
+describe transforms, normalized attribute lengths, color requests,
+paint ordering, dash patterns, filter lists and geometry.
+See the [ledger](svg/coverage.csv) for typed environment, color
+and node operations that still run in Rust.

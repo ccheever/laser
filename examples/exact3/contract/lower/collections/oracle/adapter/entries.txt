@@ -15,6 +15,7 @@ cl_col_flow
 cl_col_held
 cl_col_input
 cl_col_inset
+cl_col_inset_order
 cl_col_inset_value
 cl_col_locals
 cl_col_mapping
@@ -26,8 +27,10 @@ cl_col_nesting
 cl_col_normalize
 cl_col_pack
 cl_col_paths
+cl_col_point_flags
 cl_col_points
 cl_col_reach
+cl_col_read_index
 cl_col_rescan
 cl_col_row_field
 cl_col_schema

@@ -1,0 +1,57 @@
+fn sw_test_run_hit(block: Slice[u8], level: u32, asked: Slice[u8], position, held, marked: u64, value: Slice[u8], some: bool) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,5]=fixed_new()
+	for i in 0..<4:
+		if sw_run_row(edit c: c.as_mut_slice(), block:, level:)!=1: break
+		let key=block.tail(c[1]).take(c[2])
+		let op=sw_run_answer(asked:, key:, size: block.len+4, deleted: c[3]==SW_NONE, past: false)
+		if op==1: break
+		if op!=0:
+			if marked!=sw_run_answered(position:, held:, pointed: c[4]!=0): return false
+			if op==2: return not some
+			if op!=3 or not some or c[3]==SW_NONE: return false
+			return sa_compare(a: value, b: block.tail(c[1]+c[2]).take(c[3]))==0
+	return marked==position and not some
+
+fn sw_test_run_large(size, op: u32, held, marked: u64, n, sum: u32) -> bool:
+	facets no_gc, fuel
+	if n+11!=size or size>4098: return false
+	if size>4096:
+		if op!=4 or held!=marked: return false
+	else:
+		if op!=3 or sw_run_answered(position: 0, held:, pointed: false)!=marked: return false
+	var b: FixedArray[u8,4098]=fixed_new()
+	for j in 0..<n: b[7+j]=as_u8(j%251)
+	if op==4:
+		if not sw_run_compact(edit block: b.as_mut_slice(), start: 7, size: n): return false
+		return sw_checksum(prior: 0, bytes: b.as_slice().take(n))==sum
+	return sw_checksum(prior: 0, bytes: b.as_slice().tail(7).take(n))==sum
+
+fn sw_test_run_page_io(available, cached: bool, size, maximum, reads: u32, misses: u64, want: u32) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,2]=fixed_new()
+	var hit=false
+	var done: u32=0
+	var count: u32=0
+	for i in 0..<2:
+		c[0]=0
+		var loaded=false
+		var checked=false
+		for j in 0..<6:
+			let op=sw_run_page_io(edit c: c.as_mut_slice(), cached:, twice: false, hit:, size:, maximum:, longest: 1)
+			if op==SW_NONE: break
+			if op==3 or op==2:
+				count+=1
+				if size!=35: break
+				loaded=true
+			if op==4:
+				if not loaded: return false
+				checked=true
+			if op==5:
+				if not checked: return false
+				hit=available
+			if op==6:
+				if not checked and not hit: return false
+				done+=1
+				break
+	return done==want and count==reads and c[1]==misses

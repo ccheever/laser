@@ -1,0 +1,45 @@
+// Result records (7 words) carry name, source, action, formatted site
+// and result-name site. Binder records (11 words) carry section, role,
+// name, action and three pairs of local span IDs and source IDs.
+// Select the reported site in K. The caller holds the original spans.
+@export_abi
+pub fn ct_collections_binding(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len==0 or p[0]>(p.len-1)/7: return 0xfffffffe00000000
+	let start=1+7*p[0]
+	if (p.len-start)%11!=0: return 0xfffffffe00000000
+	if p[0]==0: return 0
+	for section in 0..<7:
+		let reply=ct_collections_section(p:,a:,start:,section:,edit dst:)
+		if reply!=0: return reply
+	return 0
+
+fn ct_collections_section(p: Slice[u32],a: Slice[u8],start,section: u32,edit dst: Slice[u8]) -> u64:
+	let count=(p.len-start)/11
+	for i in 0..<count:
+		let row=start+11*i
+		if p[row]!=section: continue
+		let kind=p[row+1]
+		if kind>4 or p[row+2]>a.len or p[row+3]>a.len-p[row+2]: return 0xfffffffe00000000
+		let name=a.tail(p[row+2]).take(p[row+3])
+		if kind==4 and ct_ag_eq(a: name,b: b"_"): continue
+		var offset: u32=0
+		if kind==2: offset=1
+		if kind==3: offset=2
+		let site=p[row+5+offset]
+		let source=p[row+8+offset]
+		let answer=ct_collections_find(p:,a:,name:,kind:,row:,site:,source:,edit dst:)
+		if answer!=0: return answer
+	return 0
+
+fn ct_collections_find(p: Slice[u32],a,name: Slice[u8],kind,row,site,source: u32,edit dst: Slice[u8]) -> u64:
+	for j in 0..<p[0]:
+		let r=1+7*j
+		if p[r+2]!=source: continue
+		if p[r]>a.len or p[r+1]>a.len-p[r]: return 0xfffffffe00000000
+		if not ct_ag_eq(a: name,b: a.tail(p[r]).take(p[r+1])): continue
+		if kind==1 and p[row+4]==p[r+3]:
+			return ct_ag_msg(code: p[r+6],fmt: b"`$a` is already visible here; choose a distinct write result name",a: name,b: b"",c: b"",d: b"",edit dst:)
+		if p[r+4]>a.len or p[r+5]>a.len-p[r+4]: return 0xfffffffe00000000
+		let loc=a.tail(p[r+4]).take(p[r+5])
+		return ct_ag_msg(code: site,fmt: b"`$a` already names a write at $b; choose a distinct local name",a: name,b: loc,c: b"",d: b"",edit dst:)
+	return 0

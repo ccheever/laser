@@ -23,8 +23,8 @@ def observe(tmp):
     return {p.name for p in (tmp / "calls").iterdir()}
 
 
-def instrument(tmp):
-    path = tmp / "tui.rs"
+def instrument(tmp, module="tui.rs"):
+    path = tmp / module
     src = path.read_text()
     required = set(re.findall(r"^pub fn (tui_\w+)\(", src, re.M))
     assert required

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+calls.lsrk	5	1	cached and equal	true	refused	1	if cached and equal: return 1
+calls.lsrk	5	1	cached and equal	false	refused	1	if cached and equal: return 1
+calls.lsrk	5	1	and	or	refused	3	if cached and equal: return 1
+calls.lsrk	5	3	1	0	refused	1	if cached and equal: return 1
+calls.lsrk	6	1	current!=previous+%1	true	refused	1	if current!=previous+%1: return 2
+calls.lsrk	6	1	current!=previous+%1	false	refused	1	if current!=previous+%1: return 2
+calls.lsrk	6	1	!=	==	refused	1	if current!=previous+%1: return 2
+calls.lsrk	6	2	+%	-%	refused	1	if current!=previous+%1: return 2
+calls.lsrk	6	3	2	3	refused	1	if current!=previous+%1: return 2
+calls.lsrk	6	3	1	2	refused	1	if current!=previous+%1: return 2
+calls.lsrk	6	3	2	1	refused	3	if current!=previous+%1: return 2
+calls.lsrk	6	3	1	0	refused	1	if current!=previous+%1: return 2
+calls.lsrk	7	1	and	or	refused	1	if abort and delivery: return 3
+calls.lsrk	7	1	abort and delivery	false	refused	1	if abort and delivery: return 3
+calls.lsrk	7	1	abort and delivery	true	refused	1	if abort and delivery: return 3
+calls.lsrk	8	3	4	3	refused	1	return 4
+calls.lsrk	8	3	4	5	refused	1	return 4
+calls.lsrk	14	1	not	(removed)	refused	3	if not found or not equal: return 1
+calls.lsrk	14	1	not	(removed)	refused	1	if not found or not equal: return 1
+calls.lsrk	14	1	not found or not equal	true	refused	1	if not found or not equal: return 1
+calls.lsrk	14	1	or	and	refused	1	if not found or not equal: return 1
+calls.lsrk	14	1	not found or not equal	false	refused	1	if not found or not equal: return 1
+calls.lsrk	14	3	1	0	refused	1	if not found or not equal: return 1
+calls.lsrk	14	3	1	2	refused	1	if not found or not equal: return 1
+calls.lsrk	15	1	status==4	false	refused	1	if status==4: return 2
+calls.lsrk	15	1	==	!=	refused	1	if status==4: return 2
+calls.lsrk	15	1	status==4	true	refused	1	if status==4: return 2
+calls.lsrk	15	3	2	3	refused	1	if status==4: return 2
+calls.lsrk	15	3	2	1	refused	1	if status==4: return 2
+calls.lsrk	16	1	status!=0	true	refused	1	if status!=0: return 3
+calls.lsrk	16	1	status!=0	false	refused	1	if status!=0: return 3
+calls.lsrk	16	1	!=	==	refused	1	if status!=0: return 3
+calls.lsrk	16	3	3	2	refused	1	if status!=0: return 3
+calls.lsrk	17	3	4	5	refused	1	return 4
+calls.lsrk	21	1	cancelled	false	refused	2	if cancelled: return 4
+calls.lsrk	21	1	cancelled	true	refused	1	if cancelled: return 4
+calls.lsrk	21	3	4	3	refused	1	if cancelled: return 4
+calls.lsrk	26	1	and	or	refused	1	return flag and value.len==22 and value.eq_at(0,b"app-calls-scan-history")
+calls.lsrk	26	1	==	!=	refused	3	return flag and value.len==22 and value.eq_at(0,b"app-calls-scan-history")
+calls.lsrk	26	1	and	or	refused	1	return flag and value.len==22 and value.eq_at(0,b"app-calls-scan-history")

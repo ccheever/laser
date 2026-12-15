@@ -20,6 +20,8 @@ mod private {
     use contract_lower::tags::{Tag, tag};
     use exact_kernel_style::StyleId;
     include!("private.rs");
+    #[cfg(tag_generate)]
+    include!("link_color.rs");
 }
 fn hex(s: &[u8]) -> String {
     s.iter().map(|b| format!("{b:02x}")).collect()
@@ -115,6 +117,8 @@ include!("validators.rs");
 include!("trees.rs");
 #[cfg(tag_generate)]
 mod generate;
+#[cfg(tag_generate)]
+include!("bindings.rs");
 #[cfg(tag_generate)]
 fn main() {
     generate::run();

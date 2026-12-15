@@ -9,8 +9,9 @@ import subprocess
 import sys
 
 import audit
+import groups
 from faults import FAULTS
-from sources import MODULES, focused, production, read, suite
+from sources import MODULES, implementation, focused, production, read, suite
 
 env = os.environ
 laser = env["LASER"]
@@ -27,6 +28,8 @@ def run(*args, cwd=None, fault=None):
     print(label, flush=True)
     p = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
     record = dict(command=label, exit=p.returncode)
+    if cwd:
+        record["cwd"] = str(cwd).replace(str(target), "$CARGO_TARGET_DIR")
     data["commands"].append(record)
     output = p.stdout + p.stderr
     if fault:
@@ -50,7 +53,9 @@ def test(answers):
     r = json.loads(run(laser, "test", path, "--json"))
     assert r["ok"] and r["passed"] > 0 and not r["failed"]
     assert set(r["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
-    return dict(tests_per_arm=r["passed"], arms=r["arms"])
+    assert r["fuel_exhausted"] == 0
+    return dict(tests_per_arm=r["passed"], arms=r["arms"], pilot_fuel=r["pilot_fuel"],
+                fuel_exhausted=r["fuel_exhausted"])
 
 
 def vendors():
@@ -72,8 +77,7 @@ def vendors():
 
 
 def build_archive():
-    for path in ["types.lsrk", "reload/hot.lsrk"]:
-        shutil.copyfile(path, tmp / Path(path).name)
+    shutil.copyfile("reload/hot.lsrk", tmp / "hot.lsrk")
     run(laser, "check", tmp / "hot.lsrk")
     src = tmp / "tui.lsrk"
     src.write_text(production())
@@ -87,8 +91,8 @@ def build_archive():
 def challenge(answers):
     mutant = tmp / "mutant.lsrk"
     counts = dict.fromkeys(MODULES, 0)
-    for before, after in FAULTS:
-        path, = [p for p in Path("reload").glob("*.lsrk") if before in p.read_text()]
+    for name, before, after in FAULTS:
+        path = implementation(name)
         code = path.read_text()
         assert code.count(before) == 1, before
         prior, tests = focused(path.stem, answers)
@@ -102,12 +106,13 @@ def challenge(answers):
 def parse_generated():
     env["TUI_ABI"] = str(tmp / "tui.rs")
     src = crate / "examples/generated.rs"
-    shutil.copyfile("oracle/generated.rs", src)
+    src.write_text(read("oracle/generated.rs", "surface/oracle/generated.rs", "surface/oracle/args.rs"))
     cargo("rustc", "--example", "generated", "--", "-Copt-level=3", "-L", tmp, "-lstatic=tui")
-    total, invalid, refused = map(int, run(target / "debug/examples/generated").split())
-    assert total >= 1_000_000 and 0 < invalid < total and 0 < refused < total
+    total, invalid, refused, surface, args = map(int, run(target / "debug/examples/generated").split())
+    assert args >= 1_000_000
+    assert surface >= 1_000_000 and total >= 1_000_000 and 0 < invalid < total and 0 < refused < total
     src.unlink()
-    return dict(generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
+    return dict(generated_per_surface_option_and_signature=surface, generated_wire_strings=surface, generated_arg_decodes=args, generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
 
 
 def test_names():
@@ -127,20 +132,30 @@ def integration(stock_answers):
     audit.start(tmp)
     stock = test_names()
     negative = audit.observe(tmp)
-    expected = audit.instrument(tmp)
-    install(crate, tmp)
+    expected = set(re.findall(r"^pub fn (tui_\w+)\(", read(tmp/"tui.rs"), re.M))
+    joined = audit.instrument(tmp, "joined.rs")
+    assert expected and expected <= joined
+    install(crate, tmp, data["groups"]["checked"])
     adapted = test_names()
     assert adapted == stock
     tests = audit.observe(tmp)
     audit.start(tmp)
     answers = cargo("run", "--quiet", "--example", "harvest")
     assert answers == stock_answers, "runtime differential failed"
-    calls = audit.verify(expected, negative, tests, audit.observe(tmp))
+    calls = audit.verify(expected, negative, tests & expected, audit.observe(tmp) & expected)
+    calls["joined_tests"] = sorted(tests)
+    calls["joined_exports"] = sorted(joined)
+    for name in data["groups"]["checked"]:
+        required = Path(name, "oracle/adapter/required")
+        if required.exists():
+            missing = set(required.read_text().split()) - tests
+            assert not missing, missing
     bypass = audit.bypass(tmp, expected, stock_answers)
     return dict(claimed=False, dependents=dependents, stock=len(stock), adapter=len(adapted),
                 names=stock, calls=calls, adapter_vectors=answers.count("if not tui_"), bypass=bypass)
 
 
+shutil.copyfile("types.lsrk", tmp / "types.lsrk")
 if mode == "replay":
     print(test(vectors.read_text()))
     sys.exit()
@@ -148,12 +163,13 @@ if mode == "replay":
 data["rustc"] = run("rustc", "--version").strip()
 assert data["rustc"].startswith("rustc 1.100.1 ")
 data["vendor"] = vendors()
+data["shared_records"] = groups.imports(run, tmp, laser)
 data["rung1"] = build_archive()
 if mode == "k":
-    print(data["rung1"])
+    print(data["rung1"], groups.joined(run, tmp, laser, production(), None))
     sys.exit()
 
-from sandbox import work, crate, prepare
+from sandbox import work, crate, prepare, root
 
 prepare()
 if mode == "bench":
@@ -171,6 +187,7 @@ if mode == "record":
     vectors.write_text(answers)
 assert answers == vectors.read_text(), "oracle drift"
 
+data["groups"] = groups.joined(run, tmp, laser, production(), root)
 replay = test(answers)
 wasm = tmp / "tui.wasm"
 run(laser, "build", tmp / "cases.lsrk", "--release", "--lean", "--target=wasm32", "-o", wasm)

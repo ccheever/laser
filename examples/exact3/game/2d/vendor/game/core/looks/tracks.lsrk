@@ -80,8 +80,8 @@ pub fn gc_looks_fraction(start, tick: u64, bits, ticks, curve: u32, phase: f32, 
 
 fn gc_looks_sample(t: GcTrack, tick: u64, phase: f32, precise: bool, fault: u32) -> f32:
 	let tag=gc_looks_curve_tag(t.curve)
-	let fraction=gc_looks_fraction(start: t.start, tick:, bits: t.phase.bits, ticks: t.ticks, curve: tag, phase:, precise:, fault:)
-	return gc_sampling_exact_track_f32(value: t.value, goal: t.target, fraction:, curve: tag)
+	let request=gc_looks_sample_request(start: t.start, tick:, bits: t.phase.bits, ticks: t.ticks, curve: tag, phase:, precise:, fault:)
+	return f32_from_bits(gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: f32_to_bits(t.value), goal: f32_to_bits(t.target), request:))
 
 fn gc_track_at(t: GcTrack, tick: u64, phase: f32) -> f32:
 	return gc_looks_sample(t:, tick:, phase:, precise: false, fault: 0)
@@ -101,3 +101,41 @@ fn gc_track_retarget_seeded(edit t: GcTrack, now: u64, phase: GcPhase, target: f
 
 fn gc_track_retarget(edit t: GcTrack, now: u64, phase: GcPhase, target: f32, ticks: u32) -> u32:
 	return gc_track_retarget_seeded(edit t:, now:, phase:, target:, ticks:, fault: 0)
+
+// Track<T> selects the endpoint before calling any implementation of Lerp.
+// The interior request carries the eased factor, including exact zero or one.
+record GcLooksSample:
+	action: u32
+	weight: u32
+
+@export_abi
+pub fn gc_looks_sample_request(start, tick: u64, bits, ticks, curve: u32, phase: f32, precise: bool, fault: u32) -> GcLooksSample:
+	// The debug seed adds two 16-bit fixed point quantities as u64.
+	// Above 2^48 - 2^32 every f32 is integral. Converting before the
+	// addition preserves the exact crossing, even one tick from it.
+	// With no elapsed tick the saturated cast alone cannot overflow.
+	if fault!=4 and tick>start:
+		let whole=tick-start
+		let limit: f64=281474976710656.0
+		if whole<=4294967295 and f32_to_f64(phase)+u32_to_f64(as_u32(whole))>=limit:
+			return GcLooksSample(action: 3, weight: 0)
+	let fraction=gc_looks_fraction(start:, tick:, bits:, ticks:, curve:, phase:, precise:, fault:)
+	let zero: f32=0.0
+	let one: f32=1.0
+	if fraction<=zero: return GcLooksSample(action: 0, weight: 0)
+	if fraction>=one: return GcLooksSample(action: 1, weight: 0)
+	return GcLooksSample(action: 2, weight: f32_to_bits(gc_sampling_exact_track_ease(curve:, t: fraction)))
+
+// A scalar field is one float word or four packed byte channels. Arrays
+// and vectors repeat this dispatch for the fields of the declaration.
+sum GcLooksTrackField:
+	Scalar
+	Colour
+
+fn gc_looks_sample_field(kind: GcLooksTrackField, value, goal: u32, request: GcLooksSample) -> u32:
+	if request.action==0: return value
+	if request.action==1: return goal
+	let t=f32_from_bits(request.weight)
+	match kind:
+		GcLooksTrackField.Scalar: return f32_to_bits(gc_sampling_exact_lerp(a: f32_from_bits(value), b: f32_from_bits(goal), t:))
+		GcLooksTrackField.Colour: return gc_sampling_exact_colour(a: value, b: goal, t:)

@@ -78,3 +78,38 @@ record AwDraw:
 record AwFifo:
 	head: u32
 	count: u32
+
+record AwView:
+	width: u32
+	height: u32
+	scale: f32
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+record AwInbox:
+	waiting: bool
+	size: u64
+
+record AwProjection:
+	request: u32
+	wake: bool
+
+record AwViewport:
+	x: f64
+	y: f64
+
+record AwPace:
+	minimum: u64
+	asking: bool
+
+record AwNull:
+	generation: u32
+	pending: u64
+
+record AwFixture:
+	known: bool
+	taps: u32
+	messages: u32
+	haptic: u32

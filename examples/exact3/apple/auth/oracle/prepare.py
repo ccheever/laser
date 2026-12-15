@@ -14,7 +14,9 @@ def overlay(name):
             if p.name in (skip, ".git", "target"): continue
             dst=folder/p.name
             if base=="apple" and p.name=="account-origin":
-                if not dst.exists(): shutil.copytree(p,dst)
+                if dst.is_symlink(): dst.unlink()
+                elif dst.exists(): shutil.rmtree(dst)
+                shutil.copytree(p,dst)
                 continue
             if not dst.is_symlink(): dst.symlink_to(p)
             assert Path(os.readlink(dst)) == p
@@ -26,8 +28,9 @@ def overlay(name):
 def original():
     crate=overlay("original")
     (crate/"examples").mkdir(exist_ok=True)
+    shutil.copytree("oracle/inputs",crate/"examples/inputs")
     for p in Path("oracle").glob("*.rs"):
-        shutil.copyfile(p,crate/"examples"/p.name)
+        shutil.copy2(p,crate/"examples"/p.name)
     return crate
 
 if __name__=="__main__": original()

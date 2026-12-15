@@ -56,7 +56,7 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
     );
     let rest = format!(" {id}");
     let end = pick!("", "\n", ";", "\n\n", &rest, ":", " {", " = 0");
-    let expression = || match r % 10 {
+    let expression = || match r % 16 {
         0 => format!("({id} {op} {lit})"),
         1 => format!("f({id}, {lit})"),
         2 => format!("[{lit}, /- {id}]"),
@@ -66,6 +66,12 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
         6 => format!("`hello ${{{id}}}${{{lit}}}`"),
         7 => format!("{id} with {{ a: {lit} }}"),
         8 => format!("{id}?.x ?? {lit}"),
+        9 => format!("{i} %"),
+        10 => format!("{i}%"),
+        11 => format!("{id} ? {lit} : -{i}% web.x=1"),
+        12 => format!("{id} ? 1 : {i} % a=1"),
+        13 => format!("`${{? {i}}}`"),
+        14 => format!("`${{`${{length({id})}}${{1 2}}`}}`"),
         _ => lit.into(),
     };
     match mode {
@@ -211,7 +217,20 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
                 ""
             },
             pick!("", "/- ", "x, ", "name = ", "a = 1, ", "style = "),
-            pick!("a)", "a, a)", "x=1)", "style=\"x\")", "", &id, ")", lit)
+            pick!(
+                "a)",
+                "document)",
+                "switch)",
+                "multiple)",
+                "autofocus)",
+                "a, a)",
+                "x=1)",
+                "style=\"x\")",
+                "",
+                &id,
+                ")",
+                lit
+            )
         ),
         "node_hole" => format!("?{end}"),
         "node_empty" => format!("empty{end}"),

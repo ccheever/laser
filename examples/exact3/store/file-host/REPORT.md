@@ -1,15 +1,15 @@
 # File-host integration
 
-Results recorded for core, identity, disk, handles, log, segments. Next in dependency order is recovery. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
+Results recorded for core, identity, disk, handles, log, segments, recovery, fill, volume, native, store, probes. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
 The table counts whole Rust files including the full length of partial files.
 Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 85 | 40,476 |
+| 0 | 70 | 33,128 |
 | 1 | 0 | 0 |
-| 2 | 1 | 537 |
-| 3 | 24 | 9,439 |
+| 2 | 4 | 2,939 |
+| 3 | 36 | 14,385 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -133,7 +133,107 @@ Rust owns the segment and file maps, tuple comparisons, web chain
 decoder, staged allocations and buffers, layout and root publication,
 barrier execution and original error payloads. K consumes scalar
 observations of these objects. The generated Rust code leaves the
-original errors at each rejected branch.## Core integration
+original errors at each rejected branch.
+## Recovery
+
+The slot scan protects the first, durable and retained heads. It picks
+the first vacancy or the lowest generation with stable tie-breaking.
+Slot 4 denotes no slot. The checked generation step reserves the
+all-ones result for StorageFull. A sync can reuse its former durable
+slot as witness only if it is outside the anchor. K compares durable
+coverage against the current root and both named ends.
+
+K derives certification ends for shared and separate logs, clamps
+the newer head by the chain, accepts only the named zero-tailed
+chain without a cut, checks space for a deferred floor and chooses
+which copy to resume. A clean chain needs no resume. A retry cannot
+re-admit the same covered group.
+
+Rust owns slot storage and encoding, lease and log maps, the durable
+publication sequence, observed failures, directory sweep and physical
+repair. The adapter projects Option tags and scalar values from the
+current Rust owners. A single K result selects the next branch.
+## Fill
+
+K selects room, aligns the fill start, checks the half-room threshold
+and tracks witness debt identity, request counts and maintenance bytes.
+The request that first observes debt leaves the count at zero. Request
+eight and a write past 4 MiB are different deadlines. The reference
+sets AHEAD to zero on Apple. The differential suite also passes the
+Linux and Android room size and both seeded and ordinary minima.
+
+Rust still owns the mutable log, the window storage, the stream and
+barriers, selection of candidate maintenance writes, fill scheduling
+and the writes and allocation themselves.
+## Volume
+
+K checks the log and run filename grammar, including canonical decimal
+notation and u32 bounds. The caller supplies one Unix leaf. The
+volume check imports the core decimal helper. The joined build has one
+definition.
+
+K checks membership and measured entries, rounds the live log's end,
+keeps floor space with saturation, and chooses Busy, Full, success or
+a resize before admission. It chooses the first byte to reserve for a
+run, propagates an absorbed error on success, and gives a recorded stop
+priority over unwinding a failed operation. Only failed calls without a
+stop roll back newly made paths.
+
+Rust still computes the web reservation and owns the volume, maps,
+leases, manifest decoding, file I/O, error payloads and unwind loop.
+## Native
+
+The partition accumulator uses two u64 limbs. The next high limb
+includes the old low limb shifted by 24 and the carry from multiplying
+by 315. The adapter loans at most 65,536 bytes of one segment at a
+time and reassembles the result as u128. K adds the account domain,
+chooses which lengths to include, writes their little-endian bytes
+into the hash and selects the offset or prior state. Empty strings
+still have a first loan. Each generated hash case also runs both full
+public functions against their originals, including text split within
+a UTF-8 scalar, empty names and control characters.
+
+K recognizes selector and incarnation leaves, rejects the reserved
+stage suffix, chooses republication and marker cleanup and determines
+the pass in which directories must be judged before removal. Rust
+retains directory handles, leases, path resolution, the callback and
+batch contents, web initialization and I/O.
+
+The inventory labels four nested r4_tests files as src. They compile
+only under cfg(test) on the parent explore_tests module. Preserve the
+inventory kind. A replayed status here describes the Rust cases only.
+The reference history generator and oracle remain in Rust.## Store
+
+K decides whether a debt-only probe waits and whether a bulk offer
+must consult run space. It evaluates the log and space thresholds and
+the reserved replay room. The maintenance controller counts held
+turns, recognizes the transition out of service and chooses the flush
+path. After a slice it requests the due probe, idle work, or a fresh
+due result in order. A refused rest settles its original failure
+without another probe.
+
+The log, service cells and web handle remain in Rust. The adapter
+performs each callback, stores the updated cells and propagates error
+payloads. The browser debt path is external to this crate.## Probes
+
+K reads the decimal edit grammar as a byte stream. Each field accepts
+one optional leading plus and at least one digit. A delete uses a
+single minus in place of length and word. State 12 refuses a malformed
+token, a key above u32::MAX, a length above 8192 or a word above
+u64::MAX. The adapter stores three running field values and returns
+the Rust Edit with K's chosen shape. This interface does not depend
+on the total string length fitting u32.
+
+K selects findings for each matching prefix and compares the two
+readers' verdicts. Rust supplies map equality and error classification,
+matches the durable prefix, maps results to the public strings and
+performs the actual guest I/O. The integration includes the pinned
+guest as a test module so its original ledger and reader cases run
+without a power cut. It leaves the deliberately failing ignored seed
+ignored. There is no claim of hardware power-loss testing.
+
+The remaining rows cover host measurements, profiling, SQLite sync
+and benchmark drivers without an all-case replay.## Core integration
 
 K owns pacing and admission in src/debt.rs and the tear unit in
 src/pool.rs. It also selects numbered file failures, computes tears,
