@@ -67,7 +67,7 @@ def main():
     if 'replay' in sys.argv:
         tests(joined(True))
         return
-    run('python3',root.parent.parent/'base/refresh.py',root/'vendor/base')
+    print(run('python3',root.parent.parent/'base/refresh.py',root/'vendor/base'),flush=True)
     shared = modules(work)
     (work/'web.lsrk').write_text(joined())
     log=run(laser,'verify','web.lsrk','--lean')

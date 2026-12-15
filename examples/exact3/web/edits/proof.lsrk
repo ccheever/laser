@@ -15,7 +15,7 @@ fn web_edits_string(p: Slice[u32], id: u32) -> WebSpan:
 fn web_edits_match(a: Slice[u8], x: WebSpan, b: Slice[u8], y: WebSpan) -> bool:
   if x.count!=y.count: return false
   let text=a.tail(x.start)
-  return b.eq_at(y.start,text.take(x.count))
+  return web_edits_at(data: b, start: y.start, word: text.take(x.count))
 
 fn web_edits_pool(p: Slice[u32], data: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -74,7 +74,7 @@ fn web_edits_same_code(p: Slice[u32], a: Slice[u8], x: u32, q: Slice[u32], b: Sl
   if x>p[1] or y>q[1] or n>p[1]-x or n>q[1]-y: return false
   if same:
     let tail=a.tail(x)
-    return b.eq_at(y,tail.take(n))
+    return web_edits_at(data: b, start: y, word: tail.take(n))
   var i: u32=0
   while i<n:
     let op=a[x+i]
@@ -96,7 +96,7 @@ fn web_edits_same_code(p: Slice[u32], a: Slice[u8], x: u32, q: Slice[u32], b: Sl
         if not web_edits_match(a:, x: web_edits_string(p:, id: l), b:, y: web_edits_string(p: q, id: r)): return false
       else:
         let rest=a.tail(x+i)
-        if not b.eq_at(y+i,rest.take(size)): return false
+        if not web_edits_at(data: b, start: y+i, word: rest.take(size)): return false
       i+=size
   return true
 
@@ -330,7 +330,7 @@ pub fn web_edits_union(data: Slice[u8], words: Slice[u32], split: u32, edit orde
     i+=1
     while i<order.len:
       let j=order[i]
-      if words[j*2+1]!=word.len or not data.eq_at(words[j*2],word): break
+      if words[j*2+1]!=word.len or not web_edits_at(data: data, start: words[j*2], word: word): break
       if (id<split)!=(j<split): both=true
       i+=1
     if not both:

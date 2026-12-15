@@ -140,7 +140,7 @@ pub fn web_edits_render(css, declarations: Slice[u8], rows: Slice[u32], token: b
       if token: expected=3
       if (before&7)!=expected or rows[k+5]!=hi-lo: return -6
       let prev=declarations.tail(a)
-      if not css.eq_at(lo,prev.take(hi-lo)): return -6
+      if not web_edits_at(data: css, start: lo, word: prev.take(hi-lo)): return -6
       if (after&7)!=expected: return -7
       if (before&8)!=(after&8): return -8
       let next=declarations.tail(b)

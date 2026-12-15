@@ -242,3 +242,13 @@ pub fn test_web_edits_private_proof() -> bool:
   if web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())!=0: return false
   p[41]=WEB_EDITS_NONE
   return web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())==2
+
+pub fn test_web_edits_dynamic_needle() -> bool:
+  let s=b"X\xc3\xa9abc"
+  let word=b"abce"
+  if not web_edits_at(data: s, start: 3, word: word.take(3)): return false
+  if web_edits_at(data: s, start: 3, word: word): return false
+  if web_edits_at(data: s, start: 4, word: word.take(2)): return false
+  if web_edits_at(data: s, start: 4294967295, word: word.take(0)): return false
+  if not web_edits_at(data: s, start: 6, word: word.take(0)): return false
+  return not web_edits_eq(a: s.tail(3), b: word.tail(1))

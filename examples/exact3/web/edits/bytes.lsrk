@@ -1,7 +1,11 @@
 from "types.lsrk" import WebSpan
 
+fn web_edits_at(data: Slice[u8], start: u32, word: Slice[u8]) -> bool:
+  if start>data.len or word.len>data.len-start: return false
+  return data.eq_at(start,word)
+
 fn web_edits_eq(a, b: Slice[u8]) -> bool:
-  return a.len==b.len and a.eq_at(0,b)
+  return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
 
 fn web_edits_utf(s: Slice[u8]) -> bool:
   return base_validate(s)==as_u64(s.len)
