@@ -24,16 +24,61 @@ mod mixed {
 }
 include!(concat!(env!("ASH_ABI"), "/stock-clock.rs"));
 
-// Compile the same adapter against a binding that changes a completed
-// call's result. A redundant K call followed by Rust maxima must fail.
+// The altered bindings still execute K. Each result must reach the caller.
 mod changed {
     mod ash {
+        use crate::ffi::LaserError;
         pub use crate::{ash_derive, ash_extent};
-        pub fn ash_union(a: u32, b: u32) -> Result<u32, crate::ffi::LaserError> {
+        pub fn ash_union(a: u32, b: u32) -> Result<u32, LaserError> {
             crate::ash_union(a, b).map(|word| !word)
+        }
+        pub fn ash_clock(real: u64, boot: u64) -> Result<u64, LaserError> {
+            crate::ash_clock(real, boot).map(|word| word ^ 8)
+        }
+        pub fn ash_negative(real: u64, boot: u64) -> Result<bool, LaserError> {
+            crate::ash_negative(real, boot).map(|sign| !sign)
+        }
+        pub fn ash_wall(offset: u64, boot: u64) -> Result<u64, LaserError> {
+            crate::ash_wall(offset, boot).map(|wall| wall ^ 32)
+        }
+        pub fn ash_nanos(sec: u64, ns: u64, stamp: &mut [u64]) -> Result<u32, LaserError> {
+            let code = crate::ash_nanos(sec, ns, stamp)?;
+            stamp[0] ^= 16;
+            Ok(match code { 1 => 2, 2 => 1, other => other })
+        }
+        pub fn ash_register(done: u32, success: bool) -> Result<i32, LaserError> {
+            crate::ash_register(done, success).map(|code| !code)
         }
     }
     include!(concat!(env!("ASH_ABI"), "/public-view.rs"));
+    include!(concat!(env!("ASH_ABI"), "/public-clock.rs"));
+    include!("adapter/register.rs");
+
+    pub fn verify() {
+        for (real, boot) in [(7u64, 2u64), (0, 5), (u64::MAX, 1)] {
+            let clock = LaunchClock::start(|| (real, boot));
+            let low = real.wrapping_sub(boot) ^ 8;
+            assert_eq!(clock.0, low, "start discarded the changed K offset");
+            assert_eq!(clock.1, real >= boot, "start discarded the changed K sign");
+            for elapsed in [0, 1, u64::MAX] {
+                assert_eq!(clock.wall_at(elapsed), low.wrapping_add(elapsed) ^ 32,
+                           "wall_at discarded the changed K result");
+            }
+        }
+        assert_eq!(stamp_ns(2, 7), 2_000_000_007 ^ 16, "stamp discarded the K word");
+        for (sec, ns, other_sec, other_ns) in [(18446744074, 0, 18446744073, 709551616),
+                                                (18446744073, 709551616, 18446744074, 0)] {
+            assert_eq!(super::outcome(|| stamp_ns(sec, ns)),
+                       super::outcome(|| super::stock_time(other_sec, other_ns)),
+                       "stamp discarded the changed overflow status");
+        }
+        for done in 0..=4 {
+            for ok in [false, true] {
+                assert_eq!(registration(done, ok), !crate::ash_register(done, ok).unwrap(),
+                           "registration discarded the changed K result");
+            }
+        }
+    }
 }
 
 fn union(mode: &str) {
@@ -77,12 +122,23 @@ fn clock_debug() {
     }
 }
 
+fn outcome(f: impl FnOnce() -> u64 + std::panic::UnwindSafe) -> Result<u64, String> {
+    std::panic::catch_unwind(f).map_err(|p| {
+        if let Some(text) = p.downcast_ref::<&str>() {
+            return (*text).to_owned();
+        }
+        p.downcast_ref::<String>().expect("non-text clock panic").clone()
+    })
+}
+
 fn clocks() {
-    for (sec, ns) in [(2, 7), (18446744073, 709551615), (18446744073, 709551616),
-                      (18446744074, 0), (18446744074, 999999999)] {
-        let expected = std::panic::catch_unwind(|| stock_time(sec as i64, ns as i64));
-        let actual = std::panic::catch_unwind(|| mixed::time(sec, ns));
-        assert_eq!(expected.ok(), actual.ok(), "seconds={sec} nanos={ns}");
+    for (sec, ns) in [(0, 0), (2, 7), (0, u64::MAX), (1, u64::MAX),
+                      (18446744073, 709551615), (18446744073, 709551616),
+                      (18446744074, 0), (18446744074, 999999999),
+                      (u64::MAX, 0), (u64::MAX, u64::MAX)] {
+        let expected = outcome(|| stock_time(sec as i64, ns as i64));
+        let actual = outcome(|| mixed::time(sec, ns));
+        assert_eq!(expected, actual, "seconds={sec} nanos={ns}");
     }
 }
 
@@ -128,10 +184,16 @@ fn boundaries() {
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
     union(&mode);
+    if mode == "changed" {
+        std::panic::set_hook(Box::new(|info| {
+            if info.payload().is::<String>() { eprintln!("{info}"); }
+        }));
+        return changed::verify();
+    }
     if mode != "public" { return; }
     clock_debug();
     let hook=std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
+    std::panic::set_hook(Box::new(|info| { if info.payload().is::<String>() { eprintln!("{info}"); } }));
     clocks();
     boundaries();
     std::panic::set_hook(hook);

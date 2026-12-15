@@ -13,6 +13,7 @@ def generate(libs,scene):
     vocab=txt[txt.index('pub fn native_command('):txt.index('pub fn uikit_style(')]
     (work/'vocabulary.rs').write_text(vocab[:vocab.rindex('///')])
     shutil.copyfile(root/'oracle/generate.rs',work/'generate.rs')
+    shutil.copyfile(root/'oracle/adapter/commands.rs',work/'commands.rs')
     args=[]
     for name in ['exact_core_plan','exact_plan','exact_schema']:
         args+=['--extern',f'{name}={libs[name]}']

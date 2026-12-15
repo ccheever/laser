@@ -59,3 +59,23 @@ def reject_missing(symbols):
         else:
             raise AssertionError(f"accepted missing call to {symbol}")
     return len(required)
+
+
+def challenge(abi):
+    """Probe the complete source row separately from the ordinary suites."""
+    binding = abi/"observed.rs"
+    code = binding.read_text()
+    for name,hook in [("ibx_reservation","reserve(&mut out_ret)"),
+                      ("ibx_string","write(&mut out_ret, dst)")]:
+        start = code.index("pub fn "+name+"(")
+        end = code.index("\n}", start)
+        at = code.index("    Ok(out_ret)",start,end)
+        code = code[:at]+f"    #[cfg(test)] super::challenge::{hook}?;\n"+code[at:]
+    binding.write_text(code+'\n#[cfg(test)] pub(crate) mod challenge {\n'+
+                       Path("oracle/challenge.rs").read_text()+'\n}\n')
+    from prepare import rust_tree
+    stock=(rust_tree()/"js/ibex/src/wire/strings.rs").read_text()
+    stock=stock.replace("fn write_latin1(", "fn stock_latin1(").replace("fn write_utf16(", "fn stock_utf16(")
+    with (src/"wire.rs").open("a") as f:
+        print("#[cfg(test)] mod stock_seed {",stock,"}",file=f)
+        print("#[cfg(test)] mod publication {",Path("oracle/publication.rs").read_text(),"}",file=f)

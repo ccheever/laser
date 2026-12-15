@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+literal.lsrk	28	1	>	>=	refused	78	if path.len>file.len and path[file.len]==47 and web_regions_at(s: path, off: 0, word: file): return 1
+literal.lsrk	33	1	or	and	refused	3	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+literal.lsrk	44	1	path.len==1	false	refused	2	if path.len==1: return true
+literal.lsrk	51	1	true	false	refused	1	return true
+literal.lsrk	92	1	ops.len%3!=0 or ops.len/3!=shape.len	false	refused	1	if ops.len%3!=0 or ops.len/3!=shape.len: return false
+literal.lsrk	106	1	not	(removed)	SURVIVED	87	if not literal: return false
+literal.lsrk	107	1	web_regions_shape(ops: subject, shape: b"\x06\x02\x15\x28")	true	refused	1	if web_regions_shape(ops: subject, shape: b"\x06\x02\x15\x28"): return subject[1]!=router
+literal.lsrk	121	1	web_regions_shape(ops:, shape: b"\x06\x00\x0f\x22\x28")	true	refused	2	if web_regions_shape(ops:, shape: b"\x06\x00\x0f\x22\x28"): return true
+literal.lsrk	147	1	id==router	false	refused	2	if id==router: routing=true
+literal.lsrk	158	1	params!=0 or (event!=0 and event!=6 and not unbound)	false	SURVIVED	49	if params!=0 or (event!=0 and event!=6 and not unbound): return false
+literal.lsrk	166	1	kind==1	false	SURVIVED	49	if kind==1:
+literal.lsrk	185	1	and	or	refused	1	return ops[0]==6 and ops[1]==router and ops[3]==33 and ops[4]==16 and ops[6]==40

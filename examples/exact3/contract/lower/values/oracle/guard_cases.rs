@@ -67,6 +67,16 @@ fn guard_cases(buf: &mut String) {
         .unwrap();
     };
     use StyleId::*;
+    // A trailing space or tab must not hide the percentage suffix.
+    for (name, row, values) in [
+        ("text-indent", TextIndent, ["10% ", "10%", "10px "]),
+        ("shape-margin", ShapeMargin, ["5% ", "5%", "5px "]),
+        ("column-width", ColumnWidth, ["50%\t", "50%", "50px\t"]),
+    ] {
+        for v in values {
+            probe(name, row, Expr::Str(v.into(), span), Ty::String);
+        }
+    }
     for (row, v) in [
         (PositionArea, "unknown"),
         (Transition, "not-a-real-property 1s"),

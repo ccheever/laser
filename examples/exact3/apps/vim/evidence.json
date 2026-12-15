@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -52,14 +52,14 @@
         "command": "./generated",
         "exit": 0,
         "counts": [
-          "matched 1000000 generated Vim documents and searches and 1112064 Unicode scalars"
+          "matched 1000000 generated Vim documents, searches and ex commands and 1112064 Unicode scalars"
         ]
       },
       {
         "command": "laser test tests.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 167/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test tests.lsrk: 171/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
@@ -71,7 +71,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 167 Wasm tests"
+          "matched 171 Wasm tests"
         ]
       },
       {
@@ -79,7 +79,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 156/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 160/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "i=as_u32(next>>32)|i=s.len"
       },
@@ -88,7 +88,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 96/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 100/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if c==10:|if c==11:"
       },
@@ -97,7 +97,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 161/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 165/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "m[2]=m[t+5]|m[2]=0"
       },
@@ -106,7 +106,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if q.len==0: return 0|if q.len==0: return 1"
       },
@@ -115,7 +115,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 152/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 156/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"NORMAL\"|b\"NORM\""
       },
@@ -124,7 +124,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "B written|B saved"
       },
@@ -133,7 +133,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 165/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 169/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if dirty: return 3|if dirty: return 4"
       },
@@ -142,7 +142,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"redone\"|b\"undone\""
       },
@@ -151,7 +151,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 164/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 168/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"yanked\"|b\"copied\""
       },
@@ -160,7 +160,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"E486: Pattern not found: \"|b\"Not found: \""
       },
@@ -169,9 +169,45 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "m[6]=255|m[6]=254"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if base_validate(text)!=as_u64(text.len): return false|if false: return false"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "c==43 and s.len>1|c==43"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 169/171 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "c==43 and s.len>1|false"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 170/171 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "(0xffffffffffffffff-digit)/10: numeric=false|(0xffffffffffffffff-digit)/10+1: numeric=false"
       },
       {
         "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o $WORK/early/libexact_vim.rlib --crate-name exact_vim --crate-type=rlib -L . -lstatic=app --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
@@ -233,23 +269,252 @@
         "command": "./through_k",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o early_units --test -L . -lstatic=app --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/vim/tests/vim.rs -L dependency=$WORK/deps -o early_suite --test -L dependency=$WORK/early --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib --extern exact_vim=$WORK/early/libexact_vim.rlib",
+        "exit": 0,
+        "counts": []
       }
     ]
   },
-  "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
-  "compiler_checkout": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "declarations": 65,
-  "lean": {
-    "approved": 444,
-    "residual": 354,
-    "functions": 26
+  "vendor": {
+    "vendor/base/006/text.lsrk": "006",
+    "vendor/plan/debug.lsrk": "plan",
+    "vendor/plan/entry.lsrk": "plan",
+    "vendor/plan/pool.lsrk": "plan",
+    "vendor/plan/reader.lsrk": "plan",
+    "vendor/plan/types.lsrk": "plan",
+    "vendor/plan/values/bridge.lsrk": "plan",
+    "vendor/plan/values/encode.lsrk": "plan",
+    "vendor/plan/values/fields.lsrk": "plan",
+    "vendor/plan/values/format.lsrk": "plan",
+    "vendor/plan/values/mismatch.lsrk": "plan",
+    "vendor/plan/values/num_decimal.lsrk": "plan",
+    "vendor/plan/values/num_digits.lsrk": "plan",
+    "vendor/plan/values/num_records.lsrk": "plan",
+    "vendor/plan/values/num_text.lsrk": "plan",
+    "vendor/plan/values/num_writer.lsrk": "plan",
+    "vendor/plan/values/page.lsrk": "plan",
+    "vendor/plan/values/page_debug.lsrk": "plan",
+    "vendor/plan/values/projections.lsrk": "plan",
+    "vendor/plan/values/scalar.lsrk": "plan",
+    "vendor/plan/values/shape.lsrk": "plan",
+    "vendor/plan/values/shared.lsrk": "plan",
+    "vendor/plan/values/slots.lsrk": "plan",
+    "vendor/plan/values/text.lsrk": "plan",
+    "vendor/plan/values/value.lsrk": "plan",
+    "vendor/plan/values/variants.lsrk": "plan",
+    "vendor/plan/writer.lsrk": "plan"
   },
-  "generated": "matched 1000000 generated Vim documents and searches and 1112064 Unicode scalars",
+  "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
+  "compiler_checkout": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "declarations": 76,
+  "lean": {
+    "approved": 458,
+    "residual": 368,
+    "functions": 33
+  },
+  "generated": "matched 1000000 generated Vim documents, searches and ex commands and 1112064 Unicode scalars",
   "vectors": 162,
-  "parity_tests": 167,
-  "mutations": 11,
+  "parity_tests": 171,
+  "mutations": 15,
   "adapter_vectors": 162,
+  "adapter_calls": {
+    "command": "./early_replay",
+    "suites": [
+      "./early_units --test-threads=1 --nocapture",
+      "./early_suite --test-threads=1 --nocapture"
+    ],
+    "observed": [
+      [
+        "buffer.rs::backspace",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::clamp_pos",
+        "vim_clamp"
+      ],
+      [
+        "buffer.rs::delete_char",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::delete_range",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::from_text",
+        "vim_import"
+      ],
+      [
+        "buffer.rs::from_text",
+        "vim_load"
+      ],
+      [
+        "buffer.rs::from_text",
+        "vim_saved"
+      ],
+      [
+        "buffer.rs::insert_newline",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::insert_text",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::line",
+        "vim_line_index"
+      ],
+      [
+        "buffer.rs::line_char_len",
+        "vim_chars"
+      ],
+      [
+        "buffer.rs::next_search_hit",
+        "vim_next"
+      ],
+      [
+        "buffer.rs::open_file",
+        "vim_file"
+      ],
+      [
+        "buffer.rs::open_file",
+        "vim_load"
+      ],
+      [
+        "buffer.rs::open_line_above",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::open_line_below",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::paste",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::redo",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::refresh_search",
+        "vim_search"
+      ],
+      [
+        "buffer.rs::replace_char",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::save",
+        "vim_complete"
+      ],
+      [
+        "buffer.rs::save",
+        "vim_file"
+      ],
+      [
+        "buffer.rs::save",
+        "vim_save"
+      ],
+      [
+        "buffer.rs::set_search",
+        "vim_search"
+      ],
+      [
+        "buffer.rs::text",
+        "vim_save"
+      ],
+      [
+        "buffer.rs::undo",
+        "vim_edit"
+      ],
+      [
+        "buffer.rs::undo_retained_bytes",
+        "vim_retained"
+      ],
+      [
+        "buffer.rs::yank_range",
+        "vim_edit"
+      ],
+      [
+        "lib.rs::build_frame",
+        "vim_frame"
+      ],
+      [
+        "lib.rs::call",
+        "vim_dispatch"
+      ],
+      [
+        "lib.rs::call",
+        "vim_fault"
+      ],
+      [
+        "lib.rs::call",
+        "vim_key"
+      ],
+      [
+        "lib.rs::cursor_override",
+        "vim_cursor"
+      ],
+      [
+        "lib.rs::new",
+        "vim_message"
+      ],
+      [
+        "lib.rs::on_resize",
+        "vim_size"
+      ],
+      [
+        "lib.rs::on_resize",
+        "vim_top"
+      ],
+      [
+        "lib.rs::open_file",
+        "vim_file"
+      ],
+      [
+        "lib.rs::open_file",
+        "vim_message"
+      ],
+      [
+        "lib.rs::process_key",
+        "vim_ex"
+      ],
+      [
+        "lib.rs::process_key",
+        "vim_intent"
+      ],
+      [
+        "lib.rs::process_key",
+        "vim_position"
+      ],
+      [
+        "lib.rs::process_key",
+        "vim_reducer"
+      ],
+      [
+        "lib.rs::with_module",
+        "vim_message"
+      ]
+    ],
+    "substitutions": [
+      {
+        "method": "buffer.rs::line_char_len",
+        "same_output": true,
+        "missing": [
+          "vim_chars"
+        ]
+      }
+    ]
+  },
   "early_returns": [
     {
       "method": "buffer.rs::line_char_len",
@@ -338,7 +603,7 @@
     },
     {
       "method": "lib.rs::process_key",
-      "exit": 0,
+      "exit": 101,
       "matched": false
     },
     {
@@ -421,7 +686,7 @@
       "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
       "./hits"
     ],
-    "tests": 174,
+    "tests": 178,
     "executed": [
       "vim_apply",
       "vim_begin",
@@ -451,6 +716,7 @@
       "vim_key",
       "vim_lead",
       "vim_len",
+      "vim_line_index",
       "vim_load",
       "vim_message",
       "vim_min",

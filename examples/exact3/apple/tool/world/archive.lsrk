@@ -1,0 +1,93 @@
+// The request handle identifies a stage. The op names its primitive.
+// Flags: Darwin 1, iOS 2, debug 4, snapshot 8, contacts 16, baked 32,
+// current row has assets 64. Progress is the next ordered world index.
+fn at_world_op(stage: u64) -> u64:
+	if stage==5 or stage==7 or stage==8 or stage==16 or (stage>=18 and stage<=19) or (stage>=21 and stage<=23): return 21
+	if stage==6 or stage==9 or stage==12 or stage==25: return 8
+	if stage==10: return 13
+	if stage==11: return 4
+	if stage==14 or stage==15: return 24
+	return 19
+
+fn at_world_after_bake(flags: u64) -> u64:
+	if (flags&2)!=0: return 11
+	return 14
+
+fn at_world_advance_row(edit j: Slice[u64], flags: u64) -> u64:
+	j[6]+=1
+	j[7]-=1
+	if j[7]!=0: return 3
+	if (flags&32)!=0: return 10
+	return at_world_after_bake(flags)
+
+// c.result is a child tag, is_file result, or successful exit bit.
+// c.error is 1 for spawn or I/O failure and 2 for a refused child.
+@export_abi
+pub fn at_world_archive(edit j: Slice[u64], c: Slice[u64], target: Slice[u8], count: u32, darwin, debug, snapshot: bool) -> u32:
+	facets fuel
+	if not at_world_identity(j:,c:): return 3
+	let phase=j[2]
+	var flags=j[16]
+	let result=c[4]
+	var error=c[5]!=0
+	var next=phase+1
+	if phase==0:
+		flags=0
+		if darwin: flags+=1
+		if base_find(s: target,needle: b"apple-ios",start: 0)>=0: flags+=2
+		if debug: flags+=4
+		if snapshot: flags+=8
+		j[7]=as_u64(count)
+	else if phase==2 and j[7]==0: next=at_world_after_bake(flags)
+	else if phase==3 and not error:
+		flags=flags&63
+		if result==1: next=at_world_advance_row(edit j:,flags:)
+		else: flags=flags|32
+	else if phase==4:
+		if result==0: next=7
+		else: flags=flags|64
+	else if phase==9 and not error: next=at_world_advance_row(edit j:,flags:)
+	else if phase==10: next=at_world_after_bake(flags)
+	else if phase==11 and result==0: next=14
+	else if phase==13 and result!=0: flags=flags|16
+	else if phase==17 and (flags&1)==0: next=0
+	else if phase==18:
+		if not error and result!=0: next=20
+		error=false
+	else if phase==21:
+		// No SDK version is a recoverable failure. Use the platform minimum.
+		error=false
+	else if phase==27: next=0
+	if (phase==5 or phase==7 or phase==8 or phase==16 or phase==19 or phase==22 or phase==23) and result==0: error=true
+	if error or j[5]!=0:
+		j[3]=0
+		j[11]=0
+		j[4]=phase+1
+		if j[5]!=0: return 2
+		return 1
+	if next==0:
+		j[3]=0
+		j[11]=0
+		j[8]=1
+		return 0
+	at_world_request(edit j:,op: at_world_op(next),handle: next,flags:)
+	j[2]=next
+	return 0
+
+@export_abi
+pub fn at_world_versions(raw, minimum: Slice[u8], ok: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	let end=at_world_trim(raw)
+	if ok and end!=0: at_world_put(edit d:,edit n:,s: raw.take(end).tail(at_world_skip(s: raw,start: 0,spaces: true)))
+	else: at_world_put(edit d:,edit n:,s: minimum)
+	return at_world_done(n:,limit: d.len,bad: false)
+
+@export_abi
+pub fn at_world_declared(snapshot,two: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_put(edit d:,edit n:,s: AT_WORLD_HEADER)
+	if snapshot: at_world_put(edit d:,edit n:,s: AT_WORLD_SNAPSHOT)
+	if two: at_world_put(edit d:,edit n:,s: AT_WORLD_CONTACT)
+	return at_world_done(n:,limit: d.len,bad: false)

@@ -1,0 +1,93 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "b60f32518b880c0c35fc139b16fff07f96496210f53885143ad7d2071732113f",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": [
+    {
+      "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
+      "approved": 1312,
+      "residual": 813
+    },
+    {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o world.wasm",
+      "approved": 1589,
+      "residual": 813
+    },
+    {
+      "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
+      "approved": 2158,
+      "residual": 1239,
+      "scope": "expanded job graph"
+    }
+  ],
+  "rung2": {
+    "commands": [
+      "cargo build --release --offline --locked -p tempfile -p toml -p serde_json --message-format=json",
+      "rustc --edition=2021 -O --test reference.rs (Cargo dependencies)",
+      "./reference",
+      "laser test test.lsrk",
+      "node oracle/wasm.js world.wasm",
+      "laser test test.lsrk for each mutant"
+    ],
+    "vectors": 151,
+    "passed_per_arm": 151,
+    "arms": [
+      "optimized",
+      "sanitized",
+      "Pilot",
+      "wasm32"
+    ],
+    "mutations": [
+      [
+        ">=13",
+        ">13"
+      ],
+      [
+        "return ok",
+        "return false"
+      ],
+      [
+        "b\"aarch64-apple-darwin\"): return 3",
+        "b\"aarch64-apple-darwin\"): return 0"
+      ],
+      [
+        "a<ranges.read",
+        "a<=ranges.read"
+      ],
+      [
+        "hits==8",
+        "hits==7"
+      ],
+      [
+        "if not mount or not close",
+        "if mount or not close"
+      ],
+      [
+        "if found.len==0",
+        "if found.len==1"
+      ],
+      [
+        "stop-start<=10",
+        "stop-start<10"
+      ],
+      [
+        "var baked=found",
+        "var baked=false"
+      ],
+      [
+        "c==12 or c==13",
+        "c==11 or c==13"
+      ],
+      [
+        "s: b\".assets\"",
+        "s: b\".shaders\""
+      ]
+    ],
+    "scope": "audit checkpoint"
+  },
+  "rung3": {
+    "claimed": false
+  }
+}

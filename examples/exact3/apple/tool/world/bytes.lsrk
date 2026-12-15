@@ -1,0 +1,110 @@
+// Private write windows. Negative counts request more room. Bit 32 marks
+// a diagnostic. A short candidate is never returned to the build job.
+const AT_WORLD_ERROR: i64=4294967296
+const AT_WORLD_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn at_world_done(n, limit: u32, bad: bool) -> i64:
+	if n>limit: return -as_i64(n)
+	if bad: return AT_WORLD_ERROR+as_i64(n)
+	return as_i64(n)
+
+fn at_world_put(edit d: Slice[u8], edit n: u32, s: Slice[u8]) -> unit:
+	facets fuel
+	if n<=d.len and s.len<=d.len-n:
+		for j in 0..<s.len: d[n+j]=s[j]
+	n+=s.len
+
+fn at_world_byte(edit d: Slice[u8], edit n: u32, v: u8) -> unit:
+	if n<d.len: d[n]=v
+	n+=1
+
+fn at_world_word(edit d: Slice[u8], edit n: u32, v: u32) -> unit:
+	for i in 0..<4: at_world_byte(edit d:, edit n:, v: as_u8(v>>(8*i)))
+
+fn at_world_frame(edit d: Slice[u8], edit n: u32, s: Slice[u8]) -> unit:
+	facets fuel
+	at_world_word(edit d:, edit n:, v: s.len)
+	at_world_put(edit d:, edit n:, s:)
+
+fn at_world_end(s: Slice[u8], p: u32) -> u32:
+	if p>s.len or s.len-p<4: return 0
+	let len=s.read_u32_le(p)
+	if len>s.len-p-4: return 0
+	return p+4+len
+
+fn at_world_number(edit d: Slice[u8], edit n: u32, v: u64, radix: u64) -> unit:
+	facets fuel
+	var tmp: FixedArray[u8,20]=fixed_new()
+	var pos: u32=20
+	var x=v
+	while true:
+		pos-=1
+		tmp[pos]=AT_WORLD_HEX[as_u32(x%radix)]
+		x=x/radix
+		if x==0: break
+	at_world_put(edit d:, edit n:, s: tmp.as_slice().tail(pos))
+
+fn at_world_escape(x: u32) -> bool:
+	facets fuel
+	if x<128: return x<32 or x==127
+	var lo: u32=0
+	var hi=AT_WORLD_ESC.len/3
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		let p=i*3
+		let y=as_u32(AT_WORLD_ESC[p])|(as_u32(AT_WORLD_ESC[p+1])<<8)|(as_u32(AT_WORLD_ESC[p+2])<<16)
+		if y<=x: lo=i+1
+		else: hi=i
+	return (lo&1)!=0
+
+fn at_world_debug(edit d: Slice[u8], edit n: u32, s: Slice[u8]) -> unit:
+	facets fuel
+	at_world_byte(edit d:, edit n:, v: 34)
+	var p: u32=0
+	while p<s.len:
+		let unit=base_scalar(s:, at: p)
+		let x=as_u32(unit)
+		if x==0xffffffff: return
+		let end=as_u32(unit>>32)
+		if x==34 or x==92:
+			at_world_byte(edit d:, edit n:, v: 92)
+			at_world_byte(edit d:, edit n:, v: as_u8(x))
+		else if x==9: at_world_put(edit d:, edit n:, s: b"\\t")
+		else if x==10: at_world_put(edit d:, edit n:, s: b"\\n")
+		else if x==13: at_world_put(edit d:, edit n:, s: b"\\r")
+		else if x==0: at_world_put(edit d:, edit n:, s: b"\\0")
+		else if at_world_escape(x):
+			at_world_put(edit d:, edit n:, s: b"\\u{")
+			at_world_number(edit d:, edit n:, v: as_u64(x), radix: 16)
+			at_world_byte(edit d:, edit n:, v: 125)
+		else: at_world_put(edit d:, edit n:, s: s.take(end).tail(p))
+		p=end
+	at_world_byte(edit d:, edit n:, v: 34)
+
+fn at_world_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn at_world_alpha(x: u8) -> bool:
+	return (x>=65 and x<=90) or (x>=97 and x<=122)
+
+fn at_world_ident(x: u8) -> bool:
+	return x==95 or at_world_alpha(x) or (x>=48 and x<=57)
+
+fn at_world_skip(s: Slice[u8], start: u32, spaces: bool) -> u32:
+	facets fuel
+	var p=start
+	while p<s.len:
+		let c=base_scalar(s:, at: p)
+		if as_u32(c)==0xffffffff or base_whitespace(as_u32(c))!=spaces: break
+		p=as_u32(c>>32)
+	return p
+
+fn at_world_trim(s: Slice[u8]) -> u32:
+	facets fuel
+	var i=s.len
+	while i>0:
+		var k=i-1
+		while k>0 and (s[k]&192)==128: k-=1
+		if not base_whitespace(as_u32(base_scalar(s:, at: k))): break
+		i=k
+	return i

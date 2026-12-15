@@ -1,0 +1,38 @@
+// Take the tick at load creation, even if another cache runs before the
+// first parse. The evicted handle is absent until we bind the spill loan.
+pub fn cli_cache_start(stats: Slice[u64]) -> CliFileLoad:
+	requires stats.len==7
+	return CliFileLoad(before: stats[6], evicted: CLI_SESSION_NONE)
+
+fn cli_cache_acquire_at(edit stats: Slice[u64], edit table: Slice[u64], edit load: CliFileLoad, edit pool: Slice[u8], edit ends: Slice[u32], path, src: Slice[u8], files: bool, limit: u32) -> u32:
+	requires stats.len==7 and table.len>=9
+	facets no_gc, fuel
+	if table[3]!=0: return CLI_CACHE_BUSY
+	if files and load.evicted==CLI_SESSION_NONE:
+		table[1]=0
+		table[2]=load.before
+		load.evicted=0
+	let key=cli_cache_path(table:, limit:, files:, path:, edit pool:, edit ends:)
+	if key>=CLI_PATH_GROW: return key
+	var kind: u32=2
+	if files: kind=0
+	let action=cli_cache_probe(edit stats:, edit table:, limit:, kind:, path: key, src:)
+	if files or action!=CLI_SESSION_NONE: return action
+	// A data miss has no external parser. Publish once UTF-8 passes.
+	return cli_cache_settle(edit stats:, edit table:, limit:, clean: true)+33554432
+
+pub fn cli_cache_acquire(edit stats: Slice[u64], edit table: Slice[u64], edit load: CliFileLoad, edit pool: Slice[u8], edit ends: Slice[u32], path, src: Slice[u8], files: bool) -> u32:
+	requires stats.len==7 and table.len>=9
+	return cli_cache_acquire_at(edit stats:, edit table:, edit load:, edit pool:, edit ends:, path:, src:, files:, limit: CLI_MAX_CACHE_ENTRIES)
+
+// The host executes only the requested Arc moves. Status 1 swaps a
+// spill, 2 also releases its old contents. Progress 1 installs data.
+pub fn cli_cache_transfer(action: u32) -> CliResult:
+	requires action<67108864
+	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES
+	var r=CliResult(status: 0, value: action&4095, progress: action>>25, remaining: 0)
+	let swap=(action>>12)&4095
+	if swap!=0:
+		r.remaining=swap-1-CLI_MAX_CACHE_ENTRIES
+		r.status=1+((action>>24)&1)
+	return r

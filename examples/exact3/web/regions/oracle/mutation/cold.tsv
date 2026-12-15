@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+cold.lsrk	55	1	<	<=	SURVIVED	47	if n<0: return n
+cold.lsrk	107	1	and	or	refused	42	if last<html.len and (html[last]&192)==128: return -3
+cold.lsrk	164	1	not web_regions_put(edit dst:, edit pos:, s: b";")	true	SURVIVED	47	if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+cold.lsrk	212	1	==	!=	refused	42	if i%2==1:
+cold.lsrk	248	1	not web_regions_put(edit dst:, edit pos:, s: b",")	true	refused	51	if not web_regions_put(edit dst:, edit pos:, s: b","): return false
+cold.lsrk	256	1	false	true	SURVIVED	53	if not web_regions_put(edit dst:, edit pos:, s: b"const params=Object.fromEntries(paramNames.map((n,i)=>[n,leaf[4][i]]));for(const i of ["): return false
+cold.lsrk	257	1	<	<=	refused	1	for i in 0..<parents.len:
+cold.lsrk	258	1	not	(removed)	SURVIVED	50	if i>0 and not web_regions_put(edit dst:, edit pos:, s: b", "): return false
+cold.lsrk	274	1	size<0	false	SURVIVED	51	if size<0: return size
+cold.lsrk	287	1	rows[p]==0 and root==0	true	refused	53	if rows[p]==0 and root==0: root=i+1
+cold.lsrk	296	1	false	true	refused	46	var bound=false
+cold.lsrk	322	1	not web_regions_put(edit dst:, edit pos:, s: b"{")	true	SURVIVED	53	if not web_regions_put(edit dst:, edit pos:, s: b"{"): return -1

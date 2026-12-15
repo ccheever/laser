@@ -32,3 +32,22 @@ fn web_shapes_link(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	else:
 		web_shapes_put(edit p:, edit d:, s: b"S")
 	return p
+
+// Admission has already run on the raw href. Resolve unambiguous relative
+// paths, queries and fragments against the constant HTTPS base in K.
+// Delegate possible authorities, schemes and URL preprocessing to the host.
+fn web_shapes_relative(e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if e.len!=2: return -3
+	var p: i64=0
+	var local=t.len>0
+	if t.len>=2 and t.eq_at(0,b"//"): local=false
+	for i in 0..<t.len:
+		if t[i]<=32 or t[i]==92 or t[i]==58:
+			local=false
+			break
+	if local:
+		web_shapes_put(edit p:, edit d:, s: b"A")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"Q")
+	return p

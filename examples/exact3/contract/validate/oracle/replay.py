@@ -87,7 +87,39 @@ def native(p,base,cases,mutations):
                         assert bufs[-1].raw[:n.value]==expected,(idx,size,n.value)
                 args[0].n=262144
         if i:raise AssertionError('survived '+name)
-        return f'{len(cases)} native vectors'
+        # The smallest size of each loan that answers each vector, the
+        # others at full size: h, then (certify) check, tmp and errors, then
+        # d. The session cache keeps its own refusal. K's footprint is part
+        # of its answer (a refusal below it), so oracle/workspace.txt pins
+        # it and oracle/mutate.py requires the answer at each minimum.
+        loans=[0,1,2,3,5] if p=='cc' else [0,1]
+        def answers(data,expected,k,cap):
+            if p=='cc':c.memset(c.addressof(bufs[-2]),0,8)
+            args[k].n=cap
+            b=c.create_string_buffer(data)
+            status=run(Slice(c.addressof(b),len(data)),*args,c.byref(n))
+            args[k].n=262144
+            assert status==0
+            if n.value==0xffffffff:return False
+            assert n.value<=cap or k!=len(args)-1,('workspace',k,cap)
+            assert bufs[-1].raw[:n.value]==expected,('workspace',k,cap)
+            return True
+        rows=[]
+        for data,expected in cases:
+            row=[]
+            for k in loans:
+                lo,hi=0,262144
+                while lo<hi:
+                    m=(lo+hi)//2
+                    if answers(data,expected,k,m):hi=m
+                    else:lo=m+1
+                row.append(lo)
+            rows.append(' '.join(map(str,row)))
+        Path('workspace.txt').write_text(''.join(r+'\n' for r in rows))
+        pinned=Path(__file__).parent/'workspace.txt'
+        if not pinned.exists() or pinned.read_text()!=Path('workspace.txt').read_text():
+            raise AssertionError('workspace minima differ from oracle/workspace.txt; the new ones are in '+str(Path('workspace.txt').resolve()))
+        return f'{len(cases)} native vectors, {len(rows)} rows of loan minima'
 
     print(replay_one((0,('reference','',''))),flush=True)
     with ThreadPoolExecutor(max_workers=2) as pool:

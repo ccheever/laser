@@ -1,0 +1,26 @@
+// These tests stop inside Plan. Use its production reader and admission
+// checks on the observed serialized candidates, including the refused ones.
+fn eo_bad_magic(data: Slice[u8]) -> bool:
+	var r=plan_sticky_new(plan_reader_new())
+	var ext=PlanMask(low: 0, high: 0)
+	let h=plan_codec_header(edit r:, data:, admitted: plan_schema_base_mask(), mode: PLAN_CODEC_GUI, entry: b"", edit ext:)
+	return r.error.tag==PLAN_BAD_MAGIC
+
+fn eo_plan_reason(source: Slice[u8]) -> u32:
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var view=plan_codec_view()
+	var opened=plan_collection_opened(d: plan_collection_empty(), source:)
+	var visits: u32=0
+	var instructions: u32=0
+	var normalized: FixedArray[u8, 4096]=fixed_new()
+	var scratch: FixedArray[u32, 2048]=fixed_new()
+	var map: FixedArray[u64, 2048]=fixed_new()
+	let e=plan_collection_plan_decode(source:, admission: 0, charged: false, edit normalized: normalized.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	if e.tag!=2: return 0
+	return e.refusal.reason

@@ -229,3 +229,48 @@ diagnostics identify the same two missing callers. This diagnostic
 fails by design whenever any original case makes no sanitizer call.
 It measures reachability independently from the vector replay and
 does not count toward runnable K tests.
+
+## Audit response: text past the u32 slice length
+
+[observed] The audit found the adapter panicked on a 2^32+1-byte tag
+and CSS value where Rust refuses (F1), and that the check accepted an
+adapter returning Rust's answer (F2). Both reproduced before any change
+(commit `8630b4830`). AUDIT-RESPONSE.md has each finding and its check.
+
+What changed in K. Four functions read text in parts with a caller-lent
+state, and five take a head plus a `u64` length. The one-shot exports
+call them, so the old ABI stays and the vectors cover the shared code.
+The SVG value scan changed algorithm. Before, it compared each token
+in place from each start byte. Now a ring holds the last eleven
+compacted bytes, and K compares it when a byte that ends a token
+arrives. The ring is what lets a token span parts separated by any
+number of spaces. A local reference is at most 70 bytes, so the state
+keeps the first 70 bytes after the first non-whitespace scalar, not a
+copy of the trimmed value.
+
+What the checks found. The 1M differential with parts of 32 to 64
+bytes found one defect in the new code: the hook writer held back the
+last 18 bytes of a part at a byte offset that could fall inside a
+scalar. The next part then failed validation (-2). The K vectors for
+the hook are ASCII and missed it. Moving the cut back to the scalar's
+lead byte fixed it, and a K case with a two- and a four-byte scalar
+across that offset fails without the fix. [inferred] Fixed vectors
+alone would not have found it. R11's generated inputs did.
+
+What the poison check proves and does not. Each generated binding
+call returns an error while a flag is set, and every adapter entry
+must then panic. That refuses an entry that never calls K (37 seeds).
+An entry that calls K, ignores the error and answers from Rust would
+pass. No such entry exists, which I confirmed by reading the adapter.
+
+Cost. [observed] The bench (`baseline.txt`, eight alternating samples
+of 2,000 script escapes on a host at load about 190) gave medians of
+about 6.7 ms for Rust and 37.2 ms for K, against 6.5 and 33.6 before
+the parts. Both request 7,296,000 bytes in 4,000 allocations. The
+adapter now writes each part straight into one growing buffer. The
+2^32+64-byte comparison ran within the 27-minute native check, at a
+peak of roughly 20 GB.
+
+Open. The contract types K lends a URL and the custom scheme list in
+one `u32` slice, so those paths still panic at 2^32 bytes (BLOCKERS.md).
+The check records it as `contract_url_panics`.

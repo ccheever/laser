@@ -1,0 +1,443 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-3d --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib observe.rs -o observe",
+      "exit": 0
+    },
+    {
+      "command": "./observe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_sky_patches laser_test_g3_sky_bounce_text laser_test_g3_sky_bounce_state",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test faults_0.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_bounce_list",
+          "mutation": [
+            "gd_fnv1a(b\"exact-game-3d::exact_game_3d::bounce\")",
+            "gd_fnv1a(b\"exact-game-3d::exact_game_3d::bounces\")"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_bounce_list",
+          "mutation": [
+            "gd_fnv1a(b\"DiffuseBounce\")",
+            "gd_fnv1a(b\"DiffuseBouncy\")"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_bounce_name",
+          "mutation": [
+            "g3_values_name(name: b\"DiffuseBounce\"",
+            "g3_values_name(name: b\"diffuseBounce\""
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i]=p.x",
+            "words[i]=p.z"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+1]=p.y",
+            "words[i+1]=p.x"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+2]=p.z",
+            "words[i+2]=p.y"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+3]=p.half_x",
+            "words[i+3]=p.half_z"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+4]=p.red",
+            "words[i+4]=p.blue"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+5]=p.green",
+            "words[i+5]=p.red"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+6]=p.blue",
+            "words[i+6]=p.green"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        }
+      ],
+      "passed": 13,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_10.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+7]=p.half_z",
+            "words[i+7]=p.half_x"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "v>0x7f800000 and v!=0x80000000",
+            "v>=0x7f800000 and v!=0x80000000"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "v>0x7f800000 and v!=0x80000000",
+            "v>0x7f800000"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "not g3_values_finite(words[i+j])",
+            "g3_values_finite(words[i+j])"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_bounce_encode",
+          "mutation": [
+            "light.patch_first>patches.len/8-4",
+            "light.patch_first>=patches.len/8-4"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_bounce_encode",
+          "mutation": [
+            "(light.patch_first+j)*8",
+            "(light.patch_first+j)*7"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_bounce_encode",
+          "mutation": [
+            "let err=g3_bounce_patch(p:, i: j*8",
+            "let err=g3_bounce_patch(p:, i: j*7"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_bounce_sync",
+          "mutation": [
+            "if view: return 0",
+            "if not view: return 0"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_bounce_sync",
+          "mutation": [
+            "if present: return 1",
+            "if present: return 2"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_bounce_sync",
+          "mutation": [
+            "if same: return 2",
+            "if same: return 0"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        }
+      ],
+      "passed": 13,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_20.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_bounce_register",
+          "mutation": [
+            "if light: first=0",
+            "if light: first=1"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_bounce_register",
+          "mutation": [
+            "generation: 1, op: 21",
+            "generation: 1, op: 20"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "let anchor=b\"c += ambient * l[4].w\"",
+            "let anchor=b\"c += ambient * l[5].w\""
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "(1.0 - metallic) * (1.0 - ed) * base",
+            "(1.0 + metallic) * (1.0 - ed) * base"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "n: as_u64(slot))",
+            "n: as_u64(slot)+1)"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "at: end, src: b\"u))\"",
+            "at: end, src: b\"u)\""
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "at: pos, src: shader)",
+            "at: pos, src: shader.take(0))"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        }
+      ],
+      "passed": 10,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 212,
+        "residual": 91
+      },
+      "wasm32": {
+        "approved": 212,
+        "residual": 91
+      }
+    },
+    "2": {
+      "test": {
+        "ok": true,
+        "passed": 3,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "wasm": 3
+      },
+      "mutations_refused": 27
+    }
+  },
+  "base_snapshots": {
+    "vendor/base/006/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "sky"
+    ],
+    "sources": [
+      "sky/bounce.lsrk"
+    ]
+  },
+  "vectors": {
+    "patches": 48,
+    "bounce": 8,
+    "lists": 2
+  }
+}

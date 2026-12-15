@@ -10,7 +10,7 @@ pub(crate) fn nodes(json:&Json,animated:bool)->Result<Hierarchy>{
 }
 
 fn node_rows(json:&Json,animated:bool)->Result<Vec<u32>>{
-    let Json::Document(_,t,text)=json else{unreachable!()};
+    let Json(t,text)=json;
     let mut s=[0;3];
     let (mut pos,mut stack,mut rows)=(Vec::new(),Vec::new(),Vec::new());
     loop{
