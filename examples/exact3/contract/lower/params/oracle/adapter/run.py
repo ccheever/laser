@@ -40,9 +40,22 @@ assert n==1
 path.write_text(text)
 replaced.extend("params::Resolver::"+name for name in ["new","resolve","names_a_param","lines"])
 replace('params/rewrite','word')
+replace('params/rewrite','owner')
 # Keep the Rust AST visitor and replace only the reachability computation.
 path=lower/'params/rewrite.rs'
 s=path.read_text()
+start=s.index('    let mut out: Vec<(String, Vec<usize>)>',s.index('fn owners('))
+end=s.index('\n}',start)
+s=s[:start]+'''
+    let (mut names,mut indices)=(Vec::new(),Vec::new());
+    for (i,c) in file.components.iter().enumerate(){
+        classes(&c.view,&mut names);
+        indices.resize(names.len(),u32::try_from(i).unwrap());
+    }
+    grouped(&names,&indices)
+''' + s[end:]
+s=s.replace('#[cfg(test)]',(adapter/'groups.rs').read_text()+'\n#[cfg(test)]',1)
+replaced.append('params/rewrite::owners grouping')
 begin=s.index('        let words = |text:',s.index('pub fn unused('))
 end=s.index('                errors.push(',begin)
 s=s[:begin]+"""

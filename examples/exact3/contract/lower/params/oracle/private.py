@@ -19,6 +19,10 @@ def prepare(tree,work):
          '\n'+re.search(r'(?ms)^struct At .*?^};',read('params/rewrite'))[0]+
          '\nuse contract_syntax::Span;'+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('params/rewrite'))+'];')
+    owners=read('params/rewrite')
+    emit('classes', 'use contract_syntax::{Expr,TemplatePart,Span}; use contract_lower::LowerError;\n'+items('params/rewrite','sourced','source','symbolic','scoped')+
+        '\nfn grouped(classes:Vec<Vec<String>>)->Vec<(String,Vec<usize>)>{\n'+
+        owners[owners.index('    let mut out: Vec<(String, Vec<usize>)>'):owners.index('\n}',owners.index('fn owners('))+2].replace('file.components.iter()','classes.into_iter()').replace('let mut named = Vec::new();','let named = c;').replace('classes(&c.view, &mut named);',''))
     emit('timing',items('motion','row','text','layout_property_refusal')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
     emit('vars','use contract_syntax::TemplatePart;\n'+items('var_tokens','completed','Why','Found','call_name','host_property','reads_owner','calls','close','text')+

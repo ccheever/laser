@@ -14,7 +14,7 @@ mod cl_ffi {
     include!(concat!(env!("CL_ADAPTER"), "/abi.rs"));
 }
 mod names {
-    include!(concat!(env!("CL_ADAPTER"),"/shown.rs"));
+    include!(concat!(env!("CL_ADAPTER"), "/shown.rs"));
     use super::*;
     use contract_syntax::File;
     use params::{ParamToken, design_tokens};
@@ -212,7 +212,7 @@ fn main() {
         token("b#Row", "gap"),
     ];
     let ids = vec!["a#Card".into(), "b#Row".into()];
-    let shown=names::Shown::new(&ps);
+    let shown = names::Shown::new(&ps);
     let rr = params::Resolver::new(&ps, &ids);
     let kr = names::Resolver::new(&ps, &ids);
     let outcome = |v: Result<&params::ParamToken, LowerError>| {
@@ -248,6 +248,7 @@ fn main() {
             &s,
         ]);
         word::compare(&s, g, q);
+        classes::compare(&s, key, g);
         timing::compare(&s, g, q, key, &t);
         vars::compare(&s, g, q, key, r.pick(&grammar));
         scaling::compare(
@@ -273,7 +274,7 @@ fn main() {
             r.pick(&[&ps[2].token, ""])
         );
         assert_eq!(names::shown(&msg, &ps), params::shown(&msg, &ps), "{msg:?}");
-        assert_eq!(shown.text(&msg),params::shown(&msg,&ps),"{msg:?}");
+        assert_eq!(shown.text(&msg), params::shown(&msg, &ps), "{msg:?}");
         let n = r.pick(&[
             "Card.x", "a#Card.x", "Card.xx", "Row.gap", "gap", "Card", &s,
         ]);
@@ -338,7 +339,51 @@ fn main() {
         count += 1;
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "found written motion_text row layout var_text whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
+    for entry in "found written grouped scoped source symbolic motion_text row layout var_text whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
+}
+
+mod classes {
+    include!("classes.rs");
+    mod k {
+        use super::{Expr, LowerError, Span, TemplatePart};
+        use crate::cl_ffi;
+        include!(concat!(env!("CL_ADAPTER"), "/groups.rs"));
+        include!(concat!(env!("CL_ADAPTER"), "/owner.rs"));
+        pub fn compare(s: &str, key: &str, g: (bool, bool)) {
+            let data = vec![
+                vec![s.to_owned(), key.into(), s.into()],
+                vec![],
+                vec![key.into(), s.into()],
+            ];
+            let names = data.iter().flatten().cloned().collect::<Vec<_>>();
+            assert_eq!(
+                grouped(&names, &[0, 0, 0, 2, 2]),
+                super::grouped(data),
+                "{s:?} {key:?}"
+            );
+            let tag = if g.0 { "image" } else { s };
+            let name = if g.1 { "src" } else { key };
+            assert_eq!(sourced(tag), super::sourced(tag), "{tag:?}");
+            assert_eq!(
+                source(tag, name),
+                super::source(tag, name),
+                "{tag:?} {name:?}"
+            );
+            let value = if g.0 { format!("symbol:{s}") } else { s.into() };
+            let e = if g.1 {
+                Expr::Template(vec![TemplatePart::Text(value)], Span::default())
+            } else {
+                Expr::Str(value, Span::default())
+            };
+            assert_eq!(symbolic(&e), super::symbolic(&e), "{e:?}");
+            assert_eq!(
+                scoped(Span::default(), s, key.into(), tag).message,
+                super::scoped(Span::default(), s, key.into(), tag).message,
+                "{s:?} {key:?}"
+            );
+        }
+    }
+    pub use k::compare;
 }

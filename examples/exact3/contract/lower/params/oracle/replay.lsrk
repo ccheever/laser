@@ -344,3 +344,19 @@ pub fn test_cl_params_dynamic_needle() -> bool:
   if cl_params_folds(identity: b"a.forma#C", file: b"a.forma", packaged: false, present: false): return false
   if cl_params_folds(identity: b"a#C", file: b"a", packaged: false, present: true): return false
   return cl_params_folds(identity: b"a#b.forma#C", file: b"a#b.forma", packaged: false, present: true)
+
+pub fn test_cl_params_owner_order() -> bool:
+  facets no_gc, fuel
+  let data=b"\x01\x00\x00\x00\x00\x00\x00\x00a\x01\x00\x00\x00\x00\x00\x00\x00b\x01\x00\x00\x00\x00\x00\x00\x00a\x01\x00\x00\x00\x00\x00\x00\x00b"
+  var ids: FixedArray[u32,4]=fixed_new()
+  ids[3]=2
+  var slots: FixedArray[u32,20]=fixed_new()
+  var rows: FixedArray[u32,6]=fixed_new()
+  if cl_params_owners(data:, components: ids.as_slice(), edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(5))!=CL_NONE: return false
+  if cl_params_owners(data:, components: ids.as_slice(), edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice())!=3: return false
+  if rows[0]!=0 or rows[1]!=0 or rows[2]!=1 or rows[3]!=1 or rows[4]!=1 or rows[5]!=3: return false
+  if cl_params_symbolic(tag: 0, first: b"symbol:"): return false
+  if cl_params_symbolic(tag: 2, first: b"symbol"): return false
+  if not cl_params_symbolic(tag: 2, first: b"symbol:x"): return false
+  if cl_params_source(tag: b"image", name: b"srcx", positional: false): return false
+  return cl_params_source(tag: b"image", name: b"src", positional: false)
