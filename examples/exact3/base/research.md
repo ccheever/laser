@@ -160,3 +160,9 @@ agree with Rust. The new import facility shares four record layouts
 across base. Constructors and record arguments remain local. Explicit
 target checks still join the declarations once in scratch after running
 a real import test.
+
+[observed] Scalar output reuses the case writer after rejecting non-scalars
+and invalid offsets. The offset guard matters because the internal writer
+subtracts from capacity. char::is_whitespace includes vertical tab and
+excludes BOM. Keep JSON and language-specific whitespace sets separate.
+The Rust oracle walks the whole Unicode range, including surrogate gaps.

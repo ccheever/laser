@@ -36,3 +36,27 @@ fn radix() {
         end();
     }
 }
+
+fn scalars() {
+    for (i, x) in [
+        0, 10, 32, 127, 128, 0x85, 0x7ff, 0x800, 0x200a, 0xd7ff, 0xd800, 0xdfff, 0xe000, 0xffff,
+        0x10000, 0x10ffff, 0x110000,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        start(100 + i);
+        let mut want = [0; 5];
+        let ch = char::from_u32(x);
+        let stop = ch.map_or(-2, |c| 1 + c.encode_utf8(&mut want[1..]).len() as i64);
+        println!(
+            "\tvar buf: FixedArray[u8, 5]=fixed_new()\n\tif base_encode_scalar(x: {x}, at: 1, edit dst: buf.as_mut_slice())!={stop}: return false"
+        );
+        bytes("buf", &want);
+        println!(
+            "\tif base_whitespace({x})!={}: return false",
+            ch.is_some_and(char::is_whitespace)
+        );
+        end();
+    }
+}
