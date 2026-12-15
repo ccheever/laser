@@ -8,11 +8,43 @@ K decides the next request, what to retain, when to publish and how to fail.
 | Rust public item | K interface | Owner |
 |---|---|---|
 | Interim, Interim::launch | se_start, se_copy | K launch sequencing, host lends client and app resources |
-| Host::about | se_about | K design selection, caller borrows host descriptor |
-| Host::send, Host::send_journaled | se_act, se_journal, se_present | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
+| Host::about | se_about | K initializes state, caller borrows foreign descriptor |
+| Host::send, Host::send_journaled | se_act, se_finish, se_append, se_present | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
 | Host::replay_copy, CandidateStyle::replay_candidate | se_copy | K selects checks and restoration, host owns returned carrier |
 | StagedStyle::staged_style | se_style, se_replay | K sequences candidate, cleanup, callback and live replay. Host executes each request |
 
 Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
 environment set. ./check.sh bench compares admission of delivered replies on
 identical verdict and checkpoint sequences, including the boundary call.
+
+## Build and evidence
+
+Use LASER and LASER_LEAN_CHECK, private CARGO_TARGET_DIR and LASER_CACHE_DIR
+paths and a KPORT containing compiler-pin, or set LASER_PIN. The runner
+joins sources in order. It builds and verifies the native library before
+copying any Rust into scratch. Test generation takes the pin's two modules
+through an observer in scratch. For integration the runner restores the
+tests byte for byte and installs the adapter in place of src/lib.rs.
+The consumer is exact-session-host-conformance. Its notes and replayed
+fixtures exercise the host through the public traits.
+
+Each session lends K a five-word state buffer for count, first secure
+event, applied revision, presented revision and candidate sequence.
+The storage header tracks row count, byte length and foreign slot count.
+Each six-word row holds a tag, a verdict, a scalar or foreign index and
+three text spans. K computes required growth and refuses short buffers
+before copying. On success se_append returns zero for local data or a
+one-based transfer slot. All ones signals refusal. Clearing releases
+the whole prefix, including every external slot. The adapter supplies the
+backing allocations and stores the foreign Reply and Scroll payloads.
+A trap aborts the operation. The adapter assumes successful allocation
+and representable byte lengths, like the Vec-based reference.
+
+The adapter remains substantial. It owns filesystem and socket operations,
+the session client, the scene, callback invocation, launch snapshots, paths
+and construction of typed engine requests and responses. See research.md
+for remaining policy. No shipping Rust has been removed.
+
+Scaffolding outside the port includes 62 lines of Rust oracle code, 32
+benchmark lines, 187 Python runner and trace lines, 11 Wasm driver lines,
+972 adapter lines including the installer, and 86 private K test lines.

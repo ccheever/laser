@@ -21,7 +21,7 @@ type Saved = (PathBuf, Vec<u8>);
 type Pending = Vec<Work<CapabilityInfo>>;
 pub struct Interim {
     state: [u64; 5],
-    journal: Vec<Entry>,
+    journal: Journal,
     about: About,
     client: Client,
     launched: String,
@@ -34,16 +34,22 @@ pub struct Interim {
     manifest: bool,
     id: u64,
 }
+fn note(code: u32, a: &str, b: &str) -> String {
+    let mut dst = vec![0; 160 + a.len() + b.len()];
+    let n = k::se_note(code, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n.try_into().unwrap());
+    String::from_utf8(dst).unwrap()
+}
 fn explained(id: Id, message: impl Into<String>) -> Box<Diagnostic> {
     let fix = Fix::command(
-        format!("Read the rule for {}", id.name),
+        note(1, id.name, ""),
         Applicability::None,
         ["exact", "explain", id.name],
     );
-    Box::new(Diagnostic::new(id, message).lost("Nothing ran.").fix(fix))
+    Box::new(Diagnostic::new(id, message).lost(note(2, "", "")).fix(fix))
 }
 fn other() -> Box<Diagnostic> {
-    internal("the session answered another kind")
+    internal(note(3, "", ""))
 }
 fn internal(s: impl Into<String>) -> Box<Diagnostic> {
     explained(ids::CLI_INTERNAL, s)
@@ -77,8 +83,6 @@ fn collect(root: &Path, dir: &Path, files: &mut Vec<Saved>) -> Result<(), String
     }
     Ok(())
 }
-const MANIFEST: &str =
-    "captured app.json is missing; restore it or close and reopen the engine host";
 impl Interim {
     pub fn launch(app: &Path, dir: &Path) -> Result<Self, String> {
         let copy = dir.join("app");
@@ -137,7 +141,7 @@ impl Interim {
                 11 => {
                     return Ok(Self {
                         state,
-                        journal: vec![],
+                        journal: Journal::default(),
                         about: About {
                             design,
                             host: ENGINE.into(),
@@ -156,7 +160,7 @@ impl Interim {
                         id,
                     })
                 }
-                12 => return Err(format!("a session already runs at {}", dir.display())),
+                12 => return Err(note(4, &dir.display().to_string(), "")),
                 _ => unreachable!(),
             }
         }
@@ -188,17 +192,8 @@ impl Interim {
                     fs::write(copy.join(p), b).map_err(io)?
                 }
                 4 => return Self::start(copy, None),
-                5 => return Err(MANIFEST.into()),
-                6 => {
-                    return Err(
-                        "the captured app changed since its last edit; restore it before reopening"
-                            .into(),
-                    )
-                }
-                7 => return Err(
-                    "the engine's design is outside the captured app; choose a design inside it"
-                        .into(),
-                ),
+                5 => return Err(note(74, "", "")),
+                6 | 7 => return Err(note(step, "", "")),
                 _ => unreachable!(),
             }
         }

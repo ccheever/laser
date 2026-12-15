@@ -11,9 +11,9 @@ impl Interim {
         fs::write(dir.join("app.contract"), source).map_err(io)?;
         Self::start(dir.into(), Some(self))
     }
-    fn replay(&mut self, rows: &[Entry]) -> Done<(String, Pending)> {
-        for (row, want) in rows {
-            let mut r = row.clone();
+    fn replay(&mut self, rows: &Journal) -> Done<(String, Pending)> {
+        for i in 0..rows.len() {
+            let (mut r, want) = rows.get(i).ok_or_else(other)?;
             let t = tag(&r);
             let expected = want.map_or(99, |v| v as u32);
             match k::se_replay(t, expected, 99, false).unwrap() {
@@ -38,18 +38,17 @@ impl Interim {
                             )
                             .unwrap()
                         })
-                        .ok_or_else(|| {
-                            refuse(format!("the replay did not release request {}", c.ticket))
-                        })?;
+                        .ok_or_else(|| refuse(note(8, &c.ticket.to_string(), "")))?;
                 }
                 _ => {}
             }
             let answer = self.act(&r, &mut 0)?;
             let actual = answer.reply_verdict().map_or(99, |v| v as u32);
             if k::se_replay(t, expected, actual, true).unwrap() == 4 {
-                return Err(refuse(format!(
-                    "the replayed reply answered {answer:?}, expected {:?}",
-                    want.unwrap()
+                return Err(refuse(note(
+                    9,
+                    &format!("{answer:?}"),
+                    &format!("{:?}", want.unwrap()),
                 )));
             }
             self.present()?;
@@ -100,10 +99,14 @@ impl Interim {
                     let path = self.copy.join("app.contract");
                     let before =
                         fs::read(&path).map_err(|e| refuse(format!("{}: {e}", path.display())))?;
-                    let held = exact_session_host::revision_of(&[], &before);
+                    let mut held = [0; 16];
                     let wanted = wanted.unwrap();
-                    if held != wanted {
-                        return Err(refuse(format!("stale source preimage. The host built {held}, and the edit expects {wanted}. Close and open the host on the current source, then retry.")));
+                    if !k::se_preimage(&before, wanted.as_bytes(), &mut held).unwrap() {
+                        return Err(refuse(note(
+                            10,
+                            std::str::from_utf8(&held).unwrap(),
+                            wanted,
+                        )));
                     }
                 }
                 2 => {
@@ -139,17 +142,17 @@ impl Interim {
                     fs::write(&p, &after).map_err(|e| internal(format!("{}: {e}", p.display())))?;
                 }
                 9 => self.reopen()?,
-                10 => result = Some(self.replay(&self.journal.clone())?),
+                10 => {
+                    let rows = std::mem::take(&mut self.journal);
+                    let replayed = self.replay(&rows);
+                    self.journal = rows;
+                    result = Some(replayed?);
+                }
                 11 => {
                     let (url, work) = result.unwrap();
                     return Ok((Answered::StyleSet(Applied::Replayed), url, work));
                 }
-                12 => {
-                    return Err(refuse(format!(
-                        "event {} is secure field input; reopen a checkpoint before it to edit",
-                        self.state[1]
-                    )))
-                }
+                12 => return Err(refuse(note(12, &self.state[1].to_string(), ""))),
                 _ => return Err(error.unwrap_or_else(other)),
             }
         }

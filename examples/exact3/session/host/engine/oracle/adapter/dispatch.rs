@@ -1,5 +1,5 @@
 fn through() -> Through {
-    Through::Engine("the session's own engine has no platform".into())
+    Through::Engine(note(0, "", ""))
 }
 fn input(verdict: Verdict) -> Answered {
     Answered::Input {
@@ -36,33 +36,14 @@ impl Interim {
         let mut initial = None;
         loop {
             let response = match (step, record) {
-                (70, _) => {
-                    return Err(explained(
-                        ids::SESSION_WHY_UNANSWERED,
-                        "the engine host has no publication build record; ask the web carrier",
-                    ))
-                }
+                (70, _) => return Err(explained(ids::SESSION_WHY_UNANSWERED, note(step, "", ""))),
                 (71, _) => return Err(Box::new(self.about.refusal(record.verb().unwrap()))),
-                (72, SetToken { name, .. }) => {
-                    return Err(refuse(format!(
-                        "`{name}`: use set-token web to supply a dial range"
-                    )))
-                }
-                (73, _) => return Err(refuse("replay drafts need an iOS development host")),
-                (74, _) => return Err(refuse(MANIFEST)),
-                (75, Press(id) | Scroll { test_id: id, .. } | Inspect(id)) => {
-                    return Err(missing(format!("no node has test id `{id}`")))
-                }
+                (72, SetToken { name, .. }) => return Err(refuse(note(step, name, ""))),
+                (73 | 74 | 77, _) => return Err(refuse(note(step, "", ""))),
+                (75, Press(id) | Scroll { test_id: id, .. } | Inspect(id))
+                | (78, Type { test_id: id, .. }) => return Err(missing(note(step, id, ""))),
                 (76, Scroll { test_id, .. }) => {
-                    return Err(refuse(format!(
-                        "`{test_id}` must be a scroll container: {verdict:?}"
-                    )))
-                }
-                (77, _) => return Err(refuse("clock advance refused")),
-                (78, Type { test_id, .. }) => {
-                    return Err(missing(format!(
-                        "no eligible field has test id `{test_id}`"
-                    )))
+                    return Err(refuse(note(step, test_id, &format!("{verdict:?}"))))
                 }
                 (1, State(read)) => {
                     Answered::State(reply!(self, Op::State(read.clone()), Said::State))
@@ -276,11 +257,7 @@ impl Interim {
                                 exact_session_host::revision(&self.copy).map_err(internal)?;
                             Answered::TokenSet(Applied::Kept)
                         }
-                        Said::Verdict(v) => {
-                            return Err(refuse(format!(
-                                "the token edit: the engine answered {v:?}"
-                            )))
-                        }
+                        Said::Verdict(v) => return Err(refuse(note(11, &format!("{v:?}"), ""))),
                         _ => return Err(other()),
                     }
                 }
