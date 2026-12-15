@@ -389,3 +389,37 @@ failed while Rustdoc loaded the new bindings.
 Rustdoc now receives the same explicit rlib as rustc. The suite still
 runs documentation tests and leaves the original Rust test bodies
 unchanged. The independent stock census failure recorded above remains.
+
+[observed] The corrected run of `./check.sh` approved 834 sites in Lean
+and kept 783 runtime checks. Native O3, ASan/UBSan, Pilot and Wasm
+each passed 58/58 tests. The 35 generated tests made 879 comparisons.
+The other 23 exercise private K paths. The suite rejected all 66 seeded
+mutations. The adapter passed 3 regions tests, 21 products tests and
+195 plan library tests. Its app-modules replay reproduced the reference
+vectors byte for byte. The saved hashes match the tested source and
+vectors.
+
+### Release rerun after the ownership changes
+
+[observed] [Raw timings](oracle/address-steer.csv) cover 15 paired
+rounds in alternating order after two warmups. Each arm made 100,000
+address round trips per round and returned 8,100,000. The table gives
+quartiles of within-round ratios. K lost all 15 pairs to both baselines.
+
+| Arm | Median ms per round | Median K time / arm time | Ratio IQR |
+|---|---:|---:|---:|
+| Shipping Rust | 2.554 | 11.304 | 10.385–12.109 |
+| Rust with three UTF-8 checks | 3.979 | 6.941 | 6.064–7.493 |
+| K via safe bindings | 27.635 | 1 | — |
+
+[observed] The Rust repeat control had a median ratio of 1.001 to
+shipping Rust (IQR 0.999–1.004, range 0.496–1.377). Each arm reserved
+47 output bytes. K also uses a 20-byte decimal array and crosses the
+checked ABI. The validating Rust arm omits that boundary and the K
+buffer zeroing. Peak process memory, retained state and end-to-end
+render costs remain unmeasured.
+
+[inferred] Keep shipping Rust. The samples establish a gap in this
+address workload. They do not isolate the cause of the change from
+9.55× in the previous run. Profile the integrated path before attributing
+the gap to validation, bindings or changes in generated code.
