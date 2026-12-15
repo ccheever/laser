@@ -158,6 +158,9 @@ fn drive(root: &Path) {
         .lines()
     {
         let wire: serde_json::Value = serde_json::from_str(line).unwrap();
+        if ["position","edit_decision","begin_replay","finish_replay","recover_edit","error","reload_edit"].iter().any(|k|wire.get(k).is_some()){
+            println!("{}", json!(["command",wire,format!("{line}\n")]));
+        }
         println!("{}", json!(["wire", wire]));
     }
 }

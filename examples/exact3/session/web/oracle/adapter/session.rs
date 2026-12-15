@@ -47,8 +47,7 @@ impl Web {
                 }
                 5 => self
                     .decision(
-                        serde_json::json!({"begin_replay":slot.as_ref().unwrap().0,
-                    "source_revision":self.launched_sources.revision()}),
+                        sw_line(3,false,0,slot.as_ref().unwrap().0,self.launched_sources.revision(),None),
                         "replayReady",
                     )
                     .map(|v| ready = Some(v)),
@@ -85,7 +84,7 @@ impl Web {
                     }
                 }
                 9 => self
-                    .decision(serde_json::json!({"finish_replay":true}), "replaySettled")
+                    .decision(sw_line(4,true,0,"","",None), "replaySettled")
                     .map(drop),
                 10 => {
                     assert_eq!(self.tick(9, 0, self.at), 1);

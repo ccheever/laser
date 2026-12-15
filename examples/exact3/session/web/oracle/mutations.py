@@ -1,5 +1,7 @@
 def mutations():
     return [
+        ('optional reload URL','if has_url:', 'if not has_url:'),
+        ('decimal offer','edit dst:,x: id)', 'edit dst:,x: 0)'),
         ('receipt length','value.len!=64','value.len!=63'),
         ('launch rotation','if op==0: previous=0','if false: previous=0'),
         ('page status','if reopened: steps[8]=0','if not reopened: steps[8]=0'),

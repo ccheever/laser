@@ -185,3 +185,44 @@ def session_cases(rows):
                 tag=1 if not a else (2 if b else (3 if c else 4))
                 checks.append(f'sw_token(imports: {flag(a)},checked: {flag(b)},reopen: {flag(c)})!={tag}')
     return group('session',checks,['var s: FixedArray[u64,12]=fixed_new()','var dst: FixedArray[u8,8]=fixed_new()'])
+
+def command_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]!='command':continue
+        _,msg,line=row
+        name=revision=''
+        url=None
+        switch=False
+        ident=0
+        if 'position' in msg:
+            kind=1
+            switch=msg['position']=='selection'
+        elif 'edit_decision' in msg:
+            kind=2
+            ident=msg['edit_decision']['id']
+            switch=msg['edit_decision']['accept']
+        elif 'begin_replay' in msg:
+            kind=3
+            name,revision=msg['begin_replay'],msg['source_revision']
+        elif 'finish_replay' in msg:
+            kind,switch=4,msg['finish_replay']
+        elif 'recover_edit' in msg:
+            kind,name=5,msg['recover_edit']
+        elif 'error' in msg:
+            kind,name=6,msg['error']
+        else:
+            kind=7
+            details=msg['reload_edit']
+            name=details['slot']
+            switch=details['baseline']
+            revision=details.get('source_revision','')
+            url=details.get('url')
+        n=len(line.encode())
+        args=f'kind: {kind},flag: {flag(switch)},id: {ident},name: {literal(name)},revision: {literal(revision)},url: {literal(url or "")},has_url: {flag(url is not None)}'
+        checks.append(f'sw_command({args},edit dst: dst.as_mut_slice().take_mut({n}))!={n}')
+        checks.append(f'not dst.as_slice().eq_at(0,{literal(line)})')
+        checks.append(f'sw_command({args},edit dst: dst.as_mut_slice().take_mut({n-1})) != -1')
+    for k in (0,8):
+        checks.append(f'sw_command(kind: {k},flag: false,id: 0,name: b"",revision: b"",url: b"",has_url: false,edit dst: dst.as_mut_slice()) != -2')
+    return group('commands',checks,['var dst: FixedArray[u8,256]=fixed_new()'])
