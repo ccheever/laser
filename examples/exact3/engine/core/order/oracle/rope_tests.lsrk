@@ -1,20 +1,21 @@
 // Check the internal AVL shape too. Child identity and encoded
 // length alone cannot reveal an unnecessary or omitted rotation.
 fn core_order_shape(nodes: Arena[CoreRopeNode], id, height, left, right: u32) -> bool:
-	if id==0 or id==CORE_NO_SLOT: return false
+	if id==0 or id==CORE_ROPE_REFUSED: return false
 	let t=nodes.at(id-1)
 	if t.height!=height or t.kind!=CORE_ROPE_PAIR: return false
 	return nodes.at(t.left-1).size==left and nodes.at(t.right-1).size==right
 
 pub fn test_core_order_rotations() -> bool:
 	facets no_gc, fuel
+	if CORE_ROPE_REFUSED<=65536: return false
 	var nodes: Arena[CoreRopeNode]=arena_new(0)
 	let one=core_rope_leaf(edit nodes:, kind: CORE_ROPE_NEW, offset: 0, size: 1)
 	if core_rope_height(nodes:, id: 0)!=0 or core_rope_height(nodes:, id: one)!=1: return false
 	if core_rope_fork(edit nodes:, a: 0, b: one)!=one: return false
 	if core_rope_fork(edit nodes:, a: one, b: 0)!=one: return false
-	if core_rope_fork(edit nodes:, a: one, b: CORE_NO_SLOT)!=CORE_NO_SLOT: return false
-	if core_rope_fork(edit nodes:, a: CORE_NO_SLOT, b: one)!=CORE_NO_SLOT: return false
+	if core_rope_fork(edit nodes:, a: one, b: CORE_ROPE_REFUSED)!=CORE_ROPE_REFUSED: return false
+	if core_rope_fork(edit nodes:, a: CORE_ROPE_REFUSED, b: one)!=CORE_ROPE_REFUSED: return false
 	let two=core_rope_fork(edit nodes:, a: one, b: one)
 	let four=core_rope_fork(edit nodes:, a: two, b: two)
 	let left=core_rope_join(edit nodes:, a: two, b: one)
@@ -39,4 +40,4 @@ pub fn test_core_order_rotations() -> bool:
 	var short: Arena[CoreRopeNode]=arena_new(100)
 	let leaf=core_rope_leaf(edit nodes: short, kind: CORE_ROPE_BASE, offset: 5, size: 7)
 	let split=core_rope_replace(edit nodes: short, root: leaf, index: 2, count: 1, replacement: 0)
-	return short.len==2 and split.left==CORE_NO_SLOT and split.right==CORE_NO_SLOT
+	return short.len==2 and split.left==CORE_ROPE_REFUSED and split.right==CORE_ROPE_REFUSED

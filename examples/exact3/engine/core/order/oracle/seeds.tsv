@@ -11,7 +11,7 @@ moves	if t.kind!=CORE_ROPE_NEW: start+=pos	if false: start+=pos
 moves	if n.head and n.first==0: records-=1	if false: records-=1
 moves	if n.tail and n.after==p.base_len: records-=1	if false: records-=1
 moves	if item==0: item=split.right	if false: item=split.right
-moves	if p.moved==CORE_NO_SLOT: p.moved=p.spans	if true: p.moved=p.spans
+moves	if p.moved==CORE_ROPE_REFUSED: p.moved=p.spans	if true: p.moved=p.spans
 moves	if dest>core_rope_size	if dest>=core_rope_size
 moves	or e.remove!=0 or e.index	or true or e.index
 moves	result.compared+=1	result.compared+=2
@@ -21,11 +21,11 @@ moves	if not core_order_require(nodes:, ids:, order: pending.order	if core_order
 moves	while nodes.len>before:	while nodes.len>before+1:
 splice_budget	while ids.len>issued:	while ids.len>issued+1:
 splice_budget	while inserted.len>k:	while inserted.len>k+1:
-splice_budget	if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED	if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_OK
+splice_budget	if children==CORE_ROPE_REFUSED or inserted==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED	if children==CORE_ROPE_REFUSED or inserted==CORE_ROPE_REFUSED: return CORE_OK
 rotations	r.height>nodes.at(t.left-1).height	r.height>=nodes.at(t.left-1).height
 rotations	l.height>nodes.at(t.right-1).height	false
 rotations	if l.height<=r.height+1: break	if l.height<r.height+1: break
-rotations	if cut.left==CORE_NO_SLOT or cut.right==CORE_NO_SLOT	if cut.left==CORE_NO_SLOT and cut.right==CORE_NO_SLOT
+rotations	if cut.left==CORE_ROPE_REFUSED or cut.right==CORE_ROPE_REFUSED	if cut.left==CORE_ROPE_REFUSED and cut.right==CORE_ROPE_REFUSED
 rotations	if t.kind!=CORE_ROPE_NEW: t.offset+=pos	if true: t.offset+=pos
 limits	if placed: return CORE_STALE_BASE	if false: return CORE_STALE_BASE
 limits	width>0xffffffff-rendered	width>=0xffffffff-rendered
@@ -42,10 +42,10 @@ contributions	value.remove=r.width	value.remove=0
 contributions	value.dest_after_removal=r.dest	value.dest_after_removal=r.start
 contributions	present=core_order_visible(count: r.width, start: r.start, dest: r.dest)	present=true
 moves	if op==2: count=e.count	if false: count=e.count
-moves	if p.moved!=CORE_NO_SLOT:	if false:
-moves	if orig.left==CORE_NO_SLOT:	if orig.left!=CORE_NO_SLOT:
-splice_budget	if p.moved==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED	if false: return CORE_ALLOCATION_REFUSED
-splice_budget	if p.order==CORE_NO_SLOT or p.spans==CORE_NO_SLOT:	if false:
+moves	if p.moved!=CORE_ROPE_REFUSED:	if false:
+moves	if orig.left==CORE_ROPE_REFUSED:	if orig.left!=CORE_ROPE_REFUSED:
+splice_budget	if p.moved==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED	if false: return CORE_ALLOCATION_REFUSED
+splice_budget	if p.order==CORE_ROPE_REFUSED or p.spans==CORE_ROPE_REFUSED:	if false:
 rewind	if returned!=rows.len-mark.rows:	if false:
 rewind	if offset<mark.rows:	if offset<=mark.rows:
 rewind	while links.len>mark.nodes*16:	while links.len>mark.nodes*16+1:
@@ -56,3 +56,4 @@ retire	while refs.len>before:	while refs.len>before+1:
 retire	if nodes.len>refs.len or refs.at(nodes.len-1)!=0: return true	if nodes.len>refs.len: return true
 split_budget	if id==0: return CORE_ALLOCATION_REFUSED	if false: return CORE_ALLOCATION_REFUSED
 contributions	if op==0: value.insert=children	if true: value.insert=children
+base	if index>logical: return CORE_OUT_OF_BOUNDS	if false: return CORE_OUT_OF_BOUNDS

@@ -17,7 +17,7 @@ focus_keys = {
     "retire": ["retire"],
     "tree": tree,
     "storage": [*tree, "rewind"],
-    "rank": tree,
+    "rank": [*tree, "base"],
     "balance": ["tree", "split_budget"],
 }
 

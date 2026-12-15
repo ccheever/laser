@@ -10,7 +10,7 @@ record CoreRopeWalk:
 
 fn core_rope_retain(edit ledger: CoreRopeLedger, edit refs: Arena[u64], nodes: Arena[CoreRopeNode], root: u32) -> unit:
 	facets no_gc, fuel
-	if root==0 or root==CORE_NO_SLOT: return
+	if root==0 or root==CORE_ROPE_REFUSED: return
 	var stack: FixedArray[u32, 64]=fixed_new()
 	stack[0]=root
 	var top: u32=1
@@ -31,7 +31,7 @@ fn core_rope_retain(edit ledger: CoreRopeLedger, edit refs: Arena[u64], nodes: A
 // the caller may still discard the candidate by truncation.
 fn core_pending_retain(edit ledger: CoreRopeLedger, edit refs: Arena[u64], nodes: Arena[CoreRopeNode], p: CorePendingSplices) -> bool:
 	facets no_gc, fuel
-	if p.order==CORE_NO_SLOT or p.spans==CORE_NO_SLOT: return false
+	if p.order==CORE_ROPE_REFUSED or p.spans==CORE_ROPE_REFUSED: return false
 	let before=refs.len
 	while refs.len<nodes.len:
 		if not refs.push(0):
@@ -45,7 +45,7 @@ fn core_pending_retain(edit ledger: CoreRopeLedger, edit refs: Arena[u64], nodes
 
 fn core_rope_drop_start(root: u32, edit stack: Slice[u32]) -> CoreRopeWalk:
 	var walk=CoreRopeWalk(top: 0, released: 0)
-	if root!=0 and root!=CORE_NO_SLOT:
+	if root!=0 and root!=CORE_ROPE_REFUSED:
 		stack[0]=root
 		walk.top=1
 	return walk

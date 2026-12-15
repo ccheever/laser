@@ -41,5 +41,5 @@ fn core_order_retire(data: Slice[u8]) -> bool:
 	if core_rope_trim(ledger:, edit refs:, edit nodes:, edit ids:) or nodes.len!=62 or refs.len!=62: return false
 	if core_rope_trim(ledger:, edit refs:, edit nodes:, edit ids:) or nodes.len!=0 or ids.len!=62: return false
 	if not core_rope_trim(ledger:, edit refs:, edit nodes:, edit ids:) or ids.len!=0: return false
-	walk=core_rope_drop_start(root: CORE_NO_SLOT, edit stack: stack.as_mut_slice())
+	walk=core_rope_drop_start(root: CORE_ROPE_REFUSED, edit stack: stack.as_mut_slice())
 	return walk.top==0 and core_rope_drop_start(root: 0, edit stack: stack.as_mut_slice()).top==0

@@ -150,5 +150,5 @@ fn core_order_short_move(limit: u32) -> bool:
 	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order: root)
 	let status=core_order_move(edit p:, edit nodes:, at: 0, count: 2, dest: 2)
 	if status!=CORE_ALLOCATION_REFUSED: return false
-	if limit==145: return p.order==root and p.moved==CORE_NO_SLOT
-	return p.moved!=CORE_NO_SLOT and p.order==CORE_NO_SLOT
+	if limit==145: return p.order==root and p.moved==CORE_ROPE_REFUSED
+	return p.moved!=CORE_ROPE_REFUSED and p.order==CORE_ROPE_REFUSED

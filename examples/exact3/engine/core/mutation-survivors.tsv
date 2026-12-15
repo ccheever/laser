@@ -22,3 +22,6 @@ fonts/literal.lsrk	81	as_u32(next)==0xffffffff	false	Every caller of core_litera
 fonts/literal.lsrk	141	false	true	Only the third token start is observed. Both slash modes skip identical ASCII whitespace and stop at the same first byte.
 fonts/value.lsrk	287	p>=80 and p<=83	false	All four logical margins enter core_style_signed exactly as property 49 does. These ids select no other branch of the boolean, string, numeric or fractional readers.
 fonts/start.lsrk	38	<	<=	At equality the same binary32 word is written. Accepted caps and body sizes are strictly positive. NaNs fail both comparisons.
+order/rank.lsrk	63	>=	>	At equality selection falls through all children. Their widths sum to the requested rank. The descent ends at id zero and returns the same bounds error.
+order/rank.lsrk	63	or	and	Disabling the early return leaves the same bounds error after a scan of the root. The root counts equal the sums of entries in a published tree. No counters or state are written.
+order/rank.lsrk	63	(rendered and rank>=t.rendered) or (not rendered and rank>=t.count)	false	As above, the whole block is skipped when residual rank is at least the sum of widths and the same bounds error is returned.
