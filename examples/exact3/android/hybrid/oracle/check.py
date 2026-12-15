@@ -55,6 +55,20 @@ def harvest():
     return out
 
 
+def compare(tree, mode):
+    example = "android/hybrid/examples/compare.rs"
+    shutil.copyfile(ROOT / "oracle/compare.rs", tree / example)
+    env = dict(os.environ, RUSTFLAGS="--cfg exact_native", AH_ABI=str(WORK / "abi"),
+               CARGO_PROFILE_DEV_DEBUG="0")
+    output = run(["cargo", "rustc", "--offline", "--locked", "--message-format=json",
+                  "--config", "profile.dev.package.exact-android.opt-level=3",
+                  "-p", "exact-android", "--example", "compare", "--",
+                  "-L", str(WORK), "-l", "static=fields"], tree, env=env)
+    binary, = [r["executable"] for r in map(json.loads, output.splitlines())
+               if r.get("executable") and r["target"]["name"] == "compare"]
+    return run([binary, mode])
+
+
 def modules():
     for path in [ROOT / "types.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
         shutil.copyfile(path, WORK / path.name)
@@ -98,6 +112,10 @@ def replay(vectors):
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     modules()
+    if mode == "bench":
+        build()
+        print(compare(workspace(), mode))
+        return
     if mode == "build":
         build()
         return
