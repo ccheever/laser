@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+stream.lsrk	18	3	32	33	SURVIVED	4	for i in 16..<32:
+stream.lsrk	18	3	32	31	refused	4	for i in 16..<32:
+stream.lsrk	19	3	0	1	refused	4	state[i]=0

@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+digest.lsrk	22	3	127	126	refused	4	if state.len!=8 or (before&127)!=0: return false
+digest.lsrk	47	3	127	126	refused	4	if (data.len&127)!=0: return false
