@@ -7,6 +7,12 @@ fn trees(){
     let checked=contract_types::check(&file,crate::tags::style).unwrap();
     // CONSTRUCT
     let scope=Scope::default();
+    for word in ["switch","multiple","other"]{for kind in [None,Some("file"),Some("checkbox")]{
+        let mut b=vec![]; let _=l.control_word("input",&Expr::Ident(word.into(),sp(51)),kind,&[],&mut b);
+        let e=l.b.constant(&exact_plan::Value::Bool(true));
+        b.push(crate::prop_row(exact_kernel_style::PropId::Checked,e,true));
+        let _=controls::derived_rows(&mut b);
+    }}
     let words=elem("text",vec![],vec![],1);
     let cancel=elem("button",vec![a("commandfor","id",3),a("command","close",4)],vec![],2);
     let action=elem("button",vec![a("commandfor","id",6),a("command","close",7),a("press","x",8)],vec![],5);
@@ -45,4 +51,28 @@ fn trees(){
         let _=l.heading_style("text",&attrs,&scope,0,&mut vec![]);
     }
     let _=l.heading_style("text",&[a("role","heading",52)],&scope,0,&mut vec![]);
+    let label=elem("text",vec![],vec![],101);
+    let mut image=elem("image",vec![],vec![],102);
+    for source in ["symbol:add","symbol:sf/a","symbol:sf/","symbol:bad","a.png","symbol:icon|foo","symbol:arrow_back_ios"]{
+        if let Node::Element{positional,..}=&mut image{positional[0]=Expr::Str(source.into(),sp(103));}
+        for name in ["classX","width","role","color","-exact-tint-color","font-weight","testId"]{
+            let mut n=image.clone();if let Node::Element{attrs,..}=&mut n{*attrs=vec![a(name,"x",104)]}
+            let _=l.check_native_button(&[],&[n],sp(100));
+        }
+        let _=l.check_native_button(&[a("aria-label","x",105)],&[image.clone()],sp(100));
+        let _=l.check_native_button(&[],&[image.clone()],sp(100));
+    }
+    for (name,v) in [("href","x"),("type","submit"),("type","button"),("role","x"),("role","button"),("glassGroup","x"),("display","block"),("align-items","left"),("flex-direction","x"),("buttonStyle","?"),("buttonStyle","bad"),("buttonStyle","filled"),("background","red"),("toggle","?"),("change","?"),("transition","?"),("transition","height 1s"),("animation","bad 1s"),("animation","?"),("font-size","20"),("commandfor","foo"),("padding","2")]{
+        let _=l.check_native_button(&[a(name,v,200)],std::slice::from_ref(&label),sp(100));
+    }
+    let badge=elem("box",vec![],vec![label.clone()],106);
+    for nodes in [vec![],vec![badge.clone()],vec![badge.clone(),badge.clone()],vec![badge.clone(),label.clone()],vec![alt(label.clone(),image.clone())],vec![each(label.clone())],vec![label.clone();3],vec![image.clone();2],vec![label.clone(),image.clone()],vec![elem("text",vec![a("width","x",107)],vec![],108)],vec![elem("text",vec![],vec![label.clone()],109)]]{
+        for attrs in [vec![],vec![a("role","tab",110),a("aria-controls","x",111)]]{
+            let _=l.check_native_button(&attrs,&nodes,sp(100));
+        }
+    }
+    for pos in [vec![],vec![Expr::None(sp(120))],vec![Expr::Str(" ".into(),sp(121))]]{
+        let mut n=label.clone();if let Node::Element{positional,..}=&mut n{*positional=pos;}
+        let _=l.check_native_button(&[],&[n],sp(100));
+    }
 }

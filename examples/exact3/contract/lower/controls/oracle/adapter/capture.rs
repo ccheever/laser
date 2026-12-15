@@ -35,3 +35,19 @@ pub fn expression(b:&mut Vec<u8>,e:&Expr){
         _=>unreachable!()
     }
 }
+pub fn canonical(e:&Expr,b:&mut Vec<u8>){
+    match e{
+        Expr::Str(s,_)=>{b.push(1);b.extend((s.len() as u32).to_le_bytes());b.extend(s.as_bytes())}
+        Expr::Ternary(_,a,c,_)=>{b.push(4);canonical(a,b);canonical(c,b)}
+        Expr::Let{body,..}=>{b.push(5);canonical(body,b)}
+        _=>unreachable!()
+    }
+}
+pub fn descriptor(t:&crate::tags::Tag)->Vec<u8>{
+    let mut b=vec![t.node_type as u8];
+    b.extend(t.positional.map_or(u16::MAX,|id|id as u16).to_le_bytes());
+    b.push(t.fixed_styles.len() as u8);b.push(t.fixed_props.len() as u8);
+    for &(id,s) in t.fixed_styles{b.push(id as u8);b.push(s.len() as u8);b.extend(s.as_bytes())}
+    for &(id,s) in t.fixed_props{b.extend((id as u16).to_le_bytes());b.push(s.len() as u8);b.extend(s.as_bytes())}
+    b
+}

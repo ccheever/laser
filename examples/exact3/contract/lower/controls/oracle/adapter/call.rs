@@ -17,3 +17,27 @@ impl Packet {
         Ok(dst)
     }
 }
+pub fn canonical(e:&mut Expr,b:&mut &[u8]){
+    let k=b[0];*b=&b[1..];
+    match (k,e){
+        (1,Expr::Str(s,_))=>{let n=u(b);*s=text(&b[4..4+n]);*b=&b[4+n..]}
+        (4,Expr::Ternary(_,a,c,_))=>{canonical(a,b);canonical(c,b)}
+        (5,Expr::Let{body,..})=>canonical(body,b),
+        _=>unreachable!()
+    }
+}
+// Rust's Tag borrows static arrays. Match the fixed ABI descriptors.
+pub fn descriptor(b:&[u8])->crate::tags::Tag{
+    use exact_kernel_style::{StyleId as S,PropId as P,NodeType};
+    assert_eq!(b[..3],[NodeType::Control as u8,255,255]);
+    let (fixed_styles,fixed_props):(&'static [(S,&'static str)],&'static [(P,&'static str)])=match &b[3..]{
+        [0,0]=>(&[],&[]),
+        [0,1,21,0,8,v @ ..] if v==b"checkbox"=>(&[],&[(P::AccessibilityRole,"checkbox")]),
+        [0,1,21,0,5,v @ ..] if v==b"radio"=>(&[],&[(P::AccessibilityRole,"radio")]),
+        [1,1,0,4,b'1',b'0',b'0',b'%',21,0,6,v @ ..] if v==b"slider"=>(crate::controls::FULL_WIDTH,&[(P::AccessibilityRole,"slider")]),
+        [3,2,v @ ..] if v==b"\x92\x04auto\x1f\x04flex\x20\x0aborder-box\x15\x00\x06button\x0f\x00\x06button"=>
+           (&[(S::Appearance,"auto"),(S::Display,"flex"),(S::BoxSizing,"border-box")],&[(P::AccessibilityRole,"button"),(P::Type,"button")]),
+        _=>unreachable!()
+    };
+    crate::tags::Tag{node_type:NodeType::Control,fixed_styles,fixed_props,positional:None}
+}

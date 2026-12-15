@@ -10,4 +10,8 @@ menu_rows.lsrk
 fields.lsrk
 headings.lsrk
 shapes.lsrk
+bindings.lsrk
+native_messages.lsrk
+native.lsrk
+faces.lsrk
 dispatch.lsrk

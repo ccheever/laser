@@ -56,10 +56,26 @@ pub fn cl_controls_run(op: u32, q: Slice[u8], edit dst: Slice[u8]) -> u32:
     let at=cl_fields_textfield_elsewhere(q:, list:)
     if at==0: return 0
     return cl_controls_write(edit dst:, pos: 0, word: at)
+  if op==25:
+    if cl_controls_native_row(as_u32(q[4])): return cl_controls_reply(edit dst:, code: 1)
+    return cl_controls_reply(edit dst:, code: 0)
   if op==24:
     if cl_fields_disables(as_u32(q[4])): return cl_controls_reply(edit dst:, code: 1)
     return cl_controls_reply(edit dst:, code: 0)
   if op==26 and nodes<q.len: return cl_fields_field_appearance(q:, list:, bindings: nodes, edit dst:)
   if op==27: return cl_headings_heading_style(q:, list:, edit dst:)
   if op==28: return cl_menus_check_menu_shapes(q:, list:, nodes:, edit dst:)
+  if op==29: return cl_controls_canonical_type_attrs(q:, list:, edit dst:)
+  if op==30: return cl_controls_range_attrs(q:, arg:, list:, edit dst:)
+  if op==31 and nodes<q.len: return cl_controls_control_word(q:, arg:, list:, word: nodes, edit dst:)
+  if op==32 and nodes<q.len: return cl_controls_derived_rows(q:, bindings: nodes, edit dst:)
+  if op==33: return cl_controls_tag(kind: q.tail(9).take(q.read_u32_le(5)), edit dst:)
+  if op==34: return cl_controls_native_tag(edit dst:)
+  if op==35 and nodes<q.len:
+    var context: u32=0
+    if flag: context=arg
+    return cl_controls_check_native_button(q:, list:, nodes:, context:, edit dst:)
+  if op==36 and nodes<q.len:
+    if cl_controls_is_badge(q:, p: cl_controls_child(q:, p: nodes)): return cl_controls_reply(edit dst:, code: 1)
+    return cl_controls_reply(edit dst:, code: 0)
   return CL_NONE-1

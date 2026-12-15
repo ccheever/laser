@@ -16,6 +16,7 @@ def install(lower,capture,probes=True):
         if capture:
             expr='Ok('+expect+')' if plain else 'answer.as_ref().map(|value|'+expect+').map_err(Clone::clone)'
             body='let answer=(||{ORIGINAL_BODY})();\np.record(OP,'+expr+');\nanswer'
+            if op in [29,30]: body=body.replace("let answer=","let answer:Option<Vec<contract_syntax::Attr>>=")
         else: body=decode
         replace(m,name,('use crate::controls_wire::{Packet,u,text};\n'+setup+'\n'+body).replace('OP',str(op)))
     def packet(tag='""',flags='0',arg='""',attrs='attrs',span='Default::default()'):
@@ -63,6 +64,49 @@ def install(lower,capture,probes=True):
         let roles=crate::symbols::roles(cx,&image.value);
         crate::symbols::check(cx,roles.as_ref().unwrap_or(&image.value),image.span)''')
     # MORE
+    wrap('controls','check_native_button',35,packet('"button"','self.button_context.is_some() as u8','self.button_context.unwrap_or("")',span='span')+'p.native(self,attrs,children);')
+    wrap('controls','is_badge',36,packet(attrs='&[]')+'p.nodes(std::slice::from_ref(node),None,false);','vec![answer as u8]','p.call(OP).unwrap()[0]!=0',True)
+    wrap('controls','canonical_type_attrs',29,packet('tag'),
+      '''{let mut b=vec![];if let Some(rows)=&answer{crate::controls_wire::canonical(&rows.iter().find(|a|a.name=="type").unwrap().value,&mut b)}b}''',
+      '''let b=p.call(OP).unwrap();if b.is_empty(){return None}
+         let mut rows=attrs.to_vec();
+         let mut value=attrs.iter().find(|a|a.name=="type").unwrap().value.clone();
+         crate::controls_wire::canonical(&mut value,&mut b.as_slice());
+         for a in rows.iter_mut().filter(|a|a.name=="type"){a.value=value.clone()}Some(rows)''',True)
+    wrap('controls','range_attrs',30,packet('tag','control.is_some() as u8','control.unwrap_or("")'),
+      '''{let mut b=vec![];if let Some(rows)=&answer{
+      for (i,(a,r)) in attrs.iter().zip(rows).enumerate(){if !matches!(a.value,Expr::Str(..)) && (a.value!=r.value || matches!(&r.value,Expr::Template(x,_) if matches!(&x[..],[contract_syntax::TemplatePart::Expr(e)] if e==&a.value))){
+      b.extend((i as u32).to_le_bytes());match &r.value{Expr::Str(s,_)=>{b.push(s.len() as u8);b.extend(s.as_bytes())},Expr::Template(..)=>b.push(0),_=>unreachable!()}}}}b}''',
+      '''let b=p.call(OP).unwrap();if b.is_empty(){return None}
+      let mut rows=attrs.to_vec();let mut i=0;
+      while i<b.len(){let a=&mut rows[u(&b[i..])];let n=b[i+4] as usize;i+=5;let span=a.value.span();
+      a.value=if n==0{Expr::Template(vec![contract_syntax::TemplatePart::Expr(a.value.clone())],span)}else{Expr::Str(text(&b[i..i+n]),span)};i+=n;}
+      Some(rows)''',True)
+    wrap('controls','control_word',31,packet('tag',arg='control.unwrap_or("")')+'p.expr(word);',
+        'vec![if *value{bindings.last().unwrap().id as u8}else{0}]',
+        '''let code=p.call(OP)?[0];let (id,expr)=match code{
+        0=>return Ok(false),21=>(PropId::AccessibilityRole,self.fixed(false,"switch")),
+        210=>(PropId::Multiple,self.b.constant(&Value::Bool(true))),_=>unreachable!()};
+        bindings.push(crate::prop_row(id,expr,true));Ok(true)''')
+    wrap('controls','derived_rows',32,packet(attrs='&[]')+'''
+        let at=p.open(0,"",Default::default());
+        for b in bindings.iter(){p.atom(b.kind as u8,&b.id.to_string(),Default::default());}p.close(at);let before=bindings.len();''',
+        '''{let mut b=vec![];if answer{
+        let last=bindings.last().unwrap();b.push(last.id as u8);
+        let i=bindings[..before].iter().rposition(|r|r.kind==BindingKind::Prop&&r.id==PropId::Checked as u16&&r.expr==last.expr).unwrap();
+        b.extend((i as u32).to_le_bytes());}b}''',
+        '''let b=p.call(OP).unwrap();if b.is_empty(){return false}
+        assert_eq!(b[0],PropId::AccessibilityChecked as u8);
+        let expr=bindings[u(&b[1..])].expr;
+        bindings.push(crate::prop_row(PropId::AccessibilityChecked,expr,crate::IMPLIED));true''',True)
+    wrap('controls','tag',33,packet('kind',attrs='&[]'),'if answer==original{vec![]}else{crate::controls_wire::descriptor(&answer)}',
+         'let b=p.call(OP).unwrap();if b.is_empty(){t}else{crate::controls_wire::descriptor(&b)}',True)
+    if capture:
+        file=lower/'controls.rs'
+        ss=file.read_text()
+        i=ss.index('let answer=',ss.index('fn tag('))
+        file.write_text(ss[:i]+'let original=t.clone();'+ss[i:])
+    wrap('controls','native_tag',34,packet(attrs='&[]'),'crate::controls_wire::descriptor(&answer)','crate::controls_wire::descriptor(&p.call(OP).unwrap())',True)
     import ast,json
     font=ast.literal_eval(re.search(r'^const CL_CONTROLS_FONT: Slice\[u8\]=(.*)',(here.parents[1]/'headings.lsrk').read_text(),re.M)[1]).decode().split(chr(0))
     wire+='\npub fn font_word(code:u8)->&\'static str{match code{'+''.join(str(c)+'=>'+json.dumps(w)+',' for c,w in zip([1,2,3,8,10,11],font))+'_=>unreachable!()}}'
@@ -128,7 +172,6 @@ def install(lower,capture,probes=True):
         '''answer.map(|a|(p.spans.iter().find(|(_,s)|*s==a.span).unwrap().0 as u32).to_le_bytes().to_vec()).unwrap_or_default()''',
         '''let b=p.call(OP).unwrap();if b.is_empty(){None}else{Some(&attrs[p.attr_index(u(&b))])}''',True)
     for module,fn,op in [('fields','disables',24),('controls','native_row',25)]:
-        if op==25: continue
         wrap(module,fn,op,packet(flags='id as u8',attrs='&[]'),'vec![answer as u8]','p.call(OP).unwrap()[0]!=0',True)
     wrap('fields','field_appearance',26,packet('tag',span='span')+'''
         let i=p.open(0,"",span);

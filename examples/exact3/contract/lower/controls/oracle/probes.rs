@@ -103,7 +103,7 @@ fn control_cases(){
     let _=control("button",&[a("role","search",2),a("aria-controls","x",3)],false);
 }
 fn elem(tag:&str,attrs:Vec<Attr>,children:Vec<Node>,n:u32)->Node{
-    Node::Element{tag:tag.into(),attrs,children,span:sp(n),positional:vec![Expr::Str("title".into(),sp(n+10))],instance:0}
+    Node::Element{tag:tag.into(),attrs,children,span:sp(n),positional:vec![Expr::Str("title".into(),sp(n+1000))],instance:0}
 }
 #[test]
 fn notes_fields(){
@@ -134,5 +134,23 @@ fn notes_fields(){
                 menu_rows::notes(&[m,target.clone()],&mut vec![]);
             }
         }
+    }
+}
+#[test]
+fn edits(){
+    for tag in ["input","x","progress"]{
+       for v in ["TEXT","FILE","é","a?b","?","file"]{
+           let _=controls::canonical_type_attrs(tag,&[a("type",v,1)]);
+       }
+       for name in ["value","min","max","step","aria-valuemin","other"]{
+         for v in [Expr::Number(12.5,sp(2)),Expr::Ident("v".into(),sp(2)),Expr::Unary(contract_syntax::UnOp::Neg,Box::new(Expr::Number(0.01,sp(3))),sp(2))]{
+           let mut x=a(name,"",2);x.value=v;
+           for c in [None,Some("range"),Some("other")]{let _=controls::range_attrs(tag,c,std::slice::from_ref(&x));}
+         }
+       }
+    }
+    for id in (0..256).filter_map(exact_kernel_style::StyleId::from_bit){let _=controls::native_row(id);}
+    for k in ["button","file","checkbox","radio","date","time","datetime-local","range","unknown"]{
+        let _=controls::tag(k,tags::tag("input").unwrap());
     }
 }

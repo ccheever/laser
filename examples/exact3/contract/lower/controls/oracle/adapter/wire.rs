@@ -108,3 +108,49 @@ pub fn context(s:Option<&str>)->u8{CONTEXT.iter().position(|v|*v==s).unwrap() as
 impl Packet{
     pub fn span(&self,i:usize)->Span{self.spans.iter().find(|(p,_)|*p==i).unwrap().1}
 }
+impl Packet {
+    pub fn native(&mut self,lower:&Lowerer<'_>,attrs:&[Attr],children:&[Node]){
+        self.nodes(children,Some(lower),true);
+        let at=self.open(0,"",Span::default());
+        for ic in &lower.cx.icons{self.atom(0,&ic.name,Span::default())}
+        self.close(at);
+        let at=self.open(0,"",Span::default());
+        for a in attrs{
+            let i=self.open(0,"",a.span);
+            for row in crate::tags::rows(a){
+                use exact_kernel_style::StyleId;
+                if !matches!(row,StyleId::Transition|StyleId::Animation|StyleId::ExitAnimation){continue}
+                let mut todo=vec![&a.value];
+                while let Some(e)=todo.pop(){
+                    match e{
+                        Expr::Ternary(_,a,b,_)=>{todo.push(b);todo.push(a)}
+                        Expr::Let{body,..}=>todo.push(body),
+                        Expr::Str(s,_) if row==StyleId::Transition=>{
+                            if let Ok(t)=exact_motion::Transitions::parse(s){
+                                let r=self.open(1,"",a.span);
+                                for tr in t.0{
+                                    let code=match tr.property{exact_motion::TransitionProperty::Property(p)=>p as u8,_=>255};
+                                    self.atom(code,"",a.span)
+                                }
+                                self.close(r);
+                            }
+                        }
+                        Expr::Str(s,_)=>{
+                            if let Ok(anims)=exact_motion::Animations::parse(s){
+                                for anim in anims.0{
+                                    let r=self.open(2,&anim.name,a.span);
+                                    if let Some(ps)=lower.keyframes.get(&anim.name){for p in ps{self.atom(*p as u8,"",a.span)}}
+                                    else{self.atom(255,"",a.span)}
+                                    self.close(r);
+                                }
+                            }
+                        }
+                        _=>{}
+                    }
+                }
+            }
+            self.close(i);
+        }
+        self.close(at);
+    }
+}

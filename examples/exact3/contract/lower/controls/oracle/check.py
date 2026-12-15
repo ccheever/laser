@@ -5,7 +5,7 @@ src=here.parent
 root=Path(os.environ.get("CONTROLS_ROOT",src.parent))
 sys.path.insert(0,str(root/'oracle'))
 from join import joined, library, import_records
-from groups import sources
+from groups import sources,vendor_deps
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_controls'
 work.mkdir(exist_ok=True,parents=True)
@@ -24,6 +24,8 @@ def run(key,*args,cwd=work,rung=2,refuse=False):
 
 def program():
     prefix=library(syntax=True)+'\n'+'\n'.join(joined(f) for f in sources(root/'tags'))
+    prefix+='\n'+'\n'.join(joined(root/'vendor'/(k+'.lsrk')).expandtabs(2) for k in vendor_deps['styles'] if k.startswith('num/'))
+    prefix+='\n'+joined(root/'values/literals.lsrk').split('@export_abi')[1]
     shutil.copy(root/'types.lsrk',work)
     return import_records(prefix+'\n'+'\n'.join(joined(f) for f in sources(src))+'\n')
 
