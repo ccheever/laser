@@ -163,3 +163,49 @@ pub fn test_ee_directory_runs() -> bool:
 			if pos>i or pairs[2*pos+1]!=as_u64(j): return false
 			if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: names.tail(j).take(1))!=as_u64(j)+1: return false
 	return true
+
+pub fn test_ee_decode_boundaries() -> bool:
+	var events: FixedArray[u32, 26]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice().take_mut(25), edit text: bytes.as_mut_slice())!=4294967292: return false
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: bytes.as_mut_slice())!=4294967295: return false
+	var m: FixedArray[u64, 256]=fixed_new()
+	var d: FixedArray[u64, 2]=fixed_new()
+	let header=b"exact-schedule 2 0 0\n"
+	if ee_decode_schedule(s: header, edit scratch: m.as_mut_slice().take_mut(63+header.len), edit dst: d.as_mut_slice())!=0: return false
+	if ee_decode_schedule(s: header, edit scratch: m.as_mut_slice().take_mut(64+header.len), edit dst: d.as_mut_slice())!=2: return false
+	if ee_decode_schedule(s: b"exact-schedule 2 0 0\nlife 1 Nope\n", edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-1: return false
+	let expected=b"Unknown tag Nope; use a version 2 tag."
+	if m[6]!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if m[as_u32(m[5])+i]!=as_u64(expected[i]): return false
+	return true
+
+pub fn test_ee_dispatch_visibility() -> bool:
+	var obs: FixedArray[u64, 16]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	for i in 6..<9:
+		cmd[0]=as_u64(i)
+		let status=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 0, host: true)
+		if i!=8 and status!=35: return false
+		if i==8 and status!=37: return false
+	return true
+
+pub fn test_ee_directory_invalid() -> bool:
+	var r: FixedArray[u32, 5]=fixed_new()
+	var b: FixedArray[u8, 2]=fixed_new()
+	var v: FixedArray[u64, 2]=fixed_new()
+	if ee_slot(name: b"x7", text: b"1", edit pair: v.as_mut_slice()): return false
+	if ee_slot(name: b"p", text: b"1", edit pair: v.as_mut_slice()): return false
+	if ee_slot(name: b"p7", text: b"1", edit pair: v.as_mut_slice().take_mut(1)): return false
+	if not ee_slot(name: b"p7", text: b"1", edit pair: v.as_mut_slice()): return false
+	r[0]=1
+	r[1]=2
+	r[2]=3
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"")!=0: return false
+	r[2]=1
+	r[3]=2
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"")!=0: return false
+	r[3]=1
+	return ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"\x00")==1

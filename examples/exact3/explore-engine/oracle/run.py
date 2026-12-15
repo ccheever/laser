@@ -1,5 +1,5 @@
 from pathlib import Path
-import join, shutil, hashlib, json, os, platform, re, shlex, subprocess as sp, sys
+import base, join, shutil, hashlib, json, os, platform, re, shlex, subprocess as sp, sys
 
 root = Path.cwd()
 env = os.environ
@@ -8,8 +8,7 @@ target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_sessions')
 work.mkdir(exist_ok=True, parents=True)
 laser = env['LASER']
-profile = 'host-dev' if 'bench' in sys.argv else 'dev'
-lib = target / ('debug' if profile == 'dev' else profile)
+bench = 'bench' in sys.argv
 def identity():
     pin=env['K_PIN']
     assert pin==env.get('LASER_PIN',pin)
@@ -20,7 +19,7 @@ def identity():
                 compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
                 lean_checker_sha256=hashlib.sha256(Path(shutil.which(env['LASER_LEAN_CHECK'])).read_bytes()).hexdigest())
 tools=identity()
-report=dict(rust_pin=env['EXACT3_PIN'],host=platform.platform(),**tools)
+report=dict(base=base.check(),rust_pin=env['EXACT3_PIN'],host=platform.platform(),**tools)
 group = report['rung1'] = dict(commands=[])
 
 def run(*cmd, cwd=root, refuse=False):
@@ -39,13 +38,17 @@ def library():
 
 def rustc(name):
     extra=[]
-    if profile!='dev':
+    if bench:
         extra=['-O','-Cpanic=abort','-L',work,'-lstatic=ee']
+    if name=='grammar':
+        env['BUILDERS']=str(work/'builders.rs')
+        extra=['-O','-L',work,'-lstatic=ee']
     paths=sorted({Path(f).parent for f in artifacts})
     response=work/'search.args'
     response.write_text(''.join('-Ldependency='+str(p)+'\n' for p in paths))
     args=[]
     deps=['exact_explore_engine','exact_explore','exact_model']
+    if name=='grammar': deps.extend(['exact_plan','toml'])
     if name=='private':
         deps.extend('exact_plan contract_syntax contract_lower contract_types contract_analyze exact_core_engine exact_engine_api exact_scene exact_kernel_style toml'.split())
     for dep in deps:
@@ -54,7 +57,7 @@ def rustc(name):
     run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
 
 raw=join.source()
-if profile!='dev': raw=raw.split('// Caller supplies one byte')[0]
+if bench: raw=raw.split('// Caller supplies one byte')[0]
 source=work/'ee.lsrk'
 source.write_text(raw)
 group['audit']=join.audit(raw)
@@ -65,13 +68,13 @@ group.update(approved=proof['lean_approved_sites'], residual=proof['lean_total_s
 library()
 print('Lean',group['approved'],group['residual'],flush=True)
 group=report['oracle']=dict(commands=[])
-args=['test','--no-run','-p','exact-explore-engine'] if profile=='dev' else [
-    'build','--profile',profile,'--lib','-p','exact-explore-engine','-p','exact-model','-p','exact-explore']
+args=['test','--no-run','--profile','host-dev','-p','exact-explore-engine'] if not bench else [
+    'build','--profile','host-dev','--lib','-p','exact-explore-engine','-p','exact-model','-p','exact-explore']
 messages=run('cargo',*args,'--locked','--offline','--message-format=json',cwd=rust)
 messages=[m for m in map(json.loads,messages.splitlines()) if m['reason']=='compiler-artifact']
 artifacts=[f for m in messages for f in m['filenames'] if f.endswith(('.rlib','.so','.dylib','.rmeta'))]
 rlibs={m['target']['name']:f for m in messages for f in m.get('filenames',[]) if f.endswith('.rlib')}
-if profile!='dev':
+if bench:
     rustc('bench')
     print(run(work/'bench'))
     sys.exit()
@@ -80,6 +83,7 @@ import mutate
 harvest.prepare(rust,work,root)
 rustc('private')
 rustc('main')
+rustc('grammar')
 vectors=Path('oracle/replay.lsrk').read_text()+'\n'+run(work/'main')
 snapshot=Path('oracle/vectors.txt')
 if 'record' in sys.argv: snapshot.write_text(vectors)
@@ -90,11 +94,17 @@ if 'record' in sys.argv: private_snapshot.write_text(extra)
 assert private_snapshot.read_text()==extra,'Private Rust output drift'
 vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()+vectors+extra
 group.update(public_cases=snapshot.read_text().count('pub fn test_'),edges=Path('oracle/edges.lsrk').read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
+grammar=json.loads(run(work/'grammar'))
+assert grammar['cases_per_entry']>=1000000
+print('Grammar',grammar,flush=True)
+group['grammar']=grammar
 # After both immutable snapshots agree, run the two unfiltered Cargo
 # suites serially alongside the K replays. Wait even on a replay failure.
 import atexit
 suites=sp.Popen([sys.executable,'oracle/integration.py','suites'])
 atexit.register(suites.wait)
+samples=sp.Popen([sys.executable,'oracle/sample.py','run'])
+atexit.register(samples.wait)
 group=report['rung2']=dict(commands=[],mutations=[])
 tests=work/'vectors.lsrk'
 tests.write_text(raw+'\n'+vectors)
@@ -106,12 +116,12 @@ print(v,flush=True)
 group.update(tests=v['passed'],arms=v['arms'])
 group['mutations']=mutate.run_all(laser,work,raw,vectors,run)
 group=report['wasm32']=dict(commands=[])
-run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304','-o',work/'ee.wasm')
+run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=4194304','-o',work/'ee.wasm')
 group['passed']=int(run('node','oracle/wasm.js',work/'ee.wasm'))
 assert group['passed']==v['passed']
 assert tools==identity()
 (work/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Wasm32',group['passed'],flush=True)
-sp.run([sys.executable,'oracle/sample.py','run'],check=True)
+if samples.wait()!=0: raise RuntimeError('Unresolved kmutate sample')
 if suites.wait()!=0: raise RuntimeError('Cargo suite driver failed')
 assert tools==identity()

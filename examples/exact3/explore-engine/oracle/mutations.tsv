@@ -90,3 +90,11 @@ if clock.len<4: return false\n\tif verdict	if false: return false\n\tif verdict	
 if clock.len<4: return false\n\tif clock	if false: return false\n\tif clock	audit_timer
 scratch[at+2]=start	scratch[at+2]=0	audit_restore
 m[6]=m[0]-start	m[6]=0	audit_error
+if op==6 or op==7:\n\t\tif senders	if op!=6 or op==7:\n\t\tif senders	dispatch_visibility
+if name.len<2 or name[0]!=112	if name.len<2 and name[0]!=112	directory_invalid
+if rows[i]>bytes.len or rows[i+1]>bytes.len-rows[i]	if rows[i]>bytes.len and rows[i+1]>bytes.len-rows[i]	directory_invalid
+if events.len/13<2	if events.len/13<=2	decode_boundaries
+if code==5:\n\t\tlet token	if false:\n\t\tlet token	decode_boundaries
+s.len>scratch.len-64	s.len>=scratch.len-64	decode_boundaries
+if run>1:\n\t\tlet ordered=ee_order	if run>2:\n\t\tlet ordered=ee_order	publication
+if run>1:\n\t\tlet offset	if run>2:\n\t\tlet offset	directory_runs
