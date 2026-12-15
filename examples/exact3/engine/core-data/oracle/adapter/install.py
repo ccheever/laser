@@ -102,6 +102,10 @@ def install(src):
             if !crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap() || v[0] as usize!=resource {continue;}
             let flat=PageProjection{resource,field:v[1] as usize,item:exact_plan::TypesId(v[2]),pc:v[3] as usize};
             ''')
+    section(module,"let Value::List(pages) = pages else {","\n    }\n}", """let raw=pages.to_bytes();
+        let mut dst=vec![0;raw.len()];
+        let n=crate::k::cd_collect_projection(&raw,self.flat.field.try_into().unwrap(),&mut dst).unwrap();
+        Value::from_bytes(&dst[..n as usize]).expect("valid checked projection")""")
     section(module,"let prefix = self.costs.as_ref().filter", "Ok(Costs {",'''let counts:Vec<u32>=if let Value::Record(fields)=page {
             fields.iter().map(|v|match v {Value::List(xs)=>xs.len().try_into().unwrap(),_=>u32::MAX}).collect()
         } else {Vec::new()};
