@@ -105,3 +105,4 @@ tables.lsrk	166	if p[at]>=types: return false	if false: return false
 tables.lsrk	166	if p[at]>=types: return false	if p[at]>=types: return true
 tables.lsrk	169	if not cp_bytecode_module_row(p:, at:, strings:, sources:): return false	if not cp_bytecode_module_row(p:, at:, strings:, sources:): return true
 tables.lsrk	169	if not cp_bytecode_module_row(p:, at:, strings:, sources:): return false	if false: return false
+queries.lsrk	193	if ins.op==8: w[d+id]=w[d+id]|1	if true: w[d+id]=w[d+id]|1
