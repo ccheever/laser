@@ -70,7 +70,7 @@ d=block(d,'pub fn consecutive','#[derive(Clone, Copy, Debug, PartialEq, Eq)]')
 save('drive',d[:d.index('/// A shown text')] + frag('drive'))
 # Distinct Cargo units prevent reuse across identical package names and timestamps.
 with (base/'Cargo.toml').open('a') as f:
-    f.write('\n[features]\ndefault = ["k-adapter"]\nk-adapter = []\nbypass = []\n')
+    f.write('\n[features]\ndefault = ["k-adapter"]\nk-adapter = []\nbypass = []\nbypass-build = []\nbypass-source = []\n')
 c=block(read('classes'),'impl Identities','/// A scene',frag('classes'))
 c=c.replace('pub struct Identities(BTreeMap<u32, u32>);','pub struct Identities(BTreeMap<u32, u32>, Vec<u64>, Vec<u32>);')
 c=c.replace('fn normal(t:', 'fn normal(map: &mut [u64], t:').replace('normal(reference,','normal(&mut self.reference.1, reference,').replace('normal(core,','normal(&mut self.core.1, core,')
@@ -228,3 +228,15 @@ n=read('notes')
 save('notes',n[:n.index('    if reference.frames.len()')]+'''    crate::classes::frames(&reference.frames,&core.frames)
 }
 ''')
+
+# The build script has a separate Rust module graph. Runtime rewrites use
+# the same binding module as every other public call.
+sources=read("sources")
+save("build_sources",sources.replace('    include!(concat!(env!("CC_WORK"), "/abi/library.rs"));', """
+    #[cfg(feature="bypass-build")]
+    include!(concat!(env!("CC_WORK"), "/no_build.rs"));
+    #[cfg(feature="bypass-source")]
+    include!(concat!(env!("CC_WORK"), "/no_source.rs"));
+    #[cfg(not(any(feature="bypass-build",feature="bypass-source")))]
+    include!(concat!(env!("CC_WORK"), "/abi/library.rs"));"""))
+save("sources",block(sources,"pub(crate) mod k", "pub(crate) fn edit", "pub(crate) use crate::k;"))
