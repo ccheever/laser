@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/layers.rs,388,src,untouched,0,,Pending differential
+game/render-core/src/records/geometry.rs,440,src,untouched,0,,Pending differential
+game/render-core/src/registrar_samplers.rs,73,src,untouched,0,,Pending differential
+game/render-core/tests/asset_geometry.rs,379,test,untouched,0,,Pending differential
+game/render-core/tests/mesh_transfers.rs,194,test,untouched,0,,Pending differential
+game/render-core/tests/mips.rs,465,test,untouched,0,,Pending differential
