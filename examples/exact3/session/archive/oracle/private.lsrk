@@ -1,0 +1,103 @@
+pub fn test_ses_archive_probe_limits() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	var small: FixedArray[u32,5]=fixed_new()
+	if ses_archive_probes(session: 0, owner: 0, ticket: 0, generation: 0, kind: 4, edit dst: a.as_mut_slice()): return false
+	if ses_archive_probes(session: 0, owner: 0, ticket: 0, generation: 0, kind: 0, edit dst: small.as_mut_slice()): return false
+	return a[0]==0
+
+pub fn test_ses_archive_filters() -> bool:
+	var bits: FixedArray[u64,16896]=fixed_new()
+	let h=ses_archive_key(ticket: 1, generation: 10, exact: true)
+	if ses_archive_contains(bits: bits.as_slice(), base: 8192, words: 2048, h:): return false
+	ses_archive_mark(edit bits: bits.as_mut_slice(), base: 8192, words: 2048, h:)
+	if ses_archive_contains(bits: bits.as_slice(), base: 10240, words: 2048, h:): return false
+	return ses_archive_contains(bits: bits.as_slice(), base: 8192, words: 2048, h:)
+
+pub fn test_ses_archive_missing_probe() -> bool:
+	var bits: FixedArray[u64,256]=fixed_new()
+	let h=SesArchiveHash(first: 0, step: 65)
+	for i in 0..<6:
+		ses_archive_mark(edit bits: bits.as_mut_slice(), base: 0, words: 256, h:)
+		if bits[i]!=(as_u64(1)<<i) or bits[6]!=0: return false
+		bits[i]=0
+		if ses_archive_contains(bits: bits.as_slice(), base: 0, words: 256, h:): return false
+	return true
+
+pub fn test_ses_archive_last_and_first_word() -> bool:
+	var bits: FixedArray[u64,10]=fixed_new()
+	let h=SesArchiveHash(first: 511, step: 1)
+	ses_archive_mark(edit bits: bits.as_mut_slice(), base: 1, words: 8, h:)
+	if bits[0]!=0 or bits[1]!=31 or bits[8]!=0x8000000000000000 or bits[9]!=0: return false
+	return ses_archive_contains(bits: bits.as_slice(), base: 1, words: 8, h:)
+
+fn ses_archive_test_ack(edit s: Slice[u64], op, status: u32, count: u64) -> u32:
+	var req: FixedArray[u64,7]=fixed_new()
+	if not ses_archive_poll(s:, edit dst: req.as_mut_slice()) or req[3]!=as_u64(op): return 98
+	return ses_archive_ack(edit s:, req: req.as_slice(), status:, count:, rows: req.as_slice())
+
+fn ses_archive_test_start(edit s: Slice[u64]) -> bool:
+	if not ses_archive_new(edit s:, ram: 1, disk: 2000, session: 8, epoch: 5): return false
+	if ses_archive_insert(edit s:, session: 8, generation: 1, owner: 7, kind: 1, ticket: 2, payload: 9)!=1: return false
+	if ses_archive_insert(edit s:, session: 8, generation: 2, owner: 7, kind: 3, ticket: 2, payload: 4)!=1: return false
+	return ses_archive_spill(edit s:, length: 1000)==1
+
+pub fn test_ses_archive_retry() -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	if not ses_archive_test_start(edit s: a.as_mut_slice()): return false
+	for i in 0..<31:
+		if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 1, status: 2, count: 0)!=1: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 1, status: 2, count: 0)!=0: return false
+	if a[16911]!=1 or a[16904]!=1 or a[16903]!=1: return false
+	if ses_archive_lookup(edit s: a.as_mut_slice(), ticket: 2, generation: 1, exact: true)!=0: return false
+	return a[16926]==2 and ses_archive_trace_close(edit s: a.as_mut_slice(), dir: false)
+
+pub fn test_ses_archive_short_write() -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	if not ses_archive_test_start(edit s: a.as_mut_slice()): return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 1, status: 0, count: 0)!=2: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 2, status: 0, count: 0)!=5: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 5, status: 0, count: 0)!=6: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 6, status: 0, count: 0)!=7: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 7, status: 0, count: 999)!=8: return false
+	if a[16922]!=0 or a[16907]!=0 or a[16909]!=0: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 8, status: 1, count: 0)!=9: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 9, status: 0, count: 0)!=0: return false
+	if a[16911]!=1 or a[16904]!=1: return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 8, generation: 3, owner: 7, kind: 2, ticket: 3, payload: 8)!=1: return false
+	if ses_archive_spill(edit s: a.as_mut_slice(), length: 400)!=0: return false
+	return a[16904]==2 and ses_archive_trace_close(edit s: a.as_mut_slice(), dir: true)
+
+pub fn test_ses_archive_stale() -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	var r: FixedArray[u64,7]=fixed_new()
+	if not ses_archive_test_start(edit s: a.as_mut_slice()): return false
+	if not ses_archive_poll(s: a.as_slice(), edit dst: r.as_mut_slice()): return false
+	if r[0]!=8 or r[1]!=5 or r[2]!=1 or r[5]!=9: return false
+	for i in 0..<6:
+		if i==3: continue
+		r[i]+=1
+		if ses_archive_ack(edit s: a.as_mut_slice(), req: r.as_slice(), status: 0, count: 0, rows: r.as_slice())!=99: return false
+		r[i]-=1
+	if ses_archive_close(edit s: a.as_mut_slice())!=1: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 1, status: 0, count: 0)!=2: return false
+	if ses_archive_ack(edit s: a.as_mut_slice(), req: r.as_slice(), status: 0, count: 0, rows: r.as_slice())!=99: return false
+	if ses_archive_test_ack(edit s: a.as_mut_slice(), op: 2, status: 1, count: 0)!=3: return false
+	return ses_archive_test_ack(edit s: a.as_mut_slice(), op: 3, status: 1, count: 0)==0 and not ses_archive_live(a.as_slice())
+
+pub fn test_ses_archive_limits() -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	if ses_archive_size(0)!=16970 or ses_archive_size(1)!=16970 or ses_archive_size(1024)!=27200: return false
+	if ses_archive_size(0xffffffff)!=42949689910: return false
+	if ses_archive_new(edit s: a.as_mut_slice(), ram: 2, disk: 1, session: 8, epoch: 5): return false
+	if ses_archive_live(a.as_slice()): return false
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 0, disk: 1, session: 8, epoch: 5): return false
+	if a[16896]!=1 or a[16897]!=2: return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 0, generation: 0, owner: 1, kind: 4, ticket: 0, payload: 8)!=0: return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 0, generation: 0, owner: 1, kind: 3, ticket: 0, payload: 0)!=0: return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 0, generation: 0, owner: 1, kind: 3, ticket: 0, payload: 9)!=1: return false
+	if not ses_archive_check(s: a.as_slice(), session: 0, generation: 0, owner: 1, kind: 3, ticket: 0, include_ram: true): return false
+	if ses_archive_check(s: a.as_slice(), session: 0, generation: 0, owner: 1, kind: 2, ticket: 0, include_ram: true): return false
+	if ses_archive_check(s: a.as_slice(), session: 0, generation: 0, owner: 2, kind: 3, ticket: 0, include_ram: true): return false
+	if ses_archive_check(s: a.as_slice(), session: 1, generation: 0, owner: 1, kind: 3, ticket: 0, include_ram: true): return false
+	if ses_archive_inc(0xffffffffffffffff)!=0xffffffffffffffff: return false
+	return ses_archive_inc(0xfffffffffffffffe)==0xffffffffffffffff

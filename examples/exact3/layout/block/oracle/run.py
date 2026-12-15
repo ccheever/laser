@@ -41,8 +41,18 @@ def run(*args, cwd=None, env=None, fail=False, log=None):
         label = f'(cd "{directory}" && {label})'
     commands.append(label)
     print(label, flush=True)
-    res = subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})},
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    def invoke(timeout):
+        return subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})},
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    # A Node subprocess occasionally stalls during Wasm startup or exit on
+    # a busy shared host. A timeout is never evidence of an expected failure.
+    limit=15 if args[:2]==["node","oracle/packets.mjs"] else None
+    try:
+        res=invoke(limit)
+    except subprocess.TimeoutExpired:
+        print("Packet runner timed out. Repeating the identical command.", flush=True)
+        commands.append(label)
+        res=invoke(24)
     if log:
         (tmp / log).write_bytes(res.stdout)
     if fail != bool(res.returncode):

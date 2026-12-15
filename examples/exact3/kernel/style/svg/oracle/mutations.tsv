@@ -1,0 +1,66 @@
+px	word: b"px"): return 1.0	word: b"em"): return 1.0
+inch	b"in"): return 96.0	b"in"): return 95.0
+cm	96.0/2.54	96.0/2.55
+millimetre	96.0/25.4	96.0/25.3
+point	96.0/72.0	96.0/73.0
+pica	return 16.0	return 17.0
+unit	c<=122 and c!=101	c<=122 and c==101
+attribute	if not list: return ks_svg_dimension	if list: return ks_svg_dimension
+keys	end-start==t.hi-t.lo	end-start!=t.hi-t.lo
+nonempty	return seen	return not seen
+diagonal	width*width+height*height	width*height+height*height
+percentage	if tag==2: return basis*x/100.0	if tag==2: return basis*x/99.0
+calc	basis*x/100.0+extra	basis*x/100.0-extra
+dashCap	n>=64: return 0xffffffff	n>=63: return 0xffffffff
+dashPx	text.eq_at(end-2,b"px")	text.eq_at(end-2,b"PX")
+dashZero	sum<=0.0: return 0	sum<0.0: return 0
+dashOdd	let odd=(data.len&1)!=0	let odd=(data.len&1)==0
+dashScale	f32_from_bits(data[j])*scale	f32_from_bits(data[j])+scale
+dashCss	p=ks_svg_decimal(x: f32_from_bits(data[j])	p=ks_svg_decimal(x: f32_from_bits(data[0])
+initial	var b: u64=0x3242480000	var b: u64=0x3242000000
+zAxis	z.value!=0.0	z.value==0.0
+third	if rest.lo<s.len: return false	if rest.lo>s.len: return false
+vertical	if x==2 or y==1:	if x==2 and y==1:
+flip	x==0 or y==0 or x==1 or y==2	x==0 or y==0 or x==1 or y==1
+suffix	if tag==2: return num_byte(edit dst:,pos: n,c: 37)	if tag==2: return num_byte(edit dst:,pos: n,c: 38)
+order	bits=bits|(op<<shift)	bits=bits|(op>>shift)
+orderDefault	b"normal"): return 0x20100	b"normal"): return 0x10200
+duplicate	(flags&bit)!=0	(flags&bit)==0
+orderCss	if order==0x20100	if order==0x20101
+quoted	c==39 or c==34	c==39 and c==34
+fragment	b-a<2 or s[a]!=35	b-a<1 or s[a]!=35
+url	tag=4	tag=1
+colorRest	spans[2]=a	spans[2]=a+1
+paintCss	b"url(#"	b"url(-"
+current	if (kind&3)==2	if (kind&3)==3
+blur	if f32_from_bits(bits)<0.0	if f32_from_bits(bits)<=0.0
+percent	scale=0.01	scale=0.02
+radians	scale=57.29577951308232	scale=57.0
+grad	word: b"grad")	word: b"grod")
+turn	word: b"turn")	word: b"tarn")
+unitless	if v==0.0: return 0	if v!=0.0: return 0
+clamp	op==6 or op==8 or op==9 or op==11	op==6 or op==8 or op==10 or op==11
+opacity	b"opacity"): return 9	b"opacity"): return 10
+fallback	if op==2 or op==7: return 0	if op==2 and op==7: return 0
+parentheses	var depth: u32=1	var depth: u32=2
+shadow	return n>=2 and f32_from_bits	return n>2 and f32_from_bits
+shadowBlur	f32_from_bits(row[3])>=0.0	f32_from_bits(row[3])>0.0
+shadowOrder	n<3 and not ended	n<3 and ended
+shadowColor	row[4]=a	row[4]=a+1
+filterUrl	rows[p+4]=as_u32(id)	rows[p+4]=as_u32(id)+1
+ellipse	x+rx,b: y+ky	x+rx,b: y-ky
+missing	if not right: ry=rx	if not left: ry=rx
+both	if not (rx>0.0 and ry>0.0)	if not (rx>=0.0 and ry>0.0)
+rect	if not (w>0.0 and h>0.0)	if not (w>=0.0 and h>0.0)
+clampX	rx=w/2.0	rx=w/3.0
+clampY	ry=h/2.0	ry=h/3.0
+sharp	if rx<=0.0 or ry<=0.0	if rx<0.0 or ry<=0.0
+rounded	a: r-rx+kx	a: r-rx-kx
+close	i: 9,kind: 4	i: 9,kind: 1
+whole	if not path.whole or path.segments==0	if path.whole or path.segments==0
+motionRetry	if path.full: return 0xffffffff	if path.full: return 0
+box	dst[2]=f32_to_bits(v.width)	dst[2]=f32_to_bits(v.height)
+prefix	whole and not result.whole	whole or not result.whole
+pointRetry	if n==0xfffffffe: return 0xffffffff	if n==0xfffffffe: return 0
+pointInvalid	if n==0xffffffff: return 0	if n==0xffffffff: return 1
+pathRetry	if result.full: return 0xffffffffffffffff	if result.full: return 0

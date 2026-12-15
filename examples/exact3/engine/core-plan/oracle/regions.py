@@ -6,7 +6,7 @@ PROVIDER = Path("vendor/engine/core-regions/oracle/adapter").resolve()
 
 def source():
     from session.oracle.source import mounted_regions
-    base = Path("vendor/base/004/text.lsrk").read_text()
+    base = Path("vendor/base/text.lsrk").read_text()
     utf8 = base[base.index("pub fn base_scalar("):base.index("// Case data")]
     return utf8 + base.split("@export_abi")[1] + "\n" + mounted_regions()
 

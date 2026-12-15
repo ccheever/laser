@@ -74,6 +74,8 @@ def tests():
 	return base_compare(a: dst.as_slice().take(n), b: {lit(result)})==0
 """
 
+from providers import verify_base
+base_snapshot=verify_base()
 src = joined()
 commands=[]
 def run(name, args, expect=True, cwd=tmp):
@@ -120,13 +122,16 @@ evidence=dict(rust_pin=pin("exact3",rust),
     compiler_sha256=compiler_hash,source_sha256=sha(src.encode()),
     lean_sha256=sha(Path(env['LASER_LEAN_CHECK']).read_bytes()),
     rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
-    rung1=dict(commands=commands,functions=proof['total_fns'],approved=proof["lean_approved_sites"],
+    rung1=dict(commands=commands,base=base_snapshot,functions=proof['total_fns'],approved=proof["lean_approved_sites"],
         residual=proof["lean_total_sites"]-proof["lean_approved_sites"]))
 commands=[]
 shutil.copyfile('oracle/debug_table.rs',tmp/'debug_table.rs')
 run('table-build',['rustc','--edition=2021','-O','debug_table.rs','-o','debug_table'])
 table=run('table',['./debug_table'])
 assert table==Path('debug_table.lsrk').read_text(), 'Rust str::Debug table changed'
+shutil.copyfile('oracle/scale.rs',pkg/'examples/bg_scale.rs')
+scale_cmd=cargo[:-1]+['bg_scale']
+scale_reference=run('scale-rust',scale_cmd,cwd=tree)
 vectors=run('oracle',cargo,cwd=tree)
 (tmp/'vectors.jsonl').write_text(vectors)
 assert vectors==Path('oracle/vectors.jsonl').read_text(), 'Rust oracle differs from committed vectors'
@@ -167,8 +172,8 @@ assert limit_count>0
 from integration import integrated
 counts=integrated(rust,tree,pkg,tmp,run)
 from trace_calls import trace
-hits,skips=trace(tmp,tree,src,run,cargo,vectors)
-evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=limit_count,skipped_entries_refused=skips,adapter_vectors=len(rows),functions_hit=hits)
+observed=trace(tmp,tree,src,run,cargo,vectors,rust,pkg,scale_cmd,scale_reference)
+evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=limit_count,adapter_vectors=len(rows),**observed)
 assert compiler_pin==pin("compiler",compiler_dir)
 assert evidence["rust_pin"]==pin("exact3",rust)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())

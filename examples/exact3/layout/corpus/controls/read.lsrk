@@ -1,0 +1,13 @@
+@export_abi
+pub fn lc_controls_read_union(a, b: Slice[i32], edit dst: Slice[i32]) -> bool:
+	if (a.len!=0 and a.len!=4) or b.len!=4 or dst.len<4: return false
+	for i in 0..<4:
+		dst[i]=b[i]
+		if a.len==4 and ((i<2 and a[i]<b[i]) or (i>=2 and a[i]>b[i])): dst[i]=a[i]
+	return true
+
+@export_abi
+pub fn lc_controls_read_axis_extent(reversed: bool, size, left, right, low, high: i32, present: bool, first, last: i32) -> i64:
+	if present and reversed and low>=0 and left<0: return 0x100000000
+	if present and not reversed and high<=size and size-%right>size: return 0x100000000
+	return as_i64(lc_engine_axis_extent(reversed:, size:, left:, right:, low:, high:, present:, first:, last:))

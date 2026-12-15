@@ -22,7 +22,7 @@ pub(crate) fn resolve_alignment(
         GridAlignment::Right { safe } => (5, AlignSelf::Auto, safe),
     };
     let bits = ffi::gd_alignment_bits(tag, item as u32, safe as u32, fallback as u32,
-        axis as u32, parent.mode as u32, parent.direction as u32, child.mode as u32,
+        u32::try_from(axis).expect("grid axis overflow"), parent.mode as u32, parent.direction as u32, child.mode as u32,
         child.direction as u32).unwrap();
     (decode(bits & 255), bits >> 8 != 0)
 }
@@ -44,3 +44,5 @@ impl From<JustifyContent> for ContentAlign {
 impl From<AlignContent> for ContentAlign {
     fn from(v: AlignContent) -> Self { Self::decode(ffi::gd_align_content(v as u32).unwrap()) }
 }
+
+pub(crate) fn content(tag: u32) -> ContentAlign { ContentAlign::decode(tag) }

@@ -140,6 +140,7 @@ impl Sites {
             &mut dst,
         )
         .unwrap();
+        assert_ne!(n, NONE, "binding projection refused");
         for row in dst[..n as usize].chunks_exact(4) {
             let i = row[3] as usize;
             match row[0] {
@@ -164,6 +165,12 @@ impl Sites {
         if let Some(items) = instances {
             for item in items {
                 let i = u32::try_from(values.len()).expect("projection exceeds u32");
+                // MAX shares the absent wire value. At a positive base
+                // this particular present input always overflows.
+                assert!(
+                    item.parent != Some(NONE) || cl_ffi::cl_sites_parent_fits(base, NONE).unwrap(),
+                    "attempt to add with overflow"
+                );
                 values.push((&item.component, item.span));
                 rows.extend([
                     i,
@@ -192,10 +199,14 @@ impl Sites {
             &mut dst,
         )
         .unwrap();
-        for row in dst[..n as usize].chunks_exact(3) {
+        assert_ne!(n, NONE, "invalid or overflowing instance projection");
+        for (i, row) in dst[..n as usize].chunks_exact(3).enumerate() {
             self.instances.push(Instance {
                 component: values[row[0] as usize].0.clone(),
-                parent: (row[1] != NONE).then_some(row[1]),
+                // Retain the presence bit when the rebased sum is MAX.
+                parent: instances
+                    .map_or(row[1] != NONE, |rows| rows[i].parent.is_some())
+                    .then_some(row[1]),
                 span: values.get(row[2] as usize).and_then(|v| v.1),
             });
         }
@@ -303,6 +314,7 @@ impl Sites {
             &mut names,
         )
         .unwrap();
+        assert_ne!(n, NONE, "declaration projection refused");
         let mut result = Sites {
             capture_omissions: mask & 1 != 0,
             capture_uses: mask & 2 != 0,
@@ -419,6 +431,7 @@ pub(crate) fn style_rows(bindings: &[BindingsRow], origins: &[Origin]) -> Vec<(S
         &mut output,
     )
     .unwrap();
+    assert_ne!(n, NONE, "style projection refused");
     output[..n as usize]
         .chunks_exact(2)
         .map(|r| {

@@ -22,7 +22,10 @@ fn gc_world_row_matches(store: Slice[u32], data: Slice[u8], pos: u32, e: GcEntit
 pub fn gc_world_replay(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var mem: FixedArray[u32, 1094]=fixed_new()
-	let store=mem.as_mut_slice()
+	return gc_world_replay_into(data:, edit store: mem.as_mut_slice())
+
+fn gc_world_replay_into(data: Slice[u8], edit store: Slice[u32]) -> u32:
+	facets no_gc, fuel
 	var pos: u32=0
 	while pos<data.len:
 		let err=pos+1

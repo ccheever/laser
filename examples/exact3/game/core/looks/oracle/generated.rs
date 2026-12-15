@@ -9,6 +9,9 @@ use exact_game_core::{
 mod gc {
     include!(env!("LOOKS_ABI"));
 }
+mod borrowed {
+    include!(concat!(env!("LOOKS_WORK"), "/borrowed.rs"));
+}
 mod original {
     use super::*;
     include!(concat!(env!("LOOKS_WORK"), "/original_limit.rs"));
@@ -173,6 +176,7 @@ fn main() {
     let mut words = [0; 6 + 32 * 6];
     let mut text = [0; 1024];
     let mut names = Names::default();
+    let mut directory = borrowed::Names::default();
     let mut accepted = 0;
     let mut count = 0;
     for i in 0..1_000_000 {
@@ -208,20 +212,26 @@ fn main() {
 
         if i % 32 == 0 {
             names = Names::default();
+            directory = borrowed::Names::default();
+            directory.reserve(32);
             words.fill(0);
             match (i / 32) % 3 {
                 1 => {
                     names.seed_linear_search();
+                    directory.seed_linear_search();
                     words[4] = 1;
                 }
                 2 => {
                     names.seed_withdrawal_rebuild();
+                    directory.seed_withdrawal_rebuild();
                     words[4] = 2;
                 }
                 _ => {}
             }
         }
         names.insert(key, i);
+        directory.insert(key,i);
+        assert_eq!(directory.work(),names.work(),"{i} insert {key:?}");
         assert_eq!(
             gc::gc_publish_names_insert(&mut words, &mut text, key.as_bytes(), i as u64).unwrap(),
             1,
@@ -233,6 +243,7 @@ fn main() {
         } else {
             key
         };
+        let got=directory.get(query);
         let hit = gc::gc_publish_names_get(&mut words, &mut text, query.as_bytes()).unwrap();
         assert!(hit <= 1);
         assert_eq!(
@@ -241,6 +252,8 @@ fn main() {
             "{i} get {query:?}"
         );
         assert_eq!(words[2..4], names.work(), "{i} get {query:?}");
+        assert_eq!(got,(hit==1).then_some(words[5] as usize),"{i} get {query:?}");
+        assert_eq!(directory.work(),names.work(),"{i} get {query:?}");
         let remove = if i % 2 == 0 { query } else { "\t" };
         let hit = gc::gc_publish_names_remove(&mut words, &mut text, remove.as_bytes()).unwrap();
         assert!(hit <= 1);
@@ -250,6 +263,8 @@ fn main() {
             "{i} remove {remove:?}"
         );
         assert_eq!(words[2..4], names.work(), "{i} remove {remove:?}");
+        assert_eq!(directory.remove(remove),(hit==1).then_some(words[5] as usize),"{i} remove {remove:?}");
+        assert_eq!(directory.work(),names.work(),"{i} remove {remove:?}");
         input.push(0xff);
         assert!(std::str::from_utf8(&input).is_err());
         assert_eq!(

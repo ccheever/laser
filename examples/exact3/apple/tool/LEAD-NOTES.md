@@ -52,6 +52,14 @@ binding and event columns described in selection/README.md. Keep the
 Swift registry request separate. The drawer probe at_selection_app_drawers_requested returns the
 manifest path on demand. The at_selection_check_canvas_colour writer
 returns the complete refusal or a negative capacity requirement.
+at_selection_drawer_roster decodes worker stdout and publishes triples
+of name start, exclusive end and 64-bit arity. Its invalid-input status
+does not yet supply the exact serde diagnostic.
+at_selection_canvas_selection requests the roster after admission and
+returns the four typed result streams described in selection/README.md.
+The live adapter also uses at_selection_drawing_worker for target selection,
+at_selection_canvas_fetch for the worker command and at_selection_canvas
+for the final list or refusal. See selection/oracle/adapter/canvas_live.rs.
 The current native catalogue includes
 Canvas and the other 23 kinds, with exact spelling.
 

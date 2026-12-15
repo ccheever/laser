@@ -1,0 +1,178 @@
+// The session lends ten words exclusively. Only these operations publish
+// changes to generation, outstanding flight and last shown mapping.
+// 0 generation, 1 taken, 2 has flight, 3..5 inner acknowledgement,
+// 6 has shown, 7..8 outer and inner shown revisions, 9 session.
+@export_abi
+pub fn aim_scene(edit s: Slice[u64], session: u64) -> bool:
+	if s.len!=10: return false
+	for i in 0..<10: s[i]=0
+	s[0]=1
+	s[9]=session
+	return true
+
+// Begin, after take, after reset, after walk. A no-delta walk still
+// retires an engine revision and changes the inner identity.
+@export_abi
+pub fn aim_take_step(edit s: Slice[u64], phase: u32, outer: u64, have: bool, session, rev: u64, gen: u32, delta, paired, whole, removals, parents: bool) -> u32:
+	if s.len!=10: return 255
+	if s[1]!=0: return 0
+	if phase==0: return 1
+	if phase==1:
+		if not have and outer!=0: return 0
+		if have and s[0]!=as_u64(gen): return 2
+		return 3
+	if phase==2:
+		s[0]=as_u64(gen)
+		s[9]=session
+		return 3
+	if phase!=3: return 255
+	if not delta:
+		if not have: return 0
+		s[6]=1
+		s[7]=outer
+		s[8]=rev
+		return 4
+	if have:
+		s[2]=1
+		s[3]=session
+		s[4]=rev
+		s[5]=as_u64(gen)
+	s[1]=1
+	if paired and not whole and removals and parents: return 6
+	return 5
+
+// Status values below 32 are engine verdicts. Requests 32..35 mean
+// acknowledge producer, complete inner, refuse producer, deliver dialogs.
+@export_abi
+pub fn aim_flight_step(edit s: Slice[u64], phase: u32, outer: u64, generation: u32, session, rev: u64, gen: u32, refuse, dialogs: bool, result: u32) -> u32:
+	if s.len!=10: return EA_OUT_OF_ORDER
+	if session!=s[9]: return EA_WRONG_SESSION
+	if s[1]==0 or rev!=outer: return EA_OUT_OF_ORDER
+	var expected=as_u64(generation)
+	if s[2]!=0: expected=s[5]
+	if as_u64(gen)!=expected: return EA_OUT_OF_ORDER
+	if phase==0 and not refuse: return 32
+	if phase==1 and result!=EA_ACCEPTED: return EA_OUT_OF_ORDER
+	if phase<2 and s[2]!=0:
+		if dialogs and not refuse: return 35
+		return 33
+	if phase==2 and result!=EA_ACCEPTED: return result
+	if refuse and phase!=3: return 34
+	if not refuse and s[2]!=0:
+		s[6]=1
+		s[7]=rev
+		s[8]=s[4]
+	s[1]=0
+	s[2]=0
+	return EA_ACCEPTED
+
+@export_abi
+pub fn aim_inner(s: Slice[u64], outer, target: u64) -> u64:
+	if s.len!=10: return 0
+	if s[6]!=0 and s[7]==target: return s[8]
+	if s[2]!=0 and outer==target: return s[4]
+	return 0
+
+@export_abi
+pub fn aim_dispatch(session, issued: u64, live, busy, secure, native, submit, observed: bool, inner: u64) -> u32:
+	if issued!=session: return EA_WRONG_SESSION
+	if secure or native or submit or observed:
+		if inner==0: return EA_DROPPED
+		return 33
+	if busy: return EA_OUT_OF_ORDER
+	if not live: return EA_DROPPED
+	return 32
+
+@export_abi
+pub fn aim_scroll_target(rev, shown: u64, old, inert, found: bool, gen, actual, flags: u32) -> bool:
+	if rev!=shown and not (old and rev!=0 and rev<shown): return false
+	return not inert and found and gen==actual and (flags&8)!=0
+
+// A zero result signals mismatch. Otherwise return one plus the number
+// of preorder rows still needed. The two child views preserve order.
+@export_abi
+pub fn aim_scroll_row(remaining: u64, found: bool, gen, other: u32, width, height, w, h: f32, extent, presented: bool, ew, eh, pw, ph: f32, left, right: Slice[u32]) -> u64:
+	facets fuel
+	if remaining==0 or not found or gen!=other: return 0
+	if width!=w or height!=h or extent!=presented: return 0
+	if extent and (ew!=pw or eh!=ph): return 0
+	if left.len!=right.len: return 0
+	for i in 0..<left.len:
+		if left[i]!=right[i]: return 0
+	return remaining+as_u64(left.len)
+
+@export_abi
+pub fn aim_map(code: u32, role: bool) -> u32:
+	var last: u32=22
+	if role: last=88
+	if code>=6 and code<=last: return code+1
+	return code
+
+@export_abi
+pub fn aim_project(kind, flags: u32, image, lazy: bool) -> u64:
+	var k=aim_map(code: kind,role: false)
+	var bits=flags
+	if image:
+		k=6
+		if lazy: bits=bits|1048576
+	return (as_u64(bits)<<32)|as_u64(k)
+
+@export_abi
+pub fn aim_accessible(accessible: bool, state, value: u32) -> u64:
+	if not accessible: return 0
+	return (as_u64(value)<<32)|as_u64(state)
+
+@export_abi
+pub fn aim_tint(kind, tint: u32) -> u32:
+	if kind==2: return tint
+	return 0
+
+@export_abi
+pub fn aim_batch(session: u64, rows: Slice[u64]) -> u32:
+	facets fuel
+	if rows.len==0: return EA_IDLE
+	for i in 0..<rows.len:
+		if rows[i]!=session: return EA_WRONG_SESSION
+	return 32
+
+// JSON round trips of finite f32 fields preserve every bit. Non-finite
+// values serialize as null, which the typed destination rejects.
+@export_abi
+pub fn aim_float(bits: u32) -> bool:
+	return (bits&2139095040)!=2139095040
+
+@export_abi
+pub fn aim_images(keys: Slice[u32], lazy: Slice[u8], edit nodes: Slice[u32]) -> bool:
+	facets fuel
+	if keys.len!=lazy.len or nodes.len%3!=0: return false
+	var index: Arena[AimDimension]=arena_new(0)
+	for i in 0..<keys.len:
+		if not aim_size_map(edit rows: index,node: keys[i],dims: as_u64(lazy[i]),clear: false): return false
+	for i in 0..<nodes.len/3:
+		let p=i*3
+		let node=nodes[p]
+		let slot=aim_find(rows: index,node:)
+		var found=false
+		var deferred=false
+		if slot<index.len:
+			let row=index.at(slot)
+			found=row.node==node
+			deferred=row.dims!=0
+		let result=aim_project(kind: nodes[p+1],flags: nodes[p+2],image: found,lazy: deferred)
+		nodes[p+1]=as_u32(result)
+		nodes[p+2]=as_u32(result>>32)
+	return true
+
+@export_abi
+pub fn aim_apply_sizes(verdict: u32) -> bool:
+	return verdict==EA_ACCEPTED
+
+@export_abi
+pub fn aim_run_posted(verdict: u32) -> bool:
+	return verdict==EA_QUEUED
+
+@export_abi
+pub fn aim_visible(old, visible: bool) -> u32:
+	if old: return 1
+	if visible: return 2
+	return 0

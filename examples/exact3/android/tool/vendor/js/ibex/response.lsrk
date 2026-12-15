@@ -1,0 +1,39 @@
+// State words are request, retained length, pending debit and read result.
+// 1 asks for a read. Its completion is 0 for bytes, 1 for interruption,
+// 2 for transport error. 2 asks for debit even at EOF or after errors.
+// 3 requests initialized tail storage. Nonzero refuses either request.
+// 4 publishes. 5..8 discard for denial, headroom, transport or allocation.
+@export_abi
+pub fn ibx_receive(edit state: Slice[u64], headroom: u64, answer: u32, chunk: Slice[u8], edit tail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if state.len!=4: return 9
+	let stage=state[0]
+	if stage>3 or chunk.len>8192: return 9
+	var next: u32=1
+	if stage==1:
+		state[2]=as_u64(chunk.len)
+		state[3]=as_u64(answer)
+		if answer!=0: state[2]=0
+		next=2
+	if stage==2:
+		if answer!=0:
+			next=5
+		else:
+			if state[3]==2:
+				next=7
+			else:
+				if state[3]==0:
+					next=3
+					if state[2]==0: next=4
+					if state[1]>headroom or state[2]>headroom-state[1]: next=6
+	if stage==3:
+		if answer!=0:
+			next=8
+		else:
+			if state[2]!=as_u64(chunk.len) or tail.len!=chunk.len: return 9
+			for j in 0..<chunk.len:
+				tail[j]=chunk[j]
+			state[1]+=state[2]
+	state[0]=as_u64(next)
+	return next

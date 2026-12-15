@@ -2,7 +2,7 @@
 
 The 15 ordered cells from the Rust fixture, its two round-trip extras, 24 seeded pairs and three indices exercise the signed bias and inverse. Comparison to every Rust key implies the same ordering. The ABI carries signed coordinate bits in u32. No heap storage or persistent state is needed. Native and Wasm outputs match. See evidence.json for checks and oracle/bench.txt for alternating 100,000-cell release timings including the FFI boundary and combined process memory. No parity claim.
 
-Cargo placed dependency artifacts under per-package build directories. Adding those directories to rustc resolved E0463. The default Apple SDK had an unknown TAPI target for ld64.lld. Selecting the installed 26.5 SDK resolved it without a compiler change.
+Cargo placed dependency artifacts under per-package build directories. Taking the build directories from Cargo compiler-artifact messages resolved E0463. The default Apple SDK had an unknown TAPI target for ld64.lld. Selecting the installed 26.5 SDK resolved it without a compiler change.
 
 The first overlay selected exact-game-bits because a loop variable shadowed the crate name. After correcting the harness, the collision suite passed. The first dependent run passed the four allocations tests and 57 of 58 suite tests. Its registration check stopped with `error: Bun 1.4.2 is older than the pinned Bun 1.4.5`. Installation is outside this lane. Use exact-game-rigid-source for integration. It directly uses Part for tile and heightfield cells.
 
@@ -17,8 +17,9 @@ The original 89-vector suite missed a seeded negative next-up rounding fault. Th
 Filter and hit cases cover sensors, exclusions, unlayered entries, signed
 zero, NaN and ties. The first part-order mutation survived because only
 Some versus None was exercised. Both directions are now retained. K sorts
-contact words stably by insertion and validates the stored order, using an
-extra transport allocation and quadratic time versus shared_sort_by.
+contact words by heap in O(n log n) time. It packs the original ordinal
+above the phase bit for stable order, restores the phase, then validates
+the stored order. The host still allocates the transport buffer.
 The first delivery build stopped at E0277 in delivery_refusals.rs:200.
 The erased dyn Facets made Placed fail RefUnwindSafe. The overlay now
 uses the only actual marker, Triangles, since K dispatches all pair tests.
@@ -69,20 +70,20 @@ The closed triangle marker uses a tag. The wide ABI covers all vector operations
 
 The mixed tests passed 91 local, 116 Rigid Source, two opt-in runs and five delivery tests. The two default local ignores are the runs exercised separately.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision ff3c572c6. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 3b5476346. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
 
 ## Compiler and mutation audit
 
-The new private Rust oracle calls the original wide and near modules. Comparing the full witness bits exposed four signed-zero mismatches in an early 314-test run. K now selects the appropriate zero sign on min and max ties. New cases cover both operand orders, endpoint cuts, parallel edges, box interiors, triangle regions, cast normals and exact tolerance boundaries. K assembles 18 refusal and fragment templates from host-formatted values. The reference checks both argument order and Debug versus Display on distinct sentinels. Direct source and triangle panics and the typed panic payload remain with Rust.
+The new private Rust oracle calls the original wide and near modules. Comparing the full witness bits exposed four signed-zero mismatches in an early 314-test run. The first repair selected arm64 signs. The audit exposed different Linux ties. The current K uses the four signs measured by the host Rust probe. New cases cover both operand orders, endpoint cuts, parallel edges, box interiors, triangle regions, cast normals and exact tolerance boundaries. K assembles 18 refusal and fragment templates from host-formatted values. The reference checks both argument order and Debug versus Display on distinct sentinels. Direct source and triangle panics and the typed panic payload remain with Rust.
 
-## Checkout audit
+## Independent audit response
 
-The check ran from a Git archive on macOS arm64 using Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25). Scratch contains the overlay and all generated outputs. The native and Wasm builds used the same joined K inputs with the Rust tree unset. Linux x86-64 was unavailable for execution. A separate native run with entry counters added to a scratch copy of the generated C reached all 121 package implementation functions through the vector and private test suite. Entry counts show reachability only.
+The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)` on macOS arm64. All 344 differential vectors and 30 private cases passed on optimized native, sanitizer, Pilot and Wasm. The gate detected all 63 fixed changes. The K overlay passed 91 default local tests and 116 in `exact-game-rigid-source`. The full [evidence](evidence.json) includes the commands, tool identities, counts and negative control.
 
-The [sample log](oracle/kmutate.tsv) covers 40 seeded faults in each of 10 implementation files. Of 400 changes, the initial replay refused 315. Follow-up cases caught 77 more, including 7 with a runtime refusal or trap in the changed program. The other 8 have [equivalence arguments](mutation-survivors.tsv). For follow-up verification we ran separate Wasm entry points for the affected private tests with each changed function and its callers isolated by renaming. Each of the 77 changes was also rejected individually by the full Wasm replay in a fresh package copy. The fixed mutation suite runs independently in the ordinary check.
+The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 400 faults across 10 implementation files. Replay caught 384 immediately. Tests cover 6 more and 10 are equivalent. The ordinary gate runs the separate fixed list.
 
 ## Final measurements
 
-All 344 Rust vectors and 24 private tests passed on optimized native, sanitizer, Pilot and Wasm. All 53 fixed mutations were detected. Lean approved 1059 of 1449 sites per target under entry assumptions. The other 390 sites retain runtime checks.
+Lean approved 1067 of 1507 sites per target under entry assumptions. The other 440 sites retain runtime checks.
 
-For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 57,958 ns and K including the ABI took 97,458 ns. Joint peak RSS was 2,113,536 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 64,500 ns and K including the ABI took 111,500 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

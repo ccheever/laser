@@ -39,7 +39,7 @@ fn error(tag: u32, kind: u32, target: &[u8], path: &[u8], display: &[u8], data: 
     }
 }
 
-fn verify(kind: u32, path: &str, b: &[u8]) -> Result<()> {
+pub(crate) fn verify(kind: u32, path: &str, b: &[u8]) -> Result<()> {
     let status = xtc::xtc_payload(kind, b, &mut [0; 4]).unwrap();
     observe();
     match status {

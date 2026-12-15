@@ -1,0 +1,3 @@
+// The caller picks the Game type and owns its registration.
+pub fn aw_game[G](game: G) -> bool:
+	return game.tick()

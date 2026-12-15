@@ -134,6 +134,13 @@ def audit_cases():
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
     assert mode in ('check', 'k', 'bench', 'mutations')
+    # Resolve the published snapshots relative to this checkout, even without .git.
+    base = P('../../base')
+    report = run('python3', '-B', str(base/'refresh.py'), 'vendor/base', cwd=root)
+    print(report.replace(str(root) + '/', ''), flush=True)
+    latest = max(p.name for p in (base/'snapshot').glob('[0-9][0-9][0-9]'))
+    files = sorted(str(p.relative_to('vendor/base')) for p in P('vendor/base').rglob('*.lsrk'))
+    snapshot = dict(command='python3 -B ../../base/refresh.py vendor/base', snapshot=latest, files=files)
     if mode == 'mutations':
         print(survey(work), targeted(work))
         return
@@ -175,7 +182,7 @@ def main():
     mutations = survey(work)
     fixed = targeted(work)
     result = dict(rust=env['EXACT3_PIN'], compiler=env['K_PIN'], rustc=version, host=platform.platform(),
-                  rung1=lean, rung2=dict(parity=parity, vectors=answers, mutations=mutations,
+                  base=snapshot, rung1=lean, rung2=dict(parity=parity, vectors=answers, mutations=mutations,
                     targeted_command='./oracle/fault.sh --file $WORK/<case>/focused.lsrk', targeted=fixed),
                   rung3=native)
     report = work/'evidence.json'

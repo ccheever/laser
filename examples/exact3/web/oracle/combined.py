@@ -1,0 +1,108 @@
+"""Run every landed group, including after a sibling fails, and join the K."""
+from collections import Counter
+import csv
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import traceback
+
+from join import build
+
+env = os.environ
+work = Path(env['TMPDIR'])
+with open('GROUPS.tsv') as stream:
+    rows = list(csv.DictReader(stream, delimiter='\t'))
+landed = [r['group'] for r in rows if Path(r['group']).is_dir()]
+report = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], rust_pin=env['EXACT3_PIN'],
+              landed=landed, checks={}, joined={}, failures=[])
+
+
+def inventory():
+    root = Path(env['RUST_TREE'])
+    owned = {}
+    best = {}
+    for row in rows:
+        group = row['group']
+        assert row['needs'] == '-' or set(row['needs'].split(',')) <= owned.keys()
+        paths = row['paths'].split(',')
+        assert group not in owned and len(set(paths)) == len(paths)
+        assert not set(paths).intersection(best)
+        owned[group] = set(paths)
+        for path in paths:
+            best[path] = (0, 'untouched', (root/path).read_bytes().count(b'\n'))
+    assert len(best) == 342 and sum(v[2] for v in best.values()) == 151241
+    for group in landed:
+        ledger = Path('coverage.csv') if group == 'embed' else Path(group)/'coverage.csv'
+        if not ledger.is_file():
+            report['failures'].append(f'missing {ledger}')
+            continue
+        seen = set()
+        with ledger.open() as stream:
+            for row in csv.DictReader(stream):
+                path = row['rust_path']
+                if path in seen or path not in owned[group]:
+                    raise ValueError(f'{ledger}: check assignment of {path}')
+                seen.add(path)
+                rung, status = int(row['rung']), row['status']
+                assert rung in range(5) and status in {'untouched', 'partial', 'complete', 'adapter', 'replayed'}, row
+                assert int(row['rust_lines']) == best[path][2], row
+                best[path] = (rung, status, best[path][2])
+        if seen != owned[group]:
+            report['failures'].append(f'{ledger}: missing {sorted(owned[group]-seen)}')
+    counts = Counter((rung, status) for rung, status, _ in best.values())
+    report['coverage'] = [dict(rung=r, status=s, files=n,
+                           lines=sum(lines for a, b, lines in best.values() if (a, b) == (r, s)))
+                          for (r, s), n in sorted(counts.items())]
+    print('coverage', report['coverage'], flush=True)
+
+
+def check_group(group):
+    if group == 'embed':
+        return subprocess.call([sys.executable, '-B', 'oracle/check.py', 'check'])
+    script = Path(group)/'check.sh'
+    if not script.is_file():
+        raise FileNotFoundError(script)
+    # A group's standalone check can regenerate evidence. Run in a mirror
+    # to respect ownership even if that check exits halfway through.
+    if group == 'facts':
+        cwd = Path(group)
+    else:
+        mirror = work/'groups'/group/'examples/exact3'
+        if mirror.exists():
+            shutil.rmtree(mirror)
+        mirror.mkdir(parents=True)
+        for path in Path('..').resolve().iterdir():
+            if path.name != 'web':
+                (mirror/path.name).symlink_to(path, target_is_directory=path.is_dir())
+        shutil.copytree(Path.cwd(), mirror/'web', symlinks=True)
+        cwd = mirror/'web'/group
+    command = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; source ./check.sh'
+    return subprocess.call(['bash', '-c', command, './check.sh'], cwd=cwd)
+
+
+def attempt(name, action):
+    print(f'== {name} ==', flush=True)
+    try:
+        code = action() or 0
+    except Exception as error:
+        traceback.print_exc()
+        code = 1
+        report['failures'].append(f'{name}: {error}')
+    report['checks'][name] = code
+    if code:
+        report['failures'].append(f'{name}: exit {code}')
+
+
+attempt('inventory', inventory)
+attempt('interfaces', lambda: subprocess.call([sys.executable, '-B', 'oracle/interfaces.py']))
+if sys.argv[1] == 'check':
+    for name in landed:
+        attempt(name, lambda: check_group(name))
+attempt('joined', lambda: build(landed, work, report['joined']))
+print('failures', report['failures'], flush=True)
+out = 'combined.json' if sys.argv[1] == 'check' else work/'joined.json'
+Path(out).write_text(json.dumps(report, indent=2)+'\n')
+sys.exit(bool(report['failures']))

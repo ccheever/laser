@@ -126,8 +126,11 @@ impl<T: Clone> LosslessStream<T> {
         Self(Payloads::new(false, capacity))
     }
     pub fn push(&mut self, item: T) -> Result<(), DoorError> {
-        self.0.push(item);
-        self.0.error.clone().map_or(Ok(()), Err)
+        match self.0.push(item) {
+            0 | 1 => Ok(()),
+            2 | 3 => Err(self.0.error.as_ref().unwrap().clone()),
+            _ => unreachable!(),
+        }
     }
     pub fn drain_batch<F: FnMut(&[T]) -> Result<(), StreamRefusal>>(
         &mut self,
@@ -144,7 +147,7 @@ impl<T: Clone> LosslessStream<T> {
             })
             .collect();
         if batch.is_empty() {
-            return self.0.error.clone().map_or(Ok(0), Err);
+            return self.terminal_error().cloned().map_or(Ok(0), Err);
         }
         self.0.finish(batch.len(), deliver(&batch))
     }

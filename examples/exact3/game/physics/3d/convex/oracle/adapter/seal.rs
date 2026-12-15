@@ -82,6 +82,9 @@ impl ConvexHull3D {
             6 => return Err(StepError::Invalid("hull edge incidence")),
             status => panic!("hull workspace {status}"),
         }
+        Ok(Self::project(store))
+    }
+    fn project(store: Vec<u32>) -> Self {
         let v = |x: &[u32]| {
             V::new(
                 f32::from_bits(x[0]),
@@ -92,14 +95,20 @@ impl ConvexHull3D {
         let lo = v(&store[4..]);
         let hi = v(&store[7..]);
         let inner_radius = f32::from_bits(store[10]);
-        let at = 8 + src.len();
+        let first = 11 + 3 * store[0] as usize;
+        let start = first + store[1] as usize + 1;
+        let vertices = store[11..first].chunks_exact(3).map(v).collect();
+        let faces: Vec<Vec<u32>> = store[first..start].windows(2)
+            .map(|p| store[start + p[0] as usize..start + p[1] as usize].to_vec())
+            .collect();
+        let at = start + store[2] as usize;
         let end = at + 3 * faces.len();
         let normals = store[at..end].chunks_exact(3).map(v).collect();
         let edges = store[end..]
             .chunks_exact(4)
             .map(|x| x.try_into().unwrap())
             .collect();
-        Ok(Self {
+        Self {
             vertices,
             faces,
             normals,
@@ -108,6 +117,6 @@ impl ConvexHull3D {
             hi,
             inner_radius,
             store,
-        })
+        }
     }
 }

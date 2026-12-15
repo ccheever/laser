@@ -55,9 +55,24 @@ def targeted(work):
     tests = suite()
     results = {}
     seeds = [
+        ('load:M02', 'w[HW_HAPTICS]=0', 'w[HW_HAPTICS]=w[HW_HAPTICS]'),
+        ('quote_len:M10', 'if c<32: n+=6', 'if c<31: n+=6'),
+        ('less', 'order<0 or', 'order<=0 or'),
+        ('lookup', 'if lo>=hi: break', 'if lo>hi: break'),
+        ('object', 'n>=HW_LIMIT: return HW_BAD', 'n>HW_LIMIT: return HW_BAD'),
+        ('plain', 'if n>=dst.len: return HW_BAD', 'if n>dst.len: return HW_BAD'),
+        ('declare', 'if cost<as_u64(HW_LIMIT):', 'if true:'),
+        ('poll:withdraw', 'if prior!=0:', 'if true:'),
+        ('change', 'if event==0: return 0', 'if false: return 0'),
+        ('poll:retry', 'let retry=state[0]<old', 'let retry=state[0]<=old'),
+        ('snapshot:empty-key', 'if length<0: return false', 'if length<=0: return false'),
+        ('snapshot:opening', 'if at==src.len or src[at]!=123:', 'if false:'),
+        ('poll:M12', 'if n!=prior or not gh_eq(a: a.take(n), b: b.take(prior)):', 'if n!=prior:'),
+        ('unhex', 'if text[j]==43: return 2', 'if false: return 2'),
         ('timing', 'log[0]>=HW_MAX_TIMING_SAMPLES', 'log[0]>HW_MAX_TIMING_SAMPLES'),
         ('names', 'dst[n-1]!=v', 'dst[n-1]==v'),
         ('observe', 'named[at]<tick:', 'named[at]<=tick:'),
+        ('observe:termination', 'if size<=1: break', 'if size<1: break'),
         ('tape', 'if ok: return 4', 'if ok: return 8'),
         ('report', 'saved[0]=0', 'saved[0]=1'),
         ('write', 'pos: 17, n: 8', 'pos: 18, n: 8'),
@@ -67,6 +82,7 @@ def targeted(work):
         ('push', 'n>=GH_MAX_PENDING_HAPTICS', 'n+1>=GH_MAX_PENDING_HAPTICS'),
         ('custom', 'length>65536:', 'length>=65536:'),
         ('reply', 'if skipped: w[HW_SKIPPED]=1', 'if skipped: w[HW_SKIPPED]=0'),
+        ('reply:telemetry', 'if skipped: w[HW_SKIPPED]=1', 'if true: w[HW_SKIPPED]=1'),
         ('state', 'effects=effects|4', 'effects=effects|8'),
         ('bind', 'if not bundle: return 13', 'if not bundle: return 12'),
         ('view', 'if same: return 3', 'if same: return 2'),
@@ -81,7 +97,8 @@ def targeted(work):
         ('snapshot', 'if src.len>HW_LIMIT or not gh_utf8(src):', 'if src.len>HW_LIMIT:'),
     ]
     for name, old, new in seeds:
-        function = 'hw_' + name
+        function = 'hw_' + name.split(':')[0]
+        case = name.split(':')[-1]
         code = select(tests, {function})
         start = code.index('fn ' + function + '(')
         end = code.find('\n\n', start)
@@ -93,10 +110,10 @@ def targeted(work):
             result = subprocess.run(['./oracle/fault.sh', '--file', str(path)],
                                     text=True, capture_output=True, timeout=60)
         log = result.stdout + result.stderr
-        (work/(name+'.fault')).write_text(log)
+        (work/(case+'.fault')).write_text(log)
         refused = re.findall(r'FAIL (test_hw_\w+)', log)
         if not result.returncode or '3-arm' not in log or not refused:
             raise RuntimeError((name, old, log[-500:]))
         print(function, 'refused by', refused[0], flush=True)
-        results[function] = [old, new, refused[0]]
+        results[function if case == name else case] = [old, new, refused[0]]
     return results

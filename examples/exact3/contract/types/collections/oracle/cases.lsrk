@@ -90,3 +90,246 @@ pub fn test_ct_collections_lookup_header() -> bool:
 	if ct_collections_lookup(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
 	p[0]=4
 	return ct_collections_lookup(p: p.as_slice().take(9),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())==0
+
+pub fn test_ct_collections_window_flags() -> bool:
+	for i in 0..<4:
+		let v=ct_collections_attribute(name: b"virtualized",kind: i,flags: 64)
+		let h=ct_collections_attribute(name: b"height",kind: i,flags: v)
+		let e=ct_collections_attribute(name: b"estimated-item-height",kind: i,flags: h)
+		if v!=72+as_u32(i==2) or h!=v+16+2*as_u32(i==3) or e!=h+32+4*as_u32(i==3): return false
+		if ct_collections_attribute(name: b"virtualized",kind: 2,flags: e)!=e: return false
+		if ct_collections_attribute(name: b"height",kind: 3,flags: e)!=e: return false
+		if ct_collections_attribute(name: b"estimated-item-height",kind: 3,flags: e)!=e: return false
+	return true
+
+pub fn test_ct_collections_window_bounds() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	var p: FixedArray[u32,4]=fixed_new()
+	for i in 0..<5:
+		let word=ct_collections_windows(p: p.as_slice().take(i),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())
+		if i==3 and word!=0: return false
+		if i!=3 and word!=0xfffffffe00000000: return false
+	for i in 0..<3:
+		p[i]=2
+		let word=ct_collections_windows(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())
+		if i==0 and word!=0xffffffffffffffff: return false
+		if i!=0 and word!=0xfffffffe00000000: return false
+		p[i]=0
+	return true
+
+pub fn test_ct_collections_registration_bounds() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var p: FixedArray[u32,11]=fixed_new()
+	p[0]=1
+	for i in 0..<7:
+		let r=ct_collections_register(p: p.as_slice().take(i),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if i==5 and r!=0x100000000: return false
+		if i!=5 and r!=0xfffffffe00000000: return false
+	p[3]=1
+	p[4]=1
+	for i in 0..<5:
+		let r=ct_collections_register(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))
+		if i==4 and r!=0x100000004: return false
+		if i!=4 and r!=0xffffffffffffffff: return false
+	p[4]=2
+	if ct_collections_register(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	for i in 0..<3:
+		if ct_collections_member(p: p.as_slice().take(i),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	return true
+
+pub fn test_ct_collections_direct_membership() -> bool:
+	var p: FixedArray[u32,33]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	p[0]=5
+	p[3]=1
+	p[8]=4
+	p[9]=2
+	p[10]=2
+	p[13]=4
+	p[14]=11
+	p[15]=2
+	p[16]=3
+	p[19]=15
+	p[20]=6
+	p[21]=2
+	p[22]=3
+	p[25]=21
+	p[26]=21
+	p[27]=3
+	p[28]=4
+	let answer=ct_collections_windows(p: p.as_slice(),a: b"listvirtualizedheightestimated-item-height",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())
+	return answer==0 and dst[4]==2 and dst[3]==0
+
+pub fn test_ct_collections_write_edges() -> bool:
+	var p: FixedArray[u32,27]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	for i in 25..<28:
+		let word=ct_collections_write(p: p.as_slice().take(i),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())
+		if i==26 and word!=0xffffffffffffffff: return false
+		if i!=26 and word!=0xfffffffe00000000: return false
+	return true
+
+// Branch publication is private. Check suppression of later arms,
+// including when earlier child lists carry no read.
+pub fn test_ct_collections_branch_slots() -> bool:
+	var p: FixedArray[u32,3]=fixed_new()
+	var h: FixedArray[u32,6]=fixed_new()
+	for k in 0..<5:
+		p[2]=k
+		for r in 0..<4:
+			h[0]=r
+			h[4]=0
+			h[5]=0
+			if ct_place_slot_index(p: p.as_slice(),h: h.as_slice(),base: 0,child: 0)!=0: return false
+			if ct_place_slot_index(p: p.as_slice(),h: h.as_slice(),base: 0,child: 3)!=4: return false
+			h[4]=3
+			let slot=ct_place_slot_index(p: p.as_slice(),h: h.as_slice(),base: 0,child: 7)
+			if r==0 and k>=2:
+				if slot!=0: return false
+			else:
+				if slot!=5: return false
+			h[5]=7
+			if ct_place_slot_index(p: p.as_slice(),h: h.as_slice(),base: 0,child: 4)!=0: return false
+	return true
+
+pub fn test_ct_collections_instance_path() -> bool:
+	var p: FixedArray[u32,20]=fixed_new()
+	p[1]=6
+	p[8]=0xffffffff
+	p[12]=1
+	p[14]=2
+	p[16]=1
+	p[18]=4
+	for i in 0..<6:
+		let d=ct_place_depth(p: p.as_slice(),id: i)
+		if i<4 and d!=i: return false
+		if i>=4 and d!=i-2: return false
+		for j in 0..<6:
+			var expect=(as_u64(i)<<32)|as_u64(j)
+			if i>=2 and i<4 and j>=4: expect=0x200000004
+			if j>=2 and j<4 and i>=4: expect=0x400000002
+			if ct_place_distinct(p: p.as_slice(),first: i,second: j)!=expect: return false
+	return true
+
+pub fn test_ct_collections_placement_frame() -> bool:
+	var p: FixedArray[u32,12]=fixed_new()
+	var h: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	p[0]=1
+	p[11]=1
+	for i in 0..<13:
+		let r=ct_collections_placements(p: p.as_slice().take(i),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if i==12 and r!=0: return false
+		if i!=12 and r!=0xfffffffe00000000: return false
+	for i in 0..<6:
+		if ct_collections_placements(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().take_mut(i),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	p[9]=1
+	if ct_collections_placements(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[9]=0
+	p[11]=4
+	return ct_collections_placements(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xfffffffe00000000
+
+// Exercise the repeat state machine without parser restrictions on
+// unresolved names, call arity, empty binders or function shadowing.
+pub fn test_ct_collections_repeat_transitions() -> bool:
+	var p: FixedArray[u32,48]=fixed_new()
+	p[5]=1
+	p[7]=3
+	p[8]=3
+	p[9]=5
+	p[14]=1
+	p[15]=8
+	p[16]=1
+	p[17]=2
+	p[20]=3
+	p[21]=5
+	p[22]=1
+	p[23]=1
+	p[25]=3
+	p[26]=2
+	p[27]=8
+	p[28]=1
+	p[29]=9
+	p[30]=2
+	let a=b"navstackeidnameq"
+	if not ct_place_stack(p: p.as_slice(),a:,node: 12): return false
+	for i in 0..<7:
+		var j: u32=5
+		if i==1: j=17
+		if i==2: j=22
+		if i==3: j=23
+		if i==4: j=25
+		if i==5: j=27
+		if i==6: j=26
+		let old=p[j]
+		p[j]=0
+		if ct_place_stack(p: p.as_slice(),a:,node: 12): return false
+		p[j]=old
+	p[2]=1
+	if ct_place_stack(p: p.as_slice(),a:,node: 12): return false
+	p[2]=0
+	p[0]=1
+	p[17]=1
+	if ct_place_read(p: p.as_slice(),node: 12): return false
+	p[18]=3
+	if not ct_place_read(p: p.as_slice(),node: 12): return false
+	p[34]=3
+	if ct_place_body(p: p.as_slice(),a:,node: 32,repeat: 2,arm: 0)!=2: return false
+	for rev in 0..<2:
+		let member=36+rev*5
+		let other=41-rev*5
+		p[member]=2
+		p[member+1]=8
+		p[member+2]=1
+		p[member+3]=11
+		p[member+4]=4
+		for tag in 0..<3:
+			p[34]=tag*2
+			for eq in 0..<2:
+				p[35]=eq
+				for str in 0..<2:
+					p[other]=str
+					let result=ct_place_body(p: p.as_slice(),a:,node: 32,repeat: 12,arm: 0)
+					if tag==1 and eq==1 and str==1:
+						if result!=2: return false
+					else:
+						if result!=12: return false
+	return true
+
+pub fn test_ct_collections_location_boundaries() -> bool:
+	var p: FixedArray[u32,48]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	p[1]=1
+	p[3]=2
+	p[4]=2
+	p[8]=0xffffffff
+	p[9]=2
+	p[11]=24
+	p[12]=1
+	p[14]=1
+	p[16]=1
+	p[17]=10
+	p[18]=24
+	p[19]=2
+	p[30]=1
+	p[40]=2
+	p[42]=1
+	p[43]=1
+	p[44]=2
+	p[45]=1
+	if ct_place_site(p: p.as_slice(),node: 24,id: 0)!=1: return false
+	let answer=ct_place_conflict(p: p.as_slice(),a: b"sn1",first: 24,second: 34,edit dst: dst.as_mut_slice())
+	if (answer>>32)!=2 or dst[0]!=96: return false
+	if ct_place_slot(p: p.as_slice(),site: 2)!=10: return false
+	return ct_place_slot(p: p.as_slice().take(24),site: 1)==0
+
+pub fn test_ct_collections_placement_tokens() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ct_collections_placements(p: p.as_slice().take(8),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[0]=1
+	p[11]=4
+	p[12]=1
+	return ct_collections_placements(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xfffffffe00000000
