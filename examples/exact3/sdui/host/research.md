@@ -247,13 +247,37 @@ lowering refusal. sh_walk pauses on each evaluation and on each chart
 in node order. The boundary test checks the error path, hidden children,
 a malformed chart mark and a missing graph.
 
-The [updated inventory](oracle/mutation-steer.tsv) uses the default
+The [earlier inventory](oracle/mutation-steer.tsv) uses the default
 seed and bound with a fresh copy per change, and the development Wasm
 sample command documented in the README. Each of the seven files used
-by the complete source rows was sampled. The underlying statements
-match the final sources. Sampling spans test-suite revisions. Of 264
+by the complete source rows was sampled. These records predate the explicit binary32 locals.
+Sampling spans test-suite revisions. Of 264
 faults, 219 were refused immediately. The remaining 45 break down into
 32 refused after new tests and 13 equivalent changes documented in
 [mutation-survivors.tsv](mutation-survivors.tsv). Rechecks repeated
 every occurrence when the operator appeared twice on a line. No timeout
 was counted as a refusal. The historical sample above is separate.
+
+## Pre-review checks
+
+The host adapter asks sh_extent to validate a packed span before writing
+the payload. An out-of-range offset fails first, and the length must fit
+the remaining space. Checks include both ends of the u32 range and an
+offset or length at u64::MAX. Column counts use checked conversions.
+Truncating a PRJ1 string at a Unicode boundary, limiting ledger entries
+and saturating a push tally remain format operations required by Rust.
+
+The supplementary caller now exercises ChartVectorLowering::scrub_lookup
+on an actual two-point bar chart and compares the serialized hit text
+and base64 output on both implementations. The public Rust call surface
+retains the ownership limits listed above. In particular a file reached
+on rung 3 can still be partial. A successful skip control demonstrates a
+runtime dependency, without establishing complete behavior for that row.
+
+Mutation follow-ups check each header predicate on a short prefix,
+wrong magic and wrong version. A failed initial commit can change the
+reported widget status while the same failed remount must retain its
+original refusal. The push tests check publication counters, rejection
+generation, unchanged patches, missing actions and a mismatched cold
+completion. The negative cases inspect the resulting state as well as
+the command word.
