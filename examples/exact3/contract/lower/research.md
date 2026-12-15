@@ -774,3 +774,7 @@ State choices add 750 expression trees and 91 focused tests. K plans
 base substitution, capture avoidance and the missing-base chain.
 The adapter supplies free names and materializes syntax nodes. A
 helper for the condition loops resolved a failed cutpoint proof.
+At 16:01 UTC the upstream revision was still 49a000de2. The state
+expansion and press checkpoint detected all 26 changes, bringing
+the cumulative separate slices to 588 mutations. The choice replay
+passed 1,808 native tests over 27,758 answers.
