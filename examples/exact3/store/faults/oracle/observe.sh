@@ -14,4 +14,4 @@ echo "pub use explorer::{record_prefixes,record_result};" >>faults/src/lib.rs
 sed 's/{explore, replay, /{/' faults/tests/explorer.rs >faults/tests/observed.rs
 cat "$here/oracle/visits.rs" >>faults/tests/observed.rs
 cargo generate-lockfile --offline
-cargo test --offline --locked --release -p exact-store-faults --test observed -- --test-threads=1
+cargo test --offline --locked --release -p exact-store-faults --test observed -- --include-ignored --test-threads=1

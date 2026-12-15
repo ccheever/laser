@@ -23,3 +23,39 @@ impl Refusal<'_> {
 pub fn entity_error(t:Vec3,h:Vec3,reason:&str){
     point(t);point(h);emit(&[if reason.contains("extent"){12}else{13}]);
 }
+
+// Preserve both the original panic and the test's diagnostic checks.
+struct NarrowCall;
+impl Drop for NarrowCall {
+    fn drop(&mut self) {
+        if std::thread::panicking(){emit(&[u32::MAX]);}
+    }
+}
+pub struct Narrow<'a>(pub spatial::View<'a>,pub f32);
+impl Narrow<'_> {
+    fn begin(&self,kind:u32,a:Vec3,b:Vec3,d:Option<f32>,k:usize)->NarrowCall {
+        emit(&[self.1.to_bits()]);
+        let all:Vec<_>=self.0.reader().query::<&Extent>().iter().map(|r|r.0).collect();
+        snapshot(&self.0,&all);
+        invalid(kind,a,b,d,k);
+        NarrowCall
+    }
+    pub fn nearest(&self,a:Vec3,d:Option<f32>,k:usize,f:Filter)->Vec<Near>{
+        let _call=self.begin(2,a,Vec3::ZERO,d,k);
+        let out=self.0.nearest(a,d,k,f);
+        emit(&[out.len() as u32]);for hit in &out{hit.save();}
+        out
+    }
+    pub fn ray(&self,a:Vec3,b:Vec3,d:Option<f32>,f:Filter)->Vec<Hit>{
+        let _call=self.begin(3,a,b,d,0);
+        let out=self.0.ray(a,b,d,f);
+        emit(&[out.len() as u32]);for hit in &out{hit.save();}
+        out
+    }
+    pub fn ray_first(&self,a:Vec3,b:Vec3,d:Option<f32>,f:Filter)->Option<Hit>{
+        let _call=self.begin(4,a,b,d,0);
+        let out=self.0.ray_first(a,b,d,f);
+        emit(&[out.is_some() as u32]);if let Some(hit)=&out{hit.save();}
+        out
+    }
+}

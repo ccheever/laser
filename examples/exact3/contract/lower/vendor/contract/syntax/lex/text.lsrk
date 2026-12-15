@@ -1,0 +1,83 @@
+record CsScalar:
+  code: u32
+  size: u32
+
+fn cs_decode(text: Slice[u8], i: u32) -> CsScalar:
+  let got=base_scalar(s: text, at: i)
+  if as_u32(got)==CS_NONE: return CsScalar(code: 0, size: 0)
+  return CsScalar(code: as_u32(got), size: as_u32(got>>32)-i)
+
+fn cs_invalid_utf8(src: Slice[u8]) -> u32:
+  let valid=base_validate(src)
+  if valid==as_u64(src.len): return CS_NONE
+  return as_u32(valid)
+
+fn cs_alpha(b: u8) -> bool:
+  return (b>=65 and b<=90) or (b>=97 and b<=122)
+
+fn cs_digit(b: u8) -> bool:
+  return b>=48 and b<=57
+
+fn cs_ident_byte(b: u8) -> bool:
+  return cs_alpha(b) or cs_digit(b) or b==95 or b==45
+
+fn cs_space(b: u8) -> bool:
+  return b==32 or b==9
+
+fn cs_line_break(src: Slice[u8], i: u32) -> bool:
+  if i>=src.len: return false
+  return src[i]==10 or (src[i]==13 and i+1<src.len and src[i+1]==10)
+
+fn cs_hex(b: u8) -> u32:
+  if cs_digit(b): return as_u32(b)-48
+  let lower=as_u32(b)|32
+  if lower>=97 and lower<=102: return lower-87
+  return CS_NONE
+
+// Template frames hold CS_NONE. Interpolation frames count nested braces.
+// UTF-8 continuation bytes cannot be quotes, escapes, delimiters or newlines.
+fn cs_template_end(src: Slice[u8], start, end: u32, expr: bool, edit stack: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let full=CsResult(status: CS_STACK_FULL, value: end)
+  if stack.len==0: return full
+  stack[0]=CS_NONE
+  if expr: stack[0]=0
+  var depth: u32=1
+  var pos=start
+  var quoted=false
+  while pos<end:
+    let b=src[pos]
+    let top=stack[depth-1]
+    pos+=1
+    if b==92:
+      if pos<end: pos+=1
+      continue
+    if quoted:
+      if b==34: quoted=false
+      continue
+    if (top==CS_NONE and b==96) or (top==0 and b==125):
+      depth-=1
+      if depth==0: return CsResult(status: CS_OK, value: pos-1)
+    else if top==CS_NONE:
+      if b==36 and pos<end and src[pos]==123:
+        if depth==stack.len: return full
+        stack[depth]=0
+        depth+=1
+        pos+=1
+    else if b==34:
+      quoted=true
+    else if b==96:
+      if depth==stack.len: return full
+      stack[depth]=CS_NONE
+      depth+=1
+    else if b==123:
+      stack[depth-1]=top+1
+    else if b==125:
+      stack[depth-1]=top-1
+  return CsResult(status: CS_OK, value: end)
+
+fn cs_template_literal_end(src: Slice[u8], start, end: u32, edit stack: Slice[u32]) -> CsResult:
+  return cs_template_end(src:, start: start+1, end:, expr: false, edit stack:)
+
+fn cs_template_expr_end(src: Slice[u8], edit stack: Slice[u32]) -> CsResult:
+  return cs_template_end(src:, start: 0, end: src.len, expr: true, edit stack:)

@@ -1,0 +1,68 @@
+const SS_MAX_HISTORY: u32=64
+const SS_MAX_SUBSCRIBER_QUEUE: u32=32
+
+@export_abi
+pub fn ss_push_hub_with_epoch(epoch: u64) -> u64:
+	if epoch==0: return 1
+	return epoch
+
+// The host supplies a candidate from its entropy source. Rotating the
+// channel invalidates every prior offset, even for a matching skeleton.
+@export_abi
+pub fn ss_push_epoch(base,previous,candidate: u64,replace: bool) -> u64:
+	if not replace: return ss_push_hub_with_epoch(base)
+	let next=ss_push_hub_with_epoch(candidate)
+	if next!=previous: return next
+	return ss_push_hub_with_epoch(previous+%1)
+
+@export_abi
+pub fn ss_push_shortcut(epoch,id,latest,client_epoch,client_id,last: u64,present: u32) -> bool:
+	return present==15 and epoch==client_epoch and id==client_id and latest>0 and last==latest-1
+
+// Return the first eligible history ordinal. 65 requests a cold checkpoint.
+@export_abi
+pub fn ss_push_resume(epoch,id,latest,client_epoch,client_id,last: u64,present: u32,history: Slice[u64]) -> u32:
+	if present!=3 or epoch!=client_epoch or id!=client_id or last>latest: return 65
+	if history.len>SS_MAX_HISTORY: return 65
+	var floor=latest
+	if history.len!=0:
+		floor=history[0]
+		if floor!=0: floor-=1
+	if last<floor: return 65
+	for i in 0..<history.len:
+		if history[i]>last: return i
+	return history.len
+
+// Ring metadata contains next write position, count, latest sequence,
+// skeleton id, and 64 pairs of sequence and storage handle. Return the
+// retired handle via release only after validation. Zero means no release.
+@export_abi
+pub fn ss_push_record(edit ring: Slice[u64],id,seq,handle: u64,edit release: Slice[u64]) -> bool:
+	if ring.len<132 or release.len==0 or handle==0: return false
+	if ring[0]>=64 or ring[1]>64 or ring[3]!=id or ring[2]>=seq: return false
+	let cursor=as_u32(ring[0])
+	let index=4+cursor*2
+	release[0]=0
+	if ring[1]==64:
+		release[0]=ring[index+1]
+	else:
+		ring[1]+=1
+	ring[index]=seq
+	ring[index+1]=handle
+	ring[0]=as_u64((cursor+1)%64)
+	ring[2]=seq
+	return true
+
+@export_abi
+pub fn ss_push_publish_delta(frame: Slice[u8],id,seq,active,latest: u64,attached,ready: bool) -> bool:
+	if attached or not ready or active!=id or latest>=seq: return false
+	var tape: FixedArray[u64,196]=fixed_new()
+	var q=sw_budget(false)
+	let result=sw_decode(src: frame,sandbox: false,edit q:,edit t: tape.as_mut_slice())
+	return result.err==0 and tape[0]==3 and tape[1]==id and tape[2]==seq
+
+// An attempted send with no room, or a disconnected receiver, retires
+// the subscription. Leave the queued prefix readable until it drains.
+@export_abi
+pub fn ss_push_delivery(queued: u32,disconnected: bool) -> bool:
+	return not disconnected and queued<SS_MAX_SUBSCRIBER_QUEUE

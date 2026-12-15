@@ -129,3 +129,14 @@ fn decode_slots(b: &[u8], store: u128, rule: Heads) -> Result<Slots, Refusal> {
         anchor: f[1] as usize,
     })
 }
+
+fn meter(event: u32, bytes: &[u8]) {
+    #[cfg(any(test, feature = "observe"))]
+    CRC32_BYTES.with(|c| {
+        let mut m = [c.get()];
+        assert!(k::sw_crc_work(event, bytes, &mut m).unwrap());
+        c.set(m[0]);
+    });
+    #[cfg(not(any(test, feature = "observe")))]
+    let _ = (event, bytes);
+}

@@ -27,3 +27,36 @@ source faults. K reconstructs prior writes from the preorder stream, uses
 explicit expression frames and scans authored declarations for provenance.
 The unoptimized scan can revisit a derive exponentially. Branch invalidation
 after a join and overlapping component provenance need stronger tests.
+
+[observed] Eight small actions add 16 checks of send errors and mixed
+assignment warnings. A shared scoped guard walk handles conjunctions,
+unions of equality literals, member paths and reassignment. Reconstructing
+the guards of two statements avoids copying the Rust branch maps but is
+quadratic or worse. Joined histories with divergent invalidations are a risk.
+
+[observed] Initial adapter run failed the inline prefilter assertion
+`assertion failed: later_read(&body[1..], &mut written, &derives)`.
+The adapter tagged a supplied write as an allowlist. Correcting that
+tag to 99 passed the unmodified test. The second run passed both tests
+and 205 contract-lower tests with three ignored. Test-only K variants
+implement the four injected Rust faults. The ordinary entry points use
+the same K as the differential build. The initial timing in
+oracle/initial-bench.txt compares just the gate subset with full check_all
+and measures one mixed process. Discard it for any speed comparison.
+
+[observed] The first integrated vector run reported 135/137 tests passed.
+First-error cases 117 and 119 supplied only the first message's output
+length, although check builds all errors before selecting the first.
+The harness now supplies the full working space for this operation.
+The oracle and returned byte comparison are unchanged.
+
+[observed] Through the check pipeline 136 Rust answers passed native,
+sanitizer, Pilot and Wasm. Fifteen source edits were refused. contract-lower
+ran against ca_check, ca_check_all and ca_sends. The declaration checks
+now include application capabilities and URL normalization (local stand-in
+for contract-types). The local event table is from types/payload.rs and
+types/selection.rs. The K syntax library supplies typed_event, using its
+pinned number helper. Fixed-width row access joins the vendored sources
+and analysis stages because the syntax library contains sums and nested
+records. Arity propagation has concrete forwarding coverage but multiple
+injected contexts and event-specific arity advice need further comparison.

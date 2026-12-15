@@ -1,0 +1,146 @@
+// Compact codec outcomes. 0..255 are header kinds, 65536+v unsupported,
+// 131072 and above name distinct refusal reasons in the adapter.
+const SW_UNSUPPORTED: u32=65536
+const SW_FOREIGN: u32=131072
+const SW_SHORT: u32=131073
+const SW_BAD_SUM: u32=131074
+const SW_BAD_HEADER: u32=131075
+const SW_BAD_TEAR: u32=131076
+const SW_BAD_SELECTOR: u32=131077
+const SW_RUN_SHORT: u32=131078
+const SW_RUN_INVALID: u32=131079
+const SW_RUN_ID: u32=131080
+const SW_RUN_KIND: u32=131081
+const SW_MANIFEST_INVALID: u32=131082
+const SW_MAGIC: Slice[u8]=b"ExBS\x0d\x0a\x1a\x00"
+
+fn sw_u64_at(b: Slice[u8], pos: u32) -> u64:
+	return as_u64(b.read_u32_le(pos))|(as_u64(b.read_u32_le(pos+4))<<32)
+
+fn sw_put64(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
+	facets no_gc, fuel
+	let next=sa_word(edit dst:, pos:, n: as_u32(n))
+	return sa_word(edit dst:, pos: next, n: as_u32(n>>32))
+
+fn sw_zero(b: Slice[u8], pos, end: u32) -> bool:
+	facets no_gc, fuel
+	if pos>end or end>b.len: return false
+	for i in pos..<end:
+		if b[i]!=0: return false
+	return true
+
+fn sw_clear(edit dst: Slice[u8], pos, end: u32) -> bool:
+	facets no_gc, fuel
+	if pos>end or end>dst.len: return false
+	for i in pos..<end:
+		dst[i]=0
+	return true
+
+@export_abi
+pub fn sw_file_error(code: u32) -> u32:
+	if code==SF_NOT_FOUND or code==SF_SHORT_READ: return SA_RECOVERY
+	if code==SF_NO_SPACE: return SA_FULL
+	if code==SF_ACCESS_DENIED: return SA_DENIED
+	return SA_HOST
+
+@export_abi
+pub fn sw_boundary(offset: u64) -> u64:
+	// u64::MAX is not aligned, so it can signal Full.
+	if offset>18446744073709547520: return 18446744073709551615
+	return (offset+4095)&18446744073709547520
+
+fn sw_seal(edit dst: Slice[u8], end: u32, enclosing: bool) -> u32:
+	facets no_gc, fuel
+	var sum: u32=0
+	if enclosing:
+		sum=sw_crc32(prior: 0, bytes: dst.take(end))
+	else:
+		sum=sw_checksum(prior: 0, bytes: dst.take(end))
+	return sa_word(edit dst:, pos: end, n: sum)
+
+fn sw_make_header(edit dst: Slice[u8], version, kind, tear: u8) -> bool:
+	facets no_gc, fuel
+	if dst.len<16: return false
+	let prefix=sa_copy(edit dst:, pos: 0, src: SW_MAGIC)
+	dst[8]=version
+	dst[9]=0
+	dst[10]=kind
+	dst[11]=tear
+	return sw_seal(edit dst:, end: 12, enclosing: false)==16
+
+@export_abi
+pub fn sw_header(kind: u8, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tear: u8=0
+	if kind==2: tear=12
+	return sw_make_header(edit dst:, version: 1, kind:, tear:)
+
+@export_abi
+pub fn sw_kind(b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<8:
+		if i>=b.len: return SW_SHORT
+		if b[i]!=SW_MAGIC[i]: return SW_FOREIGN
+	if b.len<12: return SW_SHORT
+	if b.len<16: return SW_BAD_SUM
+	if b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12)): return SW_BAD_SUM
+	let v=b.read_u16_le(8)
+	let kind=as_u32(b[10])
+	var unit: u8=0
+	if kind==2: unit=12
+	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
+	return kind
+
+@export_abi
+pub fn sw_entry_header(key_len, value_len: u32, deleted: bool, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<6: return false
+	dst[0]=as_u8(key_len)
+	dst[1]=as_u8(key_len>>8)
+	var n=value_len
+	if deleted: n=SW_NONE
+	return sa_word(edit dst:, pos: 2, n:)==6
+
+@export_abi
+pub fn sw_encode_entry(key, value: Slice[u8], deleted: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=value.len
+	if deleted: n=0
+	if as_u64(dst.len)<6+as_u64(key.len)+as_u64(n): return 0
+	if not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:): return 0
+	let pos=sa_copy(edit dst:, pos: 6, src: key)
+	return sa_copy(edit dst:, pos:, src: value.take(n))
+
+@export_abi
+pub fn sw_decode_entry(b: Slice[u8], edit fields: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if b.len<6 or fields.len<2: return 0
+	let k=b.read_u16_le(0)
+	if k>b.len-6: return 0
+	let tail=b.tail(6)
+	let valid=sa_validate_key(tail.take(k))
+	if valid.status!=0: return 0
+	let n=b.read_u32_le(2)
+	var end=k+6
+	if n!=SW_NONE:
+		if n>b.len-end: return 0
+		end+=n
+	fields[0]=k
+	fields[1]=n
+	return end
+
+@export_abi
+pub fn sw_extend(prior: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if bytes.len>dst.len: return 4294967296
+	let count=sa_copy(edit dst:, pos: 0, src: bytes)
+	return as_u64(sw_checksum(prior:, bytes:))
+
+// Word loans are checked before narrowing a host position.
+@export_abi
+pub fn sw_word(b: Slice[u8], pos: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pos>as_u64(b.len): return false
+	let tail=b.tail(as_u32(pos))
+	if dst.len>tail.len: return false
+	return sa_copy(edit dst:, pos: 0, src: tail.take(dst.len))==dst.len
