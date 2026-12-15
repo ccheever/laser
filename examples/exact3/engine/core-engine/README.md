@@ -278,6 +278,10 @@ accounting and conversion into the Rust scene container. See
   its successful prefix, and 7 acquires the output directory. Request 6
   advances without an effect. Request 5 finishes and 0 aborts. A missing
   optional variable is a negative completion. Failure stays terminal.
+  On abort call ce_build_failure with the cursor, the debug text of
+  any failed I/O and the unpublished output loan. The image storage
+  can now hold the UTF-8 diagnostic. A rejected render can never
+  supply a file prefix.
 * ce_paint borrows 44 input words and 31 result words. Read bits 0
   and 1 of a successful result for paint and role presence. Values 4
   and 5 refuse colour roles and 6 refuses malformed storage.

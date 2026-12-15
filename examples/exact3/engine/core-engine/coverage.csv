@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/build.rs,55,build,partial,2,paint/sides.lsrk paint/catalogue.lsrk vendor/base/004/pull.lsrk,K owns selection and the JSON visitor. Host failure diagnostics remain coarser
+engine/core-engine/build.rs,55,build,partial,2,paint/sides.lsrk paint/catalogue.lsrk paint/build_errors.lsrk vendor/base/004/pull.lsrk,K owns flags and rendering and rejection payloads. Host supplies I/O errors and scratch storage. Files over 268435391 bytes exceed the loan
 engine/core-engine/src/border.rs,441,src,partial,2,paint/linear.lsrk paint/inset.lsrk paint/border.lsrk paint/diagnostics.lsrk vendor/engine/core-plan/bytecode/scan.lsrk,Paint shading vector tint and diagnostics. Rust supplies ancestor and plan lookups plus scene storage
 engine/core-engine/src/stacking.rs,240,src,partial,2,paint/packing.lsrk paint/index.lsrk paint/stacking.lsrk vendor/engine/core-plan/bytecode/scan.lsrk native/vendor/schema/rows.lsrk native/vendor/schema/rom.lsrk,Declaration scan and sorted slots and candidate projection in K. Rust lends binding descriptors and reader facts plus storage and shared debug counter
 engine/core-engine/src/stacking_absent.rs,55,src,complete,2,paint/stacking_absent.lsrk,All ten unit operations replayed. Product admission is in sites.rs

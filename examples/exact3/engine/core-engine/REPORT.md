@@ -88,6 +88,13 @@ All 23 engine tests passed on three arms and Wasm with the committed
 session faults. See engine/oracle/measurement-comparison.json and
 oracle/url-comparison.json for the separate comparisons.
 
+The build script failure comparison matched the original for 26 pinned
+rejections, four host faults, eight flag combinations and 25 synthetic
+catalogues. The generated run matched 585,410 exact visitors and all
+414,590 panic payloads. The 65 tests passed on three arms and Wasm,
+with 25 targeted faults rejected. The separate Lean builds had 595
+approvals and 369 residuals per target. See oracle/failure-comparison.json.
+
 The seeded audit of the earlier session log found ten survivors. The
 new tests cover empty cursors, invalid payloads, interrupted records and
 u32 allocation boundaries. The catalogue had six survivors. Four are

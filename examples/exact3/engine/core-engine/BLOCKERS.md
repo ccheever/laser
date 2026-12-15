@@ -27,8 +27,9 @@ had landed. Their requests need no shared declaration changes. The file assignme
 are listed in PLAN.md and GROUPS.tsv.
 
 * build.rs uses base_pull with serde_json's default depth limit.
-  Rust panic text and the full serde_json input domain remain outside
-  the comparison. The adapter reserves 16 times the input length plus
+  Panic payloads now match the host cases and the generated corpus.
+  Source locations and the backtrace note are outside the comparison.
+  The adapter reserves 16 times the input length plus
   1,024 bytes each for output and image. The u32 capacity formula
   rejects files larger than 268,435,391 bytes. K decides requests, completion, capacity,
   configuration, emission and whether the file can be written.

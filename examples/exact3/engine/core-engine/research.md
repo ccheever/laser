@@ -38,7 +38,7 @@ passed a three-arm probe at dc92ac9b. The same declaration is usable by
 other groups without copying the type. Passing a whole row to a helper
 across a file boundary still requires joining or scalar parameters.
 
-## Scene visitor
+## Scene visitor before the pull parser and failure replay
 
 [observed] The scene build request loop in paint/sides.lsrk chooses Cargo
 directives and paths. The adapter supplies the requested environment values
@@ -844,3 +844,26 @@ failed before execution due to a stale rlib. Refreshing the list with
 Cargo and relinking the identical K archive allowed both million-case
 checks to finish. The embedded Rust policy in the admission harness
 takes the conditions from lib.rs. It does not construct an engine.
+
+## Build script failure payloads
+
+[observed] The replacement now compares stdout, publication, success
+and the entire panic payload. Rust's location and the backtrace note
+depend on the executable and are outside the comparison. A failed
+read or write supplies the operating system error's Debug text.
+ce_build_failure chooses how it appears in the panic. ce_sides now
+publishes a counted UTF-8 diagnostic to the abort path only. The
+adapter reuses the expired JSON image loan to receive the message.
+
+A parser rejection replays base_pull to get the first error tag and
+byte offset. K renders the exact label, counts bytes after the most
+recent LF and prints decimal line and column. An invalid UTF-8 stream
+fails before JSON parsing. The generated stock visitor reads the bytes
+through std::io::read_to_string to preserve file decoding errors.
+
+The million-case comparison with seed 55cf090b again accepted 585,410
+visitors and rejected 414,590. This time every error payload matched as
+well. Both targets had 595 approved and 369 residual sites. The harness
+also compares 26 pinned rejection messages, including control bytes,
+surrogates, depth and unknown features, and exercises host failures.
+The u32 workspace bounds and host storage loans remain as before.
