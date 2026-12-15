@@ -28,13 +28,11 @@ def sources():
         priority={
             'schema':'cursor hash json digest codec emit typed validate generate rows',
             'values':'slots scalar page shared text value encode',
-            'code':'layout bytecode decode check_code asm generate owner',
+            'code':'patch layout bytecode decode check_code asm unsettled page number generate owner',
             'texts':'hour common strings locales plural message audit surface api',
         }.get(group,'').split()
         if priority and not (folder/'order').is_file():
             files.sort(key=lambda p:priority.index(p.stem) if p.stem in priority else len(priority))
-        if group=='code' and not any('const PLAN_CODE_LAYOUT:' in f.read_text() for f in files):
-            paths.append(src/'layout.lsrk')
         paths.extend(files)
     # Share byte-identical snapshots even when several groups vendor them.
     candidates = {}
@@ -89,7 +87,7 @@ def checks(work):
             continue
         client = (check.parent/'oracle/check.py')
         driver = client.read_text() if client.exists() else ''
-        include_text = '../reader' in driver and 'vendor/base/' not in driver and 'base/text' not in driver and 'text.lsrk' not in driver
+        include_text = '../reader' in driver and not re.search(r'base/(?:[0-9]+/)?text',driver) and 'text.lsrk' not in driver
         body = (src/'reader.lsrk').read_text()
         if include_text:
             body = (src/'vendor/base/text.lsrk').read_text()+'\n'+body
@@ -110,8 +108,8 @@ def checks(work):
                 if os.environ.get(key):
                     body = body.replace(os.environ[key],'$'+key)
             record['evidence'] = json.loads(body)
-            if group=='code' and src/'layout.lsrk' in sources() and not test.returncode:
-                projection=(src/'layout.lsrk').read_text()
+            if group=='code' and not test.returncode:
+                projection=(src/'code/layout.lsrk').read_text()
                 data=bytes.fromhex(''.join(re.findall(r'\\x([a-f0-9]{2})',projection)))
                 record['snapshot']=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
                 if record['snapshot']!=record['evidence']['vectors']['layout']:
@@ -157,8 +155,6 @@ def aggregate(results, files):
                     k=(src/k).resolve().relative_to(src)
                     assert (src/k).is_file(), k
                     paths.append(str(k))
-                if key=='plan/build/check_code.rs' and 'snapshot' in r:
-                    paths.append('layout.lsrk')
                 row['k_paths']=' '.join(paths)
                 rows[key]=row
     with path.open('w') as f:

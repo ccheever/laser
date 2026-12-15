@@ -71,7 +71,7 @@ for key,defs,body,extra in [
 result['page'] = None
 if (src/'values/page.lsrk').exists():
     constants=''.join(re.findall(r'(?m)^const PLAN_(?:NONE|INLINE_CAP):[^\n]*\n',types))
-    actual=load.rstrip()+', PlanValue\n'+constants+(src/'values/scalar.lsrk').read_text()+'\n'+(src/'values/page.lsrk').read_text()
+    actual=load.rstrip()+', PlanValue\n'+constants+(src/'values/scalar.lsrk').read_text()+'\n'+(src/'values/page.lsrk').read_text()+'\n'+(src/'values/fields.lsrk').read_text()
     status,log=trial(provider,actual,'build',('--release','--lean','--static-lib','libpage.a'))
     result['page']=status
     print('page',status,log[:160])
