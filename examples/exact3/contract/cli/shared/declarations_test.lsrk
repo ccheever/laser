@@ -1,0 +1,52 @@
+from "shared.lsrk" import CliSourceMap, CliPublicationDeclarations
+from "declarations.lsrk" import CliDeclarationTurn, cli_declarations_begin, cli_declarations_admit, cli_declarations_publish, cli_declarations_get
+
+fn cli_decl_map(snapshot: u32) -> CliSourceMap:
+	return CliSourceMap(sites: 1,sources: 2,snapshot_input: snapshot,graph_base: 3,event_streams: 4,wrote_notfound: 0,collection: 5)
+
+pub fn test_cli_declaration_choices() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliPublicationDeclarations]=arena_new(0)
+	let none: u32=4294967295
+	let top: u32=4294967294
+	for i in 0..<4:
+		var exports=none
+		if i>=2: exports=top
+		var turn=cli_declarations_begin(map: cli_decl_map(none),plan: top,exports:,local: i%2==1,secondary: false)
+		if turn.plan!=top or turn.secondary or turn.exports!=exports or turn.result!=none or turn.widget!=none: return false
+		if cli_declarations_admit(edit turn:,widget: 4,success: true): return false
+		if i==0:
+			if turn.stage!=0 or cli_declarations_publish(edit rows:,edit turn:,text: 1,success: true): return false
+			continue
+		if turn.stage!=2 or cli_declarations_get(rows,turn)!=none: return false
+		if not cli_declarations_publish(edit rows:,edit turn:,text: top,success: true): return false
+		if turn.result!=i-1 or turn.stage!=4 or cli_declarations_get(rows,turn)!=top: return false
+		let r=rows.at(turn.result)
+		if r.widget_sources!=none or (r.replay==1)!=(i>=2) or (r.replay==0)!=(i==1): return false
+	return rows.len==3
+
+pub fn test_cli_declaration_widgets() -> bool:
+	facets no_gc
+	var rows: Arena[CliPublicationDeclarations]=arena_new(0)
+	var short: Arena[CliPublicationDeclarations]=arena_new(1)
+	let none: u32=4294967295
+	let top: u32=4294967294
+	let start=cli_declarations_begin(map: cli_decl_map(top),plan: 7,exports: none,local: false,secondary: true)
+	if start.stage!=1 or start.snapshot!=top or not start.secondary or start.local: return false
+	var turn=start
+	if cli_declarations_admit(edit turn:,widget: top,success: false) or turn.stage!=3: return false
+	turn=start
+	if not cli_declarations_admit(edit turn:,widget: none,success: true): return false
+	if turn.stage!=0 or turn.plan!=7: return false
+	turn=start
+	if not cli_declarations_admit(edit turn:,widget: top,success: true): return false
+	if turn.stage!=2 or turn.plan!=top or turn.widget!=top: return false
+	var other=turn
+	if cli_declarations_publish(edit rows:,edit turn: other,text: 0,success: false) or other.stage!=3: return false
+	other=turn
+	if cli_declarations_publish(edit rows:,edit turn: other,text: none,success: true) or other.stage!=3: return false
+	if cli_declarations_publish(edit rows: short,edit turn:,text: 0,success: true) or turn.stage!=2: return false
+	if not cli_declarations_publish(edit rows:,edit turn:,text: 0,success: true): return false
+	if cli_declarations_get(short,turn)!=none or cli_declarations_get(rows,turn)!=0: return false
+	if cli_declarations_publish(edit rows:,edit turn:,text: 2,success: true): return false
+	return rows.len==1 and rows.at(0).widget_sources==top and rows.at(0).replay==1

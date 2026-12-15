@@ -1,0 +1,81 @@
+// Only wildcard resets actually present in this stylesheet need
+// queues. The lists receive new slots in insertion order. An exact
+// reset leaves a tombstone that each enclosing queue skips once.
+fn forma_twbase(s: Slice[u8]) -> u32:
+	return 6*(2*forma_count(s:,field: 0)+1)
+
+fn forma_twindex(s: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	let base=forma_twbase(s:)
+	if tab.len<base+4*n: return FORMA_SHORT
+	let count=forma_xindex(s:,field: 0,start: 0,last: false,edit tab:)
+	for i in 3*count..<base+4*n: tab[i]=0
+	var wild: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		if (s.read_u32_le(row+12)&8)==0: continue
+		let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		if not forma_twild(s: name): continue
+		let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+		let span=forma_ttrim(s: value)
+		if not forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32))): continue
+		var m=name.len-2
+		if forma_equal(a: name,b: b"--*"): m=0
+		let p=forma_bucket(data: s,key: name.take(m),table: tab,start: 3*count,count:)
+		if tab[p+2]!=0: continue
+		let placed=forma_bucket_set(edit table: tab,p:,off: s.read_u32_le(row)+4,size: m,value: base+4*i+2)
+		wild+=1
+	return wild
+
+fn forma_twqueue(s,name: Slice[u8],slot,start: u32,edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=2*forma_count(s:,field: 0)+1
+	var p=start
+	for i in 0..<name.len+1:
+		let ns=name.take(i)
+		let q=forma_xlookup(s:,key: ns,tab:,start: 3*count,count:)
+		if q==0 or forma_tkept(ns:,s: name): continue
+		if p+2>tab.len: return FORMA_SHORT
+		tab[p]=slot
+		tab[p+1]=0
+		let last=tab[q+1]
+		if last==0: tab[q]=p
+		else: tab[last+1]=p
+		tab[q+1]=p
+		p+=2
+	return p
+
+fn forma_twremove(s,reset: Slice[u8],slot,pos: u32,edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	let at=tab[slot+1]
+	if at==0: return pos
+	let row=forma_entry(s:,field: 0,i: at-1)
+	let count=2*forma_count(s:,field: 0)+1
+	let id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: 0,count:)
+	tab[forma_twbase(s:)+4*(id-1)]=0
+	tab[slot+1]=0
+	let h=forma_write(edit dst:,pos:,v: at)
+	let a=forma_write(edit dst:,pos: h,v: 0)
+	let b=forma_add(edit dst:,pos: a,s: b"reset by `")
+	let c=forma_add(edit dst:,pos: b,s: reset)
+	let d=forma_add(edit dst:,pos: c,s: b": initial`")
+	return forma_diag_close(edit dst:,size: h,pos: d)
+
+fn forma_twclear(s,name: Slice[u8],slot,pos: u32,edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not forma_twild(s: name):
+		if slot==0: return pos
+		return forma_twremove(s:,reset: name,slot:,pos:,edit tab:,edit dst:)
+	let count=2*forma_count(s:,field: 0)+1
+	var m=name.len-2
+	if forma_equal(a: name,b: b"--*"): m=0
+	let q=forma_xlookup(s:,key: name.take(m),tab:,start: 3*count,count:)
+	var node=tab[q]
+	tab[q]=0
+	tab[q+1]=0
+	var p=pos
+	while node!=0:
+		let index=tab[node]
+		p=forma_twremove(s:,reset: name,slot: index,pos: p,edit tab:,edit dst:)
+		node=tab[node+1]
+	return p

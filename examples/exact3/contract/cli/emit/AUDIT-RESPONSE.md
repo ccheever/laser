@@ -99,3 +99,61 @@ Neither reserves six times the combined input size. Tests cover the
 growth arithmetic near 2^32 without claiming multi-gigabyte allocation
 coverage. The binding cannot transport an input or answer larger than
 one u32 slice. Exhaustion of host memory remains a limit.
+
+## Verification on Update 6
+
+The native and Wasm builds used 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+The complete build with RUST_TREE unset succeeded. All seven base files
+matched snapshot 006. The compiler reported 1568 approved sites and 839
+residual checks. I found one coverage row for each of the six assigned
+paths across 651 tracked coverage files.
+
+The full check started with 196 tests. Of the 150 seeded changes, 22
+passed then. I strengthened the tests and repeated the replay and both
+mutation commands in a second scratch directory. The joined source,
+native library, generated bindings, Wasm and pinned JSONL were identical
+in both runs. See [evidence](evidence.json) for the first results and the
+rerun with the expanded tests.
+
+* All 205 K tests passed in each arm, with zero fuel exhaustion. All
+  133 answers matched on both native and Wasm. The Rust harvest ran 22
+  tests and reproduced 90 vectors, including 30 new audit cases. The
+  other 43 answers exercise typed diagnostics.
+* The million-plan comparison matched all 6,000,000 calls. There were
+  182,920 nameless-record refusals among 426,830 option refusals.
+  A separate million name pairs agreed.
+* All 40 directed trials failed at least one test. The [final
+  sample](mutation-results.tsv) rejected 147 of 150. The other three
+  are [equivalent changes](mutation-survivors.tsv). Changing the name
+  word offset to subtract zero is an identity. Comparing one scalar
+  past the end breaks on the sentinel. A successful serialized JSON
+  value always occupies at least one byte.
+* Two of the 147 rejections reached the 15-second Wasm execution limit.
+  One removed the successful exit from growing normalization storage.
+  The other removed the error exit from a JSON member scan. I stopped
+  that stalled trial manually in the first run. The timed rerun records
+  both edits separately under `audit.execution_timeouts`. The unmodified
+  copies all completed within the limit.
+
+Additional tests distinguish fetch-owned names from app names, zero-length
+spans at EOF, empty graph records, diagnostics with invalid boolean or
+branch tags, an editor with no result space and short destinations during
+token generation. They check the private success flag as well as public
+error text. The real Upload projection verifies that dictionary options
+apply only to the named extension. A summary probe discovers a lower-ID
+record through a higher-ID parent before publishing either body.
+
+The [raw timings](bench.json) and [comparison](research.md) show a
+median K writer time of 11.58 ms on 4000 shapes and 94.89 ms integrated.
+The paired median ratios were 2.83 and 9.84 respectively. Rebuilding
+the index after a short output buffer still costs time. Preserve shipping
+Rust. No performance parity or independent confirmation is claimed.
+
+The full command exited 1 for the two suites and initial mutation
+findings. Commit fea6ec8c6 preserves its first report and TSV. The
+subsequent replays resolved those mutation findings. Stock and adapted
+Rust each passed 2295 tests and failed the same 116. All 21 assigned
+and 19 dependent cases passed. The two live runs each compared 3032
+answers or batches. All 3032 skipped-call controls were rejected.
+Coverage stays at rung 2 or below. The two remaining test-file gaps
+are described in [blockers](BLOCKERS.md).

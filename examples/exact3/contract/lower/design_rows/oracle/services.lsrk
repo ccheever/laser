@@ -1,0 +1,48 @@
+@export_abi
+pub fn test_cl_design_rows_review() -> bool:
+  var c: FixedArray[u64,6]=fixed_new()
+  c[5]=77
+  var ends: FixedArray[u32,3]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  ends[2]=3
+  var s: FixedArray[u32,3]=fixed_new()
+  var a: FixedArray[u32,2]=fixed_new()
+  a[0]=1
+  a[1]=CL_NONE
+  var p: FixedArray[u32,14]=fixed_new()
+  p[1]=1
+  p[2]=1
+  p[3]=2
+  p[7]=1
+  var ids: FixedArray[u32,2]=fixed_new()
+  if cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice())!=8589934594: return false
+  if p[1]!=0 or p[2]!=0 or p[3]!=2 or a[0]!=0 or a[1]!=CL_NONE or ids[1]!=1: return false
+  if cl_rows_review(first: true,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice())!=3: return false
+  if cl_rows_review(first: true,stale: true,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice())!=0: return false
+  if cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice().take_mut(13),edit ids: ids.as_mut_slice())!=18446744073709551615: return false
+  if cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice().take_mut(2),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(2))!=18446744073709551615: return false
+  if cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(1))!=18446744073709551615: return false
+  if cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice().take(5),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice())!=18446744073709551615: return false
+  p[3]=3
+  if cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice())!=18446744073709551615: return false
+  p[3]=2
+  a[0]=3
+  if cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice())!=18446744073709551615: return false
+  a[0]=CL_NONE-2
+  return cl_rows_review(first: false,stale: false,reached: 1,cells: c.as_slice(),ends: ends.as_slice(),edit sites: s.as_mut_slice(),edit after: a.as_mut_slice(),edit places: p.as_mut_slice(),edit ids: ids.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_design_rows_service() -> bool:
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 0,inherited: true,unread: false,fonts: true,computed: false,numeric: 0)!=0: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 0,inherited: false,unread: true,fonts: true,computed: false,numeric: 0)!=1: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 0,inherited: false,unread: false,fonts: true,computed: false,numeric: 0)!=8: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 1,inherited: false,unread: false,fonts: true,computed: false,numeric: 0)!=9: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 2,inherited: false,unread: false,fonts: true,computed: false,numeric: 0)!=10: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 1,inherited: false,unread: false,fonts: false,computed: false,numeric: 0)!=10: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 2,inherited: false,unread: false,fonts: true,computed: false,numeric: 2)!=6: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 1,inherited: false,unread: false,fonts: false,computed: false,numeric: 1)!=7: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 2,inherited: false,unread: false,fonts: false,computed: false,numeric: 1)!=CL_NONE: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 3,inherited: false,unread: false,fonts: true,computed: false,numeric: 1)!=CL_NONE: return false
+  if cl_rows_service(name: b"padding",target: 0,ancestors: 1,completed: 1,inherited: false,unread: false,fonts: false,computed: false,numeric: 3)!=CL_NONE: return false
+  return true

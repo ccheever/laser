@@ -49,7 +49,7 @@ error location. Cancel discards scratch and a retry starts with fresh lengths.
 
 ## Runtime contract
 
-`sources.txt` selects 19 production files, 1,985 lines. The lead join
+`sources.txt` selects 19 production files, 2,013 lines. The lead join
 supplies the shared rows, snapshot 006 base helpers, lexer tokens, tree
 vocabulary, members and cursor. There is no separate runtime dependency
 on exact-motion in the nine Rust modules. The group builds without Rust

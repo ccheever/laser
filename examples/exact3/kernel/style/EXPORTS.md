@@ -1,0 +1,154 @@
+# Shared style interfaces
+
+These files are relative to the style directory. Copy each published
+file unchanged beside its consumers. Import each record directly from
+its defining file. Keep the layout of a published record fixed. The
+older declarations in types.lsrk remain frozen.
+
+## Comparison expressions
+
+Import KsComparisonPool and KsComparisonView from shared/records.lsrk
+and the following public operations from shared/comparison.lsrk.
+[The cross-file tests](shared/comparison_tests.lsrk) show the imports
+and exact argument labels.
+
+| Entry | Contract |
+|---|---|
+| ks_comparison_new | Return an empty owner for a separate u64 backing array. |
+| ks_comparison_insert | Pass the owner and its data with edit, a nonzero u64 identity and one immutable tree. Zero rejects invalid input or conflicting content. A result above capacity requests that many words and preserves the previous prefix. Otherwise the insertion or identical reuse succeeded. |
+| ks_comparison_find | Borrow a block by full identity. A zero key in the view indicates absence. Read the half-open range starting at first with length words. |
+| ks_comparison_remove | Remove the entry and compact the live prefix. False means missing. Reacquire every view after an edit. |
+| ks_comparison_inputs | For a complete preorder tree return percentage and rem dependency flags in bits 0 and 1. |
+
+The pool holds used and count as u32. A view holds a u64 key and
+two u32 offsets, first and words. Give the operations initialized,
+nonaliasing buffers and a prefix maintained by the pool operations.
+The caller retains the whole buffer through its last read. No borrowed
+pointer is stored. A grow operation copies the used prefix. Release
+all storage together when the snapshot expires. A required size over
+u32::MAX cannot be supplied in one slice.
+
+Use the preorder pairs in [calc](calc/NOTES.md). This is a snapshot
+of evaluated environment leaves for one Env, after substitution of
+text entries. The object stores and selects those trees. It does not
+parse CSS or mint a new global identity. A key cannot be reused with
+different leaves in the same snapshot.
+
+## Authored colors
+
+Import KsColorTable, KsPackedColor and the six public functions
+below from [shared/color.lsrk](shared/color.lsrk). The
+[tests](shared/color_tests.lsrk) are a separate importing module.
+Keep tags and payloads in equal-length, disjoint u32 and u64 buffers.
+KsColorTable.count is the length of the initialized prefix. A table
+owns its entries and borrows the buffers for each operation. Discard
+the buffers together or copy that prefix to grow. A referenced
+registry entry must outlive the last use of the color.
+
+| Operation | Contract |
+|---|---|
+| ks_color_table | Return an empty table. |
+| ks_color_pack | Convert the five fields of KsColorValue in types.lsrk into KsPackedColor. Ignore unused lanes. Invalid tags or values outside their lane return tag 7. |
+| ks_color_valid | Check the tag and width of an already packed color. No registry lookup is implied. |
+| ks_color_set | Edit the table and both buffers. Append at count or replace a live row. A gap, full append or invalid value leaves all three unchanged. |
+| ks_color_get | Read by index. Return tag 7 outside the live prefix. |
+| ks_color_find | Return the first matching tag and payload or count when absent. |
+
+KsPackedColor holds tag as u32 and bits as u64. Tags 0 and 1 store
+a fixed RGBA word or two words with light below dark. Tag 2 is a u8
+role. Tags 3, 4 and 6 are u16 platform, wide and profile IDs. Tag 5
+holds three raw signed 16-bit components from the low end followed
+by u8 alpha. All unused high bits are zero. The registry owns the
+target of each ID. A table keeps the authored value independent of
+theme, appearance and display color space.
+
+## Vendoring linked APIs
+
+From the kernel/style directory run the following command with the
+destination in the consumer's directory. It writes a self-contained K
+module from the production sources and their selected providers. It
+reads no Rust source or build output. Vendor the resulting api.lsrk
+unchanged beside the consumer and import the symbols directly. List
+several entries in one command to share one copy of the declarations.
+With no entries the command includes every linked API. The generator
+uses the source snapshot at the commit being vendored.
+
+```
+python3 -B shared/vendor.py /path/to/api.lsrk value
+```
+
+### StyleValue for contract/lower
+
+Vendor entry `value` from [value.lsrk](shared/linked/value.lsrk).
+See [the importing example](shared/oracle/value_tests.lsrk). Import
+KsStyleValue, KsStyleLink, ks_style_value_new, ks_style_value_set,
+ks_style_value_store, ks_style_value_read, ks_style_value_find,
+ks_style_validate and ks_style_css.
+
+KsStyleValue retains its types.lsrk fields. Tags in order are number
+(f64 bits), text (immutable pool ID), percentage (f64 bits), auto
+and a pair of f32 bits. New returns auto. Set rejects an unknown tag
+before editing. Store takes a u64 slice of at least three words,
+three per entry. Read returns tag 5 outside that prefix. Find compares
+the active fields by bits and returns the first index or the number
+of complete entries. The caller retains the exact text for each ID.
+
+Pass a StyleId bit, effective value after metric and theme substitution,
+the matching text, the motion link bit and 1,305 f64 scratch elements
+to ks_style_validate. The result fields in order are style, status,
+detail, first, count, tag, a and b, all u32. First and count locate
+the offending source bytes when available. Detail reports the codec,
+constraint or provider diagnostic. Nonzero statuses are unknown
+property (1), wrong kind (2), disallowed value or range (3), bad
+color (4), motion grammar or linkage (5), invalid UTF-8 (6), unknown
+enum (7), short motion buffer (8), or requested codec (9).
+
+On success, pass the result and the same text to ks_style_css.
+It returns the byte count needed. Retry short output. All ones
+rejects an unsuccessful link. Numeric dimensions, absolute units,
+viewport, relative em/rem, intrinsic lengths, line height, integers,
+pairs and fixed colors have typed writers. The linked motion parsers,
+scheme pairs, wide colors and simple enum names retain their accepted
+spelling. The exit row rejects paused and non-ending animations.
+
+The link covers these families, without claiming the full generated
+StyleProps setter. Status 9 still needs the indicated grammar, including
+composite CSS and unresolved calculation text. Registry-backed colors
+must already have their theme or profile resolved. The consumer
+supplies the original byte span until the last read. The request
+accounts for 4,099 consumer lines.
+
+### StyleTree for contract/cli
+
+Vendor entry `tree` from [tree.lsrk](shared/linked/tree.lsrk).
+Import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set,
+ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root and
+ks_style_tree_error. The [consumer](shared/oracle/tree_tests.lsrk)
+shows the buffer and argument order. The request covers 1,842 lines.
+
+Start with ks_style_tree_new. Each operation occupies eight u32s
+corresponding to the fields of KsStyleOp. Use ks_style_op_set to
+encode one. First and count address the child IDs. Pass the last
+published batch and its immutable graph columns plus independent
+staging buffers to ks_style_tree_apply. A batch returns seven u32
+fields, status, operation, id, required, nodes, edges and roots.
+On success publish the returned lengths and all staged buffers
+together. On failure discard all staging, including the action
+prefix. No prior graph column changes. The original per-operation
+style kernel retains earlier edits on error. This extra transaction
+boundary is specific to the CLI.
+
+Use two u64 node words and at least two u64 index slots per node,
+one u32 per edge plus a count for each nonempty list, and one
+u32 per root. Allow one u64 action per operation. The caller
+retains property and patch payloads. Consume actions in order
+after success, using the codes in [tree/NOTES.md](tree/NOTES.md).
+The batch owns graph changes and payload destinations. It does
+not itself evaluate a binding or resolve a typed patch.
+
+Status 6 or 7 supplies the failed operation index and node ID.
+ks_style_tree_error renders the matching kernel error. Status
+8 through 11 gives the requested column size, 12 indicates
+malformed storage or input, and 14 requests more actions.
+ks_style_tree_find returns a one-based slot or zero. A valid
+root has bit 32 set above its full u32 ID. Zero means absent.

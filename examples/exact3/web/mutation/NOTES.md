@@ -1,28 +1,38 @@
 ## For the lead
 
-Build the production paths in order. Keep the base implementation and
-the plan reader in the same unit for the reader's no_alloc proof. The
-assembler coalesces unchanged vendor bytes. The standalone runner draws
-two unchanged functions for inline script escaping from sanitize.
+The mutation order includes unchanged draw/bytes, draw/turn, routing/bytes
+and routing/transport. Coalesce duplicate declarations with their owning
+groups, as for the plan reader. Keep the WebTransport import from types.
+The save witnesses and legacy column checks use oracle/saves/order only.
+They do not enter the joined web artifact.
 
-No shared record change is needed. Merge b293dd7b5 brought in the
-modules shift fix. Assembled with the updated lead tooling, sanitize,
-shapes, active, sources, modules and mutation pass the combined build.
-The order-gates and loader-to-frame tests use the actual sibling
-definitions. The earlier preview.lsrk LSR0105 is resolved in this tree.
+The new rows are private to this group and declared once in
+code/mutation_rows.lsrk. The standalone release imports this file.
+WebMutationCode borrows one plan generation. The owner must preserve
+the code pool and its id space until the last visited row. A successful
+activation publishes its normal bytes, optional editable copy, view
+range and split coordinates together. A failed draft publishes none.
 
-The route to a full script still needs the selected plan, active handler
-ranges and resource inputs, plan facts cache, source request and
-transport emitters, authorization, drawing turn, binding, region, shape,
-page, control and census state. The group has a private worklist over
-raw plan code now. It borrows row descriptors from the selected view.
-The K entry points own the transforms and recognition on these inputs.
-The adapter owns data extraction and the remaining Rust script phases.
-The activation consumer must hold a single generation until success,
-retain offsets with the corresponding buffer only and discard the draft
-on failure. No caller-visible mutation precedes the final K write.
+Three projections would let the group consume existing u32 handles.
 
-The active, resource and request owners also gate replay. The sole
-unobserved template test exercises resource::request_mount alone.
-The saves product includes comparisons implemented wholly by the
-reference engine. A passing Cargo test alone does not prove a K call.
+* For WebPage.region_edits, provide a page-owner append that accepts the
+  checked byte range, original text, optional replacement and generation.
+  Keep both shifts and the final page commit under that owner.
+* For WebPlan.plan, provide the selected view's active handler code ranges
+  and resource inputs in plan order. Include derive owner presence,
+  selected regions and slot initializers. The mutation worklist accepts
+  kind, id, offset and length. Do not include the same handler from an
+  inactive arm.
+* For WebCensus.sites, provide the site values and keys by generation in
+  the census owner's order. The local converter supplies preorder rows
+  with tag, start, end and bits into a borrowed UTF-8 pool. Document the
+  scalar representation and member counts when sharing this projection.
+
+This calls for accessor functions over existing handles. No change to
+the numeric layout of types.lsrk is needed. See repro for the three
+places where treating the handle as the payload fails.
+
+The request_mount operation now calls web_sources_request_mount.
+Include sources when joining mutation. The JSON
+writer uses base and the inline-script helper from sanitize. The
+history audit uses the unmodified digest snapshot in the test unit.

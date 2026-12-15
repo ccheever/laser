@@ -1,0 +1,195 @@
+# Shared Contract type operations
+
+Use the files below as siblings, importing each named type from
+its defining file. Public record layouts stay fixed. The original
+[handle schema](shared.lsrk) remains available to existing consumers.
+No handle or byte range crosses its check's lifetime.
+
+## Type payloads
+
+[shared/type_rows.lsrk](shared/type_rows.lsrk) supplies `CtTypeRow`.
+The four words are `tag`, `start`, `count` and `aux`, all `u32`.
+Offsets are absolute in the borrowed input. A returned word count
+excludes uninitialized capacity.
+
+| Operation | Contract |
+|---|---|
+| `ct_type_create` | Construct one row with a tag from 0 to 13. |
+| `ct_type_edit` | Write a row at a word offset with four words available. |
+| `ct_type_find` | Read a row at a word offset with four words available. |
+| `ct_type_decode` | Pass a bounded start and byte length, plus editable word storage. Read the returned prefix only on success. Retry 4294967294 with more space. Discard malformed input on 4294967295. |
+
+The payload is a preorder forest. Lengths, arities and limits use
+little-endian u32 words. Tag 0 has an enum arity and length-prefixed
+UTF-8 names, projected as tag 13 rows. Tags 1, 2 and 10 have a name.
+Tag 1 adds a carrier byte in `aux`. Tags 3 through 6 mean number,
+string, bool and unit. Tags 7 through 9 have one child for option,
+list and bounded list. The last stores its limit in `aux` before its
+child. Tag 11 has a presence byte in `aux` and, when present, an
+arity and that many child types. Tag 12 means unknown. Named rows
+use `start` and `count` for byte ranges. Containers use `count` for
+arity. The encoder supplies valid UTF-8. A tag 13 byte in the input
+is invalid. [Sibling tests](shared/test_types.lsrk) cover exact-fit
+storage, nested and empty arguments, malformed counts and truncation.
+
+## Stable types for contract/lower
+
+Vendor [shared/inferred.lsrk](shared/inferred.lsrk) unchanged. It has
+no sibling dependencies. Import `CtInferred`, `ct_ty_create`,
+`ct_ty_intern`, `ct_ty_find` and `ct_ty_coercion`. The owner lends
+a u32 table of 3 + 4 × capacity words and a separate u32 edge array.
+Initialize once per generation. Preserve both prefixes when growing.
+IDs are zero-based and immutable. Interning equal types returns the
+original ID even at capacity. Edit the table only through intern.
+An insertion returns 4294967295 for insufficient space or 4294967293
+for invalid input. Never publish either as a successful ID.
+
+`CtInferred` has seven u32 fields in order, `generation`, `status`,
+`ty`, `tag`, `first`, `count`, `aux`. Pass the generation and ID to
+`ct_ty_find`. Status 0 means absent (ID 4294967295), 1 failed
+inference (4294967294), 2 present and 3 invalid or stale. Unknown
+is a present type with tag 12. Use the same name IDs everywhere in
+one generation. Tag 1 stores entity in `first` and carrier in `aux`
+(0 string, 1 number). Tags 2 and 10 use `first` for a name. Tags 7
+through 9 use a child ID and 9 also stores the bound in `aux`.
+Tag 0 takes ordered member name IDs. Tag 11 takes ordered parameter
+IDs, with `first` set to 0 for known arity or 4294967295 for a
+wildcard. For vectors the result uses `first` and `count` as an
+edge range. Unused inputs are zero and unused item slices empty.
+
+`ct_ty_coercion(have:, want:)` returns 1 for canonical ToString
+only at a number-to-string boundary with the same entity, 0 for
+no conversion, 2 for a failed result, 3 for invalid or cross-file
+input and 4 for absence. Type checking still decides assignability.
+See [test_inferred.lsrk](shared/test_inferred.lsrk).
+
+## Checked lexical scopes for contract/lower
+
+Vendor [shared/lexical.lsrk](shared/lexical.lsrk) unchanged. It has
+no dependencies. Import `CtResolution`, `ct_scope_create`,
+`ct_scope_child`, `ct_scope_edit` and `ct_scope_resolve`.
+Use u32 loans of 3 + 4 × frames and 4 × bindings. Both buffers
+stay on the file generation that owns the spelling and type IDs.
+
+1. `ct_scope_create` makes frame 0. Append declarations with
+   `ct_scope_edit` at zero-based positions in source order. Reusing
+   a position replaces that declaration. A false result changes
+   nothing. A type ID must denote a present inferred type.
+2. `ct_scope_child` takes a parent frame ID and kind (0 ordinary,
+   1 region, 2 call). The new frame becomes the only editable frame.
+   An older frame remains available for lookup or a sibling branch.
+   The result is the new scope ID, 4294967295 for capacity, or
+   4294967293 for invalid input.
+3. `ct_scope_resolve` looks up a spelling ID from the supplied scope.
+   It returns the first declaration in the innermost matching frame.
+   The seven u32 fields of `CtResolution` are `generation`, `status`,
+   `scope`, `frame`, `kind`, `index` and `ty`. Status 2 is a match,
+   0 is unbound and 3 is invalid. Only read the last four fields on
+   a match. Kinds 0 through 10 are Slot, Derive, Resource, Mutation,
+   Action, Prop, Param, Item, Index, Bound and Local. For Item, Index
+   and Bound the index counts intervening regions. For the others it
+   is the declaration ID. Use `ct_ty_find` to read the type.
+
+[The sibling tests](shared/test_lexical.lsrk) cover all eleven kinds,
+a call nested inside a local, duplicate names, sibling isolation,
+retyping, branch depth, exhausted buffers and stale generations.
+
+## Checked file for contract/cli and contract/lower
+
+Vendor [shared/checked.lsrk](shared/checked.lsrk) unchanged. This
+module has no imports. The checker owns a seven-word file header,
+nine u32s per expression and seven per refusal. Keep those loans,
+the input document, expansion, types and name table alive together.
+Give each new file check a fresh generation below 4294967295.
+Publish only after populating all companion stores. Use the same
+header and storage on every call. Copying a lease does not extend
+the file lifetime.
+
+| Phase | Functions and records |
+|---|---|
+| Begin | `ct_checked_create` records the generation, authored file ID, expansion ID and type store ID. A failed check may lack an expansion or type store. |
+| Populate | `ct_checked_edit` inserts or updates a `CtCheckedExpr` by occurrence and lexical scope. `ct_checked_refuse` appends a `CtRefusalSite` in reporting order. Each returns false without modifying the store on invalid input or insufficient space. |
+| Publish | `ct_checked_seal` closes the writer. `ct_checked_find` returns a `CtFileLease`. Status 2 denotes success, 1 a check with refusals, 3 a missing or stale lease. |
+| Read | `ct_checked_lookup` returns the expression slot for an occurrence and scope, 4294967295 for absence or 4294967293 for misuse. Enumerate `ct_checked_expression` and `ct_checked_refusal` by zero-based slot. |
+| End | `ct_checked_release` invalidates future reads and edits. Discard previously borrowed views before reclaiming storage. |
+
+All fields are u32, in the following order.
+
+* `CtFileLease` holds `generation, status, file, expanded, types,
+  expressions, refusals`. The last two are counts. `file` always
+  identifies the original file before expansion.
+* `CtCheckedExpr` holds `occurrence, scope, ty, purity, external,
+  expanded, span, kind, index`. Occurrences distinguish repeated
+  syntax even at one span. `expanded` identifies the typed expansion
+  occurrence. `ty` uses the inferred IDs above. Purity is 0 unknown,
+  1 pure, 2 impure. `external` is 0 for no external call or the
+  checker-supplied nonzero call tag. `kind` and `index` identify
+  the resolved reference in lexical numbering. A missing reference,
+  span or expansion uses 4294967295. An invalid read has that
+  occurrence and type ID 4294967293.
+* `CtRefusalSite` holds `code, message, occurrence, line, col,
+  end_col, source_id`. The first two identify the diagnostic texts.
+  Invalid reads use code 4294967295.
+
+The writer takes checked facts. It does not run syntax expansion,
+infer purity from a spelling or invent type IDs. The caller supplies
+the checker results. See [test_checked.lsrk](shared/test_checked.lsrk).
+
+## Shapes and field order for contract/lower
+
+Vendor [shared/checked_shapes.lsrk](shared/checked_shapes.lsrk) and
+[shared/checked.lsrk](shared/checked.lsrk) as siblings. Keep the
+directory of 3 + 3 × shapes words and field buffer of 2 × fields
+words on the same file lease. All words and record fields are u32.
+
+During construction call `ct_shapes_create` with the open header.
+`ct_shape_declare` returns a zero-based ID. It rejects duplicate
+shape names and stale leases with 4294967293, or returns 4294967295
+for exhausted capacity. Add fields in declaration order with
+`ct_shape_edit`. A position below the count replaces a field.
+Only the last shape can grow. A false result leaves the store intact.
+
+After `ct_checked_seal`, `ct_shape_find` maps a name to a
+`CtCheckedShape` with `generation, status, shape, name, count`.
+Read positions from zero to count exclusive with `ct_shape_field`,
+or get the first matching name with `ct_shape_lookup`. Both return
+`CtCheckedField` with `status, position, name, ty`. Status 2 means
+found, 0 missing and 3 invalid. A failed check exposes refusals
+through the file interface and never publishes its shapes. Read
+`CtCheckedExpr.kind` and `index` for resolved references and
+`CtFileLease.file` for the authored document. See
+[test_checked_shapes.lsrk](shared/test_checked_shapes.lsrk).
+
+## Ternary memo for contract/lower
+
+Vendor [shared/ternaries.lsrk](shared/ternaries.lsrk) unchanged.
+The file has no dependencies. Use 3 + 4 × visits words, with one
+buffer per outer inference on the active file generation. The
+syntax lease supplies occurrence IDs, never pointer values. Distinct
+syntax occurrences may have the same coordinates.
+
+1. Call `ct_ternary_create` on entry to the outermost ternary. The
+   outer slot is 0. Retain its occurrence and lexical scope.
+2. Call `ct_ternary_visit` once for each visited nested ternary,
+   passing the still-open parent slot, occurrence and current scope.
+   Keep its returned slot. Grow and retry on 4294967295. Invalid
+   state or input returns 4294967293.
+3. On nested return use `ct_ternary_edit` once with the resulting
+   inferred ID or 4294967294 for failure. End the outer call with
+   `ct_infer_recording_ternaries` and the outer result ID. It returns
+   the visit count, or zero for an invalid close. An outer failure
+   marks open ancestors failed. Completed siblings retain their
+   individual IDs. No unvisited branch acquires an entry.
+4. Read `ct_ternary_at` in slot order. Every result is a
+   `CtTernaryEntry` of seven u32s, `generation, status, slot, parent,
+   occurrence, scope, ty`. Status 2 has an ID, 1 records failed
+   inference, 0 is absent and 3 invalid. The root has parent
+   4294967295. Use slots for a linear traversal. `ct_ternary_find`
+   scans by occurrence and scope for isolated queries.
+   `ct_ternary_results` counts failures or successes using the
+   supplied boolean to choose one of two named K predicates.
+
+The recorder consumes the inference walk's visit and return events.
+It replaces the pointer-keyed memo. The checker remains responsible
+for computing the condition, unification and branch type. See
+[test_ternaries.lsrk](shared/test_ternaries.lsrk).

@@ -1,0 +1,16 @@
+pub fn test_xcli_migration_list_failure() -> bool:
+	facets fuel
+	var st: FixedArray[u32,8]=fixed_new()
+	var lines: FixedArray[u8,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	st[0]=3
+	if xcli_migrate(inventory: false,prior: true,reply: 1,listed: 0,truncated: false,root: b"p",file: b"",source: b"",data: b"no",edit st: st.as_mut_slice(),edit lines: lines.as_mut_slice(),edit d: d.as_mut_slice())!=0: return false
+	return st[0]==6 and d.as_slice().eq_at(25,b"Cannot inspect p: no")
+
+pub fn test_xcli_migration_bad_issue() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var p: u32=0
+	if xcli_m_issues(file: b"a",issues: b"x",manifest: false,edit d: d.as_mut_slice(),edit p:)!=-2: return false
+	if xcli_m_issues(file: b"",issues: b"x",manifest: true,edit d: d.as_mut_slice(),edit p:)!=-2: return false
+	return xcli_m_issues(file: b"",issues: b"\x00\x00\x00\x00",manifest: true,edit d: d.as_mut_slice(),edit p:)==-2

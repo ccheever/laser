@@ -2,7 +2,7 @@
     let mut names=b"start".to_vec();
     let mut bytes=Vec::new();
     let (mut desc,mut keys)=(Vec::<u64>::new(),Vec::<u64>::new());
-    for (path,kind,s,m) in &held {
+    for ((path,kind,s,m),key) in held.iter().zip(picture_keys) {
         let a=names.len();
         names.extend(path.as_bytes());
         let b=names.len();
@@ -10,9 +10,7 @@
         let start=bytes.len();
         bytes.extend_from_slice(&m.record);
         let joint=keys.len();
-        if let Some(key)=picture_joint_keys.get(&fnv1a(path.as_bytes())){
-            for (enc,id) in key{keys.extend([*enc as u64,*id]);}
-        }
+        keys.extend(key);
         let [cols,rows]=s.grid.unwrap_or([1,1]);
         desc.extend([a as u64,b as u64,names.len()as u64,*kind as u64,m.digest,start as u64,bytes.len()as u64,
             s.whole.is_some()as u64,s.keepers.unwrap_or(1)as u64,cols as u64,rows as u64,m.source[0]as u64,m.source[1]as u64,
@@ -91,9 +89,8 @@
     paths.resize(length as usize,0);
     assert_eq!(ab_bridge::ab_paths(&names,&desc,&sorted,&order,&groups,&mut paths).unwrap(),length);
     let paths=String::from_utf8(paths).unwrap();
-    let raw=extra_variants.iter().flat_map(|v|[v.handle,v.digest,v.bytes as u64,v.encoding as u64]).collect::<Vec<_>>();
-    let mut indices=vec![0;extra_variants.len()];
-    assert_eq!(ab_bridge::ab_order_rows(&raw,4,true,&mut indices,&mut vec![0;extra_variants.len()]).unwrap(),0);
+    let mut indices=vec![0;raw.len()/4];
+    assert_eq!(ab_bridge::ab_order_rows(&raw,4,true,&mut indices,&mut vec![0;raw.len()/4]).unwrap(),0);
     let variants=indices.iter().flat_map(|i|&raw[*i as usize*4..][..4]).copied().collect::<Vec<_>>();
     let write=|dst:&mut[u8]|ab_bridge::ga_write_catalogue(manifest.layer,pools[0],pools[1],&sorted,&rects,&variants,dst).unwrap();
     let mut catalogue=vec![0;write(&mut [])as usize];
@@ -102,10 +99,7 @@
     for a in &inputs.declared{
         let p=names.len();
         names.extend(a.path.as_bytes());
-        let mut mask=0;
-        if !a.code{
-            for name in &a.facts{mask|=1<<FACT_NAMES.iter().position(|n|n==name).expect("checked");}
-        }
+        let mask=a.facts.iter().fold(0,|mask,name|ab_bridge::ab_fact_bits(mask,a.code,name.as_bytes()).unwrap());
         requests.extend([p as u32,names.len()as u32,mask]);
     }
     let mut facts=vec![0;4+25*count];

@@ -1,0 +1,109 @@
+// Decode the platform, construct install names and resolve each image's
+// requirements before allowing that image to be staged.
+fn at_packages_piece(edit dst: Slice[u8], edit n: u64, v: Slice[u8]) -> bool:
+	facets fuel
+	return at_packages_arg(a: v, b: b"", edit dst:, edit n:)
+
+fn at_packages_image_target(s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let mark=base_find(s:, needle: b"-apple-", start: 0)
+	if mark<0:
+		return at_packages_append(edit dst:, edit n:, v: b"invalid Apple target")
+	let arch=as_u32(mark)
+	let os=s.tail(arch+7)
+	let mac=os.len>=5 and os.eq_at(0,b"macos")
+	if not mac and (os.len<3 or not os.eq_at(0,b"ios")):
+		let _=at_packages_append(edit dst:, edit n:, v: b"unknown Apple target ")
+		return at_packages_append(edit dst:, edit n:, v: s)
+	let _=at_packages_append(edit dst:, edit n:, v: b"\x00")
+	let _=at_packages_piece(edit dst:, edit n:, v: s.take(arch))
+	if mac:
+		let _=at_packages_piece(edit dst:, edit n:, v: b"MACOS")
+		return at_packages_piece(edit dst:, edit n:, v: os.tail(5))
+	if os.len>=13 and os.eq_at(os.len-10,b"-simulator"):
+		let _=at_packages_piece(edit dst:, edit n:, v: b"IOSSIMULATOR")
+		return at_packages_piece(edit dst:, edit n:, v: os.tail(3).take(os.len-13))
+	let _=at_packages_piece(edit dst:, edit n:, v: b"IOS")
+	return at_packages_piece(edit dst:, edit n:, v: os.tail(3))
+
+fn at_packages_dependencies(s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	var p: u32=0
+	var line: u32=0
+	while p<s.len:
+		var start=p
+		var end=p
+		var word=false
+		while p<s.len and s[p]!=10:
+			let scalar=base_scalar(s:, at: p)
+			let next=as_u32(scalar>>32)
+			if not base_whitespace(as_u32(scalar)):
+				if not word: start=p
+				word=true
+				end=next
+			p=next
+		if p<s.len: p+=1
+		line+=1
+		if line<3: continue
+		let row=s.tail(start).take(end-start)
+		if (row.len>=9 and row.eq_at(0,b"/usr/lib/")) or (row.len>=16 and row.eq_at(0,b"/System/Library/")): continue
+		let stop=base_find(s: row, needle: b" (compatibility", start: 0)
+		if stop<0:
+			let _=at_packages_piece(edit dst:, edit n:, v: row)
+		else:
+			let _=at_packages_piece(edit dst:, edit n:, v: row.take(as_u32(stop)))
+	return true
+
+fn at_packages_image_write(mode: u8, s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if mode==0: return at_packages_image_target(s:, edit dst:, edit n:)
+	if mode==1:
+		let _=at_packages_append(edit dst:, edit n:, v: b"@rpath/")
+		let _=at_packages_field(s:, p: 0, edit dst:, edit n:)
+		let _=at_packages_append(edit dst:, edit n:, v: b".framework/")
+		let version=ms_end(s:, p: 0)
+		if version<s.len:
+			let _=at_packages_append(edit dst:, edit n:, v: b"Versions/")
+			let _=at_packages_field(s:, p: version, edit dst:, edit n:)
+			let _=at_packages_append(edit dst:, edit n:, v: b"/")
+		return at_packages_field(s:, p: 0, edit dst:, edit n:)
+	if mode==2: return at_packages_dependencies(s:, edit dst:, edit n:)
+	let _=at_packages_piece(edit dst:, edit n:, v: b"-Xlinker")
+	let _=at_packages_piece(edit dst:, edit n:, v: b"-rpath")
+	let _=at_packages_piece(edit dst:, edit n:, v: b"-Xlinker")
+	if base_find(s:, needle: b"-apple-macos", start: 0)>=0:
+		return at_packages_piece(edit dst:, edit n:, v: b"@executable_path/../Frameworks")
+	return at_packages_piece(edit dst:, edit n:, v: b"@executable_path/Frameworks")
+
+@export_abi
+pub fn at_packages_image(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>3: return AT_PACKAGES_INVALID
+	if mode==1:
+		let count=at_packages_fields(s:, start: 0)
+		if count!=1 and count!=2: return AT_PACKAGES_INVALID
+	else if base_validate(s)!=as_u64(s.len): return AT_PACKAGES_INVALID
+	var length: u64=0
+	let _=at_packages_image_write(mode:, s:, edit dst: dst.take_mut(0), edit n: length)
+	if length>as_u64(dst.len): return -as_i64(length)
+	var n: u64=0
+	let _=at_packages_image_write(mode:, s:, edit dst:, edit n:)
+	return as_i64(n)
+
+// Zero releases a stage operation. Otherwise return the first missing
+// dependency's one-based position in this image's ordered requirements.
+@export_abi
+pub fn at_packages_embed(ids, required: Slice[u8]) -> i64:
+	facets fuel
+	if at_packages_fields(s: ids, start: 0)==MS_NONE or at_packages_fields(s: required, start: 0)==MS_NONE: return AT_PACKAGES_INVALID
+	var p: u32=0
+	var row: i64=0
+	while p<required.len:
+		row+=1
+		let key=required.tail(p+4).take(required.read_u32_le(p))
+		var item: u32=0
+		while item<ids.len and not at_packages_option(s: ids, p: item, key:):
+			item=ms_end(s: ids, p: item)
+		if item==ids.len: return row
+		p=ms_end(s: required, p:)
+	return 0

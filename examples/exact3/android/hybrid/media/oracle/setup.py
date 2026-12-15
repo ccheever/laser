@@ -9,7 +9,7 @@ def module(pkg,name,s):
 
 def prepare(pkg,oracle):
     module(pkg,"answers",(oracle/"answers.rs").read_text()+"\n"+(oracle/"capture.rs").read_text())
-    module(pkg,"loan",(oracle/"adapter/loan.rs").read_text())
+    module(pkg,"loan",(oracle/"index_reference.rs").read_text()+(oracle/"adapter/loan.rs").read_text())
     extra(pkg,oracle)
     for i,(name,ty,stem) in enumerate(MODULES,1):
         p=pkg/f"src/{name}.rs"
@@ -51,6 +51,8 @@ pub fn encode_symbol(source:&str)->Option<String>{
 def extra(pkg,oracle):
     with (pkg/"src/lib.rs").open("a") as out:
         out.write("\n"+(oracle/"boundaries.rs").read_text())
+        if (pkg/"src/ah_loan.rs").read_text().find("pub struct Live(")>=0:
+            out.write("\n"+(oracle/"index_tests.rs").read_text())
 
 def trace_counts(work):
     p=work/"trace.txt"
@@ -61,7 +63,14 @@ def trace_counts(work):
 
 def install(pkg,oracle):
     load=lambda n:(oracle/"adapter"/(n+".rs")).read_text()
-    module(pkg,"loan",load("loan")+"\n"+load("publish"))
+    module(pkg,"loan",(oracle.parents[1]/"shared/oracle/live.rs").read_text()+load("loan")+"\n"+load("publish"))
+    lib=pkg/"src/lib.rs"
+    src=lib.read_text()
+    for field in ("live_videos","live_vectors","live_transforms"):
+        for old,new in (("BTreeSet<u32>","crate::ah_loan::Live"),("BTreeSet::new()","crate::ah_loan::Live::new()")):
+            assert src.count(field+": "+old)==1
+            src=src.replace(field+": "+old,field+": "+new)
+    lib.write_text(src)
     p=pkg/"src/symbols.rs"
     s=p.read_text()
     p.write_text(s[:s.index("use exact_schema")]+s[s.index("pub const VECTOR_PREFIX"):s.index("/// Resolve a")]+load("symbols"))
@@ -77,12 +86,17 @@ def install(pkg,oracle):
         sig=s[s.index(enc):s.index("{",s.index(enc))+1]
         flags="host_dark,ignore_colour_scope," if i==2 else "false,false,"
         live=f"live_{name}s" if i==1 else f"live_{name}"
+        sig=sig.replace("&mut BTreeSet<u32>","&mut crate::ah_loan::Live")
         p.write_text(prefix+sig+f"""
     let (x,src)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
     crate::ah_loan::publish({i},&x,&src,buf,{live});
 }}
 """+load(name))
     return {
+        "ah_live_index":("0","video","video_node_admits"),
+        "ah_live_publish":("true","video","video_node_admits"),
+        "ah_live_reset":("true","exact_android","ah_node_set_owner"),
+        "ah_live_has":("false","exact_android","ah_node_set_owner"),
         "ah_video_decode_video_tail":("0","video","video_node_admits"),
         "ah_video_encode_video_tail":("0","video","video_node_admits"),
         "ah_vectors_decode_vector_tail":("0","vectors","inline_svg_emits"),

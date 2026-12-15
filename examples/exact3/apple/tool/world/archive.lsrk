@@ -23,9 +23,10 @@ fn at_world_advance_row(edit j: Slice[u64], flags: u64) -> u64:
 // c.result is a child tag, is_file result, or successful exit bit.
 // c.error is 1 for spawn or I/O failure and 2 for a refused child.
 @export_abi
-pub fn at_world_archive(edit j: Slice[u64], c: Slice[u64], target: Slice[u8], count: u32, darwin, debug, snapshot: bool) -> u32:
+pub fn at_world_archive(edit j: Slice[u64], c: Slice[u64], target: Slice[u8], count: u32, darwin, debug, snapshot: bool, edit verified: Slice[u8]) -> u32:
 	facets fuel
-	if not at_world_identity(j:,c:): return 3
+	if not at_world_identity(j:,c:) or verified.len!=count: return 3
+	if j[2]!=0 and j[6]+j[7]!=as_u64(count): return 3
 	let phase=j[2]
 	var flags=j[16]
 	let result=c[4]
@@ -41,12 +42,17 @@ pub fn at_world_archive(edit j: Slice[u64], c: Slice[u64], target: Slice[u8], co
 	else if phase==2 and j[7]==0: next=at_world_after_bake(flags)
 	else if phase==3 and not error:
 		flags=flags&63
-		if result==1: next=at_world_advance_row(edit j:,flags:)
+		if result==1:
+			verified[as_u32(j[6])]=0
+			next=at_world_advance_row(edit j:,flags:)
 		else: flags=flags|32
 	else if phase==4:
 		if result==0: next=7
 		else: flags=flags|64
-	else if phase==9 and not error: next=at_world_advance_row(edit j:,flags:)
+	else if phase==9 and not error:
+		verified[as_u32(j[6])]=1
+		if (flags&64)!=0: verified[as_u32(j[6])]=3
+		next=at_world_advance_row(edit j:,flags:)
 	else if phase==10: next=at_world_after_bake(flags)
 	else if phase==11 and result==0: next=14
 	else if phase==13 and result!=0: flags=flags|16
@@ -91,3 +97,38 @@ pub fn at_world_declared(snapshot,two: bool,edit d: Slice[u8]) -> i64:
 	if snapshot: at_world_put(edit d:,edit n:,s: AT_WORLD_SNAPSHOT)
 	if two: at_world_put(edit d:,edit n:,s: AT_WORLD_CONTACT)
 	return at_world_done(n:,limit: d.len,bad: false)
+
+// A byte per world records successful verification, indexed by the
+// original BTreeMap order. The build cannot adopt an unverified path.
+fn at_world_product(edit t: Slice[u8],edit n: u32,index: u32,assets,selected: bool) -> bool:
+	facets fuel
+	if n>t.len or t.len-n<5: return false
+	var size: u32=1
+	if selected:
+		t[n+4]=1
+		let r=at_world_filename(index: as_u64(index),assets:,edit d: t.tail_mut(n+5))
+		if r<0: return false
+		size+=as_u32(r)
+	else: t[n+4]=0
+	at_world_word(edit d: t,edit n:,v: size)
+	n+=size
+	return true
+
+@export_abi
+pub fn at_world_assembled(s, verified: Slice[u8],edit t: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	var n: u32=0
+	for i in 0..<verified.len:
+		let next=at_world_end(s:,p:)
+		if next==0: return -4294967296
+		let end=at_world_end(s:,p: next)
+		if end==0: return -4294967296
+		at_world_put(edit d: t,edit n:,s: s.take(end).tail(p))
+		p=end
+		let tag=verified[i]
+		if tag!=0 and tag!=1 and tag!=3: return -4294967296
+		if not at_world_product(edit t:,edit n:,index: i,assets: false,selected: tag!=0): return -4294967296
+		if not at_world_product(edit t:,edit n:,index: i,assets: true,selected: tag==3): return -4294967296
+	if p!=s.len: return -4294967296
+	return at_world_source(s: t.take(n),edit d:)

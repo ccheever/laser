@@ -1,0 +1,40 @@
+// Exact Unix path bytes. No normalization, UTF-8 conversion or implicit
+// terminator. The owner lends initialized bytes and retains the row.
+pub record XtcPathBuffer:
+	used: u32
+
+pub fn xtc_path_new() -> XtcPathBuffer:
+	facets no_gc, fuel
+	return XtcPathBuffer(used: 0)
+
+pub fn xtc_path_equal(path: XtcPathBuffer, bytes, value: Slice[u8]) -> bool:
+	requires path.used<=bytes.len
+	facets no_gc, fuel
+	return path.used==value.len and bytes.eq_at(0,value)
+
+pub fn xtc_path_append(edit path: XtcPathBuffer, edit bytes: Slice[u8], part: Slice[u8]) -> u64:
+	requires path.used<=bytes.len
+	facets no_gc, fuel
+	let need=as_u64(path.used)+as_u64(part.len)
+	if need>as_u64(bytes.len): return need
+	for i in 0..<part.len:
+		bytes[path.used+i]=part[i]
+	path.used=as_u32(need)
+	return need
+
+// Unix PathBuf::push replaces the base for an absolute part. For a
+// relative empty part it still adds a separator unless one is present.
+pub fn xtc_path_push(edit path: XtcPathBuffer, edit bytes: Slice[u8], part: Slice[u8]) -> u64:
+	requires path.used<=bytes.len
+	facets no_gc, fuel
+	var prefix=path.used
+	if part.len>0 and part[0]==47: prefix=0
+	let separate=prefix>0 and bytes[prefix-1]!=47
+	var need=as_u64(prefix)+as_u64(part.len)
+	if separate: need+=1
+	if need>as_u64(bytes.len): return need
+	if separate:
+		bytes[prefix]=47
+		prefix+=1
+	path.used=prefix
+	return xtc_path_append(edit path:,edit bytes:,part:)

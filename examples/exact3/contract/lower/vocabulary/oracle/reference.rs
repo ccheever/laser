@@ -8,7 +8,7 @@ fn hex(data: &[u8]) -> String {
     s
 }
 fn emit(kind: &str, input: &str, val: Option<&str>) {
-    let result = val.map(|s|hex(s.as_bytes())).unwrap_or_else(||"-".into());
+    let result = val.map(|s| if s.is_empty() { "=".to_owned() } else {hex(s.as_bytes())}).unwrap_or_else(||"-".into());
     println!("{kind}\t{}\t{result}",hex(input.as_bytes()));
 }
 fn list<'a>(items: impl IntoIterator<Item=&'a str>) -> String {
@@ -57,6 +57,20 @@ fn main() {
         for value in items {
             emit("part",&format!("{key}\0{value}"),Some(if dataset::part_value(key,value) {"1"} else {"0"}));
         }
+    }
+    for value in ["box-shadow 110ms ease","all 1s","width 1s","box-shadow 1s, opacity 1s","box-shadow 1s; color:red","box-shadow 1s\n",
+                  "none","box-shadow 1s spring(1,2,3)","box-shadow 1s linear","box-shadow 1s cubic-bezier(.5,0,.5,1)","box-shadow 1s\u{7f}"] {
+        emit("motion",value,Some(if dataset::part_value("transition",value) {"1"} else {"0"}));
+    }
+    for g in src.split("fn gesture_attr_lowers_to_").nth(1).unwrap().split("gesture=\"").skip(1)
+            .map(|g|g.split('"').next().unwrap()).chain(["","tap()","detents(translate, 1, 0)", "pan(", "tap())","unknown()",
+                "swipe(sideways)","tap(); sequence(0, 0)","tap(); pan(); require-failure(0,1); require-failure(1,0)"]) {
+        let msg=exact_motion::gesture::parse_gesture_dsl(g).err().map(|e|e.to_string()).unwrap_or_default();
+        emit("gesture",g,Some(&msg));
+    }
+    for s in ["","none","none ","0 0 red","red 0 0","blue inset 0 0","1px 2px -3px red","1px 2px 3px -1px red",
+              "1px 2px","0 0 unknown","0 0 red,0 0 blue","red 1px", "red 0 inset 0", "0 0 red,0 0 red,0 0 red,0 0 red,0 0 red,0 0 red,0 0 red,0 0 red,0 0 red"] {
+        emit("shadow",s,Some(if dataset::part_value("box-shadow",s) {"1"} else {"0"}));
     }
     for (i,&(decl,key,prop)) in pc::COLORS.iter().enumerate() {
         emit("decl",decl,Some(&i.to_string()));

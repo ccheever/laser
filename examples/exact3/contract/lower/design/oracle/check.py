@@ -60,33 +60,38 @@ def mutate(source,rows,selected=None):
     action='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(parts)+' tests > trial.lsrk && "$LASER" test trial.lsrk'
     stats={}
     failures=[]
-    # Check the latest modules first. Keep only successes with the
-    # same compiler, full implementation and exact generated test text.
+    # Update 6 preserves a sweep by implementation file and the exact
+    # observations and test source it used. Record the original pin.
+    store=oracle/'mutations.json'
+    receipts=json.loads(store.read_text()) if store.exists() else {}
+    def digest(data):
+        return hashlib.sha256(data).hexdigest()
     for p in selected or reversed(parts):
-        tag={'packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+        tag={'conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
         chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
         assert chosen
         (trial/'tests').write_text(replay(chosen))
         table=work/(p+'.tsv')
         args=['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action]
-        stamp=work/(p+'.stamp')
-        key=hashlib.sha256(json.dumps([pin,source,(work/'types.lsrk').read_text(),
-            (trial/'tests').read_text(),list(map(str,args))]).encode()).hexdigest()
-        def fingerprint():
-            return key+' '+hashlib.sha256(table.read_bytes()).hexdigest()
-        if selected is None and table.exists() and stamp.exists() and stamp.read_text()==fingerprint():
-            commands['mutate_'+p]=' '.join(map(str,args))+' (reused exact inputs)'
+        inputs=dict(source=digest((root/p).read_bytes()),tests=digest((trial/'tests').read_bytes()),
+                    vectors=digest('\n'.join(chosen).encode()))
+        previous=receipts.get(p,{})
+        if selected is None and all(previous.get(k)==v for k,v in inputs.items()):
+            cases=previous['cases']
+            commands['mutate_'+p]=previous['command']+' (recorded at '+previous['pin']+')'
         else:
-            stamp.unlink(missing_ok=True)
             try:
                 run('mutate_'+p,args,trial)
             except SystemExit as exc:
                 print(str(exc),flush=True)
                 failures.append(p)
                 continue
-        cases=list(csv.DictReader(table.open(),delimiter='\t'))
+            cases=list(csv.DictReader(table.open(),delimiter='\t'))
         assert len(cases)==4 and all(r['result']=='refused' and r['file']==p for r in cases)
-        stamp.write_text(fingerprint())
+        if ' (recorded at ' not in commands['mutate_'+p]:
+            receipts[p]=dict(pin=pin['pins']['laser'],**inputs,
+                command=commands['mutate_'+p].replace(str(work),'$WORK'),cases=cases)
+            store.write_text(json.dumps(receipts,indent=2)+'\n')
         stats[p]=len(cases)
         print(p,stats[p],'mutations refused',flush=True)
     if failures: sys.exit("Failed mutation checks: "+", ".join(failures))
@@ -95,6 +100,10 @@ def mutate(source,rows,selected=None):
 mode=sys.argv[1:]
 source=build(work)
 verified=native(source)
+if mode==['generated']:
+    from generated import generated
+    print(generated(run))
+    sys.exit()
 if mode==['integrate']:
     from integrate import integrate
     print(integrate(run))
@@ -122,6 +131,8 @@ if mode[:1]==['mutate']:
     sys.exit()
 evidence['rung2']=check(source,rows)
 if mode==['replay']: sys.exit()
+from generated import generated
+evidence['rung2']['generated']=generated(run)
 from integrate import integrate
 from concurrent.futures import ThreadPoolExecutor
 # Seeded copies never use the Cargo overlay or its ABI.

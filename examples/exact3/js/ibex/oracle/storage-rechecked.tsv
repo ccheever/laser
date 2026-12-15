@@ -1,0 +1,3 @@
+file	line	column	was	became	failing_test
+bindings.lsrk	8	5	group==3	true	laser_test_ibx_register_listener
+bindings.lsrk	49	5	index==6	true	laser_test_ibx_host_binding_limits

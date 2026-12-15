@@ -1,2 +1,3 @@
-pub fn gc_content_apply(value: u32, make: fn(u32) -> u32) -> u32:
-	return make(value)
+// A game installs a maker with its argument decoder and uses it on load.
+record GcContentMaker:
+	make: fn(u32) -> u32

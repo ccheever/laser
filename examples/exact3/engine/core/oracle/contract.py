@@ -1,5 +1,6 @@
 """Invalid codes must fail at the decoder precondition, on all three arms."""
 from pathlib import Path
+from join import k_source
 import json, os, subprocess
 
 def check(source, changed=False):
@@ -22,7 +23,7 @@ fn test_core_bad_fault_code() -> bool:
         assert run.returncode==1 and all(k in run.stdout for k in required), (code,run.stdout)
 
 if __name__=="__main__":
-    original=(Path(__file__).resolve().parents[1]/"types.lsrk").read_text()
+    original=k_source("types")
     before="requires code>=1 and code<=CORE_LAST_FAULT"
     after="requires code>=1 or code<=CORE_LAST_FAULT"
     assert original.count(before)==1

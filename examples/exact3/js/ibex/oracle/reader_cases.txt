@@ -1,0 +1,650 @@
+@export_abi
+pub fn test_ibx_read_0() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"",op: 0,depth: 0)
+	if r0.used!=0: return false
+	if ibx_read_error(fault: r0.fault,n: r0.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r1=ibx_read(s: b"",op: 1,depth: 0)
+	if r1.used!=0: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r2=ibx_read(s: b"",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"",op: 3,depth: 0)
+	if r3.used!=0: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r4=ibx_read(s: b"",op: 4,depth: 0)
+	if r4.used!=0: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r5=ibx_read(s: b"",op: 5,depth: 64)
+	if r5.used!=0: return false
+	if ibx_read_error(fault: r5.fault,n: r5.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r6=ibx_read(s: b"",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_1() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00",op: 1,depth: 0)
+	if r1.used!=0: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r2=ibx_read(s: b"\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x00",op: 3,depth: 0)
+	if r3.used!=0: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r4=ibx_read(s: b"\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_2() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\xff",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=255: return false
+	let r1=ibx_read(s: b"\xff",op: 1,depth: 0)
+	if r1.used!=0: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r2=ibx_read(s: b"\xff",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\xff",op: 3,depth: 0)
+	if r3.used!=0: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r4=ibx_read(s: b"\xff",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\xff",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=255: return false
+	let r6=ibx_read(s: b"\xff",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_3() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x06",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=6: return false
+	let r1=ibx_read(s: b"\x06",op: 1,depth: 0)
+	if r1.used!=0: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r2=ibx_read(s: b"\x06",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x06",op: 3,depth: 0)
+	if r3.used!=0: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r4=ibx_read(s: b"\x06",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r5=ibx_read(s: b"\x06",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=6: return false
+	let r6=ibx_read(s: b"\x06",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_4() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x06\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=6: return false
+	let r1=ibx_read(s: b"\x06\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"argument collection count 6 exceeds remaining bytes"): return false
+	let r2=ibx_read(s: b"\x06\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x06\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"argument collection count 6 exceeds remaining bytes"): return false
+	let r4=ibx_read(s: b"\x06\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r5=ibx_read(s: b"\x06\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=6: return false
+	let r6=ibx_read(s: b"\x06\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_5() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x06\x00\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=6: return false
+	let r1=ibx_read(s: b"\x06\x00\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"argument collection count 6 exceeds remaining bytes"): return false
+	let r2=ibx_read(s: b"\x06\x00\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x06\x00\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"argument collection count 6 exceeds remaining bytes"): return false
+	let r4=ibx_read(s: b"\x06\x00\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=5: return false
+	if r4.fault!=0 or r4.value!=0: return false
+	let r5=ibx_read(s: b"\x06\x00\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=6: return false
+	let r6=ibx_read(s: b"\x06\x00\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_6() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x06\x01\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=6: return false
+	let r1=ibx_read(s: b"\x06\x01\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=53 or not buf.as_slice().eq_at(0,b"argument collection count 262 exceeds remaining bytes"): return false
+	let r2=ibx_read(s: b"\x06\x01\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x06\x01\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=53 or not buf.as_slice().eq_at(0,b"argument collection count 262 exceeds remaining bytes"): return false
+	let r4=ibx_read(s: b"\x06\x01\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=5: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"argument collection count 1 exceeds remaining bytes"): return false
+	let r5=ibx_read(s: b"\x06\x01\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=6: return false
+	let r6=ibx_read(s: b"\x06\x01\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_7() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x06\x01\x00\x00\x00\x03",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=6: return false
+	let r1=ibx_read(s: b"\x06\x01\x00\x00\x00\x03",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=53 or not buf.as_slice().eq_at(0,b"argument collection count 262 exceeds remaining bytes"): return false
+	let r2=ibx_read(s: b"\x06\x01\x00\x00\x00\x03",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x06\x01\x00\x00\x00\x03",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=53 or not buf.as_slice().eq_at(0,b"argument collection count 262 exceeds remaining bytes"): return false
+	let r4=ibx_read(s: b"\x06\x01\x00\x00\x00\x03",op: 4,depth: 0)
+	if r4.used!=5: return false
+	if r4.fault!=0 or r4.value!=1: return false
+	let r5=ibx_read(s: b"\x06\x01\x00\x00\x00\x03",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=6: return false
+	let r6=ibx_read(s: b"\x06\x01\x00\x00\x00\x03",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_8() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x06\xff\xff\xff\xff",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=6: return false
+	let r1=ibx_read(s: b"\x06\xff\xff\xff\xff",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"argument collection count 4294967046 exceeds remaining bytes"): return false
+	let r2=ibx_read(s: b"\x06\xff\xff\xff\xff",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x06\xff\xff\xff\xff",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"argument collection count 4294967046 exceeds remaining bytes"): return false
+	let r4=ibx_read(s: b"\x06\xff\xff\xff\xff",op: 4,depth: 0)
+	if r4.used!=5: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"argument collection count 4294967295 exceeds remaining bytes"): return false
+	let r5=ibx_read(s: b"\x06\xff\xff\xff\xff",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=6: return false
+	let r6=ibx_read(s: b"\x06\xff\xff\xff\xff",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_9() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=0: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r2=ibx_read(s: b"\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=0: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r4=ibx_read(s: b"\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_10() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_11() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x01\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=1: return false
+	let r1=ibx_read(s: b"\x01\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"argument collection count 1 exceeds remaining bytes"): return false
+	let r2=ibx_read(s: b"\x01\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x01\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"argument collection count 1 exceeds remaining bytes"): return false
+	let r4=ibx_read(s: b"\x01\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x01\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=1: return false
+	let r6=ibx_read(s: b"\x01\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_12() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x01\x00\x00\x00\x61",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=1: return false
+	let r1=ibx_read(s: b"\x01\x00\x00\x00\x61",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=1: return false
+	let r2=ibx_read(s: b"\x01\x00\x00\x00\x61",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x01\x00\x00\x00\x61",op: 3,depth: 0)
+	if r3.used!=5: return false
+	if r3.fault!=0 or r3.value!=1: return false
+	let r4=ibx_read(s: b"\x01\x00\x00\x00\x61",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x01\x00\x00\x00\x61",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=1: return false
+	let r6=ibx_read(s: b"\x01\x00\x00\x00\x61",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_13() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x01\x00\x00\x00\xff",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=1: return false
+	let r1=ibx_read(s: b"\x01\x00\x00\x00\xff",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=1: return false
+	let r2=ibx_read(s: b"\x01\x00\x00\x00\xff",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x01\x00\x00\x00\xff",op: 3,depth: 0)
+	if r3.used!=5: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"invalid UTF-8 string argument"): return false
+	let r4=ibx_read(s: b"\x01\x00\x00\x00\xff",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x01\x00\x00\x00\xff",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=1: return false
+	let r6=ibx_read(s: b"\x01\x00\x00\x00\xff",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_14() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x02\x00\x00\x00\xc3\xa9\x01",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=2: return false
+	let r1=ibx_read(s: b"\x02\x00\x00\x00\xc3\xa9\x01",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=2: return false
+	let r2=ibx_read(s: b"\x02\x00\x00\x00\xc3\xa9\x01",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x02\x00\x00\x00\xc3\xa9\x01",op: 3,depth: 0)
+	if r3.used!=6: return false
+	if r3.fault!=0 or r3.value!=2: return false
+	let r4=ibx_read(s: b"\x02\x00\x00\x00\xc3\xa9\x01",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x02\x00\x00\x00\xc3\xa9\x01",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=2: return false
+	let r6=ibx_read(s: b"\x02\x00\x00\x00\xc3\xa9\x01",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_15() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\xff\xff\xff\xff",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=255: return false
+	let r1=ibx_read(s: b"\xff\xff\xff\xff",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if ibx_read_error(fault: r1.fault,n: r1.value,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"argument collection count 4294967295 exceeds remaining bytes"): return false
+	let r2=ibx_read(s: b"\xff\xff\xff\xff",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\xff\xff\xff\xff",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if ibx_read_error(fault: r3.fault,n: r3.value,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"argument collection count 4294967295 exceeds remaining bytes"): return false
+	let r4=ibx_read(s: b"\xff\xff\xff\xff",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\xff\xff\xff\xff",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=255: return false
+	let r6=ibx_read(s: b"\xff\xff\xff\xff",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_16() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=0: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"truncated plan argument bytes"): return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_17() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if r2.fault!=0 or r2.value!=0: return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_18() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if r2.fault!=0 or r2.value!=0: return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_19() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x80",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x80",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x80",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if r2.fault!=0 or r2.value!=9223372036854775808: return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x80",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x80",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x80",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x00\x80",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_20() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\x7f",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\x7f",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\x7f",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=26 or not buf.as_slice().eq_at(0,b"non-finite number argument"): return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\x7f",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\x7f",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\x7f",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\x7f",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_21() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\xff",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\xff",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\xff",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=26 or not buf.as_slice().eq_at(0,b"non-finite number argument"): return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\xff",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\xff",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\xff",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf0\xff",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_22() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf8\x7f",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf8\x7f",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf8\x7f",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if ibx_read_error(fault: r2.fault,n: r2.value,edit dst: buf.as_mut_slice())!=26 or not buf.as_slice().eq_at(0,b"non-finite number argument"): return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf8\x7f",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf8\x7f",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf8\x7f",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\xf8\x7f",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_23() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x01\x00\x00\x00\x00\x00\x00\x00",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=1: return false
+	let r1=ibx_read(s: b"\x01\x00\x00\x00\x00\x00\x00\x00",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=1: return false
+	let r2=ibx_read(s: b"\x01\x00\x00\x00\x00\x00\x00\x00",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if r2.fault!=0 or r2.value!=1: return false
+	let r3=ibx_read(s: b"\x01\x00\x00\x00\x00\x00\x00\x00",op: 3,depth: 0)
+	if r3.used!=5: return false
+	if r3.fault!=0 or r3.value!=1: return false
+	let r4=ibx_read(s: b"\x01\x00\x00\x00\x00\x00\x00\x00",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x01\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=1: return false
+	let r6=ibx_read(s: b"\x01\x00\x00\x00\x00\x00\x00\x00",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true
+@export_abi
+pub fn test_ibx_read_24() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let r0=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x11\xc0",op: 0,depth: 0)
+	if r0.used!=1: return false
+	if r0.fault!=0 or r0.value!=0: return false
+	let r1=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x11\xc0",op: 1,depth: 0)
+	if r1.used!=4: return false
+	if r1.fault!=0 or r1.value!=0: return false
+	let r2=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x11\xc0",op: 2,depth: 0)
+	if r2.used!=8: return false
+	if r2.fault!=0 or r2.value!=13839843129886244864: return false
+	let r3=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x11\xc0",op: 3,depth: 0)
+	if r3.used!=4: return false
+	if r3.fault!=0 or r3.value!=0: return false
+	let r4=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x11\xc0",op: 4,depth: 0)
+	if r4.used!=1: return false
+	if ibx_read_error(fault: r4.fault,n: r4.value,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"arguments are not one plan list value"): return false
+	let r5=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x11\xc0",op: 5,depth: 64)
+	if r5.used!=1: return false
+	if r5.fault!=0 or r5.value!=0: return false
+	let r6=ibx_read(s: b"\x00\x00\x00\x00\x00\x00\x11\xc0",op: 5,depth: 65)
+	if r6.used!=0: return false
+	if ibx_read_error(fault: r6.fault,n: r6.value,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"argument nests deeper than 64"): return false
+	return true

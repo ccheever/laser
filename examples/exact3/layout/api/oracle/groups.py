@@ -248,6 +248,9 @@ def combined(evidence, check_groups=True, checkpoint=None):
     result["accepted_roots"]=replay(module)
     result["commands"].append("node oracle/accepted.mjs combined.wasm typed.bin")
     print("joined wasm32 accepted roots",result["accepted_roots"],flush=True)
+    from seams import check as check_seams
+    result["shared"]=check_seams()
+    result["commands"].append("python3 -B oracle/seams.py")
     result["unit_product"]="core/product.lsrk"
     result["wasm"]={**probe,"bytes":module.stat().st_size,
                     "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}

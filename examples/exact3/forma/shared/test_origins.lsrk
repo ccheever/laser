@@ -1,0 +1,71 @@
+from "origins.lsrk" import FormaOrigins, forma_origins_create, forma_origins_find, forma_origins_span, forma_origins_append
+
+// One name, one original report with a token and reason. Trailing
+// report bytes beyond this directory belong to the immediate caller.
+const FORMA_ORIGIN_CASE: Slice[u8]=b"\x01\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x01\x00\x00\x00A\x01\x00\x00\x00B\x01\x00\x00\x00C\x01\x00\x00\x00\x01\x00\x00\x00D\x01\x00\x00\x00Etrail"
+
+@export_abi
+pub fn test_forma_origin_layout() -> bool:
+	var buf: FixedArray[u8,62]=fixed_new()
+	var book=forma_origins_create(start: 4,limit: 1,edit dst: buf.as_mut_slice())
+	if book.start!=4 or book.limit!=1 or book.used!=0 or book.end!=12: return false
+	if forma_origins_find(book:,data: buf.as_slice(),i: 0)!=0: return false
+	let s=FORMA_ORIGIN_CASE
+	if forma_origins_span(s:)!=42: return false
+	if forma_origins_append(edit book:,s:,at: 4,edit dst: buf.as_mut_slice().take_mut(61))!=0: return false
+	if book.end!=12 or book.used!=0 or buf.as_slice().read_u32_le(4)!=0: return false
+	if forma_origins_append(edit book:,s:,at: 4,edit dst: buf.as_mut_slice())!=42: return false
+	if book.end!=62 or book.used!=1 or buf.as_slice().read_u32_le(4)!=1: return false
+	if forma_origins_find(book:,data: buf.as_slice(),i: 0)!=12: return false
+	if forma_origins_find(book:,data: buf.as_slice(),i: 1)!=0: return false
+	if buf.as_slice().read_u32_le(12)!=28 or buf.as_slice().read_u32_le(16)!=20: return false
+	if buf.as_slice().read_u32_le(20)!=1 or buf.as_slice().read_u32_le(24)!=33: return false
+	if not buf.as_slice().eq_at(28,s.tail(4).take(5)): return false
+	if not buf.as_slice().eq_at(33,s.tail(13).take(29)): return false
+	return forma_origins_append(edit book:,s:,at: 4,edit dst: buf.as_mut_slice())==0
+
+@export_abi
+pub fn test_forma_origin_prefixes() -> bool:
+	var buf: FixedArray[u8,120]=fixed_new()
+	var book=forma_origins_create(start: 0,limit: 2,edit dst: buf.as_mut_slice())
+	let s=FORMA_ORIGIN_CASE
+	if forma_origins_span(s: b"\x00\x00\x00\x00")!=4: return false
+	for i in 0..<42:
+		if forma_origins_span(s: s.take(i))!=0: return false
+		if forma_origins_append(edit book:,s: s.take(i),at: 4,edit dst: buf.as_mut_slice())!=0: return false
+		if book.used!=0 or book.end!=12: return false
+	for j in 12..<62:
+		if forma_origins_append(edit book:,s:,at: 4,edit dst: buf.as_mut_slice().take_mut(j))!=0: return false
+		if book.used!=0 or book.end!=12: return false
+	if forma_origins_append(edit book:,s:,at: 4,edit dst: buf.as_mut_slice())!=42: return false
+	if forma_origins_append(edit book:,s:,at: 4,edit dst: buf.as_mut_slice())!=42: return false
+	if forma_origins_find(book:,data: buf.as_slice(),i: 0)!=12: return false
+	if forma_origins_find(book:,data: buf.as_slice(),i: 1)!=62: return false
+	return book.end==112 and book.used==2
+
+@export_abi
+pub fn test_forma_origin_optional() -> bool:
+	let empty=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let absent=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let bad=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if forma_origins_span(s: empty)!=12 or forma_origins_span(s: absent)!=32: return false
+	if forma_origins_span(s: bad)!=0: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	var book=forma_origins_create(start: 0,limit: 2,edit dst: buf.as_mut_slice())
+	if forma_origins_append(edit book:,s: empty,at: 4,edit dst: buf.as_mut_slice())!=12: return false
+	if forma_origins_append(edit book:,s: bad,at: 4,edit dst: buf.as_mut_slice())!=0: return false
+	if forma_origins_append(edit book:,s: absent,at: 4,edit dst: buf.as_mut_slice())!=32: return false
+	return book.used==2 and book.end==68
+
+@export_abi
+pub fn test_forma_origin_capacity() -> bool:
+	var buf: FixedArray[u8,24]=fixed_new()
+	let none=forma_origins_create(start: 0,limit: 0,edit dst: buf.as_mut_slice().take_mut(4))
+	if forma_origins_find(book: none,data: buf.as_slice().take(4),i: 0)!=0: return false
+	let empty=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var book=forma_origins_create(start: 0,limit: 1,edit dst: buf.as_mut_slice())
+	if forma_origins_append(edit book:,s: empty,at: 4,edit dst: buf.as_mut_slice().take_mut(23))!=0: return false
+	if forma_origins_append(edit book:,s: empty,at: 4,edit dst: buf.as_mut_slice())!=12: return false
+	if forma_origins_find(book:,data: buf.as_slice().take(8),i: 0)!=8: return false
+	let missing=b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return forma_origins_span(s: missing)==0

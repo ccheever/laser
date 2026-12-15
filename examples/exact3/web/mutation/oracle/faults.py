@@ -1,5 +1,6 @@
 """Run one independent negative control per exported entry in a single module."""
 import json,re
+from pathlib import Path
 
 def reject(source,cases,work,run,laser):
     output=[]
@@ -18,7 +19,7 @@ def reject(source,cases,work,run,laser):
         caller=re.sub(r'pub fn test_\w+\(', 'pub fn test_fault_'+name+'(',caller)
         output.extend([body,caller.replace(name+'(',faulty+'(')])
         names.append(name)
-    assert len(names)==source.count('pub fn web_mutation_')==28
+    assert sorted(names)==Path('oracle/abi.txt').read_text().splitlines()
     path=work/'negative.lsrk'
     path.write_text(source+'\n'+cases+'\n'+'\n'.join(output))
     result=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000',reject=True))

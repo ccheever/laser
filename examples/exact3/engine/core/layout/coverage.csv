@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core/src/layout_seam.rs,1485,src,partial,1,../types.lsrk,"J Constraint, rect and measurement data. Conversion, layout and session integration remain in Rust."
-engine/core/src/layout_seam/inheritance.rs,100,src,untouched,0,,J layout
-engine/core/src/layout_seam/insets.rs,294,src,untouched,0,,J layout
-engine/core/src/layout_seam/runs.rs,207,src,untouched,0,,J layout
-engine/core/src/layout_seam/session.rs,815,src,untouched,0,,J layout
-engine/core/src/layout_seam/tests.rs,877,test,untouched,0,,J layout
-engine/core/tests/layout_seam.rs,1005,test,untouched,0,,J layout
-engine/core/tests/layout_seam/seeds.rs,88,test,untouched,0,,J layout
+engine/core/src/layout_seam.rs,1485,src,partial,3,tree.lsrk oracle/script_tests.lsrk oracle/edge_tests.lsrk,"K owns each row's kind, box-tree links, root space and settled geometry, mount, move and unmount, orphaning, the solver's next sibling, the first-touch log and restore. Rust keeps the style cascade (site, selector state, computed and inline style, the kept-style ring), the scroll interior, the driver calls and the journal object. Constraint, rect and measurement data stay in ../types.lsrk."
+engine/core/src/layout_seam/inheritance.rs,100,src,partial,3,tree.lsrk oracle/script_tests.lsrk,"K owns the inheritance chains (unchain, chain, walk). Rust keeps each parent's chain heads by inherited-input mask (Subscribers)."
+engine/core/src/layout_seam/insets.rs,294,src,untouched,0,,"Environment samples and inset reader sets stay Rust."
+engine/core/src/layout_seam/runs.rs,207,src,partial,3,tree.lsrk oracle/script_tests.lsrk oracle/edge_tests.lsrk,"K finds the paragraph and the order of its Text runs (an explicit stack). Rust formats each run's style and text and keeps mac_measure_text."
+engine/core/src/layout_seam/session.rs,815,src,partial,3,tree.lsrk oracle/script_tests.lsrk,"Kind switches, root spaces and every kind or link read go through K. The session API, driver factory and style runs stay Rust."
+engine/core/src/layout_seam/tests.rs,877,test,replayed,3,oracle/adapter/tests.rs,"Runs against the K adapter. Three rectangle reads and one whole-row comparison read the K row with the same steps and assertions."
+engine/core/tests/layout_seam.rs,1005,test,replayed,3,oracle/script_tests.lsrk,"Runs unmodified against the K adapter (25 tests)."
+engine/core/tests/layout_seam/seeds.rs,88,test,replayed,3,oracle/script_tests.lsrk,"Support for layout_seam.rs; runs unmodified against the K adapter."

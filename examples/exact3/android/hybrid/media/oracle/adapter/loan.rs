@@ -1,7 +1,7 @@
 use exact_scene::{
     ColourScope, Kind, Revision, Snapshot, Table, Transform, VectorPaint, VideoMedia,
 };
-use std::collections::BTreeSet;
+
 
 pub fn loan(
     tag: u32,
@@ -11,7 +11,7 @@ pub fn loan(
     entries: &[(u32, u8)],
     dark: bool,
     ignore: bool,
-    live: &BTreeSet<u32>,
+    live: &Live,
 ) -> (Vec<u32>, Vec<u8>) {
     let (kind, table) = match tag {
         1 => (Kind::Video as u32, Table::VideoMedia),
@@ -30,7 +30,7 @@ pub fn loan(
     }
     // Project all keyed loans onto one index. Keep repeated inputs and
     // original order in each event stream.
-    let mut ids = live.clone();
+    let mut ids = Vec::new();
     ids.extend(changed.iter().copied());
     ids.extend(removed.iter().map(|r| r[1]));
     ids.extend(entries.iter().map(|e| e.0));
@@ -38,6 +38,7 @@ pub fn loan(
         ids.extend(s.all_reading_order());
         ids.extend(s.rows::<VectorPaint>().keys().map(|x| *x as u32));
     }
+    let (ids, live) = node_index(live, &ids);
     let mut x = vec![
         whole as u32,
         dark as u32,

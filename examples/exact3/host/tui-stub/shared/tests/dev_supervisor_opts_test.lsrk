@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiSupervisor
+
+from "dev_supervisor_opts.lsrk" import TuiDevSupervisorOptsRow, tui_dev_supervisor_opts_create, tui_dev_supervisor_opts_find, tui_dev_supervisor_opts_edit
+
+pub fn test_tui_dev_supervisor_opts_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiDevSupervisorOptsRow]=arena_new(0)
+	var full: Arena[TuiDevSupervisorOptsRow]=arena_new(1)
+	var item=TuiDevSupervisorOptsRow(owner: 1, token: 1, data: TuiSupervisor(contract_path: 1, ts_entry: 2, stub_path: 3, mode: 4, bundler: 5, minify: 6, emit_dts: 7, debounce_ms: 8, auto_reload: 9, overlay: 10, watch: 11, extra_watch_paths: 12, kernels: 13, dev_args: 14))
+	if tui_dev_supervisor_opts_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_dev_supervisor_opts_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_dev_supervisor_opts_create(edit rows:,item:)!=0: return false
+	if tui_dev_supervisor_opts_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_dev_supervisor_opts_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_dev_supervisor_opts_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data.contract_path=2
+	item.owner=2
+	if tui_dev_supervisor_opts_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_dev_supervisor_opts_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.contract_path!=1: return false
+	if tui_dev_supervisor_opts_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_dev_supervisor_opts_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.contract_path!=2: return false
+	if tui_dev_supervisor_opts_create(edit rows:,item:)!=2: return false
+	return tui_dev_supervisor_opts_find(rows:,owner: 1,token: 1)==2 and tui_dev_supervisor_opts_find(rows:,owner: 1,token: 2)==1

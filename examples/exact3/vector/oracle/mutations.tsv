@@ -49,3 +49,13 @@ when-reason	if kind==0 and has_key:	if kind==1 and has_key:
 verb-tag	if verb>3 or w.err!=0:	if verb>3 and w.err!=0:
 label-utf8	if w.size<=as_u64(dst.len):	if false:
 encoded-size	if w.size>4294967295:	if w.size>=4294967295:
+binding-last	rows[order[j]].key!=rows[order[j+1]].key	rows[order[j]].key==rows[order[j+1]].key
+binding-range	upper and current==key	upper and current!=key
+node-sentinel	if count<65535: return 0	if count<=65535: return 0
+pack-fit	1+header.x+3*header.y	1+header.x+2*header.y
+snapshot-channel	let line=stroke and s[b]!=0	let line=stroke and s[b]==0
+row-site	actual+as_u32(s[3])!=6	actual+as_u32(s[3])!=7
+limit-tag	if kind==3: n=vector_lower_limit	if kind==4: n=vector_lower_limit
+fold-radius	f64_to_bits(f32_to_f64(radius))!=x	f64_to_bits(f32_to_f64(radius))==x
+fold-floor	s.read_u32_le(0)>=s.read_u32_le(4)	s.read_u32_le(0)>s.read_u32_le(4)
+publication-site	tape[pos]=entry.site	tape[pos]=entry.words

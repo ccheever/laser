@@ -1,0 +1,41 @@
+const MAX:f64=9007199254740991.;
+mod exact_core_plan {pub const MAX_CLOCK:f64=super::MAX;}
+struct Deadline {at_ms:f64,now_ms:f64}
+fn deadline(first:Deadline,by_ms:Option<f64>)->Option<f64>{
+    // RUST_DEADLINE
+    Some(end)
+}
+fn clocks()->usize{
+    let mut count=0;
+    let values=std::hint::black_box([0.,-0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,
+        f64::from_bits(1),-1.,1.,MAX,MAX+1.]);
+    for &at in &values{
+        for &now in &values{
+            for &sample in &values{
+                let bits=|v:f64|v.to_bits();
+                let first=Deadline{at_ms:at,now_ms:now};
+                for by in [true,false]{
+                    let want=deadline(Deadline{at_ms:at,now_ms:now},by.then_some(sample)).unwrap_or(-1.);
+                    let got=k::ce_clock_due(at,now,sample,by,false).unwrap();
+                    assert_eq!(bits(got),bits(want),"seek {at:?} {now:?} {sample:?} {by} got {got:?} expected {want:?}");
+                    assert_eq!(bits(k::ce_data_firing(at,sample,by).unwrap()),bits(by.then_some(sample).unwrap_or(at)));
+                }
+                let end=now.max(sample);
+                let seek=if at>end {-1.} else {end};
+                assert_eq!(bits(k::ce_data_seek(at,now,sample).unwrap()),bits(seek),"through {at:?} {now:?} {sample:?}");
+                assert_eq!(bits(k::ce_clock_due_armed(now,sample,true).unwrap()),bits(now.min(sample)),"armed {now:?} {sample:?}");
+                assert_eq!(bits(k::ce_data_advance(at,now).unwrap()),bits((at-now).max(0.)),"advance {at:?} {now:?}");
+                assert_eq!(k::ce_data_accept_live(false,false,0,at,now).unwrap(),(at..=MAX).contains(&now));
+                let arrival_ms=at;
+                let live=if (first.now_ms..=MAX).contains(&sample){sample}else{first.now_ms};
+                assert_eq!(bits(k::ce_live_due(at,sample,now).unwrap()),bits(arrival_ms.min(live)),"live {at:?} {sample:?} {now:?}");
+                assert_eq!(k::ce_data_due_around_reply(at,now,2).unwrap(),at<=now);
+                let scheduled=(at<=now).then_some(at);
+                let stale=scheduled!=Some(sample);
+                assert_eq!(k::ce_data_replay_clock(false,0,true,true,at,now,sample).unwrap(),if stale {6}else{0});
+                count+=1;
+            }
+        }
+    }
+    count
+}

@@ -1,0 +1,44 @@
+from "types.lsrk" import AtStore
+
+// Slots are stable for the owning job. A root is the job's interned
+// OS path handle, never a hash or a pointer into Rust storage.
+pub record AtStoreTicket:
+	slot: u32
+	root: u32
+
+pub fn at_store_row(root: u32, bytes: u64) -> AtStore:
+	requires root!=4294967295
+	return AtStore(root:, bytes:, disabled: 0)
+
+pub fn at_store_find(stores: Arena[AtStore], root: u32) -> u32:
+	facets no_gc, fuel
+	requires root!=4294967295
+	for i in 0..<stores.len:
+		if stores.at(i).root==root: return i
+	return 4294967295
+
+// A duplicate root never resets the disable bit or the budget.
+pub fn at_store_insert(edit stores: Arena[AtStore], root: u32, bytes: u64) -> AtStoreTicket:
+	facets fuel
+	requires root!=4294967295
+	let slot=at_store_find(stores:, root:)
+	if slot!=4294967295: return AtStoreTicket(slot:, root:)
+	let id=stores.len
+	if not stores.push(at_store_row(root:, bytes:)): return AtStoreTicket(slot:, root:)
+	return AtStoreTicket(slot: id, root:)
+
+pub fn at_store_try_disable(edit store: AtStore) -> bool:
+	requires store.disabled<=1
+	if store.disabled!=0: return false
+	store.disabled=1
+	return true
+
+pub fn at_store_disable_ticket(edit stores: Arena[AtStore], ticket: AtStoreTicket) -> bool:
+	facets no_gc
+	requires ticket.root!=4294967295
+	if ticket.slot>=stores.len: return false
+	var store=stores.at(ticket.slot)
+	if store.root!=ticket.root: return false
+	if not at_store_try_disable(edit store:): return false
+	stores[ticket.slot]=store
+	return true

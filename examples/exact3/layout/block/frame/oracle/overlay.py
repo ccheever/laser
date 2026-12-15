@@ -109,4 +109,9 @@ def install(work,record,extra=False):
         s=s[:s.index("fn alignment_baseline")]+read("adapter/base")+s[s.index("mod clamp;"):]
         s=s[:s.index("pub fn block_factory(")]+read("adapter/factories")+s[s.index("/// The inline formatting phase"):]
         s=s[:s.index("impl BlockFrame {")]+read("adapter/frame")+read("adapter/start")+read("adapter/walk")+read("adapter/step")+s[s.index("\nmod geo;"):]
-    p.write_text(s+"\n"+read("adapter/pack"))
+        s=one(s,"justify: Option<&'static flow::Alignment>,","justify: u32,")
+    pack=read("adapter/pack")
+    if not record:
+        pack=one(pack,"f.justify.is_some() as u32","f.justify")
+        assert "flow::Alignment" not in s and "flow::ALIGNMENT" not in s
+    p.write_text(s+"\n"+pack)

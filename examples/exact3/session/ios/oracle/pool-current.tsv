@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+pool.lsrk	26	1	and	or	refused	28	if not busy and reuse: return 5
+pool.lsrk	51	1	prev==2	false	refused	21	if prev==2: return 3
+pool.lsrk	72	1	==	!=	refused	24	if prev==4: return 5
+pool.lsrk	90	1	step==21	false	refused	21	if step==21: return 22
+pool.lsrk	103	1	borrowed	false	refused	22	if borrowed:
+pool.lsrk	108	1	alternate	false	refused	20	if alternate: return 2
