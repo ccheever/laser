@@ -5,15 +5,16 @@ from join import join
 
 copy=Path.cwd()
 root=Path(os.environ['EXPR_ROOT'])
-os.chdir(root)
+# Resolve shared web dependencies relative to the checkout.
 file=os.environ['EXPR_FILE']
+os.chdir(root)
 full=join(copy)
 changed=(copy/file).read_text()
-if file=='dataset_map.lsrk':
+if file in ['frames.lsrk','dataset_map.lsrk']:
     original=Path(file).read_text().split('\n',1)[1]
     assert original in full
     code=full.replace(original,changed.split('\n',1)[1])
-elif file in ['expr.lsrk','dataset_turn.lsrk','scope.lsrk','page.lsrk','arguments.lsrk','group.lsrk']:
+elif file in ['walk.lsrk','finish.lsrk','entry.lsrk','expr.lsrk','dataset_turn.lsrk','scope.lsrk','page.lsrk','arguments.lsrk','group.lsrk']:
     original=Path(file).read_text()
     assert original in full
     code=full.replace(original,changed)

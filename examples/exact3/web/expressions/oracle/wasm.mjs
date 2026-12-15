@@ -25,10 +25,10 @@ function call(name, args, capacity, expected, helperBits, flags) {
     }
     const inputs = args.map((a,idx) => {
         if (typeof a === "number" || typeof a === "bigint") return a
-        if(a.length===12 || a.length===8) ptr=(ptr+3)&~3
+        ptr=(ptr+3)&~3
         a.copy(ram, ptr)
         const addr=slice(a.length)
-        if ((name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
+        if ((name==="expr_finish" && idx===6) || (name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
         return addr
     })
     const start = ptr
@@ -235,5 +235,96 @@ if(k.laser_web_dataset_emit) {
     call("dataset_emit",[0,invalid,Buffer.alloc(8)],0,-3)
     call("dataset_emit",[0,Buffer.alloc(4),Buffer.alloc(8)],0,-3)
     call("dataset_emit",[0,empty,Buffer.alloc(4)],0,-1)
+}
+// Test the numeric descriptors and the output marks as well as the returned count.
+if(k.laser_web_expr_frames){
+    if(k.memory.buffer.byteLength<heap+4096) k.memory.grow(1)
+    function invoke(name,args,want,u32=false) {
+        let mem=Buffer.from(k.memory.buffer)
+        let pos=heap+128
+        const params=args.map((a,i)=>{
+            if(typeof a==="number") return a
+            const ptr=heap+i*8
+            mem.writeUInt32LE(pos,ptr)
+            mem.writeUInt32LE(a.length,ptr+4)
+            if(Buffer.isBuffer(a)){
+                a.copy(mem,pos)
+                pos=(pos+a.length+3)&~3
+            } else for(const x of a){mem.writeUInt32LE(x,pos);pos+=4}
+            return ptr
+        })
+        assert.equal(k['laser_web_'+name](...params,heap+96),0,name)
+        mem=Buffer.from(k.memory.buffer)
+        assert.equal(u32?mem.readUInt32LE(heap+96):Number(mem.readBigInt64LE(heap+96)),want,name+': '+JSON.stringify(args))
+        calls++
+        return n=>mem.readUInt32LE(params[n])
+    }
+    const r=[0,0,0,0,1,0,0,2,0,0,0,3,0,0,0,2]
+    for(const [shift,mode,target,want] of [[0,0,2,0],[1,0,2,2],[2,0,3,-4],[3,0,0,3],[0,1,2,1],
+        [1,1,2,0],[0,2,3,1],[2,2,3,0],[1,3,0,3],[1,3,2,0],[4,1,2,-3],[1,1,0,-3],[0,4,0,-3]]){
+        invoke("expr_frames",[r,1,3,shift,mode,target],want)
+    }
+    invoke("expr_frames",[[1,0,0,2,2,0,0,2],0,2,0,1,2],0)
+    invoke("expr_frames",[[0,0,0,0],1,1,0,0,0],-3)
+    invoke("expr_frames",[[0,0,0],0,1,0,0,0],-3)
+    const facts=[0,0,0,0,0,0,0,9,1,0,0,0,0,0,0,3]
+    const code=Buffer.of(4,40)
+    const ptr=invoke("expr_errors",[code,facts,[0,0,0,0]],2)(2)
+    assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,ptr,4)),[9,0,3,0])
+    invoke("expr_errors",[code,facts,[0,0,0]],-1)
+    invoke("expr_errors",[code,facts.slice(0,8),[]],-1)
+    invoke("expr_errors",[code,facts.slice(1),[]],-3)
+    invoke("expr_errors",[empty,facts,[]],-3)
+    invoke("expr_errors",[code,[],[]],-3)
+    invoke("expr_errors",[Buffer.of(255),facts,[]],-3)
+    invoke("expr_errors",[code,Array(16).fill(0),[]],-3)
+    invoke("expr_schedule",[64,[]],-3)
+    invoke("expr_schedule",[63,[0,0]],-3)
+    invoke("expr_schedule",[63,[61,0,0]],-3)
+    invoke("expr_schedule",[63,[60,0,4]],-3)
+    invoke("expr_schedule",[0,[]],0)
+    invoke("expr_schedule",[16,[4,0,0,36,0,0,40,0,0]],32)
+    invoke("expr_schedule",[1,[48,0,0,33,28,0]],27)
+    invoke("expr_schedule",[50,[34,0,2,28,0,0]],5)
+    invoke("expr_schedule",[54,[34,0,2,28,0,0]],0)
+    invoke("expr_schedule",[10,[18,0,0]],1)
+    invoke("expr_schedule",[10,[7,0,0]],0)
+    invoke("expr_schedule",[10,[7,0,1]],1)
+    for(const [s,n,c,j,body,top,text] of [
+        [0,0,1,0,"refresh();","","unclosed resource branch"],
+        [0,1,0,1,"","x","unclosed resource branch"],
+        [0,0,0,0,"","","resource expression result"],
+        [0,2,0,0,"","x","resource expression result"],
+        [0,1,0,0,"","x","x"],[32,0,0,0,"","",""],
+        [0,0,0,0,"a();","","a();"],
+        [0,1,0,0,"a();","v","resource expression result"],
+        [1,1,0,0,"a();","v","(()=>{a();return v;})()"],
+        [5,0,0,0,"a();","","const $stores=[];a();for(const $store of $stores)$store();"]]){
+        const args=[s,n,c,j,Buffer.from(body),Buffer.from(top),Buffer.alloc(4)]
+        call("expr_finish",args,text.length,Buffer.from(text))
+        if(text.length)call("expr_finish",args,text.length-1,-1)
+    }
+    call("expr_finish",[64,0,0,0,empty,empty,Buffer.alloc(4)],0,-3)
+    call("expr_finish",[0,0,0,0,empty,invalid,Buffer.alloc(4)],0,-2)
+    call("expr_finish",[0,0,0,0,invalid,empty,Buffer.alloc(4)],0,-2)
+    call("expr_finish",[0,0,0,0,empty,empty,empty],0,-1)
+    const body=Buffer.from("070000000007000000002a0000000006000000002b00000000","hex")
+    const ranges=[0,5,5,10,15,5,20,5]
+    for(const flag of [0,1]){
+        const off=invoke("dataset_walk",[body,ranges,1,1,[2,3],flag,Buffer.alloc(4)],1+2*flag)(6)
+        assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,off,4)),[1,1,1,flag])
+    }
+    invoke("dataset_walk",[body,ranges,1,1,[2,3],1,Buffer.alloc(3)],-1)
+    for(const [rows,n,d,rr] of [[[],1,0,[1]],[ranges,0,5,[5]],[ranges,1,1,[]],[ranges,1,1,[1]],
+        [ranges,1,1,[2,5]],[ranges,1,1,[2,3,2]],[ranges,1,1,[2]],[ranges,1,0,[1]],[ranges,1,1,[2,4]],
+        [[0,26],1,0,[1]],[[26,0],1,0,[1]],[[0,1],1,0,[1]],[[0],0,0,[0]]]){
+        invoke("dataset_walk",[body,rows,n,d,rr,1,Buffer.alloc(4)],-3)
+    }
+    for(const [i,key] of ["name","exact-selection-color","exact-selection-background","exact-scrollbar-color"].entries()){
+        invoke("dataset_color",[Buffer.from(key)],i,true)
+        const name=Buffer.from("data-"+key)
+        invoke("dataset_color_value",[name,Buffer.of(2,7,0,0,0)],i?7:-4)
+        invoke("dataset_color_value",[name,Buffer.of(2,7,0,0,0,40)],i?-5:-4)
+    }
 }
 console.log(JSON.stringify({calls,bytes:binary.length}))
