@@ -10,6 +10,6 @@ game/core/tests/scratch.rs,177,test,untouched,0,,World group.
 game/core/tests/scratch_boundaries.rs,126,test,untouched,0,,World group.
 game/core/tests/staged.rs,127,test,replayed,2,oracle/replay.lsrk oracle/staging.txt,"All four staged transactions recorded including the panic, all handles and row bits. Sim hash comparisons remain in the Rust fixtures."
 game/core/tests/dense.rs,530,test,untouched,0,,World group.
-game/core/tests/dense/twins.rs,173,test,untouched,0,,World group.
+game/core/tests/dense/twins.rs,173,test,partial,2,dense/twins.lsrk dense/digest.lsrk oracle/dense/replay.lsrk,"Dense setup, ticks, replaced slots and uncached hash fold. Rust owns ordinary traversal, present and the panic variant."
 game/core/tests/cow_paging_020.rs,303,test,untouched,0,,World group.
-game/core/examples/dense_digest.rs,12,example,untouched,0,,World group.
+game/core/examples/dense_digest.rs,12,example,complete,2,dense/digest.lsrk dense/twins.lsrk dense/geometry.lsrk,"The full K example owns initialization, run scans, updates, hashing and digest. Six digests matched native and Wasm. Pilot exercises smaller layouts and the zero-tick entry."

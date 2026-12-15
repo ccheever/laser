@@ -18,11 +18,49 @@
       "./check.sh build",
       "bash check.sh (from each listed group)"
     ],
-    "group_checks_passed": [],
+    "group_checks_passed": [
+      "delivery",
+      "schema",
+      "pages",
+      "events",
+      "motion",
+      "world",
+      "pose"
+    ],
+    "group_receipts": {
+      "delivery": {
+        "evidence": "delivery/evidence.json",
+        "sha256": "f23f239883bffaf3f4938bb1f7ee6e4c07e2c5f98fbcc63363edaa5fa6c61645"
+      },
+      "events": {
+        "evidence": "events/evidence.json",
+        "sha256": "c83dabdd0759926464383191daf90679e059a27d8c1b8b29b7b6fd0cb061e7cd"
+      },
+      "motion": {
+        "evidence": "motion/evidence.json",
+        "sha256": "47514c993cf17a7bbc2c2fb61ed8120e7c9ef408457bdb742a6e6d02f1e770de"
+      },
+      "pages": {
+        "evidence": "pages/evidence.json",
+        "sha256": "80d2594566c25a54bb8665ca196075f37b249446e7779f354a758f3afe14a423"
+      },
+      "pose": {
+        "evidence": "pose/evidence.json",
+        "sha256": "f06fd49518bc65cc41e2b40ee58702e92acbf4494e4e99076c49ef722da3cc69"
+      },
+      "schema": {
+        "evidence": "schema/evidence.json",
+        "sha256": "b5e4ac9b0ee7bf687df7f690f71b8d6a0c4cf7e2645912d45580b84495bd7337"
+      },
+      "world": {
+        "evidence": "world/evidence.json",
+        "sha256": "0c13eccdcaa6c26229d3c185198039f6592e94b05745500564ed40b917b88286"
+      }
+    },
     "native64": {
-      "approved": 169,
-      "residual": 74,
-      "total": 243
+      "approved": 834,
+      "residual": 634,
+      "total": 1468
     },
     "native_imports": {
       "accepted": [
@@ -86,7 +124,7 @@
         "GcRollKey"
       ]
     },
-    "source_sha256": "3d72e6441774d3c7ab818122817199e5a54d2e316b13da59a7b917427c18f8a2",
+    "source_sha256": "112331657ea5387249bb51dfba030002f2eaede9212c9e7bd7c7697a338b6d15",
     "sources": [
       "types.lsrk",
       "vendor/game/data/text.lsrk",
@@ -95,12 +133,33 @@
       "base/world_chance.lsrk",
       "base/lz.lsrk",
       "base/lz_decode.lsrk",
-      "base/sections.lsrk"
+      "base/sections.lsrk",
+      "delivery/reader.lsrk",
+      "delivery/vendor/game/data/codec.lsrk",
+      "delivery/vendor/game/data/shape.lsrk",
+      "delivery/kinds.lsrk",
+      "delivery/state.lsrk",
+      "delivery/counts.lsrk",
+      "delivery/drain.lsrk",
+      "schema/registry.lsrk",
+      "pages/registration.lsrk",
+      "events/wire.lsrk",
+      "events/development.lsrk",
+      "events/contacts.lsrk",
+      "motion/sampling.lsrk",
+      "world/world.lsrk",
+      "world/staged.lsrk",
+      "world/scratch.lsrk",
+      "world/resources.lsrk",
+      "world/boundary.lsrk",
+      "world/lending.lsrk",
+      "pose/math.lsrk",
+      "pose/pose.lsrk"
     ],
     "wasm32": {
-      "approved": 169,
-      "residual": 74,
-      "total": 243
+      "approved": 834,
+      "residual": 634,
+      "total": 1468
     }
   },
   "library_join_sha256": "47b1ec514f94c81834d7f7158c6690c0f6b914933c1b58e51fed170772178354",
