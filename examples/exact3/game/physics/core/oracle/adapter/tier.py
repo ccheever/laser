@@ -71,4 +71,30 @@ impl ClosingFace{
     if !pc_abi::pc_query_visit(mask,key(p.id),key(p.body.id),collider.on,collider.sensor).unwrap(){return;}
 '''+code[code.index('    let mut best:'):]
     code=code.replace('best.is_none_or(|best| hit.travel < best.travel)','pc_abi::pc_query_closer(best.is_some(),best.map_or(0.,|best|best.travel),hit.travel).unwrap()')
+    for field,amount in [('refreshed','read.len() as u64'),('movers','1'),('candidates','1')]:
+        name='work.counts.'+field
+        code=code.replace(f'{name} += {amount};',f'{name}=pc_abi::pc_query_charge({name},{amount}).unwrap();')
+    a=code.index('    if current {')
+    b=code.index('        for &id',a)
+    c=code.index('        query_leaves',b)
+    d=code.index('        for id in outlying',c)
+    e=code.index('    for p in &read',d)
+    f=code.index('    Ok(hits)',e)
+    code=code[:a]+"""
+    let mut outlying = Vec::new();
+    let mut cursor=0;
+    loop{
+        match pc_abi::pc_query_scan(current,cursor).unwrap(){
+            1=>{"""+code[b:c]+"""
+            }
+            2=>{"""+code[c:d]+"""
+            }
+            3=>{"""+code[d:e].replace('in outlying {','in outlying.drain(..) {')+"""
+            4=>{"""+code[e:f]+"""
+            }
+            0=>break,_=>unreachable!()
+        }
+        cursor+=1;
+    }
+"""+code[f:]
     p.write_text(code)

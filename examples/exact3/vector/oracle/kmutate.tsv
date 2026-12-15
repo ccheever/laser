@@ -1,3 +1,15 @@
 file	families	seeded	refused	timed_out	survived
+arc.lsrk	arc	12	11	0	1
+geometry.lsrk	geometry	12	11	0	1
+lib.lsrk	bake refusal	12	7	0	5
+lower.lsrk	lower numeric	12	11	0	1
+plan.lsrk	plan constant	12	5	0	7
+record.lsrk	wire	12	10	0	2
+seed.lsrk	seed	12	9	0	3
+shapes.lsrk	shape transform	12	9	0	3
+svg_math.lsrk	transform	8	0	0	8
 swift.lsrk	swift	37	37	0	0
+template.lsrk	template	12	9	0	3
+types.lsrk	wire	0	0	0	0
 utf8.lsrk	swift	1	1	0	0
+wire.lsrk	wire overflow encode	12	9	0	3

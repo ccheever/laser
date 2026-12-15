@@ -10,6 +10,10 @@
       "exit": 0
     },
     {
+      "command": "git rev-parse HEAD",
+      "exit": 0
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     },
@@ -210,29 +214,38 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
+      "exit": 0
+    },
+    {
+      "command": "git rev-parse HEAD",
       "exit": 0
     }
   ],
-  "checked_names": 371,
-  "source_sha256": "077db2d0488596a2ca53037f87adf6afb7f2874e5b6593a40860ef70781cdd3e",
+  "checked_names": 372,
+  "source_sha256": "de99328622d7ccaf8ba8f64bf914722c6cc4d8c3ce5ce5f460ce7844b7d629cc",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 1175,
-    "lean_total_sites": 1506,
+    "lean_approved_sites": 1176,
+    "lean_total_sites": 1507,
     "residual": 331
   },
   "wasm32": {
-    "lean_approved_sites": 1175,
-    "lean_total_sites": 1506,
+    "lean_approved_sites": 1176,
+    "lean_total_sites": 1507,
     "residual": 331
   },
   "vectors": 229,
-  "three_arm_passed": 244,
+  "three_arm_passed": 250,
   "wasm_passed": 229,
+  "wasm_total_passed": 250,
   "mutations": [
     [
       "hz==0",
@@ -272,12 +285,12 @@
     [
       "if d<r:",
       "if d<0.0:",
-      2
+      3
     ],
     [
       "f32_to_f64(ali)/hl",
       "0.0",
-      3
+      4
     ],
     [
       "f32_to_f64(coh)/cl",
@@ -302,12 +315,12 @@
     [
       "return 342",
       "return 0",
-      6
+      7
     ],
     [
       "return 341",
       "return 0",
-      5
+      6
     ],
     [
       "diff>tolerance",
@@ -317,7 +330,7 @@
     [
       "if index>=n",
       "if index>n",
-      1
+      2
     ],
     [
       "if keys[i]==me or",
@@ -352,7 +365,7 @@
     [
       "if kind!=1: return 2",
       "if kind==1: return 2",
-      3
+      4
     ],
     [
       "if kind==0: return 1",
@@ -423,6 +436,11 @@
       "start=ends[j-1]",
       "start=0",
       16
+    ],
+    [
+      "length>1.0e-6 and length>1.0e-12*scale",
+      "length>=1.0e-6 and length>1.0e-12*scale",
+      1
     ]
   ],
   "integration": {

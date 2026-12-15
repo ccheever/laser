@@ -1,11 +1,12 @@
 """Use only the generated ABI outside the original safe Rust crate."""
 from pathlib import Path
 import shutil
-from workspace import FLEX, HERE, OUT, RUST, mirror, run, suite
+from workspace import FLEX, HERE, OUT, RUST, mirror, run, suite, snapshot
 
 
 def binding(folder, target=None, source=OUT):
     folder.mkdir(exist_ok=True)
+    snapshot([folder])
     obj = folder / "flex.o"
     args = ["--target=" + target, "-ffreestanding", "-DLASER_FREESTANDING"] if target else []
     run("clang", *args, "-O3", "-std=c11", "-ffp-contract=off", "-c", source / "flex.c", "-o", obj)
@@ -17,14 +18,14 @@ def binding(folder, target=None, source=OUT):
     return f"-Ldependency={folder} --extern=flex_k={lib}"
 
 
-def prepare(name="integrated"):
+def prepare(name="integrated", abi="geoabi"):
     work = mirror(name)
     src = work / "layout/flex/src"
     source = OUT
     if name.startswith("geo"):
         from geo import project, WIRE
         project(work)
-        source = OUT / "geoabi"
+        source = OUT / abi
         body = (HERE / "oracle/adapter/geometry.rs").read_text()
         (src / "geometry.rs").write_text(body + "\n" + WIRE.read_text())
     shutil.copyfile(HERE / "oracle/adapter/alignment.rs", src / "alignment.rs")

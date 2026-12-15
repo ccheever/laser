@@ -1,11 +1,17 @@
-"""Independent source edits. A compiler failure or trap is not a kill."""
+"""Independent source edits. Only the intentional checked overflow may trap."""
 import os
 from pathlib import Path
 import subprocess
 
 s=Path(os.environ['S'])
 text=(s/'model.lsrk').read_text()
+owner='\tlet v=model_owner_verdict(m:, id: owner)\n\tif v!=MODEL_ACCEPTED: return v\n'
+identity='\tif p==0 or ns!=m[p+2] or gen!=m[p+3] or owner!=m[e] or kind!=m[e+1]: return MODEL_UNKNOWN_CAPABILITY\n'
 mutations=[
+    ('M1b owner precedence',owner+identity,identity+owner),
+    ('M3 exponent','c==69 or c==101','c==101'),
+    ('M4 checked operation','op+%1','op+1'),
+    ('M5 tab','and c!=9 and c!=13','and c!=13'),
     ('framing','0x100000001b3','0x100000001b5'),
     ('nested path','m[b+2]=m[path]','m[b+2]=0'),
     ('slot compatibility',' and model_same_list(m:, left:, right:)',''),
@@ -47,5 +53,10 @@ for i,(name,old,new) in enumerate(mutations):
     wasm=s/'mutant.wasm'
     subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--release','--lean','-o',wasm],stdout=subprocess.DEVNULL,check=True)
     p=subprocess.run(['node','oracle/wasm.js',wasm],capture_output=True,text=True)
-    assert p.returncode and 'ERR_ASSERTION' in p.stderr,(name,p.stdout,p.stderr[:200])
+    if name.startswith('M4 '):
+        # This specific substitution must trap at the operation-wrap vector.
+        index=(s/'names.txt').read_text().splitlines().index('audit_durable_wrap_3_1')
+        assert p.returncode and f'Error: batch trap {index}\n' in p.stderr, p.stderr[:500]
+    else:
+        assert p.returncode and 'ERR_ASSERTION' in p.stderr,(name,p.stdout,p.stderr[:200])
     print('refused',name,flush=True)

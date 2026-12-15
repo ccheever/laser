@@ -1,11 +1,10 @@
 from work import *
 import struct
 
-def state_files(log,capture):
+def state_files(log):
     for phase in range(3):
         path=Path(f'oracle/state{phase}.bin')
         wire=Path(f'{log}-{phase}').read_bytes()
-        if capture and not path.exists(): path.write_bytes(wire)
         assert path.read_bytes()==wire,phase
 
 def literal(data):

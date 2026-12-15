@@ -27,3 +27,31 @@ pub fn test_ce_fields_actions() -> bool:
 	if row[0]!=1 or row[1]!=0 or row[2]!=1 or row[3]!=7: return false
 	if ce_publish_refresh(enabled:true,scroll:true,decl:3,events:events.as_slice(),refresh:1,present:true,active:true)!=3: return false
 	return ce_publish_refresh(enabled:true,scroll:true,decl:0xffffffff,events:events.as_slice(),refresh:1,present:false,active:true)==-1
+
+@export_abi
+pub fn test_ce_fields_modal() -> bool:
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=0xffffffff
+	ids[2]=1
+	ids[3]=3
+	if ce_fields_dialog_target(command:b"close",target:b"dog",pool:b"xdog",ids:ids.as_slice())!=2: return false
+	if ce_fields_dialog_target(command:b"close",target:b"dot",pool:b"xdog",ids:ids.as_slice())!=0: return false
+	if ce_fields_dialog_target(command:b"close",target:b"dog",pool:b"xdog",ids:ids.as_slice().take(3))!=0: return false
+	if ce_fields_dialog_target(command:b"show-modal",target:b"dog",pool:b"xdo",ids:ids.as_slice())!=0: return false
+	return ce_fields_dialog_target(command:b"show-modal",target:b"dog",pool:b"xdog",ids:ids.as_slice())==1
+
+@export_abi
+pub fn test_ce_fields_events() -> bool:
+	var row: FixedArray[u32,4]=fixed_new()
+	var event: FixedArray[u32,1]=fixed_new()
+	var code: FixedArray[u32,5]=fixed_new()
+	if ce_parse_keyboard_event(payload:b"a",edit result:row.as_mut_slice())!=1: return false
+	if ce_parse_keyboard_event(payload:b"a\nAa0\ntrue",edit result:code.as_mut_slice())!=0: return false
+	if not ce_uses_pointer(b"handlers.event.pointerdown") or not ce_uses_pointer(b"handlers.event.pointermove") or not ce_uses_pointer(b"handlers.event.pointerup"): return false
+	if ce_run_dialog_command_button(command:b"close",target:0,ids:event.as_slice())!=0: return false
+	event[0]=1
+	if ce_pointer_target(decl:1,events:event.as_slice(),down:1,motion:2,up:3,cursors:event.as_slice(),edit result:row.as_mut_slice())!=0 or row[2]!=0: return false
+	if ce_publish_refresh(enabled:false,scroll:true,decl:3,events:event.as_slice(),refresh:1,present:true,active:false)!=-1: return false
+	if ce_publish_refresh(enabled:true,scroll:false,decl:3,events:event.as_slice(),refresh:1,present:true,active:false)!=-1: return false
+	if ce_publish_refresh(enabled:true,scroll:true,decl:3,events:event.as_slice(),refresh:1,present:false,active:false)!=2: return false
+	return ce_publish_refresh(enabled:true,scroll:true,decl:3,events:event.as_slice(),refresh:2,present:true,active:false)==0

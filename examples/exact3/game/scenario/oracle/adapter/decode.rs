@@ -1,12 +1,13 @@
 
 fn decode_drive(bytes:&[u8])->Result<Drive,String>{
+    let size=u32::try_from(bytes.len()).map_err(|_|"drive exceeds the K index range")?;
     let mut st=[0;5];
     let mut values=[0;4];
     let mut inputs=Vec::new();
     let mut reader=data::Reader::new(bytes);
     let mut failure=None::<String>;
     loop{
-        let cmd=scenario_k::sc_decode(&mut st,&mut values,bytes,reader.position() as u32,failure.is_none()).unwrap();
+        let cmd=scenario_k::sc_decode(&mut st,&mut values,bytes,u32::try_from(reader.position()).map_err(|_|"input offset exceeds the K index range")?,failure.is_none()).unwrap();
         match cmd{
             0=>break,
             1=>{
@@ -18,7 +19,7 @@ fn decode_drive(bytes:&[u8])->Result<Drive,String>{
             }
             2..=4=>{
                 let mut msg=[0;96];
-                let n=scenario_k::sc_decode_error(cmd,st[1],bytes.len() as u32,&mut msg).unwrap();
+                let n=scenario_k::sc_decode_error(cmd,st[1],size,&mut msg).unwrap();
                 return Err(String::from_utf8(msg[..n as usize].to_vec()).unwrap());
             }
             5=>return Err(failure.unwrap()),

@@ -1,0 +1,12 @@
+clamp 458752 calls, 896 input bytes, zero kernel heap bytes
+Rust 1017994 K 6585102 Rust control 3216629 ns
+Rust 971557 K 1554784 Rust control 5080472 ns
+Rust 1143360 K 6562369 Rust control 1170371 ns
+Rust 882469 K 6524168 Rust control 1158338 ns
+Rust 6250263 K 1592864 Rust control 5150885 ns
+Rust 998328 K 1565553 Rust control 5148300 ns
+Rust 1152316 K 7109307 Rust control 1103365 ns
+Rust 983629 K 1515470 Rust control 5541279 ns
+Rust 1146756 K 4866831 Rust control 1172125 ns
+Rust 3900284 K 4587326 Rust control 1260369 ns
+Peak combined RSS 2204 KiB

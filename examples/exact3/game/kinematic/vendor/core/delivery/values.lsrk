@@ -1,3 +1,51 @@
+// A typed Data read checks a variable count before touching any element.
+// An array has no count prefix. Read it in field order so an invalid
+// first field wins over a later truncation. gd_skip's aggregate size
+// preflight is for schema traversal, which has different errors.
+fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], nodes: Slice[u64]) -> bool:
+	facets fuel
+	var stack: FixedArray[u32, 195]=fixed_new()
+	var sp: u32=0
+	var p: u32=0
+	while true:
+		r.steps+=1
+		let kind=as_u32(nodes[p])
+		var n: u32=0
+		var fields: u32=0
+		if kind<12:
+			if not gd_leaf(edit r:, src:, kind:): return false
+		else if kind==12:
+			n=gd_length(edit r:, src:, count: true)
+			let begin=r.pos
+			if n!=0 and nodes[p+13]==0: return gd_error(edit r:, code: 2, at: begin, why: 9)
+		else if kind==13:
+			if nodes[p+13]!=0: n=as_u32(nodes[p+2])
+		else if kind==14:
+			n=as_u32(gd_read(edit r:, src:, kind: 0))
+		else:
+			if kind==16:
+				p=gd_variant(edit r:, src:, nodes:, p:)
+				if r.code!=0: return false
+			n=as_u32(nodes[p+2])
+			fields=1
+		if r.code!=0: return false
+		if n>0:
+			stack[sp]=p+8
+			stack[sp+1]=n
+			stack[sp+2]=fields
+			sp+=3
+		for j in 0..<66:
+			if sp==0: return true
+			let left=stack.at(sp-2)
+			if left==0:
+				sp-=3
+				continue
+			p=stack.at(sp-3)
+			if stack.at(sp-1)==1: stack[sp-3]=as_u32(nodes[p+4])
+			stack[sp-2]=left-1
+			break
+	return false
+
 // The caller supplies the declaration (game/data Shape encoding).
 // Return scalar bits for leaves and a checked, complete canonical range
 // for composite values. Consumers materialize their own typed fields.
@@ -11,7 +59,7 @@ fn gc_delivery_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDRea
 		let bits=gd_read(edit r:, src: payload, kind:)
 		r.ty=bits
 	else:
-		let _=gd_skip(edit r:, src: payload, nodes: nodes.tail(0), root: 0)
+		let _=gc_delivery_fields(edit r:, src: payload, nodes: nodes.tail(0))
 	if gd_end(edit r:, limit: payload.len): r.written=r.pos
 	return r
 

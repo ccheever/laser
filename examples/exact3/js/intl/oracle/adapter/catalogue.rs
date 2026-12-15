@@ -469,6 +469,10 @@ impl IntlCatalogue {
         match value {
             -6 => Err(format!("unknown IANA timeZone `{zone}`")),
             -7 => Err(format!("timestamp out of range: {epoch}")),
+            -1300000..=-700000 => Err(format!(
+                "invalid calendar date: The year = {} argument is out of range -9999..=9999",
+                -1000000 - value
+            )),
             _ => status(value, tag, &[], 0., 1, 0),
         }
     }
@@ -509,6 +513,12 @@ impl Default for NumberOptions {
         }
     }
 }
+impl Default for NumberNotation {
+    fn default() -> Self {
+        NumberOptions::default().notation
+    }
+}
+
 impl Default for DateTimeOptions {
     fn default() -> Self {
         use StyleLength::*;

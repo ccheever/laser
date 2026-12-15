@@ -1,0 +1,7 @@
+file	line	was	became	reason
+lengths/percentage.lsrk	123	<	<=	For z < x the extra equality requires y = 0 in z = x + y modulo 2^64. Its guard requires y > 0.
+lengths/percentage.lsrk	123	>	>=	For y > 0 or z > x the extra equality forces y = 0 and z = x. The other strict comparison in that conjunction is then false.
+lengths/percentage.lsrk	123	<	<=	For y < 0 the extra case y = 0 gives z = x. The guard z > x remains false.
+lengths/percentage.lsrk	156	<	<=	The sign changes only for a zero factor. Zero magnitude returns a zero quotient and remainder with negative false.
+lengths/percentage.lsrk	163	>=	>	Exponent zero gives denominator 1. Dividing by 1 gives the same quotient, zero remainder and sign as multiplying by 1.
+lengths/resolve.lsrk	71	<	<=	The only new write assigns zero to raw when it already equals zero.

@@ -202,11 +202,54 @@ check. The historical mutation totals above used a different method and
 are superseded. The original paired timing remains the only baseline.
 
 [observed] The unedited control exhausted the five Rust streams and
-passed 22 fixtures and four overflow refusals. All 97 edits were
-rejected. The integrated run passed the original math tests (18 debug,
+passed 22 fixtures and four overflow refusals. The runner reported 97
+rejections. Round 2 invalidated the shader edit, leaving 96 valid results. The integrated run passed the original math tests (18 debug,
 14 release, one explicit exhaustive release), three additional adapter
 tests in each profile and 130 audio tests including docs. The earlier
 failure of the generic Debug spelling is now guarded by the audio suite
 and the adapter's formatter test. The unmodified original Rust tests
 remain in the pinned workspace. The receipt is copied from the output
 directory only after the successful full run.
+
+## Second audit follow-up
+
+[observed] The original generator edit on the new compiler produced
+`[LSR0102] unknown K function` for gm_shader_fns. It changed the name
+of a function, so a missing declaration stopped the test before shader
+generation. The replacement changes a byte inside the output prefix.
+The focused run passed all 23 fixtures unedited. The edited prefix
+failed test_gm_shader_generation. N1, N1-max and N3 each failed
+test_gm_fixture_audit and N6 trapped in test_gm_joined_room.
+
+[observed] The first room test attempted to pass a shortened slice.
+The checker reported
+
+```
+[LSR0105] argument `dst` of `gm_joined`: expected `MutSlice[u8]`, found `Slice[u8]`
+[LSR1003] aliasing conflict on `dst`: cannot acquire Shared access while Exclusive lock (from 126229..126250) is active (Law 1)
+```
+
+The caller now provides one fixed array per length. The helper borrows
+each array for writing and checks sentinel bytes after the call.
+
+The new pin supports eq_at with a slice needle. The expander retains
+its size checks and uses the intrinsic for comparison. Cargo's JSON
+build messages supply the exact Rust artifact paths, including the
+out directories used by the pinned toolchain. No dependency directory
+layout is assumed. The earlier performance measurement remains historical.
+
+The additional angle checks exercise the low-order digits the audit's
+N5 and N5b altered. To obtain the expected fraction, concatenate four,
+five or six 24-bit digits of 2/π starting at the given offset. Multiply
+the resulting integer by the mantissa, then pad to six digits on the
+right. Divide by 2^(141 − shift) and round to the nearest integer,
+rounding ties up. Retain the low two quotient bits and split the absolute
+remainder into 24-bit words. For the large-angle checks, the signed
+fraction times π/2 gives the expected f64 before narrowing. Input
+58001d47 takes one extra digit and 58382989 takes two. The last
+bit of the first residual distinguishes using six digits unconditionally.
+
+For the column ties I called the pinned Rust Quat::from_columns with
+(−Y, −X, −Z) and (−Z, −Y, −X). The two expected bit tuples are
+(bf3504f4, 3f3504f4, 0, 0) and (bf3504f4, 0, 3f3504f4, 0). Changing
+either strict diagonal comparison changes the selected quaternion.

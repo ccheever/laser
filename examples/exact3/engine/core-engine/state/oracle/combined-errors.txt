@@ -1,0 +1,14 @@
+  [LSR0102] Error line 4356:2 (410930..410984): unknown K function `base_fnv64`
+  [LSR0102] Error line 5101:2 (435942..435996): unknown K function `base_sha256`
+  [LSR0102] Error line 5549:2 (451155..451238): unknown K function `base_padded`
+  [LSR0102] Error line 5585:2 (452503..452573): unknown K function `sc_rel_has`
+  [LSR0102] Error line 5619:2 (453579..453628): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 5620:2 (453630..453704): unknown K function `sc_symbol`
+  [LSR0102] Error line 5621:2 (453706..453738): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 5622:2 (453740..453822): unknown K function `base_padded`
+  [LSR0102] Error line 5623:2 (453824..453849): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 5647:2 (454666..454696): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 5652:3 (454844..454868): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 5656:3 (455005..455035): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 5674:3 (455626..455667): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 5730:6 (457409..457433): unknown identifier `SC_SHORT`

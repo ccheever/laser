@@ -23,7 +23,7 @@ def manifest():
     with (root/'inventory.csv').open() as f:
         inventory = {r['rust_path']: r for r in csv.DictReader(f)}
     paths = {k: int(r['rust_lines']) for k, r in inventory.items()}
-    claimed = set()
+    claimed = {}
     seen, groups = set(), set()
     assert len(paths) == 128 and sum(paths.values()) == 41416
     for row in rows:
@@ -42,11 +42,18 @@ def manifest():
                     path = claim['rust_path']
                     assert path in owned and path not in claimed, (ledger, path)
                     assert int(claim['rust_lines']) == paths[path], path
-                    claimed.add(path)
+                    rung = int(claim['rung'])
+                    assert 0 <= rung <= 4 and claim['kind']==inventory[path]['kind'], path
+                    claimed[path] = rung
         groups.add(group)
         seen.update(owned)
     assert seen == set(paths)
-    return [r['group'] for r in rows]
+    counts = {i: dict(src=0, test=0, lines=0) for i in range(5)}
+    for path, item in inventory.items():
+        bucket = counts[claimed.get(path,0)]
+        bucket[item['kind']] += 1
+        bucket['lines'] += paths[path]
+    return [r['group'] for r in rows], counts
 
 
 def sources(directory):
@@ -124,7 +131,7 @@ def join(groups):
 
 
 def main():
-    groups = manifest()
+    groups, counts = manifest()
     failures = []
     checks = []
     try:
@@ -151,6 +158,7 @@ def main():
             else:
                 checks.append(group)
     result['group_checks'] = checks
+    result['coverage_by_rung'] = counts
     result['schema'] = json.loads((work/'imports.json').read_text())
     (work/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     if failures:

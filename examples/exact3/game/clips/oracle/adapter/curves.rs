@@ -12,7 +12,7 @@ pub(crate) fn read(kind:Kind,len:usize,mut key:impl FnMut(usize)->Key,position:u
     let mut left=None;
     loop {
         if window.action==5 {return None;}
-        let item=key(window.index as usize);
+        let item=key(usize::try_from(window.index).expect("invalid key index"));
         let tag=match item.interp {Interp::Step=>0,Interp::Linear=>1,Interp::Cubic{..}=>2};
         if window.action==1 {left=Some((item,tag));}
         window=k::gcx_next(&window,n,position,item.tick,tag).unwrap();

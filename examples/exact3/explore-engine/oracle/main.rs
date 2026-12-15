@@ -52,6 +52,21 @@ fn fixtures() {
     use exact_explore_engine::{Prepared, catalogue_replays, schedules};
     use exact_model::fixtures::Fixture;
     for (i, (name, policy, case, control)) in catalogue_replays().unwrap().into_iter().enumerate() {
+        for (j, s) in [&case, &control].into_iter().enumerate() {
+            let words: Vec<_> = [s.scenario as u64, s.seed]
+                .into_iter()
+                .chain(s.commands.iter().flat_map(pack::pack))
+                .collect();
+            println!(
+                "pub fn test_ee_decode_catalogue_{i}_{j}() -> bool:\n\tvar m: FixedArray[u64, 1024]=fixed_new()\n\tvar d: FixedArray[u64, 128]=fixed_new()\n\tif ee_decode_schedule(s: {}, edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!={}: return false",
+                literal(&s.to_text()),
+                words.len()
+            );
+            for (k, w) in words.iter().enumerate() {
+                println!("\tif d[{k}]!={w}: return false");
+            }
+            println!("\treturn true");
+        }
         for (j, s) in [
             name,
             policy.as_str().into(),

@@ -93,8 +93,10 @@ fn socket_trace(mode: u32, kind: u32, code: u16, size: usize, buffer: u64, ticke
     let result = match kind {
         0 => socket.send_text(&mut s, &"x".repeat(size)),
         1 => socket.send_binary(&mut s, &vec![0; size]),
-        _ => socket.close(&mut s, code, &"x".repeat(size)),
+        2 => socket.close(&mut s, code, &"x".repeat(size)),
+        _ => socket.send(&mut s,SocketOp::End{connection:4}),
     };
+    let detail=result.as_ref().err().map(ToString::to_string);
     let answer = match result {
         Ok(()) => 0,
         Err(e) => {
@@ -103,6 +105,8 @@ fn socket_trace(mode: u32, kind: u32, code: u16, size: usize, buffer: u64, ticke
                 1
             } else if why.starts_with("Syntax") {
                 2
+            } else if why.contains("handle sends") {
+                3
             } else if why.contains("mapper sends") {
                 4
             } else if why.contains("sends only") {
@@ -118,6 +122,9 @@ fn socket_trace(mode: u32, kind: u32, code: u16, size: usize, buffer: u64, ticke
             }
         }
     };
+    if let Some(why)=detail {
+        bytes(format!("seam_store_socket_error(status: {answer},mapper: {},edit dst: buf.as_mut_slice())",mode==2),why.as_bytes());
+    }
     let sticky = s.end_socket_call(Ok(())).is_err();
     println!("seam_test_socket(code: {code},mode: {mode},kind: {kind},size: {size},buffer: {buffer},ticket: {ticket},answer: {answer},sticky: {sticky})");
 }
@@ -179,6 +186,35 @@ fn replies(many: bool, messages: &[&str], send: bool) {
 }
 
 pub fn harvest() {
+    let mut vault=Store::new("secret.keep token user-presence optional\nsecret.keep key user-presence\nsecret.keep plain",[("token".to_owned(),b"ok".to_vec()),("plain".to_owned(),b"value".to_vec())]);
+    let grants=["token".to_owned()];
+    let marker=format!("{}token",Store::PRESENCE);
+    bytes(format!("seam_store_presence_key(name: {},edit dst: buf.as_mut_slice())",lit("token")),marker.as_bytes());
+    for enabled in [false,true] {
+        vault.set_presence_capable(enabled);
+        let rows=vault.call_snapshot(&grants);
+        let raw=rows.iter().find(|(n,_)|n==Store::PRESENCE).map(|r|r.1.as_slice()).unwrap_or_default();
+        bytes(format!("seam_store_presence_capability(enabled: {enabled},edit dst: buf.as_mut_slice())"),raw);
+        println!("seam_store_presence_capable({})=={}",lit(raw),vault.presence_capable());
+        for (k,_) in vault.snapshot(){
+            println!("seam_test_presence_select(name: {},selected: {})",lit(&k),rows.iter().any(|(n,_)|*n==k));
+        }
+    }
+    for (locked,error) in [(true,StoreError::Locked("key".into())),(false,StoreError::NotSupported("key".into()))]{
+        let e=DataError::from(error);
+        bytes(format!("seam_store_presence_message(name: {},locked: {locked},edit dst: buf.as_mut_slice())",lit("key")),e.to_string().as_bytes());
+    }
+    vault.adopt_occupancy("key",Occupancy::Locked,||None);
+    for k in ["key","token","other"]{
+        let occ=vault.occupancy(k).map_or(0,|o|o as u32+1);
+        println!("seam_store_presence_locked(granted: {},occ: {occ})=={}",k!="other",vault.locked(k));
+    }
+    let _=vault.get("key");
+    for _ in 0..2 {
+        let latch=vault.take_locked_read();
+        let call=format!("seam_store_presence_take(present: {},name: {},edit dst: buf.as_mut_slice())",latch.is_some(),lit("key"));
+        if let Some(text)=latch{bytes(call,text.as_bytes());}else{println!("{call}==SEAM_NONE");}
+    }
     for (policy, v, marker) in [
         ("", None, None),
         ("", Some(""), None),
@@ -202,6 +238,42 @@ pub fn harvest() {
             }
         }
     }
+    for mode in [1,2] {
+        let mut s=Store::new("",[]);
+        let sock=Socket::new(3,9);
+        s.set_socket_open(vec![(4,9),(3,9)]);
+        let call=if mode==2 {SocketCall::Mapper(sock)}else{SocketCall::Mutation};
+        s.set_socket_call(call);
+        assert_eq!(s.socket_call(),call);
+        assert_eq!(s.socket().is_some(),mode==2);
+        assert_eq!(s.socket_open(),&[(4,9),(3,9)]);
+        assert_eq!(sock.resource(),3);
+        assert_eq!(sock.ticket(),9);
+        sock.send_text(&mut s,"a").unwrap();
+        sock.send_binary(&mut s,&[0,255]).unwrap();
+        assert_eq!(sock.buffered_amount(&s),3);
+        for _ in 2..256 {sock.send_text(&mut s,"").unwrap();}
+        let e=sock.send_text(&mut s,"").unwrap_err().to_string();
+        assert_eq!(s.staged_sockets().len(),256);
+        assert_eq!(s.socket_overload().is_some(),mode==2);
+        bytes(format!("seam_store_socket_error(status: 7,mapper: {},edit dst: buf.as_mut_slice())",mode==2),e.as_bytes());
+        println!("seam_test_socket_limit(mode: {mode},count: {},sticky: {})",s.staged_sockets().len(),s.end_socket_call(Ok(())).is_err());
+        s.note_socket_overload("remote".into());
+        bytes(format!("seam_store_socket_note(why: {},edit dst: buf.as_mut_slice())",lit("remote")),s.socket_overload().unwrap().as_bytes());
+        assert!(s.end_socket_call(Ok(1)).is_err());
+        assert_eq!(s.socket_call(),SocketCall::None);
+        let staged=s.take_sockets();
+        for (r,op) in &staged[..2]{
+            let (tag,b)=match op{SocketOp::Text(s)=>(0,s.as_bytes()),SocketOp::Binary(b)=>(1,b.as_slice()),_=>unreachable!()};
+            println!("seam_test_socket_payload(r: {r},kind: {tag},code: 0,b: {})",lit(b));
+        }
+        s.set_socket_call(call);
+        sock.close(&mut s,4999,"雪").unwrap();
+        let why=sock.send_text(&mut s,"x").unwrap_err().to_string();
+        assert!(why.contains("not open"));
+        let (r,SocketOp::Close{code,reason})=&s.staged_sockets()[0] else{unreachable!()};
+        println!("seam_test_socket_payload(r: {r},kind: 2,code: {code},b: {})",lit(reason));
+    }
     for mode in 0..3 {
         for (kind, code, n, buf, ticket) in [
             (0, 0, 4, 0, 9),
@@ -209,6 +281,13 @@ pub fn harvest() {
             (2, 1000, 123, 0, 9),
             (2, 3000, 124, 0, 9),
             (2, 1001, 0, 0, 9),
+            (2, 2999, 0, 0, 9),
+            (2, 3000, 0, 0, 9),
+            (2, 4999, 0, 0, 9),
+            (2, 5000, 0, 0, 9),
+            (3, 0, 0, 0, 9),
+            (1, 0, 1048576, 0, 9),
+            (0, 0, 4, 1048572, 9),
             (0, 0, 4, 1048573, 9),
             (1, 0, 1048577, 0, 9),
         ] {

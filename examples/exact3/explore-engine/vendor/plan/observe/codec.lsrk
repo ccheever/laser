@@ -122,6 +122,12 @@ fn obs_number(s: Slice[u8], edit at: u32, edit bits: u64) -> bool:
 	bits=num.bits
 	return num.status==0 and (num.bits&0x7fffffffffffffff)<0x7ff0000000000000
 
+// The Rust Plan indexes trusted tables. Distinguish a missing row
+// from bad user input so only the former raises a panic in the host.
+fn obs_bad_plan(edit meta: Slice[u32]) -> u32:
+	meta[0]=OBS_NONE
+	return 0
+
 fn obs_allowed(t, start, size: u32, types, fields: Slice[u32], names, text: Slice[u8]) -> bool:
 	if types[t+3]==0: return true
 	let variants=types[t+3]
@@ -139,12 +145,13 @@ pub fn obs_admit(bytes: u64) -> bool:
 	return bytes<=2097152
 
 // types: kind, element, first field, field count, maximum, name offset/length.
-// fields: type, name offset/length. meta[0] is examined+1 or zero.
+// fields: type, name offset/length. meta[0] is examined+1, zero or OBS_NONE.
 @export_abi
 pub fn obs_decode(s: Slice[u8], root: u32, observed: bool, types, fields: Slice[u32], names: Slice[u8], edit rows: Slice[u32], edit text: Slice[u8], edit meta: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	meta[0]=0
 	if observed and not obs_admit(as_u64(s.len)): return 0
+	if root>=types.len/7: return obs_bad_plan(edit meta:)
 	if base_validate(s)!=as_u64(s.len): return 0
 	var parents: FixedArray[u32,33]=fixed_new()
 	var frames: FixedArray[u32,33]=fixed_new()
@@ -156,7 +163,8 @@ pub fn obs_decode(s: Slice[u8], root: u32, observed: bool, types, fields: Slice[
 	while true:
 		if depth>32 or (not observed and depth>2): return 0
 		if observed and n/3>=OBS_MAX_VALUES: return 0
-		if ty>=types.len/7 or rows.len-n<3: return 0
+		if ty>=types.len/7: return obs_bad_plan(edit meta:)
+		if rows.len-n<3: return 0
 		at=obs_space(s:, at:)
 		if at>=s.len: return 0
 		let t=ty*7
@@ -181,12 +189,14 @@ pub fn obs_decode(s: Slice[u8], root: u32, observed: bool, types, fields: Slice[
 			let start=used
 			at=obs_read(s:, start: at, edit dst: text, edit used:)
 			if at==0: return 0
+			if observed and types[t+3]!=0 and as_u64(types[t+2])+as_u64(types[t+3])>as_u64(fields.len/3): return obs_bad_plan(edit meta:)
 			if observed and not obs_allowed(t:, start:, size: used-start, types:, fields:, names:, text:): return 0
 			rows[row+1]=start
 			rows[row+2]=used-start
 		else if k==4:
 			if s.len-at>=4 and s.eq_at(at,b"null"): at+=4
 			else:
+				if types[t+1]==OBS_NONE: return 0
 				rows[row+1]=1
 				frames[depth]=row
 				parents[depth]=t
@@ -206,7 +216,9 @@ pub fn obs_decode(s: Slice[u8], root: u32, observed: bool, types, fields: Slice[
 				parents[depth]=t
 				depth+=1
 				ty=types[t+1]
-				if k==6: ty=fields[types[t+2]*3]
+				if k==6:
+					if types[t+2]>=fields.len/3: return obs_bad_plan(edit meta:)
+					ty=fields[types[t+2]*3]
 				continue
 		else: return 0
 		while depth>0:
@@ -230,6 +242,7 @@ pub fn obs_decode(s: Slice[u8], root: u32, observed: bool, types, fields: Slice[
 			ty=types[p+1]
 			if types[p]==6:
 				if count>=types[p+3]: return 0
+				if as_u64(types[p+2])+as_u64(count)>=as_u64(fields.len/3): return obs_bad_plan(edit meta:)
 				ty=fields[(types[p+2]+count)*3]
 			break
 		if depth==0:

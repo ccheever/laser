@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutations.lsrk	5	1	adding	true	refused	1	if adding:
+mutations.lsrk	10	1	ended and (landed or n==0)	false	refused	2	if ended and (landed or n==0): return as_u64(n)|(as_u64(1)<<32)
+mutations.lsrk	10	1	ended and (landed or n==0)	true	SURVIVED	10	if ended and (landed or n==0): return as_u64(n)|(as_u64(1)<<32)
+mutations.lsrk	10	1	and	or	SURVIVED	1	if ended and (landed or n==0): return as_u64(n)|(as_u64(1)<<32)
+mutations.lsrk	15	1	or	and	refused	8	return not parallel or seq>=concluded
+mutations.lsrk	15	1	not	(removed)	refused	1	return not parallel or seq>=concluded
+mutations.lsrk	19	1	follow	true	refused	1	if follow: return 1
+mutations.lsrk	20	1	and	or	refused	1	if not active and waiting: return 2
+mutations.lsrk	26	1	or	and	SURVIVED	1	if mode==1 and (follow or staged!=0 or active!=0 or waiting!=0):
+mutations.lsrk	26	1	or	and	refused	2	if mode==1 and (follow or staged!=0 or active!=0 or waiting!=0):
+mutations.lsrk	26	1	or	and	refused	1	if mode==1 and (follow or staged!=0 or active!=0 or waiting!=0):
+mutations.lsrk	27	1	waiting>=64	false	refused	1	if waiting>=64: return 0
+mutations.lsrk	29	1	==	!=	refused	1	if mode==2 and as_u64(active)+as_u64(staged)>=64: return 0
+mutations.lsrk	29	1	and	or	refused	1	if mode==2 and as_u64(active)+as_u64(staged)>=64: return 0
+mutations.lsrk	29	1	>=	>	refused	1	if mode==2 and as_u64(active)+as_u64(staged)>=64: return 0
+mutations.lsrk	30	1	!=	==	refused	1	if mode==3 and (active!=0 or staged!=0): return 3
+mutations.lsrk	30	1	==	!=	refused	1	if mode==3 and (active!=0 or staged!=0): return 3
+mutations.lsrk	30	1	mode==3 and (active!=0 or staged!=0)	true	refused	1	if mode==3 and (active!=0 or staged!=0): return 3
+mutations.lsrk	40	1	>=	>	SURVIVED	1	if id>=draft.len or id>=live.len: return 4294967295
+mutations.lsrk	40	1	id>=draft.len or id>=live.len	false	SURVIVED	1	if id>=draft.len or id>=live.len: return 4294967295
+mutations.lsrk	40	1	>=	>	SURVIVED	1	if id>=draft.len or id>=live.len: return 4294967295
+mutations.lsrk	42	1	not row.touched	false	refused	1	if not row.touched:
+mutations.lsrk	42	1	not row.touched	true	SURVIVED	3	if not row.touched:
+mutations.lsrk	44	1	true	false	SURVIVED	2	row.touched=true
+mutations.lsrk	48	1	next>=4294967296	true	SURVIVED	2	if next>=4294967296:
+mutations.lsrk	49	1	not	(removed)	refused	1	if not refresh.push(id): return 4294967295
+mutations.lsrk	49	1	not refresh.push(id)	false	refused	1	if not refresh.push(id): return 4294967295
+mutations.lsrk	59	1	not	(removed)	refused	1	if not linked or argc!=params: return 0
+mutations.lsrk	59	1	not linked or argc!=params	true	refused	1	if not linked or argc!=params: return 0
+mutations.lsrk	59	1	not linked or argc!=params	false	refused	2	if not linked or argc!=params: return 0
+mutations.lsrk	65	1	or	and	SURVIVED	19	if sent==18446744073709551615 or pending.state==5 or kind==0 or kind>2: return false
+mutations.lsrk	65	1	sent==18446744073709551615 or pending.state==5 or kind==0 or kind>2	true	refused	1	if sent==18446744073709551615 or pending.state==5 or kind==0 or kind>2: return false
+mutations.lsrk	65	1	or	and	SURVIVED	3	if sent==18446744073709551615 or pending.state==5 or kind==0 or kind>2: return false
+mutations.lsrk	66	1	==	!=	refused	2	pending=CdPending(index:, seq: sent+1, source:, work: 0, failure: 0, record_id: 0, ticket: 0, state: 5, http: kind==2)
+mutations.lsrk	67	1	true	false	refused	1	return true
+mutations.lsrk	70	1	!=	==	refused	1	if pending.state!=5 or pending.seq!=seq: return false
+mutations.lsrk	70	1	pending.state!=5 or pending.seq!=seq	true	refused	1	if pending.state!=5 or pending.seq!=seq: return false
+mutations.lsrk	70	1	!=	==	refused	1	if pending.state!=5 or pending.seq!=seq: return false
+mutations.lsrk	71	1	==	!=	refused	1	if (failure==0)==(work==0): return false
+mutations.lsrk	71	1	(failure==0)==(work==0)	false	refused	20	if (failure==0)==(work==0): return false

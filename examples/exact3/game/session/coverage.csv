@@ -3,25 +3,25 @@ game/session/examples/appkit/session.rs,129,example,partial,3,examples.lsrk,K up
 game/session/examples/elapsed_level.rs,184,example,partial,3,examples.lsrk clock.lsrk,K tracks elapsed credit and updates level state. Core owns save and replay. Host lends events and log.
 game/session/src/arrive.rs,387,src,partial,3,arrive.lsrk,K chooses encodings bound and gate. Asset and renderer own uploads and catalogue.
 game/session/src/clock.rs,188,src,complete,3,types.lsrk clock.lsrk,"K owns constructor validation, sampling, rest, phase and debug faults. Host translates refusal to panic."
-game/session/src/deliver.rs,270,src,partial,3,deliver.lsrk types.lsrk,K owns retention reader window loss and acknowledgement. Core delivers payloads and Rust owns lifetime and checkpoint.
+game/session/src/deliver.rs,270,src,complete,1,deliver.lsrk types.lsrk,"K plans reader, lifetime, queue, checkpoint and acknowledgement effects. Core lends checkpoints and payloads. Host calls reader and seeded Keep predicate."
 game/session/src/devices.rs,889,src,partial,3,devices.lsrk,K rounds points and decides host connection transitions. Vendored K owns Hub. Rust routes Session events.
-game/session/src/devices/data.rs,223,src,partial,3,devices.lsrk,K checks contradictory holds and flips axes. Rust supplies tags bindings digest and control objects.
-game/session/src/devices/travel.rs,347,src,partial,3,types.lsrk travel.lsrk vendor/base/libm/remainder.lsrk,K owns expansion arithmetic travel bounds and digital steps. Rust lends storage and groups sources.
+game/session/src/devices/data.rs,223,src,complete,1,data.lsrk types.lsrk vendor/game/core/vendor/game/data/digest.lsrk,"K owns control tags, event and query decisions, resume validation, axis signs, visits and streaming binding digest. Input lends connections and payloads."
+game/session/src/devices/travel.rs,347,src,complete,1,travel.lsrk types.lsrk devices.lsrk vendor/base/libm/remainder.lsrk,"K owns expansion arithmetic, distance changes, grouping, source traversal, admission and capture effects. Host lends expanding storage and dispatches events."
 game/session/src/held.rs,54,src,complete,1,held.lsrk,K computes 65-bit distances and writes live and released event orders. Bridge translates borrowed core event tokens.
-game/session/src/hosted.rs,19,src,untouched,0,,Only forwards to rebuild_inner with a renderer callback. Renderer remains upstream Rust.
+game/session/src/hosted.rs,19,src,complete,1,hosted.lsrk types.lsrk,Page and native rebuild use the same K transaction. Renderer and view targets are provider calls.
 game/session/src/hosted/native.rs,235,src,partial,3,advance.lsrk hosted.lsrk,K plans timed steps and checks rebuild formats. Host owns callbacks and renderer.
 game/session/src/keys.rs,48,src,complete,1,keys.lsrk,"K owns recording, dispatch, absence, refusal text and panic selection. Renderer owns shader payloads."
 game/session/src/lib.rs,905,src,partial,3,lib.lsrk advance.lsrk hosted.lsrk seed.lsrk,K checks sizes seeds and generation changes and drives steps. Rust owns Sim renderer and panic isolation.
-game/session/src/live.rs,277,src,partial,3,advance.lsrk clock.lsrk,K samples live and split due. Rust handles frame composition and resume.
-game/session/src/origin.rs,156,src,partial,3,origin.lsrk,K splits the content trailer. Core still inspects and loads saves and content.
-game/session/src/publications.rs,370,src,partial,3,publications.lsrk,K handles history epoch and equality. Looks supplies rows. Rust owns names and lifetime.
+game/session/src/live.rs,277,src,complete,1,live.lsrk advance.lsrk clock.lsrk,"K selects resume effects, release tags, turn and frame decisions, report gating and command ranges. Host owns time and the renderer handle."
+game/session/src/origin.rs,156,src,complete,1,origin.lsrk types.lsrk,"K owns the argument table, trailer, game operation and content dispatch. Host lends game callbacks, typed core codec and Sim handles."
+game/session/src/publications.rs,370,src,complete,1,publications.lsrk vendor/game/core/looks/name_work.lsrk work.lsrk,"K controls snapshot and delta visits, name index, dense token edits, retained counts and cursor publication. Looks supplies borrowed rows."
 game/session/src/publications/work.rs,81,src,complete,3,work.lsrk types.lsrk,Reader counters and output under a development build. Release excludes counters.
 game/session/src/refusal.rs,282,src,partial,3,refusal.lsrk,K composes native code and sentence. Rust constructs typed reasons and messages.
 game/session/src/reload.rs,383,src,partial,3,reload.lsrk publications.lsrk,K selects action releases and axis resets. Rust owns fork staged world and events.
 game/session/src/report.rs,96,src,partial,3,report.lsrk,K clips and paints a borrowed depth plane and computes perimeter. Rust sorts groups and formats.
 game/session/src/seed.rs,175,src,complete,3,seed.lsrk,All 82 tags and debug selector in K. Public Rust enum retains the ABI.
 game/session/src/settings.rs,140,src,complete,1,settings.lsrk types.lsrk,"K owns canonical levels, wire format, snapshot and install/rebind/refusal sequencing. Input supplies binding text. Bridge lends typed payloads."
-game/session/src/tape.rs,279,src,partial,3,tape.lsrk,K chooses hold flush retry and pause policy. Rust owns tape effects and reinsertions.
+game/session/src/tape.rs,279,src,complete,1,tape.lsrk held.lsrk,"K controls admission, failed release, tick batching, recorder install, rollback and detach. Rust lends the external Tape, Sim and renderer."
 game/session/src/views.rs,786,src,partial,3,views.lsrk types.lsrk,K validates insets and plans sparse dirty removal. Rust owns view table and target handles.
 game/session/tests/admit.rs,1041,test,untouched,0,,"Sim admission, tape callbacks and save ordering. Executed in the mixed overlay. No full K replay."
 game/session/tests/admit/transaction.rs,166,test,untouched,0,,Sim input refusal and rollback under a real tape. Executed in the mixed overlay. No full K replay.

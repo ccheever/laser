@@ -4,16 +4,12 @@ from pathlib import Path
 from shlex import join
 root = Path.cwd()
 s = Path(os.environ["TMPDIR"])
-def pin(key, default):
-    if key in os.environ: return os.environ[key]
-    if "KPORT" in os.environ:
-        return (Path(os.environ["KPORT"])/(key.lower().replace("_","-"))).read_text().strip()
-    return default
 laser = os.environ["LASER"]
 bench = sys.argv[1:] == ["bench"]
 report = root / ("bench.json" if bench else "evidence.json")
-evidence = dict(compiler=pin("COMPILER_PIN","378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
-                exact3=pin("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+evidence = dict(compiler=os.environ.get("K_PIN") or os.environ["LASER_PIN"],
+                exact3=os.environ["EXACT3_PIN"],
+                rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
                 host=platform.platform(),rungs={},passed=False)
 def save():
     report.write_text(json.dumps(evidence,indent=2)+"\n")
@@ -55,7 +51,7 @@ if not bench:
     rec.update(passed=passed,total=total,arms=["optimized","forced checks ASan/UBSan","Pilot"])
     rec,out=run(2,"python3","oracle/mutate.py",cwd=root)
     rec["refused"]=out.splitlines()
-    assert len(rec["refused"])==20
+    assert len(rec["refused"])==21
     rec,out=run(2,"python3","oracle/audit.py",cwd=root)
     rec["audit_refusals"]=out.splitlines()
     assert len(rec["audit_refusals"])==28

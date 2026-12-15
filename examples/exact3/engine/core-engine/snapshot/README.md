@@ -95,3 +95,54 @@ child-order workload. Compare stable adjacency of the same admitted children,
 including ties and empty parents. Alternate optimized implementations, check
 the output on every pair and record raw nanoseconds and temporary bytes.
 A timing here does not decide production adoption.
+
+## Current implementation
+
+The mapping above is the requested interface. Only the operations below
+exist in this group. A target name alone does not imply the entire method
+is available. [coverage.csv](coverage.csv) records the five source rows.
+No separate Rust test file belongs to this assignment.
+
+| Source | K ownership | Still outside K |
+| --- | --- | --- |
+| helpers.rs | Parses the whole address, strips row decorations, formats all key types, validates initial values, constructs typed defaults and viewport records, resolves prior-resource links and produces placeholder flags. | Adapter projects the first tagged scalar and admitted plan columns, loans capacity and reifies returned bytes as Rust values. |
+| index.rs | Groups and orders children, chooses first Each, indexes scoped initializers, computes constant closure, interns lowered programs, recognizes both find orientations and constructs first-match tables. | Rust enumerates the plan categories, materializes Rc and map views, owns outer lazy caches, and lowers uncached programs with their original errors. |
+| builder.rs | Traverses node, region, use and slot edges, chooses arms, shares frame links, builds view-parent paths and caps cold collections. | Rust evaluates subjects, keys, arguments and bindings, initializes lexical values, records themes, resolves animations and applies style commands. The runtime bridge connects arm selection and the list cap. Full traversal is exercised directly. |
+| harness.rs | Classifies dispatch outcomes and reproject decisions. Schedules due work, accepts one completion per attempt, holds opened handles across retries and records stalled heads. | Rust owns the engine, command and resource accessors, delivery, reply capabilities, route changes, journal and window commit. Navigation helpers only encode causes. |
+| mod.rs | Chooses static and committed slot values, matches views in DFS order by site and lexical keys, projects paths, reads lexical frames, selects derive caches, filters tracked reads, decodes modes and searches visits. | Rust retains the tree, resource and mutation state, evaluator execution, root lookup and style accessors. eval_at in K resolves a frame handle only. Static inputs include results of initialization and route launch. |
+
+Each K file uses bounded loans. Directory offsets index records, step and
+frame IDs start at one, and zero is absent for optional handles. Return
+values are meaningful only after the operation succeeds. A failed candidate
+can be dropped or rebuilt with additional space. An acknowledged batch
+retains its consumed prefix. See [research.md](research.md) for limits,
+[NOTES.md](NOTES.md) for integration and [evidence.json](evidence.json)
+for the exact commands and pins.
+
+## Reproduction
+
+Source the lane environment or provide LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE at the recorded pins.
+Use Rust 1.100.1 and the pinned compiler checkout. The driver uses Cargo
+offline with the lockfile. It needs Node, Clang and a wasm linker. When
+Clang cannot find its versioned wasm-ld the driver uses the toolchain's
+rust-lld in scratch. No generated bindings belong in source control.
+
+| Command | Result |
+| --- | --- |
+| `./check.sh` | Rebuilds K, replays all vectors, seeds targeted faults, reharvests Rust, writes evidence, installs the adapter in scratch and runs the dependent and engine tests. A failing integrated command leaves a nonzero exit and its diagnostic in rung 3. |
+| `./check.sh differential` | Runs the checks through rung 2 and rewrites evidence for just those rungs. |
+| `./check.sh k` | Verifies and builds the seven parts and the joined implementation without reading Rust. |
+| `./check.sh replay` | Adds three-arm and wasm replays plus the targeted fault campaign without Rust. |
+| `./check.sh mutate` | Runs kmutate with 40 seeds on index and eight on each other implementation. Validates the survivor list, writes mutation-results.tsv to scratch and reports counts. |
+| `./check.sh harvest` | Replaces the committed vectors from the pinned stock engine. Normal checks compare them byte for byte. |
+| `./check.sh bench` | Prints ten raw optimized paired timings and the writable storage sizes. |
+
+The separate automatic campaign is recorded in
+[oracle/mutation-results.tsv](oracle/mutation-results.tsv). There are
+1,031 Rust lines of oracle and measurement scaffolding including 73 for
+the benchmark and 107 shared transport lines in rows.rs and viewport.rs.
+The adapter adds 466 Rust and 178 Python lines. Outside the adapter,
+oracle/ has 359 Python, 18 shell, 15 JavaScript and 504 K test lines.
+All these counts exclude vectors and generated code. The 928 production
+K lines exclude vendor/ and the 284 lines selected from it in support/.

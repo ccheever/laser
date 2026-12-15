@@ -144,6 +144,10 @@ pub fn test_sw_headers_guard() -> bool:
 	return sw_headers(edit d:,sandbox: false)==5
 
 pub fn test_sw_math_guard() -> bool:
+	if not sw_layout_word(actual: 0xffc00001,expected: 0x7fc00000): return false
+	if sw_layout_word(actual: 0xff800000,expected: 0x7fc00000): return false
+	if sw_layout_word(actual: 0x7fc00000,expected: 0x7f800000): return false
+	if sw_layout_word(actual: 0x80000000,expected: 0): return false
 	var a: FixedArray[u64,4]=fixed_new()
 	var b: FixedArray[u8,8]=fixed_new()
 	var o: FixedArray[u64,8]=fixed_new()

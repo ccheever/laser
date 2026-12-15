@@ -1,0 +1,96 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "laser verify $TMPDIR/lead_fields.lsrk --lean --target=native64 --json",
+    "laser verify $TMPDIR/lead_fields.lsrk --lean --target=wasm32 --json",
+    "laser test $TMPDIR/lead_fields_tests.lsrk",
+    "laser build $TMPDIR/lead_fields_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/lead_fields_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/lead_fields_tests.wasm"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 2978,
+        "residual": 4979
+      },
+      "wasm32": {
+        "approved": 2978,
+        "residual": 4979
+      }
+    },
+    "2": {
+      "lead_fields": {
+        "tests": 187,
+        "wasm_tests": 187,
+        "vectors": 343,
+        "refused": []
+      }
+    }
+  },
+  "passed": true,
+  "order": [
+    "vendor/kernel/schema/types.lsrk",
+    "vendor/base/002/text.lsrk",
+    "vendor/kernel/schema/common.lsrk",
+    "vendor/base/002/number.lsrk",
+    "vendor/kernel/schema/numbers.lsrk",
+    "vendor/kernel/schema/build/json.lsrk",
+    "vendor/kernel/schema/node.lsrk",
+    "vendor/kernel/schema/paint_order.lsrk",
+    "types.lsrk",
+    "paint/sides.lsrk",
+    "paint/packing.lsrk",
+    "paint/stacking.lsrk",
+    "paint/stacking_absent.lsrk",
+    "paint/linear.lsrk",
+    "paint/inset.lsrk",
+    "paint/border.lsrk",
+    "fields/vendor/base/003/digest.lsrk",
+    "fields/vendor/base/libm/integral.lsrk",
+    "fields/vendor/base/004/codec.lsrk",
+    "fields/integration/image_edges.lsrk",
+    "fields/integration/unpack.lsrk",
+    "fields/vendor/engine/stdlib/records.lsrk",
+    "fields/integration/date.lsrk",
+    "fields/vendor/scene/types.lsrk",
+    "fields/vendor/scene/bytes.lsrk",
+    "fields/integration/utf8.lsrk",
+    "fields/vendor/scene/shadow.lsrk",
+    "fields/vendor/scene/motion.lsrk",
+    "fields/vendor/markdown/offsets.lsrk",
+    "fields/vendor/markdown/video.lsrk",
+    "fields/vendor/markdown/unicode.lsrk",
+    "fields/vendor/markdown/base.lsrk",
+    "fields/vendor/markdown/block.lsrk",
+    "fields/vendor/markdown/dest.lsrk",
+    "fields/vendor/markdown/inline.lsrk",
+    "fields/vendor/markdown/url.lsrk",
+    "fields/vendor/markdown/segment.lsrk",
+    "fields/vendor/markdown/style.lsrk",
+    "fields/vendor/markdown/json.lsrk",
+    "fields/vendor/markdown/atoms.lsrk",
+    "fields/vendor/markdown/pieces.lsrk",
+    "fields/vendor/markdown/reply.lsrk",
+    "fields/vendor/markdown/wire.lsrk",
+    "fields/vendor/markdown/values.lsrk",
+    "fields/vendor/markdown/edit.lsrk",
+    "fields/vendor/markdown/newline.lsrk",
+    "fields/vendor/markdown/selection.lsrk",
+    "fields/vendor/markdown/entry.lsrk",
+    "fields/video.lsrk",
+    "fields/sites.lsrk",
+    "fields/publication_helpers.lsrk",
+    "fields/carried.lsrk",
+    "fields/controls.lsrk",
+    "fields/effects.lsrk",
+    "fields/projection.lsrk",
+    "fields/markdown.lsrk",
+    "fields/sides.lsrk",
+    "engine/lib.lsrk",
+    "engine/lifecycle.lsrk",
+    "engine/queue.lsrk",
+    "engine/launch.lsrk",
+    "engine/run.lsrk"
+  ],
+  "sha256": "73cd0998d3e0fae615e9a8a3702342f40d611c1d4c42093a1d912c42d28bc511"
+}

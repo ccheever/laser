@@ -4,6 +4,11 @@ include!("depth.rs");
 mod shader;
 fn main() {
     use LayerDepthSeed::*;
+    print!("placeholder_debug");
+    for bytes in pending_particle().chunks_exact(4) {
+        print!(" {}", u32::from_le_bytes(bytes.try_into().unwrap()));
+    }
+    println!();
     for (parts, op) in [
         (0u32, 0u32),
         (1, 0),

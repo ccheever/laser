@@ -1,0 +1,4 @@
+// Negative dependency probe for src/math.rs:736. Join with the frozen declarations.
+// Request to intern nonlinear calculation nodes with rollback. No fallback in the probe.
+fn cl_probe_math(edit owner_words: Slice[u32], term: LaCalcTerm) -> u32:
+	return la_layout_job_intern_calc_value(edit owner_words:, term:)

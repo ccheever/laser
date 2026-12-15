@@ -8,6 +8,11 @@ the platform and all nine Rust test files are replayed. See
 [coverage.csv](coverage.csv), [evidence.json](evidence.json) and
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
+The final audit run used Laser K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
+and `rustc 1.100.1 (20ddd0171 2026-11-25)`. For floating-point outputs
+the comparison accepts any NaN when Rust also gives NaN. It compares all
+other values bit for bit, including the sign of zero.
+
 | Rust public surface | K counterpart and owner |
 | --- | --- |
 | HostTime, WallTime, FrameClock (began, target, period) | Rust types. K placement consumes u64 monotonic nanoseconds. |
@@ -44,9 +49,10 @@ Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
 and CARGO_TARGET_DIR set. Use absolute paths for tools. For the Rust
 checks also export RUST_TREE pointing at the pinned Exact3 checkout.
 The script uses its rust-toolchain.toml and game workspace profiles.
-KPORT supplies compiler-pin and exact3-pin. Outside that setup set
-COMPILER_PIN and EXACT3_PIN for provenance. Unspecified pins appear as
-unreported. A fresh directory under CARGO_TARGET_DIR holds each run.
+For provenance, export K_PIN (or LASER_PIN) and EXACT3_PIN. The driver
+also reads compiler-pin and exact3-pin under KPORT when available and
+accepts COMPILER_PIN as a fallback. Unspecified pins appear as unreported.
+A fresh directory under CARGO_TARGET_DIR holds each run.
 
 | Command | Scope |
 | --- | --- |
@@ -95,7 +101,7 @@ K archives with the same Rust client. The normal Cargo ignore lists apply.
   calls for factor, from_thermal and WorldHaptic::new. Their Rust const
   evaluation remains unavailable.
 
-The oracle has 2,003 lines outside adapter/, including 144 generated K
+The oracle has 2,092 lines outside adapter/, including 144 generated K
 lines in embedded.lsrk. The adapter and its probes have 834 lines.
 check.sh adds 81 lines. These counts exclude compiler-generated bindings,
 case names and binary vectors. None counts as ported Rust.

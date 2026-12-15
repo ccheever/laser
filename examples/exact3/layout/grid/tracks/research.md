@@ -14,14 +14,14 @@ scratch overlays. Separate target directories and a nonintegral equality
 case fixed both gaps. The three arms agreed on 3,927 vectors, including
 signed weight subtraction and sums over 64 bits.
 
-The length resolver is a local subset of layout/api style/resolve and
-calculation. The grid snapshot lacks these functions. The authored
-percentage file is copied unchanged from layout/api/lengths. A fixed
-64-node stack evaluates prefix calculations, including binary32 terms
-within comparisons. The frozen grid exchange schema and nested layout
-styles still need a single join. Rust transport exposes private table
-words and the comparison flag in the scratch copy. The first 87 replay
-tests reached the native and interpreted arms with 35 mutations rejected.
+The original local length evaluator has been removed. The grid vendor
+snapshot now contains the layout API's core_power, percentage, calculation
+and resolve files. The track bridge checks the calculation index first,
+so an out-of-range table loan remains distinct from NanInput. It records
+whether a missing basis makes the track cyclic and delegates numerical
+resolution to la_resolve_length. Rust exposes private table words and
+the comparison flag in the scratch overlay. Shared records with nested
+fields and calls that edit records still need the ordered join.
 
 ## Timing plan
 
@@ -53,23 +53,27 @@ distinct lifetimes. One session requests a track, advances and hands a
 five-word proposal to the other. The Rust adapter maps variant payloads,
 copies the calculation table into temporary words, applies the returned
 debug charge and holds the two session handles. K owns all growable plan
-and spread storage, generation logic and sizing decisions. An exhausted
-native allocation was not injected. The replay uses an explicit capacity
-to force the same refusal before publication. No thread transfer, release
-profile solver integration or whole-grid replacement is claimed.
+and spread storage, generation logic and sizing decisions. The native
+rollback test lends 32 bytes for two plan cells. A request for three
+must roll back its partial growth, keep a queued value and permit retry
+with two. A separate capacity fault checks refusal before a spread entry
+is published. The tests do not simulate host-wide memory exhaustion. Thread
+transfer, release-profile solver integration and whole-grid replacement
+remain outside this experiment.
 
 ## Results and limitations
 
 The release benchmark checked 8,256 results first. The eleven paired
 samples in [benchmark.json](oracle/benchmark.json) each cover 524,288
-calls. Median elapsed time was 4.58 ms in Rust and 15.18 ms through K.
-The median paired increase was 206.49%, with the third and ninth ordered
-changes at 157.20% and 235.97%. Repeated Rust measured +4.03% by the
-same rule, with an interval of −0.98% to +19.04%. Both carry fields are
-four bytes and neither loop allocates per track. Median process high
-water was 2,244 KiB for each mode on Linux. That figure includes the
-driver and loaded code, and says little about peak solver memory.
-K pays for a generated binding call per track and two-limb conversions.
+calls on macOS arm64. Median elapsed time was 3.57 ms in Rust and
+17.13 ms through K. The median paired increase was 261.90%, with the
+third and ninth ordered changes at 106.43% and 642.38%. Repeated Rust
+measured +40.64% by the same rule, with a range from −27.33% to +117.68%.
+Both carry fields are four bytes and neither loop allocates per track.
+Median process high water was 2,032 KiB for each mode. BSD time measures
+the whole child process including the driver and loaded code. The shared
+machine showed substantial timing noise. K pays for a generated binding
+call per track and two-limb conversions.
 The measurement does not isolate either cost. It gives no support for
 shipping the experimental replacement.
 
@@ -98,7 +102,7 @@ accessors never resolve lengths. The integration run replaces the traced
 module in full, checks every grid and block test file byte for byte and
 compiles into a separate target directory.
 
-The normal block run leaves four hourly checks ignored. Two of them
+The normal block run on this host leaves 21 tests ignored. Two of them
 are also run separately on both stock and integrated builds. The grid
 cancellation case passes in both. The incremental block/flex fixture
 fails in both at layout/block/tests/end_to_end_reuse_and_receipts.rs
@@ -113,18 +117,46 @@ test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out
 [The two printed trees](oracle/uncached-seed-1.txt) match byte for byte
 between runs. That fixture builds block and flex parents, without grid
 tracks. The additional comparison records the failure separately from
-rung 3. The ignored million-line and release-link-map cases were not run.
+rung 3. The other 19 cases, including arm64 release measurements, were not run.
 
-The final harvest produced 7,480 vectors. The 124 spread traces contain
+The final harvest produced 7,543 vectors. The 124 spread traces contain
 1,275 step checkpoints. The rest cover 3,571 unit conversions, 2,312
 index selections, 503 stage decisions and edits, 264 contribution values,
-214 specification and counting pairs, 204 shares, 172 weight additions,
-115 carry expansions and one plan lifecycle. The three native ABI misuse
+262 specification and counting pairs, 210 shares, 181 weight additions,
+115 carry expansions and one plan lifecycle. The six native ABI misuse
 checks distinguish a zero denominator in unit arithmetic from a trapped
-wide division. Every one of the 63 seeded mutations failed a runtime
-test. Lean left 111 sites checked in the ordinary library and 135 in the
+wide division. Every one of the 70 hand-seeded mutations failed a runtime
+test. Lean left 155 sites checked in the ordinary library and 180 in the
 session library. These totals include dependencies and overlap. They
 are separate from the direct value comparisons.
+
+## Audit and integration details
+
+The last native replay ran 222 generated tests and eight private tests.
+Wasm ran 229 tests, excluding only the native allocation budget test.
+The generated owner binding replayed 124 spread transactions with
+independent plan and span handles. A separate 4,096-row scan checks
+the final visit, cancellation, stale access and reuse of an owner slot.
+The lead's owner probe also passed 124 traces. Its replay ran 232 tests,
+including three additional grid assertions.
+
+The grid production archive built with 1,539 approved and 622 residual
+sites. The subsequent separate sizing archive failed in the lead's
+declaration scan. Its source list omitted the tracks math and stage
+files. The exact diagnostic and tested join are in the lane blocker
+record and [NOTES.md](NOTES.md). A scratch build with those files
+passed. The lead's combined adapter then passed the same 65 grid and
+192 block tests as the isolated overlay, with 21 ignored in block.
+The lead owns the outstanding change to the shared build recipe.
+
+The platform linker initially rejected the macOS SDK line
+`arm64e.x1-macos, arm64e.x1-maccatalyst` with
+`System.tbd:4:20: error: unknown architecture`. Selecting Apple ld for
+laser test preserved both native compile modes and Pilot. The first
+comparison to the old vector file also failed. The expanded Rust harness
+added 48 track, nine addition and six share rows. All 7,480 existing
+rows were present with their original answers. The driver now compares
+the fresh harvest byte for byte with the expanded file.
 
 The main authoring costs were converting between i128 and binary32,
 passing arenas separately from the records that describe them, and
@@ -133,3 +165,25 @@ a dirty index needs a local for the position before the indexed field
 store. An arena local in a replay loop produced LSR1005 until the
 per-vector operation became a helper. Existing K types suffice for
 native integration. No new language change is proposed here.
+
+## Mutation sweep
+
+With seed 1 and a 40-fault cap per file, kmutate tried 288 changes in
+the seven production files and owner.lsrk. Its native driver runs the
+committed vectors selected for each module plus private checks. For
+math it also checks the generated ABI, since successful inputs alone
+cannot detect a weakened precondition. For owner it builds the native
+session and replays the spread rows. The separate hand-seeded suite
+uses laser test on all three arms.
+
+Originally a mutation that deleted the push inside a length-controlled
+loop failed to terminate. The plan now uses a counted range. Removing
+the push causes an observable size mismatch. Other early survivors led
+to tests for a truncated calculation, an unused length payload, a
+negative pattern offset, a partial reservation, empty ranges and
+the last permitted scan. The final sweep refused 278 changes. The ten
+survivors preserve observable behavior under the documented call
+protocol. [The ledger](mutation-survivors.tsv) accounts for each,
+including both comparisons on the same overflow guard.
+[Raw outcomes](oracle/kmutate.tsv) omit elapsed time. This sample
+does not cover every possible edit.

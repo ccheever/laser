@@ -46,4 +46,8 @@ def boundaries(portable):
     init,heap = ('var buf:FixedArray[u32,8192]=fixed_new()','buf.as_mut_slice()') if portable else ('var h:Arena[u32]=arena_new(0)','h')
     for i,name in enumerate(('answers','capture','limits')):
         functions+=f'\npub fn test_os_{name}() -> u32:\n\t{init}\n\treturn os_boundary(edit h:{heap},which:{i})\n'
+    contracts=(O/'contracts.lsrk').read_text()
+    functions+='\n'+(contracts.replace('Arena[u32]','Slice[u32]') if portable else contracts)
+    for name in re.findall(r'fn (os_contract_\w+)\(',contracts):
+        functions+=f'\npub fn test_{name}() -> u32:\n\t{init}\n\tlet _=os_new(edit h:{heap})\n\treturn {name}(edit h:{heap})\n'
     return src+functions

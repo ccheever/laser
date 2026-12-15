@@ -5,16 +5,12 @@ from selection import select
 from replay import join, replay
 
 root = Path.cwd()
-lane = Path(os.environ['LANE_ROOT'])
-kport = Path(os.environ['KPORT'])
-rust_tree = Path(os.environ.get('RUST_TREE',lane/'rust'))
+rust_tree = Path(os.environ['RUST_TREE']).resolve()
 laser = os.environ['LASER']
-scratch = lane / 'scratch'
+scratch = Path(os.environ['SCHEMA_SCRATCH']).resolve()
 work = scratch / 'workspace'
 d = scratch / 'schema'
 d.mkdir(exist_ok=True)
-tools = scratch / 'bin'
-tools.mkdir(exist_ok=True)
 if not work.exists():
     shutil.copytree(rust_tree, work, symlinks=True)
 crate = work / 'modules/schema'
@@ -23,8 +19,8 @@ orig = rust_tree / 'modules/schema/src'
 examples = crate / 'examples'
 examples.mkdir(exist_ok=True)
 evidence = root / 'evidence.json'
-report = dict(rust_pin=(kport/'exact3-pin').read_text().strip(),
-              compiler_pin=(kport/'compiler-pin').read_text().strip(),
+report = dict(rust_pin=os.environ['EXACT3_PIN'],
+              compiler_pin=os.environ['K_PIN'],
               host=platform.platform(), machine=platform.machine(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
 stage = report['rung2'] = dict(commands=[])
 bench = sys.argv[1:] == ['bench']
@@ -33,7 +29,7 @@ if not bench:
 
 
 def run(*args, cwd=d, mutation=False):
-    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(lane),'$LANE_ROOT')
+    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(scratch),'$SCHEMA_SCRATCH').replace(str(root),'$SCHEMA_ROOT')
     stage['commands'].append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if mutation and p.returncode and '"failed"' in p.stdout:
@@ -70,6 +66,12 @@ def fixtures():
 
 paths=Path('oracle/order').read_text().splitlines()
 body=join(paths)
+names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',body)
+assert len(names)==len(set(names)), 'duplicate top-level declaration'
+assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b")\S', body), 'unexpected comparison needle'
+assert not re.search(r'\bf32\b|Slice\[i64\]|arena_new\(',body)
+assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN']
+assert report['compiler_pin']==os.environ.get('LASER_PIN',report['compiler_pin'])
 lib=d/'schema.lsrk'
 lib.write_text(body)
 report['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
@@ -88,6 +90,11 @@ def proof(target):
 
 
 if not bench:
+    run('rustc','--edition=2021','-O',root/'oracle/unicode.rs','-o',d/'unicode')
+    table=run(d/'unicode')
+    assert table==Path('unicode.lsrk').read_text(), 'Debug ranges disagree with pinned Rust'
+    stage['unicode_table_sha256']=hashlib.sha256(table.encode()).hexdigest()
+    stage['unique_declarations']=len(names)
     (examples/'fixtures.inc').write_text(fixtures())
     local=(orig/'local.rs').read_text()
     libsrc=(orig/'lib.rs').read_text()
@@ -110,8 +117,15 @@ if not bench:
     (harvest/'mod.rs').write_text(source+"\npub(crate) fn run_tests(){tests::run()}\n")
     shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
-    shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
+    # Only the fixture encoder rebases scratch paths. The runtime adapter
+    # and unmodified linked tests always use their full filesystem paths.
+    rows=Path("oracle/adapter/rows.rs").read_text()
+    text_loan="row(b, 1, |b| b.extend_from_slice(self.as_bytes()))"
+    assert rows.count(text_loan)==1
+    (examples/"rows.inc").write_text(rows.replace(text_loan,
+        "row(b, 1, |b| b.extend_from_slice(crate::fixture_text(self).as_bytes()))"))
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
+    shutil.copyfile('oracle/vectors_toml.inc',examples/'vectors_toml.inc')
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
     surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
@@ -163,7 +177,7 @@ if not bench:
     for target in ['native64','wasm32']:
         stage[target]=proof(target)
     build()
-    run(laser,'build',test,'--release','--lean','--target=wasm32','-o','schema.wasm')
+    run(laser,'build',test,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','schema.wasm')
     wasm=run('node',root/'oracle/wasm.js','schema.wasm')
     assert int(wasm.split()[-1])==len(tests)+count
     stage['wasm_boundary_passed']=count
@@ -178,8 +192,12 @@ if bench:
     cargo('rustc','--release','-p','exact-module-schema','--example','baseline','--','-Lnative='+str(d),'-lstatic=schema')
     exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
     def sample(arm):
-        p=subprocess.run(['/usr/bin/time','-l',exe,arm],capture_output=True,text=True,check=True)
-        return [int(p.stdout),int(re.search(r'(\d+)\s+maximum resident set size',p.stderr)[1])]
+        with subprocess.Popen([exe,arm],stdout=subprocess.PIPE,text=True) as child:
+            pid,status,usage=os.wait4(child.pid,0)
+            child.returncode=os.waitstatus_to_exitcode(status)
+            assert pid==child.pid and child.returncode==0
+            rss_bytes=usage.ru_maxrss*(1024 if sys.platform.startswith('linux') else 1)
+            return [int(child.stdout.read()),rss_bytes]
     arms=['rust','k']
     for a in arms: sample(a)
     pairs=[{a:sample(a) for a in arms[::1 if i%2 else -1]} for i in range(7)]
@@ -193,6 +211,10 @@ if not bench:
     stage=report['rung3']=dict(commands=[],scope='original tests through K over typed loans and host request dispatch')
     run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
         '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
+    run('rustc','--edition=2021','-O',root/'oracle/scalars.rs','--extern','schema_k='+str(d/'libschema_k.rlib'),
+        '-Lnative='+str(d),'-o',d/'scalars',cwd=work)
+    stage['unicode_scalars']=int(run(d/'scalars'))
+    assert stage['unicode_scalars']==0x110000-0x800
     try:
         install(src,orig,root/'oracle/adapter')
         for name in ("tests.rs","local/tests.rs"):

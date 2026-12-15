@@ -52,10 +52,10 @@ s=s.replace("for child in self.children.get(&site).cloned().unwrap_or_default()"
 s=s.replace("rows: BTreeMap<(u32, u8), u16>", "rows: Vec<u32>").replace("rows: BTreeMap::new()", "rows: vec![0;3*plan.nodes.len()]")
 a=s.index("        if let Some(&i) = self.rows.get")
 b=s.index("    fn color(",a)
-s=s[:a]+"""        let result=ffi::vector_dynamic_row(site,what as u32,self.record.rows.len() as u32,self.row_limit_refused,&mut self.rows).unwrap();
+s=s[:a]+"""        let result=ffi::vector_dynamic_row(site,what as u32,u32::try_from(self.record.rows.len()).expect("row count exceeds u32"),self.row_limit_refused,&mut self.rows).unwrap();
         match result >> 16 {
-            0 => Paint::Row(result as u16),
-            1 => { self.record.rows.push(Row{site,what}); Paint::Row(result as u16) }
+            0 => Paint::Row(u16::try_from(result & 65535).unwrap()),
+            1 => { self.record.rows.push(Row{site,what}); Paint::Row(u16::try_from(result & 65535).unwrap()) }
             2 => {
                 self.row_limit_refused=true;
                 self.refuse(site, "svg has more than 65535 dynamic paint rows", "Reduce state-bound fill, stroke or color bindings to at most 65,535");

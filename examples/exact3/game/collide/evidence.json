@@ -2,6 +2,10 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
+      "command": "git rev-parse HEAD",
+      "exit": 0
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     },
@@ -258,29 +262,38 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
+      "exit": 0
+    },
+    {
+      "command": "git rev-parse HEAD",
       "exit": 0
     }
   ],
-  "checked_names": 260,
-  "source_sha256": "cbe2ca75e6b751819ed41bccdb0b0563fb9b9005425ac494440a6ba662554c30",
+  "checked_names": 261,
+  "source_sha256": "cda31094f9218c207f48a5ab61ecd84f9742b6e2237ea73e1efb474a84e12006",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 1058,
-    "lean_total_sites": 1448,
+    "lean_approved_sites": 1059,
+    "lean_total_sites": 1449,
     "residual": 390
   },
   "wasm32": {
-    "lean_approved_sites": 1058,
-    "lean_total_sites": 1448,
+    "lean_approved_sites": 1059,
+    "lean_total_sites": 1449,
     "residual": 390
   },
   "vectors": 344,
-  "three_arm_passed": 354,
+  "three_arm_passed": 368,
   "wasm_passed": 344,
+  "wasm_total_passed": 368,
   "mutations": [
     [
       "x^0x80000000",
@@ -310,12 +323,12 @@
     [
       "state: u32=2",
       "state: u32=1",
-      9
+      10
     ],
     [
       "d.x*s.x",
       "d.x*s.x*2.0",
-      32
+      33
     ],
     [
       "return raw-1",
@@ -350,7 +363,7 @@
     [
       "return 309",
       "return 308",
-      1
+      2
     ],
     [
       "if same: return 2",
@@ -370,17 +383,17 @@
     [
       "if v>=2: w=w+1.0",
       "if v>=2: w=w+0.25",
-      7
+      8
     ],
     [
       "result=result|2",
       "result=result|0",
-      1
+      2
     ],
     [
       "on!=prior",
       "on==prior",
-      2
+      3
     ],
     [
       "h.normal=co_zero()",
@@ -395,7 +408,7 @@
     [
       "return x*x+y*y+z*z+w*w",
       "return x*x+y*y+z*z",
-      67
+      71
     ],
     [
       "pos: p,tag:,bits:,data: b\"\"",
@@ -410,7 +423,7 @@
     [
       "if kind!=1: return 2",
       "if kind==1: return 2",
-      3
+      4
     ],
     [
       "if kind==0: return 1",
@@ -455,12 +468,12 @@
     [
       "prior!=digest",
       "prior==digest",
-      1
+      2
     ],
     [
       "return nx<=65536/nz",
       "return nx<65536/nz",
-      1
+      2
     ],
     [
       "count==0 or prev!=key",
@@ -480,7 +493,7 @@
     [
       "co_at(v: lo,i:)-pad",
       "co_at(v: lo,i:)+pad",
-      1
+      2
     ],
     [
       "if a!=a or b>a: return b",
@@ -541,6 +554,11 @@
       "start=ends[j-1]",
       "start=0",
       15
+    ],
+    [
+      "b: n)<0.0",
+      "b: n)<=0.0",
+      1
     ]
   ],
   "integration": {

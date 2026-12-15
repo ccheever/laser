@@ -1,0 +1,230 @@
+// Solver callbacks are session handles. A missing configuration and an
+// inactive guard both permit built-in fast paths. Only an absent
+// configuration permits recycling after normal completion.
+record LaSolverRegistry:
+	block: u32
+	flex: LaOptionalId
+	grid: LaOptionalId
+	table: LaOptionalId
+	sticky: LaOptionalId
+	columns: LaOptionalId
+	shapes: LaOptionalId
+	balance: LaOptionalId
+	configured: LaOptionalId
+	active: bool
+	leaf: bool
+
+fn la_solver_registry_new(block: u32) -> LaSolverRegistry:
+	let none=la_job_none()
+	return LaSolverRegistry(block:, flex: none, grid: none, table: none, sticky: none, columns: none, shapes: none, balance: none, configured: none, active: false, leaf: false)
+
+fn la_solver_registry_with_guarded_configured_factory(edit r: LaSolverRegistry, handle: u32, active: bool) -> void:
+	r.configured=LaOptionalId(present: true, id: handle)
+	r.active=active
+
+fn la_solver_registry_with_configured_factory(edit r: LaSolverRegistry, handle: u32) -> void:
+	let _=la_solver_registry_with_guarded_configured_factory(edit r:, handle:, active: true)
+
+fn la_solver_registry_register_measured_leaves(edit r: LaSolverRegistry) -> void:
+	r.leaf=true
+
+fn la_solver_registry_factory(r: LaSolverRegistry, solver: u32) -> LaOptionalId:
+	if solver==LA_SOLVER_BLOCK: return LaOptionalId(present: true, id: r.block)
+	if solver==LA_SOLVER_FLEX: return r.flex
+	if solver==LA_SOLVER_GRID: return r.grid
+	if solver==LA_SOLVER_TABLE: return r.table
+	if solver==LA_SOLVER_STICKY: return r.sticky
+	if solver==LA_SOLVER_COLUMNS: return r.columns
+	if solver==LA_SOLVER_SHAPES: return r.shapes
+	return r.balance
+
+// Pool words 0..2 are lengths, 3..5 the cached probe results,
+// 6..17 the three LIFO stacks. Handle zero remains usable.
+fn la_job_frame_recycle(edit pool: Slice[u32], solver, handle: u32, prepared: bool) -> bool:
+	if not prepared or solver>=3: return false
+	let n=pool[solver]
+	if not la_job_frame_prepare_for_pool(solver:, count: n): return false
+	pool[6+solver*4+n]=handle
+	pool[solver]=n+1
+	return true
+
+fn la_job_frame_take(edit pool: Slice[u32], solver: u32) -> LaOptionalId:
+	if solver>=3 or pool[solver]==0: return la_job_none()
+	let n=pool[solver]-1
+	pool[solver]=n
+	return LaOptionalId(present: true, id: pool[6+solver*4+n])
+
+fn la_cold_context_has_builtin(pool: Slice[u32], solver: u32, active: bool) -> u32:
+	if active or solver>=3: return 1
+	return pool[3+solver]
+
+fn la_cold_probe(edit pool: Slice[u32], solver: u32, allowed, prepared: bool, handle: u32) -> bool:
+	if solver>=3: return false
+	pool[3+solver]=1
+	if not allowed: return false
+	pool[3+solver]=2
+	if pool[solver]==0:
+		let _=la_job_frame_recycle(edit pool:, solver:, handle:, prepared:)
+	return true
+
+fn la_cold_context_has_builtin_leaf(registry: LaSolverRegistry) -> bool:
+	return not registry.active and registry.leaf
+
+record LaColdContext:
+	leaf_memos: u32
+	prev: LaOptionalId
+	transient: bool
+	recording: bool
+	records: u32
+	bookmarks: u32
+	pass_serial: u64
+	last_serial: u64
+	drained: u32
+	leaves: u32
+	declined: LaNodeMarks
+
+fn la_cold_context_new(leaf_memos: u32, prev: LaOptionalId, recording: bool, serial: u64) -> LaColdContext:
+	return LaColdContext(leaf_memos:, prev:, transient: false, recording:, records: 0, bookmarks: 0, pass_serial: serial, last_serial: 0, drained: 0, leaves: 0, declined: la_node_marks_default())
+
+fn la_cold_context_is_declined(c: LaColdContext, nodes: Slice[u64], key: LaNodeKey) -> bool:
+	facets fuel
+	return la_node_marks_contains(marks: c.declined, nodes:, key:)
+
+fn la_cold_context_mark_declined(edit c: LaColdContext, edit nodes: Slice[u64], key: LaNodeKey) -> u32:
+	facets fuel
+	var m=c.declined
+	let status=la_node_marks_insert(edit marks: m, edit nodes:, key:)
+	c.declined=m
+	return status
+
+fn la_cold_context_mark_transient_decline(edit c: LaColdContext) -> void:
+	c.transient=true
+
+fn la_cold_context_take_transient_decline(edit c: LaColdContext) -> bool:
+	let was=c.transient
+	c.transient=false
+	return was
+
+fn la_cold_context_recording_obs(c: LaColdContext) -> bool:
+	return c.recording
+
+fn la_cold_context_obs_mark(c: LaColdContext) -> LaIndexPair:
+	if not c.recording: return LaIndexPair(first: 0, second: 0)
+	return LaIndexPair(first: c.records, second: c.bookmarks)
+
+fn la_cold_context_truncate_obs(edit c: LaColdContext, mark: LaIndexPair) -> void:
+	if c.recording:
+		if mark.first<c.records: c.records=mark.first
+		if mark.second<c.bookmarks: c.bookmarks=mark.second
+
+fn la_cold_serial(value: u64) -> u64:
+	let next=value+%1
+	if next==0: return 1
+	return next
+
+fn la_cold_context_alloc_serial(edit c: LaColdContext) -> u64:
+	if not c.recording: return 0
+	c.pass_serial=la_cold_serial(c.pass_serial)
+	return c.pass_serial
+
+fn la_cold_context_set_last_serial(edit c: LaColdContext, serial: u64) -> void:
+	if c.recording: c.last_serial=serial
+
+fn la_cold_context_last_serial(c: LaColdContext) -> u64:
+	if not c.recording: return 0
+	return c.last_serial
+
+fn la_cold_context_prev_serial(present: bool, serial: u64) -> LaOptionalRevision:
+	return LaOptionalRevision(present: present and serial!=0, value: serial)
+
+fn la_cold_context_bookmark_dirty(mark: LaOptionalId, prev: u32, dirty: LaSpan) -> LaOptionalSpan:
+	return LaOptionalSpan(present: mark.present and mark.id==prev, value: dirty)
+
+fn la_cold_context_bookmark_overlays(mark: LaOptionalId, prev: u32, overlays: LaSpan) -> LaOptionalSpan:
+	return la_cold_context_bookmark_dirty(mark:, prev:, dirty: overlays)
+
+fn la_cold_context_patched_fragment(live, accepted: LaOptionalId) -> LaOptionalId:
+	if live.present: return live
+	return accepted
+
+fn la_cold_context_has_patched(any_patched, live, descendant: bool) -> bool:
+	return any_patched and (live or descendant)
+
+fn la_cold_key(key: LaNodeKey) -> u64:
+	return as_u64(key.index)|(as_u64(key.generation)<<32)
+
+fn la_cold_context_record_bookmark(edit c: LaColdContext, edit data: Slice[u64], key: LaNodeKey, fragment: u32, serial: u64) -> bool:
+	if not c.recording or serial==0: return true
+	if c.bookmarks>=data.len/3: return false
+	let p=c.bookmarks*3
+	data[p]=la_cold_key(key)
+	data[p+1]=as_u64(fragment)
+	data[p+2]=serial
+	c.bookmarks=c.bookmarks+1
+	return true
+
+fn la_cold_context_record_obs(edit c: LaColdContext, edit rows: Slice[u64], obs: LaColdObs) -> bool:
+	if not c.recording: return true
+	if c.records>=rows.len/8: return false
+	let p=c.records*8
+	rows[p]=la_cold_key(obs.parent)
+	rows[p+1]=obs.parent_run
+	rows[p+2]=la_cold_key(obs.child)
+	rows[p+3]=obs.child_run.value
+	rows[p+4]=as_u64(obs.fragment)|(as_u64(obs.space)<<32)
+	rows[p+5]=as_u64(obs.parent_solver)|(as_u64(obs.child_solver)<<32)
+	var flags: u64=0
+	if obs.child_run.present: flags=flags|1
+	if obs.ineligible: flags=flags|2
+	if obs.measure_unconstrained_block: flags=flags|4
+	if obs.has_intrinsic_sizes: flags=flags|8
+	rows[p+6]=flags
+	rows[p+7]=as_u64(as_u32(obs.intrinsic_sizes.min_content))|(as_u64(as_u32(obs.intrinsic_sizes.max_content))<<32)
+	c.records=c.records+1
+	return true
+
+// For each row emit cache, intrinsic, unconstrained measure and layout
+// in that order. Proceed to bookmarks only when all rows are drained.
+fn la_cold_drain_action(flags: u64, after: u32) -> u32:
+	if after<1 and (flags&1)!=0: return 1
+	if after<2 and (flags&8)!=0: return 2
+	if after<3 and (flags&4)!=0: return 3
+	if after<4: return 4
+	return 0
+
+fn la_cold_can_memo(intrinsic, inline_min, block_min: bool) -> bool:
+	return not intrinsic and not inline_min and not block_min
+
+fn la_cold_tx_root(recording: bool, solver: u32, boxed, patched, bookmarked, lanes: bool) -> bool:
+	return not recording or (solver==LA_SOLVER_GRID and boxed and not patched and (not bookmarked or lanes))
+
+fn la_cold_tx_inline(recording, layout: bool, remaining: u32, bookmark_matches, grid_lanes, patched: bool) -> bool:
+	return recording and layout and remaining>1 and (not bookmark_matches or grid_lanes) and not patched
+
+fn la_cold_seed_solver(display: u32, sticky, columns: bool) -> u32:
+	if sticky or columns: return 3
+	if display==LA_DISPLAY_BLOCK: return LA_SOLVER_BLOCK
+	if display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX: return LA_SOLVER_FLEX
+	if display>=LA_DISPLAY_GRID and display<=LA_DISPLAY_INLINE_GRID_LANES: return LA_SOLVER_GRID
+	return 3
+
+record LaColdAttempt:
+	mark: LaIndexPair
+	prev: LaOptionalId
+	transient: bool
+
+fn la_cold_context_try_answer(edit c: LaColdContext, prev: LaOptionalId) -> LaColdAttempt:
+	let saved=LaColdAttempt(mark: la_cold_context_obs_mark(c), prev: c.prev, transient: c.transient)
+	c.prev=prev
+	c.transient=false
+	return saved
+
+// Returns the intent to mark a permanent decline. Refusal rolls back
+// observations too, but never poisons the node's next attempt.
+fn la_cold_complete(edit c: LaColdContext, saved: LaColdAttempt, answered, refused, can_memo: bool) -> bool:
+	let transient=c.transient
+	c.transient=saved.transient
+	c.prev=saved.prev
+	if not answered or refused:
+		let _=la_cold_context_truncate_obs(edit c:, mark: saved.mark)
+	return not answered and not refused and not transient and can_memo

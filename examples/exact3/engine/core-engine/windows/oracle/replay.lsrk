@@ -118,3 +118,54 @@ fn test_ce_windows_exact_capacity() -> bool:
 	rows[0]=0
 	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 2, registering: true, sid: 0, edit sizes: sizes.as_mut_slice()): return false
 	return sizes[0]==4 and sizes[1]==2
+
+@export_abi
+fn test_ce_windows_registry_compact() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,7]=fixed_new()
+	var pool: FixedArray[u8,4]=fixed_new()
+	var found: FixedArray[u64,1]=fixed_new()
+	var slots: FixedArray[u32,2]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	rows[0]=0
+	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 17, present: true, target: b"ab")!=1: return false
+	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"xy")!=2: return false
+	if ce_windows_collect(rows: rows.as_slice(), closed: b"\x00\x00", origin: 0, edit wakes: slots.as_mut_slice().take_mut(1))!=4294967295: return false
+	if ce_windows_collect(rows: rows.as_slice(), closed: b"\x00", origin: 0, edit wakes: slots.as_mut_slice())!=4294967295: return false
+	if ce_windows_collect(rows: rows.as_slice(), closed: b"\x00\x00", origin: 0, edit wakes: slots.as_mut_slice())!=2: return false
+	if slots[0]!=2 or slots[1]!=1: return false
+	if ce_windows_reserve(rows: rows.as_slice(), pool_size: 4, incoming: 1, registering: true, sid: 17, edit sizes: sizes.as_mut_slice().take_mut(1)): return false
+	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 4, incoming: 1, registering: true, sid: 17, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=7 or sizes[1]!=4: return false
+	if ce_exact_app_update_window_target(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 17, present: true, target: b"c")!=0: return false
+	if not pool.as_slice().eq_at(0,b"xyc"): return false
+	if not ce_exact_app_find_window_by_target(rows: rows.as_slice(), pool: pool.as_slice(), closed: b"\x00\x00", target: b"xy", edit found: found.as_mut_slice()): return false
+	return found[0]==2
+
+@export_abi
+fn test_ce_windows_encode_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,17]=fixed_new()
+	var decoded: FixedArray[u64,16]=fixed_new()
+	var buf: FixedArray[u8,84]=fixed_new()
+	for i in 0..<17:
+		rows[i]=0
+	rows[5]=1
+	rows[7]=1
+	rows[13]=1
+	if ce_nav_snapshot_encode(words: rows.as_slice().take(16), text: b"", edit dst: buf.as_mut_slice())!=84: return false
+	if ce_nav_snapshot_decode(src: buf.as_slice(), edit words: decoded.as_mut_slice())!=16: return false
+	if ce_nav_snapshot_decode(src: buf.as_slice().take(83), edit words: decoded.as_mut_slice())!=17179869184: return false
+	if ce_nav_snapshot_encode(words: rows.as_slice(), text: b"", edit dst: buf.as_mut_slice())!=8589934592: return false
+	rows[13]=10000000
+	if ce_nav_snapshot_encode(words: rows.as_slice().take(14), text: b"", edit dst: buf.as_mut_slice())!=8589934592: return false
+	rows[5]=0
+	rows[3]=8589934592
+	if ce_nav_snapshot_encode(words: rows.as_slice().take(6), text: b"xy", edit dst: buf.as_mut_slice().take_mut(29))!=4294967296: return false
+	if ce_nav_snapshot_encode(words: rows.as_slice().take(6), text: b"xy", edit dst: buf.as_mut_slice().take_mut(42))!=42: return false
+	if ce_nav_snapshot_encode(words: rows.as_slice().take(6), text: b"x", edit dst: buf.as_mut_slice())!=8589934592: return false
+	if ce_nav_snapshot_encode(words: rows.as_slice().take(6), text: b"x\xff", edit dst: buf.as_mut_slice())!=21474836480: return false
+	rows[3]=2
+	if ce_nav_snapshot_encode(words: rows.as_slice().take(6), text: b"xy", edit dst: buf.as_mut_slice())!=40: return false
+	rows[3]=3
+	return ce_nav_snapshot_encode(words: rows.as_slice().take(6), text: b"xy", edit dst: buf.as_mut_slice())==8589934592
