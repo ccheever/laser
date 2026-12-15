@@ -10,25 +10,27 @@ import subprocess
 import sys
 from pathlib import Path
 
+import audit
 import cases
 import deps
 import prepare
-from prepare import lane, work, overlay
+from prepare import rust_tree, work, overlay
 
 laser = os.environ["LASER"]
 abi = work / ("replay-abi" if sys.argv[1:] else "native")
 source = work / "ibx.lsrk"
 report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
+              compiler_pin=os.environ.get("LASER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+              compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
               host=platform.platform(), scope="Only the K paths named in coverage.csv")
 phase = report["rung1"] = dict(commands=[])
 cargo = ["cargo", "test", "--offline", "--locked", "-p", "exact-js-ibex"]
 
 
 def run(*args, cwd=None, reject=False):
-    cmd = shlex.join(list(map(str, args))).replace(str(lane), "$LANE_ROOT").replace(laser, "$LASER")
+    cmd = shlex.join(list(map(str, args))).replace(str(work), "$CARGO_TARGET_DIR/ibx-check").replace(laser, "$LASER")
     if cwd:
-        cmd = f"(cd {str(cwd).replace(str(lane), '$LANE_ROOT')} && {cmd})"
+        cmd = f"(cd {str(cwd).replace(str(work), '$CARGO_TARGET_DIR/ibx-check')} && {cmd})"
     phase["commands"].append(cmd)
     print(cmd, flush=True)
     proc = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -45,6 +47,8 @@ def sha(b):
 
 
 def build(body):
+    audit.self_test()
+    phase["audit"]=audit.scan(body)
     source.write_text(body)
     phase["sha256"] = sha(source.read_bytes())
     for target in ["native64", "wasm32"]:
@@ -59,7 +63,7 @@ def build(body):
 
 
 def bench():
-    rust = lane/"rust/js/ibex/src"
+    rust = rust_tree()/"js/ibex/src"
     wire = (rust/"wire.rs").read_text()
     (work/"writer.rs").write_text("const MAX_COUNT: usize=1<<26;\n" +
         wire[wire.index("struct ReplyWriter {"):wire.index("    /// Meter")] +
@@ -82,12 +86,14 @@ def replay(name, body, tests, mutations):
     src = work/(name+".lsrk")
     wasm = work/(name+".wasm")
     src.write_text(body + tests)
+    checked=audit.scan(body+tests)
     v = json.loads(run(laser, "test", src, "--json"))
     assert v["ok"] and v["passed"] == tests.count("pub fn test_ibx_") > 0
     assert sorted(v["arms"]) == ["native-asan-ubsan", "native-o3", "pilot"]
-    run(laser, "build", src, "--lean", "--release", "--target=wasm32", "-o", wasm)
+    run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", "-z",
+        "--wasm-ld-arg", f"stack-size={audit.STACK}", "-o", wasm)
     assert int(run("node", "oracle/wasm.js", wasm).split()[-1]) == v["passed"]
-    phase[name] = dict(arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],
+    phase[name] = dict(audit=checked,arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],
                        replay_sha256=sha(src.read_bytes()), rejected=[])
     for i, (old, new, subset) in enumerate(mutations):
         assert old in body
@@ -155,7 +161,9 @@ components = {name:Path(name+".lsrk").read_text() for name in extra}
 components["host"] = deps.crypto()+components["host"]
 combined += ''.join(components.values())
 build(combined)
-if sys.argv[1:]==["bench"]:
+if sys.argv[1:]==["build"]:
+    print(json.dumps(phase,indent=2))
+elif sys.argv[1:]==["bench"]:
     bench()
 else:
     phase = report["rung2"] = dict(commands=[])

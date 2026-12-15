@@ -1,20 +1,27 @@
 from pathlib import Path
-import os, shutil, subprocess
+import os, shutil
 
-lane = Path(os.environ["LANE_ROOT"])
-work = lane / "scratch"
+work = Path(os.environ["TMPDIR"]).resolve()
+def rust_tree():
+    return Path(os.environ["RUST_TREE"]).resolve(strict=True)
+
 overlay = work / "overlay"
 src = overlay / "js/ibex/src"
 
 
 def reset():
     (src.parent / "build.rs").unlink(missing_ok=True)
-    if not overlay.exists():
-        subprocess.run(["cp", "-cR", lane / "rust", overlay], check=True)
-    shutil.copytree(lane / "rust/js/ibex/src", src, dirs_exist_ok=True)
+    shutil.copytree(rust_tree()/"js/ibex/src", src, dirs_exist_ok=True)
 
 
 def harvest():
+    rust = rust_tree()
+    if overlay.exists():
+        shutil.rmtree(overlay)
+    def ignore(path, files):
+        return {n for n in files if n==".git" or (n=="target" and Path(path)==rust)
+                or (Path(path)/n).resolve()==work}
+    shutil.copytree(rust,overlay,symlinks=True,ignore=ignore)
     reset()
     inputs = (src / "wire/string_tests.rs").read_text()
     inputs = inputs.replace("    let frame =", """
