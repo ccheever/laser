@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/codec.rs,509,src,partial,1,../types.lsrk,C wire descriptors. Operations remain in Rust.
+engine/core/src/directory.rs,325,src,untouched,0,,B storage
+engine/core/src/ordered.rs,396,src,untouched,0,,B storage
+engine/core/src/shared.rs,232,src,partial,2,shared.lsrk oracle/shared_tests.lsrk,"Storage K word handles and page refusal. Generic value destruction and physical page return still need owner integration."

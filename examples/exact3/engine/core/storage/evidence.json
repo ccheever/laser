@@ -1,0 +1,42 @@
+{
+  "inputs": {
+    "pool": {
+      "bytes": 2088,
+      "sha256": "fc8c0cb3571e4961b8dddabeddd335187e76507745cf0245837b286947ec233f"
+    },
+    "full_pool": {
+      "bytes": 524328,
+      "sha256": "4c58563d0ceb7e64559dabca3ecac2c1a1fa8ff6c837807b078d8fa656ac3313"
+    }
+  },
+  "mutations": [
+    {
+      "test": "test_core_storage_shared",
+      "before": "slot>=CORE_SLOT_LIMIT",
+      "after": "slot>=128"
+    },
+    {
+      "test": "test_core_storage_shared",
+      "before": "pool.free=h.slot",
+      "after": "pool.free=CORE_NO_SLOT"
+    },
+    {
+      "test": "test_core_storage_shared",
+      "before": "pool.reclaims+=1",
+      "after": "pool.reclaims+=2"
+    }
+  ],
+  "lean": {
+    "lean_total_sites": 140,
+    "lean_approved_sites": 79
+  },
+  "tests": {
+    "passed": 2,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+"""Replay fresh answers in K, then run long cases through emitted bindings."""
+from pathlib import Path
+import os, json, subprocess, hashlib
+
+src = Path(os.environ["CORE"])
+group = src/"storage"
+laser = os.environ["LASER"]
+cases = [
+    ("shared", "pool", "full_pool"),
+]
+seeds = [
+    ("shared", "slot>=CORE_SLOT_LIMIT", "slot>=128"),
+    ("shared", "pool.free=h.slot", "pool.free=CORE_NO_SLOT"),
+    ("shared", "pool.reclaims+=1", "pool.reclaims+=2"),
+]
+source = "\n".join(p.read_text() for p in [
+    src/"types.lsrk", src/"vendor/base/text.lsrk",
+    *(group/p for p in (group/"join.txt").read_text().splitlines()),
+])
+info = {"inputs": {}, "mutations": []}
+bindings = ['mod k { include!("native/store.rs"); }', "fn main() {"]
+tests = ""
+for stem, small, full in cases:
+    tests += (group/"oracle"/(stem+"_tests.lsrk")).read_text()+"\n"
+    blob = Path(small+".bin").read_bytes()
+    literal = "".join(map(r"\x{:02x}".format, blob))
+    tests += (f'const STORE_{small.upper()}: Slice[u8]=b"{literal}"\n'
+              f'pub fn test_core_storage_{stem}() -> bool:\n\tfacets no_gc, fuel\n'
+              f'\treturn core_replay_{stem}(STORE_{small.upper()})\n')
+    for key in dict.fromkeys((small, full)):
+        buf = Path(key+".bin").read_bytes()
+        info["inputs"][key] = dict(bytes=len(buf), sha256=hashlib.sha256(buf).hexdigest())
+        bindings.append(f'assert_eq!(k::core_replay_{stem}(&std::fs::read("{key}.bin").unwrap()), Ok(true), "{key}");')
+        bindings.append(f'println!("{key} {len(buf)} bytes matched");')
+Path("driver.rs").write_text("\n".join(bindings+["}"]))
+Path("store.lsrk").write_text(source+tests)
+report = json.loads(subprocess.check_output([laser, "verify", "store.lsrk", "--target=native64", "--lean", "--json"]))
+assert report["ok"] and report["lean_certify_ok"]
+info["lean"] = {k:report[k] for k in ("lean_total_sites","lean_approved_sites")}
+print(info["lean"])
+subprocess.run([laser,"build","store.lsrk","--release","--lean","--target=native64","--emit-abi","native"],check=True)
+subprocess.run(["clang","-std=c11","-O3","-ffp-contract=off","-c","native/store.c","-o","store.o"],check=True)
+subprocess.run([os.environ["RUSTC"],"--edition=2021","-C","opt-level=3","-C","panic=abort","-C","link-arg=store.o","driver.rs"],check=True)
+subprocess.run(["./driver"],check=True)
+cmd = [laser,"test","store.lsrk","--target=native64"]
+result = json.loads(subprocess.check_output([*cmd,"--json"]))
+assert result["ok"] and result["arms"] == ["native-o3","native-asan-ubsan","pilot"]
+info["tests"] = {k:result[k] for k in ["passed","failed","arms"]}
+print(info["tests"])
+for stem, before, after in seeds:
+    assert source.count(before)==1, before
+    Path("store.lsrk").write_text(source.replace(before,after)+tests)
+    r = subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    expected = "test_core_storage_"+stem
+    assert r.returncode and f"FAIL {expected}:" in r.stdout and "3-arm parity" in r.stdout, r.stdout[:1200]
+    assert "FuelExhausted" not in r.stdout
+    print(expected, repr(before), "rejected")
+    info["mutations"].append(dict(test=expected,before=before,after=after))
+(group/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
