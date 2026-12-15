@@ -46,7 +46,8 @@ last test summary once to the web package totals.
 
 * `./check.sh k` needs no Exact3 sources. It joins the files in [order](order),
   checks the unchanged base 006 files, builds both targets with Lean and
-  runs the committed vectors and WebAssembly misuse checks.
+  runs the committed vectors and WebAssembly misuse checks. Keep the
+  shared web types, lead oracle helper and base snapshots in the checkout.
 * `./check.sh harvest` regenerates [vectors](oracle/vectors.tsv) from Rust.
   The default check compares them without overwriting the fixture.
 * `./check.sh generated` compares the native library to Rust on a seeded
