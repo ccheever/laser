@@ -27,7 +27,8 @@ fn main() {
                     p.then_some(epoch + Duration::from_nanos(at)),
                     epoch + Duration::from_nanos(now),
                 );
-                println!("pub fn test_ao_wait_{delta}_{at}_{now}_{s}_{p}() -> bool:\n\treturn ao_wait(settled: {s},present: {p},at: {at},now: {now})=={answer}");
+                let duration = Duration::from_nanos(at.saturating_sub(now));
+                println!("pub fn test_ao_wait_{delta}_{at}_{now}_{s}_{p}() -> bool:\n\tif ao_delay(settled: {s},present: {p},future: {},seconds: {},nanos: {})!={answer}: return false\n\treturn ao_wait(settled: {s},present: {p},at: {at},now: {now})=={answer}",p && at>=now,duration.as_secs(),duration.subsec_nanos());
             }
             if delta == 0 {
                 break;
