@@ -132,7 +132,9 @@ def integration(stock_answers):
     audit.start(tmp)
     stock = test_names()
     negative = audit.observe(tmp)
-    expected = audit.instrument(tmp)
+    expected = set(re.findall(r"^pub fn (tui_\w+)\(", read(tmp/"tui.rs"), re.M))
+    joined = audit.instrument(tmp, "joined.rs")
+    assert expected and expected <= joined
     install(crate, tmp)
     adapted = test_names()
     assert adapted == stock
@@ -140,7 +142,14 @@ def integration(stock_answers):
     audit.start(tmp)
     answers = cargo("run", "--quiet", "--example", "harvest")
     assert answers == stock_answers, "runtime differential failed"
-    calls = audit.verify(expected, negative, tests, audit.observe(tmp))
+    calls = audit.verify(expected, negative, tests & expected, audit.observe(tmp) & expected)
+    calls["joined_tests"] = sorted(tests)
+    calls["joined_exports"] = sorted(joined)
+    for name in data["groups"]["checked"]:
+        required = Path(name, "oracle/adapter/required")
+        if required.exists():
+            missing = set(required.read_text().split()) - tests
+            assert not missing, missing
     bypass = audit.bypass(tmp, expected, stock_answers)
     return dict(claimed=False, dependents=dependents, stock=len(stock), adapter=len(adapted),
                 names=stock, calls=calls, adapter_vectors=answers.count("if not tui_"), bypass=bypass)

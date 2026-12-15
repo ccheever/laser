@@ -54,6 +54,11 @@
       "cwd": "surface"
     },
     {
+      "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
+      "exit": 0,
+      "cwd": "serve"
+    },
+    {
       "command": "laser build $TMPDIR/joined.lsrk --release --lean --static-lib $TMPDIR/libjoined.a --json",
       "exit": 0
     },
@@ -719,7 +724,8 @@
       "serve"
     ],
     "checked": [
-      "surface"
+      "surface",
+      "serve"
     ],
     "absent": [
       "kernel",
@@ -727,10 +733,14 @@
       "worker",
       "driver"
     ],
-    "additional_sources": [],
+    "additional_sources": [
+      "serve/../vendor/base/text.lsrk",
+      "serve/../vendor/grants/text.lsrk",
+      "serve/serve.lsrk"
+    ],
     "inventory": 19,
-    "approved": 1272,
-    "residual": 504
+    "approved": 1314,
+    "residual": 516
   },
   "rung2": {
     "tests_per_arm": 78,

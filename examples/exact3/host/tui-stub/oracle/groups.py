@@ -81,8 +81,6 @@ def joined(run, tmp, laser, lead, root):
             assert row["state"] == "open", name
             missing.append(name)
             continue
-        if name == "reload" and not (folder / "check.sh").is_file():
-            continue  # The root driver checks this owner directly.
         if (folder / "check.sh").is_file():
             run("bash", "-c", 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . "$0"', "./check.sh", cwd=folder)
             checks.append(name)
@@ -115,7 +113,7 @@ def joined(run, tmp, laser, lead, root):
     entry = tmp / "joined.lsrk"
     entry.write_text("\n".join(imports + code) + "\n")
     build = json.loads(run(laser, "build", entry, "--release", "--lean",
-                           "--static-lib", tmp / "libjoined.a", "--json"))
+                           "--emit-abi", tmp, "--static-lib", tmp / "libjoined.a", "--json"))
     assert build["ok"] and build["verification_mode"] == "lean4"
     return dict(order=[name for name in groups if name not in missing], checked=checks,
                 absent=missing, additional_sources=list(map(str, files)), inventory=len(actual),

@@ -233,3 +233,19 @@ The parser reports `listener.lsrk: K line 1: expected fn or pub fn`.
 A listener provider and a reentrant JS owner would have to implement
 the outstanding completions. The restricted tests and those host
 effects keep the three sources partial and the test file untouched.
+
+## Kernel group
+
+The original kernel actor calls vm.pin_host_root and resolves external
+ArrayBuffer cells under a deadline. An integer handle does not establish
+a live GC root. Reproduce the missing K binding by checking actor.lsrk.
+
+```
+extern fn tui_actor_raster(vm: u32, deadline: u64) -> u32
+```
+
+The result is `actor.lsrk: K line 1: expected fn or pub fn`.
+The VM owner must supply execution, reentrant exceptions, pinning and
+a transferable actor mailbox. The parent adapter replaces numeric,
+capacity and streak decisions. The original host still renders images.
+The test cases cannot be credited as fully replayed by those decisions.
