@@ -53,6 +53,7 @@ def mutations():
         ('modified extent', 'or modified>65535:', 'or modified>=65535:'),
         ('wire bound', 'size>CD_KEPT_IMAGE_BYTES', 'size>=CD_KEPT_IMAGE_BYTES'),
         ('entry lower bound', 'size)-8)/38', 'size)-8)/39'),
+        ('exact entry loan', 'if n>rows.len/9:', 'if n>=rows.len/9:'),
         ('short entry loan', 'rows.len<room', 'rows.len<=room'),
         ('validator absent', 'if pos==CD_NONE: return 0', 'if pos==CD_NONE: return 1'),
         ('validator trim', 'pos+2+start', 'pos+2'),

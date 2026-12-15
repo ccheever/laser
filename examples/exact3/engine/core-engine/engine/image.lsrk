@@ -26,7 +26,8 @@ fn ce_image_decode(s, account: Slice[u8], scoped: bool, types, fields, resources
 	let room=ce_image_room(as_u64(s.len))
 	if room==CD_NONE or rows.len<room: return CD_NONE
 	let n=cd_decode_for_account(s:,account:,scoped:,types:,fields:,resources:,names:,edit rows:)
-	if n==CD_NONE or n>rows.len/9: return CD_NONE
+	// This also rejects CD_NONE. The sentinel exceeds every loan capacity.
+	if n>rows.len/9: return CD_NONE
 	var i=n
 	while i!=0:
 		i-=1

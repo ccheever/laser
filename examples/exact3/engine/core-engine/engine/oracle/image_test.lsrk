@@ -55,3 +55,23 @@ fn test_ce_image_encoding() -> bool:
 	var dst: FixedArray[u8,16]=fixed_new()
 	if cd_kept_begin(account:b"abc",edit dst:dst.as_mut_slice())!=13: return false
 	return dst.as_slice().eq_at(0,b"EXKP\x04\x00\x03\x00abc\x00\x00")
+
+@export_abi
+fn test_ce_image_exact_loan() -> bool:
+	facets fuel
+	var types: FixedArray[u32,6]=fixed_new()
+	types[2]=CD_NONE
+	var fields: FixedArray[u32,1]=fixed_new()
+	var resources: FixedArray[u32,4]=fixed_new()
+	resources[2]=5
+	var rows: FixedArray[u32,9]=fixed_new()
+	let names=b"\x01\x00\x00\x00a"
+	let empty=b"EXKP\x01\x00\x00\x00"
+	if ce_image_decode(s:empty,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice().take_mut(0))!=0: return false
+	let wire=b"EXKP\x01\x00\x01\x00\x01\x00a01234567890123456789012345678901\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if ce_image_room(as_u64(wire.len))!=9: return false
+	if ce_image_decode(s:wire,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice())!=1: return false
+	if rows[0]!=10 or rows[1]!=1 or rows[2]!=11: return false
+	for i in 3..<7:
+		if rows[i]!=0: return false
+	return rows[7]==47 and rows[8]==9

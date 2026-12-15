@@ -1372,3 +1372,17 @@ an oversize row and include a later small row in key order.
 on re-encoding. Another 20 constructed images matched at the field
 and value bounds. The probe checks the complete output including
 empty headers, scoped headers and the contents after a skipped row.
+
+## Exactly sized image loans
+
+[observed] At f77a32a63 two sampled faults survived at image.lsrk
+line 29. The comparison changing > to >= loses every image that
+exactly fills the index. The earlier two-entry case had spare space.
+The new cases use eight bytes and no slots, then 56 bytes and exactly
+nine words for one legacy entry. Both are valid and need no validators.
+
+[observed] Changing the disjunction to a conjunction had no effect.
+CD_NONE exceeds every possible row capacity. Every other return from
+cd_decode_for_account counts entries costing at least 38 bytes after
+the header. The preflight reserves nine words per such entry. The
+capacity check now handles the failure token on its own.

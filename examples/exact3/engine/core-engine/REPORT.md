@@ -1007,3 +1007,14 @@ image changes were all rejected. Native64 and wasm32 each had
 939 approvals and 618 residuals on the engine graph. See
 engine/oracle/encoding-comparison.json. The 083fae14e full run
 predates writing saved images through the K bridge.
+
+The f77a32a63 sample of engine/image.lsrk exited 1. It rejected 38
+of 40, with zero timeouts. The surviving changes on line 29 were
+`>` to `>=` and `or` to `and`. The latter duplicates an already
+covered comparison. The former needs a full index. Empty and single
+legacy images exercise both equality boundaries in the new replay.
+
+The revised image check passed all 60 tests per native arm and Wasm,
+including both exact fits. All four targeted changes were rejected.
+See engine/oracle/loan-comparison.json. Rechecking all 1,000,369
+inputs and 101,981 encodings found no disagreement.
