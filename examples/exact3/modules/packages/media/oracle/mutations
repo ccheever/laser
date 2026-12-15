@@ -4,7 +4,7 @@ capture0	if now==0: s[6]=1	if now==0: s[6]=2
 capture4	audio==0 and video==0	audio==1 and video==0
 web601001	b"web"	b"weB"
 boxes3	\"moof\"	\"xxxx\"
-tick2	last-first+1	last-first+2
+tick2	last-%first+%1	last-%first+%2
 filename	count: 13	count: 14
 file	size>67108864	size>=67108864
 file	attempt[0]>=32	attempt[0]>32
@@ -24,3 +24,5 @@ host_time	if code==22: return med_put	if false: return med_put
 no_boxes	if p>=s.len or s[p]!=91	if p>s.len or s[p]!=91
 empty_field	if end>=i+2 and	if end>i+2 and
 unterminated_member	if pos<s.len and s[pos]==44:	if pos<=s.len and s[pos]==44:
+counter_limits	if checked and producer==18446744073709551615	if false
+invalid_states	if start: return 4294967293	if false: return 4294967293

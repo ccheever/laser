@@ -160,3 +160,62 @@ pub fn test_unterminated_member() -> bool:
 	let s=b"\"a\":7"
 	let n=med_fields(s:, edit pos:, key: b"", edit dst: buf.as_mut_slice(), at: 0, begin: 0)
 	return pos==5 and n==5 and buf.as_slice().eq_at(0,b"\"a\":7")
+
+pub fn test_platform_commands() -> bool:
+	var args: FixedArray[u64,2]=fixed_new()
+	for i in 0..<5:
+		if med_scenario(step: i, edit args: args.as_mut_slice())!=i: return false
+		if args[0]!=1: return false
+		if i==0 and args[1]!=100: return false
+		if i==2 and args[1]!=600: return false
+		if i!=0 and i!=2 and args[1]!=0: return false
+	var state: FixedArray[u64,1]=fixed_new()
+	if med_bridge(edit state: state.as_mut_slice(), op: 5)!=0: return false
+	if med_bridge(edit state: state.as_mut_slice(), op: 2)!=6: return false
+	if med_bridge(edit state: state.as_mut_slice(), op: 4)!=0: return false
+	if med_bridge(edit state: state.as_mut_slice(), op: 5)!=1: return false
+	if med_bridge(edit state: state.as_mut_slice(), op: 1)!=1: return false
+	if med_bridge(edit state: state.as_mut_slice(), op: 3)!=5: return false
+	for i in 6..<8:
+		if med_bridge(edit state: state.as_mut_slice(), op: i)!=0: return false
+	var codec: FixedArray[u8,1]=fixed_new()
+	codec[0]=7
+	if not med_admission(op: 0, foreground: false, edit codec: codec.as_mut_slice()): return false
+	if codec[0]!=0: return false
+	if med_admission(op: 1, foreground: true, edit codec: codec.as_mut_slice()): return false
+	if not med_admission(op: 2, foreground: true, edit codec: codec.as_mut_slice()): return false
+	if med_admission(op: 2, foreground: false, edit codec: codec.as_mut_slice()): return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if med_metadata(which: 0, edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"mp4"): return false
+	let want=b"recording requires at least audio or video track"
+	if med_metadata(which: 4, edit dst: dst.as_mut_slice())!=want.len: return false
+	return base_compare(a: dst.as_slice().take(want.len), b: want)==0
+
+pub fn test_invalid_states() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let bad=b"[]"
+	if med_step(tag: 1, name: b"startAudioRecording", id: 0, now: 0, target: b"ios", session: bad, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967293: return false
+	if med_step(tag: 2, name: b"recordedBoxes", id: 0, now: 0, target: b"ios", session: bad, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967289: return false
+	if med_step(tag: 2, name: b"configurePcmRing", id: 0, now: 0, target: b"ios", session: bad, durable: b"{}", payload: b"{\"capacity\":0}", edit dst: dst.as_mut_slice())!=4294967288: return false
+	if med_step(tag: 2, name: b"configurePcmRing", id: 0, now: 0, target: b"ios", session: bad, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=7: return false
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: bad, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967287: return false
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: bad, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967286: return false
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"pcmCapacity\":1,\"pcmRing\":[0],\"pendingGap\":true}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967290: return false
+	let n=med_step(tag: 2, name: b"configurePcmRing", id: 0, now: 0, target: b"ios", session: b"null", durable: b"{}", payload: b"{\"capacity\":0}", edit dst: dst.as_mut_slice())
+	return n<512 and dst.as_slice().eq_at(0,b"[{\"pcmCapacity\":1},[]]")
+
+pub fn test_counter_limits() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let producer=b"{\"nextProducerSeq\":18446744073709551615}"
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: producer, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967292: return false
+	let n=med_profile_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: producer, durable: b"{}", payload: b"{}", checked: false, edit dst: dst.as_mut_slice())
+	if n>=512 or not dst.as_slice().eq_at(0,b"[{\"nextProducerSeq\":0,"): return false
+	let delivery=b"{\"nextDeliverySeq\":18446744073709551615,\"pendingGap\":{}}"
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: delivery, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967292: return false
+	let item=b"{\"nextDeliverySeq\":18446744073709551615,\"pcmRing\":[{\"chunk\":[0,1,2,3,4]}]}"
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: item, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967292: return false
+	let full=b"{\"pendingGap\":{\"first\":0,\"last\":18446744073709551615}}"
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: full, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967292: return false
+	let reversed=b"{\"pendingGap\":{\"first\":2,\"last\":1}}"
+	return med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: reversed, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==4294967291
