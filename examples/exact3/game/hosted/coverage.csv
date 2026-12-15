@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/hosted/src/envelope.rs,114,src,untouched,0,,Rust reference
 game/hosted/src/lib.rs,1063,src,untouched,0,,Rust reference
-game/hosted/src/observer.rs,373,src,untouched,0,,Rust reference
+game/hosted/src/observer.rs,373,src,partial,2,observer.lsrk,Timing retention and saturation only
 game/hosted/src/publications.rs,370,src,untouched,0,,Rust reference
 game/hosted/tests/contract.rs,671,test,untouched,0,,Rust reference
 game/hosted/tests/mounted.rs,818,test,untouched,0,,Rust reference
