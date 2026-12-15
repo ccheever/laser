@@ -389,3 +389,24 @@ for malformed transport, allocation, cancellation, stale generations,
 cache keys, equality and presentation run on all three backends in
 the main check. Mutation sampling is a separate experiment. It gives
 no assurance for unsampled changes or arbitrary allocation failures.
+
+The final tally is 549 faults in group code including the generated
+owner's K source and 160 across the five linked number modules. The
+checks rejected 541 and 154 respectively. No sampled run timed out.
+Eight group changes and six numeric changes have equivalence arguments
+in mutation-survivors.tsv. The two changed shifts differ by 128 and
+the generated u64 operations mask counts with 63. For numeric digit
+carry I checked the sibling audit's exact rational exponent bound
+for all integers from −1075 through 1025. A repeat sample after pulling
+the text capacity check into its own function exposed a missing
+allocation test. One-byte limits on the slot and cell arenas now
+exercise refusal before indexing and rollback of a reserved slot.
+
+[observed] During staging of the separate numeric test the environment
+setup reused the join script's variable d. That first attempt wrote
+four generated K joins in the shared tool directory and failed to
+find direct.lsrk in scratch. All four files had the creation and
+modification time of that attempt and one link each. I verified their
+contents against a fresh scratch join, removed only those new files and
+verified their absence. The retry set the destination after sourcing
+the environment. This staging issue did not change the compiler.

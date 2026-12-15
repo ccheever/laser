@@ -14,7 +14,7 @@ identities and releases. The K implementation uses indices exclusively.
 | Owner plus imported records | import_owner.lsrk and fields.lsrk | Build the owner from the standalone join | 0 / 1376 |
 | Freestanding growable storage | arena_wasm.lsrk | Page and scalar Wasm only, arena consumers require native builds | 0 / 1684 |
 
-All three probes were rerun on dc92ac9b. In repro/ the command
+All three probes were rerun on 378c10b8. In repro/ the command
 `laser build import_owner.lsrk --release --lean --owner PlanValuesProbe --emit-abi "$TMPDIR/probeabi" --static-lib "$TMPDIR/libprobe.a"`
 produced the following diagnostic.
 
@@ -132,7 +132,7 @@ fn plan_values_read_loan(data: Arena[u8]) -> u32:
 	facets no_gc
 	return plan_values_accept(data.as_slice())
 
-check read_loan.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+check read_loan.lsrk: FAILED (1.33 ms, 1 diags, 0/0 checks deleted)
   [LSR0107] Error line 7:2 (138..180): unknown Arena method `as_slice`
 ```
 
@@ -150,69 +150,69 @@ pub fn plan_values_probe_byte(c: u8) -> bool:
 	var bytes: Arena[u8]=arena_new(0)
 	return bytes.push(c)
 wasm32 clang failed (exit status: 1):
-<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:5: error: use of undeclared identifier 'LaserArena'
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |     ^~~~~~~~~~
-<stdin>:1302:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                     ^~~
       |                     l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:24: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:24: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                     ~~~^~~~~
-<stdin>:1302:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                      ^~~
       |                                      l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:41: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:41: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                      ~~~^~~~
-<stdin>:1302:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                    ^~~
       |                                                    l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:55: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:55: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                    ~~~^~~~
-<stdin>:1302:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                                  ^~~
       |                                                                  l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:69: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:69: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                                  ~~~^~~~~
-<stdin>:1304:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+<stdin>:1311:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1311 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
       |     ^
-<stdin>:1304:23: error: use of undeclared identifier 'l_1'
- 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+<stdin>:1311:23: error: use of undeclared identifier 'l_1'
+ 1311 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
       |                       ^~~
-<stdin>:1304:29: error: use of undeclared identifier 'LaserLayoutDesc'
- 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+<stdin>:1311:29: error: use of undeclared identifier 'LaserLayoutDesc'
+ 1311 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
       |                             ^~~~~~~~~~~~~~~
-<stdin>:1305:11: error: call to undeclared function 'laser_arena_push_u8'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1305 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
+<stdin>:1312:11: error: call to undeclared function 'laser_arena_push_u8'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1312 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
       |           ^
-<stdin>:1305:32: error: use of undeclared identifier 'l_1'
- 1305 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
+<stdin>:1312:32: error: use of undeclared identifier 'l_1'
+ 1312 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
       |                                ^~~
-<stdin>:1306:5: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1306 |     laser_arena_drop(&l_1);
+<stdin>:1313:5: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1313 |     laser_arena_drop(&l_1);
       |     ^
-<stdin>:1306:23: error: use of undeclared identifier 'l_1'
- 1306 |     laser_arena_drop(&l_1);
+<stdin>:1313:23: error: use of undeclared identifier 'l_1'
+ 1313 |     laser_arena_drop(&l_1);
       |                       ^~~
 16 errors generated.
 ```
