@@ -69,3 +69,14 @@ in-place replacement, percent encoding, stable order and projection of
 the kernel's heading role and level. The Rust bridge still checks the
 values before K consumes them. Shared base 006 owns UTF-8 validation,
 JSON string quoting, hexadecimal digits and decimal formatting.
+
+The hook error is now checked against all the recorded Rust messages.
+The diagnostic table in events precedes its import, which native module
+parsing rejected with "place native imports before all declarations".
+Moving imports to the front of the isolated copy preserves the original
+function and data declarations. The shared join already does this.
+
+The first nodes mutation at line 27 changed an equality in the condition
+for returning a turn result. The first tests used a control and a reach
+event together. The new test distinguishes ordinary, control and reach
+events with independent flags.

@@ -43,16 +43,9 @@ pub(crate) fn each_runtime(plan: &Plan, source: &str, flat: bool) -> Checked<Str
     let n =
         web_resource_each_runtime(source.as_bytes(), flat as u8, scoped as u8, &mut dst).unwrap();
     if n < 0 {
-        let anchor = [
-            "rows,key,emit)",
-            "key(v)",
-            "return emit(v,id+':'+ordinal);",
-            "function each(",
-            "return emit(v,id+':'+ordinal,site);",
-        ][(-4 - n) as usize];
-        return Err(format!(
-            "event attachment needs exactly one {anchor:?} hook; restore the DOM attachment seam"
-        ));
+        return Err(draft(140, |dst| {
+            web_resource_hook_error((-n).try_into().unwrap(), dst).unwrap()
+        })?);
     }
     dst.truncate(n.try_into().unwrap());
     Ok(String::from_utf8(dst).unwrap())

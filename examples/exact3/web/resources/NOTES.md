@@ -25,3 +25,9 @@ next fact with 2 plus its index and stop with 0 or 1. The probe never
 publishes or updates census. web_resource_fragment consumes the same
 length-prefixed arguments as web_expr_print. The original binding order
 is significant in web_resource_attribute_order and web_resource_style_order.
+
+web_resource_hook_error calls web_events_hook_error from events/edits
+with the failed anchor. For the isolated build diagnostic.lsrk stages
+the event owner's formatter, its byte writer and the diagnostic table.
+The isolated adapter also exposes web_expr_script, already present in
+the joined module, through oracle/adapter/siblings.lsrk.

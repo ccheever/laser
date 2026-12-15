@@ -39,3 +39,16 @@ pub fn test_web_resources_attribute_order() -> bool:
 	if web_resource_frame(kind: 2, arm: 0, subject: b"r.failure!")!=1: return false
 	if web_resource_frame(kind: 2, arm: 1, subject: b"r.failure")!=0: return false
 	return web_resource_frame(kind: 1, arm: 1, subject: b"") == 3
+
+pub fn test_web_resources_return() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let body=b"x()"
+	let plain=b"e=>{turn(()=>{x()})}"
+	let result=b"e=>{return turn(()=>{x()})}"
+	if web_resource_handler(turns: 1, guarded: 0, handles_key: 1, control: 0, reach_or_hover: 0, captured: 0, body:, mode: b"", edit dst: dst.as_mut_slice())!=as_i64(plain.len): return false
+	if not dst.as_slice().eq_at(0,plain): return false
+	if web_resource_handler(turns: 1, guarded: 0, handles_key: 1, control: 0, reach_or_hover: 1, captured: 0, body:, mode: b"", edit dst: dst.as_mut_slice())!=as_i64(result.len): return false
+	if not dst.as_slice().eq_at(0,result): return false
+	if web_resource_handler(turns: 1, guarded: 0, handles_key: 1, control: 1, reach_or_hover: 0, captured: 0, body:, mode: b"", edit dst: dst.as_mut_slice())!=as_i64(result.len): return false
+	return dst.as_slice().eq_at(0,result)

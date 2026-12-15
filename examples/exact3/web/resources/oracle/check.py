@@ -52,8 +52,13 @@ def tests():
             test+=f'''\tif not buf.as_slice().eq_at(0,{lit(data)}): return false
 \treturn web_resource_each_runtime(source:, flat: {flat}, scoped: {scoped}, edit dst: buf.as_mut_slice().take_mut({n-1}))==-1
 '''
+        elif code<0:
+            test+=f'''\tvar why: FixedArray[u8,{len(data)}]=fixed_new()
+\tif web_resource_hook_error(reason: {-code}, edit dst: why.as_mut_slice())!={len(data)}: return false
+\treturn why.as_slice().eq_at(0,{lit(data)})
+'''
         else: test+='\treturn true\n'
-        yield test
+        yield test.replace('facets no_gc, fuel','facets fuel') if code<0 else test
     yield '''pub fn test_web_resources_bad_input() -> bool:
 \tfacets no_gc, fuel
 \tvar buf: FixedArray[u8,1]=fixed_new()
@@ -70,7 +75,17 @@ def main():
         shutil.copy(p,work)
     shutil.copy(web/'types.lsrk',work)
     shutil.copy(web/'routing/bytes.lsrk',work)
-    shutil.copy(web/'expressions/number_rows.lsrk',work)
+    expressions=web/'expressions'
+    (work/'number_rows.lsrk').write_text((expressions/'number_rows.lsrk').read_text()+'\n'+
+                                         (expressions/'expr_script.lsrk').read_text())
+    events=web/'events'
+    edits=(events/'edits.lsrk').read_text()
+    first=edits.index('@export_abi\npub fn web_events_hook_error(')
+    last=edits.index('@export_abi',first+1)
+    put=(events/'bytes.lsrk').read_text().split('fn web_events_copy(')[0]
+    diagnostic=(events/'diagnostic.lsrk').read_text().splitlines()
+    diagnostic.sort(key=lambda s: not s.startswith('from '))
+    (work/'diagnostic.lsrk').write_text('\n'.join(diagnostic)+'\n'+put+edits[first:last])
     sanitize=(web/'sanitize/sanitize.lsrk').read_text()
     start=sanitize.index('fn web_sanitize_append(')
     end=sanitize.index('@export_abi\npub fn web_escape_inline_style')
@@ -81,6 +96,7 @@ def main():
     (work/'expr_print.lsrk').write_text('from "text.lsrk" import base_validate\n'+form+put)
     src=work/'webresources.lsrk'
     body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
+    body+='\n'+P('oracle/adapter/siblings.lsrk').read_text()
     lines=body.splitlines()
     body='\n'.join([s for s in lines if s.startswith('from ')]+[s for s in lines if not s.startswith('from ')])+'\n'
     src.write_text(body)
