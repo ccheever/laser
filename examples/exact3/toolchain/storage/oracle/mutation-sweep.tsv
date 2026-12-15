@@ -65,3 +65,15 @@ storage/walk.lsrk	39	1	reply[1]!=0	false	refused	1	if reply[1]!=0: return xtc_ca
 storage/walk.lsrk	71	1	or	and	refused	1	if reply[1]!=0 or (reply[2]&0xf000)!=0x4000: return xtc_resolve_finish(edit j:, status: 1)
 storage/walk.lsrk	76	1	!=	==	refused	1	if j[0]!=3: return 255
 storage/walk.lsrk	77	1	reply[1]!=0	false	refused	2	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 2)
+storage/windows.lsrk	21	1	and	or	refused	2	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+storage/windows.lsrk	70	1	>=	>	refused	2	else if kind==0 or kind>=4:
+storage/windows.lsrk	82	1	or	and	refused	2	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
+storage/windows.lsrk	86	1	kind==0	true	refused	2	if kind==0: j[2]=4
+storage/windows.lsrk	112	1	result==0	true	refused	2	if result==0: return 255
+storage/windows.lsrk	114	1	==	!=	refused	2	if op==7: return xtc_win_request(edit j:, op: 8, handle: result)
+storage/admission.lsrk	7	1	<	<=	refused	0	for i in 0..<held.len/8:
+storage/admission.lsrk	27	1	actual[2*i]!=wanted[2*i]	false	refused	2	if actual[2*i]!=wanted[2*i]: return 0x300000000|as_u64(p)
+storage/admission.lsrk	59	1	action==0	true	refused	2	if action==0:
+storage/admission.lsrk	63	1	or	and	refused	2	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
+storage/admission.lsrk	68	1	!=	==	refused	2	if reply[2]==0 or reply[3]==0 or base_compare(a: hash,b: recorded)!=0: return xtc_resolve_finish(edit j:, status: 0)
+storage/admission.lsrk	86	1	op==6	false	refused	2	if op==6:

@@ -73,6 +73,7 @@ fn reverse_query() -> usize {
 }
 
 fn main() {
+    assert_eq!(k::ls_table(&mut [], 1, 9).unwrap(), 0);
     let mut rng = Rng(0xcafec0ffee);
     let mut tmp = [0; 2048];
     let mut buf = [0; 6144];

@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+present.lsrk	4	1	slot<count and previous==index	true	refused
+present.lsrk	4	1	slot<count and previous==index	false	refused
+present.lsrk	9	1	or	and	refused
+present.lsrk	9	1	not	(removed)	refused
+present.lsrk	17	1	>=	>	refused
+present.lsrk	17	1	bit>=64	false	refused
+present.lsrk	22	1	==	!=	refused
+present.lsrk	22	1	and	or	refused
+present.lsrk	38	1	count>breaks.len	false	SURVIVED
+present.lsrk	38	1	count>breaks.len	true	refused
+present.lsrk	38	1	>	>=	refused
+present.lsrk	41	1	==	!=	refused
+present.lsrk	41	1	as_u32(breaks[i]>>32)==e.index	false	refused
+present.lsrk	44	1	count==breaks.len	true	refused
+present.lsrk	49	1	!=	==	refused
+present.lsrk	50	1	==	!=	refused
+present.lsrk	50	1	p.turn==0 or p.active>=active.len	false	refused
+present.lsrk	54	1	gc_frames_active(active:, count: p.active, scope:)	true	refused
+present.lsrk	54	1	gc_frames_active(active:, count: p.active, scope:)	false	refused
+present.lsrk	59	1	live	true	SURVIVED
+present.lsrk	59	1	live	false	refused
+present.lsrk	60	1	not gc_frames_record(edit p:, edit next:, scope:, tag: GC_FRAMES_MEMBER, a: 0, b: 0)	true	refused
+present.lsrk	76	1	true	false	refused
+present.lsrk	76	1	false	true	refused
+present.lsrk	95	1	p.status!=0	true	refused
+present.lsrk	95	1	p.status!=0	false	refused
+present.lsrk	95	1	false	true	refused
+present.lsrk	95	1	!=	==	refused
+present.lsrk	96	1	not	(removed)	refused
+present.lsrk	98	1	>	>=	refused
+present.lsrk	98	1	n>runs.len/7	false	refused
+present.lsrk	99	1	<	<=	refused
+present.lsrk	104	1	==	!=	refused
+present.lsrk	105	1	gc_frames_conflict(different_scope: runs[at+4]!=scope, same_owner: same, instance: key.instance, same_look: key.look==prev.look)	false	refused
+present.lsrk	105	1	!=	==	refused
+present.lsrk	105	1	==	!=	refused
+present.lsrk	106	1	same and prev.look==key.look	true	refused
+present.lsrk	106	1	and	or	refused
+present.lsrk	110	1	>=	>	refused
+present.lsrk	110	1	n>=runs.len/7	false	refused

@@ -181,6 +181,7 @@ fn forma_replay_registry(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	let extra=forma_declare(s:,edit tab: table.as_mut_slice(),edit dst: diag.as_mut_slice().tail_mut(n))
 	if extra==FORMA_SHORT: return extra
 	n+=extra
+	if op==15 and not forma_stage_dial_guard(s:,edit tab: table.as_mut_slice()): return FORMA_SHORT
 	if op==15: return forma_stage_sample(s:,extra: x.tail(at),base: n,edit tab: table.as_mut_slice(),edit diag: diag.as_mut_slice(),edit dst:)
 	if op==14: return forma_sweep_sample(s:,x: x.tail(at),tab: table.as_slice(),edit dst:)
 	if op>=10: return forma_walk_sample(op:,s:,x: x.tail(at),edit tab: table.as_mut_slice(),edit err: diag.as_mut_slice(),edit dst:)
@@ -595,7 +596,12 @@ fn forma_stage_sample(s,extra: Slice[u8],base: u32,edit tab: Slice[u32],edit dia
 		var count: u32=0
 		while count<256:
 			count+=1
-			let bytes=forma_schedule(s:,tab:,errors: q,edit g: graph.as_mut_slice(),edit reply: reply.as_mut_slice(),edit dst: diag.tail_mut(q))
+			let saved=graph[11]
+			let phase=graph[12]
+			var bytes=forma_schedule(s:,tab:,errors: q,edit g: graph.as_mut_slice(),edit reply: reply.as_mut_slice(),edit dst: diag.tail_mut(q).take_mut(0))
+			if bytes==FORMA_SHORT:
+				if saved!=graph[11] or phase!=graph[12]: return FORMA_SHORT
+				bytes=forma_schedule(s:,tab:,errors: q,edit g: graph.as_mut_slice(),edit reply: reply.as_mut_slice(),edit dst: diag.tail_mut(q))
 			if bytes==FORMA_SHORT: return bytes
 			q+=bytes
 			let step=reply[0]
@@ -707,3 +713,44 @@ pub fn test_forma_sort_keys() -> bool:
 	if not forma_diag_before(s: data,a: 195,b: 0): return false
 	if forma_diag_before(s: data,a: 172,b: 172): return false
 	return true
+@export_abi
+pub fn test_forma_refused_probe() -> bool:
+	var g: FixedArray[u32,160]=fixed_new()
+	let n=forma_graph_start(n: 3,d: 1,tuples: 2,traced: 0,edit g: g.as_mut_slice())
+	if forma_observe(a: b"x",b: b"",x: b"",y: b"",d: 0,i: 1,edit g: g.as_mut_slice())!=0: return false
+	if g[forma_vertex(1)+3]!=0 or g[g[8]+1]!=0 or g[5]!=n: return false
+	if forma_observe(a: b"",b: b"x",x: b"",y: b"",d: 0,i: 1,edit g: g.as_mut_slice().take_mut(n+1))!=FORMA_SHORT: return false
+	if g[g[8]+1]!=0 or g[5]!=n: return false
+	if forma_reverse(edit g: g.as_mut_slice().take_mut(n+2))!=n+3 or g[5]!=n: return false
+	if forma_reverse(edit g: g.as_mut_slice())!=n+3: return false
+	if forma_reach(d: 0,every: 1,edit g: g.as_mut_slice())!=3: return false
+	if g[10]!=3: return false
+	for j in 0..<3:
+		if g[n+j]!=j: return false
+	var tab: FixedArray[u32,64]=fixed_new()
+	tab[2]=5
+	tab[18]=1
+	if forma_recheck(g: g.as_slice(),tab: tab.as_slice(),at: 2)!=0: return false
+	return forma_recheck(g: g.as_slice(),tab: tab.as_slice(),at: 1)==0x100000001
+fn forma_stage_dial_guard(s: Slice[u8],edit tab: Slice[u32]) -> bool:
+	if forma_count(s:,field: 8)==0: return true
+	let row=forma_entry(s:,field: 8,i: 0)
+	let slot=forma_binding(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,mode: 0)+3
+	let old=tab[slot]
+	tab[slot]=0
+	let invalid=forma_accepted(s:,tab:,errors: 0)
+	tab[slot]=old
+	return not invalid
+
+@export_abi
+pub fn test_forma_refused_reader() -> bool:
+	var g: FixedArray[u32,128]=fixed_new()
+	let n=forma_graph_start(n: 2,d: 1,tuples: 1,traced: 0,edit g: g.as_mut_slice())
+	let cap=forma_reverse(edit g: g.as_mut_slice())
+	var tab: FixedArray[u32,64]=fixed_new()
+	tab[2]=5
+	tab[6]=1
+	var reply: FixedArray[u32,4]=fixed_new()
+	if forma_sweep(tab: tab.as_slice(),every: 1,answer: 0,edit g: g.as_mut_slice(),edit reply: reply.as_mut_slice())!=1: return false
+	if forma_sweep(tab: tab.as_slice(),every: 1,answer: 12,edit g: g.as_mut_slice(),edit reply: reply.as_mut_slice())!=2: return false
+	return reply[0]==0 and reply[1]==1 and reply[2]==0

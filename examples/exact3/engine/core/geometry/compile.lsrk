@@ -15,7 +15,6 @@ pub fn core_vm_text(text: Slice[u8], sizes: Slice[u32], refs: Slice[u64], edit d
 		start+=size
 	if start!=text.len: return CORE_INVALID_PLAN
 	for i in 0..<count:
-		if refs[i]>4294967295: return CORE_OUT_OF_BOUNDS
 		if refs[i]>=as_u64(sizes.len): return CORE_OUT_OF_BOUNDS
 	if total>as_u64(dst.len): return CORE_ALLOCATION_REFUSED
 	let magic=core_codec_write(edit dst:, pos: 0, width: 4, bits: as_u64(CORE_PLAN_MAGIC))

@@ -183,6 +183,8 @@ impl<'a> ImportAbi<'a> {
 pub(crate) struct CEmitter<'a> {
     pub(crate) uses_sqrt: bool,
     pub(crate) uses_numeric: bool,
+    pub(crate) uses_portable_scalar: bool,
+    pub(crate) uses_remainder: bool,
     pub(crate) paged: bool,
     pub(crate) page_constructor: Option<FnId>,
     pub(crate) script_context: bool,
@@ -206,6 +208,8 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) bounded_iv: Option<LocalId>,
     pub(crate) guarded_checks: u32,
     pub(crate) tmp_id: u32,
+    pub(crate) inside_switch: bool,
+    pub(crate) loop_exit: Option<u32>,
     pub(crate) loop_arenas: BTreeMap<LocalId, crate::arena_loop::LoopArena>,
     pub(crate) guarded_indices: BTreeMap<u32, String>,
     pub(crate) fn_has_affine_locals: bool,
@@ -261,6 +265,8 @@ impl<'a> CEmitter<'a> {
             module,
             uses_sqrt: false,
             uses_numeric: false,
+            uses_portable_scalar: false,
+            uses_remainder: false,
             paged: false,
             page_constructor: None,
             script_context: false,
@@ -283,6 +289,8 @@ impl<'a> CEmitter<'a> {
             bounded_iv: None,
             guarded_checks: 0,
             tmp_id: 0,
+            inside_switch: false,
+            loop_exit: None,
             loop_arenas: BTreeMap::new(),
             guarded_indices: BTreeMap::new(),
             fn_has_affine_locals: false,
@@ -388,8 +396,8 @@ impl<'a> CEmitter<'a> {
         let pfx = self.opts.symbol_prefix.clone();
         let pfx_upper = pfx.to_uppercase();
         let guard = format!(
-            "{pfx_upper}INLINE_{}_H",
-            self.module.name.replace('.', "_").to_uppercase()
+            "{pfx_upper}{}_H",
+            crate::ffi::module_tag("INLINE", &self.module.name).to_uppercase()
         );
         if self.opts.header_inline {
             let _ = writeln!(
@@ -450,8 +458,8 @@ impl<'a> CEmitter<'a> {
                 let lits: Vec<String> = bs.iter().map(|b| format!("{b}u")).collect();
                 let _ = writeln!(
                     self.c,
-                    "{qual}const uint8_t {pfx}rom_{}_{}[{sz}] = {{{}}};",
-                    self.module.name.replace('.', "_"),
+                    "{qual}const uint8_t {pfx}{}_{}[{sz}] = {{{}}};",
+                    crate::ffi::module_tag("rom", &self.module.name),
                     c.name,
                     if lits.is_empty() { "0u".into() } else { lits.join(", ") }
                 );
@@ -461,8 +469,8 @@ impl<'a> CEmitter<'a> {
             let sz = (r.len as usize).max(1);
             let _ = writeln!(
                 self.c,
-                "extern const uint8_t {pfx}rom_{}_{}[{sz}];",
-                r.defining_mod.replace('.', "_"),
+                "extern const uint8_t {pfx}{}_{}[{sz}];",
+                crate::ffi::module_tag("rom", &r.defining_mod),
                 r.name
             );
         }
@@ -492,7 +500,8 @@ impl<'a> CEmitter<'a> {
                 if self.script_context {
                     self.c.push_str(&ty);
                 } else {
-                    let _ = write!(self.c, "{ty} {pname}");
+                    self.c
+                        .push_str(&crate::names::prototype_arg(ty, pname, self.module));
                 }
             }
             if imp.ret_ty != Ty::Scalar(ScalarTy::Unit) {
@@ -536,6 +545,14 @@ impl<'a> CEmitter<'a> {
         // and their shared freestanding runtime header byte-stable.
         if self.uses_numeric {
             self.c.insert_str(prelude_end, include_str!("numeric.c.in"));
+        }
+        if self.uses_portable_scalar {
+            self.c
+                .insert_str(prelude_end, include_str!("portable_scalar.c.in"));
+        }
+        if self.uses_remainder {
+            self.c
+                .insert_str(prelude_end, include_str!("remainder.c.in"));
         }
         if self.uses_sqrt {
             self.c.insert_str(prelude_end, r#"#if !defined(__has_builtin)
@@ -648,13 +665,21 @@ impl<'a> CEmitter<'a> {
         // Buffer the function body so `_trap_code` is emitted ONLY if `_laser_trap:` is actually
         // referenced (zero `-Wunused-variable` warnings when Lean deletes all traps!), and emit
         // `(void)l_N;` for non-param locals that are never read (zero `-Wunused-but-set-variable`)!
-        let mut read_locals = BTreeSet::new();
-        collect_read_locals_stmts(&f.body, &mut read_locals);
-        for req in &f.requires {
-            collect_read_locals_expr(req, &mut read_locals);
-        }
+        let read_locals = f.runtime_reads();
 
         let outer_c = std::mem::take(&mut self.c);
+        // @ref LLP 0040.002.000#trial-contract — a foreign row loan is
+        // checked once on entry, before any output initialization.
+        let ordinary_rows = self.module.closed_calls
+            && f.params.iter().any(|p| match f.locals[p.0 as usize].ty {
+                Ty::RowEdit(_) => true,
+                Ty::SlabView(id) => self.module.record(id).layout_kind != LayoutKind::SlabIbslV1,
+                _ => false,
+            });
+        if f.export_abi && (self.opts.force_all_checks || ordinary_rows) {
+            self.emit_export_disjointness_checks(f);
+        }
+
         // Zero-initialize `out` Copy pointer params at function entry so partial/trap paths
         // never expose uninitialized bits (`LLP 0017.000 §1.1`).
         for &pid in &f.params {
@@ -662,13 +687,6 @@ impl<'a> CEmitter<'a> {
             if l.mode == laser_syntax::ParamMode::Out && self.param_passing(pid, f) == ParamPassing::MutPtr {
                 let _ = writeln!(self.c, "    memset(l_{}, 0, sizeof(*l_{}));", pid.0, pid.0);
             }
-        }
-
-        // Byte-range disjointness entry guard on `@export_abi` functions under `force_all_checks`
-        // (ASan/UBSan Arm 2 — verifying Class-1 C-caller byte-range non-aliasing across all
-        // mutable pointers & slices, while keeping `-O3` bodies pure `0 LASER_TRAP_*`!).
-        if f.export_abi && self.opts.force_all_checks {
-            self.emit_export_disjointness_checks(f);
         }
 
         // @ref LLP 0035.001#closed-outcomes — reject an unrecognized
@@ -709,12 +727,21 @@ impl<'a> CEmitter<'a> {
             self.c.push_str("    uint32_t _error_code = LASER_OK;\n");
         }
 
+        // @ref LLP 0040.002.001#revised-trial — keep backing types
+        // local even when two generated inline headers share a caller.
+        let mut row_arrays = std::collections::BTreeSet::new();
         // Zero-initialize non-param locals (Alive2 `undef`-free rule!).
         for l in &f.locals {
             if l.is_param {
                 continue;
             }
             let ty_s = c_ty(l.ty, self.module);
+            if let Ty::FixedRows { row, len } = l.ty
+                && row_arrays.insert((row, len))
+            {
+                let elem = &self.module.record(row).name;
+                let _ = writeln!(self.c, "    {ty_s} {{ {elem} data[{len}]; }};");
+            }
             if ty_s == "void" {
                 continue;
             }
@@ -767,196 +794,4 @@ impl<'a> CEmitter<'a> {
         self.c.push_str("}\n\n");
     }
 
-}
-
-fn collect_read_locals_expr(e: &PureExpr, out: &mut BTreeSet<LocalId>) {
-    match e {
-        PureExpr::Local(lid, _, _) => {
-            out.insert(*lid);
-        }
-        PureExpr::SliceLen { slice, .. } => {
-            out.insert(*slice);
-        }
-        PureExpr::ContainerLen { container, .. } => {
-            out.insert(*container);
-        }
-        PureExpr::FieldGet { base, .. } => collect_read_locals_expr(base, out),
-        PureExpr::Cast { expr, .. } | PureExpr::Unary { expr, .. } => {
-            collect_read_locals_expr(expr, out);
-        }
-        PureExpr::Binary { lhs, rhs, .. } => {
-            collect_read_locals_expr(lhs, out);
-            collect_read_locals_expr(rhs, out);
-        }
-        PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
-            for fe in fields {
-                collect_read_locals_expr(fe, out);
-            }
-        }
-        PureExpr::WhenIs { scrutinee, body, .. } => {
-            collect_read_locals_expr(scrutinee, out);
-            collect_read_locals_expr(body, out);
-        }
-        PureExpr::Forall { guard, body, .. } => {
-            collect_read_locals_expr(guard, out);
-            collect_read_locals_expr(body, out);
-        }
-        PureExpr::ErrorWrap { inner, .. } => collect_read_locals_expr(inner, out),
-        PureExpr::Int(_, _, _)
-        | PureExpr::Float(_, _, _)
-        | PureExpr::Bool(_, _)
-        | PureExpr::Byte(_, _)
-        | PureExpr::ByteStr(_, _)
-        | PureExpr::RomRef { .. }
-        | PureExpr::ResultVal(_, _)
-        | PureExpr::FixedZero { .. }
-        | PureExpr::Hole { .. } => {}
-    }
-}
-
-fn collect_read_locals_stmts(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>) {
-    for s in stmts {
-        match s {
-            IrStmt::Let { value, .. }
-            | IrStmt::Assign { value, .. }
-            | IrStmt::Give { value, .. }
-            | IrStmt::Fail { value, .. } => collect_read_locals_expr(value, out),
-            IrStmt::FieldAssign { base, value, .. } => {
-                out.insert(*base);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::SliceLoad { slice, index, .. }
-            | IrStmt::SliceEqAt { slice, index, .. }
-            | IrStmt::SliceReadLe { slice, index, .. }
-            | IrStmt::V128LoadU { slice, index, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(index, out);
-            }
-            IrStmt::SliceStore { slice, index, value, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(index, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::SliceTail { slice, off, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(off, out);
-            }
-            IrStmt::SliceTake { slice, len, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(len, out);
-            }
-            IrStmt::FixedAsSlice { array, .. } => {
-                out.insert(*array);
-            }
-            IrStmt::V128Or { lhs, rhs, .. } => {
-                collect_read_locals_expr(lhs, out);
-                collect_read_locals_expr(rhs, out);
-            }
-            IrStmt::V128AllAscii { val, .. } => collect_read_locals_expr(val, out),
-            IrStmt::ArenaNew { budget_bytes, .. } => collect_read_locals_expr(budget_bytes, out),
-            IrStmt::ArenaPush { arena, value, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::ArenaPop { arena, .. } | IrStmt::ArenaClear { arena, .. } => {
-                out.insert(*arena);
-            }
-            IrStmt::ArenaFill { arena, count, value, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(count, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::ArenaGet { arena, index, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(index, out);
-            }
-            IrStmt::ArenaSet { arena, index, value, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(index, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::PoolNew { cap, .. } => collect_read_locals_expr(cap, out),
-            IrStmt::PoolInsert { pool, value, .. } => {
-                out.insert(*pool);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::PoolGet { pool, handle, .. }
-            | IrStmt::PoolRemove { pool, handle, .. }
-            | IrStmt::PoolIsLive { pool, handle, .. } => {
-                out.insert(*pool);
-                collect_read_locals_expr(handle, out);
-            }
-            IrStmt::PoolUpdate { pool, handle, value, .. } => {
-                out.insert(*pool);
-                collect_read_locals_expr(handle, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::CageLoad { cage, offset, .. } => {
-                out.insert(*cage);
-                collect_read_locals_expr(offset, out);
-            }
-            IrStmt::CageStoreBarrier { cage, offset, value, .. } => {
-                out.insert(*cage);
-                collect_read_locals_expr(offset, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::Call { args, on_err_drops, .. }
-            | IrStmt::BuiltinCall { args, on_err_drops, .. } => {
-                for (_, a) in args {
-                    collect_read_locals_expr(a, out);
-                }
-                for d in on_err_drops {
-                    out.insert(*d);
-                }
-            }
-            IrStmt::Tailcall { args, .. } => {
-                for (_, a) in args {
-                    collect_read_locals_expr(a, out);
-                }
-            }
-            IrStmt::If { cond, then_body, else_body, .. } => {
-                collect_read_locals_expr(cond, out);
-                collect_read_locals_stmts(then_body, out);
-                collect_read_locals_stmts(else_body, out);
-            }
-            IrStmt::ForCounted { start, end, body, .. } => {
-                collect_read_locals_expr(start, out);
-                collect_read_locals_expr(end, out);
-                collect_read_locals_stmts(body, out);
-            }
-            IrStmt::While { cond, body, .. } => {
-                collect_read_locals_expr(cond, out);
-                collect_read_locals_stmts(body, out);
-            }
-            IrStmt::WithLock { root, init_call, body, .. } => {
-                out.insert(*root);
-                if let Some(ic) = init_call {
-                    collect_read_locals_stmts(std::slice::from_ref(ic.as_ref()), out);
-                }
-                collect_read_locals_stmts(body, out);
-            }
-            IrStmt::Match { scrutinee, arms, .. } => {
-                collect_read_locals_expr(scrutinee, out);
-                for a in arms {
-                    collect_read_locals_stmts(&a.body, out);
-                }
-            }
-            IrStmt::SwitchInt { scrutinee, arms, default, .. } => {
-                collect_read_locals_expr(scrutinee, out);
-                for a in arms {
-                    collect_read_locals_stmts(&a.body, out);
-                }
-                collect_read_locals_stmts(default, out);
-            }
-            IrStmt::Return { value, .. } => {
-                if let Some(v) = value {
-                    collect_read_locals_expr(v, out);
-                }
-            }
-            IrStmt::DropLocal { local, .. } => {
-                out.insert(*local);
-            }
-            IrStmt::Break(_) | IrStmt::Continue(_) => {}
-        }
-    }
 }

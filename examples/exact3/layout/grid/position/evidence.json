@@ -10,9 +10,26 @@
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
+    "rustc --edition=2021 -O -Cpanic=abort --crate-type=rlib --crate-name=gd_native $WORK/abi/lib.rs -Lnative=$WORK/abi -lstatic=position -o $WORK/libgd_native.rlib",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_native=$WORK/libgd_native.rlib -o $WORK/adapter",
+    "$WORK/adapter",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --lean --release -o $WORK/position.wasm",
     "node position/oracle/wasm.js $WORK/position.wasm",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
     "$LASER test $WORK/portable.lsrk --json",
     "$LASER test $WORK/portable.lsrk --json",
     "$LASER test $WORK/portable.lsrk --json",
@@ -23,11 +40,12 @@
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 829,
-    "residual": 239,
-    "source_sha256": "d9ac85ad2f18105e304d5a4cf571ec4a8f0d290b458ca70bdc68f404940642ff"
+    "approved": 1000,
+    "residual": 329,
+    "source_sha256": "293813a98bcca7ddc3da0515550d259999b10fd660879f7595484fddd34c77e6"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "adapter_rows": 216,
   "harvest": {
     "cases": [
       "registered_grid_reads_item_placement_and_container_style",
@@ -71,22 +89,28 @@
       "grid_center_truncates_an_odd_negative_half_to_the_layout_unit",
       "a_block_min_content_offer_keeps_flexible_rows_at_their_bases"
     ],
-    "calls": 36,
-    "extra": 512,
-    "distinct": 526,
+    "calls": 148,
+    "extra": 1808,
+    "distinct": 1198,
     "kinds": {
-      "1": 526
+      "2": 118,
+      "7": 178,
+      "3": 79,
+      "5": 87,
+      "6": 11,
+      "1": 646,
+      "4": 79
     }
   },
   "rung2": {
-    "vectors": 526,
-    "tests": 27,
+    "vectors": 1198,
+    "tests": 64,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 526,
+    "wasm": 1198,
     "rejected": [
       "1\t2..<6\t2..<5",
       "1\taxis==1 or free>=0\taxis==0 or free>=0",
@@ -94,8 +118,22 @@
       "1\ta[p+9]!=0 and free<0\ta[p+9]==0 and free<0",
       "1\talign==LA_ALIGN_SELF_CENTER: return free/2\talign==LA_ALIGN_SELF_CENTER: return free",
       "1\thigh,b: extent\thigh,b: 0",
-      "1\ta[p+3]==GD_POS_AUTO: return as_i32(a[p+6])\ta[p+3]==GD_POS_AUTO: return 0"
+      "1\ta[p+3]==GD_POS_AUTO: return as_i32(a[p+6])\ta[p+3]==GD_POS_AUTO: return 0",
+      "2\tforwarded=a[16]!=0\tforwarded=a[16]==0",
+      "2\ta[29]!=0 and a[28]==0\ta[29]==0 and a[28]==0",
+      "2\tcredit==0: return value\tcredit!=0: return value",
+      "2\tfirst: orthogonal,axis:\tfirst: not orthogonal,axis:",
+      "2\tlo=lu_add(a: as_i32(a[8+axis*2])\tlo=lu_sub(a: as_i32(a[8+axis*2])",
+      "3\tif rev: return LA_STATIC_ALIGNMENT_FAR\tif rev: return LA_STATIC_ALIGNMENT_NEAR",
+      "3\tif safe: return LA_STATIC_ALIGNMENT_SAFE_SPACE_END\tif safe: return LA_STATIC_ALIGNMENT_SPACE_END",
+      "4\ts[p+2]==GD_POS_AUTO and s[p+3]==GD_POS_AUTO)\ts[p+2]!=GD_POS_AUTO and s[p+3]==GD_POS_AUTO)",
+      "5\tauto_size==0 or replaced!=0\tauto_size!=0 or replaced!=0",
+      "6\tif size>max: size=max\tif size<max: size=max",
+      "7\ta[4]!=0: return 4\ta[4]==0: return 4",
+      "7\tif a[9]<as_i64(room)\tif a[9]>as_i64(room)",
+      "7\tif a[6]==0: return 1\tif a[6]!=0: return 1",
+      "7\tif a[1]!=0: return 2\tif a[1]==0: return 2"
     ],
-    "vector_sha256": "fb83b80e3274ec2b0f4f6bc35a325627558d63c5f83f2b24c4693268a1e2e9f2"
+    "vector_sha256": "a778b5255dce33bd9cf77388bf637ea4a3e7175d3ca28448242f890481327613"
   }
 }

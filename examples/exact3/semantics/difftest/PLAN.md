@@ -8,7 +8,10 @@ coverage.csv lists the lead's five paths only, following the coordination
 rule R6. Combine coverage by Rust path at integration. Do not copy rows
 between writers. A ready group can start with captured inputs and the
 interfaces here. Needs lists prerequisites for integration. Open groups
-are for coordinator assignment.
+are for coordinator assignment. The lead implementation is closed to
+further assignment. Its evidence stops at rung 2. [aggregate.csv](aggregate.csv)
+is the handoff snapshot of all 41 files and should be regenerated when
+integrating group results. Only coverage.csv files are input ledgers.
 
 ## Frozen declarations
 
@@ -23,17 +26,33 @@ state and specialized scratch inside the implementing group. Use dt_ for
 functions, Dt for types, DT_ for constants and test_dt_ for tests.
 Use the group name after the prefix for private helpers.
 
-Use scalar and slice exports at the ABI. A K function may use a directly
-imported flat record internally. Join sources in scratch when private
-constructors or helpers, arenas, owners, nested types or private sums
-cross files. In particular join the generator's recursive work stack and
-emitters, the oracle and runner session, settle and script expansion, and
-the comparison and shrink controllers within their respective groups.
-Put shared declarations once before bodies if joining instead of importing.
-Stage provider dependencies before consumers in table order, with tests
-last. Use separate foreign libraries for incompatible module graphs.
-Never edit a vendor layout to make it fit. The common schema requires
-no source generation from Rust.
+### Build recipe on 2f0700f0
+
+All 42 layouts qualify. The 194 fields survive both parameter and return
+across a sibling module, including the high bits. Run
+`python3 -B oracle/records.py` from this directory to repeat the native,
+sanitizer, Pilot and Wasm checks. Stage one unchanged shared.lsrk and use
+`from "shared.lsrk" import DtEvent, DtSpan` (select the names used) in
+each producer and each consumer. Keep scalar and slice exports at the
+host ABI. A public K helper taking or returning these records can stay
+in a separate module. No shared record needs a textual join.
+
+Join only implementation units with private helpers, private types,
+owners or arena arguments that need to cross their file boundaries.
+This applies to the lead's unchanged vendor/plan/types.lsrk constants
+and vendor/engine/core/types.lsrk CoreSlotId. Nested records and sums
+also fail the public import check. Keep those internal. Refer to the
+lead lane BLOCKERS.md Friction examples. Never edit a vendor layout.
+
+For the additional whole-crate link check, list production K units in
+provider order in `<group>/order`, one group-relative path per line.
+Blank lines and # comments are allowed. Without a list the lead takes
+top-level .lsrk files in lexical order. Keep generated tests and standalone
+test drivers out of that list. Put public shared imports at the top or
+use the combined import. The lead stages the declarations, joins the
+implementation bodies in GROUPS.tsv order, and builds native and Wasm.
+The individual group checks retain their own module graphs. No Rust
+generation is needed for the common schema.
 
 ## Data and calls
 

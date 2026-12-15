@@ -7,9 +7,11 @@ cl_col_finalize	origin::abi_edges::refusal_and_output
 cl_col_flow	origin::abi_edges::refusal_and_output
 cl_col_held	origin::abi_edges::refusal_and_output
 cl_col_inset	origin::abi_edges::refusal_and_output
+cl_col_inset_order	origin::abi_edges::theme_and_flow
 cl_col_locals	origin::abi_edges::refusal_and_output
 cl_col_nesting	origin::abi_edges::theme_and_flow
 cl_col_paths	mapped_fields_admit_field_names_and_bound_pointer_depth
+cl_col_point_flags	origin::abi_edges::theme_and_flow
 cl_col_points	nested_virtualized_list_honors_class_height_and_max_height
 cl_col_row_field	origin::abi_edges::served_fields
 cl_col_schema	a_set_draft_puts_the_key_first_when_the_row_does_not

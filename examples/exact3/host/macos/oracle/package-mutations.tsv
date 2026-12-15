@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+package.lsrk	4	1	not	(removed)	refused	4	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
+package.lsrk	4	1	==	!=	refused	4	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
+package.lsrk	4	1	==	!=	refused	3	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
+package.lsrk	14	1	reply==1	false	refused	4	if reply==1: return 1
+package.lsrk	17	1	!=	==	refused	4	if reply!=0: return 0
+package.lsrk	17	1	reply!=0	false	refused	5	if reply!=0: return 0
+package.lsrk	17	1	reply!=0	true	refused	4	if reply!=0: return 0
+package.lsrk	18	1	elapsed<timeout	false	refused	4	if elapsed<timeout: return 3
