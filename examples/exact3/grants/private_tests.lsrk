@@ -579,3 +579,65 @@ pub fn test_gr_terminal_offsets() -> u32:
 	var dst: FixedArray[u8,8]=fixed_new()
 	if gr_public_prefix(drive: 65,parts: b"",count: 4294967295,component: true,edit dst: dst.as_mut_slice())!=5: return 4
 	return 0
+
+pub fn test_gr_process_loans() -> u32:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var req: FixedArray[u8,8]=fixed_new()
+	let bad: u64=18446744073709551615
+	if gr_spawn(s: b"/x",edit tmp: tmp.as_mut_slice().tail_mut(63))!=gr_NONE: return 1
+	if gr_spawn(s: b"/",edit tmp: tmp.as_mut_slice())!=0: return 2
+	if gr_process(s: b"x",program: b"a",mode: 1,index: 0,edit tmp: tmp.as_mut_slice().tail_mut(63),edit request: req.as_mut_slice().tail_mut(7))!=0: return 3
+	if gr_process(s: b"x",program: b"a",mode: 1,index: 0,edit tmp: tmp.as_mut_slice().tail_mut(64),edit request: req.as_mut_slice())!=bad: return 4
+	if gr_process(s: b"x",program: b"a",mode: 1,index: 0,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice().tail_mut(8))!=bad: return 5
+	if gr_process(s: b"x",program: b"\xff",mode: 1,index: 0,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice())!=bad: return 6
+	if gr_process(s: b"process.spawn path:..",program: b"",mode: 1,index: 0,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice())!=0: return 7
+	if gr_process(s: b"env.read login:X\nenv.read login:X",program: b"",mode: 2,index: 1,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice())!=0: return 8
+	return 0
+
+pub fn test_gr_variant_order() -> u32:
+	facets no_gc, fuel
+	var a=gr_blank(f: 1,a: 0)
+	a.kind=4
+	if gr_rank(a)!=7: return 1
+	a.mask=1
+	var b=a
+	b.kind=3
+	b.scheme=1
+	if gr_order(a:,b:,t: b"")!=2: return 2
+	a=b
+	b.mask=2
+	if gr_order(a:,b:,t: b"")!=0: return 3
+	b.scheme=2
+	if gr_scheme_order(a:,b:,t: b"")!=0: return 4
+	var rows: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	let ok=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: a)
+	if gr_row_text(rows: rows.as_slice(),t: b"",i: 0,mode: 2,edit dst: dst.as_mut_slice())!=9: return 5
+	var path=gr_blank(f: 3,a: 0)
+	path.b=2
+	path.c=2
+	if gr_label(g: path,t: b"/a",edit dst: dst.as_mut_slice().tail_mut(7))!=gr_NONE: return 6
+	return 0
+
+pub fn test_gr_multiple_sources() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var w=gr_blank(f: 2,a: 0)
+	w.kind=3
+	w.scheme=3
+	let a=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: w)
+	w.scheme=4
+	let b=gr_set(edit rows: rows.as_mut_slice(),i: 1,g: w)
+	var n=gr_blank(f: 2,a: 0)
+	n.kind=4
+	if not gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"",nt: b"",n: n): return 1
+	if not gr_compare(wr: rows.as_slice(),nr: rows.as_slice(),wt: b"",nt: b"",single: false): return 2
+	var m=gr_blank(f: 9,a: 0)
+	m.b=1
+	m.c=19
+	m.mask=256
+	let ops=b"m00000001a00000001b"
+	if not gr_in_ops(g: m,t: ops,op: b"b"): return 3
+	if gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"",nt: ops,n: m): return 4
+	return 0
