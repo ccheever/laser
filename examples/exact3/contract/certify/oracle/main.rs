@@ -423,6 +423,16 @@ fn main() {
     for allowed in ["only writes x", "writes none"] {
         case(&format!("component A\n  state x = 0\n  action go\n    x = 1\n  after \"go\" \"frame\"\n    {allowed}\n  view\n    text \"a\"\n"),50000,false);
     }
+    generated_systems();
+}
+
+// Added after the kmutate pass on 91ed8193 and kept last so the numbers
+// of earlier vectors stay put. The linear systems use the private solver
+// and are defined after it; the public comparison drops that call.
+fn generated_systems() {
+    generated_linear();
+    // record_safe names the written variable, not the first domain.
+    case("component App:\n  state a: number = 0\n  state x: number = 0\n  always \"nonneg\":\n    expect x >= 0\n  action scale:\n    if x >= 0:\n      if x <= 100:\n        x = x + 1\n  view:\n    text `${x}`\n", 50000, false);
 }
 
 fn nan_capture() {
@@ -532,6 +542,58 @@ fn linear(rows: Vec<LinearIneq>, mut left: usize) {
         d.extend(w.to_le_bytes());
     }
     record(t.finish(), d);
+}
+// Linear systems drawn as oracle/fuzz.rs
+// draws them, from a fixed seed, so the mutation check reaches the
+// solver's normalization and pivot arithmetic.
+struct SystemRng(u64);
+impl SystemRng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: usize) -> usize {
+        (self.next() % n as u64) as usize
+    }
+    fn big(&mut self) -> i128 {
+        match self.below(8) {
+            0 => 0,
+            1 => self.below(7) as i128 - 3,
+            2 => [i128::MAX, i128::MIN, i128::MAX - 1, i128::MIN + 1][self.below(4)],
+            3 => (self.next() as i64) as i128,
+            4 => (self.next() as i128) << 64 | self.next() as i128,
+            5 => [9007199254740991, -9007199254740991, 1 << 62, 1 << 100][self.below(4)],
+            _ => self.below(41) as i128 - 20,
+        }
+    }
+}
+fn generated_linear() {
+    let mut r = SystemRng(0x9e37_79b9_7f4a_7c15);
+    let vars = ["x", "y", "z", "b"];
+    for _ in 0..200 {
+        let rows: Vec<LinearIneq> = (0..r.below(7))
+            .map(|_| LinearIneq {
+                terms: (0..r.below(4)).map(|_| (vars[r.below(4)].to_string(), r.big())).collect(),
+                rhs: r.big(),
+            })
+            .collect();
+        let left = match r.below(4) {
+            0 => r.below(20),
+            1 => usize::MAX,
+            _ => 50000,
+        };
+        linear(rows, left);
+    }
+    // Witness weights may reach 2^127 as u128: an index shared by both
+    // rows of a combination, and a large multiplier on the negative row.
+    let iq = |terms: &[(&str, i128)], rhs| LinearIneq {
+        terms: terms.iter().map(|(s, c)| (s.to_string(), *c)).collect(),
+        rhs,
+    };
+    linear(vec![iq(&[("x", 1)], -1), iq(&[("x", -(1 << 126)), ("y", -1)], 0), iq(&[("x", -(1 << 126)), ("y", 1)], 0)], 50000);
+    linear(vec![iq(&[("x", -2)], 0), iq(&[("y", 42535295865117307932921825928971026432)], -3), iq(&[("y", -864691128455135232)], 2305843009213693952), iq(&[("x", 15), ("y", -1)], 0), iq(&[("x", 7), ("x", 1152921504606846977), ("x", 192)], 0)], 50000);
 }
 fn extra() {
     let iq = |terms: &[(&str, i128)], rhs| LinearIneq {

@@ -27,6 +27,9 @@ def sync(src_dir,dst_dir):
                 shutil.copy2(a,b)
 sync(tree,work)
 base=work/'contract'/p
+# The public comparison is generated into examples/ by compare_public after
+# the crate tests; a copy left by an earlier run must not reach them.
+(base/'examples'/('forward_'+p+'.rs')).unlink(missing_ok=True)
 src=base/'src'
 original=tree/'contract'/p
 lib=(original/'src/lib.rs').read_text()
@@ -92,9 +95,16 @@ def compare_public(strict=True):
         # entry in this crate. Their full vectors run through cc_run.
         source=source[:source.index('#[path =')]+ 'fn extra() {\n'+source[source.index('    for op in ['):]
         source=source[:source.index('    let bogus:')]+source[source.index('    for limit in ['):]
+        source=source.replace('    generated_linear();\n','',1)
         expected=[line for line in expected if bytes.fromhex(line[512:520])[0] not in (2,4)]
     name='forward_'+p
     (examples/(name+'.rs')).write_text(source)
+    # Build first: a comparison that does not compile must fail, and must
+    # not count as K-skipped answers differing (R9).
+    build=['cargo','build','--offline','--locked','-p','contract-'+p,'--example',name]
+    print(' '.join(build),flush=True)
+    if subprocess.run(build,cwd=work,env=dict(env,CARGO_PROFILE_DEV_DEBUG='0')).returncode:
+        sys.exit('public comparison '+name+' does not build')
     cmd=['cargo','run','--offline','--locked','-p','contract-'+p,'--example',name]
     print(' '.join(cmd),flush=True)
     r=subprocess.run(cmd,cwd=work,env=dict(env,CARGO_PROFILE_DEV_DEBUG='0'),stdout=subprocess.PIPE,text=True)

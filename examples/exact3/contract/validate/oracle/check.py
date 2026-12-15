@@ -214,6 +214,8 @@ save()
 msg=run(two,'python3',root/'oracle/replay.py',prefix,root/'oracle/seeds.json',log='mutations.log').stdout
 two['native']=n
 two['workspace_probes']=n*10
+# Each vector also answers at its pinned smallest workspace (oracle/workspace.txt).
+two['workspace_minima']=n
 two['mutations']=msg.splitlines()[1:]
 if len(two['mutations'])!=len(json.loads((root/'oracle/seeds.json').read_text())):fail('seeded mutations: '+msg[-1500:])
 save()
