@@ -11,8 +11,11 @@ fn random(x: &mut u64) -> u64 {
     *x
 }
 fn main() {
-    if std::env::args().nth(1).as_deref()==Some("bench") {return bench()}
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
     formats();
+    eval_cases();
     styles();
     events();
     let mut x = 0x1210;
@@ -56,7 +59,7 @@ fn formats() {
             assert_eq!(expected.as_bytes(), &b[..n as usize], "{v} fmt {t}");
         }
     }
-    println!("10360 numeric formats");
+    println!("10360 numeric formats + 1036 JSON numbers");
 }
 
 fn styles() {
@@ -153,23 +156,87 @@ fn events() {
     println!("512 JSON and event traces + 4 sizes");
 }
 
-fn bench(){
-    let mut x=0x5d01;
-    let input:Vec<_>=(0..4096).map(|_|random(&mut x) as u8).collect();
-    let run=|k_mode:bool|{
-        let now=std::time::Instant::now();
-        let mut h=0u64;
+fn bench() {
+    let mut x = 0x5d01;
+    let input: Vec<_> = (0..4096).map(|_| random(&mut x) as u8).collect();
+    let run = |k_mode: bool| {
+        let now = std::time::Instant::now();
+        let mut h = 0u64;
         for _ in 0..4096 {
-            let b=std::hint::black_box(&input);
-            h=h.wrapping_add(if k_mode{k::sw_skeleton_id(b).unwrap()}else{compute_skeleton_id(b)});
+            let b = std::hint::black_box(&input);
+            h = h.wrapping_add(if k_mode {
+                k::sw_skeleton_id(b).unwrap()
+            } else {
+                compute_skeleton_id(b)
+            });
         }
-        (now.elapsed().as_nanos(),h)
+        (now.elapsed().as_nanos(), h)
     };
     for i in 0..3 {
-        let a=run(i==1);
-        let b=run(i!=1);
-        assert_eq!(a.1,b.1);
-        let (r,k)=if i==1{(b,a)}else{(a,b)};
-        println!("paired {i} rust_ns={} k_ns={} checksum={}",r.0,k.0,r.1);
+        let a = run(i == 1);
+        let b = run(i != 1);
+        assert_eq!(a.1, b.1);
+        let (r, k) = if i == 1 { (b, a) } else { (a, b) };
+        println!("paired {i} rust_ns={} k_ns={} checksum={}", r.0, k.0, r.1);
     }
+    if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+        for line in status.lines().filter(|x| x.starts_with("VmHWM:")) {
+            println!("paired_process {line}");
+        }
+    }
+}
+
+// Compare standalone evaluation at raw binary64 boundaries, including
+// the expensive transcendental cases. Rust computes every expected value.
+#[allow(dead_code)]
+#[path = "adapter/tape.rs"]
+mod tape;
+fn eval_cases() {
+    use FormulaExpr::*;
+    let graph = WidgetCellGraph::build(vec![], vec![], vec![], vec![]).unwrap();
+    let mut seed = 0x5d01;
+    let mut count = 0;
+    for i in 0..2048 {
+        let x = f64::from_bits(random(&mut seed));
+        let y = f64::from_bits(random(&mut seed));
+        let lit = |v| Lit(ScalarValue::Number(v));
+        for (f, args) in [
+            (MathFn::Log, vec![lit(x.abs())]),
+            (MathFn::Pow, vec![lit(x.abs()), lit(y)]),
+            (MathFn::Mod, vec![lit(x), lit(y)]),
+            (MathFn::Exp, vec![lit((i as f64 - 1024.) * 0.72)]),
+            (MathFn::Pow, vec![lit(1. + i as f64 / 500.), lit(1.0 / 3.)]),
+        ] {
+            let expr = Math(f, args);
+            let mut t = tape::Tape::default();
+            t.expr(&expr);
+            let expected = graph.eval(&expr).unwrap().as_number();
+            let mut state = [0; 680];
+            let a = k::sw_turn(
+                21,
+                0,
+                &[],
+                &[0; 4],
+                &[],
+                &t.words,
+                k::SwTurn {
+                    words: 1,
+                    ..Default::default()
+                },
+                &mut state,
+                &mut [],
+                &mut [],
+            )
+            .unwrap();
+            assert_eq!(a.err, 0);
+            assert_eq!(
+                format::canonical_f64(expected).to_bits(),
+                state[2],
+                "{expr:?} expected {expected} got {}",
+                f64::from_bits(state[2])
+            );
+            count += 1;
+        }
+    }
+    println!("{count} graph math evaluations");
 }
