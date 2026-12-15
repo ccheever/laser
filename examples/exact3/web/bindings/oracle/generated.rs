@@ -280,6 +280,19 @@ fn harvest_web_bindings_generated() {
             .unwrap();
             assert_eq!(size, answer.len() as i64, "{i} {noise:?}");
             assert_eq!(&dst[..answer.len()], answer.as_bytes(), "{i} {noise:?}");
+            let css = match i % 6 {
+                0 => serde_json::to_string(&noise).unwrap(),
+                1 => format!("  \"{x:x}\\u{:04x}\"\n", x as u16),
+                2 => format!("\"{noise}\""),
+                3 => format!("{part} {x} %"),
+                4 => format!("\"\\uD800\\u{:04x}\"", x as u16),
+                _ => format!("{noise} {x} {part}"),
+            };
+            assert_eq!(
+                k::web_bindings_css(css.as_bytes()).unwrap(),
+                css_flags(&css),
+                "{i} {css:?}"
+            );
             let cold = x & 1 != 0;
             let anchor = if cold {
                 "restore(saved);turn.error=error;"
@@ -351,5 +364,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","emit","dom","scope_runtime","print"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print"]})).unwrap()).unwrap();
 }

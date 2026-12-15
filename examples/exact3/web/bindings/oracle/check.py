@@ -40,7 +40,8 @@ def tests(rows):
 
 def build():
     src=work/'webbindings.lsrk'
-    body='\n'.join(p.read_text() for p in map(Path,Path('order').read_text().splitlines()))
+    from assembly import assemble
+    body=assemble()
     from inventory import audit
     stage['inventory']=audit(body)
     src.write_text(body)

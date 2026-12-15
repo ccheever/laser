@@ -70,6 +70,8 @@ def install(tree,rust):
         'live_choice':'''b.kind==exact_plan::BindingKind::Style && crate::web_k::web_bindings_style(b.id.into(),
         crate::active::depends(plan,b.expr),crate::active::reads_state(plan,b.expr)).unwrap()&4!=0''',
     })
+    from adapter.style import replace
+    replace(src/"binding-styles.rs")
     old=(rust/'web/src/binding_elide.rs').read_text()
     # Keep both original test modules, imports and the public row carrier.
     (src/'binding_elide.rs').write_text(old[:old.index("impl RowPlan")]+

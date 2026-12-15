@@ -241,6 +241,23 @@ pub fn test_web_bindings_private_constants() -> bool:
 @export_abi
 pub fn web_bindings_private_rows() -> bool:
 	facets fuel
+	if web_bindings_row_action(op: 7, flags: 2, enclosing: b"", key: b"")!=0: return false
+	var nodes: FixedArray[u32,12]=fixed_new()
+	var regions: FixedArray[u32,16]=fixed_new()
+	nodes[2]=1
+	nodes[7]=1
+	nodes[8]=2
+	regions[0]=1
+	regions[1]=1
+	regions[3]=1
+	regions[5]=6
+	regions[6]=6
+	regions[7]=4
+	regions[9]=1
+	let code=b"\x08\x00\x00\x00\x00\x28\x2f\x00\x00\x28"
+	if web_bindings_passive(flags: 1, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice().take(8), bindings: nodes.as_slice().take(0)): return false
+	if not web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice().take(8), bindings: nodes.as_slice().take(0)): return false
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
 	for op in 0..<7:
 		for i in 0..<2:
 			let f=i*2

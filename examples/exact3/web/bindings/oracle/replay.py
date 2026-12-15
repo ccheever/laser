@@ -53,6 +53,10 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==16:
+            lines.append(f'if web_bindings_style_action(id: {arg}, flags: {a})!={value}: return false')
+        if op==17:
+            lines.append(f'if web_bindings_css({data(a.encode())})!={value}: return false')
         if op==13:
             args=', '.join(k+': '+array(k,xs) for k,xs in zip(['nodes','regions','bindings'],b))
             lines.append(f'if web_bindings_passive(flags: {arg}, code: {data(a[0])}, kinds: {data(a[1])}, owned: {data(a[2])}, {args})!={flag}: return false')
@@ -118,7 +122,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if op>=4 or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)
