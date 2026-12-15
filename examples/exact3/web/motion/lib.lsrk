@@ -23,7 +23,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			var need=1
 			if op==31:
 				need=as_u32(motion_dsl_capacity(text)>>32)
-				if as_u64(need)*5>0xffffffff: return MOTION_NONE
+				if wm_relation_overflow(need): return MOTION_NONE
 				if need*5>edges.len:
 					b[0]=as_u64(need)*5
 					return 0xfffffffe
@@ -116,3 +116,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:,edit edges:)
 	else: b[0]=0
 	return 1
+
+// Five words per relation. The largest fitting count uses every word.
+fn wm_relation_overflow(need: u32) -> bool:
+	return as_u64(need)*5>0xffffffff
