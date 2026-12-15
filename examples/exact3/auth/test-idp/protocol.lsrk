@@ -148,7 +148,9 @@ fn id_tokens(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], reco
 pub fn id_status(status: Slice[u8]) -> u32:
 	var result: u32=0
 	if status.len<3: return 0
-	for i in 0..<3:
+	var start: u32=0
+	if status[0]==43: start=1
+	for i in start..<3:
 		if status[i]<48 or status[i]>57: return 0
 		result=result*10+as_u32(status[i])-48
 	return result
