@@ -46,23 +46,32 @@ assert not replayed-required, replayed-required
 native=one(r'(\d+) native vectors','build.log')
 wasm=one(r'(\d+) Wasm vectors','build.log')
 assert native==wasm==sum(harvested.values())
+for target in ["native","Wasm"]:
+    assert re.findall(r'(\d+) '+target+' vectors',get('build.log'))==[str(native)]*2
+assert required==replayed
+assert get('work.log').splitlines()==["linear 3 witnesses rejected","unsplit 2 witnesses rejected"]
 stock=sum(map(int,re.findall(r'(\d+) passed;',get("stock.log"))))
 assert stock==api
 other={key:one(r'(\d+) '+key,'build.log') for key in
        ['rollback pairs','field digests','SHA-256 IDs','numeric conversions','structural packets']}
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
 commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py',
-          *['laser test '+name+'.lsrk --target=native64' for name in suites],'python3 oracle/mutate.py']
+          *['laser test '+name+'.lsrk --target=native64' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
 evidence=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler_pin=(Path(os.environ["KPORT"])/'compiler-pin').read_text().strip(),
     host=platform.platform(),rungs={
     1:dict(commands=["source oracle/check.sh","laser verify --lean","laser build --release --lean","node oracle/wasm.js"],
-           lean=checks,wasm_tests=one(r'(\d+) Wasm tests','build.log'),module_sha256=digest(s/'collection.lsrk')),
+           lean=checks,wasm_tests=one(r'(\d+) Wasm tests','build.log'),module_sha256=digest(s/'collection.lsrk'),wide_module_sha256=digest(s/'wide.lsrk')),
     2:dict(commands=commands,native_vectors=native,wasm_vectors=wasm,stock=stock,extra_native=other,
            harvested=harvested,required=required,distinct_replayed=replayed,missing_three_arm=required-replayed,
            vector_sha256=digest(s/'vectors'),suites=runs,
            three_arm_tests=sum(r['tests'] for r in runs.values()),
-           mutations=one(r'(\d+) mutants killed','mutations.log')),
+           mutations=one(r'(\d+) mutants killed','mutations.log')+2,
+           work_seed_sizes={"linear":[64,512,4096],"unsplit":[512,4096]},
+           replay_notes=["Stateless identical input and answer pairs share one run.",
+             "Public origin traces restart at complete Rust windows. The 4 MiB test uses the wide K module.",
+             "Private scale fixtures run in fragments in Pilot. Native and Wasm keep all rows for both modules.",
+             "Suite test counts include shared K tests in each compiled module."]),
     3:dict(commands=["source oracle/adapter/run.sh",
       "cargo test --release --offline --locked --no-fail-fast -p exact-collection-api -p exact-collection"],
       integrated=["digest_id","number::convert","Descriptor::validate_owners","DescriptorError::fmt",

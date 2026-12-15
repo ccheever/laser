@@ -8,7 +8,7 @@ store/collection-api/src/lib.rs,49,src,complete,1,lib.lsrk types.lsrk oracle/ord
 store/collection-api/src/ordered.rs,439,src,complete,1,ordered.lsrk types.lsrk,Handles with scalar or byte order and explicit keep decisions
 store/collection-api/src/ordered_tests.rs,167,test,replayed,1,oracle/ordered.lsrk,"Bidirectional range answers, lookup and move budgets with work mutations. End-to-end evidence pending"
 store/collection-api/src/origin.rs,496,src,complete,1,origin.lsrk digest.lsrk ordered.lsrk messages.lsrk,"Native reference delivery, sorted runs, authority checks, diagnostics and recovery"
-store/collection-api/src/origin/tests.rs,247,test,partial,1,oracle/origin.lsrk,Native private 1k/8k-row work counts and corrupt heads. Three-build replay pending
+store/collection-api/src/origin/tests.rs,247,test,replayed,1,oracle/origin.lsrk oracle/retained.py,"All inputs replayed. Full storage sizes on native and Wasm, partitioned Pilot visits"
 store/collection-api/src/records.rs,335,src,complete,1,records.lsrk remedy.lsrk store.lsrk types.lsrk,Standalone edit and borrowed record operations over handles
 store/collection-api/src/schema.rs,160,src,complete,1,schema.lsrk messages.lsrk,"K diagnostic templates, numbers and remedies. Rust Display checked natively"
 store/collection-api/src/source.rs,470,src,complete,1,source.lsrk forward.lsrk,"Counted and forward views, visits and refusal rewind checked natively. Rust allocator meter is host specific"
@@ -19,5 +19,5 @@ store/collection-api/tests/origin.rs,376,test,replayed,1,oracle/origin.lsrk orac
 store/collection-api/tests/origin/edges.rs,362,test,replayed,1,oracle/origin.lsrk oracle/limit.py bulk.lsrk,4 MiB refusal replayed with grouped reads and a larger stack
 store/collection-api/tests/origin/seeds.rs,196,test,replayed,1,oracle/origin.lsrk,"Fault drivers call observed Rust origin, K compares uncorrupted operation results"
 store/collection-api/tests/ports.rs,775,test,replayed,1,oracle/packets.lsrk ports_tests.lsrk,"Rust fixtures, composed cuts, encoded and malformed packets"
-store/collection-api/tests/source.rs,1345,test,partial,1,oracle/replay.lsrk oracle/packets.lsrk,Native snapshots and pages. Oversized cases exceed test buffer
+store/collection-api/tests/source.rs,1345,test,partial,1,oracle/replay.lsrk oracle/forward.lsrk oracle/packets.lsrk,Large numeric and duplicate fixtures passed. Three large success pages under test
 store/collection-api/tests/support/apart_index.rs,92,test,replayed,1,oracle/apart.lsrk,"Own and foreign keys, absent puts, prefix mutation"

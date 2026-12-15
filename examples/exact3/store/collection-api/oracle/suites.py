@@ -32,3 +32,26 @@ if __name__ == "__main__":
         p.check_returncode()
         verify(name)
         done.write_text(json.dumps(stamp(name)))
+
+def mutation_stamp():
+    files=[Path('oracle/mutate.py'),Path('oracle/ordered_seeds.py'),
+           s/'collection.lsrk',s/'packet-base.lsrk',s/'vectors',
+           s/'work.log',s/'mutations.log',s/'linear.log',s/'unsplit.log']
+    files.extend(s/f'mutation{i}.log' for i in range(26))
+    return [os.environ["CA_PIN"], *map(digest,files)]
+
+def mutation_runs():
+    done=s/'seeds.ok'
+    if "--resume" in sys.argv and done.exists():
+        try:
+            if json.loads(done.read_text())==mutation_stamp():
+                print("Reusing mutation logs for identical inputs, scripts and compiler pin")
+                return
+        except FileNotFoundError:
+            pass
+    for script,log in [('mutate','mutations'),('ordered_seeds','work')]:
+        with (s/(log+'.log')).open('w') as f:
+            p=subprocess.run([sys.executable,'oracle/'+script+'.py'],stdout=f,stderr=subprocess.STDOUT)
+        print((s/(log+'.log')).read_text()[-1000:],flush=True)
+        p.check_returncode()
+    done.write_text(json.dumps(mutation_stamp()))

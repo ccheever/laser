@@ -18,7 +18,7 @@ done
 ulimit -s 65536
 python3 oracle/suites.py "$@"
 (source oracle/check.sh) 2>&1 | tee "$S/build.log"
-python3 oracle/mutate.py | tee "$S/mutations.log"
+PYTHONPATH=oracle python3 -c 'from suites import mutation_runs; mutation_runs()' "$@"
 (source oracle/adapter/run.sh)
 test "$CA_PIN" = "$(cat "$KPORT/compiler-pin")"
 python3 oracle/evidence.py
