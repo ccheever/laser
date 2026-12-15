@@ -51,6 +51,9 @@ def replay(lines):
 		done=done+1
 	let b=la_layout_checkpoints_restore(c)
 	return (done=={n})=={ready} and b.remaining=={left} and b.spent=={cost}'''
+        elif op=="release":
+            n,u,r,s,d=args
+            body=f"facets fuel\n\treturn la_jobs_release_case(n: {n}, units: {u}, want: {r}, spent: {s}, done: {d})"
         else: raise ValueError(op)
         chunks.append(f'pub fn test_la_jobs_{i}() -> bool:\n\t{body}\n')
     return "\n".join(chunks)
@@ -69,12 +72,12 @@ def main():
         if mode=="harvest": vectors.write_text(actual)
         assert actual==vectors.read_text()
     lines=vectors.read_text().splitlines()
-    tests=replay(lines)
+    tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+replay(lines)
     trials=test(source+"\n"+tests)
     print(trials)
     if mode in ("harvest","test"): return
     prod=out/"jobs.lsrk"
-    prod.write_text(source)
+    prod.write_text(source+"\n"+Path("oracle/adapter/exports.lsrk").read_text()+("\n"+Path("oracle/bench.lsrk").read_text() if mode=="bench" else ""))
     lean={}
     for target,opts in [("native64",["--emit-abi",out,"--static-lib","libjobs.a"]),("wasm32",["-o","jobs.wasm"])]:
         flag="--target="+target
@@ -85,15 +88,25 @@ def main():
         run(laser,"build",prod,flag,"--release","--lean",*opts,"--json")
     print(lean)
     if mode=="build": return
-    changed=source.replace("visible.remaining=1","visible.remaining=0")
-    try: test(changed+"\n"+tests)
-    except subprocess.CalledProcessError: pass
-    else: raise AssertionError("withholding mutation survived")
+    if mode=="bench":
+        from bench import bench
+        return bench(here,out,reference,run)
+    mutations=[("visible.remaining=1","visible.remaining=0"),("LA_JOB_RELEASE_RECORDS: u32=32","LA_JOB_RELEASE_RECORDS: u32=31"),("cancellations>=2","cancellations>2")]
+    for old,new in mutations:
+        assert old in source
+        changed=source.replace(old,new)
+        try: test(changed+"\n"+tests)
+        except subprocess.CalledProcessError as exc:
+            assert exc.returncode==1 and json.loads(exc.output)["failed"]>0
+        else: raise AssertionError(old+" survived")
+    sys.path.insert(0,str(here/"oracle/adapter"))
+    from integrate import integrated
+    suites=integrated()
     pin=Path(os.environ["KPORT"])
     report=dict(host=platform.platform(),rustc=run("rustc","--version").strip(),
                 compiler=(pin/"compiler-pin").read_text().strip(),exact3=(pin/"exact3-pin").read_text().strip(),
                 sha256=hashlib.sha256(source.encode()).hexdigest(),rung1=lean,
-                rung2=dict(tests=trials,vectors=len(lines),mutations=1),commands=commands)
+                rung2=dict(tests=trials,vectors=len(lines),mutations=mutations),rung3=suites,commands=commands)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 main()

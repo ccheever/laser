@@ -32,4 +32,15 @@ fn main() {
             if ready || b.remaining == 0 {break;}
         }
     }
+
+    for n in [0,1,31,32,33,63,64,65,514] {
+        for units in [0,1,2,3,16,17,18] {
+            let mut t=SimpleTree::default();
+            for _ in 0..n {t.insert(None, BoxStyle::default());}
+            let r=LayoutReleases::default().into_job(1,0,t,SolverRegistry::new(|_,_|unreachable!())).retire();
+            let mut b=Budget::new(units);
+            let done=r.step(&mut b);
+            println!("release {n} {units} {} {} {done}", b.remaining,b.spent);
+        }
+    }
 }

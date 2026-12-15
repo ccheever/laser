@@ -1,0 +1,62 @@
+pub fn la_jobs_open(edit links: Slice[u32], owned: bool) -> u32:
+	let live=la_layout_releases_job(owner_id: 0, edit links:, owned:)
+	return live.slot
+
+pub fn la_jobs_close(edit links: Slice[u32], slot: u32) -> bool:
+	return la_live_job_handoff(edit links:, slot:)
+
+pub fn la_jobs_poll_release(edit links: Slice[u32], edit credit: Slice[u32]) -> u32:
+	var b=LaBudget(remaining: credit[0], spent: credit[1])
+	let slot=la_layout_releases_step(edit links:, edit budget: b)
+	credit[0]=b.remaining
+	credit[1]=b.spent
+	return slot
+
+pub fn la_jobs_finish(edit links: Slice[u32], slot: u32) -> bool:
+	return la_layout_releases_finish(edit links:, slot:)
+
+pub fn la_jobs_release(cursor: u32, reply: bool) -> u32:
+	if cursor==0: return la_job_release_begin(reply)
+	return la_job_release_next(cursor:, reply:)
+
+pub fn la_jobs_release_limit() -> u32:
+	return LA_JOB_RELEASE_RECORDS
+
+pub fn la_jobs_offer(remaining: u32) -> u32:
+	let c=la_layout_checkpoints_poll(la_budget_new(remaining))
+	return c.withheld
+
+pub fn la_jobs_credit(remaining, withheld: u32) -> u32:
+	let b=la_layout_checkpoints_restore(LaLayoutCheckpoints(window: la_budget_new(remaining), withheld:))
+	return b.remaining
+
+pub fn la_jobs_action(edit credit: Slice[u32], checking, active, batch, posting, waiting, empty, diff, reclaim, cold: bool) -> u32:
+	var b=LaBudget(remaining: credit[0], spent: credit[1])
+	let a=la_job_poll_action(edit b:, checking:, active:, batch:, posting:, waiting:, empty:, diff:, reclaim:, cold:)
+	credit[0]=b.remaining
+	credit[1]=b.spent
+	return a
+
+pub fn la_jobs_hold(active, batch, posting: bool, requested, received, cancellations: u32) -> bool:
+	return la_job_write_held(active:, batch:, posting:, requested:, received:, cancellations:)
+
+pub fn la_jobs_batch(count: u32) -> u32:
+	return la_job_batch_size(count)
+
+pub fn la_jobs_cancelled(count: u32) -> u32:
+	return la_job_cancel_count(count)
+
+pub fn la_jobs_pool(solver: u32) -> u32:
+	return la_job_pool_slot(solver)
+
+pub fn la_jobs_can_pool(solver, count: u32) -> bool:
+	return la_job_frame_prepare_for_pool(solver:, count:)
+
+pub fn la_jobs_route(solver: u32, columns, same: bool) -> u32:
+	return la_job_route(solver:, columns:, same:)
+
+pub fn la_jobs_frame_charge(edit credit: Slice[u32], before: u32) -> void:
+	var b=LaBudget(remaining: credit[0], spent: credit[1])
+	let _=la_job_frame_charge(edit b:, before:)
+	credit[0]=b.remaining
+	credit[1]=b.spent
