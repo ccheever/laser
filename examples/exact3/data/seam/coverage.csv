@@ -14,7 +14,7 @@ data/seam/src/local_network.rs,241,src,partial,3,local_network.lsrk vendor/grant
 data/seam/src/presence.rs,48,src,complete,3,presence.lsrk vendor/grants/presence.lsrk,Occupancy codec and locked predicate. Policy aliases use grants
 data/seam/src/process.rs,176,src,partial,3,process.lsrk,Kind/program summaries integrated. Clock trait and request assembly still Rust
 data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Class flags limits reply transitions and summaries integrated. Rust retains payloads callback objects and construction
-data/seam/src/request_http.rs,117,src,partial,3,request_http.lsrk request.lsrk,Setters modes and refusal decisions integrated. Request holds returned text and static errors cross via tags
+data/seam/src/request_http.rs,117,src,complete,3,request_http.lsrk request.lsrk,K publishes preload bytes prefetch flags all names and refusal text. Rust binds static strings and the enclosing Request
 data/seam/src/request_preload.rs,210,src,partial,3,request_preload.lsrk,K orders validation marker and secret reads. Rust carries LaunchContext comparison callback and fill assembly
 data/seam/src/request_reply_tests.rs,83,test,replayed,3,request.lsrk oracle/tests.lsrk,All four cases including reply drop and both independent limits
 data/seam/src/request_socket.rs,106,src,partial,3,request_socket.lsrk request_socket_native.lsrk vendor/plan/pool.lsrk,Token validation and refusal integrated. Native K renders diagnostics. Rust retains ordered Vec construction

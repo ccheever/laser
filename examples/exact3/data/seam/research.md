@@ -325,3 +325,8 @@ published. Mode, name, error, field and admission operations use the
 same calls in the overlay and direct replay. Added ASCII endpoints,
 adjacent invalid punctuation, non-ASCII tails and small output loans.
 The enclosing request object belongs to request.rs.
+
+The first HTTP mutation run accepted removal of the UTF-8 guard. The
+eight-byte output also refused the longer diagnostic. A 96-byte loan
+now isolates that failure from the small buffer case. The integrated
+collector matched 1,316 records with 119 replacements.
