@@ -1,0 +1,36 @@
+// A span packs the start above the exclusive end. Failures use start > end.
+fn at_span(start, end: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(end)
+
+fn at_trim(s: Slice[u8]) -> u64:
+	facets fuel
+	var first=s.len
+	var end=s.len
+	var i: u32=0
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		let cp=as_u32(next)
+		if cp==0xffffffff: return 0x300000000
+		if not base_whitespace(cp):
+			if first==s.len: first=i
+			end=as_u32(next>>32)
+		i=as_u32(next>>32)
+	return at_span(start: first, end:)
+
+fn at_letter(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+
+@export_abi
+pub fn at_world_stem(s: Slice[u8]) -> u64:
+	facets fuel
+	let span=at_trim(s)
+	let first=as_u32(span>>32)
+	let end=as_u32(span)
+	if first>end: return span
+	if first==end or not at_letter(s[first]): return 0x100000000
+	for j in first+1..<end:
+		let c=s[j]
+		if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+	if end-first<11 or not s.take(end).eq_at(first,b"exact-game-"): return span
+	if end-first==11: return 0x200000000
+	return at_span(start: first+11, end:)

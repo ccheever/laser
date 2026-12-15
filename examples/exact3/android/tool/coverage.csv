@@ -27,7 +27,7 @@ android/tool/src/sdk_tests.rs,432,test,untouched,0,,Rust
 android/tool/src/tests.rs,536,test,untouched,0,,Rust
 android/tool/src/tool.rs,111,src,untouched,0,,Rust
 android/tool/src/verify.rs,443,src,untouched,0,,Rust
-android/tool/src/world_table.rs,523,src,untouched,0,,Rust
+android/tool/src/world_table.rs,523,src,partial,2,world_table.lsrk,world_stem and name validation. Rust owns materialization and app metadata and generation.
 android/tool/tests/apk.rs,1061,test,untouched,0,,Rust
 android/tool/tests/fixtures/modules.rs,40,test,untouched,0,,Rust
 android/tool/tests/fixtures/probe_schedule.rs,226,test,untouched,0,,Rust

@@ -37,3 +37,9 @@ Inputs are borrowed synchronously. Indices are u32 and byte counts are u64. Text
 ## Measurement plan
 
 Measure world stem validation and extraction on a mixed corpus of actual names, whitespace, invalid names and prefix boundaries. Compare optimized Rust and native K on identical strings with owned success strings and formatted refusals, alternating pair order. Retain raw elapsed nanoseconds and peak process RSS. This is a diagnostic baseline only.
+
+## Running boundary
+
+The world name adapter returns a String or formats the selected error. K returns the span as two 32-bit halves or a reversed range for invalid package, empty stem or invalid UTF-8. Test inputs come from the Rust source at the pin. The public oracle links Cargo's unmodified library. `./check.sh mutant` runs only the K replay against committed vectors, for use by kmutate. See [research](research.md) for the scope and baseline.
+
+Scaffolding at the first checkpoint comprises 122 lines of Rust oracle, 14 lines of Rust adapter, 156 lines of Python and 13 lines of JS. Generated ABI bindings are build output.
