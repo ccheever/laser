@@ -92,7 +92,8 @@ def wiring(root,trace):
     assert refused==sorted(named&called),sorted(set(named&called)-set(refused))
     return dict(named=len(named),called=sorted(named&called),refused_when_skipped=len(refused),unreached=unreached)
 if mode=="local":
-    test(joined(),work/"suite.lsrk")
+    r=test(joined(),work/"suite.lsrk")
+    print({k:v for k,v in r.items() if not isinstance(v,(list,dict))})
     sys.exit()
 if mode=="mutant":
     with tempfile.TemporaryDirectory(dir=work) as d:

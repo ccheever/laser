@@ -26,3 +26,18 @@ pub fn test_at_compile_limits() -> bool:
 	if at_java_file(b"/")!=0x100000000 or at_java_file(b"")!=0x100000000: return false
 	if at_java_file(b"a/.")!=1 or at_java_file(b"../x//")!=0x300000004: return false
 	return at_java_file(b"\xff/name")==0x200000006 and at_java_file(b"\xff")==0x100000000
+
+// Products and parts outside the typed Rust enums, and a destination one
+// byte short of a .class suffix. K's own ABI contract.
+pub fn test_activity_abi_edges() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if at_activity(product: 0,part: 3,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_activity(product: 1,part: 3,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_activity(product: 2,part: 0,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_activity(product: 2,part: 2,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_activity(product: 0,part: 2,edit dst: dst.as_mut_slice())!=5: return false
+	if at_activity(product: 1,part: 2,edit dst: dst.as_mut_slice())!=9: return false
+	if at_class_name(source: b"A.java",edit dst: dst.as_mut_slice().take_mut(6))!= -1: return false
+	if at_class_name(source: b"A.java",edit dst: dst.as_mut_slice().take_mut(7))!=7: return false
+	if at_class_name(source: b"AB.java",edit dst: dst.as_mut_slice().take_mut(7))!= -1: return false
+	return at_class_name(source: b"\xff.java",edit dst: dst.as_mut_slice())== -2

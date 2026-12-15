@@ -213,6 +213,21 @@ fn main() {
         assert!(expected.is_ok(), "{expected:?}");
         assert_eq!(adapted::measure(&large, Product::Hello, false), expected);
         assert_eq!(adapted::directory_in_range(&large, 3, 6), directory(&large));
+        drop(large);
+        // A signature length word with a nonzero high half: Rust refuses it.
+        // A reader that dropped or shifted the high half would find a block
+        // 2 GiB long, so the 3 GiB input carries a start word for that block.
+        let len = 3usize << 30;
+        let mut wide = vec![0u8; len];
+        let n = (1u64 << 32) + 24;
+        wide[len - 24..len - 16].copy_from_slice(&n.to_le_bytes());
+        wide[len - 16..].copy_from_slice(b"APK Sig Block 42");
+        for shifted in [(1u64 << 31) + 24, 24] {
+            let start = len - shifted as usize - 8;
+            wide[start..start + 8].copy_from_slice(&shifted.to_le_bytes());
+        }
+        assert_eq!(signature(&wide, len), None);
+        assert_eq!(adapted::signature(&wide, len), None);
     }
     assert_eq!(
         parse_verify_hybrid_args(&[], "usage").is_err(),
@@ -223,7 +238,16 @@ fn main() {
     apk_flip_table();
     elf_flip_table();
     text_tables();
+    symbol_tables();
+    needle_tables();
+    sort_tables();
+    symbol_line_cases();
+    launch_number_cases();
     signature_length_cases();
+    directory_count_cases();
+    entry_field_cases();
+    apk_matrix_cases();
+    elf_edge_cases();
     generated_cases();
     app_cases();
     vector_cases();
