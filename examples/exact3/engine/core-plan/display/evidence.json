@@ -5,20 +5,20 @@
       {
         "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
         "exit": 0,
-        "lean_approved": 0,
-        "lean_residual": 0
+        "lean_approved": 169,
+        "lean_residual": 97
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "lean_approved": 4,
-        "lean_residual": 3
+        "lean_approved": 215,
+        "lean_residual": 125
       },
       {
         "command": "$LASER build suite.lsrk --target=wasm32 --release --lean -o suite.wasm",
         "exit": 0,
-        "lean_approved": 4,
-        "lean_residual": 3
+        "lean_approved": 215,
+        "lean_residual": 125
       }
     ],
     "2": [
@@ -37,27 +37,51 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 292,
+        "vectors": 332,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1,
-        "tests": 1
+        "passed": 41,
+        "tests": 41
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 1,
-        "tests": 1
+        "passed": 41,
+        "tests": 41
       },
       {
         "command": "$LASER test seed.lsrk",
         "exit": 1,
         "mutation": [
-          "id==204",
-          "id==203"
+          "id==204 or",
+          "id==203 or"
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 0,
-        "tests": 1,
+        "passed": 40,
+        "tests": 41,
+        "refused": true
+      },
+      {
+        "command": "$LASER test seed.lsrk",
+        "exit": 1,
+        "mutation": [
+          "node_type!=5",
+          "node_type==5"
+        ],
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 39,
+        "tests": 41,
+        "refused": true
+      },
+      {
+        "command": "$LASER test seed.lsrk",
+        "exit": 1,
+        "mutation": [
+          "b\" on plan node \"",
+          "b\" on node \""
+        ],
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 37,
+        "tests": 41,
         "refused": true
       }
     ],

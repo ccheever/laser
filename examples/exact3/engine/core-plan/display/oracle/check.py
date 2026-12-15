@@ -20,7 +20,8 @@ LASER = Path(os.environ["LASER"]).resolve()
 RUST = Path(os.environ.get("RUST_TREE", Path(os.environ.get("LANE_ROOT", ".")) / "rust")).resolve()
 MODE = sys.argv[1:] or ["check"]
 E = dict(host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
-sources = ["tier2.lsrk"]
+sources = ["vendor/base/radix.lsrk","vendor/base/text.lsrk","vendor/plan/layout.lsrk",
+           "common.lsrk","tier2.lsrk","promotions.lsrk","diagnostic.lsrk","entry.lsrk"]
 
 
 def run(rung, *cmd, cwd=WORK, refusal=False, **info):
@@ -90,13 +91,25 @@ def join():
 
 
 def replay(data):
+    tests=Path("replay.lsrk").read_text()
+    def le(x):
+        return int(x).to_bytes(4,"little")
+    def words(a):
+        return b"".join(le(x) for x in a.split(",") if x)
     ids = b""
     for line in data.splitlines():
+        if not line.startswith("carried"):
+            op,a,t,res,w,b=line.split("\t")
+            a,t,w,b=words(a),bytes.fromhex(t),words(w),bytes.fromhex(b)
+            packet=b"".join(map(le,[op,len(a)//4,len(t),res,len(w)//4,len(b)]))+a+t+w+b
+            payload="".join(f"\\x{x:02x}" for x in packet)
+            tests+=f'\npub fn test_cp_display_{op}_{len(tests)}() -> bool:\n\tfacets fuel\n\treturn cp_display_case(b"{payload}")\n'
+            continue
         tag,ident,value = line.split()
         assert tag=="carried"
         ids+=int(ident).to_bytes(4,'little')+bytes([int(value)])
     b = ''.join(f'\\x{x:02x}' for x in ids)
-    return f'''
+    return tests+f'''
 pub fn test_cp_display_carried() -> bool:
 	facets fuel
 	let ids=b"{b}"
@@ -124,7 +137,7 @@ def main():
         print(run(0, '/usr/bin/time', '-l' if sys.platform=='darwin' else '-v', './bench'),end='')
         return
     run(2,'rustc','--edition=2024',*flags,ROOT/'oracle/harvest.rs','-o','harvest')
-    data=run(2,'./harvest')
+    data=''.join(sorted(set(run(2,'./harvest').splitlines(keepends=True))))
     vectors=ROOT/'oracle/vectors.tsv'
     if MODE==['record']:
         vectors.write_text(data)
@@ -136,7 +149,7 @@ def main():
     run(2,LASER,'test','suite.lsrk',vectors=len(data.splitlines()))
     run(1,LASER,'build','suite.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
     run(2,'node',ROOT/'oracle/wasm.js','suite.wasm')
-    for old,new in [('id==204','id==203')]:
+    for old,new in [('id==204 or','id==203 or'), ('node_type!=5','node_type==5'), ('b" on plan node "','b" on node "')]:
         assert base.count(old)==1
         (WORK/'seed.lsrk').write_text(base.replace(old,new)+tests)
         run(2,LASER,'test','seed.lsrk',refusal=True,mutation=[old,new])

@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-plan/src/display_scope.rs,441,src,untouched,0,,Interface only
 engine/core-plan/src/style_selection.rs,841,src,untouched,0,,Interface only
-engine/core-plan/src/tier2.rs,168,src,partial,2,tier2.lsrk,Carried style only
+engine/core-plan/src/tier2.rs,168,src,complete,2,common.lsrk tier2.lsrk promotions.lsrk diagnostic.lsrk,Ordered plan scan and diagnostic

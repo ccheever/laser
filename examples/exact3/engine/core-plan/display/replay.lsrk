@@ -1,0 +1,23 @@
+// Oracle packets use little-endian word arrays followed by the borrowed pool.
+fn cp_display_case(packet: Slice[u8]) -> bool:
+	facets fuel
+	let op=packet.read_u32_le(0)
+	let n=packet.read_u32_le(4)
+	let m=packet.read_u32_le(8)
+	let result=packet.read_u32_le(12)
+	let nw=packet.read_u32_le(16)
+	let nb=packet.read_u32_le(20)
+	var a: FixedArray[u32, 512]=fixed_new()
+	var work: FixedArray[u32, 1024]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	for j in 0..<n:
+		a[j]=packet.read_u32_le(24+j*4)
+	let pos=24+n*4
+	let text=packet.tail(pos).take(m)
+	let got=cp_display_query(op:, a: a.as_slice().take(n), text:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if got!=result: return false
+	for j in 0..<nw:
+		if work[j]!=packet.read_u32_le(pos+m+j*4): return false
+	for j in 0..<nb:
+		if dst[j]!=packet[pos+m+nw*4+j]: return false
+	return true
