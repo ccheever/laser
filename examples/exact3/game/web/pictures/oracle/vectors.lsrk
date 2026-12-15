@@ -1,0 +1,8 @@
+pub fn test_wp_absent0() -> bool:
+	return wp_next(cmd: 3, ok: true)==8
+pub fn test_wp_absent1() -> bool:
+	return wp_next(cmd: 3, ok: true)==8
+pub fn test_wp_absent2() -> bool:
+	return wp_next(cmd: 3, ok: true)==8
+pub fn test_wp_absent3() -> bool:
+	return wp_next(cmd: 3, ok: true)==8

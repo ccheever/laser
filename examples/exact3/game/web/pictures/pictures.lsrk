@@ -1,0 +1,10 @@
+// Commands 1..5 start shelve, record, absent, upload and bound.
+// Completion 0 stops. Other commands are private continuation points.
+@export_abi
+pub fn wp_next(cmd: u32, ok: bool) -> u32:
+	if not ok: return 0
+	if cmd==1: return 6
+	if cmd==6: return 7
+	if cmd==3: return 8
+	if cmd==4: return 9
+	return 0

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/web/pictures/src/lib.rs,94,src,untouched,0,,Interface only
+game/web/pictures/src/lib.rs,94,src,partial,1,pictures.lsrk,Absent continuation
