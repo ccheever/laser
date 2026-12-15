@@ -6,6 +6,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 #[cfg(adapter)]
 mod gc { include!(env!("LOOKS_ABI")); }
+#[cfg(adapter)]
+include!("log.rs");
 mod publish;
 mod observer;
 use observer::{Event, Observer};
@@ -27,7 +29,7 @@ fn main() {
     for since in [u64::MAX - 2, u64::MAX - 1, u64::MAX] {
         let over = || {
             #[cfg(adapter)]
-            { gc::gc_looks_starts_over(0,0,since).unwrap() }
+            { cursor_reset(0,0,since) }
             #[cfg(not(adapter))]
             { exact_game_core::Looks::default().starts_over(since) }
         };

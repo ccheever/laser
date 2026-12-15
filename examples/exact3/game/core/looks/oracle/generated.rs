@@ -22,6 +22,7 @@ mod original {
 include!(concat!(env!("LOOKS_WORK"), "/adapter_limit.rs"));
 
 include!("wide.rs");
+include!("adapter/log.rs");
 
 struct Seed(u64);
 impl Seed {
@@ -164,6 +165,30 @@ fn payload(seed: &mut Seed, i: usize, bytes: &mut Vec<u8>) -> data::Shape {
     shape
 }
 
+fn compare_log(seed: &mut Seed, i: usize) {
+    let mut rows = [0u64; 32];
+    let len = seed.choose(rows.len() + 1);
+    let mut serial = if i % 2 == 0 { 0 } else { u64::MAX - 128 };
+    let bound = serial + seed.choose(80) as u64;
+    let log = &mut rows[..len];
+    for row in log.iter_mut() {
+        serial += seed.choose(4) as u64;
+        *row = serial;
+    }
+    assert_eq!(
+        log_boundary(len, bound, false, |i| log[i]),
+        log.partition_point(|&at| at <= bound),
+        "read {i}: {log:?} bound={bound}"
+    );
+    assert_eq!(
+        log_boundary(len, bound, true, |i| log[i]),
+        log.partition_point(|&at| at + 1 < bound),
+        "expire {i}: {log:?} bound={bound}"
+    );
+    assert_eq!(next_counter(serial), serial + 1);
+    assert_eq!(cursor_reset(serial, 0, bound), bound + 2 < serial);
+}
+
 fn main() {
     let mut seed = Seed(3861);
     let mut keys: Vec<&'static str> =
@@ -181,7 +206,9 @@ fn main() {
     let mut directory = borrowed::Names::default();
     let mut accepted = 0;
     let mut count = 0;
+    let mut logs = Seed(3861);
     for i in 0..1_000_000 {
+        compare_log(&mut logs, i);
         input.clear();
         let shape = payload(&mut seed, i, &mut input);
         let expected = original::check(&shape, &input);

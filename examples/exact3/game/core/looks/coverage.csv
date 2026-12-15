@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/looks.rs,1221,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk looks/spare_index.lsrk,K track and membership requests. Rust owns open value equality and clone and release and Lerp and integrated frame storage
-game/core/src/publish.rs,508,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk looks/directory.lsrk,K shape limits and projection edits. Rust owns Data codecs and live shape mapping and formatting and host handles
+game/core/src/looks.rs,1221,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk looks/spare_index.lsrk looks/log_window.lsrk,K tracks and membership and serial advancement and log search. Rust owns open value equality and clone and release and Lerp and integrated frame storage
+game/core/src/publish.rs,508,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk looks/directory.lsrk looks/log_window.lsrk,K shape limits and projection edits and log search. Rust owns Data codecs and live shape mapping and formatting and host handles
 game/core/src/publish/name_work.rs,122,src,complete,3,looks/directory.lsrk looks/name_work.lsrk,K drives wide search and descriptor moves and work. Host lends static strings and storage and executes requested copies
 game/core/src/restarts.rs,217,src,complete,3,looks/restarts.lsrk,K observer and restart summaries including descending clears and exact floor expiry
 game/core/src/tests/look_proof.rs,188,test,replayed,2,looks/proof.lsrk looks/oracle/proof_tests.lsrk looks/oracle/fixtures.lsrk,Ten proof seeds plus clone and repack using immediate storage edits

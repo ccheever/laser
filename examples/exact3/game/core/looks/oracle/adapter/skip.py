@@ -15,7 +15,9 @@ queries={
     'gc_looks_directory_project':reader,
     'gc_publish_limit':('exact_game_core','publish::limit_tests::integer_limits_name_the_field_before_transfer'),
     'gc_owner_ordered_ordinal':('suite','present_fixes::ordered_look_recognizes_its_channel_among_arbitrary_instance_keys'),
-    'gc_looks_starts_over':hints,
+    'gc_looks_cursor':hints,
+    'gc_looks_log_probe':hints,
+    'gc_looks_advance':hints,
     'gc_looks_hint':('present_cost','a_warm_declaration_uses_one_index_step'),
     'gc_looks_birth':('present_cost','a_warm_declaration_uses_one_index_step'),
     'gc_looks_can_remove':hints,
@@ -35,7 +37,7 @@ def instrument(work,src):
     abi=(work/'abi/looks.rs').read_text()
     for name in queries:
         pos=abi.index('{',abi.index('pub fn '+name+'('))+1
-        value='true' if name=='gc_looks_starts_over' else 'Default::default()'
+        value='1' if name=='gc_looks_cursor' else 'Default::default()'
         abi=abi[:pos]+f'''
     if super::looks_skip("{name}") {{ return Ok({value}); }}
 '''+abi[pos:]

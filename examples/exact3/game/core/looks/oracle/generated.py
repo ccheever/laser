@@ -17,7 +17,8 @@ def check(game, work, rlib, deps):
     assert length>2**32 and lookups and probes>lookups
     result=dict(wide_names=dict(bytes=length,lookups=lookups,probes=probes),seed=3861,per_entry=n,entries=['gc_publish_limit','gc_owner_ordered_ordinal',
         'gc_publish_names_insert','gc_publish_names_get','gc_publish_names_remove','gc_looks_name_op (invalid UTF-8)',
-        'gc_looks_directory_step insert','gc_looks_directory_step get','gc_looks_directory_step remove'],
+        'gc_looks_directory_step insert','gc_looks_directory_step get','gc_looks_directory_step remove',
+        'gc_looks_log_probe read','gc_looks_log_probe expire','gc_looks_advance','gc_looks_cursor'],
         accepted_payloads=accepted,refused_payloads=n-accepted)
     print(result,flush=True)
     return result

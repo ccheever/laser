@@ -14,6 +14,11 @@ path.write_text(s[:s.index('trait Observed')]+(here/'restarts.rs').read_text()+s
 p=src/'publish.rs'
 s=p.read_text().replace('#[cfg(debug_assertions)]\nmod name_work;', '')
 s=s[:s.index('fn publication_limit(')]+(here/'limit.rs').read_text()+s[s.index('#[derive(Clone, Debug, PartialEq, Eq)]\npub(crate) struct Published'):]
+s=s.replace('rows.log.partition_point(|(serial, _)| *serial <= since)',
+            'crate::looks::log_boundary(rows.log.len(), since, false, |i| rows.log[i].0)')
+s=s.replace('self.log.partition_point(|(at, _)| *at + 1 < serial)',
+            'crate::looks::log_boundary(self.log.len(), serial, true, |i| self.log[i].0)')
+assert s.count('crate::looks::log_boundary(')==2
 a=s.index('    pub fn record(&mut self, serial:')
 s=s[:a]+(here/'project.rs').read_text()+s[s.index('\n}',a):]
 p.write_text(s[:s.index('/// Publication names to their places')]+(here/'names.rs').read_text()+'\n'+s[s.index("/// The publication list's projection"):])

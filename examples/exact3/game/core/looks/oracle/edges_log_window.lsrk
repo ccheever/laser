@@ -1,0 +1,49 @@
+pub fn test_gc_looks_log_cursor() -> bool:
+	let max: u64=18446744073709551615
+	if gc_looks_cursor(serial: 0, emptied: 0, since: max-2)!=0: return false
+	if gc_looks_cursor(serial: 0, emptied: 0, since: max-1)!=2: return false
+	if gc_looks_cursor(serial: 0, emptied: 0, since: max)!=2: return false
+	if gc_looks_cursor(serial: max, emptied: max, since: max-1)!=1: return false
+	if gc_looks_cursor(serial: 9, emptied: 7, since: 7)!=0: return false
+	if gc_looks_cursor(serial: 9, emptied: 0, since: 6)!=1: return false
+	return gc_looks_cursor(serial: 9, emptied: 9, since: 8)==1
+
+pub fn test_gc_looks_log_advance() -> bool:
+	let max: u64=18446744073709551615
+	let a=gc_looks_advance(current: max-1)
+	let b=gc_looks_advance(current: max)
+	let c=gc_looks_advance(current: 0)
+	return a.value==max and not a.overflow and b.overflow and b.value==0 and not c.overflow and c.value==1
+
+fn gc_looks_test_cut(bound: u64, expire: bool) -> u64:
+	var p=gc_looks_log_probe(first: 0, end: 5, bound:, event: 0, resume: false, expire:)
+	// The serials are 7,7,8,8,9.
+	for i in 0..<3:
+		if p.action==0: return p.index
+		if p.action!=1 or p.index>=5: return 99
+		p=gc_looks_log_probe(first: p.first, end: p.end, bound:, event: 7+p.index/2, resume: true, expire:)
+	if p.action!=0: return 99
+	return p.index
+
+pub fn test_gc_looks_log_cuts() -> bool:
+	if gc_looks_test_cut(bound: 6, expire: false)!=0: return false
+	if gc_looks_test_cut(bound: 7, expire: false)!=2: return false
+	if gc_looks_test_cut(bound: 8, expire: false)!=4: return false
+	if gc_looks_test_cut(bound: 9, expire: false)!=5: return false
+	if gc_looks_test_cut(bound: 8, expire: true)!=0: return false
+	if gc_looks_test_cut(bound: 9, expire: true)!=2: return false
+	if gc_looks_test_cut(bound: 10, expire: true)!=4: return false
+	return gc_looks_test_cut(bound: 11, expire: true)==5
+
+pub fn test_gc_looks_log_limits() -> bool:
+	let max: u64=18446744073709551615
+	let empty=gc_looks_log_probe(first: 0, end: 0, bound: 0, event: 0, resume: false, expire: false)
+	let invalid=gc_looks_log_probe(first: 1, end: 0, bound: 0, event: 0, resume: false, expire: false)
+	let stale=gc_looks_log_probe(first: 1, end: 1, bound: 0, event: 0, resume: true, expire: false)
+	if empty.action!=0 or empty.index!=0 or invalid.action!=3 or stale.action!=3: return false
+	let wide=gc_looks_log_probe(first: max-4, end: max, bound: 1, event: 0, resume: false, expire: true)
+	if wide.action!=1 or wide.index!=max-2 or wide.first!=max-4 or wide.end!=max: return false
+	let bad=gc_looks_log_probe(first: max-1, end: max, bound: 1, event: max, resume: true, expire: true)
+	let keep=gc_looks_log_probe(first: max-1, end: max, bound: max, event: max-1, resume: true, expire: true)
+	let read=gc_looks_log_probe(first: max-1, end: max, bound: max, event: max, resume: true, expire: false)
+	return bad.action==2 and keep.action==0 and keep.index==max-1 and read.action==0 and read.index==max
