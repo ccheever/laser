@@ -1,7 +1,10 @@
 // Plan and scene strings come from validated UTF-8 pools. Literal
 // matching against ASCII also rejects any malformed byte sequence.
 fn ce_viewport_literal(a,b:Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
 
 @export_abi
 pub fn ce_viewport_widget(prop:bool,id,widget:u32) -> bool:
@@ -66,7 +69,9 @@ pub fn ce_scroll_terms(policy:u32,keyboard,gap:u32,local:bool,depth:i32,clearanc
 	if local: h=f32_from_bits(ce_state_points(depth))
 	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
 	// Depth is bounded by the layout tree except the fully consumed i64::MAX sentinel.
-	let left=h-ce_viewport_gap(clearance)/64.0
+	let units:f32=64.0
+	let distance:f32=ce_viewport_gap(clearance)/units
+	let left:f32=h-distance
 	if left>0.0: return f32_to_bits(left)
 	return 0
 

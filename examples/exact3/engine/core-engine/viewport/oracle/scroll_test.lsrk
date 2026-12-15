@@ -105,3 +105,12 @@ pub fn test_ce_viewport_gap() -> bool:
 	if f32_to_bits(ce_viewport_gap(9007199254740992))!=0x5a000000: return false
 	if f32_to_bits(ce_viewport_gap(9223372036854775807))!=0x5f000000: return false
 	return ce_scroll_terms(policy:1,keyboard:0x57000001,gap:0,local:false,depth:0,clearance:9007199791611905)==0
+
+@export_abi
+pub fn test_ce_viewport_same_length() -> bool:
+	if ce_keyboard_policy(b"resizes-visuaL")!=3: return false
+	if ce_viewport_dismissal(b"on-drAg")!=0: return false
+	if ce_viewport_literal(a:b"x",b:b"x\x00"): return false
+	if not ce_viewport_literal(a:b"x\x00",b:b"x\x00"): return false
+	// Width of a binary32 step is 2^-23 at one point.
+	return ce_scroll_terms(policy:1,keyboard:0x3f800001,gap:0,local:false,depth:0,clearance:64)==0x34000000

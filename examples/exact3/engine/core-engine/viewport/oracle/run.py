@@ -38,6 +38,10 @@ def build():
     assert P('support/schema.lsrk').read_text()==link.schema()
     abi.mkdir(exist_ok=True)
     src.write_text(production())
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)',src.read_text())
+    assert len(set(names))==len(names), 'duplicate symbol in production'
+    stage['unique_declarations']=len(names)
+    run(laser,'check',src)
     report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ['native64','wasm32']:
         flags=['--lean','--target='+arch]
@@ -129,7 +133,7 @@ def test():
     stage['refused']=[]
     mutant=work/'mutant.lsrk'
     for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
-                ('ce_viewport_gap(clearance)/64.0','f64_to_f32(i64_to_f64(clearance))/64.0'),
+                ('ce_viewport_gap(clearance)/units','f64_to_f32(i64_to_f64(clearance))/units'),
                 ('if minimum: return 2','if minimum: return 1'),
                 ('if first_done: return 2','if first_done: return 0'),
                 ('if verdict==0: return height','if verdict==0: return previous'),
