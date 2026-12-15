@@ -1,0 +1,7 @@
+from "history.lsrk" import web_tab_emit
+
+// Smallest document-level listener using the same host as the routed batch.
+@export_abi
+pub fn web_history_browser_probe(edit dst: Slice[u8]) -> i64:
+	var flags: FixedArray[u32,2]=fixed_new()
+	return web_tab_emit(m: flags.as_slice(), data: b"", edit dst:)

@@ -7,7 +7,7 @@ From the pinned workspace, cargo test --offline --locked -p exact-static-web
 passed, 4 failed, 117 ignored. All four failures say
 "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory".
 Neither esbuild nor tsc is on PATH or in the Rust tree. No installs are
-authorized. Full output in scratch/stock.log. Rung 3 needs the pinned tools.
+authorized. The full control diagnostics are in oracle/stock-exact-static-web.log.txt. Rung 3 needs the pinned tools.
 
 ## Friction
 
@@ -78,41 +78,6 @@ The browser subset reports "Cannot find module .../node_modules/playwright-core"
 The Rust tests depend on local package installations excluded from the
 archive. No downloads or browser substitutions were used.
 
-## Remaining ownership by file
-
-At the latest local merge no routespec directory or joined publication
-adapter exists. The lead's group table puts these cross-module functions
-outside history. NOTES.md lists the consumer contracts.
-
-* route_instances.rs cannot generate the live owner view, handler
-  expression and binding scope edits without the resources, expressions,
-  routing and bindings writers. The depth vector and code scanner are K.
-* route_kept.rs still depends on route guard, route record key, sensitive
-  field selection, component-use paths, type ownership and diagnostic
-  provenance. The sibling view of these facts and its lifetime is absent.
-  Rust still owns the key, frame selection, warning and session.
-* route_scroll.rs lacks a joined DOM and repetition tree, admission,
-  scope and mount-hook owner. The group cannot install into a publication.
-  The individual script, frame, selector and client writers have K ports.
-* route_split.rs requires a settled DevStyleSnapshot, region/site lookup,
-  route stack and location owner for cold attributes and missing witness
-  diagnostics. Rust still supplies those and feature selection.
-* route_fragments.rs has no shared href_writes cache to populate. The
-  local traversal looks for StoreSlot in actions. The sibling active
-  walk also follows derives and resource inputs. This distinction is
-  unverified beyond the supplied decoded plan vectors.
-* tab_keys.rs has no live projection owner for constant When guards,
-  included regions, finite values and admitted handler names. The K
-  classifier consumes the latter strings and walks the parent graph.
-* web_settings.rs needs the pre-decode manifest Value representation.
-  WebSettings carries only the three decoded fields. The adapter retains
-  serde's shape and unknown-field checks. K validates typed settings
-  and owns their runtime. No claim for arbitrary serde diagnostics.
-
-The missing Playwright and TypeScript prerequisites and the stock
-publication archive differences also block an integrated pass. Neither
-a clock limit nor a green control comparison waives the rung 3 gate.
-
 ## Dependent report directory
 
 The focused scratch copy initially lacked target/. Two unmodified
@@ -120,3 +85,51 @@ tests returned `Os { code: 2, kind: NotFound, message: "No such file or director
 at web/tests/routes/check.rs:696 and :945. The harness now creates the
 directory used for those reports. Both tests passed on retry. The five
 remaining dependent failures match the stock control by name.
+
+## Friction with scroll and kept values
+
+The joined parent and repetition walk originally stopped with
+
+    Lean certify gate failed on `history` (917 residual site(s)): web_scroll_tree (function 42) failed Lean cutpoint check
+
+Splitting the parent step and repetition lookup into private helpers
+worked. The failing invariant and source span would have helped isolate
+it. In route_kept_type the digest output needs a mutable byte arena
+view. A local mutable draft, followed by a read-only slice after the
+call, let me separate the two loans. I wanted to pass the borrowed
+arena's mutable slice directly.
+
+## Remaining limits by file
+
+No compiler limitation holds back a source body in this group (0 of
+2,832 Rust source lines). All eleven source rows still lack rung 3.
+The unchanged web tests fail even on the original Rust tree. Apart
+from browser and TypeScript tools, the stock run fails publication
+hash and size assertions, fixture and seed expectations and checks
+against awaited records. The routes dependent also fails its source
+length check. The two full diagnostic pairs under oracle give the
+specific assertions. Changing those inputs or test limits would change
+the oracle.
+
+The missing browser driver blocks full replay of
+web/tests/routed_turn_differential.rs, one ignored batch test covering
+477 of 477 lines for accounting purposes. The Rust test can generate
+publications and replay the engine, but the browser must execute the
+published pages to supply the actual observed traces. Its run.mjs
+calls suiteBrowser from tools/browser/launch.mjs. The minimal K probe
+emits a tab listener and uses that same entry point.
+
+After staging history with `./check.sh replay`, in the lane environment
+with RUST_TREE exported, run
+
+```sh
+work="$CARGO_TARGET_DIR/history"
+cp repro/browser.lsrk "$work/browser.lsrk"
+"$LASER" build "$work/browser.lsrk" --target=wasm32 --release --lean -o "$work/browser.wasm" --json
+node repro/browser.mjs "$work/browser.wasm"
+```
+
+The probe emitted 872 bytes before Node reported
+`ERR_MODULE_NOT_FOUND` for playwright-core. See repro/browser.log.txt.
+The other two test files have been replayed. The coverage ledger
+credits no integrated rung to either while the suites fail.

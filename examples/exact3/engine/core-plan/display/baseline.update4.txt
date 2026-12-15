@@ -1,0 +1,35 @@
+vendor/base/radix.lsrk matches snapshots ['006']
+vendor/base/radix.lsrk verified snapshot 006 digest
+vendor/base/text.lsrk matches snapshots ['005', '006']
+vendor/base/text.lsrk verified snapshot 006 digest
+{'command': '$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a', 'exit': 0, 'lean_approved': 719, 'lean_residual': 666}
+carried_65536 rust_ns k_ns count
+1 35125 67750 6
+2 34792 68083 6
+3 34750 67666 6
+4 34875 67958 6
+5 34500 67709 6
+6 34458 67833 6
+7 34291 67792 6
+8 34333 68042 6
+9 34500 67792 6
+10 34667 67750 6
+11 34458 67792 6
+        0.14 real         0.00 user         0.00 sys
+             2031616  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 329  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                   7  involuntary context switches
+            44119546  instructions retired
+            14698668  cycles elapsed
+             1442152  peak memory footprint
