@@ -27,3 +27,46 @@ pub fn test_mac_invalid_utf8() -> bool:
 	facets fuel
 	return mac_name_case(s: {literal(s)}, expected: {literal(expected)})
 '''
+    for i, line in enumerate(Path('oracle/emit.tsv').read_text().splitlines()):
+        name, mask, data, header, swift = line.split('\t')
+        flags = int(mask)
+        names = literal(bytes.fromhex(data))
+        fields = {
+            'updates': ['delivery', 'ibex'],
+            'native_views': ['worker', 'views', 'modules'],
+            'reader': ['worker', 'webview'],
+            'calls': ['worker', 'store', 'ibex', 'workspace', 'modules'],
+            'launch': []
+        }
+        params = {v: str(bool(flags & (1 << j))).lower() for j, v in enumerate(fields[name])}
+        if name == 'launch':
+            yield f'''pub fn test_mac_valid_{i}() -> bool:
+	facets fuel
+	return mac_launch_valid({names})=={str(bool(flags)).lower()}
+'''
+            if not flags:
+                continue
+            params['names'] = names
+        if name == 'calls':
+            params['sources'] = names
+        if name == 'native_views':
+            params = {k: params[k] for k in ['modules', 'worker', 'views']}
+        if name == 'reader':
+            params = {k: params[k] for k in ['webview', 'worker']}
+        for part, output in [('swift',swift), ('header',header)]:
+            if name in ['updates','launch']:
+                if part == 'header':
+                    continue
+                args = params
+            else:
+                args = dict(header=str(part == 'header').lower(), **params)
+            value = bytes.fromhex(output)
+            call = f'mac_{name}(' + ''.join(f'{k}: {v}, ' for k,v in args.items())
+            yield f'''pub fn test_mac_{name}_{part}_{i}() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, {max(1,len(value))}]=fixed_new()
+	let need={call}edit dst: buf.as_mut_slice().take_mut(0))
+	if need!={len(value)}: return false
+	let n={call}edit dst: buf.as_mut_slice())
+	return n==need and buf.as_slice().eq_at(0,{literal(value)})
+'''

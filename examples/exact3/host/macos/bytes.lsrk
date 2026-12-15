@@ -1,0 +1,24 @@
+// The cursor measures the complete result, even when a loan is short.
+// No partially written prefix may be published on a growth request.
+fn mac_append(edit dst: Slice[u8], n: u64, value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=n+as_u64(value.len)
+	if end<=as_u64(dst.len):
+		let start=as_u32(n)
+		for i in 0..<value.len:
+			dst[start+i]=value[i]
+	return end
+
+// Packed string lists use a little-endian u32 length for every entry.
+// Embedded NUL is data, including in store source names.
+fn mac_contains(names, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<names.len:
+		if names.len-at<4: return false
+		let size=names.read_u32_le(at)
+		at+=4
+		if size>names.len-at: return false
+		if size==value.len and names.eq_at(at,value): return true
+		at+=size
+	return false

@@ -31,3 +31,22 @@ and six cases. The separate seeded sweep in oracle/config-mutations.tsv
 rejected 40/40. The first rustc invocation reported E0463 because retaining
 one artifact per crate name dropped alternate versions from the search
 path. Keep every dependency directory in Cargo's artifact stream.
+
+## Swift and C output
+
+The linked harness uses the original private modules through Rust path
+attributes. It compares both outputs for all 64 emitter combinations of
+worker, store, Ibex, workspace, modules and discard, all eight native view
+combinations, four reader combinations and four update combinations. Twelve
+launch lists check grammar, duplicates, order, capitalization and empty
+fallback. The first run failed two reader comparisons on every arm because
+one closing brace was missing in the rule list. Restoring the byte made
+267 tests pass. Empty loans and exact loans must report the same size.
+
+The Swift and header source fragments are committed as K byte literals.
+The missing Apple tool constants HEADER and VIEW_ONLY_ACK are embedded in
+native_views.lsrk. The two webview policy constants are embedded in
+reader.lsrk with the Mac script policy applied. These inputs are constant
+at this pin. Any replacement must still match the unmodified emitters.
+No host file is opened by K during generation. Repeated sizing and copying
+are extra costs, especially for Swift. Timing above covers names only.

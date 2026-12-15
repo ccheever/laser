@@ -25,6 +25,15 @@ def overlay(rust, work):
             '    pub fn executable_name(&self) -> String {\n        crate::adapter::executable(&self.name)')
     with (src / 'lib.rs').open('a') as f:
         print('\nmod adapter;', file=f)
+    replace(src / 'links.rs', '#[path = "updates.rs"]', 'use crate::build',
+            'use crate::adapter as updates;\n')
+    (src / 'native_views.rs').write_text('pub(crate) use crate::adapter::native_views as emit;\n')
+    for name in ('reader', 'calls', 'launch'):
+        path = src / (name+'.rs')
+        path.write_text(path.read_text().split('pub(crate) fn emit(')[0] +
+                        f'pub(crate) use crate::adapter::{name} as emit;\n')
+    replace(src / 'launch.rs', 'pub(crate) fn validate(', 'pub(crate) fn sources(',
+            'pub(crate) use crate::adapter::validate_launch as validate;\n')
     return root
 
 

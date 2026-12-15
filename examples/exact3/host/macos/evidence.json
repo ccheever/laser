@@ -46,23 +46,23 @@
     }
   ],
   "rung1": {
-    "approved": 69,
-    "residual": 43,
-    "ir_hash": "4e48732b357c80b3ed484fb92a25e406bff903fd853fab315da7249a59aad0ea"
+    "approved": 151,
+    "residual": 58,
+    "ir_hash": "7159fffaf39610e1007763e0a150139cf78365c22f58d61915391839ee90cd84"
   },
   "rung2": {
     "generated": 1000000,
     "names": 94,
     "replay": {
       "ok": true,
-      "passed": 95,
+      "passed": 267,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 1728.768
+      "elapsed_ms": 4163.285
     },
     "refused": {
       "c==95": 9,

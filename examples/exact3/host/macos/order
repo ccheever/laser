@@ -1,2 +1,8 @@
 vendor/base/text.lsrk
 config.lsrk
+bytes.lsrk
+updates.lsrk
+native_views.lsrk
+reader.lsrk
+calls.lsrk
+launch.lsrk

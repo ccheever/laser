@@ -47,7 +47,16 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    args = ['rustc', '--edition=2021', Path('oracle/harvest.rs').resolve(), '-o', 'harvest']
+    for file in ('names.rs', 'emit.rs', 'harvest.rs'):
+        shutil.copyfile(Path('oracle', file), work / file)
+    private = ['calls','reader','native_views','launch','updates']
+    (work/'private.rs').write_text(''.join(
+        f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
+        for m in private))
+    args = ['rustc', '--edition=2021', 'harvest.rs', '-o', 'harvest']
+    for lib in ['contract','exact_apple_tool','exact_core_plan','exact_js_ts_build','exact_plan',
+                'exact_schema','exact_pkg_webview','serde_json']:
+        args += ['--extern', f'{lib}={libs[lib]}']
     args += ['--extern', f'exact_macos={libs["exact_macos"]}']
     for path in sorted(dirs):
         args += ['-L', f'dependency={path}']
@@ -58,6 +67,11 @@ def oracle():
         target.write_text(output)
     if not output or output != target.read_text():
         raise ValueError('Rust oracle differs from committed names.tsv')
+    generated = (work/'emit.tsv').read_bytes()
+    if 'record' in sys.argv:
+        Path('oracle/emit.tsv').write_bytes(generated)
+    if not generated or generated != Path('oracle/emit.tsv').read_bytes():
+        raise ValueError('Rust emitters differ from committed vectors')
     return len(output.splitlines())
 
 
@@ -116,7 +130,10 @@ def main():
         mutations[original] = replay(code.replace(original, change), True)['failed']
     evidence = dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc', '--version').strip(),
                     host=platform.platform(), commands=commands, rung1=lean,
-                    rung2=dict(generated=generated, names=count, replay=result, refused=mutations),
+                    rung2=dict(generated=generated, names=count, replay=result, refused=mutations,
+                               emitter_cases=len(Path('oracle/emit.tsv').read_text().splitlines()),
+                               sweeps={p.stem: len(p.read_text().splitlines())-1
+                                       for p in sorted(Path("oracle").glob("*-mutations.tsv"))}),
                     rung3='pending')
     Path('evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
     print(lean, result, mutations)

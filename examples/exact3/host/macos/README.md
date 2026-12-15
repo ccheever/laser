@@ -52,3 +52,9 @@ K owns executable_name. Other entries are planned. The Rust test harness
 and benchmark use 103 Rust lines and 243 Python lines. The initial scratch
 adapter is 20 Rust lines. None count as ported. Use check.sh build or
 check.sh replay to exercise K without reading the reference sources.
+
+The update and native-view emitters are now K-owned. Reader and calls
+use K for generation, launch for validation and emission. See the coverage
+notes for retained Rust. The adapter replaces functions in a scratch copy,
+keeping source-only fixtures on disk. Run ./check.sh integrate for the
+mixed-backend test suites. oracle/sweep.sh takes implementation stems.
