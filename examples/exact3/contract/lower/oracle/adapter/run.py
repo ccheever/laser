@@ -59,9 +59,9 @@ def suite(name, args):
                   "computed_list","check_text_box","tokens_named","type_bindings"}
         required.update({"class_absolute","class_find","class_index"})
         if name=="dependent":
-            required.update({"font","font_clear"})
+            required.update({"font","font_clear","bind_shorthand"})
         else:
-            required.update({"columns","text_box","fold","theme_stacks","class_absent",
+            required.update({"columns","text_box","fold","keyframe_tokens","theme_stacks","class_absent",
                              "class_split","class_pairs","class_merge","class_select",
                              "class_check","class_publish"})
         missing=required.difference(markers)
@@ -98,4 +98,8 @@ checks["states"]=suite("states",["contract-lower","--lib","lower_adapter_states_
 assert checks["states"] and {"state_route","state_base","state_part","state_press","state_choose","state_place","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
 checks["style_values"]=suite("style_values",["contract-lower","--lib","lower_adapter_style_values_probe"])
 assert checks["style_values"] and {"style_values","component","component_error","component_width","border","sides"} <= set(checks["style_values"]["tag_traces"])
+checks["class"]=suite("class",["contract-lower","--lib","lower_adapter_class_probe"])
+assert checks["class"] and {"class_select","class_split","class_projection","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
+checks["limits"]=suite("limits",["contract-lower","--lib","lower_adapter_limits_probe"])
+assert checks["limits"] and "fold_diagnostic" in checks["limits"]["tag_traces"]
 (work/"integration.json").write_text(json.dumps(checks))

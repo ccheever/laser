@@ -34,6 +34,15 @@ impl Lowerer<'_> {
                 _ => panic!("invalid shorthand plan"),
             }
         };
+        // Cross-check the binding plan against the separate keyword API.
+        if let ("font", Expr::Str(value, _)) = (a.name.as_str(), &a.value) {
+            let keyword = match plan[..size].first() {
+                Some(1) => Some("inherit"),
+                Some(2) => Some("unset"),
+                _ => None,
+            };
+            assert_eq!(keyword, font_clear(value));
+        }
         let mut attr: Option<Attr> = None;
         let mut typed = None;
         for cmd in plan[..size].chunks_exact(3) {

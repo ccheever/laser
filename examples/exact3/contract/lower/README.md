@@ -391,7 +391,9 @@ Another checks the scoped decoration table and prop rows in a textarea.
 Three more check atom forms, style bindings and face publication.
 The state probe checks complete encoded plans for class and node
 rows in both mapping modes. A shorthand probe checks all twelve border
-rows, the column-count error and two-value padding expansion.
+rows, the column-count error and two-value padding expansion. A class
+probe pairs mixed padding declarations and checks scroll insets.
+A final probe compares all three fold budget diagnostics.
 The dependent is exact-engine-origin, whose
 tests call lower_with_collection_port. See [evidence](evidence.json)
 for commands and counts, and [research](research.md) for two additional
@@ -434,11 +436,11 @@ Data, generated bindings and constant projections are excluded.
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
 | oracle | 824 | 848 | 220 | 36 | 26 |
-| oracle/adapter | 212 | 137 | 0 | 0 | 0 |
+| oracle/adapter | 212 | 141 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 7,989 | 1,643 | 2,005 | 13 | 27 |
-| styles/oracle/adapter | 3,601 | 394 | 0 | 0 | 0 |
+| styles/oracle/adapter | 3,689 | 394 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
