@@ -1,0 +1,90 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Darwin 27.0.0 arm64",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "modules": {
+        "wire": {
+          "native64": {
+            "approved": 319,
+            "residual": 57
+          },
+          "wasm32": {
+            "approved": 319,
+            "residual": 57
+          },
+          "tests": 15,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 15
+        },
+        "generator": {
+          "native64": {
+            "approved": 192,
+            "residual": 30
+          },
+          "wasm32": {
+            "approved": 192,
+            "residual": 30
+          },
+          "tests": 2,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 2
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash $driver/record.sh wire",
+        "laser test --target=native64 --json",
+        "node $driver/wasm.js",
+        "bash $driver/compare.sh wire",
+        "bun ../generator/page.mjs",
+        "python3 $driver/mutate.py wire",
+        "python3 $driver/mutate.py generator"
+      ],
+      "vectors": 91,
+      "sha256": "a706f6334efc1540b26699d0f97571bc19ecf57bfb5b77797d545b931737f8a7",
+      "mutations": 21,
+      "native": [
+        "30000 charge, refusal and retry snapshots matched",
+        "32000 frame results and 1024 enum results matched",
+        "10000 allocation checks matched"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash $driver/integrate.sh wire"
+      ],
+      "passed": 11,
+      "ignored": 0,
+      "suites": [
+        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_data_actor_api-c84082a7ebfc8059)",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "     Running tests/explorer.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/explorer-283a8463102b5212)",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_engine_wire-0056ad124ac20836)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "     Running tests/actor_v2.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/actor_v2-9951db3b3ea3a668)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "   Doc-tests exact_data_actor_api",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "   Doc-tests exact_engine_wire",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    }
+  }
+}
