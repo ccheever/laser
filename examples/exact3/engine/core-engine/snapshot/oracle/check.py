@@ -1,4 +1,4 @@
-from deps import dep
+from deps import dep, join_fragments
 import csv
 import hashlib
 import json
@@ -87,6 +87,10 @@ parts='index code helpers viewport builder harness snapshot'.split()
 
 def source(part):
     if part=='joined':
+        files,fragments=join_fragments()
+        assert Path('join.list').read_text().splitlines()==files+[n+'.lsrk' for n in parts]
+        for path,body in fragments.items():
+            assert Path(path).read_text()==body.rstrip()+'\n'
         # Deduplicate base UTF-8, preserving the plan-analysis reader.
         vp=dep('viewport')
         prefix=vp[:vp.index('// Common currency')]
@@ -146,7 +150,7 @@ mutations={
     'snapshot':[('lexical depth','if tag!=3 and key==depth','if tag==3 and key==depth'),('plan identity','if same_plan and constant:', 'if constant:'),('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
     'harness':[('ended session','if session and not mounted','if not session and not mounted'),('queue stall','if state[7]==1','if state[7]==0')],
     'builder':[('view parent','sites[at+1]=parent','sites[at+1]=0'),('list cap','take>32: return 32','take>32: return 31'),('match arm','subject==3:','subject==4:')],
-    'helpers':[('row keys','if prefix==47','if prefix==46'),
+    'helpers':[('scalar type','if not present or not utf8','if not present and not utf8'),('row keys','if prefix==47','if prefix==46'),
                ('negative zero','if bits==0x8000000000000000','if bits==0'),
                ('placeholders','if link==0: value','if link==1: value')],
     'viewport':[('initial','if initial.len!=0:', 'if initial.len==0:'),('accessibility','if kinds[i]==1','if kinds[i]==2'),
@@ -241,7 +245,9 @@ def main():
     two['wasm_total']=sum(two[name]['wasm'] for name in parts)
     two['mutations_refused']=sum(len(two[name]['refused']) for name in parts)
     pin=Path(os.environ.get('KPORT','..'))/'exact3-pin'
-    report=dict(host=platform.platform(),rustc=run('rustc','--version').strip(),
+    report=dict(k_sha256=hashlib.sha256(source('joined').encode()).hexdigest(),
+                vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
+                host=platform.platform(),rustc=run('rustc','--version').strip(),
                 compiler=run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
                 exact3=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=rust).strip(),
                 source_sha256=digest.hexdigest(),vectors=len(vectors.read_text().splitlines()),

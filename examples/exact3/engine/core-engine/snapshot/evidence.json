@@ -1,10 +1,12 @@
 {
+  "k_sha256": "9bf790e7b908605328ceb59c986468d9e753ccb131e090787cd3c1708a310b16",
+  "vector_sha256": "7a08482411e54f69148c1d7ff0367e6e04fb5e437eabf9f24955bdfe1e37ae08",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
-  "vectors": 111,
+  "vectors": 114,
   "rungs": {
     "1": {
       "commands": [
@@ -33,11 +35,11 @@
       },
       "helpers": {
         "native64": {
-          "approved": 333,
+          "approved": 335,
           "residual": 189
         },
         "wasm32": {
-          "approved": 333,
+          "approved": 335,
           "residual": 189
         }
       },
@@ -83,11 +85,11 @@
       },
       "joined": {
         "native64": {
-          "approved": 939,
+          "approved": 941,
           "residual": 554
         },
         "wasm32": {
-          "approved": 939,
+          "approved": 941,
           "residual": 554
         }
       }
@@ -110,8 +112,8 @@
         ]
       },
       "code": {
-        "passed": 42,
-        "wasm": 42,
+        "passed": 43,
+        "wasm": 43,
         "refused": [
           "step cache",
           "constant derives",
@@ -120,17 +122,18 @@
         ]
       },
       "helpers": {
-        "passed": 29,
-        "wasm": 29,
+        "passed": 31,
+        "wasm": 31,
         "refused": [
+          "scalar type",
           "row keys",
           "negative zero",
           "placeholders"
         ]
       },
       "viewport": {
-        "passed": 11,
-        "wasm": 11,
+        "passed": 13,
+        "wasm": 13,
         "refused": [
           "initial",
           "accessibility",
@@ -165,9 +168,9 @@
           "pairing"
         ]
       },
-      "total": 131,
-      "wasm_total": 131,
-      "mutations_refused": 22
+      "total": 136,
+      "wasm_total": 136,
+      "mutations_refused": 23
     }
   }
 }

@@ -5,8 +5,8 @@ fn ce_snapshot_pure(body: Slice[u8], edit flags: Slice[u32]) -> bool:
 	var args: FixedArray[u64,4]=fixed_new()
 	var pc: u32=0
 	while pc<body.len:
-		let next=ce_instruction(s: body, pc:, edit args: args.as_mut_slice())
-		if next==CE_BAD: return false
+		let next=ce_snapshot_instruction(s: body, pc:, edit args: args.as_mut_slice())
+		if next==CE_SNAPSHOT_BAD: return false
 		let op=as_u32(args[0])
 		if op==6 or (op>=8 and op<=11) or op==35: return false
 		if (op>=43 and op<=47) or (op>=50 and op<=53) or op>=56: return false
@@ -74,13 +74,13 @@ pub fn ce_snapshot_detect_pk_find(raw: Slice[u8], flags: Slice[u32], edit result
 	var args: FixedArray[u64,4]=fixed_new()
 	var pc: u32=0
 	while pc<key.len:
-		let next=ce_instruction(s: key, pc:, edit args: args.as_mut_slice())
-		if next==CE_BAD: return 5
+		let next=ce_snapshot_instruction(s: key, pc:, edit args: args.as_mut_slice())
+		if next==CE_SNAPSHOT_BAD: return 5
 		let op=as_u32(args[0])
 		if (op>=29 and op<=31) or (op>=37 and op<=40) or op==48 or op==49: return 5
 		pc=next
-	let lowered=ce_lower(s: key, edit steps:)
-	if as_u32(lowered>>32)==CE_SPACE: return 1
+	let lowered=ce_snapshot_lower(s: key, edit steps:)
+	if as_u32(lowered>>32)==CE_SNAPSHOT_SPACE: return 1
 	if (lowered>>32)!=0: return 5
 	let count=as_u32(lowered)
 	if count>=steps.len/2: return 1
@@ -142,8 +142,8 @@ pub fn ce_snapshot_steps(data: Slice[u8], offset, length: u32, edit directory: S
 	for i in 0..<count:
 		if directory[i*4]==offset and directory[i*4+1]==length: return as_i64(i+1)
 	if count==directory.len/4: return -1
-	let result=ce_lower(s: data.tail(offset).take(length), edit steps: steps.tail_mut(used*2))
-	if as_u32(result>>32)==CE_SPACE: return -1
+	let result=ce_snapshot_lower(s: data.tail(offset).take(length), edit steps: steps.tail_mut(used*2))
+	if as_u32(result>>32)==CE_SNAPSHOT_SPACE: return -1
 	if (result>>32)!=0: return 0
 	let p=count*4
 	directory[p]=offset

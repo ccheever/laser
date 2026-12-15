@@ -94,3 +94,39 @@ a decision in isolation cannot justify credit for those operations. The
 engine contract test fails to compile on the reference pin with the same
 missing Links.clipboard field seen with K. The library and real dependent
 are run separately even after that failure.
+
+## Final measurements and misses
+
+The combined run at 378c10b8 verified 941 sites and retained checks at
+554 sites on each target. The 114 Rust vectors and 22 private checks
+passed under native -O3, sanitizer with forced checks, Pilot and Node
+wasm32. All 23 targeted mutations were refused. The automatic sample
+rejected 87 of 88 faults. The one survivor changes the early bound
+on a decimal length. Equality with the entire input length is already
+greater than the remaining key bytes. Both paths reject it. See
+[mutation-survivors.tsv](mutation-survivors.tsv) for that case.
+
+The first automatic sample exposed missed equality boundaries, a predicate
+return, queue corruption, a tab boundary, absent frame capacity and a
+truncated viewport field. Additional adversarial inputs and refusal tests
+now reject those changes. The automatic sample is bounded. It is not an
+exhaustive mutation score. Both the bytecode and scope APIs exercise plan
+handles, which do not prove allocation safety in a live engine.
+
+Keeping the loaded instructions in one heap reduced repeat lowering to
+a directory lookup. This implementation scans that directory linearly,
+and duplicate view pairing can be quadratic. Neither path has a timing
+claim. In the baseline, Rust and K used different storage layouts and
+both reused their allocations. The measurements concern the index only.
+The K implementation's lower table storage came with higher elapsed
+time on every recorded pair.
+
+The lead's concatenator found a name clash between the paint search
+and the evaluator lowering routine. The three fragments in support/ are
+deterministically selected from unchanged vendor copies, including
+snapshot-scoped evaluator names. The driver checks them against those
+copies. Shared integer layouts are included once. The current lead join
+already supplies the same base UTF-8 functions as the standalone join.
+With paint and snapshot together, Lean verifies 1,524 of 2,474 sites on
+both targets. A control join excluding snapshot still fails on the same
+five native cutpoints as the full graph.
