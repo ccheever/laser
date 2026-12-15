@@ -51,6 +51,7 @@ def version(binary):
     return subprocess.check_output([binary, "--version"], text=True).splitlines()[0]
 
 
+assert digest(shutil.which(os.environ["LASER"])) == os.environ["compiler_sha256"], "LASER changed during run"
 library = b''.join((here / p).read_bytes() for p in (here / "join").read_text().splitlines())
 assert Path('motion.lsrk').read_bytes() == library
 assert frames() == (here / "oracle/frames.csv").read_text()
@@ -69,10 +70,11 @@ sampling = int(re.search(r'rejected (\d+) mutations', Path("mutations.log").read
 keeper = int(re.search(r'rejected (\d+) keeper mutations', edges)[1])
 assert str(counts["sample"]) in Path("wasm.log").read_text()
 arms = {}
-for group in ("replay", "phases", "bells", "edges"):
+for group in ("replay", "phases", "bells", "structure", "edges"):
     arms.update(tests(group))
 assert arms["bells.lsrk"] == len(list(Path().glob("bell_*.bin"))) == 9
-assert len(arms) == 6 and sampling >= 22 and keeper >= 33
+assert arms["rotation.lsrk"] == 1 and arms["structure.lsrk"] == 5
+assert len(arms) == 8 and sampling >= 22 and keeper >= 33
 with (here/'coverage.csv').open() as stream:
     rows = list(csv.DictReader(stream))
 assert len(rows) == 6 and len({row["rust_path"] for row in rows}) == 6
@@ -105,7 +107,7 @@ evidence = {
             "commands": [
                 "source oracle/record.sh (cargo build --offline --locked -p exact-game-core and rustc harnesses)",
                 "python3 oracle/audit.py compare", "python3 oracle/replay.py", "python3 oracle/phase.py", "python3 oracle/bells.py",
-                "node oracle/wasm.mjs", "python3 oracle/mutate.py",
+                "node oracle/wasm.mjs", "python3 oracle/mutate.py", "python3 oracle/audit.py structure",
                 "python3 oracle/edges.py (shader, projections, node oracle/wakes.mjs, keeper mutations)",
                 "laser test for each listed replay program",
             ],

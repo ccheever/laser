@@ -1,0 +1,42 @@
+{
+  "values/css.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "values/family.lsrk": {
+    "refused": 40
+  },
+  "values/measure.lsrk": {
+    "refused": 33,
+    "SURVIVED": 1
+  },
+  "values/motion.lsrk": {
+    "refused": 40
+  },
+  "values/quantity.lsrk": {
+    "refused": 40
+  },
+  "values/residual.lsrk": {
+    "refused": 40
+  },
+  "values/shadow.lsrk": {
+    "refused": 35
+  },
+  "values/shadow_fold.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "values/shadow_view.lsrk": {
+    "refused": 40
+  },
+  "values/tokens.lsrk": {
+    "refused": 36
+  },
+  "values/typeface.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "values/value.lsrk": {
+    "refused": 40
+  }
+}

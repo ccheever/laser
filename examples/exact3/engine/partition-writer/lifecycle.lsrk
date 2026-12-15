@@ -1,0 +1,55 @@
+// The mutex protects this block and the associated six payload handles.
+// q[12] admits, q[13] stops, q[14] ended. q[15] is the close owner
+// (none, blocking, callback). q[16] counts the parked observers.
+// Publish ended before waking any observer, even on a failed launch.
+@export_abi
+pub fn pw_online(edit q: Slice[u32]) -> bool:
+	if q[13]==0: q[12]=1
+	return q[12]!=0
+
+@export_abi
+pub fn pw_ended(q: Slice[u32]) -> bool:
+	return q[14]!=0
+
+@export_abi
+pub fn pw_stopping(q: Slice[u32]) -> bool:
+	return q[13]!=0
+
+@export_abi
+pub fn pw_cancel(edit q: Slice[u32], event: u32) -> u32:
+	if event>=3 and q[13]!=0: return 5
+	if event==1 or event==2:
+		let action=pw_shutdown(ended: q[14]!=0,busy: q[15]!=0,asynchronous: event==2)
+		if action==1: q[16]+=1
+		if action<3: return action
+		q[15]=event
+	else if pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0):
+		q[15]=1
+	q[12]=0
+	q[13]=1
+	let waiting=pw_stop(edit q:)
+	q[17]=waiting
+	return 5
+
+@export_abi
+pub fn pw_closing(q: Slice[u32]) -> u32:
+	return q[15]
+
+@export_abi
+pub fn pw_terminate(edit q: Slice[u32]) -> u32:
+	let request=pw_terminal(admitting: q[12]!=0,notify: q[15]==2)
+	q[12]=0
+	q[14]=1
+	return request
+
+@export_abi
+pub fn pw_observers(edit q: Slice[u32]) -> u32:
+	let recipients=q[16]
+	q[16]=0
+	return recipients
+
+@export_abi
+pub fn pw_handoff(stopped, available, accepted: bool) -> u32:
+	if stopped: return 0
+	if available and accepted: return 2
+	return 1

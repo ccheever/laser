@@ -8,3 +8,5 @@ fallback.lsrk	65	y>low to >=	The half-integer sample y never equals -1.
 fallback.lsrk	73	r<core to <=	The closest radius to 2.8 across the grid is 2.915475845336914.
 fallback.lsrk	79	diamond>edge to >=	The sum of two half-integer magnitudes is integral and never 6.8.
 fallback.lsrk	80	diamond<=shine to <	The same integral sum cannot equal 2.6.
+session.lsrk	84	lo>text.len to >=	The only extra assignment sets the already equal start offset to text.len.
+session.lsrk	85	hi>text.len to >=	The only extra assignment sets the already equal end offset to text.len before checking its order.

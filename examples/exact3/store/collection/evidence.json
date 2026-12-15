@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -16,14 +16,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2873,
-          "residual": 2811,
-          "functions": 477
+          "approved": 3097,
+          "residual": 2930,
+          "functions": 554
         },
         "wasm32": {
-          "approved": 2873,
-          "residual": 2811,
-          "functions": 477
+          "approved": 3097,
+          "residual": 2930,
+          "functions": 554
         },
         "spans_native": {
           "approved": 34,
@@ -96,9 +96,33 @@
         "$LASER test $S/mutants312.lsrk --target=native64",
         "$LASER test $S/mutants320.lsrk --target=native64",
         "$LASER test $S/mutants328.lsrk --target=native64",
-        "$LASER test $S/mutants336.lsrk --target=native64"
+        "$LASER test $S/mutants336.lsrk --target=native64",
+        "$LASER test $S/mutants344.lsrk --target=native64",
+        "$LASER test $S/mutants352.lsrk --target=native64",
+        "$LASER test $S/mutants360.lsrk --target=native64",
+        "$LASER test $S/mutants368.lsrk --target=native64",
+        "$LASER test $S/mutants376.lsrk --target=native64",
+        "$LASER test $S/mutants384.lsrk --target=native64",
+        "$LASER test $S/mutants392.lsrk --target=native64",
+        "$LASER test $S/mutants400.lsrk --target=native64",
+        "$LASER test $S/mutants408.lsrk --target=native64",
+        "$LASER test $S/mutants416.lsrk --target=native64",
+        "$LASER test $S/mutants424.lsrk --target=native64",
+        "$LASER test $S/mutants432.lsrk --target=native64",
+        "$LASER test $S/mutants440.lsrk --target=native64",
+        "$LASER test $S/mutants448.lsrk --target=native64",
+        "$LASER test $S/mutants456.lsrk --target=native64"
       ],
       "by_case": {
+        "scan": 220,
+        "patch": 12,
+        "held_bytes": 3,
+        "run_reuse": 128,
+        "run_sizes": 96,
+        "engine_resume": 60,
+        "engine_find": 12,
+        "engine_state": 12,
+        "lease": 64,
         "notice_body": 112,
         "notice": 60,
         "notice_enter": 32,
@@ -145,6 +169,9 @@
         "page_write": 96,
         "seen": 1,
         "page_session": 128,
+        "probe_tag": 27,
+        "probe_schema": 2,
+        "probe_demand": 16,
         "probe_row": 75,
         "probe_drive": 5,
         "probe_counts": 12,
@@ -179,13 +206,13 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 86,
+      "three_arm_tests": 102,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 85,
-      "vectors": 4864,
-      "sha256": "24b06951f1e362501ab5294f11a0d8c40c48a40a5ae44abc97003904db3b7fc8",
-      "mutations": 352
+      "wasm_tests": 101,
+      "vectors": 5516,
+      "sha256": "5ab6edb70da39b5c8786b28a980a9a2cd4c1d19a1a7f0974437841957f22282f",
+      "mutations": 473
     },
     "3": {
       "commands": [

@@ -186,3 +186,8 @@ pub fn cp_links_region_edit(descriptions, replace_rows: bool, rows: u32, edit li
 		link[7]=rows
 		link[8]=rows
 	return 0
+
+// The model surface and the product feature are independent inputs.
+@export_abi
+pub fn cp_links_images(surface: Slice[u8], image_nodes: bool) -> bool:
+	return image_nodes or (surface.len==8 and surface.eq_at(0,b"terminal"))

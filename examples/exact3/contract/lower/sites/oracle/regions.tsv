@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+regions.lsrk	6	1	==	!=	refused	8	if owners==regions and spans==regions: return 0
+regions.lsrk	19	1	row.len<3	false	refused	20	if row.len<3: return 2
+regions.lsrk	19	1	<	<=	refused	14	if row.len<3: return 2
+regions.lsrk	21	1	owner==CL_NONE	false	refused	10	if owner==CL_NONE: owner=tagged
+regions.lsrk	21	1	==	!=	refused	12	if owner==CL_NONE: owner=tagged
+regions.lsrk	22	1	==	!=	refused	14	if owner==CL_NONE: owner=0
+regions.lsrk	22	1	owner==CL_NONE	true	refused	12	if owner==CL_NONE: owner=0
+regions.lsrk	24	1	end==CL_NONE	true	refused	14	if end==CL_NONE: end=span

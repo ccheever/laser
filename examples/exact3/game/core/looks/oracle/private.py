@@ -11,13 +11,18 @@ def harvest(game,work):
     msg=log.read_text()
     rows=re.findall(r'fields=\d+ copied=\d+ bound=0 seed=\w+|retirement dead=\w+: \d+ caught panics, zero references, every copy dropped once|restores=\d+: summaries=\d+ capacity=\d+|incremental \w+ seed=\w+: scope_slots=\d+ lookups=\d+ page_probes=\d+ row_probes=\d+',msg)
     n=int(re.findall(r'test result: ok. (\d+) passed',msg)[-1])
-    assert n==20,n
+    for prefix in cmd[cmd.index('--nocapture')+1:]:
+        assert 'test '+prefix in msg,prefix
+    for fault in ('CheckedCounters','CheckedLookups','CheckedPageProbes','CheckedRowProbes'):
+        assert f'REFUSED {fault}: attempt to add with overflow' in msg
+    assert re.search(r'REFUSED PublicationSerialBirth: .*declare it in one scope', msg)
+    assert "clone failure" in msg
     for case in ('proof_clone_keeps_slots_holes_and_hidden_before',
                  'proof_compares_every_renderer_observable','seeded_repacked_clone_is_refused'):
         assert f'test looks::proof_tests::{case} ... ok' in msg
-    return '\n'.join(rows)+'\n'
+    return '\n'.join(rows)+'\n',n
 if __name__=='__main__':
-    print(harvest(Path(os.environ['RUST_TREE'])/'game',Path(os.environ['TMPDIR'])),end="")
+    print(harvest(Path(os.environ['RUST_TREE'])/'game',Path(os.environ['TMPDIR']))[0],end="")
 
 def replay(records):
     for i,line in enumerate(records.splitlines()):
@@ -30,3 +35,9 @@ def replay(records):
             n,count,capacity=map(int,re.findall(r'\d+',line))
             yield f'pub fn test_gc_looks_summary_{i}() -> bool:'
             yield f'\treturn gc_looks_test_summary(n: {n}, count: {count}, capacity: {capacity})'
+        if line.startswith("incremental"):
+            name,seed=re.search(r'incremental (\w+) seed=(\w+)',line).groups()
+            fault=['CheckedCounters','CheckedLookups','CheckedPageProbes','CheckedRowProbes'].index(name)
+            scopes,lookups,pages,probes=re.findall(r'=(\d+)',line)
+            yield f'pub fn test_gc_looks_scene_incremental_{i}() -> bool:'
+            yield f'\treturn gc_looks_scene_incremental(fault: {fault}, checked: {seed}, scopes: {scopes}, lookups: {lookups}, pages: {pages}, probes: {probes})'

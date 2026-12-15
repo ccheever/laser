@@ -126,3 +126,25 @@ pub fn cl_send_using(data: Slice[u8], rows: Slice[u32], name: Slice[u8], command
     if not cl_sources_valid(data:, start:, size:): return CL_NONE
     if size==name.len and data.eq_at(start,name): return i
   return CL_NONE
+
+// Signature rows carry used and declared Ct tags and whether the
+// unification result equals the declaration. Dependencies own unification
+// and type identity. A paged source attaches before signature checking.
+@export_abi
+pub fn cl_declared_sources(name: Slice[u8], native, used, paged, serves: bool, single: u32, actual, declared: u32, matches: Slice[u32], same_result: bool, edit attachment: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or attachment.len<1: return CL_NONE
+  attachment[0]=0
+  if plan_is_account_source(name): return 1
+  if plan_runner_owned_source(name): return 2
+  if native: return 3
+  if not used: return 4
+  if paged:
+    if single!=CL_NONE or not serves: return 5
+    attachment[0]=1
+  if actual!=declared or not same_result: return 6
+  if matches.len%3!=0 or matches.len/3!=actual: return CL_NONE
+  for i in 0..<actual:
+    let p=i*3
+    if matches[p+2]==0 and (matches[p]!=0 or matches[p+1]!=4): return 6
+  return 0

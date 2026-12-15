@@ -1,0 +1,80 @@
+from overlay import body, replace
+from transaction import span
+
+def install():
+    f='hooks.rs'
+    replace(f,'use super::*;', 'use super::*;\nuse exact_game_physics_sources::k as ps;')
+    body(f,'fn pending(', 'ps::ps_ground(false,false).unwrap()')
+    body(f,'fn depth(', 'ps::ps_depth(false,depth).unwrap()')
+    body(f,'fn persistent(', 'ps::ps_persistent(false).unwrap()')
+    f='contact_world.rs'
+    replace(f,'use super::*;', '''use super::*;
+use exact_game_physics_sources::k as ps;
+fn moving(m:SourceMotion)->bool{
+    let (tag,changed)=match m {
+        SourceMotion::Fixed=>(0,false),
+        SourceMotion::Advance{previous,current}=>(1,previous!=current),
+        SourceMotion::Jump{..}=>(2,false),
+    };
+    ps::ps_moving(tag,changed).unwrap()
+}
+fn unique(a:&mut Vec<u32>){
+    let n=ps::ps_unique(a).unwrap();
+    a.truncate(n as usize);
+}
+fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
+    let bits=ps::ps_resolve(key.low_subshape,key.high_subshape,side as u32,slot).unwrap();
+    key.low_subshape=(bits>>32) as u32;
+    key.high_subshape=bits as u32;
+    key
+}''')
+    body(f,'fn holds(','''ps::ps_invalid(self.pair==boundary::pair(k),self.owner==k.low,self.slot.is_none(),self.slot.unwrap_or(0),k.low_subshape,k.high_subshape).unwrap()''')
+    span(f,'if p.id.to_entity() == owner','let key = EntityKey::from_entity(owner);','''let (other_on,other_touches)=p.collider.map_or((0,0),|c|(c.on,c.touches));
+                    if !ps::ps_mark(p.id.to_entity()==owner,p.body.dynamic(),p.collider.is_some(),on,touches,
+                        other_on,other_touches,b.intersects(&p.resting_bound(d.settings.unwrap().0.slop))).unwrap(){return;}
+                    ''')
+    replace(f,'if r.replaced || r.material_changed || matches!(s.motion, SourceMotion::Jump { .. }) {','''let mask=ps::ps_wake(r.replaced,r.material_changed,matches!(s.motion,SourceMotion::Jump{..}),matches!(s.motion,SourceMotion::Advance{previous,current} if previous!=current)).unwrap();
+            if mask&1!=0 {''')
+    replace(f,'if r.material_changed {','if mask&2==0 {')
+    span(f,'if r.replaced\n','if let Some(extent) = s.receipt.extent() {','if mask&4!=0 {\n                ')
+    replace(f,'if r.replaced || matches!(s.motion, SourceMotion::Jump { .. }) {','if mask&8!=0 {')
+    replace(f,'sort_unique(&mut wakes);','unique(&mut wakes);')
+    body(f,'fn pending(', 'ps::ps_ground(!self.invalid.is_empty(),self.attempt.revisions.iter().any(|r|moving(r.kept.motion))).unwrap()')
+    span(f,'if end == 0 {','\n        }\n        (ends, k)','k=logical(k,end,0);')
+    body(f,'fn depth(', 'ps::ps_depth(self.candidates.region(k).is_some_and(|r|r.3),depth).unwrap()')
+    body(f,'fn persistent(', 'ps::ps_persistent(self.candidates.surface_pair(k).is_some()).unwrap()')
+    span(f,'total\n                    .checked_add','\n            })','''let mut dst=[0];
+                if ps::ps_map(total,r.kept.slots.rows(),&mut dst).unwrap(){Ok(dst[0])}
+                else{Err(StepError::Overflow("source map rows"))}''')
+    f='candidates.rs'
+    span(f,'let height = (0..other.parts.len())','\n        }),','''let heights:Vec<_>=(0..other.parts.len()).map(|i|other.support_plane(i,body,Vec3::ZERO,axis)).collect();
+            let mut result=[0.;3];
+            ps::ps_lowest(up.x,up.y,up.z,&heights,&mut result).unwrap();
+            result''')
+    span(f,'if self.bound(id, p).contains(&path)','match self.extra.binary_search_by_key','''if !ps::ps_path(self.bound(id,p).contains(&path),self.bases.iter().any(|s|s.allows(p)&&s.bound.intersects(&path))).unwrap(){continue;}
+            ''')
+    span(f,'if p.source == 0 {\n            ManifoldKey','\n    }\n    pub fn merge','logical(k,p.source,patch)')
+    replace(f,'r.patch_slot == slot && r.slot != slot','ps::ps_peer(r.patch_slot,r.slot,slot).unwrap()')
+    for buf in ('movers','candidates'): replace(f,f'sort_unique(&mut {buf});',f'unique(&mut {buf});')
+    span(f,'if !src.allows(other)','self.prescribed.native(','''let action=ps::ps_candidate(src.allows(other),other.parts.len()!=0,self.base(other.id).is_some(),other.body.id==src.body.id,
+                    src.bound.intersects(&bound),geo::terrain(other)).unwrap();
+                if action==0{continue;}
+                if action==2{
+                    ''')
+    span(f,'let slot = if i == 0 {','self.scratch.add(1, 256)?;', '''let n=if i==0{0}else{*next.get_or_insert_with(||r.names.after_patches(&r.kept.slots))};
+                        let slot=ps::ps_region(i==0,patch_slot,n).unwrap();
+                        if slot==u32::MAX{return Err(Refusal::PatchSlots{owner});}
+                        if i!=0{next=Some(slot+1);}
+                        ''')
+    f='prescribed.rs'
+    span(f,'fn moving(m: SourceMotion)','fn material(', '')
+    replace(f,'self.keys.push((n as usize, 0));','''let mut subshapes=[0;2];
+        let side=ps::ps_meeting(low,source,i,j,&mut subshapes).unwrap();
+        self.keys.push((n as usize, 0));''')
+    replace(f,'subshapes: if low { [i, j] } else { [j, i] },','subshapes,')
+    replace(f,'surface: source.then_some(usize::from(!low)),','surface: (side!=2).then_some(side as usize),')
+    span(f,'if i == j','let mut meeting = Meeting::new(p, q)?;', '''if !ps::ps_prescribed(i as u32,j as u32,p.body.id==q.body.id,p.allows(q),p.bound.intersects(&q.bound),moving(attempt.revisions[j].kept.motion)).unwrap(){continue;}
+                ''')
+    replace(f,'if (jump || volume && matches!(m, SourceMotion::Jump { .. }))','''let action=ps::ps_closed(jump,matches!(m,SourceMotion::Jump{..}),volume,primary<second).unwrap();
+                                if action&1!=0''')
+    replace(f,'if volume && primary < second {','if action&2!=0 {')

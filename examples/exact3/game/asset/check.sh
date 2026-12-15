@@ -25,10 +25,9 @@ if [[ ${1:-} == bench ]]; then
     profile=release
     flags=(--release)
 fi
-(cd "$R"; cargo build --offline --locked "${flags[@]}" -p exact-game-asset -p exact-game-core)
-deps="$CARGO_TARGET_DIR/$profile"
-args=(--edition=2021 -L "dependency=$deps/deps" --extern "exact_game_asset=$deps/libexact_game_asset.rlib" --extern "exact_game_core=$deps/libexact_game_core.rlib")
-for dir in "$deps"/build/*/*/out; do args+=(-L "dependency=$dir"); done
+(cd "$R"; cargo build --message-format=json --offline --locked "${flags[@]}" -p exact-game-asset -p exact-game-core >"$S/stock.jsonl")
+python3 oracle/artifacts.py stock
+args=(--edition=2021 "@$S/stock.args")
 clang -fPIC -std=c11 -O3 -ffp-contract=off -c "$S/abi/asset.c" -o "$S/asset.o"
 if [[ "$profile" == release ]]; then
     clang -O2 -c oracle/memory.c -o "$S/memory.o"
@@ -43,6 +42,11 @@ rustc "${args[@]}" oracle/vectors.rs -o "$S/vectors-bin"
 "$S/vectors-bin" > "$S/vectors"
 python3 -c 'from pathlib import Path;import gzip,os;assert gzip.decompress(Path("oracle/vectors.gz").read_bytes())==(Path(os.environ["S"])/"vectors").read_bytes(),"Rust vector drift"'
 python3 oracle/replay.py
+# Run independently of the native and wasm gates. Keep results under the
+# same scratch root and join the worker before writing evidence.
+CAMPAIGN_DIR="$S" JOBS=2 bash oracle/campaign.sh >"$S/campaign.log" 2>&1 &
+worker=$!
+trap 'wait "$worker" || true' EXIT
 "$LASER" test "$S/suite.lsrk" --target=native64 | tee "$S/test.log"
 for target in native64 wasm32; do
     "$LASER" verify "$S/asset.lsrk" --lean --target="$target" --json > "$S/$target.json"
@@ -56,5 +60,11 @@ for package in exact-game-asset exact-game-clips; do
 done
 bash oracle/adapter/run.sh
 python3 oracle/integrated.py | tee "$S/integration.json"
+trap - EXIT
+if ! wait "$worker"; then
+    cat "$S/campaign.log" >&2
+    exit 1
+fi
+tail -1 "$S/campaign.log"
 python3 oracle/evidence.py
 echo "Evidence written to $S/evidence.json"

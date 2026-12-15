@@ -1,11 +1,14 @@
 use exact_core_data::{Answer, Failure, FetchLink, FetchReply, HttpRequest};
+#[cfg(test)]
 use exact_js_value::Shape;
 use exact_plan::{FetchesRow, Plan, TypesId, Value};
 mod k {
     include!(concat!(env!("FETCH_OUT"), "/abi/fetch.rs"));
 }
 mod wire;
-use wire::{execute, Wire};
+#[cfg(test)]
+use wire::execute;
+use wire::Wire;
 mod select;
 pub use select::{Counts, MappedFieldFailure};
 mod listed;
@@ -46,15 +49,21 @@ fn apply<'a>(
     cursor: Option<&str>,
     budget: (u64, usize),
 ) -> Wire<'a> {
-    let Ok(shape) = Shape::from_plan(p, ty) else {
+    let mut a = Wire::new();
+    let Ok(shape) = a.plan(p, ty, paths) else {
         return Wire::default();
     };
-    execute(
-        &shape,
-        Some((p, ty)),
+    a.w[2] = shape;
+    wire::project(
+        a,
         p.str(row.pointer),
         held,
-        flags | if p.str(row.body) == "graphql" { 4 } else { 0 },
+        flags
+            | if k::fetch_graphql(p.str(row.body).as_bytes()).unwrap() {
+                4
+            } else {
+                0
+            },
         paths,
         cursor,
         s,
@@ -140,7 +149,7 @@ fn with_selection<T>(
         shape: &shape,
         pointer: &pointer,
         held,
-        errors: p.str(row.body) == "graphql",
+        errors: k::fetch_graphql(p.str(row.body).as_bytes()).unwrap(),
         repeat: false,
     })
 }

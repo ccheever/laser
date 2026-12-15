@@ -540,3 +540,159 @@ path="lib.rs"
     mod.write_text(mod.read_text().replace('mod change;', 'mod change;\nmod view_index;').replace('Map<Vec<u8>, change::Point>', 'view_index::Index<change::Point>').replace('points: Map::new()', 'points: view_index::Index::new()'))
     run=p/'window/run.rs'
     run.write_text(run.read_text().replace('Map<Vec<u8>, Arc<Held>>', 'super::view_index::Index<Arc<Held>>').replace('Map<Vec<u8>, Vec<u8>>','super::view_index::Index<Vec<u8>>'))
+    mod.write_text(mod.read_text().split('struct Lease {')[0].replace('    serial: u64,\n    grant: u64,','    session: [u64;3],')+Path('oracle/adapter/lease.rs').read_text())
+    replace(change,'end','if k::col_lease_close(&mut self.session,grant.unwrap_or_default(),grant.is_some()).unwrap(){self.lease=None}')
+    replace(change,'invalidate','if k::col_lease_note(&mut self.h,3,0).unwrap(){self.points.clear()}')
+    change.write_text(change.read_text().replace('self.refresh = true;', 'k::col_lease_note(&mut self.h,2,0).unwrap();').replace('self.coverage,','self.h[10]!=0,').replace('self.head = Some(seq);','k::col_lease_note(&mut self.h,1,seq).unwrap();').replace('let mut count = [self.point_bytes as u64];','').replace('&mut count,','&mut self.h[13..14],').replace('self.point_bytes = count[0] as usize;',''))
+    run.write_text(run.read_text().replace('!lease.coverage','lease.h[10]==0'))
+    change.write_text(change.read_text().replace('fn starts(', 'pub(super) fn starts('))
+    reader=p/'window/read.rs'
+    reader.write_text(reader.read_text().replace('cut_family: Vec<u8>,', 'cut_family: Vec<u8>, info: Vec<u32>,').split("impl<'a, 'schema, S: Store>")[0]+Path('oracle/adapter/reader.rs').read_text())
+    segment('window/run','impl Held {','/// A settled answer', '')
+    segment('window/run','impl View {','fn trim(',Path('oracle/adapter/run.rs').read_text())
+    path=p/'served_page.rs'
+    path.write_text(path.read_text().replace('fn descriptor_error(h:', 'pub(crate) fn descriptor_error(h:'))
+    controller=Path('oracle/adapter/engine.rs').read_text().split('// body ')
+    pieces=dict(body.split('\n',1) for body in controller[1:])
+    segment('lib','let mut writes = point::Writes::new(limit);','        let batch = writes.finish(staged.has_hole)?',pieces.pop('stage'))
+    segment('lib','let [head, state] = records.try_into()', '\n    }',pieces.pop('resume_value'))
+    segment('lib','    fn retire_partition(', '    /// Reads the committed head','')
+    for name,body in pieces.items():
+        replace(engine,name,body)
+    text=engine.read_text()
+    def sub(old,new,count=1):
+        nonlocal text
+        assert text.count(old)==count,(old,text.count(old))
+        text=text.replace(old,new)
+    sub("    schema: &'a Descriptor<'a>,\n    store: S,", "    schema: &'a Descriptor<'a>,\n    catalog: Vec<u64>,\n    store: S,")
+    sub('schema.validate()?;', 'admit_schema(schema,false)?;')
+    sub('schema.validate_with_local_collections()?;', 'admit_schema(schema,true)?;')
+    sub('if ticket.source != self.source {\n            return Err(Refusal::WrongSource);\n        }','gate(false,false,0,false,Some(self.source),ticket.source)?;')
+    sub('if bound.is_some_and(|bound| bound != source) {\n            return Err(Refusal::WrongSource);\n        }','gate(false,false,0,false,bound,source)?;')
+    sub('if self.engine.uncertain.get() {\n            return Err(Refusal::LostAuthority);\n        }','gate(self.engine.uncertain.get(),false,0,false,None,0)?;')
+    sub('''if self.origin.is_some() {
+            return Err(Refusal::WrongCollection);
+        }
+        if self.uncertain.get() {
+            return Err(Refusal::LostAuthority);
+        }
+        let collection = self
+            .schema
+            .collection(collection)
+            .map_err(|_| Refusal::WrongCollection)?;''','let collection=self.flat_read(collection)?;',2)
+    sub('''if self.uncertain.get() {
+            return Err(Refusal::LostAuthority);
+        }
+        if local.is_empty() {
+            return Ok(());
+        }
+        if self.origin.is_some() {
+            return Err(Refusal::WrongCollection);
+        }''','if !gate(self.uncertain.get(),self.origin.is_some(),2,local.is_empty(),None,0)?{return Ok(())}')
+    sub('if self.uncertain.get() {\n            return Err(Refusal::LostAuthority);\n        }','gate(self.uncertain.get(),false,0,false,None,0)?;',2)
+    sub('''if batch.entries().next().is_none() {
+            return Ok(());
+        }
+        self.commit(&batch, exact_store_api::Durability::Strict)''','''let empty=batch.entries().next().is_none();match k::col_engine_publish(2,0,true,empty).unwrap(){
+            0=>Ok(()), a=>self.commit(&batch,store_mode(a))
+        }''')
+    sub('''let durability = match input.durability {
+            Durability::Strict => exact_store_api::Durability::Strict,
+            Durability::Relaxed => exact_store_api::Durability::Relaxed,
+        };''','let durability=store_mode(k::col_engine_publish(0,0,input.durability==Durability::Strict,false).unwrap());')
+    sub('self.view_notice(ViewNotice::Commit(input, &batch, ack.seq));','if k::col_engine_publish(0,3,false,false).unwrap()==5{self.view_notice(ViewNotice::Commit(input,&batch,ack.seq));}')
+    sub('exact_store_api::Durability::Strict,\n            marks.into_jobs(),','store_mode(k::col_engine_publish(1,0,false,false).unwrap()),\n            marks.into_jobs(),')
+    sub('self.view_notice(ViewNotice::Mark(collection, span));','if k::col_engine_publish(1,3,false,false).unwrap()==6{self.view_notice(ViewNotice::Mark(collection,span));}')
+    engine.write_text(text+controller[0])
+    segment('../probe/rows','const fn field(', '/// Whether the body', Path('oracle/adapter/probe_rows.rs').read_text())
+    replace(rows,'schema','project_schema(self as usize)')
+    for i,(ty,items,why) in enumerate([
+        ('Layout',['Inline','Apart'],'use layout inline or apart'),
+        ('Shape',['Small','Large','Mixed'],'use shape small, large or mixed'),
+        ('Edit',['Field','Body','Resize','Same'],'use edit field, body, resize or same')]):
+        src=rows.read_text()
+        start=src.index('    pub fn name(',src.index('impl '+ty+' {'))
+        a=src.index('{',start)+1
+        b=src.index('\n    }',a)
+        src=src[:a]+f'name({i},self as u32)'+src[b:]
+        a=src.index('{',src.index('fn from_str(',src.index('impl FromStr for '+ty)))+1
+        b=src.index('\n    }',a)
+        arms=','.join(f'{j}=>Ok(Self::{v})' for j,v in enumerate(items))
+        rows.write_text(src[:a]+f'match k::col_probe_parse({i},word.as_bytes()).unwrap(){{{arms},_=>Err("{why}")}}'+src[b:])
+    replace(rows,'demand','''let mut h=[0;3];let mut dst=[0;20];
+        let n=k::col_probe_demand(first as u64,width as u64,&mut h,&mut dst).unwrap();assert_ne!(n,0);
+        let key=vec![Value::Text(String::from_utf8(dst[..n as usize].to_vec()).unwrap())];
+        Demand{collection:h[0],prefix:vec![],anchor:Anchor::At(Located{identity:Identity{collection:h[0],key:key.clone()},position:Position{order:key.clone(),key}}),before:h[1],after:h[2],velocity_rows_per_second:0.}''')
+    replace(probe/'store.rs','name','crate::rows::name(3,self as u32)')
+    path=probe/'store.rs'
+    code=Path('oracle/adapter/probe_store.rs').read_text().split('// body ')
+    path.write_text(path.read_text().replace('measured: Cell<bool>','trace: Cell<[u32;3]>').replace('measured: Cell::default()','trace: Cell::default()')+code[0])
+    for block in code[1:]:
+        replace(path,*block.split('\n',1))
+    path=probe/'output.rs'
+    path.write_text(path.read_text().replace('use crate::{workload::count_io, FileIo};','use crate::FileIo;\nfn count_io(total:&mut FileIo,item:FileIo){crate::store::sum(total,item,true,false)}'))
+    src=path.read_text()
+    path.write_text(src[:src.index('impl Label {')]+src[src.index('#[derive(Default)]'):src.index("struct BatchFields")]+src[src.index('pub(super) fn ns'):src.index('pub(super) fn event')]+Path('oracle/adapter/probe_output.rs').read_text())
+    rows.write_text(rows.read_text()+'''
+impl Version{
+    pub(super) fn project(v:[u64;3])->Self{
+        Self{number:v[0],body:v[1]as u32,extra:v[2]as usize}
+    }
+}
+''')
+    program=Path('oracle/adapter/probe_drive.rs').read_text().split('// body ')
+    bodies=dict(b.split('\n',1) for b in program[1:])
+    drive.write_text(drive.read_text().replace('workload::{self, count_io},',''))
+    segment('../probe/drive','struct History {','fn measured<',program[0])
+    segment('../probe/drive','let arrival = if period.is_zero()','        let started = Instant::now();',bodies.pop('wait'))
+    for name,body in bodies.items():
+        replace(drive,name,body)
+    segment('../probe/drive','let ids = first..label.rows.min','    let rows = ids.len();','''let mut h=[0;4];
+        assert_eq!(k::col_probe_read(label.rows as u32,6,&mut h).unwrap(),4);
+        let ids=first..h[3]as usize;
+''')
+    segment('../probe/drive','label.line(\n        out,\n        "hole",','    let mut totals = Totals::default();','''let fields=render(25,&[hole_ns,rows as u64],&[&hole.given.to_string(),&Traffic(io).to_string(),&asked.to_string()]);
+    label.line(out,"hole",format_args!("{fields}"))?;
+''')
+    segment('../probe/drive','label.line(\n        out,\n        "reclaim",','\n}', '''let fields=render(26,&[ns,rows as u64,slices],&[&totals.given.to_string(),&Traffic(totals.io).to_string(),&asked.to_string()]);
+    label.line(out,"reclaim",format_args!("{fields}"))''')
+    segment('../probe/drive','if seq.is_multiple_of(10) {','        [DeltaEdit::Replace', 'durability(k::col_probe_strict(seq).unwrap()),\n')
+    segment('../probe/drive','let chunk = label.shape.chunk(true);','        let elapsed = page_started.elapsed();','''let mut h=[0;5];
+    let started=Instant::now();
+    while k::col_probe_fill(&mut h,label.rows as u32,label.shape as u32,true).unwrap()==3{
+        let(first,end)=(h[1]as usize,h[2]as usize);
+        let page_started=Instant::now();
+        let commit=page(&mut engine,label.shape,first..end,label.rows,h[0]);
+''')
+    segment('../probe/drive','assert_eq!(resumed.head,','        let row = engine.lookup','''let mut keys=[0;3];
+    assert!(k::col_probe_reopen(resumed.head,pages.len()as u64,label.rows as u32,&resumed.tokens,&mut keys).unwrap());
+    for id in keys.map(|k|k as usize){
+''')
+    segment('../probe/drive','let batch = index + 1;','    output::calls(label, out, "first-sync-barrier"','''let mut pair=[0;2];
+        assert!(k::col_probe_call(0,index as u64,&mut pair).unwrap());
+        let batch=pair[0];
+        let fields=render(27,&[batch,*rows as u64,output::ns(*time)],&[&commit.given.to_string(),&Traffic(commit.totals().1).to_string()]);
+        label.line(out,"first-sync-page",format_args!("{fields}"))?;
+        output::calls(label,out,"first-sync-service",batch as usize,started,0,commit)?;
+        let fields=render(28,&[batch],&[&output::event(started,background)]);
+        label.line(out,"first-sync-between-service",format_args!("{fields}"))?;
+    }
+''')
+    segment('../probe/drive','label.line(\n        out,\n        "first-sync-summary",','\n}', '''let fields=render(29,&[pages.len()as u64,ns],&[&totals.given.to_string(),&Traffic(totals.io).to_string()]);
+    label.line(out,"first-sync-summary",format_args!("{fields}"))''')
+    segment('../probe/drive','    let mut slices = 0;', '    let ns = output::ns(started.elapsed());', '''    let mut completed=[0;2];
+    let started=Instant::now();
+    loop {
+        engine.store().measure();
+        let more=engine.reclaim().unwrap();
+        totals.add(&engine.store().take_commit().expect("a slice commits"));
+        assert!(k::col_probe_drain(&mut completed,0).unwrap());
+        if k::col_probe_prepare(5,more).unwrap()==6 { break }
+    }
+    let slices=completed[0];
+''')
+    drive.write_text(drive.read_text()
+        .replace('assert_eq!(ticket.captured_seq, seq - 1);','assert!(k::col_probe_capture(seq,ticket.captured_seq).unwrap());')
+        .replace('assert_eq!((ack.seq, ack.counts.inserted as usize), (seq, size));','assert!(k::col_probe_check(0,size as u32,ack.counts.inserted,0,seq,ack.seq).unwrap());')
+        .replace('if args == ["--help"] {','if !k::col_probe_launch(args.len()as u32,args.first().map_or(&[][..],|s|s.as_bytes())).unwrap(){')
+        .replace('output::ns(started.elapsed() + (started - arrival))','k::col_probe_elapsed(output::ns(arrival-origin),output::ns(origin.elapsed())).unwrap()'))

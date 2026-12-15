@@ -18,9 +18,9 @@ def project(path, names):
 
 def providers():
     return (project("vendor/base/text.lsrk", "base_compare") +
-            project("vendor/plan/types.lsrk", "PLAN_NONE PlanCode") +
+            project("vendor/plan/types.lsrk", "PLAN_NONE PlanCode plan_code_fit") +
             project("vendor/plan/unsettled.lsrk",
-                    "plan_unsettled_body plan_code_derive plan_code_alias plan_code_next_alias plan_read_code") +
+                    "PLAN_CODE_BAD_ROW plan_unsettled_body plan_code_derive plan_code_alias plan_code_next_alias plan_read_code") +
             project("vendor/plan/sources.lsrk",
                     "PLAN_RUNNER_OWNED_SOURCES plan_semantics_words plan_is_account_source "
                     "plan_runner_owned_source plan_host_owned_source")).rstrip() + "\n"
@@ -28,9 +28,10 @@ def providers():
 
 def join():
     # The parent graph already provides ce_instruction and validation.
-    # Its manifest also consumes selected.lsrk, checked against our vendors.
+    # The manifest supplies the same plan and comparison code to both builds.
     paths = Path("join.txt").read_text().splitlines()
-    assert Path(paths[0]).read_text() == providers()
+    if Path(paths[0]).read_text() != providers():
+        raise ValueError("vendor projection differs from the bytecode snapshot")
     source = (TYPES.read_text() +
             project("vendor/core-eval/strings.lsrk", "CE_BAD CE_SPACE") +
             project("vendor/core-eval/wire.lsrk", "CE_WIDTH ce_instruction") +

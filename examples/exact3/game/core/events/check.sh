@@ -7,11 +7,14 @@ export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(rea
 export PYTHONDONTWRITEBYTECODE=1
 if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
 export LASER="$(command -v "$LASER")"
-if [[ ${1:-check} != build ]]; then
+if [[ ${1:-check} != build && ${1:-check} != mutations ]]; then
     export RUST_TREE="$(realpath "${RUST_TREE:?}")"
 fi
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/events.XXXXXXXX")"
 echo "events scratch $TMPDIR"
+if [[ ${1:-check} == mutations ]]; then
+    exec python3 "$E/oracle/samples.py" "$TMPDIR/mutations"
+fi
 cd "$TMPDIR"
 ( cd "$E/.."; xargs cat < base/join; cd events; cat vendor/game/data/{reader,codec,shape}.lsrk; xargs cat < join ) > events.lsrk
 cat "$E/commands.lsrk" >> events.lsrk
@@ -38,6 +41,9 @@ if [[ ${1:-check} == bench ]]; then
     source "$E/oracle/paired.sh"
     exit 0
 fi
+# One mutation worker leaves two Cargo workers and one replay worker.
+python3 "$E/oracle/samples.py" "$TMPDIR/mutations" 1 &
+samples=$!
 cp "$E/oracle/topics.rs" "$TMPDIR"
 sed 's@^//!@//@' core/tests/development_delivery.rs >"$TMPDIR/delivery.rs"
 cp core/tests/input_tags.rs "$TMPDIR/tags.rs"
@@ -59,4 +65,5 @@ replay_status=0
 python3 -u "$E/oracle/check.py" || replay_status=$?
 wait "$adapter"
 if (( replay_status )); then exit "$replay_status"; fi
+wait "$samples"
 python3 "$E/oracle/evidence.py"

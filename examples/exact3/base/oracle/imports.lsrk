@@ -5,7 +5,7 @@ from "ignore.lsrk" import base_ignore, base_skip_field
 from "pull.lsrk" import base_pull, base_read_number
 from "checksum.lsrk" import base_fnv64, base_crc32
 from "cursor.lsrk" import base_reserve, base_append, base_read_le, base_write_le
-from "radix.lsrk" import base_nibble, base_hex_digit, base_hex4, base_padded
+from "radix.lsrk" import base_nibble, base_hex_digit, base_hex4, base_hex4_strict, base_padded
 from "text.lsrk" import base_compare, base_find, base_split, base_ascii, base_scalar, base_validate, base_case, base_encode_scalar, base_whitespace, base_char_case, base_alphabetic, base_numeric, base_alphanumeric, base_uppercase, base_lowercase, base_control
 from "vector.lsrk" import base_bytes, base_records
 from "number.lsrk" import base_integer, base_float, base_digits, base_display
@@ -39,6 +39,7 @@ pub fn test_base_imports() -> bool:
 	var trace: FixedArray[u64, 1]=fixed_new()
 	if base_nibble(65)!=10 or base_hex_digit(n: 15, upper: false)!=102: return false
 	if base_padded(x: 65535, hex: true, upper: true, width: 4, at: 0, edit dst: tmp.as_mut_slice())!=4: return false
+	if base_hex4_strict(s: b"+000", at: 0)!=65536: return false
 	if base_hex4(s: tmp.as_slice(), at: 0)!=65535: return false
 	if base_encode_scalar(x: 0x3000, at: 0, edit dst: tmp.as_mut_slice())!=3 or not base_whitespace(0x3000): return false
 	if base_unquote(s: b"\"a\",", start: 0, edit next: words.as_mut_slice(), edit dst: tmp.as_mut_slice())!=1 or words[0]!=3: return false

@@ -1,5 +1,9 @@
 pub fn test_ch_admit() -> bool:
 	var dst: FixedArray[u8, 320]=fixed_new()
+	if ch_diagnostic(code: 999, a: 0, b: 0, c: 0, edit dst: dst.as_mut_slice())!=999: return false
+	if ch_diagnostic(code: 110, a: 1, b: 999, c: 0, edit dst: dst.as_mut_slice().take_mut(63))!=110: return false
+	if dst[0]!=0: return false
+	if ch_diagnostic(code: 110, a: 1, b: 999, c: 0, edit dst: dst.as_mut_slice().take_mut(64))!=274877907054: return false
 	if ch_admit(target: b"native", edit dst: dst.as_mut_slice())!=0: return false
 	return ch_admit(target: b"wasm32-unknown-unknown", edit dst: dst.as_mut_slice())==12884901888
 

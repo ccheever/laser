@@ -36,7 +36,13 @@
                 6=>return Ok(report.unwrap()),
                 7=>{
                     let (owner,id)=difference.unwrap();
-                    let look=self.world.schema.name(id).map_or(format!("{id:#018x}"),str::to_owned);
+                    let name=self.world.schema.name(id);
+                    let bytes=name.unwrap_or_default().as_bytes();
+                    let mut dst=vec![0;bytes.len().max(18)];
+                    let n=crate::kv::gc_views_look_name(name.is_some(),bytes,id,&mut dst).unwrap();
+                    assert_ne!(n,u32::MAX);
+                    dst.truncate(n as usize);
+                    let look=String::from_utf8(dst).unwrap();
                     return Err(PresentMismatch{owner,look});
                 }
                 _=>unreachable!(),
