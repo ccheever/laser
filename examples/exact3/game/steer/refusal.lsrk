@@ -2,8 +2,9 @@
 // The caller retains raw values for typed arguments including NaN payloads.
 @export_abi
 pub fn st_scalar(x: u32) -> u32:
+	let st_zero: f32=ST_ZERO
 	let f=f32_from_bits(x)
-	if not gm_finite(f) or f<ST_ZERO: return 342
+	if not gm_finite(f) or f<st_zero: return 342
 	return 0
 
 @export_abi
@@ -13,24 +14,92 @@ pub fn st_vector(x,y,z: u32) -> u32:
 
 @export_abi
 pub fn st_rotation(x,y,z,w: u32) -> u32:
+	let st_tol: f32=ST_TOL
 	if st_vector(x:,y:,z:)!=0 or not gm_finite(f32_from_bits(w)): return 344
 	let a=f32_to_f64(f32_from_bits(x))
 	let b=f32_to_f64(f32_from_bits(y))
 	let c=f32_to_f64(f32_from_bits(z))
 	let d=f32_to_f64(f32_from_bits(w))
 	let diff=f64_sqrt(a*a+b*b+c*c+d*d)-1.0
-	let tolerance=f32_to_f64(ST_TOL)
+	let tolerance=f32_to_f64(st_tol)
 	if diff< -tolerance or diff>tolerance: return 344
 	return 0
 
 @export_abi
 pub fn st_radial(slow,reached: u32) -> u32:
+	let st_zero: f32=ST_ZERO
 	let r=f32_from_bits(slow)
-	if r==ST_ZERO or r>f32_from_bits(reached): return 0
+	if r==st_zero or r>f32_from_bits(reached): return 0
 	return 345
 
 @export_abi
 pub fn st_cursor(n,index: u64) -> u32:
 	if n==0: return 346
 	if index>=n: return 347
+	return 0
+
+// Receipt arguments arrive in preorder, with eight-byte numeric slots
+// and length-prefixed byte spans. The caller retains the raw float payloads.
+@export_abi
+pub fn st_receipt(args: Slice[u8],edit dst: MutSlice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p: u32=0
+	while i<args.len:
+		let tag=as_u32(args[i])
+		i+=1
+		if tag==5 or tag==0:
+			if (tag==0)!=(i==1) or args.len-i<5 or args[i]!=69: return GD_NONE
+			for k in 1..<5:
+				if args[i+k]<48 or args[i+k]>57: return GD_NONE
+			let code=args.tail(i)
+			p=gd_refusal(edit dst:,pos: p,code: code.take(5),nested: tag==5)
+			i+=5
+		else:
+			if i==1 or args.len-i<8: return GD_NONE
+			let bits=args.read_u64_le(i)
+			i+=8
+			if tag==3 or tag==6:
+				if bits>as_u64(args.len-i): return GD_NONE
+				let data=args.tail(i)
+				p=gd_argument(edit dst:,pos: p,tag:,bits: 0,data: data.take(as_u32(bits)))
+				i+=as_u32(bits)
+			else:
+				p=gd_argument(edit dst:,pos: p,tag:,bits:,data: b"")
+		if p==GD_NONE: return GD_NONE
+	if p==0: return GD_NONE
+	return p
+
+// Closed diagnostic table. Slots are the names below, independent of code order.
+@export_abi
+pub fn st_diagnostic(slot,arity: u32) -> u32:
+	if slot==0 and arity==2: return 345 // arrive_slow_radius
+	if slot==1 and arity==2: return 351 // blend_weight
+	if slot==2 and arity==6: return 350 // cand_facing
+	if slot==3 and arity==5: return 349 // cand_vel
+	if slot==4 and arity==0: return 346 // follow_empty
+	if slot==5 and arity==2: return 347 // follow_idx
+	if slot==6 and arity==4: return 348 // follow_waypoint
+	if slot==7 and arity==1: return 340 // hz_zero
+	if slot==8 and arity==2: return 342 // negative_scalar
+	if slot==9 and arity==4: return 343 // non_finite_translation
+	if slot==10 and arity==4: return 341 // non_finite_vec
+	if slot==11 and arity==5: return 344 // non_unit_rotation
+	if slot==12 and arity==0: return 352 // priority_empty
+	if slot==13 and arity==3: return 354 // priority_plane
+	if slot==14 and arity==3: return 353 // priority_speed
+	if slot==15 and arity==6: return 355 // priority_tilt
+	if slot==16 and arity==2: return 356 // school_len
+	if slot==17 and arity==3: return 357 // school_missing_pose
+	return 0
+
+// The host classifies an opaque panic as absent, shared Refusal, or other.
+// Never accept a raw byte vector as a Refusal, even for identical bytes.
+@export_abi
+pub fn st_payload(kind: u32,got,want: Slice[u8]) -> u32:
+	if kind==0: return 1
+	if kind!=1: return 2
+	if got.len!=want.len: return 3
+	for i in 0..<got.len:
+		if got[i]!=want[i]: return 3
 	return 0

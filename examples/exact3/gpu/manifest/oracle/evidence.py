@@ -12,10 +12,31 @@ def proof(name,pattern):
 v=list(vectors())
 n=len(v)
 cases=collections.Counter(x[-1] for x in v if '::' in x[-1])
-assert len(cases)==23 and len([x for x in v if len(x[2])==1000000])==1
-assert counts('stock')==counts('record')==[23]
-assert counts('integration')==[23,11,5]
-assert '691 refused mutations' in log('integration')
+def test_names(name):
+    return set(re.findall(r'^test (\S+) \.\.\. ',log(name),re.M))
+stock=test_names('stock')
+assert stock and stock==test_names('record')==set(cases)
+assert stock<=test_names('integration')
+assert counts('stock')==counts('record')==[len(stock)]
+manifest,unit,integration=counts('integration')
+assert manifest==len(stock) and unit and integration
+corruptions=int(re.search(r'(\d+) refused mutations across',log('integration')).group(1))
+assert corruptions and corruptions==int(re.search(r'(\d+) refused mutations across',log('stock')).group(1))
+replay=(S/'replay.lsrk').read_text()
+frames=0
+for literal in re.findall(r'return gm_replay\(b"([^"]+)"\)',replay):
+    buf=bytes.fromhex(literal.replace('\\x',''))
+    while buf:
+        import struct
+        op,cfg,size,status,m=struct.unpack_from('<5I',buf)
+        frames+=1
+        buf=buf[20+size+m:]
+checkpoints=len(re.findall('^pub fn test_gm_sha_',replay,re.M))
+assert checkpoints and (S/'checkpoints').stat().st_size==(checkpoints+1)*32
+long_calls=log('pilot').splitlines().count('Pilot million-byte FIPS passed')
+assert long_calls==sum(len(x[2])==1000000 for x in v) and frames+long_calls==n
+scale=log('scale').splitlines()
+assert scale and all('Rust ' in row and 'K ' in row for row in scale)
 assert f'{n} native vectors, 0 mismatches' in log('compare')
 assert f'{n} forced-check vectors matched' in log('sanitize')
 assert f'{n} Wasm vectors matched' in log('node')
@@ -25,15 +46,17 @@ assert passed==total and total==len(re.findall(r'^pub fn test_', (S/'replay.lsrk
 mutants=Path('oracle/mutations.tsv').read_text().splitlines()
 assert log('mutations').splitlines()==[m.split('\t')[0]+' refused' for m in mutants]
 rows=list(csv.DictReader(open('coverage.csv')))
-assert len(rows)==13 and sum(int(row['rust_lines']) for row in rows)==2632
+tree=Path(os.environ['RUST_TREE'])
+files={str(p.relative_to(tree)) for p in (tree/'gpu/manifest').rglob('*.rs')}
+assert len(rows)==len(files) and files=={r['rust_path'] for r in rows}
 for row in rows:
-    src=Path(os.environ['LANE_ROOT'])/'rust'/row['rust_path']
-    assert len(src.read_bytes().split(b'\n'))==int(row['rust_lines'])
+    src=tree/row['rust_path']
+    assert src.read_bytes().count(b'\n')==int(row['rust_lines'])
     assert all(Path(path).exists() for path in row['k_paths'].split())
     assert 0<=int(row['rung'])<=3
 data={
  'crate':'exact-gpu-manifest','rust_pin':os.environ['EXACT3_PIN'],
- 'compiler_pin':(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+ 'compiler_pin':os.environ['GM_PIN'],
  'host':platform.platform(),'command':'./check.sh','joined_sha256':digest(S/'gm.lsrk'),
  'rungs':{
   '1':{
@@ -41,12 +64,16 @@ data={
    'native64':proof('native',r'(\d+)/(\d+) CheckIr sites approved by Lean'),
    'wasm32':proof('wasm',r'LEAN (\d+)/(\d+)')},
   '2':{
-   'commands':['cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored','bash oracle/record.sh','python3 oracle/replay.py','laser test replay.lsrk','bash oracle/pilot.sh','compare','sanitize < vectors','python3 oracle/mutations.py','node oracle/wasm.js'],
-   'stock_tests':23,'case_calls':dict(sorted(cases.items())),'operation_counts':dict(sorted(collections.Counter(x[0] for x in v).items())),
-   'vectors':n,'vector_sha256':digest(S/'vectors'),'laser_test':total,'fips_checkpoints':123,'pilot_unsplit_long_calls':1,
+   'commands':['cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','bash oracle/record.sh','python3 oracle/replay.py','laser test replay.lsrk','bash oracle/pilot.sh','compare','sanitize < vectors','bash oracle/scale.sh','python3 oracle/mutations.py','node oracle/wasm.js'],
+   'stock_tests':len(stock),'case_calls':dict(sorted(cases.items())),'operation_counts':dict(sorted(collections.Counter(x[0] for x in v).items())),
+   'vectors':n,'vector_sha256':digest(S/'vectors'),'laser_test':total,'laser_test_frames':frames,'fips_checkpoints':checkpoints,'pilot_unsplit_long_calls':long_calls,'scale_cases':len(scale),
    'native64':n,'forced_asan_ubsan':n,'wasm32':n,'mutations_refused':len(mutants)},
-  '3':{'commands':['bash oracle/integrate.sh','cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture','cargo test --offline --locked --release -p exact-gpu-bake'],
-       'manifest':23,'corruptions':691,'dependent':'exact-gpu-bake','unit':11,'integration':5},
+  '3':{'commands':['bash oracle/integrate.sh','cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','cargo test --offline --locked --release -p exact-gpu-bake'],
+       'manifest':manifest,'corruptions':corruptions,'dependent':'exact-gpu-bake','unit':unit,'integration':integration},
  }}
-Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+import tempfile
+with tempfile.NamedTemporaryFile(mode='w',dir='.',delete=False) as f:
+    f.write(json.dumps(data,indent=2)+'\n')
+os.chmod(f.name,0o644)
+os.replace(f.name,'evidence.json')
 print('Rungs 1 through 3 passed')

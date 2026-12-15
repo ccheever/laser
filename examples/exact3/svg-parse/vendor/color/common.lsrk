@@ -19,11 +19,6 @@ const COLOR_HDR_LINEAR: u32=15
 const COLOR_HSL: u32=16
 const COLOR_HWB: u32=17
 
-record ColorTriple:
-	x: f64
-	y: f64
-	z: f64
-
 fn color_magnitude(v: f64) -> f64:
 	facets no_gc
 	return f64_from_bits(f64_to_bits(v)&0x7fffffffffffffff)
@@ -114,8 +109,3 @@ fn color_byte(v: f64) -> u32:
 fn color_pack(t: ColorTriple) -> u32:
 	facets no_gc
 	return (color_byte(v: t.x)<<16)|(color_byte(v: t.y)<<8)|color_byte(v: t.z)
-
-record ColorPixel:
-	alpha: f64
-	rgb: u32
-

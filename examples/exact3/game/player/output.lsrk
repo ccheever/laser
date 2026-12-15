@@ -36,3 +36,42 @@ pub fn ply_stereo(left, right: Slice[f32], edit dst: Slice[f32]) -> u32:
 		dst[2*i]=left.at(i)
 		dst[2*i+1]=right.at(i)
 	return left.len
+
+// 0 complete, 1 busy, 2 mismatch, 3 try mixer, 4 drain ring,
+// 5 render a block, 6 publish the completed frame count.
+@export_abi
+pub fn ply_callback(total: u64, active, rate, slot, phase: u32, offset: u64, locked, present: bool) -> PlyCallback:
+	var r=PlyCallback(action: 0, offset:, frames: 0)
+	if phase==0:
+		r.action=ply_render(total:, active:, rate:, busy: false)
+		return r
+	if phase==3:
+		r.action=4
+		if not locked: r.action=1
+		else if slot!=rate or not present: r.action=2
+		return r
+	if offset>=total:
+		r.action=6
+		return r
+	r.action=5
+	r.frames=ply_chunk(total-offset)
+	return r
+
+@export_abi
+pub fn ply_channel(edit dst: Slice[f32], src: Slice[f32], at: u32) -> u32:
+	if at>dst.len or src.len>dst.len-at: return 0
+	for i in 0..<src.len:
+		dst[at+i]=src.at(i)
+	return src.len
+
+@export_abi
+pub fn ply_silence_tail(edit dst: Slice[f32], used: u32) -> u32:
+	let zero: f32=0.0
+	if used>=dst.len: return 0
+	for i in used..<dst.len:
+		dst[i]=zero
+	return dst.len-used
+
+@export_abi
+pub fn ply_generation(current, expected: u32) -> bool:
+	return current==expected

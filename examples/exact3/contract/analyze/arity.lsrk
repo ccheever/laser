@@ -252,10 +252,26 @@ fn ca_arity(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u3
 				continue
 			while i!=0 and i!=view:
 				if ca_tag(x:, i:)==CA_USE:
+					// Explicit arguments follow the callee declaration order.
+					// Ambient channels follow the provider map's byte order.
+					let target=ca_find(x:, root: 1, tag: CA_COMPONENT, key: i)
 					var j: u32=3
 					while j<w[0]:
-						if not ca_connect(x:, c:, scoped:, node: i, id: j, edit w:): return CA_FULL
+						if w[j]==target and ca_tag(x:, i: w[j+1])==CA_PROP:
+							if not ca_connect(x:, c:, scoped:, node: i, id: j, edit w:): return CA_FULL
 						j+=10
+					var last: u32=0
+					while true:
+						var selected: u32=0
+						j=3
+						while j<w[0]:
+							let key=w[j+1]
+							if w[j]==target and ca_tag(x:, i: key)==CA_INJECT and (last==0 or ca_before(x:, a: last, b: key)):
+								if selected==0 or ca_before(x:, a: key, b: w[selected+1]): selected=j
+							j+=10
+						if selected==0: break
+						if not ca_connect(x:, c:, scoped:, node: i, id: selected, edit w:): return CA_FULL
+						last=w[selected+1]
 				if ca_next(x:, i:)!=0: break
 				i=ca_parent(x:, i:)
 			if i==view: break

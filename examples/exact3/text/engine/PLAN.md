@@ -13,7 +13,7 @@ for a missing producer. The lead reconciles requests to extend the schema.
 
 | Group | Files | Needs | Provides |
 |---|---|---|---|
-| core (lead) | src/lib, src/work, src/grapheme, src/linebreak, tests/unicode_conformance, tests/support/mod | base 002, text/tables, layout budget | TeWork, chunked parts, grapheme boundaries, UAX 14 tokens, states and opportunities. Lead combines Unicode results with bidi. Test support stays Rust. |
+| core (lead) | src/lib, src/work, src/grapheme, src/linebreak, tests/unicode_conformance, tests/support/mod | base 003, text/tables, layout budget | TeWork, chunked parts, grapheme boundaries, UAX 14 tokens, states and opportunities. Lead combines Unicode results with bidi. Test support stays Rust. |
 | flow | src/items, src/whitespace, tests/collapse_normal | core, layout styles | te_items_push and te_items_push_text collect TeItem with source map and open stack. te_phase_one produces TeFlow and TeCell tables. te_phase_two returns trailing tag. te_collapse_normal returns borrowed or owned UTF-8. |
 | bidi | src/bidi, src/bidi/sequence | core, flow for visual places | te_resolve and te_resume publish TeParagraph from bytes with optional base or TeCheckpoint. te_visual_step advances TeVisualOrder by one transition, yielding TeVisualLine. Supply L1/L2 and class vectors to core. |
 | css | src/linebreak/css | core, flow | te_tailored consumes bytes, TeCssLineBreakConfig and word offsets. te_for_flow consumes flow, styles, clusters, restart and place flags, requests segmentation, returns TeCssBreak and LaSegmentation spans. |
@@ -61,7 +61,7 @@ checks tags and bounds before constructing or accepting any private state.
 * Native scalar/slice exports can import their schema directly. Stage the
   unmodified base text module alongside them. For tests and record, edit,
   arena or sum calls, join once in scratch. Order is base text, Unicode ROM
-  and table functions (vendor/tables/assemble.py), vendor/layout/shared.lsrk
+  and table functions (oracle/assemble.py), vendor/layout/shared.lsrk
   and used layout helpers, shared.lsrk, requested groups as above, tests.
   Remove only resolved sibling imports. Layout's nested types and sums
   still require the join. No duplicate La or Te definitions or edited vendor.

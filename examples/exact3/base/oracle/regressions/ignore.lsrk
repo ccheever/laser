@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_base_ignore_storage() -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u8, 1]=fixed_new()
+	var st: FixedArray[u32, 135]=fixed_new()
+	let s: Slice[u8]=b"{\"x\": [[1]]}"
+	if base_skip_field(s:, edit state: st.as_mut_slice(), edit stack: stack.as_mut_slice())!=-2: return false
+	st[0]=4
+	st[2]=3
+	if base_skip_field(s:, edit state: st.as_mut_slice(), edit stack: stack.as_mut_slice())!=-1: return false
+	if st[0]!=4 or st[2]!=3: return false
+	if base_skip_field(s: b"{\"x\": 1}", edit state: st.as_mut_slice(), edit stack: stack.as_mut_slice())!=7: return false
+	return st[0]==7 and st[2]==1

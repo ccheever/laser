@@ -1,0 +1,40 @@
+// Rust's completion_matrix selects a group once per configuration and
+// checks three comparison flags per row. The low bits carry those flags.
+fn ea_matrix(name, kind, protocols: Slice[u8], absent, native: bool) -> u32:
+	facets no_gc, fuel
+	if absent:
+		if protocols.len!=0: return 255
+		return 0
+	if base_compare(a: kind, b: b"executor reply")==0 and base_compare(a: name, b: b"x-draw")==0: return 8+7
+	if base_compare(a: kind, b: b"durable receiver")==0: return 16+7
+	if base_compare(a: kind, b: b"one-shot reply")==0: return 24+7
+	if base_compare(a: kind, b: b"executor reply")==0: return 24+7
+	if base_compare(a: kind, b: b"browser reply")==0: return 24+7
+	if base_compare(a: kind, b: b"clock")==0: return 32+7
+	let input=base_compare(a: kind, b: b"input")==0
+	if input:
+		if base_compare(a: name, b: b"b-shown")==0: return 40+7
+		if base_compare(a: name, b: b"e-native-key")==0 or base_compare(a: name, b: b"e-native-hover")==0: return 48+7
+		if base_compare(a: name, b: b"e-native-submit")==0: return 56+7
+		if base_find(s: name, needle: b"e-native-", start: 0)==0: return 64+7
+		if base_compare(a: name, b: b"e-dialog-acknowledgement")==0:
+			if not native: return 120
+			return 72+3
+	if base_compare(a: kind, b: b"input policy")==0: return 80+6
+	if base_compare(a: kind, b: b"host fact")==0:
+		if base_compare(a: name, b: b"f-presented-dialogs")==0:
+			if not native: return 120
+			return 72
+		if base_compare(a: name, b: b"f-session-activity")==0: return 88
+		return 96+7
+	if input or base_compare(a: kind, b: b"browser event")==0:
+		if base_find(s: protocols, needle: b"::Observed\x00", start: 0)>=0: return 104+7
+		if base_find(s: protocols, needle: b"::Shown\x00", start: 0)>=0: return 40+6
+	if input: return 112
+	return 255
+
+fn ea_drawing_selected(canvas: bool, protocols: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let reply=base_find(s: protocols, needle: b"exact_engine_api::Reply::Drawn\x00", start: 0)>=0
+	let receiver=base_find(s: protocols, needle: b"exact_engine_api::Draws::take_draws\x00", start: 0)>=0
+	return reply==canvas and receiver==canvas

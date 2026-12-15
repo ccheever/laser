@@ -1,0 +1,358 @@
+{
+  "a_duplicate_reply_after_forgetting_uses_the_absolute_index": [
+    5,
+    "5acf3bf196540b8b4c37aa78cad8eedc4598cf453d71ebcee21be09240351abe"
+  ],
+  "a_refusal_that_clones_history_exceeds_the_budget": [
+    6,
+    "140599bcfbe3ba597d5bff92ff3f45645121a7dd502b7141f0a4252c360da7c6"
+  ],
+  "a_refused_completion_does_not_materialize_history": [
+    6,
+    "140599bcfbe3ba597d5bff92ff3f45645121a7dd502b7141f0a4252c360da7c6"
+  ],
+  "an_outer_loader_holds_a_reply_for_a_wrapped_lifecycle": [
+    8,
+    "69f6572bed48a1879f1939f65ea550238a0c7899f8758fd3170c3617dfb9c61c"
+  ],
+  "cancellation_and_the_retired_owners_verdict_end_a_held_reply": [
+    9,
+    "195c10c5df6b5e22ecc6b4670eac2d83f09a9231f1991ef024629c5529a68753"
+  ],
+  "cases_tests::cases_agree_with_the_copied_fault_table": [
+    120,
+    "89a983b6d2167348c80146627d8e948fb85c866361ed4bfeb0e382a3153076f6"
+  ],
+  "each_suspended_drive_offers_each_held_reply_once_at_both_sizes": [
+    35,
+    "f510537dfcdbdd40c7fd458d39b3845b16e39c54bf06b749109d92d0e1f247c6"
+  ],
+  "exls::tests::exls_encodes_apps_shop_and_notes_and_omits_hello": [
+    5,
+    "dfaf72ca3f4e41485d7f805c7bb66806087522539d750ab32e7436cc4405876f"
+  ],
+  "exls::tests::exls_url_admission_parses_authority_and_refuses_loopback_prefix_bypasses": [
+    56,
+    "b53772ea8e9df0ee91c86df45085c5b37ee0e6b7d14ab1bc34b92d23b0cd160a"
+  ],
+  "exls::tests::seeded_exls_refuses_tampered_digest_crlf_headers_http_scheme_and_trailing_bytes": [
+    8,
+    "1f4e5cb2f8d387e1e47e6d2b60cd5fcad8af1ec5acae459efe98fe20d4e3c9ea"
+  ],
+  "exls::tests::sha256_matches_nist_abc_vector": [
+    1,
+    "eac72c4425f5ea27c608894727a3096ca464415d42a12aae00597efb7bae589b"
+  ],
+  "held_replies_keep_their_ready_order_ahead_of_new_answers": [
+    7,
+    "e11cf3000e80a0f959f7dcfd432a453f111a4736768e95e18224b4ff893310c8"
+  ],
+  "launch::tests::apps_shop_derives_readonly_graphql_home_post_matching_core_open": [
+    1,
+    "f7246124f1b31b35832fdd6e63c78cb33f6941aa4305b6cd94a78e9b388962f8"
+  ],
+  "launch::tests::graphql_mutation_and_multi_op_post_refused_in_launch_set": [
+    0,
+    "719d8b7d44e4c701ad187500936315ece24709f885fa44dd380a76ecbe4d6b40"
+  ],
+  "launch::tests::requests_derives_unconditional_get_from_encoded_plan": [
+    2,
+    "3b80c7e240d1a940466a3b757dd1630a08dcdac697b15737504256f7d4b32639"
+  ],
+  "launch_equality_admits_the_pairs_the_machine_compares": [
+    95,
+    "c9b800bb705354f1c41b4d7209834b0b4ef266ff03540346bcaaa02502b331c3"
+  ],
+  "launch_rows_equal_what_open_asks_on_every_app": [
+    669,
+    "f9a85b0f4b80639bedd25098b506182be6cdc7c90673fca6cf75e34b53cba728"
+  ],
+  "launch_rows_equal_what_open_asks_on_the_fixtures": [
+    909,
+    "0fb7e5a1ade003e02c9079db6cc07aa52362c172544e3d68039fa48434d812e6"
+  ],
+  "launch_seed_a_doubled_open_is_refused": [
+    0,
+    "719d8b7d44e4c701ad187500936315ece24709f885fa44dd380a76ecbe4d6b40"
+  ],
+  "loaded_forget_turns_prunes_refused_and_preserves_indices": [
+    827,
+    "3b4debffa68cdb1ef9f007eb2934638f80759757066f0cfd6a9c917e4c8fcc5e"
+  ],
+  "ordinary_delivery_moves_the_transport_buffer_at_both_sizes": [
+    20,
+    "16030511b3571f6dafd8b84be09142c340c4b8c1893deb7ac93b2225fc078bdb"
+  ],
+  "replay_of_a_loader_journal_across_suspension_reproduces_the_resumed_turn": [
+    1,
+    "286c2e96c34d6ad6b7b15bbd342c467e3a800a6a1b51076a735d5f3b137a7614"
+  ],
+  "rfc1240_tests::age_exhausting_stale_while_revalidate_never_grants_fresh_stale_window": [
+    44,
+    "031b4a7893a19eab03bf5d48aa202844cfe9fed2ccc6b614ac9c225240e5cfd6"
+  ],
+  "rfc1240_tests::bounded_lru_evicts_cold_entries_retains_hot_and_w1_seed": [
+    509,
+    "e9eaf34c67eda7b25aeba6905fa83c70e55814ab643573f55b8bf0e17abbbca1"
+  ],
+  "rfc1240_tests::cancelling_last_coalesced_waiter_aborts_wire_once": [
+    6,
+    "24a4b523ec67bad73d738badad357a6b2a01967caa829e8f638aeaa0a68f6268"
+  ],
+  "rfc1240_tests::forced_get_never_joins_older_flight_and_w1_seed": [
+    15,
+    "8bb83ca591202e3f14a77c940b7b3227c7fbcbd3bb380322876085d5250925b2"
+  ],
+  "rfc1240_tests::graphql_post_coalesces_caches_revalidates_and_isolates_bodies_1240_004": [
+    25,
+    "2087e685a52fe410dbeb0cb1a1f9873bc17bd6efffd40ebc8b0e5a1bd8dbcdf2"
+  ],
+  "rfc1240_tests::inflight_get_coalescing_with_independent_leases_and_w1_seed": [
+    25,
+    "ed90ee03b038443562d3980ef6384819ad80e1c132762b4bd78afa183d706dc8"
+  ],
+  "rfc1240_tests::late_get_with_no_store_does_not_evict_newer_forced_refresh": [
+    10,
+    "0a8c36b6c4a1ff190ffaf20d814a90f103febd84a504f847335352f0b668b8ca"
+  ],
+  "rfc1240_tests::loaded_live_clock_expires_max_age_and_monotonic_guard_holds": [
+    2,
+    "3c81ee919370454a8d8904f02295a847455e0639a37fe14f2db639ffe8412c91"
+  ],
+  "rfc1240_tests::lru_eviction_of_many_small_entries_by_large_entry_is_proportional_and_exact": [
+    2008,
+    "87b77b7f48b6da059d21cfd32fd07e7ff003576f287b8275f1e61faa43a6f332"
+  ],
+  "rfc1240_tests::oversized_mutation_preserves_related_location_and_content_location_invalidations": [
+    16,
+    "6361c1d68ffe27e48e7b6b7123a607a60ddd4bb96e6888be61f6537e0072e481"
+  ],
+  "rfc1240_tests::relative_and_normalized_location_headers_invalidate_same_origin_entries_only": [
+    48,
+    "c7e8569e7ffa83b76ca74cb4aea2858de4b623aaa2aa1aae8f9ce4356184362d"
+  ],
+  "rfc1240_tests::rfc9111_age_subtraction_and_304_revalidation_with_w1_seeds": [
+    30,
+    "be55f0f608cabfedf36b0a89ec48b2f69cdf7097d2858ae707d9bbeb72c1b856"
+  ],
+  "rfc1240_tests::rfc9111_no_cache_with_etag_revalidates_via_304": [
+    9,
+    "6a03e7aab74ce291b0b49888031320023cf1c2d54c2b24e30ee9c428b57fd1e0"
+  ],
+  "rfc1240_tests::rfc9111_refuses_non_cacheable_and_206_statuses_with_w1_seed": [
+    41,
+    "154d450c832a47595667c2713cdbc79402e6b4e3f0d1e3d83d55e5300c934c8d"
+  ],
+  "rfc1240_tests::rfc9111_stale_while_revalidate_and_must_revalidate_with_w1_seed": [
+    36,
+    "9decf72556b17e99383387f85ed70dbc556638b4c96c2653171e90a2e99d7e23"
+  ],
+  "rfc1240_tests::rfc9111_vary_star_never_reused_with_w1_seed": [
+    13,
+    "2a0cea333ae944f9fe5cc1d6ed7ea6388360c5d942dd03807fe6e63756a60a87"
+  ],
+  "rfc1240_tests::seeded_1240_001_all_loader_mutations_refused": [
+    326,
+    "ea23669ee03f1e6d69c410520de39a9f7d3dbfd3d84e38be0832cc22260fdd95"
+  ],
+  "rfc1240_tests::unsafe_methods_with_cacheable_true_refused_and_caller_conditional_safe_1240_004": [
+    41,
+    "60d62c03c487656c093dfb9e33acdbd04ccd443e03b3a275a9d76b97e30fd433"
+  ],
+  "seeded_body_copy_fails_the_delivery_allocation_check": [
+    20,
+    "16030511b3571f6dafd8b84be09142c340c4b8c1893deb7ac93b2225fc078bdb"
+  ],
+  "settling_new_transport_answers_offers_older_held_replies_once": [
+    6,
+    "a44689274e0ee3df95512ea23dc28a52911650a4376075abf52a77558344bc9e"
+  ],
+  "sim_tests::deterministic_fault_simulation_holds_paired_invariants": [
+    13068,
+    "958d658c182c69b5d7379b5e033231b0719f34c453daf160aacecf96acd2131e"
+  ],
+  "sim_tests::seeded_duplicate_ready_id_trips_paired_invariants": [
+    4,
+    "b91639fdd850fd5c20014c65f90a85c8e03ac155bd4e6b23bb200edc9855b276"
+  ],
+  "sim_tests::seeded_stale_wire_index_trips_paired_invariants": [
+    3,
+    "06b2fb3036735c7581424d6c60f49fe9162524c15cae4d4d7c21a36e2dc9e69d"
+  ],
+  "sim_tests::seeded_unpruned_refused_history_exceeds_o1_bound": [
+    103,
+    "ad7d6a3fcf3cba62f685fe5ca5186bfab7ec9488fff8ffba9e342ab92552fd55"
+  ],
+  "suspended_reply_commits_once_on_the_first_resumed_drive": [
+    4,
+    "9a270fc2be09553fcf76c2061d6f7ee9f068124f07253347dde0c0e0f59cba48"
+  ],
+  "tests::a_get_released_beside_a_newer_answer_reads_the_newer_one": [
+    14,
+    "70436b3e366e59e2398a1e69763cf9eefceb5dc6a1028d291311916495276f98"
+  ],
+  "tests::a_get_served_during_suspension_reads_the_held_response": [
+    12,
+    "019b3cf0b664b87e139e4fe32c57805a3292e5bf7e00df562d63f27131a27aab"
+  ],
+  "tests::a_later_transport_pass_reports_only_newly_held_replies": [
+    14,
+    "0142e7cbddabc4891e24b33926c3f9e01d0f2c060607216fab2c433f55c41cdf"
+  ],
+  "tests::batched_completions_keep_arrival_order_and_duplicates_are_consumed": [
+    11,
+    "ba4b66ee06785cacb083551a4ce1667ecadac26c498c2d1d87afd8a233fa68f0"
+  ],
+  "tests::body_ceiling_names_bound_and_measured_size": [
+    5,
+    "1499b644e4e8f41b2de5036eeff110d3409227c20e9cdc8a1fd672aa47f827be"
+  ],
+  "tests::cache_reuses_expires_and_forces": [
+    13,
+    "e0d2db987e8021a0351fce80c1128f2ccbfe1748ba3896ae236744fd6f0a87e7"
+  ],
+  "tests::cancellation_aborts_once_and_refuses_late_completion": [
+    8,
+    "c988598b9665904fce963c77c3d049c90c192838f50d49325e1bd1571a372472"
+  ],
+  "tests::cancellation_before_pump_discards_delivery_but_keeps_the_server_answer": [
+    7,
+    "bd30400e764a6082f9b539182499ba2f5410c5b5f959b95dbb65a1d87ee0e3e1"
+  ],
+  "tests::cancellation_survives_a_removed_ready_flight": [
+    8,
+    "54cc52d4a2cab2375c6a87e1dc61764b241e81b6af43415c5abd2a73fe08aa23"
+  ],
+  "tests::fault_kinds_reach_the_app_as_the_copied_runner_classifies_them": [
+    40,
+    "015d0a22c81286343a138255ba67e7f4c65a622e307cb13193177c5bafa6d710"
+  ],
+  "tests::foreign_tokens_are_refused_and_teardown_settles_parked_as_failure": [
+    8,
+    "2e63047bfb45eef929752aa522508fb836e5804c1a4110eaffd2bf267dc048bf"
+  ],
+  "tests::header_partitions_and_bad_freshness_never_reuse": [
+    35,
+    "d99304d581b4c1de5d26f91d69e005e6f5f8daf74c3609a56c175fcdc1441fae"
+  ],
+  "tests::held_responses_update_storage_once_even_when_an_exchange_is_cancelled": [
+    34,
+    "de7cc4d126aebcb590a7de83155795b9e908891aaa6c9c4c0a0c3fd3de0bec2f"
+  ],
+  "tests::invalid_fault_rows_are_refused_with_the_fix": [
+    4,
+    "1c0cc08393aebd36ef1577266eb2ecb955c11cb8c70277de2773f1d6b51c0490"
+  ],
+  "tests::loaded_settle_delivers_due_fault_answers_through_the_loader": [
+    5,
+    "0a82c543e2a2ba9d79b0d8e0ae8c14f689674bb5f80f82ed999d55f317f3d261"
+  ],
+  "tests::no_store_replaces_a_stored_answer_and_body_at_bound_is_allowed": [
+    13,
+    "494b6353d28c6479b21a38fb52e7842bd5ac402bd29c497b5501f8790c0b56c0"
+  ],
+  "tests::notes_slice": [
+    1,
+    "dafc691d4e6b3c4c9db88a50f366a5deb5d35d8f826cdf6c750efc36530e0d88"
+  ],
+  "tests::oversized_successful_mutation_invalidates_and_delivers_failure": [
+    11,
+    "f31bdf13ba9b1d5fa48ac5197be32afc3aeff91ebb98425d54867de6a339e56c"
+  ],
+  "tests::parked_answers_reorder_forced_is_distinct_and_drop_fails_all": [
+    17,
+    "f1c8210bbd744b723bc925ab0f213002f391249a4232dde8f935628f90c62c88"
+  ],
+  "tests::patch_is_not_stored_and_invalidates_get": [
+    13,
+    "5d13da761cfcc15f2b672cda0d5adc634c5fdfdbb16d5b3f3b42deb6307c8135"
+  ],
+  "tests::seeded_body_ceiling_checks_nothing": [
+    5,
+    "1499b644e4e8f41b2de5036eeff110d3409227c20e9cdc8a1fd672aa47f827be"
+  ],
+  "tests::seeded_cancellation_does_not_abort": [
+    5,
+    "9f7e96b3c3ce035d08c4513b92ac03061e523528be981b0c2e135fe895b56969"
+  ],
+  "tests::seeded_cancellation_is_lost_before_released_work": [
+    10,
+    "a9707f5ac8378754ddaa2df093a361b5d39b1e34a528672037ecbe725a1e0bb3"
+  ],
+  "tests::seeded_fault_kinds_are_flattened": [
+    16,
+    "36b8316e2e9e160eff8e1c0a8a74baed3817e6a09956cc070b134626bcb59031"
+  ],
+  "tests::seeded_fault_loses_its_answer": [
+    6,
+    "9bd5a268c14b482ca50f8c2353a64fcb2c3922451d18a16df646d8a95090a794"
+  ],
+  "tests::seeded_interrupted_notes_edit_preserves_the_repository": [
+    1,
+    "2d639c82451b1171404624551d22cdaa44edc1cd27260508e98bb857239f5aac"
+  ],
+  "tests::seeded_late_completion_is_delivered": [
+    8,
+    "9acb777b2af4256e1137f9ab7a85d33e3739390381d417862b0cbe25ed91484d"
+  ],
+  "tests::seeded_oversized_mutation_loses_invalidation": [
+    10,
+    "60485d9093cf0171b0061b56530a0875ff1485e35983c789f7257071887c00cf"
+  ],
+  "tests::seeded_patch_is_stored": [
+    10,
+    "147a07a4baa1c59a21fda3d965c48a4ab076d76e7ea19316ed7b4d489f430d05"
+  ],
+  "tests::seeded_settle_releases_parked": [
+    9,
+    "7a49fc2f3242a9dfb6ed9db9a81db401a18c264212b26d6b8e306b90a2a6f38c"
+  ],
+  "tests::seeded_slice_comparison_accepts_shared_failure": [
+    0,
+    "719d8b7d44e4c701ad187500936315ece24709f885fa44dd380a76ecbe4d6b40"
+  ],
+  "tests::seeded_storage_waits_for_delivery": [
+    41,
+    "f5d46418011c36d2d7cf26a8d36596daf055f156993a66579864268c8ee92d4a"
+  ],
+  "tests::seeded_store_ignores_forced": [
+    7,
+    "f387185aef9961a5640597bf41e8751767a01f0a17a409fb739441144d955af1"
+  ],
+  "tests::seeded_store_serves_stale": [
+    12,
+    "585b00b24e363f158fdb19b700212c6208f2d223c6081872de4e061f7f43f1fe"
+  ],
+  "tests::seeded_stored_delivery_reinstalls_an_old_answer": [
+    13,
+    "c5023d1cd0833b72301c08ab67c3521173ae5b085b5dbcbcbf0dd220fe110c50"
+  ],
+  "tests::settle_uses_caller_clock_and_reports_parked": [
+    11,
+    "71e4cfc7555d719a100e7f8781a30fd61fa0de70a0f9d98781934c22ec36b903"
+  ],
+  "tests::slice_comparison_refuses_unexpected_failures_on_either_side": [
+    0,
+    "719d8b7d44e4c701ad187500936315ece24709f885fa44dd380a76ecbe4d6b40"
+  ],
+  "tests::status_unreachable_and_dropped": [
+    18,
+    "d049e4f2546ab18bb602ee2957aaef0dde8f9110bb41fb85268c732dc181b10b"
+  ],
+  "tests::storage_follows_server_answers_despite_door_refusal": [
+    42,
+    "c4c80c87e840f28a3383468a524d7cc166f94654cc29f5660d9a8218aa9a2d32"
+  ],
+  "tests::stored_delivery_never_repopulates_an_invalidated_entry": [
+    14,
+    "2c102faf15ea542000b3095d58499102515cd4034986b77c925e897dd6630fc7"
+  ],
+  "tests::terminal_verdicts_end_held_exchanges": [
+    32,
+    "e314ea065d13a4a65058f8b5dc6e88ba85bc7ffbf720779525c30567a52ad29e"
+  ],
+  "tests::unannounced_suspension_ends_the_exchange": [
+    6,
+    "4a3b895f5b6c4dc46a39ec7b3826d3716f9e4f468dffa7f9f3c0cf4681ace754"
+  ]
+}

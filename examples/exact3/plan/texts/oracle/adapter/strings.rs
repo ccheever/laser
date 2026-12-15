@@ -1,6 +1,7 @@
 //! Rust representation of the K strings interface.
 use crate::{Plan, PlanError};
 pub(crate) mod wire;
+pub(crate) mod wasm;
 use wire::*;
 
 pub(crate) fn call(op: u32, data: &[u8]) -> Vec<u8> {

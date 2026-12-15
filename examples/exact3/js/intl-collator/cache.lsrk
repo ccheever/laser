@@ -1,0 +1,106 @@
+const JC_CAP: u32=64
+const JC_WIDTH: u32=13
+
+@export_abi
+pub fn jc_default_options() -> u32:
+	return 3
+
+@export_abi
+pub fn jc_builds(state: Slice[u32]) -> u64:
+	if state.len<2: return 0
+	return as_u64(state[0])|(as_u64(state[1])<<32)
+
+@export_abi
+pub fn jc_length(state: Slice[u32]) -> u32:
+	if state.len<3: return 0
+	return state[2]
+
+fn jc_hit(keys, key: Slice[u8], pos, len: u32) -> bool:
+	for i in 0..<len:
+		if keys[pos+i]!=key[i]: return false
+	return true
+
+fn jc_evict(edit state: Slice[u32], edit keys: Slice[u8]) -> bool:
+	let bytes=state[5]
+	let remain=state[3]-bytes
+	for i in 0..<remain:
+		keys[i]=keys[i+bytes]
+	let count=(JC_CAP-1)*JC_WIDTH
+	for i in 0..<count:
+		state[4+i]=state[4+JC_WIDTH+i]
+	for j in 0..<63:
+		let at=4+j*JC_WIDTH
+		state[at]=state[at]-bytes
+	state[3]=remain
+	state[2]-=1
+	return true
+
+fn jc_insert(edit state: Slice[u32], edit keys: Slice[u8], key: Slice[u8], k: JcKey, ids: Slice[u32]) -> u32:
+	var room=keys.len-state[3]
+	if state[2]==JC_CAP: room+=state[5]
+	if room<k.size: return 0
+	if state[2]==JC_CAP:
+		let ok=jc_evict(edit state:, edit keys:)
+	let at=4+state[2]*JC_WIDTH
+	let pos=state[3]
+	let size=k.size
+	for i in 0..<size:
+		keys[pos+i]=key[i]
+	state[at]=pos
+	state[at+1]=size
+	state[at+2]=k.option
+	state[at+3]=0
+	if k.numeric: state[at+3]=1
+	for j in 0..<9:
+		state[at+4+j]=ids[j]
+	state[3]=pos+size
+	state[2]+=1
+	state[0]=state[0]+%1
+	if state[0]==0: state[1]+=1
+	return at
+
+// Caller retains zero-initialized state and key storage together with the
+// immutable provider. On capacity failure relend a longer copy and retry.
+@export_abi
+pub fn jc_prepare(b: Slice[u8], table: Slice[u32], tag: Slice[u8], option: u32, edit state: Slice[u32], edit keys: Slice[u8], edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<836 or table.len<2: return 7
+	let k=jc_key(tag:, option:, edit key:)
+	if k.error!=0: return k.error
+	let len=state[2]
+	for i in 0..<len:
+		let at=4+i*JC_WIDTH
+		if state[at+1]!=k.size or state[at+2]!=option: continue
+		if jc_hit(keys:, key:, pos: state[at], len: k.size): return 16+at
+	var ids: FixedArray[u32, 9]=fixed_new()
+	let status=jc_resolve(b:, table:, key:, n: k.size, edit ids: ids.as_mut_slice())
+	if status!=0: return status
+	let data=jc_data(b:, table:, ids: ids.as_slice())
+	if not jc_valid(data): return 6
+	let slot=jc_insert(edit state:, edit keys:, key:, k:, ids: ids.as_slice())
+	if slot==0: return 7
+	var upper=(data.flags&1536)==1536
+	let size=k.size
+	for i in 0..<size:
+		if i+9<=size and key.eq_at(i,b"-kf-upper"): upper=true
+		if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")): upper=false
+	if upper: state[slot+3]+=2
+	return 16+slot
+
+@export_abi
+pub fn jc_compare(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: Slice[u8], edit chars: Slice[u32], edit left: Slice[u64], edit right: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if slot<20 or slot>=852: return 4
+	let at=slot-16
+	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
+	let ids=state.tail(at+4)
+	let data=jc_data(b:, table:, ids:)
+	let numeric=(state[at+3]&1)!=0
+	let upper=(state[at+3]&2)!=0
+	let ca=jc_decompose(b:, d: data, text: a, edit chars:)
+	if ca>chars.len: return 4
+	let na=jc_weights(b:, d: data, chars:, count: ca, numeric:, upper:, edit dst: left)
+	let cb=jc_decompose(b:, d: data, text: other, edit chars:)
+	if cb>chars.len: return 4
+	let nb=jc_weights(b:, d: data, chars:, count: cb, numeric:, upper:, edit dst: right)
+	return jc_order(a: left, na:, b: right, nb:, strength: state[at+2]&3, backwards: (data.flags&128)!=0)

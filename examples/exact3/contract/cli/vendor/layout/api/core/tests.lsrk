@@ -62,3 +62,27 @@ fn test_la_private_request_order() -> bool:
 	if la_forward_request(flow:, ready: 2, parent_position: LA_POSITION_RELATIVE)!=0: return false
 	flow.has_containing_block=true
 	return la_forward_request(flow:, ready: 0, parent_position: 0)==0
+
+fn test_la_marks_refusal_preserves_tree() -> bool:
+	facets no_gc, fuel
+	var state=la_node_marks_default()
+	var words: FixedArray[u64, 9]=fixed_new()
+	let first=LaNodeKey(index: 31, generation: 1)
+	let second=LaNodeKey(index: 31, generation: 2)
+	if la_node_marks_insert(edit marks: state, edit nodes: words.as_mut_slice().take_mut(2), key: first)!=LA_MARK_GROW: return false
+	if state.count!=0 or state.entries!=0: return false
+	if la_node_marks_insert(edit marks: state, edit nodes: words.as_mut_slice(), key: first)!=LA_MARK_INSERTED: return false
+	if la_node_marks_insert(edit marks: state, edit nodes: words.as_mut_slice().take_mut(8), key: second)!=LA_MARK_GROW: return false
+	if state.count!=1 or state.entries!=1: return false
+	if not la_node_marks_contains(marks: state, nodes: words.as_slice(), key: first): return false
+	if la_node_marks_contains(marks: state, nodes: words.as_slice(), key: second): return false
+	if la_node_marks_insert(edit marks: state, edit nodes: words.as_mut_slice(), key: second)!=LA_MARK_INSERTED: return false
+	return la_node_marks_contains(marks: state, nodes: words.as_slice(), key: second)
+
+fn test_la_marks_reclaim_threshold() -> bool:
+	facets no_gc
+	var small=LaNodeMarks(entries: 2047, count: 1024)
+	var large=LaNodeMarks(entries: 2049, count: 1025)
+	if la_node_marks_reclaim(edit marks: small)!=0: return false
+	if la_node_marks_reclaim(edit marks: large)!=9: return false
+	return small.count==0 and small.entries==0 and large.count==0 and large.entries==0

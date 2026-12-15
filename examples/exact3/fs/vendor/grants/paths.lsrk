@@ -120,7 +120,7 @@ fn gr_namespace_refusal(s: Slice[u8],read: bool) -> u32:
 	if not read and gr_starts(s:,p: b"bundle:/"): return 2
 	return 0
 
-fn gr_covers(a,b: Slice[u8]) -> bool:
+pub fn gr_covers(a,b: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a.len==0 or not gr_starts(s: b,p: a): return false
 	return a.len==b.len or a[a.len-1]==47 or b[a.len]==47

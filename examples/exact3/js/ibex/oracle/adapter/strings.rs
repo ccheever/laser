@@ -11,10 +11,11 @@ impl ReplyWriter {
 
     fn append_text(&mut self, bytes: &[u8], wide: bool) -> Result<(), ReplyDecodeErr> {
         let limit = self.limit_bytes;
-        let refused = || ReplyDecodeErr::Fault(RuntimeFault::MemoryLimitExceeded {
-            limit_bytes: limit,
-        });
-        let size = crate::k::ibx_measure(bytes, wide).map_err(|_| refused())? as usize;
+        let refused =
+            || ReplyDecodeErr::Fault(RuntimeFault::MemoryLimitExceeded { limit_bytes: limit });
+        let size =
+            crate::k::ibx_reservation(bytes, wide, limit.saturating_sub(self.out.len()) as u64)
+                .map_err(|_| refused())? as usize;
         if size == 0 {
             return Err(refused());
         }
@@ -23,7 +24,10 @@ impl ReplyWriter {
         self.out.resize(mark + size, 0);
         let tail = &mut self.out[mark..];
         match crate::k::ibx_string(bytes, wide, tail, 0, (limit - mark) as u64) {
-            Ok(n) if n as usize == size => Ok(()),
+            Ok(n) if n > 0 => {
+                self.out.truncate(mark + n as usize);
+                Ok(())
+            }
             _ => {
                 self.out.truncate(mark);
                 Err(refused())

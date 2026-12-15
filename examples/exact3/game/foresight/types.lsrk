@@ -22,3 +22,7 @@ record FsPlan:
 record FsQuota:
 	samples: u64
 	pages: u64
+
+record FsCarry:
+	request: u32
+	slot: u32

@@ -1,26 +1,22 @@
-"""Shared driver for the two crates of this lane. Run from either crate."""
+"""Shared driver for the two crates in this checkout. Run from either crate."""
 from pathlib import Path
 import hashlib, os, platform, shlex, shutil, subprocess as sp, sys, json, re
 
-root = Path.cwd()
-lane = Path(os.environ['LANE_ROOT'])
-rust = lane/'rust'
-actor = root.name == 'actor-api'
-crate = 'exact-data-actor-api' if actor else 'exact-explore'
-name = 'actor' if actor else 'explore'
-work = lane/'scratch'/name
-if sys.argv[1:]==['bench']: work=work.with_name(name+'-benchmark')
-work.mkdir(exist_ok=True)
-laser = os.environ['LASER']
+from portable import root,actor,name,crate,rust,laser,display,audit,prepare
+mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode not in ('check','record','bench','k-only') or len(sys.argv)>2:
+    raise SystemExit("usage: ./check.sh [record|bench|k-only]")
+work=prepare(mode)
 target = Path(os.environ['CARGO_TARGET_DIR'])/'release'
 evidence = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-                compiler_pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+                compiler_pin=os.environ.get("LASER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+                compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
                 host=platform.platform(), entry='./check.sh')
 def group(key):
     global results
     results = evidence[key] = dict(commands=[])
 def run(*cmd, refuse=False, **kw):
-    results['commands'].append(shlex.join(list(map(str,cmd))).replace(laser,'$LASER').replace(str(lane),'$LANE_ROOT'))
+    results['commands'].append(display(shlex.join(list(map(str,cmd)))).replace(sys.executable,'python3'))
     p=sp.run(cmd,stdout=sp.PIPE,stderr=sp.STDOUT,text=True,**kw)
     if (p.returncode==0)==refuse:
         print(p.stdout[-4000:])
@@ -41,12 +37,28 @@ def rustc(src,out,link=False):
     for d in target.glob('build/*/*/out'):
         args+=['-L','dependency='+str(d)]
     run('rustc','--edition=2021','-Cpanic=abort','-Clto=thin','-O',root/src,'-L','dependency='+str(target/'deps'),*args,'-o',out,cwd=rust)
+def wasm(tests):
+    run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304','-o',work/'vectors.wasm')
+    return int(run('node',Path(__file__).with_name('wasm.js'),work/'vectors.wasm'))
+
 def main():
     group('oracle')
-    run('cargo','build','--offline','--locked','--release','--lib','-p',crate,'-p','exact-model',cwd=rust)
     raw=source()
     src=work/(name+'.lsrk')
     src.write_text(raw)
+    snapshot=Path('oracle/vectors.txt')
+    results['library']=audit(raw)
+    if mode=='k-only':
+        compile_k(src)
+        tests=work/'vectors.lsrk'
+        tests.write_text(raw+'\n'+snapshot.read_text())
+        print(audit(tests.read_text()),flush=True)
+        three=json.loads(run(laser,'test',tests,'--json'))
+        assert three['ok'] and set(three['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+        assert three['passed']==tests.read_text().count('pub fn test_')==wasm(tests)
+        print(three,flush=True)
+        return
+    run('cargo','build','--offline','--locked','--release','--lib','-p',crate,'-p','exact-model',cwd=rust)
     if sys.argv[1:]==['bench']:
         if not actor:
             api=Path("oracle/adapter/api.rs").read_text()
@@ -55,12 +67,13 @@ def main():
         os.environ["K_BINDINGS"]=str(work/(name+".rs"))
         compile_k(src)
         rustc('oracle/bench.rs',work/'bench',True)
-        print(run('/usr/bin/time','-l',work/'bench'))
+        print(run('time','-l' if sys.platform=='darwin' else '-v',work/'bench'))
         for side in ['Rust','K']:
-            print(run('/usr/bin/time','-l',work/'bench',side))
+            print(run('time','-l' if sys.platform=='darwin' else '-v',work/'bench',side))
         return
     if actor:
         sys.path.insert(0,str(root/'oracle'))
+        os.environ["CARGO_MANIFEST_DIR"]=str(rust/"data/actor-api")
         import inputs
         inputs.prepare(work,rust)
     else:
@@ -91,6 +104,7 @@ def main():
     group('rung2')
     tests=work/'vectors.lsrk'
     tests.write_text(raw+'\n'+vectors)
+    results['audit']=audit(tests.read_text())
     v=json.loads(run(laser,'test',tests,'--json'))
     assert v['ok'] and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert v['passed']==tests.read_text().count('pub fn test_')>0
@@ -108,8 +122,7 @@ def main():
         results['mutations'].append([old,new,failed['failed']])
         print('refused',old,flush=True)
     group('wasm32')
-    run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304','-o',work/'vectors.wasm')
-    results['passed']=int(run('node',Path(__file__).with_name('wasm.js'),work/'vectors.wasm'))
+    results['passed']=wasm(tests)
     assert results['passed']==v['passed']
     if (root/'oracle/adapter/install.py').exists():
         group('rung3')

@@ -1,6 +1,5 @@
 import json,os,collections,pathlib,sys
-root=pathlib.Path(os.environ['LANE_ROOT'])
-scratch=root/'scratch'
+scratch=pathlib.Path(os.environ['GR_WORK'])
 def unpack(field):
     try:return bytes(field).decode()
     except UnicodeDecodeError:return {'hex':bytes(field).hex()}

@@ -1,0 +1,33 @@
+const PA_CANVAS_SOURCE: Slice[u8]=b"exactCanvasPerformance"
+const PA_CANVAS_MAX_BYTES: u64=16384
+const PA_CANVAS_NUMBERS: Slice[u8]=b"pixelWidth|pixelHeight|renderScale|devicePixelRatio|effectivePixelRatio|samples|draws|triangles|instances|frames|fps|windowMs|lateFrames|missedFrames|longestGapMs|cpuTickMs|cpuFeedMs|cpuEncodeMs|cpuSubmitMs|gpuMs|cpuTickMaxMs|cpuFeedMaxMs|cpuEncodeMaxMs|cpuSubmitMaxMs|gpuMaxMs|processMemoryBytes|gameHeapBytes|textureMemoryBytes|geometryMemoryBytes|maxFps"
+const PA_CANVAS_STRINGS: Slice[u8]=b"audioState|thermalState|quality"
+const PA_KINDS: Slice[u8]=b"Number|Bool|String|Unit|Option|List|Record"
+
+fn pa_canvas(s: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	let r=pa_row(s:, t: 2, i: id)
+	if s.read_u32_le(r)!=6: return pa_add(edit d:, p: 0, s: b"exactCanvasPerformance answers a record")
+	let n=s.read_u32_le(r+12)
+	for i in 0..<n:
+		let f=pa_row(s:, t: 3, i: s.read_u32_le(r+8)+i)
+		let a=pa_str(s:, i: s.read_u32_le(f))
+		let name=s.tail(a.offset).take(a.len)
+		var expected=PA_FULL
+		if pa_find(s: PA_CANVAS_NUMBERS, key: name)!=PA_FULL: expected=0
+		if pa_find(s: PA_CANVAS_STRINGS, key: name)!=PA_FULL: expected=2
+		if pa_eq(a: name, b: b"idle"): expected=1
+		if expected==PA_FULL:
+			var p=pa_add(edit d:, p: 0, s: b"exactCanvasPerformance has no field `")
+			p=pa_add(edit d:, p:, s: name)
+			return pa_byte(edit d:, p:, v: 96)
+		let t=pa_row(s:, t: 2, i: s.read_u32_le(f+4))
+		let elem=s.read_u32_le(t+4)
+		if s.read_u32_le(t)==4 and elem!=PA_FULL:
+			if s.read_u32_le(pa_row(s:, t: 2, i: elem))==expected: continue
+		var p=pa_add(edit d:, p: 0, s: b"exactCanvasPerformance.")
+		p=pa_add(edit d:, p:, s: name)
+		p=pa_add(edit d:, p:, s: b" must be an option of ")
+		let kind=pa_cut(s: PA_KINDS, id: expected, sep: 124)
+		p=pa_add(edit d:, p:, s: PA_KINDS.tail(kind.offset).take(kind.len))
+		return pa_add(edit d:, p:, s: b"; unavailable metrics are none")
+	return 0

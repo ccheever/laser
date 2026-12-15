@@ -1,0 +1,51 @@
+// Alternate zero and one credit. Each poll can write at most that many words.
+fn la_tree_fixture_finish(edit m: Slice[u64], edit h: Slice[u64], plan: LaTreeBitmapEdit) -> bool:
+	facets fuel
+	var b=plan
+	var left: u32=0
+	var done=false
+	while not done:
+		let before=m[12]
+		let offered=left
+		done=la_tree_advance_bitmap(edit m:, edit h:, edit b:, edit left:)
+		if m[12]-before!=as_u64(offered-left): return false
+		left=1
+	return true
+
+@export_abi
+pub fn la_tree_order_trace(edit m: Slice[u64], edit h: Slice[u64], n: u32) -> u64:
+	facets fuel
+	if not la_simple_tree_new(edit m:, edit h:, identity: 1): return 0
+	if n<5 or n>65536 or m.len<la_tree_row(n+1): return 0
+	let r=la_tree_row(0)
+	m[1]=as_u64(n+1)
+	m[r+1]=1
+	for i in 0..<n:
+		let c=la_tree_row(i+1)
+		m[c+1]=1
+		m[c+2]=1
+		if not la_tree_reserve_child(edit m:, edit h:, r:): return 0
+		let b=la_tree_insert_at(edit m:, edit h:, r:, i:, key: LaNodeKey(index: i+1, generation: 0), refused: i%3==0)
+		if not la_tree_fixture_finish(edit m:, edit h:, plan: b): return 0
+	let writes=m[9]
+	let b1=la_tree_move_at(edit m:, edit h:, r:, key: LaNodeKey(index: 2, generation: 0), to: 2)
+	if m[9]-writes!=2 or not la_tree_fixture_finish(edit m:, edit h:, plan: b1): return 0
+	let b2=la_tree_move_at(edit m:, edit h:, r:, key: LaNodeKey(index: n, generation: 0), to: 0)
+	if not la_tree_fixture_finish(edit m:, edit h:, plan: b2): return 0
+	let b3=la_tree_move_at(edit m:, edit h:, r:, key: LaNodeKey(index: 4, generation: 0), to: n-1)
+	if not la_tree_fixture_finish(edit m:, edit h:, plan: b3): return 0
+	let b4=la_tree_detach_at(edit m:, edit h:, r:, key: LaNodeKey(index: 1, generation: 0))
+	if not la_tree_fixture_finish(edit m:, edit h:, plan: b4): return 0
+	m[la_tree_row(1)]=1
+	let b5=la_tree_insert_at(edit m:, edit h:, r:, i: n-2, key: LaNodeKey(index: 1, generation: 1), refused: false)
+	if not la_tree_fixture_finish(edit m:, edit h:, plan: b5): return 0
+	let base=as_u32(m[r+17])
+	var hash: u64=1
+	for j in 0..<n:
+		let k=la_tree_unpack(h[base+j])
+		let idx=la_simple_tree_child_index(m:, child: k)
+		hash=(hash*%65599)+%as_u64(k.index)
+		hash=(hash*%65599)+%as_u64(k.generation)
+		hash=(hash*%65599)+%as_u64(idx)
+		hash=(hash*%65599)+%la_tree_bit(la_tree_has(m:, h:, r:, i: j))
+	return hash

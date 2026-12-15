@@ -17,6 +17,16 @@ fn vl_node(h: Slice[u32],id: u32) -> u32:
 		p=h[p+6]
 	return 0
 
+// Shared nodes can contain a NodeId before the corresponding node exists.
+// Compare public IDs so a subsequent insertion can resolve that reference.
+fn vl_same_ids(h: Slice[u32],a,b: u32) -> bool:
+	facets no_gc, fuel
+	let n=h[a]
+	if n!=h[b]: return false
+	for i in 0..<n:
+		if h[h[a+1+i]+4]!=h[h[b+1+i]+4]: return false
+	return true
+
 fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
 	facets no_gc, fuel
 	if h[2]!=0: return 0
@@ -32,13 +42,13 @@ fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
 	let limit27=h[args]
 	for i in 0..<limit27:
 		let child=h[args+1+i]
-		hash=hash*%31+%child
+		hash=hash*%31+%h[child+4]
 		if weight<1000000: weight+=h[child+5]
 	let bucket=h[8]+hash%257
 	if h[4]!=0:
 		var p=h[bucket]
 		while p!=0:
-			if h[p]==tag and h[p+2]==y and vl_eq(h:, a: h[p+3], b: args):
+			if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
 				if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
 			p=h[p+7]
 		weight=1

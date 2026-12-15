@@ -17,3 +17,50 @@ pub fn sc_print_pin(edit dst: Slice[u8], tick, world, emitted: u64) -> u32:
 	let b=gd_hex16(edit dst: hex.as_mut_slice(),n: emitted)
 	p=sc_write(edit dst:,pos: p,src: hex.as_slice())
 	return sc_write(edit dst:,pos: p,src: b"\n")
+
+// Command state holds the pending request, history and next pin. A completed
+// request is consumed exactly once. 1 make, 2 write, 3 read, 4 run, 5 pin,
+// 6 publish stdout, 7 propagate, 8 usage, 9 read error, 10 write error.
+@export_abi
+pub fn sc_cli(edit state: Slice[u32], argc: u32, mode: Slice[u8], ok: bool, count: u32) -> u32:
+	if state.len!=3 or state[0]>=6: return SC_NONE
+	let phase=state[0]
+	var next: u32=6
+	if phase==0:
+		let op=sc_command(argc:,mode:)
+		state[1]=op
+		state[2]=0
+		if op==SC_NONE: next=8
+		else if op==3: next=1
+		else: next=3
+	else if not ok:
+		next=7
+		if phase==2: next=10
+		if phase==3: next=9
+	else if phase==1: next=2
+	else if phase==3: next=4
+	else if phase==4 or phase==5:
+		if phase==5:
+			if state[2]>=count: return SC_NONE
+			state[2]=state[2]+1
+		if state[2]<count: next=5
+	state[0]=next
+	return next
+
+@export_abi
+pub fn sc_cli_message(code: u32, path,error: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(path) or not gd_utf8(error): return SC_NONE
+	if code==7: return sc_write(edit dst:,pos: 0,src: error)
+	if code==8: return sc_write(edit dst:,pos: 0,src: b"usage: <drive-example> <write|run|loaded|restarted> <drive-file>")
+	var at: u32=0
+	if code==9: at=sc_write(edit dst:,pos: 0,src: b"the drive was not read from ")
+	else if code==10: at=sc_write(edit dst:,pos: 0,src: b"the drive was not written to ")
+	else: return SC_NONE
+	at=sc_write(edit dst:,pos: at,src: path)
+	at=sc_write(edit dst:,pos: at,src: b": ")
+	return sc_write(edit dst:,pos: at,src: error)
+
+@export_abi
+pub fn sc_exit(success: bool) -> u32:
+	if success: return 0
+	return 2

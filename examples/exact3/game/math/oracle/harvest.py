@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-src = Path(os.environ["LANE_ROOT"]) / "rust/game/math/tests"
+src = Path(os.environ["RUST_TREE"]) / "game/math/tests"
 bits = (src / "bits.rs").read_text()
 ends = (src / "ends.rs").read_text()
 def between(text, left, right):

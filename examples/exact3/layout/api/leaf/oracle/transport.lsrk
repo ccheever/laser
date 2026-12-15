@@ -1,0 +1,149 @@
+fn la_leaf_wire_sizing(w: Slice[u64]) -> LaLeafSizing:
+	return LaLeafSizing(tag: as_u32(w[0]), em_inline: as_u8(w[1]), em_block: as_u8(w[2]), ratio_from_host: w[3]!=0)
+
+fn la_leaf_wire_post(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	let previous=as_u32(w[1])
+	let next=as_u32(w[2])
+	let same=w[3]!=0
+	var p=la_simple_tree_set_measured_leaf(previous:, next:, same:, at: w[4], epoch: w[5])
+	if w[6]!=0: p=la_simple_tree_replace_measured_leaf_local(previous:, next:, same:)
+	d[0]=la_leaf_bit(p.refused)
+	d[1]=la_leaf_bit(p.changed)
+	d[2]=la_leaf_bit(p.local)
+	d[3]=la_leaf_bit(p.stable)
+	d[4]=la_leaf_bit(p.bump)
+	d[5]=la_leaf_bit(p.adjust)
+	d[6]=la_leaf_bit(p.was)
+	d[7]=la_leaf_bit(p.present)
+	d[8]=la_leaf_bit(p.old_hint)
+	d[9]=la_leaf_bit(p.new_hint)
+	d[10]=la_leaf_bit(la_simple_tree_has_source(previous:, next:, same:))
+	return 11
+
+fn la_leaf_wire_resolved(v: u64) -> LaResolvedLength:
+	let error=as_u32(v>>40)
+	return LaResolvedLength(ok: error==0, diagnostic: error, value: la_graph_unit(v&0x1ffffffff))
+
+fn la_leaf_wire_offer(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	let offer=LaAvailable(tag: as_u32(w[1]), raw: la_leaf_raw(w[2]))
+	let parent=LaOptionalId(present: w[11]!=0, id: as_u32(w[11]))
+	let ans=la_leaf_apply_block_offer(offer:, fixed: w[3]!=0, measured: w[4]!=0, sizing: LaLeafSizing(tag: as_u32(w[5]), em_inline: 0, em_block: 0, ratio_from_host: false), ignore: w[6]!=0, float_side: as_u32(w[7]), length: la_leaf_wire_resolved(w[8]), aspect: w[9]!=0, position: as_u32(w[10]), parent:)
+	d[0]=as_u64(ans.diagnostic)
+	d[1]=la_graph_option(ans.value)
+	return 2
+
+fn la_leaf_wire_slot(w: Slice[u64]) -> LaLeafCache:
+	let memo=LaLeafMemo(epoch: w[1], env: w[2], min_w: la_leaf_raw(w[3]), max_w: la_leaf_raw(w[4]), nat_h: la_leaf_raw(w[5]), nat_baseline: la_leaf_raw(w[6]), nat_block_cap: la_leaf_raw(w[7]), last_w: la_leaf_raw(w[8]), last_h: la_leaf_raw(w[9]), last_baseline: la_leaf_raw(w[10]), last_block_cap: la_leaf_raw(w[11]))
+	return LaLeafCache(present: w[0]!=0, value: memo, dirty: false)
+
+fn la_leaf_wire_save(edit d: Slice[u64], start: u32, slot: LaLeafCache) -> void:
+	let v=slot.value
+	d[start]=la_leaf_bit(slot.present)
+	d[start+1]=v.epoch
+	d[start+2]=v.env
+	d[start+3]=la_leaf_pack(v.min_w)
+	d[start+4]=la_leaf_pack(v.max_w)
+	d[start+5]=la_leaf_pack(v.nat_h)
+	d[start+6]=la_leaf_pack(v.nat_baseline)
+	d[start+7]=la_leaf_pack(v.nat_block_cap)
+	d[start+8]=la_leaf_pack(v.last_w)
+	d[start+9]=la_leaf_pack(v.last_h)
+	d[start+10]=la_leaf_pack(v.last_baseline)
+	d[start+11]=la_leaf_pack(v.last_block_cap)
+
+fn la_leaf_wire_cache(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	let known=LaBasis(first: la_graph_unit(w[1]), second: la_graph_unit(w[2]))
+	var slot=la_leaf_wire_slot(w.tail(5))
+	let probe=la_leaf_memo_lookup(slot:, epoch: w[3], env: w[4], known:, reuse: false, direct: true)
+	if not probe.found and w[17]==0:
+		d[0]=2
+		return 1
+	let hit=la_measure_leaf_cached(edit slot:, epoch: w[3], env: w[4], known:, reply: la_leaf_decode(w.tail(18)))
+	d[0]=la_leaf_bit(hit.found)
+	d[1]=la_leaf_pack(hit.metrics.inline_sizes.min_content)
+	d[2]=la_leaf_pack(hit.metrics.inline_sizes.max_content)
+	d[3]=la_leaf_pack(hit.metrics.block_sizes.max_content)
+	d[4]=la_graph_option(hit.metrics.baseline)
+	let _=la_leaf_wire_save(edit d:, start: 5, slot:)
+	return 17
+
+fn la_leaf_wire_sides(w: Slice[u64]) -> LaLayoutSides:
+	return LaLayoutSides(top: la_leaf_raw(w[0]), right: la_leaf_raw(w[1]), bottom: la_leaf_raw(w[2]), left: la_leaf_raw(w[3]))
+
+fn la_leaf_wire_length(flags, bits, stretch: u64) -> LaLeafLength:
+	let keyword=as_u32(flags&255)
+	var resolved=la_leaf_wire_resolved(bits)
+	if keyword==LA_SIZE_KEYWORD_STRETCH+1: resolved=la_leaf_wire_resolved(stretch)
+	return LaLeafLength(auto_value: (flags&256)!=0, keyword:, reads: (flags&512)!=0, percentage: (flags&1024)!=0, resolved:)
+
+fn la_leaf_wire_axis(w: Slice[u64], gutter: i32) -> LaLeafAxis:
+	let size=la_leaf_wire_length(flags: w[0], bits: w[1], stretch: w[12])
+	let lower=la_leaf_wire_length(flags: w[2], bits: w[3], stretch: w[12])
+	let upper=la_leaf_wire_length(flags: w[4], bits: w[5], stretch: w[12])
+	let fixed=LaFixed(present: w[6]!=0, raw: la_leaf_raw(w[6]), definite: w[7]!=0)
+	let available=LaAvailable(tag: as_u32(w[8]), raw: la_leaf_raw(w[9]))
+	return LaLeafAxis(size:, lower:, upper:, fixed:, available:, ignore_size: w[10]!=0, ignore_bounds: w[11]!=0, gutter:)
+
+fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	facets fuel
+	let insets=LaAxes(x: w[14]!=0 and w[12]!=0, y: w[11]!=0 and w[13]!=0)
+	let overflow=LaIndexPair(first: as_u32(w[15]), second: as_u32(w[16]))
+	let ratio=LaAspectRatio(width: as_u32(w[20]), height: as_u32(w[21]))
+	let x=la_leaf_wire_axis(w: w.tail(38), gutter: la_leaf_raw(w[36]))
+	let y=la_leaf_wire_axis(w: w.tail(54), gutter: la_leaf_raw(w[37]))
+	let strut=LaMarginStrut(positive: la_leaf_raw(w[74]), negative: la_leaf_raw(w[75]))
+	let exclusions=LaOptionalId(present: w[76]!=0, id: as_u32(w[76]))
+	let f=LaLeafFrame(sizing: la_leaf_wire_sizing(w.tail(5)), mode: as_u32(w[9]), position: as_u32(w[10]), insets:, overflow:, border_box: w[17]!=0, ratio_content: w[18]!=0, has_ratio: w[19]!=0, ratio:, font: f32_from_bits(as_u32(w[22])), padding: la_leaf_wire_sides(w.tail(24)), border: la_leaf_wire_sides(w.tail(32)), inset: la_leaf_wire_sides(w.tail(28)), padding_error: as_u32(w[23]), x:, y:, zero_lower: la_leaf_wire_resolved(w[70]), intrinsic: w[1]!=0, inline_basis: w[71]!=0, fresh: w[72]!=0, offset: la_graph_unit(w[73]), strut:, exclusions:, children: w[2]!=0, text: w[3]!=0, unsupported: w[4]!=0)
+	let source=LaMeasureLeaf(posted: w[77]!=0, final_block: w[78]!=0)
+	var r=LaLeafReads(source:, memoize: w[79]!=0, slot: la_leaf_wire_slot(w.tail(82)), epoch: w[80], env: w[81], count: as_u32(w[94]), first: la_leaf_decode(w.tail(95)), second: la_leaf_decode(w.tail(106)), third: la_leaf_decode(w.tail(117)), used: 0, request: la_host_measure_request(), status: 0, detail: 0)
+	var answer=la_leaf_empty_output()
+	if r.memoize: answer=la_leaf_answer_inline(f:, edit r:)
+	else: answer=la_leaf_frame_step(f:, edit r:)
+	d[0]=as_u64(r.status)
+	d[1]=as_u64(r.detail)
+	if r.status==LA_LEAF_ASK:
+		d[2]=la_graph_option(r.request.first)
+		d[3]=la_graph_option(r.request.second)
+		return 4
+	d[2]=la_leaf_pack(answer.size.first)
+	d[3]=la_leaf_pack(answer.size.second)
+	d[4]=la_graph_option(answer.baseline)
+	d[5]=la_graph_option(answer.offset)
+	d[6]=la_graph_pair(hi: as_u32(la_leaf_bit(answer.exclusions.present)), lo: answer.exclusions.id)
+	d[7]=as_u64(answer.proof)
+	d[8]=la_leaf_bit(answer.scroll)
+	d[9]=la_leaf_bit(answer.preferred)
+	d[10]=la_leaf_bit(answer.maximum)
+	d[11]=as_u64(r.used)
+	let _=la_leaf_wire_save(edit d:, start: 12, slot: r.slot)
+	if r.status!=LA_LEAF_INSTALL: return 24
+	d[24]=la_leaf_pack(f.padding.top)
+	d[25]=la_leaf_pack(f.padding.right)
+	d[26]=la_leaf_pack(f.padding.bottom)
+	d[27]=la_leaf_pack(f.padding.left)
+	d[28]=la_leaf_pack(f.border.top)
+	d[29]=la_leaf_pack(f.border.right)
+	d[30]=la_leaf_pack(f.border.bottom)
+	d[31]=la_leaf_pack(f.border.left)
+	return 32
+
+fn la_leaf_wire_intrinsic(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	let writing=LaWriting(mode: as_u32(w[1]), direction: as_u32(w[2]))
+	let basis=LaBasis(first: la_graph_unit(w[4]), second: la_graph_unit(w[5]))
+	let input=LaIntrinsicInput(writing:, epoch: w[9], env: w[3], percent_basis: basis, definite_block: la_graph_unit(w[6]), ignore_preferred_inline_size: w[7]!=0, ignore_inline_bounds: w[8]!=0)
+	let offer=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+	let fixed=LaFixed(present: false, raw: 0, definite: false)
+	let flags=LaAxes(x: false, y: false)
+	let none=LaOptionalId(present: false, id: 0)
+	let defaults=LaConstraintSpace(available: LaOffer(first: offer, second: offer), fixed_inline: fixed, fixed_block: fixed, percent_basis: la_host_measure_request(), ignore_own_size: flags, ignore_own_bounds: flags, layout_root: false, new_formatting_context: false, margin_strut: LaMarginStrut(positive: 0, negative: 0), has_bfc_offset: false, bfc_offset: LaLayoutPoint(x: 0, y: 0), clearance_floor: la_leaf_none(), exclusions: none, has_fragmentainer: false, fragmentainer: LaFragmentainer(available_block: 0, break_rules: 0), incoming_break: none, writing: LaWriting(mode: 0, direction: 0), env: 0)
+	let s=la_leaf_intrinsic_space(input:, defaults:)
+	d[0]=as_u64(s.writing.mode)
+	d[1]=as_u64(s.writing.direction)
+	d[2]=s.env
+	d[3]=la_graph_option(s.percent_basis.first)
+	d[4]=la_graph_option(s.percent_basis.second)
+	d[5]=la_graph_option(LaOptionalUnit(present: s.fixed_block.present, raw: s.fixed_block.raw))
+	d[6]=la_leaf_bit(s.ignore_own_size.x)
+	d[7]=la_leaf_bit(s.ignore_own_bounds.x)
+	d[8]=la_leaf_bit(s.fixed_block.definite)
+	return 9

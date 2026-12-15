@@ -1,5 +1,13 @@
 """Each change must compile and produce a failing K test, not a build error."""
 changes = {
+    "reserve overflow": ("used>4294967166", "used>4294967167"),
+    "last insert refusal": ("nodes.clear()\n\t\treturn false", "small.clear()\n\t\treturn false"),
+    "terminal bottom": ("n.ends_here=1", "n.ends_here=0"),
+    "sibling successor": ("other.min_bottom<best", "other.min_bottom>best"),
+    "saturated height": ("y>=bottom", "y>bottom"),
+    "right subtree": ("right: n.subtree_r", "right: LU_MAX"),
+    "right cover": ("right: n.cover_r", "right: LU_MAX"),
+    "small refusal": ("return small.push(rect)", "return not small.push(rect)"),
     "left clamp": ("if left<0:", "if left>0:"),
     "right clamp": ("if right>width:", "if right<width:"),
     "direction": ("if direction==0:", "if direction==1:"),

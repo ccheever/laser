@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/webview/src/adapter_tests.rs,579,test,untouched,0,,Interface only
+modules/packages/webview/src/artifact_jail.rs,531,src,partial,2,artifact_jail.lsrk,Jail checks and controller transitions. Rust projects public fields and maps
+modules/packages/webview/src/lib.rs,784,src,untouched,0,,Interface only
+modules/packages/webview/src/native.rs,457,src,untouched,0,,Interface only
+modules/packages/webview/src/tests.rs,1379,test,partial,0,artifact_jail.lsrk,Jail cases only
