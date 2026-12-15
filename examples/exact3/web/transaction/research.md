@@ -458,3 +458,35 @@ interval includes a substantial regression and the previous run also
 showed one. Keep shipping Rust. Resolve correctness and the provider
 boundaries before any adoption decision. Profile a complete integrated
 build separately and repeat all affected comparisons after optimization.
+
+### Final integration outcome
+
+[observed] The [full run](evidence.json) and the [pre-change control](oracle/before-ownership.json)
+have the same totals, failing names and panic locations. All 23 focused
+library cases, both adoption cases and all seven exact-web-bake cases
+passed. The default command exited 1. Both failing Cargo commands
+returned 101. The [failure excerpts](oracle/failures.txt) include the
+original messages.
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-static-web, 88 targets | 1,041 | 43 | 250 |
+| exact-web-routes-check | 86 | 5 | 21 |
+
+[observed] The 43 web failures span 23 targets. Four first-message
+lines differed from the pre-change run only in the random temporary
+directory. The other 39 were byte-identical. The lead's Rust control
+matches 41 web names and panic sites. The two cold-entry tests reach
+the same missing playwright-core failure at line 185 on the pristine
+local Rust build. The pristine routes control matches all five names,
+panic sites and first messages. The failures remain open.
+
+[observed] The integrated web source at 3185ddd2c0 has an unrelated
+images import collision. The [diagnostic](NOTES.md) identifies a
+one-line change in a scratch copy that restores laser check. No shared
+check or source changed. This is separate from the group's native and
+Wasm verification.
+
+[decision] Keep the two completed files and four partial files at
+rung 2, and the two replayed test files at rung 1. No new row meets
+the complete ownership requirement. No rung 3 or shipping claim.
