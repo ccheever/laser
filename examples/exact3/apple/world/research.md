@@ -340,3 +340,16 @@ admission, layer sizing, launch, rollback, detached close and main-queue
 release. The native caller still holds the actual foreign references,
 typed C callback values and the host-owned audio stream. The unchanged
 native library cases passed with the streaming and close paths.
+
+## Session startup and failure
+
+The Kept variant now feeds a tagged save-open and load protocol, with
+the original IO refusal returned before launch. K validates surface
+names in scalar-aligned windows, selects suspend versus resume and
+requests panic downcasts in their original order. Native code holds
+the panic payload until the message has been assembled. K supplies
+the exact refusal text, post length, thread and reaper names. The Rust
+world table still expands arbitrary constructor paths and embedded
+expressions into an application-specific static table and exported
+symbol. A request can dispatch an existing table entry at runtime.
+It cannot create a new symbol or expand an application's Rust macro.

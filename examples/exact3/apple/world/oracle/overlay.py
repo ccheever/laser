@@ -383,6 +383,16 @@ def guards(s):
     return install(s,change,region)
 
 def controls(s):
+    s=body(s,'open',Path('oracle/adapter/kept.inc').read_text(),'impl Kept {')
+    s=change(s,'!k::aw_open(surface_name.as_bytes()).unwrap()','!aw_name(&surface_name)')
+    s=change(s,'"world surface name must not be empty".into()','aw_session_message(1,0)')
+    s=region(s,'                    "this build has no headless host;', '\n                );','                    aw_session_message(2,0),')
+    s=region(s,'                let why = payload','                aw_terminal(&ending.0', '                let msg=aw_panicked(payload);\n')
+    s=change(s,'format!("exact-world-{surface_name}")','aw_session_message(6,0)+&surface_name')
+    s=change(s,'format!("failed to spawn world thread: {e}")','aw_session_message(7,0)+&e.to_string()')
+    s=change(s,'"exact-world-close".into()','aw_session_message(8,0)')
+    s=region(s,'            return Err(format!(\n                "postMessage exceeds','\n        }','            return Err(aw_session_message(9,text.len() as u64));')
+    s=change(s,'if suspended {\n            h.stop','if k::aw_suspend(suspended).unwrap()==1 {\n            h.stop')
     s=change(s,'view_state: Mutex<([u32; 2], f32, [f32; 4])>', 'view_state: Mutex<k::AwView>')
     s=change(s,'stashed_record: Mutex<Option<String>>','stashed_record: Mutex<(k::AwInbox,Option<String>)>')
     s=change(s,'stashed_record: Mutex::new(None)','stashed_record: Mutex::default()')
