@@ -277,7 +277,7 @@ fn formatted(n: Number, ignore: bool) {
     ]);
     for (g, col) in font::format_number(&n, ignore) {
         assert_eq!(col as usize, v.len() - 8);
-        v.push(g as u32);
+        v.push(g as u32 | (col << 8));
     }
     row("format", &v);
 }
