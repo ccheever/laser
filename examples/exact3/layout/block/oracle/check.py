@@ -123,7 +123,7 @@ def main():
         return
     replay = differential(library, reference())
     builds["wasm32_fixed"] = portable(library, True)
-    integrated = integration(binding())
+    integrated = integration(binding(combined=True))
     assert {k:integrated["block"][k] for k in ("passed","failed","ignored")} == {
         k:replay["stock_block_tests"][k] for k in ("passed","failed","ignored")}
     calls = integrated["block"]["calls"]
@@ -132,7 +132,8 @@ def main():
     report = {
         "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
-        "scope":"layout/block/src/bands.rs only",
+        "scope":"bands.rs and 21 operations in geometry.rs and logical.rs",
+        "group_evidence":{"geometry":"geometry/evidence.json"},
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
         "limitations":["Wasm uses bounded u64 tables instead of native arenas.",
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],
