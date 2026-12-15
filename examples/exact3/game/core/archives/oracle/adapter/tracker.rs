@@ -159,7 +159,7 @@ impl AutosaveTracker {
                 &blobs,
                 &mut vec![0; loan],
                 delta,
-                pos as u32,
+                u32::try_from(pos).unwrap(),
                 attempt,
             )
             .unwrap();
@@ -255,10 +255,10 @@ impl AutosaveTracker {
             spans_encoded: s.spans_encoded,
             rows_encoded: s.rows_encoded,
             compacted_spans: s.compacted_spans,
-            delta_bytes: s.delta_bytes as usize,
-            root_bytes: s.root_bytes as usize,
+            delta_bytes: usize::try_from(s.delta_bytes).unwrap(),
+            root_bytes: usize::try_from(s.root_bytes).unwrap(),
             puts: s.puts,
-            reclaimed_blobs: s.reclaimed_blobs as usize,
+            reclaimed_blobs: usize::try_from(s.reclaimed_blobs).unwrap(),
         })
     }
 }

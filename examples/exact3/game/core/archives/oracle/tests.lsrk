@@ -43,8 +43,12 @@ pub fn test_gc_archives_compact() -> bool:
 	var dst: FixedArray[u8, 800]=fixed_new()
 	let r=gc_compact_save(src: GC_AR_TEST_SAVE, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if r.code!=0 or r.written!=GC_AR_TEST_COMPACT.len: return false
-	let got=dst.as_slice()
-	return got.eq_at(0, GC_AR_TEST_COMPACT)
+	let direct=dst.as_slice()
+	if not direct.eq_at(0, GC_AR_TEST_COMPACT): return false
+	var other: FixedArray[u8, 800]=fixed_new()
+	let packed=gc_frozen_snapshot_to_save_bytes(src: GC_AR_TEST_SAVE, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: other.as_mut_slice())
+	let got=other.as_slice()
+	return packed.code==0 and packed.written==r.written and got.eq_at(0, GC_AR_TEST_COMPACT)
 
 pub fn test_gc_archives_worker() -> bool:
 	var header: FixedArray[u64, 13]=fixed_new()
@@ -543,3 +547,27 @@ pub fn test_gc_archives_publish() -> bool:
 	if next!=1 or gc_archives_publish(puts: 2, target: 1, request: next, success: true)!=3: return false
 	if gc_archives_publish(puts: 1, target: 0, request: 5, success: true)!=0: return false
 	return gc_archives_publish(puts: 1, target: 0, request: 0, success: false)==4
+
+pub fn test_gc_archives_limits() -> bool:
+	let t=gc_autosave_tracker_new()
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let edge=gc_archives_capture(d:, columns: 536870908, resources: 1, caps: 2147483644, content: false)
+	if edge.request!=1 or edge.entries!=4294967288 or edge.parts!=4294967294: return false
+	let groups=gc_archives_capture(d:, columns: 536870908, resources: 2, caps: 0, content: true)
+	let wide=gc_archives_capture(d:, columns: 4294967295, resources: 2, caps: 0, content: true)
+	let caps=gc_archives_capture(d:, columns: 0, resources: 0, caps: 2147483645, content: false)
+	if groups.request!=5 or wide.request!=5 or caps.request!=5: return false
+	var entries: FixedArray[u64, 16]=fixed_new()
+	var short: FixedArray[u32, 3]=fixed_new()
+	var room: FixedArray[u32, 4]=fixed_new()
+	let init=gc_archives_capture(d:, columns: 0, resources: 0, caps: 0, content: false)
+	var definitions: FixedArray[u64, 24]=fixed_new()
+	let missing=gc_archives_group(s: edge, id: 91, start: 5, end: 5, count: 0, edit entries: definitions.as_mut_slice())
+	if missing.request!=6 or missing.row!=2: return false
+	let group=gc_archives_group(s: init, id: 0, start: 0, end: 0, count: 2, edit entries: entries.as_mut_slice())
+	let full=gc_archives_page(s: group, page: 0, start: 0, size: 2, present: true, edit entries: entries.as_mut_slice(), edit pages: short.as_mut_slice())
+	if full.request!=5 or full.used!=0 or full.index!=0 or entries[4]!=0: return false
+	let ok=gc_archives_page(s: group, page: 0, start: 0, size: 2, present: true, edit entries: entries.as_mut_slice(), edit pages: room.as_mut_slice())
+	if ok.request!=2 or ok.used!=4 or entries[4]!=1: return false
+	let past=gc_archives_page(s: ok, page: 1, start: 2, size: 3, present: true, edit entries: entries.as_mut_slice(), edit pages: short.as_mut_slice())
+	return past.request==5 and past.used==4 and entries[4]==1

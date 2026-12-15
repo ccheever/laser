@@ -12,7 +12,7 @@ src+=''.join(Path('oracle/'+f+'.lsrk').read_text() for f in ['prefix','small','r
 import re
 import os
 key=os.environ["FILE"].split(".")[0]
-cases={"capture":["capture","publish"],"names":["prefixes","names","name_room","tracker"],"format":["assembly","spans","compact","content"],"assemble":["runs","assembly"],"frozen":["compact","capacity","refusals","freeze","duplicate"],"saver":["worker","windows","effects"],"tracker":["tracker","adopt","reclaim","windows"],"writer":["writer","small","splice"],"compaction":["sparse","rewrite"],"session":["requests","error_text"],"effects":["effects","freeze"]}
+cases={"capture":["capture","publish","limits"],"names":["prefixes","names","name_room","tracker"],"format":["assembly","spans","compact","content"],"assemble":["runs","assembly"],"frozen":["compact","capacity","refusals","freeze","duplicate"],"saver":["worker","windows","effects"],"tracker":["tracker","adopt","reclaim","windows"],"writer":["writer","small","splice"],"compaction":["sparse","rewrite"],"session":["requests","error_text"],"effects":["effects","freeze"]}
 tests=["test_gc_archives_"+c for c in cases[key]]
 Path(sys.argv[2]).write_text(focus(src,tests))
 PY

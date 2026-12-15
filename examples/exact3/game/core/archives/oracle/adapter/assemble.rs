@@ -22,7 +22,14 @@ fn assemble_column_spans(
         tape.bytes(&raw[..r.length as usize]);
     }
     let mut dst = vec![0; tape.as_bytes().len() + 4];
-    let r = gc::gc_archives_merge(tape.as_bytes(), 0, spans.len() as u32, &mut dst, 0).unwrap();
+    let r = gc::gc_archives_merge(
+        tape.as_bytes(),
+        0,
+        u32::try_from(spans.len()).unwrap(),
+        &mut dst,
+        0,
+    )
+    .unwrap();
     if r.error != 0 {
         return Err(AutosaveError::Corrupt("column span run overflows u32"));
     }

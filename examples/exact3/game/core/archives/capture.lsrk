@@ -1,6 +1,7 @@
 // The caller provides typed encoders and loans. K chooses the next encoder,
 // owns the entry and page layout and records offsets into the payload loan.
 // Requests 1 group metadata, 2 page, 3 resource, 4 small section, 0 done.
+// Request 5 refuses a table or page offset outside the loan ABI.
 record GcArchivesCapture:
 	request: u32
 	row: u32
@@ -19,7 +20,14 @@ pub fn gc_archives_capture(d: GcAutosaveDelta, columns, resources, caps: u32, co
 	if columns!=0: row=2
 	var supplied: u32=0
 	if content: supplied=1
-	return GcArchivesCapture(request: 1, row:, index: 0, count: 0, used: 0, columns:, entries: (2+columns+resources)*8, parts: 6+2*caps, full: d.full, content: supplied)
+	var op=GcArchivesCapture(request: 5, row:, index: 0, count: 0, used: 0, columns:, entries: 0, parts: 0, full: d.full, content: supplied)
+	// Eight words per group, six fixed ends, two ends per capability.
+	if as_u64(columns)+as_u64(resources)>536870909: return op
+	if caps>2147483644: return op
+	op.entries=(2+columns+resources)*8
+	op.parts=6+2*caps
+	op.request=1
+	return op
 
 // Visit saved columns before allocator pages. The wire order is different.
 fn gc_archives_advance(s: GcArchivesCapture) -> GcArchivesCapture:
@@ -42,6 +50,12 @@ pub fn gc_archives_dirty(slots: Slice[u32], slot: u32) -> u32:
 
 @export_abi
 pub fn gc_archives_group(s: GcArchivesCapture, id: u64, start, end, count: u32, edit entries: Slice[u64]) -> GcArchivesCapture:
+	// A saved column must have a shape. Even a scalar shape has a tag.
+	// Report a missing definition before considering its page count.
+	if s.row>=2 and start==end:
+		var refused=s
+		refused.request=6
+		return refused
 	let p=s.row*8
 	entries[p]=id
 	entries[p+1]=as_u64(start)
@@ -59,6 +73,9 @@ pub fn gc_archives_page(s: GcArchivesCapture, page, start, size: u32, present: b
 	var r=s
 	if present or s.full==0:
 		let at=s.used
+		if at>pages.len or pages.len-at<4:
+			r.request=5
+			return r
 		pages[at]=page
 		pages[at+1]=start
 		pages[at+2]=size

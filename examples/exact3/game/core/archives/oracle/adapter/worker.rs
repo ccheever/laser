@@ -29,7 +29,7 @@ fn error(r: gc::GcSaverStatus) -> Option<Refusal> {
         1 => Some(Refusal::Name),
         2 => Some(Refusal::Unavailable),
         3 => Some(Refusal::Quota {
-            size: r.detail as usize,
+            size: usize::try_from(r.detail).unwrap(),
         }),
         4 => Some(Refusal::Fault),
         _ => unreachable!(),

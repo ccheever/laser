@@ -46,7 +46,7 @@ impl AutosaveTracker {
             sim.identity.logic,
             sim.identity.content,
             reg.hz,
-            reg.page_rows as u32,
+            u32::try_from(reg.page_rows).unwrap(),
             w.tick,
             w.seed,
             sim.hash(),
@@ -69,7 +69,7 @@ impl AutosaveTracker {
         let mut desc = gc::gc_autosave_tracker_capture_delta(
             &self.state,
             store.revision().0,
-            reg.page_rows as u32,
+            u32::try_from(reg.page_rows).unwrap(),
         )
         .unwrap();
         let since = Revision(self.state.baseline);
@@ -90,6 +90,7 @@ impl AutosaveTracker {
             !schema.content.is_empty(),
         )
         .unwrap();
+        assert_ne!(op.request, 5, "autosave table length exceeds u32");
         let mut entries = vec![0; op.entries as usize];
         let mut parts = vec![0; op.parts as usize];
         let mut pages = Vec::new();
@@ -115,10 +116,9 @@ impl AutosaveTracker {
                         _ => {
                             let slot = schema.saved[row - 2];
                             let col = &cols[slot];
-                            col.kind()
-                                .shape()
-                                .expect("a saved column")
-                                .encode(&mut data);
+                            if let Some(shape) = col.kind().shape() {
+                                shape.encode(&mut data);
+                            }
                             let marks = dirty.as_ref().map(|d| {
                                 let key =
                                     gc::gc_archives_dirty(&dirty_slots, slot.try_into().unwrap())
@@ -140,6 +140,9 @@ impl AutosaveTracker {
                         &mut entries,
                     )
                     .unwrap();
+                    if op.request == 6 {
+                        panic!("a saved column");
+                    }
                 }
                 2 => {
                     let page = changed.map_or(index, |p| p[index]);
@@ -148,7 +151,7 @@ impl AutosaveTracker {
                         1 => store.encode_alive_span(page, &mut raw, loc),
                         _ => cols[schema.saved[row - 2]].encode_span(page, &mut raw, loc),
                     };
-                    pages.resize(op.used as usize + 4, 0);
+                    pages.resize(op.used.saturating_add(4) as usize, 0);
                     op = gc::gc_archives_page(
                         &op,
                         page.try_into().unwrap(),
@@ -159,6 +162,7 @@ impl AutosaveTracker {
                         &mut pages,
                     )
                     .unwrap();
+                    assert_ne!(op.request, 5, "autosave page offsets exceed u32");
                     if present {
                         desc = gc::gc_archives_count_span(&desc, raw.as_bytes(), row >= 2).unwrap();
                         data.raw(raw.as_bytes());
