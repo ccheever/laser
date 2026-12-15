@@ -138,6 +138,6 @@ fn la_map_reserve(meta: Slice[u64], additional: u64) -> u64:
 	if as_u64(cap)>=total: return 0
 	while as_u64(cap)<total:
 		let next=la_map_more(cap)
-		if next==LA_MAP_BAD: return LA_MAP_BAD
+		if next==LA_MAP_BAD or as_u32(next)<=cap: return LA_MAP_BAD
 		cap=as_u32(next)
 	return LA_MAP_GROW|as_u64(cap)
