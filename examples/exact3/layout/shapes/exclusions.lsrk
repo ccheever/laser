@@ -152,3 +152,107 @@ fn test_sh_gap_reservation() -> bool:
 	var w: FixedArray[u64,1]=fixed_new()
 	if sh_gaps(width: 1,n: 1,edit spans: w.as_mut_slice())!=0xffffffff: return false
 	return sh_gaps(width: 1,n: 0,edit spans: w.as_mut_slice())==1 and w[0]==1
+
+@export_abi
+fn test_sh_vertex_and_crossing_bounds() -> bool:
+	facets no_gc, fuel
+	let a=ShEdge(x: 5.0,y: 0.0,dx: 0.0,dy: 10.0,winding: 1)
+	let b=ShEdge(x: 5.0,y: 5.0,dx: 4.0,dy: 5.0,winding: 1)
+	if sh_crossing(e: a,f: b)!=0.0: return false
+	if sh_candidate(i: 0,hi: 9.0,top: 1.0,bottom: 3.0,t: 2.0)!=9.0: return false
+	if sh_candidate(i: 4,hi: 9.0,top: 1.0,bottom: 3.0,t: 2.0)!=5.0: return false
+	var p: FixedArray[i32,8]=fixed_new()
+	var w: FixedArray[u64,16]=fixed_new()
+	p[2]=10
+	p[4]=10
+	p[5]=10
+	p[7]=10
+	// Horizontal edges contribute no duplicate endpoints.
+	if sh_breaks(points: p.as_slice(),lower: -1.0,upper: 11.0,used: 0,end: 16,edit work: w.as_mut_slice())!=10: return false
+	if sh_breaks(points: p.as_slice(),lower: 0.0,upper: 10.0,used: 0,end: 16,edit work: w.as_mut_slice())!=14: return false
+	if sh_order(points: p.as_slice(),mid: 0.0,lower: 0.0,upper: 10.0,base: 0,edit work: w.as_mut_slice())!=2: return false
+	if sh_polygon(points: p.as_slice(),parity: false,top: -1.0,bottom: 11.0,margin: 0.0,x: 0.0,width: 20.0,wrap: 0,used: 0,edit work: w.as_mut_slice())!=1: return false
+	if sh_polygon(points: p.as_slice(),parity: false,top: 0.0,bottom: 1.0,margin: 0.0,x: 0.0,width: 20.0,wrap: 0,used: 0xfffffff9,edit work: w.as_mut_slice())!=8589934591: return false
+	// A crossing at the upper bound does not split the band.
+	p[3]=10
+	p[4]=0
+	p[6]=10
+	p[7]=0
+	if sh_breaks(points: p.as_slice(),lower: 0.0,upper: 5.0,used: 0,end: 16,edit work: w.as_mut_slice())!=14: return false
+	// The endpoint of edge 2 lies on edge 0. It is not an interior crossing.
+	p[0]=5
+	p[2]=5
+	p[5]=0
+	p[6]=5
+	p[7]=5
+	return sh_breaks(points: p.as_slice(),lower: -1.0,upper: 11.0,used: 0,end: 16,edit work: w.as_mut_slice())==6
+
+@export_abi
+fn test_sh_mask_bounds() -> bool:
+	facets no_gc, fuel
+	if sh_dim(low: 2,high: 1,n: 3)!=3: return false
+	if sh_dim(low: 2,high: 0,n: 3)!=2: return false
+	if sh_dim(low: 3,high: 0,n: 3)!=3: return false
+	if sh_dim(low: 4,high: 0,n: 3)!=3: return false
+	if sh_mask_edge(y: 0,best: 100,base: 0.0,margin: 0.0,data: b"x",stride: 0,rows: 1,threshold: 0)!=100: return false
+	return sh_mask_edge(y: 0,best: 100,base: 0.0,margin: 0.0,data: b"x",stride: 1,rows: 0,threshold: 0)==100
+
+@export_abi
+fn test_sh_arc_boundaries() -> bool:
+	facets no_gc, fuel
+	let z=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(sh_lesser(a: z,b: 0.0))!=0: return false
+	if not sh_arc_done(low: 0.0,left: 1.0,right: 1.0,high: 2.0): return false
+	if not sh_arc_done(low: 0.0,left: 0.0,right: 1.0,high: 2.0): return false
+	if not sh_arc_done(low: 0.0,left: 1.0,right: 2.0,high: 2.0): return false
+	if sh_arc_done(low: 0.0,left: 1.0,right: 2.0,high: 3.0): return false
+	var r=sh_new(SH_INSET)
+	r.cy=9
+	let corners=sh_normalize(w: 10.0,h: 10.0,r: sh_corners(r))
+	if corners.cy!=0.0: return false
+	if sh_reach(ax: 10.0,ay: 10.0,bx: 0.0,by: 0.0,lo: 0.0,hi: 10.0,top: -1.0,bottom: 0.0,margin: 0.0)!=-10.0: return false
+	return sh_reach(ax: 0.0,ay: 0.0,bx: 10.0,by: 10.0,lo: 0.0,hi: 10.0,top: 10.0,bottom: 11.0,margin: 0.0)==-10.0
+
+@export_abi
+fn test_sh_early_band_and_project_refusals() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[i32,17]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	if sh_free_inline_segments(width: 0,top: 0,bottom: 1,shapes: row.as_slice(),points: row.as_slice(),data: b"",edit work: work.as_mut_slice())!=0: return false
+	if sh_free_inline_segments(width: 1,top: 0,bottom: 0,shapes: row.as_slice(),points: row.as_slice(),data: b"",edit work: work.as_mut_slice())!=0: return false
+	if sh_project(s: sh_new(SH_CIRCLE),points: row.as_slice(),data: b"",width: 1.0,top: 0.0,bottom: 1.0,used: 0,edit work: work.as_mut_slice())!=0: return false
+	row[0]=SH_POLYGON
+	row[6]=3
+	return sh_free_inline_segments(width: 1,top: 0,bottom: 1,shapes: row.as_slice(),points: row.as_slice(),data: b"",edit work: work.as_mut_slice())==4294967301
+
+@export_abi
+fn test_sh_mask_runs_and_partial_rows() -> bool:
+	facets no_gc, fuel
+	if sh_row_width(remaining: 2,stride: 3)!=2: return false
+	if sh_row_width(remaining: 3,stride: 3)!=3: return false
+	if sh_row_width(remaining: 4,stride: 3)!=3: return false
+	if sh_available(bytes: 0xffffffff,stride: 1)!=0xffffffff: return false
+	if sh_available(bytes: 4,stride: 3)!=2 or sh_available(bytes: 3,stride: 3)!=1: return false
+	if sh_available(bytes: 1,stride: 0)!=0: return false
+	var w: FixedArray[u64,2]=fixed_new()
+	let data=b"\x02\x02\x01\x02"
+	if sh_mask(data:,stride: 0,rows: 1,threshold: 1,top: 0.0,bottom: 1.0,margin: 0.0,x: 0.0,width: 320.0,wrap: 0,used: 0,edit spans: w.as_mut_slice())!=0: return false
+	if sh_mask(data:,stride: 4,rows: 1,threshold: 1,top: 0.0,bottom: 1.0,margin: 0.0,x: 0.0,width: 320.0,wrap: 0,used: 0,edit spans: w.as_mut_slice())!=2: return false
+	if w[0]!=128 or w[1]!=sh_pair(a: 192,b: 256): return false
+	if sh_mask(data:,stride: 4,rows: 1,threshold: 1,top: 0.0,bottom: 1.0,margin: 0.0,x: 0.0,width: 320.0,wrap: 0,used: 1,edit spans: w.as_mut_slice())!=4294967299: return false
+	return sh_mask(data:,stride: 4,rows: 1,threshold: 1,top: 0.0,bottom: 1.0,margin: 0.0,x: 0.0,width: 192.0,wrap: 0,used: 0,edit spans: w.as_mut_slice())==1
+
+@export_abi
+fn test_sh_root_scaling() -> bool:
+	facets no_gc
+	let one: u64=0x3ff0000000000000
+	let inf: u64=0x7ff0000000000000
+	let nan: u64=0x7ff8000000000000
+	if base_hypot(x: 3,y: 4)!=5: return false
+	if base_hypot(x: 0x7fd8000000000000,y: 0x7fe0000000000000)!=0x7fe4000000000000: return false
+	if base_hypot(x: inf,y: nan)!=inf: return false
+	if base_hypot(x: 1,y: one)!=one: return false
+	if base_hypot(x: 0x8000000000000000,y: 0)!=0: return false
+	if base_sqrt(0x8000000000000000)!=0x8000000000000000: return false
+	let invalid=f64_from_bits(base_sqrt(0xbff0000000000000))
+	return invalid!=invalid

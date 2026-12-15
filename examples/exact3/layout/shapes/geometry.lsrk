@@ -109,6 +109,10 @@ fn sh_keep_right(a,b: f64) -> bool:
 	facets no_gc
 	return a<b
 
+fn sh_arc_done(low,left,right,high: f64) -> bool:
+	facets no_gc
+	return left>=right or left==low or right==high
+
 // Negative means no intersection. The order of evaluations, tie
 // choice and stopping rule match Exact3's rounded-corner search.
 fn sh_arc(rx,ry,top,bottom,margin: f64) -> f64:
@@ -125,7 +129,7 @@ fn sh_arc(rx,ry,top,bottom,margin: f64) -> f64:
 		let a=sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: left)
 		let b=sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: right)
 		best=sh_greater(a: sh_greater(a: best,b: a),b: b)
-		if left>=right or left==low or right==high: break
+		if sh_arc_done(low:,left:,right:,high:): break
 		if sh_keep_right(a:,b:): low=left
 		else: high=right
 	return best
