@@ -316,3 +316,24 @@ pub fn test_sw_stream_credits() -> bool:
 	s.bytes=0
 	if sw_header(edit s:,edit o:,n: 14)!=0 or s.charged!=0: return false
 	return sw_publish(edit s:,edit o:,frame:,edit raw: dst,edit words: t)==0 and s.bytes==0
+
+pub fn test_sw_math_capacity() -> bool:
+	// A fraction of two identifiers needs 5 header, 16 run and 6 rule words.
+	var a: FixedArray[u64,5]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	var o: FixedArray[u64,27]=fixed_new()
+	var dummy: FixedArray[u32,1]=fixed_new()
+	let t=a.as_mut_slice()
+	let dst=b.as_mut_slice()
+	let words=o.as_mut_slice()
+	let metrics=dummy.as_slice().take(0)
+	t[0]=5
+	t[1]=1
+	t[2]=sw_span(p: 0,n: 1)
+	t[3]=1
+	t[4]=sw_span(p: 1,n: 1)
+	let fit=sw_layout(src: b"ab",edit t:,size: 0x41800000,bold: false,requests: false,metrics:,edit output_words: words,edit text: dst)
+	if fit.err!=0 or fit.p!=27: return false
+	words[0]=42
+	let short=sw_layout(src: b"ab",edit t:,size: 0x41800000,bold: false,requests: false,metrics:,edit output_words: words.take_mut(26),edit text: dst)
+	return short.err==5 and words[0]==42
