@@ -18,6 +18,12 @@ pub fn driver_bench(name: &str) {
     let style = ComputedStyle::default();
     let text = "ab\n".repeat(2731);
     match name {
+        "sections" => run(250, |_| {
+            let input = black_box([19 + 256, 20, 17 + 512, 16, 18 + 768, 20, 20, 19, 17]);
+            table::section_order(&input).into_iter().fold(0usize, |sum, word| {
+                sum.wrapping_mul(31).wrapping_add(word as usize)
+            })
+        }),
         "sizes" => {
             let mut d = inspectable_driver();
             d.begin();

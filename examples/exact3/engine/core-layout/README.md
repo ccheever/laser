@@ -133,29 +133,43 @@ with_math, MathResolver and driver_terminal retain their module owner.
 
 ## Implemented boundaries
 
-The library has 40 exported K functions. A call borrows its slices for that
-call only. The Rust adapter holds the job, heap allocations and the right to
-publish results. No K entry point calls back into a Rust implementation.
+The library has 46 ordinary K exports and two native owner methods.
+Each slice loan ends when the call returns. Rust holds the solver job,
+host objects and the right to publish results. No K entry point calls back into a Rust implementation.
 
 | Rust module | K entry points | What K decides or writes |
 |---|---|---|
 | templates | cl_columns_install, cl_columns_query, cl_resolve_tracks | Driver check, sorted directory, dynamic lookup, track sizes and repeats |
-| table | cl_form_group, cl_place | Sparse downward spans, coverage, capped lines |
+| table | cl_order, cl_form_group, cl_place | Caption and section order, row runs, sparse downward spans, coverage and capped lines |
 | terminal | cl_snap_cell, cl_quantize_terminal_style, cl_terminal_kind | Cell rounding, border and kind conversion |
-| inline | cl_face_font_id | Generic and plan font indices |
-| leaf | cl_measured, cl_natural_final | Measurement and cache policy |
+| inline | cl_face_font_id, cl_paragraph, ClLines.step | Font selection, paragraph routing, settled lines and rollback |
+| leaf | cl_measured, cl_natural_final, ClSizes.step | Measurement policy, size validation, storage and refresh requests |
 | leaf/reservation | cl_res_find, cl_res_index, cl_res_change, cl_reserve_action, cl_reservation_at, cl_reservation_write | Radix index, snapshot request, stale key, refresh and packed interchange |
 | leaf/select | cl_option_labels, cl_select_refresh, cl_select_measure, cl_select_width | Caption order, title fallback, parent refresh and measurement cache |
 | modal | cl_interior, cl_scroll_bounds | Field insets, scroll padding and saturated overflow bottom |
 | observations | cl_keyboard_depth, cl_shift | Occlusion gap and expansion shift |
 | math | cl_eval_font_ops | Scalar font math, read flags and explicit stack |
 | text_edit | cl_edit_poll, cl_compare_edit, cl_hist_words, cl_copy_edit, cl_edit_window, cl_copy_window, cl_window_slots, cl_text_work, cl_summary | Short and resumed edits, validated chunks, compaction, retire and summary requests |
-| lib | cl_drain_undo | Poll charge, spent saturation and number of pops |
+| lib | cl_drain_undo, ClSizes.step | Undo quota and intrinsic snapshot settlement |
 | undo | cl_undo_cursor, cl_undo_transfer, cl_undo_settle | Chunk transitions, record storage and indexed transfers, directory release |
 | unmount | cl_orphans | Number of children promoted this poll |
-| state | cl_root_meta | Optional root fields and tags |
+| state | cl_root_meta, ClSizes.step | Root fields, sorted intrinsic keys and snapshot presence |
 | convert | cl_leaf_sizing, cl_overflow | Initial leaf policy and validated overflow axes |
-| flush | cl_delta_frame | Withdrawal and baseline clamp |
+| flush | cl_delta_frame, ClSizes.step | Withdrawal, baseline clamp and symbol size lookup |
+
+ClLines and ClSizes have independent typed arenas. Each table is ordered
+by slot then generation. The first effective write in a transaction
+saves its table, commit discards that copy and rollback restores it.
+A line ID has a separate presence bit. Zero is a valid ID. Natural
+sizes store two exact f32 bit patterns in one u64. No positive finite
+pair can equal the absent word. The driver owns the generated session
+handles. K performs all searches, inserts, erases and snapshots.
+
+ClSection is a public K record used by the generated Rust binding.
+The table driver supplies visible kinds, direct child counts and IDs.
+K emits caption indexes followed by each group's index, length and row
+indexes. Only the first header and footer move to the ends. Empty
+groups remain in the stream. A direct row run has an anonymous owner.
 
 Grid templates use five input words and seven output words per track.
 The header stores the fixed count, first repeat position and repeat mode.
@@ -216,7 +230,7 @@ A nonzero exit is expected at the integrated step
 on this pin. The receipt records failures. Full Cargo output stays in
 `study/{stock-,}exact-core-*.log` beside the target directory. Run `./check.sh bench`
 for the paired grid-template measurements. After a full run use
-`./check.sh paired` for release timings of undo, grid text, scroll interiors, reservation,
+`./check.sh paired` for release timings of table sections, sizes, lines, undo, grid text, scroll interiors, reservation,
 select, mount plus rollback and three bulk insertion sizes in stock and
 mixed drivers. Both print
 CSV. To repeat only the dependency probes run `python3 repro/check.py`.
@@ -228,11 +242,11 @@ is conditional in the original build. The oracle includes the original
 select module directly in that case. An additional build compiles the
 adapter with exact_select_control.
 
-The implementation has 1,287 lines of local K including declarations.
+The implementation has 1,568 lines of local K including declarations.
 The remaining K under vendor is copied from eight dependencies at
-49a000de2 and base snapshot 006. The layout join order is committed
-in vendor/layout/join.txt. The oracle has 3,927 lines of executable scaffolding outside
-oracle/adapter, which has 1,201 more. Those counts exclude vectors,
+49a000de2. The base files also match snapshot 007. The layout join order is committed
+in vendor/layout/join.txt. The oracle has 4,626 lines of executable scaffolding outside
+oracle/adapter, which has 1,421 more. Those counts exclude vectors,
 mutation lists, sample data, the top-level script and generated files.
 
 ## Mutation receipts

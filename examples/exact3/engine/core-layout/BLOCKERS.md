@@ -45,7 +45,7 @@ The first adapter build gave E0463, can't find crate for exact_core_layout
 in engine/core-link/src/grid.rs. Passing -Ldependency for the generated
 rlib to downstream crates fixed this build failure.
 
-## Remaining implementation boundaries at 9d7587d8
+## Remaining implementation boundaries at 335a4d45
 
 K now owns the template directory, select protocol, reservation versions,
 tagged undo records and edit protocol. There is no remaining compiler
@@ -63,15 +63,15 @@ could proceed independently of the missing operation.
 | Source and probe | K ranges | Still outside K | Integration still required |
 |---|---|---:|---|
 | [convert.rs](repro/convert.lsrk) | 97–100, 137–151 | 370/389 (95.1%) | L31 must intern a linear length in this turn. See api/src/incremental.rs:349. |
-| [flush.rs](repro/flush.lsrk) | 216–239 | 225/249 (90.4%) | L103 must resume root validation and return the receipt batch. See api/src/incremental/revalidate.rs:11. |
-| [inline.rs](repro/inline.lsrk) | 341–357 | 1000/1017 (98.3%) | L661 must install text style and invalidate a paragraph transactionally. See api/src/incremental.rs:730. |
-| [leaf.rs](repro/leaf.lsrk) | 522–531, 559–573 | 1454/1479 (98.3%) | L682 must replace a measured leaf and invalidate the old contract. See api/src/incremental.rs:699. |
-| [lib.rs](repro/lib.lsrk) | 370–378, 405–413 | 1428/1446 (98.8%) | L359 must transfer a live job to a bounded release queue. See api/src/retirement.rs:123. |
+| [flush.rs](repro/flush.lsrk) | 29, 216–239 | 224/249 (90.0%) | L103 must resume root validation and return the receipt batch. See api/src/incremental/revalidate.rs:11. |
+| [inline.rs](repro/inline.lsrk) | 97–98, 110–111, 341–357, 612–622, 799–814, 861, 868–870, 923 | 964/1017 (94.8%) | L661 must install text style and invalidate a paragraph transactionally. See api/src/incremental.rs:730. |
+| [leaf.rs](repro/leaf.lsrk) | 522–531, 559–573, 582, 754–806 | 1400/1479 (94.7%) | L682 must replace a measured leaf and invalidate the old contract. See api/src/incremental.rs:699. |
+| [lib.rs](repro/lib.lsrk) | 277–279, 370–378, 382, 405–413, 422–424, 561–562 | 1419/1446 (98.1%) | L359 must transfer a live job to a bounded release queue. See api/src/retirement.rs:123. |
 | [math.rs](repro/math.lsrk) | 349–371 | 846/869 (97.4%) | L736 must intern nonlinear calculation nodes with rollback. See api/src/incremental.rs:363. |
 | [modal.rs](repro/modal.lsrk) | 356–389 | 399/433 (92.1%) | L148 must replace a shared style with turn rollback. See api/src/incremental.rs:655. |
 | [observations.rs](repro/observations.lsrk) | 185, 192, 344–350 | 590/599 (98.5%) | L47 must retrieve the committed fragment for an observed owner. See api/src/incremental.rs:1218. |
-| [state.rs](repro/state.lsrk) | 185–186 | 200/202 (99.0%) | L148 must serialize accepted job state for rollback comparison. See api/src/incremental/state.rs:22. |
-| [table.rs](repro/table.lsrk) | 715–799, 1275–1295 | 1208/1314 (91.9%) | L840 must reparent an ordered child with journal and invalidation. See api/src/incremental.rs:780. |
+| [state.rs](repro/state.lsrk) | 40–41, 134, 185–186 | 197/202 (97.5%) | L148 must serialize accepted job state for rollback comparison. See api/src/incremental/state.rs:22. |
+| [table.rs](repro/table.lsrk) | 653–799, 1275–1295 | 1146/1314 (87.2%) | L840 must reparent an ordered child with journal and invalidation. See api/src/incremental.rs:780. |
 | [terminal.rs](repro/terminal.lsrk) | 16–130 | 163/278 (58.6%) | L276 must forward a synchronous flush into a K layout driver. See core/src/layout_seam/driver.rs:336. |
 | [unmount.rs](repro/unmount.lsrk) | 7–8, 84 | 157/160 (98.1%) | L70 must step job removal with the undo journal and orphan progress. See api/src/incremental.rs:873. |
 
@@ -109,7 +109,68 @@ The other 32 test files still need complete replay of live driver,
 allocation, census, drop or generated case inputs. Passing a test
 through the mixed adapter does not show that every case ran in K.
 
+## Test scopes still lacking complete replay
+
+The 32 rows below account for 17,776 physical lines. The count is
+the scope without a complete case replay, including fixtures. It does
+not measure lines of missing K. For inline_tests.rs all 12 cases supply
+inputs to the K routing or line-store tests. None has a complete
+independent glyph and solver replay. Rust tests stay in Rust.
+
+Each row names one dependency or fixture issue and links to the smallest
+probe shared by tests that need that operation. A positive signature
+check does not create the live job. The two source assertions and the
+envelope metadata are Rust fixture issues. They do not imply a compiler
+defect. Run `python3 repro/tests/check.py` after the source checks.
+
+| File | Lines | Probe | Remaining dependency |
+|---|---:|---|---|
+| `src/inline_tests.rs` | 1498 | [tests/shape](repro/tests/shape.lsrk) | A live shaped run must reach EXGL and final glyph geometry after routing. |
+| `src/text_edit/tests.rs` | 486 | [tests/measure](repro/tests/measure.lsrk) | The styled summary needs a real TextSource reply attached to the measured leaf. |
+| `tests/bounded_runs.rs` | 604 | [flush](repro/flush.lsrk) | A resumable core turn must charge each real root poll. |
+| `tests/bounded_runs/held.rs` | 181 | [lib](repro/lib.lsrk) | A held release owner must retire its job in bounded steps. |
+| `tests/bounded_runs/product.rs` | 609 | [flush](repro/flush.lsrk) | A product host reply must resume the pending publication. |
+| `tests/delegated_seam.rs` | 284 | [flush](repro/flush.lsrk) | A delegated block job must publish changed row geometry. |
+| `tests/fit.rs` | 106 | [tests/measure](repro/tests/measure.lsrk) | Intrinsic fit needs the measured reply from the solver's current width offer. |
+| `tests/fresh.rs` | 261 | [state](repro/state.lsrk) | Each generated turn needs an independent accepted state for the fresh comparison. |
+| `tests/generated/mod.rs` | 1235 | [state](repro/state.lsrk) | The generator must be able to read a complete published tree from K. |
+| `tests/generated/revalidate.rs` | 15 | [flush](repro/flush.lsrk) | The roots future must resume against the same checkpoint and budget. |
+| `tests/growth.rs` | 912 | [flush](repro/flush.lsrk) | Retired instructions must cover the complete live poll at every size. |
+| `tests/growth/defects.rs` | 504 | [tests/shape](repro/tests/shape.lsrk) | A late shape reply must be delivered to the paused comparison. |
+| `tests/growth/driver.rs` | 373 | [terminal](repro/terminal.lsrk) | The synchronous reading needs the same core driver and text source. |
+| `tests/growth/envelopes.rs` | 97 | [tests/envelope](repro/tests/envelope.lsrk) | Rust-only limit metadata has no driver invocation to capture. The reduced check covers queued writes only. |
+| `tests/growth/fallback.rs` | 61 | [tests/shape](repro/tests/shape.lsrk) | Fallback ranges need the live run and original scalar offsets. |
+| `tests/growth/scripts.rs` | 1121 | [flush](repro/flush.lsrk) | Solver scripts must advance the job and supply actual charge counters. |
+| `tests/growth/sites.rs` | 828 | [inline](repro/inline.lsrk) | A resumed style change must reach the live line interner. |
+| `tests/growth/table.rs` | 1006 | [tests/source](repro/tests/source.lsrk) | The pinned source citation fails on stock Rust at style.rs line 800. |
+| `tests/growth/worlds.rs` | 608 | [tests/measure](repro/tests/measure.lsrk) | The world builder must register measured leaves on a real session. |
+| `tests/incremental_boundary.rs` | 796 | [flush](repro/flush.lsrk) | Incremental root validation must return solver work and accepted geometry. |
+| `tests/laws.rs` | 588 | [lib](repro/lib.lsrk) | The live turn must retain job lifetime and release accounting. |
+| `tests/reviewed.rs` | 1143 | [flush](repro/flush.lsrk) | Overlay and root positioning need the final solver deltas. |
+| `tests/rollback.rs` | 798 | [state](repro/state.lsrk) | The full job state must be observable after rollback of each prefix. |
+| `tests/rollback/columns.rs` | 509 | [table](repro/table.lsrk) | Column edits need journalled child moves on the live tree. |
+| `tests/rollback/columns/lists.rs` | 178 | [observations](repro/observations.lsrk) | Virtual lists require committed fragments across resumed columns. |
+| `tests/turns.rs` | 639 | [tests/shape](repro/tests/shape.lsrk) | The live grapheme table must expose the allocation events counted at line 576. Stock differs. |
+| `tests/turns/census.rs` | 340 | [tests/source](repro/tests/source.lsrk) | The pinned public-method ledger has no txn_set_text_style entry. |
+| `tests/turns/drops.rs` | 856 | [lib](repro/lib.lsrk) | Dropping an unfinished shape or release needs observable reclamation. |
+| `tests/turns/lists.rs` | 373 | [lib](repro/lib.lsrk) | List destruction must expose retained fragments on the release owner. |
+| `tests/turns/page.rs` | 278 | [tests/shape](repro/tests/shape.lsrk) | A page job needs a live ticket to deliver shaping and resume. |
+| `tests/turns/shapes.rs` | 300 | [flush](repro/flush.lsrk) | A single layout must be comparable under whole and partitioned polling. |
+| `tests/turns/stage.rs` | 189 | [flush](repro/flush.lsrk) | A staged viewport needs the same root receipts across repetitions. |
+
 ## Friction
+
+* The new native owners accept an imported public record and all
+  executable methods in the entry file. The combined replay flattens
+  these modules and checks duplicate names. A combined build with
+  several selected owners and the ordinary exports would avoid joining
+  generated Rust modules.
+* The table replay tried `s.as_slice().take(n)` for fixed record rows
+  and `s.as_slice()` for arena rows. Both gave LSR0107 on this pin.
+  The production operation accepts a checked count and a typed slice.
+  One test leaves a valid group just beyond the count. Uniform slice
+  operations on typed rows would remove that argument.
+
 
 K uses fixed word slices in place of Track::MinMax(Breadth, Breadth).
 I would use a payload variant with a typed borrowed sequence if available.
@@ -164,5 +225,5 @@ engine/core-cost/tests/column_edits.rs:306.
     tail receipt after a size-preserving text edit: 4172389 instructions, untouched 2035863
 
 The original bound is twice the untouched count. Three isolated
-repeats of the same mixed test passed. The initial failure remains
+repeats and a full unchanged mixed cost rerun passed. The initial failure remains
 unexplained. The test, limit and same-host comparison are unchanged.
