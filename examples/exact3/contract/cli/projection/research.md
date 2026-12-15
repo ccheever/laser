@@ -22,3 +22,29 @@ operations. The join selects ce_frame and CE_WORDS from the unchanged
 vendored lib. The local scope charges calls and selects caller prefixes.
 Lean approved 1,323 of 2,369 sites in this joined build. Value and use
 order still need an independent oracle.
+
+## First matched runs
+
+[observed] The original 41 declaration tests enter the compiler's tests
+function 173 times. The parser rejected 114 before there was a writer
+input. All 59 successes went to both K writers. The native harness
+compared 35 plans, including a changed second caller. The evaluator
+uses instruction tags internally. Publishing those as plan bytes
+would have exchanged unit and absence, and misidentified lists and
+records. The final K walk now converts tags only in the returned range.
+The adapter reconstructs host objects after publication.
+
+[observed] In [the baseline](oracle/baseline.txt) the median paired
+K/Rust ratios were 4.60 on login and 1.79 on Badge. Rust allocator
+requests were 11,772 vs 2,646 bytes, and 7,176 vs 3,042 bytes respectively.
+K has separate stack storage. The quote helper had no separate baseline.
+The first comparison includes packing before calling K and repeated work
+after short destination loans. The second includes marshalling a whole
+plan for a tiny number of reads. Both are losses. Keep shipping Rust.
+
+[inferred] A single pass over the input can reserve most byte and row
+space by counting fields. Test the cost of reservation independently.
+A K syntax producer could avoid repacking the entire tree. Neither
+experiment needs a new language feature. No change to K proposed.
+The lane brief precludes independent review. Astra, Fable and Neon
+remain open.
