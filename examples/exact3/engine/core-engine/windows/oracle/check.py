@@ -126,6 +126,8 @@ def main():
     if stock["exit"]: integrate.check_fixture(stock)
     os.environ["CARGO_TARGET_DIR"]=saved
     two["refused"]=faults.run(sys.modules[__name__])
+    import sampling
+    two["kmutate"]=sampling.sample(tmp)
     three=integrate.verify(tmp,tree,abi)
     three["stock_contract"]=stock
     assert three["passed"]==(stock["exit"]==0)

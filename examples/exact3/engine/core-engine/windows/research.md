@@ -56,3 +56,32 @@ disjoint scalar slices. The user-visible Ce records are the engine's
 descriptors, while offsets, lengths and the current cursor stay private
 to this implementation. Record imports alone would leave the text and
 callback ownership questions unchanged.
+
+## Failure, mutations and cost
+
+[observed] The 23 directed K mutations each failed an executed value test.
+The separate kmutate sample uses seed 1212 and up to eight sites per file.
+The first sample allowed a changed closed byte because it still represented
+true. The private test now requires the canonical byte. A subsequent sample
+missed short fence copy storage and needless growth at exact capacity. New
+refusal tests catch both. The final sample rejected 44 out of 46 changes.
+The remaining two are described in mutation-survivors.tsv. This is a sample
+of a much larger mutation space. No exhaustive claim follows.
+
+[observed] In oracle/bench.txt the median per 500,000 probes was about
+0.659 ms in optimized Rust and 2.868 ms through the optimized K ABI.
+The combined process peak reported by wait4 was 21,448 KiB on Linux.
+This includes launcher overhead and cannot distinguish arm-specific
+memory. No inner-loop allocations are needed. There are two shared
+callback handles and one byte per closed flag. Scheduling variation was
+large enough to reverse several pairs. Retain shipping Rust. No claim
+about integrated latency follows from an atomic state probe.
+
+[observed] The native and Wasm windows implementations each had 195 of
+380 sites approved with 185 runtime checks remaining. The separate
+native route join had 1,643 approved and 253 residual sites. Lean checks
+selected obligations. It provides no proof that Rust lease retention,
+the JSON handoff or the wake schedule is correct. The portable codec
+uses u32-addressable loans and matches the native Rust error convention
+for a length exceeding the remaining input. A native-width overflow of
+usize on a 32-bit Rust host was not exercised.

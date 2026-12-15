@@ -90,3 +90,17 @@ vendored K exact-route archive supplies restored-router validation and
 active split projection. The Linux integration exercises the default
 engine configuration. The AppKit name path and native back-guard flags
 have portable decision tests only.
+
+The default command also runs the sampled mutation campaign. Run
+`./oracle/mutate.sh wake registry digest snapshot bounds window`
+to repeat just that sample. The per-file TSVs in scratch distinguish
+build rejections from successful commands only by their exit codes.
+The independent 23 directed changes in [faults.py](oracle/faults.py)
+must each fail a value test. See [mutation-survivors.tsv](mutation-survivors.tsv)
+for the two equivalent changes and [oracle/mutations.tsv](oracle/mutations.tsv)
+for every sampled site. The trace omits elapsed time.
+
+Run `./check.sh bench` to alternate optimized Rust and K on 500,000
+acquire loads of live and closed wakers per sample. Each arm must observe
+250,000 closed samples. It prints paired nanoseconds and peak resident
+memory for the shared process.
