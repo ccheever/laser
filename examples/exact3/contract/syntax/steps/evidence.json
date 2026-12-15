@@ -1,0 +1,19 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "command": "laser verify joined.lsrk --lean --target=native64",
+    "approved": 2647,
+    "residual": 1527
+  },
+  "replay": {
+    "command": "laser test tests.lsrk",
+    "passed": 36,
+    "selectors": 36,
+    "mutation": "laser test mutant.lsrk",
+    "rejected": true,
+    "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990"
+  }
+}

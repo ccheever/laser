@@ -4,4 +4,4 @@ contract/syntax/src/parser/layout_step.rs,160,src,untouched,0,,Interface only
 contract/syntax/src/parser/media_session.rs,115,src,untouched,0,,Interface only
 contract/syntax/src/parser/midi.rs,191,src,untouched,0,,Interface only
 contract/syntax/src/parser/sounds.rs,107,src,untouched,0,,Interface only
-contract/syntax/src/parser/steps.rs,1454,src,untouched,0,,Interface only
+contract/syntax/src/parser/steps.rs,1454,src,partial,2,steps/launch.lsrk,Launch classification and selector equality only
