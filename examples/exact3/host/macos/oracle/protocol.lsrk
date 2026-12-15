@@ -298,3 +298,19 @@ pub fn test_mac_launch_retain() -> bool:
 	if mac_launch_retain(path:b"x",used:16,edit files:files.as_mut_slice())!=0xffffffffffffffff: return false
 	if mac_launch_retain(path:b"\xff",used:0,edit files:files.as_mut_slice())!=0xffffffffffffffff: return false
 	return mac_launch_retain(path:b"z",used:2,edit files:files.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_mac_variable_needles() -> bool:
+	facets fuel
+	let a=b"\x01\x00\x00\x00a"
+	let b=b"\x01\x00\x00\x00b"
+	if mac_contains(names:a,value:b"b") or not mac_contains(names:a,value:b"a"): return false
+	if mac_suffix(s:b"name.txt",tail:b".pem") or not mac_suffix(s:b"name.pem",tail:b".pem"): return false
+	if mac_suffix(s:b"em",tail:b".pem"): return false
+	if mac_has_arg(help:b"-abc -def",arg:b"-abz") or mac_has_arg(help:b"-abc -def",arg:b"-deg"): return false
+	if not mac_has_arg(help:b"-abc -def",arg:b"-abc") or not mac_has_arg(help:b"-abc -def",arg:b"-def"): return false
+	var retained: FixedArray[u8,1]=fixed_new()
+	if mac_providers(origin:false,swift:false,typescript:false,store:true,file:true,sources:a,native:b,edit retained:retained.as_mut_slice())!=7: return false
+	if mac_providers(origin:false,swift:false,typescript:false,store:true,file:true,sources:a,native:a,edit retained:retained.as_mut_slice())!=8: return false
+	var ids: FixedArray[u32,1]=fixed_new()
+	if mac_workspace_nodes(names:a,nodes:b,edit matches:ids.as_mut_slice())!=0 or ids[0]!=0xffffffff: return false
+	return mac_workspace_nodes(names:a,nodes:a,edit matches:ids.as_mut_slice())==0 and ids[0]==0

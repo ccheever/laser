@@ -13,6 +13,7 @@ import tempfile
 from replay import tests
 from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
+from portable import audit_source, wasm
 from integrate import integration, baseline
 
 env = os.environ
@@ -158,6 +159,10 @@ def failed(result):
 
 def main():
     code = source()
+    scan=audit_source(code)
+    if 'wasm' in sys.argv:
+        print(wasm(run,laser,work,code))
+        return
     if 'replay' in sys.argv:
         print(replay(code))
         return
@@ -190,6 +195,7 @@ def main():
     count = oracle()
     if "native" in sys.argv: return
     result = replay(code)
+    portable=wasm(run,laser,work,code)
     assert result['passed'] >= count
     mutations = {}
     for original, change in [('c==95', 'c==94'), ('b"ExactApp"', 'b"exactApp"')]:
@@ -200,7 +206,7 @@ def main():
     vectors={key:len(Path('oracle/'+key+'.tsv').read_text().splitlines())
              for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
-                  host=platform.platform(), commands=commands, rung1=lean,
+                  host=platform.platform(), commands=commands, rung1=lean, source_scan=scan, wasm=portable,
                   rung2=dict(worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
                              vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
