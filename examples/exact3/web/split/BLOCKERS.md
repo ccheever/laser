@@ -1,15 +1,44 @@
 # Split integration
 
-## ECMAScript analysis
+## Remaining source work by file
 
-data_library.rs read and data_arms.rs parses require Oxc module syntax,
-scope, reference and diagnostic parity. The published chunks reader
-documents a fragment (chunks/NOTES.md). The interface request is in
-split/NOTES.md. For example a shorthand in
-`export default function(regionScript){let x;function f(x){return {x}}}`
-must not be rewritten through the outer x. Keep the original reader
-as a source of oracle facts and report the integration as partial.
-This is a dependency gap, not a compiler diagnostic.
+These counts use the physical lines in the assigned Exact3 pin. They
+measure the parts that directly require the missing interface, including
+the checks on its results. They are lower bounds on affected code. They
+do not credit the rest of any file as complete.
+
+| Rust file | Required capability | Lines in the pin | Share |
+|---|---|---|---:|
+| data_arms.rs | Parse edited ECMAScript modules with the first Oxc diagnostic | 141–148, 163, 277, 343 | 11/358 (3.1%) |
+| data_library.rs | Read a module into a scope-resolved activation and recheck the edited scopes | 152–279, 296, 475–479, 482 | 135/539 (25.0%) |
+| data_split.rs | Publish against the enclosing web plan and its mutable file and census state | 83–89, 147–150, 162, 166–168, 172, 213, 217–232, 294–295, 319, 325, 339, 348 | 39/370 (10.5%) |
+
+Run `./check.sh k` followed by `./repro/check.sh` from split with the
+lane environment. The three K examples append to the same staged unit.
+On 91ed8193 all three passed on native-o3, native-asan-ubsan and Pilot,
+demonstrating the limitations below. The separate word loan check then
+exited 1 as recorded under Friction. None counts as an acceptance test.
+
+* `repro/data_arms.lsrk` shows the envelope accepts a broken declaration
+  `const x=;`. Validation belongs after reconstruction too. The chunks
+  fragment does not implement this parser. The host also decodes plan
+  operations for K's selector and resolves enclosing tabs.
+* `repro/data_library.lsrk` shows the two shape-valid reference streams
+  for `function f(x){return {x}}` inside an activation with an outer x.
+  Only the empty outer use list is correct. Tagged syntax rows now let K
+  classify inert initializers. The reader must still derive scopes, spans
+  and diagnostics from source and check the statement count after edits.
+* `repro/data_split.lsrk` shows two documents on one route with opposite
+  results depending on the static pages fact. The publishing context
+  must supply route matches, page flags, scope items, literals, headers,
+  source map and activation ranges. A host I/O completion cannot determine
+  them from filenames. K owns style rewriting, document edits and census
+  JSON. Rust still orders phases, reports plan and file errors, updates
+  the import map, converts JSON into serde_json::Value and commits files
+  and census. The conversion counts as host work under R10.
+
+See split/NOTES.md for the requested provider interfaces. The three gaps
+are integration dependencies. No compiler fix is assumed for them.
 
 ## Friction
 
@@ -31,7 +60,7 @@ pub fn probe() -> u32:
 	var a: Arena[u32]=arena_new(0)
 	if not a.push(0): return 1
 	return first(edit words: a.as_mut_slice())
-check $LANE_ROOT/scratch/loan.lsrk: FAILED (0.21 ms, 1 diags, 0/1 checks deleted)
+check repro/word_loan.lsrk: FAILED (21.13 ms, 1 diags, 0/1 checks deleted)
   [LSR0107] Error line 6:2 (142..184): unknown Arena method `as_mut_slice`
 ```
 
@@ -53,19 +82,7 @@ assertion `left == right` failed
 Keep both inputs unchanged. The fixture and test need reconciliation
 upstream. No compiler change.
 
-## Provider and ownership gaps
-
-The three production files are partial. In addition to Oxc, data_arms.rs
-uses the plan instruction stream and enclosing tab resolution. In
-data_split.rs the complete equivalents of the source map, matched routes,
-static pages and scope items have to be passed from their owning groups.
-Dynamic style rewriting, diagnostic order, file ownership, census data
-and the commit still belong to the Rust pipeline. A complete Rust-free
-publication needs all of those providers. The local implementation uses
-the regions group's actual chunk and map routines. See split/NOTES.md
-for the fact contract and split/README.md for the operation inventory.
-
-## Additional friction
+### Smaller bounded traversals
 
 The original single declaration walk in data_library.rs share needed
 to compare bound reads, prune shared statements and intersect all modules.

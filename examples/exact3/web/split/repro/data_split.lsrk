@@ -1,0 +1,10 @@
+// Equal route slots do not imply equal policy. Two concrete URLs for a
+// static pages route admit sharing. Ordinary parameterized URLs do not.
+// The plan owner must supply that distinction before this call.
+pub fn test_web_split_needs_page_facts() -> bool:
+	facets no_gc, fuel
+	var docs: FixedArray[u32,6]=fixed_new()
+	if web_split_admitted(docs: docs.as_slice(), written: 0, eligible: 1, count_docs: 0)!=0: return false
+	docs[2]=1
+	docs[5]=1
+	return web_split_admitted(docs: docs.as_slice(), written: 0, eligible: 1, count_docs: 0)==1
