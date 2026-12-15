@@ -26,8 +26,8 @@ pub(super) fn cross_record(
         // @ref LLP 0043.025.003#across-a-call — an edit carries all
         // initialized rows, including the suffix untouched by the callee.
         (Ty::RowEdit(a), Ty::RowEdit(b)) => {
-            // A shared input may never become editable. RowEdit is the
-            // original exclusive parameter, never a window or derived view.
+            // Only an exclusive parameter or the owned buffer of a
+            // direct fixed-row edit can enter here, never a shared view.
             let Val::Slice(items) = value else { return Err(invalid()) };
             check_row(from, a, to, b)?;
             // @ref LLP 0043.025.004#validation — each successful row
