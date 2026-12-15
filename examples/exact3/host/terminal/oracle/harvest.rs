@@ -1200,6 +1200,8 @@ fn private_rules(f: &mut std::fs::File) {
     for block in ["start", "center", "end", "nearest", ""] {
         for (rel_y, th, ph, cur, content_h) in [
             (0f32, 0f32, 2f32, 0f32, 0f32),
+            (f32::NAN, 2., 8., -0., 25.),
+            (-0., 0., 2., -0., 14.),
             (-1.5, 4., 8., 7., 32.),
             (20., 2., 8., 15., 31.),
             (111., 24., 7., 55., 112.),

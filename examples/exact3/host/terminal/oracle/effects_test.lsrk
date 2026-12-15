@@ -156,3 +156,25 @@ pub fn test_term_guard() -> bool:
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: true,edit dst: buf.as_mut_slice())==0: return false
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())!=65: return false
 	return term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())==66
+
+pub fn test_term_settle() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=3: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: true)!=3: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=4: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=5: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=0: return false
+	st[0]=0
+	st[1]=0
+	for i in 0..<64:
+		if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: true)!=1: return false
+		for op in 2..<6:
+			if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: false)!=op: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: true)!=0: return false
+	if term_host_revision(held: true,applied: false)!=0: return false
+	return term_host_revision(held: true,applied: true)==2 and term_host_revision(held: false,applied: false)==3
+
+fn term_check_float(value: f32,bits: u32) -> bool:
+	if (bits&0x7fffffff)>0x7f800000: return (f32_to_bits(value)&0x7fffffff)>0x7f800000
+	return f32_to_bits(value)==bits

@@ -556,3 +556,37 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             }
         }
         """)
+    section("host","for _ in 0..64 {","// Keep \x60pending_ack", """
+        let mut steps=[0;3];
+        let mut progress=false;
+        loop {
+            let op=crate::k::term_host_settle(&mut steps,async_mode,progress).unwrap();
+            progress=false;
+            match op {
+                0=>break,
+                1=>for (cap,reply) in self.calls.drain_replies(){
+                    self.engine.deliver(&cap,reply);
+                    progress=true;
+                },
+                2=>if let Some(sources)=self.calls.take_refresh_sources(){
+                    let refs:Vec<_>=sources.iter().map(String::as_str).collect();
+                    progress=self.engine.refresh_terminal_sources(&refs)?;
+                },
+                3=>progress=!matches!(self.engine.run(),exact_engine_api::Verdict::Idle
+                        |exact_engine_api::Verdict::Ended|exact_engine_api::Verdict::Suspended),
+                4=>{
+                    let pending=self.engine.released_calls();
+                    progress=self.dispatch_pending_calls(pending);
+                },
+                5=>for item in self.engine.take_work(){
+                    let body=(!item.body.is_empty()).then(||std::str::from_utf8(&item.body).ok()).flatten();
+                    let reply=self.http.fetch(&item.method,&item.url,body);
+                    self.engine.deliver(&item.capability,reply);
+                    progress=true;
+                },
+                _=>unreachable!()
+            }
+        }
+        """)
+    swap("host","if self.pending_ack.is_none() {\n            if let Some((rev", "if crate::k::term_host_revision(self.pending_ack.is_some(),false).unwrap()&1!=0 {\n            if let Some((rev")
+    swap("host","if applied_now || self.pending_ack.is_none() {","if crate::k::term_host_revision(self.pending_ack.is_some(),applied_now).unwrap()&2!=0 {")

@@ -6,6 +6,7 @@ seeds = {
     "handlers_message": ("no fixture for ", "no FIXTURE for "),
     "handlers": ("found=i+1", "found=i"),
     "host": ("next[i]=frame", "next[i]=0"),
+    "host_cap": ("st[1]>=64","st[1]>64"),
     "ibex": ("status==2 and retired","status==1 and retired"),
     "image": ("<=67108864","<67108864"),
     "inline": ("flags[i]&2","flags[i]&1"),

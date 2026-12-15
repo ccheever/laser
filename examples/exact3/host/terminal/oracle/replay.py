@@ -96,7 +96,7 @@ def batch(op,rows):
         "screen":("uuuhhbuh","term_check_screen(mode: a,w: b,h: c,data: d,prev: e,prior: f,at: g,expected: h)"),
         "field":("hhhubbh","term_check_field(text: a,offsets: b,widths: c,limit: d,multi: e,secure: f,answer: g)"),
         "poll":("uuuu","term_unix_ready(input: a,wake: b,extra: c,rd: 1,wr: 2,hup: 4,err: 8)==d"),
-        "scroll":("uuuuuhu","f32_to_bits(term_host_scroll(rel: f32_from_bits(a),h: f32_from_bits(b),view: f32_from_bits(c),cur: f32_from_bits(d),content: f32_from_bits(e),block: f))==g"),
+        "scroll":("uuuuuhu","term_check_float(value: term_host_scroll(rel: f32_from_bits(a),h: f32_from_bits(b),view: f32_from_bits(c),cur: f32_from_bits(d),content: f32_from_bits(e),block: f),bits: g)"),
         "paste":("hbh","term_check_paste(s: a,multi: b,expected: c)"),
         "queries":("hu","term_vt_queries(a)==b"),
         "view":("uuuuuuu","term_check_view(total: a,top: b,rows: c,overlay: d,layer: e,start: f,show: g)"),
