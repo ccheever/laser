@@ -51,8 +51,10 @@ def link(abi):
     with (src / 'lib.rs').open('a') as f:
         print(f'#[path="{abi}/ibx.rs"] mod k;', file=f)
         print(f'#[link(name="ibx",kind="static")] unsafe extern "C" {{}}', file=f)
+    os.environ["IBX_LINK_DIR"]=str(abi)
     (src.parent / "build.rs").write_text(
-        'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
+        'fn main() {println!("cargo:rerun-if-env-changed=IBX_LINK_DIR");'
+        'println!("cargo:rustc-link-search=native={}",std::env::var("IBX_LINK_DIR").unwrap());}\n')
 
 
 def adapt(abi):

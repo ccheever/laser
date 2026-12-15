@@ -238,7 +238,10 @@ def integration():
     published,discarded,traps=map(int,re.search(r"IBX_PUBLICATION (\d+) (\d+) (\d+)",log).groups())
     reader_probes=int(re.search(r"IBX_READER_PUBLICATION (\d+)",log)[1])
     phase["reader_probes"]=reader_probes
-    assert published and discarded and traps and reader_probes
+    retained=set(re.findall(r"IBX_STORAGE (\w+)",log))
+    assert retained=={"diagnostic","host","intl","local","actor","meter","lookup"},retained
+    phase["storage_probes"]=sorted(retained)
+    assert published==12 and discarded==8 and traps==4 and reader_probes==3
     phase["publication"]=dict(matched=published,discarded_rejected=discarded,traps_exposed=traps)
     for name in supplemental:
         assert (work/(name+"_adapted.txt")).read_bytes()==Path("oracle",name+"_cases.txt").read_bytes(),name
