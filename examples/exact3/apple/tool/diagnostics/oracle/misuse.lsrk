@@ -90,6 +90,9 @@ pub fn test_at_diagnostics_artifact_boundary() -> bool:
 	facets fuel
 	var d: FixedArray[u8,64]=fixed_new()
 	var r: FixedArray[u8,71]=fixed_new()
+	if at_artifact(root: b"/x", path: b"/y", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=2: return false
+	if not d.as_slice().eq_at(0,b"/y"): return false
+	if at_artifact(root: b"/xx", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=2: return false
 	if at_artifact(root: b"/x", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=0: return false
 	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=3: return false
 	if not d.as_slice().eq_at(0,b"abc"): return false
