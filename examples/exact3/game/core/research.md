@@ -404,3 +404,19 @@ slot. The temporary host Vec adds an allocation on nonempty worlds.
 K chooses the writes, marks and digest options. Rust still owns type
 erasure, the Rc lifetimes and invoking destructors. Integration of this
 version needs a new check.
+
+[observed] The first small map replay calls the existing Pages
+numeric implementation. Its two tests compare old values, iteration
+and release as well as contents. All 242 operations matched in three
+arms and Wasm. Twelve mutations changed results on Wasm. No interpreter
+for Rust unsafe code was involved. The [World notes](world/NOTES.md)
+describe the remaining miri.rs scope.
+
+[observed] Saved column selection is separate from decoding. The new
+selector finds physical slots in a sorted id directory, rejects an
+engine writer, and handles the default and custom schemas in 92 Rust
+observations. Two tests passed all three arms, Wasm matched and 11
+edits failed tests. The bridge adds one lazy metadata allocation to
+the immutable Rust schema on the first staged write. A registered
+payload still uses its real Rust decoder and store. Full integration
+of these additions is pending.

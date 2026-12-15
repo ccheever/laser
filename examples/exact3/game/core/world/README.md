@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 3,935 lines of oracle code include the Rust observers, K replay driver,
+Its 4,135 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -235,3 +235,15 @@ The observer in the miri.rs map fixture records each original operation
 as it happens. The K test holds forks in the same pool and compares every
 returned option, count and iterated pair as well as hashes at clone and
 release. A final count checks that all issued pages were freed.
+
+## Registered staged writes
+
+Call [gc_staging_column](columns.lsrk) with a directory of saved
+column ids in strictly increasing order. Each record holds three u64
+words, the id, the physical slot and the writer. The writer is 1 for
+a game and 0 for the engine. An accepted row returns its physical u32
+slot. The sentinel u32 max covers a missing id, an engine column and a
+malformed row. Resolve the slot before checking the entity ordinal.
+The runtime adapter caches this directory once per immutable schema.
+The typed Rust store still validates and decodes registered rows. The
+separate Transform specialization above owns all of those steps in K.

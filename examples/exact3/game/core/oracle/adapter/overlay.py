@@ -72,6 +72,22 @@ if joined:
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'restore.rs').read_text().rstrip() + s[end:]
     p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
+    # Pack the immutable schema once. K selects the physical slot
+    # and handles column refusals before the typed store sees the row.
+    p = src / 'registry.rs'
+    s = p.read_text()
+    for before, after in [
+        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,'),
+        ('        Ok(Schema {', '            stage_directory: Default::default(),'),
+    ]:
+        assert s.count(before) == 1
+        s = s.replace(before, before + '\n' + after)
+    p.write_text(s)
+    p = src / 'staged.rs'
+    s = p.read_text()
+    start = s.index('        let found = schema')
+    end = s.index('        let store = &self.world.store;', start)
+    p.write_text(s[:start] + (here / 'columns.rs').read_text() + s[end:])
     # Preserve the trait, histories, diagnostic formatting and panic text.
     # K decides admission, epochs, cleanup, comparison and diagnostic keys.
     p = src / 'scratch.rs'
