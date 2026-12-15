@@ -1,0 +1,29 @@
+const MCP_MAX_FRAME_BYTES: u32=65536
+const MCP_AUDIT_CAP: u32=128
+const MCP_COMMIT_AUDIT_CAP: u32=128
+const MCP_MAX_PROBE_CANDIDATES: u32=32
+const MCP_MAX_QUERY_ROWS: u32=64
+const MCP_MAX_CURSOR_BYTES: u32=1024
+const MCP_MAX_CONTEXT_BYTES: u32=4096
+const MCP_MAX_CONTEXT_QUERY_PARAMS: u32=32
+const MCP_MAX_CONTEXT_SELECTION: u32=64
+const MCP_MAX_CONTEXT_ENTRY_BYTES: u32=256
+const MCP_PROTOCOL_VERSION: Slice[u8]=b"2025-03-26"
+const MCP_MAX_SOURCE_BYTES: u32=16384
+const MCP_MAX_COMPILE_READ_BYTES: u32=262144
+const MCP_MAX_WALK_DEPTH: u32=8
+const MCP_MAX_WALK_ENTRIES: u32=2048
+const MCP_MAX_LIST_FILES: u32=128
+const MCP_DEFAULT_LIST_FILES: u32=64
+const MCP_MIN_RESPONSE_BYTES: u32=256
+const MCP_DEFAULT_RESPONSE_BYTES: u32=8192
+const MCP_MAX_RESPONSE_BYTES: u32=32768
+
+// Zero is an ordinary refusal. Check both bounds before narrowing.
+@export_abi
+pub fn mcp_limit(listing: bool, n: u64) -> u32:
+	if listing:
+		if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0
+	else:
+		if n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES): return 0
+	return as_u32(n)

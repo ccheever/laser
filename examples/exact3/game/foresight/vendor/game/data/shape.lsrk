@@ -9,9 +9,11 @@ fn gd_sat_add(a, b: u64) -> u64:
 	return a+b
 
 fn gd_sat_mul(a, b: u64) -> u64:
-	if b==0: return 0
-	if a>GD_MAX/b: return GD_MAX
-	return a*%b
+	// Count is a u32. Split the width to avoid a Wasm i128 helper.
+	let lo=a*%(b&4294967295)
+	let hi=a*%(b>>32)
+	if hi>4294967295: return GD_MAX
+	return gd_sat_add(a: lo, b: hi<<32)
 
 fn gd_record_id(nodes: Slice[u64], p: u32) -> u64:
 	if nodes[p]==15 or nodes[p]==16: return nodes[p+1]

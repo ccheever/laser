@@ -48,6 +48,9 @@ def clean():
         for path in (tree/part/"src").glob("*.rs"):
             install(path, workspace/path.relative_to(tree))
         (workspace/part/"build.rs").unlink(missing_ok=True)
+        name=Path(part).name
+        for prefix in ("bench_", "vectors_"):
+            (workspace/part/"examples"/(prefix+name+".rs")).unlink(missing_ok=True)
 
 def build():
     global section
@@ -76,6 +79,7 @@ def test():
     (work/"vectors.lsrk").write_text(vectors)
     section["vectors_sha256"]=sha(vectors)
     section["vectors"]=vectors.count("pub fn test_")
+    section["private_tests"]=Path("oracle/private.lsrk").read_text().count("pub fn test_")
     test=work/"test.lsrk"
     test.write_text(raw+vectors)
     verdict=json.loads(run(laser,"test",test,"--json"))
@@ -110,12 +114,12 @@ def bench():
         "--config",'profile.dev.package.exact-session-host.opt-level=3',
         "--config",'profile.dev.package.exact-model.opt-level=3',
         "--","-Copt-level=3","-L",abi,"-lstatic=port")
-    import resource
     exe=target/"debug/examples"/ex
     samples=run(exe)
     print(samples,end="")
     Path("oracle/bench.csv").write_text(samples)
-    print(run("/usr/bin/time","-f","max_rss_kib=%M",exe).splitlines()[-1])
+    for side in ["rust","k"]:
+        print(side,run("time","-f","max_rss_kib=%M",exe,side).splitlines()[-1])
 
 def integrate():
     global section

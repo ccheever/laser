@@ -164,4 +164,4 @@ Until each row is implemented Rust retains the unported responsibilities.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-Oracle and adapter line counts at interface freeze are both zero.
+The differential and benchmark harness has 872 source lines. The adapter has 544 lines including its overlay installer. Data, generated bindings and K sources are excluded.

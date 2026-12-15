@@ -1,0 +1,113 @@
+// State words are count (0 empty, 6 other), closed, and five f32 pairs.
+fn canvas_single(x: f64) -> f32:
+	let limit=f32_from_bits(0x7f7fffff)
+	if x>f32_to_f64(limit): return limit
+	if x< -f32_to_f64(limit): return -limit
+	return f64_to_f32(x)
+
+@export_abi
+fn canvas_opposite(m: Slice[f64],clamp: bool,edit dst: Slice[f64]) -> bool:
+	if m.len!=6 or dst.len<6: return false
+	if clamp:
+		for i in 0..<6:
+			dst[i]=f32_to_f64(canvas_single(m[i]))
+		return true
+	let t=canvas_Matrix(a: m[0],b: m[1],c: m[2],d: m[3],e: m[4],f: m[5])
+	if not canvas_matrix_invertible(t): return false
+	if t.a==1.0 and t.b==0.0 and t.c==0.0 and t.d==1.0:
+		let _=canvas_matrix_operands(m: canvas_identity(),edit dst:)
+		dst[4]= -t.e
+		dst[5]= -t.f
+		return true
+	let det=canvas_matrix_det(t)
+	dst[0]=t.d/det
+	dst[1]= -t.b/det
+	dst[2]= -t.c/det
+	dst[3]=t.a/det
+	dst[4]=(t.c*t.f-t.d*t.e)/det
+	dst[5]=(t.b*t.e-t.a*t.f)/det
+	return true
+
+fn canvas_through(edit state: Slice[u32],m: Slice[f64]) -> unit:
+	facets no_gc, fuel
+	let a=canvas_single(m[0])
+	let b=canvas_single(m[1])
+	let c=canvas_single(m[2])
+	let d=canvas_single(m[3])
+	let e=canvas_single(m[4])
+	let f=canvas_single(m[5])
+	let n=state[0]
+	for i in 0..<n:
+		let p=2+2*i
+		let x=f32_from_bits(state[p])
+		let y=f32_from_bits(state[p+1])
+		var u=x+e
+		var v=y+f
+		if b!=0.0 or c!=0.0:
+			u=(x*a+y*c)+e
+			v=(y*d+x*b)+f
+		else if a!=1.0 or d!=1.0:
+			u=x*a+e
+			v=y*d+f
+		state[p]=f32_to_bits(u)
+		state[p+1]=f32_to_bits(v)
+	return
+
+@export_abi
+fn canvas_outline(edit state: Slice[u32],op: u32,args: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if state.len!=12 or op>5: return false
+	var arity=0
+	if op<2: arity=2
+	if op==4: arity=4
+	if op==5: arity=6
+	if args.len!=arity: return false
+	let n=state[0]
+	if n>=6: return n==6
+	if op==5:
+		let _=canvas_through(edit state:,m: args)
+	else if op==2:
+		if n!=0: state[1]=1
+	else if op==3 or state[1]!=0 or n==5 or (op==0 and n>1) or (op==4 and n!=0):
+		for i in 0..<12:
+			state[i]=0
+		state[0]=6
+	else:
+		let x=canvas_single(args[0])
+		let y=canvas_single(args[1])
+		if op==4:
+			let r=x+canvas_single(args[2])
+			let b=y+canvas_single(args[3])
+			state[0]=4
+			state[1]=1
+			state[2]=f32_to_bits(x)
+			state[3]=f32_to_bits(y)
+			state[4]=f32_to_bits(r)
+			state[5]=state[3]
+			state[6]=state[4]
+			state[7]=f32_to_bits(b)
+			state[8]=state[2]
+			state[9]=state[7]
+		else:
+			var i=n
+			if op==0: i=0
+			state[2+i*2]=f32_to_bits(x)
+			state[3+i*2]=f32_to_bits(y)
+			state[0]=i+1
+	return true
+
+@export_abi
+fn canvas_rectangle(state: Slice[u32]) -> bool:
+	if state.len!=12 or state[1]==0: return false
+	if state[0]==5:
+		if f32_from_bits(state[2])!=f32_from_bits(state[10]) or f32_from_bits(state[3])!=f32_from_bits(state[11]): return false
+	else if state[0]!=4: return false
+	for first in 0..<2:
+		var ok=true
+		for i in 0..<4:
+			let axis=(first+i)%2
+			let a=2+2*i
+			let b=2+2*((i+1)%4)
+			if f32_from_bits(state[a+axis])==f32_from_bits(state[b+axis]) or f32_from_bits(state[a+1-axis])!=f32_from_bits(state[b+1-axis]): ok=false
+		if ok: return true
+	return false

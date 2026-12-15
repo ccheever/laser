@@ -1,13 +1,13 @@
 // Native callers can keep an encoded track in their K arena. Block scratch
 // bounds the live temporary space even at the largest portable slice length.
-fn game_music_owned(src: Slice[f32], edit dst: Arena[u8], channels, rate, bar: u32, start, end: u64) -> MusicHeader:
+fn game_music_owned(src: Slice[f32], edit dst: Arena[u8], limit: u32, channels, rate, bar: u32, start, end: u64) -> MusicHeader:
 	facets no_gc
 	var temp: FixedArray[u8, 1031]=fixed_new()
 	var probe: FixedArray[u8, 1]=fixed_new()
 	var h=game_music_track(src:, edit dst: probe.as_mut_slice(), channels:, rate:, bar:, start:, end:)
 	if h.error!=7: return h
 	let size=game_music_bytes(count: h.blocks, channels:)
-	if size>0xffffffff or not dst.fill(as_u32(size), 0): return h
+	if size>as_u64(limit) or not dst.fill(as_u32(size), 0): return h
 	h.error=0
 	let header=game_music_header(h:, edit dst: temp.as_mut_slice())
 	for i in 0..<40:
@@ -27,14 +27,27 @@ fn game_music_owned(src: Slice[f32], edit dst: Arena[u8], channels, rate, bar: u
 pub fn test_music_owned_refusal_and_retry() -> bool:
 	facets no_gc
 	var raw: FixedArray[f32, 1025]=fixed_new()
-	var short: Arena[u8]=arena_new(64)
+	var refused: Arena[u8]=arena_new(0)
 	var bytes: Arena[u8]=arena_new(0)
-	let bad=game_music_owned(src: raw.as_slice(), edit dst: short, channels: 1, rate: 48000, bar: 1, start: 0, end: 1025)
-	if bad.error!=7 or short.len!=0: return false
-	let h=game_music_owned(src: raw.as_slice(), edit dst: bytes, channels: 1, rate: 48000, bar: 1, start: 0, end: 1025)
+	let bad=game_music_owned(src: raw.as_slice(), edit dst: refused, limit: 1071, channels: 1, rate: 48000, bar: 1, start: 0, end: 1025)
+	if bad.error!=7 or refused.len!=0: return false
+	let h=game_music_owned(src: raw.as_slice(), edit dst: bytes, limit: 1072, channels: 1, rate: 48000, bar: 1, start: 0, end: 1025)
 	if h.error!=0 or bytes.len!=1072: return false
 	var expected: FixedArray[u8, 1072]=fixed_new()
 	let header=game_music_track(src: raw.as_slice(), edit dst: expected.as_mut_slice(), channels: 1, rate: 48000, bar: 1, start: 0, end: 1025)
 	for i in 0..<1072:
 		if bytes.at(i)!=expected[i]: return false
 	return header.blocks==2
+
+// One block fits the native allocator's initial slab but exceeds this loan.
+// Refusing the write must preserve the contents as well as the length.
+pub fn test_music_owned_small_budget() -> bool:
+	facets no_gc
+	var raw: FixedArray[f32, 1]=fixed_new()
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.push(123): return false
+	let small=game_music_owned(src: raw.as_slice(), edit dst:, limit: 8, channels: 1, rate: 48000, bar: 1, start: 0, end: 1)
+	if small.error!=7 or dst.len!=1 or dst.at(0)!=123: return false
+	dst.clear()
+	let exact=game_music_owned(src: raw.as_slice(), edit dst:, limit: 556, channels: 1, rate: 48000, bar: 1, start: 0, end: 1)
+	return exact.error==0 and dst.len==556

@@ -1,9 +1,9 @@
-"""Build only in the lane scratch tree. The test sources come from the pin."""
+"""Build only in the build output tree. The test sources come from the pin."""
 from pathlib import Path
 import os,shutil,subprocess,re,sys
 
 here=Path(__file__).resolve().parent
-lane=Path(os.environ['LANE_ROOT'])
+rust=Path(os.environ['RUST_TREE'])
 d=Path.cwd()
 p=d.name
 crate,package,dependent={
@@ -13,9 +13,9 @@ crate,package,dependent={
 }[p]
 root=d/'integration'
 if not root.exists():
-    shutil.copytree(lane/'rust',root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    shutil.copytree(rust,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 base=root/crate
-shutil.copytree(lane/'rust'/crate,base,dirs_exist_ok=True)
+shutil.copytree(rust/crate,base,dirs_exist_ok=True)
 src=base/'src'
 lib=src/'lib.rs'
 text=lib.read_text().replace('#![forbid(unsafe_code)]','')

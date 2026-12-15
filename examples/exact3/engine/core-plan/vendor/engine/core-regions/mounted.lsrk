@@ -1,0 +1,99 @@
+fn cr_same_ascii(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		var c=a[i]
+		if c>=65 and c<=90: c+=32
+		if c!=b[i]: return false
+	return true
+
+fn cr_control(s: Slice[u8]) -> bool:
+	if cr_same_ascii(a: s, b: b"checkbox") or cr_same_ascii(a: s, b: b"radio"): return true
+	if cr_same_ascii(a: s, b: b"file") or cr_same_ascii(a: s, b: b"date"): return true
+	return cr_same_ascii(a: s, b: b"time") or cr_same_ascii(a: s, b: b"datetime-local")
+
+// One row is two words, generation+slot, then control+node. Sorted by
+// packed identity. Only a successful Names.show admits a write.
+fn cr_find_site(rows: Slice[u64], id: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid*2]<id:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo*2
+
+@export_abi
+pub fn cr_node(rows: Slice[u64], slot, gen: u32) -> u64:
+	let id=core_slot_id_bits(CoreSlotId(slot:, generation: gen))
+	let at=cr_find_site(rows:, id:)
+	if rows.len%2!=0 or at>=rows.len or rows[at]!=id: return 18446744073709551615
+	return rows[at+1]
+
+@export_abi
+pub fn cr_sites_mount(edit rows: Slice[u64], count, slot, gen, node, control: u32, text: Slice[u8]) -> u32:
+	facets fuel
+	if count%2!=0 or count>rows.len or node==CR_NONE: return CR_NONE
+	if not plan_utf8(data: text, offset: 0, len: text.len): return CR_NONE
+	let id=core_slot_id_bits(CoreSlotId(slot:, generation: gen))
+	var lo: u32=0
+	var hi=count/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid*2]<id:
+			lo=mid+1
+		else:
+			hi=mid
+	let pos=lo*2
+	var size=count
+	if pos==count or rows[pos]!=id:
+		if rows.len-count<2: return CR_NONE
+		var i=count
+		while i>pos:
+			i-=1
+			rows[i+2]=rows[i]
+		size+=2
+	var tag=CR_NONE
+	if cr_control(text): tag=control
+	rows[pos]=id
+	rows[pos+1]=(as_u64(tag)<<32)|as_u64(node)
+	return size
+
+// Unknown target, missing handler, or two plus the first handler index.
+@export_abi
+pub fn cr_handler(row, nodes, first, kind: u32, events: Slice[u8]) -> u64:
+	if row>=nodes: return 0
+	for i in 0..<events.len:
+		if as_u32(events[i])==kind: return as_u64(first)+as_u64(i)+2
+	return 1
+
+// Requests 0 finish, 1 append payload, 2 reject control, 3 decode typed
+// event, 4 missing evaluator, 5 evaluate argument at cursor. The caller
+// advances the cursor only on success and owns foreign Value handles.
+@export_abi
+pub fn cr_invocation(kind, cursor, args, takes: u32, payload, control, named, evaluator: bool) -> u32:
+	if payload and control: return 2
+	if named: return 3
+	if not evaluator: return 4
+	if cursor<args: return 5
+	if not payload: return 0
+	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
+		if args>=takes: return 0
+	return 1
+
+// A concrete occurrence takes priority over a mounted slot, even if
+// its declaration is outside the plan (a virtual wrapper).
+@export_abi
+pub fn cr_target(rows: Slice[u64], slot, gen: u32, explicit: bool, occurrence: u32) -> u32:
+	if explicit: return occurrence
+	return as_u32(cr_node(rows:, slot:, gen:))
+
+// Mount requests 1 show name, 2 lend space and insert, 0 return the
+// original CoreFault. No table word changes before a successful show.
+@export_abi
+pub fn cr_register(phase: u32, shown: bool, words: u32) -> u64:
+	if phase==0: return 1
+	if phase!=1 or not shown or words%2!=0 or words>CR_NONE-2: return 0
+	return (as_u64(words+2)<<32)|2

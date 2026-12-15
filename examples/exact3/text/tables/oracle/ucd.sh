@@ -22,6 +22,7 @@ check_ucd() {
 official="$(printenv EXACT_UCD_DIR || true)"
 check_ucd "$TMPDIR/reconstructed"
 if [[ -n "$official" ]]; then
+    (cd "$official" && shasum -a 256 -c "$src/ucd18.sha256")
     check_ucd "$official"
 else
     echo "Official UCD unavailable (EXACT_UCD_DIR unset)"

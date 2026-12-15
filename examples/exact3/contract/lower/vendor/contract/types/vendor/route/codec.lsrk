@@ -10,35 +10,6 @@ fn rtDigit(n: u32) -> u32:
   if n<10: return 48+n
   return 55+n
 
-// Return valid width or 8 plus the malformed prefix to consume.
-fn rtUtf(a, i: u32, h: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  let c=rtAt(a: a, i: i, h: h)
-  if c<128: return 1
-  if c<194 or c>244: return 9
-  let b=rtAt(a: a, i: i+1, h: h)
-  if b<128 or b>191: return 9
-  if c==224 and b<160 or c==237 and b>159: return 9
-  if c==240 and b<144 or c==244 and b>143: return 9
-  if c<224: return 2
-  let d=rtAt(a: a, i: i+2, h: h)
-  if d<128 or d>191: return 10
-  if c<240: return 3
-  let e=rtAt(a: a, i: i+3, h: h)
-  if e<128 or e>191: return 11
-  return 4
-
-fn rtValid(a: u32, h: Slice[u32]) -> bool:
-  facets no_gc, fuel
-  let n=rtLen(a: a, h: h)
-  var i: u32=0
-  while i<n:
-    invariant i<=n
-    let w=rtUtf(a: a, i: i, h: h)
-    if w>4: return false
-    i+=w
-  return true
-
 fn rtCode(a, c: u32, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
   if c<128: return rtAdd(a: a, v: c, edit h: h)
@@ -72,7 +43,6 @@ fn rtQuoted(src: Slice[u8], edit pos: u32, edit h: Slice[u32]) -> u32:
     let c=as_u32(src[pos])
     pos+=1
     if c==34:
-      if not rtValid(a: a, h: h): return 0
       return a
     if c<32: return 0
     if c!=92:
@@ -122,6 +92,7 @@ fn rtToken(src: Slice[u8], pos: u32, s: Slice[u8]) -> bool:
 // bounded traversal stack so even malicious nesting cannot recurse.
 fn rtParse(src: Slice[u8], edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
+  if base_validate(s: src)!=as_u64(src.len): return 0
   var parents: FixedArray[u32, 128]=fixed_new()
   var depth: u32=0
   var pos: u32=0

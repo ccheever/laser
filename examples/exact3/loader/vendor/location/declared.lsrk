@@ -116,6 +116,8 @@ fn loc_unmatched_url(edit a: Slice[u32], s: u32) -> u32:
 fn loc_fallback(edit a: Slice[u32], s: u32, frag: bool) -> u32:
   facets no_gc, fuel
   let old=a[5]
+  let trie=a[23]
+  let root=a[20]
   if loc_head(a: a, xs: old)==0: return loc_undeclared(edit a: a)
   let row=loc_route(edit a: a, fields: loc_split(edit a: a, s: loc_lit(edit a: a, b: b"notfound|/||M"), c: 124, start: 0))
   let _=loc_set(edit a: a, p: row, i: 2, v: loc_defs(a: a, row: a[10]))
@@ -128,6 +130,8 @@ fn loc_fallback(edit a: Slice[u32], s: u32, frag: bool) -> u32:
   if frag: base=loc_sub(edit a: a, s: s, i: 0, end: cut)
   var spelled=loc_unmatched_url(edit a: a, s: base)
   a[5]=old
+  a[23]=trie
+  a[20]=root
   if loc_failed(a): return 0
   if frag and cut<loc_len(a: a, s: s):
     let f=loc_encode_fragment(edit a: a, s: loc_sub(edit a: a, s: s, i: cut+1, end: loc_len(a: a, s: s)))
@@ -157,7 +161,7 @@ fn loc_match_route_names(edit a: Slice[u32], s: u32) -> u32:
   let names=loc_list(edit a: a)
   var x=loc_head(a: a, xs: loc_split(edit a: a, s: s, c: 10, start: 0))
   while x!=0 and a[1]==0:
-    let nodes=loc_open(edit a: a, s: loc_key(a: a, e: x), frag: false)
+    let nodes=loc_open(edit a: a, s: loc_field(edit a: a, s: loc_key(a: a, e: x)), frag: false)
     var name: u32=0
     if nodes!=0: name=loc_rname(a: a, row: loc_route_of(a: a, v: loc_byte(a: a, s: nodes, i: 0)))
     if a[2]==5 and a[10]!=0: name=loc_rname(a: a, row: a[10])

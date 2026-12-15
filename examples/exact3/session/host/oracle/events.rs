@@ -13,6 +13,9 @@ fn output(name: &str, call: &str, want: &str) {
         ),
     );
 }
+mod packed {
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/identity.rs"));
+}
 pub fn events() {
     for (i, v) in Verdict::ALL.iter().enumerate() {
         let a = Answered::Replied(*v);
@@ -193,6 +196,53 @@ pub fn events() {
         keys: vec![],
         anchor: None,
     };
+    let mut item = identity.clone();
+    for i in 0..9 {
+        let prev = item.clone();
+        match i {
+            1 => item.enclosing = Some(vec![]),
+            2 => {
+                item.call = Some(SourceIdentity {
+                    place: place.clone(),
+                    revision: "current".into(),
+                    slice: None,
+                })
+            }
+            3 => item.enclosing = Some(vec![item.call.clone().unwrap()]),
+            4 => item.call.as_mut().unwrap().slice = Some("🧰\n\"\\\u{301}".into()),
+            5 => item.use_id = Some(0),
+            6 => item.keys = vec!["".into(), "a, b".into()],
+            7 => item.anchor = Some(("é".into(), "".into())),
+            8 => item.keys = vec![", a".into(), "b".into()],
+            _ => (),
+        }
+        let pretty = format!("{item:#?}");
+        case(
+            &format!("identity_pretty_{i}"),
+            &format!(
+                "var dst: FixedArray[u8, 2048]=fixed_new()\nlet n=host_pretty(src: {}, edit dst: dst.as_mut_slice())\nreturn n=={} and host_equal(a: dst.as_slice().take({}), b: {})",
+                b(format!("{item:?}")),
+                pretty.len(),
+                pretty.len(),
+                b(pretty)
+            ),
+        );
+        let now = b(packed::pack(Some(&item)));
+        let before = b(packed::pack(Some(&prev)));
+        let changed = Query::Select(Target::Node(0)).change(Some(item.clone()), Some(&prev));
+        case(
+            &format!("identity_change_{i}"),
+            &format!(
+                "return host_change(query: 0, found: true, held: true, identity: {now}, current: {before})=={}",
+                if changed.is_some() { 2 } else { 0 }
+            ),
+        );
+        output(
+            &format!("identity_{i}"),
+            &format!("host_identity(src: {now}"),
+            &format!("{item:?}"),
+        );
+    }
     for (i, q) in [
         Query::Select(Target::Node(1)),
         Query::Deselect,
@@ -337,6 +387,16 @@ fn files() {
         .map(|e| e.path())
         .find(|p| p.extension().is_some_and(|e| e == "json"))
         .unwrap();
+    let stored = std::fs::read(&key).unwrap();
+    let parsed = serde_json::from_slice::<serde_json::Value>(&stored).unwrap();
+    let token = parsed["token"].as_str().unwrap();
+    let mut compact = serde_json::to_string(&listed).unwrap();
+    compact.pop();
+    compact.push_str(&format!(
+        ",\"token\":{}}}",
+        serde_json::to_string(token).unwrap()
+    ));
+    assert_eq!(compact.as_bytes(), stored);
     let k = u64::from_str_radix(key.file_stem().unwrap().to_str().unwrap(), 16).unwrap();
     let mut second = reg.claim("resource", holder.clone(), None).unwrap();
     let blocked = reg.claim("resource", holder.clone(), None).is_err();
@@ -344,6 +404,24 @@ fn files() {
     let still = reg.list().unwrap().len();
     second.release().unwrap();
     second.release().unwrap();
+    assert!(reg.list().unwrap().is_empty());
+    let next = key.with_extension("next");
+    std::fs::create_dir(&next).unwrap();
+    assert!(reg.claim("resource", holder.clone(), None).is_err());
+    assert!(!key.exists());
+    std::fs::remove_dir(&next).unwrap();
+    let mut active = reg.claim("resource", holder.clone(), None).unwrap();
+    let saved = std::fs::read(&key).unwrap();
+    std::fs::write(&key, b"{").unwrap();
+    assert!(active.release().unwrap_err().contains("repair this lease"));
+    assert!(!active.is_released());
+    std::fs::write(&key, saved).unwrap();
+    active.release().unwrap();
+    let claims = ["z", "a", "é"].map(|name| reg.claim(name, holder.clone(), None).unwrap());
+    let entries = reg.list().unwrap();
+    let resources: Vec<_> = entries.iter().map(|l| l.resource.as_str()).collect();
+    assert_eq!(resources, ["a", "z", "é"]);
+    drop(claims);
     assert!(reg.list().unwrap().is_empty());
     case(
         "leases",
@@ -369,6 +447,37 @@ fn files() {
         "host_contention(resource: b\"r\", session: b\"s\", app: b\"x\", pid: 12, timed: false, expires: 0, now: 0",
         &lease.contention(),
     );
+    #[derive(serde::Serialize)]
+    struct Row<'a> {
+        #[serde(flatten)]
+        lease: &'a lease::Lease,
+        token: &'a str,
+    }
+    let mut item = lease.clone();
+    let token = "é\n\\\"";
+    for i in 0..3 {
+        if i == 1 {
+            item.expires_at_ms = Some(u64::MAX)
+        }
+        if i == 2 {
+            item.alive = false
+        }
+        output(
+            &format!("lease_wire_{i}"),
+            &format!(
+                "host_store(resource: b\"r\", session: b\"s\", app: b\"x\", pid: 12, process: b\"p\", taken: 0, timed: {}, expires: {}, alive: {}, token: {}",
+                item.expires_at_ms.is_some(),
+                item.expires_at_ms.unwrap_or_default(),
+                item.alive,
+                b(token)
+            ),
+            &serde_json::to_string(&Row {
+                lease: &item,
+                token,
+            })
+            .unwrap(),
+        );
+    }
     enabled(&dir);
     std::fs::remove_dir_all(dir).unwrap();
     assert!(edit_timing::start().is_none());
@@ -388,12 +497,12 @@ fn files() {
 }
 
 mod wire {
-    include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/session/host/oracle/adapter/record.rs"
-    ));
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/record.rs"));
 }
 pub fn builds(mut record: BuildRecord) {
+    let dir = std::env::temp_dir().join(format!("stage-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let app = dir.join("app");
     for (i, text) in [
         r#"{"name":"a\n\uD83E\uDDF0","started_at_ms":18446744073709551615}"#,
         r#"{"ignored":{"tags":[1,","]},"started_at_ms": 42 , "name" : "é"}"#,
@@ -403,6 +512,27 @@ pub fn builds(mut record: BuildRecord) {
         r#"{"name":"x"}"#,
         "[]",
         "bad",
+        r#"["tuple",123]"#,
+        r#"["t"]"#,
+        r#"{"name":"x","started_at_ms":1,"started_at_ms":2}"#,
+        r#"{"started_at_ms":42}"#,
+        "",
+        "{}",
+        r#"{"name":"x","started_at_ms":-1}"#,
+        r#"{"name":1,"started_at_ms":2}"#,
+        r#"{"name":"x","started_at_ms":null}"#,
+        r#"["",0]"#,
+        "{",
+        "{\n \"name\": \"x\"\n}",
+        r#"{"name":"x","started_at_ms":"1"}"#,
+        r#"{"name":"x","started_at_ms":"a\n\"é\u0007\u002A"}"#,
+        r#"{"name":"x","started_at_ms":[]}"#,
+        r#"{"name":"x","started_at_ms":{}}"#,
+        r#"{"name":"x","started_at_ms":18446744073709551616}"#,
+        r#"{"name":"x","started_at_ms":1e2}"#,
+        r#"{"name":"x","started_at_ms":-0}"#,
+        r#"{"name":"x","started_at_ms":bad}"#,
+        r#"{"name":"x","started_at_ms":true}"#,
     ]
     .iter()
     .enumerate()
@@ -411,7 +541,17 @@ pub fn builds(mut record: BuildRecord) {
             "var dst: FixedArray[u8, 256]=fixed_new()\nvar clock: FixedArray[u64, 1]=fixed_new()\nlet n=host_stage_read(s: {}, edit name: dst.as_mut_slice(), edit started: clock.as_mut_slice())\n",
             b(text)
         );
-        match serde_json::from_str::<stage::Stage>(text) {
+        std::fs::write(dir.join("app.open-stage.json"), text).unwrap();
+        let actual = stage::read(&app).map(|s| (s.name, s.started_at_ms));
+        let expected = serde_json::from_str::<stage::Stage>(text);
+        assert_eq!(
+            actual,
+            expected
+                .as_ref()
+                .map(|s| (s.name.clone(), s.started_at_ms))
+                .map_err(ToString::to_string)
+        );
+        match expected {
             Ok(v) => {
                 body += &format!(
                     "let s=dst.as_slice()\nreturn n=={} and clock[0]=={} and base_compare(a: s.take({}), b: {})==0",
@@ -421,12 +561,21 @@ pub fn builds(mut record: BuildRecord) {
                     b(v.name)
                 )
             }
-            Err(_) => body += "return n==-2",
+            Err(e) => {
+                body += "return n==-2";
+                output(
+                    &format!("stage_error_{i}"),
+                    &format!("host_stage_issue(s: {}", b(text)),
+                    &e.to_string(),
+                );
+            }
         }
         case(&format!("stage_read_{i}"), &body);
     }
+    std::fs::remove_dir_all(dir).unwrap();
     let changed = BuildInput::changed("app.contract", "a\nb", "a\nc").unwrap();
-    for i in 0..5 {
+    let original = record.clone();
+    for i in 0..6 {
         match i {
             1 => {
                 record.previous_key = Some("prev".into());
@@ -455,6 +604,17 @@ pub fn builds(mut record: BuildRecord) {
                 })
             }
             4 => record.steps.clear(),
+            5 => {
+                record = original.clone();
+                let step = record.steps[0].clone();
+                for t in [None, Some(0), Some(u64::MAX)] {
+                    record.steps.push(BuildStep {
+                        elapsed_ms: t,
+                        name: "x\n\"".into(),
+                        ..step.clone()
+                    });
+                }
+            }
             _ => (),
         }
         for clear in [false, true] {
@@ -463,6 +623,17 @@ pub fn builds(mut record: BuildRecord) {
             } else {
                 record.clone()
             };
+            let json = serde_json::to_string(&want).unwrap();
+            case(
+                &format!("build_wire_{i}_{clear}"),
+                &format!(
+                    "var dst: FixedArray[u8, 2048]=fixed_new()\nlet n=host_build_json(src: {}, clear: {clear}, edit dst: dst.as_mut_slice())\nreturn n=={} and host_equal(a: dst.as_slice().take({}), b: {})",
+                    b(wire::pack(&record)),
+                    json.len(),
+                    json.len(),
+                    b(&json)
+                ),
+            );
             output(
                 &format!("build_{i}_{clear}"),
                 &format!(
@@ -476,10 +647,7 @@ pub fn builds(mut record: BuildRecord) {
 }
 
 mod value {
-    include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/session/host/oracle/adapter/value.rs"
-    ));
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/value.rs"));
 }
 fn nested() -> serde_json::Value {
     serde_json::json!({"array":[null,false,true,{"é":"\n\""},[],{}],
@@ -493,6 +661,19 @@ pub fn child() {
     }
 }
 fn enabled(dir: &std::path::Path) {
+    for (enabled, want) in [
+        (false, "edit timing path"),
+        (true, "open edit timing output"),
+    ] {
+        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+        cmd.arg("fail-time").env_remove("EXACT_WEB_EDIT_TIMING");
+        if enabled {
+            cmd.env("EXACT_WEB_EDIT_TIMING", dir);
+        }
+        let output = cmd.output().unwrap();
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains(want));
+    }
     let file = dir.join("times");
     let status = std::process::Command::new(std::env::current_exe().unwrap())
         .arg("timing")

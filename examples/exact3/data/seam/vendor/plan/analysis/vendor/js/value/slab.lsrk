@@ -1,0 +1,142 @@
+// View offsets are only usable with the original byte loan and layout.
+// Section arithmetic stays wide until framing establishes the u32 bounds.
+fn jv_view() -> JvView:
+	return JvView(count: 0, flags: 0, dir: 0, rows: 0, pool: 0, bytes: 0, units: 0, id: 0)
+
+fn jv_open(s: Slice[u8], layout: JvLayout, edit view: JvView, edit index: Arena[u32], edit why: Arena[u8]) -> bool:
+	if s.len<JV_SLAB_HEADER_BYTES: return jv_append(edit buf: why, s: b"truncated TypedSlab header")
+	if jv_word(s:, at: 0)!=JV_SLAB_MAGIC or jv_word(s:, at: 4)!=JV_SLAB_VERSION: return jv_append(edit buf: why, s: b"invalid TypedSlab magic or version")
+	if jv_read(s:, at: 8, width: 8)!=layout.schema: return jv_append(edit buf: why, s: b"TypedSlab schema hash mismatch")
+	let n=jv_word(s:, at: 24)
+	let stride=jv_word(s:, at: 28)
+	let flags=jv_word(s:, at: 32)
+	if flags>7 or ((flags&4)!=0)!=(layout.mask!=0): return jv_append(edit buf: why, s: b"TypedSlab flags do not match the layout")
+	if stride!=layout.stride: return jv_append(edit buf: why, s: b"TypedSlab row stride mismatch")
+	let dir=jv_word(s:, at: 36)
+	let rows=jv_word(s:, at: 40)
+	let pool=jv_word(s:, at: 44)
+	let bytes=jv_word(s:, at: 48)
+	let units=jv_word(s:, at: 52)
+	let total=jv_read(s:, at: 56, width: 8)
+	if dir<64 or (dir&7)!=0: return jv_append(edit buf: why, s: b"TypedSlab directory offset is invalid")
+	let d=as_u64(dir)+as_u64(n)*24
+	let r=as_u64(rows)+as_u64(n)*as_u64(stride)
+	let p=as_u64(pool)+as_u64(bytes)
+	if d>as_u64(JV_SIZE): return jv_append(edit buf: why, s: b"TypedSlab section size overflow")
+	if p>as_u64(JV_SIZE): return jv_append(edit buf: why, s: b"TypedSlab pool overflow")
+	let bad=total!=as_u64(s.len) or ((rows|pool)&7)!=0 or d>as_u64(rows)
+	if not bad and r>as_u64(JV_SIZE): return jv_append(edit buf: why, s: b"TypedSlab section size overflow")
+	if bad or r>as_u64(pool) or p>total: return jv_append(edit buf: why, s: b"TypedSlab section bounds or alignment are invalid")
+	if not jv_valid(s:, start: pool, n: bytes): return jv_append(edit buf: why, s: b"invalid UTF-8 in TypedSlab string pool")
+	var ascii=true
+	for i in 0..<bytes:
+		if s[pool+i]>=128:
+			ascii=false
+			break
+	if not ascii and (flags&1)!=0: return jv_append(edit buf: why, s: b"TypedSlab ASCII flag contradicts string pool")
+	var expected: u32=0
+	if (flags&2)!=0:
+		expected=bytes
+		if not ascii:
+			for i in 0..<bytes:
+				let x=as_u32(s[pool+i])
+				if (x&192)==128: continue
+				if not index.push(i): return false
+				if x>=240 and not index.push(JV_END): return false
+			expected=index.len
+			if not index.push(bytes): return false
+	if units!=expected: return jv_append(edit buf: why, s: b"TypedSlab UTF-16 pool length mismatch")
+	view=JvView(count: n, flags:, dir:, rows:, pool:, bytes:, units:, id: jv_read(s:, at: 16, width: 8))
+	return true
+
+fn jv_meta(s: Slice[u8], view: JvView, row: u32, edit info: JvMeta) -> bool:
+	if row>=view.count: return false
+	let at=view.dir+row*JV_DIR_ENTRY_BYTES
+	info=JvMeta(key_hash: jv_read(s:, at:, width: 8), row_rev: jv_read(s:, at: at+8, width: 8), flags: jv_word(s:, at: at+16))
+	return true
+
+fn jv_empty_cell() -> JvCell:
+	return JvCell(bits: 0, start: 0, size: 0, null: false)
+
+// Request 0 decodes any cell. 1 reads the null bit only. 2, 3 and 4
+// request a numeric, boolean or string value, even if the cell is null.
+fn jv_cell(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], view: JvView, row, col, request: u32, edit cell: JvCell) -> u32:
+	if col>=cols.len: return 1
+	let c=cols[col]
+	let kind=c.kind
+	if request==2 and kind>3: return 2
+	if request==3 and kind!=4: return 3
+	if request==4 and kind!=5: return 4
+	if row>=view.count: return 5
+	let pos=view.rows+row*layout.stride
+	if layout.mask!=0:
+		let mask=jv_read(s:, at: pos, width: 8)
+		if (mask&(~layout.mask))!=0: return 6
+		if ((mask>>col)&1)!=0:
+			cell.null=true
+			return 0
+	if request==1 or kind==6: return 0
+	let at=pos+c.offset
+	if kind==1:
+		cell.bits=jv_read(s:, at:, width: 8)
+		if (cell.bits&0x7ff0000000000000)==0x7ff0000000000000: return 7
+	if kind==2:
+		let x=as_i64(jv_read(s:, at:, width: 8))
+		if x<JV_JS_MIN_SAFE_INT or x>JV_JS_MAX_SAFE_INT: return 8
+		cell.bits=f64_to_bits(i64_to_f64(x))
+	if kind==3: cell.bits=f64_to_bits(u32_to_f64(jv_word(s:, at:)))
+	if kind==4:
+		cell.bits=as_u64(jv_word(s:, at:))
+		if cell.bits>1: return 9
+	if kind==5:
+		var a=jv_word(s:, at:)
+		let stop=as_u64(a)+as_u64(jv_word(s:, at: at+4))
+		if stop>as_u64(JV_SIZE): return 10
+		if index.len!=0 and stop>=as_u64(index.len): return 11
+		if stop>as_u64(view.bytes): return 12
+		var b=as_u32(stop)
+		if index.len!=0:
+			a=index[a]
+			b=index[b]
+		if a>b or b>view.bytes: return 12
+		if a<view.bytes and (as_u32(s[view.pool+a])&192)==128: return 12
+		if b<view.bytes and (as_u32(s[view.pool+b])&192)==128: return 12
+		cell.start=view.pool+a
+		cell.size=b-a
+	return 0
+
+fn jv_cell_error(edit buf: Arena[u8], code: u32) -> bool:
+	if code==1: return jv_append(edit buf:, s: b"TypedSlab column index out of bounds")
+	if code==2: return jv_append(edit buf:, s: b"TypedSlab column is not numeric")
+	if code==3: return jv_append(edit buf:, s: b"TypedSlab column is not boolean")
+	if code==4: return jv_append(edit buf:, s: b"TypedSlab column is not a string")
+	if code==5: return jv_append(edit buf:, s: b"TypedSlab row index out of bounds")
+	if code==6: return jv_append(edit buf:, s: b"TypedSlab null mask marks a required or unknown field")
+	if code==7: return jv_append(edit buf:, s: b"non-finite TypedSlab number")
+	if code==8: return jv_append(edit buf:, s: b"TypedSlab integer exceeds the JavaScript safe range")
+	if code==9: return jv_append(edit buf:, s: b"invalid TypedSlab boolean")
+	if code==10: return jv_append(edit buf:, s: b"TypedSlab string span overflow")
+	if code==11: return jv_append(edit buf:, s: b"TypedSlab UTF-16 span outside string pool")
+	return jv_append(edit buf:, s: b"TypedSlab string span is out of bounds or splits a character")
+
+fn jv_decode_row(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], view: JvView, row: u32, edit buf: Arena[u8], edit why: Arena[u8]) -> bool:
+	if row>=view.count: return jv_cell_error(edit buf: why, code: 5)
+	if not buf.push(7) or not jv_put(edit buf:, x: cols.len): return false
+	for j in 0..<cols.len:
+		var cell=jv_empty_cell()
+		let e=jv_cell(s:, layout:, cols:, index:, view:, row:, col: j, request: 0, edit cell:)
+		if e!=0: return jv_cell_error(edit buf: why, code: e)
+		if cell.null:
+			if not buf.push(4): return false
+			continue
+		let c=cols[j]
+		if c.nullable and not buf.push(5): return false
+		if c.kind<=3:
+			if not buf.push(0) or not jv_le(edit buf:, x: cell.bits, width: 8): return false
+		if c.kind==4:
+			if not buf.push(1) or not buf.push(as_u8(cell.bits)): return false
+		if c.kind==5:
+			if not buf.push(2) or not jv_put(edit buf:, x: cell.size): return false
+			if not jv_part(edit buf:, s:, at: cell.start, n: cell.size): return false
+		if c.kind==6 and not buf.push(3): return false
+	return true

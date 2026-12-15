@@ -1,0 +1,6 @@
+fn gd_line_test(first, end: i64, a: u32, x: i64, b: u32, y: i64, mask: u32, l, r: i64, definite: u32, start, span: i64) -> bool:
+	var dst: FixedArray[u64, 2]=fixed_new()
+	let flags=gd_absolute_edges(explicit: 2, first:, end:, a:, x:, b:, y:, edit dst: dst.as_mut_slice())
+	if flags!=mask or as_i64(dst[0])!=l or as_i64(dst[1])!=r: return false
+	let v=gd_placement(pair: GdPair(first_tag: a, first: x, last_tag: b, last: y), explicit: 2)
+	return (v.left or v.right)==(definite==1) and v.start==start and v.span==span

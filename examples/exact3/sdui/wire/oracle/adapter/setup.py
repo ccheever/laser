@@ -2,7 +2,7 @@
 import os,pathlib,re,shutil
 P=pathlib.Path
 s=P(os.environ["TMPDIR"])/'integration'
-r=P(os.environ['LANE_ROOT'])/'rust'
+r=P(os.environ['RUST_TREE'])
 a=P(__file__).resolve().parent
 s.mkdir(exist_ok=True)
 (s/'wire').mkdir(exist_ok=True)

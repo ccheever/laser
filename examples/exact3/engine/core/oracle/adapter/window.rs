@@ -89,13 +89,15 @@ impl Clone for Window2D {
         let rows = self.visible_rows();
         let cols = self.visible_cols();
         let count = self.realized_count() as u32;
+        let partial = self.0.borrow_mut().sparse(0).unwrap();
+        let words = self.0.borrow_mut().copy_words(0).unwrap();
         assert!(dest
             .0
             .get_mut()
-            .restore_map(0, rows.start, rows.end, cols.start, cols.end, count)
+            .restore_map(0, rows.start, rows.end, cols.start, cols.end, count, partial)
             .unwrap());
         let revision = self.version();
-        for i in 0..=count {
+        for i in 0..=words {
             let word = self.0.borrow_mut().copy_word(0, i).unwrap();
             assert!(dest.0.get_mut().restore_word(0, i, word, revision).unwrap());
         }

@@ -28,7 +28,13 @@ pub fn inject_moment_into_png(png:&[u8],m:&PlayableMoment)->Result<Vec<u8>,Momen
 }
 pub fn decode_playable_png(png:&[u8],id:Option<Identity>)->Result<PlayableMoment,MomentRefusal>{
     let i=id.unwrap_or_default();
-    let r=result(port_ffi::fs_scan(png,&[],&mut [],false,id.is_some(),i.logic,i.content,0).unwrap(),id)?;
-    let start=r.at as usize;
-    Ok(PlayableMoment{identity:Identity{logic:r.logic,content:r.content},tick:Tick(r.tick),save_bytes:png[start..start+r.size as usize].to_vec()})
+    let mut save_bytes=Vec::new();
+    let decode=|dst:&mut [u8]|port_ffi::fs_decode(png,id.is_some(),i.logic,i.content,dst).unwrap();
+    let mut r=decode(&mut save_bytes);
+    if r.code==9 {
+        save_bytes.resize(r.size as usize,0);
+        r=decode(&mut save_bytes);
+    }
+    let r=result(r,id)?;
+    Ok(PlayableMoment{identity:Identity{logic:r.logic,content:r.content},tick:Tick(r.tick),save_bytes})
 }

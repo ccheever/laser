@@ -1,3 +1,5 @@
+mod buffer;
+mod runner;
 mod feedback;
 mod drives;
 use exact_game_scenario::*;
@@ -13,6 +15,8 @@ fn history(name: &str) {
 }
 fn main() {
     drives::vectors();
+    runner::vectors();
+    buffer::vectors();
     feedback::vectors();
     // tests/wasm_drive.rs, the_three_histories_give_one_drives_pins
     for h in History::ALL { history(h.name()); }

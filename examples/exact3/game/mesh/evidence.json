@@ -7,30 +7,63 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 6,
-        "residual": 6
+        "approved": 418,
+        "residual": 385
       },
       "wasm32": {
-        "approved": 6,
-        "residual": 6
+        "approved": 418,
+        "residual": 385
       }
     },
     "2": {
       "vectors": {
+        "gmsh_shader": 1,
         "gmsh_models": 46,
-        "gmsh_limit": 2
+        "gmsh_limit": 2,
+        "gmsh_producer": 5
       },
-      "three_arm": 2,
-      "wasm": 2,
+      "three_arm": 4,
+      "wasm": 4,
       "rejected": [
         "limit",
         "code",
         "args",
         "vertex",
         "triangles",
-        "parts"
+        "parts",
+        "payload",
+        "packing",
+        "interval",
+        "offset",
+        "material",
+        "colour",
+        "transform",
+        "register",
+        "default",
+        "scope",
+        "rank",
+        "relocate",
+        "write",
+        "wgsl",
+        "linear",
+        "registered",
+        "depth",
+        "inject",
+        "drop"
       ],
-      "sha256": "8be909a9cc58133ec148e6685ebdd3f1b848b4b7ded6db2b3f0a5b102ec2fd89"
+      "sha256": "4064effa12626dc6f87779a8ad2320e0da183e71a1849a8fb08ddbf3a6804656"
+    },
+    "3": {
+      "exact-game-mesh": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-game-easel": {
+        "passed": 71,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   },
   "commands": [
@@ -79,8 +112,84 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_gmsh_models laser_test_gmsh_limit",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_gmsh_shader laser_test_gmsh_models laser_test_gmsh_limit laser_test_gmsh_producer",
       "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
     },
     {
       "command": "laser test mutant.lsrk",
@@ -109,9 +218,17 @@
     {
       "command": "cargo test --offline --locked -p exact-game-mesh",
       "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-mesh",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-easel",
+      "code": 0
     }
   ],
-  "source_sha256": "e4b5c2522f1c4a3e55448b88ec5f52099cab372c4d5ffd794eaf53b04dfa5297",
+  "source_sha256": "e08ec168c20985a4dba1a60c025c8b2141d61307ef6783006249a0f15a581534",
   "stock": {
     "passed": 13,
     "failed": 0,

@@ -1,4 +1,4 @@
-use crate::work::{checkpoint, Work};
+use crate::work::{checkpoint, Scan, Work};
 use engine_k as k;
 #[cfg(test)]
 use exact_text_tables::{
@@ -21,29 +21,18 @@ impl GraphemeState {
 }
 
 pub fn boundaries(text: &str) -> Vec<usize> {
-    let mut dst = vec![0; text.len() + 1];
-    let n = k::te_grapheme_boundaries(text.as_bytes(), &mut dst).unwrap();
-    dst[..usize::try_from(n).unwrap()]
-        .iter()
-        .map(|&x| x as usize)
-        .collect()
+    Scan::synchronous(text, 1, &[]).offsets()
 }
 
 pub(crate) async fn boundary_steps(text: &str, _: usize, work: &mut Work) -> Vec<usize> {
-    let mut dst = vec![0; text.len() + 1];
-    let mut state = k::te_grapheme_new().unwrap();
-    let mut cursor = k::te_grapheme_start(text.as_bytes()).unwrap();
+    let mut scan = Scan::begin(text, 1, &[], work.can_wait_for_shaping, work.steps);
     loop {
-        let mut w = work.loan();
-        let n = k::te_grapheme_step(text.as_bytes(), &mut cursor, &mut state, &mut w, &mut dst)
-            .unwrap();
-        work.steps = w.steps;
-        if n != 0 {
-            return dst[..usize::try_from(n).unwrap()]
-                .iter()
-                .map(|&x| x as usize)
-                .collect();
+        let status = scan.poll(false);
+        work.steps = scan.steps();
+        match status {
+            0 => return scan.offsets(),
+            1 => checkpoint().await,
+            e => panic!("grapheme scan refused {e}"),
         }
-        checkpoint().await;
     }
 }

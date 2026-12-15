@@ -1,0 +1,77 @@
+# Draw order and sprite records
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Decision rule
+
+Use 524,288 mixed Y and key calls per optimized sample, 4,096 seeded
+rows, 3 warmups and 21 rotating triples. Compare the shipping algorithm
+at a non-inlined boundary, K through its checked ABI and a second Rust
+control. Check every digest. Require a paired median slowdown interval
+entirely below zero, comparable memory and an integrated win before
+adoption. Keep the shipping implementation on uncertainty. No reviews
+were convened under the lane restriction. Astra, Fable and Neon remain open.
+
+## Sort
+
+[observed] The first 16 replay tests passed natively, with forced checks,
+in Pilot and on Wasm. Twelve mutants failed. The oracle includes the
+pinned private sort module in a scratch crate with unchanged bodies.
+It extracts both orders from tests/fixes.rs and scans test literals.
+It does not trace a whole simulation. The Y branch uses integer bits to
+preserve both subnormals and the zero tie. No persistent state, no heap
+per call. Both arms share 4,096 16-byte input rows and a u64 accumulator.
+Stack and process high-water marks remain unmeasured.
+
+[observed] [First pairs](oracle/order-first.csv) show a frequency or scheduling
+change partway through. K median −1.47%, paired bootstrap 95% interval
+−3.52% to +12.24%, control −0.01%. Rust can inline in production. No
+integrated timing or parity claim. No syntax change proposed for sort.
+
+## Encoding and glyphs
+
+[observed] Encoding uses a twelve-word input and writes exactly 48 bytes,
+including raw NaNs. The reference supplies positive and negative layers,
+all four flip pairs, the quad and the shader option directory. The directory
+and quad are constants in Rust. The adapter reads those constants from K
+when building and dispatches operations at runtime.
+
+[observed] The 95 seven-byte bitmap rows are committed K data. One raster
+loop serves the full and numeric fonts. The formatter uses a 513-byte
+window, large enough for two 255-digit fields, sign, percent and point.
+Treating the signed input as raw u64 avoids overflow on the minimum i64.
+The adapter owns Vec storage, K owns its initialized content and length.
+Check all pixels including transparent ones and every character at the
+edges. A raw payload travels as bits. Use typed local f32 values before
+arithmetic to avoid native double promotion. Keep K unchanged here.
+
+## Layout, geometry and retry
+
+[observed] Base snapshot 003 supplies base_scalar and base_validate.
+The math port supplies gm_abs and gm_sqrt. The build selects functions
+from the vendored K, retaining each file unchanged. The other provider
+snapshots are for interface comparison. The current core and render-core
+integer records cannot carry a leased Changes iterator or producer methods.
+No duplicate type definitions. The check joins sources for the single-file
+Wasm and test drivers. There are no shared record declarations of our own
+to import yet.
+
+[observed] A label uses 128 kerning words and at most 1,543 output words.
+K validates UTF-8 before publication and keeps the original character
+for kerning. The mixed caller flattens prepared glyph tables per label.
+This allocation is avoidable if preparation publishes the wire rows once.
+The architecture probe uses the supplied and built-in table positions.
+It checks a digest separately from all words of the layouts. It does not
+measure general custom atlas preparation.
+
+[observed] One adapter splice accidentally removed the CustomSets trait
+and helpers. Cargo reported E0432, E0405 and E0425. Select the original
+layout_each definition after the inserted adapter instead. A pending
+frame loop passed three-arm tests but failed Lean for Wasm. The bounded
+replay now tests each request and final stop. Initial stock tiles failed
+every_test_file_is_registered with "Bun 1.4.2 is older than the pinned
+Bun 1.4.5". Selecting the existing pinned binary restored that check.

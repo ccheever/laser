@@ -86,3 +86,30 @@ pub fn efs_create_step(op,count,cursor,event,err,kind: u32) -> u32:
 		if op==9: return 5
 		return 6
 	return 0
+
+// A request stores byte offsets, never a loan. Layout [pending, start,
+// end, last]. Event 8 is the no-follow open of an existing parent.
+// A terminal error preserves the host's original detail.
+pub fn efs_create_io(edit state: Slice[u32],path: Slice[u8],op,event,err,kind: u32) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or event!=state[0] or event>8: return 199
+	var next: u32=0
+	if err!=0:
+		next=100+err
+	else if event==0 or event==2 or event==8:
+		if event!=2 or state[3]==0:
+			let span=efs_walk(s: path,cursor: state[2])
+			if span==efs_MAX: return 106
+			state[1]=as_u32(span)
+			state[2]=as_u32(span>>32)&2147483647
+			state[3]=as_u32(span>>63)
+			if state[1]==state[2]:
+				if op!=5: next=109
+			else if op!=5 and state[3]==0:
+				next=8
+			else:
+				next=efs_create_step(op:,count: 1,cursor: 0,event: 0,err: 0,kind:)
+	else:
+		next=efs_create_step(op:,count: 1,cursor: 0,event:,err:,kind:)
+	state[0]=next
+	return next

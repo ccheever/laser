@@ -1,0 +1,31 @@
+@export_abi
+pub fn test_forma_conditions() -> bool:
+	facets no_gc, fuel
+	let data=FORMA_CONDS
+	var spans: FixedArray[u32,96]=fixed_new()
+	var order: FixedArray[u32,32]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let len=as_u32(data[at])
+		let tail=data.tail(at+6)
+		let name=tail.take(len)
+		if forma_param_name(name)!=(data[at+1]!=0): return false
+		if forma_role_spelling(name)!=(data[at+2]!=0): return false
+		let same=data[at+3]!=0
+		let split=as_u32(data[at+4])
+		let n=as_u32(data[at+5])
+		at+=6+len
+		let words=3*n
+		for j in 0..<words:
+			spans[j]=as_u32(data[at])
+			at+=1
+		let count=as_u32(data[at])
+		let text=data.tail(at+1)
+		let s=text.take(count)
+		at+=1+count
+		if forma_same_conds(s:, spans: spans.as_slice().take(words), split:, edit order: order.as_mut_slice())!=same: return false
+		if not forma_conds_key(s:, spans: spans.as_slice().take(words), edit order: order.as_mut_slice()): return false
+		for j in 0..<n:
+			if order[j]!=as_u32(data[at]): return false
+			at+=1
+	return at>0

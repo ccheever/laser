@@ -36,7 +36,7 @@ fn gd_row(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[Gd
 		if not dots:
 			let name=s.tail(at).take(p-at)
 			if not gd_valid_name(name): return 0
-			let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"")
+			let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"", key_limit: 2147483647)
 			if id==0: return 0
 			if id>bounds.len:
 				if not bounds.push(GdBounds(offset: at, length: p-at, top: row, bottom: row+1, left: col, right: col+1, count: 1)): return 0
@@ -79,9 +79,9 @@ fn gd_areas(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[
 		if columns:
 			first=b.left
 			last=b.right
-		let a=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-start")
+		let a=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-start", key_limit: 2147483647)
 		if not gd_insert(edit entries:, edit lines:, id: a, line: as_i32(first+1)): return 0
-		let z=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-end")
+		let z=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-end", key_limit: 2147483647)
 		if not gd_insert(edit entries:, edit lines:, id: z, line: as_i32(last+1)): return 0
 	if columns: return width
 	return lengths.len

@@ -1,8 +1,8 @@
 use exact_sdui_server::diagnostics::*;
 fn diag() {
     let agents = include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/sdui/server/tests/agent_eval.rs"
+        env!("RUST_TREE"),
+        "/sdui/server/tests/agent_eval.rs"
     ));
     let mut pairs = vec![
         ("slidr", "slider"),

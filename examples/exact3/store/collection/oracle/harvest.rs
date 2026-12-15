@@ -25,11 +25,26 @@ fn vector(name: &str, fields: &[&[u8]]) {
 mod private {
     include!("private.inc");
 }
-mod jobs {include!("job.inc");}
-mod coverage {pub(crate) use super::private::split_version;}
+mod jobs {
+    include!("job.inc");
+}
+mod coverage {
+    pub(crate) use super::private::{number, split_version};
+    pub(crate) use super::{spans::Spans, SpanKeys};
+}
 fn main() {
+    commands();
+    records::cases();
+    positions::cases();
+    visits::cases();
+    probe::cases();
+    tickets::cases();
+    private::changes();
+    private::more();
+    private::decisions();
     jobs::cases();
     space_cases();
+    visible_spaces();
     private::harvest();
     intervals();
     let mut ids = BTreeSet::from([0, 1, 255, 256, 65535, 65536, 0x80000000, u32::MAX]);
@@ -192,7 +207,7 @@ fn start(prior: Option<cp::Checkpoint>, next: &mut cp::Checkpoint, ack: bool) ->
 }
 
 #[derive(Clone)]
-struct SpanKeys {
+pub(crate) struct SpanKeys {
     prefix: Vec<u8>,
     lo: Vec<u8>,
     hi: Vec<u8>,
@@ -331,3 +346,174 @@ fn space_cases() {
         }
     }
 }
+#[allow(dead_code, unused_imports)]
+#[path = "../tests/model/durable.rs"]
+mod durable;
+fn commands() {
+    use durable::*;
+    use exact_collection::Engine;
+    use exact_collection_api::{ApplyReply, DeltaEdit, Durability};
+    use exact_store_api::{Operation, Refusal as Error, Store, StoreDirectory};
+    use exact_store_memory::Directories;
+    use fixture::*;
+    use std::path::Path;
+    for h in [0u64, 7, u64::MAX - 1, u64::MAX] {
+        for seq in [0, 1, 2, 7, 8, 10, u64::MAX] {
+            for strict in [true, false] {
+                for mixed in [false, true] {
+                    let mut store = Directories::default().open(Path::new("seq"), 1).unwrap();
+                    let batch_head = exact_store_api::Batch::new([Operation::Put(
+                        head_key(CHAT),
+                        h.to_be_bytes().to_vec(),
+                    )])
+                    .unwrap();
+                    store
+                        .commit(&batch_head, exact_store_api::Durability::Strict)
+                        .unwrap();
+                    let mut engine = Engine::new(&SCHEMA, store).unwrap();
+                    let mut input = batch(seq, []);
+                    if !strict {
+                        input.durability = Durability::Relaxed;
+                    }
+                    let local = [delta(DeltaEdit::Remove(key("x")))];
+                    let reply = engine.source_grant_for(CHAT, 1).apply_with_local(
+                        &input,
+                        &[],
+                        if mixed { &local } else { &[] },
+                    );
+                    let (code, n) = match reply {
+                        ApplyReply::Repeated(head) => (1, head),
+                        ApplyReply::Refused(Refusal::Gap(g)) => (2, g),
+                        ApplyReply::Refused(Refusal::StrictRequired) => (3, seq),
+                        ApplyReply::Accepted(a) => (4, a.seq),
+                        ApplyReply::Refused(Refusal::WrongCollection) if mixed => (4, seq),
+                        error => panic!("{error:?}"),
+                    };
+                    vector(
+                        "delivery",
+                        &[
+                            &[strict as u8, mixed as u8, code],
+                            &h.to_be_bytes(),
+                            &seq.to_be_bytes(),
+                            &n.to_be_bytes(),
+                        ],
+                    );
+                }
+            }
+        }
+    }
+    for owed in [false, true] {
+        for strict in [false, true] {
+            for code in 0..4 {
+                let store = Directories::default()
+                    .open(Path::new("commit-maintenance"), 1)
+                    .unwrap();
+                let mut engine = Engine::new(&SCHEMA, FaultStore::new(store)).unwrap();
+                if !owed {
+                    while engine.maintain().unwrap() {}
+                }
+                let mut input = batch(1, []);
+                if !strict {
+                    input.durability = Durability::Relaxed;
+                }
+                engine.store().fault.set(match code {
+                    0 => Fault::None,
+                    1 => Fault::Refuse(Error::Busy),
+                    2 => Fault::Refuse(Error::HostFailure("seed".into())),
+                    _ => Fault::Refuse(Error::Full),
+                });
+                let _ = engine.source_grant(0).apply(&input);
+                let flags = match engine.resume(CHAT) {
+                    Ok(v) => v.durable as u8,
+                    Err(Refusal::LostAuthority) => 4,
+                    _ => panic!(),
+                } | ((engine.maintenance_owed() as u8) << 1);
+                vector("committed", &[&[owed as u8, strict as u8, code, flags]]);
+            }
+        }
+    }
+}
+fn invariant(s: &str) -> ! {
+    panic!("{s}")
+}
+include!("covers.inc");
+mod tickets {
+    include!("tickets.inc");
+}
+#[allow(dead_code)]
+mod probe {
+    include!("probe.inc");
+}
+fn visible_spaces() {
+    use exact_store_api::{Bound, Range, Store};
+    let id = 7;
+    let logical = [&collection_prefix(id)[..], &[1, b'k']].concat();
+    let hi = [&collection_prefix(id)[..], &[7]].concat();
+    let mut entries = reload::Entries::new();
+    for space in [0, 1, 2] {
+        let physical = space::physical(id, space, logical.clone());
+        entries.insert(physical, vec![space as u8]);
+    }
+    let log = reload::Log::from_entries(reload::Order::Served, reload::Seed::None, entries);
+    let view = space::Spaces::new(log, id);
+    for g in [0, 1, 2] {
+        view.show(g);
+        for within in [0, 1, 2] {
+            let mut seen = vec![];
+            view.within(within, |v| {
+                v.range(
+                    Range {
+                        lo: Bound::Included(&logical),
+                        hi: Bound::Excluded(&hi),
+                        reverse: false,
+                        limit: 10,
+                    },
+                    &mut |k, value| {
+                        seen.extend_from_slice(k);
+                        seen.extend_from_slice(value);
+                        true
+                    },
+                )
+                .unwrap()
+            });
+            let after = view.get(&logical).unwrap().unwrap();
+            let key = space::physical(id, within, logical.clone());
+            vector("visible", &[&[g as u8, within as u8], &after, &seen, &key]);
+        }
+    }
+    for space in [0, 1, 2] {
+        let key = space::physical(id, space, logical.clone());
+        let job = space::job_key(id, space);
+        for cursor in [vec![], key.clone(), vec![255]] {
+            let mut entries = reload::Entries::new();
+            entries.insert(key.clone(), vec![1]);
+            entries.insert(job.clone(), cursor.clone());
+            let log = reload::Log::from_entries(reload::Order::Served, reload::Seed::None, entries);
+            let (code, deletes) = match space::slice(&log, id, [1, 1], 512, false) {
+                Err(Refusal::DamagedStore) => (3, 0),
+                Ok(Some((batch, _))) => (2, batch.entries().count() - 1),
+                _ => panic!(),
+            };
+            vector(
+                "space_scan",
+                &[
+                    &[code, deletes as u8, cursor.len() as u8],
+                    &job,
+                    &cursor,
+                    &key,
+                ],
+            );
+        }
+    }
+}
+mod records {
+    include!("primary.inc");
+}
+#[allow(dead_code)]
+#[path = "../src/storage.rs"]
+mod original;
+#[allow(dead_code)]
+mod positions {
+    include!("positions.inc");
+}
+#[allow(dead_code)] mod visits{include!("visits.inc");}

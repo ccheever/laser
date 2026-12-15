@@ -65,3 +65,22 @@ pub fn del_retire(done,status: u32) -> u32:
   if status!=0 or done>8: return 11
   if done==7: return 9
   return done+1
+
+// Packed digest set. The host lends room for one additional digest.
+// Insertion and membership share the same exact byte comparison.
+@export_abi
+pub fn del_keep(edit slots: Slice[u8],count: u32,hash: Slice[u8],add: bool) -> u32:
+  facets no_gc, fuel
+  if hash.len!=32 or count>slots.len/32: return 3
+  for i in 0..<count:
+    var matched=true
+    for j in 0..<32:
+      if slots[i*32+j]!=hash[j]:
+        matched=false
+        break
+    if matched: return 1
+  if not add: return 0
+  if count==slots.len/32: return 3
+  for j in 0..<32:
+    slots[count*32+j]=hash[j]
+  return 2

@@ -15,7 +15,7 @@ def lean(name):
     assert v['ok']
     return dict(approved=v['lean_approved_sites'],residual=len(v['lean_residuals']),total=v['lean_total_sites'],functions=v['total_fns'])
 e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-   'compiler_pin':(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+   'compiler_pin':os.getenv('LASER_COMPILER_PIN') or ((Path(os.environ['KPORT'])/'compiler-pin').read_text().strip() if os.getenv('KPORT') else 'dc92ac9bdf9c69cb80b57c2959c232341494323a'),
    'host':platform.system()+' '+platform.release()+' '+platform.machine(),'crate':'exact-game-'+crate,
    'command':'bash check.sh',
    'rungs':{'1':{'commands':['laser verify --lean','laser build --release --target=native64 --lean','laser build --release --target=wasm32 --lean','node oracle/wasm.mjs'],

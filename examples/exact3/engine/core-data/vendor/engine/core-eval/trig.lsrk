@@ -1,0 +1,155 @@
+// Derived from libm 0.2.16 k_sin, k_cos, sin, cos, rem_pio2 and the
+// 2/pi digits of rem_pio2_large. FreeBSD msun, Sun fdlibm.
+//
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+
+const CE_TWO_PI: Slice[u8]=b"\x6b\x8c\xc0\x7b\xe2\x60\xc9\xa8\x73\xca\x56\x15\x06\x06\x31\x27\x73\x4d\x80\xd8\xff\x8d\x40\x68\xa0\x14\x5f\x85\x99\x65\x08\x1b\xe6\x5e\x61\x91\xe3\xa9\x1d\x36\xf4\x9a\x20\xbc\xcf\xf0\xab\x6b\x7b\xfc\x46\x30\x03\x56\x08\x5d\x8d\x1f\xb1\x5f\xfb\x6b\xea\x92\x52\x8a\xf7\x39\x07\x3d\x7b\xf1\xe5\xeb\xc7\xba\x27\x75\x2d\xea\x5f\x9e\x66\x3f\x46\x4f\xb7\x09\xcb\x27\xcf\x7e\x36\x6d\x1f\x6d\x0a\x5a\x8b\x11\x2f\xef\x0f\x98\x05\xde\xff\x97\xf8\x1f\x3b\x28\xf9\xbd\x8b\x5f\x84\x9c\xf4\x39\x53\x83\x39\xd6\x91\x39\x41\x7e\x5f\xb4\x26\x70\x9c\xe9\x84\x44\xbb\x2e\xf5\x35\x82\xe8\x3e\xa7\x29\xb1\x1c\xeb\x1d\xfe\x1c\x92\xd1\x09\xea\x2e\x49\x06\xe0\xd2\x4d\x42\x3a\x6e\x24\xb7\x61\xc5\xbb\xde\xab\x63\x51\xfe\x41\x90\x43\x3c\x99\x95\x62\xdb\xc0\xdd\x34\xf5\xd1\x57\x27\xfc\x29\x15\x44\x4e\x6e\x83\xf9\xa2"
+fn ce_s1() -> f64:
+	return f64_from_bits(0xBFC5555555555549)
+fn ce_s2() -> f64:
+	return f64_from_bits(0x3F8111111110F8A6)
+fn ce_s3() -> f64:
+	return f64_from_bits(0xBF2A01A019C161D5)
+fn ce_s4() -> f64:
+	return f64_from_bits(0x3EC71DE357B1FE7D)
+fn ce_s5() -> f64:
+	return f64_from_bits(0xBE5AE5E68A2B9CEB)
+fn ce_s6() -> f64:
+	return f64_from_bits(0x3DE5D93A5ACFD57C)
+fn ce_c1() -> f64:
+	return f64_from_bits(0x3FA555555555554C)
+fn ce_c2() -> f64:
+	return f64_from_bits(0xBF56C16C16C15177)
+fn ce_c3() -> f64:
+	return f64_from_bits(0x3EFA01A019CB1590)
+fn ce_c4() -> f64:
+	return f64_from_bits(0xBE927E4F809C52AD)
+fn ce_c5() -> f64:
+	return f64_from_bits(0x3E21EE9EBDB4B1C4)
+fn ce_c6() -> f64:
+	return f64_from_bits(0xBDA8FAE9BE8838D4)
+fn ce_inv_pio2() -> f64:
+	return f64_from_bits(0x3FE45F306DC9C883)
+fn ce_pio2_1() -> f64:
+	return f64_from_bits(0x3FF921FB54400000)
+fn ce_pio2_1t() -> f64:
+	return f64_from_bits(0x3DD0B4611A626331)
+fn ce_pio2_2() -> f64:
+	return f64_from_bits(0x3DD0B4611A600000)
+fn ce_pio2_2t() -> f64:
+	return f64_from_bits(0x3BA3198A2E037073)
+fn ce_pio2_3() -> f64:
+	return f64_from_bits(0x3BA3198A2E000000)
+fn ce_pio2_3t() -> f64:
+	return f64_from_bits(0x397B839A252049C1)
+
+// Multiply all 53 significand bits into 1584 bits of 2/pi. Keep two
+// quadrant bits and the signed fraction, with four extra guard limbs.
+fn ce_large_angle(raw: u64) -> CeAngle:
+	let m=(raw&0xfffffffffffff)|0x10000000000000
+	let point=2659-as_u32(raw>>52)
+	var words: FixedArray[u32, 104]=fixed_new()
+	for j in 0..<4:
+		let digit=(m>>as_u64(16*j))&65535
+		var carry: u64=0
+		for i in 0..<99:
+			let n=as_u64(CE_TWO_PI.read_u16_le(i*2))*digit+as_u64(words[i+j])+carry
+			words[i+j]=as_u32(n)&65535
+			carry=n>>16
+		words[99+j]=as_u32(carry)
+	let k=point/16
+	let off=point%16
+	let pair=words[k]|(words[k+1]<<16)
+	var q=(pair>>off)&3
+	let minus=((words[(point-1)/16]>>((point-1)%16))&1)!=0
+	if minus: q=(q+1)&3
+	var hi: f64=0.0
+	var lo: f64=0.0
+	let mask=(as_u32(1)<<off)-1
+	var scale=f64_from_bits(as_u64(1023-off)<<52)
+	for j in 0..<14:
+		var limb=words[k-j]
+		if j==0: limb=limb&mask
+		if minus:
+			limb=65535-limb
+			if j==0: limb=limb&mask
+		let a=i64_to_f64(as_i64(limb))*scale
+		let p=a*ce_pio2_1()
+		let sum=hi+p
+		lo=lo+((hi-sum)+p)+a*ce_pio2_1t()
+		hi=sum
+		let round=hi+lo
+		lo=(hi-round)+lo
+		hi=round
+		scale=scale/65536.0
+	if minus:
+		hi=0.0-hi
+		lo=0.0-lo
+	return CeAngle(q:, hi:, lo:)
+
+fn ce_angle(raw: u64) -> CeAngle:
+	let ix=as_u32(raw>>32)
+	if ix>=0x413921fb: return ce_large_angle(raw)
+	let x=f64_from_bits(raw)
+	let bias=6755399441055744.0
+	var n=(x*ce_inv_pio2()+bias)-bias
+	if ix<=0x400f6a7a and (ix&0xfffff)!=0x921fb:
+		n=1.0
+		if ix>0x4002d97c: n=2.0
+	if ix>0x400f6a7a and ix<=0x401c463b and ix!=0x4012d97c and ix!=0x401921fb:
+		n=3.0
+		if ix>0x4015fdbc: n=4.0
+	var r=x-n*ce_pio2_1()
+	var w=n*ce_pio2_1t()
+	var y=r-w
+	let e=raw>>52
+	if e>16+((f64_to_bits(y)&CE_ABS)>>52):
+		let t=r
+		w=n*ce_pio2_2()
+		r=t-w
+		w=n*ce_pio2_2t()-((t-r)-w)
+		y=r-w
+		if e>49+((f64_to_bits(y)&CE_ABS)>>52):
+			let t2=r
+			w=n*ce_pio2_3()
+			r=t2-w
+			w=n*ce_pio2_3t()-((t2-r)-w)
+			y=r-w
+	return CeAngle(q: as_u32(f64_to_i64_sat(n))&3, hi: y, lo: (r-y)-w)
+
+fn ce_kernel(x, y: f64, cosine, reduced: bool) -> f64:
+	let z=x*x
+	let w=z*z
+	if cosine:
+		let r=z*(ce_c1()+z*(ce_c2()+z*ce_c3()))+w*w*(ce_c4()+z*(ce_c5()+z*ce_c6()))
+		let hz=0.5*z
+		let a=1.0-hz
+		return a+(((1.0-a)-hz)+(z*r-x*y))
+	let r=ce_s2()+z*(ce_s3()+z*ce_s4())+z*w*(ce_s5()+z*ce_s6())
+	let v=z*x
+	if not reduced: return x+v*(ce_s1()+z*r)
+	return x-((z*(0.5*y-v*r)-y)-v*ce_s1())
+
+fn ce_trig(raw: u64, cosine: bool) -> u64:
+	let mag=raw&CE_ABS
+	let ix=as_u32(mag>>32)
+	if mag>=CE_INF:
+		if mag==CE_INF: return 0xfff8000000000000
+		return raw|CE_NAN
+	if ix<=0x3fe921fb:
+		if not cosine and ix<0x3e500000: return raw
+		if cosine and ix<0x3e46a09e: return 0x3ff0000000000000
+		return f64_to_bits(ce_kernel(x: f64_from_bits(raw), y: 0.0, cosine:, reduced: false))
+	let a=ce_angle(mag)
+	var q=a.q
+	if cosine: q+=1
+	let y=ce_kernel(x: a.hi, y: a.lo, cosine: (q&1)!=0, reduced: true)
+	var result=f64_to_bits(y)
+	if (q&2)!=0: result=result^0x8000000000000000
+	if not cosine: result=result^(raw&0x8000000000000000)
+	return result

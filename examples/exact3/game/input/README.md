@@ -9,20 +9,20 @@ connection identities use all 64 bits.
 
 | Rust surface, including lib.rs reexports | K counterpart and owner |
 |---|---|
-| ConnectionId, DeviceKind (Keyboard, Gamepad, Pointer), Device { kind, name }, new, keyboard, gamepad, pointer | id, kind and UTF-8 name parameters to join. The hub retains its own device copy. |
+| ConnectionId, DeviceKind (Keyboard, Gamepad, Pointer), Device { kind, name }, new, keyboard, gamepad, pointer | device validates kind and copies the UTF-8 name. Pass the id, kind and name to join. The hub retains its own device copy. |
 | GamepadButton, PointerButton, GamepadAxis, AxisSource, Wheel, RelativeAxis, each variant, ALL, as_str, parse | GI_NAMES, name, parse_control, member and ordinal by class. K owns immutable spellings and ordinals. |
-| Control (Key, GamepadButton, PointerButton, Wheel), ALL, kind, as_str, parse, POINTER_MOTION | GI_ALL, kind, name, control, GI_MOTION. Unlisted raw keys keep their bytes in hub storage. |
+| Control (Key, GamepadButton, PointerButton, Wheel), ALL, kind, as_str, parse, POINTER_MOTION | GI_ALL, control_info, kind, name, control, GI_MOTION. Unlisted raw keys keep their bytes in hub storage. |
 | CompositeKeys, Composite::wasd | Four control numbers in up/down/left/right order, wasd |
 | RawEvent (Key, GamepadButton, GamepadAxis, PointerButton, Pointer, Motion, Wheel, WheelTravel) | raw accepts a tag and payload, including the complete pointer and optional ray. The caller owns the arguments until return. |
 | Prompt { kind, control } | prompt returns the chosen row for kind and label lookup |
 | AXIS_STEP, quantize | GI_AXIS_STEP, quantize. Pure binary32 computation. |
-| AxisConfig { dead_zone, scale }, default, new | default, config, configure and config_error. Preserve failure bits. |
+| AxisConfig { dead_zone, scale }, default, new | default, default_bits, config, configure and config_error. Preserve failure bits. |
 | Bindings::new, default, parse, parse_seeded, BindingsFault (AcceptUnknown, AcceptAmbiguous) | init, parse with explicit test fault. K builds a sorted table with owned target names. |
-| Bindings::to_text, Display, each | text and indexed row iteration over the canonical order. Caller lends an output buffer. |
+| Bindings::to_text, Display, each | text and each for indexed row iteration over the canonical order. Caller lends an output buffer. |
 | bind_action, bind_axis, bind_composite, axis_config | bind with tag and controls, axis_config. Validate before publishing each edit. |
 | wants_gamepad, wants_wheel_travel, wants_wheel, wants_pointer | wants mask by player |
 | unbind_player, validate | unbind, validate. K reclaims removed rows. |
-| BindingError (UnknownControl, Ambiguous, InvalidAxis, InvalidTarget, Parse), HubError (Bindings, DuplicateConnection, UnknownConnection, OutOfOrder), Error, Display, into_fragment, into_fragment_seeded, RefusalFault (Sentence, Arguments) | status with typed arguments, fragment and display. K owns codes E0400–E0407 and E0410–E0412, suggestions and ordered arguments. Delivery and stale raw/lost refusals are values. |
+| BindingError (UnknownControl, Ambiguous, InvalidAxis, InvalidTarget, Parse), HubError (Bindings, DuplicateConnection, UnknownConnection, OutOfOrder), Error, Display, into_fragment, into_fragment_seeded, RefusalFault (Sentence, Arguments) | status with typed arguments, fragment, delivery_args and display. K owns codes E0400–E0407 and E0410–E0412, suggestions and ordered arguments. Delivery and stale raw/lost refusals are values. |
 | Hub::new, default, bindings, binding_visits, inject_fault, HubFault | init, index, rebind, row, GI_VISITS and fault. K owns the clock, binding index, player state, connections and contacts. |
 | LeakToOtherPlayer, SwapKeepsHeld, LostDropsReleases, LostDoubleRelease, SkipQuantize, SkipDeadZone, TagActionWithDevice, AcceptPast, RefusalMovesClock, RebindAll, WrongStep, ScanAll, RebindKeepsKind, ShareContact, DropLatch | test fault numbers 1 through 15 respectively, zero for normal operation |
 | Hub::join, reassign, leave, rebind, lost | join, lifecycle, rebind. Check ordering first. Cancel contacts before syncing held targets. |
@@ -66,8 +66,15 @@ are tick low and high, player, and kind (1 press, 2 release, 3 axis,
 float words, a byte length, then a target name with one byte per word.
 
 Mutations returning status use 0 for success, 1 for capacity, 2 for
-invalid input and 400–412 for typed refusals. Section 10 holds the last
-refusal's ordered arguments, each with a kind and length in words.
+invalid input, 3 for pulse tick overflow and 400–412 for typed refusals.
+On a relative event at the final tick, status 3 leaves the entire owner
+unchanged, including queued events and the previous refusal. Query
+`gi_overflow_message` for this status. Unbound and suppressed pulses
+need no second tick. For delivery call `gi_delivery_args` with seed false.
+The exact_input_seed_refusal test passes true and receives no arguments.
+
+Section 10 holds the last refusal's ordered arguments, each with a kind
+and length in words.
 `gi_display` writes the sentence or the five-byte code. The argument
 kinds 0, 1 and 2 represent unsigned, float bits and owned text.
 Text writers return u32::MAX on short output. Publish only successful
@@ -79,54 +86,73 @@ including release, compaction, heap repair, the clock and event ordering.
 
 ## Reproduce
 
-In this lane with the installed game toolchain, Laser, Lean, Clang,
-Python 3 and Node, run from Bash
+Run from the crate directory or pass the path to `check.sh` from any
+working directory. Set `LASER` and `LASER_LEAN_CHECK` to the pinned tools,
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable build directories and
+`RUST_TREE` to the Exact3 root containing game/. Use absolute paths.
+Bash, the game toolchain with its offline Cargo registry, Clang, LLVM
+tools, Python 3, gzip and Node are required for the full run. If available,
+the environment's KPORT pin files identify the revisions. Otherwise
+`EXACT3_PIN` and `COMPILER_PIN` default to the revisions in the committed
+evidence. Supply the actual hashes if using other tools or sources.
 
 ```bash
-source /home/ccheever/k-port/lanes/game-input/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/input"
 bash check.sh
 bash check.sh bench
-(cd "$LANE_ROOT/laser" && npm_config_cache="$LANE_ROOT/scratch/npm" npm_config_update_notifier=false npm --offline run check)
+unset RUST_TREE
+bash check.sh build
 ```
 
-The default command regenerates vectors, checks their SHA-256 against
+The build subcommand needs only the Laser and native toolchain, the
+build directories and this directory's checked-in K files. The full
+gate and benchmark need the game workspace. Only the gate builds the
+Rust adapter.
+See [the audit response](AUDIT-RESPONSE.md) for the added checks.
+
+The default command regenerates vectors, compares the manifest and
+decompressed snapshot byte for byte, checks the vector SHA-256 against
 [the pin](oracle/vectors.json), runs the three-arm tests, independently
 substitutes each mutant, verifies both targets, builds the native
 library and runs the original tests with the adapter and the dependent.
 It executes the Wasm replay in Node with a 4 MiB stack. A completed run
 writes [evidence.json](evidence.json). It uses only offline locked Cargo
-builds and writes transient products to lane scratch. For the original
+builds and writes transient products under `$CARGO_TARGET_DIR/input-check` and
+`$LASER_CACHE_DIR`. For the original
 test recordings, [manifest.json](oracle/manifest.json) maps owner names
 to trace IDs and call counts. The compact [snapshot](oracle/vectors.lsrk.gz)
 contains the exact test data used by the replay. To inspect a failure,
 look up the trace ID in the manifest and inspect the corresponding
-`$LANE_ROOT/scratch/traces.*` file. The first 60 bytes of each call
+`$CARGO_TARGET_DIR/input-check/traces.*` file. The first 60 bytes of each call
 are 15 little-endian words described in `oracle/replay.lsrk`.
 
 The one benchmark measures a joined pad receiving 250,000 LeftX samples
 with a dead zone and scale, using a reused event buffer. Alternate order
 for five pairs, compare output counts and digests and report raw elapsed
-nanoseconds, process peak RSS and median paired change. Timings include
+nanoseconds and process peak RSS. Compute paired changes as K time
+divided by Rust time minus one. Timings include
 the generated K boundary. See [research.md](research.md) for limitations.
 
 ## Scaffolding excluded from coverage
 
-The recording and probing Rust totals 816 lines across record.rs,
-extra.rs and quantize.rs. The K vector interpreter is 122 lines.
-The benchmark driver uses 79 Rust and 15 Python lines. The adapter has
-644 Rust lines and a 51-line Python surface generator. It copies only
-type declarations and device constructors from the reference, generates
+The recording and probing Rust totals 1,004 lines across record.rs,
+extra.rs, validation.rs and quantize.rs. The surface and delivery drivers
+add 115 Rust lines. The K vector interpreter is 127 lines.
+The benchmark driver uses 79 Rust and 29 Python lines. The adapter has
+686 Rust lines and a 52-line Python surface generator. It copies only
+type declarations from the reference, generates
 enum bridges and installs the Laser-generated ABI under scratch. The
 original tests and dependent are unchanged. The adapter lends word
 storage and mirrors the table for Rust's borrowed bindings() result.
-Host fault injection, panic translation and Data derives stay at that
-boundary. The build order in [modules](modules) includes an unchanged
+Host configuration selects the seed, K applies it and Rust translates
+panic payloads. Data derives remain on the Rust types. The test adapter
+calls K even for Composite::wasd, so its Rust wrapper is callable at
+runtime only. Rust constants AXIS_STEP, POINTER_MOTION and Control::ALL
+come from K declarations. The build order in [modules](modules) includes an unchanged
 copy of the shared base text and number sources pinned by
 [vendor/base/snapshot](vendor/base/snapshot).
 
-The remaining drivers are 118 lines of Bash (including check.sh),
-149 Python lines for packing, mutations and evidence, and 14 lines of
+The remaining drivers are 166 lines of Bash (including check.sh),
+185 Python lines for packing, mutations and evidence, and 14 lines of
 JavaScript for Wasm. Generated bindings and replay literals are data
 or build products. The ledger uses the brief's line counts, including
 each empty final field after splitting a file at newlines.

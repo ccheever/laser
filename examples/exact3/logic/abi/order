@@ -8,4 +8,5 @@ dispatch
 draw
 decode
 write
+snapshot
 encode

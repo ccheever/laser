@@ -1,56 +1,105 @@
 use super::{Accessible, Read};
-fn row(
-    kind: u32,
-    depth: u32,
-    platform: bool,
-    fields: &[String],
-    emit: &mut impl FnMut(u32, u32, bool, &[u8]),
-) {
-    let mut buf = vec![];
-    for field in fields {
-        buf.extend((field.len() as u32).to_le_bytes());
-        buf.extend(field.as_bytes());
-    }
-    emit(kind, depth, platform, &buf)
+fn field(b: &mut Vec<u8>, value: &[u8]) {
+    b.extend(u32::try_from(value.len()).unwrap().to_le_bytes());
+    b.extend_from_slice(value)
 }
-pub fn access(a: &[Accessible], depth: u32, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
+fn word(b: &mut Vec<u8>, n: u32) {
+    field(b, &n.to_le_bytes());
+}
+fn words(b: &mut Vec<u8>, items: &[u32]) {
+    b.extend((items.len() as u32 * 4).to_le_bytes());
+    for n in items {
+        b.extend(n.to_le_bytes());
+    }
+}
+fn frame(b: &mut Vec<u8>, (x, y, w, h): (f32, f32, f32, f32)) {
+    words(b, &[x.to_bits(), y.to_bits(), w.to_bits(), h.to_bits()]);
+}
+pub fn access(a: &[Accessible], dst: &mut Vec<u8>) {
     for n in a {
-        row(
-            0,
-            depth,
-            n.platform_name,
-            &[
-                n.node.to_string(),
-                format!("{:?}", n.role),
-                format!("{:?}", n.name),
-                format!("{:?}", n.frame),
-                n.takes_input.to_string(),
-                n.reachable.to_string(),
-                n.level.map(|x| x.to_string()).unwrap_or_default(),
-            ],
-            emit,
-        );
-        access(&n.children, depth + 1, emit);
+        let mut b = vec![];
+        word(&mut b, n.node);
+        word(&mut b, n.role as u32);
+        field(&mut b, n.name.as_bytes());
+        frame(&mut b, n.frame);
+        field(&mut b, &[n.takes_input as u8]);
+        field(&mut b, &[n.reachable as u8]);
+        if let Some(level) = n.level {
+            word(&mut b, level)
+        } else {
+            field(&mut b, &[])
+        }
+        dst.extend([0, n.platform_name as u8]);
+        field(dst, &b);
+        access(&n.children, dst);
+        dst.push(4);
     }
 }
 pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
     for d in &r.display {
-        row(
-            1,
-            0,
-            false,
-            &[
-                d.node.to_string(),
-                format!("{:?}", d.rectangle),
-                format!("{:?}", d.paint),
-                format!("{:?}", d.text),
-                format!("{:?}", d.font),
-                format!("{:?}", d.colour),
-                format!("{:?}", d.drawn_by_role),
-                format!("{:?}", d.clip),
-            ],
-            emit,
-        );
+        let mut b = vec![];
+        word(&mut b, d.node);
+        frame(&mut b, d.rectangle);
+        if let Some(p) = &d.paint {
+            words(
+                &mut b,
+                &[
+                    p.node,
+                    p.background_light,
+                    p.background_dark,
+                    p.top.to_bits(),
+                    p.top_light,
+                    p.top_dark,
+                    p.right.to_bits(),
+                    p.right_light,
+                    p.right_dark,
+                    p.bottom.to_bits(),
+                    p.bottom_light,
+                    p.bottom_dark,
+                    p.left.to_bits(),
+                    p.left_light,
+                    p.left_dark,
+                    p.top_left_x.to_bits(),
+                    p.top_left_y.to_bits(),
+                    p.top_right_x.to_bits(),
+                    p.top_right_y.to_bits(),
+                    p.bottom_right_x.to_bits(),
+                    p.bottom_right_y.to_bits(),
+                    p.bottom_left_x.to_bits(),
+                    p.bottom_left_y.to_bits(),
+                ],
+            );
+        } else {
+            field(&mut b, &[])
+        }
+        if let Some(t) = &d.text {
+            b.extend((t.len() as u32 + 1).to_le_bytes());
+            b.push(1);
+            b.extend(t.as_bytes());
+        } else {
+            field(&mut b, &[])
+        }
+        if let Some(f) = &d.font {
+            words(&mut b, &[f.node, f.size.to_bits()])
+        } else {
+            field(&mut b, &[])
+        }
+        if let Some(c) = &d.colour {
+            words(&mut b, &[c.node, c.light, c.dark])
+        } else {
+            field(&mut b, &[])
+        }
+        if let Some(v) = &d.drawn_by_role {
+            words(&mut b, &[v.role as u32, v.flags])
+        } else {
+            field(&mut b, &[])
+        }
+        match d.clip {
+            super::Clip::Unspecified => word(&mut b, 0),
+            super::Clip::Unclipped => word(&mut b, 1),
+            super::Clip::Rectangle(rect) => frame(&mut b, rect),
+        }
+        emit(1, 0, false, &b);
     }
     let mut ids = vec![];
     for id in &r.covered {
@@ -63,4 +112,17 @@ pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
         ids.extend(owner.to_le_bytes());
     }
     emit(3, 0, false, &ids);
+}
+
+pub fn pack(r: &Read, tree: bool) -> Vec<u8> {
+    let mut dst = vec![];
+    if tree {
+        access(&r.accessibility, &mut dst);
+    } else {
+        display(r, &mut |kind, _, _, data| {
+            dst.extend([kind as u8, 0]);
+            field(&mut dst, data);
+        })
+    }
+    dst
 }

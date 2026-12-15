@@ -48,9 +48,10 @@ pub fn table(p: &Plan) -> Vec<u8> {
 }
 
 pub fn source(p: &Plan, row: &FetchesRow, ty: TypesId) -> Vec<u8> {
-    let mut b = vec![(p.str(row.body) == "graphql") as u8];
+    let mut b = vec![];
     b.extend(ty.0.to_le_bytes());
     for s in [
+        p.str(row.body),
         p.str(p.sources[row.source.0 as usize].name),
         p.str(row.pointer),
         p.types.get(ty.0 as usize).map_or("", |t| p.str(t.name)),

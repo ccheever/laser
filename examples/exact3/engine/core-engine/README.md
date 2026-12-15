@@ -255,17 +255,46 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as EnvViewport` | `resize_with_sample` | `ce_resize_with_sample` | viewport · `viewport.rs` |
 | `CoreEngine as InsetViewport` | `resize_with_insets` | `ce_resize_with_insets` | viewport · `viewport.rs` |
 
+## Lead group
+
+The paint directory implements border shading, row selection and refusal,
+vector inheritance, raster tint, literal diagnostics, the scene visitor,
+stacking input storage, sibling ranks and the empty no-std operations.
+The adapter supplies plan and reader lookups, storage, shared debug
+accounting and conversion into the Rust scene container. See
+[research](research.md) for what has independent Rust vectors.
+
+* The visitor owner starts with cursor 0. Call ce_build_request, perform
+  exactly the returned operation, and pass the completion to ce_build_next.
+  The high half gives the message length. Request 1 prints a line, 2 reads
+  variable presence, 3 reads the catalogue and calls ce_sides, 4 writes
+  its successful prefix, and 7 acquires the output directory. Request 6
+  advances without an effect. Request 5 finishes and 0 aborts. A missing
+  optional variable is a negative completion. Failure stays terminal.
+* ce_paint borrows 44 input words and 31 result words. Read bits 0
+  and 1 of a successful result for paint and role presence. Values 4
+  and 5 refuse colour roles and 6 refuses malformed storage.
+* ce_stack_put edits a counted sorted map. Supply one zero word for
+  empty. A positive response requests a new word count. Retry on the
+  same contents after growth. The u32 maximum signals invalid storage.
+  ce_stack_get reserves the u64 maximum for a miss. Mixed-generation
+  slots with the same index remain distinct.
+* ce_stack_publish takes an exclusive candidate map and preorder node,
+  cumulative-end pairs. Children are a flat ID array. Reserve one
+  scratch flag and one mask byte per child, plus three u64 words per
+  potential output row. The count selects a prefix of node, signed
+  rank bits and flags (isolation bit 0, policy bit 1). Discard scratch
+  and candidate together on failure. The projection owner publishes
+  only the successful prefix, keyed by node.
+
 ## Checks
 
 Set RUST_TREE to the Exact3 checkout and provide LASER, LASER_LEAN_CHECK,
-CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for the
-differential and `./check.sh bench` for paired raw samples. See
-[research](research.md) for what each run covers.
-
-K owns inset_rgba and the Cargo visitor request loop. The other paths
-remain in Rust. The stock contract fixture lacks Links.clipboard. The
-adapter records the compile failure, checks stock Rust and runs a separate
-diagnostic with only that external fixture regenerated in scratch. See
-research.md for limitations. Scaffolding includes 439 lines of oracle
-code, 165 adapter lines and 11 lines in check.sh. Data files and
-generated bindings are excluded.
+CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for all checks,
+`./check.sh differential` for the vector suite or `./check.sh bench` for
+paired raw samples. The full command exits unsuccessfully on the pinned
+contract fixture's missing Links.clipboard. It verifies the stock failure
+and separately runs a diagnostic with the external fixture regenerated
+in scratch. Each non-benchmark mode writes its own results to evidence.json.
+Scaffolding includes 1,626 lines of oracle code, 759 adapter lines and
+11 lines in check.sh. Data files and generated bindings are excluded.

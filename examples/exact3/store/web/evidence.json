@@ -19,22 +19,27 @@
     "A/slot",
     "A/heads",
     "A/work",
+    "B/rows",
+    "B/order",
     "C/manifest",
     "C/log",
     "C/frame",
-    "C/replay"
+    "C/replay",
+    "E/plan",
+    "E/cut",
+    "E/table"
   ],
-  "sha256": "e4e7f4bdf9732620ec8a0c3d77daf9221af0b5fd88b69c7a31f06510d077b210",
+  "sha256": "78a168d88d908811468bd26f3fff263293891518cd8a6fcbb468abeeb66ea248",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=native64 --json",
       "$LASER build $LANE_ROOT/scratch/web/web.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/web --static-lib $LANE_ROOT/scratch/web/libweb.a"
     ],
-    "named_calls_checked": 738,
-    "approved": 799,
-    "residual": 531,
-    "fully_discharged": 63,
-    "functions": 158
+    "named_calls_checked": 1020,
+    "approved": 1340,
+    "residual": 1105,
+    "fully_discharged": 69,
+    "functions": 225
   },
   "rung2": {
     "commands": [
@@ -146,15 +151,76 @@
       "$LASER test $LANE_ROOT/scratch/web/charge_all.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/read_work.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/bad_table.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/web/finish_sum.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/web/finish_sum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/room_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/room_own.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/room_keep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/put_bytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/put_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/max_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/seek.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/match_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/split_leaf.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/insert_at.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/front.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/back.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/apply_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/handle_offset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/gather_prefix.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/run_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/newer.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/tie_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/put_histogram.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/ordered_charge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/part_cap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/part_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/family_edge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/component_touch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/component_high.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/gap_split.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/family_split.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/fixed_part.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/remain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/move.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_cap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_charge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_family.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_gap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_small.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_smaller.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_cross.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_wait.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_split.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_rows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_move.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/cut_kept.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/page_fanout.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/page_width.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/page_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/page_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/page_seal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/page_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/page_sum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/invalid_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/torn.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/child_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/exclusive.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/reverse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/at_edge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/across.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/leading.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/trailing.lsrk --json"
     ],
     "suite_counts": {
       "arch": 1,
       "bounds": 1,
       "charge": 49,
       "corrupt": 3,
+      "covers": 9,
       "crc": 84,
+      "cut": 36,
       "entry": 15,
+      "family": 12,
       "finish": 3,
       "frame": 11,
       "header": 44,
@@ -164,28 +230,39 @@
       "initialize": 14,
       "large": 2,
       "layout": 8,
-      "limits": 1,
+      "level": 4,
+      "limits": 2,
+      "limits_default": 1,
       "loghead": 78,
       "manifest": 4,
       "matrix": 8,
       "meter": 1,
+      "order": 11,
+      "pagerefusal": 6,
+      "plan": 25,
       "prefix": 3,
+      "puts": 1,
       "readwork": 1,
       "recover": 118,
       "repair": 20,
+      "room": 1,
       "scan": 54,
+      "search": 72,
+      "split": 8,
+      "stretch": 5,
+      "table": 5,
       "token": 1,
       "wide": 1,
       "window": 3,
       "words": 7
     },
-    "tests": 568,
+    "tests": 764,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "f17c63e951ce92c65d005c232f3e5dcd31603d88b699aa31693b8a185de524dc",
+    "vectors_sha256": "a456c71bfb33072ef2fdc4b009f2967f339ae702d4a34204be3ff5c35410ca08",
     "rejected": [
       {
         "name": "IEEE",
@@ -610,20 +687,252 @@
       {
         "name": "finish_sum",
         "failed": 3
+      },
+      {
+        "name": "room_floor",
+        "failed": 1
+      },
+      {
+        "name": "room_own",
+        "failed": 1
+      },
+      {
+        "name": "room_keep",
+        "failed": 1
+      },
+      {
+        "name": "put_bytes",
+        "failed": 1
+      },
+      {
+        "name": "put_key",
+        "failed": 1
+      },
+      {
+        "name": "max_key",
+        "failed": 1
+      },
+      {
+        "name": "seek",
+        "failed": 8
+      },
+      {
+        "name": "match_key",
+        "failed": 7
+      },
+      {
+        "name": "split_leaf",
+        "failed": 6
+      },
+      {
+        "name": "insert_at",
+        "failed": 8
+      },
+      {
+        "name": "front",
+        "failed": 2
+      },
+      {
+        "name": "back",
+        "failed": 8
+      },
+      {
+        "name": "apply_key",
+        "failed": 11
+      },
+      {
+        "name": "handle_offset",
+        "failed": 11
+      },
+      {
+        "name": "gather_prefix",
+        "failed": 10
+      },
+      {
+        "name": "run_order",
+        "failed": 1
+      },
+      {
+        "name": "newer",
+        "failed": 9
+      },
+      {
+        "name": "tie_key",
+        "failed": 1
+      },
+      {
+        "name": "put_histogram",
+        "failed": 11
+      },
+      {
+        "name": "ordered_charge",
+        "failed": 10
+      },
+      {
+        "name": "part_cap",
+        "failed": 1
+      },
+      {
+        "name": "part_floor",
+        "failed": 1
+      },
+      {
+        "name": "family_edge",
+        "failed": 6
+      },
+      {
+        "name": "component_touch",
+        "failed": 16
+      },
+      {
+        "name": "component_high",
+        "failed": 19
+      },
+      {
+        "name": "gap_split",
+        "failed": 18
+      },
+      {
+        "name": "family_split",
+        "failed": 19
+      },
+      {
+        "name": "fixed_part",
+        "failed": 16
+      },
+      {
+        "name": "remain",
+        "failed": 16
+      },
+      {
+        "name": "move",
+        "failed": 18
+      },
+      {
+        "name": "cut_cap",
+        "failed": 2
+      },
+      {
+        "name": "cut_charge",
+        "failed": 6
+      },
+      {
+        "name": "cut_family",
+        "failed": 25
+      },
+      {
+        "name": "cut_gap",
+        "failed": 21
+      },
+      {
+        "name": "cut_small",
+        "failed": 26
+      },
+      {
+        "name": "cut_smaller",
+        "failed": 26
+      },
+      {
+        "name": "cut_cross",
+        "failed": 14
+      },
+      {
+        "name": "cut_wait",
+        "failed": 28
+      },
+      {
+        "name": "cut_split",
+        "failed": 17
+      },
+      {
+        "name": "cut_rows",
+        "failed": 6
+      },
+      {
+        "name": "cut_move",
+        "failed": 29
+      },
+      {
+        "name": "cut_kept",
+        "failed": 15
+      },
+      {
+        "name": "page_fanout",
+        "failed": 2
+      },
+      {
+        "name": "page_width",
+        "failed": 1
+      },
+      {
+        "name": "page_key",
+        "failed": 5
+      },
+      {
+        "name": "page_identity",
+        "failed": 5
+      },
+      {
+        "name": "page_seal",
+        "failed": 5
+      },
+      {
+        "name": "page_level",
+        "failed": 1
+      },
+      {
+        "name": "page_sum",
+        "failed": 5
+      },
+      {
+        "name": "invalid_level",
+        "failed": 1
+      },
+      {
+        "name": "torn",
+        "failed": 1
+      },
+      {
+        "name": "child_level",
+        "failed": 4
+      },
+      {
+        "name": "exclusive",
+        "failed": 22
+      },
+      {
+        "name": "reverse",
+        "failed": 36
+      },
+      {
+        "name": "at_edge",
+        "failed": 3
+      },
+      {
+        "name": "across",
+        "failed": 2
+      },
+      {
+        "name": "leading",
+        "failed": 5
+      },
+      {
+        "name": "trailing",
+        "failed": 5
       }
     ]
   },
   "wasm32": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=wasm32 --json",
-      "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/web/web.wasm",
+      "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $LANE_ROOT/scratch/web/web.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/web/web.wasm"
     ],
-    "approved": 799,
-    "residual": 531,
-    "fully_discharged": 63,
-    "functions": 158,
-    "passed": 568
+    "approved": 1340,
+    "residual": 1105,
+    "fully_discharged": 69,
+    "functions": 225,
+    "passed": 764
   },
   "rung3": {
     "commands": [
@@ -632,7 +941,7 @@
     "passed": 456,
     "workspace": "$LANE_ROOT/scratch/web/overlay",
     "adapter": "oracle/adapter",
-    "scope": "Manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.",
+    "scope": "Part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.",
     "targets": {
       "store": {
         "passed": 347,
@@ -650,6 +959,18 @@
         "passed": 0,
         "ignored": 0
       }
+    },
+    "extended": {
+      "commands": [
+        "cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --ignored --test-threads=1 checks::open_law:: checks::replay_law::"
+      ],
+      "passed": 4,
+      "cases": [
+        "checks::open_law::hourly_seeded_opens_are_refused_at_4_mib",
+        "checks::open_law::hourly_web_open_law",
+        "checks::open_law::hourly_web_open_rate",
+        "checks::replay_law::hourly_replay_stage_table"
+      ]
     }
   },
   "inventory": {

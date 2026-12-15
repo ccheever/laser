@@ -1,0 +1,8 @@
+vendor/plan/values/slots.lsrk
+vendor/plan/writer.lsrk
+vendor/plan/values/scalar.lsrk
+vendor/plan/values/shared.lsrk
+vendor/plan/values/text.lsrk
+vendor/plan/values/value.lsrk
+vendor/plan/values/encode.lsrk
+plan.lsrk

@@ -6,6 +6,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import subprocess
 
 d = Path(os.environ["TMPDIR"])
 pin = os.environ.get("COMPILER_PIN")
@@ -39,7 +40,7 @@ mutants = [name for name, raw in re.findall(r'^(\w+) (\{"ok":false,.*\})$', diff
 assert len(set(mutants)) == 45
 assert len(mutants) == 45
 variants = re.findall(r"^UCD variant (\S+) expected (\w+)$", diff, re.M)
-assert len(variants) == 20
+assert len(variants) == 31
 probes = re.findall(r"^Adapter refused (\w+) mutation$", integration, re.M)
 assert probes == ["length", "element", "start"]
 for message in ("All UCD variants agreed", "Native index and non-scalar sweeps agreed",
@@ -56,10 +57,29 @@ assert integrated["crate"] == dict(passed=6, ignored=1)
 assert integrated["engine"] == dict(passed=81, ignored=7)
 assert integrated["reconstructed"]["passed"] == 1
 assert "Checked all 1112064 Unicode scalar values and rejected 13 seeded mismatches" in integration
+official_hashes = {}
+if os.environ.get("EXACT_UCD_DIR"):
+    assert integrated["official"] == dict(passed=1, ignored=0)
+    assert diff.count("Checked all 1112064 Unicode scalar values") == 2
+    assert integration.count("Checked all 1112064 Unicode scalar values") == 2
+    assert diff.count("\nK matched 13 properties") == 2
+    assert diff.count("Wasm K matched 13 properties") == 2
+    assert "Regenerated all five K files from official inputs" in diff
+    for line in Path("oracle/ucd18.sha256").read_text().splitlines():
+        expected, name = line.split()
+        data = (Path(os.environ["EXACT_UCD_DIR"]) / name).read_bytes()
+        official_hashes[name] = hashlib.sha256(data).hexdigest()
+        assert official_hashes[name] == expected
+    assert len(official_hashes) == 12
+glyph_cases = json.loads(re.search(r"Invalid glyphs trapped on both targets (.*)", diff)[1])
+glyph_mutants = re.findall(r"Glyph probe refused (\w+) on native64 and wasm32", diff)
+assert len(glyph_cases) == 8 and glyph_mutants == ["n3", "n3b", "n3c"]
 evidence = {
     "ok": True, "crate": "exact-text-tables", "rust_pin": reference, "compiler_pin": pin,
+    "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
     "host": f"{platform.system()} {platform.release()} {platform.machine()}",
-    "command": "bash check.sh", "official_ucd": "official" in integrated,
+    "command": "bash check.sh", "official_ucd": bool(official_hashes),
+    "official_ucd_sha256": official_hashes,
     "rungs": {
         "1": {"commands": ["bash oracle/library.sh",
                            "laser verify tables.lsrk --target={native64,wasm32} --lean --json",
@@ -80,7 +100,10 @@ evidence = {
               "arms": ["native-o3", "native-asan-ubsan", "pilot"],
               "native64_abi_rows": 1124203, "wasm32_rows": 1124203,
               "mutations_refused": len(mutants), "mutations": mutants,
-              "corrupt_glyphs": ["0xd800", "0x110000"], "regenerated_files": 5,
+              "corrupt_glyphs": [dict(cp=hex(cp), target=hex(target), kind=kind)
+                                 for cp, _, target, kind in glyph_cases],
+              "glyph_mutations_refused": glyph_mutants, "regenerated_files": 5,
+              "official_regenerated_files": 5 if official_hashes else 0,
               "native_audit_sweeps": True, "ucd_variants": dict(variants),
               "reconstructed_ucd": {"readers": ["Rust", "native64", "wasm32"],
                                     "scalars": 1112064, "properties": 13, "seeds_rejected": 13}},

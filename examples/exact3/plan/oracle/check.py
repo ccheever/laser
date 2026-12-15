@@ -16,7 +16,7 @@ src = Path(__file__).resolve().parents[1]
 oracle = src / 'oracle'
 env = os.environ
 pins = Path(env['KPORT'])
-root = Path(env['LANE_ROOT'])
+rust = Path(env['RUST_TREE'])
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(prefix="plan.", dir=env['TMPDIR']))
 print("Output in", work, flush=True)
@@ -28,9 +28,9 @@ receipt = src/'evidence.json'
 
 def run(rung, *cmd, cwd=work, output=None):
     cmd = list(map(str, cmd))
-    name = shlex.join(cmd).replace(str(work), '$WORK').replace(str(root), '$LANE_ROOT')
+    name = shlex.join(cmd).replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE').replace(str(src), '$PLAN_SRC').replace(laser,'$LASER').replace(env['PLAN_RUSTC'],'$PLAN_RUSTC')
     print(name, flush=True)
-    entry = dict(command=name, cwd=str(cwd).replace(str(work), '$WORK').replace(str(root), '$LANE_ROOT'))
+    entry = dict(command=name, cwd=str(cwd).replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE').replace(str(src), '$PLAN_SRC').replace(laser,'$LASER').replace(env['PLAN_RUSTC'],'$PLAN_RUSTC'))
     result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     log = result.stdout
     if output:
@@ -95,9 +95,21 @@ def replay(name, parts, vectors):
     path.write_text(path.read_text()+block)
     run(2,laser,'test',path,'--target=native64','--json',output=name+'-test.json')
 
+def symbols(tree,label,rung):
+    # The two ignored nm checks require a symbol table on both binaries.
+    log=run(rung,'env','CARGO_PROFILE_TEST_STRIP=none','CARGO_PROFILE_TEST_DEBUG=0',
+            f'CARGO_TARGET_DIR={work}/sym-{label}','cargo','test','--offline','--locked',
+            '-p','exact-plan','--test','list_maxima','--test','collection','--','--ignored',
+            cwd=tree,output='symbols-'+label+'.log')
+    result=evidence['rungs'][str(rung)][-1]
+    assert result['passed']==2 and result['ignored']==0
+    assert 'test selected_collection_symbols_are_detected_by_the_link_check ... ok' in log
+    assert 'test a_plan_without_a_collection_never_reaches_selected_code ... ok' in log
+
 def integrated():
-    bridge=[p for p in groups.sources() if p.parent==src or 'vendor' in p.parts
-            or p.parent.name=='envelopes' or p==src/'schema/hash.lsrk']
+    bridge=[p for p in groups.sources() if (p.parent==src and p.stem in groups.lead)
+            or 'vendor' in p.parts or p.parent.name=='envelopes'
+            or (p.parent.name=='schema' and p.stem in ['cursor','json','codec','hash','digest'])]
     bridge.extend(oracle/'adapter'/(k+'.lsrk') for k in ['reader','pool','owner'])
     (work/'bridge.lsrk').write_text(groups.combine(bridge))
     run(3,laser,'build','bridge.lsrk','--release','--lean','--owner','PlanBridge',
@@ -127,10 +139,11 @@ def integrated():
             seen = set(re.findall(r'K adapter called: (\w+)',log))
             result.update(observed=sorted(seen))
             assert set(calls) <= seen, (package,calls,seen)
+    symbols(work/'exact3','adapted',3)
 
 def bench():
     print('entry_identifier: 200000 calls per sample on five fixed inputs',flush=True)
-    run(0,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
+    run(0,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
     join('entry',['entry'])
     build('entry')
     env['PLAN_BINDINGS'] = str(work/'entryabi/entry.rs')
@@ -161,6 +174,38 @@ def combined():
                 assert r['evidence'][pin]==evidence[pin],(g,pin)
     return results
 
+def fixtures():
+    run(0,'python3',oracle/'format_inputs.py',output='format-inputs.log')
+    rows=json.loads((work/'format-inputs/report.json').read_text())
+    for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900),
+                                  ('collection',328,574),('served_extended',10,9),
+                                  ('collection_add_id',6,9),('collection_allocation',1,3)]:
+        counts=rows[name]['counts']
+        assert counts['accepted']==accepted and counts['refused']==refused, (name,counts)
+    assert rows['launch_set']['counts']==dict(tests_with_calls=20,launch=116,readonly=8)
+    extra=rows['format']['counts']
+    assert extra['tests_with_calls']==32 and extra['extra_errors']==3127
+    assert sum(extra[k] for k in ('finish','structure','validate','value','read_value',
+                                  'conforms','jump','count','digest'))==3430
+    evidence['fixture_harvest']=rows
+    report=run(2,'python3',oracle/'collection_blocks.py',output='blocks.json')
+    blocks=json.loads(report)
+    assert blocks['total']==251 and blocks['distinct']==32
+    assert blocks['counts']==dict(DIGEST=235,ORIGIN_ORDER_DIGEST=3,SERVED_DIGEST=9,SERVED_EXTENDED_DIGEST=4)
+    pinned=json.loads((oracle/'fixture_hashes.json').read_text())
+    assert pinned['exact3_pin']==evidence['exact3_pin']
+    assert rows.keys()==pinned['fixtures'].keys()
+    for group in pinned['fixtures']:
+        assert rows[group]==pinned['fixtures'][group],group
+    assert pinned['declaration_blocks']==blocks
+    evidence['declaration_blocks']=blocks
+    assert hashlib.sha256((work/'blocks.bin').read_bytes()).hexdigest()==blocks['sha256']
+    build('blocks')
+    driver('blocks','blocks',2)
+    assert 'declarations matched 251' in run(2,'./blocks')
+    run(2,laser,'test','declarations.lsrk','--target=native64','--json',output='blocks-test.json')
+    assert evidence['rungs']['2'][-1]['passed']==blocks['distinct']
+
 def main():
     results=combined()
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
@@ -172,7 +217,7 @@ def main():
     check = subprocess.run([laser,*probe],cwd=work,capture_output=True,text=True)
     log = check.stdout+check.stderr
     (work/'wasm-storage.log').write_text(log)
-    evidence['wasm_storage_probe'] = dict(command=shlex.join([laser,*probe]),exit=check.returncode,
+    evidence['wasm_storage_probe'] = dict(command=shlex.join([laser,*probe]).replace(laser,'$LASER'),exit=check.returncode,
                                           diagnostic=log[:500])
     if check.returncode:
         assert "undeclared identifier 'LaserArena'" in log, log[:500]
@@ -202,18 +247,20 @@ def main():
     join('pool',pool)
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')
-    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
-    evidence["stock_target"]=env["CARGO_TARGET_DIR"]
+    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=rust,output='stock.log')
+    assert evidence['rungs']['2'][-1]['passed']==164 and evidence['rungs']['2'][-1]['ignored']==3
+    symbols(rust,'stock',2)
+    fixtures()
+    stock=Path(env["CARGO_TARGET_DIR"])
     integrated()
     evidence['files'] = {'plan/src/entry.rs':3,'plan/src/bytes.rs':3,'plan/src/lib.rs':1,'plan/src/pool.rs':3}
     generated=[]
     for name in ['collection.rs','account_collection.rs','paged_collection.rs']:
-        expected=list((Path(evidence['stock_target'])/'release/build/exact-plan').glob('*/out/'+name))
+        expected=list((stock/'release/build/exact-plan').glob('*/out/'+name))
         actual=list((work/'target/release/build/exact-plan').glob('*/out/'+name))
         assert actual and expected and all(p.read_bytes()==expected[0].read_bytes() for p in actual),name
         generated.append(dict(name=name,bytes=actual[0].stat().st_size,
                               sha256=hashlib.sha256(actual[0].read_bytes()).hexdigest()))
-    del evidence['stock_target']
     evidence['adapter']['generated']=generated
     groups.aggregate(results,evidence['files'])
     with (src/'coverage.csv').open() as f:
@@ -221,17 +268,21 @@ def main():
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41
     for row in rows:
         path = row['rust_path']
-        assert len((root/'rust'/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
+        assert len((rust/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
         assert int(row['rung']) == evidence['files'].get(path, 0), path
     assert evidence['compiler_pin'] == (pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
     evidence['ok'] = True
 
 if sys.argv[1:] == ['bench']:
     bench()
+elif sys.argv[1:] == ['fixtures']:
+    run(0,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
+    fixtures()
+    print(evidence['fixture_harvest'])
 elif len(sys.argv) == 1:
     try:
         main()
     finally:
         receipt.write_text(json.dumps(evidence,indent=2)+'\n')
 else:
-    raise SystemExit('usage: ./check.sh [bench]')
+    raise SystemExit('usage: ./check.sh [bench|build|fixtures]')

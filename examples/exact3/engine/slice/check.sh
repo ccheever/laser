@@ -1,7 +1,9 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/slice-painted-host/lane-env.sh
+#!/usr/bin/env bash
 set -eu
+if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
+    export CARGO_HOME="${CARGO_HOME:-$LANE_ROOT/scratch/cargo}"
+fi
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch" CARGO_HOME="$LANE_ROOT/scratch/cargo"
-export PATH="/opt/homebrew/opt/llvm@22/bin:$PATH"
 exec python3 -B oracle/run.py "$@"

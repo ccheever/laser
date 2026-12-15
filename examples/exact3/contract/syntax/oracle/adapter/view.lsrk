@@ -1,0 +1,5 @@
+// Expose the checked row projection to Rust without returning a borrowed slice.
+@export_abi
+pub fn cs_text_query(kind, start, end, line, col: u32) -> CsRange:
+  let row=CsRawToken(kind:, start:, end:, line:, col:)
+  return cs_raw_token_text(row)

@@ -9,10 +9,9 @@ fn fetch_ci(s, pat: Slice[u8]) -> bool:
 	return true
 
 fn fetch_hex(c: u8) -> u32:
-	if c>=48 and c<=57: return as_u32(c)-48
-	let x=fetch_lower(c)
-	if x>=97 and x<=102: return as_u32(x)-87
-	return 256
+	let n=base_nibble(as_u32(c))
+	if n==16: return 256
+	return n
 
 fn fetch_delim(s: Slice[u8], start: u32, chars: Slice[u8]) -> u32:
 	for i in start..<s.len:
@@ -32,6 +31,58 @@ fn fetch_dot(s: Slice[u8]) -> u32:
 		n+=1
 	return n
 
+fn fetch_address(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if s.len==0: return 0
+	if s[0]==91:
+		if s.len<3 or s[s.len-1]!=93: return 0
+		let n=gr_ipv6_text(s: s.tail(1).take(s.len-2), edit dst:)
+		if n>dst.len: return 0
+		return n
+	var i: u32=0
+	var n: u32=0
+	var ascii=true
+	while i<s.len:
+		var b=s[i]
+		if b==37:
+			if s.len-i<3: return 0
+			let val=fetch_hex(s[i+1])*16+fetch_hex(s[i+2])
+			if val>255: return 0
+			b=as_u8(val)
+			i+=2
+		if b<=32 or b==127 or b==35 or b==37 or b==47 or b==58 or b==60 or b==62 or b==63 or b==64 or b==91 or b==92 or b==93 or b==94 or b==124: return 0
+		if b>=128: ascii=false
+		if n==dst.len: return 0
+		dst[n]=fetch_lower(b)
+		n+=1
+		i+=1
+	if not ascii:
+		if base_validate(dst.take(n))!=as_u64(n): return 0
+		var domain: FixedArray[u8,2048]=fixed_new()
+		n=gr_domain(s: dst.take(n), edit dst: domain.as_mut_slice())
+		if n>domain.len or n>dst.len: return 0
+		for j in 0..<n:
+			dst[j]=domain[j]
+	var numeric: FixedArray[u8,16]=fixed_new()
+	let len=gr_ipv4_url(s: dst.take(n), edit dst: numeric.as_mut_slice())
+	if len==0: return n
+	if len==1 or len>dst.len: return 0
+	for j in 0..<len:
+		dst[j]=numeric[j]
+	return len
+
+fn fetch_url_byte(c: u8, part, p: u32, edit dst: Slice[u8]) -> u32:
+	if c==9 or c==10 or c==13: return p
+	let path=part==0 and (c==96 or c==123 or c==125)
+	if path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62:
+		if dst.len-p<3: return FETCH_NONE
+		dst[p]=37
+		dst[p+1]=FETCH_HEX[as_u32(c)>>4]
+		dst[p+2]=FETCH_HEX[as_u32(c)&15]
+		return p+3
+	if p==dst.len: return FETCH_NONE
+	dst[p]=c
+	return p+1
+
 fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 	let sep=fetch_delim(s:, start: 0, chars: b":")
 	if s.len-sep<3 or s[sep+1]!=47 or s[sep+2]!=47: return 0
@@ -49,23 +100,16 @@ fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 	for k in 0..<start:
 		dst[k]=fetch_lower(s[k])
 	let end=fetch_delim(s:, start:, chars: b"/?#")
-	var p=start
-	var i=start
-	while i<end:
-		var b=s[i]
-		if b==58: break
-		if b==37:
-			if end-i<3: return 0
-			let val=fetch_hex(s[i+1])*16+fetch_hex(s[i+2])
-			if val>255: return 0
-			b=as_u8(val)
-			i+=2
-		if b<=32 or b>=127 or b==35 or b==37 or b==47 or b==58 or b==60 or b==62 or b==63 or b==64 or b==91 or b==92 or b==93 or b==94 or b==124: return 0
-		if p==dst.len: return 0
-		dst[p]=fetch_lower(b)
-		p+=1
+	if start==end: return 0
+	var i=fetch_delim(s: s.take(end), start:, chars: b":")
+	if s[start]==91:
+		i=fetch_delim(s: s.take(end), start:, chars: b"]")
+		if i==end: return 0
 		i+=1
-	if p==start: return 0
+		if i<end and s[i]!=58: return 0
+	let host=fetch_address(s: s.tail(start).take(i-start), edit dst: dst.tail_mut(start))
+	if host==0: return 0
+	var p=start+host
 	if i<end:
 		i+=1
 		if i==end: return 0
@@ -109,20 +153,21 @@ fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 			while q<stop:
 				let k=q
 				q+=1
-				dst[p]=s[k]
-				p+=1
+				p=fetch_url_byte(c: s[k], part: 0, p:, edit dst:)
+				if p==FETCH_NONE: return 0
 			if stop<s.len and s[stop]==47:
 				if p==dst.len: return 0
 				dst[p]=47
 				p+=1
 		i=stop
 		if i<s.len and s[i]==47: i+=1
-	if dst.len-p<s.len-i: return 0
+	var part: u32=1
 	while i<s.len:
 		let k=i
 		i+=1
-		dst[p]=s[k]
-		p+=1
+		if s[k]==35: part=2
+		p=fetch_url_byte(c: s[k], part:, p:, edit dst:)
+		if p==FETCH_NONE: return 0
 	return p
 
 @export_abi

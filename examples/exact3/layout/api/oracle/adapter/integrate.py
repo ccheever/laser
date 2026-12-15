@@ -51,6 +51,8 @@ LEAF = {"LeafMetrics.fixed":"k::fixed(size)", "LeafMetrics.valid":"k::valid(*sel
 def storage(src):
     path=src/"lib.rs"
     text=path.read_text()
+    text=text.replace("pub use hashbrown::{HashMap, HashSet};",(API/"oracle/adapter/map.rs").read_text())
+    assert "use hashbrown" not in text
     for function,body in [
         ("new","Self(layout_k::la_hash_seed(0).unwrap())"),
         ("default","Self(layout_k::la_hash_seed(1).unwrap())"),
@@ -64,9 +66,11 @@ def storage(src):
     for typ, args in [("u32","1,*self,0,0"),("FragmentId","2,self.0,0,0"),
                       ("NodeKey","3,self.index,self.generation,0"),("crate::SceneKey","4,self.0.index,self.0.generation,self.1")]:
         text=method(text,"slot",body="crate::bridge::page_slot("+args+")",start=text.index("impl PageKey for "+typ))
-    a=text.index("#[derive(Default)]\npub struct NodeMarks")
-    b=text.index("impl<V> Pages<V> {",a)
-    path.write_text(text[:a]+(API/"oracle/adapter/marks.rs").read_text()+text[b:])
+    a=text.index("const PAGES_PER_CHUNK:")
+    b=text.index("#[cfg(test)]\nmod tests")
+    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs"])
+    path.write_text(text[:a]+body+"\n"+text[b:])
+    assert path.read_text().endswith(text[b:])
 
 
 def prepare():
@@ -120,7 +124,18 @@ def integrated():
     os.environ["LA_QUERIES"]=str(OUT/"lookups.txt")
     run(OUT/"adapted",OUT/"adapted.bin",OUT/"inputs.txt")
     assert (OUT/"adapted.bin").read_bytes()==(OUT/"cases.bin").read_bytes()
-    print("adapter reproduces the public vector generator")
+    run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/storage/session.rs","-o",OUT/"adapted-session",cwd=RUST)
+    folder=OUT/"adapted-storage"
+    folder.mkdir(exist_ok=True)
+    for name in ("marks.in","pages.in"):
+        shutil.copyfile(OUT/name,folder/name)
+    run(OUT/"adapted-session",folder)
+    for name in ("marks.bin","pages.bin"):
+        assert (OUT/name).read_bytes()==(folder/name).read_bytes()
+    run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/storage/maps.rs","-o",OUT/"adapted-maps",cwd=RUST)
+    run(OUT/"adapted-maps",folder/"maps.bin")
+    assert (OUT/"maps.bin").read_bytes()==(folder/"maps.bin").read_bytes()
+    print("adapter reproduces public, storage and map generators")
     return result
 
 if __name__=="__main__":

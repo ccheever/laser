@@ -1,0 +1,41 @@
+cap	>most: added=most	>most: added=0
+backward	now>c.last or c.seed==1	now!=c.last or c.seed==1
+suspend	c.sampled=0	c.sampled=1
+stop	c.owed=0	c.owed=1
+rest	c.resting=1	c.resting=0
+settled	c.settled=0	c.settled=1
+rate	if hz==0: return gs_clock_live(hz: 1	if hz==0: return gs_clock_live(hz: 2
+period	return GS_SECOND/as_u64(c.hz)	return GS_SECOND
+ceil	(rate-1)	(rate-0)
+round	return 1065353215	return 1065353216
+overflow	upper>4294967295	upper>4294967295 and false
+farther	return a>b	return a>=b
+carry	if a<ax and b>=bx: return true	if a<ax and b>=bx: return false
+take-pair	rows[j]==rows[j+2]: return 2	rows[j]==rows[j+2]: return 1
+anchor	anchored!=0 and latest_only==0	anchored==0 and latest_only==0
+latest	latest_only==0	latest_only!=0
+resize	v=v+0.5	v=v+0.0
+limit	x>GS_MOST	x>=GS_MOST
+level	level>1000: return GS_VOLUME_ERROR	level>=1000: return GS_VOLUME_ERROR
+order	rows[2*mid]<bus	rows[2*mid]<=bus
+volume-replace	rows[at]==bus	rows[at]!=bus
+volume-full	if n==rows.len/2: return GS_VOLUME_FULL	if n==rows.len/2: return 0
+magic	not src.eq_at(0, b"EXACT3PS\x01")	not src.eq_at(0, b"EXACT3PS\x02")
+flag	h.error=3	h.error=2
+utf8	h.error=4	h.error=1
+absent	h.error=5	h.error=1
+count	h.error=6	h.error=2
+trailing	h.error=7	h.error=0
+invalid-volume	h.error=8	h.error=1
+encode	dst[9]=as_u8(present)	dst[9]=0
+short-write	count: n)>as_u64(dst.len): return 0	count: n)>as_u64(dst.len): return 1
+retention	GS_KEPT: u64=64	GS_KEPT: u64=63
+reader-cut	numbers[mid]<first	numbers[mid]<=first
+reader-owner	not same and not unowned	not same and unowned
+lost	lost=first-at	lost=0
+ack	readers[index]=next	readers[index]=0
+reset	w.seen_cmp=0	w.seen_cmp=1
+count-shifts	w.shifts=w.shifts+gs_delta	w.shifts=0+gs_delta
+lookups	else if op==1: w.lookups=w.lookups+1	else if op==1: w.lookups=w.lookups+2
+callbacks	w.callbacks=w.callbacks+1	w.callbacks=w.callbacks+2
+visual	else if op==5: w.visits=w.visits+1	else if op==5: w.visits=w.visits+2

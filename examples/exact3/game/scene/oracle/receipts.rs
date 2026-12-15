@@ -1,7 +1,9 @@
 use exact_game_core::data::refusal::{Argument as ReceiptArg,Refusal as Receipt};
 include!(env!("REFUSAL_SOURCE"));
 
-fn receipt(data:&mut Vec<u8>,r:Receipt){
+fn receipt(data:&mut Vec<u8>,fragment:exact_game_core::data::refusal::Fragment){
+    let text=fragment.to_string();
+    let r:Receipt=fragment.data;
     let mut payload=vec![];
     let mut fields=vec![];
     for arg in &r.arguments {
@@ -32,27 +34,32 @@ fn receipt(data:&mut Vec<u8>,r:Receipt){
     for v in fields {data.extend(v.to_le_bytes());}
     data.extend(payload);
     data.extend(encoded);
+    data.extend((text.len() as u32).to_le_bytes());
+    data.extend(text.as_bytes());
 }
 
 fn receipts(){
     let mut rows=vec![];
-    receipt(&mut rows,original::format(130,131).data);
-    receipt(&mut rows,original::rate(130,131).data);
-    receipt(&mut rows,original::unknown(12379813811603051520).data);
-    receipt(&mut rows,original::evolve(12379813811603051520,"message").data);
-    receipt(&mut rows,original::params(12379813811603051520,12379813811603051521).data);
-    receipt(&mut rows,original::row(12379813811603051520,131,12379813811603051522,"message").data);
-    receipt(&mut rows,original::hole(12379813811603051520,131,12379813811603051522,"message").data);
-    receipt(&mut rows,original::capacity(12379813811603051520,12379813811603051521,132).data);
-    receipt(&mut rows,original::table(12379813811603051520,12379813811603051521,"message").data);
-    receipt(&mut rows,original::malformed("message").data);
-    receipt(&mut rows,original::spawn_part(12379813811603051520,"message").data);
-    receipt(&mut rows,original::spawn_params(12379813811603051520,12379813811603051521,12379813811603051522).data);
-    receipt(&mut rows,original::spawn_key("west/灯".to_string()).data);
-    receipt(&mut rows,original::spawn_key_used(12379813811603051520,12379813811603051521).data);
-    receipt(&mut rows,original::spawn_room(12379813811603051520,131).data);
-    receipt(&mut rows,original::spawn_column(12379813811603051520,12379813811603051521).data);
-    receipt(&mut rows,original::spawn_row(12379813811603051520,131,12379813811603051522,"message").data);
-    receipt(&mut rows,original::missing("message","west/灯".to_string(),"west/灯".to_string()).data);
-    emit("receipts",&rows,18);
+    receipt(&mut rows,original::format(130,131));
+    receipt(&mut rows,original::rate(130,131));
+    receipt(&mut rows,original::unknown(12379813811603051520));
+    receipt(&mut rows,original::evolve(12379813811603051520,"message"));
+    receipt(&mut rows,original::params(12379813811603051520,12379813811603051521));
+    receipt(&mut rows,original::row(12379813811603051520,131,12379813811603051522,"message"));
+    receipt(&mut rows,original::hole(12379813811603051520,131,12379813811603051522,"message"));
+    receipt(&mut rows,original::capacity(12379813811603051520,12379813811603051521,132));
+    receipt(&mut rows,original::table(12379813811603051520,12379813811603051521,"message"));
+    receipt(&mut rows,original::malformed("message"));
+    receipt(&mut rows,original::spawn_part(12379813811603051520,"message"));
+    receipt(&mut rows,original::spawn_params(12379813811603051520,12379813811603051521,12379813811603051522));
+    receipt(&mut rows,original::spawn_key("west/灯".to_string()));
+    receipt(&mut rows,original::spawn_key_used(12379813811603051520,12379813811603051521));
+    receipt(&mut rows,original::spawn_room(12379813811603051520,131));
+    receipt(&mut rows,original::spawn_column(12379813811603051520,12379813811603051521));
+    receipt(&mut rows,original::spawn_row(12379813811603051520,131,12379813811603051522,"message"));
+    receipt(&mut rows,original::missing("message","west/灯".to_string(),"west/灯".to_string()));
+    receipt(&mut rows,original::spawn_room(0,u32::MAX));
+    receipt(&mut rows,original::table(u64::MAX,0,""));
+    receipt(&mut rows,original::format(0,9));
+    emit("receipts",&rows,21);
 }
