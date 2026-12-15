@@ -94,14 +94,14 @@ The compiler and reference remain unchanged.
 
 [bench.json](bench.json) contains nine alternating blocks. After 1,000
 warmups each path compares 64 equal boxes with ports and two text rectangles
-12,000 times. The checksums match. Compiler 335a4d45 produced these medians.
+12,000 times. The checksums match. Compiler 3214567e produced these medians.
 
-| Path | Time | Process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
+| Path | Time | Median process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
 |---|---:|---:|---|
-| Stock Rust | 9.23 ms | 2,260,992 | 1.00, 1.00, 1.00 |
-| Repeat Rust | 6.71 ms | 2,244,608 | 0.39, 0.84, 1.71 |
-| K with prepacked frames | 44.60 ms | 2,260,992 | 2.79, 5.13, 8.84 |
-| K through the adapter | 94.68 ms | 2,310,144 | 6.11, 6.55, 14.54 |
+| Stock Rust | 9.00 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 14.11 ms | 2,260,992 | 0.45, 0.91, 3.89 |
+| K with prepacked frames | 58.03 ms | 2,260,992 | 1.75, 4.82, 10.43 |
+| K through the adapter | 84.33 ms | 2,310,144 | 3.32, 8.86, 12.04 |
 
 The prepacked path includes validation and ABI calls. The integrated
 adapter allocates and fills two tapes per invocation. Process peaks include
@@ -350,3 +350,32 @@ compiled overflow declarations and routines still have SHA-256
 `9d6e262238eb6150701f0cdfa248ee4d6d961d2ec0cd4314a2e731d59db979bf`.
 The accepted-root declaration and session accounting still belong to
 layout/api. No additional coverage follows from copying those definitions.
+
+## Publication checks and layout API integration
+
+The full command on 33fccc41a4 took the first adoption through all 15
+group scripts alongside frames. Each group returned zero. The 126-source
+library verified 8,400 sites and retained 2,700 on both targets. Its
+joined hash matched the properties entry in [the log](shared/gates.tsv).
+The command exited 3 on the paired paragraph failures. Each of the 26
+publication commits retains the actual joined proof. A history audit
+checked every build hash, both targets' counts, replay arms and Wasm
+totals against the table. The log now includes each source commit and
+the digest of its sibling tests. The reporting check ties retained
+samples to unchanged implementation and test bytes on their original pin.
+
+The merge of e8e8008207 supplied the [layout job API](../api/EXPORTS.md).
+`./check.sh providers` uses its four unchanged modules. The API's
+frames.lsrk and the corpus frames.lsrk have different owners, so the
+driver stages a separate sibling directory. Both paths exercise two
+ordered requests, a rejected out-of-order reply, a rejected stale job,
+delivery to the suspended frame and resumption of its continuation.
+The accepted path walks published fragment zero. The refusal retains
+the provider's error and denies the walk. A scripted reply supplies each
+solver outcome. This tests the protocol and earns no new file credit.
+See [NEEDS.md](NEEDS.md) for the exact-coordinate requirement.
+
+The compiler moved from 335a4d45 to 3214567e during the full rerun.
+The first paired suites had already reproduced the reference failures.
+I stopped that aggregate in the engine group and restarted the full
+command on the new pin. No mixed-compiler aggregate is used as evidence.

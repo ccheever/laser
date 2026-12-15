@@ -56,11 +56,18 @@ records each module's sibling tests and both joined library builds.
 The [latest joined check](shared/joined.json) includes both adoptions.
 The paired Rust suites run separately as part of the full crate command.
 
+Two [layout API tests](providers.json) exercise acceptance and refusal
+after an ordered pair of shaping replies. The consumer uses the owner's
+four unchanged modules. The provider replies are scripted. Live solver
+registration and exact raw fragment positions remain open in engine.rs.
+
 ### Crate check
 
-The last completed full run before the shared work was on 6eb57e0e8.
-It exited 3 on the pinned paragraph differences. The following suite
-counts are from that run while the full Update 6 rerun is in progress.
+The full run on the first adoption (33fccc41a4) exited 3. All fifteen
+group scripts alongside frames passed. The 126-source joined library
+built on native and Wasm. The same [suite results](evidence.json)
+recurred with both adoptions on compiler 335a4d45. The complete group
+rerun is in progress.
 
 | Suite | Stock passed / failed / ignored | K adapter passed / failed / ignored |
 |---|---:|---:|
@@ -68,9 +75,9 @@ counts are from that run while the full Update 6 rerun is in progress.
 | Release parity consumer | 161 / 0 / 39 | 161 / 0 / 39 |
 | Debug inline controls | 30 / 2 / 13 | 30 / 2 / 13 |
 
-On compiler 335a4d45 the joined library includes 151 distinct portable
-sources. Both targets verified 8,590 of 11,405 sites with Lean and kept
-2,815 runtime checks. The frozen import probe checks all 159 fields of
+On compiler 3214567e the joined library includes 151 distinct portable
+sources. Both targets verified 8,591 of 11,405 sites with Lean and kept
+2,814 runtime checks. The frozen import probe checks all 159 fields of
 28 records on both targets. All 24 vendored base files match snapshot
 007. The Exact3 oracle is fa6a2bcc.
 
@@ -110,7 +117,8 @@ equivalent results on the stated domains.
 | replaced | 668 | 668 | 10 | 16 | 16 |
 | equivalence | 635 | 635 | 11 | 8 | 8 |
 | shared | 47 | 47 | 0 | 77 | 79 |
-| Total | 9,803 | 9,801 | 243 | 741 | 750 |
+| layout API borrower | 2 | 2 | 0 | 0 | 0 |
+| Total | 9,805 | 9,803 | 243 | 741 | 750 |
 
 ### Equivalence
 
@@ -348,10 +356,10 @@ two-group builds. The latest joined build and per-group exit codes are in
 
 ## Performance
 
-Nine alternating blocks of 12,000 comparisons gave medians of 9.23 ms
-for stock Rust, 6.71 ms for the Rust repeat, 44.60 ms for K with packed
-inputs and 94.68 ms including adapter packing. All checksums matched.
-The K adapter process peaked at 2,310,144 bytes and stock Rust at
-2,260,992 bytes. The wide timing range on the shared host limits the
+Nine alternating blocks of 12,000 comparisons gave medians of 9.00 ms
+for stock Rust, 14.11 ms for the Rust repeat, 58.03 ms for K with packed
+inputs and 84.33 ms including adapter packing. All checksums matched.
+The median process peaks were 2,310,144 bytes for the K adapter and
+2,260,992 bytes for stock Rust. The wide timing range on the shared host limits the
 precision of the comparison. See [bench.json](bench.json) and
 [research.md](research.md). Keep shipping Rust.

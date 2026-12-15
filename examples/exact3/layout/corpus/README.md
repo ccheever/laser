@@ -50,6 +50,10 @@ selects the system linker for native tests.
   [LEAD-NOTES.md](LEAD-NOTES.md) for clients and [NEEDS.md](NEEDS.md) for
   requirements on other crates. After updating shared/catalog.tsv and
   SEAMS.tsv, run `python3 -B oracle/interfaces.py` to regenerate the handoff.
+* `./check.sh providers` borrows the [layout API modules](vendor/layout/api/shared)
+  with the corpus job controller. Both the full and joined commands include
+  the two protocol tests. [The evidence](providers.json) records all source
+  digests and the native and Wasm builds.
 * `./check.sh joined` stages the sibling tests, probes all 28 frozen records and builds
   the portable library in manifest order. The full command runs every
   landed group script and stores the aggregate in [combined.json](combined.json).
@@ -179,7 +183,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,823 |
+| frames | 579 | 752 | 443 | 1,903 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 522 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
