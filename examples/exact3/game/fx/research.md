@@ -189,3 +189,13 @@ Use a 1 MiB Wasm stack for the nested shader fixtures. The 14 original
 differential groups passed before these changes with compiler 378c10b8.
 The portable test now compares the harvested Rust bytes with committed
 files in oracle/vectors as well as running the K answers.
+
+## Frame callbacks
+
+The open resolver now uses fx_request and fx_complete. A request
+selects a row and frame, patches the offset once and records the
+pending record count. A stale completion, wrong byte width or repeat
+request is refused. K copies the 48-byte reply and advances the cursor.
+Only the opaque user function and Vec storage are on the host. A tail
+view of a mutable K slice lost edit permission (LSR0105), so fx_region
+takes the byte offset beside the original loan.

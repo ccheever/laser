@@ -38,7 +38,7 @@ pub fn test_fx_records() -> bool:
 		buf[i]=0
 	for i in 0..<64:
 		if record[i]!=v[584+i]: return false
-	if fx_region(row: 1, records: 16, frames: 8, edit payload: buf.as_mut_slice())!=v.read_u32_le(696): return false
+	if fx_region(row: 1, records: 16, frames: 8, base: 0, edit payload: buf.as_mut_slice())!=v.read_u32_le(696): return false
 	for i in 0..<48:
 		if buf[i]!=v[648+i]: return false
 	return fx_depth()==v.read_u32_le(700)

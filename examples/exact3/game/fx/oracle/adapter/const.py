@@ -63,7 +63,7 @@ def generate(root):
     match=match.replace('-%','-').replace('+%','+')
     utf8=(root/'vendor/data/text.lsrk').read_text()
     utf8=utf8[utf8.index('pub fn gd_utf8'):utf8.index('fn gd_digits')]
-    units=[match,utf8]+[(root/(name+'.lsrk')).read_text() for name in ['minify','frames','effect','builders']]
+    units=[match,utf8]+[(root/(name+'.lsrk')).read_text().split('// Runtime only')[0] for name in ['minify','frames','effect','builders']]
     return '''#![allow(dead_code,unused_parens)]
 const fn as_u8(x:u32)->u8 {x as u8}
 const fn as_u64(x:u32)->u64 {x as u64}
