@@ -40,12 +40,28 @@ def harvest():
         flags.extend(['--extern',name+'='+libs[name]])
     fixture=re.search(r'const SOURCE: &str = .*?;', (src/'text/tests.rs').read_text())[0]
     (work/'fixtures.rs').write_text(f'#[path="{src}/text.rs"] mod text;\n'+fixture+'\n')
+    cases=(src/'finishes_tests.rs').read_text()
+    m=re.search(r'let m = .*?;\n    assert_eq!',cases,re.S)[0].split('\n    assert_eq!')[0]
+    broken=re.search(r'let broken = .*?\n    };',cases,re.S)[0]
+    docs=(src/'lib.rs').read_text()
+    example=docs.split('/// let leaf = ')[1].split('/// # let _')[0].replace('/// ','')
+    with (work/'fixtures.rs').open('a') as fp:
+        fp.write(f'#[path="{src}/encode.rs"] mod encode;\n')
+        fp.write('fn finish_inputs() -> (Material,Override) {'+m+broken+'(m,broken)}\n')
+        fp.write('fn docs() -> [Material;3] { let leaf = '+example+'[leaf,gold,leaf.double_sided(true)]}\n')
+    shutil.copy(oracle/'surfaces.rs',work)
     shutil.copy(oracle/'reference.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'reference.rs','-o','reference')
     result=run('./reference',binary=True)
     if mode=='harvest':
         (oracle/'text.hex').write_text(result.hex()+'\n')
     assert bytes.fromhex((oracle/'text.hex').read_text())==result,'Rust oracle drift'
+    for key in ['surface','light','finish','defaults']:
+        raw=(work/(key+'.bin')).read_bytes()
+        path=oracle/(key+'.hex')
+        if mode=='harvest':
+            path.write_text(''.join(raw[i:i+400].hex()+'\n' for i in range(0,len(raw),400)))
+        assert bytes.fromhex(path.read_text())==raw, key+' Rust oracle drift'
     return flags
 
 def literal(name,data):
@@ -55,6 +71,12 @@ def join():
     util=Path('vendor/base/005/text.lsrk').read_text()
     # Lift only the two UTF-8 functions, with their original bodies.
     util=util[util.index('pub fn base_scalar'):util.index('// Case data')].replace('@export_abi\n','')
+    digest=Path('vendor/game/data/digest.lsrk').read_text()
+    for fn in ['gd_fnv','gd_fnv1a']:
+        util+='pub fn '+fn+'('+digest.split('pub fn '+fn+'(',1)[1].split('\n\n',1)[0]+'\n'
+    for file,marker in [('types','record GMV3:'),('vector','pub fn gm_v3_dot(')]:
+        text=Path(f'vendor/game/math/{file}.lsrk').read_text()
+        util+=marker+text.split(marker,1)[1].split('\n\n',1)[0]+'\n'
     code=util+'\n'+Path('types.lsrk').read_text()
     for path in Path('values/sources.order').read_text().split():
         code+='\n'+re.sub('(?m)^from .*\n','',(Path('values')/path).read_text())
@@ -69,6 +91,8 @@ def join():
     assert at==len(data) and n>0
     info['vectors']={'text':n}
     tests=literal('G3_TEXT_CASES',data)+(oracle/'text.lsrk').read_text()
+    from replay import generate
+    tests+='\n'+generate(oracle,info['vectors'],literal)
     (work/'suite.lsrk').write_text(code+'\n'+tests)
     return code,tests
 
@@ -83,15 +107,39 @@ def verify():
     run(laser,'build','g3.lsrk','--release','--lean','--target=wasm32','-o','g3.wasm')
     info['rungs'][1]=stats
 
+def wasm(tests):
+    names=re.findall(r'(?m)^pub fn (test_g3_\w+)',tests)
+    assert names
+    run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm',
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+    run('node',oracle/'wasm.mjs',*['laser_'+n for n in names])
+    return len(names)
+
 def replay(code,tests):
     r=json.loads(run(laser,'test','suite.lsrk','--json'))
     assert r['ok'] and r['passed'] and len(r['arms'])==3
     r.pop('elapsed_ms',None)
-    edits=[('dst[as_u32(n)]=10','dst[as_u32(n)]=13')]
-    for old,new in edits:
+    r['wasm']=wasm(tests)
+    edits=[
+        ('dst[as_u32(n)]=10','dst[as_u32(n)]=13'),
+        ('if baked: return 0','if not baked: return 0'),
+        ('roughness: 0x3f000000','roughness: 0x3f000001'),
+        ('v.mask=v.mask|128','v.mask=v.mask|64'),
+        ('gd_fnv1a(b"ModelLook")','gd_fnv1a(b"modelLook")'),
+        ('if (over.mask&2)!=0','if (over.mask&2)==0'),
+        ('row.read_u32_le(26)','row.read_u32_le(22)'),
+        ('bits<=0x3f800000','bits<0x3f800000'),
+        ('gm_v3_dot(a: v, b: v)>zero','gm_v3_dot(a: v, b: v)>=zero'),
+        ('g3_values_finite(env.base)','g3_values_nonnegative(env.base)'),
+        ('(trans<<19)','(trans<<18)'),
+        ('slots[31]=m.rim','slots[31]=m.sway'),
+        ('word>>24','word>>23'),
+    ]
+    for i,(old,new) in enumerate(edits):
         assert code.count(old)==1
         (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
         bad=run(laser,'test','bad.lsrk','--json',refuse=True)
+        info['commands'][-1]['mutation']=[old,new]
         assert json.loads(bad)['failed']>0, bad
     info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
 
@@ -101,7 +149,8 @@ if mode in ('harvest','check'):
     flags=harvest()
 code,tests=join()
 if mode=='replay':
-    run(laser,'test','suite.lsrk','--json')
+    wasm(tests)
+    shutil.rmtree(work)
     sys.exit()
 verify()
 if mode=='build': sys.exit()

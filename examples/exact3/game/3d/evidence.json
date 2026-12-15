@@ -40,37 +40,150 @@
       "exit": 0
     },
     {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_text laser_test_g3_shader_modes laser_test_g3_light_0 laser_test_g3_light_48 laser_test_g3_light_96 laser_test_g3_light_144 laser_test_g3_light_192 laser_test_g3_surface_0 laser_test_g3_surface_48 laser_test_g3_surface_96 laser_test_g3_surface_144 laser_test_g3_surface_192 laser_test_g3_surface_240 laser_test_g3_surface_288 laser_test_g3_surface_336 laser_test_g3_surface_384 laser_test_g3_surface_432 laser_test_g3_surface_480 laser_test_g3_finishes laser_test_g3_defaults laser_test_g3_buffers",
+      "exit": 0
+    },
+    {
       "command": "$LASER test bad.lsrk --json",
-      "exit": 1
+      "exit": 1,
+      "mutation": [
+        "dst[as_u32(n)]=10",
+        "dst[as_u32(n)]=13"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if baked: return 0",
+        "if not baked: return 0"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "roughness: 0x3f000000",
+        "roughness: 0x3f000001"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "v.mask=v.mask|128",
+        "v.mask=v.mask|64"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "gd_fnv1a(b\"ModelLook\")",
+        "gd_fnv1a(b\"modelLook\")"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if (over.mask&2)!=0",
+        "if (over.mask&2)==0"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "row.read_u32_le(26)",
+        "row.read_u32_le(22)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "bits<=0x3f800000",
+        "bits<0x3f800000"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "gm_v3_dot(a: v, b: v)>zero",
+        "gm_v3_dot(a: v, b: v)>=zero"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "g3_values_finite(env.base)",
+        "g3_values_nonnegative(env.base)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "(trans<<19)",
+        "(trans<<18)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "slots[31]=m.rim",
+        "slots[31]=m.sway"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "word>>24",
+        "word>>23"
+      ]
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 12,
-        "residual": 15
+        "approved": 97,
+        "residual": 31
       },
       "wasm32": {
-        "approved": 12,
-        "residual": 15
+        "approved": 97,
+        "residual": 31
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 1,
+        "passed": 21,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "wasm": 21
       },
-      "mutations_refused": 1
+      "mutations_refused": 13
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": {
-    "text": 128
+    "text": 128,
+    "defaults": 1,
+    "finish": 11,
+    "light": 210,
+    "surface": 499
   }
 }

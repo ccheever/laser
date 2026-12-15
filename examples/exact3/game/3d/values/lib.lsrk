@@ -1,0 +1,251 @@
+from "types.lsrk" import G3Material, G3Override, G3Solid, G3Sun, G3Fill, G3Shadows, G3Environment, G3Fog
+
+@export_abi
+pub fn g3_material_new(r, g, b: u32) -> G3Material:
+	facets no_gc
+	return G3Material(base_r: r, base_g: g, base_b: b, base_a: 0x3f800000, metallic: 0, roughness: 0x3f000000, emissive_r: 0, emissive_g: 0, emissive_b: 0, alpha: 0, cutoff: 0, double_sided: 0, casts: 1, receives: 1, grid_cell: 0, grid_width: 0, grid_darken: 0, clearcoat: 0, rim: 0, sway: 0, opacity: 0x3f800000, surface_fx: 0, pattern: 0, pattern_scale: 0x3f800000, pattern_strength: 0, translucency: 0)
+
+@export_abi
+pub fn g3_material_metallic(value: G3Material, metallic: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.metallic=metallic
+	return v
+
+@export_abi
+pub fn g3_material_roughness(value: G3Material, roughness: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.roughness=roughness
+	return v
+
+@export_abi
+pub fn g3_material_emissive(value: G3Material, emissive_r, emissive_g, emissive_b: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.emissive_r=emissive_r
+	v.emissive_g=emissive_g
+	v.emissive_b=emissive_b
+	return v
+
+@export_abi
+pub fn g3_material_alpha(value: G3Material, alpha, cutoff: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.alpha=alpha
+	v.cutoff=cutoff
+	return v
+
+@export_abi
+pub fn g3_material_double_sided(value: G3Material, double_sided: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.double_sided=double_sided
+	return v
+
+@export_abi
+pub fn g3_material_casts(value: G3Material, casts: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.casts=casts
+	return v
+
+@export_abi
+pub fn g3_material_receives(value: G3Material, receives: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.receives=receives
+	return v
+
+@export_abi
+pub fn g3_material_grid(value: G3Material, grid_cell, grid_width, grid_darken: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.grid_cell=grid_cell
+	v.grid_width=grid_width
+	v.grid_darken=grid_darken
+	return v
+
+@export_abi
+pub fn g3_material_clearcoat(value: G3Material, clearcoat: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.clearcoat=clearcoat
+	return v
+
+@export_abi
+pub fn g3_material_rim(value: G3Material, rim: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.rim=rim
+	return v
+
+@export_abi
+pub fn g3_material_sway(value: G3Material, sway: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.sway=sway
+	return v
+
+@export_abi
+pub fn g3_material_opacity(value: G3Material, opacity: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.opacity=opacity
+	return v
+
+@export_abi
+pub fn g3_material_surface_fx(value: G3Material, surface_fx: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.surface_fx=surface_fx
+	return v
+
+@export_abi
+pub fn g3_material_pattern(value: G3Material, pattern, pattern_scale, pattern_strength: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.pattern=pattern
+	v.pattern_scale=pattern_scale
+	v.pattern_strength=pattern_strength
+	return v
+
+@export_abi
+pub fn g3_material_translucency(value: G3Material, translucency: u32) -> G3Material:
+	facets no_gc
+	var v=value
+	v.translucency=translucency
+	return v
+
+@export_abi
+pub fn g3_override_default() -> G3Override:
+	facets no_gc
+	return G3Override(mask: 0, base_r: 0, base_g: 0, base_b: 0, base_a: 0, metallic: 0, roughness: 0, clearcoat: 0, translucency: 0, pattern_scale: 0, pattern_strength: 0, emissive_r: 0, emissive_g: 0, emissive_b: 0)
+
+@export_abi
+pub fn g3_solid_new(shape, material: u32) -> G3Solid:
+	facets no_gc
+	return G3Solid(shape: shape, material: material, mask: 0, base_r: 0, base_g: 0, base_b: 0, base_a: 0, metallic: 0, roughness: 0, clearcoat: 0, translucency: 0, pattern_scale: 0, pattern_strength: 0, emissive_r: 0, emissive_g: 0, emissive_b: 0)
+
+@export_abi
+pub fn g3_solid_base(value: G3Solid, base_r, base_g, base_b, base_a: u32) -> G3Solid:
+	facets no_gc
+	var v=value
+	v.base_r=base_r
+	v.base_g=base_g
+	v.base_b=base_b
+	v.base_a=base_a
+	v.mask=v.mask|1
+	return v
+
+@export_abi
+pub fn g3_solid_emissive(value: G3Solid, emissive_r, emissive_g, emissive_b: u32) -> G3Solid:
+	facets no_gc
+	var v=value
+	v.emissive_r=emissive_r
+	v.emissive_g=emissive_g
+	v.emissive_b=emissive_b
+	v.mask=v.mask|128
+	return v
+
+@export_abi
+pub fn g3_sun_new(dx, dy, dz, illuminance: u32) -> G3Sun:
+	facets no_gc
+	return G3Sun(dx: dx, dy: dy, dz: dz, red: 0x3f800000, green: 0x3f800000, blue: 0x3f800000, illuminance: illuminance, shadows: 0)
+
+@export_abi
+pub fn g3_sun_colour(value: G3Sun, red, green, blue: u32) -> G3Sun:
+	facets no_gc
+	var v=value
+	v.red=red
+	v.green=green
+	v.blue=blue
+	return v
+
+@export_abi
+pub fn g3_fill_new(dx, dy, dz, illuminance: u32) -> G3Fill:
+	facets no_gc
+	return G3Fill(dx: dx, dy: dy, dz: dz, red: 0x3f800000, green: 0x3f800000, blue: 0x3f800000, illuminance: illuminance)
+
+@export_abi
+pub fn g3_fill_colour(value: G3Fill, red, green, blue: u32) -> G3Fill:
+	facets no_gc
+	var v=value
+	v.red=red
+	v.green=green
+	v.blue=blue
+	return v
+
+@export_abi
+pub fn g3_sun_shadows(value: G3Sun, shadows: u32) -> G3Sun:
+	facets no_gc
+	var v=value
+	v.shadows=shadows
+	return v
+
+@export_abi
+pub fn g3_shadows_new() -> G3Shadows:
+	facets no_gc
+	return G3Shadows(cascades: 3, size: 2048, distance: 0x42480000, quality: 0, filter_radius: 0x40200000)
+
+@export_abi
+pub fn g3_shadows_default() -> G3Shadows:
+	facets no_gc
+	return g3_shadows_new()
+
+@export_abi
+pub fn g3_shadows_cascades(value: G3Shadows, cascades: u32) -> G3Shadows:
+	facets no_gc
+	var v=value
+	v.cascades=cascades
+	return v
+
+@export_abi
+pub fn g3_shadows_size(value: G3Shadows, size: u32) -> G3Shadows:
+	facets no_gc
+	var v=value
+	v.size=size
+	return v
+
+@export_abi
+pub fn g3_shadows_distance(value: G3Shadows, distance: u32) -> G3Shadows:
+	facets no_gc
+	var v=value
+	v.distance=distance
+	return v
+
+@export_abi
+pub fn g3_shadows_quality(value: G3Shadows, quality: u32) -> G3Shadows:
+	facets no_gc
+	var v=value
+	v.quality=quality
+	return v
+
+@export_abi
+pub fn g3_shadows_filter_radius(value: G3Shadows, filter_radius: u32) -> G3Shadows:
+	facets no_gc
+	var v=value
+	v.filter_radius=filter_radius
+	return v
+
+@export_abi
+pub fn g3_fog_default() -> G3Fog:
+	facets no_gc
+	return G3Fog(density: 0, falloff: 0, base: 0)
+
+@export_abi
+pub fn g3_environment_day() -> G3Environment:
+	facets no_gc
+	return G3Environment(zenith_r: 0x45098000, zenith_g: 0x456d8000, zenith_b: 0x45dac000, horizon_r: 0x45cb2000, horizon_g: 0x45ea6000, horizon_b: 0x4604d000, ground_r: 0x45228000, ground_g: 0x45160000, ground_b: 0x45034000, sun_disc: 0x3b9a0275, ambient: 0x3f800000, density: 0x3a03126f, falloff: 0x3ca3d70a, base: 0x00000000)
+
+// Slot zero identifies the list. Slots 1..5 are the looks in declaration order.
+// Their zero-based component index is one less than the slot.
+@export_abi
+pub fn g3_list(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d")
+	if slot==1: return gd_fnv1a(b"Solid")
+	if slot==2: return gd_fnv1a(b"Sun")
+	if slot==3: return gd_fnv1a(b"Fill")
+	if slot==4: return gd_fnv1a(b"Environment")
+	if slot==5: return gd_fnv1a(b"ModelLook")
+	return 0

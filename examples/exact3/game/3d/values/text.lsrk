@@ -35,3 +35,18 @@ pub fn g3_keep(src: Slice[u8], edit dst: Slice[u8]) -> u64:
 		if end==src.len: break
 		at=end+1
 	return n
+
+// Fixed-size output has a zero tail. Baked builds publish an empty shader.
+@export_abi
+pub fn g3_kept(src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let count=g3_keep(src:, edit dst:)
+	if count<as_u64(dst.len):
+		for i in as_u32(count)..<dst.len:
+			dst[i]=0
+	return count
+
+@export_abi
+pub fn g3_shader(src: Slice[u8], baked: bool, edit dst: Slice[u8]) -> u64:
+	if baked: return 0
+	return g3_kept(src:, edit dst:)
