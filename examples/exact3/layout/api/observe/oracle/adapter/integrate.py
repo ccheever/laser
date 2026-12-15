@@ -26,7 +26,7 @@ def integrated():
     f=src/'children.rs'
     original=f.read_text()
     def part(a,b): return original[original.index(a):original.index(b,original.index(a)+1)]
-    f.write_text(original[:original.index("/// A job's bookmarks")].replace('pub overlays:', 'ordered:Vec<u32>,pub overlays:')+
+    f.write_text(original[:original.index("/// A job's bookmarks")].replace('pub overlays: BTreeSet<usize>', 'pub overlays: Overlays')+
         Path('oracle/adapter/marks.rs').read_text()+part('pub struct ChildResume', 'impl CompletedChildren')+
         part('pub struct ChildAnswers','impl StepContext')+part('pub struct SavedChildren','impl SavedChildren')+
         Path('oracle/adapter/children.rs').read_text())

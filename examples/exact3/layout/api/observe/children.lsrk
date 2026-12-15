@@ -140,7 +140,7 @@ pub fn la_saved_children_begin(edit c: Slice[u32], accepted, run: u64, fragment:
 	c[1]=la_obs_min(a: end, b: len)
 	c[2]=old
 	c[3]=c[1]
-	if not la_obs_clone_list(len:, old:):
+	if not la_obs_clone_list(len: as_u64(len), old: as_u64(old)):
 		c[2]=la_obs_min(a: c[0], b: old)
 		c[3]=len
 	c[4]=len
@@ -170,7 +170,7 @@ pub fn la_saved_children_placements(edit c: Slice[u32], values: Slice[u32]) -> u
 		c[6]=256
 		c[7]=2147483647
 		return 1
-	let chunk=i/32
+	let chunk=as_u32(la_obs_chunk(as_u64(i)))
 	var cost: u32=1
 	if (c[7]&2147483647)!=chunk: cost=5
 	c[7]=phase|chunk
@@ -271,7 +271,7 @@ fn la_obs_resume_result(saved: LaSavedChildren, tree, arena: u32, children: LaCh
 	return LaChildResume(tree:, arena:, node: saved.node, children:, first: c[0], end: c[1])
 
 @export_abi
-pub fn la_obs_clone_list(len, old: u32) -> bool:
+pub fn la_obs_clone_list(len, old: u64) -> bool:
 	return len==old
 
 @export_abi
@@ -282,16 +282,6 @@ pub fn la_obs_dirty_range(first, end: u32) -> u64:
 	let pair=la_bookmark_dirty_range(mark)
 	return (as_u64(pair.first)<<32)|as_u64(pair.second)
 
-// Host widths are checked before a draft or its spare cell is allocated.
-// Modes 0, 1 and 2 accept a count, an index needing a successor, or a
-// dirty endpoint with the native MAX sentinel. Zero refuses the conversion.
-@export_abi
-pub fn la_obs_index(value: u64, mode: u32) -> u64:
-	if mode>2: return 0
-	if mode==2 and value==18446744073709551615: return LA_OBS_SOME|4294967295
-	if value>4294967295 or (mode!=0 and value==4294967295): return 0
-	return LA_OBS_SOME|value
-
 // The Rust boundary restores the matching invariant panic after refusal.
 // A missing frame outranks any attempt to read its saved payload.
 @export_abi
@@ -301,9 +291,3 @@ pub fn la_obs_frame_refusal(entering, waiting, frame, reading, typed: bool) -> u
 		if waiting: return 2
 	if reading and not typed: return 3
 	return 0
-
-@export_abi
-pub fn la_obs_child_range(present: bool, index: u64) -> u64:
-	if not present: return 0
-	if index>=4294967294: return 0
-	return (index<<32)|(index+1)
