@@ -83,7 +83,13 @@ impl Trace {
             add(4, x)
         }
         let owner = protocol::Provider::new(config, ISSUER.into()).unwrap();
-        println!("pub fn test_id_trace_{index}() -> bool:\n\tvar m: FixedArray[u64, 20]=fixed_new()\n\tvar d: FixedArray[u8, 32768]=fixed_new()\n\tvar saved: FixedArray[u8, 4096]=fixed_new()\n\tvar outbuf: FixedArray[u8, 32768]=fixed_new()\n\tlet cfg={}\n\tif not id_config(edit m: m.as_mut_slice(), cfg:, ttl: {ttl}, access: {access}, defaults: 0): return false",lit(&cfg));
+        // Large traces lend heap workspaces sized for id_space.
+        let buffers = if index >= LARGE {
+            "\tvar d: Arena[u8]=arena_new(0)\n\tvar outbuf: Arena[u8]=arena_new(0)\n\tvar saved: Arena[u8]=arena_new(0)\n\tfor i in 0..<2000000:\n\t\tif not d.push(0) or not outbuf.push(0): return false\n\tfor i in 0..<262144:\n\t\tif not saved.push(0): return false".to_string()
+        } else {
+            "\tvar d: FixedArray[u8, 32768]=fixed_new()\n\tvar outbuf: FixedArray[u8, 32768]=fixed_new()\n\tvar saved: FixedArray[u8, 4096]=fixed_new()".to_string()
+        };
+        println!("pub fn test_id_trace_{index}() -> bool:\n\tvar m: FixedArray[u64, 20]=fixed_new()\n{buffers}\n\tlet cfg={}\n\tif not id_config(edit m: m.as_mut_slice(), cfg:, ttl: {ttl}, access: {access}, defaults: 0): return false",lit(&cfg));
         Self {
             owner,
             names: BTreeMap::new(),
@@ -531,6 +537,16 @@ fn traces() {
     t.authorize("notes://lo gin/cb", Some("alice"));
     t.authorize("notes:/cb?x", Some("alice"));
     t.end();
+    for (i, uri) in [
+        "http://127.0.0.1/C:/..", "http://127.0.0.1/C|/..",
+        "http://127.0.0.1/C:/a/../..", "notes://:@/cb", "notes://@/cb",
+        "notes://:@", "notes://@","notes://:@?q","notes://h/a/C:/..",
+        "notes:/C:/..","notes://h/C:/../cb","notes://h/2:/..",
+    ].into_iter().enumerate() {
+        let mut t=Trace::new(46+i, Default::default(),0);
+        t.authorize(uri,Some("alice"));
+        t.end();
+    }
     for (i,host) in ["127.0.0.1", "127.0.0.1.", "127.0.0.1%2e", "127.0.0.1。", "127.0.0.1．", "127.0.0.1｡", "127.0.0.1..", "127.0.0.10", "127.0.0.1%00", "127.1", "localhost", "LOCALHOST", "localhost.", "localhost%2e", "[::1]", "[0:0::1]", "[::1].", "127.0.0.1%EF%BC%8E", "127.0.0.1%EF%BB%BF"].into_iter().enumerate() {
         let mut t=Trace::new(24+i, Default::default(),0);
         for suffix in ["/cb", ":80/cb?x", ":31415", ":65535/a/../b", ":65536/", "/cb?state=bad"] {
@@ -544,7 +560,15 @@ fn traces() {
         t.redeem(&c,CLIENT,CALLBACK,VERIFIER);
         t.end();
     }
+    // Direct calls above the 16384-byte wire limit (audit A5): Rust answers.
+    for (i,uri) in [format!("http://127.0.0.1/{}","a".repeat(16250)),format!("notes:/{}","%41".repeat(6000))].iter().enumerate() {
+        let mut t=Trace::new(LARGE+i,Default::default(),0);
+        t.authorize(uri,Some("alice"));
+        t.authorize(uri,None);
+        t.end();
+    }
 }
+const LARGE: usize = 58;
 
 fn streams() -> (std::net::TcpStream, std::net::TcpStream) {
     let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();

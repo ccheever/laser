@@ -58,3 +58,17 @@ pub fn web_records_consulted(name: Slice[u8], absent: bool) -> bool:
 	while i!=0 and name[i-1]==47: i-=1
 	if i<7 or name[i-7]==47: return true
 	return not name.eq_at(i-6,b".forma")
+
+// Components::as_path preserves the original bytes between components.
+// A display-only exact: URI is opaque, including any final separator.
+@export_abi
+pub fn web_records_path_end(path: Slice[u8], begin: u32, display: bool) -> u32:
+	facets no_gc, fuel
+	if begin>=path.len: return path.len
+	if display and path.len>=6 and path.eq_at(0,b"exact:") and dg_utf(path): return path.len
+	var i=begin
+	var end=begin
+	while i<path.len:
+		end=web_records_end(s: path, start: i)
+		i=web_records_next(s: path, pos: end)
+	return end

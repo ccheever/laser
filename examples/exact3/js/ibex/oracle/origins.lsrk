@@ -1,0 +1,34 @@
+
+@export_abi
+pub fn test_ibx_grant_ranges() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8,3]=fixed_new()
+	var key: FixedArray[u8,17]=fixed_new()
+	if ibx_origin(raw: b"https://abc:65535",edit host: host.as_mut_slice(),edit key: key.as_mut_slice())!=17: return false
+	if not gr_eq(a: key.as_slice(),b: b"https://abc:65535"): return false
+	if ibx_grant(mode: 0,keys: b"\x02\x00\x00\x00a",key: b"a")!=3: return false
+	if ibx_grant(mode: 0,keys: b"\x01\x00\x00",key: b"a")!=3: return false
+	return ibx_grant(mode: 0,keys: b"\x01\x00\x00\x00a",key: b"a")==0
+
+@export_abi
+pub fn test_ibx_origin_storage() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8, 2]=fixed_new()
+	var host: FixedArray[u8, 3]=fixed_new()
+	var key: FixedArray[u8, 16]=fixed_new()
+	if ibx_origin(raw: b"https://abc:65535", edit host: short.as_mut_slice(), edit key: key.as_mut_slice())!=0: return false
+	if ibx_origin(raw: b"https://abc:65535", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())!=0: return false
+	if ibx_origin(raw: b"http://a", edit host: host.as_mut_slice(), edit key: short.as_mut_slice())!=0: return false
+	if ibx_grant(mode: 2, keys: b"", key: b"")!=2: return false
+	if ibx_grant(mode: 1, keys: b"", key: b"")!=3: return false
+	if ibx_grant(mode: 1, keys: b"", key: b"a")!=1: return false
+	if ibx_grant(mode: 0, keys: b"\x00\x00\x00\x00", key: b"a")!=1: return false
+	var table: FixedArray[u8, 5]=fixed_new()
+	if ibx_insert_origin(edit keys: table.as_mut_slice(), used: 6, key: b"a")!=0: return false
+	if ibx_insert_origin(edit keys: table.as_mut_slice(), used: 0, key: b"ab")!=0: return false
+	if ibx_insert_origin(edit keys: table.as_mut_slice(), used: 0, key: b"")!=0: return false
+	if ibx_insert_origin(edit keys: short.as_mut_slice(), used: 0, key: b"a")!=0: return false
+	if ibx_insert_origin(edit keys: table.as_mut_slice(), used: 0, key: b"a")!=5: return false
+	if ibx_insert_origin(edit keys: table.as_mut_slice(), used: 5, key: b"a")!=5: return false
+	if ibx_insert_origin(edit keys: table.as_mut_slice(), used: 5, key: b"b")!=0: return false
+	return table.as_slice().eq_at(0,b"\x01\x00\x00\x00a")

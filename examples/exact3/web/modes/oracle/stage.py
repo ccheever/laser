@@ -10,7 +10,7 @@ def defs(path,names):
     return '\n\n'.join(parts)
 
 def numeric():
-    # Only the reachable exact-num formatter definitions enter the joint unit.
+    # Only reachable exact-num definitions enter the standalone build.
     by_name={}
     for path in sorted(Path("vendor/num").glob("*.lsrk")):
         for name in re.findall(r'(?m)^(?:pub )?(?:fn|record|const) (\w+)',path.read_text()):
@@ -48,7 +48,9 @@ def dependencies():
 
 def closure():
     src=dependencies()
-    return src[:src.index("const BASE_JSON_HEX")]+src[src.index("fn num_byte"):]
+    # The lead coalesces whole files by digest. Supply exact-num through
+    # order so edits and modes share a single set of private definitions.
+    return src[:src.index("const BASE_JSON_HEX")]+src[src.index("fn ks_append"):]
 
 def join():
     return '\n'.join([dependencies(),*(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))])

@@ -52,3 +52,6 @@ anchor	s.start=now	s.start=0
 spring_decode	s.start=src.read_u64_le(12)	s.start=src.read_u64_le(8)
 absent_step	steps: false, ok: false	steps: true, ok: false
 half_series	if y<0.5:	if y<=0.5:
+sweeps_2	for sweep in 0..<6:	for sweep in 0..<2:
+sweeps_3	for sweep in 0..<6:	for sweep in 0..<3:
+tie_widened	top-second<=0.001*top	top-second<=0.002*top

@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/model_setup_wasm.rs,8,example,complete,2,setup.lsrk assets.lsrk,All three hostile layers and accepted layer 255 replayed. Wasm and native verdict digest matched the unmodified setup input.
-game/3d/examples/models_wasm.rs,15,example,partial,2,bundle.lsrk,K encodes and frames both GPU streams. The live renderer supplies input frames through the test adapter.
+game/3d/examples/models_wasm.rs,15,example,complete,3,bundle.lsrk,"K decodes, re-encodes and frames both live GPU streams. Byte-for-byte match against the exporter. The host lends device storage and exposes the returned pointer."
 game/3d/src/model_arrival.rs,412,src,complete,3,arrival.lsrk uploads.lsrk assets.lsrk,"All nine arrival calls witnessed. K controls admission, transfer sizes, refusal, placeholders and publication. The host supplies typed renderer and motion callbacks."
 game/3d/src/model_look.rs,236,src,complete,3,look.lsrk,"Every builder, query and override pack is a live K call. All 320 field and payload vectors matched."
-game/3d/src/models.rs,960,src,partial,3,assets.lsrk sync.lsrk metadata.lsrk,"Joined evidence for the catalogue, group admission and pool plan. Rigid sync, socket, bounds and hook evidence is separate pending the next joined check. Host supplies motion callbacks."
-game/3d/tests/compressed_models.rs,898,test,untouched,0,,Interface published
-game/3d/tests/model_corpus.rs,226,test,untouched,0,,Interface published
-game/3d/tests/model_lifecycle.rs,512,test,untouched,0,,Interface published
-game/3d/tests/model_measure.rs,52,test,untouched,0,,Interface published
-game/3d/tests/model_scene/bundle.rs,19,test,untouched,0,,Interface published
-game/3d/tests/model_scene/mod.rs,298,test,untouched,0,,Interface published
+game/3d/src/models.rs,960,src,complete,3,assets.lsrk sync.lsrk metadata.lsrk,"K implements catalogue admission, pools, owner and part sync, hooks, sockets, bounds and work totals. The renderer supplies typed callbacks and resource IDs."
+game/3d/tests/compressed_models.rs,898,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,Original suite and separate K picture sizing for all 24 compressed cases. The platform sampling test itself uses device calls.
+game/3d/tests/model_corpus.rs,226,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,Original contact sheet ran on three baked records. The additional K bundle client checks each model and the final offset.
+game/3d/tests/model_lifecycle.rs,512,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,Original suite and separate colour versus normal catalogue refusal before upload.
+game/3d/tests/model_measure.rs,52,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,"Original sync, frame and census inputs ran with K. The census sentinel was released without an external heap measurement."
+game/3d/tests/model_scene/bundle.rs,19,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,"The original reader and K agreed on record count, ranges, and end of the corpus bundle."
+game/3d/tests/model_scene/mod.rs,298,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,"Original model cases ran against the joined library, including two browser frame inputs."
 game/3d/tests/model_setup.rs,8,test,replayed,3,setup.lsrk assets.lsrk,Original hostile layer test reached g3_model_assets_new. The independent browser acceptance digest agrees on all four inputs.
 game/3d/tests/model_setup/mod.rs,35,test,replayed,3,setup.lsrk assets.lsrk,Original hostile layer test reached g3_model_assets_new. The independent browser acceptance digest agrees on all four inputs.
-game/3d/tests/models.rs,333,test,untouched,0,,Interface published
+game/3d/tests/models.rs,333,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,"Original model cases ran against the joined library, including two browser frame inputs."
 game/3d/tests/picture_layers.rs,198,test,replayed,3,assets.lsrk,"All four layer, capacity, fault and shader-layout cases passed with native K entry witnesses."
-game/3d/tests/stand_ins.rs,612,test,untouched,0,,Interface published
+game/3d/tests/stand_ins.rs,612,test,replayed,3,sync.lsrk assets.lsrk arrival.lsrk look.lsrk bundle.lsrk,Original suite and a live K check of the reserved part partition.

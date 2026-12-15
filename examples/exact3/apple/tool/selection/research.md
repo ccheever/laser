@@ -285,8 +285,8 @@ Four cases required a clock and 45 selected press feedback. All 1,518
 replays passed on native and Wasm. The adapter rejected 67 bypasses.
 The suspension registry expectation remains ignored in the Rust suite.
 The provider uses the existing 64-word header, code-unit order and
-string indices. The byte-level Rust adapter retains Plan::decode and
-its diagnostics. K owns source filtering and order on a valid plan.
+string indices. That first byte adapter retained Rust decoding and
+its diagnostics. The whole-plan source query below replaces both.
 
 The first build omitted cp_guard_call and the mutable modifier on the
 second workspace. Including flow.lsrk and spelling out both edit
@@ -878,3 +878,164 @@ an incomplete request, a short destination, a binding just past the end
 and style 256. The probe saw 1,332 calls to the K catalogue. All 96
 adapter bypasses failed. The native and Wasm runs passed 3,825 vectors
 and five private checks per arm on the 151-source comparison.
+
+The earlier glyph sweep detected 152 of 168 changes and the handle
+sweep 105 of 112. The subsequent matrix varies unrelated promoted
+branches, scratch contents and exact promotion capacity. I retried
+the 23 missed changes on 91ed8193. Testing both possible token
+positions on two ambiguous lines gave 25 comparisons. Seventeen
+differed. The other eight are in mutation-survivors.tsv. These retries
+are separate from the counts of each compiler's automatic sweep.
+
+## Whole-plan source query
+
+The encoded entry point calls the plan group's plan_decode_admitted
+with the full table mask, GUI mode and ordinary rows. The decoder
+borrows strings from one input and validates all references before
+exposing source columns. K builds the string, source, module and fetch
+columns used by cp_app_source_names. It can reuse the validation loan
+because the subsequent query reads the validated tables and cells.
+Only the count and source byte ranges survive the call. The scratch
+adapter handles storage growth and converts successful ranges to
+owned Rust strings.
+
+The production plan decoder and formatter are unchanged. The order
+file includes the shared typed accessors and 28 additional provider
+files. The CODEC list in ../oracle/projections.py selects complete
+declarations from those files. The public row iterator now uses the
+latest upstream schema/rows.lsrk. The decoder still checks entire rows.
+The local table and field vocabulary follows plan/codec/oracle/names.py
+including its two virtual tables and the additional resource_pages
+and list_maxima diagnostics. oracle/wire_labels.py checks every name
+against format.json during the harvest. The K formatter uses the
+plan group's templates and string quoting.
+
+The native comparison checks 14 valid images, including 13 independent
+sources in one plan. A second fixture set exercises 91 Rust refusals.
+It has 50 truncations, 16 bad references, eight digest mismatches,
+four unsupported versions, four bad magic values, three unknown enum
+values, three UTF-8 errors, two bad counts and one trailing suffix.
+The comparison includes every diagnostic byte and the source order.
+The C checks also exercise undersized scratch, result and message
+buffers and canaries after the loans.
+
+The first portable run failed at laser_test_at_selection_952. The
+export returned status zero and wrote one, but the original JavaScript
+view was detached. The memory grew from 4,325,376 to 4,390,912 bytes
+and the prior view had length zero. Reserving a page for the return
+slot and reacquiring the view after each call matched all 3,936 cases
+on the identical module. The rebuilt file uses the same checks.
+
+The first probe correctly failed when an injected bypass accepted a
+bad image. It panicked in unwrap_err before reporting the wrong value.
+Now the probe records the answer before the original equality assertion.
+Only an assertion at the expected fixture with that specific bad value,
+a changed output row and a missing K call counts as a detected bypass.
+The clean run made 147 wire source calls and 182 diagnostic calls.
+All 97 bypasses were rejected.
+
+The first automatic style-row sweep reported 273 of 284 rejections.
+One of the other changes replaced k+=1 with k+=0 and stalled. The
+boundary checker now starts with an unsupported style in a two-word
+loan. That change must hit capacity on its second visit. I replayed
+all eleven changes. Ten now fail a comparison, including the formerly
+stalled cursor. The wider reorder mask is equivalent for touch action.
+The native hint sweep rejected 50 of 54. Adjacent property and style
+rows catch two further changes. The other two preserve the result for
+every validated binding. See mutation-survivors.tsv.
+
+The foreground blur sweep rejected 77 of 83 changes. The first boundary
+fixture offered 320 words against a minimum of 325, so the original code
+correctly returned the short-buffer result. With 400 words the adjacent
+action row and the None value distinguish five of the six changes. A
+seven-word loan still admits just one six-word filter row.
+
+## Byte input for ordinary links
+
+The unchanged plan decoder lends the 33-byte nodes and 12-byte bindings.
+It materializes other tables. The K reader walks code columns in the
+table, field and row order generated by plan/build.rs. It shares the
+validated schema cell reader between the two representations. The
+first pass measures the output columns in u64. The second emits only
+the needed scalar fields, code pairs and string offsets. No string is
+copied. The existing link scanner then handles the eleven decisions.
+
+The account group has no K implementation of
+Plan::needs_account_classification at 513a16a27. The local stand-in
+uses the plan provider's account-name predicate and instruction reader.
+It checks resource presence, host account sources, executable sends
+when mutations exist, and the names and values of actual fetch headers.
+Remove these helpers when the upstream classifier lands.
+
+The first contract-level cookie fixture failed in the contract compiler
+with “cOOkIe is a header the browser sets itself and drops from a
+request”. The test now changes the header IDs of a compiled fixture and
+feeds its encoding to both decoders. The Rust oracle accepted all 28
+good plans, including eight with account classification. The 91 damaged
+inputs matched the source query's error descriptors and the original
+diagnostics. The raw C checks include short work, span and result loans
+and guard words. The joined probe observed 189 calls to each byte query
+and 364 diagnostic calls. It rejected all 98 bypasses.
+
+### Diagnostic label compatibility
+
+The six stock diagnostic label rows predate the catalogue, theme and
+bytecode columns in the selection harness. The original reference helper
+is available again in views.rs. Only diagnostic_labels calls it. The
+linked application still obtains the three answers from K. The wider
+harvest adds the six original inputs with four product options each.
+The compatibility lookup requires a unique Rust row with identical
+values in every original field, including the complete expected output.
+It refused all 24 variants with an extra byte in the answer, provider,
+metric or text column. The six full rows passed on all three native arms.
+Changing the carried decision failed cases 0, 2 and 4 on each arm.
+
+### Ordinary registry composition
+
+The reader uses the same borrowed plan as the link scanner, then
+derives the accessibility flag, border grid and router bit and emits
+the two strings. The harvest checks the names and order of all thirteen
+rows against apple/link_table.rs. The Rust shim sizes its three buffers,
+unpacks the frame and copies UTF-8 into the original return type.
+
+Thirty-six valid images cover ten account classifications, four routers,
+both zero-argument account sends with and without resources, an unused
+account name, list seek, access receipts and a border grid. The 91 prior
+errors still match exactly. Short frames do not change byte zero.
+All 4,004 cases passed on native, sanitizer, Pilot and Wasm. The joined
+probe made 249 registry calls, 213 link calls, 213 source calls and
+546 diagnostic calls including retries. It rejected all 99 bypasses.
+
+The theme sweep rejected 206 of 228 changes. I repeated each token
+position for the remaining 22. Bad light-dark delimiters, a numeric
+value in a family row and an empty role at byte 16,777,216 catch
+three further changes. All five variants of the comma bound, the
+short unit checks and the remaining mask and prefix changes preserve
+the result. See the 19 entries for theme.lsrk in mutation-survivors.tsv.
+The first scratch retry lacked its selection subdirectory. The complete
+run used the same ABI declarations as the clean native checker.
+
+## Collection admission on 91ed8193
+
+The plan provider supplies the standard projected collection reader,
+body validation, write-site checks, notebook test and error display.
+Seventeen files in its declaration closure matched the provider byte for
+byte, including its base table implementation. The root projection picks
+whole declarations with the same bodies. The application asks for Open
+admission and the ordinary projected reader, without the development
+reader's paging or extended fallback. The two readers disagree on real
+fixtures. The oracle records the product result separately.
+
+The provider has no account partition reader at 513a16a27.
+wire_origin.lsrk supplies account_parts and AccountPartition::validate
+from plan/src/collection/account.rs. It uses the generated settings
+reader and source and field predicates. The harvest asserts the digest
+against the generated Rust constant. Replace the local header, projection
+and partition helpers when the provider exposes decode_with_account.
+
+Seven real envelopes and 28 framing changes matched kind or every byte
+of the refusal. The C comparison starts with no work buffers and checks
+each growth request, the two-word result bound and final sentinels.
+The 4,034-vector harvest produced 4,039 checks per target and the linked
+probe rejected all 100 bypasses. These are targeted results. The full
+automatic sweep has a different recorded source list.

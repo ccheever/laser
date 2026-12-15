@@ -7,6 +7,7 @@ sys.path.insert(0,str(src.parent/'oracle'))
 from join import library,joined
 from groups import entries,sources,vendor_deps
 from replay import lit
+from tool_identity import identity, require_unchanged
 from bypass import instrument,refusals
 from capture import compile_driver,prepare,tree,target
 
@@ -14,11 +15,17 @@ from capture import compile_driver,prepare,tree,target
 def prefix_code():
     extra=[Path(name).stem for name in entries(src,'base.txt')]
     numbers=[src.parent/'vendor'/(part+'.lsrk') for part in vendor_deps['styles']]
+    # Keep the values implementation in its manifest order. The edit
+    # module participates in the role mutation replay below.
+    numbers.extend(src.parent/'locales'/(part+'.lsrk') for part in ('intersect','projection','media'))
+    numbers.extend(f for f in sources(src.parent/'values')
+                   if f.stem in ('overflow', 'format', 'containment'))
     return library(extra=extra,syntax=True)+'\n'+'\n'.join(joined(f).expandtabs(2) for f in numbers)+'\n'+'\n'.join(joined(f) for f in sources(src.parent/'tags'))
 
 
 def body_code():
-    return '\n'+'\n'.join(joined(f) for f in sources(src))
+    files = [src.parent/'values/style_syntax.lsrk', src.parent/'values/edits.lsrk', *sources(src)]
+    return '\n'+'\n'.join(joined(f) for f in files)
 
 
 def tests(raw):
@@ -69,6 +76,8 @@ def tests(raw):
             test=f'cl_styles_test_vertical(text: {lit(key)}, probe: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='shorthand_bind':
             test=f'cl_styles_test_shorthand_bind(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='style_family':
+            test=f'cl_values_four_sided({lit(data)})=={str(bool(int(code))).lower()}'
         elif tag=='style_values':
             test=f'cl_styles_test_style_values(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='component':
@@ -116,6 +125,8 @@ def tests(raw):
             test=f'cl_styles_scheme({lit(key)})=={str(code=="1").lower()}'
         elif tag in ('atom','short'):
             test=f'cl_styles_test_words(atom: {str(tag=="atom").lower()}, text: {lit(key)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='class_store':
+            test=f'cl_styles_test_store(input: {lit(data)}, omitted: {code}, expected: {lit(expected)})'
         elif tag=='class_index':
             test=f'cl_styles_test_index(input: {lit(data)}, count: {code}, expected: {lit(expected)})'
         elif tag=='class_check':
@@ -217,6 +228,7 @@ def run(*args,log='command',success=True):
     return p
 
 if __name__=='__main__':
+    initial=identity()
     laser=os.environ['LASER']
     work=Path(tempfile.mkdtemp(prefix='lower-styles.',dir=target))
     os.environ['TMPDIR']=str(work)
@@ -273,14 +285,8 @@ if __name__=='__main__':
     from faults import exercise
     witnesses=exercise(work,run,laser,prefix,body,replay,cases,seeds)
     print(len(witnesses),'mutations refused',flush=True)
-    import platform,shutil
-    def pin(file,key):
-        if 'KPORT' in os.environ:
-            return (Path(os.environ['KPORT'])/file).read_text().strip()
-        return os.environ[key]
-    evidence=dict(pins=dict(laser=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN')),
-                  rust=run('rustc','--version').stdout.strip(),host=platform.platform(),
-                  compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+    import platform
+    evidence=dict(**initial, rust=run('rustc','--version').stdout.strip(),host=platform.platform(),
                   source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                   vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
                   rung1=dict(commands=['laser verify catalog.lsrk --lean',
@@ -292,4 +298,5 @@ if __name__=='__main__':
                     tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,skipped_entries_refused=skipped,mutations_refused=len(witnesses),
                     mutation_witnesses=witnesses,
                     vectors={tag:len(v) for tag,v in cases.items()}))
+    require_unchanged(initial,src.name)
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
