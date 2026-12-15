@@ -326,3 +326,28 @@ engine_hold	fling	let launch=fling and kind==MOTION_TRANSITION_SPRING	let launch
 engine_hold	release	let wait=frame and not fling	let wait=frame or not fling
 engine_hold	duration	duration: s[54], delay: s[55]	duration: s[54], delay: 0.0
 engine_hold	tracker	if not begin: return update	if begin: return update
+gesture_mod	knee	MOTION_GESTURE_SWIPE_KNEE: f64=64.0	MOTION_GESTURE_SWIPE_KNEE: f64=65.0
+gesture_mod	resistance	high+(raw-high)*resistance	high+(raw-high)/resistance
+gesture_mod	catch	low-(low-presented)/resistance	low-(low-presented)*resistance
+gesture_types	bits	return bits&63	return bits&31
+gesture_types	intersect	let bits=left&right	let bits=left|right
+gesture_types	auto	if bits==63: return bits	if bits==63: return 31
+gesture_types	horizontal	s: b"pan-x"	s: b"pan-y"
+gesture_types	vertical	s: b"pan-down"	s: b"pan-up"
+gesture_types	zoom	if (m&16)!=0	if (m&16)==0
+gesture_types	insets	trailing: inf	trailing: 0.0
+gesture_types	ios	stiffness: 300.0	stiffness: 301.0
+gesture_types	android	slop: 8.0	slop: 9.0
+gesture_types	web	damping: 30.0	damping: 33.0
+gesture_types	taps	dst[2]=0.35	dst[2]=0.36
+gesture_types	long	dst[2]=10.0	dst[2]=11.0
+gesture_types	pan	if axes==0:	if axes==1:
+gesture_types	pinch	dst[1]=0.02	dst[1]=0.03
+gesture_types	rotate	dst[1]=0.05	dst[1]=0.04
+gesture_types	duration	r[2]<=0.0: return 2	r[2]<0.0: return 2
+gesture_types	pointers	r[4]<r[3]	r[4]<=r[3]
+gesture_types	lock	r[5]>=f64_from_bits	r[5]>f64_from_bits
+gesture_types	edges	not motion_gesture_nonnegative(r[8])	motion_gesture_nonnegative(r[8])
+gesture_types	reason	tap required_taps must be >= 1	tap required_taps must be >= 2
+gesture_types	diagnostic	gesture.unknown:	gesture.absent:
+gesture_types	format	num_unsigned(edit dst:, pos: p, v: node)	num_unsigned(edit dst:, pos: p, v: 0)
