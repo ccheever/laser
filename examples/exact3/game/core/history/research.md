@@ -305,3 +305,19 @@ an interrupted candidate at publication and polling releases too soon.
 The repeat left only two equivalent changes. Neither the temporary
 presentation stamp nor a release acknowledgement with no matching
 outstanding handle can alter the published simulation.
+
+## Update 4 measurements
+
+The group check on 9d7587d8 ran 151 reference observations, 33 private
+tests and 13 supplemental edges under native, sanitizers, Pilot and
+Wasm. Lean approved 460 of 659 sites per target. The detached owner
+and World and Queue providers account for the larger join. Both the
+production and edge source hashes stayed identical when the new
+compiler crates merged. Rebuilding the group from tracked sources with
+an empty compiler cache and no Rust tree reproduced the production
+source byte for byte.
+
+The nine batches in oracle/update4.csv have median times of
+1,168,194 ns for Rust, 4,276 ns for K and 1,158,720 ns for the Rust
+control. The allocator still recorded 1,005,056 bytes per Rust batch
+and zero on the K path. These figures apply only to the closed Scene.

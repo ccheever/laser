@@ -8,6 +8,11 @@ All history-specific records are private to the ordered join.
 No shared declaration changes requested. History supplies wire once
 before Saves. The six group rows are unique after the lead cleanup.
 
+With compiler 9d7587d8, oracle/ledger.py --groups --newlines stops at
+Delivery's 2f0700f0 receipt. Please allow the previous pin in individual
+mode while groups regenerate. The same command accepted all 166 rows
+under the archived Update 3 compiler before the receipt refresh.
+
 ### Saves
 
 Use gc_history_load_idle once per staging slot. The decoder owns the
