@@ -36,7 +36,7 @@ def replay(raw,template=None):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+        labels={'columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
                 'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
@@ -95,6 +95,7 @@ if __name__=='__main__':
         else:
             print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
         sys.exit()
+    evidence['replay_sha256']=digest((oracle/'replay.lsrk').read_text())
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
     cmds=rust_commands
     template=(oracle/'replay.lsrk').read_text()
@@ -103,14 +104,10 @@ if __name__=='__main__':
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
     assert passed==total>0 and '3-arm parity' in result
-    # No test or Cargo process writes the library. The adapter runs in
-    # its own overlay while Laser checks independent mutant copies.
-    (work/'integration.json').unlink(missing_ok=True)
-    adapter_log=work/'integration.log'
-    with adapter_log.open('w') as log:
-        adapter=subprocess.Popen(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
     mutations.extend([
+        ('if duplicate: continue','if not duplicate: continue'),
+        ('if n!=0: break\n      tuple=', 'if n==0: break\n      tuple='),
         ('meta[0]=slots[at+3]', 'meta[0]=slots[at+3]+1'),
         ('if domain==3: continue', 'if domain==4: continue'),
         ('if rows[4*j+1]==id:', 'if rows[4*j+1]!=id:'),
@@ -148,7 +145,7 @@ if __name__=='__main__':
     ])
     # A seed tests one behavior. Keep the original assertions and the
     # corresponding Rust vectors on all three engines.
-    groups='names names resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
+    groups='names names columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):
@@ -171,7 +168,13 @@ if __name__=='__main__':
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations)-len(failures),failures=failures,wasm_tests=total)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    code=adapter.wait()
+    # Run integration only after differential results have been saved.
+    # Keep extra CLI failures distinct from the two required suites.
+    (work/'integration.json').unlink(missing_ok=True)
+    adapter_log=work/'integration.log'
+    with adapter_log.open('w') as log:
+        code=subprocess.call(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
+
     log=adapter_log.read_text()
     print(log,flush=True)
     integrated=work/'integration.json'

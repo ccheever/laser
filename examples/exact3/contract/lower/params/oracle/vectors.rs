@@ -465,6 +465,66 @@ mod scaling {
         let mut cx = LowerCx {
             scale_declared: vec![],
         };
+        use forma::Kind;
+        for (kind, inputs) in [
+            (Kind::Length, vec![]),
+            (Kind::Length, vec!["", "  ", "", "4px", "4px"]),
+            (
+                Kind::Length,
+                vec![
+                    "  calc(space.md - 12px)  ",
+                    "4px",
+                    "calc(space.sm - 4px)",
+                    "2px",
+                ],
+            ),
+            (
+                Kind::Length,
+                vec![
+                    "space.md",
+                    "calc(2 * space.sm)",
+                    "calc(space.md - 4px)",
+                    "calc(unknown)",
+                ],
+            ),
+            (
+                Kind::BoxShadow,
+                vec![
+                    "0px space.sm space.md #000",
+                    "0px 8px 16px #000",
+                    "space.md #aaa",
+                ],
+            ),
+            (
+                Kind::TextShadow,
+                vec![
+                    "0px 0px calc(space.md - 10px) red",
+                    "space.sm space.md #000",
+                ],
+            ),
+        ] {
+            let values = inputs.into_iter().map(String::from).collect::<Vec<_>>();
+            let result = expanded(kind, &values);
+            let projection = column_pairs(kind, &values);
+            let table = pairs(
+                &projection
+                    .iter()
+                    .map(|(k, v)| (*k, v.as_str()))
+                    .collect::<Vec<_>>(),
+            );
+            let flat = pairs(&result.iter().map(|s| (s.as_str(), "")).collect::<Vec<_>>());
+            for px in result
+                .iter()
+                .map(String::as_str)
+                .chain(["none", "-2px", "4px"])
+            {
+                println!(
+                    "columns\t{table}\t{}\t{flat}\t{}",
+                    hex(px),
+                    hex(&place(kind, &values, px).unwrap_or_default())
+                );
+            }
+        }
         for (i, (key, n)) in sizes().enumerate() {
             println!("size\t{i}\t{}", hex(&format!("{key}={n}")));
         }

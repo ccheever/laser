@@ -21,7 +21,8 @@ pub fn cl_params_entries(data, entries: Slice[u8], slots: Slice[u32], edit rows:
     rows[i+1]=id
     rows[i+2]=n
     if code==0:
-      for j in 0..<i/4:
+      let count=i/4
+      for j in 0..<count:
         if rows[4*j+1]==id:
           code=4
           break

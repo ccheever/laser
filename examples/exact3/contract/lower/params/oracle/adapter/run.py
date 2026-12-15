@@ -56,6 +56,8 @@ replaced.append("params/rewrite::unused marks")
 replace('motion','motion')
 replace('var_tokens','vars')
 replace('scale','scale')
+with (lower/'scale.rs').open('a') as f:
+    f.write((adapter/'columns.rs').read_text())
 # Fold and parse stay with Forma. Only the fold choice and the ordered
 # selections cross this adapter.
 path=lower/'motion.rs'
@@ -118,6 +120,13 @@ for name in ['contract-lower','exact-core-eval','contract']:
         result=subprocess.run(cmd,cwd=overlay,env=env,stdout=stream,stderr=subprocess.STDOUT)
     text=log.read_text()
     if result.returncode:
+        broken=dict(command=' '.join(cmd),exit=result.returncode,
+                    test_failures=re.findall(r'(?m)^test (.*?) \.\.\. FAILED$', text),
+                    targets=re.findall(r'(?m)^error: test failed, to rerun pass (.*)$', text),
+                    aborted='fatal runtime error: stack overflow' in text,
+                    counts_complete=False,
+                    observed=collections.Counter(trace.read_text().splitlines()) if trace.exists() else {})
+        (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced,failed_suite=broken)))
         print(text[-4000:],flush=True)
         raise SystemExit(result.returncode)
     totals=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
