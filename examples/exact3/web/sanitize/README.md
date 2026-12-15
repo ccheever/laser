@@ -48,3 +48,6 @@ Run `RUST_TREE=/path/to/exact3 ./check.sh` with the port environment.
 The baseline workload is inline script escaping of mixed text and raw
 text delimiters with owned output. Compare elapsed time in alternating
 pairs and count allocated bytes. This is a baseline only.
+
+The script slice uses base snapshot 006 for UTF-8. Its Rust oracle is
+12 lines, benchmark 78 and adapter 29. None count toward the port.

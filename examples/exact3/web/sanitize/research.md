@@ -1,0 +1,20 @@
+# Web sanitizer experiment
+
+## Inline script baseline
+
+The first byte writer scans validated UTF-8 once after validation. It
+recognizes delimiters in the original bytes so replacements cannot turn
+into new matches. The K helper checks remaining capacity before each
+escape. The caller drops a failed draft and retries. Rust implements
+the same output with a growable String and copies untouched runs.
+
+[Raw pairs](baseline.txt) time 2,000 calls including allocation, validation
+on the K boundary, conversion to String and drop. The benchmark compiles
+the original function verbatim with rustc -O and the K adapter with the
+same flags over a Lean release library. A counting system allocator sums
+requested sizes including the new size on realloc. This measures allocation
+traffic, excluding stack and allocator metadata. Two alternating warmups
+precede eight alternating samples. K was slower on the initial run and
+both paths requested 7,296,000 bytes in 4,000 calls per sample. No
+shipping performance conclusion follows from a single string on a shared
+machine. The K path repeats validation and byte scanning on capacity retry.

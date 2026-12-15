@@ -1,0 +1,35 @@
+from "text.lsrk" import base_validate
+
+// A failed append leaves the entire draft unpublished.
+fn web_sanitize_append(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if s.len>dst.len-n: return false
+	for i in 0..<s.len:
+		dst[n+i]=s[i]
+	n+=s.len
+	return true
+
+@export_abi
+pub fn web_escape_inline_script(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(raw)!=as_u64(raw.len): return -2
+	var n: u32=0
+	var i: u32=0
+	while i<raw.len:
+		let c=raw[i]
+		if c==60:
+			if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
+		else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
+			if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
+		else if c==226 and raw.len-i>=3 and raw.eq_at(i,b"\xe2\x80\xa8"):
+			if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
+			i+=2
+		else if c==226 and raw.len-i>=3 and raw.eq_at(i,b"\xe2\x80\xa9"):
+			if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
+			i+=2
+		else:
+			if n==dst.len: return -1
+			dst[n]=c
+			n+=1
+		i+=1
+	return as_i64(n)

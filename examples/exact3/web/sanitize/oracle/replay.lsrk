@@ -1,0 +1,13 @@
+fn web_sanitize_test(raw, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=expected.len
+	if n>0:
+		if web_escape_inline_script(raw:, edit dst: dst.as_mut_slice().take_mut(n-1))!=-1: return false
+	if web_escape_inline_script(raw:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_sanitize_invalid() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	return web_escape_inline_script(raw: b"\xff", edit dst: dst.as_mut_slice())==-2

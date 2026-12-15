@@ -1,0 +1,43 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "python3 ../../base/refresh.py vendor/base",
+      "$LASER verify $TMPDIR/sanitize.lsrk --lean --target=native64 --json",
+      "$LASER verify $TMPDIR/sanitize.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/sanitize.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libsanitize.a",
+      "$LASER build $TMPDIR/sanitize.lsrk --release --lean --target=wasm32 -o $TMPDIR/sanitize.wasm"
+    ],
+    "native64": {
+      "approved": 15,
+      "residual": 12
+    },
+    "wasm32": {
+      "approved": 15,
+      "residual": 12
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
+      "rustc oracle/harvest.rs -O --edition=2021 @$TMPDIR/libs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "passed": 12,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 11,
+    "refused": [
+      "script opening delimiter"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}
