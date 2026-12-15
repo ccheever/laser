@@ -42,14 +42,20 @@ def matrix_pair(env,runner):
                 '-p','exact-static-web','--test','bindings_matrix_probe','--','--exact','bindings_matrix_pair','--nocapture']
     try:
         file.write_bytes((rust/'web/tests/mechanism_matrix.rs').read_bytes()+Path('oracle/matrix.rs').read_bytes())
-        p=subprocess.run(cmd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        trials=[]
+        for _ in range(10):
+            p=subprocess.run(cmd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            m=re.search(r'PAIR (\d+)/10',p.stdout)
+            ok=p.returncode==0 and m and m[1]=='10'
+            trials.append(dict(exit=p.returncode,passed=int(m[1]) if m else 0,
+                               output=clean(m[0] if ok else p.stdout[-2200:])))
+            if not m: break
     finally:
         file.unlink(missing_ok=True)
-    m=re.search(r'PAIR (\d+)/10',p.stdout)
-    ok=p.returncode==0 and m and m[1]=='10'
-    print('Isolated matrix',m[0] if m else 'failed to run',flush=True)
-    return dict(command=clean(shlex.join(cmd)),exit=p.returncode,passed=int(m[1]) if m else 0,
-                output=clean(m[0] if ok else p.stdout[-2200:]))
+    count=sum(t['passed'] for t in trials)
+    print('Isolated matrix',count,'of 100',flush=True)
+    return dict(command=clean(shlex.join(cmd)),exit=int(any(t['exit'] for t in trials)),
+                passed=count,trials=trials)
 
 def compare():
     env,runner=environment()

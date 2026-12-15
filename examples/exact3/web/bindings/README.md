@@ -37,7 +37,7 @@ successful deltas. No pointer or slice survives that generation.
 ## Checks
 
 Use the environment in [PORTING](../../PORTING.md). Set RUST_TREE to
-the pinned Exact3 tree or use the default rust directory under LANE_ROOT. Run from this directory. All binaries, tool
+the pinned Exact3 tree for Rust comparisons. Run from this directory. All binaries, tool
 caches, staged sources and logs stay under the assigned scratch tree.
 
 | Command | What runs |

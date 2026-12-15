@@ -113,8 +113,9 @@ pub fn web_bindings_constant_limits() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
 	layout[1]=2
 	layout[2]=1
+	memo[0]=99
 	if web_bindings_constant(code: b"\x03\x28", plan: data.as_slice(), rows: layout.as_slice().take(3), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
-	if dst[0]!=3: return false
+	if dst[0]!=3 or memo[0]!=0: return false
 	data[8]=1
 	layout[1]=6
 	layout[3]=6

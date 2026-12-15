@@ -110,8 +110,14 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
             new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
     }
     if (op===11) {
-        const src=[bytes(a),bytes(b),words(direct),new Uint32Array(512),new BigUint64Array(512),
-            new Uint32Array(1024),bytes(1024),bytes(1024),new Uint32Array(1024),bytes(1024),bytes(1024)]
+        const n=arg?16384:1024
+        const src=[bytes(a),bytes(b),words(direct),new Uint32Array(512),new BigUint64Array(arg||512),
+            new Uint32Array(n),bytes(n),bytes(n),new Uint32Array(n),bytes(n),bytes(n)]
+        if (arg) for (const loan of new Set([arg-1,256])) {
+            const trial=src.slice()
+            trial[4]=new BigUint64Array(loan)
+            query('bindings_constant',[...trial,bytes(value.length)],loan<arg?-1:value.length,'i64')
+        }
         const offset=src.reduce((n,row)=>n+((row.byteLength+7)&~7),scratch+128)
         for (const size of value.length?[value.length-1,value.length]:[0]) {
             query('bindings_constant',[...src,bytes(size)],size<value.length?-1:size,'i64')

@@ -88,9 +88,15 @@ def query_cases():
             rows=array('layout',rest[0])
             lines.append('var dst: FixedArray[u8,512]=fixed_new()')
             for var,t in zip(['memo','steps','mem','heap','tmp','aux','text','schema'],['u32','u64','u32','u8','u8','u32','u8','u8']):
-                lines.append(f'var {var}: FixedArray[{t},1024]=fixed_new()')
+                size=arg if var=='steps' and arg else 16384 if arg and var!='memo' else 1024
+                lines.append(f'var {var}: FixedArray[{t},{size}]=fixed_new()')
             params=', '.join('edit '+var+': '+var+'.as_mut_slice()' for var in ['memo','steps','mem','heap','tmp','aux','text','schema'])
             call=f'web_bindings_constant(code: {data(a)}, plan: {data(b)}, rows: {rows}, {params}, edit dst: dst.as_mut_slice()'
+            if arg:
+                for loan in sorted({arg-1,256}):
+                    expected=-1 if loan<arg else len(value)
+                    trial=call.replace('steps.as_mut_slice()',f'steps.as_mut_slice().take_mut({loan})')
+                    lines.append(f'if {trial})!={expected}: return false')
             if value: lines.append(f'if {call}.take_mut({len(value)-1}))!= -1: return false')
             lines.append(f'if {call}.take_mut({len(value)}))!={len(value)}: return false')
             if value: lines.append(f'if not dst.as_slice().eq_at(0,{data(value)}): return false')
