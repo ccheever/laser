@@ -762,3 +762,10 @@ the strongest integrated total to 58 files and 21,712 lines, with
 7 files and 4,005 lines at rung 2. Atoms and decorations remain
 partial because the lowerer still supplies expression and style
 services. The new state replay passed 1,760 three-arm native tests.
+
+Both native and Wasm passed 1,760 tests over 27,008 answers on the
+state expansion checkpoint. A later sync at 15:58 UTC left the pin
+and upstream tree unchanged. During the multi-group run, debug
+artifacts from repeated adapter builds occupied tens of gigabytes.
+The combined driver now defaults Cargo's test debuginfo to zero.
+It leaves debug assertions and checked arithmetic unchanged.
