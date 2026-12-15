@@ -1,40 +1,42 @@
 {
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
     "1": {
       "commands": [
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify tc.lsrk --lean --target=native64",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "$LASER verify tc.lsrk --lean --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "output": "verify-native64.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify tc.lsrk --lean --target=wasm32",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "$LASER verify tc.lsrk --lean --target=wasm32",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "output": "verify-wasm32.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build tc.lsrk --release --lean --target=native64 --emit-abi . --static-lib libtc.a",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "$LASER build tc.lsrk --release --lean --target=native64 --emit-abi . --static-lib libtc.a",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "output": "build.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build tc.lsrk --release --lean --target=wasm32 -o tc.wasm",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "$LASER build tc.lsrk --release --lean --target=wasm32 -o tc.wasm",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0
         }
       ],
       "native64": {
-        "approved": 1143,
+        "approved": 1157,
         "residual": 544
       },
       "wasm32": {
-        "approved": 1143,
+        "approved": 1157,
         "residual": 544
       }
     },
@@ -42,76 +44,76 @@
       "commands": [
         {
           "command": "cargo test --offline --locked --release -p exact-toolchain-api",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/rust",
+          "cwd": "$RUST_TREE",
           "status": 0,
           "output": "rust.log"
         },
         {
           "command": "python3 cases.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "output": "cases.jsonl"
         },
         {
           "command": "cargo rustc --release --offline --locked -- --cfg harvest",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/tc-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "$CARGO_TARGET_DIR/release/tc-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "input": "cases.jsonl",
           "output": "answers.jsonl"
         },
         {
-          "command": "cargo rustc --release --offline --locked -- -L /home/ccheever/k-port/lanes/api-small/scratch/tc -l static=tc",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "cargo rustc --release --offline --locked -- -L $CARGO_TARGET_DIR/exact3-oracles/tc -l static=tc",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/tc-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "$CARGO_TARGET_DIR/release/tc-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "input": "cases.jsonl",
           "output": "native.jsonl"
         },
         {
           "command": "node wasm.js",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0
         },
         {
-          "command": "python3 replays.py tc 336",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "python3 replays.py tc 416",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser test vectors.lsrk --target=native64",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "$LASER test vectors.lsrk --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "output": "test.log"
         },
         {
           "command": "python3 mutations.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "output": "mutation-results.log"
         }
       ],
       "original_tests": 8,
-      "snapshot_vectors": 336,
-      "native64": 336,
-      "wasm32": 336,
-      "three_arm_vectors": 336,
-      "private_tests": 2,
-      "mutations_refused": 23
+      "snapshot_vectors": 416,
+      "native64": 416,
+      "wasm32": 416,
+      "three_arm_vectors": 416,
+      "private_tests": 15,
+      "mutations_refused": 25
     },
     "3": {
       "commands": [
         {
-          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/toolchain/api/oracle/adapter/run.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "command": "python3 $CRATE/oracle/adapter/run.py",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0,
           "output": "integration.log",
           "suites": [
@@ -199,7 +201,7 @@
       "passed": 105
     }
   },
-  "source_sha256": "15240416c0b94b9a82d885985c2d492e116b62fb6b0fd294f5ce259a13c89fc5",
-  "cases.jsonl": "995b161bcf0200604b44cb9b86a09538c5b11034c03369c552d26c1cb1a8fe8d",
-  "answers.jsonl": "38b796273b0a251010503e33b3d6ba0c7d6535c4ce99f01daf2a76530b1c0e63"
+  "source_sha256": "f98d1408cbece5bb8b935b0ff48dfc2f6171110de4b4e417aa6a9153012fbed7",
+  "cases.jsonl": "b2d99a66e61183463bb9cb7fc07617fe0653601264136b3a2b75f728b2d583f1",
+  "answers.jsonl": "ea410eb81107fb5b6851dccb14fe69ef8b089d95c26ff4bbd70c84218d6cafcf"
 }
