@@ -40,9 +40,28 @@ pub fn run() {
     let mut rng = Rng(seed);
     let ascii: Vec<u8> = (0..128).collect();
     let all: Vec<u8> = (0..=255).collect();
-    let mut counts = [0; 7];
+    let mut counts = [0; 8];
+    let (head, key) = signed("x86_64-pc-windows-msvc", 1, 0);
+    let valid = serde_json::to_vec(&head).unwrap();
+    let mut altered = head.clone();
+    altered.signature.clear();
+    let partial = serde_json::to_vec(&altered).unwrap();
     let mut s = vec![];
     for i in 0..1_000_000 {
+        s.clear();
+        // Most draws exercise the decoder without paying for a curve
+        // multiplication. Periodically exercise a full valid or damaged head.
+        if i % 8192 == 0 {
+            s.extend(&valid);
+        } else {
+            if i % 4096 == 0 {
+                s.extend(&valid);
+            } else {
+                s.extend(&partial);
+            }
+            rng.mutate(&mut s, &all);
+        }
+        counts[7] += compare_head(&s, &key, false) as usize;
         s.clear();
         let cores = [
             "1.0.0",
@@ -146,7 +165,7 @@ pub fn run() {
         counts[6] += response(status, &headers, &[1; 12][..n], limit, false) as usize;
     }
     for (kind, ok) in [
-        "label", "origin", "timeout", "decode32", "decode64", "commit", "headers",
+        "label", "origin", "timeout", "decode32", "decode64", "commit", "headers", "head",
     ]
     .iter()
     .zip(counts)

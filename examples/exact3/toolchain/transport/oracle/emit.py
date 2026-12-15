@@ -4,6 +4,14 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='head':
+        s,key,tag,h=args
+        h=h or {}
+        assert len(s)<=512
+        fields=','.join(n+': '+lit(h.get(k,'')) for n,k in zip(
+            ['target','commit','record','core','signature'],
+            ['target','commit','record_sha256','core_sha256','signature']))
+        return f'return xtc_head_trial(s: {lit(s)},key: {lit(key)},tag: {tag},seq: {h.get("sequence",0)},at: {h.get("signed_at",0)},{fields})'
     if kind=='read':
         name,absolute,size,limit,exact,tag,text=args
         path=lit('/obj' if absolute else 'obj')

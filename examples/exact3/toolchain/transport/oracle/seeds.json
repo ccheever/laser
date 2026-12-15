@@ -33,5 +33,16 @@
  ["if left>65536: job[7]=65536","if left>65536: job[7]=65537"],
  ["if op==4 and reply[1]==2:","if op==4 and reply[1]==3:"],
  ["if reply[2]!=job[3]: return xtc_read_close","if reply[2]==job[3]: return xtc_read_close"],
- ["if job[2]==0: job[8]=1","if job[2]!=0: job[8]=1"]
+ ["if job[2]==0: job[8]=1","if job[2]!=0: job[8]=1"],
+ ["if n==13 and key.eq_at","if n==12 and key.eq_at"],
+ ["if (mask&bit)!=0: return false","if (mask&bit)==0: return false"],
+ ["if start==3:","if start==1:"],
+ ["as_u64(st[6])<<32","as_u64(st[6])<<31"],
+ ["if meta[0]==0: return 1","if meta[0]==1: return 1"],
+ ["xtc_wire_lower(s: commit,n: 40)","xtc_wire_lower(s: commit,n: 39)"],
+ ["xtc_wire_lower(s: core,n: 64)","xtc_wire_lower(s: core,n: 63)"],
+ ["c!=45 and c!=95","c!=45 and c!=94"],
+ ["if not xtc_release_decode(s: signature","if xtc_release_decode(s: signature"],
+ ["if not trust_ed25519(key:","if trust_ed25519(key:"],
+ ["if xtc_target(target)>=4","if xtc_target(target)>4"]
 ]

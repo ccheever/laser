@@ -1108,6 +1108,7 @@ name = "xtc-transport-oracle"
 version = "0.1.0"
 dependencies = [
  "exact-toolchain",
+ "ring",
  "serde_json",
 ]
 

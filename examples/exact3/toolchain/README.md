@@ -109,6 +109,6 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,932 | 367 |
+| oracle | 1,935 | 367 |
 | storage/oracle | 2,949 | 1,274 |
-| transport/oracle | 903 | 293 |
+| transport/oracle | 1,056 | 313 |

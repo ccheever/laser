@@ -17,3 +17,9 @@ transport/read.lsrk	40	1	==	!=	refused	1	if op==7:
 transport/read.lsrk	41	1	job[2]==0	true	refused	1	if job[2]==0: job[8]=1
 transport/read.lsrk	45	1	reply[1]!=0	false	refused	1	if reply[1]!=0: return xtc_http_done(edit job:,tag: 1)
 transport/read.lsrk	67	1	tag==2	true	refused	1	if tag==2:
+transport/head.lsrk	14	1	n==9 and key.eq_at(0,b"signed_at")	true	refused	2	if n==9 and key.eq_at(0,b"signed_at"): return 1
+transport/head.lsrk	28	1	start!=1 and start!=3	false	SURVIVED	2	if start!=1 and start!=3: return false
+transport/head.lsrk	42	1	field<2	true	refused	2	if field<2:
+transport/head.lsrk	52	1	!=	==	refused	2	if base_pull(s:,edit state: st.as_mut_slice())!=start+1: return false
+transport/head.lsrk	73	1	and	or	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
+transport/head.lsrk	78	1	xtc_target(target)>=4	false	refused	0	if xtc_target(target)>=4: return 3

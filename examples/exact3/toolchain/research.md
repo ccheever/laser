@@ -445,3 +445,29 @@ read, stale tickets, errors, cancellation and closing with an existing
 refusal. A sampled close cancellation survived until the suite canceled
 that request explicitly on both the success and failure paths.
 All 18 transport samples and 35 targeted edits now fail checks.
+
+## Signed release heads
+
+The first combined transport run with the bounded reader passed 96
+toolchain tests. The runtime audit saw 54,923 calls to 45 of 47
+symbols. It missed xtc_admit_step and xtc_release_read_reason. The
+independent release reader comparison exercises the latter on size
+refusals. The CLI failed the same fixture with 166 passes and four
+calls to one symbol.
+
+K now decodes the deny-unknown-fields object and seven-element
+sequence forms, checks unsigned integers and lower-case hex, creates
+the canonical bytes and calls trust_ed25519. The existing trust
+verifier and SHA-512 implementation share a module to access private
+field operations. Host target lookup uses the same API policy module
+as payload. A signed but unsupported target can fail only after the
+signature check. The adapter maps the resulting tag to the Rust
+refusal or reconstructs the seven fields from unpublished spans.
+
+Eight accepted heads and 36 refusals matched the stock verifier with
+deterministic Ed25519 fixtures. The million generated head comparisons
+periodically include signed inputs and otherwise vary the JSON and
+field contents around a record with a missing signature value. Total
+transport replay is now 241 plus the private suite. Lean approved
+2,074 sites and retained 1,105. All 46 targeted mutations and 23 of
+24 sampled changes failed. The equivalent guard is in mutation-survivors.tsv.

@@ -40,6 +40,9 @@ def assemble(root, work, selected=None):
     for f in (root/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(f,work/f.name)
     shutil.copyfile(root/'vendor/trust/origin.lsrk',work/'trust_origin.lsrk')
+    verifier=['crypto/sha512','trust/field','trust/ed25519']
+    (work/'trust_verify.lsrk').write_text('\n'.join(
+        (root/'vendor'/(name+'.lsrk')).read_text() for name in verifier))
     api = 'types json writer names schema unicode update android_sdk core release cohort toolchain'.split()
     policy = [(root/'vendor/api'/(f+'.lsrk')).read_text() for f in api]
     policy.append((root/'payload/policy.lsrk').read_text())
@@ -49,7 +52,7 @@ def assemble(root, work, selected=None):
             for line in f.read_text().splitlines():
                 if line.startswith('from "'):
                     name=line.split('"')[1]
-                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk') and not (root/'vendor/base'/name).is_file():
+                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk') and not (root/'vendor/base'/name).is_file():
                         raise ValueError(f"{group} must stage the dependency {name} in its join.order")
                     for symbol in line.split(' import ')[1].split(','):
                         if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())

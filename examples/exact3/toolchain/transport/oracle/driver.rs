@@ -235,3 +235,22 @@ pub(crate) fn read_object(
     dst.truncate(n as usize);
     Err(Refusal::new(selected, String::from_utf8(dst).unwrap()))
 }
+
+pub(crate) fn verify_head(bytes: &[u8], key: &[u8; 32]) -> Result<crate::ReleaseHead> {
+    let mut buf = vec![0; bytes.len()];
+    let mut msg = vec![0; bytes.len() + 80];
+    let mut meta = [0; 12];
+    let tag = xtc::xtc_release_verify_head(bytes, key, &mut buf, &mut msg, &mut meta).unwrap();
+    let field = |i: usize| {
+        let p = meta[i] as usize;
+        String::from_utf8(buf[p..p + meta[i + 1] as usize].to_vec()).unwrap()
+    };
+    match tag {
+        0 => Ok(crate::ReleaseHead {sequence:meta[0],signed_at:meta[1],target:field(2),
+            commit:field(4),record_sha256:field(6),core_sha256:field(8),signature:field(10)}),
+        1 => Err(Refusal::new("toolchain.head-invalid", "repair the origin: its head is not a signed head of the current form; the app's saved receipt stays as it is")),
+        2 => Err(Refusal::new("toolchain.head-signature", "repair the origin or use its signing key: the head's signature does not verify; the app's saved receipt stays as it is")),
+        3 => Err(Refusal::new("toolchain.head-target", "use an origin whose signed head names a supported toolchain target")),
+        _ => panic!("invalid head result {tag}"),
+    }
+}

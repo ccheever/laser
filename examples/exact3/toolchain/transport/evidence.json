@@ -1,12 +1,16 @@
 {
   "modules": {
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac"
+    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "policy.lsrk": "ed01ea75f42ccc7d6d51f97e5e865194ec43ef0bc19517ca10f4726c45249c68",
+    "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "20e2ceb9a3671b1c04083dc642e66dfd27eb75fb24066cedd2d3e60850ba9f30",
+  "source_sha256": "1190cb14713fd07cbcb334a910c7981ab260aedce9decb9e99e4fb71804207cd",
   "rungs": {
     "1": {
       "commands": [
@@ -161,10 +165,54 @@
         {
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
         }
       ],
-      "approved": 231,
-      "residual": 116
+      "approved": 2074,
+      "residual": 1105
     },
     "2": {
       "commands": [
@@ -366,58 +414,119 @@
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion"
         }
       ],
       "generated": [
         {
           "kind": "label",
-          "ok": 201329,
-          "refused": 798671,
+          "ok": 201269,
+          "refused": 798731,
           "seed": 8390876182755700594
         },
         {
           "kind": "origin",
-          "ok": 47016,
-          "refused": 952984,
+          "ok": 46998,
+          "refused": 953002,
           "seed": 8390876182755700594
         },
         {
           "kind": "timeout",
-          "ok": 319823,
-          "refused": 680177,
+          "ok": 320574,
+          "refused": 679426,
           "seed": 8390876182755700594
         },
         {
           "kind": "decode32",
-          "ok": 213220,
-          "refused": 786780,
+          "ok": 213889,
+          "refused": 786111,
           "seed": 8390876182755700594
         },
         {
           "kind": "decode64",
-          "ok": 213758,
-          "refused": 786242,
+          "ok": 213080,
+          "refused": 786920,
           "seed": 8390876182755700594
         },
         {
           "kind": "commit",
-          "ok": 213877,
-          "refused": 786123,
+          "ok": 214218,
+          "refused": 785782,
           "seed": 8390876182755700594
         },
         {
           "kind": "headers",
-          "ok": 82024,
-          "refused": 917976,
+          "ok": 82392,
+          "refused": 917608,
+          "seed": 8390876182755700594
+        },
+        {
+          "kind": "head",
+          "ok": 146,
+          "refused": 999854,
           "seed": 8390876182755700594
         }
       ],
-      "vectors": 197,
+      "vectors": 241,
       "private_tests": 1,
-      "sha256": "25161bc74557f1741b00bf296159ebfb6b9af935a2cd887fec6f46b412c76fde",
-      "three_arm": 197,
-      "wasm32": 197,
-      "refused": 35
+      "sha256": "90682a6f9625e80e7267177e5d90d72ef34598d8e4e5a4dbd2a27a46b2fdbca6",
+      "three_arm": 241,
+      "wasm32": 241,
+      "refused": 46
     },
     "3": {
       "commands": [],

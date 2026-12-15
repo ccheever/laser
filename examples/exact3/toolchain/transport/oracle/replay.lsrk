@@ -176,3 +176,21 @@ fn xtc_read_fault(fault: u32) -> bool:
 			else: released=true
 		else if op!=3: return false
 	return false
+
+fn xtc_head_trial(s, key: Slice[u8], tag: u32, seq, at: u64, target, commit, record, core, signature: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 513]=fixed_new()
+	var msg: FixedArray[u8, 593]=fixed_new()
+	var meta: FixedArray[u64, 13]=fixed_new()
+	buf[s.len]=211
+	msg[s.len+80]=211
+	meta[12]=211
+	let result=xtc_release_verify_head(s:,key:,edit buf: buf.as_mut_slice().take_mut(s.len),edit msg: msg.as_mut_slice().take_mut(s.len+80),edit meta: meta.as_mut_slice().take_mut(12))
+	if result!=tag or buf[s.len]!=211 or msg[s.len+80]!=211 or meta[12]!=211: return false
+	if result!=0: return true
+	if meta[0]!=seq or meta[1]!=at: return false
+	if meta[3]!=as_u64(target.len) or not buf.as_slice().eq_at(as_u32(meta[2]),target): return false
+	if meta[5]!=as_u64(commit.len) or not buf.as_slice().eq_at(as_u32(meta[4]),commit): return false
+	if meta[7]!=as_u64(record.len) or not buf.as_slice().eq_at(as_u32(meta[6]),record): return false
+	if meta[9]!=as_u64(core.len) or not buf.as_slice().eq_at(as_u32(meta[8]),core): return false
+	return meta[11]==as_u64(signature.len) and buf.as_slice().eq_at(as_u32(meta[10]),signature)

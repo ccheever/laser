@@ -29,10 +29,10 @@ not accept a partial body.
 
 ## Evidence boundary
 
-197 fixed comparisons and a private protocol suite run in the native
+241 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
-release hex decoders, commit names and HTTP response headers. The
+release hex decoders, commit names, HTTP response headers and release heads. The
 Rust harness borrows the original private decoder, timeout expression
 and status, length and successful read branches. The header and byte
 source are modeled. The five request paths come from fetch_tests.rs.
@@ -53,3 +53,21 @@ completed. Cancellation before a close still requires that close.
 The host retains OS errors and the public Vec backing. The differential
 checks absolute and relative regular files, empty and multi-chunk
 objects, exact and bounded sizes and the full refusal text.
+
+## Signed heads
+
+Pass the encoded head, public key, two byte loans of input length
+and input length plus 80, and twelve u64 words to xtc_release_verify_head.
+On result zero, the first two words are sequence and signed_at. The
+following offset and length pairs index target, commit, record_sha256,
+core_sha256 and signature in the first loan. Discard both loans on
+failure. Result 1 means malformed or invalid data, 2 means a bad
+signature, 3 means an unsupported signed target and 255 means an
+undersized loan. Preserve this order when several conditions fail.
+
+The decoder uses the base pull parser for both object and sequence
+forms. The canonical message and decoded signature go to the K trust
+verifier. Ring signs deterministic test fixtures in the oracle. Only
+the Rust reference verifies them with ring. The K replay compares
+all published fields on success and distinguishes each refusal class.
+Native comparisons also check the exact code, text and remedy.

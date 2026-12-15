@@ -82,6 +82,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    heads();
     read_cases();
     for s in [
         "",
@@ -338,4 +339,111 @@ fn read_cases() {
     }
     fs::remove_file(file).unwrap();
     fs::remove_dir(dir).unwrap();
+}
+
+fn signed(target: &str, sequence: u64, signed_at: u64) -> (ReleaseHead, [u8; 32]) {
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+    let fixture = Ed25519KeyPair::from_seed_unchecked(&[42; 32]).unwrap();
+    let mut head = ReleaseHead {
+        sequence,
+        signed_at,
+        target: target.to_owned(),
+        commit: "ae".repeat(20),
+        record_sha256: "3f".repeat(32),
+        core_sha256: "90".repeat(32),
+        signature: String::new(),
+    };
+    head.signature = release::signature_hex(
+        fixture
+            .sign(release::signed_message(&head).as_bytes())
+            .as_ref(),
+    );
+    (head, fixture.public_key().as_ref().try_into().unwrap())
+}
+fn compare_head(s: &[u8], key: &[u8; 32], emit: bool) -> bool {
+    let a = view(release::verify_head(s, key));
+    let b = view(driver::verify_head(s, key));
+    assert_eq!(a, b, "head {:?}, key {key:?}", String::from_utf8_lossy(s));
+    if emit {
+        let tag = match &a {
+            Ok(_) => 0,
+            Err(("toolchain.head-invalid", _, None)) => 1,
+            Err(("toolchain.head-signature", _, None)) => 2,
+            Err(("toolchain.head-target", _, None)) => 3,
+            _ => unreachable!(),
+        };
+        println!("{}", json!(["head", s, key, tag, a.as_ref().ok()]));
+    }
+    a.is_ok()
+}
+fn heads() {
+    for target in [
+        "x86_64-unknown-linux-gnu",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-pc-windows-msvc",
+        "any",
+        "other-CPU",
+        "bad/target",
+        "",
+        "π",
+        "-",
+        "aarch64-apple-ios",
+    ] {
+        let (h, key) = signed(target, 1, 0);
+        compare_head(&serde_json::to_vec(&h).unwrap(), &key, true);
+    }
+    let (h, key) = signed("aarch64-apple-darwin", u64::MAX, 1 << 63);
+    let raw = serde_json::to_string(&h).unwrap();
+    let seq = json!([
+        h.sequence,
+        h.signed_at,
+        h.target,
+        h.commit,
+        h.record_sha256,
+        h.core_sha256,
+        h.signature
+    ])
+    .to_string();
+    let sorted = json!(h).to_string();
+    let mut invalid = raw.as_bytes().to_vec();
+    invalid[14] = 0xff;
+    compare_head(&invalid, &key, true);
+    compare_head(raw.as_bytes(), &[0; 32], true);
+    for s in [
+        raw.clone(),
+        sorted,
+        seq.clone(),
+        format!("\r\n{raw}\t "),
+        raw.replace("target", r"\u0074arget")
+            .replace("apple", r"\u0061pple"),
+        raw.replace("target", "unknown"),
+        raw.replace("target", "commit"),
+        raw.replacen('{', r#"{"sequence":1,"#, 1),
+        raw.replacen('{', r#"{"no":1,"#, 1),
+        raw.replace(&h.sequence.to_string(), "0"),
+        raw.replace(&h.sequence.to_string(), "-0"),
+        raw.replace(&h.sequence.to_string(), "18446744073709551616"),
+        raw.replace(&h.signed_at.to_string(), "1.0"),
+        raw.replace(&h.signed_at.to_string(), "1"),
+        raw.replace(&h.signature, "00"),
+        raw.replace(&h.signature, &h.signature.to_ascii_uppercase()),
+        raw.replace(&h.signature, &"0".repeat(128)),
+        raw.replace(&h.signature, &"f".repeat(128)),
+        raw.replace(&h.commit, &"A".repeat(40)),
+        raw.replace(&h.commit, &"a".repeat(39)),
+        raw.replace(&h.core_sha256, &"3".repeat(63)),
+        raw.replace(&h.record_sha256, &"g".repeat(64)),
+        raw.replace(&h.target, "unknown"),
+        raw.replace(&h.target, r"\ud800"),
+        raw.replace(&h.target, r"\ud83d\udc31"),
+        raw.replace(&h.target, "aarch64-apple-ios"),
+        format!("{raw}[]"),
+        raw[..raw.len() - 1].into(),
+        seq.replace(']', ",0]"),
+        "[]".into(),
+        "null".into(),
+        String::new(),
+    ] {
+        compare_head(s.as_bytes(), &key, true);
+    }
 }
