@@ -107,9 +107,9 @@ The extended unit suite passed 60 and failed one. The ignored
 drawn_resting_stacks case expects seed 16 to miss the sleep law and
 reports no miss. Unmodified Rust reproduced the failure in isolation.
 The full 61-case stock run also passed 60 and failed on seed 16.
-The exact stock_agrees field is false. The parallel test printed the
-seed 7 line in a different position. The digest of test names and
-statuses matched and both failure logs contain exactly the same lines.
+The latest full comparison matched test names, status and failure text.
+A previous run printed the seed 7 line in a different position in the
+parallel test. Both failure logs contained exactly the same lines.
 This third stock failure is separate from the two default-suite failures.
 
 Pack execution matched 250 differential cases on the three arms, Wasm
