@@ -2,8 +2,13 @@
 from pathlib import Path
 import re
 
-def join():
-    local='\n'.join(p.read_text() for p in sorted([*Path(".").glob("*.lsrk"),*Path("solver").glob("*.lsrk"),*Path("ccd").glob("*.lsrk")]))
+def join(contacts=True):
+    files=sorted([*Path(".").glob("*.lsrk"),*Path("solver").glob("*.lsrk"),*Path("ccd").glob("*.lsrk")])
+    if not contacts:
+        files=[p for p in files if p.name not in ('hull.lsrk','sweep.lsrk')]
+    local='\n'.join(p.read_text() for p in files)
+    if not contacts:
+        local=local.split('\n// Convex part and the optional adjacency')[0]
     parts={}
     for name in ['math/types','math/scalar','math/vector','math/turn','math/power','collide/rigid/part','physics/core/admission','physics/core/types','physics/core/math','physics/core/wide']:
         text=Path('vendor/game/'+name+'.lsrk').read_text()

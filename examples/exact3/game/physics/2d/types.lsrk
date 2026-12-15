@@ -167,3 +167,43 @@ record P2Ends:
 	lo: u32
 	hi: u32
 	count: u32
+
+// Convex part and the optional adjacency of a one-sided segment.
+record P2Hull:
+	radius: f32
+	boxed: bool
+	axis: GMV2
+	segment: bool
+	prev: GMV2
+	next: GMV2
+	first: bool
+	last: bool
+
+record P2Plane:
+	n: GMV2
+	gap: f32
+
+record P2Span:
+	i: u32
+	j: u32
+	low: f32
+	high: f32
+
+record P2Sample:
+	core: GMV2
+	reach: GMV2
+	feature: u32
+
+record P2Witness:
+	a: GMV2
+	b: GMV2
+	x: P2Sample
+	y: P2Sample
+
+record P2Patch:
+	n: GMV2
+	first: P2Witness
+	second: P2Witness
+	count: u32
+	bounded: bool
+	lower: f32

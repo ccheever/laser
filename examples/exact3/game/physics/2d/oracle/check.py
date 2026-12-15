@@ -13,6 +13,7 @@ def run(*args,cwd=s,negative=False,env=None):
     for path,token in [(laser,'$LASER'),(str(s),'$S'),(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(str(game),'$RUST_TREE/game'),(str(root),'$PWD')]:
         cmd=cmd.replace(path,token)
     e['commands'].append([cmd,p.returncode])
+    if negative and p.returncode and not p.stdout:print(p.stderr[-1600:])
     if p.returncode and not negative:
         print(cmd,p.stdout[-1800:],p.stderr[-1800:])
         raise SystemExit(p.returncode)
@@ -49,7 +50,7 @@ def harvest():
     private=Path("oracle/private.rs").read_text()
     path=src/'lib.rs'
     code=path.read_text().replace('mod broadphase;',private[:private.index('fn main()')]+'\nmod broadphase;')
-    path.write_text(code+'\n'+private[private.index('fn main()'):].rstrip()[:-1]+'solver::probe_rows();geometry::probe_geometry();broadphase::probe_bounds();probes();ccd::probe_ccd();\n}\n')
+    path.write_text(code+'\n'+private[private.index('fn main()'):].rstrip()[:-1]+'solver::probe_rows();solver::probe_limits();geometry::probe_geometry();geometry::probe_hulls();broadphase::probe_bounds();probes();ccd::probe_ccd();\n}\n')
     from fragments import phases,search
     add(src/'lib.rs',phases(src))
     add(src/"ccd.rs",search(src))
@@ -94,13 +95,18 @@ def faults(code,rows):
     seeds=[line.split('\t') for line in Path('oracle/mutations.tsv').read_text().splitlines()]
     (s/'faults.lsrk').write_text(mutations(code,rows,seeds))
     output=run(laser,'test','faults.lsrk',negative=True)
-    if "FAIL" in output:print(output[:2000])
+    if "FAIL" in output:print([line for line in output.splitlines() if "FAIL" in line][:30])
     r={"passed":int(re.search(r"(\d+)/\d+ passed",output)[1])}
     assert r.get('passed')==len(seeds),r
     return dict(rejected=len(seeds),seeds=seeds)
 def main():
     code=join()
     path=Path('oracle/vectors.jsonl')
+    if sys.argv[1:]==['contacts']:
+        from contact_tests import exercise
+        assert (s/'p2.lsrk').read_text()==code
+        (s/'contact_tests.json').write_text(json.dumps(exercise(run),indent=2))
+        return
     if sys.argv[1:]==['audit']:
         from audit import compare
         (s/'p2.lsrk').write_text(code)
@@ -145,18 +151,19 @@ def main():
         return
     if sys.argv[1:]==['bench']:return bench()
     text=harvest()
-    if path.exists() and text!=path.read_text():
-        assert set(path.read_text().splitlines())<=set(text.splitlines()),'Rust oracle changed'
-        path.write_text(text)
-    else:path.write_text(text)
+    assert text==path.read_text(),'Rust oracle changed'
+    e['vectors_sha256']=hashlib.sha256(text.encode()).hexdigest()
     rows=list(map(json.loads,text.splitlines()))
     if sys.argv[1:]==['vectors']:return
     print("Comparing",len(rows),"Rust vectors",flush=True)
+    from collections import Counter
+    e["operations"]=dict(Counter(v[0] for v in rows))
     e["three_arm"]=replay(code,rows)["passed"]
     print("Three arms passed",flush=True)
     run(laser,'build','suite.lsrk','--release','--target=wasm32','--lean','-o','suite.wasm')
     run('node',root/'oracle/wasm.mjs')
     e['wasm_passed']=len(rows)
+    (s/'differential.json').write_text(json.dumps(e,indent=2))
     e['mutations']=faults(code,rows)
     print(e['native64'],len(rows),'vectors',e['mutations'])
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

@@ -7,7 +7,7 @@ game/physics/2d/src/broadphase.rs,934,src,partial,2,broadphase.lsrk types.lsrk,B
 game/physics/2d/src/ccd.rs,778,src,partial,1,ccd.lsrk types.lsrk,Carrier velocity and displacement. Rust still visits candidates and handles events.
 game/physics/2d/src/ccd/search.rs,601,src,partial,1,ccd/search.lsrk types.lsrk,"Turning bracket and gap, clearance and advance decisions. Rust samples poses and selects events."
 game/physics/2d/src/commit.rs,280,src,partial,1,commit.lsrk types.lsrk,Contact transitions and admission counts. Rust still publishes and tracks observations.
-game/physics/2d/src/geometry.rs,836,src,partial,2,geometry.lsrk types.lsrk,Validation moments part indexing point placement and closest point. Rust owns tables and patch walk.
+game/physics/2d/src/geometry.rs,836,src,partial,2,geometry.lsrk hull.lsrk sweep.lsrk types.lsrk,"Validation moments parts placement closest point. Support, patches, sweep and obstacle clipping at rung 1. Rust owns tables, separation queries and source construction."
 game/physics/2d/src/lib.rs,247,src,partial,2,lib.lsrk types.lsrk,Vector rotation and cross product. Rust owns capability registration and reports.
 game/physics/2d/src/query_shapes.rs,70,src,partial,2,query_shapes.lsrk types.lsrk,Binary64 vertex placement only. Rust owns queries and geometry collection.
 game/physics/2d/src/solver.rs,1088,src,partial,2,solver.lsrk types.lsrk,Rolling resistance and wide scratch size. Rust owns solver ordering iteration and scratch.

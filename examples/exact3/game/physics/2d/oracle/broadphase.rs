@@ -22,6 +22,15 @@ pub(super) fn probe_bounds(){
         case!("predict",[xy(base.min),xy(base.max),b.awake()||b.wake,b.dynamic(),g,b.rigid.gravity_scale,vec2(b.force.force),
             b.mass.inv_mass,b.force.torque,b.mass.inv_inertia,c.dt,v,r,b.spin],[true,xy(a.min),xy(a.max)]);
     }
+    {
+        p.body.rigid.gravity_scale=f32::MAX;
+        let b=p.body;
+        let base=p.resting_bound(c.slop);
+        let (v,r)=b.sweep_motion(b.radius);
+        assert!(p.predict(c,g).is_err());
+        case!("predict",[xy(base.min),xy(base.max),b.awake()||b.wake,b.dynamic(),g,b.rigid.gravity_scale,vec2(b.force.force),
+            b.mass.inv_mass,b.force.torque,b.mass.inv_inertia,c.dt,v,r,b.spin],[false,xy(base.min),xy(base.max)]);
+    }
     let mut q=p.clone();
     for (a,x,b,y) in [(0,1,1,1),(1,0,1,1),(2,1,1,2),(u32::MAX,4,4,u32::MAX)]{
         let c=Collider::new(Shape::Sphere{radius:1.});

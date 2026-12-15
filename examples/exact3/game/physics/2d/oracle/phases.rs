@@ -33,6 +33,14 @@ fn probes(){
         let result=authored::integrate_prescription(initial,v,angle,1.);
         case!("integrate",[initial,v,angle,1f32],[result.is_ok(),result.unwrap_or(initial)]);
     }
+    {
+        let initial=Pose{rotation:Quat{w:0.99999,..Quat::IDENTITY},..Pose::IDENTITY};
+        let out=authored::integrate_prescription(initial,V::X,0.,1.).unwrap();
+        case!("integrate",[initial,V::X,0f32,1f32],[true,out]);
+        let m=assembly::Moment{area:f32::from_bits(1),centre:V::ZERO,inertia:1.};
+        assert!(matches!(compound(&[(0,m)]),Err(StepError::Invalid("nonfinite scalar"))));
+        println!(r#"["mass",[[1,0,0,1065353216],1065353216,1065353216,false],[1,0,0,0,0]]"#);
+    }
     let mut seed=4127u32;
     for _ in 0..256 {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -131,6 +139,9 @@ fn probes(){
             case!("anchor",[swept,radius,centre,shift,core,point,normal,rot],[unrotate(rot,arm)]);
         }
     }
+    let over=V::new(2.,1.);
+    assert!(check_vec2(over*f32::MAX+tangent_2d(over)*1.5).is_err());
+    case!("seed",[over,f32::MAX,1.5f32,V::X,0.5f32],[false,V::ZERO]);
     for normal in [V::X,V::Y,-V::X,p(0.6,0.8)]{
         let old=V::X;
         let mu=0.5;

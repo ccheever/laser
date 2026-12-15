@@ -41,3 +41,70 @@ pub(super) fn probe_geometry(){
     }
     case!("closest",[origin,rot,rot],[closest(origin,rot,rot)]);
 }
+
+fn hull_words(h:&Hull)->Vec<u64>{
+    use super::Words;
+    let [a,b]=h.ghosts.unwrap_or_default();
+    words!(h.radius,h.axis.is_some(),h.axis.unwrap_or_default(),h.ghosts.is_some(),a,b,h.exposed[0],h.exposed[1])
+}
+
+fn witness_words(w:Witness)->Vec<u64>{
+    use super::Words;
+    words!(w.a,w.b,w.core[0],w.reach[0],w.feature[0],w.core[1],w.reach[1],w.feature[1])
+}
+
+fn patch_words(p:Patch)->Vec<u64>{
+    use super::Words;
+    [words!(p.n),witness_words(p.points[0]),witness_words(p.points[1]),
+        words!(p.count as u32,p.lower_bound.is_some(),p.lower_bound.unwrap_or_default())].concat()
+}
+
+pub(super) fn probe_hulls(){
+    use super::Words;
+    let p=V::new;
+    let square=include!(concat!(env!("S"),"/square.rs"));
+    let shapes=[
+        vec![V::ZERO],
+        vec![p(-1.,0.),p(1.,0.)],
+        vec![p(-1.,0.),p(1.,0.005)],
+        vec![p(0.,-1.),p(0.,1.)],
+        square.map(vec2).to_vec(),
+        vec![p(-0.5,0.),p(0.5,0.),p(0.,0.5)],
+        vec![p(-1.,0.),p(1.,0.)],
+        vec![p(-1.,-1.),p(1.,-1.),p(1.,1.),p(-1.,1.)],
+    ];
+    fn hull(i:usize,v:&[V])->Hull<'_>{
+        Hull{v,radius:if i<4 {0.25} else {0.},axis:(i==4 || i==7).then_some(V::X),
+            ghosts:(i==6).then(||[v[0]-V::X,v[1]+V::X]),exposed:[true,true]}
+    }
+    let bits=|v:&[V]|v.iter().flat_map(|p|[p.x.to_bits(),p.y.to_bits()]).collect::<Vec<_>>();
+    for (i,x) in shapes.iter().enumerate(){
+        let a=hull(i,x);
+        let u=bits(x);
+        for n in [V::X,-V::X,V::Y,p(0.6,0.8),V::ZERO]{
+            println!(r#"["support",[{u:?},{},{}],[{}]]"#,n.x.to_bits(),n.y.to_bits(),a.support(n));
+        }
+        for (j,y) in shapes.iter().enumerate(){
+            for k in 0..(if i==6 || j==6 {4}else{2}) {
+                let delta=[p(0.05,-0.125),p(0.2,0.5),p(1.05,0.08),p(-1.5,-0.1)][k];
+                let moved=y.iter().map(|&v|v+delta).collect::<Vec<_>>();
+                let b=hull(j,&moved);
+                let last=if k==0 {V::ZERO} else {V::Y};
+                let params=[hull_words(&a),hull_words(&b),words!(last)].concat();
+                let params=params.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+                let z=bits(&moved);
+                println!(r#"["patch",[{u:?},{z:?},{params}],{:?}]"#,patch_words(patch(&a,&b,last)));
+                if i==6 || j==6 {
+                    println!(r#"["sweep_patch",[{u:?},{z:?},{params}],{:?}]"#,patch_words(sweep_patch(&a,&b,last)));
+                    let flip=i!=6;
+                    let (segment,other,first,second)=if flip {(&b,&a,&z,&u)} else {(&a,&b,&u,&z)};
+                    let extra=[hull_words(segment),hull_words(other),words!(last)].concat();
+                    let extra=extra.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+                    let swept=k%2==1;
+                    let answer=obstacle(&a,&b,last,flip as usize,swept);
+                    println!(r#"["obstacle",[{first:?},{second:?},{extra},{flip},{swept}],{:?}]"#,patch_words(answer));
+                }
+            }
+        }
+    }
+}

@@ -61,3 +61,33 @@ Wasm. The ABI checks compiled with 325 approved sites and 64 residual.
 The private-method comparison is weaker than complete world replay.
 The stock earlier_rows assertion fails at line 48 on reserved flags,
 which Body::read explicitly rejects.
+
+## Contact generation
+
+The first stock adapter run exercises the methods in the initial 61-call
+library. The later contact build additionally moves support selection,
+box and general separating-plane scans for ordinary patches, capsule
+clipping, segment sweeps and obstacle corner naming into K. Both builds
+draw their definitions from the same K files. The latter ABI exposes
+point, reach, feature and core separately, including the default second
+point. Its support projection compares ordered float bits after zero
+normalization. The public shape constructor still owns table allocation
+in Rust. Geometry in the test bridge is flattened into temporary words,
+so a successful comparison would not establish equal allocation counts.
+
+The first four-fault samples detected missing boundary probes for
+subnormal area, zero-angle nonunit input, overflow during prediction and
+impulse reuse, pack padding, the second contact gap and the seed of a
+single active point. The first expanded hand-seed set missed a clamp and
+a motion bit (72/74). The clamp did not saturate on an invalid impulse
+and the first two motion cases did not distinguish the boolean operators.
+Keep those failures in the history when assessing the vector set.
+
+The local coordinator merge at 9a723f226 added the sources window port
+and new core groups. The sources snapshot still delegates registration,
+contact-world hooks, receipts and candidates to Rust. The core World
+specialization handles Transform and selected resources. Arbitrary
+registered saved columns and hierarchy dispatch still require Rust.
+The snapshot is vendored unchanged. This crate uses no local substitute
+for a missing producer implementation. The two ordinals for a segment
+come directly from its receipt. RG_FACE comes from the collide port.

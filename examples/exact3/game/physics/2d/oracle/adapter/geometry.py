@@ -36,3 +36,16 @@ def geometry(src):
             Point([r.x,r.y,0.])
         }).collect();
         Convex::planar(vertices,self.radius.into())''')
+
+def contacts(src):
+    from overlay import add
+    from pathlib import Path
+    add(src/'geometry.rs',Path('oracle/adapter/hull.rs').read_text())
+    replace(src,'geometry','support',
+        'k::p2_support(&k::words(self.v),k::v(n)).unwrap() as usize')
+    for name in ['patch','sweep_patch']:
+        replace(src,'geometry',name,f'''unpack_patch(k::p2_{name}(&k::words(a.v),&k::words(b.v),
+            &descriptor(a),&descriptor(b),k::v(last)).unwrap())''')
+    replace(src,'geometry','obstacle','''let (s,o)=if end==0 {(a,b)}else{(b,a)};
+        unpack_patch(k::p2_obstacle(&k::words(s.v),&k::words(o.v),&descriptor(s),&descriptor(o),
+            k::v(last),end!=0,swept).unwrap())''')
