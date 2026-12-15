@@ -1445,3 +1445,24 @@ for all its mutations. Compared the generated programs byte for byte
 with the prior selection algorithm on the 420 cursor mutations and
 37 joint mutations. All matched. An invalid second selector stopped
 preparation before compilation.
+
+### Expression effects and adversarial windows
+
+The expression owner advances counters while it parses. Its side
+record tags are local to expr. Copying that log into the cursor
+unchanged would treat a deferred call as a binding. cs_p_expr_effects
+splits one suffix into map entries, pending calls with their block
+context and repair text handles. Publish the three lengths together.
+On retry discard all words beyond the old lengths. The 88 cursor
+tests passed in the three execution modes. Wasm matched 12 effects
+in the two contexts and six capacity refusals. All eight new
+effect mutations failed their assigned tests.
+
+At f5cb858a3 a sample of five mutations in each of signatures,
+nodes, assembly, statements, branches, matches and side produced
+29 refusals, six survivors and no timeouts. Two are equivalent
+on reachable requests (see mutation-survivors.tsv). New tests
+exercise both disjunctions in the token window, early EOF,
+short pattern storage and an invalid map tag. The original
+scratch selector matched existing window tests too and failed
+its count assertion. Select the five cases by full name.

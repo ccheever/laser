@@ -823,3 +823,25 @@ row, or CS_NONE for an action. Type errors use the declaration arena
 and message. Refinement errors use CsEx. Other diagnostics follow
 cs_p_signature_message. Retry CS_EX_FULL from the original cursor
 with fresh scratch. The two meta words remain untouched on failure.
+
+## Importing expression effects
+
+cs_p_expr_effects reads the initialized four-word records added by
+one expression child. Pass its in-block bit and distinct map, pending
+call and repair buffers. State stores their three published counts
+in records. Append only the new child suffix. The child has already
+advanced its parser counters.
+
+- Kinds 0 and 1 retain their occurrence ranges and typed hole tokens.
+- Kind 5 becomes a kind 2 cursor binding.
+- Kinds 2 and 4 append five-word pending calls. Keep the four
+  expression words and the in-block bit. Retain the argument list
+  handle and the closing cursor through resolution.
+- Kind 3 saves the else token and two text range IDs in a repair
+  triple. Resolve those ranges against the expression tree. The map
+  gets the else token and two zero payloads.
+
+Capacity failure returns CS_TOKEN_FULL and the record that did not
+fit. CS_NONE rejects a bad record width, tag, block bit or published
+count. Neither case publishes any output. Retry the entire suffix
+using the original lengths.

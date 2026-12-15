@@ -426,5 +426,18 @@ seeds=[
     ('publish_append', 'return CsResult(status: CS_OK, value: count)\n\n// Decide after deferred calls', 'return CsResult(status: CS_OK, value: 0)\n\n// Decide after deferred calls', 'cursor_publish'),
     ('publish_partial', 'if first!=0: return 3\n    return 2', 'if first==0: return 3\n    return 2', 'cursor_publish'),
     ('publish_normalize', 'if normalize!=0: return 1', 'if normalize==0: return 1', 'cursor_publish'),
+    ('window_kind', 'row.kind>CS_T_EOF or row.text.start>row.text.end or row.text.end>text.len: return 0', 'row.kind>CS_T_EOF and row.text.start>row.text.end or row.text.end>text.len: return 0', 'cursor_statement_window'),
+    ('window_text', 'row.kind>CS_T_EOF or row.text.start>row.text.end or row.text.end>text.len: return 0', 'row.kind>CS_T_EOF or row.text.start>row.text.end and row.text.end>text.len: return 0', 'cursor_statement_window'),
+    ('window_early', 'if row.kind==CS_T_EOF and i+1!=size: return 0', 'if false: return 0', 'cursor_statement_window'),
+    ('window_match', 'if slots.len<3: return CsResult(status: CS_STACK_FULL, value: p.pos)', 'if false: return CsResult(status: CS_STACK_FULL, value: p.pos)', 'cursor_match_capacity'),
+    ('window_map', 'if not margin and kind!=CS_SIDE_EXTENT: return false', 'if false: return false', 'cursor_map_tag'),
+    ('effect_block', 'pending[slot+4]=in_block', 'pending[slot+4]=0', 'cursor_effects'),
+    ('effect_kind', 'if kind==2 or kind==4:\n      if calls==pending.len/5:', 'if kind==2 or kind==5:\n      if calls==pending.len/5:', 'cursor_effects'),
+    ('effect_binder', 'maps[pos]=CS_SIDE_NAME', 'maps[pos]=kind', 'cursor_effects'),
+    ('effect_repair', 'repairs[index+1]=b', 'repairs[index+1]=c', 'cursor_effects'),
+    ('effect_clear', 'maps[pos+3]=0\n    logs+=1', 'maps[pos+3]=c\n    logs+=1', 'cursor_effects'),
+    ('effect_map', 'if logs==maps.len/4: return CsResult(status: CS_TOKEN_FULL, value: i)', 'if logs+1>=maps.len/4: return CsResult(status: CS_TOKEN_FULL, value: i)', 'cursor_effects'),
+    ('effect_tag', 'if kind>5: return invalid\n    if kind==2', 'if kind>6: return invalid\n    if kind==2', 'cursor_effects'),
+    ('effect_calls', 'if calls==pending.len/5: return CsResult(status: CS_TOKEN_FULL, value: i)', 'if calls==pending.len/5: return invalid', 'cursor_effects'),
 ]
 run(tests,seeds)

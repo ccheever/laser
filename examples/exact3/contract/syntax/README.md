@@ -772,7 +772,7 @@ again in Node. Only a successful run writes [evidence.json](evidence.json).
 
 Scaffolding measured with wc -l comprises 2,796 lines in check.sh and
 the top level of oracle/, plus 555 lines in oracle/adapter/. The cursor
-check and oracle add 8,335 lines, including its adapter. The compiler
+check and oracle add 8,381 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge

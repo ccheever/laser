@@ -1346,3 +1346,35 @@ console.log(signatureCases,"Wasm signatures,",sigParams,"parameters,",sigErrors,
   }
   console.log(conflicts,"Wasm declaration conflict probes,",outcomes,"file outcomes matched")
 }
+{
+  const log=new Uint32Array(mem.buffer,raw,24)
+  const state=new Uint32Array(mem.buffer,events,3)
+  const projected=new Uint32Array(mem.buffer,stack,16)
+  const calls=new Uint32Array(mem.buffer,leaves,10)
+  const fixes=new Uint32Array(mem.buffer,nodes,3)
+  log.set([0,1,7,11, 1,2,0,0, 2,3,0,0, 3,4,12,13, 4,5,14,20, 5,6,9,0])
+  let probes=0, short=0
+  for(const block of [0,1]) {
+    const run=(a,b,c,n=24)=>api.laser_cs_p_expr_effects(block,pair(0,raw,n),
+      pair(1,events,3),pair(2,stack,a),pair(3,leaves,b),pair(4,nodes,c),out)
+    state.fill(0)
+    for(const [a,b,c,at] of [[15,10,3,5],[16,9,3,4],[16,10,2,3]]) {
+      assert.equal(run(a,b,c),0)
+      assert.notEqual(words[24],0)
+      assert.equal(words[25],at)
+      assert.deepEqual([...state],[0,0,0])
+      short++
+    }
+    assert.equal(run(16,10,3,23),0)
+    assert.equal(words[24],0xffffffff)
+    assert.deepEqual([...state],[0,0,0])
+    assert.equal(run(16,10,3),0)
+    assert.deepEqual([...words.slice(24,26)],[0,6])
+    assert.deepEqual([...state],[4,2,1])
+    assert.deepEqual([...projected],[0,1,7,11, 1,2,0,0, 3,4,0,0, 2,6,9,0])
+    assert.deepEqual([...calls],[2,3,0,0,block, 4,5,14,20,block])
+    assert.deepEqual([...fixes],[4,12,13])
+    probes+=6
+  }
+  console.log(probes,"Wasm expression effects,",short,"short loans matched")
+}
