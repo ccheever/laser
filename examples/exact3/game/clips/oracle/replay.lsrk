@@ -84,6 +84,7 @@ fn gcx_float(d: Slice[u8], at: u32) -> f32:
 
 fn gcx_replay_spring(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_fault_switches(): return false
 	var i: u32=0
 	while i<data.len:
 		let d=data.tail(i)
@@ -143,7 +144,7 @@ fn gcx_replay_invalid(data: Slice[u8]) -> bool:
 	var weights: FixedArray[f32, 4]=fixed_new()
 	var steps: FixedArray[u8, 4]=fixed_new()
 	let empty=gcx_curve_sample(kind: 0, keys: keys.as_slice().take(0), pos: 0)
-	if empty.ok!=(data[0]!=0): return false
+	if empty.ok!=(data[0]!=0) or empty.steps: return false
 	var at: u32=1
 	while at<data.len:
 		let kind=as_u32(data[at])
@@ -350,3 +351,188 @@ fn gcx_replay_hex(data: Slice[u8]) -> bool:
 			if text[i]!=data[at+i]: return false
 		at+=size
 	return true
+
+fn gcx_replay_segments(data: Slice[u8]) -> bool:
+	facets fuel
+	var v: FixedArray[f32, 16]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		for i in 0..<16:
+			v[i]=f32_from_bits(d.read_u32_le(20+i*4))
+		let r=gcx_interpolate(kind: as_u32(d[0]), interp: as_u32(d[1]), start: d.read_u32_le(4), end: d.read_u32_le(8), pos: d.read_u64_le(12), v: v.as_slice(), ignore_tangents: d[2]!=0)
+		if r.steps!=(d[3]!=0) or not gcx_same_value(r:, d: d.tail(84)): return false
+		at+=100
+	let lanes=v.as_slice()
+	if gcx_interpolate(kind: 0, interp: 1, start: 0, end: 1, pos: 0, v: lanes.take(15), ignore_tangents: false).ok: return false
+	if gcx_interpolate(kind: 0, interp: 1, start: 1, end: 1, pos: 65536, v: lanes, ignore_tangents: false).ok: return false
+	if gcx_interpolate(kind: 0, interp: 1, start: 2, end: 1, pos: 65536, v: lanes, ignore_tangents: false).ok: return false
+	if gcx_interpolate(kind: 0, interp: 1, start: 1, end: 2, pos: 65535, v: lanes, ignore_tangents: false).ok: return false
+	if gcx_interpolate(kind: 0, interp: 1, start: 1, end: 2, pos: 131073, v: lanes, ignore_tangents: false).ok: return false
+	let hold=gcx_interpolate(kind: 0, interp: 0, start: 1, end: 2, pos: 90000, v: lanes, ignore_tangents: false)
+	return hold.ok and hold.steps and hold.x==lanes[0] and hold.y==lanes[1] and hold.z==lanes[2] and hold.w==lanes[3]
+
+fn gcx_check_request(d: Slice[u8]) -> bool:
+	facets fuel
+	let n=d.read_u64_le(0)
+	let pos=d.read_u64_le(8)
+	let tag=1-as_u32(d[16])
+	let count=as_u32(d[17])
+	var w=gcx_first(n)
+	if count==0: return n==0 and d[18]==0 and w.action==5
+	if d[18]!=1: return false
+	var v: FixedArray[f32, 16]=fixed_new()
+	var start: u32=0
+	for i in 0..<count:
+		if w.action>=3 or w.index>=n or w.index!=d.read_u64_le(36+8*i): return false
+		let tick=as_u32(w.index)
+		if w.action==1:
+			start=tick
+			v[0]=f64_to_f32(u32_to_f64(tick))
+			v[1]=1.0
+			v[2]=2.0
+			v[3]=3.0
+		if w.action==2:
+			v[4]=f64_to_f32(u32_to_f64(tick))
+			v[5]=1.0
+			v[6]=2.0
+			v[7]=3.0
+		w=gcx_next(window: w, n:, pos:, tick:, interp: tag)
+		if w.action==3 or w.action==4:
+			if i+1!=count: return false
+			var r=gcx_hold(v: v.as_slice(), interp: tag)
+			if w.action==4:
+				r=gcx_interpolate(kind: 0, interp: tag, start:, end: tick, pos:, v: v.as_slice(), ignore_tangents: false)
+			return r.steps==(d[19]!=0) and gcx_same_value(r:, d: d.tail(20))
+	return false
+
+fn gcx_replay_requests(data: Slice[u8]) -> bool:
+	facets fuel
+	if not gcx_private_curves(): return false
+	var at: u32=0
+	while at<data.len:
+		if not gcx_check_request(data.tail(at)): return false
+		at+=36+8*as_u32(data[at+17])
+	var cells: FixedArray[u32, 15]=fixed_new()
+	if gcx_curve_sample(kind: 0, keys: cells.as_slice(), pos: 0).ok: return false
+	var v: FixedArray[f32, 4]=fixed_new()
+	var steps: FixedArray[u8, 1]=fixed_new()
+	if gcx_hold(v: v.as_slice().take(3), interp: 0).ok: return false
+	if gcx_curve_blend(kind: 0, values: v.as_slice(), weights: v.as_slice().take(1), steps: steps.as_slice().take(0), seed: 0).ok: return false
+	return at==data.len
+
+fn gcx_replay_anchors(data: Slice[u8]) -> bool:
+	facets fuel
+	if not gcx_fault_switches(): return false
+	var bytes: FixedArray[u8, 36]=fixed_new()
+	var short_buffer: FixedArray[u8, 35]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let next=d.tail(36)
+		var s=gcx_spring_new(value: gcx_float(d:, at: 0), stiffness: gcx_float(d:, at: 24), damping: gcx_float(d:, at: 28), mass: gcx_float(d:, at: 32))
+		if gcx_spring_write(s:, edit dst: bytes.as_mut_slice())!=36: return false
+		for j in 0..<36:
+			if bytes.at(j)!=d[j]: return false
+		if gcx_spring_write(s:, edit dst: short_buffer.as_mut_slice())!=0: return false
+		let now=next.read_u64_le(12)
+		let phase=gcx_float(d: next, at: 20)
+		if gcx_retarget(edit s:, now: 0, phase: 0.0, target: 4.25, hz: 60)!=0: return false
+		if gcx_retarget(edit s:, now:, phase:, target: -1.5, hz: 60)!=0: return false
+		if gcx_spring_write(s:, edit dst: bytes.as_mut_slice())!=36: return false
+		for j in 0..<36:
+			if bytes.at(j)!=next[j]: return false
+		for end in 0..<36:
+			if gcx_spring_read(edit s:, src: next.take(end)): return false
+		if gcx_retarget(edit s:, now: 1, phase: 0.0, target: 9.0, hz: 0)!=827: return false
+		if s.start!=now or s.phase!=phase or s.target!=gcx_float(d: next, at: 8): return false
+		s=gcx_spring_new(value: 0.0, stiffness: 0.0, damping: 0.0, mass: 0.0)
+		if not gcx_spring_read(edit s:, src: next.take(36)): return false
+		if gcx_spring_write(s:, edit dst: bytes.as_mut_slice())!=36: return false
+		for j in 0..<36:
+			if bytes.at(j)!=next[j]: return false
+		at+=72
+	return at==data.len
+
+// Check private tie rules and malformed ABI loans before exercising the reader.
+fn gcx_private_curves() -> bool:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let half: f32=0.5
+	let tie=gcx_positive(GMQuat(x: -half, y: half, z: half, w: half))
+	if tie.x!=half or tie.y!= -half or tie.z!= -half or tie.w!= -half: return false
+	let last=gcx_positive(GMQuat(x: half, y: zero, z: zero, w: -one))
+	if last.w!=one: return false
+	var lanes: FixedArray[f32, 8]=fixed_new()
+	lanes[3]=one
+	lanes[7]= -one
+	var weights: FixedArray[f32, 2]=fixed_new()
+	weights[0]=one
+	weights[1]=one
+	var steps: FixedArray[u8, 2]=fixed_new()
+	steps[0]=1
+	steps[1]=1
+	let held=gcx_hold(v: lanes.as_slice().take(4), interp: 1)
+	if not held.ok or held.steps or held.w!=one: return false
+	let chosen=gcx_curve_blend(kind: 0, values: lanes.as_slice(), weights: weights.as_slice(), steps: steps.as_slice(), seed: 0)
+	if not chosen.ok or not chosen.steps or chosen.w!=one: return false
+	let blend=gcx_curve_blend(kind: 3, values: lanes.as_slice(), weights: weights.as_slice(), steps: steps.as_slice().take(1), seed: 0)
+	if blend.ok: return false
+	if gcx_curve_blend(kind: 3, values: lanes.as_slice().take(7), weights: weights.as_slice(), steps: steps.as_slice(), seed: 0).ok: return false
+	steps[0]=0
+	let aligned=gcx_curve_blend(kind: 3, values: lanes.as_slice(), weights: weights.as_slice(), steps: steps.as_slice(), seed: 9)
+	if not aligned.ok or aligned.w!=one: return false
+	lanes[6]=0.6
+	lanes[7]= -0.8
+	let tilted=gcx_curve_blend(kind: 3, values: lanes.as_slice(), weights: weights.as_slice(), steps: steps.as_slice(), seed: 9)
+	if not tilted.ok or tilted.z>=zero or tilted.w<=zero: return false
+	lanes[6]=one
+	lanes[7]=0.0
+	weights[0]=2.0
+	let first=gcx_curve_blend(kind: 3, values: lanes.as_slice(), weights: weights.as_slice(), steps: steps.as_slice(), seed: 0)
+	if not first.ok or first.w<=half or first.z!=zero: return false
+	lanes[6]=0.6
+	lanes[7]=0.8
+	let dominant=gcx_curve_blend(kind: 3, values: lanes.as_slice(), weights: weights.as_slice(), steps: steps.as_slice(), seed: 0)
+	if not dominant.ok or dominant.z<=zero or dominant.w<=half: return false
+	weights[0]=one
+	lanes[6]=one
+	lanes[7]=0.0001
+	let close=gcx_curve_blend(kind: 3, values: lanes.as_slice(), weights: weights.as_slice(), steps: steps.as_slice(), seed: 0)
+	if not close.ok or close.w!=one or close.z!=zero: return false
+	var gram: FixedArray[f64, 9]=fixed_new()
+	var vectors: FixedArray[f64, 9]=fixed_new()
+	gram[0]=1.0
+	gram[4]=1.0
+	if gcx_rotate(edit b: gram.as_mut_slice(), edit v: vectors.as_mut_slice(), p: 0, r: 1, trace: 2.0): return false
+	gram[1]=0.25
+	gram[3]=0.25
+	return gcx_rotate(edit b: gram.as_mut_slice(), edit v: vectors.as_mut_slice(), p: 0, r: 1, trace: 2.0)
+
+fn gcx_replay_limits(data: Slice[u8]) -> bool:
+	if gcx_fract(36893488147419103232.0)!=0.0: return false
+	let q=f64_from_bits(as_u64(947)<<52)
+	if gcx_turned(q:, whole: 9223372036854775808, part: 0.0)!=0.0001220703125: return false
+	return gcx_replay_spring(data)
+
+// The two development faults must differ from the exact solver. Check the
+// one-step switch before giving the reducer a potentially huge tick.
+fn gcx_fault_switches() -> bool:
+	facets fuel
+	var s=gcx_spring_new(value: 1.0, stiffness: 1.0, damping: 0.0, mass: 1.0)
+	s.target=0.0
+	let exact=gcx_at(s:, now: 1, phase: 0.0, hz: 1)
+	let stepped=gcx_at_seeded(s:, now: 1, phase: 0.0, hz: 1, seed: 13)
+	let zero: f32=0.0
+	let negative: f32= -1.0
+	if stepped.value!=zero or stepped.velocity!=negative or exact.value==stepped.value: return false
+	let long=gcx_at(s:, now: 1152921504606846977, phase: 0.0, hz: 1)
+	let loss=gcx_at_seeded(s:, now: 1152921504606846977, phase: 0.0, hz: 1, seed: 19)
+	if long.value==loss.value and long.velocity==loss.velocity: return false
+	// With a=5/16, w0=3/16 and beta=1/4, the branch boundary is exactly tick one.
+	// Cancel the rounded displacement to preserve its low bits in the result.
+	let offset=gcx_decay(-0.0625)*(1.0-gcx_decay(-0.5))*2.0
+	s=gcx_spring_new(value: f64_to_f32(-offset), stiffness: 0.03515625, damping: 0.625, mass: 1.0)
+	s.velocity=1.0
+	let at_half=gcx_at(s:, now: 1, phase: 0.0, hz: 1)
+	return at_half.value==f64_to_f32(f32_to_f64(s.target)+offset)

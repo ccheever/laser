@@ -7,13 +7,15 @@ import platform
 import re
 import subprocess
 import sys
-from assemble import assemble, here, scratch
+from assemble import assemble, here, scratch, integrated
 from workspace import prepare, dependency_paths
 from integrate import integrate
 import line_cases
 import parts
 import scan
 import retire
+import groups
+import schema
 
 laser = os.environ["LASER"]
 rust_pin = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -23,7 +25,7 @@ assert os.environ.get("EXACT3_PIN", rust_pin) == rust_pin
 def compiler_pin():
     if "KPORT" in os.environ:
         return (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip()
-    return os.environ.get("LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+    return os.environ["LASER_PIN"]
 
 
 pin = compiler_pin()
@@ -132,6 +134,12 @@ def budget_probe():
 
 def main():
     evidence.write_text('{"ok":false,"reason":"check not completed"}\n')
+    rustc = run("rustc", "--version").strip()
+    assert rustc.startswith("rustc 1.100.1 "), rustc
+    combined = groups.check(run)
+    combined["schema"] = schema.check(run)
+    combined["commands"] = commands.copy()
+    commands.clear()
     counts = record()
     source = assemble()
     tests = replay(source, counts)
@@ -183,7 +191,9 @@ def main():
         mutants[name] = test(tests.replace(old, new), name, True)
     replay_commands = commands.copy()
     commands.clear()
+    integrated()
     lean = build()
+    lean["paragraph_owner"] = groups.paragraph(run)
     lean["retirement"] = retire.build(run)
     lean["owner"] = parts.owner(run)
     lean["sibling"] = parts.sibling(run)
@@ -204,7 +214,7 @@ def main():
     probe = budget_probe()
     assert pin == compiler_pin()
     results = dict(
-        ok=True, scope="core implementation only", crate="exact-text",
+        ok=True, scope="core, group checks and joined build", combined=combined, rustc=rustc, crate="exact-text",
         compiler_pin=pin, rust_pin=rust_pin, host=platform.platform(),
         compiler_probes=dict(commands=commands, tiny_arena=probe),
         rungs={
@@ -215,6 +225,8 @@ def main():
                               for name in counts}),
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
+                                "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+                                "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
                                 "page accounting and addressing", "table chunk sizes and charges",
                                 "inline or queued page retirement"]),
         })

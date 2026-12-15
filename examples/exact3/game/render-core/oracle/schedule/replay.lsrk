@@ -226,3 +226,22 @@ pub fn test_rc_reject_bad_buffers() -> bool:
 	var p=rc_scheduled_pass_color()
 	if rc_scheduled_pass_clear(edit p:, present: 1, depth: 2, red: 1, green: 2, blue: 3, alpha: 4): return false
 	return t[0]==1 and p.clear_depth==1
+
+pub fn test_rc_last_and_undeclared() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32,13]=fixed_new()
+	var m: FixedArray[u32,16]=fixed_new()
+	var c: FixedArray[u32,68]=fixed_new()
+	var t: FixedArray[u32,22]=fixed_new()
+	d[0]=4
+	d[10]=1
+	d[11]=1
+	if rc_fitted_camera(declared: d.as_slice(), n: 3, matrix: m.as_slice(), edit cameras: c.as_mut_slice())!=0: return false
+	if c[51]!=1: return false
+	d[0]=3
+	if rc_fitted_camera(declared: d.as_slice(), n: 3, matrix: m.as_slice(), edit cameras: c.as_mut_slice())!=4: return false
+	d[12]=1
+	if rc_fitted_push_tile(declared: d.as_slice(), n: 3, matrix: m.as_slice(), x: 0,y: 0,width: 1,height: 1,edit tiles: t.as_mut_slice())!=5: return false
+	d[0]=5
+	if rc_fitted_push_tile(declared: d.as_slice(), n: 3, matrix: m.as_slice(), x: 0,y: 0,width: 1,height: 1,edit tiles: t.as_mut_slice())!=5: return false
+	return t[0]==0

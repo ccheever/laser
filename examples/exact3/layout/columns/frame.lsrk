@@ -167,6 +167,7 @@ fn lc_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit run
 		frame.answers+=1
 		col.reach=cut.reach
 		col.more=cut.stop.at.valid
+		if lc_more(column: cut.at.column,more: col.more)!=0: return 906
 		col.next=lc_next(cut:,opened:)
 		if col.more: frame.tail=lc_converge(boxes:,frame:,old:,opened:,next: col.next)
 	col.first=places.len
@@ -179,6 +180,8 @@ fn lc_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit run
 	col.n=places.len-col.first
 	if taken==0: frame.placed+=col.n
 	if not cols.push(col): return LC_FULL
+	let overflow=lc_more(column: frame.column,more: col.more)
+	if overflow!=0: return overflow
 	if col.more:
 		frame.column+=1
 		frame.at=col.next

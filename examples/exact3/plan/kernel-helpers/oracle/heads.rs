@@ -58,6 +58,9 @@ fn cases(rows: &[Row], root: &[u32], blocks: &[Option<bool>], at: Option<u32>) {
 }
 pub fn all() {
     use P::*;
+    for (i, (field, _)) in Head::default().fields().iter().enumerate() {
+        emit("field", b"", i as u64, field.as_bytes());
+    }
     cases(&[], &[], &[], Some(0));
     let head = |name| row(N::Head, &[], &[(HeadTitle, name)]);
     for status in [-1, 0, 404, 65535, 65536] {

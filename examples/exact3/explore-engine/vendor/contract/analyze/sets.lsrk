@@ -1,0 +1,97 @@
+// Sorted intrusive lists. Index zero terminates a list. Each row lends
+// one spare word per list, leaving the input and names immutable.
+fn ca_before(x: Slice[u8], a,b: u32) -> bool:
+	facets no_gc, fuel
+	let n=ca_len(x:, i: a)
+	let m=ca_len(x:, i: b)
+	for i in 0..<n:
+		if i>=m: return false
+		let v=x[a+25+i]
+		let u=x[b+25+i]
+		if v!=u: return v<u
+	return n<m
+
+fn ca_add(x: Slice[u8], edit w: Slice[u32], set,item: u32) -> bool:
+	facets no_gc, fuel
+	var prev=set
+	while w[prev]!=0:
+		let other=w[prev]
+		if ca_same(x:, a: item, b: other): return false
+		if ca_before(x:, a: item, b: other): break
+		prev=other+set
+	w[item+set]=w[prev]
+	w[prev]=item
+	return true
+
+fn ca_names(x: Slice[u8], w: Slice[u32], set: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var i=w[set]
+	while i!=0:
+		p=ca_byte(edit d:, p:, v: 1)
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_byte(edit d:, p:, v: 0)
+		i=w[i+set]
+	p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_slot(x: Slice[u8], c,key: u32) -> u32:
+	facets no_gc, fuel
+	let state=ca_find(x:, root: c, tag: CA_STATE, key:)
+	if state!=0: return state
+	return ca_find(x:, root: c, tag: CA_MUTATION, key:)
+
+fn ca_clear(x: Slice[u8], root,offset: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: root)
+	while i!=0:
+		w[i+offset]=0
+		i=ca_next(x:, i:)
+	return true
+
+fn ca_nav(x: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	return ca_in(x:, i:, names: b"go|push|pop|back|open|replace|select")
+
+fn ca_focus(x: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	return ca_in(x:, i:, names: b"focus|blur|showModal|closeModal|openPopover|closePopover")
+
+// Reachable derives use a work list. Shared-read collection intentionally
+// follows the footprint pass's unscoped operands. Property reads are scoped.
+fn ca_read_set(x: Slice[u8], c,root: u32, scoped: bool, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let reset=ca_clear(x:, root: c, offset: 18, edit w:)
+	var a=root
+	var pending: u32=0
+	while a!=0:
+		var i=ca_start(x:, i: a)
+		while i<ca_end(x:, i: a):
+			let tag=ca_tag(x:, i:)
+			if tag==CA_IDENT and (not scoped or ca_bound(x:, i:, stop: a, mode: 0)==0):
+				let slot=ca_slot(x:, c:, key: i)
+				if slot!=0:
+					let inserted=ca_add(x:, edit w:, set: 11, item: slot)
+				else if not scoped and (ca_find(x:, root: c, tag: CA_PROP, key: i)!=0 or ca_find(x:, root: c, tag: CA_INJECT, key: i)!=0):
+					let shared=ca_add(x:, edit w:, set: 5, item: i)
+				else:
+					let def=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+					if def!=0 and w[def+18]==0:
+						w[def+18]=1
+						w[def+19]=pending
+						pending=def
+			if not scoped and tag==CA_INVOKE:
+				if ca_in(x:, i:, names: b"performanceNow|exactTime"): w[12]=w[12]|8
+				if ca_nav(x:, i:):
+					let verb=ca_add(x:, edit w:, set: 9, item: i)
+			i=ca_start(x:, i:)
+		a=pending
+		if a!=0: pending=w[a+19]
+	return true
+
+fn ca_expr_read_slots(x: Slice[u8], c: u32, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	w[11]=0
+	let marked=ca_read_set(x:, c:, root: ca_first(x:, root: 1, tag: CA_READ), scoped: true, edit w:)
+	return ca_names(x:, w:, set: 11, edit d:, pos: 0)
+

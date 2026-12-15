@@ -1,0 +1,52 @@
+fn cl_column_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var temp: FixedArray[u32, 256]=fixed_new()
+	let n=src.len-3
+	for i in 0..<n: temp[i]=src[i+3]
+	let rc=cl_columns_install(core_driver: src[0]!=0, edit plan: temp.as_mut_slice().take_mut(n))
+	if rc!=0:
+		dst[0]=rc
+		return 0
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let size=cl_columns_query(plan: temp.as_slice().take(n), id: src[1], rem_bits: src[2], edit dst: empty.as_mut_slice().take_mut(0))
+	if size==0:
+		dst[0]=0
+		return 0
+	if size!=dst.len-1: return 2
+	var output: FixedArray[u32, 128]=fixed_new()
+	let actual=cl_columns_query(plan: temp.as_slice().take(n), id: src[1], rem_bits: src[2], edit dst: output.as_mut_slice().take_mut(size))
+	if size!=actual: return 3
+	dst[0]=1
+	for i in 0..<size: dst[i+1]=output[i]
+	return 0
+
+pub fn test_cl_directory() -> bool:
+	facets fuel
+	var plan: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if cl_columns_install(core_driver: true, edit plan: plan.as_mut_slice().take_mut(0))!=1: return false
+	plan[0]=3
+	if cl_columns_install(core_driver: true, edit plan: plan.as_mut_slice())!=1: return false
+	plan[0]=2
+	if cl_columns_install(core_driver: true, edit plan: plan.as_mut_slice())!=1: return false
+	plan[1]=3
+	plan[3]=2
+	if cl_columns_install(core_driver: true, edit plan: plan.as_mut_slice())!=1: return false
+	plan[3]=5
+	plan[4]=1
+	if cl_columns_install(core_driver: true, edit plan: plan.as_mut_slice())!=1 or plan[2]!=0: return false
+	plan[4]=0
+	plan[0]=1
+	if cl_columns_install(core_driver: true, edit plan: plan.as_mut_slice())!=1: return false
+	plan[0]=2
+	if cl_columns_install(core_driver: true, edit plan: plan.as_mut_slice())!=0: return false
+	if cl_columns_query(plan: plan.as_slice(), id: 3, rem_bits: 0, edit dst: dst.as_mut_slice())!=3: return false
+	plan[4]=4
+	if cl_columns_query(plan: plan.as_slice(), id: 3, rem_bits: 0, edit dst: dst.as_mut_slice())!=1: return false
+	plan[4]=6
+	if cl_columns_query(plan: plan.as_slice(), id: 3, rem_bits: 0, edit dst: dst.as_mut_slice())!=1: return false
+	plan[2]=4
+	if cl_columns_query(plan: plan.as_slice(), id: 3, rem_bits: 0, edit dst: dst.as_mut_slice())!=1: return false
+	plan[0]=3
+	if cl_columns_query(plan: plan.as_slice(), id: 3, rem_bits: 0, edit dst: dst.as_mut_slice())!=1: return false
+	return cl_columns_query(plan: plan.as_slice().take(0), id: 0, rem_bits: 0, edit dst: dst.as_mut_slice())==1

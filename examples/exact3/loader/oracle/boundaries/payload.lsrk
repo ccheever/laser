@@ -1,0 +1,69 @@
+pub fn test_loader_payload_loan() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u8, 64]=fixed_new()
+	var f: FixedArray[u32, 4]=fixed_new()
+	f[1]=1
+	f[2]=1
+	f[3]=3
+	var small: FixedArray[u8, 1]=fixed_new()
+	if loader_pack(status: 203, text: b"xok", body: b"abc", fields: f.as_slice(), edit dst: small.as_mut_slice())!=34: return false
+	if small[0]!=0: return false
+	let n=loader_pack(status: 203, text: b"xok", body: b"abc", fields: f.as_slice(), edit dst: s.as_mut_slice())
+	var a: FixedArray[u32, 6]=fixed_new()
+	if loader_unpack(src: s.as_slice().take(as_u32(n)), edit dst: a.as_mut_slice())!=6: return false
+	if a[0]!=203 or a[1]!=31 or a[2]!=28 or a[5]!=31: return false
+	if s[28]!=120 or s[29]!=111 or s[30]!=107 or s[31]!=97 or s[32]!=98 or s[33]!=99: return false
+	s[12]=64
+	return loader_unpack(src: s.as_slice(), edit dst: a.as_mut_slice())==0
+
+pub fn test_loader_payload_lengths() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 28]=fixed_new()
+	var short: FixedArray[u8, 27]=fixed_new()
+	if loader_pack(status: 200, text: b"", body: b"", fields: f.as_slice(), edit dst: short.as_mut_slice())!=28 or short[0]!=0: return false
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	var result: FixedArray[u32, 6]=fixed_new()
+	if loader_pack(status: 200, text: b"", body: b"", fields: f.as_slice(), edit dst: dst.as_mut_slice())!=28: return false
+	if loader_unpack(src: dst.as_slice(), edit dst: tiny.as_mut_slice())!=6: return false
+	if loader_unpack(src: dst.as_slice(), edit dst: result.as_mut_slice())!=6 or result[5]!=28: return false
+	dst[12]=27
+	if loader_unpack(src: dst.as_slice(), edit dst: result.as_mut_slice())!=0: return false
+	dst[12]=28
+	dst[4]=3
+	if loader_unpack(src: dst.as_slice(), edit dst: result.as_mut_slice())!=0: return false
+	dst[4]=8
+	if loader_unpack(src: dst.as_slice(), edit dst: result.as_mut_slice())!=0: return false
+	dst[4]=0
+	dst[8]=29
+	if loader_unpack(src: dst.as_slice(), edit dst: result.as_mut_slice())!=0: return false
+	dst[8]=15
+	if loader_unpack(src: dst.as_slice(), edit dst: result.as_mut_slice())!=0: return false
+	dst[8]=12
+	if loader_unpack(src: dst.as_slice().take(11), edit dst: result.as_mut_slice())!=0: return false
+	return loader_unpack(src: dst.as_slice().take(12), edit dst: result.as_mut_slice())==2
+
+pub fn test_loader_payload_fields() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 4]=fixed_new()
+	var one: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	f[1]=3
+	f[2]=3
+	f[3]=3
+	if loader_merge(old: b"Age", fresh: b"tag", before: f.as_slice(), after: f.as_slice(), seed: 0, edit order: one.as_mut_slice())!=4294967295: return false
+	if loader_merge(old: b"Age", fresh: b"tag", before: f.as_slice(), after: f.as_slice(), seed: 0, edit order: order.as_mut_slice())!=1 or order[0]!=1: return false
+	if loader_merge(old: b"Age", fresh: b"tag", before: f.as_slice(), after: f.as_slice(), seed: 18, edit order: order.as_mut_slice())!=2 or order[0]!=0 or order[1]!=1: return false
+	if loader_merge(old: b"tag", fresh: b"TAG", before: f.as_slice(), after: f.as_slice(), seed: 0, edit order: order.as_mut_slice())!=1 or order[0]!=1: return false
+	f[1]=8
+	f[2]=8
+	f[3]=10
+	let text=b"Location/x"
+	let base=b"http://a"
+	if loader_targets(base:, text:, fields: f.as_slice(), cursor: 0, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())!=1 or one[0]!=9: return false
+	if loader_targets(base:, text:, fields: f.as_slice(), cursor: 1, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())!=2 or one[0]!=10: return false
+	if not loader_eq(s: dst.as_slice().take(one[0]), pat: b"http://a/x"): return false
+	if loader_targets(base:, text: b"Whatever/x", fields: f.as_slice(), cursor: 1, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())!=4294967295: return false
+	if loader_targets(base:, text: b"Location//", fields: f.as_slice(), cursor: 1, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())!=4294967295: return false
+	return loader_targets(base:, text:, fields: f.as_slice(), cursor: 2, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())==4294967295

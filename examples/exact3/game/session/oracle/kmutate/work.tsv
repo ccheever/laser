@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+work.lsrk	5	1	now<previous	false	refused	1	if now<previous: return now
+work.lsrk	5	1	<	<=	refused	1	if now<previous: return now
+work.lsrk	5	1	now<previous	true	refused	1	if now<previous: return now
+work.lsrk	6	2	-	+	refused	1	return now-previous
+work.lsrk	10	1	==	!=	refused	1	if op==0:
+work.lsrk	10	1	op==0	true	refused	1	if op==0:
+work.lsrk	10	1	op==0	false	refused	1	if op==0:
+work.lsrk	11	2	+	-	refused	1	w.visits=w.visits+1
+work.lsrk	12	2	+	-	refused	1	w.lookups=w.lookups+1
+work.lsrk	13	1	==	!=	refused	1	else if op==1: w.lookups=w.lookups+1
+work.lsrk	13	1	op==1	false	refused	1	else if op==1: w.lookups=w.lookups+1
+work.lsrk	13	1	op==1	true	refused	1	else if op==1: w.lookups=w.lookups+1
+work.lsrk	13	2	+	-	refused	1	else if op==1: w.lookups=w.lookups+1
+work.lsrk	14	1	op==2	false	refused	1	else if op==2: w.callbacks=w.callbacks+1
+work.lsrk	14	1	==	!=	refused	1	else if op==2: w.callbacks=w.callbacks+1
+work.lsrk	14	1	op==2	true	refused	1	else if op==2: w.callbacks=w.callbacks+1
+work.lsrk	14	2	+	-	refused	1	else if op==2: w.callbacks=w.callbacks+1
+work.lsrk	15	1	op==3	false	refused	1	else if op==3:
+work.lsrk	15	1	op==3	true	refused	1	else if op==3:
+work.lsrk	15	1	==	!=	refused	1	else if op==3:
+work.lsrk	16	3	0	1	refused	1	w.seen_cmp=0
+work.lsrk	18	1	op==4	false	refused	1	else if op==4:
+work.lsrk	18	1	op==4	true	refused	1	else if op==4:
+work.lsrk	18	1	==	!=	refused	1	else if op==4:
+work.lsrk	18	3	4	3	refused	1	else if op==4:
+work.lsrk	19	2	+	-	refused	1	w.comparisons=w.comparisons+gs_delta(now: comparisons, previous: w.seen_cmp)
+work.lsrk	20	2	+	-	refused	1	w.shifts=w.shifts+gs_delta(now: shifts, previous: w.seen_shift)
+work.lsrk	23	1	==	!=	refused	1	else if op==5: w.visits=w.visits+1
+work.lsrk	23	1	op==5	true	refused	1	else if op==5: w.visits=w.visits+1
+work.lsrk	23	1	op==5	false	refused	1	else if op==5: w.visits=w.visits+1
+work.lsrk	23	2	+	-	refused	1	else if op==5: w.visits=w.visits+1
+work.lsrk	24	1	false	true	refused	1	else: return false
+work.lsrk	25	1	true	false	refused	1	return true
+work.lsrk	29	1	dst.len<7	true	refused	1	if dst.len<7: return false
+work.lsrk	29	1	false	true	refused	1	if dst.len<7: return false
+work.lsrk	29	1	dst.len<7	false	refused	1	if dst.len<7: return false
+work.lsrk	29	1	<	<=	refused	1	if dst.len<7: return false
+work.lsrk	29	3	7	8	refused	1	if dst.len<7: return false
+work.lsrk	36	3	6	7	refused	1	dst[6]=shifts
+work.lsrk	37	1	true	false	refused	1	return true

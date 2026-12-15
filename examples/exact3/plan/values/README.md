@@ -161,32 +161,68 @@ vectors. The shared store now runs through a persistent native owner.
   The dependent test prints a marker after a successful K projection.
   The driver requires the marker in the dependent test output.
 
-The transport assumes Rust inputs fit u32 lengths. Recursive Rust
-marshalling and the temporary copies are costs of this experiment.
-The K traversals use explicit stacks. No test-file coverage is claimed
-outside the four assigned source rows. Keep shipping Rust.
+The Rust transport checks lengths and indices with checked conversions.
+The generated bindings reject a slice wider than u32. A field lookup
+returns PLAN_NONE for a missing field and PLAN_NONE−1 for a refused
+type projection. The Rust adapter panics on the latter. A failed
+typed, conforms or mismatch request also restores the Rust panic.
+Recursive Rust marshalling and temporary copies remain costs of this
+experiment. The K traversals use explicit stacks. Keep shipping Rust.
 
 ## Reproduction
 
-With the lane environment sourced, run `./check.sh` here. Other checkouts
-can set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
-RUST_TREE directly. Use the pinned Rust toolchain, installed dependencies,
-Python 3, Node and an archiver supporting deterministic archives. The
-driver rebuilds the Rust oracle offline, checks its bytes against the
-committed gzip files, replays all three K builds and rejects seeded faults.
-It verifies and builds with Lean, runs the page Wasm module and links
-the standalone native owner library into a scratch copy of exact-plan
-for both Rust suites. The imported build is checked separately. It writes evidence.json. Run `./check.sh bench` for page
-background, list round trip and first mismatch paired samples.
-After a successful check run `./check.sh ownerbench` to time publishing,
-cloning, reading and dropping a shared string both with the generated
-owner directly and with the tested Rust projection adapter.
+Run these commands from the values directory. Set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR and CARGO_TARGET_DIR in the environment. LASER must be
+in the compiler Git checkout or LASER_REPO must identify it. The full
+check needs RUST_TREE pointing to the pinned Exact3 tree and either
+its Git metadata or EXACT3_PIN. Use its pinned Rust toolchain, cached
+Cargo dependencies, a C11 compiler, Python 3.9 or later, Git and Node.
 
-Scaffolding is excluded from coverage. Physical lines from wc include
-873 Rust lines for harvesting and benchmarks, 545 K replay and control
-lines, 39 JavaScript Wasm lines, 292 Python driver and audit lines
-and 16 launcher lines. The adapter has 831 Rust lines, 134 Python
+```sh
+./check.sh build
+./check.sh
+./check.sh bench
+./check.sh ownerbench
+```
+
+The build command works without RUST_TREE. Both checks use temporary
+outputs under CARGO_TARGET_DIR/plan-values-scratch. The full check
+produces values/evidence.json there. The build receipt is under build/.
+The driver leaves tracked evidence in place. For the lead's disposable
+copy that omits evidence.json it also creates that missing file. Copy
+the full receipt back explicitly when publishing fresh evidence.
+
+The full run builds the original Rust library offline and checks all
+harvested bytes against committed gzip fixtures. It verifies with Lean,
+builds standalone, imported and owner variants, runs three-arm K tests,
+checks page Wasm with Node and requires each targeted fault to fail its
+intended test. It links the generated owner into a scratch workspace
+with the unmodified Rust tests. In a separate native diagnostic pass,
+oracle/replay.py --trace counts function entries in generated C and
+rejects unvisited values functions. These counts measure the vector and
+control replay. The dependent projection marker separately shows that
+the Rust dependent entered the K bridge.
+
+For mutation sampling run this from the plan directory with TMPDIR set
+to writable scratch. Use the same command for each owned implementation
+file in values/order and for values/oracle/adapter/owner.lsrk.
+
+```sh
+kmutate values/page.lsrk --root "$PWD" --run 'cd values && python3 oracle/replay.py'
+```
+
+The runner joins only the copy's K sources. It exercises the generated
+owner, all eleven fixture sets and the K controls. See research.md for
+numeric dependency testing and mutation-survivors.tsv for equivalent
+changes. The benchmark commands cover page background, list round trip,
+first mismatch and publication, cloning, reading and dropping a shared
+string. Run ownerbench after the full check with the same target directory.
+
+Scaffolding is excluded from coverage. Physical line counts from wc are
+948 Rust lines for harvesting and benchmarks, 852 K replay and control
+lines, 39 JavaScript Wasm lines, 425 Python driver and audit lines
+and 17 launcher lines. The adapter has 851 Rust lines, 142 Python
 lines including scratch test installation and 17 K owner binding lines.
-Another 179 K lines in bridge.lsrk marshal the integrated calls. Probes
-under repro/ are isolated from the build. ABI exports in production files
-also serve the standalone tests. Generated bindings are build output.
+Another 182 K lines in bridge.lsrk marshal the integrated calls. Probes
+under repro/ are isolated from the build. Generated bindings are build
+output.

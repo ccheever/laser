@@ -1,0 +1,52 @@
+{
+  "pins": {
+    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "source_sha256": "bc94c6db89239e404db15efb98bc98755e91c41898927c357a90bb7030b58f2e",
+  "vectors_sha256": "3fded5c092ac224b15f084b65b5e08020bec73827fefe85a477e3edf460cbbba",
+  "rung1": {
+    "commands": [
+      "laser verify catalog.lsrk --lean",
+      "laser build catalog.lsrk --release --lean --static-lib libcatalog.a",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_tags_* (each test)"
+    ],
+    "approved": 620,
+    "residual": 455
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style",
+      "rustc -O capture.rs (see capture.py)",
+      "./capture",
+      "laser test test.lsrk",
+      "node oracle/wasm.js 224",
+      "laser test mutant.lsrk"
+    ],
+    "tests": 224,
+    "wasm_tests": 224,
+    "mutations_refused": 61,
+    "vectors": {
+      "host": 19,
+      "link": 42,
+      "tag": 120,
+      "attr": 804,
+      "rename": 204,
+      "list": 88,
+      "wrap": 32,
+      "flex": 24,
+      "multicol": 12,
+      "html": 40,
+      "prop": 326,
+      "valued": 520,
+      "head": 7,
+      "style": 70,
+      "para": 9,
+      "spell": 102,
+      "role": 162
+    }
+  }
+}

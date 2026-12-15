@@ -26,10 +26,13 @@ fn placed(d: &[i32]) -> PlacedChild {
     }
 }
 impl Bridge {
-    fn install(&mut self, a: &FragmentArena, i: u32) {
+    fn install(&mut self, a: &FragmentArena, i: u32, retained: bool) {
         let mut d = [0; 20];
         let kind = self.session.piece(0, i, &mut d).unwrap();
         let mut id = FragmentId(d[0] as u32);
+        if cfg!(debug_assertions) && retained {
+            protocol(k::lc_host_check(22, 0, a.contains(id)).unwrap());
+        }
         if kind != 0 {
             let mut f = (*a.get(id)).clone();
             f.index = d[1] as u32;
@@ -101,7 +104,7 @@ impl Bridge {
         }
         let range = d[0] as u32..d[1] as u32;
         for i in range.clone() {
-            self.install(c.arena, i)
+            self.install(c.arena, i, d[4] != 0)
         }
         for i in range {
             let id = self.session.release(0, i).unwrap();
@@ -129,25 +132,35 @@ impl Bridge {
         self.session.placed(0, i, original, &mut row).unwrap();
         placed(&row)
     }
-    fn column(&mut self, i: u32) -> RecordedColumn {
+    fn column(&mut self, i: u32) -> Result<RecordedColumn, LayoutRefusal> {
         let mut r = [0; 4];
         let len = self.session.column(0, i, &mut r).unwrap();
-        let next = (len != 0).then(|| {
+        if len == u32::MAX {
+            return Err(LayoutRefusal::UnsupportedSpace);
+        }
+        let next = if len != 0 {
             let mut bytes = vec![0; len as usize];
-            assert!(self.session.encode(0, i, &mut bytes).unwrap());
-            bytes
-        });
-        let pieces = (0..r[1])
-            .map(|j| self.placement((j + r[0]) as u32, true))
-            .collect();
-        RecordedColumn {
+            if !self.session.encode(0, i, &mut bytes).unwrap() {
+                return Err(LayoutRefusal::UnsupportedSpace);
+            }
+            Some(bytes)
+        } else {
+            None
+        };
+        let start = r[0].cast_unsigned();
+        let end = start
+            .checked_add(r[1].cast_unsigned())
+            .ok_or(LayoutRefusal::UnsupportedSpace)?;
+        let pieces = (start..end).map(|j| self.placement(j, true)).collect();
+        Ok(RecordedColumn {
             pieces,
             next,
             start: U::from_raw(r[2]),
             reach: U::from_raw(r[3]),
-        }
+        })
     }
-    pub(super) fn publish(&mut self, c: &StepContext<'_>, d: &[i32]) {
+    pub(super) fn publish(&mut self, c: &StepContext<'_>, d: &[i32]) -> Result<(), LayoutRefusal> {
+        protocol(k::lc_host_check(21, 0, c.key.is_some()).unwrap());
         let s = c.tree.style(c.node);
         let size = LayoutSize {
             width: self.metrics.used(0, ZERO),
@@ -211,13 +224,20 @@ impl Bridge {
             ..Default::default()
         });
         self.session.publish(0, id.0).unwrap();
-        let record = (d[18] != 0).then(|| ColumnRecord {
-            node: c.node,
-            content: self.content,
-            column_width: self.width,
-            block_size: U::from_raw(d[11]),
-            columns: (0..d[15] as u32).map(|i| self.column(i)).collect(),
-        });
+        let record = if d[18] != 0 {
+            Some(ColumnRecord {
+                node: c.node,
+                content: self.content,
+                column_width: self.width,
+                block_size: U::from_raw(d[11]),
+                columns: (0..d[15].cast_unsigned())
+                    .map(|i| self.column(i))
+                    .collect::<Result<_, _>>()?,
+            })
+        } else {
+            None
+        };
         c.arena.set_column_record(c.node, record);
+        Ok(())
     }
 }

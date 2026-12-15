@@ -1,0 +1,87 @@
+fn ss_hint(words: Slice[u8],pool: Slice[u8],key: u64,edit dst: Slice[u8]) -> u32:
+	if key==SS_NONE: return 0
+	let needle=pool.tail(as_u32(key)).take(sw_len(key))
+	for j in 0..<2:
+		var start: u32=0
+		for i in 0..<words.len:
+			if words[i]!=124: continue
+			let candidate=words.tail(start).take(i-start)
+			if ss_edit(a: needle,b: candidate,fold: j==1):
+				return ss_format_did_you_mean(s: candidate,edit dst:)
+			start=i+1
+	return 0
+
+fn ss_series_hint(t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let variable=ss_jstr(t:,pool:,name: b"var")
+	let tables=as_u32(p[2])
+	for j in 0..<4:
+		var key=ss_jstr(t:,pool:,name: b"from")
+		if j==1: key=ss_jstr(t:,pool:,name: b"to")
+		if j==2: key=ss_jstr(t:,pool:,name: b"x")
+		if j==3: key=ss_jstr(t:,pool:,name: b"y")
+		if key==SS_NONE: continue
+		for k in 0..<tables:
+			let at=as_u32(p[81+k*2])
+			let cols=as_u32(a[at+1])
+			for i in 0..<cols:
+				if not sw_same(b: pool,a: a[at+2+i],d: key): continue
+				var c=sw_io()
+				let _=sw_text(edit b: dst,edit c:,t: b"did you mean '")
+				let _=sw_copy(edit b: dst,edit c:,src: pool,s: a[at])
+				let _=sw_byte(edit b: dst,edit c:,v: 91)
+				if variable==SS_NONE:
+					let _=sw_byte(edit b: dst,edit c:,v: 105)
+				else:
+					let _=sw_copy(edit b: dst,edit c:,src: pool,s: variable)
+				let _=sw_text(edit b: dst,edit c:,t: b"].")
+				let _=sw_copy(edit b: dst,edit c:,src: pool,s: key)
+				let _=sw_text(edit b: dst,edit c:,t: b"'?")
+				if c.err==0: return c.p
+	return 0
+
+fn ss_style_hint(t: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=ss_key(t:,pool:,at: 0,name: b"style")
+	if at==0 or t[at+1]!=7: return 0
+	var i=at+3
+	while i<as_u32(t[at]):
+		let key=t[i+2]
+		let field=sw_lookup(t: SW_FIELDS,name: pool.tail(as_u32(key)).take(sw_len(key)))
+		if field==255: return ss_hint(words: SW_FIELDS,pool:,key:,edit dst:)
+		let val=t[i+5]
+		if t[i+4]!=2: return 0
+		if sw_style_name(field:,name: pool.tail(as_u32(val)).take(sw_len(val)))==255:
+			if field==0: return ss_hint(words: SW_SURFACE,pool:,key: val,edit dst:)
+			if field==1: return ss_hint(words: SW_TONE,pool:,key: val,edit dst:)
+			if field==2: return ss_hint(words: SW_EMPHASIS,pool:,key: val,edit dst:)
+			if field==5: return ss_hint(words: SW_ALIGN,pool:,key: val,edit dst:)
+			return ss_hint(words: SW_SPACING,pool:,key: val,edit dst:)
+		i=as_u32(t[i+3])
+	return 0
+
+// Reuse the rejected JSON tape before the next line reclaims its pool.
+@export_abi
+pub fn ss_diagnostic(r: u64,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8],edit spans: Slice[u64]) -> u32:
+	let code=as_u32(r)
+	if code<3 or code==8 or spans.len<2 or t.len<3: return 0
+	let op=ss_jstr(t:,pool:,name: b"op")
+	if op==SS_NONE: return 0
+	spans[0]=op
+	let word=pool.tail(as_u32(op)).take(sw_len(op))
+	if code==4: return ss_hint(words: SS_CANONICAL_OPS,pool:,key: op,edit dst:)
+	if code==5 or code==6:
+		let key=t[as_u32(r>>32)+2]
+		spans[1]=key
+		if code==5: return 0
+		var buf: FixedArray[u8,192]=fixed_new()
+		let n=ss_suggest_field(op: word,key: pool.tail(as_u32(key)).take(sw_len(key)),edit dst: buf.as_mut_slice())
+		if n==0: return 0
+		return ss_format_did_you_mean(s: buf.as_slice().take(n),edit dst:)
+	if code==10:
+		let key=ss_jstr(t:,pool:,name: b"kind")
+		if sw_lookup(t: SS_CANONICAL_OPS,name: word)==1: return ss_hint(words: SS_CANONICAL_CELL_KINDS,pool:,key:,edit dst:)
+		return ss_hint(words: SW_KINDS,pool:,key:,edit dst:)
+	if code==11 and sw_lookup(t: SS_CANONICAL_OPS,name: word)==5: return ss_series_hint(t:,p:,a:,pool:,edit dst:)
+	if code==14: return ss_style_hint(t:,pool:,edit dst:)
+	if code==15: return ss_hint(words: SW_FMTS,pool:,key: ss_jstr(t:,pool:,name: b"fmt"),edit dst:)
+	return 0

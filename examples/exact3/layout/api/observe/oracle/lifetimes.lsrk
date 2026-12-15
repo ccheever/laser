@@ -1,0 +1,125 @@
+pub fn test_la_obs_lifetime() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 74]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	row[5]=7
+	row[6]=8
+	row[7]=1
+	row[10]=3
+	row[11]=1
+	row[13]=4294967301
+	row[16]=21
+	row[23]=5
+	row[25]=2
+	row[35]=1
+	row[36]=23
+	row[43]=7
+	if la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(18), mode: 0): return false
+	if row[7]!=1: return false
+	if not la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 0): return false
+	if row[5]!=0 or row[6]!=0 or row[7]!=0 or row[10]!=3 or ops[2]!=5: return false
+	if ops[3]!=4294967317 or ops[4]!=8589934597 or ops[5]!=4294967319 or ops[6]!=8589934599 or ops[7]!=8589934597: return false
+	if not la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 3): return false
+	if row[10]!=0 or row[11]!=0 or row[13]!=0 or ops[2]!=5: return false
+	if ops[3]!=12884901911 or ops[4]!=17179869191 or ops[5]!=12884901909 or ops[6]!=17179869189 or ops[7]!=17179869189: return false
+	if not la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 3): return false
+	return ops[2]==0
+
+pub fn test_la_obs_pending_and_mismatch() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 74]=fixed_new()
+	var e: FixedArray[u64, 28]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	if la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice().take(27), edit ops: ops.as_mut_slice()): return false
+	e[18]=1
+	if la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	e[18]=0
+	e[10]=1
+	e[11]=1
+	e[15]=5
+	e[19]=2
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	if ops[2]!=3: return false
+	e[15]=6
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=0 or ops[2]!=0 or r[3]!=6: return false
+	e[21]=LA_OBS_SOME
+	e[22]=87
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=1 or ops[2]!=4 or r[4]!=87: return false
+	e[21]=0
+	e[27]=1
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	return ops[0]==1 and ops[2]==0 and r[10]==1
+
+pub fn test_la_obs_short_summary() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 26]=fixed_new()
+	return not la_parent_summary_eq(style: a.as_slice(), a: a.as_slice().take(25), b: a.as_slice().take(25))
+
+pub fn test_la_obs_audit_order() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 42]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	rows[1]=4294967298
+	rows[15]=4294967298
+	rows[29]=8589934593
+	let _=la_obs_order(rows: rows.as_slice(), edit order: order.as_mut_slice())
+	if order[0]!=28 or order[1]!=0 or order[2]!=14: return false
+	var counts: FixedArray[u64, 4]=fixed_new()
+	counts[1]=12
+	counts[2]=8
+	counts[3]=2
+	var dst: FixedArray[u8, 180]=fixed_new()
+	var pos: u64=0
+	let _=la_obs_audit(edit dst: dst.as_mut_slice(), edit pos:, counts: counts.as_slice(), owners: order.as_slice().take(0), queued: 9)
+	let want=b"references without their owners [(FragmentId(0), 12, 0), (FragmentId(8), 2, 0)]; owners of no fragment []; releases queued 9\n"
+	if pos!=as_u64(want.len): return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn la_obs_dump_probe(meta, length, questions, counts, capacity, tag: u32) -> u64:
+	facets fuel
+	var m: FixedArray[u64, 29]=fixed_new()
+	var rows: FixedArray[u64, 14]=fixed_new()
+	rows[0]=as_u64(tag)
+	var order: FixedArray[u32, 1]=fixed_new()
+	var owners: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let blank=empty.as_slice().take(0)
+	let s=m.as_slice()
+	return la_layout_job_state_text(m: s.take(meta), rows: rows.as_slice().take(length), questions: s.take(questions), counts: s.take(counts), checks: s.take(0), pending: blank, held: blank, data: b"", edit order: order.as_mut_slice(), edit owners: owners.as_mut_slice().take_mut(capacity), edit dst: dst.as_mut_slice())
+
+pub fn test_la_obs_dump_limits() -> bool:
+	facets fuel
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 0, capacity: 2, tag: 4)==0: return false
+	if la_obs_dump_probe(meta: 28, length: 14, questions: 0, counts: 0, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 13, questions: 0, counts: 0, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 1, counts: 0, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 1, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 0, capacity: 1, tag: 4)!=0: return false
+	return la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 0, capacity: 2, tag: 5)==0
+
+pub fn test_la_obs_txn_bits() -> bool:
+	facets fuel
+	if la_obs_dirty_range(first: 3, end: 9)!=12884901897: return false
+	if not la_obs_clone_list(len: 7, old: 7) or la_obs_clone_list(len: 8, old: 7): return false
+	for flags in 0..<8:
+		var row: FixedArray[u64, 74]=fixed_new()
+		var e: FixedArray[u64, 28]=fixed_new()
+		var ops: FixedArray[u64, 19]=fixed_new()
+		row[0]=1
+		row[3]=8
+		row[10]=1
+		row[13]=LA_OBS_SOME
+		e[10]=1
+		e[11]=1
+		e[15]=9
+		e[19]=2
+		e[26]=as_u64(flags)
+		if not la_layout_job_record_observation(edit row: row.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+		if row[3]!=9 or ops[2]!=0: return false
+		if (ops[0]==2)!=(flags==1): return false
+	return true

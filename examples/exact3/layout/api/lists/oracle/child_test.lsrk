@@ -226,3 +226,52 @@ pub fn test_la_lists_inline_drop() -> bool:
 	for i in 0..<4:
 		if events[i]!=8589934592+as_u64(i): return false
 	return a[0]==2
+
+pub fn test_la_lists_child_views() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 180]=fixed_new()
+	var events: FixedArray[u64, 66]=fixed_new()
+	var list=la_child_list_default()
+	if not la_child_list_is_empty(list) or la_child_list_inline_slice(list): return false
+	if not la_child_list_single_slice(list): return false
+	for i in 0..<33:
+		let item=LaPlacedChild(offset: LaLayoutPoint(x: as_i32(i), y: -3), fragment: i+7)
+		let r=la_child_list_extend(edit a: a.as_mut_slice(), edit list:, arena: 1, item:, edit events: events.as_mut_slice())
+		if r.status!=0 or r.events!=1 or events[0]!=4294967303+as_u64(i): return false
+		if la_child_list_is_empty(list) or la_child_list_len(list)!=i+1: return false
+		if la_child_list_inline_slice(list)!=(i<4) or la_child_list_single_slice(list)!=(i<32): return false
+	var it=la_child_list_iter(list)
+	for i in 0..<33:
+		let got=la_child_list_debug_fmt(a: a.as_slice(), edit it:)
+		if not got.ok or got.value.fragment!=i+7 or got.value.offset.x!=as_i32(i): return false
+	let end=la_child_iter_iterator_next(a: a.as_slice(), edit it:)
+	return not end.ok and it.index==33
+
+pub fn test_la_lists_child_exclusive() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 420]=fixed_new()
+	var events: FixedArray[u64, 210]=fixed_new()
+	var list=la_child_list_default()
+	let item=la_child_empty()
+	for i in 0..<64:
+		let pushed=la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 2, item:, edit events: events.as_mut_slice())
+		if pushed.status!=0: return false
+		if i==4:
+			var short=la_child_list_clone(edit a: a.as_mut_slice(), list:)
+			let blocked=la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 2, item:, edit events: events.as_mut_slice().take_mut(0))
+			if blocked.status!=6 or list.count!=5: return false
+			let _=la_child_forget(edit a: a.as_mut_slice(), edit list: short)
+	var second=la_child_list_clone(edit a: a.as_mut_slice(), list:)
+	var third=la_child_list_clone(edit a: a.as_mut_slice(), list: second)
+	let wrong=la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 1, item:, edit events: events.as_mut_slice())
+	if wrong.status!=3: return false
+	let _=la_child_forget(edit a: a.as_mut_slice(), edit list: second)
+	let blocked=la_child_list_push_retained(edit a: a.as_mut_slice(), edit list:, arena: 2, item:, edit events: events.as_mut_slice())
+	if blocked.status!=6 or list.count!=64: return false
+	let part=la_child_list_clone_prefix(edit a: a.as_mut_slice(), list:, count: 64, arena: 2, edit events: events.as_mut_slice())
+	var prefix=part.list
+	let ok=la_child_list_push(edit a: a.as_mut_slice(), edit list: prefix, arena: 2, item:, edit events: events.as_mut_slice())
+	if ok.status!=0 or prefix.count!=65: return false
+	let _=la_child_forget(edit a: a.as_mut_slice(), edit list: third)
+	let again=la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 2, item:, edit events: events.as_mut_slice())
+	return again.status==0 and list.count==65

@@ -7,11 +7,14 @@
 fn rg_spend(a: Slice[u64],edit b: Slice[u64],charge: u32,n,overflow: u64) -> bool:
 	var receipt: FixedArray[u64,2]=fixed_new()
 	let ok=rg_charge(limit: a[10+charge*2],used: b[charge],needed: n,overflow:,flags: a[0],edit dst: receipt.as_mut_slice())
+	if ok==2:
+		b[4]=2
+		return false
 	b[2]=n
 	b[3]=receipt[0]
 	b[4]=as_u64(charge)
 	b[charge]=receipt[1]
-	return ok
+	return ok==1
 
 fn rg_grid_ok(grid: Slice[u64]) -> bool:
 	facets fuel
@@ -77,16 +80,19 @@ pub fn rg_revise(a,grid,prior: Slice[u64],edit b: Slice[u64]) -> u32:
 		full=units
 	else:
 		if a[14]==0 and not unchecked: return 5
+	if a[5]>RG_MAX-a[4]: return 10
 	if rg_fault(bits: flags,n: 37):
 		base=0
 		stride=1
 		base=a[5]
 	else:
-		base=base+8*%a[5]
+		if a[5]>(RG_MAX-base)/8: overflow=1
+		else: base=base+8*%a[5]
 	if units>(RG_MAX-base)/stride: overflow=1
 	var retained=RG_MAX
 	if overflow==0: retained=base+units*%stride
 	if not rg_spend(a:,edit b:,charge: 1,n: retained,overflow:): return 3
+	if not rg_room(rows: a[5],stride: 1): return 8
 	if a[2]!=0 and rg_fault(bits: flags,n: 25): known=true
 	b[5]=rg_bit(known)
 	b[13]=full
@@ -149,6 +155,7 @@ pub fn rg_accept(grid: Slice[u64],flags,p,old,now: u64,edit b: Slice[u64]) -> u3
 		if y<rg_y(grid[4]): y=rg_y(grid[4])
 		b[10]=rg_pair(x:,y:)
 		return 4
+	if b[5]!=0 and old==RG_MAX: return 6
 	if not stale:
 		if rg_f(now)<rg_f(b[8]): b[8]=now
 		if rg_f(now)>rg_f(b[9]): b[9]=now
@@ -167,6 +174,7 @@ pub fn rg_finish(a: Slice[u64],status: u32,edit b: Slice[u64]) -> u32:
 	if status!=0 and not rg_fault(bits: a[0],n: 19):
 		b[0]=a[11]
 		b[1]=a[13]
+	if status==3 and b[4]==2: return 9
 	return status
 
 // Sort part keys in place, then publish just the distinct prefix.
@@ -210,7 +218,7 @@ pub fn rg_unique(edit a: Slice[u64]) -> u32:
 pub fn rg_dirty(p,flags: u64,field: bool,edit dst: Slice[u64]) -> u32:
 	facets fuel
 	if not field and rg_fault(bits: flags,n: 2):
-		let key=rg_pair(x: shr_arith(rg_x(p),3),y: shr_arith(rg_y(p),3))
+		let key=rg_pair(x: gt_chunk(rg_x(p)),y: gt_chunk(rg_y(p)))
 		for i in 0..<64: dst[i]=rg_within(key:,i:)
 		return 64
 	var lo: i64= -1

@@ -233,7 +233,7 @@ fn sa_why(s: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
 		return n
 	if sa_is(s:, pos: k, word: b"node"):
 		let subject=sa_field(s:, obj: obj, name: b"subject")
-		if subject<s.len and base_literal(s:, start: subject+1, word: b"node ")!=0:
+		if subject<s.len and s.len-subject>=6 and s.eq_at(subject+1, b"node "):
 			n=sa_line(s:, obj: obj, fmt: b"{subject} (", edit dst:, at: n)
 		else:
 			n=sa_line(s:, obj: obj, fmt: b"node {subject} (node {node},\x20", edit dst:, at: n)

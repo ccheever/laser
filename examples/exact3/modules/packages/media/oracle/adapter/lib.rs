@@ -1,20 +1,9 @@
-
-
-
-
-
-
-
-
-
-
-
 pub mod native;
 
 #[cfg(test)]
 mod tests;
 
-use exact_module_door::streams::{LossTolerantRecord};
+use exact_module_door::streams::LossTolerantRecord;
 use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
 use exact_module_schema::*;
 use serde::{Deserialize, Serialize};
@@ -58,65 +47,161 @@ pub enum MediaError {
     Unavailable(String),
 }
 
-
-
-pub const PCM_TAP_CAPACITY:u32=32;
+pub const PCM_TAP_CAPACITY: u32 = 32;
 
 mod kernel;
 use kernel::*;
 pub fn schema() -> ModuleSchema {
- let mut dst=vec![0;16384];
- let n=med_schema(&mut dst).unwrap();
- serde_json::from_slice(&dst[..n as usize]).unwrap()
+    let mut dst = vec![0; 16384];
+    let n = med_schema(&mut dst).unwrap();
+    serde_json::from_slice(&dst[..n as usize]).unwrap()
 }
 
-#[derive(Clone,Default)]
+#[derive(Clone, Default)]
 pub struct MediaReducer;
 impl L1Reducer for MediaReducer {
- fn initial_state(&self)->ReducerState{
- let mut dst=[0;512]; let n=med_initial(&mut dst).unwrap();
- serde_json::from_slice(&dst[..n as usize]).unwrap()
- }
- fn step(&self,state:&ReducerState,input:&ReducerInput,env:&StepEnv)->(ReducerState,Vec<ReducerEffect>){
- let (tag,name,id,payload)=match input {
- ReducerInput::Call{operation,request_id,..}=>(1,operation.as_str(),*request_id,serde_json::Value::Null),
- ReducerInput::Stimulus{kind,payload}=>(2,kind.as_str(),0,payload.clone()),
- ReducerInput::StreamTick{stream_name}=>(3,stream_name.as_str(),0,serde_json::Value::Null),
- _=>(0,"",0,serde_json::Value::Null)
- };
- let [session,durable,data]=[&state.session,&state.durable,&payload].map(|v|serde_json::to_vec(v).unwrap());
- let mut dst=vec![0;1024+4*(session.len()+durable.len()+data.len())];
- loop{
- let n=med_step(tag,name.as_bytes(),id,env.now_ms,env.target.as_str().as_bytes(),&session,&durable,&data,&mut dst).unwrap();
- if n==u32::MAX {dst.resize(dst.len()*2,0);continue}
- let (session,effects)=serde_json::from_slice(&dst[..n as usize]).unwrap();
- return (ReducerState{session,durable:state.durable.clone()},effects)
- }
- }
+    fn initial_state(&self) -> ReducerState {
+        let mut dst = [0; 512];
+        let n = med_initial(&mut dst).unwrap();
+        serde_json::from_slice(&dst[..n as usize]).unwrap()
+    }
+    fn step(
+        &self,
+        state: &ReducerState,
+        input: &ReducerInput,
+        env: &StepEnv,
+    ) -> (ReducerState, Vec<ReducerEffect>) {
+        let (tag, name, id, payload) = match input {
+            ReducerInput::Call {
+                operation,
+                request_id,
+                ..
+            } => (1, operation.as_str(), *request_id, serde_json::Value::Null),
+            ReducerInput::Stimulus { kind, payload } => (2, kind.as_str(), 0, payload.clone()),
+            ReducerInput::StreamTick { stream_name } => {
+                (3, stream_name.as_str(), 0, serde_json::Value::Null)
+            }
+            _ => (0, "", 0, serde_json::Value::Null),
+        };
+        let [session, durable, data] =
+            [&state.session, &state.durable, &payload].map(|v| serde_json::to_vec(v).unwrap());
+        let mut dst = vec![0; 1024 + 4 * (session.len() + durable.len() + data.len())];
+        loop {
+            let n = med_step(
+                tag,
+                name.as_bytes(),
+                id,
+                env.now_ms,
+                env.target.as_str().as_bytes(),
+                &session,
+                &durable,
+                &data,
+                &mut dst,
+            )
+            .unwrap();
+            if n == u32::MAX {
+                dst.resize(dst.len() * 2, 0);
+                continue;
+            }
+            let (session, effects) = serde_json::from_slice(&dst[..n as usize]).unwrap();
+            return (
+                ReducerState {
+                    session,
+                    durable: state.durable.clone(),
+                },
+                effects,
+            );
+        }
+    }
 }
 pub struct CaptureSession(Vec<u64>);
-fn meta(code:u32)->String{let mut b=[0;80];let n=med_metadata(code,&mut b).unwrap();String::from_utf8(b[..n as usize].to_vec()).unwrap()}
-fn result(code:u32)->Result<(),MediaError>{
- match code{0=>Ok(()),1=>Err(MediaError::Destroyed),2=>Err(MediaError::AlreadyRecording),3=>Err(MediaError::NotRecording),4=>Err(MediaError::InvalidConfig(meta(4))),_=>unreachable!()}
+fn meta(code: u32) -> String {
+    let mut b = [0; 80];
+    let n = med_metadata(code, &mut b).unwrap();
+    String::from_utf8(b[..n as usize].to_vec()).unwrap()
 }
-impl CaptureSession{
- pub fn new(cap:u32)->Self{let mut s=vec![0;13];result(med_capture(&mut s,0,cap as u64,0,0,0).unwrap()).unwrap();Self(s)}
- pub fn start_recording(&mut self,a:bool,v:bool,codec:AudioCodec,t:u64)->Result<(),MediaError>{result(med_capture(&mut self.0,1,t,a as u64,v as u64,codec as u64).unwrap())}
- pub fn stop_recording(&mut self,t:u64)->Result<RecordingOutput,MediaError>{
- result(med_capture(&mut self.0,2,t,0,0,0).unwrap())?;
- Ok(RecordingOutput{container:meta(0),duration_ms:self.0[5],has_audio:self.0[2]!=0,has_video:self.0[3]!=0,fragmented_mp4:true})
- }
- pub fn push_pcm_chunk(&mut self,v:PcmChunk)->Result<(),MediaError>{
- loop{let code=med_push(&mut self.0,v.seq,v.sample_rate_hz.into(),v.channels.into(),v.duration_ms.into(),v.peak_permille.into()).unwrap();
- if code!=5{return result(code)}
- self.0.resize(self.0.len()*2,0)}
- }
- pub fn drain_pcm_tap(&mut self,limit:usize)->Vec<LossTolerantRecord<PcmChunk>>{
- let mut dst=vec![0;8*(self.0.len()/6+1)];
- let n=med_drain(&mut self.0,limit as u64,&mut dst).unwrap();
- dst[..8*n as usize].chunks_exact(8).map(|v|if v[1]!=0{
- LossTolerantRecord::Gap{delivery_seq:v[0],dropped_count:v[1],first_lost_seq:v[2],last_lost_seq:v[3]}
- }else{LossTolerantRecord::Item{delivery_seq:v[0],producer_seq:v[2],value:PcmChunk{seq:v[3],sample_rate_hz:v[4]as u32,channels:v[5]as u8,duration_ms:v[6]as u32,peak_permille:v[7]as u16}}}).collect()
- }
- pub fn destroy(&mut self){result(med_capture(&mut self.0,3,0,0,0,0).unwrap()).unwrap()}
+fn result(code: u32) -> Result<(), MediaError> {
+    match code {
+        0 => Ok(()),
+        1 => Err(MediaError::Destroyed),
+        2 => Err(MediaError::AlreadyRecording),
+        3 => Err(MediaError::NotRecording),
+        4 => Err(MediaError::InvalidConfig(meta(4))),
+        _ => unreachable!(),
+    }
+}
+impl CaptureSession {
+    pub fn new(cap: u32) -> Self {
+        let mut s = vec![0; 13];
+        result(med_capture(&mut s, 0, cap as u64, 0, 0, 0).unwrap()).unwrap();
+        Self(s)
+    }
+    pub fn start_recording(
+        &mut self,
+        a: bool,
+        v: bool,
+        codec: AudioCodec,
+        t: u64,
+    ) -> Result<(), MediaError> {
+        result(med_capture(&mut self.0, 1, t, a as u64, v as u64, codec as u64).unwrap())
+    }
+    pub fn stop_recording(&mut self, t: u64) -> Result<RecordingOutput, MediaError> {
+        result(med_capture(&mut self.0, 2, t, 0, 0, 0).unwrap())?;
+        Ok(RecordingOutput {
+            container: meta(0),
+            duration_ms: self.0[5],
+            has_audio: self.0[2] != 0,
+            has_video: self.0[3] != 0,
+            fragmented_mp4: self.0[4] != 0,
+        })
+    }
+    pub fn push_pcm_chunk(&mut self, v: PcmChunk) -> Result<(), MediaError> {
+        loop {
+            let code = med_push(
+                &mut self.0,
+                v.seq,
+                v.sample_rate_hz.into(),
+                v.channels.into(),
+                v.duration_ms.into(),
+                v.peak_permille.into(),
+            )
+            .unwrap();
+            if code != 5 {
+                return result(code);
+            }
+            self.0.resize(self.0.len() * 2, 0)
+        }
+    }
+    pub fn drain_pcm_tap(&mut self, limit: usize) -> Vec<LossTolerantRecord<PcmChunk>> {
+        let mut dst = vec![0; 8 * (self.0.len() / 6 + 1)];
+        let n = med_drain(&mut self.0, limit as u64, &mut dst).unwrap();
+        dst[..8 * n as usize]
+            .chunks_exact(8)
+            .map(|v| {
+                if v[1] != 0 {
+                    LossTolerantRecord::Gap {
+                        delivery_seq: v[0],
+                        dropped_count: v[1],
+                        first_lost_seq: v[2],
+                        last_lost_seq: v[3],
+                    }
+                } else {
+                    LossTolerantRecord::Item {
+                        delivery_seq: v[0],
+                        producer_seq: v[2],
+                        value: PcmChunk {
+                            seq: v[3],
+                            sample_rate_hz: v[4] as u32,
+                            channels: v[5] as u8,
+                            duration_ms: v[6] as u32,
+                            peak_permille: v[7] as u16,
+                        },
+                    }
+                }
+            })
+            .collect()
+    }
+    pub fn destroy(&mut self) {
+        result(med_capture(&mut self.0, 3, 0, 0, 0, 0).unwrap()).unwrap()
+    }
 }

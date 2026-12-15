@@ -70,7 +70,7 @@ fn intl_significand(edit a: Slice[u8], value: Slice[u8], patterns: Slice[u8], ed
 		n+=1
 	return (as_u64(n)<<48)|pattern
 
-fn intl_compact_abs(patterns, rules, symbols, digits, value: Slice[u8], grouping: bool, edit dst: Slice[u8]) -> i64:
+fn intl_compact_abs(patterns, rules, symbols, digits, value: Slice[u8], grouping: bool, edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
 	let p=intl_span(src: patterns, edit c:, text: false)
@@ -86,10 +86,9 @@ fn intl_compact_abs(patterns, rules, symbols, digits, value: Slice[u8], grouping
 		return intl_decimal(symbols:, digits:, value: significand, grouping:, compact: true, negative: false, edit dst:)
 	let stop=as_u32((info>>32)&65535)
 	if stop<start: return -2
-	var buf: FixedArray[u8, 4096]=fixed_new()
-	let n=intl_decimal(symbols:, digits:, value: significand, grouping:, compact: true, negative: false, edit dst: buf.as_mut_slice())
+	let n=intl_decimal(symbols:, digits:, value: significand, grouping:, compact: true, negative: false, edit dst: buf)
 	if n<0: return n
-	return intl_interpolate(data: table.tail(start).take(stop-start), value: significand, rules:, rendered: buf.as_slice().take(as_u32(n)), edit dst:)
+	return intl_interpolate(data: table.tail(start).take(stop-start), value: significand, rules:, rendered: buf.take(as_u32(n)), edit dst:)
 
 fn intl_sign(symbols, value: Slice[u8], negative: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -109,18 +108,17 @@ fn intl_sign(symbols, value: Slice[u8], negative: bool, edit dst: Slice[u8]) -> 
 	return as_i64(w.at)
 
 @export_abi
-pub fn intl_compact(patterns, rules, symbols, digits, percent: Slice[u8], bits: u64, style: u32, grouping: bool, minimum, maximum: u32, edit dst: Slice[u8]) -> i64:
+pub fn intl_compact(patterns, rules, symbols, digits, percent: Slice[u8], bits: u64, style: u32, grouping: bool, minimum, maximum: u32, edit buf: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let absolute=bits&0x7fffffffffffffff
 	if absolute>=0x7ff0000000000000:
-		return intl_number(symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit dst:)
+		return intl_number(symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit buf: buf, edit dst:)
 	if style>1: return -2
 	var ascii: FixedArray[u8, 660]=fixed_new()
 	let n=intl_scaled(bits: absolute, scale: style*2, minimum:, maximum:, edit dst: ascii.as_mut_slice())
 	if n<0: return n
-	var buf: FixedArray[u8, 4096]=fixed_new()
-	let size=intl_compact_abs(patterns:, rules:, symbols:, digits:, value: ascii.as_slice().take(as_u32(n)), grouping:, edit dst: buf.as_mut_slice())
+	let size=intl_compact_abs(patterns:, rules:, symbols:, digits:, value: ascii.as_slice().take(as_u32(n)), grouping:, edit buf: tmp, edit dst: buf)
 	if size<0: return size
-	let value=buf.as_slice().take(as_u32(size))
+	let value=buf.take(as_u32(size))
 	if style==1: return intl_percent(data: percent, value:, negative: (bits>>63)!=0, edit dst:)
 	return intl_sign(symbols:, value:, negative: (bits>>63)!=0, edit dst:)

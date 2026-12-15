@@ -9,8 +9,11 @@ from run import run
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 
-def overlay():
+def overlay(peers=True):
     work=mirror("graph_adapter")
+    if peers:
+        from adapter.peers import install
+        install(work/"layout/api/src")
     path=work/"layout/api/src/fragment.rs"
     s=path.read_text()
     wire=HERE.parents[2]/"lists/oracle/wire.rs"
@@ -120,7 +123,10 @@ def overlay():
         let row=s.graph.copy(id);
         let f=&s.fragments.get(&id).unwrap().0;
         Rc::new(decode(&row,f.children.clone(),f.out_of_flow.clone()))""",start=s.index("impl FragmentArena {"))
-    s+='\nmod space_wire { include!("'+str(wire)+'"); }\n'
+    if peers:
+        s+='\nuse crate::list_wire as space_wire;\n'
+    else:
+        s+='\nmod space_wire { include!("'+str(wire)+'"); }\n'
     path.write_text(s+"\n"+"\n".join((HERE/f).read_text() for f in ["wire.rs","session.rs","cache.rs","columns.rs"]))
     for ref in (RUST/"layout/api/tests").rglob("*rs"):
         assert ref.read_bytes()==(work/ref.relative_to(RUST)).read_bytes()

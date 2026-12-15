@@ -1,6 +1,11 @@
 const SVG_MAX: u32=32
 const SVG_FULL: u32=0xfffffffe
 
+@export_abi
+fn svg_transform_max() -> u32:
+	certify no_alloc
+	return SVG_MAX
+
 fn svg_transform(k: u32,x,y,z: f32) -> SvgTransform:
 	return SvgTransform(kind: k,x:,y:,z:,d: 0.0,e: 0.0,f: 0.0)
 

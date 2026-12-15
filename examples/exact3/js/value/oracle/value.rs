@@ -45,7 +45,7 @@ fn main() {
             }
             sequence.push(same as u8);
             for v in [a, b, &want] {
-                sequence.extend((v.len() as u32).to_le_bytes());
+                sequence.extend(u32::try_from(v.len()).unwrap().to_le_bytes());
                 sequence.extend(v);
             }
             previous = Some(b);

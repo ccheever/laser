@@ -35,6 +35,7 @@ pub struct PictureRecord<'a> {
     info: [u32; 12],
 }
 fn open_picture(data: &[u8], seed: u32) -> Result<PictureRecord<'_>, Refused> {
+    crate::count(data.len())?;
     let mut info = [0; 12];
     result(k::ga_picture(data, seed, &mut info).unwrap())?;
     Ok(PictureRecord {
@@ -55,7 +56,7 @@ pub fn picture_seeded(b: &[u8], s: ReadSeed) -> Result<PictureRecord<'_>, Refuse
 }
 impl PictureRecord<'_> {
     pub fn frames(&self) -> u32 {
-        self.info[4]
+        k::ga_picture_frames(&self.info).unwrap()
     }
     fn lookup(&self, mode: u32, id: u64) -> Option<Rect> {
         let mut r = [0; 8];
@@ -107,11 +108,15 @@ pub fn write_picture(
     cut: Cut,
     pixels: &[u8],
 ) -> Vec<u8> {
+    crate::count(pixels.len()).expect("pixel bytes");
+    if let Cut::Rects(r) = &cut {
+        crate::capacity(r.len(), 32, 28).expect("rectangle bytes");
+    }
     let (form, a, b, rects) = match cut {
         Cut::Grid { cols, rows } => (0, cols, rows, vec![]),
         Cut::Rects(r) => (
             1,
-            r.len() as u32,
+            crate::count(r.len()).expect("rectangle count"),
             0,
             r.iter().flat_map(rect_words).collect(),
         ),
@@ -133,7 +138,7 @@ pub fn write_picture(
     };
     let mut dst = vec![0; write(&mut []) as usize];
     write(&mut dst);
-    picture(&dst).expect("a picture record the reader refuses");
+    assert!(picture(&dst).is_ok(), "a picture record the reader refuses");
     dst
 }
 #[derive(Clone, Copy, Debug)]
@@ -142,9 +147,9 @@ pub struct SoundRecord<'a> {
     pub channels: u32,
     pub packed: bool,
     data: &'a [u8],
-    info: [u32; 5],
 }
 fn open_sound(data: &[u8], seed: u32) -> Result<SoundRecord<'_>, Refused> {
+    crate::count(data.len())?;
     let mut info = [0; 5];
     result(k::ga_sound(data, seed, &mut info).unwrap())?;
     Ok(SoundRecord {
@@ -152,7 +157,6 @@ fn open_sound(data: &[u8], seed: u32) -> Result<SoundRecord<'_>, Refused> {
         channels: info[1],
         packed: info[2] != 0,
         data,
-        info,
     })
 }
 #[cfg(debug_assertions)]
@@ -161,13 +165,13 @@ pub fn sound_seeded(b: &[u8], s: ReadSeed) -> Result<SoundRecord<'_>, Refused> {
 }
 impl SoundRecord<'_> {
     pub fn len(&self) -> usize {
-        self.info[3] as usize
+        k::ga_samples(self.data, false).unwrap() as usize
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        k::ga_sound_empty(self.data).unwrap()
     }
     pub fn frames(&self) -> u32 {
-        self.info[4]
+        k::ga_samples(self.data, true).unwrap()
     }
     pub fn samples_into(&self, dst: &mut [i16]) -> Result<(), Refused> {
         result(k::ga_pcm(self.data, k::pcm_output(dst)).unwrap())
@@ -175,9 +179,11 @@ impl SoundRecord<'_> {
 }
 fn pcm(rate: u32, channels: u8, samples: &[i16], packed: u32) -> Vec<u8> {
     let src = k::pcm_bytes(samples);
-    let mut dst = vec![0; src.len() + 16];
-    result(k::ga_write_sound(rate, channels.into(), packed, src, &mut dst).unwrap())
-        .expect("a sound record the reader refuses");
+    let mut dst = vec![0; crate::capacity(samples.len(), 2, 16).expect("sample size") as usize];
+    assert!(
+        result(k::ga_write_sound(rate, channels.into(), packed, src, &mut dst).unwrap()).is_ok(),
+        "a sound record the reader refuses"
+    );
     dst
 }
 pub fn write_sound(rate: u32, channels: u8, samples: &[i16]) -> Vec<u8> {

@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/child_list.rs,886,src,complete,3,store.lsrk child_list.lsrk,K chunk ownership and release events. Rust lends typed views and routes events to graph.
-layout/api/src/lanes.rs,224,src,complete,3,store.lsrk lanes.lsrk,K lane chunks and immutable node snapshots. Rust projects selected Rc values.
-layout/api/src/space.rs,587,src,complete,3,store.lsrk space.lsrk,Space and token stores. Rust views borrow K-selected values. See evidence.json.
+layout/api/src/child_list.rs,885,src,partial,1,store.lsrk child_list.lsrk,K chunk ownership and release events. Rust lends typed views and routes events to graph.
+layout/api/src/lanes.rs,223,src,partial,1,store.lsrk lanes.lsrk,K lane chunks and immutable node snapshots. Rust projects selected Rc values.
+layout/api/src/space.rs,586,src,partial,1,store.lsrk space.lsrk,Space and token stores. Rust views borrow K-selected values. See evidence.json.

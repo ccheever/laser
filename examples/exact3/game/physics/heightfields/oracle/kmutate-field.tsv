@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+field.lsrk	3	1	nx==0 or nz==0	false	refused	2	if nx==0 or nz==0: return 1
+field.lsrk	4	1	as_u64(nx)*%as_u64(nz)>65536	false	refused	2	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	4	1	>	>=	refused	2	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	5	1	!=	==	refused	2	if (nx+1)*(nz+1)!=samples: return 3
+field.lsrk	10	1	rolling	false	refused	2	if rolling: return 2
+field.lsrk	10	1	rolling	true	refused	2	if rolling: return 2
+field.lsrk	15	1	v==zero	true	refused	2	if v==zero: return zero
+field.lsrk	34	1	>=	>	refused	2	return x>=-limit and x<=limit
+field.lsrk	45	1	or	and	refused	2	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	45	1	not	(removed)	refused	2	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	46	1	or	and	refused	2	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	48	1	not hf_local(h[i])	false	refused	2	if not hf_local(h[i]): return 6
+field.lsrk	58	1	k==1	false	refused	2	if k==1: return a+nx+1
+field.lsrk	58	1	k==1	true	refused	2	if k==1: return a+nx+1
+field.lsrk	67	1	!=	==	refused	2	if err!=0: return err
+field.lsrk	75	1	<	<=	refused	0	for j in 0..<indices:
+field.lsrk	90	1	<	<=	refused	2	if stride<2 or n%stride!=0: return 0
+field.lsrk	94	1	!=	==	refused	2	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	95	1	<	<=	refused	0	for j in 0..<n:
+field.lsrk	100	1	or	and	refused	2	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	1	!=	==	refused	2	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	101	1	col>0 and not (xyz[j*3-3]<x)	false	refused	2	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	1	and	or	refused	2	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	102	1	<	<=	refused	2	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	1	row>0 and not (xyz[(j-stride)*3+2]<z)	false	refused	2	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	104	1	tri[k]!=hf_corner(nx:, i: k)	false	refused	2	if tri[k]!=hf_corner(nx:, i: k): return 0
+field.lsrk	110	1	x.len<2 or z.len<2 or xyz.len%3!=0	false	refused	2	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	x.len<2 or z.len<2 or xyz.len%3!=0	true	refused	2	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	or	and	refused	2	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	114	1	<	<=	refused	0	for k in 0..<ids.len:
+field.lsrk	115	1	ids[k]!=0	false	refused	2	if ids[k]!=0: return 1
+field.lsrk	122	1	lo<hi	false	refused	2	while lo<hi:
+field.lsrk	125	1	and	or	refused	2	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	128	1	lo==axis.len	true	refused	2	if lo==axis.len: return lo-1
+field.lsrk	137	1	or	and	refused	2	if x.len<2 or z.len<2: return 0
+field.lsrk	143	1	false	true	refused	2	let c=hf_edge(axis: z, q: near_z, upper: false)
+field.lsrk	144	1	true	false	refused	2	let d=hf_edge(axis: z, q: far_z, upper: true)
+field.lsrk	147	1	==	!=	refused	2	if dst.len==0: return 0x80000001
+field.lsrk	147	1	dst.len==0	false	refused	2	if dst.len==0: return 0x80000001
+field.lsrk	151	1	dst.len<required	false	refused	2	if dst.len<required: return 0x80000000|required
