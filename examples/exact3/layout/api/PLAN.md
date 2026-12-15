@@ -140,7 +140,7 @@ leave host duties and require rechecking against this pin before reuse.
 
 ## Joining the shared definitions
 
-The 1,267 lines of shared.lsrk contain the exchange definitions. K accepts
+The declarations in shared.lsrk contain the exchange definitions. K accepts
 fieldless sums. A matched tag selects the payload in its enclosing record.
 
 | Sum | Carrier | Active payload |
@@ -225,7 +225,7 @@ LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
-The 335a4d45 probe builds 129 of 137 record layouts on native64 and
+The 335a4d45 probe builds 129 of the original 137 record layouts on native64 and
 wasm32. It passes a constructed value to an imported reader in each
 case. The earlier 9d7587d8 and 91ed8193 builds accepted 39. Booleans
 and nested public records now work. Sums still block LaCalcTerm,
@@ -233,6 +233,11 @@ LaReceiptEntry, LaQuestion, LaAnswer, LaRefusal, LaStepResult,
 LaPollResult and LaStepContext. The last contains LaAnswer.
 Keep those eight and the seven sums in the private preamble.
 The other declarations retain all field names, types and order.
+The new LaAcceptedRoot payload for the live directory is an additional
+numeric record. Its space, solver and fragment fields are all u32. Its
+owner lends the row array to la_accepted_read and la_accepted_change.
+The latter writes an old value back into the caller's single row only
+when replacing or removing a live entry.
 
 Lengths uses LaCalcTerm. Tree and jobs use LaRefusal. The other
 nine groups name only records that now qualify. Constants, private

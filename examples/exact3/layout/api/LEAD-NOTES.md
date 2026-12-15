@@ -879,3 +879,29 @@ join for private code are still available to existing group harnesses.
 When calling a private helper directly from Wasm, expose that helper
 explicitly in the test build. The new two-file session control
 passed all 41 cases on three arms and Wasm after this change.
+
+## Rerun at 3519c39ef5 with 335a4d45
+
+Lengths and text passed. The two pin guards below both exited 1.
+Keep the guards. Regenerate each group's evidence under the new
+compiler and update its recorded pin with that evidence.
+
+### Lists
+
+lists/oracle/gate.py:241 reports `AssertionError: rerun with the
+recorded compiler pin`. Its file contains 91ed8193.
+
+### Tree
+
+tree/oracle/run_tree.py:139 reports `AssertionError` on
+`pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]`.
+Its file contains 2f0700f0.
+
+### Core
+
+Added LaAcceptedRoot(space, solver, fragment), all u32. It carries the
+three values from job.rs:549. Existing layouts and names are unchanged.
+K manages the typed payloads in core/accepted.lsrk. The table returns
+a copy of the old row on replacement or removal. Preserve the existing
+reference transfers around these calls. The new row is optional for
+other groups. It does not change the transaction wire format.

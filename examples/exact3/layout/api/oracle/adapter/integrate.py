@@ -69,9 +69,22 @@ def storage(src):
         text=method(text,"slot",body="crate::bridge::page_slot("+args+")",start=text.index("impl PageKey for "+typ))
     a=text.index("const PAGES_PER_CHUNK:")
     b=text.index("#[cfg(test)]\nmod tests")
-    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs"])
+    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs","accepted.rs"])
     path.write_text(text[:a]+body+"\n"+text[b:])
     assert path.read_text().endswith(text[b:])
+
+    # The accepted table lends no Rust references. Its callers already
+    # consume a copy. Remove only the dereferences at these call sites.
+    for file,old,new in [
+        ("job.rs","accepted_roots: Pages<(SpaceId, Solver, FragmentId)>","accepted_roots: crate::pages::AcceptedRoots"),
+        ("incremental.rs",".accepted_roots\n            .get(&key)\n            .copied()",".accepted_roots\n            .get(&key)"),
+        ("incremental/revalidate.rs","Some(&(old_space, old_solver, _))","Some((old_space, old_solver, _))"),
+        ("incremental/revalidate.rs","accepted_roots.get(&node).map(|&(_, _, f)| f)","accepted_roots.get(&node).map(|(_, _, f)| f)"),
+    ]:
+        path=src/file
+        text=path.read_text()
+        assert text.count(old)==1,(file,old)
+        path.write_text(text.replace(old,new))
 
 
 def build_adapter():

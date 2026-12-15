@@ -24,6 +24,7 @@ impl MeasureLeaf for Fixed {
 }
 
 fn main() {
+    accepted_roots();
     let host = HostBlock::measure(&Fixed, [HostAxis::Definite; 2]).unwrap();
     let root = host
         .root_style(&BoxStyle::default(), &CalcTable::default())
@@ -60,4 +61,59 @@ fn main() {
 
     #[cfg(bypass)]
     exact_layout::audit_storage();
+}
+
+// The stock and adapted executables emit the full sequence, including
+// iteration order and every returned value. Only their storage differs.
+fn accepted_roots() {
+    use Solver::*;
+    #[cfg(bypass)]
+    let mut table = AcceptedRoots::default();
+    #[cfg(not(bypass))]
+    let mut table = Pages::<(SpaceId, Solver, FragmentId)>::default();
+    let node = |i: u32| NodeKey {
+        index: i.wrapping_mul(65537),
+        generation: [0, 1, 0x80000000, u32::MAX][(i >> 7) as usize & 3],
+    };
+    for pass in 0..2u32 {
+        for i in 0..520u32 {
+            let key = node(i);
+            let root = (
+                SpaceId(i ^ pass),
+                [Block, Flex, Grid, Table, Sticky, Columns, Shapes, Balance][i as usize & 7],
+                FragmentId(i * 7),
+            );
+            assert_eq!(table.insert(key, root), None);
+            assert!(table.contains_key(&key));
+            if i % 3 == 0 {
+                let other = (SpaceId(u32::MAX), Balance, FragmentId(u32::MAX));
+                let old = table.insert(key, other).unwrap();
+                assert_eq!(old, root);
+                assert_eq!(table.insert(key, old), Some(other));
+            }
+            println!("{:?}", table.get(&key));
+            if i % 5 == 0 {
+                assert_eq!(table.remove(&key), Some(root));
+                assert_eq!(table.remove(&key), None);
+                assert!(!table.contains_key(&key));
+            }
+        }
+        #[cfg(not(bypass))]
+        let entries = table.iter().map(|(bits, value)| {
+            (
+                NodeKey {
+                    index: bits as u32,
+                    generation: (bits >> 32) as u32,
+                },
+                *value,
+            )
+        });
+        #[cfg(bypass)]
+        let entries = table.nodes();
+        println!("{:?}", entries.collect::<Vec<_>>());
+        for _ in 0..416 {
+            println!("{:?}", table.pop().unwrap());
+        }
+        assert!(table.pop().is_none());
+    }
 }

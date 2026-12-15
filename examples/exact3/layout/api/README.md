@@ -46,7 +46,8 @@ tree and its grow, refusal and reclamation decisions. Callers provide word
 buffers and honor return codes as described in LEAD-NOTES.md. Pages uses a caller-owned index and a separate slot pool. K allocates
 page and radix entries, publishes handles only after successful reservation,
 tracks free lists, compacts the directory, and walks retirement from the
-last page. The Rust adapter supplies typed V storage and the arena queue.
+last page. The accepted root table uses a K slice of LaAcceptedRoot.
+For arbitrary V the adapter still supplies typed storage and the arena queue.
 A drain releases handle storage and retains at most one partial dense
 chunk of the pool. The K-backed map adapter covers operations used here
 and by block layout. Generic key hashing and equality are callbacks.
@@ -292,6 +293,16 @@ and the actual opaque leaf object. These tests exercise isolated K
 transfers. They add no coverage credit for the provider.
 
 ## Publishing a root
+
+The live adapter for job.rs:549 uses [the typed table](core/accepted.lsrk).
+Each row occupies 12 bytes. K reads and writes space, solver and fragment
+together. A miss is distinct from a triple of zeros. The Rust caller lends
+buffers, grows them to the requested lengths, translates solver tags and
+performs its existing retain and release calls. Reads return a copy.
+Replacement, removal and pop transfer the old value to the caller. A
+failed reservation leaves the incoming row intact for retry. The audit
+driver compares two fills and drains with stock Pages, including high
+generations, removal, replacement, restoration and node iteration.
 
 [roots.lsrk](roots.lsrk) installs one completed layout in the
 directory entry borrowed from the provider. LaSessionRoot owns the
@@ -1523,7 +1534,7 @@ each row and the complete batch. See [research](research.md).
 | oracle/*.rs excluding bench.rs | 1266 |
 | oracle/*.py excluding bench.py | 1769 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2186 |
-| oracle/adapter sources | 1305 |
+| oracle/adapter sources | 1483 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 1650 |
 | core/tests.lsrk | 588 |
