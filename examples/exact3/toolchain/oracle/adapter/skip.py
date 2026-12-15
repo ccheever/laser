@@ -2,7 +2,7 @@
 import os,re,subprocess
 from audit import audit
 
-def probe(work,bindings,required):
+def probe(work,bindings,required,fingerprint):
     folder=work/'skip'
     folder.mkdir(exist_ok=True)
     source=bindings.read_text()
@@ -38,8 +38,12 @@ fn main(){
     for case in ['','*']+sorted(required):
         log.write_text('')
         subprocess.run(['./control',case],cwd=folder,env=env,check=True)
-        result=audit(log,required)
+        result=audit(log,required,fingerprint)
+        if case=='':
+            try:audit(log,required,'different-artifact')
+            except ValueError:pass
+            else:raise AssertionError('stale graph accepted')
         expected=sorted(required) if case=='*' else ([case] if case else [])
         assert result['unreached']==expected,(case,result)
         assert all(n==1 for n in result['symbols'].values())
-    return {'build':' '.join(cmd),'positive':len(required),'single_omissions':len(required),'all_skipped':1}
+    return {'build':' '.join(cmd),'stale_artifacts':1,'positive':len(required),'single_omissions':len(required),'all_skipped':1}

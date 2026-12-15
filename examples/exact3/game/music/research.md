@@ -1,6 +1,52 @@
 # Music findings
 
-## What ran
+## Current compiler and independent audit
+
+On Darwin arm64 with 9d7587d8, Rust and the adapter passed the same 16
+supplemental tests. Before the width fixes, the adapter passed six of the
+first 13 and panicked on E67, E68, E70, E76, E79, E91 and E92. The other
+three cases cover the second review’s codec, queue and mix mutants.
+[The audit response](AUDIT-RESPONSE.md) explains why 22 of 46 Cargo
+passes count as K integration.
+
+The 17 replay tests and 28 additional boundary cases passed on native
+optimized, sanitized and Pilot builds. Both arena cases are included in
+the 17 Wasm exports executed by Node. The session publication test calls
+the script twice, first with a short output and then with enough space.
+The previous Wasm allocator limitation is resolved. Lean approved 436 of
+514 native sites and 483 of 574 Wasm sites. See [evidence.json](evidence.json)
+for the comparisons and exact compiler pin. The sections below retain
+the earlier results and diagnostics.
+
+### Seed 3
+
+The new sample called kmutate on 11 modules. The type declarations
+offered no edits. Of 27 edits, 21 failed the initial replay. Targeted
+reruns rejected four more on the precise edited occurrence. The tests
+cover a layer ramp overflow before mixing, zero rate denominator, the
+ramp endpoint shortcut and an invalid queue head equal to capacity.
+Changing a saturation comparison at equality and retrying an unchanged
+failed feed leave the same results. See [the ledger](mutation-survivors.tsv).
+
+### Compiler update 4 timing
+
+The same driver as the earlier clock smoke run alternated Rust and K
+for one million intervals per sample. The rows give the workload,
+round, implementation, elapsed nanoseconds and sum. Maximum RSS for the
+combined process follows the samples. These measurements describe only
+this workload on the shared arm64 host.
+
+```text
+tick-frame-count,0,Rust,4884375,367500000
+tick-frame-count,0,K,2214167,367500000
+tick-frame-count,1,K,2220625,367500000
+tick-frame-count,1,Rust,3115417,367500000
+tick-frame-count,2,Rust,2855917,367500000
+tick-frame-count,2,K,2207958,367500000
+1949696  maximum resident set size bytes
+```
+
+## Initial runs
 
 The instrumented caller preserves the four music tests and uses the
 unmodified music and audio libraries. A fifth test records seeded clock

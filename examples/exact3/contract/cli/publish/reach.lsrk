@@ -1,0 +1,204 @@
+// Authentication is a separate manifest callback. Run identity before
+// hatches, then check the root with the resulting module observations.
+// 0 undeclared, 1 continue, 2 identity, 3 quick actions, 4 search index.
+@export_abi
+pub fn cli_from_manifest(declared: bool, current, id: Slice[u8], root, shortcuts, quick, search: bool) -> u32:
+	if not declared: return 0
+	if current.len!=0 and not cli_pub_eq(a: current,b: id): return 2
+	if not root and (shortcuts or quick): return 3
+	if not root and search: return 4
+	return 1
+
+@export_abi
+pub fn cli_reach_navigation(component, element: u32, attribute: Slice[u8]) -> bool:
+	return component==0 and element==1 and cli_pub_eq(a: attribute,b: b"navigate")
+
+@export_abi
+pub fn cli_reach_extension(extension: Slice[u8]) -> u32:
+	if cli_pub_eq(a: extension,b: b"quick-actions"): return 1
+	if cli_pub_eq(a: extension,b: b"search-index"): return 2
+	if cli_pub_eq(a: extension,b: b"purchases"): return 3
+	return 0
+
+fn cli_reach_str(s: Slice[u8], at: u32) -> bool:
+	return at<s.len and s[at]==34
+
+// Members come from the same canonical writer, so the escaped content
+// of a string is also the exact lookup key in a second object.
+fn cli_reach_member(s: Slice[u8], obj: u32, other: Slice[u8], key: u32) -> u32:
+	if not cli_reach_str(s: other,at: key): return s.len
+	let end=cli_pub_end(s: other,at: key)
+	return cli_pub_get(s:,obj:,key: other.tail(key+1).take(end-key-2))
+
+fn cli_reach_item(doc: Slice[u8], at: u32, edit ids: Slice[u32]) -> bool:
+	facets fuel
+	let id=cli_pub_get(s: doc,obj: at,key: b"itemId")
+	if not cli_reach_str(s: doc,at: id): return false
+	let end=cli_pub_end(s: doc,at: id)
+	if end-id<=2: return false
+	if not cli_reach_str(s: doc,at: cli_pub_get(s: doc,obj: at,key: b"title")): return false
+	let kind=cli_pub_get(s: doc,obj: at,key: b"type")
+	if not cli_pub_is(s: doc,at: kind,token: b"\"product\"") and not cli_pub_is(s: doc,at: kind,token: b"\"subscription\""): return false
+	let price=cli_pub_get(s: doc,obj: at,key: b"price")
+	if not cli_reach_str(s: doc,at: cli_pub_get(s: doc,obj: price,key: b"currency")): return false
+	if not cli_reach_str(s: doc,at: cli_pub_get(s: doc,obj: price,key: b"value")): return false
+	let text=doc.tail(id).take(end-id)
+	var h: u32=2166136261
+	for j in 0..<text.len: h=(h^as_u32(text[j]))*%16777619
+	var slot=h%ids.len
+	for j in 0..<ids.len:
+		if ids[slot]==0:
+			ids[slot]=id
+			return true
+		if cli_pub_is(s: doc,at: ids[slot],token: text): return false
+		slot+=1
+		if slot==ids.len: slot=0
+	return false
+
+// Canonical, validated JSON is borrowed until the answer is consumed.
+// -1 short scratch, -2 not a list, otherwise bad item offset or zero.
+@export_abi
+pub fn cli_reach_catalog(doc: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if doc.len<2 or doc[0]!=91 or not base_accept(doc): return -2
+	if ids.len<=doc.len/32: return -1
+	for j in 0..<ids.len: ids[j]=0
+	var at: u32=1
+	while at<doc.len and doc[at]!=93:
+		if not cli_reach_item(doc:,at:,edit ids:): return as_i64(at)
+		at=cli_pub_next(s: doc,at:)
+	return 0
+
+fn cli_reach_primitive(sig: Slice[u8], ty: u32) -> bool:
+	return cli_pub_is(s: sig,at: ty,token: b"\"string\"") or cli_pub_is(s: sig,at: ty,token: b"\"number\"") or cli_pub_is(s: sig,at: ty,token: b"\"bool\"")
+
+fn cli_reach_param(sig,face,kinds: Slice[u8], ty, said: u32) -> u32:
+	let entity=cli_pub_get(s: face,obj: said,key: b"entity")
+	let integer=cli_pub_get(s: face,obj: said,key: b"type")
+	if cli_reach_str(s: face,at: integer):
+		if not cli_pub_is(s: face,at: integer,token: b"\"integer\"") or not cli_pub_is(s: sig,at: ty,token: b"\"number\""): return 6
+	if cli_reach_str(s: face,at: entity):
+		if not cli_pub_is(s: sig,at: ty,token: b"\"string\""): return 8
+		if cli_reach_member(s: kinds,obj: 0,other: face,key: entity)==kinds.len: return 7
+	if not cli_reach_primitive(sig:,ty:): return 9
+	return 0
+
+fn cli_reach_params(sig,face,kinds: Slice[u8], edit info: Slice[u32]) -> u32:
+	facets fuel
+	let params=cli_pub_get(s: sig,obj: 0,key: b"parameters")
+	let decl=cli_pub_get(s: face,obj: 0,key: b"parameters")
+	var i=params
+	if params<sig.len and sig[params]==91: i+=1
+	while i<sig.len and sig[i]==91:
+		let name=i+1
+		let ty=cli_pub_next(s: sig,at: name)
+		let said=cli_reach_member(s: face,obj: decl,other: sig,key: name)
+		let error=cli_reach_param(sig:,face:,kinds:,ty:,said:)
+		if error!=0:
+			info[0]=name
+			info[1]=ty
+			return error
+		i=cli_pub_next(s: sig,at: i)
+	if decl<face.len and face[decl]==123:
+		var k=decl+1
+		while k<face.len and face[k]==34:
+			let end=cli_pub_end(s: face,at: k)
+			let key=face.tail(k).take(end-k)
+			var found=false
+			var j=params
+			if j<sig.len: j+=1
+			while j<sig.len and sig[j]==91:
+				if cli_pub_is(s: sig,at: j+1,token: key):
+					found=true
+					break
+				j=cli_pub_next(s: sig,at: j)
+			if not found:
+				info[0]=k
+				return 10
+			k=cli_pub_next(s: face,at: end+1)
+	let result=cli_pub_get(s: sig,obj: 0,key: b"returns")
+	if cli_reach_str(s: sig,at: result) and not cli_reach_primitive(sig:,ty: result):
+		info[0]=result
+		return 11
+	return 0
+
+fn cli_reach_chars(s: Slice[u8], blank: bool) -> u32:
+	facets fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:,at: i)
+		if as_u32(scalar)==0xffffffff: return 0xffffffff
+		if not blank or not base_whitespace(as_u32(scalar)): n+=1
+		i=as_u32(scalar>>32)
+	return n
+
+// The plan supplies the signature and the manifest supplies canonical
+// values. info identifies offending quoted tokens in their original loan.
+// On success dst holds only the expanded doors, retaining duplicates.
+@export_abi
+pub fn cli_reach_face(name, description, sig, face, kinds: Slice[u8], edit info: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<2: return -1
+	if sig.len==0: return -3
+	if not base_accept(sig) or not base_accept(face) or not base_accept(kinds): return -2
+	let destroys=cli_pub_is(s: sig,at: cli_pub_get(s: sig,obj: 0,key: b"consequence"),token: b"\"destroys\"")
+	let doors=cli_pub_get(s: face,obj: 0,key: b"doors")
+	var p: u32=0
+	var web=false
+	if doors>=face.len or face[doors]!=91:
+		if destroys: p=cli_pub_put(edit dst:,pos: 0,text: b"[\"apple\"]")
+		else:
+			p=cli_pub_put(edit dst:,pos: 0,text: b"[\"apple\",\"android\",\"web\"]")
+			web=true
+	else:
+		p=cli_pub_put(edit dst:,pos: 0,text: b"[")
+		var i=doors+1
+		var unconfirmed=face.len
+		while i<face.len and face[i]!=93:
+			if face[i]==34:
+				let apple=cli_pub_is(s: face,at: i,token: b"\"apple\"")
+				let browser=cli_pub_is(s: face,at: i,token: b"\"web\"")
+				if not apple and not browser and not cli_pub_is(s: face,at: i,token: b"\"android\""):
+					info[0]=i
+					return -4
+				if destroys and not apple and unconfirmed==face.len: unconfirmed=i
+				if browser: web=true
+				if p!=1: p=cli_pub_put(edit dst:,pos: p,text: b",")
+				p=cli_pub_copy(s: face,at: i,edit dst:,pos: p)
+			i=cli_pub_next(s: face,at: i)
+		if unconfirmed!=face.len:
+			info[0]=unconfirmed
+			return -5
+		p=cli_pub_put(edit dst:,pos: p,text: b"]")
+	if web:
+		if cli_reach_chars(s: description,blank: true)==0: return -6
+		let length=cli_reach_chars(s: name,blank: false)
+		if length>128:
+			info[0]=length
+			return -7
+	let err=cli_reach_params(sig:,face:,kinds:,edit info:)
+	if err!=0: return -as_i64(err)-2
+	if p==0xffffffff: return -1
+	return as_i64(p)
+
+// Modify one field in a canonical object, then let the shared writer
+// restore key order. The last member wins even when a prior value exists.
+// A missing shortcut substitute means that module has no synthetic list.
+@export_abi
+pub fn cli_reach_substitute(kind: u32, doc, value: Slice[u8], edit tmp: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if kind!=1 and kind!=3: return 0
+	if kind==1:
+		let at=cli_pub_get(s: doc,obj: 0,key: b"shortcuts")
+		if at==doc.len or cli_pub_is(s: doc,at:,token: b"null"): return 0
+	var p: u32=0
+	if doc.len>2 and doc[0]==123:
+		p=cli_pub_put(edit dst: tmp,pos: p,text: doc.take(doc.len-1))
+		p=cli_pub_put(edit dst: tmp,pos: p,text: b",")
+	else: p=cli_pub_put(edit dst: tmp,pos: p,text: b"{")
+	if kind==1: p=cli_pub_put(edit dst: tmp,pos: p,text: b"\"manifest\":")
+	else: p=cli_pub_put(edit dst: tmp,pos: p,text: b"\"catalog\":")
+	p=cli_pub_put(edit dst: tmp,pos: p,text: value)
+	p=cli_pub_put(edit dst: tmp,pos: p,text: b"}")
+	if p==0xffffffff: return -1
+	return base_json(s: tmp.take(p),edit tape:,edit dst:)

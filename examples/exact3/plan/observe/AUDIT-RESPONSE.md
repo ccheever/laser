@@ -1,5 +1,42 @@
 # Response to the independent observation audit
 
+## Second audit on Laser 9d7587d8
+
+### Gap D. Replay boundaries
+
+The one-field record now has zero, one and two values on both read
+paths. The enum cases include shorter and longer spellings, including
+the empty prefix. These reject O2 and O9. The private decimal reader
+must leave its cursor at zero for `-:`, so O6 fails even though a later
+check also rejects that input.
+
+The replay rejected eight of nine reviewer edits. The only survivor,
+O1, cannot change the result. The temporary first hex digit is zero.
+The other three digits produce at most 4095 or the error value 65536.
+The independent kmutate sample rejected 85 of 86 changes across three
+files. Its survivor replaces true with true. See `oracle/audit2-mutations.tsv`,
+`oracle/kmutate.tsv` and `mutation-survivors.tsv`.
+
+### Gap E. Stock comparison
+
+The full check now runs the two unmodified Rust suites in the reference
+tree and checks their counts, failed names and assertion values against
+the overlay. It records both runs before enforcing the integration gate.
+All three observation tests and three extra refusal probes passed on
+both sides. Each contract-difftest run passed 98, failed the same three
+module fixture tests and one Caltrain test, and ignored ten. The gate
+still exits 1. The source stays at rung 2.
+
+The new run matched 142 vectors and passed 152 tests on optimized
+native, ASan/UBSan, Pilot and wasm32. All 11 targeted seeds failed.
+The three generated readers matched one million inputs each including
+refusals. The no-call substitute failed in every comparison group.
+The snapshot check matched base 006.
+
+# Prior audit on Laser 2f0700f0
+
+The following results describe the earlier revision.
+
 ## F4. Four surviving mutations
 
 The Rust replay now includes form feed before and after a string and a

@@ -38,8 +38,8 @@ for i, (kind, args) in enumerate(rows):
         a,b,c,d,e,f,g,h,j,k = args.split(' ')
         call = f'slot(src: {lit(a)}, sample: {lit(b)}, player: {c}, slot: {d}, owned: {e}, seen: {f}, want: {lit(g)}, view: {h}, present: {j}, x: {k})'
     else:
-        a,b = args.split()
-        call = f'anchor(src: {lit(a)}, ok: {b})'
+        a,b,c,d = args.split()
+        call = f'anchor(src: {lit(a)}, ok: {b}, code: {c}, at: {d})'
     tests.extend([f'pub fn test_gc_events_{kind.lower()}{i}() -> bool:', f'\treturn gc_events_test_{call}'])
 cases = re.findall(r'(CAP|DEV|PRESS) (.*)', Path('topics.log').read_text()+Path('queries.log').read_text())
 assert len(cases) > 0
@@ -62,6 +62,7 @@ smoke = tests.copy()
 tests.extend(admissions)
 source_tests = (root/'oracle/replay.lsrk').read_text()
 source_tests += (root/'oracle/private.lsrk').read_text()
+source_tests += (root/'oracle/corpus.lsrk').read_text()
 for limits in sorted((root/'oracle').glob('*_limits.lsrk')):
     source_tests += limits.read_text()
 program = source + source_tests + (root/'oracle/large.lsrk').read_text() + '\n'.join(tests) + '\n'

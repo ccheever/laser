@@ -19,63 +19,152 @@ pub(crate) fn invalid(tag: u32) -> AuthError {
         String::from_utf8(bytes).unwrap()
     }))
 }
-impl AuthConfig {
-    pub fn validate(&self) -> Result<(), AuthError> {
-        self.checked().map(drop)
-    }
-    pub(crate) fn checked(&self) -> Result<([u64; 135], Vec<u8>), AuthError> {
-        let mut scopes = Vec::new();
-        for s in &self.scopes {
-            scopes.extend(
-                u32::try_from(s.len())
-                    .map_err(|_| invalid(6))?
-                    .to_le_bytes(),
-            );
-            scopes.extend_from_slice(s.as_bytes());
+
+fn buffer(size: u64) -> Result<Vec<u8>, AuthError> {
+    let n = usize::try_from(size).map_err(|_| AuthError::Storage)?;
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(n).map_err(|_| AuthError::Storage)?;
+    bytes.resize(n, 0);
+    Ok(bytes)
+}
+
+fn field(mut value: &str, role: u32) -> Result<(), AuthError> {
+    let mut state = 1;
+    loop {
+        let (piece, rest) = value.split_at(value.floor_char_boundary(65536));
+        state = ffi::oa_piece(piece.as_bytes(), role, state).map_err(|_| AuthError::Storage)?;
+        if state == 0 || rest.is_empty() {
+            return if state == 2 {
+                Ok(())
+            } else {
+                Err(invalid(role))
+            };
         }
-        let mut tmp = vec![
-            0;
-            scopes.len()
-                + 16
-                + 9 * (self.issuer.len()
-                    + self.authorization_endpoint.len()
-                    + self.token_endpoint.len()
-                    + self.callback_uri.len())
-        ];
-        let mut words = [0; 135];
-        let mut bank = vec![0; tmp.len() * 3 + self.client_id.len() + self.access_secret.len()];
-        let mut endpoint = vec![0; tmp.len() * 2];
-        let mut decoded = vec![0; tmp.len()];
-        let mut mapped = vec![0; tmp.len() * 2];
-        let result = ffi::oa_open(
+        value = rest;
+    }
+}
+
+impl AuthConfig {
+    fn urls(&self) -> [&[u8]; 4] {
+        [
             self.issuer.as_bytes(),
             self.authorization_endpoint.as_bytes(),
             self.token_endpoint.as_bytes(),
             self.callback_uri.as_bytes(),
+        ]
+    }
+
+    pub fn validate(&self) -> Result<(), AuthError> {
+        let mut sizes = [0; 2];
+        let mut used = 0;
+        let mut urls = self.urls();
+        for url in &mut urls {
+            let next = used + url.len() as u64;
+            if !ffi::oa_config_room(next, 0, 0, 0, &mut sizes).map_err(|_| AuthError::Storage)? {
+                // Marshal an unrepresentable URL as invalid in its own position.
+                *url = &[];
+            } else {
+                used = next;
+            }
+        }
+        if !ffi::oa_config_room(used, 0, 0, 0, &mut sizes).map_err(|_| AuthError::Storage)? {
+            return Err(AuthError::Storage);
+        }
+        let [issuer, auth, token, callback] = urls;
+        let size = sizes[0];
+        let tag = ffi::oa_endpoints(
+            issuer,
+            auth,
+            token,
+            callback,
+            &mut buffer(size)?,
+            &mut buffer(size)?,
+            &mut buffer(2 * size)?,
+            &mut buffer(2 * size)?,
+            &mut [0; 2],
+        )
+        .map_err(|_| AuthError::Storage)?;
+        if tag != 0 {
+            return Err(invalid(tag));
+        }
+        field(&self.client_id, 5)?;
+        for scope in &self.scopes {
+            field(scope, 6)?;
+        }
+        if !ffi::oa_field(self.access_secret.as_bytes(), 7).unwrap_or(false) {
+            return Err(invalid(7));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn checked(&self) -> Result<([u64; 135], Vec<u8>), AuthError> {
+        let mut sizes = [0; 2];
+        let urls = self.urls().iter().map(|v| v.len() as u64).sum();
+        let framed = self.scopes.iter().map(|s| 4 + s.len() as u64).sum();
+        if !ffi::oa_config_room(
+            urls,
+            framed,
+            self.client_id.len() as u64,
+            self.access_secret.len() as u64,
+            &mut sizes,
+        )
+        .map_err(|_| AuthError::Storage)?
+        {
+            self.validate()?;
+            return Err(AuthError::Storage);
+        }
+        let mut scopes = Vec::new();
+        scopes
+            .try_reserve_exact(framed as usize)
+            .map_err(|_| AuthError::Storage)?;
+        for s in &self.scopes {
+            scopes.extend(
+                u32::try_from(s.len())
+                    .map_err(|_| AuthError::Storage)?
+                    .to_le_bytes(),
+            );
+            scopes.extend_from_slice(s.as_bytes());
+        }
+        let mut words = [0; 135];
+        let [size, bank_size] = sizes;
+        let mut bank = buffer(bank_size)?;
+        let [issuer, auth, token, callback] = self.urls();
+        let result = ffi::oa_open(
+            issuer,
+            auth,
+            token,
+            callback,
             self.client_id.as_bytes(),
             self.access_secret.as_bytes(),
             &scopes,
-            &mut tmp,
-            &mut decoded,
-            &mut mapped,
-            &mut endpoint,
+            &mut buffer(size)?,
+            &mut buffer(size)?,
+            &mut buffer(2 * size)?,
+            &mut buffer(2 * size)?,
             &mut words,
             &mut bank,
         )
-        .unwrap();
-        if result != 0 {
-            return Err(invalid(result));
+        .map_err(|_| AuthError::Storage)?;
+        match result {
+            0 => {
+                bank.truncate(words[0] as usize);
+                Ok((words, bank))
+            }
+            1..=7 => Err(invalid(result)),
+            _ => Err(AuthError::Storage),
         }
-        bank.truncate(words[0] as usize);
-        Ok((words, bank))
     }
 }
 pub fn callback_scheme(raw: &str) -> Result<String, AuthError> {
-    let mut tmp = vec![0; raw.len() * 9 + 16];
-    let n = ffi::oa_url(raw.as_bytes(), 3, &mut tmp).unwrap() as usize;
+    let size = ffi::oa_query_room(raw.len() as u64).map_err(|_| AuthError::Storage)?;
+    if size == 0 {
+        return Err(invalid(4));
+    }
+    let mut tmp = buffer(size)?;
+    let n = ffi::oa_url(raw.as_bytes(), 3, &mut tmp).map_err(|_| AuthError::Storage)? as usize;
     if n == 0 {
         return Err(invalid(4));
     }
     tmp.truncate(n);
-    Ok(String::from_utf8(tmp).unwrap())
+    String::from_utf8(tmp).map_err(|_| invalid(4))
 }

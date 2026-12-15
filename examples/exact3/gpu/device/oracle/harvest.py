@@ -74,6 +74,31 @@ fn trace(kind:u8,b:&[u8]) {
     f.write_all(&record).unwrap();
 }
 ''')
+# The native example sets (Wire::examples_for, crate-private) are only
+# reachable from inside the crate. One added test writes them, encoded one
+# command per frame or one reply per batch, as K regenerates them.
+with (d/'src/lib.rs').open('a') as f:
+    f.write('''
+#[cfg(test)]
+#[test]
+fn zz_native_example_sets() {
+    use wire::Wire;
+    let mut out = vec![];
+    let mut put = |items: Vec<Vec<u8>>| {
+        out.extend((items.len() as u32).to_le_bytes());
+        for b in items {
+            out.extend((b.len() as u32).to_le_bytes());
+            out.extend(b);
+        }
+    };
+    put(Command::examples_for(false).into_iter()
+        .map(|c| encode(&Frame { commands: vec![c], bytes: vec![0, 1, 255] })).collect());
+    for browser in [false, true] {
+        put(Reply::examples_for(browser).into_iter().map(|r| encode_replies(&[r])).collect());
+    }
+    std::fs::write(concat!(env!("S"), "/native-examples"), out).unwrap();
+}
+''')
 (s/'inputs').write_bytes(b'')
 env=dict(os.environ,CARGO_MANIFEST_DIR=str(root))
 def run(*cmd):subprocess.run(cmd,cwd=d,check=True,env=env)

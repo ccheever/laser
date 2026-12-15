@@ -16,3 +16,19 @@ fn test_ce_other_details() -> bool:
 	if ce_engine_detail(tag:4,url:b"\xff",edit dst:dst.as_mut_slice())!=SC_NONE: return false
 	if not ce_test_detail(tag:5,url:b"",expected:b"session is already open"): return false
 	return ce_test_detail(tag:7,url:b"",expected:b"Suspended")
+
+fn ce_test_columns(data: Slice[u8]) -> bool:
+	facets fuel
+	if data.len!=1176: return false
+	for i in 0..<168:
+		let at=i*7
+		let host=as_u32(data[at+1])
+		let custom=as_u32(data[at+2])
+		let actions=ce_product_selection(host:,custom:custom!=6,routes:data[at]!=0,linked:data[at+3]!=0)
+		var style=custom
+		if (actions&1)!=0: style=host
+		if style!=as_u32(data[at+4]): return false
+		if ((actions&2)!=0)!=(data[at+5]==19): return false
+		if (actions>>2)!=as_u32(data[at+6]): return false
+	if ce_product_selection(host:6,custom:false,routes:true,linked:true)!=SC_NONE: return false
+	return ce_product_selection(host:SC_NONE,custom:true,routes:false,linked:false)==SC_NONE

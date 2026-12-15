@@ -2,19 +2,34 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility and models. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters and effects have evidence on every row. Six open
-groups have no landed work in this checkout. All geometry implementations
-have development evidence. The joined run now includes visibility. Models is reserved for the lead.
+Values, sun, clusters, effects, geometry and visibility have evidence on
+every row. Six open groups have no landed work here. Model looks have
+differential evidence and upload integration is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 93 | 25,821 | 22 sources, 64 tests and seven examples |
+| Awaiting evidence | 79 | 22,037 | 19 sources, 54 tests and six examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 7 | 1,746 | Three architecture modules, three visibility modules and standalone cluster slack calculations |
-| 3, integrated | 42 | 9,806 | Thirteen sources (3,928), 28 test files (5,839) and one example (39) |
+| 2 only | 7 | 1,877 | Three model sources, three tests and one example. Includes partial models.rs. |
+| 3, integrated | 56 | 13,459 | Nineteen sources (5,456), 36 test files (7,964) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
-## Verification
+## Joined run through visibility
+
+The 08:19 run accepted the pinned six-group build. Both targets
+reported 2,539 approvals and 1,307 residual checks. Root, geometry,
+clusters, effects, sun and visibility passed 30, 45, 52, 40, 43 and
+five batches respectively on native optimized, sanitizer, Pilot and
+Wasm. Their directed suites refused 21, 158, 75, 101, 21 and 37 edits.
+The joined adapter refused 210 early returns. The unmodified 3D and sky
+release run passed 237 tests and ignored 31, with no failures. All 21
+geometry and 40 visibility debug cases entered K. Each visibility test
+used a pane, shape order or spatial culling entry. Producer and renderer
+internals remain separate. The native archive SHA-256 is
+6ee9519de07c252f582d5c423d753df046687f1477fd785099274125e11654a9.
+This receipt predates model integration.
+
+## Earlier verification
 
 The compiler and Exact3 pins, toolchain, host and command exits are in
 evidence.json. All build output is in scratch. No reference source,
@@ -547,3 +562,122 @@ cell validations, 576 record placements, six pipeline sequences and
 both shader texts. Static and moving registrations matched each other.
 The native bypass probe caught all 210 early returns. Initial independent
 sweeps rejected 38 of 40 culling edits and 39 of 40 pane edits.
+
+## Models and sweep follow-up
+
+The 08:04 merge was current at 49a000de2. The lead claimed models
+in 97239f8d8 after checking the ref again at 08:05. Six open groups
+remain, totalling 69 files and 18,874 lines. The last ribbon and
+culling sweeps each refused 39/40. The surviving edits are equivalent
+on the reachable inputs documented in the two groups' survivor tables.
+
+The model replay passed three batches and 35 directed changes. There
+were 205 approved sites and 50 residuals per target. The first sweep
+refused 36/40, then 40/40 with the extra capacity and disabled-field
+checks. The first K parse refused an elif at joined line 1430. The
+tags now use separate branches. The initial ABI probe gave three
+E0308 argument errors for look values passed by value. Passing the
+generated references fixed these and all 219 early returns were caught.
+
+The first model development overlay passed 43 active tests across
+the models binary and six suite modules. Twenty-six cases called
+model-look entries. The others exercise admission, setup or another
+owner. This slice gives those test files no coverage credit.
+
+## Model catalogue and pool admission
+
+The setup digest, original 320 looks, 72 pool layouts and 86 catalogue
+cases passed seven batches and 70 directed changes. Native and Wasm
+each reported 351 approvals and 212 residuals. The native bypass probe
+rejected all 224 early returns. This ledger counts models.rs as partial.
+The masked resident bits, transfer control and draw callbacks still
+need integration. Setup's two test files and Wasm example have rung 2.
+
+The observer first failed with E0583 for the nested setup module and
+E0308 for an eight-bit border. The explicit module path and u32 fixed
+both. K refused a shortened mutable slice with LSR0105 and LSR1003.
+Exact-sized storage exercises each capacity. The first directed change
+to the pool classifier triggered a Pilot bounds trap at index 4294967295
+of six. Admission now rejects an invalid pool before indexing. The first
+independent sweep caught 37/40 catalogue changes. The three remaining
+edits concern equality at 512 MiB and decreasing layer numbers.
+
+Four more catalogue vectors now cover descending layers and the byte
+total immediately below, at and above the budget in steps of one
+vertex. Rust accepted equality and refused 36 bytes more. Both guards
+use the same limit check. The updated gate passed all seven batches,
+90 catalogue cases and 72 directed edits. Lean reported 353 approvals
+and 212 residuals per target.
+
+## Integration at 08:23
+
+The shared ref remains 49a000de2. No new group requests or directories
+were present, and all 320 vendored files matched their providers. The
+repository check passed in 14.66 seconds including 22 cap tests and
+1,889 references across 39,726 files and 299 LLP documents. The model
+admission overlay passed all 43 active cases. Forty entered a model K
+function. The live GPU sample, invalid normal admission and part-number
+separation tests made no such call. The full models, lifecycle, stand-in
+and compressed-model test files have no replay claim on this basis.
+
+The first setup sweep caught 32/40. One edit removed the successful
+layer-255 case without changing the digest. The export now releases
+the hash only after that row passes. The directed repeat caught all
+73 changes. The other seven edits affect unreachable failure paths or
+unused capabilities in this fixed uncompressed, single-picture example.
+
+## Joined mutation selection
+
+The next joined run passed all six child gates but stopped at
+`AssertionError: ('if (over.mask&2)!=0', 2)` before the integrated
+Rust run. The new model payload has the same presence test. The
+original mutation now selects the complete metallic assignment in
+values/finishes.lsrk. All 21 original mutation targets occur once in
+each of the joined setup, arrival and sync builds. No case was removed.
+
+## Group arrival
+
+The model gate passed 16 batches on the three native arms and Wasm.
+All 140 directed edits and 234 native early returns were caught.
+Each target has 831 approved sites and 891 residual checks. The
+development adapter passed 43 tests. Thirty exercised the new
+arrival module and all nine of its arrival entries were witnessed.
+The initial observer failed with E0639 on the non-exhaustive Material
+literal. Compiling the original declaration locally fixed it. Two
+Lean cutpoint failures and the bounded trace reader are in BLOCKERS.md.
+The first standalone scratch runner also imported an old groups.py
+and failed with AttributeError. With the project module first, all
+14 initial batches passed, followed by the two extra payload and
+capacity cases in the full gate.
+
+The catalogue sweep repeat caught 39/40. The pool classifier can
+return 0 through 5 or u32::MAX, so the remaining comparison at 6 is
+equivalent. The setup repeat caught 33/40. The other seven changes
+are documented above.
+
+## Rigid sync development
+
+After the 08:39 merge, six files from the core provider changed. The
+324-file vendor snapshot matches the local origin at 74a884c05. In a
+separate development overlay, 43 debug model tests passed. Forty
+called model entries. The other three check reserved part IDs, the
+asset provider's colour refusal and compressed texture sampling on
+the device. The trace does not give those three cases direct credit.
+All 253 early-return checks failed as expected in the subsequent
+build with the group hash, layer index, motion and debug decisions.
+
+The first 208-edit sync run stopped on test_g3_refuse_180 with
+`Trap(Overflow { detail: "integer overflow: 4294967296 outside Scalar(U32) [0, 4294967295]" })`.
+The edit had disabled the full-count guard and overflowed the counter.
+The replacement falsely reports that adding to the full counter
+succeeded. The same test still requires an explicit refusal and checks
+the exact ordinary increment and decrement. Its input is unchanged.
+
+The first seeded arrival sweep rejected 29/40 changes. The repeat
+rejected 36/40 after adding version selection, short transfer and
+payload buffers, insufficient metadata, shutdown and search cases.
+Three equivalent changes remain at equality. When written equals
+the bound, subtraction returns zero. When either section is empty,
+the index check still refuses part or picture zero. The other change
+joins two capacity guards with AND. Separate shortages for order
+and slot storage are now in the repeat suite.

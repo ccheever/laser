@@ -2,6 +2,10 @@ import json, re
 import subprocess
 
 seeds=[
+    ('child spare','if input>=4: failure=7','if input>=3: failure=7'),
+    ('child published',' or a[list.directory]==2',''),
+    ('lane hex','as_u8(55+digit)','as_u8(56+digit)'),
+    ('lane digits','as_u8(48+digit)','as_u8(49+digit)'),
     ('child debug','b"PlacedChild { offset: LayoutPoint { x: LayoutUnit("','b"PlacedChild { x: LayoutUnit("'),
     ('intern M1','v.available.first.tag==0','v.available.first.tag<=1'),
     ('lane M6',' or list.count==0xffffffff',''),

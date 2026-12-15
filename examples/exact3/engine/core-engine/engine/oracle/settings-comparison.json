@@ -1,0 +1,69 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "traces": {
+    "configure": 1280,
+    "selection": 173
+  },
+  "joined_sha256": "84ef78c3ce041d9ac17b54ada3212b98a43bdd4593f7172797edc2678b2490a5",
+  "rungs": {
+    "1": {
+      "lifecycle": {
+        "commands": [
+          "laser verify lifecycle.lsrk --lean --target=native64 --json",
+          "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+          "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+          "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+        ],
+        "native64": {
+          "approved": 473,
+          "residual": 383
+        },
+        "wasm32": {
+          "approved": 473,
+          "residual": 383
+        }
+      }
+    },
+    "2": {
+      "lifecycle": {
+        "commands": [
+          "laser test lifecycle_test.lsrk",
+          "repeat for each source mutation",
+          "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+          "node oracle/wasm_test.js lifecycle_test.wasm"
+        ],
+        "tests": 56,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "button preference",
+          "forward preference",
+          "root preference",
+          "root before open",
+          "root open effect",
+          "back guards",
+          "canvas selection",
+          "invalid preference",
+          "metric range",
+          "metric fallback",
+          "metric position",
+          "host column",
+          "checked routes",
+          "viewport error",
+          "font error",
+          "tabs error",
+          "launch detail",
+          "short detail"
+        ],
+        "wasm_tests": 56
+      }
+    }
+  }
+}

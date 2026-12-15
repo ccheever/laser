@@ -47,13 +47,16 @@ fn kh_radix(p: Slice[u8], i: u32) -> u32:
 	return n
 
 @export_abi
-pub fn kh_tuples(p: Slice[u8]) -> u32:
+pub fn kh_tuples(p: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var total: u32=1
+	var overflow: u64=0
 	let n=kh_count(p:,t:14)
 	for i in 0..<n:
-		total=total*kh_radix(p:,i:)
-	return total
+		let product=as_u64(total)*as_u64(kh_radix(p:,i:))
+		if product>4294967295: overflow=0x100000000
+		total=as_u32(product)
+	return overflow|as_u64(total)
 
 fn kh_digit(p: Slice[u8], i: u32, value: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -84,7 +87,8 @@ fn kh_pin(p, axis, value: Slice[u8], narrow: bool, edit digits: Slice[u32]) -> b
 	return false
 
 // Text pins use a u64 presence mask in Rust. Pair pins lack that bound.
-// Set bit 32 even when the resulting tuple is zero.
+// Tag 1 is success including tuple zero. Tag 2 reports checked overflow
+// after pin validation. The low word also serves unchecked Rust builds.
 @export_abi
 pub fn kh_window_with(p: Slice[u8], base: u32, pins: Slice[u8], pairs: bool, edit digits: Slice[u32]) -> u64:
 	facets no_gc, fuel
@@ -124,9 +128,12 @@ pub fn kh_window_with(p: Slice[u8], base: u32, pins: Slice[u8], pairs: bool, edi
 			seen=true
 		if not seen: return 0
 	var tuple: u32=0
+	var status: u64=0x100000000
 	for i in 0..<n:
-		tuple=tuple*kh_radix(p:,i:)+digits[i*2]
-	return 0x100000000|as_u64(tuple)
+		let next=as_u64(tuple)*as_u64(kh_radix(p:,i:))+as_u64(digits[i*2])
+		if next>4294967295: status=0x200000000
+		tuple=as_u32(next)
+	return status|as_u64(tuple)
 
 @export_abi
 pub fn kh_set_tuple(edit state: Slice[u32], value: u32) -> u32:

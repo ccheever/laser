@@ -1,3 +1,93 @@
+# Response to the closed third audit
+
+The independent audit of 3b5476346 found the previous six issues fixed.
+This round covers its four remaining findings. The coordinator retains
+the independent verdict. The new runs are local to macOS arm64. The [receipt](evidence.json)
+records 91 commands at 8ab742c86 with compiler 9d7587d8. The separate
+Rust-free emit passed and the archive stayed clean. [Research](research.md)
+records the coverage, earlier failures, timing and allocation counts.
+
+## R3-1 and M4
+
+[The stock build comparisons](oracle/validate.py) and
+[the native K replay](oracle/refusals.py) now include 0..=0, 0..=1 and
+1..=0 with a second number parameter. Only the descending range is
+invalid. The same pair of harnesses accepts an opcode operand of type
+enum:Stdlib and refuses the undeclared type as a table field. The M7
+and M8 mutants must each fail a validation probe. The check records
+the first failing test in [evidence](evidence.json).
+
+[The small K cases](oracle/small.lsrk) check the ASCII lowercase boundaries
+including z and the bytes immediately outside a through z. M4 now fails
+the K replay as well as the exhaustive Rust comparison. For M15 the
+parameter grammar already rules out a leading backslash followed by
+anything except a quote. The default check now calls plan_schema_quoted.
+The direct replay tries both bytes independently. A mutation dropping
+the second comparison must fail without relying on grammar reachability.
+
+## R3-2
+
+[The Rust harvester](oracle/harvest.rs) records both the scalar false
+table with a null opcode extension and the same input with a false
+extension. The first panics when Rust tries to install an opcode list
+on the scalar. K returns status 2 and leaves the result word untouched.
+The second produces the reference digest. Both fixtures run in the full
+and short replays. Dropping the explicit null branch is mutant M16.
+
+## R3-3
+
+[The binding probe](oracle/probes.py) now checks the answer as well as
+the call. It modifies the scalar result or the output slice after a
+successful call while preserving the original invocation. An unchanged
+adapter answer fails [the probe](oracle/bypass.rs). Each operation also
+runs with the original call omission. A negative control substitutes
+the stock Rust digest. A second calls K, discards the Pascal result and
+returns the stock Rust spelling. The probe requires the latter control
+to fail specifically at the discarded Pascal answer. The initial probe
+used a bit flip on remaining length. Changing two to three preserved
+the nonempty predicate, so the probe now changes the count to zero.
+
+## R3-4
+
+I added the 33-byte, width-seven loan to [the row tests](oracle/rows_test.lsrk)
+before changing K. The native runner printed test number 2, the new
+test_plan_schema_ragged. The fix in [rows.lsrk](rows.lsrk) materializes
+the longest whole prefix, as Rust chunks_exact does. The decoder still
+rejects an incomplete wire section. The regression checks all four rows
+fit, the last cells are correct and the next cell stays untouched. Lengths
+six, seven and eight straddle the first row. [The generator](oracle/grammar.rs)
+also compares the adapter's actual mutable vector against the Rust rows
+body for lengths zero through sixty at width fifteen.
+
+## Additional coverage and ownership
+
+The sweep found more uncovered cases. The final tests include two
+directions of invalid descriptor comparison, unequal row counts, a
+ragged descriptor, nonboolean component flags and unknown defaults
+for a quoted parameter. The reruns include every join using the changed
+fixtures. The [survivor ledger](mutation-survivors.tsv) explains the
+remaining behavior-preserving changes.
+
+I refreshed the four files listed for plan/schema in STALE-BASE.tsv.
+All four already matched snapshot 006. The check prints and verifies
+the snapshot of all eight files, with published hashes for plan-only
+copies. Compiler update 4 removes the old Wasm arena build exception.
+[Store checks](oracle/store.js) now require successful compilation,
+unchanged inputs, correct cells and no writes on insufficient credit.
+
+[The typed digest encoder](value.lsrk) accepts scalar and container
+nodes from the Rust Value interface. It builds the table envelope and
+encodes the JSON in K. The host lends tags, numeric bits and string
+bytes. There is no Rust serializer in that path. The build adapter
+also uses the validated K index instead of a second serde parse. Rust
+still projects that index for the companion generators. The initial
+overlay removed every derive and failed because collection and account
+read Vec<Field> from collection.json. The overlay now keeps Field's
+Deserialize for those two consumers. Rust owns the file operations and retains the unrestricted mutable Vec loan in Rows.
+[Coverage](coverage.csv) separates those two partial files from digest.
+
+---
+
 # Schema response to the second independent audit
 
 [Coverage](coverage.csv) remains at rung 2. Rust owns the mutable vector,

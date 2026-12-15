@@ -29,40 +29,50 @@ impl Anchors {
         })
     }
 
-    fn canonical(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
+    /// K validates and canonicalizes the section. A refusal is rebuilt
+    /// from K's status and offset alone; `base` is the section's offset in
+    /// the enclosing reader, as the original reader reports it.
+    fn canonical(bytes: &[u8], base: usize) -> Result<Vec<u8>, DecodeError> {
         let mut dst = vec![0; bytes.len()];
         let ans = k::gc_events_anchors(bytes, cfg!(exact_game_two_contacts), &mut dst).unwrap();
-        if ans.status != 0 {
-            if ans.status == 10 {
-                return Err(DecodeError::Invalid {
-                    at: 0,
-                    what: "held contact slots must be unique, ordered and down",
-                });
+        let at = base + ans.at as usize;
+        let tag = |ty: &str| DecodeError::UnknownVariant {
+            ty: crate::data::fnv1a(ty.as_bytes()),
+            tag: u32::from_le_bytes(bytes[ans.at as usize..][..4].try_into().unwrap()),
+        };
+        use crate::data::Named;
+        match ans.status {
+            0 => {
+                dst.truncate(ans.length as usize);
+                Ok(dst)
             }
-            // Translate the data reader's wire errors into the original enum.
-            Self::unpack(bytes)?;
-            return Err(DecodeError::Invalid {
-                at: ans.at as usize,
-                what: "invalid contacts",
-            });
+            1 => Err(DecodeError::End { at }),
+            2 => Err(DecodeError::Invalid { at, what: "a count within the bytes" }),
+            4 => Err(DecodeError::Invalid { at, what: "a bool" }),
+            5 => Err(tag(<ContactSlot as Named>::NAME)),
+            6 => Err(tag(<PointerPhase as Named>::NAME)),
+            8 => Err(DecodeError::Invalid { at, what: "the end of the value" }),
+            10 => Err(DecodeError::Invalid {
+                at: 0,
+                what: "held contact slots must be unique, ordered and down",
+            }),
+            status => unreachable!("anchors status {status}"),
         }
-        dst.truncate(ans.length as usize);
-        Ok(dst)
     }
 
     pub(super) fn read(reader: &mut Reader<'_>) -> Result<Self, DecodeError> {
         let tail = reader.rest();
-        let data = Self::canonical(tail)?;
+        let data = Self::canonical(tail, reader.position())?;
         reader.take(tail.len())?;
         Self::unpack(&data)
     }
 
     pub(super) fn is_empty(&self) -> bool {
-        Self::canonical(&self.transport()).unwrap().is_empty()
+        Self::canonical(&self.transport(), 0).unwrap().is_empty()
     }
 
     pub(super) fn write(&self, writer: &mut Writer) {
-        writer.raw(&Self::canonical(&self.transport()).unwrap());
+        writer.raw(&Self::canonical(&self.transport(), 0).unwrap());
     }
 
     pub(super) fn slot_anchor(
