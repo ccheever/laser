@@ -185,3 +185,17 @@ and digest methods. All 11 joined cases passed on native, sanitizers,
 Pilot and Wasm on 335a4d45. The audit refused 39 of 40 changes. The
 remaining stricter bound already follows from the required valid ID and
 suffix length. The ledger records that implication.
+
+The grants consumer completed `src/grants.rs` at rung 2, 402 lines.
+The group check passed 1,685 native comparisons on all three arms,
+204 joined wasm32 cases and ten negative controls. The application
+comparison covered 1,138 filesystem cases and 2,246 warnings. Across
+13 grants modules, 507 of 520 sampled changes were refused and 13 are
+equivalent with explanations. Both changes to the new publication and
+walk results failed the Rust comparison, as did skipping either call.
+
+The four-group integration passed all 69 selected cases, including all
+six grants tests, seven account cases and five MIDI cases. Stock passed
+2,275 Contract tests and failed 116. The adapter passed 2,276 and
+failed 115. Both ignored four and passed all 19 exact-agent-mcp tests.
+Only stock failed the growth timing check. Both Cargo exits were 101.
