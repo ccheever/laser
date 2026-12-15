@@ -1195,6 +1195,176 @@ pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
             ],
         );
     }
+    // Storage bindings are visible to compute only.
+    for kind in [
+        K::StorageReadWrite,
+        K::StorageTextureWriteRgba16Float,
+        K::StorageTextureWriteR32Float,
+        K::StorageTextureWriteRgba8Unorm,
+    ] {
+        for visibility in [Stages::Fragment, Stages::Compute] {
+            add2(
+                &mut emit,
+                "storage-visibility",
+                vec![CreateBindGroupLayout(
+                    h(0),
+                    vec![BindingLayout {
+                        binding: 0,
+                        kind,
+                        visibility,
+                    }],
+                )],
+            );
+        }
+    }
+    // Copying from or to a texture the table cannot return.
+    for (source, target) in [(h(5), h(1)), (h(0), h(5)), (h(0), h(1))] {
+        let mut a = tex(1);
+        let mut b = tex(2);
+        a.format = Format::Depth32Float;
+        b.format = Format::Depth32Float;
+        add2(
+            &mut emit,
+            "copy-missing",
+            vec![
+                CreateTexture(h(0), a),
+                CreateTexture(h(1), b),
+                CopyTexture {
+                    source,
+                    region: Rect {
+                        x: 0,
+                        y: 0,
+                        width: 4,
+                        height: 4,
+                    },
+                    target,
+                    x: 0,
+                    y: 0,
+                },
+            ],
+        );
+    }
+    // Presentable formats stop below Rg16Float.
+    for format in [
+        Format::Rgba16Float,
+        Format::Rg16Float,
+        Format::R8Unorm,
+        Format::Depth32Float,
+    ] {
+        let mut d = tex(2);
+        d.format = format;
+        add2(
+            &mut emit,
+            "present-format",
+            vec![
+                CreateTexture(h(0), d),
+                Present {
+                    target: PresentTarget::SharedTexture(h(0)),
+                },
+            ],
+        );
+    }
+    // A compute bind group that is unknown, or whose texture was destroyed.
+    for i in 0..3 {
+        let mut cmds = vec![
+            CreateTexture(h(0), tex(4)),
+            CreateTextureView(h(0), h(0)),
+            CreateBindGroupLayout(h(0), vec![layout(0, K::Texture)]),
+            CreateBindGroup(h(0), h(0), vec![b(0, BindingResource::Texture(h(0)))]),
+        ];
+        if i == 1 {
+            cmds.push(Destroy(Kind::Texture, h(0)));
+        }
+        cmds.extend(compute(vec![h(0)]));
+        cmds.extend([
+            SetComputeBindGroup(0, if i == 0 { h(5) } else { h(0) }),
+            DispatchWorkgroups(1, 1, 1),
+            EndComputePass,
+        ]);
+        add2(&mut emit, "compute-group-missing", cmds);
+    }
+    // A dispatch whose pipeline layout was destroyed after the pipeline.
+    for destroy in [false, true] {
+        let mut cmds = vec![
+            shader(),
+            CreatePipelineLayout(h(0), vec![]),
+            CreateComputePipeline(
+                h(0),
+                ComputePipelineDesc {
+                    layout: h(0),
+                    shader: h(0),
+                    entry: TEXT,
+                },
+            ),
+        ];
+        if destroy {
+            cmds.push(Destroy(Kind::PipelineLayout, h(0)));
+        }
+        cmds.extend([
+            cp(),
+            SetComputePipeline(h(0)),
+            DispatchWorkgroups(1, 1, 1),
+            EndComputePass,
+        ]);
+        add2(&mut emit, "compute-layout-destroyed", cmds);
+    }
+    // Empty and reversed draw spans.
+    for (vertices, instances) in [
+        ((1, 1), (0, 1)),
+        ((0, 1), (2, 2)),
+        ((2, 1), (0, 1)),
+        ((0, 1), (3, 2)),
+    ] {
+        add2(
+            &mut emit,
+            "draw-span",
+            vec![
+                shader(),
+                CreatePipelineLayout(h(0), vec![]),
+                CreateRenderPipeline(h(0), pipeline()),
+                CreateTexture(h(0), tex(8)),
+                CreateTextureView(h(0), h(0)),
+                BeginRenderPass(PassDesc {
+                    colors: vec![color(0)],
+                    ..pass()
+                }),
+                SetPipeline(h(0)),
+                Draw(
+                    Span {
+                        start: vertices.0,
+                        end: vertices.1,
+                    },
+                    Span {
+                        start: instances.0,
+                        end: instances.1,
+                    },
+                ),
+                EndRenderPass,
+            ],
+        );
+    }
+    // Lifecycle attach and resize with one invalid field at a time.
+    let one = Scalar::new(1.0).0;
+    for event in [0u32, 1] {
+        for (width, height, scale) in [
+            (0, 1, one),
+            (1, 0, one),
+            (1, 1, 0),
+            (1, 1, 0x7f800000),
+            (1, 1, 0x7f7fffff),
+            (1, 1, 1),
+        ] {
+            // A detached K state carries no size, matching Lifecycle::new.
+            let bits = event;
+            emit(
+                4,
+                "life-field",
+                [bits, 4 * bits, 8 * bits, one * bits, 1, event, width, height, scale]
+                    .map(u32::to_le_bytes)
+                    .concat(),
+            );
+        }
+    }
 }
 fn add_raw(emit: &mut impl FnMut(u8, &str, Vec<u8>), name: &str, v: Vec<u8>) {
     emit(3, name, v);
