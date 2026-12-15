@@ -125,3 +125,34 @@ A second suffix function initially collided with the existing diagnostic
 suffix helper ("mcp_suffix mutates dst. Use `edit dst:` at the call").
 The CLI helper now has its own name. The compiler and linker reproducers
 are in the lane BLOCKERS.md. No compiler changes were made.
+
+## Initialized development ping
+
+One measurement pairs 10,000 handle_line calls with 10,000 K calls on
+the same ping after checking the initialization responses byte for byte.
+Both paths parse UTF-8 and JSON, process the request, return an owned
+string and compare it with the reference on every iteration. The K
+side includes FFI, the caller's scratch loans, packet construction and
+publication. It omits generic adapter tracing and the host effects a
+ping never requests. The release Rust crate and optimized K archive
+share one optimized Rust executable. After discarding the first pair,
+the runner alternates order for eight recorded pairs. Compare the median
+of within-pair K time divided by Rust time. The range shows the observed
+spread, with no assumption of independent samples on the shared host.
+
+| Run | Median Rust ms | Median K ms | Median ratio | Ratio range |
+| --- | ---: | ---: | ---: | ---: |
+| [Initial base 003](bench-initial.csv) | 3.253 | 7.812 | 2.394 | 2.348–2.430 |
+| [Base 004](bench.csv) | 10.280 | 16.644 | 1.824 | 1.463–2.052 |
+| [Same binary repeated](bench-repeat.csv) | 7.689 | 15.444 | 1.991 | 1.705–2.076 |
+
+The repeat uses the same executable as the second row to check host
+noise. The Rust median alone shifted by 2.59 ms. Cross-run differences
+cannot be attributed to base changes. K took longer in every pair.
+The counting allocator reported 12 allocations and 1,340 requested
+bytes per Rust call, versus 7 and 1,520 for K including its driver.
+These are cumulative allocation counts averaged per request. Stack
+use, peak live bytes, RSS, compiler caches and startup are excluded.
+The atomic counters also run inside the timed loop. Repeated parsing
+and rebuilding the packet are likely costs. No profile separates those
+from generated code, FFI and allocation. Keep shipping Rust in place.
