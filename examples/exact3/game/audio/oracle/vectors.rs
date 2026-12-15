@@ -2,7 +2,7 @@ use super::stream;
 use exact_game_audio::*;
 use exact_game_core::Tick;
 use std::fmt::Write;
-fn literal(src: &[u8]) -> String {
+pub(crate) fn literal(src: &[u8]) -> String {
     let mut s = String::from("b\"");
     for b in src {
         write!(s, "\\x{b:02x}").unwrap();
@@ -10,11 +10,12 @@ fn literal(src: &[u8]) -> String {
     s.push('"');
     s
 }
-fn start(name: &str) {
+pub(crate) fn start(name: &str) {
     println!("@export_abi\npub fn test_ga_{name}() -> bool:\n\tfacets no_gc, fuel");
 }
 pub fn emit() {
     more();
+    crate::boundaries::emit();
     let dir = std::env::var("S").unwrap();
     let mut fixed = String::new();
     for (name, bytes) in [
@@ -80,6 +81,10 @@ fn check_bytes(actual: &str, bytes: &[u8], tag: &str) {
 }
 fn more() {
     use exact_game_core::{CueKey, Entity};
+    start("domains");
+    println!("\tlet d=ga_div32(hi: 2147483647, lo: 4294967295, divisor: 0)\n\tlet c=ga_ceil64(hi: 2147483647, lo: 4294967295, d: 0)");
+    println!("\tif d.valid!=0 or c.valid!=0: return false\n\tif ga_slot(2147483647)!=GD_NONE or ga_bus(2147483647)!=GD_NONE: return false");
+    println!("\tif ga_track_past(tick_lo: 0, tick_hi: 1, start_lo: 2, start_hi: 16): return false\n\treturn gm_exact_colour_channel(a: 2, b: 16, w: 2147483647)==GD_NONE");
     start("math");
     for (i, (n, d)) in [
         (u128::MAX, u64::MAX),
@@ -94,8 +99,8 @@ fn more() {
         let (a, b) = (n >> 64, n as u64);
         let wide = n.div_ceil(d as u128);
         let small = n / (d as u32 as u128);
-        println!("\tlet a{i}=ga_ceil64(hi: {a}, lo: {b}, d: {d})\n\tif a{i}.hi!={} or a{i}.lo!={}: return false",wide>>64,wide as u64);
-        println!("\tlet b{i}=ga_div32(hi: {a}, lo: {b}, divisor: {})\n\tif b{i}.hi!={} or b{i}.lo!={}: return false",d as u32,small>>64,small as u64);
+        println!("\tlet a{i}=ga_ceil64(hi: {a}, lo: {b}, d: {d})\n\tif a{i}.valid!=1 or a{i}.hi!={} or a{i}.lo!={}: return false",wide>>64,wide as u64);
+        println!("\tlet b{i}=ga_div32(hi: {a}, lo: {b}, divisor: {})\n\tif b{i}.valid!=1 or b{i}.hi!={} or b{i}.lo!={}: return false",d as u32,small>>64,small as u64);
     }
     let mut seed = 181u32;
     for _ in 0..24 {
@@ -148,12 +153,14 @@ fn more() {
     for (i, x) in ledger.words().iter().enumerate() {
         println!("\tif w[{i}]!={x}: return false");
     }
+    println!("\tvar snapshot: FixedArray[u64,40]=fixed_new()\n\tvar empty: FixedArray[u64,3]=fixed_new()\n\tlet saved=ga_ledger_words(state: s.as_slice(), rows: w.as_slice(), edit snapshot: snapshot.as_mut_slice())");
     ledger.clear();
-    println!(
-        "\treturn ga_ledger_clear(edit state: s.as_mut_slice())==0 and s[0]=={} and s[1]=={}",
-        ledger.keys().len(),
-        ledger.beyond()
-    );
+    let empty = Ledger::new();
+    println!("\tif ga_ledger_clear(edit state: s.as_mut_slice())!=0 or s[0]!={} or s[1]!={}: return false",ledger.keys().len(),ledger.beyond());
+    let equal="ga_ledger_equal(left: s.as_slice(), right: empty.as_slice(), a: w.as_slice(), b: w.as_slice(), last_a: snapshot.as_slice().take(saved), last_b: w.as_slice().take(0))";
+    println!("\tif {equal}!={}: return false", ledger == empty);
+    ledger.words();
+    println!("\tlet updated=ga_ledger_words(state: s.as_slice(), rows: w.as_slice(), edit snapshot: snapshot.as_mut_slice())\n\treturn {}=={}",equal.replace("saved","updated"),ledger==empty);
     start("retry");
     let mut s = Stream::begin(9, Tick(13), 48000, 60);
     let refused = s.batch([stream::commands()[2].clone()]);

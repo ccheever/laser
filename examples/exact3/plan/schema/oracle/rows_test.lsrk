@@ -51,3 +51,30 @@ pub fn test_plan_schema_full() -> bool:
 	if not plan_nodes_append(edit t:, edit cells: owned, data:, value: r, limit: PLAN_NONE): return false
 	let copy=plan_nodes_read(t:, cells: owned, data:, id: 0)
 	return copy.bindings.start==4 and copy.handlers.len==1 and copy.parent==PLAN_NONE and copy.order==305419896
+
+pub fn test_plan_schema_interleaving() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(0)
+	let data=b"\x99\x01\x02\x03\x04"
+	let layout=b"22"
+	var t=plan_rows_new(layout)
+	if plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: 5), layout:): return false
+	if plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 2, len: 4), layout:): return false
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 1, len: 4), layout:): return false
+	if plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: 1): return false
+	if cells.len!=0 or not t.lent: return false
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: 2): return false
+	if cells.at(0)!=513 or cells.at(1)!=1027: return false
+	if not cells.push(99): return false
+	var row: FixedArray[u64,2]=fixed_new()
+	row[0]=22
+	row[1]=44
+	if plan_rows_append(edit t:, edit cells:, data:, layout:, row: row.as_slice(), limit: 6): return false
+	if t.first!=0 or cells.len!=3: return false
+	if not plan_rows_append(edit t:, edit cells:, data:, layout:, row: row.as_slice(), limit: 7): return false
+	if t.first!=3 or t.rows!=2 or cells.at(2)!=99 or cells.at(4)!=1027 or cells.at(6)!=44: return false
+	if plan_rows_replace(edit t:, edit cells:, data:, layout:, id: 2, row: row.as_slice(), limit: 7): return false
+	if plan_rows_get(t:, cells:, data:, layout:, id: 0, edit row: row.as_mut_slice().take_mut(1)): return false
+	if plan_schema_rows_unpack(data:, layout:, edit dst: row.as_mut_slice())!=PLAN_NONE: return false
+	if plan_schema_rows_unpack(data: data.tail(1), layout:, edit dst: row.as_mut_slice())!=1: return false
+	return row[0]==513 and row[1]==1027

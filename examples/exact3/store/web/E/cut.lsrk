@@ -1,0 +1,203 @@
+// State words 0 cap, 1 floor, 2 unit count including the open unit,
+// 3 open flag, 4 source count, 5 kept family count, 6 seed, 7 work,
+// 8 delivered source count, 9 split flag, 10 split charge, 11 consumed
+// source count, 12..15 gap sweep. A unit is six u64 words: total charge,
+// family, preceding gap, moved flag, alone flag, source count.
+// Each source is (SW_PLAN_LOG, row count) or (input, part index).
+@export_abi
+pub fn sw_cut_gap(edit state: Slice[u64], edit lower: Slice[u64], previous, key, first, last: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=16 or lower.len%2!=0: return SW_NONE
+	let n=as_u64(lower.len/2)
+	let scan=state[6]==5
+	if state[15]==0:
+		state[12]=0
+		state[13]=0
+		state[14]=0
+		if previous.len==0: return 0
+		state[7]+=1+n
+	else:
+		let at=2*as_u32(state[12])
+		let above=sa_compare(a: first, b: previous)>0
+		if above and sa_compare(a: last, b: key)<0: state[14]=1
+		if scan:
+			state[7]+=1
+			state[13]+=1
+		else:
+			if above:
+				state[12]+=1
+			else:
+				lower[at+1]+=1
+				state[7]+=1
+	while state[12]<n:
+		let at=2*as_u32(state[12])
+		if not scan: state[13]=lower[at+1]
+		if state[13]<lower[at]:
+			state[15]=1
+			return 1
+		state[12]+=1
+		state[13]=0
+	if state[6]==6: state[14]=0
+	state[15]=0
+	return 0
+
+// 0 row appended, 1 settle held units, 2 grow units, 3 grow sources.
+// A source belongs to one unit. Growing a loan never consumes the input.
+@export_abi
+pub fn sw_cut_feed(edit s: Slice[u64], edit units: Slice[u64], edit src: Slice[u64], family, bytes, input, index: u64, done: bool) -> u32:
+	if s.len!=16: return SW_NONE
+	if done:
+		s[3]=0
+		return 1
+	let moved=input!=SW_PLAN_LOG
+	if not moved and s[3]!=0:
+		let pos=6*(as_u32(s[2])-1)
+		if units[pos+1]==family and s[14]==0 and units[pos]+bytes<=s[0]:
+			src[2*as_u32(s[4])-1]+=1
+			units[pos]+=bytes
+			return 0
+	if s[2]>=as_u64(units.len/6): return 2
+	if s[4]>=as_u64(src.len/2): return 3
+	let pos=6*as_u32(s[2])
+	let at=2*as_u32(s[4])
+	units[pos]=bytes
+	units[pos+1]=family
+	units[pos+2]=s[14]
+	units[pos+3]=0
+	units[pos+4]=0
+	units[pos+5]=1
+	src[at]=input
+	src[at+1]=1
+	s[3]=1
+	if moved:
+		units[pos+3]=1
+		src[at+1]=index
+		s[3]=0
+	s[2]+=1
+	s[4]+=1
+	return 1
+
+fn sw_cut_small(units: Slice[u64], i: u32, floor: u64) -> bool:
+	return units[6*i]<floor and units[6*i+4]==0
+
+fn sw_cut_same(units: Slice[u64], i: u32, family, seed: u64) -> bool:
+	return units[6*i+1]==family and (seed!=7 or units[6*i+3]==0)
+
+fn sw_cut_neighbour(s, units: Slice[u64], i, held: u32, done, kept: bool) -> u32:
+	let at=6*i
+	let family=units[at+1]
+	let left=i>0 and sw_cut_same(units:, i: i-1, family:, seed: s[6])
+	let right=i+1<held and sw_cut_same(units:, i: i+1, family:, seed: s[6])
+	if i+1==held:
+		if s[3]!=0:
+			if units[at+7]==family: return SW_NONE
+		else:
+			if not done: return SW_NONE
+	if left and right:
+		let l=units[at+2]
+		let r=units[at+8]
+		if l!=r:
+			if r==0: return i+1
+			return i-1
+		if units[at+6]<units[at-6]: return i+1
+		return i-1
+	let cross=kept or s[6]==8
+	if left and (cross or units[at+2]==0): return i-1
+	if right and (cross or units[at+8]==0): return i+1
+	return i
+
+fn sw_cut_shift(edit units: Slice[u64], i, n: u32) -> bool:
+	facets no_gc, fuel
+	let end=(n-1)*6
+	let start=i*6
+	for j in start..<end:
+		units[j]=units[j+6]
+	return true
+
+fn sw_cut_join(edit s: Slice[u64], edit units: Slice[u64], i, side: u32) -> bool:
+	facets no_gc, fuel
+	var first=i
+	if side<i: first=side
+	let pos=first*6
+	units[pos]+=units[pos+6]
+	units[pos+3]=0
+	units[pos+5]+=units[pos+11]
+	let shift=sw_cut_shift(edit units:, i: first+1, n: as_u32(s[2]))
+	s[2]-=1
+	return true
+
+fn sw_cut_pair(edit s: Slice[u64], edit units: Slice[u64], edit kept: Slice[u64], done: bool) -> u32:
+	facets no_gc, fuel
+	let held=as_u32(s[2]-s[3])
+	for i in 0..<held:
+		if not sw_cut_small(units:, i:, floor: s[1]): continue
+		let family=units[6*i+1]
+		let count=as_u32(s[5])
+		var seen=false
+		for j in 0..<count:
+			if kept[j]==family: seen=true
+		let side=sw_cut_neighbour(s:, units:, i:, held:, done:, kept: seen)
+		if side==SW_NONE: return 0
+		if side==i:
+			if not seen:
+				if count>=kept.len: return 3
+				kept[count]=family
+				s[5]+=1
+			units[6*i+4]=1
+		else:
+			let join=sw_cut_join(edit s:, edit units:, i:, side:)
+		return 1
+	return 0
+
+fn sw_cut_free(s, units: Slice[u64], done: bool) -> bool:
+	let held=s[2]-s[3]
+	if held==0 or sw_cut_small(units:, i: 0, floor: s[1]): return false
+	if held>1:
+		return units[7]!=units[1] or not sw_cut_small(units:, i: 1, floor: s[1])
+	if s[3]!=0: return units[7]!=units[1]
+	return done
+
+// Settle small units before exposing the next output. 0 pause, 1 move,
+// 2 write, 3 grow the kept-family loan. The prefix stays readable until
+// release, including a split charge of zero.
+@export_abi
+pub fn sw_cut_settle(edit s: Slice[u64], edit units: Slice[u64], edit src: Slice[u64], edit kept: Slice[u64], done: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=16 or s[8]!=0: return SW_NONE
+	var op: u32=1
+	while op==1:
+		op=sw_cut_pair(edit s:, edit units:, edit kept:, done:)
+	if op==3: return 3
+	if not sw_cut_free(s:, units:, done:): return 0
+	let n=as_u32(units[5])
+	var used: u32=0
+	for i in 0..<n:
+		if used>0 and src[2*i]==SW_PLAN_LOG and src[2*used-2]==SW_PLAN_LOG:
+			src[2*used-1]+=src[2*i+1]
+		else:
+			src[2*used]=src[2*i]
+			src[2*used+1]=src[2*i+1]
+			used+=1
+	s[8]=as_u64(used)
+	s[11]=as_u64(n)
+	s[9]=0
+	s[10]=0
+	if units[3]!=0: return 1
+	if units[0]>s[0]:
+		s[9]=1
+		s[10]=units[0]/2
+	return 2
+
+@export_abi
+pub fn sw_cut_release(edit s: Slice[u64], edit units: Slice[u64], edit src: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if s.len!=16 or s[8]==0: return false
+	let shift=sw_cut_shift(edit units:, i: 0, n: as_u32(s[2]))
+	let skip=as_u32(s[11])*2
+	let left=as_u32(s[4]-s[11])*2
+	for i in 0..<left:
+		src[i]=src[i+skip]
+	s[2]-=1
+	s[4]-=s[11]
+	s[8]=0
+	return true

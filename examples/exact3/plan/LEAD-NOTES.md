@@ -45,17 +45,18 @@ lead environment has llvm-ar and the scratch launcher passes.
 
 | Writer | Available | Still required for a first joined slice |
 |---|---|---|
-| semantics | Lead, hash, opcode flags, page, hour cycle | Schema table access, instruction walk, value decoding and text validation |
-| codec | Lead | Schema descriptors, code and semantic validation |
-| builder | Lead | Typed edits, value and code construction, codec |
+| semantics | Ready to start with plan_rows_get, plan_bytecode_instructions, scalar and composite decoding, catalog and message checks | Add generated typed accessors when schema publishes them. Redecode follows codec |
+| codec | Schema layout, row operations and code walk | Semantic validator for complete decoding |
+| builder | Row edits, assembler, value construction | Codec |
 | format | Reader count vectors | Builder, codec and linked symbol probes |
-| collection | Lead, envelope layout and field readers | Codec |
-| account | Lead and envelope layout | Collection framing |
-| collection_tests | Lead | Format fixtures, collection and account |
-| launch | Lead and opcode flags | Table access, instruction walk and values. Builder for integration |
+| collection | Envelopes ready, including field readers and writers | Codec header and body validation |
+| account | Settings layout and field codecs | Collection framing |
+| collection_tests | Six envelope fixtures | Format fixtures, collection and account |
+| launch | Ready for projected table fixtures using row, code and value interfaces | Builder and validation for end-to-end replay |
 
-The lead owns envelopes. The current schema hash is enough to start.
-
+At 4c2a6677 all four dependencies of semantics have a first usable
+slice. Launch can start its traversal against fixtures. No request for
+a change to types.lsrk reached this merge.
 
 ## Envelopes ready for use
 
@@ -84,7 +85,7 @@ the provided tool paths, from any checkout.
 ### schema
 
 The cursor, schema lookup, digest and width interfaces have landed.
-The envelope writer is adopting them. Please remove the machine
+Envelopes now use them for the collection schema. Please remove the machine
 specific source line from check.sh and accept RUST_TREE for the audit.
 
 ### values
@@ -97,3 +98,112 @@ environment for the independent audit.
 
 The combined checker includes base 002 text once. No new request
 for a shared type landed. Verifying cutpoint checks in the larger join.
+
+
+### Joined build
+
+The K-generated 854-byte layout at plan/layout.lsrk unblocks the join.
+The lead checks its digest against the code generator. Both the standalone
+and import builds pass with 2,380 of 3,408 sites approved. Of the 48
+importable records, 30 are referenced in this join. Include scalar.lsrk
+and the PLAN_NONE and PLAN_INLINE_CAP definitions when isolating
+values/page.lsrk.
+
+### Fixtures for format, codec and semantics
+
+Run the root `./check.sh fixtures` to produce per-test files under
+format-inputs/ in the printed directory. The lead captured 1,932
+decode calls from tests/format.rs, eight from tests/list_maxima.rs
+and twelve calls including three code range checks from tests/query.rs.
+See the root README for the record layout. All five query and both
+ordinary list tests supply calls. Thirteen format tests exercise other
+interfaces and the ignored link inspection needs an unstripped binary.
+No test file is yet claimed as replayed.
+
+### Launch inputs
+
+The same fixtures command now includes launch_set. Modes 5 and 6
+capture the 116 set derivations and eight GraphQL predicate inputs,
+with the eight visit counts and expected row and refusal data. Every
+launch test produced at least one input. Allocation measurements and
+custom lookup seeds still require dedicated K checks.
+
+## Integration at a4758abd
+
+Both native forms build with 3,056 of 4,371 sites approved.
+Thirty-two of the 48 qualifying records are used. The shared type
+file is unchanged. Semantics and launch now have the complete code
+walk including unsettled frames and aliases, value shape and mismatch
+functions, text diagnostics and the first table helpers. Their fixture
+work is ready. Codec still needs semantics for end-to-end admission.
+The builder has row edits, code construction and values. Collection
+and builder both need codec to finish. Account can use the settings
+codecs while waiting for collection. Format and collection_tests can
+start from the lead fixtures and still need their producers.
+
+### code
+
+The production snapshot now lives in code/layout.lsrk and the lead
+copy is removed. Use the current 61-opcode projection. Its digest
+changed from the earlier projection. The group checker still combines
+../reader without ../vendor/base/text, so base_validate has no
+definition in that source. The compiler accepts gen.lsrk silently.
+Please include ../vendor/base/text before ../reader in generate()
+and in the build-only branch. The lead supplies it in both joins
+through the scratch reader until that change lands.
+
+### values
+
+The order file is consumed. The isolated page import includes
+scalar.lsrk, page.lsrk and fields.lsrk. Keep the numeric projection
+helpers local. No change to the shared record file is needed.
+
+### texts
+
+Accepted the validation interface in BLOCKERS.md. Use the two locale
+and entry arenas and both slot descriptors as loans. Use PLAN_NONE
+for a missing slot and kind 2 for String. Semantics should translate
+the local BadReference codes to the schema names at its boundary.
+
+| Table | Field | Diagnostic name |
+|---|---|---|
+| PLAN_NONE | 1 | header.locale |
+| 44 | 2 | locales.name |
+| PLAN_NONE | 3 | header.format |
+| 44 | 4 | locales.format |
+| 44 | 5 | locales.texts |
+
+No shared layout change. Text and number from base 002 are joined once.
+
+### schema
+
+The cursor, width and digest functions are in use. The launcher in
+this merge still names its original checkout. Please accept RUST_TREE
+and the tool paths from the environment as code, values and texts do.
+
+### Collection inputs
+
+The fixture harvest now includes 940 calls from the 64 non-ignored
+collection, projected order, add-id, allocation and extended served
+tests. The 251 successful collection inputs and outputs include 235
+origin, three projected, nine flat served and four extended served
+declarations. See README for the wire layout. The allocation driver
+measures the original call before saving its bytes. The field group
+owns block replay. The collection and test groups still own admission,
+body, linkage, allocation behavior and complete case replay.
+
+### code follow-up on base_validate
+
+An isolated client that called the missing base_validate passed check,
+verify and build. A test of the single byte x returned false on both
+native arms and Pilot trapped with "binary operand type mismatch".
+Prepending vendor/base/text.lsrk made all three pass. Even a passing
+build-only check needs that definition. Use one copy per module.
+
+### Additional format inputs
+
+All 32 format tests now provide observations. Modes 12 through 20 add
+3,430 calls including 40 validations, 92 builder finalizations and
+3,073 value reads. The earlier thirteen tests without decoder calls
+now have other observations. Assembler and digest outputs alone do
+not replace their fixture setup.

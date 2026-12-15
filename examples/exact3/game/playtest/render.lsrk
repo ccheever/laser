@@ -1,0 +1,260 @@
+// Fixed precision from the exact binary significand. Rounding happens
+// before conversion to decimal. Wide exponents double decimal digits.
+@export_abi
+pub fn pt_fixed(bits: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<48: return 0
+	var n: u32=0
+	let raw=bits&0x7fffffff
+	if raw>0x7f800000: return pt_append(edit dst:,at: 0,data: b"NaN")
+	if bits!=raw:
+		dst[0]=45
+		n+=1
+	if raw==0x7f800000: return pt_append(edit dst:,at: n,data: b"inf")
+	let exponent=raw>>23
+	var value=as_u64((raw&0x7fffff)|0x800000)*%1000
+	if exponent<116:
+		value=0
+	else:
+		if exponent<150:
+			let shift=150-exponent
+			let half=as_u64(1)<<(shift-1)
+			let rem=value&((half<<1)-1)
+			value=value>>shift
+			if rem>half or (rem==half and (value&1)==1): value+=1
+	var digits: FixedArray[u8,48]=fixed_new()
+	var count: u32=0
+	for i in 0..<12:
+		digits[i]=as_u8(value%10)
+		count+=1
+		value=value/10
+		if value==0 and count>=4: break
+	if exponent>150:
+		let wide=exponent-150
+		for i in 0..<wide:
+			var carry: u32=0
+			let end=count
+			for j in 0..<end:
+				let x=2*as_u32(digits[j])+carry
+				digits[j]=as_u8(x%10)
+				carry=x/10
+			if carry!=0:
+				digits[count]=1
+				count+=1
+	let size=count
+	for i in 0..<size:
+		if size-i==3:
+			dst[n]=46
+			n+=1
+		dst[n]=48+digits[size-i-1]
+		n+=1
+	return n
+
+fn pt_byte_value(s: Slice[u8], edit w: PtWriter) -> u8:
+	let b=s[w.p]
+	w.p+=1
+	return b
+
+fn pt_count(s: Slice[u8], edit w: PtWriter) -> u32:
+	let n=s.read_u32_le(w.p)
+	w.p+=4
+	return n
+
+// Templates are private to the schema. Each placeholder reads one typed
+// field from the adapter. A short output loan invalidates the whole row.
+fn pt_fields(s: Slice[u8], fmt: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	var n=w.n
+	var p=w.p
+	for i in 0..<fmt.len:
+		if not w.ok or n>=dst.len:
+			w.ok=false
+			return false
+		let b=fmt[i]
+		var count: i64=1
+		if b==36 or b==126 or b==64 or b==61:
+			let x=s.read_u64_le(p)
+			p+=8
+			if b==64:
+				if dst.len-n<16:
+					w.ok=false
+					return false
+				for j in 0..<16:
+					let shift=4*(15-j)
+					dst[n+j]=BASE_HEX[as_u32(x>>shift)&15]
+				count=16
+			else:
+				if b==61: count=base_display(bits: x,single: false,json: false,edit dst: dst.tail_mut(n))
+				else: count=base_digits(bits: x,is_signed: b==126,edit dst: dst.tail_mut(n))
+		else:
+			if b==63:
+				if dst.len-n<5:
+					w.ok=false
+					return false
+				if s[p]==0: n=pt_append(edit dst:,at: n,data: b"false")
+				else: n=pt_append(edit dst:,at: n,data: b"true")
+				p+=1
+				count=0
+			else:
+				if b==37:
+					count=as_i64(pt_fixed(bits: s.read_u32_le(p),edit dst: dst.tail_mut(n)))
+					if count==0: count= -1
+					p+=4
+				else:
+					if b==35 or b==38 or b==94:
+						let size=s.read_u32_le(p)
+						p+=4
+						let tail=s.tail(p)
+						let field=tail.take(size)
+						p+=size
+						if b==35: count=pt_quote(s: field,edit dst: dst.tail_mut(n))
+						if b==38: count=base_hex(s: field,edit dst: dst.tail_mut(n))
+						if b==94:
+							count= -1
+							if size<=dst.len-n:
+								n=pt_append(edit dst:,at: n,data: field)
+								count=0
+					else:
+						dst[n]=b
+		if count<0:
+			w.ok=false
+			return false
+		n+=as_u32(count)
+	w.n=n
+	w.p=p
+	return true
+
+fn pt_fact(s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	if not w.ok: return false
+	let tag=pt_byte_value(s:,edit w:)
+	if tag==0: return pt_fields(s:,fmt: b"?",edit w:,edit dst:)
+	if tag==1: return pt_fields(s:,fmt: b"~",edit w:,edit dst:)
+	if tag==2: return pt_fields(s:,fmt: b"{\"milli\":~}",edit w:,edit dst:)
+	if tag==3: return pt_fields(s:,fmt: b"#",edit w:,edit dst:)
+	return pt_fields(s:,fmt: b"null",edit w:,edit dst:)
+
+fn pt_label(s: Slice[u8], entity_field: bool, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	if not w.ok: return false
+	if pt_byte_value(s:,edit w:)==1:
+		return pt_fields(s:,fmt: b"\"instance:$:$:&\"",edit w:,edit dst:)
+	let start=w.p
+	if not pt_fields(s:,fmt: b"\"entity:$:$\"",edit w:,edit dst:): return false
+	if entity_field:
+		w.p=start
+		return pt_fields(s:,fmt: b",\"entity\":[$,$]",edit w:,edit dst:)
+	return true
+
+fn pt_owner_row(s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	if not pt_fields(s:,fmt: b"{\"owner\":",edit w:,edit dst:): return false
+	if not pt_label(s:,entity_field: true,edit w:,edit dst:): return false
+	if not pt_fields(s:,fmt: b",\"rect_px\":[%,%,%,%],\"actionable\":?,\"action_point_px\":",edit w:,edit dst:): return false
+	if pt_byte_value(s:,edit w:)!=0:
+		let _=pt_fields(s:,fmt: b"[%,%]",edit w:,edit dst:)
+	else:
+		let _=pt_fields(s:,fmt: b"null",edit w:,edit dst:)
+	return pt_fields(s:,fmt: b",\"occlusion_checked\":?,\"occluded\":?}",edit w:,edit dst:)
+
+fn pt_list(s: Slice[u8], kind: u32, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	if not w.ok: return false
+	let count=pt_count(s:,edit w:)
+	for i in 0..<count:
+		if not w.ok: return false
+		if i!=0:
+			let _=pt_fields(s:,fmt: b",",edit w:,edit dst:)
+		if kind==0:
+			let _=pt_fields(s:,fmt: b"[$,#]",edit w:,edit dst:)
+		if kind==1:
+			let _=pt_fields(s:,fmt: b"[$,$]",edit w:,edit dst:)
+		if kind==2:
+			let _=pt_fields(s:,fmt: b"#",edit w:,edit dst:)
+		if kind==3:
+			let _=pt_fields(s:,fmt: b"#:",edit w:,edit dst:)
+			let _=pt_fact(s:,edit w:,edit dst:)
+		if kind==4:
+			let _=pt_fields(s:,fmt: b"#:[",edit w:,edit dst:)
+			let _=pt_fact(s:,edit w:,edit dst:)
+			let _=pt_fields(s:,fmt: b",",edit w:,edit dst:)
+			let _=pt_fact(s:,edit w:,edit dst:)
+			let _=pt_fields(s:,fmt: b"]",edit w:,edit dst:)
+		if kind==5:
+			let _=pt_fields(s:,fmt: b"[\"$\",#]",edit w:,edit dst:)
+		if kind==6:
+			let _=pt_owner_row(s:,edit w:,edit dst:)
+	return w.ok
+
+fn pt_observation(s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	let _=pt_fields(s:,fmt: b"{\"tick\":\"$\",\"paused\":?,\"world_hash\":\"0x@\",\"total_ticks_run\":$,\"dropped_events\":$,\"held_actions\":[",edit w:,edit dst:)
+	let _=pt_list(s:,kind: 0,edit w:,edit dst:)
+	let _=pt_fields(s:,fmt: b"],\"active_gestures\":[",edit w:,edit dst:)
+	let _=pt_list(s:,kind: 0,edit w:,edit dst:)
+	let _=pt_fields(s:,fmt: b"],\"active_pointers\":[",edit w:,edit dst:)
+	let _=pt_list(s:,kind: 1,edit w:,edit dst:)
+	let _=pt_fields(s:,fmt: b"],\"checkpoints\":[",edit w:,edit dst:)
+	let _=pt_list(s:,kind: 2,edit w:,edit dst:)
+	let _=pt_fields(s:,fmt: b"]",edit w:,edit dst:)
+	if w.ok and pt_byte_value(s:,edit w:)!=0:
+		let _=pt_fields(s:,fmt: b",\"facts\":{",edit w:,edit dst:)
+		let _=pt_list(s:,kind: 3,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b"}",edit w:,edit dst:)
+	if w.ok and pt_byte_value(s:,edit w:)!=0:
+		if pt_byte_value(s:,edit w:)!=0:
+			let _=pt_fields(s:,fmt: b",\"facts_delta\":{\"since_tick\":\"$\",\"added\":{",edit w:,edit dst:)
+		else:
+			let _=pt_fields(s:,fmt: b",\"facts_delta\":{\"since_tick\":null,\"added\":{",edit w:,edit dst:)
+		let _=pt_list(s:,kind: 3,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b"},\"changed\":{",edit w:,edit dst:)
+		let _=pt_list(s:,kind: 4,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b"},\"removed\":[",edit w:,edit dst:)
+		let _=pt_list(s:,kind: 2,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b"]}",edit w:,edit dst:)
+	if w.ok and pt_byte_value(s:,edit w:)!=0:
+		let _=pt_fields(s:,fmt: b",\"events\":[",edit w:,edit dst:)
+		let _=pt_list(s:,kind: 5,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b"]",edit w:,edit dst:)
+	if w.ok and pt_byte_value(s:,edit w:)!=0:
+		let _=pt_fields(s:,fmt: b",\"looks\":{\"view_size_px\":[$,$],\"seen_count\":$,\"rejected_count\":$,\"owners\":[",edit w:,edit dst:)
+		let _=pt_list(s:,kind: 6,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b"],\"owners_truncated\":?}",edit w:,edit dst:)
+	if w.ok and pt_byte_value(s:,edit w:)!=0:
+		let _=pt_fields(s:,fmt: b",\"audio\":{\"peak_dbfs\":%,\"rms_dbfs\":%,\"clipped_samples\":$,\"silent\":?}",edit w:,edit dst:)
+	if w.ok and pt_byte_value(s:,edit w:)!=0:
+		let _=pt_fields(s:,fmt: b",\"screenshot_hex\":\"&\"",edit w:,edit dst:)
+	return pt_fields(s:,fmt: b"}",edit w:,edit dst:)
+
+fn pt_reason(s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	let tag=pt_byte_value(s:,edit w:)
+	if tag==0: return pt_fields(s:,fmt: b"\"completed_steps\"",edit w:,edit dst:)
+	if tag==1: return pt_fields(s:,fmt: b"{\"event\":#,\"tick\":\"$\"}",edit w:,edit dst:)
+	if tag==2: return pt_fields(s:,fmt: b"{\"paused_became\":?}",edit w:,edit dst:)
+	if tag==3: return pt_fields(s:,fmt: b"\"paused\"",edit w:,edit dst:)
+	if tag==4:
+		let _=pt_fields(s:,fmt: b"{\"fact_changed\":#,\"before\":",edit w:,edit dst:)
+		let _=pt_fact(s:,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"after\":",edit w:,edit dst:)
+		let _=pt_fact(s:,edit w:,edit dst:)
+		return pt_fields(s:,fmt: b"}",edit w:,edit dst:)
+	if tag==5:
+		let _=pt_fields(s:,fmt: b"{\"fact_threshold\":#,\"value\":",edit w:,edit dst:)
+		let _=pt_fact(s:,edit w:,edit dst:)
+		return pt_fields(s:,fmt: b"}",edit w:,edit dst:)
+	return pt_fields(s:,fmt: b"{\"budget_reached\":$}",edit w:,edit dst:)
+
+// Trusted typed adapter payload. Short writes return zero for retry.
+@export_abi
+pub fn pt_render(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var w=PtWriter(p: 0,n: 0,ok: true)
+	if kind==0:
+		let _=pt_observation(s:,edit w:,edit dst:)
+	if kind==1:
+		if not pt_fields(s:,fmt: b"{\"start_tick\":\"$\",\"end_tick\":\"$\",\"ticks_run\":$,\"world_hash\":\"0x@\",\"stopped_by\":",edit w:,edit dst:): return 0
+		if not pt_reason(s:,edit w:,edit dst:): return 0
+		if pt_byte_value(s:,edit w:)!=0:
+			let _=pt_fields(s:,fmt: b",\"observation\":",edit w:,edit dst:)
+			let _=pt_observation(s:,edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b"}",edit w:,edit dst:)
+	if kind==2:
+		let _=pt_label(s:,entity_field: false,edit w:,edit dst:)
+	if kind==3:
+		let _=pt_fact(s:,edit w:,edit dst:)
+	if kind==4:
+		let _=pt_fields(s:,fmt: b"=",edit w:,edit dst:)
+	if not w.ok or w.p!=s.len: return 0
+	return w.n

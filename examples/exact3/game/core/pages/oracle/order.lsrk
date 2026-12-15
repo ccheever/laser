@@ -1,0 +1,43 @@
+// Replay the direction and operands of every comparison in the
+// unwind fixture. The terminator follows a whole map edit, including
+// the second search for the key moved out of the dense tail.
+fn gc_pages_compare_edit(edit p: Slice[u64], h: u64, op, k, slot: u32, trace: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	var at=pos
+	var answer: u32=0
+	while true:
+		let r=gc_pages_seek(p:, h:, edit path: path.as_mut_slice(), mode: 1, answer:)
+		if r.kind!=2: break
+		var left=r.key
+		var right=as_u64(k)
+		if r.slot==1:
+			left=as_u64(k)
+			right=r.key
+		if at>=trace.len or trace.len-at<2: return 0
+		if as_u64(trace[at])!=left or as_u64(trace[at+1])!=right: return 0
+		at=at+2
+		answer=gc_pages_order(x: r.key, y: as_u64(k))
+	let e=gc_pages_commit(edit p:, h:, path: path.as_slice(), op:, key: as_u64(k), slot:)
+	if e.written!=1: return 0
+	return at
+
+fn gc_pages_call_order(trace: Slice[u8]) -> u32:
+	facets fuel
+	var buf: FixedArray[u64, 1444]=fixed_new()
+	let h=gc_paged_map_new(edit p: buf.as_mut_slice())
+	var at: u32=0
+	for i in 0..<66:
+		if i>=31:
+			let held=gc_paged_map_clone(edit p: buf.as_mut_slice(), h:)
+			at=gc_pages_compare_edit(edit p: buf.as_mut_slice(), h: held, op: 1, k: i/2, slot: 0, trace:, pos: at)
+			if at==0: return i
+			at=gc_pages_compare_edit(edit p: buf.as_mut_slice(), h: held, op: 2, k: i-1, slot: i/2, trace:, pos: at)
+			if at==0 or trace[at]!=255: return 100+i
+			at=at+1
+			let _=gc_pages_release(edit p: buf.as_mut_slice(), h: held)
+		at=gc_pages_compare_edit(edit p: buf.as_mut_slice(), h:, op: 0, k: i, slot: i, trace:, pos: at)
+		if (at==0 and i>0) or trace[at]!=255: return 200+i
+		at=at+1
+	if at!=trace.len: return 300
+	return 0

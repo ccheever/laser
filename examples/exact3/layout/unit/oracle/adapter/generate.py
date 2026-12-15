@@ -2,10 +2,9 @@
 from pathlib import Path
 import ctypes as c
 import re, os
-root=Path(os.environ["LANE_ROOT"])
-d=root/"scratch/u"
+d=Path(os.environ["OUT_DIR"])
 dest=d/"integration/adapter"
-rust=root/"rust/layout/unit/src"
+rust=Path(os.environ["RUST_TREE"])/"layout/unit/src"
 with (dest/"types.rs").open("w") as out:
     for f in ("lib.rs","distribution.rs"):
         for match in re.finditer(r'(?m)^(?:#\[derive\([^\n]+\n)?pub (?:struct|enum) \w+(?:\(i\d+\);| \{[^}]*\})',(rust/f).read_text()):

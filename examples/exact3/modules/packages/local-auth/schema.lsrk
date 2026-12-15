@@ -1,0 +1,47 @@
+// Immutable package descriptor in the ModuleSchema wire representation.
+const la_id: Slice[u8]=b"@exact/local-auth"
+const la_descriptor: Slice[u8]=b"{\"package_id\":\"@exact/local-auth\",\"kind\":\"first-party\",\"version\":\"0.1.0\",\"doc\":\"Biometric and passcode local authentication paired cleanly with secret.keep.\",\"allowed_profiles\":[],\"coordinators\":[],\"shapes\":[{\"name\":\"LocalAuthCapabilities\",\"fields\":[{\"name\":\"biometry\",\"type\":{\"kind\":\"named\",\"name\":\"BiometricStrength\"},\"optional\":false,\"doc\":\"Strongest available biometric tier.\"},{\"name\":\"canProtectSecrets\",\"type\":{\"kind\":\"bool\"},\"optional\":false,\"doc\":\"Whether hardware-backed secret protection is available.\"}],\"doc\":\"Hardware local authentication capabilities.\"}],\"enums\":[{\"name\":\"BiometricStrength\",\"members\":[\"none\",\"weak-class2\",\"strong-class3\"],\"doc\":\"Biometric authentication strength tier.\"}],\"slices\":[{\"name\":\"core\",\"link_unit\":\"exact_pkg_local_auth_core\",\"shared_rust_core\":\"exact-pkg-local-auth\",\"host_services\":[],\"grants\":[{\"kind\":\"capability\",\"name\":\"local-auth\"}],\"contributions\":[{\"kind\":\"info-plist\",\"key\":\"NSFaceIDUsageDescription\",\"value\":\"Authenticate to protect sensitive data.\"},{\"kind\":\"android-permission\",\"name\":\"android.permission.USE_BIOMETRIC\"}],\"required_config_keys\":[],\"doc\":\"Local biometric and passcode authentication.\"}],\"providers\":[{\"name\":\"default\",\"default_for_targets\":[\"ios\",\"macos\",\"android\",\"windows\"],\"targets\":[{\"target\":\"ios\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"LocalAuthentication\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"macos\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"LocalAuthentication\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"android\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"AndroidXBiometricPrompt\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"windows\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"WindowsHelloUserConsentVerifier\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"web\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"Use @exact/passkeys for browser user verification.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"tvos\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"tvOS has no local biometric authentication.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"linux\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"No uniform Linux biometric prompt API.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"}],\"contributions\":[],\"required_config_keys\":[]}],\"operations\":[{\"name\":\"canAuthenticate\",\"slice\":\"core\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[],\"result\":{\"kind\":\"named\",\"name\":\"LocalAuthCapabilities\"},\"errors\":[],\"resources\":[],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Inspect available biometric strength and secret protection support.\"},{\"name\":\"authenticate\",\"slice\":\"core\",\"affinity\":\"main\",\"sync_from_owner\":false,\"args\":[{\"name\":\"reason\",\"type\":{\"kind\":\"string\",\"max_bytes\":256},\"optional\":false,\"doc\":\"Localized prompt message explaining why authentication is requested.\"}],\"result\":{\"kind\":\"bool\"},\"errors\":[\"UserCancelled\",\"BiometryLockedOut\"],\"resources\":[{\"package_id\":\"@exact/local-auth\",\"resource_name\":\"prompt\"}],\"coordinators\":[],\"contention\":\"busy\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[{\"kind\":\"capability\",\"name\":\"local-auth\"}],\"requires_user_activation\":true,\"requires_foreground\":true,\"doc\":\"Prompt user for local biometric or passcode verification.\"}],\"published_values\":[],\"streams\":[],\"views\":[],\"activation_roots\":[]}"
+
+fn la_copy(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len>=src.len:
+		for i in 0..<src.len:
+			dst[i]=src[i]
+	return src.len
+
+@export_abi
+pub fn la_schema(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return la_copy(src: la_descriptor, edit dst:)
+
+@export_abi
+pub fn la_text(tag: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==0: return la_copy(src: b"",edit dst:)
+	if tag==1: return la_copy(src: b"ForegroundRequired",edit dst:)
+	if tag==2: return la_copy(src: b"UserActivationRequired",edit dst:)
+	if tag==3: return la_copy(src: b"WeakBiometryRefused",edit dst:)
+	if tag==4: return la_copy(src: b"UserCancelled",edit dst:)
+	if tag==5: return la_copy(src: b"BiometryLockedOut",edit dst:)
+	if tag==6: return la_copy(src: b"SecretUnavailable",edit dst:)
+	if tag==7: return la_copy(src: b"Unavailable",edit dst:)
+	if tag==8: return la_copy(src: b"NotFound",edit dst:)
+	if tag==9: return la_copy(src: b"none",edit dst:)
+	if tag==10: return la_copy(src: b"weak-class2",edit dst:)
+	if tag==11: return la_copy(src: b"strong-class3",edit dst:)
+	if tag==12: return la_copy(src: b"no platform local-auth bridge bound",edit dst:)
+	if tag==13: return la_copy(src: b"prompt",edit dst:)
+	if tag==14: return la_copy(src: b"InvalidReason",edit dst:)
+	if tag==15: return la_copy(src: b"reason",edit dst:)
+	if tag==16: return la_copy(src: b"localized authentication reason must not be empty",edit dst:)
+	if tag==17: return la_copy(src: b"canAuthenticate",edit dst:)
+	if tag==18: return la_copy(src: b"authenticate",edit dst:)
+	if tag==19: return la_copy(src: b"Unlock your notes",edit dst:)
+	if tag==20: return la_copy(src: b"{\"authenticatedCount\":0}",edit dst:)
+	if tag==21: return la_copy(src: b"{\"biometry\":\"strong-class3\"}",edit dst:)
+	if tag==22: return la_copy(src: b"local-auth failed: ",edit dst:)
+	if tag==23: return la_copy(src: b"biometry",edit dst:)
+	if tag==24: return la_copy(src: b"canProtectSecrets",edit dst:)
+	if tag==25: return la_copy(src: b"authenticatedCount",edit dst:)
+	if tag==26: return la_copy(src: b"true",edit dst:)
+	return 0

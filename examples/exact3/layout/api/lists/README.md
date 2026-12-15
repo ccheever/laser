@@ -1,6 +1,6 @@
 # Lists and constraint spaces
 
-This group implements the three lists rows of the layout API plan. The table names the intended API. See coverage.csv for evidence.
+This group implements the three lists rows of the layout API plan. All three reached rung 3. See [coverage.csv](coverage.csv) and [the final report](REPORT.md).
 
 ### src/space.rs · lists
 
@@ -99,3 +99,53 @@ job without resuming.
 | Iterators, views and lookups | Borrowed from their corresponding owner. No slice escapes. |
 
 The tests and adapter are scaffolding. Rust retains the rest of the crate.
+
+## Reproduction
+
+From this directory run `./check.sh`. Provide the pinned Laser executable
+and Lean checker in `LASER` and `LASER_LEAN_CHECK`, cache and output
+directories in `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`, the Cargo job limit
+in `CARGO_BUILD_JOBS` and Exact3 at the reference pin in `RUST_TREE`.
+The lane environment also supplies defaults. Use Linux x86-64, Python 3,
+Node, Rust and a populated offline Cargo cache. The gate uses the lead's
+join, verification and workspace helpers. It writes scratch copies for
+input tracing and for the Rust adapter. It checks all six vector files,
+runs the tests and mutations, checks the grid dependency path, and writes
+[evidence.json](evidence.json). See [NOTES.md](NOTES.md) for call order
+and status codes.
+
+* `./check.sh build` builds both targets with Lean using only K sources.
+* `./check.sh bench` prints seven paired normalization samples plus a
+  repeated Rust control. The Linux process high-water mark includes
+  the test process and the input file. See [research.md](research.md).
+
+## Scope and scaffolding
+
+The four files in SOURCES contain 1,209 K lines. The shared declarations,
+core and vendored layout unit are supplied once by the lead. K owns the
+allocator inside each buffer, reference counts, edits, equality and hash
+streams, snapshot contents, validation and release decisions. Its lists
+use four inline entries inside an allocated directory and 32 children per
+chunk. Lane chunks hold 64 entries. A clone copies the directory links.
+A snapshot copies its data. These choices affect cost and memory layout.
+
+The Rust adapter grows the backing buffers after refusal, lends typed
+projections for reference-returning methods, forwards K's ordered graph
+events and drives Rust iterators, hashers and formatters. A mutable point
+loan writes back on the next access or drop. The Rust snapshot table view
+preserves Rc identity at the slot selected by K. Graph, scheduling and
+every other group remain the original Rust in these integration tests.
+
+The following scaffolding is excluded from coverage. Counts are physical
+lines and exclude generated bindings, vectors and the lead's tools.
+
+| Component | Lines |
+|---|---:|
+| Rust adapter modules | 945 |
+| Shared Rust wire conversion | 105 |
+| K call adapters including the normalization probe | 257 |
+| Rust oracle and benchmark | 434 |
+| K replay helpers and private tests | 483 |
+| Python including adapter setup | 387 |
+| Node Wasm drivers | 35 |
+| Shell launcher | 13 |

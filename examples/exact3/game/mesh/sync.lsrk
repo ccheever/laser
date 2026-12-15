@@ -1,0 +1,154 @@
+fn gmsh_held(models: Slice[u32], model, part: u32) -> bool:
+	return model<models.len/4 and part<models[model*4+3]
+
+fn gmsh_target(models: Slice[u32], model, part: u32) -> u32:
+	return (models[4*model+2]+part)*GMSH_PART
+
+fn gmsh_same_scope(p: Slice[u32], at: u32, scope: u64) -> bool:
+	return p[at+12]==as_u32(scope) and p[at+13]==as_u32(scope>>32)
+
+// Tint changes borrow owner tokens from the typed host. Zero is unclaimed.
+// Rows contain token, model, part, colour, rank and presence.
+fn gmsh_leaving(rows: Slice[u32], owner, model, part: u32) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/6
+	for i in 0..<n:
+		let at=(n-1-i)*6
+		if rows[at]==owner: return rows[at+5]==0 or rows[at+1]!=model or rows[at+2]!=part
+	return false
+
+fn gmsh_preflight(models, p, meshes, rows: Slice[u32], scope: u64, edit reason: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let changes=meshes.len/2
+	for i in 0..<changes:
+		let id=meshes[2*i]
+		if meshes[2*i+1]!=0 and id>=models.len/4:
+			reason[0]=id
+			reason[1]=0
+			return 1
+	let n=rows.len/6
+	var result: u32=0
+	var rank: u32=GMSH_NONE
+	for i in 0..<n:
+		let r=i*6
+		let model=rows[r+1]
+		let part=rows[r+2]
+		if rows[r+5]==0 or rows[r+4]>=rank: continue
+		var final_row=true
+		var unique=true
+		for j in 0..<n:
+			let b=j*6
+			if j>i and rows[b]==rows[r]: final_row=false
+			if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part: unique=false
+		if not final_row: continue
+		var code: u32=1
+		if gmsh_held(models:, model:, part:):
+			let at=gmsh_target(models:, model:, part:)
+			let by=p[at+14]
+			let same=gmsh_same_scope(p:, at:, scope:)
+			if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue
+			code=2
+		result=code
+		rank=rows[r+4]
+		reason[0]=model
+		reason[1]=part
+	return result
+
+// A changed material with a live payload issues one update. The log stores
+// slot and tint separately so a release and a reclaim preserve both writes.
+fn gmsh_tint(edit p: Slice[u32], at, tint: u32, edit log: Slice[u32]) -> bool:
+	if tint==p[at+10]: return true
+	p[at+10]=tint
+	if p[at+11]!=0:
+		let n=log[2]
+		log[3+n*2]=at/GMSH_PART
+		log[4+n*2]=tint
+		log[2]=n+1
+	return true
+
+fn gmsh_release(edit p: Slice[u32], scope: u64, owner, keep: u32, edit log: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=p.len/GMSH_PART
+	for i in 0..<count:
+		let at=i*GMSH_PART
+		if p[at+14]==owner and gmsh_same_scope(p: p.tail(0), at:, scope:):
+			if at==keep: return true
+			p[at+14]=0
+			let tint=p[at+9]
+			return gmsh_tint(edit p:, at:, tint:, edit log:)
+	return true
+
+@export_abi
+pub fn gmsh_sync(s, models: Slice[u32], edit p: Slice[u32], meshes, rows: Slice[u32], scope: u64, edit log: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	log[2]=0
+	if (s[1]&32)==0:
+		let status=gmsh_preflight(models:, p: p.tail(0), meshes:, rows:, scope:, edit reason: log)
+		if status!=0: return status
+	let count=rows.len/6
+	for pass in 0..<2:
+		let early=(s[1]&8)!=0
+		if early and pass==0: continue
+		for i in 0..<count:
+			let owner=rows[6*i]
+			let model=rows[6*i+1]
+			let part=rows[6*i+2]
+			var at: u32=GMSH_NONE
+			if rows[i*6+5]!=0:
+				if gmsh_held(models:, model:, part:):
+					at=gmsh_target(models:, model:, part:)
+				else if pass==1:
+					log[0]=model
+					log[1]=part
+					return 1
+			if pass==0 or early:
+				let released=gmsh_release(edit p:, scope:, owner:, keep: at, edit log:)
+			if pass==0 or at==GMSH_NONE: continue
+			if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):
+				log[0]=model
+				log[1]=part
+				return 2
+			p[at+12]=as_u32(scope)
+			p[at+13]=as_u32(scope>>32)
+			p[at+14]=owner
+			let set=gmsh_tint(edit p:, at:, tint: rows[i*6+3], edit log:)
+	return 0
+
+@export_abi
+pub fn gmsh_material(p: Slice[u32], slot, tint: u32, edit bytes: Slice[u8]) -> u32:
+	let at=slot*GMSH_PART
+	for i in 0..<12:
+		var word: u32=0
+		if i<3: word=p[at+15+i]
+		if i==3: word=tint
+		if i>3 and i<11: word=p[at+14+i]
+		let written=gmsh_word(edit dst: bytes, at: 4*i, value: word)
+	return 48
+
+@export_abi
+pub fn gmsh_change(models: Slice[u32], old, model: u32, show: bool, edit counts: Slice[u32]) -> bool:
+	if show and model>=models.len/4: return false
+	counts[0]=0
+	counts[1]=0
+	if old!=GMSH_NONE and (not show or (old>>16)!=model): counts[0]=models[(old>>16)*4+3]
+	if show: counts[1]=models[model*4+3]
+	return true
+
+@export_abi
+pub fn gmsh_record(s, models: Slice[u32], edit p: Slice[u32], model, part, index, look: u32, edit cmd: Slice[u32]) -> u64:
+	let at=gmsh_target(models:, model:, part:)
+	cmd[0]=at/GMSH_PART
+	cmd[1]=p[at+10]
+	cmd[2]=look
+	cmd[3]=(model<<16)|part
+	cmd[4]=0
+	if (s[1]&2)!=0:
+		cmd[4]=2
+	else if p[at+11]==0:
+		cmd[4]=1
+	return gmsh_key(model:, part:)|as_u64(index)
+
+@export_abi
+pub fn gmsh_bound(edit p: Slice[u32], slot: u32) -> bool:
+	p[slot*GMSH_PART+11]=1
+	return true

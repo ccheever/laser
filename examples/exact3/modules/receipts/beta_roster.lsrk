@@ -1,0 +1,140 @@
+fn rc_hex(s: Slice[u8]) -> bool:
+  facets fuel
+  if s.len!=64: return false
+  for i in 0..<64:
+    let c=s[i]
+    if (c<48 or c>57) and (c<97 or c>102): return false
+  return true
+
+// 0 accepts, 1 malformed, 2 mismatch.
+@export_abi
+pub fn rc_pin(pin, actual: Slice[u8]) -> u32:
+  facets fuel
+  if not rc_hex(pin): return 1
+  if base_compare(a: pin, b: actual)!=0: return 2
+  return 0
+
+fn rc_pin_message(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  let a=rc_skip(s:, at: 0, count: 1)
+  let b=rc_skip(s:, at: a, count: 1)
+  if b>=s.len: return -2
+  let code=rc_pin(pin: s.tail(a+4).take(s.read_u32_le(a)), actual: s.tail(b+4).take(s.read_u32_le(b)))
+  if code==0: return 0
+  var p=rc_copy(edit dst:, p: 0, s:, at: 0)
+  if code==1:
+    return rc_size(rc_append(edit dst:, p:, value: b": pinned_sha256 must be 64 lowercase hex characters"))
+  p=rc_append(edit dst:, p:, value: b": digest mismatch (pinned ")
+  p=rc_copy(edit dst:, p:, s:, at: a)
+  p=rc_append(edit dst:, p:, value: b", got ")
+  p=rc_copy(edit dst:, p:, s:, at: b)
+  return rc_size(rc_append(edit dst:, p:, value: b")"))
+
+const RC_NAMES: Slice[u8]=b"\x13\x00\x00\x00@exact/auth-session\x0c\x00\x00\x00@exact/oauth\x0e\x00\x00\x00@exact/sign-in\x11\x00\x00\x00@exact/local-auth\x13\x00\x00\x00@exact/local-server\x14\x00\x00\x00@exact/notifications\x11\x00\x00\x00@exact/background\x0e\x00\x00\x00@exact/webview\x0c\x00\x00\x00@exact/media\x0d\x00\x00\x00@exact/photos\x10\x00\x00\x00@exact/clipboard\x0f\x00\x00\x00@exact/keyboard\x0d\x00\x00\x00@exact/device"
+const RC_ORDER: Slice[u8]=b"\x00\x06\x0a\x0c\x0b\x03\x04\x08\x05\x01\x09\x02\x07"
+const RC_TARGETS: Slice[u8]=b"\x03\x00\x00\x00ios\x07\x00\x00\x00android\x03\x00\x00\x00web"
+
+fn rc_index(table, value: Slice[u8]) -> u32:
+  facets fuel
+  var at: u32=0
+  var i: u32=0
+  while at<table.len:
+    if rc_is(s: table, at:, word: value): return i
+    i=i+1
+    at=rc_skip(s: table, at:, count: 1)
+  return RC_FULL
+
+fn rc_roster(edit dst: Slice[u8]) -> i64:
+  facets fuel
+  var p: u32=0
+  var at: u32=0
+  for i in 0..<13:
+    p=rc_put(edit dst:, p:, value: RC_NAMES.tail(at+4).take(RC_NAMES.read_u32_le(at)))
+    if i<4 or i==8 or i==9: p=rc_put(edit dst:, p:, value: b"Attended")
+    else: p=rc_put(edit dst:, p:, value: b"Unattended")
+    if i==3 or i==4 or i==6: p=rc_put(edit dst:, p:, value: b"SchemaDeclaredRefusal")
+    else: p=rc_put(edit dst:, p:, value: b"E7Receipt")
+    at=rc_skip(s: RC_NAMES, at:, count: 1)
+  return rc_size(p)
+
+// One bit per (package, target). A supported row disqualifies a
+// schema-only Web refusal even if another row refuses the same target.
+fn rc_verify_beta_roster(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if dst.len==0: return -1
+  dst[0]=1
+  var p: u32=1
+  let start=rc_skip(s:, at: 0, count: 1)
+  var at=start
+  var shipped: u32=0
+  var rows: u64=0
+  var supported: u64=0
+  var passed: u64=0
+  while at<s.len:
+    let key=rc_skip(s:, at:, count: 1)
+    if key>=s.len: return -2
+    let i=rc_index(table: RC_NAMES, value: s.tail(key+4).take(s.read_u32_le(key)))
+    if rc_is(s:, at:, word: b"P"):
+      if i<13: shipped=shipped|(1<<i)
+      at=rc_skip(s:, at: key, count: 1)
+    else:
+      let target=rc_skip(s:, at: key, count: 1)
+      if target>=s.len: return -2
+      let j=rc_index(table: RC_TARGETS, value: s.tail(target+4).take(s.read_u32_le(target)))
+      let value=rc_skip(s:, at: target, count: 1)
+      if i<13 and j<3:
+        let bit: u32=3*i+j
+        let mask=as_u64(1)<<bit
+        if rc_is(s:, at:, word: b"S"):
+          rows=rows|mask
+          if rc_is(s:, at: value, word: b"1"): supported=supported|mask
+        else:
+          if rc_bar(s:, at: value): passed=passed|mask
+      if rc_is(s:, at:, word: b"S"): at=rc_skip(s:, at: value, count: 1)
+      else: at=rc_skip(s:, at: value, count: 3)
+  for n in 0..<13:
+    let i=as_u32(RC_ORDER[n])
+    if (shipped&(1<<i))==0:
+      let pos=rc_skip(s: RC_NAMES, at: 0, count: i)
+      p=rc_put(edit dst:, p:, value: b"M")
+      p=rc_put(edit dst:, p:, value: RC_NAMES.tail(pos+4).take(RC_NAMES.read_u32_le(pos)))
+  // Shipped keys precede evidence. Select the least extra above the
+  // previous one so duplicates and input order do not affect the result.
+  var prev=s.len
+  while true:
+    var best=s.len
+    at=start
+    while at<s.len and rc_is(s:, at:, word: b"P"):
+      let key=rc_skip(s:, at:, count: 1)
+      let text=s.tail(key+4).take(s.read_u32_le(key))
+      if rc_index(table: RC_NAMES, value: text)==RC_FULL:
+        if prev==s.len or base_compare(a: text, b: s.tail(prev+4).take(s.read_u32_le(prev)))>0:
+          if best==s.len or base_compare(a: text, b: s.tail(best+4).take(s.read_u32_le(best)))<0: best=key
+      at=rc_skip(s:, at: key, count: 1)
+    if best==s.len: break
+    p=rc_put(edit dst:, p:, value: b"E")
+    p=rc_put(edit dst:, p:, value: s.tail(best+4).take(s.read_u32_le(best)))
+    prev=best
+  if not rc_is(s:, at: 0, word: b"1"):
+    p=rc_put(edit dst:, p:, value: b"F")
+    p=rc_put(edit dst:, p:, value: b"hourly module evidence failed single-signer verification")
+  for i in 0..<13:
+    let pos=rc_skip(s: RC_NAMES, at: 0, count: i)
+    for j in 0..<3:
+      let bit: u32=3*i+j
+      let mask=as_u64(1)<<bit
+      let refusal=j==2 and (i==3 or i==4 or i==6)
+      if (rows&mask)!=0:
+        if refusal and (supported&mask)==0: continue
+        if not refusal and (passed&mask)!=0: continue
+      p=rc_put(edit dst:, p:, value: b"F")
+      var end=rc_copy(edit dst:, p: rc_begin(p), s: RC_NAMES, at: pos)
+      if (rows&mask)!=0 and refusal:
+        end=rc_append(edit dst:, p: end, value: b" must declare a schema-level Web refusal (LLP 1209.003 D1)")
+      else:
+        if (rows&mask)==0: end=rc_append(edit dst:, p: end, value: b" missing support row for ")
+        else: end=rc_append(edit dst:, p: end, value: b" lacks a passing E7 qualification receipt on ")
+        end=rc_copy(edit dst:, p: end, s: RC_TARGETS, at: rc_skip(s: RC_TARGETS, at: 0, count: j))
+      p=rc_end(edit dst:, mark: p, p: end)
+  if p!=1: dst[0]=0
+  return rc_size(p)

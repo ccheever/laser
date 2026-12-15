@@ -1,0 +1,44 @@
+fn cl_replay(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if op==1: return cl_resolve_tracks(src: src.tail(1), rem_bits: src[0], edit dst:)
+	return 99
+
+fn cl_case(data: Slice[u8]) -> bool:
+	facets fuel
+	let op=data.read_u32_le(0)
+	let n=data.read_u32_le(4)
+	let m=data.read_u32_le(8)
+	var x: FixedArray[u32, 256]=fixed_new()
+	var y: FixedArray[u32, 256]=fixed_new()
+	for i in 0..<n: x[i]=data.read_u32_le(12+i*4)
+	for i in 0..<m: y[i]=3735928559
+	let rc=cl_replay(op:, src: x.as_slice().take(n), edit dst: y.as_mut_slice().take_mut(m))
+	if rc!=0: return false
+	let base=12+n*4
+	for i in 0..<m:
+		if y[i]!=data.read_u32_le(base+i*4): return false
+	return true
+
+pub fn test_cl_rejected_plan() -> bool:
+	facets fuel
+	var x: FixedArray[u32, 10]=fixed_new()
+	var y: FixedArray[u32, 17]=fixed_new()
+	y[0]=77
+	y[3]=42
+	x[3]=10
+	if cl_resolve_tracks(src: x.as_slice().take(9), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice().take_mut(2))!=2: return false
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice().take_mut(16))!=2: return false
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[5]=1
+	x[8]=10
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[5]=4
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[5]=2
+	x[6]=10
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[6]=0
+	x[8]=11
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	return y[0]==77 and y[3]==42

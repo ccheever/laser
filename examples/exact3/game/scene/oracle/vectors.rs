@@ -18,7 +18,7 @@ fn main() {
         n+=1;
     }
     emit("names", &bytes, n);
-    bundles(); probes(); headers(); index_cases();
+    bundles(); probes(); headers(); index_cases(); lantern();
 }
 fn emit(tag:&str, bytes:&[u8], n:usize) {
     print!("{tag} {n} ");
@@ -34,6 +34,7 @@ fn bundles(){
     let bytes:Vec<_>=(0..raw.len()).step_by(2).map(|i|u8::from_str_radix(&raw[i..i+2],16).unwrap()).collect();
     let scene=data::decode::<Scenes>(&bytes).unwrap();
     assert_eq!(data::encode(scene.bundle()),bytes);
+    decoded_fields(scene.bundle(),&bytes);
     let mut stream=Vec::new();
     for n in [scene.bundle().format,scene.bundle().hz,scene.bundle().schemas.len() as u32,
               scene.bundle().parts.len() as u32,scene.bundle().tables.len() as u32,bytes.len() as u32]{
@@ -140,6 +141,12 @@ fn index_cases(){
                 };
                 id=u64::from(e.index)|(u64::from(e.generation)<<32);
             }
+            let conflict=if step>0{
+                let path=paths[step as usize-1];
+                let err=w.spawn_scene(SceneId::named(path)).unwrap_err();
+                err.0.data.code[1..].parse::<u32>().unwrap()
+            }else{0};
+            d.extend(conflict.to_le_bytes());
             let keys=of(w);
             d.push(if step>0{1}else if step<0{2}else if n==0{0}else{3});
             d.extend(id.to_le_bytes());d.extend(key.to_le_bytes());
@@ -155,4 +162,96 @@ fn index_cases(){
         }
     });
     emit("index",&d,n);
+}
+
+// Project the decoded Rust fields in schema order. This stream is independent
+// of the canonical bytes, so a byte-for-byte copy cannot satisfy the test.
+fn decoded_fields(b:&Bundle, bytes:&[u8]){
+    let mut fields=Vec::<u8>::new();
+    macro_rules! f { ($k:expr,$v:expr)=>{{fields.push($k);fields.extend(($v as u64).to_le_bytes());}} }
+    macro_rules! vs { ($k:expr,$v:expr)=>{{f!(3,$v.len());for &x in &$v{f!($k,x);}}} }
+    f!(3,b.format);f!(3,b.hz);
+    f!(3,b.schemas.len());
+    for s in &b.schemas{f!(4,s.id);vs!(1,s.shape);}
+    f!(3,b.parts.len());
+    for p in &b.parts{
+        f!(4,p.id);f!(0,p.prefab);f!(4,p.params);
+        f!(3,p.nodes.len());
+        for n in &p.nodes{
+            f!(0,n.key.is_some());if let Some(k)=n.key{f!(4,k);}
+            f!(3,n.parent);f!(3,n.first);f!(2,n.count);
+        }
+        f!(3,p.paths.len());
+        for x in &p.paths{f!(3,x.node);vs!(1,x.path);}
+        f!(3,p.rows.len());
+        for x in &p.rows{f!(2,x.column);vs!(1,x.bytes);}
+        f!(3,p.holes.len());
+        for h in &p.holes{
+            f!(3,h.row);vs!(3,h.path);
+            match h.source{
+                Source::Node(i)=>{f!(3,0);f!(3,i);}
+                Source::Root=>f!(3,1),
+                Source::Param(i)=>{f!(3,2);f!(3,i);}
+            }
+        }
+    }
+    f!(3,b.tables.len());
+    for t in &b.tables{
+        f!(4,t.row);vs!(4,t.keys);vs!(3,t.at);vs!(3,t.order);vs!(1,t.rows);
+    }
+    let mut seeded=b.clone();
+    seeded.hz=seeded.hz.wrapping_add(1);
+    let mut data=(bytes.len() as u32).to_le_bytes().to_vec();
+    data.extend(bytes);data.extend(data::encode(&seeded));data.extend(&fields);
+    emit("fields",&data,fields.len()/9);
+}
+
+include!(env!("SCENE_EXAMPLE"));
+
+fn lantern(){
+    use exact_game_core::{Game,data::Writer};
+    use exact_game_lantern_field::{authored::Authored,LanternField};
+    let (b,r,_)=example::digests();
+    assert_eq!((b,r),(0x78b1_bd51_91fe_cc18,0x2f56_275f_5773_2455));
+    let bytes=field::bundle();
+    let bundle:Bundle=data::decode(&bytes).unwrap();
+    let scenes=resolve::<Authored>(Scenes::new(bundle),&LanternField::registration()).unwrap();
+    let mut cases=vec![];
+    for (p,part) in scenes.bundle().parts.iter().enumerate(){
+        for i in 0..part.rows.len(){
+            let literal=scenes.literal(p,i);
+            let mut out=Writer::new();
+            let mut fill=vec![];
+            let mut spans=vec![];
+            scenes.assemble(p,i,&mut out,|source,w|{
+                let offset=w.as_bytes().len()-fill.len();
+                let start=w.as_bytes().len();
+                w.u32(u32::MAX);w.raw(&data::encode(&source));
+                fill.extend_from_slice(&w.as_bytes()[start..]);
+                spans.push((offset,fill.len()));
+            });
+            for n in [literal.len(),fill.len(),spans.len()]{cases.extend((n as u32).to_le_bytes());}
+            for (offset,end) in spans{
+                cases.extend((offset as u32).to_le_bytes());cases.extend((end as u32).to_le_bytes());
+            }
+            cases.extend(literal);cases.extend(fill);cases.extend(out.as_bytes());
+        }
+    }
+    let n=scenes.bundle().parts.iter().map(|p|p.rows.len()).sum();
+    let mut stream=b.to_le_bytes().to_vec();stream.extend(r.to_le_bytes());
+    stream.extend((bytes.len() as u32).to_le_bytes());stream.extend(&bytes);stream.extend(cases);
+    emit("lantern",&stream,n);
+    let mut d=vec![];let mut count=0;
+    let good=key_texts(b,["lamp","rich.1","b","a","c"]);
+    let mut inputs=vec![key_texts(b^1,["lamp"]),b"not texts".to_vec()];
+    for i in 0..=good.len(){inputs.push(good[..i].to_vec());}
+    let mut bad=good.clone();bad[16]=0xff;inputs.push(bad);
+    for v in inputs{
+        let owner=Scenes::new(scenes.bundle().clone());
+        let first=owner.name_keys(&v);
+        let second=owner.name_keys(&v);
+        d.extend((v.len() as u32).to_le_bytes());d.extend(b.to_le_bytes());
+        d.extend([first as u8,second as u8]);d.extend(v);count+=1;
+    }
+    emit("sidecars",&d,count);
 }

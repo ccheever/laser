@@ -1,0 +1,221 @@
+// NUL-terminated argv cells are disjoint from schedule text. q holds
+// operation, bound, seed, steps, app, states, transitions, reached bound,
+// host result, published offset, byte length, and the failure seed.
+fn ex_quote(edit m: Slice[u64], text: u64) -> u32:
+	facets no_gc, fuel
+	let hex: Slice[u8]=b"0123456789abcdef"
+	let start=as_u32(text)
+	let end=model_stop(s: text)
+	let open=model_put(edit m:, c: 34)
+	for i in start..<end:
+		let c=m[i]
+		if c==34 or c==92:
+			let slash=model_put(edit m:, c: 92)
+			let byte=model_put(edit m:, c:)
+		else if c==10:
+			let line=model_write(edit m:, s: b"\\n")
+		else if c==13:
+			let cr=model_write(edit m:, s: b"\\r")
+		else if c==9:
+			let tab=model_write(edit m:, s: b"\\t")
+		else if c<32:
+			let prefix=model_write(edit m:, s: b"\\u00")
+			let hi=model_put(edit m:, c: as_u64(hex[as_u32(c)/16]))
+			let lo=model_put(edit m:, c: as_u64(hex[as_u32(c)%16]))
+		else:
+			let byte=model_put(edit m:, c:)
+	return model_put(edit m:, c: 34)
+
+fn ex_error(edit m: Slice[u64], edit q: Slice[u64], reason: u64) -> u32:
+	facets no_gc, fuel
+	q[9]=m[0]
+	q[8]=2
+	let a=model_write(edit m:, s: b"{\"verdict\":\"error\",\"fix\":")
+	let b=ex_quote(edit m:, text: reason)
+	let close=model_put(edit m:, c: 125)
+	return 0
+
+fn ex_message(edit m: Slice[u64], edit q: Slice[u64], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=as_u32(m[0])
+	let a=model_write(edit m:, s: text)
+	return ex_error(edit m:, edit q:, reason: model_since(m:, start: p))
+
+fn ex_options(edit m: Slice[u64], edit q: Slice[u64], args: u64) -> u32:
+	facets no_gc, fuel
+	let reset=model_scan(edit m:, s: args)
+	let verb=model_split(edit m:, c: 0)
+	if model_eq(m:, s: verb, t: b"model"):
+		q[1]=3
+		q[2]=4660
+		q[3]=80
+		q[4]=0
+		q[5]=0
+		q[6]=0
+		while m[2]<m[3]:
+			let name=model_split(edit m:, c: 0)
+			var field: u32=0
+			if model_eq(m:, s: name, t: b"--bound"): field=1
+			if model_eq(m:, s: name, t: b"--seed"): field=2
+			if model_eq(m:, s: name, t: b"--steps"): field=3
+			if field==0: return ex_message(edit m:, edit q:, text: b"Unknown model option; use --bound, --seed or --steps.")
+			if m[2]==m[3]: return ex_message(edit m:, edit q:, text: b"Missing option value; provide a decimal integer.")
+			let arg=model_split(edit m:, c: 0)
+			let n=model_number(edit m:, s: arg, width: 64, bad: 3)
+			if m[1]!=0:
+				m[1]=0
+				return ex_message(edit m:, edit q:, text: b"Invalid option value; provide a bounded decimal integer.")
+			q[field]=n
+		return 1
+	if model_eq(m:, s: verb, t: b"mutants") and m[2]==m[3]: return 5
+	if model_eq(m:, s: verb, t: b"replay") and m[2]<m[3]:
+		let arg=model_split(edit m:, c: 0)
+		if m[2]==m[3]:
+			q[9]=as_u64(as_u32(arg))
+			q[10]=as_u64(model_stop(s: arg))-q[9]
+			return 3
+	return ex_message(edit m:, edit q:, text: b"Use model [--bound N --seed N --steps N], replay <file>, or mutants.")
+
+fn ex_model_json(edit m: Slice[u64], q: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let a=model_write(edit m:, s: b"{\"verdict\":\"pass\",\"scope\":\"finite-test-domains\",\"scenarios\":10,\"bound\":")
+	let b=model_num(edit m:, v: q[1])
+	let c=model_write(edit m:, s: b",\"states\":")
+	let d=model_num(edit m:, v: q[5])
+	let e=model_write(edit m:, s: b",\"transitions\":")
+	let f=model_num(edit m:, v: q[6])
+	let g=model_write(edit m:, s: b",\"seed\":")
+	let h=model_num(edit m:, v: q[2])
+	let j=model_write(edit m:, s: b",\"random_steps_per_scenario\":")
+	let k=model_num(edit m:, v: q[3])
+	let close=model_put(edit m:, c: 125)
+	return 0
+
+fn ex_failure_json(edit m: Slice[u64], q: Slice[u64], data: u64) -> u32:
+	facets no_gc, fuel
+	let scan=model_scan(edit m:, s: data)
+	let law=model_split(edit m:, c: 0)
+	let detail=model_split(edit m:, c: 0)
+	let schedule=model_rest(m:)
+	let a=model_write(edit m:, s: b"{\"verdict\":\"fail\",\"law\":")
+	let b=ex_quote(edit m:, text: law)
+	let c=model_write(edit m:, s: b",\"detail\":")
+	let d=ex_quote(edit m:, text: detail)
+	let e=model_write(edit m:, s: b",\"seed\":")
+	let f=model_num(edit m:, v: q[11])
+	let g=model_write(edit m:, s: b",\"bound_reached\":")
+	let h=model_num(edit m:, v: q[7])
+	let i=model_write(edit m:, s: b",\"states\":")
+	let j=model_num(edit m:, v: q[5])
+	let k=model_write(edit m:, s: b",\"transitions\":")
+	let l=model_num(edit m:, v: q[6])
+	let n=model_write(edit m:, s: b",\"schedule\":")
+	let o=ex_quote(edit m:, text: schedule)
+	let close=model_put(edit m:, c: 125)
+	return 0
+
+fn ex_file(edit m: Slice[u64], edit q: Slice[u64], data: u64) -> u32:
+	facets no_gc, fuel
+	if q[8]!=0:
+		let start=as_u32(m[0])
+		let a=model_write(edit m:, s: b"Cannot read schedule: ")
+		let b=model_copy(edit m:, s: data)
+		let c=model_write(edit m:, s: b"; supply a readable UTF-8 file.")
+		return ex_error(edit m:, edit q:, reason: model_since(m:, start:))
+	let parsed=model_schedule(edit m:, s: data)
+	if m[1]==1: return 99
+	if m[1]!=0 or m[39]>=10:
+		var code=as_u32(m[1])
+		if code==0: code=45
+		m[1]=0
+		let start=as_u32(m[0])
+		let a=model_name(edit m:, k: code, table: MODEL_ERRORS)
+		if code==5:
+			let b=model_copy(edit m:, s: m[4])
+			let c=model_write(edit m:, s: b"; use a version 2 tag.")
+		return ex_error(edit m:, edit q:, reason: model_since(m:, start:))
+	q[2]=m[38]
+	q[4]=m[39]
+	q[5]=0
+	q[6]=as_u64(model_count(m:, head: 37))
+	q[7]=q[6]
+	q[9]=m[0]
+	let text=model_schedule_text(edit m:)
+	q[10]=m[0]-q[9]
+	return 4
+
+fn ex_mutants(edit m: Slice[u64], edit q: Slice[u64], data: u64) -> u32:
+	facets no_gc, fuel
+	if q[8]==1 or q[8]==2:
+		let p=as_u32(m[0])
+		if q[8]==1:
+			let a=model_write(edit m:, s: b"Cannot run mutant tests: ")
+			let b=model_copy(edit m:, s: data)
+			let c=model_write(edit m:, s: b"; install the pinned Rust toolchain.")
+		else:
+			let a=model_write(edit m:, s: b"Mutant tests failed; run cargo test -p exact-model mutants_are_found_with_minimal_schedules -- --nocapture. ")
+			let b=model_copy(edit m:, s: data)
+		return ex_error(edit m:, edit q:, reason: model_since(m:, start: p))
+	if q[8]==3: return ex_message(edit m:, edit q:, text: b"Mutant test output is not UTF-8.")
+	let end=model_stop(s: data)
+	var first=end
+	var last=end
+	let start=as_u32(data)
+	for i in start..<end:
+		if first==end and end-i>=7 and model_eq(m:, s: model_span(a: i, b: i+7), t: b"MUTANT "): first=i
+		if last==end and end-i>=14 and model_eq(m:, s: model_span(a: i, b: i+14), t: b"MUTANTS_FOUND "): last=i
+	if first==end: return ex_message(edit m:, edit q:, text: b"Missing mutant evidence; rerun the model test.")
+	if last==end: return ex_message(edit m:, edit q:, text: b"Missing mutant count; rerun the model test.")
+	if last+14==end: return ex_message(edit m:, edit q:, text: b"Missing mutant count value.")
+	let scan=model_scan(edit m:, s: model_span(a: last+14, b: end))
+	let line=model_split(edit m:, c: 10)
+	let count=model_number(edit m:, s: line, width: 64, bad: 3)
+	if m[1]!=0:
+		m[1]=0
+		return ex_message(edit m:, edit q:, text: b"Invalid mutant count; rerun the model test.")
+	let a=model_write(edit m:, s: b"{\"verdict\":\"pass\",\"bound\":3,\"mutants_found\":")
+	let b=model_num(edit m:, v: count)
+	let c=model_write(edit m:, s: b",\"minimal_schedules\":")
+	let d=ex_quote(edit m:, text: model_span(a: first, b: last))
+	let close=model_put(edit m:, c: 125)
+	return 0
+
+fn ex_cli_step(edit m: Slice[u64], edit q: Slice[u64], data: u64) -> u32:
+	facets no_gc, fuel
+	let op=q[0]
+	if op==0: return ex_options(edit m:, edit q:, args: data)
+	if op==3: return ex_file(edit m:, edit q:, data:)
+	if op==5: return ex_mutants(edit m:, edit q:, data:)
+	if op!=4:
+		q[5]+=q[12]
+		q[6]+=q[13]
+		if op==2: q[7]=q[1]
+	if q[8]!=0: return ex_failure_json(edit m:, q:, data:)
+	if op==4:
+		let a=model_write(edit m:, s: b"{\"verdict\":\"pass\",\"scope\":\"recorded-schedule\",\"seed\":")
+		let b=model_num(edit m:, v: q[2])
+		let c=model_write(edit m:, s: b",\"transitions\":")
+		let d=model_num(edit m:, v: q[6])
+		let close=model_put(edit m:, c: 125)
+		return 0
+	if op==1: return 2
+	q[4]+=1
+	if q[4]<10: return 1
+	return ex_model_json(edit m:, q:)
+
+pub fn explore_cli(edit m: Slice[u64], edit q: Slice[u64], input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if q.len<14 or m.len<64: return 99
+	for i in 0..<64:
+		m[i]=0
+	m[0]=64
+	let loaded=model_write(edit m:, s: input)
+	if m[1]!=0: return 99
+	let data=model_since(m:, start: 64)
+	if not model_valid(m:, s: data): return 98
+	q[9]=m[0]
+	let step=ex_cli_step(edit m:, edit q:, data:)
+	if m[1]==1 or step==99: return 99
+	q[0]=as_u64(step)
+	if step==0: q[10]=m[0]-q[9]
+	return step

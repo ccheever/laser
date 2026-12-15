@@ -1,0 +1,102 @@
+// Typed schema projection. Magic bytes in 0..4, packed ASCII in 4,
+// numeric properties in template order, then counted field descriptors.
+// A descriptor packs a type in its low byte and first version above it.
+fn scene_magic(spec: Slice[u32]) -> bool:
+	if spec.len<5: return false
+	for i in 0..<4:
+		if spec[i]!=((spec[4]>>(8*i))&255): return false
+	return true
+
+fn scene_field_widths(spec: Slice[u32], edit i: u32, family, v1, v2, v3: u32) -> bool:
+	facets no_gc, fuel
+	if i>=spec.len: return false
+	let n=spec[i]
+	i+=1
+	if n>spec.len-i: return false
+	var a: u64=0
+	var b: u64=0
+	var c: u64=0
+	for j in 0..<n:
+		let field=spec[i+j]
+		let tag=field&255
+		let since=field>>8
+		var bytes: u64=4
+		if tag==1: bytes=1
+		else if tag==2 and family==0: bytes=2
+		else if tag==3 and family==0: bytes=0
+		else if tag!=4 and not ((tag==5 or tag==6) and family!=2): return false
+		if since<=1: a+=bytes
+		if since<=2: b+=bytes
+		if since<=3: c+=bytes
+	i+=n
+	return a==as_u64(v1) and (v2==4294967295 or b==as_u64(v2)) and (v3==4294967295 or c==as_u64(v3))
+
+fn scene_exgl_spec(spec: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not scene_magic(spec) or spec.len<19 or spec[4]!=spec[17]: return false
+	let n=spec[18]
+	if spec[10]<spec[9] or n!=spec[10]-spec[9]+1 or n>spec.len-19: return false
+	for j in 0..<n:
+		if spec[19+j]!=spec[9]+j: return false
+	var i=19+n
+	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[11], v2: 4294967295, v3: 4294967295): return false
+	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[12], v2: 4294967295, v3: 4294967295): return false
+	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[13], v2: spec[13], v3: spec[14]): return false
+	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[15], v2: spec[16], v3: spec[16]): return false
+	return i==spec.len
+
+fn scene_shadow_spec(spec: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not scene_magic(spec) or spec.len<10: return false
+	var i: u32=10
+	if not scene_field_widths(spec:, edit i:, family: 1, v1: spec[8], v2: 4294967295, v3: 4294967295): return false
+	if not scene_field_widths(spec:, edit i:, family: 1, v1: spec[9], v2: 4294967295, v3: 4294967295): return false
+	return i==spec.len
+
+fn scene_motion_spec(spec: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not scene_magic(spec) or spec.len<30: return false
+	for j in 0..<6:
+		if spec[24+j]!=j: return false
+	var i: u32=30
+	if not scene_field_widths(spec:, edit i:, family: 2, v1: spec[6], v2: 4294967295, v3: 4294967295): return false
+	return i==spec.len
+
+fn scene_wire_hex(value, digits: u32, edit dst: Slice[u8], edit w: SceneEmitter) -> unit:
+	facets no_gc, fuel
+	for k in 0..<digits:
+		let digit=(value>>((digits-1-k)*4))&15
+		var c=digit+48
+		if digit>=10: c+=7
+		let _=scene_emit_byte(edit dst:, edit w:, c: as_u8(c))
+
+fn scene_wire_source(spec: Slice[u32], family: u32, fmt: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=SceneEmitter(split: 0, pos: 0, too_small: false, mod_at: 0, name_at: 0, field_at: 0, ty_at: 0, repeat_count: 0, number: 0)
+	var i: u32=0
+	while i<fmt.len:
+		let c=fmt[i]
+		i+=1
+		if c!=1:
+			if w.pos==dst.len: return -1
+			dst[w.pos]=c
+			w.pos+=1
+			continue
+		let tag=as_u32(fmt[i])-65
+		i+=1
+		if tag==4:
+			for k in 0..<4:
+				let _=scene_emit_byte(edit dst:, edit w:, c: as_u8(spec[k]))
+		else if family==0 and tag==5:
+			let _=scene_wire_hex(value: spec[5], digits: 8, edit dst:, edit w:)
+		else if tag==30:
+			let _=scene_wire_hex(value: spec[5]>>16, digits: 4, edit dst:, edit w:)
+		else if tag==31:
+			let _=scene_wire_hex(value: spec[5], digits: 4, edit dst:, edit w:)
+		else:
+			var number=spec[tag]
+			if family==2 and tag==24: number=spec[17]|spec[18]
+			if family==2 and tag==25: number=spec[19]|spec[20]|spec[21]|spec[22]|spec[23]
+			let _=scene_decimal(edit dst:, edit w:, number: as_u64(number))
+		if w.too_small: return -1
+	return as_i64(w.pos)

@@ -10,25 +10,30 @@ import subprocess
 import sys
 from pathlib import Path
 
-lane = Path(os.environ["LANE_ROOT"])
+lane = Path(os.environ.get("LANE_ROOT",Path(os.environ["TMPDIR"]).parent))
 laser = os.environ["LASER"]
-work = lane / "scratch/regions"
+work = Path(os.environ["TMPDIR"]) / "regions"
 work.mkdir(exist_ok=True)
-rust = lane / "rust"
+rust = Path(os.environ["RUST_TREE"]).resolve()
 ws = work / "reference"
 crate = ws / "engine/core-regions"
 abi = work / "abi"
 src = work / "regions.lsrk"
-report = dict(rust_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
+report = dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+              compiler_pin=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
               host=platform.platform(), package="exact-core-regions")
 section = report["rung2"] = {}
 
 def run(*args, reject=False, cwd=None):
     cmd = shlex.join(list(map(str,args))).replace(str(lane),"$LANE_ROOT").replace(laser,"$LASER")
+    if cwd:
+        cmd = "cd "+str(cwd).replace(str(lane),"$LANE_ROOT")+" && "+cmd
     section.setdefault("commands", []).append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     (work/"last.log").write_text(p.stdout)
+    if "test" in args and "cargo" in args:
+        (work/(args[args.index("-p")+1]+".log")).write_text(p.stdout)
     if bool(p.returncode) != reject:
         raise RuntimeError(p.stdout[-3000:])
     return p.stdout
@@ -45,6 +50,7 @@ def join():
         for part in re.split(r"(?m)(?=^(?:pub )?(?:const|fn|record|sum) )",file.read_text()):
             match = re.match(r"(?:pub )?(?:const|fn|record|sum) (\w+)",part)
             if match:
+                assert match[1] not in parts,match[1]
                 parts[match[1]] = re.sub(r"(?m)^@export_abi\n?", "", part).rstrip()+"\n"
     main = "\n".join(Path(f).read_text() for f in Path("order").read_text().split())
     found = {}
@@ -63,7 +69,7 @@ def build():
 
 def reset():
     if not ws.exists():
-        run("cp","-cR",rust,ws)
+        run("cp","-cR" if sys.platform=="darwin" else "-R",rust,ws)
     for path in (rust/"engine/core-regions/src").rglob("*.rs"):
         install(path,ws/path.relative_to(rust))
     (crate/"build.rs").unlink(missing_ok=True)
@@ -92,14 +98,17 @@ if sys.argv[1:]==["bench"]:
     run("cargo","rustc",*cargo,"--release","--example","bench","--","-L",abi,cwd=ws)
     print(run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
     sys.exit()
-run("cargo","build",*cargo,"--example","vectors",cwd=ws)
+run("cargo","build",*cargo,"--features","app-modules","--example","vectors",cwd=ws)
 program = Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors"
 vectors = run(program)
 (work/"vectors.lsrk").write_text(vectors)
+assert vectors==Path("oracle/vectors.lsrk").read_text(), "Rust vectors changed"
 section.update(vectors_sha256=digest(vectors), comparisons=vectors.count("if "))
 suite = Path("oracle/private.lsrk").read_text()+"\n"+vectors
 test = work/"test.lsrk"
 test.write_text(raw+suite)
+from audit import audit
+report["audit"]=audit(raw+suite)
 verdict=json.loads(run(laser,"test",test,"--json"))
 assert verdict["ok"] and verdict["passed"]==suite.count("pub fn test_")>0
 assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -107,7 +116,7 @@ section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
 for line in Path("oracle/mutations.tsv").read_text().splitlines():
     case,old,new=line.split("\t")
     assert old in raw,old
-    mutant=work/"mutant.lsrk"
+    mutant=work/f"mutant{len(section['rejected'])}.lsrk"
     chunks = re.split(r"(?m)(?=^(?:pub )?fn )",suite)
     subset="".join(f for f in chunks if not f.startswith("pub fn test_") or f.startswith("pub fn test_cr_"+case+"("))
     assert subset.count("pub fn test_")==1
@@ -127,12 +136,14 @@ run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)
 count=int(run("node","oracle/wasm.js",wasm).split()[-1])
 assert count==verdict["passed"]
 section.update(passed=count)
-if os.getenv("CR_DEV"):
-    sys.exit()
 from integrate import integrate
-section=report["integration"]={"scope":"partial adapter"}
+section=report["rung3"]={"scope":"partial adapter"}
 ws=work/"exact"
 crate=ws/"engine/core-regions"
 reset()
 integrate(run, section, abi, ws, work)
+report["scaffolding_lines"]={"check.sh":len(Path("check.sh").read_text().splitlines())}
+for f in sorted(Path("oracle").rglob("*")):
+    if f.suffix in {".rs",".py",".js",".lsrk",".tsv"}:
+        report["scaffolding_lines"][str(f)]=len(f.read_text().splitlines())
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

@@ -3,13 +3,13 @@ import re,os
 p=Path('data/actor-api/src/lib.rs')
 original=p.read_text()
 defs=original.split('impl StrictState {')[0].replace('#![forbid(unsafe_code)]','').replace('{BTreeMap, HashMap, VecDeque}','BTreeMap')
+defs=defs[:defs.index('impl From<BudgetError>')]+defs[defs.index('pub use exact_model::InstanceKey;'):]
 defs+=original[original.index('/// Generated correlation'):original.index('struct StreamState')]
 defs+=original[original.index('pub struct ActorDoor'):original.index('    streams: HashMap')]
 defs+='    region: std::sync::Mutex<Vec<u64>>,\n}\n'
 src=original[original.index('impl StrictState'):original.index('/// Generated correlation')]
 methods=re.findall(r'pub fn (\w+)\((.*?)\) -> ([^{]+)\{',src)
-errors=re.findall(r'ActorError::InvalidTransition\(\s*"([^"]+)"',src)
-assert len(errors)==11 and len(methods)==13
+assert len(methods)==13
 defs+='impl StrictState {\n'
 event=0
 for name,args,ty in methods:
@@ -23,7 +23,7 @@ for name,args,ty in methods:
     state='[0;4]' if not event else 'words(&self)'
     defs+=f'let mut s={state};let status=k::actor_strict(&mut s,{event},{arg}).unwrap();'
     if event:
-        defs+=f'if status!=0{{return Err(ActorError::InvalidTransition("{errors[event-1]}"))}} Ok(unpack(s))}}\n'
+        defs+=f'if status!=0{{return Err(ActorError::InvalidTransition(transition(status)))}} Ok(unpack(s))}}\n'
     else: defs+='assert_eq!(status,0);unpack(s)}\n'
     event+=1
 defs+='}\nuse StrictState::*;\n'

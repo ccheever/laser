@@ -1,0 +1,239 @@
+// Table indices and row ranges were checked by the structural decoder.
+// Fields are zero-based schema ordinals. Keep first failure in input order.
+fn plan_semantics_bad(table, row, field: u32) -> PlanError:
+	var e=plan_error(tag: PLAN_BAD_REFERENCE, x: 0, y: 0)
+	e.table=table
+	e.row=row
+	e.field=field
+	return e
+
+fn plan_semantics_ok() -> PlanError:
+	return plan_error(tag: PLAN_OK, x: 0, y: 0)
+
+fn plan_semantics_full() -> PlanError:
+	return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+
+fn plan_is_component_region(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], region: u32) -> bool:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_COMPONENT_DEFS).rows
+	for i in 0..<n:
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: i)
+		let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: d.arm)
+		if a.region==region: return true
+	let m=tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES).rows
+	for i in 0..<m:
+		let f=plan_component_use_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES), cells:, data:, id: i)
+		if f.slot_arm!=PLAN_NONE:
+			let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: f.slot_arm)
+			if a.region==region: return true
+	return false
+
+fn plan_def_frame(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], def: u32) -> u32:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES).rows
+	for i in 0..<n:
+		let f=plan_component_def_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES), cells:, data:, id: i)
+		if f.def==def: return i
+	return PLAN_NONE
+
+fn plan_use_frame(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], use_id: u32) -> u32:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES).rows
+	for i in 0..<n:
+		let f=plan_component_use_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES), cells:, data:, id: i)
+		if f.use_id==use_id: return i
+	return PLAN_NONE
+
+fn plan_component_action_prop(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], action: u32) -> u64:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES).rows
+	for i in 0..<n:
+		let f=plan_component_def_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES), cells:, data:, id: i)
+		let r=f.action_props
+		if action>=r.start and action-r.start<r.len:
+			return as_u64(f.def)|(as_u64(action-r.start)<<32)
+	return 18446744073709551615
+
+fn plan_component_prop(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], derive: u32) -> u64:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_COMPONENT_DEFS).rows
+	for i in 0..<n:
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: i)
+		let r=d.props
+		if derive>=r.start and derive-r.start<r.len:
+			return as_u64(i)|(as_u64(derive-r.start)<<32)
+	return 18446744073709551615
+
+record PlanSemanticsRegion:
+	carrier: u32
+	fill: u32
+	visited: u32
+
+record PlanSemanticsVertex:
+	first: u32
+	last: u32
+	color: u32
+	best: u32
+
+record PlanSemanticsEdge:
+	target: u32
+	following: u32
+
+// A slot searches for a specific region. A use stops at the first
+// carrier. A unique walk number avoids clearing a set per ancestor.
+fn plan_semantics_enclosing(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], edit index: Arena[PlanSemanticsRegion], parent, owner, wanted, walk: u32) -> u32:
+	facets no_gc, fuel
+	var node=parent
+	var arm=owner
+	let limit=PLAN_MAX_SITE_DEPTH+1
+	for i in 0..<limit:
+		if node!=PLAN_NONE:
+			let n=plan_nodes_read(t: tables.at(PLAN_TABLE_NODES), cells:, data:, id: node)
+			node=n.parent
+			arm=n.arm
+			continue
+		if arm==PLAN_NONE: return PLAN_NONE
+		let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: arm)
+		let region=a.region
+		var entry=index.at(region)
+		if wanted==PLAN_NONE:
+			if entry.carrier!=PLAN_NONE: return entry.carrier
+		else if region==wanted: return region
+		if entry.fill!=PLAN_NONE:
+			if entry.visited==walk: return 4294967294
+			entry.visited=walk
+			index[region]=entry
+			let u=plan_component_uses_read(t: tables.at(PLAN_TABLE_COMPONENT_USES), cells:, data:, id: entry.fill)
+			node=u.parent
+			arm=u.arm
+		else:
+			let r=plan_regions_read(t: tables.at(PLAN_TABLE_REGIONS), cells:, data:, id: region)
+			node=r.parent
+			arm=r.arm
+	return 4294967294
+
+// first becomes the next unvisited edge. Revisit that edge after the
+// child finishes so cached and fresh children share the same depth test.
+fn plan_semantics_dag(edit vertices: Arena[PlanSemanticsVertex], edges: Arena[PlanSemanticsEdge]) -> PlanError:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,16]=fixed_new()
+	let n=vertices.len
+	for start in 0..<n:
+		var root=vertices.at(start)
+		if root.color!=0: continue
+		root.color=1
+		vertices[start]=root
+		stack[0]=start
+		var top: u32=1
+		while top>0:
+			let id=stack[top-1]
+			var v=vertices.at(id)
+			if v.first==PLAN_NONE:
+				v.color=2
+				vertices[id]=v
+				top-=1
+				continue
+			let edge=edges.at(v.first)
+			var child=vertices.at(edge.target)
+			if child.color==1: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: edge.target, field: 1)
+			if child.color==2:
+				if child.best>=16: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: id, field: 1)
+				if child.best>=v.best: v.best=child.best+1
+				v.first=edge.following
+				vertices[id]=v
+				continue
+			if top>=16: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: id, field: 1)
+			child.color=1
+			vertices[edge.target]=child
+			stack[top]=edge.target
+			top+=1
+	return plan_semantics_ok()
+
+fn plan_semantics_frames(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], edit index: Arena[PlanSemanticsRegion]) -> PlanError:
+	facets no_gc, fuel
+	let defs=tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES).rows
+	for i in 0..<defs:
+		let f=plan_component_def_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES), cells:, data:, id: i)
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: f.def)
+		let slots=f.slots
+		let count=slots.len
+		for j in 0..<count:
+			let slot=plan_slots_read(t: tables.at(PLAN_TABLE_SLOTS), cells:, data:, id: slots.start+j)
+			if slot.owner!=d.arm: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEF_FRAMES, row: i, field: 1)
+	let frames=tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES).rows
+	for i in 0..<frames:
+		let f=plan_component_use_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES), cells:, data:, id: i)
+		let u=plan_component_uses_read(t: tables.at(PLAN_TABLE_COMPONENT_USES), cells:, data:, id: f.use_id)
+		let id=plan_def_frame(tables:, cells:, data:, def: u.def)
+		var expected: u32=0
+		if id!=PLAN_NONE:
+			let df=plan_component_def_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES), cells:, data:, id: id)
+			expected=df.action_props.len
+		if f.action_args.len!=expected: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USE_FRAMES, row: i, field: 1)
+	let count_slots=tables.at(PLAN_TABLE_COMPONENT_SLOTS).rows
+	let uses=tables.at(PLAN_TABLE_COMPONENT_USES).rows
+	for i in 0..<count_slots:
+		let slot=plan_component_slots_read(t: tables.at(PLAN_TABLE_COMPONENT_SLOTS), cells:, data:, id: i)
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: slot.def)
+		let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: d.arm)
+		let found=plan_semantics_enclosing(tables:, cells:, data:, edit index:, parent: slot.parent, owner: slot.arm, wanted: a.region, walk: uses+i)
+		if found!=a.region: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_SLOTS, row: i, field: 0)
+	return plan_semantics_ok()
+
+fn plan_validate_components(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	let defs=tables.at(PLAN_TABLE_COMPONENT_DEFS).rows
+	let uses=tables.at(PLAN_TABLE_COMPONENT_USES).rows
+	let frames=tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES).rows
+	let framed=frames!=0 or tables.at(PLAN_TABLE_COMPONENT_SLOTS).rows!=0 or tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES).rows!=0 or tables.at(PLAN_TABLE_COMPONENT_USE_ACTIONS).rows!=0
+	if defs==0 and uses==0 and not framed: return plan_semantics_ok()
+	for i in 0..<defs:
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: i)
+		let props=d.props
+		let n=props.len
+		for j in 0..<n:
+			let p=plan_derives_read(t: tables.at(PLAN_TABLE_DERIVES), cells:, data:, id: props.start+j)
+			if not p.unsettled or p.owner!=d.arm: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: i, field: 2)
+	var index: Arena[PlanSemanticsRegion]=arena_new(0)
+	var vertices: Arena[PlanSemanticsVertex]=arena_new(0)
+	var edges: Arena[PlanSemanticsEdge]=arena_new(0)
+	let count=tables.at(PLAN_TABLE_REGIONS).rows
+	for i in 0..<count:
+		if not index.push(PlanSemanticsRegion(carrier: PLAN_NONE, fill: PLAN_NONE, visited: PLAN_NONE)): return plan_semantics_full()
+	for i in 0..<defs:
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: i)
+		let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: d.arm)
+		let r=plan_regions_read(t: tables.at(PLAN_TABLE_REGIONS), cells:, data:, id: a.region)
+		if r.parent!=PLAN_NONE or r.arm!=PLAN_NONE: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: i, field: 1)
+		let rid=a.region
+		index[rid].carrier=i
+		if not vertices.push(PlanSemanticsVertex(first: PLAN_NONE, last: PLAN_NONE, color: 0, best: 1)): return plan_semantics_full()
+	for i in 0..<frames:
+		let f=plan_component_use_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES), cells:, data:, id: i)
+		if f.slot_arm==PLAN_NONE: continue
+		let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: f.slot_arm)
+		let r=plan_regions_read(t: tables.at(PLAN_TABLE_REGIONS), cells:, data:, id: a.region)
+		if r.parent!=PLAN_NONE or r.arm!=PLAN_NONE: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USE_FRAMES, row: i, field: 2)
+		let rid=a.region
+		index[rid].fill=f.use_id
+	for i in 0..<uses:
+		let u=plan_component_uses_read(t: tables.at(PLAN_TABLE_COMPONENT_USES), cells:, data:, id: i)
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: u.def)
+		if u.args.len!=d.props.len: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USES, row: i, field: 4)
+		let parent=plan_semantics_enclosing(tables:, cells:, data:, edit index:, parent: u.parent, owner: u.arm, wanted: PLAN_NONE, walk: i)
+		if parent==PLAN_NONE: continue
+		if parent==4294967294 or not framed: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USES, row: i, field: 2)
+		var v=vertices.at(parent)
+		let next=edges.len
+		if not edges.push(PlanSemanticsEdge(target: u.def, following: PLAN_NONE)): return plan_semantics_full()
+		if v.first==PLAN_NONE: v.first=next
+		else:
+			let last=v.last
+			edges[last].following=next
+		v.last=next
+		vertices[parent]=v
+	if not framed: return plan_semantics_ok()
+	let e=plan_semantics_dag(edit vertices:, edges:)
+	if e.tag!=PLAN_OK: return e
+	return plan_semantics_frames(tables:, cells:, data:, edit index:)
+

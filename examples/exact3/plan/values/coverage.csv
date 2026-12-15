@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/src/mismatch.rs,86,src,complete,3,shape.lsrk mismatch.lsrk format.lsrk,first path and reason over plan projections via K
 plan/src/page.rs,224,src,complete,3,page.lsrk fields.lsrk scalar.lsrk page_debug.lsrk,wire fields and debug via K
-plan/src/shared.rs,345,src,partial,3,slots.lsrk shared.lsrk text.lsrk format.lsrk,K item equality and debug via adapter; K store rung 2; Rust ABI borrowed holds
-plan/src/value.rs,1033,src,partial,3,scalar.lsrk text.lsrk value.lsrk encode.lsrk shape.lsrk format.lsrk,K codec equality shape and rendering via adapter; Rust ABI carriers and projections remain
+plan/src/shared.rs,345,src,complete,3,slots.lsrk shared.lsrk text.lsrk encode.lsrk format.lsrk projections.lsrk,K store owns shared roots and holds. Rust mirrors supply lifetime-bound views
+plan/src/value.rs,1033,src,complete,3,scalar.lsrk text.lsrk value.lsrk variants.lsrk encode.lsrk shape.lsrk format.lsrk,K constructors projections codec identity equality shape and rendering. Rust enum is an ABI mirror

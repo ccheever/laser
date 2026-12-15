@@ -1,49 +1,34 @@
-const PA_PAGE_SOURCE: Slice[u8]=b"exactPage"
-const PA_PAGE_FIELDS: Slice[u8]=b"platform|visibilityState|frozen|onLine|canShare|canShareFiles|canSharePictures|canOpenFiles|hasFocus|navigationType|persisted|restores|iframePartition|name"
-const PA_PAGE_NAVIGATION_TYPES: Slice[u8]=b"|navigate|reload|back_forward"
-const PA_PAGE_GPU_TIERS: Slice[u8]=b"high|mid|low|low"
-
-fn pa_page_field(bits: u32, name: Slice[u8], edit d: Slice[u8]) -> u32:
-	let id=pa_find(s: PA_PAGE_FIELDS, key: name)
-	if id==0: return pa_string(edit d:, p: 0, s: b"web")
-	if id==1: return pa_pick(edit d:, p: 0, s: b"visible|hidden", id: bits&1)
-	if id==9: return pa_pick(edit d:, p: 0, s: PA_PAGE_NAVIGATION_TYPES, id: (bits>>5)&3)
-	if id==11: return pa_number(edit d:, p: 0, v: u32_to_f64(bits>>16))
-	if id>=13: return 0
-	let shifts=b"\x00\x00\x07\x01\x02\x08\x09\x03\x04\x00\x0a\x00\x0d"
-	return pa_bool(edit d:, p: 0, v: (((bits^18)>>as_u32(shifts[id]))&1)!=0)
-
 @export_abi
 pub fn pa_background(bits: u32) -> bool:
-	return plan_page_in_background(plan_page_from_bits(bits))
+	return plan_values_background(bits)
+
+// Translate the plan scalar answer to Value wire bytes.
+fn pa_page_field(bits, query: u32, name: Slice[u8], edit d: Slice[u8]) -> u32:
+	var buf: FixedArray[u8, 14]=fixed_new()
+	let n=plan_values_answer(bits:, query:, name:, edit dst: buf.as_mut_slice())
+	if n==PLAN_NONE: return 0
+	if n>=32: return pa_number(edit d:, p: 0, v: u32_to_f64(n-32))
+	if n>=16: return pa_bool(edit d:, p: 0, v: n==17)
+	return pa_string(edit d:, p: 0, s: buf.as_slice().take(n))
 
 // The carrier order follows the public Page fields. Background tag 2
-// means absent. Invalid navigation and GPU indices lose their high bits.
+// means absent. The upper byte of restores follows the tier.
 @export_abi
 pub fn pa_page(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
-	let shifts=b"\x00\x0f\x01\x02\x08\x09\x03\x0d\x04\x05\x07\x0a\x10\x0b"
+	var fields: FixedArray[u32, 14]=fixed_new()
 	if op==1:
-		var packed: u32=18
 		for i in 0..<14:
-			var x=as_u32(s[i])
-			if i==1:
-				if x==2: continue
-				packed=packed|16384
-			if i==9 or i==13: x=x&3
-			if i==12: x=x|(as_u32(s[14])<<8)
-			packed=packed^(x<<as_u32(shifts[i]))
-		return pa_word(edit d:, p: 0, v: packed)
-	let bits=plan_page_bits(plan_page_from_bits(s.read_u32_le(0)))
+			fields[i]=as_u32(s[i])
+		fields[1]=(fields[1]+1)%3
+		fields[12]=fields[12]|(as_u32(s[14])<<8)
+		return pa_word(edit d:, p: 0, v: plan_values_pack(fields.as_slice()))
+	let bits=s.read_u32_le(0)
 	if op==2: return pa_byte(edit d:, p: 0, v: pa_flag(pa_background(bits)))
-	if op==3: return pa_page_field(bits:, name: s.tail(4), edit d:)
-	if op==4: return pa_pick(edit d:, p: 0, s: PA_PAGE_GPU_TIERS, id: (bits>>11)&3)
+	if op>=3: return pa_page_field(bits:, query: op-3, name: s.tail(4), edit d:)
 	if d.len<15: return PA_FULL
+	if not plan_values_unpack(bits:, edit fields: fields.as_mut_slice()): return PA_FULL
 	for i in 0..<14:
-		let value=(bits^18)>>as_u32(shifts[i])
-		var x=value&1
-		if i==1 and (bits&16384)==0: x=2
-		if i==9 or i==13: x=value&3
-		if i==12: x=value
-		d[i]=as_u8(x)
-	d[14]=as_u8(bits>>24)
+		d[i]=as_u8(fields[i])
+	d[1]=as_u8((fields[1]+2)%3)
+	d[14]=as_u8(fields[12]>>8)
 	return 15
