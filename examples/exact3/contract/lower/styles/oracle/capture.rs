@@ -81,6 +81,7 @@ mod states;
 mod cx {
     pub type LowerCx = std::collections::BTreeMap<String, (exact_forma::Kind, Vec<String>)>;
 }
+mod stack_cases;
 mod named_cases;
 mod face_cases;
 mod tokens;
@@ -90,6 +91,7 @@ fn main() {
     tokens::run();
     face_cases::run();
     named_cases::run();
+    stack_cases::run();
     states::run();
     budget_cases::run();
     let at = Span::default();

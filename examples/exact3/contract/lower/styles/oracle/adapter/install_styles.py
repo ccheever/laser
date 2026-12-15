@@ -149,6 +149,11 @@ def length_bridge(text):
 
 
 def type_bridge(text):
+    text=text.replace('use exact_kernel_style::style::theme::typeface;', '')
+    start=text.index('    pub(super) fn theme_stacks(')
+    end=text.index('    /// `font=` naming type',start)
+    text=text[:start]+(here/'stacks.rs').read_text()+text[end:]
+    text+='\n'+(here/'stack_input.rs').read_text()
     text=text[:text.index('/// The rows a type value')] + text[text.index('impl Lowerer'):]
     text=text[:text.index("/// A type token's written")] + text[text.index('/// The tokens of'):]
     text+='\n'+(here/'faces.rs').read_text()+(here/'named.rs').read_text()

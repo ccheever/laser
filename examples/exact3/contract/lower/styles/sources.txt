@@ -25,3 +25,4 @@ fold_scope.lsrk
 fold.lsrk
 faces.lsrk
 named.lsrk
+stacks.lsrk

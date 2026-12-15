@@ -501,3 +501,8 @@ spelling probe. K executed fold during the default lower suite. The
 first ignored session used seed 1245. The second exercised 200 seeds.
 The subsequent 181-input build approved 9,748 of 16,486 sites. See
 join_eval and join_faces. The repository checks passed on aa1a78cb3.
+
+The 188-input library with the named token check approved 10,218
+of 17,319 sites on 2f0700f0. It vendors Forma's core and measure
+helpers and deduplicates Plan sources by resolved path. The earlier
+9,748/16,486 build excludes these additions. See join_named.

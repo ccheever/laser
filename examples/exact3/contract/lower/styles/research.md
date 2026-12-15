@@ -424,3 +424,19 @@ test with the corresponding seed number is required for every edit.
 The driver tries the first 48 inputs, the next 192 and the rest until
 it finds a counterexample. A parse or compilation failure stops the
 check. A missing counterexample counts as a survivor.
+
+## Theme stack flow
+
+The stack replay records the real Rust theme_stacks call sequence,
+including repeated declarations, empty families, error pushes, unchanged
+expressions, first-value fallback and resolved stack IDs. The font
+producer in the fixture supplies deterministic responses instead of
+writing a Plan. The integration adapter forwards requests to the actual
+replace_family and push methods. The typeface.entry subset is local
+pending a K entry surface from kernel/style.
+
+The native style library verified 3,078 of 5,007 sites. All 49 focused
+three-arm tests passed on 384 scenarios and private boundary probes. The
+adapter keeps the same data and state across the exchange. Rust still
+owns the surrounding Lowerer and builder, the source spans and the final
+typed row vectors.

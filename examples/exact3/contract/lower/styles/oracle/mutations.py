@@ -292,3 +292,16 @@ seeds += [
     ('named','if bad!=0: return cl_tags_failure(p: ordinal+3', 'if bad!=0: return cl_tags_failure(p: ordinal+2'),
     ('named','forma-inherited-axis', 'forma-inherited-axes'),
 ]
+seeds += [
+    ('stacks','if state[8]==3 and reply==4:', 'if state[8]==3 and reply==1:'),
+    ('stacks','if state[8]==2 and reply==3:', 'if state[8]==2 and reply==4:'),
+    ('stacks','if state[4]>=(state.len-9)/3: return CL_NONE', 'if state[4]>=(state.len-9)/3: return 2'),
+    ('stacks','if reply<65536 or reply>131071:', 'if reply<=65536 or reply>131071:'),
+    ('stacks','if reply==1: return 0','if reply==1: return 2'),
+    ('stacks','if kind==8: return cl_tags_trim(value)','if kind==7: return cl_tags_trim(value)'),
+    ('stacks','if kind==7 and start==end: continue','if kind==7 and start!=end: continue'),
+    ('stacks','if cl_same(a: key, b: family): return state[offset+2]', 'if not cl_same(a: key, b: family): return state[offset+2]'),
+    ('stacks','state[at+2]=reply-65536','state[at+2]=reply-65535'),
+    ('stacks','if id==CL_NONE: return cl_put(edit dst:, pos: 0, part: value)', 'if id==CL_NONE: return 0'),
+    ('stacks','if count==0 or count>(input.len-p)/4:', 'if count==1 or count>(input.len-p)/4:'),
+]

@@ -27,6 +27,8 @@ def tests(raw):
             test=f'cl_styles_test_fold(mode: {int(key,16)}, graph: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='fold_math':
             test=f'cl_styles_test_math(input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='stacks':
+            test=f'cl_styles_test_stacks(input: {lit(data)}, count: {code}, expected: {lit(expected)})'
         elif tag=='named':
             test=f'cl_styles_test_named(key: {lit(key)}, input: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='faces':
@@ -98,6 +100,7 @@ def replay(cases):
     result=(oracle/'replay.lsrk').read_text()
     result+=(oracle/'state_tests.lsrk').read_text()
     result+=(oracle/'token_tests.lsrk').read_text()
+    result+=(oracle/'stack_tests.lsrk').read_text()
     result+=(oracle/'side_tests.lsrk').read_text()
     result+=(oracle/'template_tests.lsrk').read_text()
     result+=(oracle/'branch_tests.lsrk').read_text()

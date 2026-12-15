@@ -320,3 +320,23 @@ that leaf's span. The low word counts output bytes, including the ID
 and NUL before a refusal message. Discard output on CL_TAGS_BAD.
 All buffers and the mapping from leaf ordinals to spans are caller
 loans for this call.
+
+## Theme stack declarations
+
+cl_styles_theme_stacks borrows an immutable stream of entries with
+one Forma kind byte, a u32 count including the default, then that many
+u32-length-prefixed UTF-8 strings. The caller lends nine u32 words plus
+three per value and an output loan of longest value length plus six.
+Start with reply zero. Keep the stream and private state unchanged
+until the next call, passing only the requested completion.
+
+| Operation | Caller action |
+|---|---|
+| 1 | Call replace_family with the input slice bounded by state words 6 and 7, and the span of entry state[1]. Reply 65536 plus the returned stack ID, 1 for no new ID or 2 for error. |
+| 2 | Push the pending error and reply 3. |
+| 3 | Retain state[5] output bytes for the current entry and reply 4. |
+| 0 | All entries are ready. Release the input and state. |
+| CL_NONE | Projection or capacity failure. Discard all staged output. |
+
+The producer owns its Plan stack handles. This pass caches only
+successful IDs and visits the default and every alternate tuple.
