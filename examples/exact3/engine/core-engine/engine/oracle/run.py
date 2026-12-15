@@ -31,7 +31,16 @@ def suite(text):
     queue = bytearray()
     samples = []
     for kind, *args in cases:
-        if kind == 'admit':
+        if kind == 'product':
+            width, height, font, error = args
+            status = [None, "use a representable viewport and body font", "layout.font-range"].index(error)
+            tests += f'\tif ce_product(width:{width},height:{height},font:{font})!={status}: return false\n'
+        elif kind == 'tabs':
+            select, mask, bit, flags, error = args
+            assert error in (None, 'routes.tab: regenerate the product links with its tabs')
+            tests += (f'\tif ce_product_tabs(routes:true,selected:{select},properties:{mask},bit:{bit},scanned:true,'
+                      f'tabs:ce_plan_tabs(flags:{literal(bytes(flags))},bit:{bit}))!={2 if error else 0}: return false\n')
+        elif kind == 'admit':
             width, height, font, expected = args
             samples.append((width, height, font, expected))
         elif kind == 'life':
@@ -72,6 +81,16 @@ def suite(text):
 
 def mutations():
     return [
+        ('missing links', 'if tabs!=0: return 2', 'if tabs!=0: return 0'),
+        ('unlinked routes', 'if not routes or (selected', 'if routes or (selected'),
+        ('inspect plan', 'if not scanned: return 1', 'if not scanned: return 2'),
+        ('negative zero', 'font&0x7fffffff', 'font&0xffffffff'),
+        ('dimension before font', 'ce_windows_point(height): return 1\n\tif (font&', 'ce_windows_point(height): return 2\n\tif (font&'),
+        ('last font', 'font>0x4a4ccccc: return 2', 'font>=0x4a4ccccc: return 2'),
+        ('location', 'if linked and router:', 'if linked or router:'),
+        ('folding', 'if not native and (edits', 'if native and (edits'),
+        ('viewport resource', 'if data and viewport:', 'if data or viewport:'),
+        ('epoch', 'if data and uses_data:', 'if data or uses_data:'),
         ('held reveal', 'if reveals and not held:', 'if reveals or not held:'),
         ('probe after reveal', 'if prior==1: return 2', 'if prior==1: return 0'),
         ('closed revision', '\t\tif not opened: return 0', '\t\tif not opened: return 3'),
@@ -116,7 +135,7 @@ def mutations():
         ('invalid sample', 'if status!=0: return status', 'if status!=0: return 4'),
         ('height bound', 'or not ce_windows_point(height): return 5', 'and not ce_windows_point(height): return 5'),
         ('zero font', 'if font==0 or', 'if font==1 or'),
-        ('font bound', 'font>0x4a4ccccc', 'font>=0x4a4ccccc'),
+        ('font bound', 'font>0x4a4ccccc: return 5', 'font>=0x4a4ccccc: return 5'),
         ('minimum dimension', 'n>=1.0 and n<', 'n>1.0 and n<'),
         ('events ahead', 'q[at+3]=pending-q[3]', 'q[at+3]=0'),
         ('dequeue', 'q[4+i]=q[8+i]', 'q[4+i]=q[4+i]'),
@@ -150,7 +169,7 @@ def main():
     c.build('lifecycle', source)
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
+    entry.update(products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']

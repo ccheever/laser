@@ -82,3 +82,13 @@ Dimensions use the windows group's binary32 point check. The body font
 must be positive and no larger than 3,355,443 points. The pinned core's
 range includes subnormal positive values. Invalid input wins even when
 sixteen accepted samples already occupy the queue.
+
+## Construction
+
+ce_product checks dimension representability before choosing the font
+error. The bridge constructs the opaque Rust constraints for accepted
+samples. ce_plan_tabs reads route flags in declaration order. The shell
+asks ce_product_tabs whether to inspect the plan, then whether to refuse
+a product missing its tab links. ce_product_loans selects the location
+check, delta folding, original viewport and reply retention. The session,
+generation, plan admission and scene constructors still run in Rust.

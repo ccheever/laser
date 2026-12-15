@@ -307,3 +307,14 @@ fn test_ce_revision_protocol() -> bool:
 				if next!=prior+1: return false
 			else if next!=9: return false
 	return true
+
+@export_abi
+fn test_ce_product_loans() -> bool:
+	if ce_product_loans(data:true,edits:false,routes:true,native:false,linked:true,router:true,viewport:true,uses_data:true)!=15: return false
+	if ce_product_loans(data:false,edits:true,routes:false,native:false,linked:false,router:true,viewport:true,uses_data:true)!=2: return false
+	if ce_product_loans(data:true,edits:false,routes:false,native:false,linked:true,router:false,viewport:false,uses_data:true)!=8: return false
+	if ce_product_loans(data:true,edits:true,routes:true,native:true,linked:true,router:true,viewport:true,uses_data:false)!=5: return false
+	if ce_product_tabs(routes:false,selected:0,properties:0,bit:8,scanned:true,tabs:8)!=0: return false
+	if ce_product_tabs(routes:true,selected:8,properties:0,bit:8,scanned:false,tabs:0)!=1: return false
+	if ce_product_tabs(routes:true,selected:8,properties:8,bit:8,scanned:false,tabs:0)!=0: return false
+	return ce_plan_tabs(flags:b"\x00\x01",bit:8)==8

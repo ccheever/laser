@@ -36,7 +36,7 @@ def source(group):
     if group in ('packing', 'stacking', 'stacking_absent'):
         stack.replay(case, join.stack, Path('oracle/stack.jsonl').read_text())
         return join.stack + '\n'.join(case.parts)
-    if group in ('lib', 'lifecycle', 'queue', 'launch', 'run', 'revision'):
+    if group in ('lib', 'lifecycle', 'queue', 'launch', 'run', 'revision', 'product'):
         sys.path.insert(0, 'engine/oracle')
         import run
         return run.source + run.suite(Path('engine/oracle/cases.jsonl').read_text())

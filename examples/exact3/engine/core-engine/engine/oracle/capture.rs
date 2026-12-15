@@ -78,6 +78,37 @@ fn main() {
     let plan = contract::compile(source).unwrap();
     // Check admission before capacity, including the first disallowed
     // dimension, both signed zeros, and the last representable body font.
+    let router_cases = include_str!(concat!(env!("RUST_TREE"), "/engine/core-engine/src/routing_tests.rs"));
+    let typed = router_cases.lines().find_map(|s| s.strip_prefix("const TYPED: &str = ")).unwrap();
+    let plain: String = serde_json::from_str(typed.trim_end_matches(';')).unwrap();
+    let tabbed = plain.replacen("  home", "  tab home", 1);
+    const WITHOUT: u32 = !exact_core_plan::TABS;
+    for text in [&plain, &tabbed] {
+        let p = contract::compile(text).unwrap();
+        for select in [WITHOUT, u32::MAX] {
+            let links = exact_core_link::dynamic(exact_core_plan::StyleColumn::Web);
+            let mask = links.property_mask;
+            let flags: Vec<u8> = p.routes.iter().map(|r| r.tab as u8).collect();
+            let result = if select == WITHOUT {
+                CoreEngine::<true, true, true, WITHOUT>::product(&p, 7, host(320., 640.), links).map(|_| ())
+            } else {
+                CoreEngine::<true, true, true, {u32::MAX}>::product(&p, 7, host(320., 640.), links).map(|_| ())
+            };
+            println!("{}", json!(["tabs", select, mask, exact_core_plan::TABS, flags, result.err()]));
+        }
+    }
+    for (width, height, font) in [
+        (320., 640., 16.), (0., 640., f32::NAN), (320., 0., -1.),
+        (-1., 640., 16.), (1./128., 1./128., f32::from_bits(1)),
+        (320., 640., 0.), (320., 640., -0.), (320., 640., -1.),
+        (320., 640., 3355443.), (320., 640., 3355443.25),
+        (320., 640., f32::INFINITY), (320., 640., f32::NAN),
+    ] {
+        let mut h = host(width, height);
+        h.viewport.font = font;
+        let err = CoreEngine::new(&plan, 7, h).err();
+        println!("{}", json!(["product", width.to_bits(), height.to_bits(), font.to_bits(), err]));
+    }
     let mut samples = Lifecycle::select(CoreEngine::new(&plan, 8, host(320., 240.)).unwrap());
     let mut probe = |width: u32, height: u32, font: u32| {
         let v = samples.post_viewport(Viewport {

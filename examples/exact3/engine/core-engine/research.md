@@ -492,3 +492,22 @@ the windows source initially stopped the mutation pass with
 `AssertionError: ('closed revision', 'if not opened: return 0')`.
 The anchor now includes the indentation of the revision branch so that
 the windows modal check remains untouched. The extended audit is pending.
+
+## Product selection
+
+[observed] The product trace adds twelve initial host samples and four
+products made from the pinned TYPED routing fixture, including all three
+combinations in links_without_the_tabs_of_their_plan_are_refused. Both
+signed zeros give the generic size error. A negative font gives the
+font-range error only after the dimensions pass. The 302-row trace ran
+in 18 tests on all three arms. The isolated native and Wasm builds each
+had 267 approvals and 183 residual checks. The group mutation and
+integrated gates still need this revision.
+
+The local ce_plan_tabs implements the tab-presence query from
+core-plan/src/panels.rs until that query lands. It borrows one byte per
+route. The bridge pays for a temporary Vec to project the flags. The
+loan mask has private order tests. The harness still uses Rust to
+construct the actual window, check plan admission and own the reply
+epoch, generation and scene. The evidence does not establish a
+complete constructor or a performance win.

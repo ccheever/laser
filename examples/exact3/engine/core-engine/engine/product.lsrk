@@ -1,0 +1,39 @@
+// Initial host admission. A malformed dimension takes precedence over
+// the font refusal. Zero (including negative zero) means no body size.
+// 0 accepted, 1 unrepresentable sample, 2 layout.font-range.
+@export_abi
+fn ce_product(width, height, font: u32) -> u32:
+	if not ce_windows_point(width) or not ce_windows_point(height): return 1
+	if (font&0x7fffffff)==0: return 1
+	if font>0x4a4ccccc: return 2
+	return 0
+
+// Core-plan panels::tabs observes only the tab flag in each route.
+// The slice is a borrow of one plan epoch in declaration order.
+@export_abi
+fn ce_plan_tabs(flags: Slice[u8], bit: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<flags.len:
+		if flags[i]!=0: return bit
+	return 0
+
+// Ask the plan for tabs only after admitting the document and creating
+// its scene. A plan with no selected router can never require a tab.
+// 0 admit, 1 request route flags, 2 refuse missing product links.
+@export_abi
+fn ce_product_tabs(routes: bool, selected, properties, bit: u32, scanned: bool, tabs: u32) -> u32:
+	if not routes or (selected&properties&bit)!=0: return 0
+	if not scanned: return 1
+	if tabs!=0: return 2
+	return 0
+
+// 1 check location at admission, 2 fold later deltas, 4 retain the
+// original viewport, 8 keep the reply authority for data work.
+@export_abi
+fn ce_product_loans(data, edits, routes, native, linked, router, viewport, uses_data: bool) -> u32:
+	var mask: u32=0
+	if linked and router: mask=1
+	if not native and (edits or routes): mask=mask|2
+	if data and viewport: mask=mask|4
+	if data and uses_data: mask=mask|8
+	return mask
