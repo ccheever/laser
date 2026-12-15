@@ -295,3 +295,110 @@ pub fn test_ce_dup_bounds() -> bool:
 	if ce_dup(edit h: h.as_mut_slice(), edit w:, a: 0, z: 2) or w.err!=CE_SPACE or w.pos!=7: return false
 	w.err=0
 	return not ce_dup(edit h: h.as_mut_slice(), edit w:, a: 2, z: 1) and w.err==CE_SPACE
+
+// A resumed job with no steps left: limit 16 words, empty stack.
+fn ce_test_resume(edit state: Slice[u64], request: u64) -> bool:
+	for i in 0..<state.len: state[i]=0
+	state[0]=1
+	state[5]=16
+	state[6]=32
+	state[8]=8
+	state[16]=request
+	return true
+
+// Only the PathParameter reply (163) may be empty. A slot reply (162)
+// selects a number from the list by the instruction's operand.
+pub fn test_ce_drive_replies() -> bool:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 163): return false
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=1: return false
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 164): return false
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=20: return false
+	let list=b"\x0e\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf8\x3f"
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 162): return false
+	state[1]=1
+	state[7]=1
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: list, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=20: return false
+	if state[3]!=1 or h[mem[0]]!=0 or h.read_u64_le(mem[0]+1)!=0x3ff8000000000000: return false
+	steps[1]=1
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 162): return false
+	state[1]=1
+	state[7]=1
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: list, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=1: return false
+	steps[1]=0
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 162): return false
+	state[1]=1
+	state[7]=1
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"\x0e\x01\x00\x00\x00\x04", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())==1
+
+// A delegated route verb that needs its redirect resolved reports the
+// borrowed frame as still active (state[17]=1), not as spent.
+pub fn test_ce_drive_delegated_redirect() -> bool:
+	var plan: FixedArray[u8, 29]=fixed_new()
+	plan[25]=5
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 20]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	h[0]=2
+	h[1]=1
+	h[5]=47
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 0): return false
+	let arity=ce_roster(8)
+	state[3]=as_u64(arity)
+	state[17]=1
+	state[18]=0x0000000700000821
+	state[19]=as_u64(arity)
+	let status=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	return status==167 and state[17]==1 and state[0]==1 and state[10]==7
+
+// The Debug name itself must fit, and state transfer honours each bound.
+pub fn test_ce_rebase_bounds() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(5)
+	if ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 1, pc: 0, op: 0, detail: 0) or w.err!=CE_LONG: return false
+	var short: FixedArray[u64, 16]=fixed_new()
+	var src: FixedArray[u32, 8]=fixed_new()
+	var big: FixedArray[u32, 16]=fixed_new()
+	if ce_rebase(edit state: short.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	var state: FixedArray[u64, 21]=fixed_new()
+	if ce_rebase(edit state: state.as_mut_slice(), src: big.as_slice(), edit dst: src.as_mut_slice()): return false
+	for i in 0..<8: src[i]=i+10
+	state[0]=1
+	state[3]=2
+	state[5]=3
+	state[6]=4
+	state[20]=5
+	if ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	state[20]=4
+	if not ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	if big[0]!=10 or big[1]!=11 or big[4]!=12 or big[12]!=14 or big[15]!=17: return false
+	if state[5]!=5 or state[6]!=8: return false
+	// Full locals partition and callback words up to the end of the loan.
+	var full: FixedArray[u64, 17]=fixed_new()
+	full[0]=1
+	full[3]=2
+	full[5]=4
+	full[6]=8
+	var moved: FixedArray[u32, 16]=fixed_new()
+	if not ce_rebase(edit state: full.as_mut_slice(), src: src.as_slice(), edit dst: moved.as_mut_slice()): return false
+	if moved[4]!=12 or moved[5]!=13 or moved[8]!=14 or moved[11]!=17: return false
+	if full[5]!=6 or full[6]!=12: return false
+	full[5]=4
+	full[6]=8
+	full[3]=2
+	full[0]=1
+	var tight: FixedArray[u32, 8]=fixed_new()
+	return ce_rebase(edit state: full.as_mut_slice(), src: src.as_slice(), edit dst: tight.as_mut_slice()) and tight[4]==14 and full[6]==8
