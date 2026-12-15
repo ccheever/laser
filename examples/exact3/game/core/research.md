@@ -1422,3 +1422,9 @@ edits failed. The native World adapter build approved 960 of
 1,842 sites. Its control passed 31 cases with one ignored.
 All 51 bypasses failed, including the new call in the unmodified
 commit and drop case. A full receipt for this revision is pending.
+
+[observed] The 17:58 build at 64c1deaf8 joined 198 sources
+with the same Update 5 compiler and Lean checker at both ends.
+It approved 6,772 of 12,339 sites with 5,567 residual on each
+target. The wasm32 module occupied 805,875 bytes. This includes
+String staging. The ordinal observer was added later.
