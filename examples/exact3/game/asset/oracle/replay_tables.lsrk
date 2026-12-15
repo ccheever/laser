@@ -95,10 +95,10 @@ fn ga_replay_compose(b: Slice[u8]) -> bool:
 	if ga_compose(nodes: nodes.take(56), joints: nodes.tail(56), poses: pose.as_slice(), edit worlds: world.as_mut_slice(), edit palette: palette.as_mut_slice())!=0: return false
 	if ga_point(a: world.as_slice(), v: v.as_slice(), edit dst: point.as_mut_slice())!=0: return false
 	for i in 0..<3:
-		if f32_to_bits(point[i])!=b.read_u32_le(4+4*i): return false
+		if not ga_float_match(value: point[i], expected: b.read_u32_le(4+4*i)): return false
 	for i in 0..<12:
-		if f32_to_bits(world[i])!=b.read_u32_le(16+4*i): return false
-		if f32_to_bits(palette[i])!=b.read_u32_le(64+4*i): return false
+		if not ga_float_match(value: world[i], expected: b.read_u32_le(16+4*i)): return false
+		if not ga_float_match(value: palette[i], expected: b.read_u32_le(64+4*i)): return false
 	return true
 
 fn ga_replay_writer(b: Slice[u8]) -> bool:
@@ -186,3 +186,8 @@ fn ga_read_rows(b: Slice[u8], n: u32, edit rows: Slice[u64], edit ids: Slice[u64
 		if ga_decode(kind: 7, b: rest.take(25), edit values: rows.tail_mut(6*i))!=0: return false
 		ids[i]=rows[i*6]
 	return true
+
+fn ga_float_match(value: f32, expected: u32) -> bool:
+	let bits=f32_to_bits(value)
+	if (expected&0x7fffffff)>0x7f800000: return (bits&0x7fffffff)>0x7f800000
+	return bits==expected

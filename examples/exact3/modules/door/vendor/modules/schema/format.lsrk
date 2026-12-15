@@ -10,10 +10,12 @@ fn ms_finish(edit dst: Slice[u8], start, n: u32) -> unit:
 fn ms_arg(s: Slice[u8], p: u32, debug: bool, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
 	if p==MS_NONE: return true
+	if p>=4294967288 and p>=s.len: return ms_case(tag: 101, index: MS_NONE-p-1, edit dst:, edit n:)
 	let tag=as_u32(s[p+4])
 	if tag==1:
 		if debug: return ms_debug_row(s:, p:, edit dst:, edit n:)
 		return ms_write(edit dst:, edit n:, s:, p:)
+	if tag==56: return ms_word(words: b"operation stream view published-value", index: ms_variant(s:, p:), edit dst:, edit n:)
 	if tag>=100: return ms_case(tag:, index: ms_ord(s:, p:), edit dst:, edit n:)
 	if tag==5:
 		let size=base_display(bits: ms_num(s:, p:), single: false, json: debug, edit dst: dst.tail_mut(n))

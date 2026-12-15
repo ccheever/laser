@@ -1,3 +1,60 @@
+# Door compatibility
+
+## Remaining file blockers
+
+**lib.rs, lines 62–64 of 1,376 (3 lines, 0.22%).** The generated native
+binding cannot run in Rust constant evaluation. The predicate is K at
+runtime. A const caller needs a const-capable binding for this pure K
+function. Checking [the minimal file](repro/const.lsrk) from repro with
+`$LASER check const.lsrk` on 2f0700f0 gives
+
+```
+const.lsrk: K line 2: expected fn or pub fn
+```
+
+An answer table generated at build time would bypass the required runtime
+call. This accounts for three lines in addition to the generic
+serialization attributes below.
+
+**Caller-selected Rust serializers and deserializers.** The five rows
+below retain public Serialize and Deserialize derives. The door itself
+does not take a serialized document as input. The adapter sends typed
+values, including JSON trees, through indexed K rows. A dependent can
+still serialize the Rust types, for example Binding in DoorSnapshot.
+K supports neither a generic Serializer parameter nor the associated
+visitor and output types of arbitrary Rust implementations. A JSON
+writer alone would change this API. A K request table can describe
+a closed set of operations but cannot implement the caller's open trait
+and its associated types. I want a generated trait binding for these
+public data declarations. The concrete blocker is shown in
+[serde.lsrk](repro/serde.lsrk). On 2f0700f0, `$LASER check serde.lsrk` gave
+
+```
+check serde.lsrk: FAILED (0.53 ms, 3 diags, 0/0 checks deleted)
+  [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
+  [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
+  [LSR0107] Error line 3:2 (83..118): unknown method `serialize_u64` for this receiver
+```
+
+| File | Rust attribute lines | Share of source lines | Public types |
+|---|---|---|---|
+| handles.rs | 8, 11 | 2/162 (1.23%) | HandleId, SharedHandleRecord |
+| lease.rs | 10, 13 | 2/450 (0.44%) | LeaseId, WaiterId |
+| lib.rs | 40–41, 48–49, 68–69, 78, 101, 115, 128, 213 | 11/1,376 (0.80%) | Binding, CallOrigin, PermissionState, AvailabilityState, CallContext, CallbackAuthority, DoorError, DoorTraceEvent |
+| streams.rs | 13, 19, 185 | 3/310 (0.97%) | HostClockMode, StreamRefusal, LossTolerantRecord |
+| views.rs | 10, 19, 29 | 3/228 (1.32%) | ViewIncarnation, ViewCommandIntent, DiscardedViewCommand |
+
+These counts locate source attributes, including serde rename rules.
+They measure neither generated code size nor completion percentages.
+The lib.rs total with the const limitation is 14/1,376 (1.02%).
+No other handwritten runtime bodies are held back by these two limits.
+
+The remaining probes document host and target boundaries. The native
+runtime uses indexed loans for references and request/completion calls
+for callbacks. Only the portable subset runs in Wasm. See
+[borrowed](repro/borrowed.lsrk), [generic](repro/generic.lsrk),
+[serde](repro/serde.lsrk) and [Wasm](repro/probe.lsrk).
+
 ## Friction
 
 ### Foreign payloads and references
@@ -176,19 +233,39 @@ const.lsrk: K line 2: expected fn or pub fn
 The runtime binding calls the K function in every case. A caller in a
 const context cannot use this adapter.
 
-### Missing dependency surface
+### Dependency resolution and imports
 
-At the last merge the schema lane listed ModuleSchema construction and
-validation as Rust, and support.rs as untouched. K implements door's
-support lookup and option checks in schema.lsrk. The K schema lane
-supplies slice refusal and response predicate evaluation. ModuleDoor::new
-still uses the dependency's Rust ModuleSchema::validate before projecting
-rows. Full generation of digests and schema diagnostics is outside this
-stand-in. The engine's shared EaDurableCompletion is a nested record
-using ranges. Door uses a private row with a payload index in its blob
-arena. The frozen engine declaration is unchanged. Record imports on
-this compiler require public scalar fields. Cross-file mutating functions
-still need Arena[DoorRow], so the build joins owner sources.
+The schema dependency now supplies the required K implementation.
+Generation, validation, diagnostics, support evaluation, effective
+resources and response predicates run in the separate K library.
+The shared engine record contains nested ranges, so its loan uses an
+offset into the binary pool. The shared type is unchanged. Current
+record imports require scalar fields and cross-file functions cannot
+take the mutable arena. The owner therefore uses an ordered source join.
+
+After a grants refresh the previous manifest failed with
+
+```
+native K build: LSR0102 unknown K function `base_compare`
+LSR0102 unknown K function `base_validate`
+```
+
+Adding vendor/base/text before grants in the owner and portable units
+resolved both calls. It would help to have import checking for composed
+K units before invoking a native build.
+
+### Indexed updates
+
+When importing public session fields I wanted `r[1].a=x[0]`.
+The compiler reported
+
+```
+native K build: K line 2572: use a simple index and bind the new field value before assignment
+```
+
+I now load a local row, assign its fields and write it back once.
+
+### Validation stack alternative
 
 Changing the validation stack loop to an explicit break also failed.
 The local top index was the important change. This alternate probe used

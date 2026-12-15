@@ -55,6 +55,7 @@ Rollback an armed turn on refusal. A trap invalidates the owner.
 | 34 | Segment index after 33 | Packed band. Copy segments before issuing another window |
 | 35 | Raw node number | Sum and minimum epoch for testing |
 | 36 | None | Total live key bytes and number of keys |
+| 42 | UTF-8 bytes and pairs of exclusive byte end and target position | Indexed replacement in target order, without retargeting an anchor |
 
 Use read_key after 12 or order after 36 with caller storage for the
 reported sizes. Order returns concatenated key bytes and exclusive u32
@@ -105,3 +106,25 @@ range arena for each. Status 8 rejects a missing checkpoint or busy
 destination. Status 6 empties all three destination arenas. Frame 41
 compares the clone charge, membership, total, generation and epoch
 before and after rolling back only the copy.
+
+## Indexed replacement and work
+
+For op 42 concatenate the keys in any enumeration order. Supply one
+pair for each key, including empty keys. Positions must be a permutation
+of 0 through the key count minus one. For example, bytes `ba` and
+pairs (1, 1), (2, 0) request the order `a`, `b`. K builds a temporary
+inverse permutation with one u32 per key, compares and assigns new
+generations in target order and takes a private copy of the key pool.
+Ordinary op 4 uses the same membership builder with implicit positions.
+The host can release its input map immediately after either call.
+
+A bad permutation, malformed byte end or invalid UTF-8 returns 8.
+A duplicate key returns 3 and word 8 identifies the repeated key's
+target position. Failure leaves the previous membership live.
+The Rust precondition excludes repeated keys and invalid positions.
+
+Word 9 reports Rust logical work. It includes the root read to check
+the rebuilt total, reads of surviving central rows, slice lengths
+on either side of a splice, and the whole checkpoint copy when armed.
+The end buffers are ordinary vectors outside the Rust observer. K's
+byte compaction is extra physical work outside that observer as well.

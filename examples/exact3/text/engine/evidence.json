@@ -19,6 +19,82 @@
         "passed_per_arm": 223,
         "mutants": 65,
         "wasm": 33
+      },
+      "bidi": {
+        "result": "passed",
+        "vectors": {
+          "classes": 675,
+          "seq": 213,
+          "css": 2448,
+          "visual": 144,
+          "embedding": 44
+        },
+        "passed_per_arm": 47,
+        "mutants": 35,
+        "wasm": 47
+      },
+      "itemize": {
+        "result": "passed",
+        "vectors": {
+          "scripts": 153,
+          "safe": 248
+        },
+        "passed_per_arm": 14,
+        "mutants": 16,
+        "wasm": 14
+      },
+      "prepare": {
+        "result": "passed",
+        "vectors": {
+          "prep": 75,
+          "filters": 83
+        },
+        "passed_per_arm": 4,
+        "mutants": 13,
+        "wasm": 4
+      },
+      "paint": {
+        "result": "passed",
+        "vectors": {
+          "metrics": 450,
+          "align": 81,
+          "glyphs": 70,
+          "pieces": 64,
+          "ends": 168
+        },
+        "passed_per_arm": 13,
+        "mutants": 16,
+        "wasm": 13
+      },
+      "selection": {
+        "result": "passed",
+        "vectors": {
+          "offers": 448,
+          "choices": 6836,
+          "hyphens": 100
+        },
+        "passed_per_arm": 37,
+        "mutants": 16,
+        "wasm": 37
+      },
+      "walk": {
+        "result": "passed",
+        "vectors": {
+          "width": 1084
+        },
+        "passed_per_arm": 10,
+        "mutants": 15,
+        "wasm": 10
+      },
+      "edit": {
+        "result": "passed",
+        "vectors": {
+          "splice": 365,
+          "reflow": 1668
+        },
+        "passed_per_arm": 19,
+        "mutants": 16,
+        "wasm": 19
       }
     },
     "joined": {
@@ -29,33 +105,60 @@
         "flow/paragraph.lsrk",
         "flow/store.lsrk",
         "flow/publish.lsrk",
-        "flow/views.lsrk"
+        "flow/views.lsrk",
+        "bidi/bidi.lsrk",
+        "bidi/sequence.lsrk",
+        "bidi/css.lsrk",
+        "bidi/visual.lsrk",
+        "bidi/embedding.lsrk",
+        "itemize/scripts.lsrk",
+        "itemize/shaping.lsrk",
+        "prepare/prepared.lsrk",
+        "prepare/prepare.lsrk",
+        "paint/pieces.lsrk",
+        "paint/alignment.lsrk",
+        "paint/paint.lsrk",
+        "paint/ends.lsrk",
+        "paint/fast.lsrk",
+        "selection/lines.lsrk",
+        "selection/balance.lsrk",
+        "selection/hyphen.lsrk",
+        "walk/walk.lsrk",
+        "edit/source.lsrk",
+        "edit/edit.lsrk"
       ],
-      "symbols": 1049,
-      "sha256": "ecd8d23c46781acf978a45a25e9809356c8dad7746b9fa0ecf7a50537af3bf8c",
-      "approved": 606,
-      "residual": 344
+      "symbols": 1251,
+      "sha256": "a9dc7843ce0f295285a363cca4ef9cdf24369eb1e24a8e5f1a8b3b0fdc2504b3",
+      "approved": 1191,
+      "residual": 808
     },
     "schema": {
       "records": 78,
       "fields": 380,
       "sha256": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db",
       "probes": {
-        "argument": "argument.lsrk:   [LSR0203] Error line 2:1 (30..66): public symbol provider.read_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
-        "change": "change.lsrk:   [LSR0203] Error line 2:1 (30..68): public symbol provider.change_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
-        "result": "result.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol provider.make_row cannot be imported into K because its result is not scalar",
+        "argument": "supported",
+        "change": "change.lsrk:   [LSR0203] Error line 2:1 (30..68): public symbol provider.change_row cannot be imported into K because shared records require a contract-free function with read-only inputs, plain integer records and no projections",
+        "result": "result.lsrk:   [LSR0203] Error line 1:1 (0..36): missing type `Row` required by import from `provider`",
         "layout": "layout.lsrk: K line 1: nested.lsrk: K line 4: public record fields require a fixed-width integer",
         "metric": "metric.lsrk: K line 1: float.lsrk: K line 2: public record fields require a fixed-width integer",
         "boolean": "boolean.lsrk: K line 1: flag.lsrk: K line 2: public record fields require a fixed-width integer",
         "sum_use": "sum_use.lsrk:   [LSR0203] Error line 1:1 (0..35): module `choice` does not export public symbol `ResultTag`",
         "owned": "experimental native options require a standalone native K module with --emit-abi",
-        "native64": "--target requires a standalone K or Beam source file",
-        "wasm32": "--target requires a standalone K or Beam source file"
+        "native64": "supported",
+        "wasm32": "supported"
       }
     },
     "commands": [
       "rustc --version",
       "(cd $TMPDIR/group_checks/flow/examples/exact3/text/engine/flow && bash ./check.sh)",
+      "(cd $TMPDIR/group_checks/bidi/examples/exact3/text/engine/bidi && bash ./check.sh)",
+      "(cd $TMPDIR/group_checks/itemize/examples/exact3/text/engine/itemize && bash ./check.sh)",
+      "(cd $TMPDIR/group_checks/prepare/examples/exact3/text/engine/prepare && bash ./check.sh)",
+      "(cd $TMPDIR/group_checks/paint/examples/exact3/text/engine/paint && bash ./check.sh)",
+      "(cd $TMPDIR/group_checks/selection/examples/exact3/text/engine/selection && bash ./check.sh)",
+      "(cd $TMPDIR/group_checks/walk/examples/exact3/text/engine/walk && bash ./check.sh)",
+      "(cd $TMPDIR/group_checks/edit/examples/exact3/text/engine/edit && bash ./check.sh)",
       "$LASER verify joined.lsrk --target=native64 --lean --json",
       "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
       "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
@@ -73,11 +176,213 @@
       "(cd $TMPDIR/schema_test && $LASER build owned.lsrk --owner Example --lean --release --emit-abi own)",
       "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=native64 --emit-abi module)",
       "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=wasm32 -o module.wasm)"
-    ]
+    ],
+    "extra_calls": {
+      "values": 292,
+      "sha256": "85dc38e6b97e59b4bc8ef4e26ee3ca658d1e3cf4250c78a555691881c770f5c1"
+    },
+    "native": {
+      "successful": [
+        "te_balance_kind",
+        "te_balanced",
+        "te_bidi_canonical",
+        "te_bidi_direction",
+        "te_bidi_implicit",
+        "te_bidi_isolate",
+        "te_bidi_removed",
+        "te_bit_safe",
+        "te_break_allows",
+        "te_break_new",
+        "te_break_push",
+        "te_candidate",
+        "te_cell_ch",
+        "te_cell_is_atomic",
+        "te_cell_is_bidi_control",
+        "te_cell_is_empty_inline",
+        "te_cell_is_forced_break",
+        "te_cell_is_glyphless_interval",
+        "te_cell_is_outside_line_breaking",
+        "te_cell_is_place",
+        "te_cell_is_soft_hyphen",
+        "te_cell_is_tab",
+        "te_cell_is_text",
+        "te_cell_is_undecorated_empty",
+        "te_checkpoint_compatible",
+        "te_clip_piece",
+        "te_collapse_normal",
+        "te_collapses",
+        "te_controls",
+        "te_css_decide",
+        "te_displace",
+        "te_edit_admit",
+        "te_edit_inside",
+        "te_edit_shift",
+        "te_edit_span",
+        "te_embed",
+        "te_end_place",
+        "te_end_step",
+        "te_expand_space",
+        "te_extent",
+        "te_filter_break",
+        "te_flow_clean",
+        "te_flow_finish_indices",
+        "te_flow_index",
+        "te_flow_needs_indices",
+        "te_flow_plain_page",
+        "te_flow_style",
+        "te_flow_styles_valid",
+        "te_following",
+        "te_font_extent",
+        "te_fragment",
+        "te_grapheme_advance",
+        "te_grapheme_new",
+        "te_hidden",
+        "te_items_push",
+        "te_items_push_text",
+        "te_items_utf16_map",
+        "te_items_utf16_offset",
+        "te_joining",
+        "te_lb_restore",
+        "te_lb_unpack",
+        "te_lb_write",
+        "te_line_source",
+        "te_logical_pen",
+        "te_mandatory",
+        "te_measure_cell",
+        "te_next_chunk",
+        "te_offer",
+        "te_pack_safe",
+        "te_page_charges",
+        "te_part_end",
+        "te_parts_add",
+        "te_parts_index",
+        "te_parts_last_index",
+        "te_parts_new",
+        "te_parts_take",
+        "te_phase_two",
+        "te_piece_place",
+        "te_prefix_safe",
+        "te_retained",
+        "te_scan_choice",
+        "te_script_finish",
+        "te_script_step",
+        "te_seq_run",
+        "te_shows",
+        "te_skip_space",
+        "te_splice",
+        "te_tab_advance",
+        "te_tight",
+        "te_trim_first",
+        "te_trim_last",
+        "te_visual_index",
+        "te_visual_step",
+        "te_window",
+        "te_work_due_chunk",
+        "te_wraps"
+      ],
+      "missing_return_refused": [
+        "te_balance_kind",
+        "te_balanced",
+        "te_bidi_canonical",
+        "te_bidi_direction",
+        "te_bidi_implicit",
+        "te_bidi_isolate",
+        "te_bidi_removed",
+        "te_bit_safe",
+        "te_break_allows",
+        "te_break_new",
+        "te_break_push",
+        "te_candidate",
+        "te_cell_ch",
+        "te_cell_is_atomic",
+        "te_cell_is_bidi_control",
+        "te_cell_is_empty_inline",
+        "te_cell_is_forced_break",
+        "te_cell_is_glyphless_interval",
+        "te_cell_is_outside_line_breaking",
+        "te_cell_is_place",
+        "te_cell_is_soft_hyphen",
+        "te_cell_is_tab",
+        "te_cell_is_text",
+        "te_cell_is_undecorated_empty",
+        "te_checkpoint_compatible",
+        "te_clip_piece",
+        "te_collapse_normal",
+        "te_collapses",
+        "te_controls",
+        "te_css_decide",
+        "te_displace",
+        "te_edit_admit",
+        "te_edit_inside",
+        "te_edit_shift",
+        "te_edit_span",
+        "te_embed",
+        "te_end_place",
+        "te_end_step",
+        "te_expand_space",
+        "te_extent",
+        "te_filter_break",
+        "te_flow_clean",
+        "te_flow_finish_indices",
+        "te_flow_index",
+        "te_flow_needs_indices",
+        "te_flow_plain_page",
+        "te_flow_style",
+        "te_flow_styles_valid",
+        "te_following",
+        "te_font_extent",
+        "te_fragment",
+        "te_grapheme_advance",
+        "te_grapheme_new",
+        "te_hidden",
+        "te_items_push",
+        "te_items_push_text",
+        "te_items_utf16_map",
+        "te_items_utf16_offset",
+        "te_joining",
+        "te_lb_restore",
+        "te_lb_unpack",
+        "te_lb_write",
+        "te_line_source",
+        "te_logical_pen",
+        "te_mandatory",
+        "te_measure_cell",
+        "te_next_chunk",
+        "te_offer",
+        "te_pack_safe",
+        "te_page_charges",
+        "te_part_end",
+        "te_parts_add",
+        "te_parts_index",
+        "te_parts_last_index",
+        "te_parts_new",
+        "te_parts_take",
+        "te_phase_two",
+        "te_piece_place",
+        "te_prefix_safe",
+        "te_retained",
+        "te_scan_choice",
+        "te_script_finish",
+        "te_script_step",
+        "te_seq_run",
+        "te_shows",
+        "te_skip_space",
+        "te_splice",
+        "te_tab_advance",
+        "te_tight",
+        "te_trim_first",
+        "te_trim_last",
+        "te_visual_index",
+        "te_visual_step",
+        "te_window",
+        "te_work_due_chunk",
+        "te_wraps"
+      ]
+    }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "crate": "exact-text",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler_probes": {
@@ -87,19 +392,19 @@
     "tiny_arena": {
       "ok": true,
       "output": [
-        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 566.87 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 739.43 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 305,
-        "residual": 196
+        "approved": 890,
+        "residual": 660
       },
       "wasm32": {
-        "approved": 305,
-        "residual": 196
+        "approved": 890,
+        "residual": 660
       },
       "wasm_tests": {
         "replay": 4,
@@ -130,8 +435,8 @@
         "residual": 2
       },
       "scan_owner": {
-        "approved": 299,
-        "residual": 180
+        "approved": 388,
+        "residual": 185
       },
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
@@ -367,7 +672,9 @@
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-typeset)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib te_witness_native -- --nocapture)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_witness_native -- --nocapture)"
       ],
       "tests": {
         "exact-text": {

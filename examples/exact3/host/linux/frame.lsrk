@@ -1,0 +1,349 @@
+fn lx_max(a,b: i32) -> i32:
+  if a>b: return a
+  return b
+
+fn lx_min(a,b: i32) -> i32:
+  if a<b: return a
+  return b
+
+fn lx_read(s: Slice[i32], i: u32) -> LxRect:
+  return LxRect(x: s[i], y: s[i+1], w: s[i+2], h: s[i+3])
+
+fn lx_put(edit dst: Slice[i32], r: LxRect) -> bool:
+  if dst.len<4: return false
+  dst[0]=r.x
+  dst[1]=r.y
+  dst[2]=r.w
+  dst[3]=r.h
+  return true
+
+fn lx_round(v: f32) -> i32:
+  return f64_to_i32_sat(f32_to_f64(f32_from_bits(base_roundf(f32_to_bits(v)))))
+
+fn lx_positive(n: i32) -> i32:
+  return lx_max(a: n, b: 0)
+
+fn lx_intersection(a,b: LxRect) -> LxRect:
+  let x=lx_max(a: a.x,b: b.x)
+  let y=lx_max(a: a.y,b: b.y)
+  let right=lx_min(a: a.x+%a.w,b: b.x+%b.w)
+  let bottom=lx_min(a: a.y+%a.h,b: b.y+%b.h)
+  return LxRect(x:, y:, w: lx_positive(right-%x), h: lx_positive(bottom-%y))
+
+fn lx_inset(a: LxRect,t,r,b,l: i32) -> LxRect:
+  return LxRect(x: a.x+%l, y: a.y+%t, w: lx_positive(a.w-%r-%l), h: lx_positive(a.h-%t-%b))
+
+@export_abi
+pub fn lx_snap(x,y,w,h: f32, edit dst: Slice[i32]) -> bool:
+  let l=lx_round(x)
+  let t=lx_round(y)
+  return lx_put(edit dst:, r: LxRect(x: l, y: t, w: lx_positive(lx_round(x+w)-%l), h: lx_positive(lx_round(y+h)-%t)))
+
+@export_abi
+pub fn lx_rect(s: Slice[i32], inset: bool, edit dst: Slice[i32]) -> bool:
+  if s.len<8: return false
+  let a=lx_read(s:, i: 0)
+  if inset: return lx_put(edit dst:, r: lx_inset(a:,t: s[4],r: s[5],b: s[6],l: s[7]))
+  return lx_put(edit dst:, r: lx_intersection(a:, b: lx_read(s:,i: 4)))
+
+@export_abi
+pub fn lx_empty(w,h: i32) -> bool:
+  return w<=0 or h<=0
+
+@export_abi
+pub fn lx_contains(l,t,w,h,x,y: i32) -> bool:
+  return x>=l and x<l+%w and y>=t and y<t+%h
+
+@export_abi
+pub fn lx_opaque(rgba: u32) -> u32:
+  return 0xff000000|(rgba>>8)
+
+@export_abi
+pub fn lx_faded(rgba, alpha: u32) -> u32:
+  return (rgba&0xffffff00)|(((rgba&255)*%alpha)/255)
+
+fn lx_channel(over,under,alpha,shift: u32) -> u32:
+  let a=(over>>(shift+8))&255
+  let b=(under>>shift)&255
+  return ((a*alpha+b*(255-alpha)+127)/255)<<shift
+
+fn lx_blend(over,under: u32) -> u32:
+  let alpha=over&255
+  if alpha==0: return under
+  if alpha==255: return lx_opaque(over)
+  return 0xff000000|lx_channel(over:, under:, alpha:, shift: 16)|lx_channel(over:, under:, alpha:, shift: 8)|lx_channel(over:, under:, alpha:, shift: 0)
+
+fn lx_fit(side,sum: i32, f: LxCorner) -> LxCorner:
+  if sum>side and as_i64(side)*as_i64(f.y)<as_i64(f.x)*as_i64(sum):
+    return LxCorner(x: lx_positive(side), y: sum)
+  return f
+
+fn lx_corner(s: Slice[i32], i: u32, f: LxCorner) -> LxCorner:
+  let x=as_i64(lx_positive(s[i]))*as_i64(f.x)/as_i64(f.y)
+  let y=as_i64(lx_positive(s[i+1]))*as_i64(f.x)/as_i64(f.y)
+  return LxCorner(x: as_i32(x), y: as_i32(y))
+
+fn lx_shape(s: Slice[i32], i: u32) -> LxShape:
+  let r=lx_read(s:,i:)
+  var f=LxCorner(x: 1,y: 1)
+  f=lx_fit(side: r.w,sum: lx_positive(s[i+4])+%lx_positive(s[i+6]),f:)
+  f=lx_fit(side: r.h,sum: lx_positive(s[i+7])+%lx_positive(s[i+9]),f:)
+  f=lx_fit(side: r.w,sum: lx_positive(s[i+10])+%lx_positive(s[i+8]),f:)
+  f=lx_fit(side: r.h,sum: lx_positive(s[i+5])+%lx_positive(s[i+11]),f:)
+  return LxShape(boxr: r,tl: lx_corner(s:,i: i+4,f:),tr: lx_corner(s:,i: i+6,f:),br: lx_corner(s:,i: i+8,f:),bl: lx_corner(s:,i: i+10,f:))
+
+fn lx_less(c: LxCorner,x,y: i32) -> LxCorner:
+  if c.x<=x or c.y<=y: return LxCorner(x: 0,y: 0)
+  return LxCorner(x: c.x-%x,y: c.y-%y)
+
+@export_abi
+pub fn lx_inner(s: Slice[i32], edit dst: Slice[i32]) -> bool:
+  if s.len<16 or dst.len<12: return false
+  let shape=lx_shape(s:,i: 0)
+  let t=s[12]
+  let r=s[13]
+  let b=s[14]
+  let l=s[15]
+  let tl=lx_less(c: shape.tl,x: l,y: t)
+  let tr=lx_less(c: shape.tr,x: r,y: t)
+  let br=lx_less(c: shape.br,x: r,y: b)
+  let bl=lx_less(c: shape.bl,x: l,y: b)
+  dst[4]=tl.x
+  dst[5]=tl.y
+  dst[6]=tr.x
+  dst[7]=tr.y
+  dst[8]=br.x
+  dst[9]=br.y
+  dst[10]=bl.x
+  dst[11]=bl.y
+  return lx_put(edit dst:, r: lx_inset(a: shape.boxr,t:,r:,b:,l:))
+
+fn lx_cut(c: LxCorner, row: i32) -> i32:
+  facets fuel
+  if row>=c.y or c.x<=0: return 0
+  let x=as_i64(c.x)
+  let y=as_i64(c.y)
+  let dy=(2*%(y-%as_i64(row))-%1)*%x
+  let limit=4*%x*%x*%y*%y
+  var column: i64=0
+  while column<x:
+    let dx=(2*%(x-column)-1)*%y
+    if dx*%dx+%dy*%dy<=limit: break
+    column+=1
+  return as_i32(column)
+
+fn lx_span(shape: LxShape, y: i32) -> LxSpan:
+  facets fuel
+  let r=shape.boxr
+  let above=y-%r.y
+  let below=r.h-%1-%above
+  let l=lx_max(a: lx_cut(c: shape.tl,row: above),b: lx_cut(c: shape.bl,row: below))
+  let right=lx_max(a: lx_cut(c: shape.tr,row: above),b: lx_cut(c: shape.br,row: below))
+  return LxSpan(left: r.x+%l,right: r.x+%r.w-%right)
+
+fn lx_bounds(w,h: u32) -> LxRect:
+  return LxRect(x: 0,y: 0,w: as_i32(w),h: as_i32(h))
+
+// Rect, radii, widths, then clip bounds, rounded flag and rounded shape.
+fn lx_clip(s: Slice[i32],w,h: u32) -> LxClip:
+  let rect=lx_intersection(a: lx_bounds(w:,h:),b: lx_read(s:,i: 16))
+  return LxClip(bounds: rect,rounded: s[20]!=0,shape: lx_shape(s:,i: 21),stride: w)
+
+fn lx_columns(clip: LxClip,y,l,r: i32) -> LxSpan:
+  facets fuel
+  let b=clip.bounds
+  var left=lx_max(a: l,b: b.x)
+  var right=lx_min(a: r,b: b.x+b.w)
+  if clip.rounded:
+    let cuts=lx_span(shape: clip.shape,y:)
+    left=lx_max(a: left,b: cuts.left)
+    right=lx_min(a: right,b: cuts.right)
+  return LxSpan(left:,right:)
+
+fn lx_row(edit pixels: Slice[u32],clip: LxClip,y,l,r: i32,colour: u32,invert: bool) -> bool:
+  facets fuel
+  let cols=lx_columns(clip:,y:,l:,r:)
+  var x=cols.left
+  while x<cols.right:
+    let at=as_u32(y)*clip.stride+as_u32(x)
+    let old=pixels[at]
+    if invert: pixels[at]=old^0x00ffffff
+    else: pixels[at]=lx_blend(over: colour,under: old)
+    x+=1
+  return true
+
+fn lx_valid(w,h,n: u32) -> bool:
+  return as_u64(w)*%as_u64(h)==as_u64(n)
+
+@export_abi
+pub fn lx_new(edit pixels: Slice[u32],w,h,ground: u32) -> bool:
+  if not lx_valid(w:,h:,n: pixels.len): return false
+  let value=lx_opaque(ground)
+  for i in 0..<pixels.len:
+    pixels[i]=value
+  return true
+
+@export_abi
+pub fn lx_pixel(pixels: Slice[u32],w,h: u32,x,y: i32) -> u64:
+  if not lx_contains(l: 0,t: 0,w: as_i32(w),h: as_i32(h),x:,y:): return 0
+  let i=as_u32(y)*w+as_u32(x)
+  if i>=pixels.len: return 0
+  return 4294967296+as_u64(pixels[i])
+
+// op 0 fill, 1 border, 2 invert.
+@export_abi
+pub fn lx_raster(edit pixels: Slice[u32],w,h,op: u32,s: Slice[i32],colours: Slice[u32]) -> bool:
+  facets fuel
+  if s.len<33 or colours.len<4 or op>2 or not lx_valid(w:,h:,n: pixels.len): return false
+  let clip=lx_clip(s:,w:,h:)
+  let shape=lx_shape(s:,i: 0)
+  let r=shape.boxr
+  let seen=lx_intersection(a: r,b: clip.bounds)
+  var inside=shape
+  if op==1:
+    var tmp: FixedArray[i32,12]=fixed_new()
+    if not lx_inner(s:, edit dst: tmp.as_mut_slice()): return false
+    inside=lx_shape(s: tmp.as_slice(),i: 0)
+  var y=seen.y
+  while y<seen.y+seen.h:
+    let span=lx_span(shape:,y:)
+    var colour=colours[0]
+    if op==1 and y>=r.y+s[12]:
+      if y<r.y+r.h-s[14]:
+        var a=lx_min(a: r.x+s[15],b: span.right)
+        var b=lx_max(a: r.x+r.w-s[13],b: a)
+        let hole=inside.boxr
+        if hole.w>0 and hole.h>0:
+          let middle=lx_span(shape: inside,y:)
+          a=middle.left
+          b=middle.right
+        let left=lx_row(edit pixels:,clip:,y:,l: span.left,r: a,colour: colours[3],invert: false)
+        let right=lx_row(edit pixels:,clip:,y:,l: b,r: span.right,colour: colours[1],invert: false)
+        y+=1
+        continue
+      colour=colours[2]
+    let row=lx_row(edit pixels:,clip:,y:,l: span.left,r: span.right,colour:,invert: op==2)
+    y+=1
+  return true
+
+@export_abi
+pub fn lx_picture(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],image: Slice[u32],pw,ph: u32) -> bool:
+  facets fuel
+  if s.len<33 or not lx_valid(w:,h:,n: pixels.len): return false
+  if image.len==0 or not lx_valid(w: pw,h: ph,n: image.len): return true
+  let clip=lx_clip(s:,w:,h:)
+  let r=lx_read(s:,i: 0)
+  if lx_empty(w: r.w,h: r.h): return true
+  let seen=lx_intersection(a: r,b: clip.bounds)
+  var y=seen.y
+  while y<seen.y+seen.h:
+    let cols=lx_columns(clip:,y:,l: seen.x,r: seen.x+seen.w)
+    let row=as_u64(y-r.y)*%as_u64(ph)/as_u64(r.h)
+    var x=cols.left
+    while x<cols.right:
+      let col=as_u64(x-r.x)*%as_u64(pw)/as_u64(r.w)
+      let at=as_u32(y)*w+as_u32(x)
+      pixels[at]=lx_blend(over: image[as_u32(row)*pw+as_u32(col)],under: pixels[at])
+      x+=1
+    y+=1
+  return true
+
+@export_abi
+pub fn lx_draw_text(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],text: Slice[u8],scale: i32,colour: u32) -> bool:
+  facets fuel
+  if s.len<33 or not lx_valid(w:,h:,n: pixels.len) or base_validate(text)!=as_u64(text.len): return false
+  let clip=lx_clip(s:,w:,h:)
+  let bounds=clip.bounds
+  var pen=s[0]
+  var i: u32=0
+  while i<text.len:
+    let next=base_scalar(s: text,at: i)
+    i=as_u32(next>>32)
+    let c=as_u32(next)
+    var line: u32=0
+    while line<LX_LINE:
+      let bits=lx_glyph(c:,row: line)
+      if bits!=0:
+        let top=s[1]+as_i32(line)*scale
+        var col: i32=0
+        while col<16:
+          if (bits&(32768>>as_u32(col)))!=0:
+            let l=pen+col*scale
+            var y=lx_max(a: top,b: bounds.y)
+            let end=lx_min(a: top+scale,b: bounds.y+bounds.h)
+            while y<end:
+              let ok=lx_row(edit pixels:,clip:,y:,l:,r: l+scale,colour:,invert: false)
+              y+=1
+          col+=1
+      line+=1
+    pen+=as_i32(lx_glyph(c:,row: LX_LINE))*scale
+  return true
+
+@export_abi
+pub fn lx_scaled_size(n,scale: u32) -> u32:
+  if scale==0: return n
+  return n*scale
+
+// Public Frames can have a partial last row. The number of pixels
+// follows the supplied storage, independently of the reported height.
+@export_abi
+pub fn lx_scaled_count(n,scale: u32) -> u64:
+  let k=as_u64(lx_scaled_size(n: 1,scale:))
+  if n!=0 and k*k>4294967295/as_u64(n): return 4294967296
+  return as_u64(n)*k*k
+
+@export_abi
+pub fn lx_scaled(src: Slice[u32],w,h,scale: u32, edit dst: Slice[u32]) -> bool:
+  facets fuel
+  if lx_scaled_count(n: src.len,scale:)!=as_u64(dst.len): return false
+  let k=lx_scaled_size(n: 1,scale:)
+  var start: u32=0
+  var pos: u32=0
+  while start<src.len:
+    var n=w
+    if n==0: n=1
+    if n>src.len-start: n=src.len-start
+    for y in 0..<k:
+      for x in 0..<n:
+        for j in 0..<k:
+          dst[pos]=src[start+x]
+          pos+=1
+    start+=n
+  return true
+
+@export_abi
+pub fn lx_frame_bounds(w,h: u32,edit dst: Slice[i32]) -> bool:
+  return lx_put(edit dst:,r: lx_bounds(w:,h:))
+
+// Allocation requests are element counts, including the largest P6
+// header for two decimal u32s. The host only supplies the actual loan.
+@export_abi
+pub fn lx_pixels_needed(w,h: u32) -> u64:
+  return as_u64(w)*as_u64(h)
+
+@export_abi
+pub fn lx_ppm_room(n: u32) -> u64:
+  return 29+3*as_u64(n)
+
+@export_abi
+pub fn lx_ppm(pixels: Slice[u32],w,h: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if lx_ppm_room(pixels.len)>as_u64(dst.len): return 0
+  dst[0]=80
+  dst[1]=54
+  dst[2]=10
+  let a=as_u32(base_padded(x: as_u64(w),hex: false,upper: false,width: 0,at: 3,edit dst:))
+  dst[a]=32
+  let b=as_u32(base_padded(x: as_u64(h),hex: false,upper: false,width: 0,at: a+1,edit dst:))
+  dst[b]=10
+  dst[b+1]=50
+  dst[b+2]=53
+  dst[b+3]=53
+  dst[b+4]=10
+  var pos=b+5
+  for j in 0..<pixels.len:
+    dst[pos]=as_u8(pixels[j]>>16)
+    dst[pos+1]=as_u8(pixels[j]>>8)
+    dst[pos+2]=as_u8(pixels[j])
+    pos+=3
+  return pos

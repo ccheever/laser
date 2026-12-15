@@ -8,11 +8,15 @@ laser=os.environ['LASER']
 e=dict(rust=os.environ['EXACT3_PIN'],laser=os.environ['K_PIN'],host=platform.platform(),commands=[])
 def run(*args,cwd=s,negative=False,env=None):
     cmd=shlex.join(list(map(str,args)))
+    if args[0]=='rustc' and '--test' in args:args=(*args,'--error-format=short')
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True,env=env)
+    if args[0]=="cargo" and args[1]=="test":(s/(args[6]+".err")).write_text(p.stderr)
     for path,token in [(laser,'$LASER'),(str(s),'$S'),(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(str(game),'$RUST_TREE/game'),(str(root),'$PWD')]:
         cmd=cmd.replace(path,token)
     e['commands'].append([cmd,p.returncode])
+    if negative and p.returncode and not p.stdout:print(p.stderr[-1600:])
     if p.returncode and not negative:
+        (s/'error.log').write_text(p.stderr)
         print(cmd,p.stdout[-1800:],p.stderr[-1800:])
         raise SystemExit(p.returncode)
     return p.stdout
@@ -29,11 +33,11 @@ def rust():
     for folder in sorted(set(p.parent for p in deps.values())):
         flags+=['-L','dependency='+str(folder)]
     for name,path in deps.items():
-        if name.startswith('exact_game_'):
+        if name.startswith('exact_game_') or name=='libm':
             flags+=['--extern',f'{name}={path}']
     return flags
 
-def harvest():
+def harvest(plan=False):
     tests=game/'physics/2d/tests'
     squares=re.findall(r'points\(&\[(.*?)\]\)',(tests/'topology.rs').read_text(),re.S)
     huge=re.findall(r'Vec2::new\((.*?), (.*?)\)',(tests/'durable_save.rs').read_text().split('let huge_poly =')[1].split('];')[0])
@@ -43,22 +47,36 @@ def harvest():
     (s/'fixtures.rs').write_text('{'+fixtures+'}')
     flags=rust()
     run(*flags,root/'oracle/vectors.rs','-o','vectors')
-    return run(s/'vectors')
+    from overlay import copy_source,add
+    src=copy_source("private")
+    private=Path("oracle/private.rs").read_text()
+    path=src/'lib.rs'
+    code=path.read_text().replace('mod broadphase;',private[:private.index('fn main()')]+'\nmod broadphase;')
+    path.write_text(code+'\n'+private[private.index('fn main()'):].rstrip()[:-1]+'solver::probe_rows();solver::probe_limits();geometry::probe_geometry();geometry::probe_hulls();broadphase::probe_bounds();probes();ccd::probe_ccd();\n}\n')
+    from fragments import phases,search
+    add(src/'lib.rs',phases(src))
+    add(src/"ccd.rs",search(src))
+    add(src/"solver/lanes.rs",Path("oracle/lanes.rs").read_text())
+    add(src/'solver.rs',Path("oracle/solver.rs").read_text())
+    if plan:
+        add(src/'solver.rs',Path('oracle/schedule.rs').read_text())
+        path.write_text(path.read_text().replace('solver::probe_limits();','solver::probe_limits();solver::probe_schedule();'))
+    for name in ['geometry','broadphase']:
+        add(src/(name+'.rs'),Path('oracle/'+name+'.rs').read_text())
+    (s/'square.rs').write_text('['+squares[0]+']')
+    diag=re.search(r'diag: (V::new\(.*?\))',(tests/'unit/relax.rs').read_text())[1]
+    (s/'diag.rs').write_text(diag)
+    spins=re.search(r"for spin in (\[.*?\])",(tests/'tumble.rs').read_text())[1]
+    (s/'spins.rs').write_text(spins)
+    run(*flags,'-Copt-level=0','-Cdebug-assertions=no',src/'lib.rs','-o','private_vectors',env=dict(os.environ,CARGO_PKG_NAME="exact-game-physics-2d"))
+    lines=run(s/'private_vectors').splitlines(keepends=True)
+    diffs=[abs(int(x)-int(y)) for _,x,y in (line.split() for line in lines if line.startswith('@log2'))]
+    e['log2f_vs_platform']=dict(inputs=len(diffs),differing=sum(bool(i) for i in diffs),max_ulp=max(diffs))
+    return run(s/'vectors')+''.join(dict.fromkeys(line for line in lines if not line.startswith('@log2')))
 
-def suite(vectors):
-    cases=[]
-    for name,args,expected in vectors:
-        a,chain=args
-        lines=[f'var x: FixedArray[u32, {max(1,len(a))}]=fixed_new()']
-        lines.extend(f'x[{i}]={v}' for i,v in enumerate(a))
-        lines.append(f'return p2_validate(x: x.as_slice().take({len(a)}), chain: {str(chain).lower()})=={expected[0]}')
-        cases.append(f'pub fn test_p2_{len(cases)}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(lines))
-    main='@export_abi\npub fn p2_replay() -> u32:\n\tfacets fuel\n'
-    main+=''.join(f'\tif not test_p2_{i}(): return {i+1}\n' for i in range(len(cases)))
-    return '\n'+'\n'.join(cases)+'\n'+main+'\treturn 0\n'
-
+from replay import suite,mutations
 def replay(code,rows,negative=False):
-    (s/'suite.lsrk').write_text(code+suite(rows))
+    (s/'suite.lsrk').write_text(code+suite(code,rows))
     result=json.loads(run(laser,'test','suite.lsrk','--json',negative=negative))
     assert result['failed'] if negative else result['passed']==len(rows),result
     return result
@@ -78,11 +96,45 @@ def bench():
     print(result)
     Path('oracle/bench.txt').write_text(platform.platform()+'\n'+result)
 
+def faults(code,rows):
+    seeds=[line.split('\t') for line in Path('oracle/mutations.tsv').read_text().splitlines()]
+    (s/'faults.lsrk').write_text(mutations(code,rows,seeds))
+    output=run(laser,'test','faults.lsrk',negative=True)
+    if "FAIL" in output:print([line for line in output.splitlines() if "FAIL" in line][:30])
+    r={"passed":int(re.search(r"(\d+)/\d+ passed",output)[1])}
+    assert r.get('passed')==len(seeds),r
+    return dict(rejected=len(seeds),seeds=seeds)
 def main():
-    code=join()
+    mode=sys.argv[1] if len(sys.argv)>1 else 'all'
+    code=join(contacts=mode!='integrate',plan=mode not in ('integrate','contacts'))
     path=Path('oracle/vectors.jsonl')
+    if sys.argv[1:]==['audit']:
+        from audit import compare
+        (s/'p2.lsrk').write_text(code)
+        run(laser,'build','p2.lsrk','--dev','--lean','--emit-abi','abi')
+        run('clang','-O0','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
+        compare(code,list(map(json.loads,path.read_text().splitlines())),s)
+        return
+    if sys.argv[1:]==['faults']:
+        print(faults(code,list(map(json.loads,path.read_text().splitlines()))))
+        return
     if sys.argv[1:]==['replay']:
-        replay(code,list(map(json.loads,path.read_text().splitlines())))
+        print(replay(code,list(map(json.loads,path.read_text().splitlines()))))
+        return
+    if sys.argv[1:]==["bridge"]:
+        from overlay import copy_source
+        from adapter import adapt
+        src=copy_source("adapter")
+        adapt(src)
+        run(*rust(),"-Copt-level=0","-Cdebug-assertions=no","--crate-type=rlib",src/"lib.rs","--extern","p2_bridge=libp2_bridge.rlib","-o","libprobe.rlib",env=dict(os.environ,CARGO_PKG_NAME="exact-game-physics-2d"))
+        return
+    if sys.argv[1:]==['test-adapter']:
+        from overlay import integration
+        assert (s/'p2.lsrk').read_text() in [code,join(),join(False)]
+        integration(run)
+        return
+    if sys.argv[1:]==['harvest']:
+        Path('oracle/extra.tmp').write_text(harvest(True))
         return
     e['rustc']=run('rustc','--version').strip()
     (s/'p2.lsrk').write_text(code)
@@ -93,21 +145,45 @@ def main():
         e[arch]=dict(approved=r['lean_approved_sites'],residual=r['lean_total_sites']-r['lean_approved_sites'])
     run(laser,'build','p2.lsrk','--release','--lean','--emit-abi','abi')
     bindings()
+    if sys.argv[1:]==['build']:return
+    if mode=='contacts':
+        from contact_tests import exercise
+        results=exercise(run)
+        if not results['counts'] or results['counts'][1]: raise SystemExit(1)
+        return
+    if mode=='integrate':
+        from overlay import integration
+        result=integration(run)
+        if any(not result[key]['counts'] or result[key]['counts'][1] for key in ['physics-2d','wharf']):
+            raise SystemExit(1)
+        return
     if sys.argv[1:]==['bench']:return bench()
-    text=harvest()
-    if path.exists():assert text==path.read_text(),'Rust oracle changed'
-    else:path.write_text(text)
+    text=harvest(True)
+    assert text==path.read_text(),'Rust oracle changed'
+    e['vectors_sha256']=hashlib.sha256(text.encode()).hexdigest()
     rows=list(map(json.loads,text.splitlines()))
-    e['three_arm']=replay(code,rows)['passed']
+    if sys.argv[1:]==['vectors']:return
+    print("Comparing",len(rows),"Rust vectors",flush=True)
+    from collections import Counter
+    e["operations"]=dict(Counter(v[0] for v in rows))
+    e["three_arm"]=replay(code,rows)["passed"]
+    print("Three arms passed",flush=True)
     run(laser,'build','suite.lsrk','--release','--target=wasm32','--lean','-o','suite.wasm')
     run('node',root/'oracle/wasm.mjs')
     e['wasm_passed']=len(rows)
-    e['mutations']={}
-    for line in Path('oracle/mutations.tsv').read_text().splitlines():
-        before,after,op=line.split('\t')
-        assert before in code
-        selected=[v for v in rows if v[0]==op]
-        e['mutations'][before]=replay(code.replace(before,after,1),selected,True)['failed']
-    print(e['native64'],len(rows),'vectors',e['mutations'])
+    (s/'differential.json').write_text(json.dumps(e,indent=2))
+    e['mutations']=faults(code,rows)
+    print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    if mode=='all':
+        from results import report
+        subprocess.run([root/'oracle/sample.sh'],check=True)
+        stock=s/'stock.log'
+        with stock.open('w') as stream:
+            subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-physics-2d',
+                '-p','exact-game-wharf','--','--test-threads=2'],cwd=game,stdout=stream,stderr=subprocess.STDOUT)
+        for job in ['integrate','contacts']:
+            folder=s/job
+            subprocess.run([root/'check.sh',job],env=dict(os.environ,P2_SCRATCH=str(folder)))
+        report(e,stock,s/'integrate',s/'contacts',s/'samples')
 if __name__=='__main__':main()

@@ -12,7 +12,7 @@ scene/src/apply_refusal_tests.rs,1060,test,untouched,0,,Full side ownership and 
 scene/src/apply_tests.rs,748,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_work_tests.rs,129,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/authored_inert_work.rs,60,src,untouched,0,,Rust hit traversal with offset and visit callbacks
-scene/src/entry_index.rs,317,src,partial,2,entry_index.lsrk,Rebuilt coverage effects. Rust owns incremental index.
+scene/src/entry_index.rs,317,src,complete,2,entry_index.lsrk,Retained relations and coverage deltas. K requests affected visits and the adapter delivers rows.
 scene/src/headers.rs,15,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
 scene/src/images.rs,86,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
 scene/src/lib.rs,164,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
@@ -35,7 +35,7 @@ scene/src/text.rs,47,src,complete,2,text.lsrk vendor/schema/types.lsrk,Hosted an
 scene/src/walk_stub.rs,34,src,complete,2,walk_stub.lsrk,Tracked Facts counters and role parsing including diagnostics
 scene/tests/apply.rs,303,test,replayed,2,snapshot.lsrk read.lsrk vector_build.lsrk,All 14 inputs including walked revisions and 32 catalogue masks and native refresh flags
 scene/tests/cfg_matrix.rs,149,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
-scene/tests/exgl_wire.rs,424,test,partial,2,exgl.lsrk,Wire fixtures only. Platform readers still Rust tests
+scene/tests/exgl_wire.rs,424,test,partial,2,exgl.lsrk exgl_source.lsrk,Wire fixtures and checked-in Android source. Swift driver still needs xcrun on macOS
 scene/tests/kotlin_layout.rs,35,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/compiler.rs,131,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/drift.rs,305,test,untouched,0,,Platform source generation or platform test orchestration remains Rust

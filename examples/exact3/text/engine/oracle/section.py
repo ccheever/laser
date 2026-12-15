@@ -71,6 +71,8 @@ def integrate(plan):
     stock = prepare("stock")
     staged = prepare("integrated")
     plan["stage"](staged/"text/engine/src")
+    import runtime_calls
+    runtime_calls.instrument()
     run("clang","-std=c11","-O3","-ffp-contract=off","-c","native/engine.c","-o","engine.o")
     run("ar","rcs","libengine.a","engine.o")
     run("rustc","--crate-type=rlib","--crate-name","engine_k","--edition=2021","-O",
@@ -81,6 +83,11 @@ def integrate(plan):
         got = suite(run, staged, package, True, only_engine=True)
         assert got==ref
         results[package] = got
+    if plan.get("release_cases"):
+        ref = suite(run,stock,"exact-text",hourly=True)
+        got = suite(run,staged,"exact-text",True,hourly=True,only_engine=True)
+        assert got==ref
+        results["hourly"]=got
     return results
 
 
@@ -102,9 +109,15 @@ def main(name, mode):
     probes = plan["mutations"]
     for key,old,new in probes:
         assert source.count(old)==1,(key,source.count(old))
+    if "fn base_m_mod(" in source:
+        from assemble import link_contracts
+        plain = test(source+body,"plain")
+        source = link_contracts(source)
     passed = test(source+body,"cases")
+    if "fn base_m_mod(" in source: assert passed==plain
     if mode=="test": return
     replay_commands = commands.copy()
+    if "platform_error" in plan: platform_result=plan["platform_error"](scratch)
     commands.clear()
     proof = build(source)
     run(laser,"build","cases.lsrk","--target=wasm32","--lean","--release","-o","replay.wasm")
@@ -118,8 +131,11 @@ def main(name, mode):
     differential = dict(commands=replay_commands+commands,passed_per_arm=passed,mutations_refused=refused,
                         vectors=counts,sha256=digests)
     commands.clear()
+    if "platform_error" in plan: differential["platform"]=platform_result
     tests = integrate(plan)
-    integration = dict(commands=commands.copy(),tests=tests,bypassed=plan["bypassed"])
+    import runtime_calls
+    extra = runtime_calls.extra(run,scratch/"stock",scratch/"integrated",True) if name=="itemize" else {}
+    integration = dict(extra=extra,native=runtime_calls.audit([name]),commands=commands.copy(),tests=tests,bypassed=plan["bypassed"])
     assert compiler_pin()==pin
     if mode=="full":
         evidence.write_text(json.dumps(dict(ok=True,group=name,compiler_pin=pin,rust_pin=rust_pin,rustc=rustc,

@@ -1,0 +1,47 @@
+// History lends all roots and a poison bit. A zero result is a ready
+// attachment, 1 runs configuration, 2 requires cut then configuration.
+// 3 refuses the read loan.
+fn gc_sim_prepare_view(view: GcView, world: GcViewsBoundary, poisoned: bool) -> u32:
+	if poisoned: return 3
+	return gc_views_attach(view:, world:)
+
+fn gc_sim_view(view: GcView, world: GcViewsBoundary, poisoned: bool) -> u32:
+	let action=gc_sim_prepare_view(view:, world:, poisoned:)
+	if action==0: return 1
+	return action
+
+// A proof consumes a detached clone of the original looks, scopes and
+// pending breaks. The incremental commit stays visible on proof mismatch.
+const GC_VIEWS_CLONE: u32=1
+const GC_VIEWS_INCREMENTAL: u32=2
+const GC_VIEWS_WARN: u32=3
+const GC_VIEWS_FULL: u32=4
+const GC_VIEWS_COMPARE: u32=5
+const GC_VIEWS_COMPLETE: u32=6
+const GC_VIEWS_MISMATCH: u32=7
+const GC_VIEWS_POISONED: u32=8
+const GC_VIEWS_ABORT: u32=9
+
+@export_abi
+pub fn gc_sim_present(phase: u32, development, prove, poisoned, interrupted, different: bool) -> u32:
+	if poisoned: return GC_VIEWS_POISONED
+	if interrupted: return GC_VIEWS_ABORT
+	if phase==0:
+		if prove: return GC_VIEWS_CLONE
+		return GC_VIEWS_INCREMENTAL
+	if phase==GC_VIEWS_CLONE and prove: return GC_VIEWS_INCREMENTAL
+	if phase==GC_VIEWS_INCREMENTAL and development: return GC_VIEWS_WARN
+	if phase==GC_VIEWS_INCREMENTAL or (phase==GC_VIEWS_WARN and development):
+		if prove: return GC_VIEWS_FULL
+		return GC_VIEWS_COMPLETE
+	if phase==GC_VIEWS_FULL and prove: return GC_VIEWS_COMPARE
+	if phase==GC_VIEWS_COMPARE and prove:
+		if different: return GC_VIEWS_MISMATCH
+		return GC_VIEWS_COMPLETE
+	return GC_VIEWS_ABORT
+
+fn gc_sim_present_all(phase: u32, development, poisoned, interrupted, different: bool) -> u32:
+	return gc_sim_present(phase:, development:, prove: true, poisoned:, interrupted:, different:)
+
+fn gc_sim_looks(committed: GcLooks) -> GcLooks:
+	return committed

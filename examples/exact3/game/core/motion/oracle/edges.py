@@ -3,7 +3,7 @@ from pathlib import Path
 import os,subprocess
 here=Path(os.environ['here'])
 src=''.join((here/f).read_text() for f in ('index.lsrk','deadlines.lsrk'))
-edges=(here/'oracle/edges.lsrk').read_text()
+edges=(here/'oracle/edges.lsrk').read_text()+(here/'oracle/keeper-audit.lsrk').read_text()
 edits=[
     ('reread','serial!=s[3] or s[5]==3','serial!=s[3] or s[5]==9'),
     ('replay','let _=gc_motion_apply(edit s:,batch: prior)','let _=true'),

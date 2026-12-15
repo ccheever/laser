@@ -573,3 +573,98 @@ invalid-tag check. The Plan release routine independently rejects tag
 255 before any caller output is written. The other cases involve capacity
 checks, overwritten initializers, fixed ASCII names or unused information
 in the representation. This sample cannot establish exhaustive coverage.
+
+## Clean checkout audit on 2f0700f0
+
+The new run uses the Rust toolchain selected by the environment. The compiler
+pin advanced during a check on 378c10b8. The check stopped at the pin comparison
+and the next run used the new compiler throughout. The contents of base remain
+at snapshot 005. The other libraries are copied at 9a723f226 except grants,
+which is copied unchanged from 57ddbe47c. The new grants parser in e86a7aec9
+failed the Lean cutpoint check in gr_origin, including in focused builds. This
+also stopped verification of its callers. I restored the last verified copy as
+a unit. Newer grants fixes are therefore outside this result.
+
+The first instrumented overlay matched all 1,859 records while recording zero
+successful K calls. Cargo had reused a shared target. In particular, an
+environment setting alone did not isolate it when the cargo launcher sourced
+the shell environment again. The check now creates independent target trees
+and passes --target-dir on the command line. The generated bindings increment
+a per-thread counter only after the K ABI returns success. At exit a Rust
+method records its identifier if the counter advanced during that invocation.
+This includes nested calls, and does not imply the whole method runs in K.
+The check requires every identifier in oracle/observed.txt and checks each
+rung 3 source file against the actual observations. Only observed method
+names count in rung3.replacements. Missing observations remain visible.
+The standalone Rust tests and inline test text are checked against the
+original files. All generated work stays under a fresh temporary directory.
+
+One generated case changed the K port. At round 298 the stock loose JSON
+reader decoded a backslash-u escape with the four bytes +061 as the letter
+a. The strict four-hex-digit decoder rejected it. Rust hex4 calls
+u32::from_str_radix and accepts that sign. The loose K field reader now
+accepts the sign followed by exactly three hex digits. The duplicate-key
+reader retains strict JSON semantics. The collector carries both cases,
+invalid digits in each place and a minus sign. A dedicated mutation flips
+the sign. The seeded comparison uses stock Rust and the portable native
+archive directly for one million rounds, including discarded base64 bits,
+surrogates, malformed strings, whitespace and control characters, damaged
+percent escapes, URL components, signed zeros, exponents and cache errors.
+Its scope is listed in README.md. It does not exhaust every parser.
+
+The fetch adapter asks K to select a declared row. Two separate subprocesses
+exercise the missing-source panic for request and reply against both stock
+and overlay. The replay compares selection indices including the missing
+sentinel. The size test covers the last ordinary u32, the reserved maximum,
+2^32 and u64::MAX. Adapters use checked conversions for table lengths.
+The replay also compares numeric field results bitwise, treating NaNs by
+class. Sun path limits come from the target. The local machine was macOS
+arm64. Linux results still need a run on that platform.
+
+The file totals use newline counts. Each of the 28 source and test files
+was one line shorter by that convention. Static call analysis found all
+222 local functions reachable, 203 through vector calls and the remaining
+19 through K guards. That analysis tests connectivity only. The runtime
+claims here come from replay, mutation and the narrower overlay trace.
+
+### Results at 34d2bac36
+
+I ran ./check.sh in an extraction of git archive HEAD. The archived
+crate had 741 files before and after the run, all with unchanged
+modification times and SHA-256 digests. This includes the previously
+committed evidence and vectors. I copied the new evidence to the branch
+only after the check finished and compared the regenerated vectors with
+the committed records. The K-only builds used that extraction with both
+Rust source variables unset. The local checkout audit matched all 643
+vendored K files against the revisions above.
+
+Both the stock and integrated builds passed 127 checks. The three-arm
+replay passed 164 portable groups and seven hosted groups, covering
+1,916 portable and 51 hosted records plus guards. Node ran the 164
+portable groups. All 140 deliberately changed expressions failed at
+runtime. The collector linked to the overlay emitted identical bytes
+for all 1,967 records. The trace covered 183 methods in 24 Rust source
+files. The remaining 24 installed names are excluded in coverage.csv.
+The two missing declaration cases panicked with the same public text in
+both executables. See evidence.json for Lean counts and command lines.
+
+The focused audit now extends to all 30 local implementation modules.
+The first sample on the partial parents exposed missed state transitions,
+overflow and capacity checks. The first new capture tests still missed a
+short single buffer and an exponent marker. I added individual loan
+shortages and both exponent cases. A header test had supplied an already
+set Accept bit, hiding a changed Content-Type flag. The new test starts
+at zero. The loose reader needed a backspace case. The unpadded base64
+decoder needed an input with both a complete group and a partial tail.
+These additional focused tests live in oracle/audit_guards.lsrk and run
+in oracle/audit.sh. They are separate from the main replay counts.
+
+The sample has 1,177 changes, 1,154 refused and 23 surviving. The reasons
+in mutation-survivors.tsv apply at the public boundary. For instance the
+private path helper is reached only with inputs bounded by its callers.
+The hosted fetch rewriter scans finite decimal numbers and quoted strings
+emitted by the validated value writer. Its defensive checks for missing
+closing quotes and malformed numbers cannot fire on that representation.
+The focused runner rejects traps and CPU-limit exits as well as different
+results. A refused sample does not by itself establish which mechanism
+stopped it. The separate 140 edits require a positive failing-test count.

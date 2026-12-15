@@ -78,3 +78,10 @@ pub fn cl_assets_bundled_arm(names: Slice[u8], ends: Slice[u32], declared: Slice
     if cl_assets_find(text: declared,ends: labels,key: names.take(end).tail(at),fold: true)!=CL_NONE: found=i
     at=end
   return found
+
+// No path without a root. Only package reads require descriptor checks.
+@export_abi
+pub fn cl_assets_home_action(root,package: bool) -> u32:
+  if not root: return 0
+  if package: return 2
+  return 1

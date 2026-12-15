@@ -1,0 +1,367 @@
+// Seeded native differential. The raw inputs go to Rust and K separately.
+#![allow(dead_code, unused_imports)]
+use contract_lower::LowerError;
+use contract_syntax::{
+    SourceLine,
+    SourceWord::{Bare, Quoted},
+};
+mod pack;
+mod reference;
+mod k {
+    include!("abi/sources.rs");
+}
+include!("private.rs");
+include!("fetch_private.rs");
+
+struct Seed(u64);
+impl Seed {
+    fn next(&mut self) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 32) as usize
+    }
+    fn pick<'a>(&mut self, values: &[&'a str]) -> &'a str {
+        values[self.next() % values.len()]
+    }
+    fn compose(&mut self, first: &[&str], words: &[&str]) -> String {
+        let mut s = self.pick(first).to_owned();
+        for _ in 0..self.next() % 13 {
+            s.push_str(self.pick(words));
+        }
+        s
+    }
+}
+fn as_text(b: &[u8]) -> &str {
+    std::str::from_utf8(b).unwrap()
+}
+
+fn json(s: &str, used: bool) {
+    let mut dst = [0; 1024];
+    let mut tape = [0; 1024];
+    let mut lengths = [0; 2];
+    let mut temp = [0; 1024];
+    let mut reference: serde_json::Value = serde_json::from_str(s).unwrap_or_default();
+    assert_eq!(
+        k::cl_sources_substitute(s.as_bytes(), &mut tape, &mut dst, &mut lengths).unwrap(),
+        0,
+        "{s:?}"
+    );
+    let mut at = 0;
+    for (n, v) in lengths
+        .into_iter()
+        .zip([&reference["owner"], &reference["images"]["scheme"]])
+    {
+        let got = (n != u32::MAX).then(|| {
+            let end = at + n as usize;
+            let value = as_text(&dst[at..end]);
+            at = end;
+            value
+        });
+        assert_eq!(got, v.as_str(), "{s:?}");
+    }
+    let n =
+        k::cl_mark_compiled_effects(s.as_bytes(), used, &mut tape, &mut temp, &mut dst).unwrap();
+    let got = if n == 0 {
+        s
+    } else {
+        as_text(&dst[..n as usize])
+    };
+    if used && reference["effect"] == true {
+        reference["compiledEffect"] = true.into();
+        assert_eq!(got, reference.to_string(), "{s:?}");
+    } else {
+        assert_eq!(got, s, "{s:?}");
+    }
+}
+fn request(d: &contract_syntax::SourceDecl) {
+    let mut p = pack::Pack::default();
+    p.lines(d);
+    let mut row = [0; 32];
+    let mut errors = [0; 128];
+    let mut origin = [0; 1024];
+    let mut dst = [0; 2048];
+    let mut names = [0; 512];
+    let n = k::cl_header_secrets(&p.data, &p.rows, &mut names).unwrap() as usize;
+    let mut slots = names[..n].chunks_exact(3);
+    for (name, span) in reference::header_secrets(d) {
+        let item = slots.next().unwrap();
+        assert_eq!(span, d.lines[item[0] as usize].span, "{d:?}");
+        assert_eq!(
+            name,
+            as_text(&p.data[item[1] as usize..(item[1] + item[2]) as usize]),
+            "{d:?}"
+        );
+    }
+    assert!(slots.next().is_none(), "{d:?}");
+    let count = k::cl_sources_check(
+        &p.data,
+        &p.rows,
+        &[],
+        false,
+        &mut origin,
+        &mut row,
+        &mut errors,
+    )
+    .unwrap() as usize;
+    match reference::check(d, &[]) {
+        Err(issues) => {
+            assert_eq!(count, issues.len(), "{d:?}");
+            for (issue, e) in errors.chunks_exact(4).zip(issues) {
+                let n = k::cl_sources_request_id(issue[0], &mut dst).unwrap() as usize;
+                assert_eq!(as_text(&dst[..n]), e.id, "{d:?}");
+                let n = k::cl_sources_request_message(
+                    &p.data,
+                    &p.rows,
+                    &[],
+                    d.name.as_bytes(),
+                    &origin,
+                    issue,
+                    &mut dst,
+                )
+                .unwrap() as usize;
+                assert_eq!(as_text(&dst[..n]), e.message, "{d:?}");
+                assert_eq!(
+                    d.lines.get(issue[1] as usize).map_or(d.span, |l| l.span),
+                    e.span,
+                    "{d:?}"
+                );
+            }
+        }
+        Ok(f) => {
+            assert_eq!(count, 0, "{d:?}");
+            let part = |i: usize| as_text(&p.data[row[i] as usize..(row[i] + row[i + 1]) as usize]);
+            assert_eq!(part(2), f.url, "{d:?}");
+            assert_eq!(as_text(&origin[..row[8] as usize]), f.origin, "{d:?}");
+            assert_eq!(part(4), f.document, "{d:?}");
+            assert_eq!(part(6), f.pointer, "{d:?}");
+            assert_eq!(
+                ["", "GET", "POST", "PUT", "PATCH", "DELETE"][row[0] as usize],
+                f.method,
+                "{d:?}"
+            );
+            assert_eq!(["", "json", "graphql"][row[1] as usize], f.body, "{d:?}");
+            assert_eq!(row[15] as usize, f.headers.len(), "{d:?}");
+            for (i, (name, value)) in f.headers.iter().enumerate() {
+                let at = row[16 + i] as usize * 16;
+                let word = |offset: usize| {
+                    as_text(
+                        &p.data[p.rows[at + offset] as usize
+                            ..(p.rows[at + offset] + p.rows[at + offset + 1]) as usize],
+                    )
+                };
+                assert_eq!((word(5), word(8)), (name.as_str(), value.as_str()), "{d:?}");
+            }
+            assert_eq!(
+                (row[12] != u32::MAX).then(|| part(12)),
+                f.secret.as_deref(),
+                "{d:?}"
+            );
+        }
+    }
+}
+fn main() {
+    // These frame sizes exceed the small Wasm harness stack. Use the
+    // generated native entry and the pinned Rust conversion boundary.
+    for argc in [65534u32, 65535, 65536, 65537] {
+        let mut ops = vec![0; 20 + 2 * argc as usize];
+        let count = k::cl_resource_args(b"x", b"", b"", b"", 0, argc, 0, &mut ops).unwrap();
+        assert_eq!(count, argc + 2);
+        let last = &ops[2 * (count as usize - 1)..];
+        if let Ok(n) = u16::try_from(argc) {
+            assert_eq!(&last[..2], &[10, n as u32]);
+        } else {
+            assert_eq!(last[0], 27);
+        }
+    }
+    let mut rng = Seed(0xc0ffee_1162_0001);
+    let mut d = contract_syntax::parse(include_str!("products.contract"))
+        .unwrap()
+        .sources
+        .remove(0);
+    let mut words = [0; 1024];
+    let mut bytes = [0; 2048];
+    let mut count = 0usize;
+    for byte in 0u8..=255 {
+        let v = [b'/', byte];
+        assert_eq!(
+            k::cl_sources_pointer_ok(&v).unwrap(),
+            std::str::from_utf8(&v).is_ok_and(pointer_ok)
+        );
+        if std::str::from_utf8(&v).is_err() {
+            assert_eq!(k::cl_sources_expressions(&v, &mut words).unwrap() >> 32, 5);
+            assert_eq!(k::cl_sources_grant(&v, true, &mut bytes).unwrap() >> 32, 6);
+        }
+    }
+    for i in 0..1_000_000 {
+        let p = rng.compose(
+            &["", "/", "/a/", "~"],
+            &[
+                "/", "a", "~0", "~1", "~9", "~~", "~", "0", "1", "\0", "東", "\n",
+            ],
+        );
+        assert_eq!(
+            k::cl_sources_pointer_ok(p.as_bytes()).unwrap(),
+            pointer_ok(&p),
+            "{p:?}"
+        );
+        let mut line = rng.compose(
+            &["", "{", "}", "{secret:", "{secret:a}", "{foo}"],
+            &[
+                "a",
+                "中",
+                "{",
+                "}",
+                "{secret:x}",
+                "secret:",
+                "{}",
+                "\0",
+                "\n",
+                "\r",
+                " ",
+                "abc",
+            ],
+        );
+        if i % 1024 < 3 {
+            line = format!("{{secret:{}}}", "z".repeat(63 + i % 1024));
+        }
+        let result = k::cl_sources_expressions(line.as_bytes(), &mut words).unwrap();
+        match expressions(&line) {
+            Ok(items) => {
+                assert_eq!(result, items.len() as u64 * 2, "{line:?}");
+                for (pair, text) in words.chunks_exact(2).zip(items) {
+                    assert_eq!(
+                        &line[pair[0] as usize..(pair[0] + pair[1]) as usize],
+                        text,
+                        "{line:?}"
+                    );
+                }
+            }
+            Err(e) => assert_eq!(
+                result >> 32,
+                if e.starts_with("a `{`") { 1 } else { 2 },
+                "{line:?}"
+            ),
+        }
+        let url = rng.compose(
+            &[
+                "/",
+                "//",
+                "https://api.example/",
+                "http://X:80",
+                "https://[::1]/",
+                "https://x:",
+                "",
+                "https://x/",
+            ],
+            &[
+                "a", "?", "&", "{id}", "%ff", "\0", "\x7f", "\n", "@", "/", " ", "#", "東", "\\",
+                "0", "65535", "65536",
+            ],
+        );
+        let serving = rng.next() % 2 == 0;
+        let got = k::cl_sources_grant(url.as_bytes(), serving, &mut bytes).unwrap();
+        let (tag, text) = match grant(&url, serving) {
+            Ok(v) => (0, v),
+            Err(v) => (1, v),
+        };
+        assert_eq!(got >> 32, tag, "{url:?}");
+        assert_eq!(as_text(&bytes[..got as u32 as usize]), text, "{url:?}");
+        let doc = rng.compose(
+            &["query ", "{", "mutation ", "", "\u{feff}", "#"],
+            &[
+                "{",
+                "}",
+                "[",
+                ")",
+                "(",
+                " ]",
+                "query",
+                "mutation",
+                " subscription",
+                "\n",
+                "\r",
+                "\\",
+                "\"",
+                "\\\"\"\"",
+                "\"\"\"",
+                "\0",
+                " x1",
+                "#",
+            ],
+        );
+        assert_eq!(
+            k::cl_sources_readonly(doc.as_bytes()).unwrap(),
+            exact_plan::launch_set::is_readonly_graphql_document(&doc),
+            "{doc:?}"
+        );
+        let mut s = String::from("{");
+        for j in 0..rng.next() % 7 {
+            if j > 0 {
+                s.push(',');
+            }
+            s.push_str(rng.pick(&[
+                r#""effect":true"#,
+                r#""effect":false"#,
+                r#""\u0065ffect":true"#,
+                r#""owner":"\u6771""#,
+                r#""owner":"""#,
+                r#""owner":null"#,
+                r#""compiledEffect":false"#,
+                r#""images":{"scheme":"a"}"#,
+                r#""images":{"scheme":""}"#,
+                r#""x":[1,{"u":"\n"}]"#,
+                r#""longerThanEight":"東京""#,
+                r#""owner":"\uD83C\uDF0E""#,
+            ]));
+        }
+        s.push_str(rng.pick(&["}", "}", "}\r\n", "}", "", ",}", "}x"]));
+        json(&s, rng.next() % 4 != 0);
+        d.lines.truncate(1);
+        d.lines[0].words[0] = Quoted(url);
+        for (key, words) in [
+            (
+                "header",
+                vec![
+                    Bare(
+                        rng.pick(&[
+                            "X",
+                            "X-Example",
+                            "Accept",
+                            "Proxy-foo",
+                            "a",
+                            "sec-",
+                            "bad key",
+                            "",
+                        ])
+                        .into(),
+                    ),
+                    Quoted(line),
+                ],
+            ),
+            ("pointer", vec![Quoted(p)]),
+            (
+                "method",
+                vec![Quoted(
+                    rng.pick(&["GET", "POST", "DELETE", "PATCH", "PUT", "TRACE", ""])
+                        .into(),
+                )],
+            ),
+            ("graphql", vec![Quoted(doc)]),
+        ] {
+            if key != "header" && rng.next() % 2 == 0 {
+                continue;
+            }
+            let mut span = d.span;
+            span.line += d.lines.len() as u32 + 1;
+            d.lines.push(SourceLine {
+                key: key.into(),
+                span,
+                words,
+            });
+        }
+        request(&d);
+        count += 1;
+    }
+    println!("{count} generated cases per entry");
+}

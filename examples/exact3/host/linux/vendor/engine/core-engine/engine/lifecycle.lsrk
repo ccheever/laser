@@ -1,0 +1,137 @@
+// Private layout: suspended, presented, queued viewports, total pending
+// event prefix. Sixteen entries of width, height, font and earlier events.
+// Keep float payloads raw until the viewport owner consumes the sample.
+fn ce_life_valid(q: Slice[u32]) -> bool:
+	return q.len>=68 and q[2]<=16 and q[0]<=1 and q[1]<=1
+
+@export_abi
+fn ce_lifecycle_select(edit q: Slice[u32]) -> bool:
+	if q.len<68: return false
+	for i in 0..<4: q[i]=0
+	return true
+
+@export_abi
+fn ce_lifecycle_presented(edit q: Slice[u32], accepted: bool) -> bool:
+	if not ce_life_valid(q): return false
+	if accepted: q[1]=1
+	return true
+
+@export_abi
+fn ce_lifecycle_suspended(q: Slice[u32]) -> bool:
+	return ce_life_valid(q) and q[0]!=0
+
+// Private verdicts: 0 Accepted, 1 OutOfOrder, 2 Suspended, 3 Queued,
+// 4 QueueFull, 5 AppRefused, 8 WrongSession, 9 bad storage.
+// Bit 8 requests a record at the engine's next turn index.
+@export_abi
+fn ce_lifecycle_post_session_activity(edit q: Slice[u32], activity: u32) -> u32:
+	if not ce_life_valid(q) or activity>1: return 9
+	if activity==1 and q[1]==0: return 1
+	if q[0]==activity: return 0
+	q[0]=activity
+	return 256
+
+@export_abi
+fn ce_lifecycle_refuse(session, incoming: u64) -> u32:
+	if session!=incoming: return 8
+	return 258
+
+// Consume prefix events once, even when the caller drained some directly
+// through the wrapped engine after posting the last viewport.
+fn ce_life_remove(edit q: Slice[u32], count: u32) -> bool:
+	facets no_gc, fuel
+	var left=count
+	if left>q[3]: left=q[3]
+	q[3]-=left
+	let n=q[2]
+	for i in 0..<n:
+		if left==0: break
+		let at=7+i*4
+		var amount=q[at]
+		if amount>left: amount=left
+		q[at]-=amount
+		left-=amount
+	return left==0
+
+fn ce_life_reconcile(edit q: Slice[u32], pending: u32) -> bool:
+	facets no_gc, fuel
+	if pending<q[3]:
+		let delta=q[3]-pending
+		return ce_life_remove(edit q:,count:delta)
+	return true
+
+@export_abi
+fn ce_lifecycle_post_viewport(edit q: Slice[u32], pending, width, height, font: u32) -> u32:
+	facets no_gc, fuel
+	let status=ce_lifecycle_admit_viewport(q:,width:,height:,font:)
+	if status!=0: return status
+	if not ce_life_reconcile(edit q:,pending:): return 9
+	let at=4+4*q[2]
+	q[at]=width
+	q[at+1]=height
+	q[at+2]=font
+	q[at+3]=pending-q[3]
+	q[2]+=1
+	q[3]=pending
+	return 3
+
+// 1 runs the publisher, 2 applies the three viewport words, 3 suspends.
+// The publisher returns the new event count to ce_lifecycle_after.
+@export_abi
+fn ce_lifecycle_next(edit q: Slice[u32], pending: u32, edit viewport: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not ce_life_valid(q) or viewport.len<3: return 9
+	if q[0]!=0: return 3
+	if not ce_life_reconcile(edit q:,pending:): return 9
+	if q[2]==0 or q[7]!=0: return 1
+	for i in 0..<3: viewport[i]=q[i+4]
+	q[2]-=1
+	let n=q[2]*4
+	for i in 0..<n: q[4+i]=q[8+i]
+	return 2
+
+@export_abi
+fn ce_lifecycle_after(edit q: Slice[u32], before, after: u32) -> bool:
+	facets no_gc, fuel
+	if not ce_life_valid(q): return false
+	if after<before: return ce_life_remove(edit q:,count:before-after)
+	return true
+
+// A direct operation first drains the prefix, then any outstanding scoped
+// input. A stalled producer returns its verdict instead of looping forever.
+@export_abi
+fn ce_lifecycle_pending(q: Slice[u32], pending: u32, scoped: bool) -> u64:
+	if not ce_life_valid(q): return 18446744073709551615
+	if q[2]!=0: return as_u64(q[2])+as_u64(q[3])
+	if scoped and pending!=0: return (as_u64(1)<<40)|as_u64(pending)
+	return 0
+
+@export_abi
+fn ce_lifecycle_advanced(q: Slice[u32], prior: u64, pending: u32) -> bool:
+	if not ce_life_valid(q) or prior==0: return false
+	if (prior>>40)!=0: return pending<as_u32(prior)
+	return as_u64(q[2])+as_u64(q[3])!=prior
+
+// Wake owner zero is a valid key. A scheduled step spends its owner only
+// after acceptance or commit refusal. Use the same word store as stacking.
+@export_abi
+fn ce_lifecycle_spend(edit wakes: Slice[u64], owner: u64, scheduled, accepted, commit_refused: bool) -> u32:
+	facets no_gc, fuel
+	if not scheduled or (not accepted and not commit_refused): return 0
+	return ce_stack_put(edit rows:wakes,id:owner,value:1,erase:false)
+
+@export_abi
+fn ce_lifecycle_consumed(wakes: Slice[u64], owner: u64, present, owner_gone: bool) -> bool:
+	facets no_gc, fuel
+	return present and owner_gone and ce_stack_get(rows:wakes,id:owner)==1
+
+// Validate before reading the wrapped engine's pending event count.
+// Positive finite binary32 words sort in unsigned magnitude order.
+// BodyFont::at keeps even positive fractions below one layout unit.
+@export_abi
+fn ce_lifecycle_admit_viewport(q: Slice[u32], width, height, font: u32) -> u32:
+	if not ce_life_valid(q): return 9
+	if not ce_windows_point(width) or not ce_windows_point(height): return 5
+	if font==0 or font>0x4a4ccccc: return 5
+	if q[2]==16: return 4
+	return 0
