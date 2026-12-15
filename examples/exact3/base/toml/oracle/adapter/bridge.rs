@@ -91,12 +91,18 @@ impl Tape<'_> {
 }
 
 pub fn parse(input: &str) -> Result<Spanned<DeTable<'_>>, Error> {
-    let mut words = vec![0; 13 * (input.len() + 2)];
+    let mut words = vec![0; 16 * (input.len() + 2)];
     let mut text = vec![0; input.len()];
     let used = kffi::base_toml_sorted(input.as_bytes(), &mut words, &mut text).unwrap();
     if used < 0 {
         let pos = (-1 - used) as usize;
-        let mut err = Error::custom("invalid TOML", (pos <= input.len()).then_some(pos..pos));
+        let mut output = vec![0; input.len() + 512];
+        let len = kffi::base_toml_diagnostic(input.as_bytes(), &words, false, &mut output).unwrap();
+        output.truncate(len as usize);
+        let mut err = Error::custom(
+            String::from_utf8(output).unwrap(),
+            (pos <= input.len()).then_some(pos..pos + words[2] as usize),
+        );
         err.set_input(Some(input));
         return Err(err);
     }
@@ -120,5 +126,9 @@ fn sorted_conversion_start() {
     ] {
         let error = crate::from_str::<crate::Value>(input).unwrap_err();
         assert_eq!(error.span().unwrap().start, start);
+        if input.starts_with("b=0x") {
+            assert_eq!(error.message(), "integer number overflowed");
+            assert_eq!(error.span(), Some(7..9));
+        }
     }
 }
