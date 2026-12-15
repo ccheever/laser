@@ -111,3 +111,4 @@ beside each source shows exact call labels and imports.
 | `lowering::Ready` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerReady` | `dt_lower_ready_` | add, find, set | Associate emitted Lean with its plan text. |
 | `lowering::Report` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerReport` | `dt_lower_report_` | add, find, set | Hold output lines, the seven counter totals and the boot-refusal flag. |
 | `lowering::categories` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerCategory` | `dt_lower_category_` | put, find | Maintain category counts and examples in name order. |
+| `types::Item` | [semantic_rows](shared/semantic_rows.lsrk) | `DtTypeItem` | `dt_type_item_` | add, find, set | Keep mutation description, optional Rust failure and generated program together. |

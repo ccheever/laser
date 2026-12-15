@@ -1,0 +1,21 @@
+from "semantic_rows.lsrk" import DtTypeItem, dt_type_item_add, dt_type_item_find, dt_type_item_set
+
+pub fn test_dt_type_item_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtTypeItem]=arena_new(0)
+	let item=DtTypeItem(label: 5, source: 6, description: 7, rust_error: 8, program: 9)
+	if dt_type_item_find(rows:, label: item.label, start: 0)!=0xffffffff: return 1
+	if dt_type_item_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_type_item_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.label=103
+	if dt_type_item_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_type_item_find(rows:, label: item.label, start: 1)!=0xffffffff: return 5
+	if dt_type_item_find(rows:, label: other.label, start: 0)!=1: return 6
+	if dt_type_item_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_type_item_set(edit rows:, id: 1, value: item): return 8
+	if dt_type_item_find(rows:, label: item.label, start: 1)!=1: return 9
+	if dt_type_item_find(rows:, label: item.label, start: 0)!=0: return 10
+	if rows.at(1).program!=item.program: return 11
+
+	return 0

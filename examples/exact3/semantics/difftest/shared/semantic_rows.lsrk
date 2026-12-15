@@ -1,0 +1,27 @@
+// types::Item. Keep mutation description, optional Rust failure and generated program together.
+pub record DtTypeItem:
+	label: u32
+	source: u32
+	description: u32
+	rust_error: u32
+	program: u32
+
+pub fn dt_type_item_find(rows: Arena[DtTypeItem], label: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.label==label: return i
+	return 0xffffffff
+
+pub fn dt_type_item_add(edit rows: Arena[DtTypeItem], value: DtTypeItem, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_type_item_set(edit rows: Arena[DtTypeItem], id: u32, value: DtTypeItem) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
