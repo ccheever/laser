@@ -463,3 +463,25 @@ pub fn test_gc_schema_stop_bad_container() -> bool:
 	if text.code!=2 or text.at!=12 or text.why!=4 or text.written!=0: return false
 	let tag=gc_registration_read_rows(shape: b"\x10\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", caps: caps.as_slice(), count: 2, src: b"\x05\x00\x00\x00", store_run: true, payload: 64, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
 	return tag.code==5 and tag.ty==9 and tag.tag==5 and tag.written==0
+
+// A parent fits in one slot. Reading its child determines the offset
+// of a short workspace refusal, or reports a missing child first.
+pub fn test_gc_schema_shape_slot() -> bool:
+	var short: FixedArray[u64, 8]=fixed_new()
+	var exact: FixedArray[u64, 16]=fixed_new()
+	let ok=gc_schema_row_shape(src: b"\x0e\x01", edit nodes: exact.as_mut_slice())
+	if ok.code!=0 or ok.pos!=2: return false
+	let full=gc_schema_row_shape(src: b"\x0e\x01", edit nodes: short.as_mut_slice())
+	if full.code!=8 or full.pos!=2 or full.at!=1: return false
+	let end=gc_schema_row_shape(src: b"\x0e", edit nodes: short.as_mut_slice())
+	return end.code==1 and end.at==1
+
+pub fn test_gc_schema_saturation() -> bool:
+	var run: FixedArray[u8, 12]=fixed_new()
+	for i in 0..<3:
+		let remaining=4294967294+as_u64(i)
+		let ok=gc_registration_plan_rows(count: 65, remaining:, payload: 32768, offset: 64, edit run: run.as_mut_slice())
+		if ok.code!=0 or ok.written!=12: return false
+		let huge=gc_registration_plan_rows(count: 4294967295, remaining:, payload: 64, offset: 64, edit run: run.as_mut_slice())
+		if huge.code!=2 or huge.why!=10 or huge.at!=16: return false
+	return true

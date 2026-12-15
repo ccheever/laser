@@ -207,3 +207,21 @@ fn zero_width() {
 fn zz_authoring() {
     declarations::authors();
 }
+
+// Boundary witnesses for the fixed-capacity codecs. Keep the four-byte
+// maximum Unicode scalar intact when crossing the text limit.
+#[test]
+fn zero_and_exact_capacity() {
+    for s in ["", "a"] {
+        let _ = observe::<data::Str<0>>(&data::encode(&s.to_owned()));
+    }
+    for s in ["abc", "\u{10ffff}", "\u{10ffff}a"] {
+        let _ = observe::<data::Str<4>>(&data::encode(&s.to_owned()));
+    }
+    for count in 1u32..=3 {
+        let _ = observe::<data::Seq<(), 2>>(&count.to_le_bytes());
+        let mut bytes = count.to_le_bytes().to_vec();
+        bytes.extend(0..count as u8);
+        let _ = observe::<data::Seq<u8, 2>>(&bytes);
+    }
+}

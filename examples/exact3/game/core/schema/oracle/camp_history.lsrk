@@ -77,4 +77,6 @@ fn gc_schema_camp_same(bank: Slice[u32], slot, row: u32, want: Slice[u8]) -> boo
 	let n=gc_schema_camp_encode(bank:, slot:, row:, edit dst: dst.as_mut_slice())
 	if want.len>96 or n!=want.len: return false
 	let bytes=dst.as_slice()
-	return bytes.eq_at(0, want)
+	for i in 0..<n:
+		if bytes[i]!=want[i]: return false
+	return true
