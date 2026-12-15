@@ -13,9 +13,13 @@ parent reports `AssertionError: ('layout/grid/src/geometry.rs', 'status')`.
 Only the group files changed here. The following parent edits belong to
 the lead.
 
-1. Copy the geometry.rs row from [coverage.csv](coverage.csv) to the
-   parent coverage file. The style row is unchanged. Keep both paths in
-   GROUPS.tsv. The sources list now ends in live.lsrk.
+1. Apply WORKAROUNDS R6. Remove both duplicated geometry paths from
+   the parent coverage file. Keep both assignments in GROUPS.tsv.
+   Take their rows from [coverage.csv](coverage.csv). In
+   `oracle/groups.py`, use the union returned by coverage_rows for
+   inventory, path checks and line counts. Drop the root equality
+   checks for group-owned rows and check for duplicate claims instead.
+   The geometry sources list now ends in live.lsrk.
 2. In `oracle/check.py` inside the geo.rs branch of integration, check
    that `gd_geometry_call` exists alongside `gd_item_bits`, append
    `layout/grid/src/geometry.rs` to `info["bypassed"]` and replace its
@@ -29,17 +33,19 @@ the lead.
    group to the code after boundary.lsrk, each preceded by a newline,
    before hashing it. Keep the existing vector and fault checks.
    The separate full replay is in `geometry/evidence.json` under
-   `full`. Include that key in groups.summary if desired.
+   `full`. Read the new run's evidence at
+   `$CARGO_TARGET_DIR/geometry-results/evidence.json` after check.sh.
+   Use the checked-in snapshot only for a static audit.
 4. Replace the geometry rows in the parent fault sample with
    [the new sample](oracle/full/kmutate.tsv), prefixing file names
-   with `geometry/`. Apply the same prefix to the single equivalent
-   [survivor](mutation-survivors.tsv). Then refresh the joined evidence,
+   with `geometry/`. Apply that prefix to the equivalent
+   [survivors](mutation-survivors.tsv). Then refresh the joined evidence,
    handoffs and audit. This lane cannot write those artifacts.
 
-The production join after the 3b5476346 merge compiled all
-landed sources on 9d7587d8. It verified 3,275 sites and retained 1,813
+The production join at 3cfe7a846 compiled all
+landed sources on 9d7587d8. It verified 3,285 sites and retained 1,832
 checks. Its source SHA-256 was
-`e09b4ae1a8a623744a28f4b1c10fdc9825d1b46f41b459cf620e7da21599f3b3`.
+`111d0137731942246a275ab0c35b8410e1a6094fe1e1d8dbf451c2299bdf2237`.
 That check covered static linking of K declarations. The two-module
 native test results here come from a separate Cargo overlay.
 
