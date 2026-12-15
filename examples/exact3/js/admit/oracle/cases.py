@@ -68,6 +68,7 @@ parts = ['window','Math','Date','typeof','of','await','async','class','construct
          'for','let','return','function','=>','crypto','now','globalThis','x','getRandomValues','with',
          '0','/a/','0x1','π','\r','\n','//','/* */','?.','++','--','"eval"',"'node:x'",'`a${x}`',
          '(',')','[',']','{','}',':',',',';','+','-','/','.','=', '?',"'x'",'import','meta','from']
+assert len(edge) == 336
 cases=fixtures+edge+[' '.join(rng.choices(parts,k=rng.randrange(1,40))) for _ in range(1500)]
 (tmp/'cases').write_bytes(b'\xff'.join(s.encode() for s in cases))
 
