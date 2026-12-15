@@ -22,6 +22,8 @@ def joined(name, body):
             tests = source("oracle/"+name) + tests
         if name == "host":
             body = deps.crypto() + body
+        if name == "payloads":
+            body=source("turn_host")+body
         if name == "methods":
             body = deps.methods()+body
         if name == "origins":

@@ -39,3 +39,16 @@ pub fn test_ibx_replace_label() -> bool:
 	if not pool.as_slice().eq_at(0,b"adxy"): return false
 	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 4,old: IbxLabel(at: 0,size: 1),text: b"")!=4: return false
 	return pool.as_slice().eq_at(0,b"dxy")
+
+@export_abi
+pub fn test_ibx_host_entry() -> bool:
+	return ibx_open_call(0)==6 and ibx_open_call(1)==1 and ibx_open_call(2)==6
+
+@export_abi
+pub fn test_ibx_pump_diagnostic() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	let expected=b"the module exports no pump function `name`"
+	if ibx_diagnostic(kind: 8,name: b"name",detail: b"",edit dst: buf.as_mut_slice())!=expected.len: return false
+	if ibx_diagnostic(kind: 0,name: b"name",detail: b"",edit dst: buf.as_mut_slice())!=0: return false
+	return buf.as_slice().eq_at(0,b"the module exports no pump function `name`")

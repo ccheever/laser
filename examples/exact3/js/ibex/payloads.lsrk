@@ -77,3 +77,18 @@ pub fn ibx_set_label(edit rows: Slice[IbxLabel], edit pool: Slice[u8], used, slo
 	if text.len!=0: at=used-old.size
 	rows[slot]=IbxLabel(at:,size: text.len)
 	return n
+
+// Callback activation and binding inspection are a single guest transition.
+@export_abi
+pub fn ibx_open_call(slot: u32) -> u32:
+	let live=ibx_binding(slot:,event: 0)
+	return ibx_callback(stage: 0,ok: live==1)
+
+@export_abi
+pub fn ibx_diagnostic(kind: u32, name, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==8:
+		var prefix: FixedArray[u8,96]=fixed_new()
+		let n=ibx_turn_text(key: 12,edit dst: prefix.as_mut_slice())
+		return ibx_join_bytes(a: prefix.as_slice().take(n),b: name,c: b"`",d: b"",edit dst:)
+	return 0

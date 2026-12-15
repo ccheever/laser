@@ -42,7 +42,7 @@ fn pump_turns() {
             8 => {
                 return (
                     Err(PumpStop::Thrown(
-                        vm.make_type_error(&format!("{}{pump}`", ibx_text(12))),
+                        vm.make_type_error(&ibx_diagnostic(8, pump, "")),
                     )),
                     steps[1],
                 );
@@ -68,8 +68,7 @@ fn cap() {
     let binding = self.0.clone();
     Box::new(move |vm: &mut Vm, _slot: CapSlot, args: &[JsValue]| {
         let (slot, handle) = binding.borrow().clone();
-        let mut request =
-            crate::k::ibx_callback(0, crate::k::ibx_binding(slot, 0).unwrap() != 0).unwrap();
+        let mut request = crate::k::ibx_open_call(slot).unwrap();
         let mut pair = None;
         let mut loan = None;
         let mut text = String::new();

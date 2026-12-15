@@ -81,3 +81,5 @@ def challenge(abi):
     with (src/"wire.rs").open("a") as f:
         print("#[cfg(test)] mod stock_seed {",stock,"}",file=f)
         print("#[cfg(test)] mod publication {",Path("oracle/publication.rs").read_text(),Path("oracle/read_publication.rs").read_text(),"}",file=f)
+    with (src/"turn_host.rs").open("a") as f:
+        print(Path("oracle/diagnostics.rs").read_text(),file=f)

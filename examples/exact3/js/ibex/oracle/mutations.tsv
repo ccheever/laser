@@ -161,3 +161,5 @@ payloads	stop>available	stop>=available
 payloads	begin+as_u64(count)	begin+as_u64(first)
 payloads	pool[j+old.size]	pool[j]
 payloads	text.len>pool.len-append	text.len>=pool.len-append
+payloads	ok: live==1	ok: live==0
+payloads	if kind==8:	if kind==9:

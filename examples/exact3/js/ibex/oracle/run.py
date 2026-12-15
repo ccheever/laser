@@ -293,6 +293,7 @@ else:
         prefix = core if name in ("host","capsec","actor","local","reader") else ""
         if name in ("carrier","runtime","intl","lib","typed","origins","names"):
             prefix=Path("vendor/base/text.lsrk").read_text()
+        if name=="payloads": prefix=components["turn_host"]
         if name=="methods": prefix=deps.methods()
         edits=[(a,b,vs) for key,a,b in changes if key==name]
         assert edits and all(a in components[name] and a not in prefix for a,_,_ in edits),name
