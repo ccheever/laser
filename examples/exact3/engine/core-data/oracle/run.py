@@ -1,4 +1,5 @@
 from adapter.install import integrated
+from adapter.checks import original_checks
 from harvest import harvest
 from focus import focused
 from join import join
@@ -157,8 +158,11 @@ def check():
     assert n==portable_vectors.count("pub fn test_cd_")
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
-    counts,calls=integrated(run,work,crate,reference,scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
+    report["differential"]=original_checks(run,work,crate,reference,scratch)
+    report["differential"]["commands"]=commands.copy()
+    commands.clear()
+    counts,calls,killed,edges=integrated(run,work,crate,reference,scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,skip_faults_rejected=killed,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
     (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     print("Evidence written to",scratch/"evidence.json")

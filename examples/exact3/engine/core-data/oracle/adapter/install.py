@@ -1,6 +1,7 @@
 """Overlay only tested entry points in scratch. No changes to the reference tree."""
 from pathlib import Path
-import os, shutil, re
+from .checks import instrument, test_executable, forbid_skips, edge_cases
+import os, shutil, re, json
 
 def install(src):
     def replace(file,old,new):
@@ -167,14 +168,14 @@ def install(src):
     ''')
 def integrated(run,work,crate,reference,scratch):
     owner=(scratch/"ownerabi/owner.rs").read_text()
-    traced=re.sub(r'(pub fn r#(\w+)\([^\n]+\{)',r'\1 eprintln!("CD_ENTER owner_\2");',owner)
+    traced=instrument(owner,True)
     assert traced!=owner
     (scratch/"ownertrace.rs").write_text(traced)
     os.environ["CD_OWNER"]=str(scratch/"ownertrace.rs")
     os.environ["CD_LIBDIR"]=str(scratch)
     # Trace binding entry in a temporary build product. Test files stay untouched.
     generated=Path(os.environ["CD_ABI"]).read_text()
-    trace=re.sub(r'(pub fn (cd_\w+)\([^\n]+\{)',r'\1 eprintln!("CD_ENTER \2");',generated)
+    trace=instrument(generated)
     assert trace!=generated
     (scratch/"traced.rs").write_text(trace)
     os.environ["CD_ABI"]=str(scratch/"traced.rs")
@@ -186,6 +187,7 @@ def integrated(run,work,crate,reference,scratch):
     src=crate/"src"
     counts={}
     calls={}
+    killed=[]
     try:
         install(src)
         for f in (reference/"src").rglob("tests.rs"):
@@ -197,6 +199,8 @@ def integrated(run,work,crate,reference,scratch):
             counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
             calls[package]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
             assert counts[package]>0 and calls[package], (package,log[-300:])
+            exe=test_executable(run,work,package)
+            forbid_skips(run,calls[package],[exe,"--test-threads=1"],killed)
         # Replay public Rust inputs through the K-backed version. Keep the
         # diagnostic trace separate from generated vectors.
         probe=crate/"examples/core_vectors.rs"
@@ -204,7 +208,7 @@ def integrated(run,work,crate,reference,scratch):
         try:
             log=run("cargo","run","--quiet","--offline","--locked","-p","exact-core-data","--example","core_vectors",cwd=work)
             calls["public_examples"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-            assert {"cd_request_key","cd_host_default_text","cd_host_route","cd_surface_slot","cd_project_activities","cd_project_delivery","cd_project_time","cd_project_page","cd_project_surface","cd_validate_surface_status","cd_plan_reads_surface","cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_host_shape","cd_viewport_with_host_body"}<=set(calls["public_examples"])
+            forbid_skips(run,calls["public_examples"],[scratch.parent/"debug/examples/core_vectors"],killed)
             actual=re.sub(r'CD_ENTER \w+\n','',log)
             actual=actual[actual.index("pub fn test_cd_clock_0"):]
             expected=Path("oracle/vectors.lsrk").read_text()+Path("oracle/schemas.lsrk").read_text()
@@ -214,7 +218,7 @@ def integrated(run,work,crate,reference,scratch):
         finally:
             probe.unlink()
         # Compare internal probes separately. They do not count toward either suite.
-        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("polls.rs","modules")]:
+        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","binding_controls"),("polls.rs","modules"),("viewport.rs","constructors")]:
             with (src/file).open("a") as f:
                 f.write(Path("oracle/"+probe+".rs").read_text())
         log=run("cargo","test","--offline","--locked","-p","exact-core-data","--lib","cd_trace_","--","--nocapture","--test-threads=1",cwd=work)
@@ -222,8 +226,23 @@ def integrated(run,work,crate,reference,scratch):
         expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload","schema","poll","nopoll")]
         assert sorted(probes)==sorted(expected) and expected,(probes,expected)
         calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-        assert {"cd_poll_event","cd_poll_next","cd_poll_find","cd_extract_settled_resources","cd_reload_snapshot","cd_reload_flags","cd_drain_live_tickets","cd_set_initial_terminal_surface","cd_queued_work_count","cd_viewport_from_env","cd_order","owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
+        exe=test_executable(run,work,"exact-core-data")
+        forbid_skips(run,calls["additional_probes"],[exe,"cd_trace_","--test-threads=1"],killed)
+        log=run(exe,"cd_control_","--nocapture","--test-threads=1")
+        calls["binding_controls"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
+        forbid_skips(run,calls["binding_controls"],[exe,"cd_control_"],killed)
+        overlay_entries=set()
+        for f in [Path(__file__),*Path("oracle/adapter").glob("*.rs")]:
+            overlay_entries.update(re.findall(r"k::(cd_\w+)\(", f.read_text()))
+        assert overlay_entries<=set(killed),overlay_entries-set(killed)
+        required=json.loads(Path("oracle/expected_bindings.json").read_text())
+        assert required.keys()==calls.keys()
+        for group,entries in required.items():
+            missing=set(entries)-set(calls[group])
+            assert not missing,(group,missing)
+        assert set(killed)==set().union(*calls.values())
+        edges=edge_cases(run,work,src)
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)
-    return counts,calls
+    return counts,calls,killed,edges
