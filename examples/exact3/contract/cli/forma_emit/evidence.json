@@ -304,7 +304,7 @@
           "style_chrome_a11y_api_query"
         ],
         "aborts": [
-          "thread '<unknown>' (1026714852) has overflowed its stack",
+          "thread '<unknown>' (1029452512) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
@@ -327,8 +327,7 @@
         },
         "suite": "stock",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
-        "exit": null,
-        "note": "The stock shell captured the tail status only. Cargo reported six failed targets."
+        "exit": 101
       },
       {
         "tests": {
@@ -458,7 +457,7 @@
           "style_chrome_a11y_api_query"
         ],
         "aborts": [
-          "thread '<unknown>' (1027914044) has overflowed its stack",
+          "thread '<unknown>' (1029927885) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/0fcc3c77f6fb1330/out/it-0fcc3c77f6fb1330 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],

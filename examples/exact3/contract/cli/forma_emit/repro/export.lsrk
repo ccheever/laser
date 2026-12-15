@@ -1,0 +1,2 @@
+// exact_forma::export::dtcg needs this planned entry from ../../../forma/export.
+from "provider.lsrk" import forma_export_dtcg

@@ -42,22 +42,30 @@ test selected. Its expected source is Some("symbol:sf/bubble.left").
 The actual value is Some("symbol:icon|bubble.left|0 -960 960 960|M760-200v-160H200Z|icons/reply.svg").
 No CLI conversion is called in that case.
 
-## File disposition after the second merge
+## Update 6 disposition
 
-Rechecked on integration b6a8643bd and compiler 335a4d45. The reduced
-arena example still fails exactly as above. It has a K workaround and
-does not hold up the port. No CLI LEAD-NOTES.md was present.
+No compiler limitation blocks the conversion code below. These are
+unavailable integration entry points at the last merge. Each probe names
+one necessary provider. Line counts are the sizes of the rows held below
+complete or replayed. They include work already running in K.
 
-| Rust file | Missing contract or provider |
-|---|---|
-| src/forma_export.rs | Forma export.rs and reimport.rs are rung 0. The CLI needs the checked design to export, extract its digest and commit a baseline before publishing the requested output. File completions must cover the error and cleanup order. |
-| src/forma_gen.rs | forma_params and forma_server are rung 0. No approved K handoff for the app's checked folding, export visibility, resolved vocabulary or parameter overlay. |
-| src/forma_import.rs | The DTCG and pen implementations, export recognition and isolated planner transport are unavailable. The private packet cannot stand in for the pinned design, JSON request and Import result. |
-| src/forma_import_css.rs | The driver and design overlay paths are rung 0. The retry loop needs ordered compiler diagnostics with line identities after each proposed edit. The CSS declaration parser and cascade also remain Rust. |
-| tests/it/forma_gen.rs | Two cases use the sibling types command. A passing Rust CLI run cannot establish those inputs ran through the generation port. |
-| tests/it/forma_icons.rs | These test compilation, layout and evaluation, with no call into these four modules. The grouped row also fails on the control. |
-| tests/it/forma_motion.rs | Compilation, edits and use discovery route outside these four modules. No group implementation to replay for these cases. |
+| File | Lines held | Required entry | Probe |
+|---|---:|---|---|
+| tests/it/forma_icons.rs | 1125 | cli_compile_path | repro/icons.lsrk |
+| src/forma_gen.rs | 622 | cli_params_of | repro/gen.lsrk |
+| src/forma_import_css.rs | 582 | cli_compile_session_check_path_source_with_overlays | repro/css.lsrk |
+| src/forma_import.rs | 542 | forma_import_dtcg_import_with | repro/import.lsrk |
+| src/forma_export.rs | 349 | forma_export_dtcg | repro/export.lsrk |
+| tests/it/forma_motion.rs | 306 | cli_motion_sites | repro/motion.lsrk |
 
-The golden fixture is replayed. NOTES.md lists the requested handoffs.
-The test runner would need a passing stock suite to demonstrate integrated
-replacement even after these dependencies arrive.
+- tests/it/forma_icons.rs calls contract::compile_path and icon layout. The full app fixture needs a K compiler plan before the bake and icon assertions can observe K. The check and eval verbs also live outside this group.
+- src/forma_gen.rs calls contract::forma_params::params_of. The projection needs the checked app and package parameters. Rust still supplies resolved non-colour values, app lookup, checking and filesystem calls.
+- src/forma_import_css.rs calls admission_with_overlay. The retry loop needs a compiler result for each proposed design edit with original file and line identities.
+- src/forma_import.rs calls dtcg::import_with. A plan cannot publish Import rows without the DTCG provider. Rust retains serde_json::Value, the isolated worker and importer calls.
+- src/forma_export.rs calls exact_forma::export::dtcg. The generator consumes a checked folding. K has no provider for the DTCG payload or its design digest.
+- tests/it/forma_motion.rs calls contract::forma_uses::motion_sites. The motion fixtures need the app parameter index and compiler. None calls this group’s conversion functions.
+
+The arena example under repro still gets LSR1005. It blocks zero lines.
+The command-level compiler and Forma APIs above are owned elsewhere.
+No machine-dependent feature or language extension would provide their
+semantics. The CLI lead has the required interfaces in NOTES.md.

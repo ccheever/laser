@@ -1,0 +1,2 @@
+// contract::compile_path and icon layout needs this planned entry from ../driver.
+from "provider.lsrk" import cli_compile_path

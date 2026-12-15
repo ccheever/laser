@@ -5,5 +5,5 @@ contract/cli/src/forma_import.rs,542,src,partial,2,arguments.lsrk writer.lsrk im
 contract/cli/src/forma_import_css.rs,582,src,partial,2,arguments.lsrk writer.lsrk css.lsrk markers.lsrk,Options importance scope value and block replacement. Rust owns declarations cascade recheck and write.
 contract/cli/tests/it/forma_gen.rs,295,test,partial,0,generate.lsrk admit.lsrk,All distinct app designs captured. Two types tests exercise sibling emit.
 contract/cli/tests/it/forma_gen_golden.rs,9,test,replayed,2,generate.lsrk,First design generates the Rust golden. Compared through the Rust oracle.
-contract/cli/tests/it/forma_icons.rs,1125,test,untouched,0,,Compiler layout and evaluation paths outside this group.
+contract/cli/tests/it/forma_icons.rs,1125,test,untouched,0,,Needs contract::compile_path plus bake and layout. Forma check and eval bypass conversion. See repro/icons.lsrk.
 contract/cli/tests/it/forma_motion.rs,306,test,untouched,0,,Compilation edit and use paths outside this group.
