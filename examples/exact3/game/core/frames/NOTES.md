@@ -66,6 +66,11 @@ and Allocated equality. Each allocation now keeps its own shared life,
 retains the published clone and checks the serial stream and live claims
 on every retry. These tests run inside one K game invocation.
 
+For instance_edits.rs the one piece key per entity uses its owner
+ordinal as the interned instance. Reverse visits retain the original
+births. The shared store judges each once, separately from the index
+ordering work charged by the rejudgment seed.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.

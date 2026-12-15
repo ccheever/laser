@@ -187,9 +187,11 @@ def replay(name):
 
 
 def providers(name):
-    if name not in {'batch','staging','copies','declarations','machine'}: return []
+    if name not in {'batch','staging','copies','declarations','machine','instances'}: return []
     core=Path(os.environ.get('FRAMES_CORE',home.parent))
-    return [core/'shared'/(part+'.lsrk') for part in ('look_buffer','boxes','equality','declaration')]
+    sources=[core/'shared'/(part+'.lsrk') for part in ('look_buffer','boxes','equality','declaration')]
+    if name=='instances': sources.append(home/'staging.lsrk')
+    return sources
 
 
 def link(name):
