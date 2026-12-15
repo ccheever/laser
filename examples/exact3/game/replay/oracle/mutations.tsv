@@ -91,3 +91,6 @@ grow	if every==0 or every>GR_HASH_INTERVAL_CEILING: return false	if every!=0 or 
 request	if target>now: return 2	if false: return 2
 confirm	(q.flags&1)!=0 and (q.flags&4)!=0 and q.tick<=q.through	(q.flags&1)!=0 or (q.flags&4)!=0 and q.tick<=q.through
 supply	else if s.started==0 or s.fed!=tick:	else if false:
+structure	if tag==30 and not required: return p	if tag==30 or not required: return p
+structure	if required or frame or	if required and frame or
+structure	if required or frame or	if required or frame and

@@ -55,3 +55,11 @@ def prepare(r,s):
             lines.append(f'vector("fault",&[1,c.fault as u8,Fault::{want} as u8,fault!(c,{want}) as u8]);')
     lines+=[body,'vector("fault",&[0,0,0,fault!(c,None) as u8]);','}']
     (s/'fault.rs').write_text('\n'.join(lines))
+    with (s/'cases.rs').open('a') as f:
+        f.write('''
+pub fn extra_tag(bytes:&[u8],tag:u16,required:bool)->Vec<u8>{
+    let mut p=parts(bytes);
+    p.push((tag,required,vec![]));
+    sealed(&p)
+}
+''')

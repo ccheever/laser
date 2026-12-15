@@ -427,3 +427,9 @@ misuse checks also cover zero and the first over-ceiling interval.
 The replay driver used to assign the requested tick on any zero status.
 Removing the continue request could then hide skipped work. It now uses
 the completed run's actual tick, including the already-there path.
+
+Independent codec mutations weakened the required flag on checkpoints
+and the unknown-tag check. The harness now reseals seven extra part lists
+using the Rust malformed fixture's own writer. They include required and
+optional extensions, misplaced crash and pending facts, and optional tick
+and event tags. The test compares the original Capsule::decode status.
