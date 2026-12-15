@@ -32,7 +32,10 @@ def source():
     files += [api/"core"/(name+".lsrk") for name in ("types","ratio","host","budget")]
     files += [Path("vendor/layout/api/lengths/percentage.lsrk"), Path("../shared.lsrk")]
     files += list(map(Path,Path("SOURCES").read_text().splitlines()))
-    return "\n".join(f.read_text() for f in files)
+    prod="\n".join(f.read_text() for f in files)
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",prod)
+    assert len(set(names))==len(names)
+    return prod
 
 def build(prod):
     src.write_text(prod)
@@ -45,6 +48,14 @@ def build(prod):
     assert data["verification_mode"] == "lean4"
     evidence["rung1"]=dict(approved=data["lean_approved"],residual=data["lean_total"]-data["lean_approved"],
                            sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    session=work/"session.lsrk"
+    session.write_text(prod.replace("@export_abi\n","").replace("pub fn ","fn ")+"\n"+Path("owner.lsrk").read_text())
+    owner=json.loads(run(laser,"build",session,"--release","--lean","--owner","GdTrackSession",
+                         "--emit-abi",abi,"--static-lib",abi/"libsession.a","--json"))
+    assert owner["verification_mode"]=="lean4"
+    a=owner["lean_ir"]["approved"]
+    evidence["rung1"]["owner"]=dict(approved=a,residual=owner["lean_ir"]["total"]-a,
+        sha256=hashlib.sha256(session.read_bytes()).hexdigest())
     print(evidence["rung1"], flush=True)
     return abi
 
@@ -63,7 +74,9 @@ def capture():
     assert all(any(line.startswith(k+" ") for line in rows) for k in ("unit","share","expand","add"))
     print(len(rows),"distinct inputs",flush=True)
     (work/"inputs").write_text("\n".join(rows)+"\n")
-    evidence["harvest"]=dict(distinct=len(rows),passed=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log))))
+    passed=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
+    assert passed==68
+    evidence["harvest"]=dict(distinct=len(rows),passed=passed,stock=65,supplemental=3)
     return rows
 
 def rust_flags():
@@ -90,7 +103,7 @@ def harvest(rows):
 
 def suite(rows):
     import struct
-    for kind,size in [("select",200),("stage",24),("value",48),("track",12)]:
+    for kind,size in [("plan",1),("spread",1),("select",200),("stage",24),("value",48),("track",12)]:
         selected=[r.split()[1:] for r in rows if r.startswith(kind+" ")]
         for i in range(0,len(selected),size):
             data=b"".join(struct.pack("<I",int(v)) for row in selected[i:i+size] for v in row)
@@ -112,22 +125,27 @@ def suite(rows):
             yield kind,f'pub fn test_gd_{kind}_{i}() -> bool:\n\tfacets fuel\n\treturn {call}\n'
 
 def replay(prod,rows):
+    from collections import Counter
+    counts=Counter(r.split()[0] for r in rows)
+    assert set(counts)==set("unit add share expand select stage value track plan spread".split())
     prod+=Path("oracle/replay.lsrk").read_text()
     tests=list(suite(rows))
     file=work/"replay.lsrk"
     file.write_text(prod+"\n"+"\n".join(t for _,t in tests))
     data=json.loads(run(laser,"test",file,"--json"))
-    assert data["ok"] and data["passed"]==len(tests)
+    assert data["ok"] and data["passed"]==len(tests)+1
     print(data,flush=True)
     rejected=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         name,old,new=line.split("\t")
+        print("Mutating",name,flush=True)
         assert prod.count(old)==1,old
         file.write_text(prod.replace(old,new)+"\n"+"\n".join(t for k,t in tests if k==name.split(".")[0]))
         failure=json.loads(run(laser,"test",file,"--json",reject=True))
         assert failure["failed"]>0
         rejected.append(name)
-    evidence["rung2"]=dict(tests=len(tests),arms=data["arms"],vectors=len(rows),rejected=rejected)
+    evidence["rung2"]=dict(tests=data["passed"],arms=data["arms"],vectors=len(rows),by_operation=dict(counts),rejected=rejected,
+        sha256=hashlib.sha256(Path("oracle/vectors.tsv").read_bytes()).hexdigest())
 
 if __name__=="__main__":
     prod=source()
@@ -135,6 +153,23 @@ if __name__=="__main__":
     if sys.argv[1:]==["build"]:
         print(abi)
         sys.exit()
+    if sys.argv[1:]==["bench"]:
+        from bench import benchmark
+        benchmark(run,root,rust,work,abi,rust_flags())
+        sys.exit()
+    if sys.argv[1:]:
+        raise SystemExit("./check.sh [build|bench]")
+    lib=work/"libgd_tracks.rlib"
+    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gd_tracks",abi/"tracks.rs",
+        "-Lnative="+str(abi),"-lstatic=tracks","-o",lib,cwd=rust)
+    run("rustc","--edition=2021","-O",root/"oracle/abi.rs","--extern=gd_tracks="+str(lib),"-o",work/"probe",cwd=rust)
+    evidence["abi_guards"]=int(run(work/"probe").strip())
     rows=harvest(capture())
+    from wasm import wasm
+    evidence["wasm"]=wasm(run,laser,work,prod,list(suite(rows)))
     replay(prod,rows)
+    from integration import integrate
+    evidence["rung3"]=integrate(run,rust,work,abi)
+    from extra_checks import mixed
+    evidence["additional_ignored_block"]=mixed(run,rust,work)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -94,6 +94,7 @@ fn gd_track_small(v: GdWide) -> bool:
 @export_abi
 pub fn gd_share(total: i64, weight, denominator: GdWide) -> i64:
 	facets fuel
+	requires denominator.hi!=0 or denominator.lo!=0 or (total<=2147483647 and (weight.hi<0 or (weight.hi==0 and weight.lo<=0x7fffffffffffffff)))
 	if total<=2147483647 and gd_track_small(denominator) and gd_track_small(weight):
 		let part=lu_mul_div(raw: as_i32(total), num: as_i64(weight.lo), den: as_i64(denominator.lo), mode: LU_FLOOR)
 		return as_i64(part.raw)
