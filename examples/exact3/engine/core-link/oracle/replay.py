@@ -53,6 +53,9 @@ def case(row):
     elif op=='command':
         name,argc,flags=args
         check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='cli':
+        from cli import cli_case
+        return cli_case(*args,lines,array,literal,check)
     elif op=='math':
         row,answer,env=args
         lines+=['var row: FixedArray[u64, 5]=fixed_new()','var dst: FixedArray[u8, 128]=fixed_new()']
@@ -140,7 +143,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

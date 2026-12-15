@@ -22,3 +22,4 @@ box_values.lsrk
 style.lsrk
 grid.lsrk
 math.lsrk
+cli.lsrk

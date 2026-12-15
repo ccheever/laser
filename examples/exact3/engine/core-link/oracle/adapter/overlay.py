@@ -87,6 +87,7 @@ def prepare(root,rust,work):
     start=math.index('        if usize::from(fixed)')
     math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
     (src/'math.rs').write_text(math)
+    shutil.copyfile(adapter/'cli.rs',src/'bin/exact-core-link.rs')
     return dest
 
 def integrate(root,rust,work,run,evidence):
@@ -103,4 +104,8 @@ def integrate(root,rust,work,run,evidence):
         evidence['rungs']['3'][-1].update(zip(('passed','failed','ignored'),map(sum,zip(*[map(int,c) for c in counts]))))
     suite('exact-core-link',['--lib','--bins']+sum([['--test',t] for t in
             ['colour_roles_admission','column','components','link_map','product_native','tier2_selected']],[]))
+    from cli import compare
+    run(3,'cargo','build','--offline','--locked','-p','exact-core-link','--bin','exact-core-link',cwd=dest)
+    count=compare(root,work,Path(os.environ['CARGO_TARGET_DIR'])/'debug/exact-core-link')
+    evidence['rungs']['3'][-1].update(cli_comparisons=count)
     suite('exact-core-products',[])

@@ -7,14 +7,14 @@
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 798,
-        "residual": 441
+        "approved": 876,
+        "residual": 473
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o suite.wasm",
         "exit": 0,
-        "approved": 3316,
-        "residual": 949
+        "approved": 3975,
+        "residual": 1027
       }
     ],
     "2": [
@@ -24,6 +24,10 @@
       },
       {
         "command": "rustc --edition=2021 @benchdeps --crate-type=rlib --crate-name=probes probes/lib.rs -o libprobes.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 @deps $RUST_TREE/engine/core-link/src/bin/exact-core-link.rs -o stock",
         "exit": 0
       },
       {
@@ -37,24 +41,24 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 670,
+        "vectors": 715,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 670,
-        "total": 670
+        "passed": 715,
+        "total": 715
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 670",
+        "command": "node $PORT/oracle/wasm.js suite.wasm 715",
         "exit": 0,
-        "passed": 670,
-        "total": 670
+        "passed": 715,
+        "total": 715
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 652,
-        "total": 670,
+        "passed": 697,
+        "total": 715,
         "refused": true
       }
     ],

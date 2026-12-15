@@ -72,6 +72,7 @@ def rust_build():
     run(2,'rustc','--edition=2021','@benchdeps','--crate-type=rlib','--crate-name=probes','probes/lib.rs','-o','libprobes.rlib')
     args+=['--extern=probes=libprobes.rlib','--extern=exact_core_layout='+libs['exact_core_layout']]
     (work/'deps').write_text('\n'.join(args)+'\n')
+    run(2,'rustc','--edition=2021','@deps',rust/'engine/core-link/src/bin/exact-core-link.rs','-o','stock')
     run(2,'rustc','--edition=2021','@deps',root/'oracle/harvest.rs','-o','harvest')
     if mode=='bench':
         (work/'plans').mkdir(exist_ok=True)
@@ -106,6 +107,7 @@ def main():
         evidence['rustc']=run(0,'rustc','--version').strip()
         assert evidence['exact3']
         if mode=='integration':
+            rust_build()
             from adapter.overlay import integrate
             integrate(root,rust,work,run,evidence)
             print(evidence['rungs']['3'])
