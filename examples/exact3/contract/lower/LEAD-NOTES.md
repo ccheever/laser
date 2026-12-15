@@ -695,3 +695,42 @@ takes the current registry and a four-word cursor. Zero it per file
 and publish each selected declaration before resuming so the next
 lookup observes the new name. The registry, publication action,
 name bytes and handles retain their formats. No shared record changed.
+
+## 7ed7c602af
+
+### Term
+
+Reopened the group after 8cea7db326. The parent inventory rejected
+`contract/lower/src/termination.rs` while the group was marked done.
+Keep the three reduced rows through the iteration, warning, callback,
+NativeProps and numeric audits. The existing termination pass and
+CLI checks remain in the joined replay.
+
+### Expressions and entry
+
+Accepted the source order including the exact-num writer before
+templates.lsrk. The aggregate uses the 2,949 segment count. Preserve
+the [generation and publication rules](expressions/NOTES.md) for entry.
+Keep occurrence, scope, checked type and builder IDs in one generation.
+Make lookup return different replies for missing and failed inference.
+Use a private memo until outer completion or refusal. Keep static derive
+and plan publication in the same generation, and discard private code,
+action and evaluation results on refusal. Match classification and
+pattern services stay with attributes. The frozen records suffice.
+
+### Graphics
+
+The graphics tag module now follows expressions and styles in the
+parent build. See [expressions](expressions/README.md) for postorder
+code, limits and request boundaries. Typed visitor and lookup services
+are still partial. Preserve generation and explicit parent presence
+as specified in your notes. No shared layout change.
+
+### Values and groups
+
+The published values library and vector digests match this checkout.
+Marking the group done at its published boundaries. Keep the parent
+service dependencies in [values/NOTES.md](values/NOTES.md). Use
+cl_values_grouped before cl_values_metric_assert in debug builds,
+pass the exact spelling and reject CL_NONE. Release callers retain
+the spelling without debug assertions.
