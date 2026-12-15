@@ -117,8 +117,10 @@ Host information, test paths and thread scheduling can differ.
   tests must fail after that change. The runner also requires a completed
   binding call for every expected entry across the local tests. It lists
   unobserved entries in the evidence. The generic header check is called
-  inside K and directly by the generator. The unsupported backend and
-  door refusal text have private checks only.
+  inside K and directly by the generator. Door refusal text has private checks
+  only. The control binary exercises the unsupported fallback on Unix
+  under another function name. Live Windows and unsupported hosts remain
+  untested.
   A separate example compares the two reducer overflow panics, nearby
   successes and host refusal in the reference and the K overlay.
   On a Mac with xcrun, the gate also invokes the normally ignored Swift
@@ -127,7 +129,10 @@ Host information, test paths and thread scheduling can differ.
   suites, the reducer limit example and the adapter controls. It also
   substitutes a correct Rust answer for nativeListenerPort in scratch.
   The JNI test must still pass and the per-invocation check must reject
-  the substitution. See [the audit response](AUDIT-RESPONSE.md).
+  the substitution. A separate binary tests 26 individual changes to K
+  results across all 15 FFI and wake bindings, including the indirect
+  session lookup. Every named test must pass first, reach the changed
+  result and then fail. See [the audit response](AUDIT-RESPONSE.md).
 * `./check.sh build` needs no Rust source. `./check.sh replay` checks the
   committed vectors and private tests. `./check.sh probe` runs them on Wasm.
 * `./check.sh scan` samples each implementation file using only the tests
@@ -161,14 +166,14 @@ also have distinct counts under `wake_arguments`.
 ## Physical source lines
 
 The local implementation has 1,070 K lines. Unchanged vendor files add
-10,834 K lines. Scaffolding is excluded from coverage.
+10,932 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
 | Rust adapter in oracle/adapter | 1,933 |
-| Rust oracle, generator, trace helper and benchmark | 1,111 |
+| Rust oracle, generator, traces, controls and benchmark | 1,197 |
 | K comparison and private tests | 573 |
-| Python drivers, including integration | 580 |
+| Python drivers, including integration | 719 |
 | JavaScript Wasm runner | 11 |
 | check.sh | 12 |
 
