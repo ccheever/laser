@@ -237,3 +237,7 @@ faults.append((['gc_content_scope'],'if mode==0:', 'if mode==2:',469))
 faults.append((['gc_content_scope'],'if mode==1:', 'if false:',469))
 for expr in ['x>as_u64(data.len)','y>as_u64(previous.len)']:
     faults.append((['gc_content_row_equal'],expr,expr.replace('>','>='),470))
+for i,code in enumerate([121,*range(490,500)]):
+    faults.append((['gc_content_refusal'],f'code=={code}:','false:',471+i))
+faults.append((['gc_content_digest_text','gc_content_refusal'],'if nibble<10:', 'if nibble<=10:',481))
+faults.append((['gc_content_digest_text'],'dst.len-pos<18','dst.len-pos<=18',482))

@@ -631,3 +631,20 @@ empty payload at the exact end of a pool had its own regression.
 After adding it all eight failed. LookRead rejected seven of eight.
 Changing the key loop to include the end runs the short-length guard
 once more and returns false. See mutation-survivors.tsv.
+
+[Observed] The original Content refusal macro was still formatting
+messages on the host. K now writes all eleven development texts. Rust
+keeps the typed Fragment and the delivery panic link. The differential
+fixture extracts the unchanged constructors from stock content.rs.
+45,056 samples agreed for Unicode, NUL, both digest extremes and random
+words. Each one-byte-short destination was rejected. An actual collision
+also checks the panic payload. All 24 skip controls were detected.
+The first digest writer produced LSR0105 for the shift expression.
+A u32 local resolved that error before generating the declaration.
+
+[Observed] The additional independent extent matrix tried both floating
+widths and signed and unsigned 64-bit integers against the cross product
+of both endpoints. It compared retained bits, status and complete text.
+6,272 cases matched unmodified Rust, including 1,036 acceptances. A first
+standalone link assumed debug/deps and got E0463. Using Cargo's actual
+artifact paths in the regular check resolved it.

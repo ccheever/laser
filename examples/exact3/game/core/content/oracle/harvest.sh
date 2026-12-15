@@ -1,3 +1,4 @@
+. "$GROUP/oracle/refusals.sh"
 # The test modules stay at the pin. Append accessors only to scratch copies.
 cp "$GROUP/oracle/"{reference,parts}.rs "$TMPDIR/"
 mkdir -p "$TMPDIR/adapter"

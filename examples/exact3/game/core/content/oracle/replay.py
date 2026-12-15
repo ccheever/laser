@@ -41,6 +41,25 @@ tests+=descriptions.diagnostics(vectors.splitlines(),literal)
 tests.append(descriptions.cursor(vectors.splitlines(),literal))
 tests.append(descriptions.scope())
 tests.append((group/"oracle/row_end.lsrk").read_text())
+for line in vectors.splitlines():
+    if not line.startswith("refusal "): continue
+    _,code,name,a,b,raw=line.split()
+    size=len(raw)//2
+    args=f'code: {code}, resource: {literal(name)}, a: {a}, b: {b}'
+    tests.append(f'''pub fn test_gc_content_refusal_{code}() -> bool:
+	var dst: FixedArray[u8, {size}]=fixed_new()
+	if gc_content_refusal({args}, edit dst: dst.as_mut_slice().take_mut({size-1}))!=GC_CONTENT_NONE: return false
+	if gc_content_refusal({args}, edit dst: dst.as_mut_slice())!={size}: return false
+	return dst.as_slice().eq_at(0, {literal(raw)})
+''')
+tests.append('''pub fn test_gc_content_refusal_limits() -> bool:
+	var dst: FixedArray[u8, 18]=fixed_new()
+	if gc_content_digest_text(edit dst: dst.as_mut_slice(),pos: 19,digest: 0)!=GC_CONTENT_NONE: return false
+	if gc_content_digest_text(edit dst: dst.as_mut_slice(),pos: 1,digest: 0)!=GC_CONTENT_NONE: return false
+	if gc_content_digest_text(edit dst: dst.as_mut_slice(),pos: 0,digest: 0)!=18: return false
+	if not dst.as_slice().eq_at(0,b"0x0000000000000000"): return false
+	return gc_content_refusal(code: 500,resource: b"",a: 0,b: 0,edit dst: dst.as_mut_slice())==GC_CONTENT_NONE
+''')
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)

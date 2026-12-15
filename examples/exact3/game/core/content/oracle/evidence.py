@@ -28,6 +28,11 @@ receipt["rung2"]["additional_commands"]=[
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
     "laser test bounds0.lsrk through bounds5.lsrk"]
+messages,endpoints=Path("boundaries.count").read_text().splitlines()
+assert messages=="refusal messages 45056" and endpoints.startswith("float endpoints 6272 accepted ")
+receipt["rung2"]["refusal_messages"]=int(messages.split()[2])
+receipt["rung2"]["float_endpoints"]={"total":int(endpoints.split()[2]),"accepted":int(endpoints.split()[4])}
+receipt["rung2"]["additional_commands"].append("oracle/boundaries.sh against the unmodified exact-game-core rlib")
 seed,*series=Path("generated.count").read_text().splitlines()
 assert seed.startswith('seed ')
 receipt['rung2']['generated_seed']=seed.split()[1]
@@ -43,7 +48,7 @@ bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
 listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
 scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
-assert {"*",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=23
+assert {"*","gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=24
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
 assert receipt['rung2']['checkpoint_cases']>=3
 receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')

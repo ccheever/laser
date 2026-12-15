@@ -74,6 +74,7 @@ CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" 
 CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/session.rs" -o "$TMPDIR/session"
 "$TMPDIR/session" | tee "$TMPDIR/session.count"
 . "$GROUP/oracle/generated.sh"
+. "$GROUP/oracle/boundaries.sh"
 . "$GROUP/oracle/harvest.sh"
 cd "$TMPDIR"
 ./reference > vectors

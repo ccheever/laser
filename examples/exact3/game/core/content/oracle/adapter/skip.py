@@ -8,7 +8,7 @@ skipped=[]
 for entry in ["*", "gc_history_apply_next", "gc_authoring_description_check_command_value",
               "gc_content_command_text", "gc_authoring_description_unchecked",
               "gc_content_setup_request", "gc_content_part_unpack","gc_content_part_next",
-              "gc_content_provider", "gc_content_scope", "gc_content_read_request", "gc_content_read_complete", "gc_content_hash",
+              "gc_content_provider", "gc_content_scope", "gc_content_read_request", "gc_content_read_complete", "gc_content_hash","gc_content_refusal",
               "gc_content_resource_sort", "gc_content_list_entry", "gc_content_eligible",
               "gc_content_offer", "gc_content_latest", "gc_content_take_due",
               "gc_content_describe_request", "gc_authoring_look_bake",
