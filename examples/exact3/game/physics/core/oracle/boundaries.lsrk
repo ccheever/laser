@@ -307,6 +307,10 @@ pub fn test_extra_schema() -> bool:
 	if pc_rigid_default(edit fields: body.as_mut_slice())!=7 or body[4]!=0x3f800000: return false
 	var fields: FixedArray[u64, 20]=fixed_new()
 	var small: FixedArray[u64, 1]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	bytes[0]=99
+	if pc_row_encode(row: 33, fields: fields.as_slice(), edit dst: bytes.as_mut_slice())!=0xffffffff or bytes[0]!=99: return false
+	if pc_row_encode(row: PC_ROW_ENTITYKEY, fields: small.as_slice(), edit dst: bytes.as_mut_slice())!=0xffffffff: return false
 	if pc_row_kind(row: PC_ROW_SOLVERDIAGNOSTICS, index: 20)!=255: return false
 	let r=pc_row_decode(row: PC_ROW_ENTITYKEY, src: b"\x01\x00\x00\x00\x07\x00\x00\x00", edit fields: small.as_mut_slice())
 	if r.code!=5 or r.pos!=4: return false
