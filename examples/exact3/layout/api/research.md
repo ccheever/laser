@@ -1232,3 +1232,72 @@ command. The two targets each approved 7,290 of 12,679 sites and
 kept 5,389 residual checks. All three builds used the same joined K
 source and passed all 72 tests on each of the three execution arms.
 The macOS frontend and host still need the coordinator's recheck.
+
+### Record imports and residual checks on Updates 4 and 5
+
+The field probe now imports the same definition in a caller and a
+reader. It constructs numeric fields with literals of the right kind
+and reads a real field across the call boundary. Both targets build
+39 of 137 definitions on 9d7587d8 and on 91ed8193. The gain comes
+from LaTabSize, LaFontMetrics and LaDeterministicShaper. Every failure
+reported that public record fields must be fixed-width integers,
+f32 or f64. The remaining 98 use a boolean, a sum or a nested record.
+Every file group still needs at least two rejected types.
+
+For the integrated sources at d11659d6f both targets approved 7,404
+of 12,927 sites on Update 4. Update 5 approved 7,420 on the same
+source, leaving 5,507 checked at run time. Pairing the residuals by
+function, check kind and byte span text removed 16 overflow checks
+on widened sums, including both one-based bookmark positions. No
+new residual appeared on either target in that comparison.
+
+For a separate comparison against Update 3, compiling the older joined
+source from 2d45cf0e5 on Update 5 approved 7,311 of 12,679 sites per
+target, up from 7,290. Four arithmetic checks appeared and 25 checks
+disappeared. The four concern subtracting FIFO length in la_graph_room,
+adding the child side in la_line_descend, the saved destination index
+in la_tree_move_at and a handle position in the old la_txn_review_answer.
+Keep the runtime checks. The current transaction review uses a bounded
+window and a different handle position. Changes to group sources
+between the two snapshots introduced 206 residual sites and removed
+67 more. Comparing only the overall totals would mix those edits with
+the compiler difference.
+
+During rollout a retained proof check rejected base_cbrt in the
+unmodified cube source. After both tools were deployed, identical
+input passed native and Wasm verification. The combined build and
+72 tests passed again. Keep the published math files unchanged.
+
+### High product after Update 5
+
+Retested the nine-line reduction, the original combined source at
+aa1a78cb3 and the current combined source with the original published
+lu_product. The same clang 18 frontend and LLVM 22.1.6 optimizer and
+backend emitted an unresolved __multi3 in all three main objects. The
+new compiler supplied wide.c to the linker as a lazy definition.
+All three linked. Both complete modules had zero imports and passed
+66,112 comparisons. No private runtime or group source change was
+needed. The tested root manifest still uses the two-digit carry
+implementation also used by the graph gate.
+
+### Native stack for long histories
+
+The original 1,536-operation prefixes remain in the batch test.
+With shared slice windows and explicit fuel, a single test now fits
+all 294,912 requests of the longest sliding history. The largest
+simultaneously live directory uses 524,369 index words and 131,329
+pool words. With an 8 MiB stack the Pilot and optimized executable
+passed that fixture, but the sanitizer executable returned no output.
+A 64 MiB soft limit let all three finish. A control observed the
+8 MiB soft limit again after the test. The additional tests replay
+the unmodified bytes and keep all the earlier continuation image
+comparisons. The physical storage and callback limitations still
+apply to the pages.rs claim.
+
+### Cargo release examples
+
+Disabling LTO in the whole check made the stock paid_by_use test
+report that no_leaf linked lines::LineRecord. The release examples
+depend on the workspace profile. Set CARGO_PROFILE_RELEASE_LTO=false
+only when producing an rlib for a separate rustc invocation. Rechecking
+the original release examples and the two 112-test suites passed.

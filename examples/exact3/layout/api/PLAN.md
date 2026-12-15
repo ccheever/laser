@@ -204,7 +204,7 @@ LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
-On compiler 9d7587d8, 39 of 137 declarations build across modules on
+On compilers 9d7587d8 and 91ed8193, 39 of 137 declarations build across modules on
 both targets. The caller and reader import the same record and pass it
 through a function boundary. The 36 integer records now join LaTabSize,
 LaFontMetrics and LaDeterministicShaper. Flat f32 and f64 exports

@@ -1412,8 +1412,13 @@ long histories restart from all preceding edits in original order. Only
 prior immutable queries are omitted on restart. Evidence counts setup
 operations separately. Owners 12, 14, 17 and 95 also run in consecutive three-arm
 tests. Each verifies the entire directory and pool image used by the
-next test. directory_with_continuations counts the union of the
-tested operations and lists the remaining prefixes. Full directory coverage remains open. See research.md
+next test. directory_with_continuations counts the union of those
+tests and the bounded batches. directory_full adds a separate complete
+three-arm replay for each long owner from an empty directory. It counts
+a prefix once. Each such test has 200 million Pilot steps and requires
+zero fuel exhaustion. The sanitizer uses up to 64 MiB of stack for the
+largest fixed arrays. The harness raises the soft limit when possible
+and restores it after each long test. See research.md
 for the physical allocation and release differences.
 
 The adapter uses extra tags for single-step calls. oracle/replay.py groups
@@ -1448,13 +1453,13 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 
 | Files | Lines |
 |---|---:|
-| check.sh, oracle/wasm-cc.sh | 35 |
+| check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1624 |
+| oracle/*.py excluding bench.py | 1630 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1892 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1596 |
+| oracle/storage sources | 1650 |
 | core/tests.lsrk | 588 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
