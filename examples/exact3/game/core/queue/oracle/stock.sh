@@ -1,7 +1,8 @@
 set -euo pipefail
 cd "$RUST_TREE/game"
 cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/libs"
-mapfile -t libs < <(python3 -c 'import json,sys,os
+libs=()
+    while IFS= read -r lib; do libs+=("$lib"); done < <(python3 -c 'import json,sys,os
 for d in sorted({os.path.dirname(f) for j in map(json.loads,sys.stdin) for f in j.get("filenames",[])}):
     print("-Ldependency="+d)' < "$TMPDIR/libs")
 for name in guards traces; do

@@ -161,3 +161,15 @@ The replay, stock comparison and observer were rerun, including the
 Wasm execution. A fresh invocation of check.sh creates a new scratch
 directory and runs all stages in sequence. The benchmark and automatic
 mutation sweep are separate commands.
+
+## Compiler audit on 2f0700f0
+
+The production projection checked with zero diagnostics. The duplicate
+scan was empty. There are no f32 expressions, signed 64-bit slices,
+arena budgets or oversized local frames. The largest production array
+is the Events press index with 256 u32 values. The test suite uses
+variable byte needles. The new comparison helper checks the bounds
+before calling eq_at and a private case checks equal, unequal, short
+and out-of-range windows. Calling tail directly on a byte-string literal
+reported LSR0107 unsupported call target in K. Binding the literal first
+worked. The 77 cases passed on all three test arms and Wasm.
