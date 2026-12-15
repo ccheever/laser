@@ -5,7 +5,7 @@ use reference::{
 use std::collections::HashMap;
 
 fn field(data: &mut Vec<u8>, s: &[u8]) {
-    data.extend((s.len() as u32).to_le_bytes());
+    data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     data.extend(s)
 }
 fn output(data: Vec<u8>) {
@@ -43,7 +43,7 @@ fn header(s: &[u8], record: bool) {
                     n
                 })
                 .collect::<Vec<_>>();
-            for x in [fields[0].len() as u32, (fields[3] != "-") as u32, n]
+            for x in [u32::try_from(fields[0].len()).unwrap(), (fields[3] != "-") as u32, n]
                 .into_iter()
                 .chain(ends)
             {
@@ -61,7 +61,7 @@ fn args(words: &[&str], record: bool) {
     let mut pool = vec![];
     for word in words {
         pool.extend(word.as_bytes());
-        ends.push(pool.len() as u32);
+        ends.push(u32::try_from(pool.len()).unwrap());
     }
     let mut slots = [0; 7];
     let expected = if words == ["--resident"] {
@@ -76,7 +76,7 @@ fn args(words: &[&str], record: bool) {
     );
     if record {
         field(&mut data, &pool);
-        data.push(ends.len() as u8);
+        data.push(u8::try_from(ends.len()).unwrap());
         for x in ends {
             data.extend(x.to_le_bytes())
         }
@@ -194,7 +194,7 @@ pub fn record() {
         let names = (0..count).map(|n| format!("name{n}")).collect::<Vec<_>>();
         let refs = names.iter().map(String::as_str).collect::<Vec<_>>();
         for whole in [count, if count >= 4 { 99 } else { count }] {
-            let mut data = vec![3, count as u8, whole as u8];
+            let mut data = vec![3, u8::try_from(count).unwrap(), u8::try_from(whole).unwrap()];
             for name in &names {
                 field(&mut data, name.as_bytes())
             }
@@ -321,7 +321,7 @@ pub fn record() {
                 node: None,
             });
             data.push(own as u8);
-            data.push(direct.len() as u8);
+            data.push(u8::try_from(direct.len()).unwrap());
             data.extend(direct);
         }
         let by_name = parts

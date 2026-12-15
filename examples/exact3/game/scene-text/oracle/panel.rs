@@ -1,6 +1,6 @@
 use crate::{k, random};
 fn field(data: &mut Vec<u8>, s: &str) {
-    data.extend((s.len() as u32).to_le_bytes());
+    data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     data.extend(s.as_bytes());
 }
 pub fn run(record: bool) {
@@ -49,9 +49,9 @@ pub fn run(record: bool) {
         let tags = [(random(&mut seed) % 7) as u32, 6, flag];
         let joined = format!("{tool}{name}{tool}");
         let ends = [
-            tool.len() as u32,
-            (tool.len() + name.len()) as u32,
-            joined.len() as u32,
+            u32::try_from(tool.len()).unwrap(),
+            u32::try_from(tool.len() + name.len()).unwrap(),
+            u32::try_from(joined.len()).unwrap(),
         ];
         let start = (i % 4) as u32;
         let root = i % 7 < 4;

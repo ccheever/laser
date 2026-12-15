@@ -23,7 +23,7 @@ pub fn run(record: bool) {
             name, ty, unit, variants, value, written, shape, children, hints,
         ] {
             pool.extend_from_slice(s.as_bytes());
-            ends.push(pool.len() as u32)
+            ends.push(u32::try_from(pool.len()).unwrap())
         }
         let mut buf = [0; 512];
         let n = k::st_control(
@@ -63,7 +63,7 @@ pub fn run(record: bool) {
                 data.extend(end.to_le_bytes())
             }
             data.extend(pool);
-            data.extend((expected.len() as u32).to_le_bytes());
+            data.extend(u32::try_from(expected.len()).unwrap().to_le_bytes());
             data.extend(expected.bytes());
             for b in data {
                 print!("{b:02x}")

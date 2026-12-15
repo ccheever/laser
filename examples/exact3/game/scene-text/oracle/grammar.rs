@@ -9,7 +9,7 @@ mod decoded {
     include!("adapter/tree.rs");
     pub(super) fn input(tokens: Vec<Token>, seed: Seeds, b: &mut Vec<u8>) {
         let t = Tree::read(tokens, false, seed).unwrap();
-        b.extend((t.tags.len() as u32).to_le_bytes());
+        b.extend(u32::try_from(t.tags.len()).unwrap().to_le_bytes());
         b.extend(&t.tags);
         for end in t.ends {
             b.extend(end.to_le_bytes());
@@ -44,11 +44,11 @@ fn compare(text: &str, mode: u8, save: bool) {
     let mut data = vec![mode];
     decoded::input(t, seeds, &mut data);
     data.extend(a.1.to_le_bytes());
-    data.extend((a.0.len() as u32).to_le_bytes());
-    data.extend((f.len() as u32).to_le_bytes());
+    data.extend(u32::try_from(a.0.len()).unwrap().to_le_bytes());
+    data.extend(u32::try_from(f.len()).unwrap().to_le_bytes());
     for (_, fault) in f {
         let msg = [fault.message, fault.expected, fault.fix, fault.at].join("\0");
-        data.extend((msg.len() as u32).to_le_bytes());
+        data.extend(u32::try_from(msg.len()).unwrap().to_le_bytes());
         data.extend(msg.bytes());
     }
     for byte in data {
@@ -133,7 +133,7 @@ pub fn generate() {
 
 pub fn edits() {
     fn field(data: &mut Vec<u8>, s: &str) {
-        data.extend((s.len() as u32).to_le_bytes());
+        data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
         data.extend(s.as_bytes());
     }
     for text in [
@@ -175,8 +175,8 @@ pub fn edits() {
                 let mut data = vec![mode];
                 decoded::input(tokens.clone(), seeds, &mut data);
                 for t in tokens {
-                    data.extend((t.span.0 as u32).to_le_bytes());
-                    data.extend((t.span.1 as u32).to_le_bytes());
+                    data.extend(u32::try_from(t.span.0).unwrap().to_le_bytes());
+                    data.extend(u32::try_from(t.span.1).unwrap().to_le_bytes());
                 }
                 for s in [text, path, value] {
                     field(&mut data, s)
@@ -185,8 +185,8 @@ pub fn edits() {
                     Err(f) => data.push(f.why as u8),
                     Ok(r) => {
                         data.push(0);
-                        data.extend((r.span.0 as u32).to_le_bytes());
-                        data.extend((r.span.1 as u32).to_le_bytes());
+                        data.extend(u32::try_from(r.span.0).unwrap().to_le_bytes());
+                        data.extend(u32::try_from(r.span.1).unwrap().to_le_bytes());
                         field(&mut data, &r.text);
                     }
                 }

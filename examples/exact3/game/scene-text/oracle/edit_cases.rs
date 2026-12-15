@@ -12,7 +12,7 @@ pub fn record() {
             };
             let mut data = vec![i as u8];
             for s in [path, r.code(), &r.to_string()] {
-                data.extend((s.len() as u32).to_le_bytes());
+                data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
                 data.extend(s.as_bytes());
             }
             for x in data {

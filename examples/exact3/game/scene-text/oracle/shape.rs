@@ -27,7 +27,7 @@ fn send(data: Vec<u8>) {
     println!();
 }
 fn field(data: &mut Vec<u8>, s: &[u8]) {
-    data.extend((s.len() as u32).to_le_bytes());
+    data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     data.extend(s);
 }
 pub fn run(save: bool) {
@@ -90,7 +90,7 @@ pub fn run(save: bool) {
             .nodes
             .iter()
             .map(|x| match x {
-                Node::Record(_, n, ..) | Node::Enum(_, n, _) => n.len() as u32,
+                Node::Record(_, n, ..) | Node::Enum(_, n, _) => u32::try_from(n.len()).unwrap(),
                 _ => 0,
             })
             .collect::<Vec<_>>();
@@ -155,7 +155,7 @@ pub fn run(save: bool) {
         }
         total += 1;
         if save {
-            let mut data = vec![0, arity.len() as u8, p.members.len() as u8, want as u8];
+            let mut data = vec![0, u8::try_from(arity.len()).unwrap(), u8::try_from(p.members.len()).unwrap(), want as u8];
             for n in arity {
                 data.push(n as u8)
             }
@@ -205,9 +205,9 @@ pub fn run(save: bool) {
                 5 => format!("invalid:{text}"),
                 6 => {
                     let split = text.rsplit_once('/').map_or(0, |(pre, _)| pre.len() + 1);
-                    data.push(split as u8);
+                    data.push(u8::try_from(split).unwrap());
                     let rest = text.split('/').skip(2).collect::<Vec<_>>().join("/");
-                    data.push((text.len() - rest.len()) as u8);
+                    data.push(u8::try_from(text.len() - rest.len()).unwrap());
                     send(data);
                     continue;
                 }
@@ -258,7 +258,7 @@ pub fn types() {
             data.extend(n.to_le_bytes());
             d.nodes.push(node);
             let v = View { description: &d };
-            let id = (d.nodes.len() - 1) as u32;
+            let id = u32::try_from(d.nodes.len() - 1).unwrap();
             let text = v.type_name(id);
             field(&mut data, text.as_bytes());
             for j in 1..=id {

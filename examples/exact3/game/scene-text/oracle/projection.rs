@@ -68,7 +68,7 @@ pub fn run(record: bool) {
                 canonical,
                 expected.as_str(),
             ] {
-                data.extend((s.len() as u32).to_le_bytes());
+                data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
                 data.extend(s.as_bytes());
             }
             for b in data {
