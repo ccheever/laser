@@ -63,9 +63,9 @@ def traced_calls(exe, count):
     return {name:sorted(items) for name,items in calls.items()}
 
 
-def driver(libs, work, tree, faults):
-    src=Path('oracle/generated.rs').resolve()
-    exe=work/('bypass' if faults else 'generated')
+def driver(libs, work, tree, faults, program="generated"):
+    src=Path('oracle/'+program+'.rs').resolve()
+    exe=work/('bypass' if faults else program)
     if faults:
         root=work/'bypass-src'
         root.mkdir(exist_ok=True)

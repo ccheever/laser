@@ -24,9 +24,9 @@ def urls():
     lines=actual.splitlines()
     tests=''
     for i,line in enumerate(lines):
-        s,t=line.split('\t')
+        s,t=(re.sub(r'\\x([0-9a-f]{2})',lambda m:chr(int(m[1],16)),x) for x in line.split('\t'))
         if t=="-": t=""
-        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar clean: FixedArray[u8,256]=fixed_new()\n\tvar normalized: FixedArray[u8,256]=fixed_new()\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
+        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar clean: FixedArray[u8,512]=fixed_new()\n\tvar normalized: FixedArray[u8,8192]=fixed_new()\n\tvar buf: FixedArray[u8, 8192]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
     return tests,len(lines)
 import re, hashlib
 from fixtures import verify
