@@ -50,7 +50,7 @@ def integrate(here, out, root, run, env, timings=False):
     replace('desc','    pub fn type_name(', '    /// Fields as', 'type')
     replace('desc','    pub fn fills(', '\n}\n\n/// Under the seed', 'fit')
     desc=src/'desc.rs'
-    desc.write_text(desc.read_text().replace('if !well_formed(&description) {','let result=structure(&description); assert_ne!(result,-2); if result<0 {').replace('let depth = deepest(&description);','let depth=result as u32;'))
+    desc.write_text(desc.read_text().replace('if !well_formed(&description) {','let result=structure(&description); assert_ne!(result,-2); if result<0 {').replace('let depth = deepest(&description);','let depth=u32::try_from(result).expect("invalid graph depth");'))
     desc.write_text(desc.read_text().replace('description\n            .check_command_extents()', 'Commands(&description).check_command_extents()'))
     replace('desc','        let Some(split) = bytes.len()', '        let description: Description')
     replace('desc','            let past = t.path.match_indices', '            if past.is_some()', 'path')
@@ -92,22 +92,35 @@ def integrate(here, out, root, run, env, timings=False):
     env['CARGO_ENCODED_RUSTDOCFLAGS']=env['CARGO_ENCODED_RUSTFLAGS']
     env['CARGO_TARGET_DIR']=str(out/'integrated')
     env['CARGO_PROFILE_DEV_DEBUG']='0'
-    timing=here/'oracle/measurements.json'
+    timing=out/'measurements.json'
     digest=hashlib.sha256((out/'st.lsrk').read_bytes()).hexdigest()
-    if timings:
+    def measure():
         trace=out/'measurements.trace'
         env['ST_TRACE']=str(trace)
         raw=run('cargo','test','--offline','--locked','--release','-p','exact-game-scene-text',
                 '--test','measure','--test','resident','--','--ignored','--nocapture','--test-threads=1',cwd=tree/'game')
         lines=[line for line in raw.splitlines() if 'bar ' in line or 'warm median' in line or ' exported in ' in line]
         tests=sum(map(int,re.findall(r'test result: ok. (\d+) passed;',raw)))
-        assert tests>0 and lines
+        # The sole ignored resident test drives a child process. Only
+        # attribute it after observing that process and both test passes.
+        measured=calls(trace)
+        reached={}
+        for suite in ('measure','resident'):
+            module=(src.parent/'tests'/(suite+'.rs')).read_text()
+            names=re.findall(r'#\[ignore\]\s*fn (\w+)',module)
+            assert names and all('test '+name+' ...' in raw for name in names), suite
+            reached[suite]=names
+        assert tests==sum(map(len,reached.values())) and lines
+        assert any(case=='checker_bars' for _,case,_ in measured)
+        assert any(case=='main' and Path(exe).name=='scene-check' for exe,case,_ in measured)
         receipt=dict(source_sha256=digest,rustc=run('rustc','--version',cwd=tree/'game').strip(),
-            compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],passed=tests,output=lines,
+            compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],passed=tests,output=lines,reached=reached,
             runtime_entries=sorted({row[2] for row in calls(trace)}))
         timing.write_text(json.dumps(receipt,indent=2)+'\n')
         print(receipt)
         return receipt
+    if timings:
+        return measure()
     totals={}
     for name in ['exact-game-scene-text','exact-game-lantern-isle']:
         trace=out/(name+'.trace')
@@ -123,8 +136,6 @@ def integrate(here, out, root, run, env, timings=False):
     env.pop('ST_TRACE')
     totals.update(bypass(out/'exact-game-scene-text.trace',tree,out,env))
     totals['isolated']=isolate(out/'exact-game-scene-text.trace',tree,out,run)
-    if timing.is_file():
-        receipt=json.loads(timing.read_text())
-        if receipt['source_sha256']==digest and receipt['compiler_pin']==env['K_PIN'] and receipt['exact3_pin']==env['EXACT3_PIN']:
-            totals['separate_release_measurements']=receipt
+    totals['separate_release_measurements']=measure()
+    env.pop('ST_TRACE')
     return totals

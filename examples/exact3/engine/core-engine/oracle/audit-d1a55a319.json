@@ -1,0 +1,32 @@
+{
+  "engine/measure.lsrk": {
+    "sha256": "21a71706275b3014cd5509b372e6ddb3f63c845ef1d3e9d468fedf87b7cdb945",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/session.lsrk": {
+    "sha256": "5b2589ab995689427c86ef5dee963fcaa5586d0a060d88643c7c1d447e416a4c",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/product.lsrk": {
+    "sha256": "f8c56d47226a4a4da9468b085323538bf95266aad3d0e76887bce92ff92a8950",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/pairs.lsrk": {
+    "sha256": "99e2792e46d6acbae924734a002fae9e0f6e9d8dde211e01ce378f809264238d",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/lib.lsrk": {
+    "sha256": "9ca37f591d85f2d26d0cd244d0c1e62b5be6ec532050fa0f9c5e2ed884241960",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/turn.lsrk": {
+    "sha256": "54c8c1eb32ce7dc8252789f8968f0b9197dc07dc8ba3be6253eb4ae4297e0c02",
+    "seeded": 40,
+    "refused": 40
+  }
+}

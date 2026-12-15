@@ -1,0 +1,36 @@
+from "text.lsrk" import base_validate
+
+fn web_output_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
+	if pos<0: return pos
+	if pos+as_i64(s.len)>as_i64(dst.len): return -1
+	let at=as_u32(pos)
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return pos+as_i64(s.len)
+
+fn web_output_prefix(edit dst: Slice[u8], pos: i64, depth: u32) -> i64:
+	if depth==0: return web_output_put(edit dst:, pos:, s: b"./")
+	var n=pos
+	for i in 0..<depth:
+		n=web_output_put(edit dst:, pos: n, s: b"../")
+		if n<0: return n
+	return n
+
+// Invalid UTF-8 in an artifact is opaque binary. Only the key is text.
+@export_abi
+pub fn web_delivery_attach_prepared(name, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(name)!=as_u64(name.len): return -2
+	var tail=data.len
+	if name.len>=5 and name.eq_at(name.len-5,b".html") and base_validate(data)==as_u64(data.len):
+		for i in 0..<data.len:
+			if data.len-i>=7 and data.eq_at(i,b"</body>"): tail=i
+	if tail==data.len: return web_output_put(edit dst:, pos: 0, s: data)
+	var depth: u32=0
+	for i in 0..<name.len:
+		if name[i]==47: depth+=1
+	var n=web_output_put(edit dst:, pos: 0, s: data.take(tail))
+	n=web_output_put(edit dst:, pos: n, s: b"<script type=\"module\" src=\"")
+	n=web_output_prefix(edit dst:, pos: n, depth:)
+	n=web_output_put(edit dst:, pos: n, s: b"delivery.js\" data-exact-delivery=\"")
+	n=web_output_prefix(edit dst:, pos: n, depth:)
+	n=web_output_put(edit dst:, pos: n, s: b"delivery.json\"></script>")
+	return web_output_put(edit dst:, pos: n, s: data.tail(tail))

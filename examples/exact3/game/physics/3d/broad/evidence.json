@@ -1,0 +1,54 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs replay.wasm $CRATE/broad/oracle/vectors.txt p3_probe_broad",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify broad.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify broad.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    }
+  ],
+  "vectors": {
+    "tree": 85,
+    "predict": 132,
+    "candidate": 132
+  },
+  "sha256": "86fbeadc5373fc332157882b0935a7e5424baa30711a10a83d366662b0758823",
+  "vectors_sha256": "13c07c5232440bf87bc3e3a8dc5ced1ca2044d330a0138397c2f2f5eeadc324e",
+  "wasm_vectors": 349,
+  "three_arm_tests": 349,
+  "native64": {
+    "approved": 2856,
+    "residual": 1160
+  },
+  "wasm32": {
+    "approved": 2856,
+    "residual": 1160
+  },
+  "mode": "verify"
+}

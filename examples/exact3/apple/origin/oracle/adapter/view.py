@@ -26,6 +26,11 @@ def install(src,work):
         ('if s.clock.waiting.is_empty() {','if ao_route(3,true,!s.clock.waiting.is_empty()).unwrap()==2 {'),
         ('if let Some(at) = self.arrival() {','if let Some(at) = self.arrival().filter(|_|ao_route(1,true,!self.clock.waiting.is_empty()).unwrap()==1) {'),
         ('format!("unknown location {url}: {e:?}; open exact3:///")','crate::diagnostic(5,0,&url,&format!("{e:?}"))'),
+        ('format!("{verdict:?}; {remedy}")','crate::diagnostic(9,0,&format!("{verdict:?}"),remedy)'),
+        ('format!("unknown native event kind {kind}")','crate::diagnostic(10,kind.into(),"","")'),
+        ('format!("dialog acknowledgement {verdict:?}; acknowledge the applied revision")','crate::diagnostic(11,0,&format!("{verdict:?}"),"")'),
+        ('"image size records and source arena must be present; report the shown source".into()','crate::diagnostic(12,0,"","")'),
+        ('"image size source is outside its UTF-8 arena; report the shown source".into()','crate::diagnostic(13,0,"","")'),
         ('exact_engine_api::scroll_observation','scroll'),
         ('let posted = match arrival {','''let wake=match &arrival {
             Arrival::Wake(_)=>true,
@@ -49,7 +54,7 @@ def install(src,work):
         ('self.clock.base = zero;', 'self.clock.waiting.calibrate(zero);'),
         ('s.clock.base = base;', 's.clock.waiting.calibrate(base);'),
         ('let now = (self.clock.now).ok_or("lend the host clock before opening a timed origin")?;', '''if ao_view(1,self.clock.now.is_some(),true).unwrap()==3 {
-            return Err("lend the host clock before opening a timed origin".into())
+            return Err(crate::diagnostic(8,0,"",""))
         }
         let now=self.clock.now.unwrap();'''),
         ('if !s.started.engine.0.is_open() {','if ao_view(5,true,s.started.engine.0.is_open()).unwrap()==0 {'),
@@ -100,11 +105,7 @@ def install(src,work):
     s=replace(s,'.verdict(','.dispatch_verdict(',10)
     i=s.index('                if matches!(')
     j=s.index('            }\n            true',i)
-    s=s[:i]+'''                let action=ao_dialog(match cmd.action {
-                    exact_engine_api::DialogAction::ShowModal=>1,
-                    exact_engine_api::DialogAction::Close=>2,
-                    _=>0,
-                }).unwrap();
+    s=s[:i]+'''                let action=dialog_action(cmd.action);
                 if action!=0 { receive(context,cmd.target,action==1); }
 '''+s[j:]
     s=replace(s,'self.prune();','if ao_session(2,1,true).unwrap()==3 {self.prune();}',3)

@@ -1,7 +1,7 @@
 pub fn why(site: &Path, element: &str) -> Result<Range, String> {
-    let read = std::fs::read(site.join("provenance.json"));
-    let ok = read.is_ok();
-    let data = read.unwrap_or_else(|e| e.to_string().into_bytes());
+    let leaf = crate::diagnostic::bytes(|dst| k::web_records_source_message(0, b"", 0, dst));
+    let path = site.join(std::ffi::OsStr::from_bytes(&leaf));
+    let (ok, data) = crate::diagnostic::Effects::new(2).read(&path);
     let mut status = [0];
     let mut dst = vec![0; data.len() + element.len() + 256];
     let n = k::web_why(&data, element.as_bytes(), ok, &mut status, &mut dst).unwrap();
@@ -12,5 +12,5 @@ pub fn why(site: &Path, element: &str) -> Result<Range, String> {
     if status[0] != 0 {
         return Err(String::from_utf8(dst).unwrap());
     }
-    Ok(serde_json::from_slice(&dst).unwrap())
+    Ok(crate::diagnostic::range(&dst))
 }

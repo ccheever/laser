@@ -231,6 +231,17 @@ fn lifecycle() {
     assert!(session.clear_step(0).unwrap());
     session.destroy(0).unwrap();
     assert!(session.clear_step(0).is_err());
+
+    // A wide word keeps one release live even after the session freezes.
+    session.create(0).unwrap();
+    assert_eq!(session.init(0, 100, 4, 4096, false, false).unwrap(), 0);
+    assert!(session.set(0, 65, 2).unwrap());
+    let mut sizes = [0; 5];
+    assert!(session.retire(0, &mut sizes).unwrap());
+    assert_eq!(sizes, [0, 1, 0, 0, 0]);
+    assert!(session.release(0, 1).unwrap());
+    assert!(!session.release(0, 1).unwrap());
+    session.destroy(0).unwrap();
 }
 
 fn main() {

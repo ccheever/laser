@@ -162,3 +162,23 @@ were −7.64% and +5.53%. The 128-byte output, 128-byte K staging and
 48 and 112 byte wrapper and quote frames remain. The sample measures
 the quoted string only. Keep Rust while the regression and integrated
 cost remain open. No syntax change is needed for the guard helper.
+
+## Second independent audit on 9d7587d8
+
+[observed] One-field records exposed the zero-child fast path. An
+enum comparison must check the complete decoded length before it
+compares the bytes. A private cursor check also distinguishes an
+invalid first digit from a later parse error. The new tests exercise
+all 14 local functions. The two Lean targets each approved 1,043
+sites with 708 residual. All 152 tests passed on each backend. The
+four dependent failures also reproduced in stock Rust. No new
+language feature was required.
+
+[observed] Across 15 paired rounds of 50,000 quotes each the median
+Rust time was 41.41 ns and K took 113.45 ns per call. The paired
+increase was 171.42% with inclusive quartiles 98.88% and 175.97%.
+Rust repeat quartiles were −2.15% and +10.06%. Both sides use a
+128-byte result buffer. K adds 128 bytes of staging and the native
+wrapper and quote frames are 48 and 112 bytes. This isolated quote
+path regressed. Keep Rust and measure copying and full schema and
+codec costs in the integrated profiling pass.

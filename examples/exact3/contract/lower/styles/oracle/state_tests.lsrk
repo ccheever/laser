@@ -212,3 +212,192 @@ pub fn test_cl_styles_state_route_capacity() -> bool:
   if cl_styles_state_route(names:, target: 3, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=cl_tags_failure(p: 1, size: 1): return false
   if cl_styles_state_route(names:, target: 2, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_state_route(names: names.take(16), target: 0, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_press_entry(plan: Slice[u32], expected: Slice[u8], i: u32, edit cursor: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let at=5+3*i
+  let op=plan[at+1]
+  let dest=plan[at+2]
+  if op==0: return true
+  if op!=3:
+    if cursor[1]>=expected.len or as_u32(expected[cursor[1]])!=i: return false
+    cursor[1]+=1
+  if op==1: return true
+  if dest>=plan[0] or as_u32(expected[7+dest])!=i: return false
+  cursor[2]+=1
+  if op==4:
+    if cursor[0]>=cursor[3] or as_u32(expected[cursor[0]])!=dest: return false
+    cursor[0]+=1
+  if op==2 or op==5:
+    if dest<plan[3]: return false
+    if (expected[7+plan[0]+dest-plan[2]]==1)!=(op==5): return false
+  return true
+
+fn cl_styles_test_press_slots(plan: Slice[u32], expected: Slice[u8], count, folds: u32) -> bool:
+  facets no_gc, fuel
+  let size=plan[0]
+  let base=plan[2]
+  let pressed=plan[3]
+  if base+folds!=pressed or pressed>size: return false
+  let classes=7+size
+  let early=classes+size-base
+  let trace=early+as_u32(expected[5])
+  if trace+as_u32(expected[6])!=expected.len: return false
+  var cursor: FixedArray[u32,4]=fixed_new()
+  cursor[0]=early
+  cursor[1]=trace
+  cursor[3]=trace
+  for i in 0..<count:
+    if not cl_styles_test_press_entry(plan:, expected:, i:, edit cursor: cursor.as_mut_slice()): return false
+  return cursor[2]+folds==size and cursor[1]==expected.len and cursor[0]==trace
+
+fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,50]=fixed_new()
+  let folds=as_u32(input[1])
+  let count=cl_styles_state_place(names: input.tail(3), inherited: as_u32(input[0]), folded: folds, styled: input[2]==1, edit plan: plan.as_mut_slice())
+  if count==CL_NONE or expected.len<7: return false
+  if as_u32(expected[0])!=plan[0]: return false
+  if as_u32(expected[1])!=plan[1]: return false
+  if as_u32(expected[2])!=plan[2]: return false
+  if as_u32(expected[3])!=plan[3]: return false
+  if as_u32(expected[4])!=plan[4]: return false
+  return cl_styles_test_press_slots(plan: plan.as_slice(), expected:, count:, folds:)
+
+pub fn test_cl_styles_state_place_capacity() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,8]=fixed_new()
+  let names=b"\x01\x00\x00\x00x"
+  if cl_styles_state_place(names:, inherited: 0, folded: 0, styled: false, edit plan: plan.as_mut_slice().take_mut(7))!=CL_NONE: return false
+  if cl_styles_state_place(names:, inherited: 0, folded: CL_NONE, styled: false, edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_place(names:, inherited: 1, folded: 0, styled: true, edit plan: plan.as_mut_slice())!=1: return false
+  return plan[0]==1 and plan[1]==1 and plan[2]==1 and plan[3]==1 and plan[4]==1
+
+fn cl_styles_test_state_conditions(input, expected: Slice[u8], request: u32) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,10]=fixed_new()
+  let attrs=input.tail(1)
+  if cl_styles_state_conditions(attrs:, reply: 0, edit plan: plan.as_mut_slice())!=request: return false
+  if request!=0:
+    if input[0]==3: return expected.len==0
+    if cl_styles_state_conditions(attrs:, reply: as_u32(input[0]), edit plan: plan.as_mut_slice())!=0: return false
+  if expected.len==0 or plan[0]!=as_u32(expected[0]): return false
+  if plan[0]!=0 and plan[1]!=1: return false
+  var at: u32=1
+  for i in 1..<5:
+    if plan[2*i]==0: continue
+    if at+2>expected.len: return false
+    if plan[2*i]!=as_u32(expected[at]) or plan[2*i+1]!=as_u32(expected[at+1]): return false
+    at+=2
+  return at==expected.len
+
+pub fn test_cl_styles_state_conditions_capacity() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,10]=fixed_new()
+  if cl_styles_state_conditions(attrs: b"", reply: 0, edit plan: plan.as_mut_slice().take_mut(9))!=CL_NONE: return false
+  if cl_styles_state_conditions(attrs: b"x", reply: 0, edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_conditions(attrs: b"", reply: 1, edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_state_conditions(attrs: b"", reply: 3, edit plan: plan.as_mut_slice())==CL_NONE
+
+fn cl_styles_test_state_order(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var visits: FixedArray[u32,48]=fixed_new()
+  var rows: FixedArray[u32,48]=fixed_new()
+  var counts: FixedArray[u32,3]=fixed_new()
+  var table: FixedArray[u8,128]=fixed_new()
+  let n=as_u32(input[2])
+  let states=input.tail(3+n)
+  let length=cl_styles_state_order(states:, checked: (input[0]&1)!=0, disabled: (input[0]&2)!=0, edit visits: visits.as_mut_slice())
+  if length>48: return false
+  var at: u32=0
+  var step: u32=0
+  while step<length:
+    let i=visits[step]
+    let phase=visits[step+1]
+    let bucket=visits[step+2]
+    if i>=n or bucket>2 or at>=expected.len: return false
+    if as_u32(expected[at])!=i+1: return false
+    at+=1
+    let key=input.tail(3+i).take(1)
+    let change=cl_styles_state_write(key:, bucket:, inherited: i<as_u32(input[1]), edit table: table.as_mut_slice())
+    let prior=as_u32(change)
+    let off=bucket*16
+    if prior>counts[bucket] or (change>>32)>1: return false
+    var prev: u32=0
+    if prior!=0:
+      var j=prior-1
+      prev=rows[off+j]&255
+      counts[bucket]-=1
+      while j<counts[bucket]:
+        rows[off+j]=rows[off+j+1]
+        j+=1
+    rows[off+counts[bucket]]=i+1+(as_u32(change>>32)<<8)
+    counts[bucket]+=1
+    if phase!=0:
+      if at+2>expected.len or as_u32(expected[at])!=phase or as_u32(expected[at+1])!=prev: return false
+      at+=2
+    step+=3
+  for bucket in 0..<3:
+    if at>=expected.len or as_u32(expected[at])!=counts[bucket]: return false
+    at+=1
+    let count=counts[bucket]
+    for j in 0..<count:
+      let item=rows[16*bucket+j]
+      if at>=expected.len or as_u32(expected[at])!=(item&255): return false
+      at+=1
+      if bucket==0:
+        if at>=expected.len or as_u32(expected[at])!=(item>>8): return false
+        at+=1
+  return at==expected.len
+
+pub fn test_cl_styles_state_order_capacity() -> bool:
+  facets no_gc, fuel
+  var visits: FixedArray[u32,2]=fixed_new()
+  var table: FixedArray[u8,11]=fixed_new()
+  let states=b"\x05\x00\x00\x00hover"
+  if cl_styles_state_order(states:, checked: true, disabled: true, edit visits: visits.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_order(states: states.take(8), checked: true, disabled: true, edit visits: visits.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_write(key: b"x", bucket: 0, inherited: true, edit table: table.as_mut_slice())!=(as_u64(1)<<32): return false
+  if cl_styles_state_write(key: b"x", bucket: 1, inherited: true, edit table: table.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_state_write(key: b"x", bucket: 0, inherited: false, edit table: table.as_mut_slice())!=1: return false
+  table[4]=3
+  return cl_styles_state_write(key: b"x", bucket: 0, inherited: true, edit table: table.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_state_fold(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var label: FixedArray[u8,48]=fixed_new()
+  let key=b"border-top-color"
+  let implied=input.tail(4)
+  var flags=as_u32(input[0])
+  let phase=as_u32(input[1])
+  var prior: u32=0
+  if input[2]==1: prior=1
+  var source=cl_styles_state_under(key:, implied:, previous: prior, found: CL_NONE)
+  if (source==0)!=(expected[0]==1): return false
+  if source==0:
+    var found: u32=0
+    if input[2]<=2: found=1
+    source=cl_styles_state_under(key:, implied:, previous: prior, found:)
+  let kind=as_u32(source>>32)
+  if kind!=as_u32(expected[1]): return false
+  if kind<=2 and as_u32(source)!=1: return false
+  if kind>2: flags=flags&46
+  if kind==3 and as_u32(source)!=3: return false
+  if kind==4:
+    if as_u32(source)!=0: return false
+    flags=flags&59
+  let row=b"border-color"
+  var action=cl_styles_state_source(row:, phase:, flags:, reply: 0, edit label: label.as_mut_slice())
+  let size=as_u32(action>>32)
+  if size!=expected.len-3: return false
+  if size!=0:
+    if not cl_same(a: label.as_slice().take(size), b: expected.tail(3)): return false
+    action=cl_styles_state_source(row:, phase:, flags:, reply: 2-as_u32(input[3]), edit label: label.as_mut_slice())
+  return action==as_u64(expected[2])
+
+pub fn test_cl_styles_state_fold_errors() -> bool:
+  facets no_gc, fuel
+  var label: FixedArray[u8,8]=fixed_new()
+  if cl_styles_state_under(key: b"x", implied: b"bad", previous: 0, found: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_state_source(row: b"x", phase: 1, flags: 40, reply: 0, edit label: label.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_state_source(row: b"", phase: 0, flags: 0, reply: 0, edit label: label.as_mut_slice())==CL_TAGS_BAD

@@ -95,8 +95,16 @@ pub struct PilotState<'a> {
     pub(crate) last_trap_site: Option<u32>,
 }
 
-/// Mutable view alias provenance (`derived_local -> (root_local, byte/elem offset, len)`).
-pub(crate) type ViewAliasMap = BTreeMap<LocalId, (LocalId, usize, usize)>;
+// @ref LLP 0043.014#execution-and-proof — a window points to its
+// immediate parent. Only the final edge can project a record field.
+#[derive(Clone, Copy)]
+pub(crate) struct ViewParent {
+    parent: LocalId,
+    field: Option<u32>,
+    offset: usize,
+    len: usize,
+}
+pub(crate) type ViewAliasMap = BTreeMap<LocalId, ViewParent>;
 
 impl<'a> PilotState<'a> {
     pub fn new(module: &'a IrModule, fuel_budget: u64) -> Self {
@@ -286,10 +294,6 @@ impl<'a> PilotState<'a> {
         res
     }
 
-    fn sync_view_to_root(view: LocalId, env: &mut [Val], aliases: &ViewAliasMap) {
-        slice_views::writeback(view, env, aliases, None);
-    }
-
     pub(crate) fn charge_fuel(&mut self) -> Result<(), PilotTrap> {
         if self.fuel_left == 0 {
             return Err(PilotTrap::FuelExhausted);
@@ -354,7 +358,15 @@ impl<'a> PilotState<'a> {
                                 Val::Slice(v) => v.len(),
                                 _ => 0,
                             };
-                            aliases.insert(*dst, (*src, 0, slen));
+                            aliases.insert(
+                                *dst,
+                                ViewParent {
+                                    parent: *src,
+                                    field: None,
+                                    offset: 0,
+                                    len: slen,
+                                },
+                            );
                         }
                     } else {
                         aliases.remove(dst);
@@ -465,7 +477,7 @@ impl<'a> PilotState<'a> {
                         }
                         _ => unreachable!(),
                     }
-                    slice_views::writeback(*slice, env, aliases, Some(idx as usize));
+                    slice_views::writeback(*slice, f, env, aliases, Some(idx as usize))?;
                 }
                 IrStmt::SliceTail {
                     dst,
@@ -491,7 +503,15 @@ impl<'a> PilotState<'a> {
                     })?;
                     if *writable {
                         let len = value.slice().unwrap().len();
-                        aliases.insert(*dst, (*slice, if tail { at as usize } else { 0 }, len));
+                        aliases.insert(
+                            *dst,
+                            ViewParent {
+                                parent: *slice,
+                                field: None,
+                                offset: if tail { at as usize } else { 0 },
+                                len,
+                            },
+                        );
                     } else {
                         aliases.remove(dst);
                     }
@@ -510,7 +530,15 @@ impl<'a> PilotState<'a> {
                     }
                     env[dst.0 as usize] = Val::Bytes(bytes);
                     if *writable {
-                        aliases.insert(*dst, (*arena, 0, len));
+                        aliases.insert(
+                            *dst,
+                            ViewParent {
+                                parent: *arena,
+                                field: None,
+                                offset: 0,
+                                len,
+                            },
+                        );
                     } else {
                         aliases.remove(dst);
                     }
@@ -518,17 +546,31 @@ impl<'a> PilotState<'a> {
                 IrStmt::FixedAsSlice {
                     dst,
                     array,
+                    field,
                     writable,
                     ..
                 } => {
-                    env[array.0 as usize].share();
-                    let len = env[array.0 as usize]
-                        .slice()
-                        .ok_or_else(|| PilotTrap::Unsupported("expected a fixed array".into()))?
-                        .len();
-                    env[dst.0 as usize] = env[array.0 as usize].clone();
+                    let invalid =
+                        || PilotTrap::Unsupported("invalid fixed array projection".into());
+                    let len = s
+                        .fixed_view_len(&f.locals, &self.module.records)
+                        .ok_or_else(invalid)? as usize;
+                    let value = slice_views::project(&mut env[array.0 as usize], *field)?;
+                    if value.slice().is_none_or(|v| v.len() != len) {
+                        return Err(invalid());
+                    }
+                    value.share();
+                    env[dst.0 as usize] = value.clone();
                     if *writable {
-                        aliases.insert(*dst, (*array, 0, len));
+                        aliases.insert(
+                            *dst,
+                            ViewParent {
+                                parent: *array,
+                                field: *field,
+                                offset: 0,
+                                len,
+                            },
+                        );
                     } else {
                         aliases.remove(dst);
                     }

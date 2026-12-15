@@ -15,7 +15,12 @@ cmd = ('if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; '
        'then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/group.py ' + group.name + ' mutate')
 modules = {p.stem: p for p in sorted(group.glob("*.lsrk"))}
 subset = set(sys.argv[2:]) or set(modules)
-if subset == {"collect"}:
+recorded = subset == {"recorded"}
+if recorded:
+    with (group / "oracle/mutation-audit.tsv").open() as stream:
+        saved = list(csv.DictReader(stream, delimiter="\t"))
+    assert set(row["file"] for row in saved) == set(map(str, modules.values()))
+if recorded or subset == {"collect"}:
     subset = set()
 assert subset <= modules.keys(), subset - modules.keys()
 
@@ -36,18 +41,23 @@ counts = {}
 for name, path in modules.items():
     if subset and name not in subset:
         continue
-    with (out / (name + ".tsv")).open() as stream:
-        cases = list(csv.DictReader(stream, delimiter="\t"))
+    if recorded:
+        cases = [row for row in saved if row["file"] == str(path)]
+    else:
+        with (out / (name + ".tsv")).open() as stream:
+            cases = list(csv.DictReader(stream, delimiter="\t"))
     assert 0 < len(cases) <= 40
     lines = path.read_text().splitlines()
     for row in cases:
         assert row["file"] == str(path)
         assert lines[int(row["line"])-1].strip() == row["source"].strip()
         assert row["result"] in ("refused", "SURVIVED"), row
-        del row["seconds"]
+        if not recorded:
+            del row["seconds"]
     counts[str(path)] = dict(Counter(r["result"] for r in cases))
     rows.extend(cases)
-print(counts, flush=True)
+if not recorded:
+    print(counts, flush=True)
 
 
 def key(row):
@@ -62,7 +72,14 @@ if why.exists():
         expected.update(key(r) for r in csv.DictReader(stream, delimiter="\t")
                         if r["reason"].strip() and r["file"] in counts)
 assert actual == expected, (actual - expected, expected - actual)
-if len(counts) == len(modules):
+if recorded:
+    import hashlib
+    assert counts == json.loads((group / "oracle/mutation-audit.json").read_text())
+    print(json.dumps(dict(command=f"./{group}/check.sh audit", seeded=len(rows),
+                          refused=sum(r["result"] == "refused" for r in rows),
+                          equivalent=sum(actual.values()),
+                          table_sha256=hashlib.sha256((group / "oracle/mutation-audit.tsv").read_bytes()).hexdigest())))
+elif len(counts) == len(modules):
     with open(group / "oracle/mutation-audit.tsv", "w") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0], delimiter="\t", lineterminator="\n")
         writer.writeheader()

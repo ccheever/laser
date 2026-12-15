@@ -1,0 +1,2 @@
+file	line	mutation	reason
+schema.lsrk	38	kind>=32 to kind>32	List types set bit 32 on a nonzero element type. No type has code 32. Replaced range comparison with list bit test.

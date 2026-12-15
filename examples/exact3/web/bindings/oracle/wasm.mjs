@@ -1,6 +1,11 @@
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
-const {instance:{exports:k}} = await WebAssembly.instantiate(readFileSync(process.argv[2]))
+const {instance:{exports:abi}} = await WebAssembly.instantiate(readFileSync(process.argv[2]))
+const k={...abi}
+if (process.argv[3]) {
+    if (typeof k[process.argv[3]]!=="function") throw Error(process.argv[3])
+    k[process.argv[3]]=()=>0
+}
 const scratch=k.memory.grow(4)*65536
 const rows=JSON.parse(readFileSync("oracle/vectors.json"))
 let calls=0
@@ -53,7 +58,7 @@ function query(name,args,expected,type="bool") {
     const ram=Buffer.from(k.memory.buffer)
     let desc=scratch, start=scratch+128
     const params=args.map(a=>{
-        if (typeof a==="number") return a
+        if (typeof a==="number"||typeof a==="bigint") return a
         const d=desc
         desc+=8
         ram.writeUInt32LE(start,d)
@@ -63,7 +68,7 @@ function query(name,args,expected,type="bool") {
         start+=(buf.length+7)&~7
         return d
     })
-    const out=scratch+80
+    const out=scratch+104
     ram.fill(255,out,out+8)
     assert.equal(k['laser_web_'+name](...params,out),0,name)
     const value=type==="bool"?ram[out]:type==="i64"?Number(ram.readBigInt64LE(out)):type==="u64"?Number(ram.readBigUInt64LE(out)):ram.readUInt32LE(out)
@@ -72,7 +77,7 @@ function query(name,args,expected,type="bool") {
 }
 const bytes=a=>new Uint8Array(a)
 const words=a=>new Uint32Array(a.flat())
-for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.json"))) {
+for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/queries.json"))) {
     if (op===0) query('bindings_style',[arg,1,1],value,'u32')
     if (op===1) query('bindings_pure',[arg],value)
     if (op===2) {
@@ -81,6 +86,54 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
     if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===18) query('bindings_selection',[arg,...a.map(words)],value,'u32')
+    if (op===19) query('bindings_dead_arm',[arg,...a,b],value)
+    if (op===16) query('bindings_style_action',[arg,a],value,'u32')
+    if (op===17) query('bindings_css',[bytes(Buffer.from(a))],value,'u32')
+    if (op===13) query('bindings_passive',[arg,...a.map(bytes),...b.map(words)],value)
+    if (op===14) {
+        const fields=[arg,bytes(Buffer.from(a)),bytes(Buffer.from(b))]
+        query('bindings_row_action',[0,...fields],value,'u32')
+        if(value) query('bindings_row_action',[1,...fields],direct,'u32')
+    }
+    if (op===15) {
+        const src=[new BigUint64Array(a.map(BigInt)),...b.map(s=>bytes(Buffer.from(s)))]
+        const offset=src.reduce((n,row)=>n+((row.byteLength+7)&~7),scratch+128)
+        const answer=Buffer.from(value)
+        for (const size of [answer.length-1,answer.length]) {
+            query('bindings_row',[BigInt(arg),+direct,...src,bytes(size)],size<answer.length?-1:size,'i64')
+            if (size===answer.length) assert.deepEqual(Buffer.from(k.memory.buffer).subarray(offset,offset+size),answer)
+        }
+    }
+    if (op===12) {
+        query('bindings_visit_answer',[bytes(a),bytes(b),words(direct),arg,bytes(Buffer.from(key)),
+            new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
+    }
+    if (op===11) {
+        const src=[bytes(a),bytes(b),words(direct),new Uint32Array(512),new BigUint64Array(512),
+            new Uint32Array(1024),bytes(1024),bytes(1024),new Uint32Array(1024),bytes(1024),bytes(1024)]
+        const offset=src.reduce((n,row)=>n+((row.byteLength+7)&~7),scratch+128)
+        for (const size of value.length?[value.length-1,value.length]:[0]) {
+            query('bindings_constant',[...src,bytes(size)],size<value.length?-1:size,'i64')
+            if (size===value.length) assert.deepEqual(Buffer.from(k.memory.buffer).subarray(offset,offset+size),Buffer.from(value))
+        }
+    }
+    if (op===10) {
+        const [slot,bits,css,ends]=b
+        a.forEach((idx,i)=>query('bindings_stop_request',[arg,i],idx,'u32'))
+        if (value.Ok!==undefined) {
+            query('bindings_stop_request',[arg,arg],0xffffffff,'u32')
+            const expected=Buffer.from(value.Ok)
+            const src=[bytes(Buffer.from(slot)),new BigUint64Array(bits.map(BigInt)),bytes(Buffer.from(css)),words(ends)]
+            const offset=src.reduce((n,row)=>n+((row.byteLength+7)&~7),scratch+128)
+            for (const size of [expected.length,expected.length-1]) {
+                const out=new Uint8Array(size).fill(0xa5)
+                query('bindings_print',[...src,out],size<expected.length?-1:size,'i64')
+                const after=Buffer.from(k.memory.buffer)
+                assert.deepEqual(after.subarray(offset,offset+size),size<expected.length?Buffer.from(out):expected)
+            }
+        } else assert.equal(a.length,ends.length+1)
+    }
     if (op===9) {
         const offset=a.reduce((n,row)=>n+((row.length+1)&~1)*4,scratch+128)
         for (const size of value?[value-1,value]:[0]) {
@@ -91,6 +144,7 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===8) {
         const ram=Buffer.from(k.memory.buffer)
+        query('bindings_stop_filter',[-arg,+a],value?(-arg>>>0):0,'u32')
         const output=scratch+128
         ram.writeUInt32LE(output,scratch)
         ram.writeUInt32LE(value,scratch+4)
@@ -104,6 +158,12 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
         query('bindings_visit_name',[bytes(a),words([2,1]),words(b),arg],direct,'u64')
     }
     if (op===6) {
+        const count=(a.length-1)/3
+        const verdict=value?-value:b.length
+        const first=arg||!count?verdict:-10
+        for (const [len,expected] of [[0,first],[1,first===-10?(value===6?-6:-11):first],[a.length,verdict]]) {
+            query('bindings_stop_next',[arg,count,new BigUint64Array(a.slice(0,len).map(BigInt)),new BigUint64Array(16)],expected>>>0,'u32')
+        }
         const ram=Buffer.from(k.memory.buffer)
         const values=a.map(BigInt)
         const input=scratch+128
@@ -126,4 +186,11 @@ if (k.laser_web_bindings_private) query('bindings_private',[],1)
 if (k.laser_web_bindings_invalid_queries) query("bindings_invalid_queries",[],1)
 if (k.laser_web_bindings_private_stops) query("bindings_private_stops",[],1)
 if (k.laser_web_bindings_private_slots) query("bindings_private_slots",[],1)
+if (k.laser_web_bindings_invalid_print) query("bindings_invalid_print",[],1)
+if (k.laser_web_bindings_private_runtime) query("bindings_private_runtime",[],1)
+if (k.laser_web_bindings_compiler_cases) query("bindings_compiler_cases",[],1)
+if (k.laser_web_bindings_private_constants) query("bindings_private_constants",[],1)
+if (k.laser_web_bindings_private_rows) query("bindings_private_rows",[],1)
+if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_selection_limits) query("bindings_selection_limits",[],1)
+if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_visit_limits) query("bindings_visit_limits",[],1)
 console.log(calls)

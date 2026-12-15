@@ -36,6 +36,21 @@ pub(super) fn probe_visits(out: &mut Vec<serde_json::Value>) {
         }
     }
     for code in exprs {
+        if code.len() == 13 && code[0] == 10 && code[4] == 1 && code[7..11] == name.to_le_bytes() {
+            let c = Code {
+                offset: 0,
+                len: code.len() as u32,
+            };
+            compiled.code = code.clone().into();
+            let plan = Plan::new(&compiled);
+            let (p, rows) = super::bindings_probe::constant_inputs(&plan, c);
+            for depth in [0, 1, 65536] {
+                for key in [plan.str(exact_plan::StrId(name)), "", "🚀"] {
+                    let answer = visit_answer(&plan, c, depth, key).map_or(0, |v| 1 + v as u32);
+                    out.push(serde_json::json!([12, depth, code, p, answer, rows, key]));
+                }
+            }
+        }
         let c = Code {
             offset: 0,
             len: code.len() as u32,
@@ -56,4 +71,41 @@ pub(super) fn probe_visits(out: &mut Vec<serde_json::Value>) {
             ]));
         }
     }
+}
+
+#[cfg(test)]
+pub(super) fn generated_visit(
+    plan: &Plan,
+    c: Code,
+    scope: &Scope,
+    routes: &[u32],
+    v: u32,
+    i: usize,
+) {
+    use crate::web_k as k;
+    let visit = RegionsId(v);
+    let data = plan.code(c);
+    let guard = name_guard(plan, c, scope, visit).map_or(-1, |d| d as i64);
+    let named = visit_name(plan, c, scope, visit).map_or(0, |(d, s)| {
+        let id = *routes
+            .iter()
+            .find(|&&id| crate::resource::quote(plan.str(exact_plan::StrId(id))) == s)
+            .unwrap();
+        ((d + 1) << 32) | id as u64
+    });
+    assert_eq!(
+        k::web_bindings_name_guard(data, &[2, 1], v).unwrap(),
+        guard,
+        "{i}: {data:?}"
+    );
+    assert_eq!(
+        k::web_bindings_visit_name(data, &[2, 1], routes, v).unwrap(),
+        named,
+        "{i}: {data:?}"
+    );
+}
+
+#[cfg(test)]
+pub(super) fn generated_answer(plan: &Plan, code: Code, depth: usize, name: &str) -> i32 {
+    visit_answer(plan, code, depth, name).map_or(0, |v| 1 + v as i32)
 }

@@ -1,0 +1,23 @@
+   Compiling exact-svg-parse v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/svg-parse)
+   Compiling contract-lower v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/contract/lower)
+   Compiling exact-diag v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/diag)
+   Compiling exact-kernel-style v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/kernel/style)
+   Compiling exact-session-host v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/session/host)
+   Compiling exact-svg-file v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/host/svg-file)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/plan/kernel-helpers)
+   Compiling exact-core-link v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/engine/core-link)
+   Compiling exact-op v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/cli/op)
+   Compiling contract v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/contract/cli)
+   Compiling exact-core-engine v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/engine/core-engine)
+   Compiling exact-style v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/engine/style)
+   Compiling exact-static-web v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/web)
+error[E0463]: can't find crate for `viewport_abi`
+ --> web/src/vp.rs:1:1
+  |
+1 | pub(crate) extern crate viewport_abi as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `exact-static-web` (lib test) due to 1 previous error

@@ -14,7 +14,7 @@ def check(abi, crate, ws, cargo, run, section):
     def instrument(match):
         f=match[1]
         if f not in functions: return match[0]
-        value={"oa_expiry":"23","oa_http_result":"20","oa_revision":"2","oa_open":"4"}.get(f,"Default::default()")
+        value={"oa_expiry":"23","oa_http_result":"20","oa_revision":"2","oa_open":"4","oa_endpoints":"4"}.get(f,"Default::default()")
         return match[0]+f'\n    if std::env::var("OA_SKIP").as_deref()==Ok("{f}") {{ return Ok({value}); }}'
     # Prefer a small, unchanged test that inspects the specific operation.
     filters={
@@ -28,6 +28,11 @@ def check(abi, crate, ws, cargo, run, section):
         "oa_post_plan":"a_refresh_rotates_the_pair_and_keeps_the_login",
         "oa_stamp":"header_refuses_access_at_expiry_after_relaunch",
         "oa_refusal":"seeded_an_array_naming_invalid_grant_signs_out",
+    }
+    # Reproduce the two plausible Rust substitutes from the independent audit.
+    substitutes={
+        "callback_scheme": ("return raw.split_once(':').map(|(scheme,_)| scheme.to_ascii_lowercase()).ok_or(invalid(4));","public_probe"),
+        "refusal": ("return AuthError::TokenHttp(status);","only_invalid_grant_signs_out_and_any_other_refusal_keeps_the_token"),
     }
     probe=crate/"tests/adapter_probe.rs"
     assert not probe.exists()
@@ -45,7 +50,10 @@ def check(abi, crate, ws, cargo, run, section):
                 line=recorded[dest].count("\n",0,match.start())+1
                 key=f"{path.name}:{line}:{match[1]}"
                 expected.append(key)
-                return match[0]+f' eprintln!("OA_ENTRY {key}"); '
+                fault=""
+                if match[1] in substitutes:
+                    fault=f' if std::env::var("OA_REPLACE").as_deref()==Ok("{match[1]}") {{ {substitutes[match[1]][0]} }} '
+                return match[0]+f' eprintln!("OA_ENTRY {key}"); '+fault
             dest.write_text(re.sub(r"pub fn (\w+)\([^{]+?\{",mark,recorded[dest]))
         calls=run("cargo","test",*cargo,"-p","exact-apple-auth","--tests","--","--nocapture","--test-threads=2",cwd=ws)
         missed=[key for key in expected if "OA_ENTRY "+key not in calls]
@@ -66,17 +74,18 @@ def check(abi, crate, ws, cargo, run, section):
         for exe in bins:
             names=subprocess.check_output([exe,"--list"],text=True,cwd=ws)
             for case in re.findall(r"^(.+): test$",names,re.M): tests[case]=exe
-        rejected={}
-        for f in sorted(functions):
-            suffix=filters.get(f,"public_probe")
+        def control(f,suffix,variable):
+
             case,=[name for name in tests if name.endswith(suffix)]
             cmd=[tests[case],case,"--exact"]
             for skip in ("",f):
-                result=subprocess.run(cmd,env=dict(os.environ,OA_SKIP=skip),cwd=ws,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
+                result=subprocess.run(cmd,env={**os.environ,"OA_SKIP":"","OA_REPLACE":"",variable:skip},cwd=ws,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
                 required="1 failed" if skip else "1 passed"
                 assert required in result.stdout and bool(result.returncode)==bool(skip),(f,case,result.stdout[-1000:])
-            rejected[f]=case
-            print("bypass refused",f,case,flush=True)
+            print(variable,"refused",f,case,flush=True)
+            return case
+        rejected={f:control(f,filters.get(f,"public_probe"),"OA_SKIP") for f in sorted(functions)}
+        section["adapter_replacements"]={f:control(f,suffix,"OA_REPLACE") for f,(_,suffix) in substitutes.items()}
         section["bypasses"]=rejected
         section["bypass_rejected"]=set(rejected)==functions
     finally:

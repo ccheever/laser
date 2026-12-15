@@ -1,0 +1,74 @@
+// The caller owns the stack and return addresses. Yield one emission at
+// a time. On a storage request retry the same instruction without
+// spending its step. A refused emission terminates the caller's run.
+const CORE_VM_EMIT: u32=35
+const CORE_VM_STACK: u32=36
+const CORE_VM_CALLS: u32=37
+
+@export_abi
+pub fn core_vm_divide(lhs, rhs: u64, edit result: Slice[u64]) -> u32:
+	if rhs==0: return CORE_DIV_BY_ZERO
+	if lhs==0x8000000000000000 and rhs==0xffffffffffffffff: return CORE_INTEGER_OVERFLOW
+	if result.len==0: return CORE_OUT_OF_BOUNDS
+	result[0]=as_u64(as_i64(lhs)/as_i64(rhs))
+	return CORE_OK
+
+// State words contain pc, remaining steps, stack length, return depth,
+// and the node to emit. Stack pairs contain a tag and a value. Text
+// values are constant indices, so the host can lend their original bytes.
+@export_abi
+pub fn core_vm_continue(code: Slice[u8], nodes: u32, constants: Slice[u32], arithmetic: bool, stack_limit, depth_limit: u64, edit state: Slice[u32], edit stack: Slice[u64], edit calls: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<5 or constants.len%3!=0 or code.len%5!=0: return CORE_INVALID_PLAN
+	if state[2]>stack.len/2 or state[3]>calls.len: return CORE_INVALID_PLAN
+	let end=code.len/5
+	while state[0]<end:
+		if state[1]==0: return CORE_STEP_BUDGET_EXCEEDED
+		let at=state[0]*5
+		let op=as_u32(code[at])
+		let arg=code.read_u32_le(at+1)
+		if op>4 or (not arithmetic and op>=2): return CORE_UNSUPPORTED_OPCODE
+		let size=state[2]
+		let depth=state[3]
+		if op==0:
+			if arg>=constants.len/3: return CORE_OUT_OF_BOUNDS
+			if as_u64(size)>=stack_limit: return CORE_ALLOCATION_REFUSED
+			if size>=stack.len/2: return CORE_VM_STACK
+		if op==3:
+			if as_u64(depth)>=depth_limit: return CORE_DEPTH_BUDGET_EXCEEDED
+			if depth>=calls.len: return CORE_VM_CALLS
+		state[0]+=1
+		state[1]-=1
+		if op==0:
+			let tag=constants[arg*3]
+			stack[size*2]=as_u64(tag)
+			if tag==1: stack[size*2+1]=as_u64(arg)
+			else: stack[size*2+1]=as_u64(constants[arg*3+1])|(as_u64(constants[arg*3+2])<<32)
+			state[2]+=1
+		if op==1:
+			if arg>=nodes: return CORE_OUT_OF_BOUNDS
+			if size==0: return CORE_STACK_UNDERFLOW
+			if stack[size*2-2]!=1: return CORE_TYPE_MISMATCH
+			state[2]-=1
+			state[4]=arg
+			return CORE_VM_EMIT
+		if op==2:
+			if size==0: return CORE_STACK_UNDERFLOW
+			if stack[size*2-2]!=2: return CORE_TYPE_MISMATCH
+			if size==1: return CORE_STACK_UNDERFLOW
+			if stack[size*2-4]!=2: return CORE_TYPE_MISMATCH
+			var quotient: FixedArray[u64, 1]=fixed_new()
+			let status=core_vm_divide(lhs: stack[size*2-3], rhs: stack[size*2-1], edit result: quotient.as_mut_slice())
+			if status!=0: return status
+			stack[size*2-3]=quotient[0]
+			state[2]-=1
+		if op==3:
+			calls[depth]=state[0]
+			state[3]+=1
+			state[0]=arg
+		if op==4:
+			if depth==0: return CORE_STACK_UNDERFLOW
+			state[3]-=1
+			state[0]=calls[depth-1]
+	if state[3]!=0: return CORE_OUT_OF_BOUNDS
+	return CORE_OK

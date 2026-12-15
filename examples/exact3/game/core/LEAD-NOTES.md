@@ -873,3 +873,188 @@ detected the compiler change again. The lead base passed twelve
 three-arm tests and compared 237,984 Wasm calls. The integrated
 core suite passed 887 tests with 19 ignored and Drift passed 16.
 The aggregate has no new receipt.
+
+## 16:18 UTC
+
+The upstream tip remained 49a000de2. No new requests arrived.
+
+### World
+
+The joined build at e2a12ec7f stopped at oracle/join.py:80.
+
+```
+ValueError: duplicate gc_twin_present in world/dense/ordinary.lsrk and world/dense/readers.lsrk
+```
+
+06c95271d keeps the reader name and uses gc_twin_publish_shown
+for the new publication. The corrected join passed the declaration
+scan. The 12:38 World group run completed on 9d7587d8. Its receipt
+belongs to the earlier 2f09adfe2 source.
+
+### Pages
+
+The 12:58 snapshot at faa7a4cae predates the separate prefix.
+Its unprefixed projection still failed in the native link.
+
+```
+rust-lld: error: duplicate symbol: laser_gd_decimal
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+```
+
+Keep the merged gc_projection_ prefix. The pending confirmation
+needs a snapshot that includes it.
+
+The 12:58 Pages check subsequently reached the same receipt check.
+
+```
+File "pages/oracle/evidence.py", line 57, in <module>
+  assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+The debug Core link also reported duplicate laser_gd_hex16 and
+laser_gd_utf8. The request above still applies. Confirmation needs
+the new projection and both debug and release links.
+
+### World
+
+The corrected 06c95271d join passed on both targets with 193
+sources and 6,600 of 11,992 checks approved. Wasm used 785,427
+bytes. The 12:38 Pose check passed 238 blocks and 54 mutations,
+then 887 Core tests with 19 ignored and 16 Drift tests.
+
+## 16:38 UTC
+
+Merged 74a884c05 at c1139142e. Events and Archives changed.
+No new shared type request landed.
+
+### Schema
+
+The 13:18 snapshot at d07548364 failed in my isolated checkout.
+
+```
+File "schema/oracle/audit.py", line 37, in fixtures
+FileNotFoundError: [Errno 2] No such file or directory: 'snapshot.XXXYYYUqc/data/types.lsrk'
+```
+
+I restored game/data and base/snapshot at the respective revisions.
+Private fixture assembly now passes for all ten affected snapshots.
+I am rerunning Schema separately. No group change is needed for
+this path failure.
+
+### World
+
+The 14:43 snapshot at b7979ac57 passed the group check. It includes
+the complete scratch boundary fixture. The aggregate now contains
+26 complete, 49 partial, 79 replayed and 12 untouched files.
+
+### Pages
+
+The 13:18 snapshot at d07548364 is also older than the projection
+prefix. Its first errors include the following.
+
+```
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (example "kinematic_bench") due to 1 previous error
+```
+
+Keep the merged prefix on the Store projection and the debug and
+release link checks for both packages.
+
+The 13:18 run ended at pages/oracle/evidence.py line 57 with
+AssertionError on len(names)==54 and set(names)<=set(linked).
+The 16:38 production join passed both targets with 194 sources,
+6,642 of 12,077 sites approved and a 791,619-byte Wasm binary.
+
+### Schema replay after restoring game/data
+
+The 13:18 rerun now passed its Rust vector comparison. The
+subsequent command laser test replay.lsrk --target=native64
+returned 1 at schema/oracle/check.py line 83.
+
+```
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0107] unsupported call target in K
+[LSR0102] unknown K function `base_scalar`
+[LSR0102] unknown K function `base_format_width`
+[LSR0102] unknown K function `base_shortest`
+[LSR0105] integer literal -4 does not fit `u32`
+```
+
+Keep the provider update in the merged schema/oracle/audit.py.
+It includes escape.lsrk and the Base snapshot definitions. A
+rerun of this older fixture must use its own row vectors. The
+newer schema's rows change at byte 23,904 on line 71.
+
+Using the merged audit.py with the 13:18 generator, original
+schema source, Rust vectors and private assertions passed 180/180
+on all three arms. This confirms the provider change for that
+failure. The full historical run stays failed.
+
+### Content
+
+The 12:38 snapshot repeated the 12:18 failure. After 436 controls,
+mutant.lsrk passed 1/90. At content/oracle/replay.py line 52 the
+failed-set comparison raised `AssertionError: {82}`.
+
+Keep the intermediate count assertion in the merged
+content/oracle/limits.lsrk. I replayed test_gc_content_private_transport
+against the 12:38 original and its gc_look_rows_work_seed_82.
+The original passed 1/1 and the inverted decode branch failed
+0/1 on Native, ASan/UBSan and Pilot. The first call must leave
+nine decodes. Checking only the final count of ten missed the edit.
+
+### Looks
+
+12:38 reproduced the 12:18 failure on 9d7587d8. All 138 three-arm
+tests, 48 fixtures and 48 Wasm replays passed first. At
+instrumented.rs:3281:8 the call to looks_skip for gc_looks_declaration
+gave ``error[E0425]: cannot find function `looks_skip` in this scope``.
+The compiler reported 18 previous errors. Retain the qualification
+in looks/oracle/adapter/skip.py line 40 as requested above.
+
+## 17:18 UTC
+
+### Schema and Views
+
+Keep both dense sources in the production manifest. The World
+collision in 74a884c05 is fixed in 06c95271d. The private publisher
+and its callers now use gc_twin_publish_shown. Only the reader
+retains gc_twin_present. The 196-source join at 228042409 reached
+native verification with one declaration of each. Keep Store types
+and column_stats before Views and use the Frames definition of
+gc_frames_since. Schema's row plan stays local. A custom column
+reader must retain access to its original bytes.
+
+### Pages
+
+Accepted the explicit pin request. The parent and World both use
+K_PIN first and compare the actual compiler and Lean checker hashes
+again before publishing. Both shared Data files still match
+cbfeab835. Keep taking text and digest together from base/join.
+I verified both files again against that commit. Keep the two
+archive profiles, the projection prefix and the stock column check.
+
+### Looks
+
+Retain the split cleanup functions and super::looks_skip. The
+new log probe is in the production manifest. Readers should use
+gc_looks_cursor for checked addition. The 17:18 build first failed
+at the compiler switch. It reported cutpoint failures in
+gc_looks_index_run, gc_looks_index_settle and gc_looks_index_batch,
+alongside gc_twins_math_large_angle in World. The companion checker
+changed after the compiler. Hold changes to those functions pending
+the rerun with both installed.
+
+### Queue
+
+Keep the typed provider loan functions private to the group with
+the existing byte entry points. The Queue manifest follows Events
+and Content. The typed constructor and pinned charge contract
+requires no frozen declaration change.

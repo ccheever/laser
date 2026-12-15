@@ -9,7 +9,12 @@ The build joins [order](order) with unchanged dependency declarations.
 A host function named `mount` below is `sh_mount`. The interface uses
 u32 lengths and indices, u64 byte totals and identities, and byte slices
 for UTF-8. Span words contain the offset in the low half and the length
-in the high half. K writes private work buffers and returns status before
+in the high half. Before the adapter packs a span, `sh_extent` bounds
+its offset and remaining space separately, without summing two unchecked
+sizes. Oversize spans return BudgetExceeded on fallible wire paths.
+Infallible Rust convenience APIs have no error channel for a caller
+that exceeds the u32 slice ABI. The adapter checks the span and stops
+before packing it. K writes private work buffers and returns status before
 the caller publishes their contents. A trap discards unpublished work
 and leaves the charge unknown. Successful push frames preceding an error
 keep their progress.
@@ -40,7 +45,7 @@ below. The remaining Rust is detailed after the table.
 | build_widget_nodes, build_remote_nodes, commit_projected_scene | parent, fallback, read, show, node, find, series, commit, id, assign, arena | K stages visibility, attributes, removals and slot updates. Core owns the transaction and slot generations |
 | runtime WidgetRenderState, WidgetStepOutcome, WidgetRegion::new | render, mount and edit commands, Rust typed constructor | Region owns skeleton, graph, quota, slots and last projection |
 | WidgetRegion::mount_skeleton_frame, remount_preserving, set_cell, set_bool_cell, set_string_cell, press_node, lower_charts, evict_saving_snapshot | mount, edit_guard, edit, node, walk, lower_chart, release | Region publishes after commit. Failed edits restore graph state, unchanged values retain revision |
-| FilePoisonLedger::new, path, PoisonLedger::load, save | load, ledger_read, ledger_write, ledger_step, temp | Ledger owns path and write sequence. Platform performs requested open, read, write, sync, rename and cleanup |
+| FilePoisonLedger::new, path, PoisonLedger::load, save | load, ledger_read, ledger_write, ledger_step, temp | Rust stores the path and sequence. K advances the sequence. Platform performs requested open, read, write, sync, rename and cleanup |
 | WidgetHost::new, with_poison_ledger, with_quarantine_path, next_revision, acknowledge_committed_revision, acknowledge_and_bless | host, revision, ack | Host owns session, poison ledger, arena table and revision clock. Only acknowledged turns release settled outcomes |
 | remote_runtime ClientIslandInstance, KeepSnapshot, DispatchedServerAction, RemoteRegion::new, with_canonical_url | find, island, children, child, cursor, snapshot, dispatch, Rust constructor and URL storage | Region owns registrations, actions, canonical URL, slot map, live and staged skeletons, islands and decoder |
 | RemoteRegion::resume_cursor, begin_push_connection, reset_push_stream, cancel_stream | cursor, stream and frame | K owns generation floor, pending epoch, cancellation and resume sequence |
@@ -81,14 +86,21 @@ below. The remaining Rust is detailed after the table.
 
 Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 K_PIN, EXACT3_PIN and the pinned Rust toolchain in the port environment.
-Set RUST_TREE to the Exact3 export. From the lane after sourcing its
-environment, run these commands serially from the crate directory.
+Set RUST_TREE to the pinned Exact3 export. Run these commands serially
+from this directory.
 
 ```sh
-export RUST_TREE="$LANE_ROOT/rust"
 ./check.sh
 ./check.sh bench
 ```
+
+The full report is written to `$CARGO_TARGET_DIR/sh/evidence.json` and the
+benchmark report to `$CARGO_TARGET_DIR/sh/bench.json`. Other modes
+use `trial.json` there. The tracked reports are snapshots copied from
+successful runs. Running the check leaves the checkout untouched.
+The full report includes SHA-256 hashes of the joined K units and edge
+tests. The runner checks Rust file membership and newline counts and
+rejects duplicate rows elsewhere in the port.
 
 The full run compares fresh recording against committed vectors, checks
 vendor files, executes optimized, sanitizer and Pilot tests, requires
@@ -125,14 +137,14 @@ sample. [Raw samples](bench.json) include call overhead.
 
 ## Physical size
 
-The local implementation has 1919 K lines. The unchanged vendors contain
+The local implementation has 1934 K lines. The unchanged vendors contain
 8644 K lines. Generated bindings and the original Rust library are excluded.
 The counts below describe scaffolding only.
 
 | Area | Rust | Python | K | Other |
 |---|---:|---:|---:|---|
-| Host adapter including call audit | 1016 | 276 | 0 | Python includes inline Rust snippets |
-| Host recorder, replay, checks and benchmark | 602 | 333 | 1275 | 10 JavaScript and 13 shell lines |
+| Host adapter including call audit | 1060 | 276 | 0 | Python includes inline Rust snippets |
+| Host recorder, replay, checks and benchmark | 606 | 365 | 1426 | 10 JavaScript and 13 shell lines |
 | Vendored wire adapter | 1422 | 56 | 0 | Copied unchanged before scratch installation |
 
 The K harness count includes 509 vector lines. Mutation data, lockfiles,

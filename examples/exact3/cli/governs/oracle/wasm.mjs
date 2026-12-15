@@ -69,14 +69,16 @@ for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\
         }else{
             const ops=kind==="trace"?arg.ops:[[kind,arg]]
             let answer
-            for(const [command,x] of ops){
+            // An op may carry the files as they are when it runs (a third
+            // element); otherwise every op sees arg.files.
+            for(const [command,x,now] of ops){
                 let cmd=command, rc=0, input=json(x)
                 for(;;){
                     const [op,out]=step(cmd,rc,input)
                     assert(trace.length<200)
                     trace.push([cmd,rc,input.toString("hex"),op,out.toString("hex")])
                     if(!op){answer=JSON.parse(out);break}
-                    ;[rc,input]=host(arg.files,op,out.toString())
+                    ;[rc,input]=host(now??arg.files,op,out.toString())
                     cmd=0
                 }
             }
