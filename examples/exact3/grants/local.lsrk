@@ -1,0 +1,16 @@
+pub fn gr_is_service_type(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<7 or s.len>21 or s[0]!=95: return false
+	let n=s.len-5
+	if s[n]!=46 or s[n+1]!=95: return false
+	if not ((s[n+2]==116 and s[n+3]==99) or (s[n+2]==117 and s[n+3]==100)) or s[n+4]!=112: return false
+	var letter=false
+	var dash=true
+	for i in 1..<n:
+		let c=s[i]
+		if (c>=65 and c<=90) or (c>=97 and c<=122):
+			letter=true
+		else:
+			if (c<48 or c>57) and (c!=45 or dash): return false
+		dash=c==45
+	return letter and not dash

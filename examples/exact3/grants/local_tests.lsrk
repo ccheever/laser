@@ -1,0 +1,18 @@
+pub fn test_gr_service_type() -> bool:
+	facets no_gc, fuel
+	if not gr_is_service_type(b"_wled._tcp"): return false
+	if not gr_is_service_type(b"_http._tcp"): return false
+	if not gr_is_service_type(b"_exactlntest._tcp"): return false
+	if not gr_is_service_type(b"_a-b._udp"): return false
+	if not gr_is_service_type(b"_x1._tcp"): return false
+	if gr_is_service_type(b"_wled._sctp"): return false
+	if gr_is_service_type(b"wled._tcp"): return false
+	if gr_is_service_type(b"_._tcp"): return false
+	if gr_is_service_type(b"_abcdefghijklmnop._tcp"): return false
+	if gr_is_service_type(b"_-a._tcp"): return false
+	if gr_is_service_type(b"_a-._tcp"): return false
+	if gr_is_service_type(b"_a--b._tcp"): return false
+	if gr_is_service_type(b"_123._tcp"): return false
+	if gr_is_service_type(b"_wled._tcp.local"): return false
+	if gr_is_service_type(b"_we_ld._tcp"): return false
+	return true

@@ -1,6 +1,6 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 grants/src/lib.rs,1376,untouched,,,Rust reference
-grants/src/local.rs,190,untouched,,,Rust reference
+grants/src/local.rs,190,partial,local.lsrk,local_tests.lsrk + oracle,Address classification still in Rust
 grants/src/policy.rs,1094,untouched,,,Rust reference
 grants/src/policy_parse.rs,574,untouched,,,Rust reference
 grants/src/policy_tests.rs,517,untouched,,,Rust reference
