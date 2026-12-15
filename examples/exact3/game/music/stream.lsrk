@@ -105,6 +105,8 @@ fn game_music_scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], ed
 	facets no_gc
 	certify no_alloc, no_trap
 	var r=q
+	r.error=0
+	r.failed=0
 	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or frames>0x7fffffff or pcm.len!=tags.len*%2048:
 		r.error=1
 		return r
@@ -168,6 +170,8 @@ pub fn game_music_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], edit 
 	let first=as_u32(start>>10)
 	let last=as_u32((end-%1)>>10)
 	var r=q
+	r.error=0
+	r.failed=0
 	var at: u32=0
 	for turn in 0..<frames:
 		if at>=frames: break

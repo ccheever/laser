@@ -1,0 +1,54 @@
+# Music findings
+
+## What ran
+
+The instrumented caller preserves the four music tests and uses the
+unmodified music and audio libraries. A fifth test records seeded clock
+inputs. Captures include all six tracks as samples and encoded bytes,
+decoded samples, loop PCM, the real SFX bus, clipped samples, scheduler
+output, cursor, generation, missed frames, used slots, credit and next
+fetch. The checks written before the replay rule remain as private
+invariants and now also compare captured bytes.
+
+The 15 three-arm tests passed. Ten source mutations had to compile and
+cause a test failure. Native comparisons matched 100000 intervals, 24
+tracks, 1200 header probes, 7 invalid metadata inputs, 5120 queue
+operations and 2400 scheduler periods with mixes. Four original tests and
+26 audio-player tests passed with the music feature and the K adapter.
+Lean approved 419 of 496 native sites, leaving 77 residual. The portable
+suite passed 14 Wasm checks with 455 of 536 sites approved. A residual
+site still needs a runtime check.
+
+The first queue replay gave `FAIL test_music_underrun_wrap_and_overflow`
+and 12/13 passed. The early K case sought unnecessarily to frame zero
+and changed the generation. Aligning its input exposed the expected
+generation. Changing IMA step zero from 7 to 9 survived the five early
+checks. The recorded bytes now refuse it in test_music_vector_a.
+
+## Ownership and dependencies
+
+K allocates bounded PCM and tags for a session, chooses transitions,
+drops retired layers, admits each block and decodes before publishing.
+The native owned encoder exercises allocation refusal and retry. The
+Rust interface must preserve caller closures and Vec lifetimes. Its
+storage and callback bookkeeping are excluded from the port count.
+Session storage reserves the maximum for four queues, about 3 MiB even
+for a one-slot request. This trades space for a predictable bound. An
+8 MiB Wasm stack is selected for these tests. A dynamic Arena still
+fails to compile for Wasm. The native encoder rejects a result beyond the
+portable u32 slice limit.
+
+Tick is a local u64 projection of exact-game-core. The test tone uses
+the earlier K turn arithmetic with its license. The codec rounds the
+f32-scaled sample through f64. Update 1 permits integer records across
+native modules. Calls still take or return MusicHeader, MusicQueue and
+nested floating point records. The join keeps a single declaration per
+type. No numbered base snapshot replaces these operations.
+
+## One timing smoke run
+
+tick-frame-count used 1000000 ticks. Raw nanoseconds in execution order
+were Rust 2727041, K 2036083, K 2059750, Rust 2709833, Rust 2718917,
+K 2079416. Every sum was 367500000. The paired process reported 1966080
+bytes maximum RSS and 1278384 bytes peak footprint. These are process
+totals. The run predates compiler update 1 and covers the clock only.
