@@ -26,10 +26,23 @@ pub fn forma_edit_role(roles, name: Slice[u8]) -> u32:
 		if n>roles.len-i-5: return FORMA_SHORT
 		if forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start)):
 			if roles[i]==0:
-				if fallback==FORMA_SHORT: fallback=id
-				if start!=0: return id
+				if fallback==FORMA_SHORT: fallback=forma_edit_role_id(roles:, i:, id:, n:)
+				if start!=0: return fallback
 			else if start==0:
-				return id
+				return forma_edit_role_id(roles:, i:, id:, n:)
 		i+=n+5
 		id+=1
 	return fallback
+
+// The Rust key is the authored string. Two rows with the same spelling
+// and different system bits must address the same declaration chain.
+fn forma_edit_role_id(roles: Slice[u8], i, id, n: u32) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var index: u32=0
+	while at<i:
+		let size=roles.read_u32_le(at+1)
+		if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
+		at+=size+5
+		index+=1
+	return id

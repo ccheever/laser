@@ -9,7 +9,7 @@ group=Path('edit')
 local=group/'oracle'
 c.work=c.target_dir/'forma-group-edit'
 os.environ['CARGO_TARGET_DIR']=str(c.work/'cargo')
-c.abi=c.work/'abi'
+c.abi=c.work/('timing-abi' if sys.argv[1:]==['bench'] else 'abi')
 c.abi.mkdir(exist_ok=True,parents=True)
 report=c.report
 report['group']='edit'

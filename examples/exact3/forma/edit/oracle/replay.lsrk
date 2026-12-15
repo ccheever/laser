@@ -268,3 +268,13 @@ pub fn test_forma_edit_private_refusal() -> bool:
 		if forma_edit_refused(n: FORMA_SHORT, mode:, edit result: res.as_mut_slice())!=2: return false
 	if forma_edit_refused(n: FORMA_EDIT_RETRY, mode: 0, edit result: res.as_mut_slice())!=7: return false
 	return res[3]==0
+
+@export_abi
+pub fn test_forma_edit_shared_role_key() -> bool:
+	let roles=b"\x01\x05\x00\x00\x00label\x00\x05\x00\x00\x00label"
+	let swapped=b"\x00\x05\x00\x00\x00label\x01\x05\x00\x00\x00label"
+	if forma_edit_role(roles:, name: b"-exact-label")!=0: return false
+	if forma_edit_role(roles: swapped, name: b"label")!=0: return false
+	var err: FixedArray[u8,128]=fixed_new()
+	let names=b"\x05\x00\x00\x00label"
+	return forma_edit_lookup(names:, roles:, name: b"-exact-label", edit err: err.as_mut_slice())==0

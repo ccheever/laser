@@ -56,7 +56,7 @@ with `python3 oracle/production.py edit` without a Rust tree.
 The Rust adapter has 397 lines. Another 191 lines serialize the shared
 operation packet for both adapter and oracle. The Rust harvest and role
 probes have 631 lines, with 57 more for timing. The K replay harness
-has 270 lines. These counts exclude the lead's shared build machinery,
+has 280 lines. These counts exclude the lead's shared build machinery,
 the sibling projection codecs, generated bindings, generated test
 wrappers and copies of stock tests. None count as ported source.
 

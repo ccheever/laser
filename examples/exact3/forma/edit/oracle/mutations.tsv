@@ -26,3 +26,4 @@ loans	inverse_order	count-1-i	count-1
 params	condition_reuse	slots[slot]=0	slots[slot]=pair
 edit	private_refusal	if mode>=4: return 6	if mode>=5: return 6
 document	block_gaps	else if not forma_edit_blank(src:, r:):	else if true:
+roles	shared_role	return index	return id
