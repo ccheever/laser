@@ -16,7 +16,7 @@ def cases():
     packet=' '+json.dumps(request,ensure_ascii=False,separators=(',',':'))
     case=next(vectors.tests([(packet,st,reply)]))
     more=''.join(vectors.tests(invocation_cases(packets))).replace('test_mcp_', 'test_mcp_extra_invoke_')
-    return more+case.replace('test_mcp_0()', 'test_mcp_exact_query_page()')
+    return controls()+more+case.replace('test_mcp_0()', 'test_mcp_exact_query_page()')
 
 def invocation_cases(packets):
     # Distinguish the row and field quantities from each other and the
@@ -42,3 +42,66 @@ def invocation_cases(packets):
     reply=dict(id=3,jsonrpc='2.0',result=dict(content=[dict(text=compact(content),type='text')],
                                             isError=False,structuredContent=content))
     yield (' '+compact(v),st,compact(reply))
+
+def controls():
+    """Probe K-only state, validation and host transition boundaries."""
+    def as_json(value): return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False)
+    def arg(v): return vectors.literal(' '+as_json(v))
+    def test(name,expr):
+        return f'\npub fn test_{name}() -> bool:\n\tvar dst: FixedArray[u8,8192]=fixed_new()\n\treturn {expr}\n'
+    out=[]
+    def result(name, call, code):
+        out.append(test(name, f'({call}>>32)=={code}'))
+    def buffer(name,call,expected):
+        out.append(test(name,f'mcp_bytes(n: {call}, buf: dst.as_slice(), expected: {vectors.literal(expected)})'))
+    edit='edit dst: dst.as_mut_slice()'
+    for i,(args,stage,tag) in enumerate([
+        ([],0,2),(['dev-preflight'],0,2),(['dev-preflight','x','x'],0,2),
+        (['dev-preflight','--bad'],0,2),(['manifest'],0,2),(['manifest','--bad'],0,2),
+        (['manifest','x','--other'],0,2),(['manifest','x','--projection'],0,2),
+        (['manifest','x','--projection','--x'],0,2),(['manifest','x'],2,12),
+        (['manifest','x'],1,2),(['manifest','x'],3,20),
+        *[(['manifest','x','--projection',v],3,j) for j,v in enumerate('manifest public mcp webmcp apple android'.split(),20)],
+        (['manifest','x','--projection','other'],3,2)]):
+        result(f'cli_choice_{i}',f'mcp_cli(s: {arg([args,"x"])}, stage: {stage}, {edit})',tag)
+    messages=['error','cannot open workspace `x`: error','failed to compile `x`: error',
+              'failed to derive agent manifest: error','stdio error: error',
+              'failed to write output: error','failed to serialize JSON output: error']
+    for i,msg in enumerate(messages):
+        a=[2,10,12,15,16,18,17][i]
+        call=f'mcp_process(s: b"", action: {a}, yes: false, io_error: true, path: b"x", error: b"error", {edit})'
+        want=vectors.literal('exact-agent-mcp: '+msg)
+        out.append(test(f'cli_failure_{i}',f'mcp_check_action(value: {call}, expected: {want}, code: {1 if i in (4,5) else 2}, buf: dst.as_slice())'))
+    cfg=dict(a=None,c=None,d='user',l=[],m=dict(routes=[dict(pattern='/n/:id')]),o=[],q=[])
+    buffer('registry_new',f'mcp_catalog(s: {arg([None,"user",cfg["m"]])}, section: 0, {edit})',as_json(cfg))
+    for sec,key in enumerate('oqlc',1):
+        value=[1,2] if sec<4 else {'active_route':'/'}
+        buffer(f'registry_edit_{key}',f'mcp_catalog(s: {arg([value,cfg])}, section: {sec}, {edit})',as_json({**cfg,key:value}))
+    for i,(path,params,selection,code) in enumerate([
+        ('/n/a',{},[],0),('/n/',{},[],6),('/n',{},[],6),('/n/2/x',{},[],6),
+        ('/n/a#b',{},[],6),('/n/a?b',{},[],6),('//n/a',{},[],6),('/n/.',{},[],6),
+        ('/n/..',{},[],6),('/n/a',{'a':'x'*256},[],0),('/n/a',{'a':'x'*257},[],4),
+        ('/n/a',{'':'b'},[],4),('/n/a',{'a':'\x7f'},[],4),('/n/a',{'a':''},[],0),
+        ('/n/a',{},[''],4),('/n/a',{},['a']*64,0),('/n/a',{},['a']*65,3),
+        ('/n/a',{str(j):'v' for j in range(32)},[],0),('/n/a',{str(j):'v' for j in range(33)},[],2),
+        ('/n/a',{},['x'*256]*16,5)]):
+        ctx=dict(active_route=path,query_params=params,selection=selection)
+        result(f'context_{i}',f'mcp_context(s: {arg([ctx,cfg])}, epoch: 9, {edit})',code)
+    base=dict(name='beta',params=['id'],types=[1],reads=[7,0,7,1])
+    for i,(reg,q,code) in enumerate([
+        ({'name':' '},False,1),({'name':'a'},False,2),({'params':[]},False,3),
+        ({'params':['\t']},False,4),({'params':['id','id'],'types':[1,1]},False,5),
+        ({'route':'/n/:'},False,6),({'route':'/n/:key'},False,6),({'route':'/n/:id'},False,0),
+        ({'route':'/bad'},False,6),({'reads':[]},True,7),({},True,0)]):
+        catalog=dict(cfg,o=[{'name':'a'},{'name':'c'}])
+        value=arg([{**base,**reg},catalog])
+        result(f'register_{i}',f'mcp_register(s: {value}, query: {str(q).lower()}, {edit})',code)
+    for q in [True,False]:
+        key='q' if q else 'o'
+        catalog={**cfg,key:[{'name':'a'},{'name':'c'}]}
+        expected=as_json([{'name':'a'},{**base,'reads':[0,1,7]} if q else base,{'name':'c'}])
+        buffer('register_order_'+key,f'as_u32(mcp_register(s: {arg([base,catalog])}, query: {str(q).lower()}, {edit}))',expected)
+    labels=[[0,1,0,'a'],[1,1,2,'b'],[1,1,3,'c'],[1,2,2,'d'],[2,1,2,True]]
+    row=[1,1,2,'new']
+    buffer('label_replace',f'mcp_label(s: {arg([row,dict(cfg,l=labels)])}, {edit})',as_json([row,labels[0],*labels[2:]]))
+    return ''.join(out)

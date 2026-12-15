@@ -115,3 +115,9 @@ pub fn test_mcp_detail_recovery() -> bool:
 	let n=mcp_budget_detail(edit dst: dst.as_mut_slice(), at: 0, dim: 2, used: 1, limit: 2, requested: 3)
 	let expected=b"{\"dimension\":\"max_total_changed_rows\",\"limit\":2,\"recoverable\":true,\"remaining\":1,\"requested\":3,\"used\":1}"
 	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+fn mcp_bytes(n: u32, buf, expected: Slice[u8]) -> bool:
+	return n==expected.len and base_compare(a: buf.take(n), b: expected)==0
+
+fn mcp_check_action(value: u64, expected: Slice[u8], code: u32, buf: Slice[u8]) -> bool:
+	return as_u32(value>>32)==code and mcp_bytes(n: as_u32(value), buf:, expected:)
