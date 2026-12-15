@@ -6,7 +6,7 @@ if [[ -n "${LANE_ROOT:-}" ]]; then
 else
     export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
 fi
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${TMPDIR:-/tmp}/exact3-clocks-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export TMPDIR="$CARGO_TARGET_DIR/clocks"
 mkdir -p "$TMPDIR"

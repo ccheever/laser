@@ -217,3 +217,46 @@ pub fn test_cp_clocks_shrinking_timer() -> bool:
 	if cp_live_times_stage(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit effects: e.as_mut_slice(), at: 0.0, epoch: 0.0, offset: 0.0, changed: false)!=0 or a[11]!=1: return false
 	if cp_live_times_stage(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit effects: e.as_mut_slice(), at: 1000.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
 	return a[11]==1 and e[0]==1 and e[2]==3
+
+pub fn test_cp_clocks_effect_bounds() -> bool:
+	var a: FixedArray[u64, 14]=fixed_new()
+	var e: FixedArray[u64, 4]=fixed_new()
+	var q: FixedArray[u64, 5]=fixed_new()
+	a[0]=1
+	a[1]=7
+	e[0]=1
+	e[1]=7
+	e[2]=2
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice().take_mut(4), role: false, failed: false)!=10: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice().take(0), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice().take(3), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	if cp_clocks_advance(rows: a.as_slice().take(0), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	if cp_clocks_advance(rows: a.as_slice().take(13), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	q[0]=2
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	q[0]=0
+	q[1]=4
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	q[1]=0
+	e[3]=1
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	e[3]=0
+	e[1]=8
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	e[1]=7
+	a[10]=257
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	e[2]=3
+	a[9]=65
+	q[1]=1
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	q[1]=0
+	e[2]=0
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	e[2]=5
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=10: return false
+	e[2]=4
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=6: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=7: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=9: return false
+	return cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)==11
