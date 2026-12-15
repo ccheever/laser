@@ -4,7 +4,7 @@ Audit: `$LANE_ROOT/AUDIT.md`, compiler 2f0700f0, rustc 1.100.1.
 This response: compiler 335a4d45 (`$K_PIN`, update 6; the work began on
 9d7587d8 and updates 5 and 6 landed during it), rustc 1.100.1, Linux
 x86-64. Every count below comes from the committed `evidence.json`, made
-by `./check.sh` in a fresh `git clone` of 32b9eddac8 with no lane variable
+by `./check.sh` in a fresh `git clone` of ac2313d4f0 with no lane variable
 set (exit 0).
 
 ## Findings
