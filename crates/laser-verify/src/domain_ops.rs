@@ -64,8 +64,8 @@ impl VarMap {
         }
         let mut hot_ints = BTreeSet::new();
         let mut returns = Vec::new();
-        let mut ends = Vec::new();
-        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut ends, &mut |dst, callee| {
+        let mut spare = SpareSlots::default();
+        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut spare, &mut |dst, callee| {
             if callee.0 < f.id.0 && has_result(callee) {
                 returns.push(dst);
             }
@@ -104,7 +104,19 @@ impl VarMap {
         let fields = f.locals.iter().filter(|l| l.field_snapshot).map(|l| l.id);
         // @ref LLP 0041#counted-loop-expressions — an implicit end local,
         // including the result of an ordinary call, gets only spare slots.
-        for dst in returns.into_iter().chain(fields).chain(ends) {
+        // @ref LLP 0041#operand-order — a saved index must carry the
+        // proof of its checked calculation across the following load.
+        // Add compiler bindings last so user and result slots stay stable.
+        let saved = spare
+            .bindings
+            .into_iter()
+            .filter(|id| f.locals[id.0 as usize].is_temp);
+        for dst in returns
+            .into_iter()
+            .chain(fields)
+            .chain(spare.ends)
+            .chain(saved)
+        {
             if names.len() == MAX_PACK {
                 break;
             }
@@ -197,14 +209,21 @@ fn collect_expr_locals(e: &PureExpr, out: &mut BTreeSet<LocalId>) {
     }
 }
 
+#[derive(Default)]
+struct SpareSlots {
+    ends: Vec<LocalId>,
+    bindings: Vec<LocalId>,
+}
+
 fn collect_bounds_indexed_locals(
     stmts: &[IrStmt],
     out: &mut BTreeSet<LocalId>,
-    ends: &mut Vec<LocalId>,
+    spare: &mut SpareSlots,
     call: &mut impl FnMut(LocalId, FnId),
 ) {
     for s in stmts {
         match s {
+            IrStmt::Let { dst, .. } => spare.bindings.push(*dst),
             IrStmt::Call { dst: Some(dst), callee, .. } => call(*dst, *callee),
             IrStmt::SliceLoad { index, .. }
             | IrStmt::SliceStore { index, .. }
@@ -224,8 +243,8 @@ fn collect_bounds_indexed_locals(
                 if expr_mentions_len(cond) {
                     collect_expr_locals(cond, out);
                 }
-                collect_bounds_indexed_locals(then_body, out, ends, call);
-                collect_bounds_indexed_locals(else_body, out, ends, call);
+                collect_bounds_indexed_locals(then_body, out, spare, call);
+                collect_bounds_indexed_locals(else_body, out, spare, call);
             }
             IrStmt::ForCounted {
                 iv,
@@ -238,27 +257,27 @@ fn collect_bounds_indexed_locals(
                 collect_expr_locals(start, out);
                 collect_expr_locals(end, out);
                 if let PureExpr::Local(id, _, _) = end {
-                    ends.push(*id);
+                    spare.ends.push(*id);
                 }
-                collect_bounds_indexed_locals(body, out, ends, call);
+                collect_bounds_indexed_locals(body, out, spare, call);
             }
             IrStmt::While { cond, body, .. } => {
                 if expr_mentions_len(cond) {
                     collect_expr_locals(cond, out);
                 }
-                collect_bounds_indexed_locals(body, out, ends, call);
+                collect_bounds_indexed_locals(body, out, spare, call);
             }
-            IrStmt::WithLock { body, .. } => collect_bounds_indexed_locals(body, out, ends, call),
+            IrStmt::WithLock { body, .. } => collect_bounds_indexed_locals(body, out, spare, call),
             IrStmt::Match { arms, .. } => {
                 for a in arms {
-                    collect_bounds_indexed_locals(&a.body, out, ends, call);
+                    collect_bounds_indexed_locals(&a.body, out, spare, call);
                 }
             }
             IrStmt::SwitchInt { arms, default, .. } => {
                 for a in arms {
-                    collect_bounds_indexed_locals(&a.body, out, ends, call);
+                    collect_bounds_indexed_locals(&a.body, out, spare, call);
                 }
-                collect_bounds_indexed_locals(default, out, ends, call);
+                collect_bounds_indexed_locals(default, out, spare, call);
             }
             _ => {}
         }

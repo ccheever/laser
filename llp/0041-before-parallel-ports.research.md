@@ -642,3 +642,11 @@ can also trap before the later operand. The short-circuit path stays
 separate. [Tests](../crates/laser-cli/tests/outcomes/loans.rs) check
 the source answers on native, Pilot and Wasm. Agreement between these
 backends alone could not detect this bug.
+
+[observed] In the first workspace run, saving the checked index at+2
+before a load in [fragment_batch](../examples/fragment_batch.lsrk)
+cost a proof. The verifier omitted the temporary and Lean approved
+68/69 sites. Allocate temporary integer bindings only from remaining
+slots after lengths, named locals, results, fields and loop ends.
+The original test again proves 69/69 and rejects the shortened rows
+and weakened guard. No change to the 32-slot limit or Lean rules.
