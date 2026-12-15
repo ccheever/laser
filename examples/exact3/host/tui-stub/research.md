@@ -33,3 +33,24 @@ The linked unmodified package supplied 250 matching operations. The
 six tests passed all three arms and Wasm, and both deliberate mutations
 failed. Lean approved 10 of 21 production sites. Checks stay live on
 the other 11.
+
+[Raw baseline](bench.csv) for the ring at b71af7c28 on Linux x86-64.
+The median K arm took 11.602 ms versus 9.334 ms for stock and 11.055 ms
+for the second stock arm. The paired K changes ranged from −43.36% to
++139.39%. All child high water marks were 12 MiB, which can include
+the launching process. These measurements are too noisy to establish
+parity or isolate the cost of the ring. Keep shipping Rust.
+
+## Wake pipe
+
+The private module is compiled verbatim against a scripted rustix boundary.
+Real owned descriptors exercise Rust drop. The trace observes both flag
+reads and writes, including preserved bits, nonblocking setup failures,
+a signal byte of one, capacity 256, short and full reads, EOF, interruption,
+would-block and broken pipe. The trace checks the externally issued
+operations. The private K checks and replay also require reverse release
+after failed setup and field order on normal drop. The closure order itself
+is a K expectation until observed independently. No pending cursor or flag
+is shared between threads. The operation and previous result are sufficient
+to resume. The OS owns file descriptors. The adapter only invokes the
+requested calls and retains opaque descriptors and the first OS error.

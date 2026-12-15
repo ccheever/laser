@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 mod k {
-    use std::sync::Arc;
     use exact_tui_stub::reload::GenerationEntry;
+    use std::sync::Arc;
     include!(env!("TUI_ABI"));
     include!(env!("TUI_RING"));
 }
@@ -20,7 +20,7 @@ macro_rules! workload {
             for i in 0..n {
                 ring.push(i, plan.clone(), ibc.clone());
                 if i % 4 == 3 && ring.can_rollback() {
-                    let (g,p,b) = ring.pop_to_previous().unwrap();
+                    let (g, p, b) = ring.pop_to_previous().unwrap();
                     acc += g + u64::from(p[0]) + u64::from(b[0]);
                 }
                 acc += ring.current().unwrap().generation;
