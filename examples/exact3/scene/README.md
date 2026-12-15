@@ -135,3 +135,10 @@ per slot, stack space for max(slot count, dirty count) u32 values and
 one changed cell per non-root slot. A short loan returns u32::MAX
 before writes. Keep slots stable until removal. A snapshot integration
 must map arbitrary node IDs to these slots. The oracle uses identity slots.
+
+For native router selection, retain the visits and roots while the index
+is live. Pass zeroed or reusable caller storage to scene_positions. Its
+return value is the number of visits read or u64::MAX on a short loan or
+order overflow. The caller passes the resulting immutable slots with
+the same visits to scene_present. Its low word is order and its high
+word is the presented route. Missing selections preserve both words.

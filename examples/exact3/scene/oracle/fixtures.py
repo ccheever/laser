@@ -78,3 +78,8 @@ build=(src/"build.rs").read_text()
 Path("vectors.rs").write_text('#[path="'+str(src/'vector_build.rs')+'"] mod vector_build;\n'+
     build[build.index("fn omit(table"):build.index("fn with_typography(")]+
     build[build.index("fn add_typography("):build.index("fn scene_colours(")])
+
+# Compile the original private selection methods on a transparent local
+# wrapper. The underlying entry, its constructor and stack() are stock.
+revision=(src/"src/revision.rs").read_text()
+Path("orders.rs").write_text(revision[revision.index("fn len32("):revision.index("#[cfg(test)]\n#[test]\nfn dimensions_entry")])

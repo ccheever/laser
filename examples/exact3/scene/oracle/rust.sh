@@ -24,6 +24,8 @@ if [ "$1" = measure ]; then
 elif [ "$1" = native ]; then
     "$compiler" "${flags[@]}" "$src/oracle/native.rs" -o native-vectors
     ./native-vectors
+    "$compiler" "${flags[@]}" --cfg test "$src/oracle/positions.rs" -o positions
+    ./positions
 else
     flags+=(--extern exact_scene_images="$CARGO_TARGET_DIR/release/libexact_scene_images.rlib")
     if [ "$1" = vectors ]; then
