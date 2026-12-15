@@ -151,3 +151,15 @@ pub fn rc_runs_give(edit s: Slice[u32], edit holes: Slice[u64], first, count: u3
 	s[1]=n
 	s[3]=as_u32(answer&0xffffffff)+%1
 	return true
+
+// The producer validates ownership before calling Slots::give. If that
+// check is deliberately bypassed, returning the reclaimed tail twice
+// has no second effect. Preserve the strict allocator refusal underneath.
+// 0 malformed, 1 released, 2 already above the live prefix.
+@export_abi
+pub fn rc_slots_release(edit s: Slice[u32], edit holes: Slice[u64], first, count: u32, many, scan: bool) -> u32:
+	facets no_gc, fuel
+	if s.len<4 or count==0: return 0
+	if first==s[0]: return 2
+	if rc_runs_give(edit s:,edit holes:,first:,count:,many:,scan:): return 1
+	return 0

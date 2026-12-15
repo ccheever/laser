@@ -116,6 +116,15 @@ def check():
             (work/(name+'.rs')).write_text(body+trace)
         run('rustc',*flags,work/'order_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'order_bench',cwd=game)
         print(run('./order_bench'))
+        from prepare import poses_module
+        stock=(game/'render-core/src/poses.rs').read_text()
+        compact=(stock[:stock.index('/// The free runs of the second range')]+(oracle/'compact_runs.inc').read_text()+
+                 stock[stock.index('/// One slot range, with its pending'):])
+        section=poses_module(stock,endpoints=True)
+        for name,body in [('stock',stock),('compact',compact),('pose_k',section),('pose_all',section.replace('crate::mirror','crate::adapted'))]:
+            (work/(name+'.rs')).write_text(body+(oracle/'pose_work.inc').read_text())
+        run('rustc',*flags,work/'pose_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'pose_bench',cwd=game)
+        print(run('./pose_bench'))
         return
     tests=src+'\n'+(oracle/'replay.lsrk').read_text()+(oracle/'ordered.lsrk').read_text()+(oracle/'pose.lsrk').read_text()
     for k,rows in data.items():

@@ -99,3 +99,12 @@ rc_pose_next and rc_pose_named validate reference and generation tokens.
 Scope lookup, key ownership, sparse page indexing and physical backing
 are still provided by Rust. The native differential harness also hashes
 512 frames of churn and checks stale range tokens and reference release.
+
+## Scaffolding counts
+
+| Source | Lines |
+|---|---:|
+| Rust adapter | 1007 |
+| Rust oracle and benchmark sources | 918 |
+| K replay | 794 |
+| Driver and scripts | 366 |

@@ -57,13 +57,16 @@ K also chooses chunk ids, compares owner keys and plans edits, splits,
 joins and rekeys. The Rust adapter moves opaque owners and borrows
 adjacent entries. K updates sparse pose pages, converts isolated holes
 to runs and manages first-fit allocation in a borrowed word array.
-Rust still owns the page directory and generation protocol. Passing
+K also selects both generation destinations, reads pending endpoints
+and sequences settlement. Rust still owns the page directory, keyed
+lookups and callback transport. Passing
 a surrounding suite gives no coverage credit to those implementations.
 
 ## Verification
 
 Run from this directory. In a lane, source lane-env.sh first. Elsewhere
-set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR, plus
+set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN and LASER_PIN, plus
 RUST_TREE pointing to the Exact3 root for checks involving Rust. Use
 the pins in [evidence.json](evidence.json), the game's Rust toolchain
 with cached dependencies, Python 3, Node and Bun 1.4.5. The
@@ -83,18 +86,20 @@ carrier and a refusal sink. It extracts fixture constants from
 lit_scheduled.rs. The integrated test uses the actual surrounding
 types and checks all four unmodified cases in that file plus the three
 post_baseline cases with real Metal readback. The storage harness uses
-the original private modules and span_bounds fixture. See [research](research.md) for
+the original private modules, span_bounds fixture and pose_ends pairs.
+The integrated check counts 33 storage cases, including both pose
+readbacks, as well as all surrounding tests in both packages. See [research](research.md) for
 the performance gaps, scope of the measurements and proposal.
 
 | Scaffolding excluded from coverage | Physical lines |
 |---|---:|
 | Rust oracle, reference.rs, private.rs and depth.rs | 513 |
-| K replay, excluding generated data | 228 |
+| K replay, excluding generated data | 247 |
 | Runtime Rust adapters | 400 |
-| Python overlay | 147 |
+| Python overlay | 156 |
 | Four Rust benchmarks | 412 |
-| Shell, Python driver, profiling script and Wasm runner | 364 |
-| Native import and join drivers | 191 |
+| Shell, Python driver, profiling script and Wasm runner | 381 |
+| Native import and join drivers | 255 |
 | Storage oracle, adapters and scripts | See [storage](storage/README.md) |
 
 The 303 schedule implementation lines and frozen 699-line schema are separate

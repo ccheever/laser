@@ -241,3 +241,58 @@ pub fn test_rc_heap_boundary() -> bool:
 	words[1]=0x0000000100000002
 	if rc_dirty_merge(edit runs: words.as_mut_slice(),count: 2)!=2: return false
 	return words[0]==0x0000000100000002 and words[1]==0x000000090000000b
+
+pub fn test_rc_shape_bounds() -> bool:
+	facets no_gc, fuel
+	var fill: FixedArray[u8,4]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var runs: FixedArray[u64,2]=fixed_new()
+	let fixed=rc_mirror_of(root: 1,stride: 0,size: 16,edit held: fill.as_mut_slice())
+	if fixed.elements!=0 or fixed.bytes!=16: return false
+	var m=rc_mirror_new(root: 2,fill: b"abcd",edit held: fill.as_mut_slice())
+	let empty=rc_mirror_prepare(edit m:,edit data: data.as_mut_slice(),fill: fill.as_slice(),start: 0,count: 0,writing: false)
+	if empty.first!=0 or empty.end!=0: return false
+	if rc_mirror_set(edit m:,edit data: data.as_mut_slice(),edit runs: runs.as_mut_slice(),fill: fill.as_slice(),index: 0,src: b"12345678")!=-1: return false
+	m.bytes=16
+	m.elements=4
+	if rc_mirror_required(m:,start: 1,count: 1)!=16: return false
+	m.stride=0xffffffff
+	m.bytes=0xffffffff
+	m.elements=1
+	if rc_mirror_range(m:,start: 0,end: 1)!=0xffffffff: return false
+	if rc_mirror_commit(edit m:,edit runs: runs.as_mut_slice(),ticket: RcDirtyRun(first: 0,end: 1))!=4294967295: return false
+	m.stride=0
+	return not rc_mirror_truncate(edit m:,len: 0)
+
+pub fn test_rc_query_guard() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,20]=fixed_new()
+	if rc_query_add(a: 0xffffffff,b: 0xffffffff)!=0x1fffffffe: return false
+	if rc_query_partition(edit s: s.as_mut_slice().take_mut(19),before: true): return false
+	if rc_list_answer(edit s: s.as_mut_slice().take_mut(19),id: 1,count: 4,first: 0,last: 1,key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(),id: 1,count: 4,first: 0,last: 1,key: 0)!=0: return false
+	s[10]=1
+	s[16]=1
+	s[3]=1
+	return rc_query_bounds(edit s: s.as_mut_slice(),have: true)==7
+
+pub fn test_rc_fill_window() -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u8,4]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var runs: FixedArray[u64,2]=fixed_new()
+	let short=rc_mirror_of(root: 1,stride: 5,size: 10,edit held: held.as_mut_slice())
+	if short.root!=0: return false
+	var m=rc_mirror_of(root: 1,stride: 4,size: 1,edit held: held.as_mut_slice())
+	let rejected=rc_mirror_prepare(edit m:,edit data: data.as_mut_slice(),fill: b"abc",start: 1,count: 2,writing: false)
+	if rejected.first!=0xffffffff: return false
+	let ticket=rc_mirror_prepare(edit m:,edit data: data.as_mut_slice(),fill: b"abcd",start: 1,count: 2,writing: false)
+	if ticket.first!=0 or ticket.end!=3 or m.bytes!=12: return false
+	if data[1]!=98 or data[4]!=97 or data[9]!=98 or data[11]!=100: return false
+	m.bytes=0x100000000
+	if rc_mirror_commit(edit m:,edit runs: runs.as_mut_slice(),ticket:)!=-1: return false
+	m.bytes=0
+	m.elements=0
+	let full=rc_mirror_prepare(edit m:,edit data: data.as_mut_slice(),fill: b"abcd",start: 1,count: 2,writing: true)
+	if full.first!=0 or data[0]!=97 or data[3]!=100 or data[4]!=0 or data[11]!=0: return false
+	return true

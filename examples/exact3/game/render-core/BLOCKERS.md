@@ -73,19 +73,16 @@ the composed builder the current result is 81/81.
 
 ## Integration dependencies
 
-The first handoff assigns eleven other groups exclusive files in PLAN.md.
-Do not write their implementations from this lane. The renderer and frame
-integration still require the other owners to publish K. In particular
-the game callbacks, producer loans, pose and record state, attachment
-tables and command writer are still Rust at the first join.
-The exact pending paths are the 125 rows at rung 0 in coverage.csv.
-The dispatch list and order are in the File assignments and Group
-interfaces sections of PLAN.md. Waiting for values (8), keys (10),
-storage (9), spatial (10), assets (6), records (10), producer (12),
-device (13), sync (19), passes (10) and frame (18). The lead would
-otherwise be a second writer on those files. The temporary
-RC_SCREEN_DEPTH constant mirrors view.rs until values lands.
-Only the two bypassed sources have integrated evidence.
+Eleven other groups own the remaining 115 files. At e1c90be60
+their directories and requests were absent. The outstanding groups
+are values (8), keys (10), spatial (10), assets (6), records (10),
+producer (12), device (13), arrival (7), sync (12), passes (9)
+and frame (18). Do not duplicate their implementations. The
+temporary RC_SCREEN_DEPTH mirrors view.rs until values lands.
+The order adapter still stores Rust owner vectors and supplies
+adjacent entries. The pose adapter retains map indexing and the
+callback protocol. The live provider subset for pose math is
+now joined. The maximum backing loan remains u32::MAX bytes.
 
 ## Compile-time Rust builders
 
@@ -215,3 +212,24 @@ maximum left `cannot prove users <= 4294967294` and
 `cannot prove generation <= 4294967294`. Using >= instead of ==
 closes both sites. The desired form recognizes that excluding the
 maximum of u32 proves room for the increment.
+
+### Copy of proven subranges
+
+In mirror.rs, filling the distant range before the first pose should
+permit copying an already initialized prefix. K's slice copy accepts
+the syntax below. The full optimization left seven residual sites.
+
+```text
+pub fn rc_repeat(edit data: Slice[u8], old, cursor, n: u32) -> bool:
+	facets no_gc, fuel
+	if cursor>data.len or old>cursor: return false
+	if n>data.len-cursor or n>data.len-old: return false
+	data.copy(cursor,old,n)
+	return true
+```
+
+In the guarded doubling loop the exact failed obligation included
+`cannot prove -data.len + __k1115_b + __k1115_r <= -1`. The desired
+operation preserves the source and destination bounds in the lowering.
+The implemented loop checks each index and copies one stride behind.
+The hole shift likewise uses bounded loops.

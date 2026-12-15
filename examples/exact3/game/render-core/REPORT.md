@@ -11,10 +11,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 48 | 72 | 120 | 39,039 |
+| 0 | 48 | 67 | 115 | 37,261 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 1 | 0 | 1 | 839 |
-| 3 | 4 | 3 | 7 | 1,538 |
+| 2 | 0 | 0 | 0 | 0 |
+| 3 | 5 | 8 | 13 | 4,155 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -27,24 +27,26 @@ The adapter supplies backing storage up to the u32 slice limit.
 
 ## Latest joined run
 
-The last complete overlay at a4758abd checked 428/428 sites on
-native64 and Wasm for schedule, mirrors and order. All 98 native
-imports and 484 fields passed. Schedule passed nine tests and caught
-54 mutations. Storage passed eleven, caught 75 mutations and matched
-401 vectors plus 4,000 edits. The three original span cases ran against
-K. The joined overlay passed 500 render-core tests and 236 exact-game-2d
-tests with ten ignored. One selected post test passed.
+The successful pose integration on e1c90be60 used compiler 378c10b8
+and Rust 1.100.1. Both native64 and Wasm passed 629/629 Lean sites.
+The original suites passed 500 render-core and 236 exact-game-2d
+tests with eight and two ignored respectively. One selected post
+test also passed. Visible Metal readback was confirmed for all three
+baseline and both pose endpoint cases. The exact 33 storage cases
+are recorded in oracle/adapter/pose-integration.json, including the
+span, pose, payload and consumer fixtures. Both order and poses are
+partial. Rust still retains the owner maps, directory storage and
+parts of the callback protocol. The rest of the crate awaits the
+eleven coordinator assignments.
 
-The new pose page and free-run work passed 16 local tests in three
-arms and Wasm, including 22 page and 120 pool vectors. The native
-comparison adds 2,048 page edits and 8,192 allocations and releases.
-A build with compiler 378c10b8 and system ar passed 510/510 sites
-on both targets. See evidence.json for the last complete suite.
+The integrated list beats shipping Rust by 14.40% but trails batched
+Rust by 65.46%. The first integrated pose run costs 275.11% more than
+shipping. After removing division per byte from sparse fill, the
+gap is 203.55%. Keep shipping Rust. See storage/research.md.
 
-With empty loans elided, frames cost 14.72% more than shipping Rust.
-The integrated list is 14.40% faster than shipping Rust and 65.46%
-slower than Rust with batched writes. Keep shipping Rust. See
-research.md and storage/research.md for controls and intervals.
+The next complete combined run will include the new fill and
+expanded mutation tests. The root evidence records the last full
+successful combined run, separate from the interim overlay above.
 
 ## Schedule handoff checks
 
@@ -150,3 +152,30 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   single-slot statistics separately. The rerun matched all 8,192
   decisions. A targeted mutation script saw page_insert twice across
   production and oracle. The selector now includes the branch ending.
+
+## Pose and allocator attempts
+
+* The 510-site joined build and 16 storage tests passed, including
+  96 deliberate mutations, but the first integrated suite had
+  414 passed, 1 failed and 5 ignored in its main binary. The error
+  was `lifetimes::seeded_unchecked_allocations_are_refused ... FAILED`
+  and `refusal has no fix` followed by `assertion failed:
+  k::rc_runs_give(&mut s, &mut self.free, index, len, many, self.scan).unwrap()`.
+  The fault bypasses the producer check. The strict allocator must
+  still reject a double release. A separate status reports that
+  the tail was already returned, leaving the prefix unchanged.
+  The seeded and normal cases passed in the next full integration.
+* The failed check also printed `unexpected EOF while looking for
+  matching double quote` after the launcher changed during execution.
+  bash -n passed. Use a staged copy of the adapter and preserve the
+  launcher through each run.
+* The compiler flagged unknown K functions rc_replay_endpoints,
+  rc_replay_codec and rc_replay_generation in intermediate oracle
+  builds. Added their actual vector replays. The local names out
+  and fail each produced LSR0002 expected binding name. The tests
+  use output and rejected.
+* Slice copy in the first fill and hole shift optimization gave
+  565/572 sites. The unresolved cutpoints included
+  `cannot prove -data.len + __k1115_b + __k1115_r <= -1`.
+  Explicit bounded loops passed. The 31-test rerun and both
+  benchmarks completed with matching results.

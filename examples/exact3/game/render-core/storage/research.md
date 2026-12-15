@@ -133,3 +133,46 @@ Mirror section vs shipping +168.15% [+163.64%, +272.00%], vs compact
 Control +0.09% [−0.06%, +0.14%]. The workloads publish real bytes
 and so exercise the nonempty path. Retain the optimized Rust alternatives
 as comparators. Neither integrated path clears both baselines.
+
+## Run allocation and settlement
+
+[observed] The Rust oracle now includes every ticks() pair from the GPU
+test. In the gaming workspace the 512-frame lifecycle digest exercised
+pending reads, first writes, duplicate owner references, erasure, seeded
+stale settlement, named ranges and four stale fields. All matched after
+the activation fix. The first full integration failed because the
+lower-level release asserted when the seeded producer bypassed its
+ownership check. Strict rc_runs_give still rejects the duplicate.
+rc_slots_release distinguishes an already reclaimed tail. The producer
+remains responsible for its diagnostic. Both lifetime tests and both
+pose readbacks passed in the succeeding integration.
+
+[observed] ./check.sh bench exercises 512 separated holes with eight
+allocation rounds, then 128 moving frames including 32-slot runs near a
+page boundary, settlement, two fresh poses per frame and drain. The
+fourth arm combines pose K with the K mirror. The second Rust arm uses
+packed holes and vector shifts. The allocator-only workload uses the
+same K allocator in both K arms. The order of five arms rotates. All
+checksums matched. Use the same 21 retained rounds, seed 401 and
+10,000-draw paired median bootstrap as the list experiment.
+
+| Trial | K vs stock | K vs packed Rust | Integrated vs stock | Integrated vs packed Rust | Rust control |
+|---|---:|---:|---:|---:|---:|
+| Fragmented | −61.67 [−62.24, −61.12] | +27.05 [26.45, 27.76] | −62.45 [−62.78, −61.89] | +24.52 [21.36, 26.06] | +0.15 [−0.06, 0.30] |
+| Settlement | +24.53 [18.65, 29.25] | +27.44 [24.63, 28.68] | +275.11 [267.37, 285.21] | +284.95 [273.05, 290.29] | +3.37 [−2.78, 5.82] |
+| Fragmented rerun | −62.86 [−75.08, −60.58] | +20.58 [−18.98, 25.93] | −49.72 [−58.71, −7.08] | +50.74 [16.40, 437.96] | +16.05 [−7.18, 127.24] |
+| Settlement rerun | +28.53 [28.01, 29.92] | +29.58 [27.08, 30.16] | +203.55 [196.82, 212.24] | +203.19 [199.67, 212.63] | +5.06 [2.53, 5.60] |
+
+[observed] All values are percentage changes. Raw samples are in
+oracle/fragmented.csv and oracle/settlement.csv, with -after for the
+reruns. The stock and packed allocators occupy 120 and 32 bytes.
+The K bridge occupies 40 bytes plus eight per reserved hole. Poses
+occupies 1,592 bytes in both Rust arms, 1,536 with K pose decisions
+and 1,504 with both K parts. Touched pages keep 512 bytes of bits and
+a two-byte count plus directory storage. Backing vectors, directory
+nodes and allocator overhead are additional. No peak heap trace.
+
+[inferred] The large integrated cost motivated replacing division
+per fill byte with a seeded stride and copying from one stride behind.
+The reruns still regress on settlement and the shared-host allocator
+control is noisy. No parity claim. Keep shipping Rust.

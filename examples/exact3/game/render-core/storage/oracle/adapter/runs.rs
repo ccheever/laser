@@ -117,7 +117,11 @@ impl Runs {
         if self.free.len() == self.used as usize {
             self.free.push(0);
         }
-        assert!(k::rc_runs_give(&mut s, &mut self.free, index, len, many, self.scan).unwrap());
+        match k::rc_slots_release(&mut s, &mut self.free, index, len, many, self.scan).unwrap() {
+            1 => {}
+            2 => return 0,
+            _ => panic!("invalid free prefix"),
+        }
         self.high = s[0];
         self.used = s[1];
         s[3]
