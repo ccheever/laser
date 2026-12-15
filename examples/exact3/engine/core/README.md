@@ -62,7 +62,7 @@ the importable subset, group manifests and integration procedure.
   bounded buffers to the same viewport algorithm. Native byte and slot
   arenas require runtime support absent on this Wasm target.
 
-- Storage owns handles for word payloads and persistent sparse directories.
+- Storage owns handles for word payloads and persistent sparse directories and ordered maps.
   See [storage/NOTES.md](storage/NOTES.md) for the loan and release rules.
   These owners have separate differential checks. The integrated adapter
   still uses Rust's generic storage.
@@ -86,7 +86,7 @@ calls from mere linkage. The shipping reference is never edited. Generated joins
 bindings, profiles, native objects and replay bytes live in scratch.
 `oracle/` and `check.sh` contain 1,620 lines of harness and measurement
 code outside `oracle/adapter/`, which has 362 lines of adapter scaffolding.
-The storage check and its oracle contribute another 652 lines.
+The storage check and its oracle contribute another 788 lines.
 These counts exclude generated code. Neither is counted as ported source.
 
 ## Interface contract

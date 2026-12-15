@@ -8,6 +8,8 @@ laser = os.environ["LASER"]
 cases = [
     ("shared", "pool", "full_pool"),
     ("directory", "short_directory", "directory"),
+    ("ordered", "short_ordered", "ordered"),
+    ("cost", "cost", "full_cost"),
 ]
 seeds = [
     ("shared", "slot>=CORE_SLOT_LIMIT", "slot>=128"),
@@ -17,6 +19,10 @@ seeds = [
     ("directory", "nodes[owned-1]=leaf", "nodes[owned-1]=node"),
     ("directory", "16+(15-i)", "16+i"),
     ("directory", "walk.released%16==0", "walk.released%15==0"),
+    ("ordered", "node.key>=start", "node.key>start"),
+    ("ordered", "l>r+1", "l>r+2"),
+    ("ordered", "tree.len-=1", "tree.len-=0"),
+    ("cost", "node.key)!=id: count+=1", "node.key)!=id: count+=2"),
 ]
 source = "\n".join(p.read_text() for p in [
     src/"types.lsrk", src/"vendor/base/text.lsrk",
@@ -25,13 +31,17 @@ source = "\n".join(p.read_text() for p in [
 info = {"inputs": {}, "mutations": []}
 bindings = ['mod k { include!("native/store.rs"); }', "fn main() {"]
 tests = ""
+fragments = {}
 for stem, small, full in cases:
-    tests += (group/"oracle"/(stem+"_tests.lsrk")).read_text()+"\n"
+    start = len(tests)
+    if stem != "cost":
+        tests += (group/"oracle"/(stem+"_tests.lsrk")).read_text()+"\n"
     blob = Path(small+".bin").read_bytes()
     literal = "".join(map(r"\x{:02x}".format, blob))
     tests += (f'const STORE_{small.upper()}: Slice[u8]=b"{literal}"\n'
               f'pub fn test_core_storage_{stem}() -> bool:\n\tfacets no_gc, fuel\n'
               f'\treturn core_replay_{stem}(STORE_{small.upper()})\n')
+    fragments[stem] = tests[start:]
     for key in dict.fromkeys((small, full)):
         buf = Path(key+".bin").read_bytes()
         info["inputs"][key] = dict(bytes=len(buf), sha256=hashlib.sha256(buf).hexdigest())
@@ -52,7 +62,17 @@ result = json.loads(subprocess.check_output([*cmd,"--json"]))
 assert result["ok"] and result["arms"] == ["native-o3","native-asan-ubsan","pilot"]
 info["tests"] = {k:result[k] for k in ["passed","failed","arms"]}
 print(info["tests"])
+controls = set()
 for stem, before, after in seeds:
+    module = "ordered" if stem == "cost" else stem
+    source = (src/"types.lsrk").read_text() + (group/(module+".lsrk")).read_text()
+    tests = fragments[module]
+    if module == "ordered": tests += fragments["cost"]
+    if module not in controls:
+        Path("store.lsrk").write_text(source+tests)
+        control = json.loads(subprocess.check_output([*cmd,"--json"]))
+        assert control["ok"] and control["arms"] == result["arms"]
+        controls.add(module)
     assert source.count(before)==1, before
     Path("store.lsrk").write_text(source.replace(before,after)+tests)
     r = subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

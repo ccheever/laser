@@ -166,7 +166,7 @@ fn ordered(n: u64, name: &str) {
     word(&mut b, snaps.len() as u64);
     for snap in snaps {
         pairs(&mut b, snap.iter().map(|(&k, &v)| (k, v)));
-        for from in [0, 100, 511, 600] {
+        for from in [0, 100, 511, 600, snap.iter().next().map_or(0, |(k, _)| *k)] {
             word(&mut b, from);
             pairs(&mut b, snap.range_from(&from).map(|(&k, &v)| (k, v)));
         }

@@ -15,6 +15,22 @@
     "directory": {
       "bytes": 122016,
       "sha256": "f11d47559d739cc5e12315419adca8c772caa0c6a630ca8650f2e60107976d92"
+    },
+    "short_ordered": {
+      "bytes": 5936,
+      "sha256": "63c66bd66f916db7b3ce0263b96b3ca3d9f7e5f9c2d14071f3b5d84e75e1429d"
+    },
+    "ordered": {
+      "bytes": 173944,
+      "sha256": "66656f551ed2215aeb20a91dc3ac508527c6868ceaf53af1084b0d55cf8fe4d7"
+    },
+    "cost": {
+      "bytes": 96,
+      "sha256": "4b0fa58e5def250a92b988ca28eef11be603c52edfdc5d9c4810db6d2d405056"
+    },
+    "full_cost": {
+      "bytes": 96,
+      "sha256": "168c097f7355f3790ce4dd19d995c1ab7d0600fd2015a489c7927a37d707d7d4"
     }
   },
   "mutations": [
@@ -52,14 +68,34 @@
       "test": "test_core_storage_directory",
       "before": "walk.released%16==0",
       "after": "walk.released%15==0"
+    },
+    {
+      "test": "test_core_storage_ordered",
+      "before": "node.key>=start",
+      "after": "node.key>start"
+    },
+    {
+      "test": "test_core_storage_ordered",
+      "before": "l>r+1",
+      "after": "l>r+2"
+    },
+    {
+      "test": "test_core_storage_ordered",
+      "before": "tree.len-=1",
+      "after": "tree.len-=0"
+    },
+    {
+      "test": "test_core_storage_cost",
+      "before": "node.key)!=id: count+=1",
+      "after": "node.key)!=id: count+=2"
     }
   ],
   "lean": {
-    "lean_total_sites": 310,
-    "lean_approved_sites": 153
+    "lean_total_sites": 524,
+    "lean_approved_sites": 261
   },
   "tests": {
-    "passed": 3,
+    "passed": 5,
     "failed": 0,
     "arms": [
       "native-o3",

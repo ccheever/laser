@@ -32,7 +32,7 @@ engine/core/src/layout_seam/tests.rs,877,test,untouched,0,,J layout
 engine/core/src/lib.rs,1418,src,partial,1,types.lsrk,M Fault and verdict data plus fault status conversion. Session and turn execution remain in Rust.
 engine/core/src/order_tree.rs,622,src,untouched,0,,D order
 engine/core/src/order_tree/storage.rs,700,src,untouched,0,,D order
-engine/core/src/ordered.rs,396,src,untouched,0,,B storage
+engine/core/src/ordered.rs,396,src,partial,2,storage/ordered.lsrk storage/oracle/ordered_tests.lsrk,"Storage K persistent AVL word keys and payloads. Generic comparison and typed payload ownership remain in Rust."
 engine/core/src/scene_delta.rs,1411,src,partial,1,types.lsrk,"K Text identity and child splice fields. Text ownership, projections, deltas and publication remain in Rust."
 engine/core/src/scene_delta_columns.rs,228,src,untouched,0,,I fields
 engine/core/src/scene_delta_host.rs,95,src,untouched,0,,K scene

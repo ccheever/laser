@@ -31,3 +31,14 @@ A cursor borrows a 241-word u32 stack. The id returned by
 with `core_directory_drop_start`, then call `core_directory_drop_next`
 until top is zero. Release the returned value before yielding on
 `walk.checkpoint`, including a final checkpoint with an empty stack.
+
+## Persistent ordered map
+
+Use `core_ordered_default()`, a forest-wide empty `Arena[CoreOrderedNode]`
+and `CoreOrderedStore(free: 0, available: 0)`. A record copy borrows the
+root. Use `core_ordered_clone` for ownership, then `core_ordered_drop`
+on each owned root. Compare roots only within the same forest.
+Insert and remove return `ok` for allocation success and `changed` for
+a change in membership. Lookups and cursors return a one-based node id
+or zero. A cursor holds a 64-word stack loan until the iteration ends.
+Use unsigned order-preserving word keys and payload words or indices.

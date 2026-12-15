@@ -243,3 +243,12 @@ The oracle compares 96 keys on all arms and the original 2,000 keys
 through native bindings, including snapshots, release order and every
 sixteenth exclusive-node yield. The private oracle records a checkpoint
 synchronously. Scheduling of an actual async destructor remains open.
+
+The ordered map uses AVL rotations over one-based node indices. Both
+insert and delete split a shared path, including any shared rotation
+pivots. An absent erase performs no writes. The native oracle checks
+balance at all 4,000 steps. Its copy experiment reports 10 and 14 new
+nodes at 1,000 and 16,000 keys versus 1,000 and 16,000 when rebuilt.
+The short range test originally caught a strict-bound mutation only
+through the copy count. Adding each snapshot's least key as a lower
+bound makes the range comparison itself sensitive to exclusion.
