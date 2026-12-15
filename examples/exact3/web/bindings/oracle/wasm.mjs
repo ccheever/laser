@@ -109,6 +109,18 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
         query('bindings_visit_answer',[bytes(a),bytes(b),words(direct),arg,bytes(Buffer.from(key)),
             new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
     }
+    if (op===22) {
+        const [count,fields]=direct
+        const args=[bytes(Buffer.from(key)),bytes(a),words(b),new BigUint64Array(fields[2]?[17n]:[])]
+        const offset=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        for (const size of [value.length-1,value.length]) {
+            query('bindings_plan_row',[fields[0],arg,count,...args,new Uint32Array(5),bytes(size)],size<value.length?-1:size,'i64')
+            if (size===value.length) {
+                assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,offset,5)),fields)
+                assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,offset+24,size)),value)
+            }
+        }
+    }
     if (op===21) {
         const args=[bytes(Buffer.from(arg)),bytes(a),words(b),words(direct)]
         const offset=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
@@ -223,6 +235,7 @@ if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_selection_limits) query(
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_visit_limits) query("bindings_visit_limits",[],1)
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_style_limits) query("bindings_style_limits",[],1)
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_constant_limits) query("bindings_constant_limits",[],1)
+if (k.laser_web_bindings_plan_limits) query("bindings_plan_limits",[],1)
 if (k.laser_web_bindings_version_limits) query("bindings_version_limits",[],1)
 if (k.laser_web_bindings_exclusion_limits) query("bindings_exclusion_limits",[],1)
 console.log(calls)

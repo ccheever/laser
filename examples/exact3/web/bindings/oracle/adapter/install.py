@@ -73,6 +73,8 @@ def install(tree,rust):
     })
     from adapter.select import apply
     apply(src/'bindings.rs')
+    caller=src/'bindings.rs'
+    caller.write_text(caller.read_text().replace('RowPlan::new(', 'RowPlan::new(id,'))
     (src/'binding-constants.rs').write_text(Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text())
     patch('binding-styles.rs',{
         'numeric':'''if crate::web_k::web_bindings_style(b.id.into(),false,false).unwrap()&2==0 { return None }
@@ -83,8 +85,9 @@ def install(tree,rust):
     from adapter.style import replace
     replace(src/"binding-styles.rs")
     old=(rust/'web/src/binding_elide.rs').read_text()
-    # Keep both original test modules, imports and the public row carrier.
-    (src/'binding_elide.rs').write_text(old[:old.index("impl RowPlan")]+
+    # Preserve both original test modules and imports.
+    (src/'binding_elide.rs').write_text(old[:old.index("pub(crate) struct RowPlan")]+
+        Path("oracle/adapter/rowplan.rs").read_text()+
         Path("oracle/adapter/elide.rs").read_text()+Path("oracle/adapter/rows.rs").read_text()+
         old[old.index("#[cfg(test)]"):old.index("/// True when")]+old[old.rindex("#[cfg(test)]"):])
     patch('binding-members.rs',{

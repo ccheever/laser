@@ -186,3 +186,28 @@ pub fn web_bindings_exclusion_limits() -> bool:
 pub fn test_web_bindings_exclusion_limits() -> bool:
 	facets fuel
 	return web_bindings_exclusion_limits()
+
+@export_abi
+pub fn web_bindings_plan_limits() -> bool:
+	facets fuel
+	var e: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var w: FixedArray[u32,5]=fixed_new()
+	var f: FixedArray[u64,1]=fixed_new()
+	e[0]=1
+	e[1]=2
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(4), edit dst: d.as_mut_slice())!= -1: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 3, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"\xff", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 1, outer: b"", text: b"\xc3\xa9", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 1, outer: b"", text: b"a", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"abc", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 1, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= 3: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= 5: return false
+	e[1]=0
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_web_bindings_plan_limits() -> bool:
+	facets fuel
+	return web_bindings_plan_limits()

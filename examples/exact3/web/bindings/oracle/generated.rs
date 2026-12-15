@@ -253,6 +253,9 @@ fn harvest_web_bindings_generated() {
                 noise.clone()
             });
             let deps = vec![noise.clone()];
+            let mut varied = sc.clone();
+            varied.flat = x&1 != 0;
+            compare_plan_row(&lp,&varied,x as u32,deps.clone(),x&2 != 0,x&4 != 0,None);
             let rp = crate::binding_elide::RowPlan::new(&lp, &sc, deps.clone(), vec![], false);
             let normalized = rp.key.as_ref().unwrap();
             assert_eq!(
@@ -380,5 +383,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row"]})).unwrap()).unwrap();
 }
