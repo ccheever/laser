@@ -196,7 +196,8 @@ over the committed UTF-8 input batch, including production of owned strings
 and a checksum of their bytes. Compare paired elapsed times and process
 peak memory. These measurements do not establish replacement parity.
 
-The initial harness comprises 73 lines of Rust harvest code, 16 lines of K
-replay, 54 lines of Wasm driver and 146 lines of Python. The adapter has
-zero lines at this checkpoint. Scaffolding and vectors do not count as K
-implementation.
+The lead implements all three route_embed writers and both defaults with a
+single u32 loan per input and output at this checkpoint. The Rust adapter
+has 80 lines. The two Rust oracle drivers have 332 lines plus the bypass
+probe. K replay, Python orchestration, temporary bindings and Wasm probes
+are also scaffolding. None are counted as ported Rust.

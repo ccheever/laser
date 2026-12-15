@@ -1,16 +1,61 @@
-fn web_test_shadow(css, expected: Slice[u8]) -> bool:
+fn web_test_write(kind: u32, hash, data: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	var buf: FixedArray[u8, 1024]=fixed_new()
+	if kind==3: return web_shadow_css(css: data, edit dst:)
+	if kind==4: return web_light_scope_css(app_hash: hash, css: data, edit dst:)
+	return web_embed_adapter(mode: kind, initial_url: data, edit dst:)
+
+fn web_test_case(kind: u32, hash, data, expected: Slice[u8]) -> bool:
+	facets fuel
+	if kind==5:
+		let mode=web_history_default()
+		let options=web_embed_defaults()
+		return mode==as_u32(expected[0]) and as_u32(options)==as_u32(expected[1]) and (options>>32)==as_u64(expected[2])
+	var buf: FixedArray[u8, 4096]=fixed_new()
 	let n=expected.len
-	let size=web_shadow_css(css:, edit dst: buf.as_mut_slice().take_mut(n))
+	let room=web_embed_reserve(kind:, n: data.len, hash_len: hash.len)
+	if room<n: return false
+	let size=web_test_write(kind:, hash:, data:, edit dst: buf.as_mut_slice().take_mut(n))
 	if size!=as_i64(n): return false
 	if not buf.as_slice().eq_at(0, expected): return false
-	let short=web_shadow_css(css:, edit dst: buf.as_mut_slice().take_mut(n-1))
+	if n==0: return true
+	let short=web_test_write(kind:, hash:, data:, edit dst: buf.as_mut_slice().take_mut(n-1))
 	return short== -1
 
-pub fn test_web_bad_css() -> bool:
+pub fn test_web_bad_input() -> bool:
 	facets fuel
-	var buf: FixedArray[u8, 32]=fixed_new()
-	let invalid=web_shadow_css(css: b"\xff", edit dst: buf.as_mut_slice())
-	let empty=web_shadow_css(css: b"", edit dst: buf.as_mut_slice().take_mut(0))
-	return invalid== -2 and empty== -1
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if web_shadow_css(css: b"\xff", edit dst: buf.as_mut_slice())!= -2: return false
+	if web_light_scope_css(app_hash: b"\xed\xa0\x80", css: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	if web_light_scope_css(app_hash: b"", css: b"\xe2", edit dst: buf.as_mut_slice())!= -2: return false
+	for i in 0..<3:
+		if web_embed_adapter(mode: i, initial_url: b"\x80", edit dst: buf.as_mut_slice())!= -2: return false
+	if web_embed_adapter(mode: 3, initial_url: b"", edit dst: buf.as_mut_slice())!= -3: return false
+	return web_embed_adapter(mode: 4294967295, initial_url: b"\xff", edit dst: buf.as_mut_slice())== -3
+
+pub fn test_web_reservation() -> bool:
+	if web_embed_reserve(kind: 0, n: 9, hash_len: 20)!=0: return false
+	if web_embed_reserve(kind: 1, n: 7, hash_len: 0)!=WEB_MEMORY_START.len+WEB_MEMORY_END.len+44: return false
+	if web_embed_reserve(kind: 2, n: 7, hash_len: 0)!=WEB_HASH_START.len+WEB_HASH_END.len+44: return false
+	if web_embed_reserve(kind: 3, n: 20, hash_len: 0)!=45: return false
+	if web_embed_reserve(kind: 4, n: 20, hash_len: 5)!=82: return false
+	if web_embed_reserve(kind: 4, n: 0, hash_len: 4294967242)!=4294967294: return false
+	if web_embed_reserve(kind: 4, n: 0, hash_len: 4294967243)!=4294967295: return false
+	if web_embed_reserve(kind: 4, n: 0, hash_len: 4294967244)!=4294967295: return false
+	return web_embed_reserve(kind: 1, n: 4294967295, hash_len: 0)==4294967295
+
+pub fn test_web_private_prefixes() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	// Try just before and at each boundary between writes.
+	for i in 0..<64:
+		if web_shadow_css(css: b"", edit dst: buf.as_mut_slice().take_mut(i))== -1:
+			if i>=20: return false
+		else:
+			if i<20: return false
+		let n=web_light_scope_css(app_hash: b"hash", css: b"ab:root", edit dst: buf.as_mut_slice().take_mut(i))
+		if n!= -1: return false
+		if web_embed_adapter(mode: 1, initial_url: b"x", edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
+	let end=WEB_HASH_START.len
+	for k in 0..<4:
+		if web_embed_adapter(mode: 2, initial_url: b"x", edit dst: buf.as_mut_slice().take_mut(end+k))!= -1: return false
+	return true

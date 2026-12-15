@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/route_embed.rs,106,src,partial,2,embed/css.lsrk vendor/base/006/text.lsrk,K owns shadow_css. Rust still owns history and light scope
-web/tests/multi_window_1212.rs,857,test,untouched,0,,Seven tests including two embed cases
+web/src/route_embed.rs,106,src,partial,2,embed/route_embed.lsrk types.lsrk vendor/base/006/text.lsrk vendor/base/006/json.lsrk,All three writers and both defaults in K. The adapter still requires a single u32 input and output loan
+web/tests/multi_window_1212.rs,857,test,untouched,0,,Direct embed inputs replayed. Five other cases cover the wider publisher

@@ -1,4 +1,4 @@
-use exact_static_web::route_embed;
+use exact_static_web::route_embed::{self, EmbedBuild, HistoryMode};
 use std::fmt::Write;
 
 fn hex(bytes: &[u8]) -> String {
@@ -9,29 +9,78 @@ fn hex(bytes: &[u8]) -> String {
     s
 }
 
-fn shadow(s: &str) {
-    let result = route_embed::shadow_css(s);
+fn vector(op: &str, a: &str, s: &str, answer: String) {
     println!(
-        "shadow\t\t{}\t{}",
+        "{op}\t{a}\t{}\t{}",
         hex(s.as_bytes()),
-        hex(result.as_bytes())
+        hex(answer.as_bytes())
+    );
+}
+
+fn styles(hash: &str, s: &str) {
+    vector("shadow", "", s, route_embed::shadow_css(s));
+    vector(
+        "light",
+        &hex(hash.as_bytes()),
+        s,
+        route_embed::light_scope_css(hash, s),
+    );
+}
+
+fn script(mode: HistoryMode, url: &str) {
+    vector(
+        "history",
+        &(mode as u32).to_string(),
+        url,
+        route_embed::embed_adapter(mode, url),
     );
 }
 
 fn main() {
-    let cases = include_str!(concat!(
-        env!("RUST_TREE"),
-        "/web/tests/multi_window_1212.rs"
-    ));
-    let mut found = 0;
-    for (_, tail) in cases
-        .match_indices("shadow_css(\"")
-        .map(|(i, m)| (i, &cases[i + m.len()..]))
-    {
-        shadow(tail.split_once("\")").unwrap().0);
-        found += 1;
+    // All direct calls in the two suites use literal UTF-8. Fail if that changes.
+    for file in [
+        include_str!(concat!(
+            env!("RUST_TREE"),
+            "/web/tests/multi_window_1212.rs"
+        )),
+        include_str!(concat!(
+            env!("RUST_TREE"),
+            "/web/tests/route_conformance.rs"
+        )),
+    ] {
+        for tail in file.split("shadow_css(").skip(1) {
+            let raw = tail.strip_prefix('"').unwrap().split_once("\")").unwrap().0;
+            styles("fixture", raw);
+        }
+        let mut count = 0;
+        for tail in file.split("embed_adapter(").skip(1) {
+            let (mode, rest) = tail.split_once(", \"").unwrap();
+            let url = rest.split_once("\")").unwrap().0;
+            script(
+                match mode.rsplit("::").next().unwrap() {
+                    "Document" => HistoryMode::Document,
+                    "Memory" => HistoryMode::Memory,
+                    "Hash" => HistoryMode::Hash,
+                    _ => panic!("unhandled mode: {mode}"),
+                },
+                url,
+            );
+            count += 1;
+        }
+        assert!(count > 0);
     }
-    assert!(found > 0);
+    let defaults = EmbedBuild::default();
+    vector(
+        "defaults",
+        "",
+        "",
+        String::from_utf8(vec![
+            HistoryMode::default() as u8,
+            defaults.history as u8,
+            defaults.custom_element.is_some() as u8,
+        ])
+        .unwrap(),
+    );
     for css in [
         "",
         "a",
@@ -47,8 +96,12 @@ fn main() {
         "🪴{é:値}\0",
         "@media (min-widthx",
         "HTML,BODY",
+        "@media (min-widthhtml,bod",
+        "@media (min-widthhtml,bodz",
+        "xroot",
+        "html,bodx",
     ] {
-        shadow(css);
+        styles("", css);
     }
     let mut state = 0x1212_u32;
     for _ in 0..16 {
@@ -68,6 +121,22 @@ fn main() {
                 ][(state >> 29) as usize],
             );
         }
-        shadow(&css);
+        styles("α\"😀", &css);
+    }
+    let controls = (0..=31).map(char::from).collect::<String>();
+    for url in [
+        "",
+        "/",
+        "/你好/🪴?q=\\\"#x",
+        &controls,
+        "\u{2028}</script>\u{2029}",
+    ] {
+        for mode in [
+            HistoryMode::Document,
+            HistoryMode::Memory,
+            HistoryMode::Hash,
+        ] {
+            script(mode, url);
+        }
     }
 }

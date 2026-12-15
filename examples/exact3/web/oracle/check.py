@@ -50,7 +50,7 @@ def stage_k():
     stage['base'] = copies
     shutil.copyfile('types.lsrk', work/'types.lsrk')
     src = work/'webembed.lsrk'
-    src.write_text(Path('embed/css.lsrk').read_text())
+    src.write_text(Path('embed/route_embed.lsrk').read_text())
     stage['sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
     return src
 
@@ -90,33 +90,67 @@ def harvest(libs):
     stage['sha256'] = hashlib.sha256(vectors.encode()).hexdigest()
 
 
-def literal(data):
-    return 'b"'+''.join('\\x%02x' % byte for byte in data)+'"'
-
-
 def replay(src):
-    tests = [src.read_text(), Path('oracle/replay.lsrk').read_text()]
-    for idx, row in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
-        op, arg, raw, expected = row.split('\t')
-        args = f'css: {literal(bytes.fromhex(raw))}, expected: {literal(bytes.fromhex(expected))}'
-        tests.append(f'pub fn test_web_vector_{idx}() -> bool:\n\tfacets fuel\n\treturn web_test_{op}({args})\n')
+    from vectors import cases
+    tests = [src.read_text(), cases()]
     path = work/'replay.lsrk'
     path.write_text('\n'.join(tests))
     result = json.loads(run(laser, 'test', path, '--json'))
-    assert result['ok'] and result['passed'] == len(tests)-1
+    assert result['ok'] and result['passed'] == tests[1].count('pub fn test_')
     assert result['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot']
     stage.update(passed=result['passed'], arms=result['arms'])
     print(result, flush=True)
-    mutant = tests[0].replace('b":host"', 'b":root"')
-    assert mutant != tests[0]
-    path.write_text('\n'.join([mutant, *tests[1:]]))
-    refused = json.loads(run(laser, 'test', path, '--json', reject=True))
-    assert refused['failed'] > 0 and not refused['ok']
-    stage['refused'] = ['wrong shadow selector']
+    from mutate import closure
+    faults = [
+        ('shadow selector', 'b":host"', 'b":root"'),
+        ('light selector', 'b":scope"', 'b":host"'),
+        ('media order', 'suffix.len>=9', 'suffix.len>9'),
+        ('embed default', 'history: 1', 'history: 2'),
+        ('standalone default', 'tag: 0', 'tag: 1'),
+        ('document emits bytes', 'mode==0: return 0', 'mode==0: return 1'),
+        ('memory stamp', 'routeMemIdx=0', 'routeMemIdx=1'),
+        ('hash teardown', 'delete globalThis', 'void globalThis'),
+        ('URL quoting', 'base_quote(s: url,', 'base_quote(s: b"",'),
+        ('invalid tag', 'mode>2:', 'mode>3:'),
+        ('exact capacity', 'text.len>dst.len-pos', 'text.len>=dst.len-pos'),
+        ('undersized reservation', 'need=52+', 'need=51+'),
+    ]
+    stage['refused'] = []
+    baseline = closure(tests[0])
+    path = work/'seeded.lsrk'
+    path.write_text(baseline)
+    control = json.loads(run(laser, 'test', path, '--json'))
+    assert control['ok'] and control['passed'] == result['passed']
+    for label, good, bad in faults:
+        assert tests[0].count(good) == 1, good
+        path.write_text(closure(tests[0].replace(good, bad)))
+        refused = json.loads(run(laser, 'test', path, '--json', reject=True))
+        assert refused['failed'] > 0 and not refused['ok']
+        stage['refused'].append(label)
+
+
+def native(libs):
+    binary = work/'compare'
+    run('rustc', 'oracle/compare.rs', *libs, '-L', work, '-lstatic=webembed', '-o', binary,
+        env=dict(env, BINDINGS=str(work/'webembed.rs')))
+    return binary
+
+
+def verify_vectors():
+    from integration import bypass
+    libs = rust_libs()
+    harvest(libs)
+    driver = native(libs)
+    good, invalid = map(int, run(driver, '1200000').split())
+    assert good >= 1000000 and invalid and good+invalid == 1200000
+    stage['generated'] = dict(valid_per_writer=good, invalid_per_writer=invalid, seed='121200234ac0')
+    stage['skipped_adapter_refused'] = bypass(work, run)
 
 
 def main():
     global stage
+    if mode not in (['harvest'], ['check'], ['bench'], ['k'], ['vectors']):
+        raise SystemExit('usage: ./check.sh [bench|k|harvest|vectors]')
     src = stage_k()
     if mode == ['harvest']:
         harvest(rust_libs())
@@ -126,12 +160,19 @@ def main():
         assert result['ok'] and result['lean_certify_ok'] and result['verification_mode'] == 'lean4'
         approved = result['lean_approved_sites']
         stage[target] = dict(approved=approved, residual=result['lean_total_sites']-approved)
-    run(laser, 'build', src, '--release', '--lean', '--emit-abi', work,
+    native_log = run(laser, 'build', src, '--release', '--lean', '--emit-abi', work,
         '--static-lib', work/'libwebembed.a')
-    run(laser, 'build', src, '--release', '--lean', '--target=wasm32', '-o', work/'webembed.wasm')
+    wasm_log = run(laser, 'build', src, '--release', '--lean', '--target=wasm32', '-o', work/'webembed.wasm')
+    for target, log in [('native64', native_log), ('wasm32', wasm_log)]:
+        a, t = map(int, re.search(r'LEAN (\d+)/(\d+)', log).groups())
+        stage[target]['full_graph'] = dict(approved=a, residual=t-a)
     stage = evidence['rung2'] = {'commands': []}
+    if mode == ['bench']:
+        from bench import benchmark
+        benchmark(native(rust_libs()), evidence)
+        return
     if mode != ['k']:
-        harvest(rust_libs())
+        verify_vectors()
     replay(src)
     stage['wasm'] = json.loads(run('node', 'oracle/wasm.mjs', work/'webembed.wasm'))
 
@@ -142,5 +183,5 @@ except Exception as error:
     evidence['failures'].append(clean(str(error)))
     raise
 finally:
-    if mode == ['check']:
+    if mode in (['check'], ['vectors']):
         Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

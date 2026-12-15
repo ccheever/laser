@@ -45,6 +45,16 @@ for (const row of readFileSync("oracle/vectors.tsv", "utf8").trimEnd().split("\n
     const [op, arg, raw, expectedHex] = row.split("\t")
     const bytes = Buffer.from(raw, "hex")
     const expected = Buffer.from(expectedHex, "hex")
+    if (op === "defaults") {
+        const ram = Buffer.from(k.memory.buffer)
+        assert.equal(k.laser_web_history_default(heap), 0)
+        assert.equal(ram.readUInt32LE(heap), expected[0])
+        assert.equal(k.laser_web_embed_defaults(heap), 0)
+        assert.equal(ram.readUInt32LE(heap), expected[1])
+        assert.equal(ram.readUInt32LE(heap + 4), expected[2])
+        calls += 2
+        continue
+    }
     const name = op === "shadow" ? "shadow_css" : op === "light" ? "light_scope_css" : "embed_adapter"
     const args = op === "shadow" ? [bytes] : [op === "light" ? Buffer.from(arg, "hex") : Number(arg), bytes]
     call(name, args, expected.length, expected)

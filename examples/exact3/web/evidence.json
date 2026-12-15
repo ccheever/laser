@@ -17,14 +17,22 @@
       "radix.lsrk": "006",
       "text.lsrk": "006"
     },
-    "sha256": "44895cbe570e2f8dbd13e7ac6347a8fd34a7b676c8114e8b15165774a35b539a",
+    "sha256": "bb0727138252225fa7e49cbc92f88c8a5ee573e03825353f71f923def40713de",
     "native64": {
-      "approved": 14,
-      "residual": 17
+      "approved": 36,
+      "residual": 32,
+      "full_graph": {
+        "approved": 505,
+        "residual": 396
+      }
     },
     "wasm32": {
-      "approved": 14,
-      "residual": 17
+      "approved": 36,
+      "residual": 32,
+      "full_graph": {
+        "approved": 505,
+        "residual": 396
+      }
     }
   },
   "rung2": {
@@ -33,24 +41,73 @@
       "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
       "rustc oracle/harvest.rs -Cpanic=abort --edition=2021 -O @$TMPDIR/rustlibs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
+      "rustc oracle/compare.rs -Cpanic=abort --edition=2021 -O @$TMPDIR/rustlibs -L $TMPDIR -lstatic=webembed -o $TMPDIR/compare",
+      "$TMPDIR/compare 1200000",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/webembed.wasm"
     ],
-    "vectors": 31,
-    "sha256": "f36e210baca1f221837a2ed4c5820fc9e51f8e6dfba8c759885bd958d89c4ef9",
-    "passed": 32,
+    "vectors": 91,
+    "sha256": "27b1b3383b3e1ae6d38b9ff41664b45077676c746a89249014f991cb17e89aa5",
+    "generated": {
+      "valid_per_writer": 1065159,
+      "invalid_per_writer": 134841,
+      "seed": "121200234ac0"
+    },
+    "skipped_adapter_refused": [
+      "pub fn shadow_css(",
+      "pub fn light_scope_css(",
+      "pub fn embed_adapter(",
+      "impl Default for HistoryMode",
+      "impl Default for EmbedBuild"
+    ],
+    "passed": 94,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "refused": [
-      "wrong shadow selector"
+      "shadow selector",
+      "light selector",
+      "media order",
+      "embed default",
+      "standalone default",
+      "document emits bytes",
+      "memory stamp",
+      "hash teardown",
+      "URL quoting",
+      "invalid tag",
+      "exact capacity",
+      "undersized reservation"
     ],
     "wasm": {
-      "calls": 63,
-      "bytes": 118925
+      "calls": 177,
+      "bytes": 156033
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
