@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bundle.lsrk	7	1	request==6	false	refused	43	if request==6: return 0
+bundle.lsrk	7	1	request==6	true	refused	31	if request==6: return 0
+bundle.lsrk	7	1	==	!=	refused	24	if request==6: return 0
+bundle.lsrk	8	1	request==7	true	refused	31	if request==7: return 1
+bundle.lsrk	8	1	==	!=	refused	19	if request==7: return 1
+bundle.lsrk	8	1	request==7	false	refused	30	if request==7: return 1
+bundle.lsrk	8	3	7	8	refused	25	if request==7: return 1
+bundle.lsrk	9	1	request==0	true	refused	24	if request==0:
+bundle.lsrk	9	1	request==0	false	refused	42	if request==0:
+bundle.lsrk	9	1	==	!=	refused	24	if request==0:
+bundle.lsrk	10	1	not ok	false	refused	22	if not ok: return 4
+bundle.lsrk	10	1	not ok	true	refused	24	if not ok: return 4
+bundle.lsrk	10	1	not	(removed)	refused	22	if not ok: return 4
+bundle.lsrk	10	3	4	3	refused	25	if not ok: return 4
+bundle.lsrk	12	1	!=	==	refused	19	if request!=1: return 8
+bundle.lsrk	12	1	request!=1	true	refused	29	if request!=1: return 8
+bundle.lsrk	12	1	request!=1	false	refused	23	if request!=1: return 8
+bundle.lsrk	12	3	1	2	refused	24	if request!=1: return 8
+bundle.lsrk	13	1	ok	false	refused	27	if ok: return 2
+bundle.lsrk	13	1	ok	true	refused	26	if ok: return 2
+bundle.lsrk	14	1	missing	false	refused	22	if missing: return 3
+bundle.lsrk	14	1	missing	true	refused	37	if missing: return 3
+bundle.lsrk	14	3	3	4	refused	32	if missing: return 3
+bundle.lsrk	18	1	<	<=	refused	4	for i in 0..<s.len: dst[at+i]=s[i]
+bundle.lsrk	18	2	+	-	refused	22	for i in 0..<s.len: dst[at+i]=s[i]
+bundle.lsrk	19	2	+	-	refused	21	return at+s.len
+bundle.lsrk	22	2	+	-	refused	27	let need=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)
+bundle.lsrk	22	2	+	-	refused	26	let need=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)
+bundle.lsrk	22	2	+	-	refused	23	let need=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)
+bundle.lsrk	22	2	+	-	refused	27	let need=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)
+bundle.lsrk	23	1	as_u64(dst.len)<need	true	refused	21	if as_u64(dst.len)<need: return need
+bundle.lsrk	23	1	<	<=	refused	25	if as_u64(dst.len)<need: return need
+bundle.lsrk	23	1	as_u64(dst.len)<need	false	refused	26	if as_u64(dst.len)<need: return need
+bundle.lsrk	33	1	tag==4	false	refused	23	if tag==4:
+bundle.lsrk	33	1	==	!=	refused	26	if tag==4:
+bundle.lsrk	33	1	tag==4	true	refused	18	if tag==4:
+bundle.lsrk	33	3	4	3	refused	24	if tag==4:
+bundle.lsrk	35	1	tag==5	false	refused	21	if tag==5:
+bundle.lsrk	35	1	tag==5	true	refused	31	if tag==5:
+bundle.lsrk	35	1	==	!=	refused	24	if tag==5:

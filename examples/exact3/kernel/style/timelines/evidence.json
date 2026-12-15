@@ -40,7 +40,7 @@
       }
     },
     "commands": [
-      "git rev-parse --verify '9d7587d8ff26367b49c573e7b913cfbdd79e2d64^{commit}'",
+      "git rev-parse --verify '335a4d4504eec71fe52b2eec6c4cfcbad0c7b039^{commit}'",
       "rustc --version",
       "rustc --edition=2021 -O oracle/debug_data.rs -o $CARGO_TARGET_DIR/ks-build/debug_data",
       "$CARGO_TARGET_DIR/ks-build/debug_data",
@@ -63,6 +63,9 @@
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example svg",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example gradients",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example effects",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example properties_text",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example lengths",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example wire",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example grammar",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example schema_stress",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example calc_generated",
@@ -73,7 +76,10 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example grid_generated",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example svg_generated",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example gradients_generated",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example effects_generated"
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example effects_generated",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example properties_generated",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example lengths_generated",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example wire_generated"
     ],
     "debug_table_sha256": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd",
     "vector_sha256": "395101821d193cfd030e07d457ca5236a925766b6d62163d1b80bbeb6f587b5c",
@@ -143,6 +149,18 @@
       "effects": {
         "count": 3456,
         "sha256": "67199500ea4e79b83465e06ede6c42e5fc33e2e571b34bc1064cce85d0e77531"
+      },
+      "properties_text": {
+        "count": 3345,
+        "sha256": "3a3bb0cc518f0f9453de7953625a851352c941058cad97d1686f09bafd49ee54"
+      },
+      "lengths": {
+        "count": 3478,
+        "sha256": "643c8f99cd3baabc64862a1e4028d95099a3411da316411528f5c5e78f7df5b3"
+      },
+      "wire": {
+        "count": 7492,
+        "sha256": "2dccee382dc3d83b78892c47fdfc17c1ff62c29dfc880c44923c6d5bb8f563dc"
       }
     },
     "platform": {
@@ -244,6 +262,20 @@
           },
           "floorf": {
             "inputs": 224,
+            "different": 0,
+            "max_ulp": 0
+          }
+        }
+      ],
+      "properties_text": [
+        {
+          "round": {
+            "inputs": 286,
+            "different": 0,
+            "max_ulp": 0
+          },
+          "floor": {
+            "inputs": 286,
             "different": 0,
             "max_ulp": 0
           }
@@ -491,11 +523,91 @@
       },
       "border_samples": 1000000,
       "threshold_triples": 16777216
+    },
+    "properties_text_generated": {
+      "per_entry": 1000000,
+      "seed": "240157",
+      "accepted": {
+        "decoration": 79707,
+        "snap": 80448,
+        "alignment": 98965,
+        "touch": 107152,
+        "features": 107752,
+        "variations": 46682,
+        "range": 920234,
+        "shown": 626992,
+        "progress": 440931,
+        "maxlength": 565444,
+        "label": 845689,
+        "edit": 987175,
+        "measure": 861924,
+        "control": 750792
+      },
+      "platform": {
+        "round": {
+          "inputs": 920234,
+          "different": 0,
+          "max_ulp": 0
+        },
+        "floor": {
+          "inputs": 920234,
+          "different": 0,
+          "max_ulp": 0
+        }
+      }
+    },
+    "lengths_generated": {
+      "per_entry": 1000000,
+      "seed": "789153",
+      "accepted": {
+        "parse": 412132,
+        "named_length": 72960,
+        "text_style": 161335,
+        "relative_of": 38685,
+        "metric": 183781,
+        "parts": 331898,
+        "family": 123384,
+        "members": 97432,
+        "scale_row": 125146,
+        "scale_item": 534530,
+        "named_in": 559952,
+        "substitute": 885791,
+        "math": 103824,
+        "fold_lengths": 768180,
+        "relative_wire": 46287,
+        "pixels": 1618,
+        "as_written": 193463,
+        "names": 619047,
+        "declared": 325737,
+        "resolved": 20865,
+        "measured": 77429
+      }
+    },
+    "wire_generated": {
+      "per_entry": 1000000,
+      "seed": "8749237",
+      "accepted": {
+        "u8": 667307,
+        "u16": 600220,
+        "u32": 555615,
+        "u64": 529465,
+        "line_height": 296699,
+        "dimension": 264768,
+        "auto_i32": 290463,
+        "vec2": 385468,
+        "style_mask": 508084,
+        "string": 195637,
+        "color_value": 137374,
+        "optional_color": 390623,
+        "transitions_structure": 357062,
+        "animations_structure": 188282,
+        "timing_function": 414367
+      }
     }
   },
   "rung1": {
-    "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
-    "sha256": "1333327b7583249dedbbfeb5f262b4e27ae013b9be9cc6aae6d1783ce167a6c9",
+    "compiler_sha256": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
+    "sha256": "35922b114d2687f9e3cbaddbfc895f8448169bda807b38949488db2d78ecd01a",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER check $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --json",
@@ -508,10 +620,10 @@
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 4687,
-      "residual": 2027,
-      "functions": 825,
-      "verified": 481
+      "approved": 5666,
+      "residual": 2538,
+      "functions": 995,
+      "verified": 575
     },
     "native_imports": {
       "modules": 4,
@@ -814,7 +926,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 996,
+    "passed": 1609,
     "refused": [
       "timelines/parseUnlinked",
       "timelines/rangeName",
@@ -899,13 +1011,31 @@
       "kernel/style/src/style/shadow.rs (see group coverage)",
       "kernel/style/src/style/space.rs (see group coverage)",
       "kernel/style/src/style/stroke.rs (see group coverage)",
-      "kernel/style/src/style/symbols.rs (see group coverage)"
+      "kernel/style/src/style/symbols.rs (see group coverage)",
+      "kernel/style/src/control.rs (see group coverage)",
+      "kernel/style/src/decorations.rs (see group coverage)",
+      "kernel/style/src/mono_text.rs (see group coverage)",
+      "kernel/style/src/props.rs (see group coverage)",
+      "kernel/style/src/style/decoration_tests.rs (see group coverage)",
+      "kernel/style/src/style/features.rs (see group coverage)",
+      "kernel/style/src/style/snap.rs (see group coverage)",
+      "kernel/style/src/style/touch_action_tests.rs (see group coverage)",
+      "kernel/style/src/style/variations.rs (see group coverage)",
+      "kernel/style/src/style/metrics.rs (see group coverage)",
+      "kernel/style/src/style/relative.rs (see group coverage)",
+      "kernel/style/src/style/relative/wire.rs (see group coverage)",
+      "kernel/style/src/style/scale.rs (see group coverage)",
+      "kernel/style/src/style/theme.rs (see group coverage)",
+      "kernel/style/src/style/theme/typeface.rs (see group coverage)",
+      "kernel/style/src/row_json.rs (see group coverage)",
+      "kernel/style/src/wire/animation.rs (see group coverage)",
+      "kernel/style/src/wire/codec.rs (see group coverage)"
     ],
     "commands": [
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file -- --nocapture",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/trace_exact-kernel-style cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example harvest",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example errors",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example mask_cases",
@@ -916,19 +1046,26 @@
       "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --message-format=json",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --message-format=json",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --no-run -p exact-kernel-style --test grammar_and_recursion --message-format=json",
-      "$CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --list",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact aspect_ratio_numbers_follow_css_number_grammar",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_aspect_ratio_parse $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact aspect_ratio_numbers_follow_css_number_grammar",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact deeply_nested_accent_var_is_refused_without_recursing",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_role $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact deeply_nested_accent_var_is_refused_without_recursing",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact font_stretch_percentage_is_one_css_token",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_fx_value $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact font_stretch_percentage_is_one_css_token",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact line_height_pixel_strings_use_css_numbers_and_case_insensitive_units",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_style_parse_pixel_length $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact line_height_pixel_strings_use_css_numbers_and_case_insensitive_units",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact repeated_url_paints_are_refused_without_recursing",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_svg_paint $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact repeated_url_paints_are_refused_without_recursing",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact safe_area_keeps_the_native_region_and_alignment_bits",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_generated_safe_area_bits $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/9d3d772a1c659cc9/out/grammar_and_recursion-9d3d772a1c659cc9 --exact safe_area_keeps_the_native_region_and_alignment_bits",
+      "$CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --list",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact aspect_ratio_numbers_follow_css_number_grammar",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_aspect_ratio_parse $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact aspect_ratio_numbers_follow_css_number_grammar",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact deeply_nested_accent_var_is_refused_without_recursing",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_role $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact deeply_nested_accent_var_is_refused_without_recursing",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact font_stretch_percentage_is_one_css_token",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_fx_value $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact font_stretch_percentage_is_one_css_token",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact line_height_pixel_strings_use_css_numbers_and_case_insensitive_units",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_style_parse_pixel_length $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact line_height_pixel_strings_use_css_numbers_and_case_insensitive_units",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact repeated_url_paints_are_refused_without_recursing",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_svg_paint $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact repeated_url_paints_are_refused_without_recursing",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact safe_area_keeps_the_native_region_and_alignment_bits",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_grammar KS_SKIP_K=ks_generated_safe_area_bits $CARGO_TARGET_DIR/integrated/release/build/exact-kernel-style/5189f4e853502afb/out/grammar_and_recursion-5189f4e853502afb --exact safe_area_keeps_the_native_region_and_alignment_bits",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --no-run -p exact-svg-file --lib --message-format=json",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_dependent $CARGO_TARGET_DIR/integrated/release/build/exact-svg-file/b8f540043b2b837f/out/exact_svg_file-b8f540043b2b837f",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_dependent KS_SKIP_K=ks_svg_paint $CARGO_TARGET_DIR/integrated/release/build/exact-svg-file/b8f540043b2b837f/out/exact_svg_file-b8f540043b2b837f",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_dependent KS_SKIP_K=ks_svg_filter $CARGO_TARGET_DIR/integrated/release/build/exact-svg-file/b8f540043b2b837f/out/exact_svg_file-b8f540043b2b837f",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_dependent KS_SKIP_K=ks_color_parse $CARGO_TARGET_DIR/integrated/release/build/exact-svg-file/b8f540043b2b837f/out/exact_svg_file-b8f540043b2b837f",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_dependent KS_SKIP_K=ks_style_props_apply_patch $CARGO_TARGET_DIR/integrated/release/build/exact-svg-file/b8f540043b2b837f/out/exact_svg_file-b8f540043b2b837f",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_dependent KS_SKIP_K=ks_style_props_copy_rows $CARGO_TARGET_DIR/integrated/release/build/exact-svg-file/b8f540043b2b837f/out/exact_svg_file-b8f540043b2b837f",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example environment",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example calc",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example shapes",
@@ -939,6 +1076,9 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example svg",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example gradients",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example effects",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example properties_text",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example lengths",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example wire",
       "rustc --edition=2021 $CARGO_TARGET_DIR/ks-build/integrated/kernel/style/k_build.rs -Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib -o $CARGO_TARGET_DIR/ks-build/skip/entry"
     ],
     "stock": {
@@ -949,16 +1089,22 @@
       "exact-kernel-style": {
         "position_try": 93,
         "ratio": 108,
-        "style/viewport": 63153,
-        "style": 21194,
-        "generated": 9
+        "style/viewport": 10,
+        "style": 19,
+        "generated": 9,
+        "ks_len_route": 2,
+        "ks_len_parse": 2,
+        "ks_len_plain": 2
       },
       "exact-svg-file": {
         "position_try": 0,
         "ratio": 0,
-        "style/viewport": 38,
+        "style/viewport": 0,
         "style": 0,
-        "generated": 0
+        "generated": 0,
+        "ks_len_route": 1,
+        "ks_len_parse": 1,
+        "ks_len_plain": 1
       }
     },
     "row_calls": {
@@ -1008,14 +1154,27 @@
       },
       "font_stretch_percentage_is_one_css_token": {
         "bindings": [
-          "ks_fx_value"
+          "ks_fx_value",
+          "ks_len_admits",
+          "ks_len_fallback",
+          "ks_len_item",
+          "ks_len_named",
+          "ks_len_route",
+          "ks_pt_update"
         ],
         "skip_refused": "ks_fx_value"
       },
       "line_height_pixel_strings_use_css_numbers_and_case_insensitive_units": {
         "bindings": [
-          "ks_style_parse_pixel_length",
-          "ks_viewport_parse"
+          "ks_len_admits",
+          "ks_len_fallback",
+          "ks_len_item",
+          "ks_len_named",
+          "ks_len_parse",
+          "ks_len_plain",
+          "ks_len_route",
+          "ks_pt_update",
+          "ks_style_parse_pixel_length"
         ],
         "skip_refused": "ks_style_parse_pixel_length"
       },
@@ -1034,9 +1193,62 @@
         "bindings": [
           "ks_aspect_ratio_default",
           "ks_generated_safe_area_bits",
-          "ks_viewport_parse"
+          "ks_len_admits",
+          "ks_len_fallback",
+          "ks_len_item",
+          "ks_len_named",
+          "ks_len_parse",
+          "ks_len_route",
+          "ks_pt_update"
         ],
         "skip_refused": "ks_generated_safe_area_bits"
+      }
+    },
+    "dependent": {
+      "bindings": [
+        "ks_aspect_ratio_default",
+        "ks_clip_path_grammar",
+        "ks_color_parse",
+        "ks_fx_route",
+        "ks_fx_value",
+        "ks_len_admits",
+        "ks_len_fallback",
+        "ks_len_item",
+        "ks_len_named",
+        "ks_len_parse",
+        "ks_len_plain",
+        "ks_len_route",
+        "ks_position_try_fallbacks_default",
+        "ks_pt_update",
+        "ks_role",
+        "ks_style_props_apply_patch",
+        "ks_style_props_copy_rows",
+        "ks_svg_filter",
+        "ks_svg_paint",
+        "ks_wide_parse"
+      ],
+      "failed_without": {
+        "ks_svg_paint": [
+          "test tests::a_wordmark_parses_to_its_svg_nodes_and_natural_size ... FAILED",
+          "test tests::a_stylesheet_and_a_style_attribute_cascade_over_presentation_attributes ... FAILED",
+          "test tests::oversized_and_amplifying_stylesheets_are_refused_within_bounds ... FAILED"
+        ],
+        "ks_svg_filter": [
+          "test tests::a_picture_shows_an_island_for_a_mask_or_a_filter ... FAILED"
+        ],
+        "ks_color_parse": [
+          "test tests::a_stylesheet_and_a_style_attribute_cascade_over_presentation_attributes ... FAILED",
+          "test tests::a_wordmark_parses_to_its_svg_nodes_and_natural_size ... FAILED",
+          "test tests::oversized_and_amplifying_stylesheets_are_refused_within_bounds ... FAILED"
+        ],
+        "ks_style_props_apply_patch": [
+          "test tests::oversized_and_amplifying_stylesheets_are_refused_within_bounds ... FAILED",
+          "test tests::a_stylesheet_and_a_style_attribute_cascade_over_presentation_attributes ... FAILED"
+        ],
+        "ks_style_props_copy_rows": [
+          "test tests::a_stylesheet_and_a_style_attribute_cascade_over_presentation_attributes ... FAILED",
+          "test tests::oversized_and_amplifying_stylesheets_are_refused_within_bounds ... FAILED"
+        ]
       }
     },
     "group_vectors": {
@@ -1079,6 +1291,18 @@
       "effects": {
         "count": 3456,
         "sha256": "67199500ea4e79b83465e06ede6c42e5fc33e2e571b34bc1064cce85d0e77531"
+      },
+      "properties_text": {
+        "count": 3345,
+        "sha256": "3a3bb0cc518f0f9453de7953625a851352c941058cad97d1686f09bafd49ee54"
+      },
+      "lengths": {
+        "count": 3478,
+        "sha256": "643c8f99cd3baabc64862a1e4028d95099a3411da316411528f5c5e78f7df5b3"
+      },
+      "wire": {
+        "count": 7492,
+        "sha256": "2dccee382dc3d83b78892c47fdfc17c1ff62c29dfc880c44923c6d5bb8f563dc"
       }
     },
     "skipped_calls": {
@@ -1132,6 +1356,16 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_len_named": {
+        "example": "harvest",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_parse": {
+        "example": "harvest",
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_lib_diagnostic": {
         "example": "harvest",
         "exit": 0,
@@ -1157,17 +1391,12 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_pt_update": {
+        "example": "harvest",
+        "exit": -6,
+        "output_changed": true
+      },
       "ks_style_parse_pixel_length": {
-        "example": "harvest",
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_viewport_parse": {
-        "example": "harvest",
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_viewport_unit_all": {
         "example": "harvest",
         "exit": 0,
         "output_changed": true
@@ -1224,6 +1453,11 @@
       },
       "ks_style_props_copy_rows": {
         "example": "mask_cases",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_position": {
+        "example": "diff_cases",
         "exit": 0,
         "output_changed": true
       },
@@ -1463,6 +1697,16 @@
         "output_changed": true
       },
       "ks_calc_write_text": {
+        "example": "calc",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_wire_encode": {
+        "example": "calc",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_wire_take": {
         "example": "calc",
         "exit": -6,
         "output_changed": true
@@ -1992,6 +2236,321 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_len_metric": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_axes": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_boundary": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_clamp": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_control": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_edit": {
+        "example": "properties_text",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_pt_enum": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_flags": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_font": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_font_text": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_fraction": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_heading": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_label": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_limit": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_link": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_lookup": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_maxlength": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_measure": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_name": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_option": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_progress": {
+        "example": "properties_text",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_pt_range": {
+        "example": "properties_text",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_pt_resolve": {
+        "example": "properties_text",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_pt_sanitize": {
+        "example": "properties_text",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_pt_size": {
+        "example": "properties_text",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_accept": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_action": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_admits": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_basis": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_bit": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_capped": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_cell": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_column": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_css": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_encode": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_fallback": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_family": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_insert": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_item": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_key": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_kind": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_leading": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_match": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_member": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_override": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_parts": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_pixel": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_plain": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_policy": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_px": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_read": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_route": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_row": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_scan": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_len_target": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_written": {
+        "example": "lengths",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_viewport_parse": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_viewport_unit_all": {
+        "example": "lengths",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_wire_decode": {
+        "example": "wire",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_wire_json": {
+        "example": "wire",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_wire_motion": {
+        "example": "wire",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_wire_pad": {
+        "example": "wire",
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_wire_sequence": {
+        "example": "wire",
+        "exit": -6,
+        "output_changed": true
+      },
       "ks_build_action": {
         "example": "build",
         "exit": 0,
@@ -2012,13 +2571,13 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 4687,
-      "residual": 2027,
-      "functions": 825,
-      "verified": 481
+      "approved": 5666,
+      "residual": 2538,
+      "functions": 995,
+      "verified": 575
     },
-    "style_bytes": 1012622,
-    "replay_bytes": 4831792,
+    "style_bytes": 1102932,
+    "replay_bytes": 5956815,
     "tests": [
       "laser_test_sc_capacity",
       "laser_test_ks_safe_area",
@@ -3015,12 +3574,625 @@
       "laser_test_ks_effects_3360",
       "laser_test_ks_effects_3384",
       "laser_test_ks_effects_3408",
-      "laser_test_ks_effects_3432"
+      "laser_test_ks_effects_3432",
+      "laser_test_ks_pt_abi_guards",
+      "laser_test_ks_pt_short_writes",
+      "laser_test_ks_pt_measure_guards",
+      "laser_test_ks_pt_update_limits",
+      "laser_test_ks_pt_zero_tie",
+      "laser_test_ks_pt_resolve_minimum",
+      "laser_test_ks_properties_text_0",
+      "laser_test_ks_properties_text_24",
+      "laser_test_ks_properties_text_48",
+      "laser_test_ks_properties_text_72",
+      "laser_test_ks_properties_text_96",
+      "laser_test_ks_properties_text_120",
+      "laser_test_ks_properties_text_144",
+      "laser_test_ks_properties_text_168",
+      "laser_test_ks_properties_text_192",
+      "laser_test_ks_properties_text_216",
+      "laser_test_ks_properties_text_240",
+      "laser_test_ks_properties_text_264",
+      "laser_test_ks_properties_text_288",
+      "laser_test_ks_properties_text_312",
+      "laser_test_ks_properties_text_336",
+      "laser_test_ks_properties_text_360",
+      "laser_test_ks_properties_text_384",
+      "laser_test_ks_properties_text_408",
+      "laser_test_ks_properties_text_432",
+      "laser_test_ks_properties_text_456",
+      "laser_test_ks_properties_text_480",
+      "laser_test_ks_properties_text_504",
+      "laser_test_ks_properties_text_528",
+      "laser_test_ks_properties_text_552",
+      "laser_test_ks_properties_text_576",
+      "laser_test_ks_properties_text_600",
+      "laser_test_ks_properties_text_624",
+      "laser_test_ks_properties_text_648",
+      "laser_test_ks_properties_text_672",
+      "laser_test_ks_properties_text_696",
+      "laser_test_ks_properties_text_720",
+      "laser_test_ks_properties_text_744",
+      "laser_test_ks_properties_text_768",
+      "laser_test_ks_properties_text_792",
+      "laser_test_ks_properties_text_816",
+      "laser_test_ks_properties_text_840",
+      "laser_test_ks_properties_text_864",
+      "laser_test_ks_properties_text_888",
+      "laser_test_ks_properties_text_912",
+      "laser_test_ks_properties_text_936",
+      "laser_test_ks_properties_text_960",
+      "laser_test_ks_properties_text_984",
+      "laser_test_ks_properties_text_1008",
+      "laser_test_ks_properties_text_1032",
+      "laser_test_ks_properties_text_1056",
+      "laser_test_ks_properties_text_1080",
+      "laser_test_ks_properties_text_1104",
+      "laser_test_ks_properties_text_1128",
+      "laser_test_ks_properties_text_1152",
+      "laser_test_ks_properties_text_1176",
+      "laser_test_ks_properties_text_1200",
+      "laser_test_ks_properties_text_1224",
+      "laser_test_ks_properties_text_1248",
+      "laser_test_ks_properties_text_1272",
+      "laser_test_ks_properties_text_1296",
+      "laser_test_ks_properties_text_1320",
+      "laser_test_ks_properties_text_1344",
+      "laser_test_ks_properties_text_1368",
+      "laser_test_ks_properties_text_1392",
+      "laser_test_ks_properties_text_1416",
+      "laser_test_ks_properties_text_1440",
+      "laser_test_ks_properties_text_1464",
+      "laser_test_ks_properties_text_1488",
+      "laser_test_ks_properties_text_1512",
+      "laser_test_ks_properties_text_1536",
+      "laser_test_ks_properties_text_1560",
+      "laser_test_ks_properties_text_1584",
+      "laser_test_ks_properties_text_1608",
+      "laser_test_ks_properties_text_1632",
+      "laser_test_ks_properties_text_1656",
+      "laser_test_ks_properties_text_1680",
+      "laser_test_ks_properties_text_1704",
+      "laser_test_ks_properties_text_1728",
+      "laser_test_ks_properties_text_1752",
+      "laser_test_ks_properties_text_1776",
+      "laser_test_ks_properties_text_1800",
+      "laser_test_ks_properties_text_1824",
+      "laser_test_ks_properties_text_1848",
+      "laser_test_ks_properties_text_1872",
+      "laser_test_ks_properties_text_1896",
+      "laser_test_ks_properties_text_1920",
+      "laser_test_ks_properties_text_1944",
+      "laser_test_ks_properties_text_1968",
+      "laser_test_ks_properties_text_1992",
+      "laser_test_ks_properties_text_2016",
+      "laser_test_ks_properties_text_2040",
+      "laser_test_ks_properties_text_2064",
+      "laser_test_ks_properties_text_2088",
+      "laser_test_ks_properties_text_2112",
+      "laser_test_ks_properties_text_2136",
+      "laser_test_ks_properties_text_2160",
+      "laser_test_ks_properties_text_2184",
+      "laser_test_ks_properties_text_2208",
+      "laser_test_ks_properties_text_2232",
+      "laser_test_ks_properties_text_2256",
+      "laser_test_ks_properties_text_2280",
+      "laser_test_ks_properties_text_2304",
+      "laser_test_ks_properties_text_2328",
+      "laser_test_ks_properties_text_2352",
+      "laser_test_ks_properties_text_2376",
+      "laser_test_ks_properties_text_2400",
+      "laser_test_ks_properties_text_2424",
+      "laser_test_ks_properties_text_2448",
+      "laser_test_ks_properties_text_2472",
+      "laser_test_ks_properties_text_2496",
+      "laser_test_ks_properties_text_2520",
+      "laser_test_ks_properties_text_2544",
+      "laser_test_ks_properties_text_2568",
+      "laser_test_ks_properties_text_2592",
+      "laser_test_ks_properties_text_2616",
+      "laser_test_ks_properties_text_2640",
+      "laser_test_ks_properties_text_2664",
+      "laser_test_ks_properties_text_2688",
+      "laser_test_ks_properties_text_2712",
+      "laser_test_ks_properties_text_2736",
+      "laser_test_ks_properties_text_2760",
+      "laser_test_ks_properties_text_2784",
+      "laser_test_ks_properties_text_2808",
+      "laser_test_ks_properties_text_2832",
+      "laser_test_ks_properties_text_2856",
+      "laser_test_ks_properties_text_2880",
+      "laser_test_ks_properties_text_2904",
+      "laser_test_ks_properties_text_2928",
+      "laser_test_ks_properties_text_2952",
+      "laser_test_ks_properties_text_2976",
+      "laser_test_ks_properties_text_3000",
+      "laser_test_ks_properties_text_3024",
+      "laser_test_ks_properties_text_3048",
+      "laser_test_ks_properties_text_3072",
+      "laser_test_ks_properties_text_3096",
+      "laser_test_ks_properties_text_3120",
+      "laser_test_ks_properties_text_3144",
+      "laser_test_ks_properties_text_3168",
+      "laser_test_ks_properties_text_3192",
+      "laser_test_ks_properties_text_3216",
+      "laser_test_ks_properties_text_3240",
+      "laser_test_ks_properties_text_3264",
+      "laser_test_ks_properties_text_3288",
+      "laser_test_ks_properties_text_3312",
+      "laser_test_ks_properties_text_3336",
+      "laser_test_ks_len_private_bounds",
+      "laser_test_ks_len_wire_progress",
+      "laser_test_ks_len_more_bounds",
+      "laser_test_ks_len_request_order",
+      "laser_test_ks_len_size_bounds",
+      "laser_test_ks_len_shadow_requests",
+      "laser_test_ks_lengths_0",
+      "laser_test_ks_lengths_24",
+      "laser_test_ks_lengths_48",
+      "laser_test_ks_lengths_72",
+      "laser_test_ks_lengths_96",
+      "laser_test_ks_lengths_120",
+      "laser_test_ks_lengths_144",
+      "laser_test_ks_lengths_168",
+      "laser_test_ks_lengths_192",
+      "laser_test_ks_lengths_216",
+      "laser_test_ks_lengths_240",
+      "laser_test_ks_lengths_264",
+      "laser_test_ks_lengths_288",
+      "laser_test_ks_lengths_312",
+      "laser_test_ks_lengths_336",
+      "laser_test_ks_lengths_360",
+      "laser_test_ks_lengths_384",
+      "laser_test_ks_lengths_408",
+      "laser_test_ks_lengths_432",
+      "laser_test_ks_lengths_456",
+      "laser_test_ks_lengths_480",
+      "laser_test_ks_lengths_504",
+      "laser_test_ks_lengths_528",
+      "laser_test_ks_lengths_552",
+      "laser_test_ks_lengths_576",
+      "laser_test_ks_lengths_600",
+      "laser_test_ks_lengths_624",
+      "laser_test_ks_lengths_648",
+      "laser_test_ks_lengths_672",
+      "laser_test_ks_lengths_696",
+      "laser_test_ks_lengths_720",
+      "laser_test_ks_lengths_744",
+      "laser_test_ks_lengths_768",
+      "laser_test_ks_lengths_792",
+      "laser_test_ks_lengths_816",
+      "laser_test_ks_lengths_840",
+      "laser_test_ks_lengths_864",
+      "laser_test_ks_lengths_888",
+      "laser_test_ks_lengths_912",
+      "laser_test_ks_lengths_936",
+      "laser_test_ks_lengths_960",
+      "laser_test_ks_lengths_984",
+      "laser_test_ks_lengths_1008",
+      "laser_test_ks_lengths_1032",
+      "laser_test_ks_lengths_1056",
+      "laser_test_ks_lengths_1080",
+      "laser_test_ks_lengths_1104",
+      "laser_test_ks_lengths_1128",
+      "laser_test_ks_lengths_1152",
+      "laser_test_ks_lengths_1176",
+      "laser_test_ks_lengths_1200",
+      "laser_test_ks_lengths_1224",
+      "laser_test_ks_lengths_1248",
+      "laser_test_ks_lengths_1272",
+      "laser_test_ks_lengths_1296",
+      "laser_test_ks_lengths_1320",
+      "laser_test_ks_lengths_1344",
+      "laser_test_ks_lengths_1368",
+      "laser_test_ks_lengths_1392",
+      "laser_test_ks_lengths_1416",
+      "laser_test_ks_lengths_1440",
+      "laser_test_ks_lengths_1464",
+      "laser_test_ks_lengths_1488",
+      "laser_test_ks_lengths_1512",
+      "laser_test_ks_lengths_1536",
+      "laser_test_ks_lengths_1560",
+      "laser_test_ks_lengths_1584",
+      "laser_test_ks_lengths_1608",
+      "laser_test_ks_lengths_1632",
+      "laser_test_ks_lengths_1656",
+      "laser_test_ks_lengths_1680",
+      "laser_test_ks_lengths_1704",
+      "laser_test_ks_lengths_1728",
+      "laser_test_ks_lengths_1752",
+      "laser_test_ks_lengths_1776",
+      "laser_test_ks_lengths_1800",
+      "laser_test_ks_lengths_1824",
+      "laser_test_ks_lengths_1848",
+      "laser_test_ks_lengths_1872",
+      "laser_test_ks_lengths_1896",
+      "laser_test_ks_lengths_1920",
+      "laser_test_ks_lengths_1944",
+      "laser_test_ks_lengths_1968",
+      "laser_test_ks_lengths_1992",
+      "laser_test_ks_lengths_2016",
+      "laser_test_ks_lengths_2040",
+      "laser_test_ks_lengths_2064",
+      "laser_test_ks_lengths_2088",
+      "laser_test_ks_lengths_2112",
+      "laser_test_ks_lengths_2136",
+      "laser_test_ks_lengths_2160",
+      "laser_test_ks_lengths_2184",
+      "laser_test_ks_lengths_2208",
+      "laser_test_ks_lengths_2232",
+      "laser_test_ks_lengths_2256",
+      "laser_test_ks_lengths_2280",
+      "laser_test_ks_lengths_2304",
+      "laser_test_ks_lengths_2328",
+      "laser_test_ks_lengths_2352",
+      "laser_test_ks_lengths_2376",
+      "laser_test_ks_lengths_2400",
+      "laser_test_ks_lengths_2424",
+      "laser_test_ks_lengths_2448",
+      "laser_test_ks_lengths_2472",
+      "laser_test_ks_lengths_2496",
+      "laser_test_ks_lengths_2520",
+      "laser_test_ks_lengths_2544",
+      "laser_test_ks_lengths_2568",
+      "laser_test_ks_lengths_2592",
+      "laser_test_ks_lengths_2616",
+      "laser_test_ks_lengths_2640",
+      "laser_test_ks_lengths_2664",
+      "laser_test_ks_lengths_2688",
+      "laser_test_ks_lengths_2712",
+      "laser_test_ks_lengths_2736",
+      "laser_test_ks_lengths_2760",
+      "laser_test_ks_lengths_2784",
+      "laser_test_ks_lengths_2808",
+      "laser_test_ks_lengths_2832",
+      "laser_test_ks_lengths_2856",
+      "laser_test_ks_lengths_2880",
+      "laser_test_ks_lengths_2904",
+      "laser_test_ks_lengths_2928",
+      "laser_test_ks_lengths_2952",
+      "laser_test_ks_lengths_2976",
+      "laser_test_ks_lengths_3000",
+      "laser_test_ks_lengths_3024",
+      "laser_test_ks_lengths_3048",
+      "laser_test_ks_lengths_3072",
+      "laser_test_ks_lengths_3096",
+      "laser_test_ks_lengths_3120",
+      "laser_test_ks_lengths_3144",
+      "laser_test_ks_lengths_3168",
+      "laser_test_ks_lengths_3192",
+      "laser_test_ks_lengths_3216",
+      "laser_test_ks_lengths_3240",
+      "laser_test_ks_lengths_3264",
+      "laser_test_ks_lengths_3288",
+      "laser_test_ks_lengths_3312",
+      "laser_test_ks_lengths_3336",
+      "laser_test_ks_lengths_3360",
+      "laser_test_ks_lengths_3384",
+      "laser_test_ks_lengths_3408",
+      "laser_test_ks_lengths_3432",
+      "laser_test_ks_lengths_3456",
+      "laser_test_ks_wire_buffers",
+      "laser_test_ks_wire_inactive_lanes",
+      "laser_test_ks_wire_text_request",
+      "laser_test_ks_wire_0",
+      "laser_test_ks_wire_24",
+      "laser_test_ks_wire_48",
+      "laser_test_ks_wire_72",
+      "laser_test_ks_wire_96",
+      "laser_test_ks_wire_120",
+      "laser_test_ks_wire_144",
+      "laser_test_ks_wire_168",
+      "laser_test_ks_wire_192",
+      "laser_test_ks_wire_216",
+      "laser_test_ks_wire_240",
+      "laser_test_ks_wire_264",
+      "laser_test_ks_wire_288",
+      "laser_test_ks_wire_312",
+      "laser_test_ks_wire_336",
+      "laser_test_ks_wire_360",
+      "laser_test_ks_wire_384",
+      "laser_test_ks_wire_408",
+      "laser_test_ks_wire_432",
+      "laser_test_ks_wire_456",
+      "laser_test_ks_wire_480",
+      "laser_test_ks_wire_504",
+      "laser_test_ks_wire_528",
+      "laser_test_ks_wire_552",
+      "laser_test_ks_wire_576",
+      "laser_test_ks_wire_600",
+      "laser_test_ks_wire_624",
+      "laser_test_ks_wire_648",
+      "laser_test_ks_wire_672",
+      "laser_test_ks_wire_696",
+      "laser_test_ks_wire_720",
+      "laser_test_ks_wire_744",
+      "laser_test_ks_wire_768",
+      "laser_test_ks_wire_792",
+      "laser_test_ks_wire_816",
+      "laser_test_ks_wire_840",
+      "laser_test_ks_wire_864",
+      "laser_test_ks_wire_888",
+      "laser_test_ks_wire_912",
+      "laser_test_ks_wire_936",
+      "laser_test_ks_wire_960",
+      "laser_test_ks_wire_984",
+      "laser_test_ks_wire_1008",
+      "laser_test_ks_wire_1032",
+      "laser_test_ks_wire_1056",
+      "laser_test_ks_wire_1080",
+      "laser_test_ks_wire_1104",
+      "laser_test_ks_wire_1128",
+      "laser_test_ks_wire_1152",
+      "laser_test_ks_wire_1176",
+      "laser_test_ks_wire_1200",
+      "laser_test_ks_wire_1224",
+      "laser_test_ks_wire_1248",
+      "laser_test_ks_wire_1272",
+      "laser_test_ks_wire_1296",
+      "laser_test_ks_wire_1320",
+      "laser_test_ks_wire_1344",
+      "laser_test_ks_wire_1368",
+      "laser_test_ks_wire_1392",
+      "laser_test_ks_wire_1416",
+      "laser_test_ks_wire_1440",
+      "laser_test_ks_wire_1464",
+      "laser_test_ks_wire_1488",
+      "laser_test_ks_wire_1512",
+      "laser_test_ks_wire_1536",
+      "laser_test_ks_wire_1560",
+      "laser_test_ks_wire_1584",
+      "laser_test_ks_wire_1608",
+      "laser_test_ks_wire_1632",
+      "laser_test_ks_wire_1656",
+      "laser_test_ks_wire_1680",
+      "laser_test_ks_wire_1704",
+      "laser_test_ks_wire_1728",
+      "laser_test_ks_wire_1752",
+      "laser_test_ks_wire_1776",
+      "laser_test_ks_wire_1800",
+      "laser_test_ks_wire_1824",
+      "laser_test_ks_wire_1848",
+      "laser_test_ks_wire_1872",
+      "laser_test_ks_wire_1896",
+      "laser_test_ks_wire_1920",
+      "laser_test_ks_wire_1944",
+      "laser_test_ks_wire_1968",
+      "laser_test_ks_wire_1992",
+      "laser_test_ks_wire_2016",
+      "laser_test_ks_wire_2040",
+      "laser_test_ks_wire_2064",
+      "laser_test_ks_wire_2088",
+      "laser_test_ks_wire_2112",
+      "laser_test_ks_wire_2136",
+      "laser_test_ks_wire_2160",
+      "laser_test_ks_wire_2184",
+      "laser_test_ks_wire_2208",
+      "laser_test_ks_wire_2232",
+      "laser_test_ks_wire_2256",
+      "laser_test_ks_wire_2280",
+      "laser_test_ks_wire_2304",
+      "laser_test_ks_wire_2328",
+      "laser_test_ks_wire_2352",
+      "laser_test_ks_wire_2376",
+      "laser_test_ks_wire_2400",
+      "laser_test_ks_wire_2424",
+      "laser_test_ks_wire_2448",
+      "laser_test_ks_wire_2472",
+      "laser_test_ks_wire_2496",
+      "laser_test_ks_wire_2520",
+      "laser_test_ks_wire_2544",
+      "laser_test_ks_wire_2568",
+      "laser_test_ks_wire_2592",
+      "laser_test_ks_wire_2616",
+      "laser_test_ks_wire_2640",
+      "laser_test_ks_wire_2664",
+      "laser_test_ks_wire_2688",
+      "laser_test_ks_wire_2712",
+      "laser_test_ks_wire_2736",
+      "laser_test_ks_wire_2760",
+      "laser_test_ks_wire_2784",
+      "laser_test_ks_wire_2808",
+      "laser_test_ks_wire_2832",
+      "laser_test_ks_wire_2856",
+      "laser_test_ks_wire_2880",
+      "laser_test_ks_wire_2904",
+      "laser_test_ks_wire_2928",
+      "laser_test_ks_wire_2952",
+      "laser_test_ks_wire_2976",
+      "laser_test_ks_wire_3000",
+      "laser_test_ks_wire_3024",
+      "laser_test_ks_wire_3048",
+      "laser_test_ks_wire_3072",
+      "laser_test_ks_wire_3096",
+      "laser_test_ks_wire_3120",
+      "laser_test_ks_wire_3144",
+      "laser_test_ks_wire_3168",
+      "laser_test_ks_wire_3192",
+      "laser_test_ks_wire_3216",
+      "laser_test_ks_wire_3240",
+      "laser_test_ks_wire_3264",
+      "laser_test_ks_wire_3288",
+      "laser_test_ks_wire_3312",
+      "laser_test_ks_wire_3336",
+      "laser_test_ks_wire_3360",
+      "laser_test_ks_wire_3384",
+      "laser_test_ks_wire_3408",
+      "laser_test_ks_wire_3432",
+      "laser_test_ks_wire_3456",
+      "laser_test_ks_wire_3480",
+      "laser_test_ks_wire_3504",
+      "laser_test_ks_wire_3528",
+      "laser_test_ks_wire_3552",
+      "laser_test_ks_wire_3576",
+      "laser_test_ks_wire_3600",
+      "laser_test_ks_wire_3624",
+      "laser_test_ks_wire_3648",
+      "laser_test_ks_wire_3672",
+      "laser_test_ks_wire_3696",
+      "laser_test_ks_wire_3720",
+      "laser_test_ks_wire_3744",
+      "laser_test_ks_wire_3768",
+      "laser_test_ks_wire_3792",
+      "laser_test_ks_wire_3816",
+      "laser_test_ks_wire_3840",
+      "laser_test_ks_wire_3864",
+      "laser_test_ks_wire_3888",
+      "laser_test_ks_wire_3912",
+      "laser_test_ks_wire_3936",
+      "laser_test_ks_wire_3960",
+      "laser_test_ks_wire_3984",
+      "laser_test_ks_wire_4008",
+      "laser_test_ks_wire_4032",
+      "laser_test_ks_wire_4056",
+      "laser_test_ks_wire_4080",
+      "laser_test_ks_wire_4104",
+      "laser_test_ks_wire_4128",
+      "laser_test_ks_wire_4152",
+      "laser_test_ks_wire_4176",
+      "laser_test_ks_wire_4200",
+      "laser_test_ks_wire_4224",
+      "laser_test_ks_wire_4248",
+      "laser_test_ks_wire_4272",
+      "laser_test_ks_wire_4296",
+      "laser_test_ks_wire_4320",
+      "laser_test_ks_wire_4344",
+      "laser_test_ks_wire_4368",
+      "laser_test_ks_wire_4392",
+      "laser_test_ks_wire_4416",
+      "laser_test_ks_wire_4440",
+      "laser_test_ks_wire_4464",
+      "laser_test_ks_wire_4488",
+      "laser_test_ks_wire_4512",
+      "laser_test_ks_wire_4536",
+      "laser_test_ks_wire_4560",
+      "laser_test_ks_wire_4584",
+      "laser_test_ks_wire_4608",
+      "laser_test_ks_wire_4632",
+      "laser_test_ks_wire_4656",
+      "laser_test_ks_wire_4680",
+      "laser_test_ks_wire_4704",
+      "laser_test_ks_wire_4728",
+      "laser_test_ks_wire_4752",
+      "laser_test_ks_wire_4776",
+      "laser_test_ks_wire_4800",
+      "laser_test_ks_wire_4824",
+      "laser_test_ks_wire_4848",
+      "laser_test_ks_wire_4872",
+      "laser_test_ks_wire_4896",
+      "laser_test_ks_wire_4920",
+      "laser_test_ks_wire_4944",
+      "laser_test_ks_wire_4968",
+      "laser_test_ks_wire_4992",
+      "laser_test_ks_wire_5016",
+      "laser_test_ks_wire_5040",
+      "laser_test_ks_wire_5064",
+      "laser_test_ks_wire_5088",
+      "laser_test_ks_wire_5112",
+      "laser_test_ks_wire_5136",
+      "laser_test_ks_wire_5160",
+      "laser_test_ks_wire_5184",
+      "laser_test_ks_wire_5208",
+      "laser_test_ks_wire_5232",
+      "laser_test_ks_wire_5256",
+      "laser_test_ks_wire_5280",
+      "laser_test_ks_wire_5304",
+      "laser_test_ks_wire_5328",
+      "laser_test_ks_wire_5352",
+      "laser_test_ks_wire_5376",
+      "laser_test_ks_wire_5400",
+      "laser_test_ks_wire_5424",
+      "laser_test_ks_wire_5448",
+      "laser_test_ks_wire_5472",
+      "laser_test_ks_wire_5496",
+      "laser_test_ks_wire_5520",
+      "laser_test_ks_wire_5544",
+      "laser_test_ks_wire_5568",
+      "laser_test_ks_wire_5592",
+      "laser_test_ks_wire_5616",
+      "laser_test_ks_wire_5640",
+      "laser_test_ks_wire_5664",
+      "laser_test_ks_wire_5688",
+      "laser_test_ks_wire_5712",
+      "laser_test_ks_wire_5736",
+      "laser_test_ks_wire_5760",
+      "laser_test_ks_wire_5784",
+      "laser_test_ks_wire_5808",
+      "laser_test_ks_wire_5832",
+      "laser_test_ks_wire_5856",
+      "laser_test_ks_wire_5880",
+      "laser_test_ks_wire_5904",
+      "laser_test_ks_wire_5928",
+      "laser_test_ks_wire_5952",
+      "laser_test_ks_wire_5976",
+      "laser_test_ks_wire_6000",
+      "laser_test_ks_wire_6024",
+      "laser_test_ks_wire_6048",
+      "laser_test_ks_wire_6072",
+      "laser_test_ks_wire_6096",
+      "laser_test_ks_wire_6120",
+      "laser_test_ks_wire_6144",
+      "laser_test_ks_wire_6168",
+      "laser_test_ks_wire_6192",
+      "laser_test_ks_wire_6216",
+      "laser_test_ks_wire_6240",
+      "laser_test_ks_wire_6264",
+      "laser_test_ks_wire_6288",
+      "laser_test_ks_wire_6312",
+      "laser_test_ks_wire_6336",
+      "laser_test_ks_wire_6360",
+      "laser_test_ks_wire_6384",
+      "laser_test_ks_wire_6408",
+      "laser_test_ks_wire_6432",
+      "laser_test_ks_wire_6456",
+      "laser_test_ks_wire_6480",
+      "laser_test_ks_wire_6504",
+      "laser_test_ks_wire_6528",
+      "laser_test_ks_wire_6552",
+      "laser_test_ks_wire_6576",
+      "laser_test_ks_wire_6600",
+      "laser_test_ks_wire_6624",
+      "laser_test_ks_wire_6648",
+      "laser_test_ks_wire_6672",
+      "laser_test_ks_wire_6696",
+      "laser_test_ks_wire_6720",
+      "laser_test_ks_wire_6744",
+      "laser_test_ks_wire_6768",
+      "laser_test_ks_wire_6792",
+      "laser_test_ks_wire_6816",
+      "laser_test_ks_wire_6840",
+      "laser_test_ks_wire_6864",
+      "laser_test_ks_wire_6888",
+      "laser_test_ks_wire_6912",
+      "laser_test_ks_wire_6936",
+      "laser_test_ks_wire_6960",
+      "laser_test_ks_wire_6984",
+      "laser_test_ks_wire_7008",
+      "laser_test_ks_wire_7032",
+      "laser_test_ks_wire_7056",
+      "laser_test_ks_wire_7080",
+      "laser_test_ks_wire_7104",
+      "laser_test_ks_wire_7128",
+      "laser_test_ks_wire_7152",
+      "laser_test_ks_wire_7176",
+      "laser_test_ks_wire_7200",
+      "laser_test_ks_wire_7224",
+      "laser_test_ks_wire_7248",
+      "laser_test_ks_wire_7272",
+      "laser_test_ks_wire_7296",
+      "laser_test_ks_wire_7320",
+      "laser_test_ks_wire_7344",
+      "laser_test_ks_wire_7368",
+      "laser_test_ks_wire_7392",
+      "laser_test_ks_wire_7416",
+      "laser_test_ks_wire_7440",
+      "laser_test_ks_wire_7464",
+      "laser_test_ks_wire_7488"
     ]
   },
   "crate_rung3": false,
   "failures": [],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "groups": {
     "timelines": {

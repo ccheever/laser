@@ -48,6 +48,30 @@ fn jc_reorder(b: Slice[u8], d: JcData, primary: u32) -> u32:
 		if (primary|65535)<pair: return primary+%(pair<<24)
 	return primary
 
+// Only a single, non-ignorable starter with no decomposition or context
+// can decide the primary order without reading later scalars. Zero means
+// the ordinary decomposition and weight paths must decide.
+fn jc_leading(b: Slice[u8], d: JcData, text: Slice[u8]) -> u32:
+	if text.len==0 or (d.flags&256)!=0: return 0
+	let cp=as_u32(base_scalar(s: text, at: 0))
+	if cp==4294967295 or (cp>=4352 and cp<4608): return 0
+	let diacritics=d.diacritics
+	if cp>=768 and cp<768+diacritics.len/2: return 0
+	if (jc_lookup(b:, t: d.nfd, cp:)&0x3fffffff)!=0: return 0
+	var t=d.root
+	var v: u32=192
+	let tailoring=d.tailoring
+	if tailoring.limit>0:
+		v=jc_lookup(b:, t: tailoring, cp:)
+		if v!=192: t=tailoring
+	if v==192: v=jc_lookup(b:, t:, cp:)
+	let tag=v&255
+	var weight=jc_expand(v)
+	if tag==206: weight=jc_offset(ce: jc_u64(b:, s: t.ces, i: v>>13), cp:)
+	if tag==255 or tag==207: weight=jc_implicit(cp)
+	if as_u32(weight)==0: return 0
+	return jc_reorder(b:, d:, primary: as_u32(weight>>32))
+
 fn jc_weights(b: Slice[u8], d: JcData, edit chars: Slice[u32], count: u32, numeric, first, upper: bool, edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0

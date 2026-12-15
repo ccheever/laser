@@ -1,0 +1,74 @@
+// Issue the next round or a one-based scope patch. Inputs to a
+// patch are the three declaration widths, derive index, infer
+// success and equality with the current value.
+@export_abi
+pub fn ct_components_settle(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		if p[2]>=p[1]+2: return 0
+		if p[2]!=0 and p[3]==0: return 0
+		return 0x100000000
+	if p[5]==0 or p[6]!=0: return 0
+	return ct_ag_result(code: 1+p[1]+p[2]+p[3]+p[4],n: 0)
+
+// Preorder rows: form, complete, end, scope result. In a match
+// or let the binder's type is required before examining the subject.
+// A failed arm or callback scope rules out the rest of its parent.
+@export_abi
+pub fn ct_components_literal(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var i: u32=0
+	while i<p.len:
+		let form=p[i]
+		let end=p[i+2]
+		if p[i+1]!=0 or form==8:
+			i=end
+			continue
+		if form==1: return ct_ag_result(code: i/2+1,n: 0)
+		if form==2: return ct_ag_result(code: i/2+2,n: 0)
+		if form==3:
+			i=p[i+6]
+			continue
+		if (form==4 or form==5) and p[i+3]==0:
+			i=end
+			continue
+		i+=4
+	return 0
+
+// Strict pass. The first refusal propagates to incomplete readers.
+// Emit the operation for each source index in DFS finish order.
+// 1 publishes, 2 forwards infer failure, 3 reports a cycle,
+// 4 suppresses a consequence, 5 requests the literal diagnostic.
+@export_abi
+pub fn ct_components_strict(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=p[0]
+	if h.len<n: return 0xffffffffffffffff
+	for i in 0..<n:
+		let at=1+6*i
+		h[i]=0
+		if p[at+1]==0: h[i]=2
+		if p[at+1]==1 and p[at+2]!=0: h[i]=3
+	var pos: u32=0
+	for j in 0..<n:
+		let i=p[1+6*j]
+		let at=1+6*i
+		if h[i]==0 and p[at+1]==1:
+			h[i]=5
+			var name=p[at+3]
+			while name<p[at+4]:
+				if p[name]!=0 and p[name+1]==0: h[i]=4
+				name+=2
+			for edge in p[at+4]..<p[at+5]:
+				if h[p[edge]]!=0: h[i]=4
+		var op=h[i]
+		if op==0: op=1
+		pos=ct_ca_selector(n: pos,k: 8*i+op,edit dst:)
+	return ct_ag_result(code: 0,n: pos)
+
+@export_abi
+pub fn ct_components_derive_error(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==3:
+		return ct_ag_msg(code: 1,fmt: b"cannot infer the type of `$a`: it depends on itself through other derives",a:,b:,c:,d:,edit dst:)
+	if p[0]==0:
+		return ct_ag_msg(code: 2,fmt: b"cannot infer the type of `$a`: its expression needs a typed value",a:,b:,c:,d:,edit dst:)
+	let fmt=b"cannot infer what `$b` holds in `$a`: pair it with a typed arm (`match`/`?:`) or write it where $c is declared"
+	if p[0]==1: return ct_ag_msg(code: 3,fmt:,a:,b: b"none",c: b"an `option<T>`",d:,edit dst:)
+	return ct_ag_msg(code: 3,fmt:,a:,b: b"[]",c: b"a `T[]`",d:,edit dst:)

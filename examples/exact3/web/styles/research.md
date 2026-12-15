@@ -33,8 +33,11 @@ hashes. The 8 style cases, 2 dial cases and 3 projection cases passed.
 K joins the reachable private definitions from the vendored plan
 reader, motion shorthand grammar and number codecs. A first join dropped
 the last return below a blank line in num_inverse. The dependency reader
-now preserves that line. It qualifies identifiers from the private number
-module to avoid duplicate declarations when joined with modes and edits.
+now preserves that line. It qualifies the whole private motion, number and kernel environment
+closure. Renaming only number helpers left motion declarations with
+the same names as other groups but different callees. The lead join
+flagged nine conflicts with edits. Qualifying all declarations fixed
+the 40-group assembly.
 The vendor tree is byte-checked against the corresponding source files. Shared WebSpan comes from the web declarations.
 The option proof uses an arena per body with one instruction and two
 demand bits per row. Every edge goes forward, so a reverse sweep merges
@@ -136,7 +139,7 @@ negative zero. The test corpus includes both equal and unequal dynamic
 eq_at needles at a nonzero offset. The production join checks declaration
 uniqueness, rejects Slice[i64] and records the largest fixed array.
 The number code uses typed f32 operands for arithmetic and typed
-thresholds. The 9d7587d8 checker validates calls. Native sanitizer and
+thresholds. The pinned checker validates calls. Native sanitizer and
 Wasm replays cover stack usage on the test inputs.
 
 ## Generated comparisons and skipped calls
@@ -151,10 +154,17 @@ embedded NUL, nested errors, comments and invalid UTF-8. The comparison
 checks raw inset, percent and container reads even when projection
 refuses the length. It checks every output or error byte.
 
-The three new deterministic streams pass a million inputs each through
-the stock Rust functions and the native K library. They include 345,974
-length refusals, 725,492 absent or refused option results and 328,290
-empty animation outputs. Separate byte probes compare UTF-8 validity
+The independent review found a gap in that first generator. The
+second stream joins 106 token fragments in arbitrary sequences inside
+up to three layers of functions, strings and blocks. It uses a separate
+seed so the original length stream remains reproducible. It exposed
+111,334 differences in the old scanner, followed by 60 differences
+after the first repair and zero after the second. The new vectors,
+regression results and rerun instructions are in AUDIT-RESPONSE.md and
+oracle/failures/reader-regression.txt. The total is 2,200,000 lengths,
+including 1,367,609 refusals. The option and keyframe comparisons
+use a million records each. Of these, 720,358 option results were absent
+or refused and 328,290 keyframe results were empty. Separate byte probes compare UTF-8 validity
 with Rust on 847 invalid strings and three animation positions per
 string. The existing escaping driver adds three million comparisons.
 The three backdrop-filter cases must run with the grammar linked. The
@@ -181,8 +191,8 @@ and unique anchor fixtures. It replays the original inputs and mutated
 CSS through the HTML and CSS writers. The verdict itself remains Rust.
 
 The seven paired samples in baseline.json have median elapsed times
-of 65.06 ms for Rust and 33.38 ms for K. Both median peak RSS values
-were 19,968 KiB. These are process measurements on a busy machine.
+of 110.97 ms for Rust and 59.00 ms for K. Both median peak RSS values
+were 20,736 KiB. These are process measurements on a busy machine.
 They apply only to the 80,000-call escape workload.
 
 The dial tests themselves only call Contract. Their seven input plans
@@ -193,21 +203,20 @@ theme entries and both predicates. This supplies separate K replay
 without changing the original test binary or claiming the upstream
 Contract compiler.
 
-## Verification on 9d7587d8
+## Verification
 
-The fresh run compared 4,941 records across thirteen corpora. All 170
-tests passed in optimized native, native with ASan and UBSan, Pilot and
-freestanding Wasm. The generated inputs above had zero differences.
-The whole publisher tests run in native Rust with the K library linked.
-They do not all traverse the sanitizer or Pilot builds.
+The harness checks the production Wasm ABI and the Wasm test module
+separately. The targeted audit changes must reach failing assertions
+before the native smoke tests run. This permits replay of the reviewer's
+mutations even without a native linker. The default check continues to
+require native optimization, ASan and UBSan, and Pilot. The linked
+publisher tests use native Rust with the optimized K library.
 
-Lean approved 1,100 sites on each of native64 and wasm32. The 656
-remaining sites on each target retain dynamic checks. The production
-join has 454 distinct declarations and five dynamic needle calls.
-The largest fixed array has 800 elements. All seven hand-seeded
-faults failed the replay. The Wasm runner made 4,170 direct escape
-calls in addition to the 170 exported tests.
-
+The font-family handle is a u16 in the generated kernel schema. The old
+adapter used Rust decimal formatting for this one error argument. It
+now lends the handle itself. The same unsigned K writer used by control
+selectors supplies the digits, including zero and the maximum handle.
+The stock observer compares four missing-stack error strings.
 
 ## Current mutation results
 
@@ -217,7 +226,9 @@ also requires the unchanged copy to pass. At seed 1055, kmutate tried
 439 edits in eleven files, rejecting 431 with no timeouts. Seven
 initial length-reader survivors prompted additional probes for terminal
 hex and exponent cursors, malformed var fallbacks, newlines in strings,
-hashes and brackets. The reader now rejects all 40 sampled edits.
+hashes and brackets. After the audit repair, four new survivors
+required cases for escaped URL delimiters, comments and variable
+names. The final length sample rejects all 40 edits.
 An empty first generic stack member distinguished a zero-length write
 from a failure. The eight equivalent changes are listed separately in
 mutation-survivors.tsv, including the unused italic flag on the
@@ -233,29 +244,22 @@ observed publication digest maps exactly match the untouched stock
 failures. The six failures in exact-web-routes-check match the six
 stock names, with 85 passes and 21 ignored.
 
-The lane's scratch path contains a symlink. The first linked library
-run failed the bundle test that requires real directories. Running the
-same binary with a resolved temporary directory passed that test.
-The complete library rerun then passed 451 tests, failed the four
-stock cases and ignored 117. The harness now exports the resolved
-directory when launching each Cargo suite. The first log and the
-resolved-library control are retained separately.
+The lane's scratch path contains a symlink. An earlier linked
+library run failed a directory check until the harness exported the
+resolved temporary directory. Another run encountered ENOSPC in
+turn-correctness. Both targets matched the stock failures on rerun.
+The earlier control logs are in oracle/failures/resolved-library.txt
+and oracle/failures/resolved-turn-correctness.txt. The current run
+records the last summary for each Cargo target, excluding nested reports.
+Rung 3 requires the unmodified suites to pass.
 
-The full check executed 88 Cargo targets, including the library, 86
-integration executables and doc tests. It first reported 1,032 passes,
-52 failures and 250 ignored. Besides the temporary-directory issue, a
-shared-volume ENOSPC error prevented one turn-correctness case from
-writing 404.html. With space available, the entire turn-correctness
-target passed 18, failed one and ignored one. Its sole remaining
-failure occurs in stock. Replacing those two targets with their complete
-reruns gives 1,034 passes, 50 failures and 250 ignored. The resulting
-set of failure names matches the stock set.
+## Shared-volume control on compiler update 6
 
-The command still exits unsuccessfully. The first totals are in
-evidence.json under rung3. The two reruns, commands and combined totals
-are under rung3.resolved_control. The stock comparisons use the set of
-failed test names, including nested reports. Per-target totals use the
-last summary for each Cargo target, excluding nested reports. The
-six test files have matching SHA-256 values after installation. These
-controls distinguish the two environment failures from existing stock
-failures. Rung 3 requires the unmodified suites to pass.
+The final whole check ran out of temporary storage while publishing
+control_slice artifacts. Eight tests passed and sixteen reported
+StorageFull or an explicit failure to create an artifact or staging
+directory. After space returned, I repeated the entire unmodified
+target through the same linked adapter and offline Cargo harness.
+All 24 passed. The second log is oracle/failures/rerun-control-slice.txt.
+I also repeated the concurrent styles.lsrk mutation sample. All 40
+edit identities and outcomes matched, with no timeouts on either run.

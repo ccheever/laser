@@ -8,7 +8,7 @@ data	contract/types/src/static_data.rs	lead	yes	done
 checks	contract/types/src/checks.rs,contract/types/src/checks/list_maximum_tests.rs,contract/types/src/checks/midi.rs,contract/types/src/checks/observe.rs,contract/types/src/checks/open_url.rs,contract/types/src/checks/permission.rs,contract/types/src/checks/sounds.rs,contract/types/src/checks/values.rs	algebra,lead,events	yes	done
 calls	contract/types/src/calls.rs,contract/types/src/actions.rs,contract/types/src/posts.rs,contract/types/src/tasks.rs,contract/types/src/tasks/sequences.rs	checks,collections	yes	done
 patterns	contract/types/src/match_arms.rs,contract/types/src/each.rs,contract/types/src/properties.rs,contract/types/src/persist.rs,contract/types/src/owned.rs,contract/types/src/injects.rs	checks,calls	yes	done
-components	contract/types/src/component.rs,contract/types/src/component/derives.rs,contract/types/src/closed.rs,contract/types/src/uses.rs	patterns,calls	yes	lead
-facts	contract/types/src/refinements/domain.rs,contract/types/src/refinements/eval.rs,contract/types/src/refinements/mod.rs	algebra,components	yes	open
-holes	contract/types/src/holes.rs,contract/types/src/vnext.rs	components,facts,events	yes	open
+components	contract/types/src/component.rs,contract/types/src/component/derives.rs,contract/types/src/closed.rs,contract/types/src/uses.rs	patterns,calls	yes	done
+facts	contract/types/src/refinements/domain.rs,contract/types/src/refinements/eval.rs,contract/types/src/refinements/mod.rs	algebra,components	yes	done
+holes	contract/types/src/holes.rs,contract/types/src/vnext.rs	components,facts,events	yes	lead
 driver	contract/types/src/lib.rs,contract/types/src/scope_tests.rs,contract/types/tests/pages.rs	algebra,lead,events,routes,collections,data,checks,calls,patterns,components,facts,holes	yes	open

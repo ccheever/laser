@@ -1,0 +1,37 @@
+// Gate 0 Drift Metal, 1 Drift Vulkan, 2 Wharf Metal, 3 Wharf Vulkan,
+// 4 Live Atlas. Zero requests the linked screen. Otherwise fail after
+// printing exactly the indicated message. Short buffers stay untouched.
+fn gn_gate_text(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len>=text.len:
+		for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn gn_gate(app: u32, apple,linux: bool, edit dst: Slice[u8]) -> u32:
+	if app==1 or app==3:
+		if linux: return 0
+		if app==1: return gn_gate_text(text: b"the Vulkan screen runs on Linux; fix: run --example drift",edit dst:)
+		return gn_gate_text(text: b"the Vulkan screen runs on Linux; fix: run --example wharf",edit dst:)
+	if apple: return 0
+	if app==0: return gn_gate_text(text: b"the Metal screen runs on macOS; fix: run --example drift",edit dst:)
+	if app==2: return gn_gate_text(text: b"the Metal screen runs on macOS; fix: run --example wharf",edit dst:)
+	return gn_gate_text(text: b"The live Metal sprite editor runs on macOS.",edit dst:)
+
+// 1 ask for shaders, 2 next argument, 3 open, 4 open with checks,
+// 5 relay file error, 6 missing file. Length is in the upper bits.
+@export_abi
+pub fn gn_editor(previous,reply: u32, arg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if previous==0:
+		let n=gn_gate_text(text: b"live-atlas.shaders",edit dst:)
+		return 1+(n<<8)
+	if previous==1:
+		if reply==2: return 5
+		if reply==0:
+			let n=gn_gate_text(text: b"missing live-atlas.shaders; run the bake_live_atlas test with --ignored first",edit dst:)
+			return 6+(n<<8)
+		return 2
+	if previous==2:
+		if reply==0: return 3
+		if arg.len==14 and arg.eq_at(0,b"--check-window"): return 4
+		return 2
+	return 0

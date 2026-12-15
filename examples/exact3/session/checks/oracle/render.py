@@ -83,10 +83,37 @@ def literal(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in s.encode())+'"'
 
 
+def payload(row,i):
+    _,status,headers,body,(reply,pairs,content)=row
+    n=sum(len((k+v).encode()) for k,v in headers)
+    lines=[f'pub fn test_ses_payload_{i}() -> bool:',
+           'var t: FixedArray[u32, 96]=fixed_new()',
+           'var pool: FixedArray[u8, 8]=fixed_new()',
+           'var rows: FixedArray[u32, 32]=fixed_new()',
+           'var data: FixedArray[u8, 64]=fixed_new()',
+           'var chosen: FixedArray[u32, 2]=fixed_new()',
+           'let p=ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 9, name: b"/reply", restricted: false, method: b"", kind: 0, bounded: false, times: 0, line: 0, slot: 0)',
+           'if p<=1: return false',
+           f'let slot=ses_fault_save(edit t: t.as_mut_slice(), p: as_u32(p), edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), word: b"word", status: {status}, body: {literal(body)}, count: {len(headers)}, header_bytes: {n})',
+           'if slot<=0: return false']
+    for k,v in headers:
+        lines.append(f'if not ses_fault_header(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), slot: as_u32(slot), name: {literal(k)}, value: {literal(v)}): return false')
+    lines+=['let hit=ses_fault_select(edit t: t.as_mut_slice(), pool: pool.as_slice(), name: b"/reply", fetch: true, method: b"GET", edit chosen: chosen.as_mut_slice())',
+            'if hit!=p or chosen[0]!=8 or chosen[1]!=as_u32(slot): return false',
+            f'if ses_fault_view(rows: rows.as_slice(), slot: chosen[1], field: 0)!={(reply<<32)+len(pairs)}: return false']
+    for field,text in enumerate(["word",content]+[v for pair in pairs for v in pair],1):
+        lines.append(f'if not ses_payload_read(rows: rows.as_slice(), data: data.as_slice(), slot: chosen[1], field: {field}, expected: {literal(text)}): return false')
+    lines.append('return ses_fault_finish(edit t: t.as_mut_slice(), p: as_u32(hit), admitted: true)==1')
+    return '\n'+lines[0]+'\n\t'+'\n\t'.join(lines[1:])+'\n'
+
+
 def replay():
     lines=Path("oracle/replay.lsrk").read_text()
     rows=Path("oracle/vectors.jsonl").read_text().splitlines()
     for i,row in enumerate(rows):
+        if json.loads(row)[0]=="payload":
+            lines+=payload(json.loads(row),i)
+            continue
         if json.loads(row)[0] in ("parse","match"):
             lines+=request(json.loads(row),i,literal)
             continue

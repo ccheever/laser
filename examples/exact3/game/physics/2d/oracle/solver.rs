@@ -61,7 +61,7 @@ pub(super) fn probe_rows() {
         let r=row;
         row.refresh(&bodies,c.slop,true);
         let [[x,y],[z,w]]=r.anchors;
-        case!("refresh",[x,y,z,w,vec2(r.disc_radius),a.p,a.rot,b.p,b.rot,r.n,tangent_2d(r.n),1f32,0f32,0.5f32,r.count==2,r.swept,false,c.slop,true,false,false,false,r.joint.is_some(),r.rest],
+        case!("refresh",[x,y,z,w,vec2(r.disc_radius),a.p,a.rot,b.p,b.rot,r.n,tangent_2d(r.n),1f32,0f32,0.5f32,r.count as u32,r.swept,false,c.slop,true,false,false,false,r.joint.is_some(),r.rest],
             [row.n,row.gap,row.geometric_gap,row.normal,row.tangent,row.touching]);
         let r=row;
         let s=r.coeff.unwrap_or(SoftCoeffs::HARD);
@@ -74,7 +74,7 @@ pub(super) fn probe_rows() {
         let mut pair=[a,b];
         warm.warm(&mut pair);
         case!("warm",[r.n,r.normal,r.tangent,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,r.count==2,joint,r.swept,
-            r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            r.j,r.t,false,false,Endpoint(a),Endpoint(b),false],
             [warm.j,warm.t,false,false,pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
         let mut t=r;
         t.restitution=0.8;
@@ -95,7 +95,7 @@ pub(super) fn probe_rows() {
             [pair[0].v,pair[0].spin,pair[1].v,pair[1].spin,vec2(t.approach)]);
         row.solve_inner(&mut bodies,c,h,relax);
         case!("solve",[r.n,r.normal,r.tangent,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,r.count==2,r.joint.is_some(),r.swept,
-            c.max_push_out_speed,c.restitution_threshold,c.slop,h,relax,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            c.max_push_out_speed,c.restitution_threshold,c.slop,h,relax,r.j,r.t,false,false,Endpoint(a),Endpoint(b),false],
             [row.j,row.t,row.responded[0],row.responded[1],bodies[0].v,bodies[0].spin,bodies[1].v,bodies[1].spin]);
         if !joint {
             for seed in [false,true] {
@@ -128,7 +128,7 @@ pub(super) fn probe_rows() {
         case!("speed",[ax,Endpoint(a),Endpoint(b),r.n],[ax.speed(&a,&b,r.n)]);
         let mut pair=[a,b];
         r.apply(&mut pair,r.j,r.t);
-        case!("apply",[Endpoint(a),Endpoint(b),r.n,r.normal.arm[0],r.normal.arm[1],r.tangent.arm[0],r.tangent.arm[1],r.j,r.t],
+        case!("apply",[Endpoint(a),Endpoint(b),r.n,r.normal.arm[0],r.normal.arm[1],r.tangent.arm[0],r.tangent.arm[1],r.j,r.t,false],
             [pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
         let gap=[-0.01,0.,f32::EPSILON,f32::EPSILON*2.,1.][i%5];
         let vn=[-2.,-1.,2.][i%3];
@@ -165,7 +165,7 @@ pub(super) fn probe_limits(){
     let mut row=r;
     row.solve_inner(&mut bodies,c,h,false);
     case!("solve",[r.n,axis,axis,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,false,false,false,
-        c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+        c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b),false],
         [row.j,row.t,row.responded[0],row.responded[1],bodies[0].v,bodies[0].spin,bodies[1].v,bodies[1].spin]);
     probe_limits_extra();
     audit_regressions();
@@ -246,7 +246,7 @@ fn probe_row_edges() {
         let mut touch=false;
         let (gap,geom,n,t)=row::refresh_contact_axes(r.anchors,radius,a.p,x,b.p,x,x,-y,
             1.,0.,0.5,2,false,false,slop,true,&mut touch,[false;2]);
-        case!("refresh",[x,y,y,x,vec2(radius),a.p,x,b.p,x,x,-y,1f32,0f32,0.5f32,true,false,false,slop,true,false,false,false,false,0f32],
+        case!("refresh",[x,y,y,x,vec2(radius),a.p,x,b.p,x,x,-y,1f32,0f32,0.5f32,2u32,false,false,slop,true,false,false,false,false,0f32],
             [x,gap,geom,n,t,touch]);
     }
     for gap in [0.,h,h.next_down(),h.next_up()] {
@@ -286,7 +286,7 @@ fn probe_row_edges() {
                 row.solve_inner(&mut pair,c,h,false);
                 let s=SoftCoeffs::HARD;
                 case!("solve",[r.n,normal,tangent,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,true,false,true,
-                    c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+                    c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b),false],
                     [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
             }
         }
@@ -302,7 +302,7 @@ fn probe_row_edges() {
         let mut row=r;
         row.solve_inner(&mut pair,c,h,false);
         case!("solve",[r.n,normal,tangent,r.mu,r.depth,soft.mass_scale,soft.impulse_scale,soft.bias_rate,r.gap,false,false,false,
-            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b),false],
             [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
     }
 }
@@ -339,7 +339,7 @@ fn probe_limits_extra(){
         row.solve_inner(&mut pair,c,h,false);
         let s=SoftCoeffs::HARD;
         case!("solve",[r.n,normal,normal,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,true,false,true,
-            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b),false],
             [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
     }
     b.v=V::new(-0.,-0.);
@@ -353,7 +353,7 @@ fn probe_limits_extra(){
         let mut row=r;
         row.solve_inner(&mut pair,c,h,false);
         case!("solve",[r.n,axis,normal,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,true,false,false,
-            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b),false],
             [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
     }
 }

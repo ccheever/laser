@@ -1,0 +1,30 @@
+Fixed cases before repair
+case 75 "#-5%": Rust [0, 0] "#-5%" K [0, 1] 4 "#-5%"
+case 76 "#-5cqw": Rust [0, 0] "#-5cqw" K [0, 2] 6 "#-5cqw"
+case 77 "width #-5e3CQW": Rust [0, 0] "width #-5e3CQW" K [0, 2] 14 "width #-5e3CQW"
+case 78 "#-5cqw var(--exact-keyboard-inset-bottom)": Rust [1, 0] "#-5cqw var(--exact-keyboard-inset-bottom)" K [1, 2] 41 "#-5cqw var(--exact-keyboard-inset-bottom)"
+case 93 "<!--5%": Rust [0, 1] "<!--5%" K [0, 0] 6 "<!--5%"
+case 94 "<!--5cqw": Rust [0, 2] "<!--5cqw" K [0, 0] 8 "<!--5cqw"
+case 95 "<!--url(\\\n)@'\\\r\n'": Rust [0, 4] "width: close the CSS function, block or string before the end of the length" K [0, 0] 17 "<!--url(\\\n)@'\\\r\n'"
+case 98 "<!--var(--exact-keyboard-inset-bottom)": Rust [1, 0] "<!--var(--exact-keyboard-inset-bottom)" K [0, 0] 38 "<!--var(--exact-keyboard-inset-bottom)"
+case 100 "var(<!--5%)": Rust [0, 5] "width: var() needs a custom property name" K [0, 4] 41 "width: var() needs a custom property name"
+case 102 "var(-->)": Rust [0, 4] "width: var() needs a custom property name" K [0, 4] 80 "width: unmapped custom property --; use a declared token or an Exact local inset"
+case 103 "var( -->)": Rust [0, 4] "width: var() needs a custom property name" K [0, 4] 80 "width: unmapped custom property --; use a declared token or an Exact local inset"
+case 107 "var(-->5cqw)": Rust [0, 6] "width: var() needs a custom property name" K [0, 6] 80 "width: unmapped custom property --; use a declared token or an Exact local inset"
+case 128 "(\\-\"0\0]@--exact-safe-area-inset-top\\29\r)": Rust [0, 4] "width: close the CSS function, block or string before the end of the length" K [0, 0] 40 "(\\-\"0\0]@--exact-safe-area-inset-top\\29\r)"
+case 129 "('\\29\n)": Rust [0, 4] "width: close the CSS function, block or string before the end of the length" K [0, 0] 7 "('\\29\n)"
+case 130 "('\\29\u{c})": Rust [0, 4] "width: close the CSS function, block or string before the end of the length" K [0, 0] 7 "('\\29\u{c})"
+case 131 "('\\29\r\n)": Rust [0, 4] "width: close the CSS function, block or string before the end of the length" K [0, 0] 8 "('\\29\r\n)"
+case 132 "('\\000029\r\n)": Rust [0, 4] "width: close the CSS function, block or string before the end of the length" K [0, 0] 12 "('\\000029\r\n)"
+case 136 "('\\29\r\n5%')": Rust [0, 0] "('\\29\r\n5%')" K [0, 5] 75 "width: close the CSS function, block or string before the end of the length"
+case 137 "('\\29\rvar(--exact-keyboard-inset-bottom)')": Rust [0, 0] "('\\29\rvar(--exact-keyboard-inset-bottom)')" K [1, 4] 75 "width: close the CSS function, block or string before the end of the length"
+{"inputs":174,"invalid_utf8":847,"absent_or_refused":76,"differences":19}
+
+Generated before repair
+{"inputs":2200000,"invalid_utf8":847,"absent_or_refused":1367609,"differences":111334}
+
+Generated after F1-F4
+{"inputs":2200000,"invalid_utf8":847,"absent_or_refused":1367609,"differences":60}
+
+Generated after URL and NUL fixes
+{"inputs":2200000,"invalid_utf8":847,"absent_or_refused":1367609,"differences":0}

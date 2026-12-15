@@ -1,0 +1,83 @@
+// One attempt owns one staging directory. One outstanding synchronous
+// effect. Only a matching completion can retire it. Requests 1..4 are
+// exists, parent, stage and measure. 5..10 are mkdir, write, link,
+// measure linked bytes, install and append. 11 stages a receipt,
+// 12 renames, 13 releases the receipt and 14 releases the stage.
+fn web_output_progress(status, attempted, published, remaining, detail: u32) -> WebProgress:
+	return WebProgress(status:, attempted:, published:, remaining:, detail:)
+
+fn web_output_advance(op, i, cause, status: u32, flags: Slice[u8], receipt, raw: bool, cached: bool, cancel: bool) -> WebProgress:
+	let count=flags.len
+	var next=op+1
+	var index=i
+	var why=cause
+	if op==14: return web_output_progress(status: cause, attempted: 1, published: 0, remaining: count, detail: 0)
+	if op==13: next=14
+	else if op==12 and status==0:
+		return web_output_progress(status: 0, attempted: 1, published: count, remaining: 0, detail: 0)
+	else if cancel or status!=0:
+		why=5
+		if cancel: why=4
+		if op<3 or (op==3 and status!=0):
+			return web_output_progress(status: why, attempted: 1, published: 0, remaining: count, detail: 0)
+		next=14
+		if receipt and (op==12 or (op==11 and status==0)): next=13
+	else if op==5:
+		if (flags[i]&1)==0: next=7
+	else if op==6 or op==7:
+		next=9
+		if op==7 and not raw and not cached: next=8
+		if next==9 and (flags[i]&2)==0: next=10
+	else if op==10:
+		index+=1
+		next=5
+	if next==5 and index==count: next=11
+	if next==11 and not receipt: next=12
+	return web_output_progress(status: 3, attempted: 1, published: 0, remaining: count-index, detail: next|(why<<8))
+
+// State words: serial, epoch, operation, zero-based file, terminal cause,
+// committed file count, terminal status, outstanding handle. Empty reply
+// starts a job. A cancelled job still drains its single outstanding effect.
+@export_abi
+pub fn web_output_write(epoch: u64, flags: Slice[u8], receipt, raw, cancel: bool, reply: Slice[u64], edit job: Slice[u64]) -> u32:
+	if job.len<8: return 1
+	if epoch==0 or job[6]!=0: return 2
+	var op: u32=1
+	var i: u32=0
+	var cause: u32=0
+	if job[0]==0:
+		if reply.len!=0: return 2
+		for j in 0..<flags.len:
+			if flags[j]==0 or flags[j]>3: return 2
+		if cancel:
+			job[6]=4
+			return 4
+	else:
+		if job[1]!=epoch or job[2]<1 or job[2]>14 or job[3]>as_u64(flags.len): return 2
+		if reply.len!=6 or reply[0]!=job[0] or reply[1]!=epoch or reply[2]!=job[7]: return 2
+		if reply[3]>1 or reply[4]>1 or reply[5]>1: return 2
+		let completion=WebCompletion(serial: reply[0], epoch: reply[1], status: as_u32(reply[3]), handle: as_u32(reply[2]), count: as_u32(reply[4]), bytes: 0, payload: as_u32(reply[5]))
+		if completion.count!=1: return 2
+		op=as_u32(job[2])
+		i=as_u32(job[3])
+		if op>=5 and op<=10 and i==flags.len: return 2
+		let progress=web_output_advance(op:, i:, cause: as_u32(job[4]), status: completion.status, flags:, receipt:, raw:, cached: completion.payload==1, cancel:)
+		if progress.status!=3:
+			job[2]=0
+			job[5]=as_u64(progress.published)
+			job[6]=as_u64(progress.status)+1
+			return progress.status
+		op=progress.detail&255
+		cause=progress.detail>>8
+		i=flags.len-progress.remaining
+	if job[0]==(as_u64(0)-%1): return 2
+	var handle: u32=0
+	if op>=5 and op<=10: handle=i+1
+	let request=WebRequest(serial: job[0]+1, epoch:, operation: op, handle:, payload: i, capacity: 1)
+	job[0]=request.serial
+	job[1]=request.epoch
+	job[2]=as_u64(request.operation)
+	job[3]=as_u64(request.payload)
+	job[4]=as_u64(cause)
+	job[7]=as_u64(request.handle)
+	return 3

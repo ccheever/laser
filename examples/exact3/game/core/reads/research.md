@@ -331,3 +331,63 @@ run found identical names and SHA-256 hashes. I copied evidence.json
 from the printed output directory. Running the lead's ledger script
 with --groups in scratch returned one matching aggregate claim for
 each of the six assigned paths, using its own terminal-line convention.
+
+## Two independent audits and compiler Update 5
+
+[observed] Stock Rust and the prior adapter produced different answers on
+17 of 21 new boundary observations. At 2^32, has and contract raised
+`read loan within u32: TryFromIntError(PosOverflow)`. Row acquisition
+raised `invalid read arguments` even for MissRow. At 2^62 stock also
+panicked in contract, with `attempt to multiply with overflow`. The
+pre-fix K replay failed test_gc_read_wide_row on all three engines,
+40/41 passed. The old release Wasm check reported two E0531 errors
+and one E0425 for Look. See [the audit response](AUDIT-RESPONSE.md)
+for the regression checks.
+
+[observed] The merged compiler 91ed8193 approves 198/334 sites on
+each target with 136 residual. With RUST_TREE unset, the combined
+196-source core build passed with 6,732/12,238 approved and 5,506
+residual per target. The separate group build also passed without
+RUST_TREE. The check now records both compiler and checker digests.
+It uses Cargo JSON for rlib paths and disables release LTO for
+compatibility with the separate rustc link on macOS.
+
+[observed] Running oracle/faults.sh across all five files returned
+nonzero for recorder, read and session. The initial six surviving
+changes included two that changed behavior. A slot of 2^38 has
+word index 2^32. With the bounds check removed, narrowing aliases
+word zero. The first invalid subtree step can produce Lives if its
+guard is removed. After adding tests I repeated the two affected
+sweeps with the same seed. The new [combined results](mutation-results.tsv)
+record 157 refusals and four equivalent edits out of 161 with no
+timeouts. The sweep still exits nonzero for surviving equivalent
+edits. [The notes](mutation-survivors.tsv) explain all four.
+
+[observed] The 91ed8193 [paired before sample](clock-91ed8193.csv)
+produced 90,000 hits per arm in all nine rounds of 420,000 calls.
+Median paired time increased 5.47%, with a range from -20.93% to
++166.88%. Combined peak RSS was 24,148 KiB. This includes a run
+of the generated duration checks before timing. The shared host's
+variation precludes a speed claim.
+
+[observed] The adapter release fixture measured 48.9, 452.9 and
+11,356.3 µs for marks at 8,000, 64,000 and 512,000 entities.
+The rerun target was missed again.
+
+```
+N=64000 cell=rerun median=33330456ns per_scope=520ns bar=7680000ns MISSED
+N=64000 cell=rest median=371ns per_scope=0ns bar=2000ns met
+N=64000 cell=unread median=1362ns per_scope=0ns bar=2000ns met
+```
+
+[observed] The complete check ran on Linux x86-64 in a git archive
+of game/core at 866ee733d. Before and after hashes and filenames matched.
+The stock and adapted release Wasm checks passed. The paired harness
+matched Rust for all 1,000,022 rates. All 45 three-arm tests passed.
+Node matched 11 batches and 252 predicates. The 110 named seeded
+changes each failed at least one test. The adapted core passed 887
+active tests with 19 ignored by default. Drift passed all 16. The
+24 assigned active cases matched the stock transcript. The two
+ignored timings passed separately. The private adapter probe matched
+all 42 boundary observations and 537 recorder snapshots. It rejected
+an early return in each of the 30 exported reads bindings.

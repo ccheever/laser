@@ -24,11 +24,11 @@ source=assemble(root,work,{'archive'})
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'modules':{f:sha((work/f).read_bytes()) for f in sorted(set(re.findall(r'from "([^"]+)" import',source)))},'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
-def run(rung,args,refuse=False,trace=False):
+def run(rung,args,refuse=False,directory=work,record=report['rungs'],trace=False):
     args=list(map(str,args))
-    result=subprocess.run(args,cwd=work,capture_output=True,text=True)
+    result=subprocess.run(args,cwd=directory,capture_output=True,text=True)
     entry={'command':shlex.join(args),'exit':result.returncode}
-    report['rungs'][str(rung)]['commands'].append(entry)
+    record[str(rung)]['commands'].append(entry)
     log=result.stdout+result.stderr
     if refuse and result.returncode and re.search(r'Error: archive assertion [1-9][0-9]*', log):
         entry['expected']=re.search(r'Error: (archive assertion [1-9][0-9]*)',log)[1]
@@ -84,20 +84,24 @@ def harvest():
     (work/'archive_fixture.rs').write_text(fixtures[start:fixtures.index('\n}',start)+2])
     from reference_boot import selector
     (work/'selectors.rs').write_text(selector((src/'main.rs').read_text()))
-    for name in ('main.rs','tar_cases.rs','wire.rs','extraction.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','gzip_cases.rs','tar_cases.rs','wire.rs','extraction.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
-    run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=archive'])
+    run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=archive'])
     exe=target/'release/xtc-archive-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin','tar','wire']
+    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin','tar','wire','gunzip']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated archive comparisons',flush=True)
     assert run(2,[exe,'limits']).strip()=='3 exact entry-count comparisons'
     report['rungs']['2']['entry_counts']=[4095,4096,4097]
-    return run(2,[exe],trace=True).encode()
+    from retention_cases import vectors
+    retained=vectors(tree)
+    report['rungs']['2']['retention_cases']=len(retained.splitlines())
+    report['rungs']['2']['pack_sha256']=sha((tree/'toolchain/pack.py').read_bytes())
+    return run(2,[exe],trace=True).encode()+retained
 
 def trial(rows,only=None):
     tests=['test_xtc_archive_private']
@@ -113,9 +117,9 @@ def trial(rows,only=None):
     for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
     return body+'\treturn 0\n'
 
-def wasm(code,refuse=False):
-    (work/'cases.lsrk').write_text(code)
-    (work/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
+def wasm(code,refuse=False,directory=work,record=report['rungs']):
+    (directory/'cases.lsrk').write_text(code)
+    (directory/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
 m.memory.grow(1)
 const p=m.__heap_base.value
 const st=m.laser_xtc_archive_tests(p)
@@ -123,8 +127,8 @@ if(st)throw Error('trap '+st)
 const failed=new DataView(m.memory.buffer).getUint32(p,true)
 if(failed)throw Error('archive assertion '+failed)
 """)
-    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg=-zstack-size=131072','-o','cases.wasm'])
-    run(2,['node','run.js'],refuse)
+    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg=-zstack-size=131072','-o','cases.wasm'],False,directory,record)
+    run(2,['node','run.js'],refuse,directory,record)
 
 def check():
     if mode not in ('mutate','replay'):
@@ -159,32 +163,9 @@ def check():
         counts['wasm_skip']='missing node or wasm-ld'
         if mode=='full':raise RuntimeError('Wasm mutation runner unavailable')
     if mode=='replay':return
-    seeds=json.loads((oracle/'seeds.json').read_text())
-    counts['refused']=0
-    counts['seeds_sha256']=sha((oracle/'seeds.json').read_bytes())
-    pinned=(oracle/'witnesses.json').read_bytes()
-    witnesses=json.loads(pinned)
-    ids={sha(row):n for n,row in enumerate(raw.splitlines(),2)}
-    ids['private']=1
-    keys=[sha(json.dumps(seed,separators=(',',':')).encode()) for seed in seeds]
-    assert len(set(keys))==len(keys) and set(witnesses)<=set(keys)
-    assert set(witnesses.values())<=set(ids)
-    counts.update(witnesses_sha256=sha(pinned),targeted_assertions=len(witnesses))
-    for index,(old,new) in enumerate(seeds):
-        assert source.count(old)==1 and old!=new,old
-        try:
-            witness=witnesses.get(keys[index])
-            replay=body if witness is None else trial(rows,only=ids[witness])
-            wasm(source.replace(old,new)+replay,True)
-            if witness is not None:
-                cmd=report['rungs']['2']['commands'][-1]
-                cmd['witness']=witness
-                assert cmd['expected']==f'archive assertion {ids[witness]}',cmd
-        except Exception as exc:
-            raise RuntimeError(f'seed {index} ({old!r}) failed: {exc}') from exc
-        for key in ('1','2'):
-            report['rungs'][key]['commands'][-1]['seed']=index
-        counts['refused']+=1
+    from mutations import compare_seeds
+    compare_seeds(oracle, work, source, raw, body,
+                  lambda n: trial(rows, only=n), wasm, report['rungs'])
     print('archive refused',counts['refused'],'mutations',flush=True)
     report['rungs']['3']['status']='see the combined overlay'
 try:

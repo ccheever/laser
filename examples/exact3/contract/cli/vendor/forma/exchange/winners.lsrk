@@ -1,0 +1,140 @@
+// The declaration tape points to (variable, value, candidate name,
+// earlier collision, target list, auxiliary flag). A target is an
+// optional theme and a dark bit. Variable handles are one-based.
+@export_abi
+pub fn forma_import_names(s: Slice[u8],first: bool,edit tab: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	let count=2*n+1
+	if tab.len/3<count or dst.len<n: return FORMA_SHORT
+	for i in 0..<count: tab[3*i+2]=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		var key=row
+		if not first: key+=8
+		if s.read_u32_le(key)==0:
+			dst[i]=FORMA_SHORT
+			continue
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)),table: tab,start: 0,count:)
+		if tab[slot+2]==0:
+			let index=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(key)+4,size: forma_count(s:,field: key),value: i+1)
+		dst[i]=tab[slot+2]-1
+	return n
+
+fn forma_xvar(s,key: Slice[u8],tab: Slice[u32]) -> u32:
+	return forma_xlookup(s:,key:,tab:,start: 1,count: 2*forma_count(s:,field: 0)+1)
+
+fn forma_xthemes(s: Slice[u8]) -> u32:
+	return 4+6*forma_count(s:,field: 0)
+
+fn forma_xid(s: Slice[u8],key: Slice[u8],tab: Slice[u32]) -> u32:
+	let start=forma_xthemes(s:)
+	return forma_xlookup(s:,key:,tab:,start:,count: 2*tab[0]+1)
+
+fn forma_xtarget(s: Slice[u8],field: u32,edit tab: Slice[u32]) -> u32:
+	let dark=s.read_u32_le(field+4)
+	if s.read_u32_le(field)==0: return dark
+	let start=forma_xthemes(s:)
+	let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),table: tab,start:,count: 2*tab[0]+1)
+	var id=tab[slot+2]
+	if id==0:
+		id=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(field)+4,size: forma_count(s:,field: field),value: 2*((slot-start)/3+1))
+	return id+dark
+
+// Sparse winners by variable and side. One scratch row per occupied
+// bucket, never a rectangular allocation of variables times themes.
+fn forma_xwin(s: Slice[u8],tab: Slice[u32],id,side: u32) -> u32:
+	facets no_gc, fuel
+	let count=2*tab[0]+1
+	let base=forma_xthemes(s:)+3*count
+	var j=(as_u32(as_u64(id)*2654435761)^as_u32(as_u64(side)*2246822519))%count
+	for k in 0..<count:
+		let p=base+8*j
+		if tab[p]==0 or (tab[p]==id and tab[p+1]==side): return p
+		j+=1
+		if j==count: j=0
+	return 0
+
+fn forma_xwinner(s: Slice[u8],tab: Slice[u32],id,side: u32) -> u32:
+	let slot=forma_xwin(s:,tab:,id:,side:)
+	if tab[slot]==0: return 0
+	return slot
+
+fn forma_xsidecmp(s: Slice[u8],tab: Slice[u32],a,b: u32) -> i32:
+	if a==b: return 0
+	if a/2==b/2 or a<2 or b<2:
+		if a<b: return -1
+		return 1
+	let base=forma_xthemes(s:)
+	let x=base+3*(a/2-1)
+	let y=base+3*(b/2-1)
+	return base_compare(a: s.tail(tab[x]).take(tab[x+1]),b: s.tail(tab[y]).take(tab[y+1]))
+
+fn forma_xgreater(s: Slice[u8],tab: Slice[u32],a,b: u32) -> bool:
+	let side=forma_xsidecmp(s:,tab:,a: tab[a+1],b: tab[b+1])
+	if side!=0: return side>0
+	let x=forma_entry(s:,field: 0,i: tab[a]-1)
+	let y=forma_entry(s:,field: 0,i: tab[b]-1)
+	return base_compare(a: s.tail(s.read_u32_le(x)+4).take(forma_count(s:,field: x)),b: s.tail(s.read_u32_le(y)+4).take(forma_count(s:,field: y)))>0
+
+fn forma_xsink(s: Slice[u8],tab: Slice[u32],edit order: Slice[u32],pos,n: u32) -> u32:
+	facets no_gc, fuel
+	var i=pos
+	while i<n/2:
+		var j=2*i+1
+		if j+1<n and forma_xgreater(s:,tab:,a: order[j+1],b: order[j]): j+=1
+		let x=order[i]
+		let y=order[j]
+		if not forma_xgreater(s:,tab:,a: y,b: x): break
+		order[i]=y
+		order[j]=x
+		i=j
+	return i
+
+fn forma_xsort_wins(s: Slice[u8],tab: Slice[u32],edit order: Slice[u32],n: u32) -> u32:
+	facets no_gc, fuel
+	var j=n/2
+	while j!=0:
+		j-=1
+		let placed=forma_xsink(s:,tab:,edit order:,pos: j,n:)
+	j=n
+	while j>1:
+		j-=1
+		let t=order[j]
+		order[j]=order[0]
+		order[0]=t
+		let placed=forma_xsink(s:,tab:,edit order:,pos: 0,n: j)
+	return n
+
+@export_abi
+pub fn forma_import_winners(s: Slice[u8],edit tab: Slice[u32],edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	var m: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		m+=forma_count(s:,field: row+16)
+	let base=forma_xthemes(s:)
+	if tab.len<base or (tab.len-base)/11<2*m+1: return FORMA_SHORT
+	tab[0]=m
+	let count=forma_xindex(s:,field: 0,start: 1,last: false,edit tab:)
+	for i in base..<tab.len: tab[i]=0
+	var size: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		if s.read_u32_le(row+12)!=0: continue
+		let id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: 1,count:)
+		let targets=forma_count(s:,field: row+16)
+		for j in 0..<targets:
+			let target=forma_entry(s:,field: row+16,i: j)
+			let side=forma_xtarget(s:,field: target,edit tab:)
+			let slot=forma_xwin(s:,tab:,id:,side:)
+			if tab[slot]==0:
+				if size>=order.len: return FORMA_SHORT
+				order[size]=slot
+				size+=1
+				tab[slot]=id
+				tab[slot+1]=side
+				tab[slot+6]=target
+			tab[slot+2]=i+1
+	return forma_xsort_wins(s:,tab:,edit order:,n: size)

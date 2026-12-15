@@ -142,7 +142,7 @@ def finish(stage):
                     ('admit','claims','finish','handler_count','record','plan','repeated','static','surface')}
         if name == 'exact-static-web':
             required.update('web_census_'+suffix for suffix in
-                            ('site','owner','refuse','hint','diagnostics','replacements','data'))
+                            ('site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta'))
         suite['missing_bindings'] = sorted(required-set(suite['observed']))
         if (suite['missing_bindings'] or any(suite['exits'].values()) or suite['failed'] or not suite['passed']
                 or not suite['observed'].get('web_census_finish')):
@@ -153,6 +153,9 @@ def finish(stage):
 
 
 def integrate(work, rust, stage, run, clean):
+    live_count = int((work/'actual.live').read_text())
+    assert live_count >= 1_000_000
+    stage['native_live_comparisons'] = dict.fromkeys(['delta','entries','events'],live_count)
     from repro import check
     stage['missing_inputs'] = check(work)
     tree = work/'reference'

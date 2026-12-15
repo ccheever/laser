@@ -1144,3 +1144,61 @@ the median paired time change was -16.39%. Median peak resident
 bytes were 2,326,528 for stock and 2,211,840 for integrated.
 Other jobs were active on the shared machine and individual
 samples varied widely. See [the raw values](baseline.json).
+
+## Compiler 335a4d45
+
+[observed] The joined check through lengths passed on 91ed8193
+with 809 fault rejections. The installation changed after the
+last Wasm build and before the end of the Rust tests. The
+new binary was available locally after merging b6a8643bd.
+The published evidence comes from a full rerun. The unchanged
+repository gate also passed on retry in 19.93 seconds with
+22 cap tests and 2,169 references.
+
+[design] The newer shared record and arena support can pass
+formatted numeric rows across modules. It still does not
+make an arbitrary closure with captured state, an Arc with
+a Rust destructor or a reference to a Rust enum into a Copy
+row. These boundaries remain explicit in group ledgers.
+
+[observed] The combined root check on 335a4d45 compared
+30,619 fixed records and 120,000,000 generated inputs across entries.
+All 1293 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 809 seeded changes
+and distinguished all 244 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,439 approved and 2,445 residual
+sites. Wasm had 5,439 approved and 2,445 residual sites.
+
+### Wire and row JSON
+
+[observed] The benchmark including wire on compiler 335a4d45
+matched all position-try outputs. The median paired time
+change over nine pairs of 140,000 calls was -26.15%. Median
+peak resident bytes were 2,342,912 for stock and 2,277,376
+for the integrated build. Concurrent work on the shared
+host limits the interpretation of these timings.
+
+See [the findings](wire/research.md) for the difference between
+structural acceptance and evaluator validation, the new
+intrinsic size and keyframe probes and the treatment of floating
+point numbers in row JSON. The unchanged codec path remains
+available to the schema digest in the private workspace.
+
+[observed] The combined root check on 335a4d45 compared
+38,111 fixed records and 135,000,000 generated inputs across entries.
+All 1609 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 883 seeded changes
+and distinguished all 251 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,666 approved and 2,538 residual
+sites. Wasm had 5,666 approved and 2,538 residual sites.
+
+### Rows and shorthands
+
+[observed] K scans shorthand values and top-level slashes across
+arbitrary byte boundaries. Tests include UTF-8, nested expressions
+and a cursor crossing 2^32. The [group findings](rows/research.md)
+cover CSS integer projection, signed zero in pointer extents,
+NaN comparison and the bounded schema iterator. The original mask
+sequence also runs directly against K in the generated comparison.

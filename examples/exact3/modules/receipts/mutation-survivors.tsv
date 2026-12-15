@@ -1,5 +1,9 @@
 file	line	change	reason
-beta_roster.lsrk	107	< to <=	At equality rc_is returns false before reading the key. The loop still stops at end of input.
+order.lsrk	20	< to <=	The enclosing cmp!=0 has ruled out the only value on which the two comparisons differ.
+order.lsrk	35	true to false	rc_sift only communicates by editing its arena. Neither caller uses the dummy scalar result.
+order.lsrk	47	> to >=	The extra end=1 pass exchanges row zero with itself and sifts that same valid row over zero children. It preserves every row.
+order.lsrk	54	true to false	Both consumers read rc_sort's edited arena. The dummy scalar result never contributes to the output.
 wire.lsrk	51	> to >=	At equality p + 4 is exactly RC_FULL. Both branches return the same u32 sentinel.
 wire.lsrk	44	> to >= on mark	At equality p - mark is zero. The next disjunct already rejects any difference less than four.
-lib.lsrk	28	pos>=s.len to false	rc_copy independently checks at>=s.len and returns RC_FULL. rc_skip stops at the end and rc_end propagates the sentinel. The unpublished buffer is discarded.
+beta_roster.lsrk	87	< to <=	rc_index returns a valid zero-based slot or RC_FULL. Neither the 13-name table nor the 3-target table can return its length.
+lib.lsrk	240	p==RC_FULL to false	All remaining outputs use rc_put or rc_end with a sticky RC_FULL. rc_size maps the same sentinel to -1 even if the early return is skipped.

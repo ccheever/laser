@@ -1,0 +1,29 @@
+// Joined with the vendored tag tables. Entry kind 3 carries an event.
+@export_abi
+pub fn cli_proof_event(name, text: Slice[u8], nodes: Slice[u32], edit dst: Slice[u8]) -> u32:
+	requires dst.len>=256
+	var entry: FixedArray[u8,256]=fixed_new()
+	let id=cl_tags_attr_valued(name:, text:, nodes:)
+	let n=cl_tags_entry(ordinal: id, edit dst: entry.as_mut_slice())
+	if n==CL_NONE: return 0
+	return cli_proof_handler(entry: entry.as_slice().take(n), edit dst:)
+
+fn cli_proof_handler(entry: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if entry.len==0 or entry[0]!=3: return 0
+	if entry.len-1>dst.len: return CL_NONE
+	for i in 1..<entry.len:
+		dst[i-1]=entry[i]
+	return entry.len-1
+
+// Contract's named type and legacy action can be shadowed by a shape.
+@export_abi
+pub fn cli_proof_terminal(form: u32, name: Slice[u8], shape, tagged: bool) -> u32:
+	var input: FixedArray[u32,3]=fixed_new()
+	input[0]=form
+	if shape: input[1]=1
+	if tagged: input[2]=1
+	var dst: FixedArray[u8,128]=fixed_new()
+	let result=ct_ag_resolve(p: input.as_slice(), a: name, b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())
+	let tag=as_u32(result>>32)
+	if tag>11: return 12
+	return tag

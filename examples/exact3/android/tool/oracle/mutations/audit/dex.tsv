@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dex.lsrk	4	1	or	and	SURVIVED	2	if s.len<3 or (s[0]&240)!=224 or (s[1]&192)!=128 or (s[2]&192)!=128: return 65536
+dex.lsrk	5	1	s[0]==224 and s[1]<160	true	refused	2	if s[0]==224 and s[1]<160: return 65537
+dex.lsrk	13	1	true	false	refused	2	while true:
+dex.lsrk	20	1	shift>0 and b==0	true	refused	2	if shift>0 and b==0: return 15
+dex.lsrk	24	1	!=	==	refused	2	while stop<s.len and s[stop]!=0:
+dex.lsrk	31	1	p<stop	false	refused	2	while p<stop:
+dex.lsrk	40	1	and	or	refused	2	if b<194 and not (b==192 and tail[1]==128): return 18
+dex.lsrk	49	1	lo>=65536	true	refused	2	if lo>=65536: return 19+lo-65536
+dex.lsrk	50	1	lo<56320 or lo>57343	true	refused	2	if lo<56320 or lo>57343: return 21
+dex.lsrk	54	1	and	or	refused	2	else if cp>=56320 and cp<=57343: return 22
+dex.lsrk	56	1	first	false	refused	2	if first:
+dex.lsrk	59	1	cp!=59	false	SURVIVED	2	if cp!=59: invalid=true
+dex.lsrk	61	1	and	or	refused	2	if cp<32 or cp==59 or cp==91 or cp==46 or (cp==47 and slash): invalid=true
+dex.lsrk	61	1	or	and	SURVIVED	2	if cp<32 or cp==59 or cp==91 or cp==46 or (cp==47 and slash): invalid=true
+dex.lsrk	61	1	==	!=	refused	2	if cp<32 or cp==59 or cp==91 or cp==46 or (cp==47 and slash): invalid=true
+dex.lsrk	62	1	==	!=	refused	2	slash=cp==47
+dex.lsrk	65	1	<	<=	SURVIVED	2	if next<0: return 26
+dex.lsrk	68	1	units!=size	true	refused	2	if units!=size:
+dex.lsrk	72	1	invalid or slash or n==0	false	refused	1	if invalid or slash or n==0: return 25
+dex.lsrk	72	1	or	and	refused	2	if invalid or slash or n==0: return 25
+dex.lsrk	83	1	or	and	refused	2	if dex.len<112 or not dex.eq_at(0,b"dex\x0a") or dex[7]!=0: return 1
+dex.lsrk	85	1	and	or	refused	2	if not latest and not dex.eq_at(4,b"035") and not dex.eq_at(4,b"037") and not dex.eq_at(4,b"038") and not dex.eq_at(4,b"039") and not dex.eq_at(4,b"040"): return 2
+dex.lsrk	85	1	not	(removed)	refused	2	if not latest and not dex.eq_at(4,b"035") and not dex.eq_at(4,b"037") and not dex.eq_at(4,b"038") and not dex.eq_at(4,b"039") and not dex.eq_at(4,b"040"): return 2
+dex.lsrk	85	1	not	(removed)	refused	2	if not latest and not dex.eq_at(4,b"035") and not dex.eq_at(4,b"037") and not dex.eq_at(4,b"038") and not dex.eq_at(4,b"039") and not dex.eq_at(4,b"040"): return 2
+dex.lsrk	93	1	latest	true	refused	2	if latest:
+dex.lsrk	96	1	!=	==	refused	2	if info[2]!=dex.len or info[3]!=0: return 5
+dex.lsrk	98	1	info[2]!=0x12345678	true	refused	2	if info[2]!=0x12345678: return 6
+dex.lsrk	98	1	!=	==	refused	2	if info[2]!=0x12345678: return 6
+dex.lsrk	99	1	<	<=	refused	0	for i in 0..<3:
+dex.lsrk	108	1	start<header or start>dex.len or count>(dex.len-start)/width	false	refused	2	if start<header or start>dex.len or count>(dex.len-start)/width:
+dex.lsrk	108	1	or	and	refused	2	if start<header or start>dex.len or count>(dex.len-start)/width:
+dex.lsrk	116	1	defs==0 and index==0	false	SURVIVED	1	if defs==0 and index==0: return 0
+dex.lsrk	122	1	>=	>	SURVIVED	2	if cls>=info[4]: return 10
+dex.lsrk	138	1	info.len<5 or base_validate(target)!=as_u64(target.len)	true	SURVIVED	1	if info.len<5 or base_validate(target)!=as_u64(target.len): return 26
+dex.lsrk	138	1	!=	==	SURVIVED	2	if info.len<5 or base_validate(target)!=as_u64(target.len): return 26
+dex.lsrk	143	1	code!=0	false	SURVIVED	1	if code!=0: return code
+dex.lsrk	143	1	!=	==	SURVIVED	2	if code!=0: return code
+dex.lsrk	151	1	at_eq(a: name,b: target)	true	SURVIVED	2	if at_eq(a: name,b: target): found=true
+dex.lsrk	153	1	<	<=	refused	1	for i in 0..<name.len: h=(h^as_u32(name[i]))*%16777619
+dex.lsrk	163	1	index==count	false	SURVIVED	2	if index==count: break

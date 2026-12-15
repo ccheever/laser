@@ -55,8 +55,9 @@ and ordering logic. The cost is clearest in Rust's open VisitSpans
 trait. For types outside the schema K can request a particular child
 or comparison and continue with the reply, but the caller has to execute
 the implementation. The order buffer for generic maps stores one index
-per original key. Ordered edits are linear. Reversing all keys can make
-the in-place insertion sort quadratic. All storage costs discussed here
+per original key. Every map rebuild is a stable merge sort with
+caller-lent scratch (O(n log n)), after the audit found the earlier
+in-place insertion sort quadratic on reversed keys. All storage costs discussed here
 assume checked disjoint occurrence trees and u32-sized shared tables.
 Shared mutable subtrees, malformed graphs and arbitrary callback panics
 are outside the checked document protocol.
@@ -75,13 +76,13 @@ Run `./check.sh bench` for the [raw pairs](oracle/bench.txt). The
 workload is the 11-node view in the first walk test, with optimized
 Rust and optimized native K folding node line numbers in preorder.
 The following figures are paired differences per traversal on the
-shared host, measured with compiler 9d7587d8. The last column is the observed range over nine pairs.
+shared host, measured with compiler 335a4d45. The last column is the observed range over nine pairs.
 
 | Later column minus earlier column | Median extra ns | Range in ns |
 | --- | ---: | ---: |
-| Prepacked K minus Rust | 700 | 542 to 1,412 |
-| Projected K minus Rust | 7,346 | 4,050 to 13,296 |
-| Rust control minus Rust | 4 | -83 to 149 |
+| Prepacked K minus Rust | 512 | 493 to 658 |
+| Projected K minus Rust | 4,193 | 3,884 to 4,558 |
+| Rust control minus Rust | 1 | -18 to 6 |
 
 Both K paths lost all nine pairs. The prepacked path includes the ABI,
 ID output and a lookup of each folded line. The projected path also
@@ -94,7 +95,7 @@ The K stack and output use 128 bytes together, with 1,251 bytes of
 packed input, excluding the fold's line lookup. Rust's iterator header
 uses 24 bytes. A separate build counted additional peak live heap bytes
 using requested allocation sizes on a single thread. Rust used 64,
-prepacked K used zero and the projected path used 3,648. Using one output word per preorder ID
+prepacked K used zero and the projected path used 3,520 (iterative projection with its work list). Using one output word per preorder ID
 reduced that last measurement from 5,204 bytes. These figures
 exclude preexisting input, allocator bookkeeping and native stack
 frames. Shipping Rust remains in place.
@@ -137,32 +138,49 @@ detection. The unmodified suites run with these faults disabled.
 ## Results on the integration pin
 
 The run recorded in [evidence.json](evidence.json) used compiler
-9d7587d8 and rustc 1.100.1. It ran from a `git archive` of the branch
-and wrote nothing into that tree. Lean approved 174 of 433 sites in the
-standalone module and 1,539 of 2,606 in the lex, tree, members and walk
-join. Both modules built for native64 and wasm32. 31 three-arm tests
-passed. The native corpus compared 13,142 distinct inputs from 159,284
-boundary calls, including 13,086 available trees, 21,625 nodes, 190,486
-expressions and 315,517 span visits. The 31 named faults were rejected.
+335a4d45 and rustc 1.100.1. It ran from a `git archive` of the branch
+and wrote nothing into that tree. Lean approved 186 of 493 sites in the
+standalone module and 1,551 of 2,666 in the lex, tree, members and walk
+join. Both modules built for native64 and wasm32, also with no Rust
+tree present. 38 three-arm tests passed. The native corpus compared
+13,142 distinct inputs from 159,284 boundary calls, including 13,086
+available trees, 21,625 nodes, 190,486 expressions and 315,517 span
+visits, now on the default main-thread stack. All 38 named faults were
+rejected.
 
 The [mutation sweeps](oracle/mutations.tsv) seeded every fault `kmutate`
-proposes in each implementation file. binds.lsrk refused 69 of 69,
-walk.lsrk 715 of 723 and spans.lsrk 414 of 416. All ten survivors are
-listed with the reason each changed program equals the original in
-[mutation-survivors.tsv](mutation-survivors.tsv). Eight write cursor
-fields that their mode never reads, or a value overwritten before use.
-Two widen a type filter across values that the frozen schema never
-contains. The earlier sweep's survivors in the span comparison
-(`-1` to `-2`, `1` to `2`) are now refused by a test that pins the
-exact -1, 0 or 1. The five-second trial limit treats a nonterminating
-mutation as a failure. The limit applies only to mutation trials.
+proposes in each implementation file under 335a4d45. binds.lsrk refused
+69 of 69, walk.lsrk 715 of 723 and spans.lsrk 535 of 544. All 17
+survivors are listed with the reason each changed program equals the
+original in [mutation-survivors.tsv](mutation-survivors.tsv). They fall
+into four groups. Some write cursor fields their mode never reads, or a
+value overwritten before use. Two widen a type filter across values the
+frozen schema never contains. Some add one merge pass that only copies.
+The rest give a done phase another number that no code distinguishes.
 
-The integrated run passed all 167 syntax tests and the dependent
-contract-validate regression. Early returns at all 13 K entry points
-used by the adapter were detected. Ten changed the output and three
-caused the client to exit on an invalid result. The first instrumented
-build had failed with Rust E0463. Using the crate's expected rlib
-filename fixed downstream lookup.
+The integrated run passed all 167 syntax tests, the dependent
+contract-validate regression, and the adapter's two in-crate
+ExpressionRanges tests (also passed by stock Rust first). Early returns
+at all 13 K entry points used by the adapter were detected. The probe
+matched stock Rust on 150,000-deep Expr and Node walks, on NameSpans
+rekeying with folded keys, and on 15,000 reversed keys. Every one of the
+13,086 harvested files was visited whole through the adapter with a
+key-moving visitor, and stock and K output matched (digest
+49af920a5d74f029; 60,476 public map entries, 29 margin values, 11 files
+with collection writes). Rust no longer sorts K's maps: it asserts that
+K's keys ascend. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+
+## Map rebuild cost
+
+`oracle/scale.sh` times reversed-key rebuilds as release builds, the
+stock crate against the K adapter. At 15,000 keys the K adapter took
+12.7 to 23.5 ms (BTreeMap) and 19.4 to 30.8 ms (NameSpans.extents),
+against 0.19 to 0.25 ms and 1.1 to 1.2 ms for Rust. Each figure is the
+best of five per round over three rounds, on a host with load average
+about 195. The insertion sort the audit measured took 873 ms and
+1,203 ms. Growth from 1,000 to 15,000 keys is now about 30 to 50 times,
+not quadratic. What remains is the cost of crossing the boundary: one
+FFI step per comparison and the marshalling of rows.
 
 ## Pre-audit checks
 

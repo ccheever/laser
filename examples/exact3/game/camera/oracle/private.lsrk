@@ -2,6 +2,14 @@
 @export_abi
 pub fn cam_private() -> u32:
 	facets fuel
+	// The mutation check calls this export alone, so it runs the guards too.
+	if not test_cam_collect_growth(): return 90
+	if not test_cam_message_guards(): return 91
+	if not test_cam_lens_refusal(): return 92
+	if not test_cam_unknown_kind(): return 93
+	if not test_cam_ops(): return 94
+	if not test_cam_pose_words(): return 95
+	if not test_cam_private_blend(): return 96
 	var words: FixedArray[u32, 200]=fixed_new()
 	words[198]=1
 	let load=cam_load(words.as_slice())
@@ -159,3 +167,156 @@ pub fn cam_private() -> u32:
 
 pub fn test_cam_private() -> u32:
 	return cam_private()
+
+// K sizes the host's loan: 24 words, doubled until the row fits.
+pub fn test_cam_collect_growth() -> bool:
+	var dst: FixedArray[u32, 24]=fixed_new()
+	var row: FixedArray[u32, 3]=fixed_new()
+	let exact=cam_collect(edit dst: dst.as_mut_slice().take_mut(21), used: 21, row: row.as_slice())
+	if exact!=((as_u64(24)<<32)|21): return false
+	let doubled=cam_collect(edit dst: dst.as_mut_slice(), used: 24, row: row.as_slice())
+	if doubled!=((as_u64(48)<<32)|24): return false
+	return true
+
+// Malformed calls are refused, never read or written out of bounds.
+pub fn test_cam_message_guards() -> bool:
+	var fields: FixedArray[u32, 7]=fixed_new()
+	fields[0]=371
+	fields[1]=371
+	fields[2]=7
+	fields[4]=3
+	var text: FixedArray[u8, 64]=fixed_new()
+	var words: FixedArray[u32, 18]=fixed_new()
+	if cam_message(fields: fields.as_slice().take(6), part: 0, edit dst: text.as_mut_slice())!=GD_NONE: return false
+	if cam_arguments(fields: fields.as_slice().take(6), edit words: words.as_mut_slice())!=GD_NONE: return false
+	if cam_arguments(fields: fields.as_slice(), edit words: words.as_mut_slice().take_mut(17))!=GD_NONE: return false
+	if cam_arguments(fields: fields.as_slice(), edit words: words.as_mut_slice())!=2: return false
+	// "director choice 7 out of range (3)" has 34 bytes.
+	if cam_message(fields: fields.as_slice(), part: 0, edit dst: text.as_mut_slice().take_mut(34))!=34: return false
+	if cam_message(fields: fields.as_slice(), part: 0, edit dst: text.as_mut_slice().take_mut(33))!=GD_NONE: return false
+	if cam_message(fields: fields.as_slice(), part: 4, edit dst: text.as_mut_slice())!=GD_NONE: return false
+	return true
+
+// frame_lens in refusal.rs nests E0430 (height, shift.x, shift.y) or E0431
+// (fov_y, near, shift.x, shift.y) in E0374. The crate's own test reaches it
+// only with a zero shift, so the argument order is pinned here.
+pub fn test_cam_lens_refusal() -> bool:
+	var a: FixedArray[u32, 50]=fixed_new()
+	var state: FixedArray[u32, 200]=fixed_new()
+	var fields: FixedArray[u32, 7]=fixed_new()
+	var words: FixedArray[u32, 18]=fixed_new()
+	a[1]=11
+	a[2]=22
+	a[3]=33
+	a[4]=44
+	if cam_refusal(status: 374, kind: 3, op: 0, a: a.as_slice(), state: state.as_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[0]!=374 or fields[1]!=430 or fields[2]!=11 or fields[3]!=33 or fields[4]!=44 or fields[5]!=0: return false
+	if cam_arguments(fields: fields.as_slice(), edit words: words.as_mut_slice())!=4: return false
+	if words[0]!=4 or words[1]!=3 or words[3]!=2 or words[4]!=11 or words[6]!=2 or words[7]!=33 or words[9]!=2 or words[10]!=44: return false
+	a[0]=1
+	if cam_refusal(status: 374, kind: 3, op: 0, a: a.as_slice(), state: state.as_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[1]!=431 or fields[2]!=11 or fields[3]!=22 or fields[4]!=33 or fields[5]!=44: return false
+	if cam_arguments(fields: fields.as_slice(), edit words: words.as_mut_slice())!=5: return false
+	if words[1]!=4 or words[4]!=11 or words[7]!=22 or words[10]!=33 or words[12]!=2 or words[13]!=44: return false
+	// Short slices are refused before any read.
+	if cam_refusal(status: 364, kind: 1, op: 0, a: a.as_slice(), state: state.as_slice(), edit fields: fields.as_mut_slice().take_mut(6))!=255: return false
+	if cam_refusal(status: 364, kind: 1, op: 0, a: a.as_slice().take(49), state: state.as_slice(), edit fields: fields.as_mut_slice())!=255: return false
+	if cam_refusal(status: 364, kind: 1, op: 0, a: a.as_slice(), state: state.as_slice().take(199), edit fields: fields.as_mut_slice())!=255: return false
+	return true
+
+// A state naming no rig kind is a malformed call, refused with 255.
+pub fn test_cam_unknown_kind() -> bool:
+	var state: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var a: FixedArray[u32, 50]=fixed_new()
+	var points: FixedArray[u32, 1]=fixed_new()
+	let w: f32=800.0
+	let h: f32=600.0
+	a[0]=f32_to_bits(w)
+	a[1]=f32_to_bits(h)
+	a[4]=f32_to_bits(w)
+	a[5]=f32_to_bits(h)
+	a[15]=1
+	for i in 0..<3:
+		state[0]=0
+		if i==1: state[0]=8
+		if i==2: state[0]=9
+		if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 1, a: a.as_slice(), points: points.as_slice().take(0))!=255: return false
+	return true
+
+// Operations past 34 are malformed. Fault 19 asks the host to share a
+// clearance only for an Orbit that already has one.
+pub fn test_cam_ops() -> bool:
+	var state: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var a: FixedArray[u32, 50]=fixed_new()
+	var points: FixedArray[u32, 1]=fixed_new()
+	state[0]=1
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 35, a: a.as_slice(), points: points.as_slice().take(0))!=255: return false
+	a[0]=19
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 8, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+	state[0]=2
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 8, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+	// Word 51 is the clearance flag.
+	state[51]=1
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 8, a: a.as_slice(), points: points.as_slice().take(0))!=24: return false
+	// Seeded first, a later clearance also asks to be shared.
+	state[51]=0
+	state[1]=19
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 19, a: a.as_slice(), points: points.as_slice().take(0))!=24: return false
+	state[1]=18
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 19, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+	return true
+
+// math.rs pose(translation, rotation) is that pose with unit scale; the
+// words are translation, rotation and scale. Short slices are refused.
+pub fn test_cam_pose_words() -> bool:
+	var words: FixedArray[u32, 10]=fixed_new()
+	var p: FixedArray[u32, 3]=fixed_new()
+	var q: FixedArray[u32, 4]=fixed_new()
+	var rect: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<3: p[i]=11+i
+	for i in 0..<4: q[i]=21+i
+	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice(), q: q.as_slice())!=0: return false
+	for i in 0..<3:
+		if words[i]!=11+i: return false
+	for i in 0..<4:
+		if words[3+i]!=21+i: return false
+	for i in 7..<10:
+		if words[i]!=0x3f800000: return false
+	if cam_pose(edit pose_words: words.as_mut_slice().take_mut(9), p: p.as_slice(), q: q.as_slice())!=255: return false
+	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice().take(2), q: q.as_slice())!=255: return false
+	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice(), q: q.as_slice().take(3))!=255: return false
+	if cam_rect(edit words: rect.as_mut_slice().take_mut(5))!=255: return false
+	return true
+
+// Operation 9 is Rust's private blend_camera for the crate's own tests:
+// word 3 selects the shorter arc, as cam_mix's nearer flag does for Blend.
+pub fn test_cam_private_blend() -> bool:
+	var state: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var a: FixedArray[u32, 50]=fixed_new()
+	var points: FixedArray[u32, 1]=fixed_new()
+	let one: f32=1.0
+	let turn: f32=-0.6
+	let other: f32=0.8
+	a[0]=0
+	a[1]=1
+	a[2]=3
+	for i in 0..<2:
+		// Rotations whose quaternion dot is negative: identity and (0,0,0.8,-0.6).
+		a[16+6]=f32_to_bits(one)
+		a[33+5]=f32_to_bits(other)
+		a[33+6]=f32_to_bits(turn)
+		for k in 0..<3:
+			a[16+7+k]=f32_to_bits(one)
+			a[33+7+k]=f32_to_bits(one)
+		a[16+11]=f32_to_bits(one)
+		a[33+11]=f32_to_bits(one)
+		a[3]=as_u32(i)
+		if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 9, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+		let want=cam_mix(a: cam_input(a.as_slice()), b: cam_input(a.as_slice().tail(17)), curve: 0, elapsed: 1, duration: 3, nearer: i==1)
+		let got=cam_load(dst.as_slice())
+		if not gm_v3_eq(a: got.last.pose.t, b: want.pose.t): return false
+		if f32_to_bits(got.last.pose.q.z)!=f32_to_bits(want.pose.q.z) or f32_to_bits(got.last.pose.q.w)!=f32_to_bits(want.pose.q.w): return false
+	return true

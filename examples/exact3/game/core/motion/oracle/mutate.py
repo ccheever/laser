@@ -4,6 +4,11 @@ from pathlib import Path
 import subprocess
 
 edits = [
+    ('low_a','a<=-literal_1_0e38','a<-literal_1_0e38'),
+    ('low_b','b<=-literal_1_0e38','b<-literal_1_0e38'),
+    ('high_a','a>=literal_1_0e38','a>literal_1_0e38'),
+    ('high_b','b>=literal_1_0e38','b>literal_1_0e38'),
+    ('whole','gc_sampling_f32(x: whole)+phase','gc_sampling_f32(x: moved)+phase'),
     ('high','tick_hi>start_hi or','false or'),
     ('equal','tick_hi==start_hi and tick_lo>=','tick_hi==start_hi and tick_lo>'),
     ('past','high==as_u32(1) and tick_lo>=','high==as_u32(1) and tick_lo>'),

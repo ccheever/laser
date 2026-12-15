@@ -3,6 +3,14 @@ import re
 import subprocess
 
 FAULTS = [
+    ('first key byte', 'for i in 0..<key.len:', 'for i in 1..<key.len:'),
+    ('one answer waited', 'if s[0]!=0: s[12]=1', 'if s[0]>1: s[12]=1'),
+    ('partition at stage 25', 'ost_install(partition:, source:)', 'ost_install(partition: false, source:)'),
+    ('non-store links', 'kind==7 and family==2 and code==305', 'family==2 and code==305'),
+    ('non-store denial', 'kind==7 and family==1 and code==SAPI_DENIED', 'family==1 and code==SAPI_DENIED'),
+    ('size above u32', 'return needed<=as_u64(available)', 'return needed>4294967295 or needed<=as_u64(available)'),
+    ('redacted detail requested', 'if plan[i]==field: return true', 'if field==2 or plan[i]==field: return true'),
+    ('message padding', 'var n: u64=0\n\tfor i in 0..<plan.len:', 'var n: u64=1\n\tfor i in 0..<plan.len:'),
     ('directory', 'b"Accounts/"', 'b"AccountS/"'),
     ('key', 'key_bytes!=64', 'key_bytes!=63'),
     ('retry', 'cause<=6', 'cause<6'),

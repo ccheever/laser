@@ -1,0 +1,202 @@
+// The schema provider's transition table matches the pinned Rust
+// string formatter. Supply the private toolchain escape predicate
+// from that provider when joining the CLI. See release/research.md.
+fn tc_escaped(cp: u32) -> bool:
+	facets no_gc, fuel
+	return ms_escape(c: cp)
+
+// Select a profile in the toolchain provider. Positive lengths name
+// canonical profiles. A refusal is encoded as -3 minus the reason size.
+fn xcli_distribution(raw: Slice[u8],present,push: bool,edit row: Slice[u32],edit stage: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not present:
+		var n: u32=0
+		if push: xcli_p_b(edit d: dst,edit p: n,s: b"app-store")
+		else: xcli_p_b(edit d: dst,edit p: n,s: b"direct")
+		if n>dst.len: return -1
+		return as_i64(n)
+	if row.len<10 or raw.len>row.len-10: return -1
+	if base_validate(s: raw)!=as_u64(raw.len): return -2
+	let end=xcli_s_key(edit s: row,at: 5,key: raw)
+	var w=tc_Writer(n: 0,escape: false)
+	if not tc_profile(edit d: stage,edit w:,s: row.take(end),a: 5): return -2
+	if w.n>as_u64(stage.len): return -1
+	let result=stage.take(as_u32(w.n))
+	var pos: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: result,start: 1,edit next: pos.as_mut_slice(),edit dst:)
+	if n<0: return n
+	if n!=23 or not dst.eq_at(0,b"release.unknown-profile"): return n
+	let start=pos[0]+1
+	let reason=base_unquote(s: result,start:,edit next: pos.as_mut_slice(),edit dst:)
+	if reason<0: return reason
+	return -3-reason
+
+fn xcli_push_help(title: Slice[u8],edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_u(edit d:,edit p:,x: 0)
+	xcli_p_u(edit d:,edit p:,x: 1)
+	xcli_p_s(edit d:,edit p:,s: title)
+	xcli_p_u(edit d:,edit p:,x: 3)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	xcli_p_s(edit d:,edit p:,s: b"help")
+	xcli_p_s(edit d:,edit p:,s: b"push")
+
+fn xcli_push_read(path,err: Slice[u8],edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_s(edit d:,edit p:,s: b"cli.argument-malformed")
+	let message=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: path)
+	xcli_p_b(edit d:,edit p:,s: b": ")
+	xcli_p_b(edit d:,edit p:,s: err)
+	xcli_p_close(edit d:,p:,start: message)
+	xcli_push_help(title: b"Show OTA manifest options",edit d:,edit p:)
+
+fn xcli_push_unavailable(profile: Slice[u8],edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_s(edit d:,edit p:,s: b"push.unavailable")
+	xcli_p_s(edit d:,edit p:,s: b"This CLI cannot publish over-the-air updates. No update was uploaded.")
+	xcli_p_u(edit d:,edit p:,x: 0)
+	xcli_p_u(edit d:,edit p:,x: 2)
+	xcli_p_s(edit d:,edit p:,s: b"Check the distribution profile locally without publishing")
+	xcli_p_u(edit d:,edit p:,x: 5)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	xcli_p_s(edit d:,edit p:,s: b"push")
+	xcli_p_s(edit d:,edit p:,s: b"--check")
+	xcli_p_s(edit d:,edit p:,s: b"--profile")
+	xcli_p_s(edit d:,edit p:,s: profile)
+
+fn xcli_push_result(profile,verdict: Slice[u8],ok,check: bool,edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	if ok and not check:
+		xcli_push_unavailable(profile:,edit d:,edit p:)
+		return true
+	let doc=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"{\x22profile\x22:\x22")
+	xcli_p_b(edit d:,edit p:,s: profile)
+	xcli_p_b(edit d:,edit p:,s: b"\x22,\x22admitted\x22:")
+	if ok: xcli_p_b(edit d:,edit p:,s: b"true")
+	else: xcli_p_b(edit d:,edit p:,s: b"false")
+	xcli_p_b(edit d:,edit p:,s: b",\x22published\x22:false,\x22verdict\x22:")
+	if not xcli_c_quoted(edit d:,edit p:,s: verdict): return false
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	xcli_p_close(edit d:,p:,start: doc)
+	let text=p
+	p+=4
+	if ok:
+		xcli_p_set(edit dst: d,i: 0,x: 5)
+		xcli_p_b(edit d:,edit p:,s: b"Local check (")
+		xcli_p_b(edit d:,edit p:,s: profile)
+		xcli_p_b(edit d:,edit p:,s: b") completed with ")
+		xcli_p_b(edit d:,edit p:,s: verdict)
+		xcli_p_b(edit d:,edit p:,s: b". No update was published.")
+		xcli_p_close(edit d:,p:,start: text)
+	else:
+		xcli_p_set(edit dst: d,i: 0,x: 6)
+		xcli_p_b(edit d:,edit p:,s: b"push refused: ")
+		xcli_p_b(edit d:,edit p:,s: verdict)
+		xcli_p_close(edit d:,p:,start: text)
+		xcli_p_s(edit d:,edit p:,s: b"push.evolution-refused")
+		let msg=p
+		p+=4
+		xcli_p_b(edit d:,edit p:,s: b"The candidate failed the compatibility check: ")
+		xcli_p_b(edit d:,edit p:,s: verdict)
+		xcli_p_close(edit d:,p:,start: msg)
+		xcli_push_help(title: b"Show OTA check options",edit d:,edit p:)
+	return true
+
+// The evolution provider accepts private little-endian loans. Validate
+// offsets and every collection extent before passing it either half.
+fn xcli_evolution_extent(s: Slice[u8],start,end: u32) -> bool:
+	facets fuel
+	if start>end or end>s.len or end-start<24: return false
+	var pos=start+24
+	let count=s.read_u32_le(start+20)
+	for i in 0..<count:
+		if end-pos<36: return false
+		let size=s.read_u32_le(pos)
+		if size>end-pos-36: return false
+		pos+=36+size
+	return pos==end
+
+fn xcli_evolution(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<12 or s.read_u32_le(0)!=1 or s.read_u32_le(8)!=0: return -2
+	let b=s.read_u32_le(4)
+	if not xcli_evolution_extent(s:,start: 12,end: b) or not xcli_evolution_extent(s:,start: b,end: s.len): return -2
+	var detail: FixedArray[u32,4]=fixed_new()
+	let code=del_evolution(s:,edit detail: detail.as_mut_slice())
+	if code==0: return 0
+	var size: u32=0
+	if code==3:
+		let pos=detail[1]
+		let n=s.read_u32_le(pos)
+		xcli_p_b(edit d: tmp,edit p: size,s: s.tail(pos+4).take(n))
+	else: size=del_surface(tag: detail[0],offset: detail[1],packet: s,edit dst: tmp)
+	if size>tmp.len: return -1
+	var p: u32=0
+	if code==2: xcli_p_b(edit d: dst,edit p:,s: b"InvalidRange { surface: ")
+	if code==3: xcli_p_b(edit d: dst,edit p:,s: b"BetaSourcedCollectionChange { collection: ")
+	if code==4: xcli_p_b(edit d: dst,edit p:,s: b"RequiresStagedRecovery { surface: ")
+	if code==5: xcli_p_b(edit d: dst,edit p:,s: b"RemovedPersistedSurface { surface: ")
+	if p>dst.len or not ms_debug(edit dst:,edit n: p,v: tmp.take(size)): return -1
+	if code==4:
+		xcli_p_b(edit d: dst,edit p:,s: b", recovery_max_reader: ")
+		xcli_c_num(edit d: dst,edit p:,x: detail[2])
+		xcli_p_b(edit d: dst,edit p:,s: b", candidate_written: ")
+		xcli_c_num(edit d: dst,edit p:,x: detail[3])
+	xcli_p_b(edit d: dst,edit p:,s: b" }")
+	if p>dst.len: return -1
+	return -3-as_i64(p)
+
+// Inputs are immutable until completion. The two receipts are read in
+// order even when the first fails. Private provider packets come from
+// the typed readers. Each call returns a request or one whole outcome.
+@export_abi
+pub fn xcli_push(info: Slice[u32],raw,left,right,a,b,packet: Slice[u8],edit row: Slice[u32],edit stage: Slice[u8],edit profile: Slice[u8],edit verdict: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<7 or info[4]>3 or info[5]>3 or info[6]>1: return -2
+	if info[4]==0 and info[5]!=0: return -2
+	if info[6]!=0 and (info[4]<2 or info[4]!=info[5]): return -2
+	if (info[2]==0 or info[3]==0) and (info[4]!=0 or info[5]!=0): return -2
+	if d.len<4: return -1
+	let n=xcli_distribution(raw:,present: info[0]!=0,push: true,edit row:,edit stage:,edit dst: profile)
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 0)
+	if n==-1 or n==-2: return n
+	if n<0:
+		xcli_p_s(edit d:,edit p:,s: b"cli.argument-malformed")
+		xcli_p_s(edit d:,edit p:,s: profile.take(as_u32(-3-n)))
+		xcli_p_u(edit d:,edit p:,x: 1)
+		xcli_p_s(edit d:,edit p:,s: raw)
+		xcli_p_u(edit d:,edit p:,x: 0)
+	else if (info[2]!=0)!=(info[3]!=0):
+		xcli_p_s(edit d:,edit p:,s: b"cli.missing-argument")
+		xcli_p_s(edit d:,edit p:,s: b"Supply both --recovery and --candidate for update admission.")
+		xcli_p_u(edit d:,edit p:,x: 0)
+		xcli_p_u(edit d:,edit p:,x: 0)
+	else if info[2]==0:
+		if not xcli_push_result(profile: profile.take(as_u32(n)),verdict: b"admitted-no-evolution-check",ok: true,check: info[1]!=0,edit d:,edit p:): return -1
+	else if info[4]==0: xcli_p_set(edit dst: d,i: 0,x: 1)
+	else if info[5]==0: xcli_p_set(edit dst: d,i: 0,x: 2)
+	else if info[4]==1: xcli_push_read(path: left,err: a,edit d:,edit p:)
+	else if info[5]==1: xcli_push_read(path: right,err: b,edit d:,edit p:)
+	else if info[4]!=info[5]:
+		if not xcli_push_result(profile: profile.take(as_u32(n)),verdict: b"Compare two ExactModules.json records or two evolution manifests.",ok: false,check: false,edit d:,edit p:): return -1
+	else if info[6]==0: xcli_p_set(edit dst: d,i: 0,x: info[4]+1)
+	else:
+		var r: i64=0
+		if info[4]==2: r=xcli_evolution(s: packet,edit tmp: stage,edit dst: verdict)
+		else: r=ms_release_check(s: packet,edit dst: verdict)
+		if r==-1 or r==-2: return r
+		if r<0:
+			if not xcli_push_result(profile: profile.take(as_u32(n)),verdict: verdict.take(as_u32(-3-r)),ok: false,check: false,edit d:,edit p:): return -1
+		else:
+			var size: u32=0
+			if info[4]==2: xcli_p_b(edit d: verdict,edit p: size,s: b"rollback-safe")
+			else: xcli_p_b(edit d: verdict,edit p: size,s: b"native-surface-contained")
+			if size>verdict.len: return -1
+			if not xcli_push_result(profile: profile.take(as_u32(n)),verdict: verdict.take(size),ok: true,check: info[1]!=0,edit d:,edit p:): return -1
+	if p>d.len: return -1
+	return as_i64(p)

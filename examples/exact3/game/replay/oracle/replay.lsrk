@@ -83,6 +83,17 @@ fn gr_check_search(row: Slice[u8]) -> bool:
 	return as_u64(q.frames)==row.read_u64_le(72)
 
 fn gr_check_structure(row: Slice[u8]) -> bool:
+	let crash=gr_part(s: gr_parts(), tag: 41, required: true, length: 0)
+	let pending=gr_part(s: crash, tag: 40, required: false, length: 12)
+	if pending.code!=0 or pending.pending!=1: return false
+	if gr_part(s: pending, tag: 40, required: false, length: 12).code!=911: return false
+	// Count one, tick five, player zero and a pressed event with an empty name.
+	let one=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if gr_frame_data(src: one.take(28), tag: 40, tick: 5, contacts: false).code!=929: return false
+	if gr_frame_data(src: one, tag: 40, tick: 5, contacts: false).code!=0: return false
+	if gr_frame_data(src: one, tag: 40, tick: 6, contacts: false).code!=918: return false
+	if gr_frame_open(src: one.take(28), trust: false).code!=929: return false
+	if gr_frame_open(src: one, trust: false).code!=0: return false
 	let none=gr_parts()
 	if gr_part(s: none, tag: 1, required: false, length: 16).code!=906: return false
 	let identity=gr_part(s: none, tag: 1, required: true, length: 16)
@@ -218,6 +229,13 @@ fn gr_check_sink(row: Slice[u8]) -> bool:
 	return as_u64(n)==row.read_u64_le(16) and got.read_u64_le(0)==row.read_u64_le(24)
 
 fn gr_check_spill(row: Slice[u8]) -> bool:
+	var edge=gr_history_start(0)
+	edge.archive=GR_SPILL_BYTES
+	let retained=gr_history_spill(held: edge, sink: true, success: true, length: 123)
+	if retained.code!=0 or retained.archive!=GR_SPILL_BYTES or retained.spilled!=0: return false
+	edge.archive+=1
+	let spilled=gr_history_spill(held: edge, sink: true, success: true, length: 123)
+	if spilled.code!=0 or spilled.archive!=0 or spilled.spilled!=123: return false
 	let sink=row.read_u64_le(0)!=0
 	let t=row.read_u64_le(8)
 	var h=gr_history_start(0)
@@ -266,11 +284,25 @@ fn gr_check_cause(row: Slice[u8]) -> bool:
 
 fn gr_check_token(row: Slice[u8]) -> bool:
 	var small: FixedArray[u8, 64]=fixed_new()
+	let bad=gr_unescape(edit dst: small.as_mut_slice(), data: b"%ff", name: true)
+	if bad.code!=954 or bad.at!=0 or bad.written!=1: return false
+	let bad2=gr_unescape(edit dst: small.as_mut_slice(), data: b"A%e2%82x", name: true)
+	if bad2.code!=954 or bad2.at!=1 or bad2.written!=2: return false
+	let bad3=gr_unescape(edit dst: small.as_mut_slice(), data: b"abc%f0%90%80X", name: true)
+	if bad3.code!=954 or bad3.at!=3 or bad3.written!=3: return false
+	let short=gr_unescape(edit dst: small.as_mut_slice(), data: b"hi%e2%82", name: true)
+	if short.code!=955 or short.at!=2 or short.written!=0: return false
+	let split=gr_unescape(edit dst: small.as_mut_slice(), data: b"0\xc3\xa9a", name: false)
+	if split.code!=955 or split.at!=1: return false
+	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%fFA ", name: true).code!=954: return false
+	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%ed%a0%80", name: true).code!=954: return false
+	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%c3%a9", name: true).code!=0: return false
 	let invalid=b"%gg\x80"
 	if gr_unescape(edit dst: small.as_mut_slice(), data: invalid.take(3), name: true).code!=952: return false
 	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%a\xc2\x80", name: true).code!=944: return false
 	if gr_identity(b"-1 2").code!=946: return false
 	if gr_write_line(edit dst: small.as_mut_slice(), tag: 4, current: 0, data: b"abc", rendered: b"", optional_crash: false).code!=901: return false
+	if gr_write_line(edit dst: small.as_mut_slice(), tag: 21, current: 0, data: b"12345678\x00\x00\x00", rendered: b"", optional_crash: false).code!=901: return false
 	let head=b"12345678\x01\x00\x00\x00"
 	if gr_write_line(edit dst: small.as_mut_slice(), tag: 21, current: 0, data: head, rendered: b"abc", optional_crash: false).code!=901: return false
 	if gr_write_line(edit dst: small.as_mut_slice(), tag: 21, current: 0, data: head, rendered: b"\x00\x00\x00\x00", optional_crash: false).code!=0: return false
@@ -288,6 +320,14 @@ fn gr_check_token(row: Slice[u8]) -> bool:
 
 fn gr_check_line(row: Slice[u8]) -> bool:
 	if not gr_plain(122) or gr_plain(123): return false
+	let blank=gr_text_span(data: b"\na", pos: 0)
+	if blank.written!=0 or blank.at!=1: return false
+	let max=gr_line(data: b"rate 4294967295", current: 0, started: false)
+	if max.code!=0 or max.value!=4294967295: return false
+	if gr_line(data: b"rate 4294967296", current: 0, started: false).code!=946: return false
+	let crash=gr_line(data: b"crashed", current: 0, started: false)
+	if crash.code!=0 or crash.tag!=41 or crash.format!=0: return false
+	if gr_line(data: b"crashed x", current: 0, started: false).code!=951: return false
 	let end=gr_text_span(data: b"a\nbc", pos: 2)
 	if end.written!=2 or end.at!=4: return false
 	let crlf=gr_text_span(data: b"x\r\ny", pos: 0)
@@ -618,6 +658,7 @@ fn gr_check_identity(row: Slice[u8]) -> bool:
 	let span=gr_text_span(data: version, pos: 0)
 	if span.at!=size or gr_text_gate(names: true, size: 67108864, version: version.take(span.written))!=0: return false
 	if gr_text_gate(names: false, size: 1, version: b"")!=938: return false
+	if gr_text_gate(names: true, size: 4294967296, version: b"")!=959: return false
 	if gr_text_gate(names: true, size: 67108865, version: b"")!=959: return false
 	if gr_text_gate(names: true, size: 1, version: b"")!=947: return false
 	let q=gr_identity(row.tail(4))
@@ -881,23 +922,37 @@ fn gr_check_fault(row: Slice[u8]) -> bool:
 
 fn gr_check_enumdir(row: Slice[u8]) -> bool:
 	var nodes: FixedArray[u64, 768]=fixed_new()
-	var ids: FixedArray[u64, 32]=fixed_new()
+	var index: FixedArray[u64, 192]=fixed_new()
+	var seen=gd_tree(32)
 	let n=row.read_u32_le(0)
 	let r=gd_shape_decode(src: row.tail(4).take(n), edit nodes: nodes.as_mut_slice())
 	if r.code!=0 or r.pos!=n: return false
 	let count=row.read_u32_le(4+n)
 	var start: u32=0
 	for i in 0..<count:
-		let at=gr_enum_next(nodes: nodes.as_slice(), seen: ids.as_slice().take(i), start:)
+		seen=gr_enum_next(nodes: nodes.as_slice(), seen:, edit index: index.as_mut_slice(), start:)
+		if seen.code!=0 or not seen.found: return false
+		let at=as_u32(seen.old)
 		if at==GD_NONE or nodes[at+1]!=row.read_u64_le(8+n+8*i): return false
-		ids[i]=nodes[at+1]
 		start=at+8
-	return gr_enum_next(nodes: nodes.as_slice(), seen: ids.as_slice().take(count), start: 0)==GD_NONE
+	let done=gr_enum_next(nodes: nodes.as_slice(), seen:, edit index: index.as_mut_slice(), start: 0)
+	return done.code==0 and not done.found and done.len==count
 
 fn gr_check_named(row: Slice[u8]) -> bool:
+	var pairs: FixedArray[u64, 6]=fixed_new()
+	pairs[0]=5
+	pairs[1]=2
+	pairs[2]=99
+	pairs[3]=5
+	pairs[4]=3
+	pairs[5]=100
+	if gr_print(prints: pairs.as_slice(), id: 5, tag: 2)!=99: return false
+	if gr_print(prints: pairs.as_slice(), id: 5, tag: 3)!=100: return false
+	if gr_print(prints: pairs.as_slice(), id: 5, tag: 4)!=0: return false
 	var keys: FixedArray[u64, 128]=fixed_new()
 	var sorted: FixedArray[u64, 128]=fixed_new()
 	var prints: FixedArray[u64, 192]=fixed_new()
+	var by_id: FixedArray[u64, 192]=fixed_new()
 	var order: FixedArray[u32, 64]=fixed_new()
 	var work: FixedArray[u32, 64]=fixed_new()
 	let n=row.read_u32_le(0)
@@ -914,11 +969,12 @@ fn gr_check_named(row: Slice[u8]) -> bool:
 		if j!=row.read_u32_le(4+20*n+4*i): return false
 		sorted[2*i]=keys[2*j]
 		sorted[2*i+1]=keys[2*j+1]
+		for k in 0..<3: by_id[3*i+k]=prints[3*j+k]
 	for i in 0..<n:
 		let id=sorted[2*i]
 		let tag=as_u32(sorted[2*i+1])
 		if gr_named(keys: sorted.as_slice().take(2*n), id:, tag:)!=i: return false
-		if gr_print(prints: prints.as_slice().take(n*3), id:, tag:)!=prints[3*order[i]+2]: return false
+		if gr_print(prints: by_id.as_slice().take(n*3), id:, tag:)!=prints[3*order[i]+2]: return false
 	return gr_named(keys: sorted.as_slice().take(2*n), id: 0, tag: 0)==GD_NONE
 
 fn gr_archive_edges() -> bool:
@@ -1124,7 +1180,17 @@ fn gr_event_edges() -> bool:
 	if gr_name_pair(first: b"a", second: b"a", same: true)!=1: return false
 	if gr_variant_read(src: b"abcd\x01\x00\x00\x00\xff", pos: 0, printed: false).code==0: return false
 	var table: FixedArray[u64, 16]=fixed_new()
-	var seen: FixedArray[u64, 1]=fixed_new()
+	var seen: FixedArray[u64, 6]=fixed_new()
+	var variant: FixedArray[u8, 17]=fixed_new()
+	if gr_variant_write(edit dst: variant.as_mut_slice(), tag: 3, fingerprint: 4, name: b"\xff")!=GD_NONE: return false
+	if gr_variant_write(edit dst: variant.as_mut_slice(), tag: 3, fingerprint: 4, name: b"x")!=17: return false
+	table[0]=1
+	table[6]=as_u64(GD_NONE)
+	let leaf=gr_walk_item(nodes: table.as_slice(), pos: 0)
+	if leaf.kind!=1 or leaf.empty!=0: return false
+	let last=gr_walk_next(edit nodes: table.as_mut_slice().take_mut(8), state: leaf, value: 0)
+	if last.kind!=19 or last.code!=0: return false
+	if gr_walk_next(edit nodes: table.as_mut_slice().take_mut(7), state: leaf, value: 0).code!=930: return false
 	table[0]=17
 	table[3]=4
 	table[4]=8
@@ -1132,10 +1198,14 @@ fn gr_event_edges() -> bool:
 	if gr_variant_after(nodes: table.as_slice().take(8), pos: 0)!=8: return false
 	if gr_variant_at(nodes: table.as_slice().take(7), pos: 0)!=GD_NONE: return false
 	table[0]=16
+	if gr_variant_at(nodes: table.as_slice(), pos: 0)!=GD_NONE: return false
 	table[1]=1
 	table[4]=16
-	if gr_enum_next(nodes: table.as_slice().take(8), seen: seen.as_slice(), start: 0)!=GD_NONE: return false
-	if gr_enum_next(nodes: table.as_slice(), seen: seen.as_slice(), start: 0)!=0: return false
+	if gr_enum_next(nodes: table.as_slice().take(8), seen: gd_tree(1), edit index: seen.as_mut_slice(), start: 0).found: return false
+	let entry=gr_enum_next(nodes: table.as_slice(), seen: gd_tree(1), edit index: seen.as_mut_slice(), start: 0)
+	if not entry.found or entry.old!=0: return false
+	if gr_enum_next(nodes: table.as_slice(), seen: entry, edit index: seen.as_mut_slice(), start: 0).found: return false
+	if gr_enum_next(nodes: table.as_slice(), seen: gd_tree(0), edit index: seen.as_mut_slice(), start: 0).code!=12: return false
 	let empty=gr_walk_begin(shape: b"\x10abcdefgh\x00\x00\x00\x00", edit nodes: table.as_mut_slice())
 	if empty.kind!=16 or empty.code!=0: return false
 	if gr_walk_next(edit nodes: table.as_mut_slice(), state: empty, value: 9).code!=940: return false
@@ -1218,3 +1288,10 @@ fn gr_shape_edges() -> bool:
 	let extra=b"\x0e\x0f\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01"
 	let diff=gr_shape_match(a: inner, b: extra, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit pairs: pairs.as_mut_slice())
 	return diff.code==985 and diff.id==3
+
+fn gr_check_pending(row: Slice[u8]) -> bool:
+	var reason: FixedArray[u8, 192]=fixed_new()
+	return gr_pending_gate(pending: row.tail(5), delivery: row[4]!=0, edit reason: reason.as_mut_slice())==row.read_u32_le(0)
+
+fn gr_check_radix(row: Slice[u8]) -> bool:
+	return base_hex4(s: row.tail(4), at: 0)==row.read_u32_le(0)

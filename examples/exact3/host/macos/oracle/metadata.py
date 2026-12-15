@@ -202,8 +202,24 @@ use crate::adapter::worker_font_weights;
     let result=if action==1 {
 """)
 
-    replace(src/'select.rs','fn plan_uses_segments(', '/// Select the single staticlib',
+    p=src/'select.rs'
+    replace(p,'fn plan_uses_form_controls(', '/// Select the single staticlib',
             open('oracle/adapter/features.rs').read())
+    data=p.read_text()
+    for before,after in [
+        ('    let vectors = selection::native', '    let (columns, flags) = node_features(plan);\n    let vectors = selection::native'),
+        ('plan_uses_window_links(plan)', 'flags & 4 != 0'),
+        ('plan_uses_form_controls(plan)', 'flags & 16 != 0'),
+        ('uses_shared_editor(plan)', 'flags & 8 != 0'),
+        ('plan_uses_segments(plan, "tablist", "tab", PropId::AccessibilitySelected)', 'flags & 1 != 0'),
+        ('plan_uses_segments(plan, "radiogroup", "radio", PropId::AccessibilityChecked)', 'flags & 2 != 0'),
+        ('plan_uses_menu_placement(plan, "dock")', 'flags & 32 != 0'),
+        ('plan_uses_menu_placement(plan, "status")', 'flags & 64 != 0'),
+        ('plan_uses_prop(plan, ', 'plan_uses_prop(&columns, '),
+    ]:
+        assert before in data,before
+        data=data.replace(before,after)
+    p.write_text(data)
 
 def publication(p,replace):
     replace(p,'pub(super) fn directory_bytes(', '#[cfg(target_os = "macos")]',

@@ -63,9 +63,9 @@ def traced_calls(exe, count):
     return {name:sorted(items) for name,items in calls.items()}
 
 
-def driver(libs, work, tree, faults):
-    src=Path('oracle/generated.rs').resolve()
-    exe=work/('bypass' if faults else 'generated')
+def driver(libs, work, tree, faults, program="generated"):
+    src=Path('oracle/'+program+'.rs').resolve()
+    exe=work/('bypass' if faults else program)
     if faults:
         root=work/'bypass-src'
         root.mkdir(exist_ok=True)
@@ -112,3 +112,32 @@ def compare(libs,work,tree):
         assert p.returncode==2 and 'DIFFERENCE' in p.stderr,(name,p.stderr)
     print(len(skips),'adapter bypasses rejected')
     return dict(command='oracle/generated.py compare via ./check.sh',seed='0x9e3779b9',per_entry=n,entries=list(skips),bypasses_refused=len(skips),returned_from_k=calls)
+
+
+def audited(libs,work,tree):
+    """Replay the audit inputs, then a million grammar inputs per entry."""
+    exe=driver(libs,work,tree,False,'regressions')
+    p=subprocess.run([exe],capture_output=True,text=True)
+    if p.returncode:
+        print(p.stdout,p.stderr[-4000:])
+        p.check_returncode()
+    replayed=int(p.stdout)
+    print(replayed,'audit inputs matched Rust')
+    exe=driver(libs,work,tree,False,'grammar')
+    n=1_000_000
+    p=subprocess.run([exe,str(n)],capture_output=True,text=True)
+    if p.returncode:
+        print(p.stdout,p.stderr[-4000:])
+        p.check_returncode()
+    assert int(p.stdout)==n
+    classes={}
+    for line in p.stderr.splitlines():
+        count,name=line.split(None,1)
+        classes[name]=int(count)
+    entries=sorted({k.split()[0] for k in classes})
+    assert entries==['graphql','link','normalize','request'],entries
+    for entry in entries:
+        assert sum(v for k,v in classes.items() if k.split()[0]==entry)==n,entry
+    print(n,'grammar inputs per entry matched Rust for',', '.join(entries))
+    return dict(command='oracle/generated.py audited via ./check.sh',regressions=replayed,
+        grammar=dict(seed='0x2545f4914f6cdd1d',per_entry=n,entries=entries,outcomes=classes))

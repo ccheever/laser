@@ -37,12 +37,12 @@ owner GdSizing:
 		states[0]=s
 		return true
 
-	fn request_line(edit dst: Slice[u64]) -> bool:
+	fn request_line(edit dst: Slice[i64]) -> bool:
 		if states.len==0 or failed or dst.len==0: return false
 		let s=states[0]
 		let a=s.axis
 		if s.phase!=0 or s.index>=a.count: return false
-		dst[0]=as_u64(s.first+as_i64(s.index))
+		dst[0]=s.first+as_i64(s.index)
 		return true
 
 	fn step(item_count: u64, data: Slice[u64], delta: i64, cyclic, refused: bool, edit result: Slice[u64]) -> bool:
@@ -104,11 +104,11 @@ owner GdSizing:
 		dst[1]=as_u64(pair.last)
 		return true
 
-	fn edge(line: i64, start: bool) -> i64:
+	fn edge(line: i64, start, checked: bool) -> i64:
 		if states.len==0 or failed: return GD_SZ_MISSING
 		let s=states[0]
 		let index=as_u64(line)-%as_u64(s.first)
-		if (line<s.first)!=(as_i64(index)<0): return 9223372036854775807
+		if checked and ((line<s.first)!=(as_i64(index)<0)): return 9223372036854775807
 		return gd_axis_sizing_positioned_edge(s:, tracks:, line:, start:)
 
 	fn append(data: Slice[u64]) -> bool:
