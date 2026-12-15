@@ -1,11 +1,111 @@
-# Transaction group response to the independent audit
+# Transaction group response to the second independent audit
+
+The Linux reviewer tested integration 3b5476346 with transaction
+commit 59a539a16. The revised implementation is 1939b61f5 on
+integration 49a000de2. Of the nine assigned files, four are complete,
+two tests are replayed and three files remain partial. The two
+rollback and incremental rows at rung 3 claim only the wired parts.
+Revalidation remains partial at rung 2.
+
+## F1. Successful calls whose results were discarded
+
+The original check could detect an early return from all 57 bindings.
+Its nine successful-return substitutions missed the five rollback
+entries in the audit. The traced overlay now changes a successful
+return in every binding listed in oracle/adapter/entries.txt. At a
+shared binding it also matters which caller supplied the input.
+
+* la_txn_end_enter has separate commit and rollback trials. The commit
+  fixture starts with no credit and then polls with one unit. The
+  rollback fixture suspends after an edit and then resumes.
+* la_txn_suspend gets an invalid selection after an actual yield.
+  la_txn_close_request gets an invalid command during the release
+  loop. Both must change behavior.
+* la_txn_restore_epoch has its boolean inverted with the actual output
+  slot intact. The two parent epochs in the original job are 73 and 81.
+* la_txn_replace is tested at the two calls in restore_root and the
+  two calls in restore_observation. The traced binding uses Rust
+  caller locations to change one call at a time. Selection gets an
+  invalid command. Release has just its ownership bit inverted.
+
+The first integration still uses unmodified bindings. The second
+runs the real K call, checks its status, then changes the result
+without changing the success status. The harness requires an execution
+marker and a failing invocation or changed stock-checked observations
+or example output. It preserves separate traces for the unfiltered
+Rust suite and the private test. See oracle/adapter/faults.py,
+runtime.py and extra.rs. The trials cover all bindings and the named
+shared call sites. They do not establish that every invocation in
+every caller is essential.
+
+In a separate scratch build I restored the Rust decisions for all
+five audited entries. I bound each result to a named unused variable,
+including both root calls. The six real calls still ran, and the
+original private executable matched all 34 Rust observations. The
+successful-return check then failed on exactly suspend, restore_epoch,
+commit entry, close_request, root selection and root release. Calls to
+the observation path could no longer mask the two ignored root results.
+
+## F2. Tree restoration
+
+Rollback is partial at rung 3 in coverage.csv. K controls scheduling,
+credit, programs and cursors. The adapter calls only la_txn_wide in
+restore.lsrk. The other five helpers run in standalone K replay.
+Rust owns undo_reparent, restore_children, restore_removed,
+restore_fields, uncount_chain, ancestor walks and typed payload
+transfers. The existing live producer needs to lend these objects to
+the session. See NOTES.md and the separate replay entry log in
+oracle/reach.tsv.
+
+## F3. Evidence provenance
+
+The old evidence was for a different peer join. The new check records
+both the production and transaction replay SHA-256 digests, base
+snapshot matches, tool pins and tool digests. The group uses the
+lead's source reader and its LLVM 22 high-product implementation.
+Run `./check.sh snapshot` to compare the current checkout with the
+published report, including the compiler and declaration count.
+This command rejected the old report at the pin check. Run the full
+check after changing any input.
+
+## F4. Detached insert and stale parent
+
+test_la_txn_detached_order gives a detached node a logged parent
+with 127 children. An insert has no current siblings. A move back
+to the former parent would add one. The test then attaches the
+node and checks the 127 and 128 boundaries. The intact case passed
+on all three arms. Deleting the insert exception made it fail on all
+three. The full check seeds this deletion as seed_detached. This is a
+guard test, without a claim that public edits create this stale state.
+
+## F5. Reparent epoch
+
+After successful reattachment the adapter sets the old parent epoch
+unconditionally, as the Rust original does. The destination still
+uses restore_epoch_if_live. The private reparent case checks parent
+identity, undo count and both restored epochs against the original
+job.
+
+## F6. Base snapshots
+
+There are no transaction-owned vendored files. The group checks all
+nine shared base files, including the license, using the lead checker
+or a digest catalog in a detached API copy. An edited scratch copy
+failed that check. The lead table and lengths inputs match 006.
+The text and tree groups' text copies match 001 and 002. Only the
+text group's copy is in the production join. Neither path is writable
+by this group. Their owners' refresh is requested in NOTES.md.
+The transaction sources directly use base_map64 from the current
+table.
+
+## Prior audit and historical results
 
 The review covered d7620f69a in integration aa1a78cb3 on Linux x86-64.
-The revised ledger has five complete files, two replayed test files and
+The earlier ledger had five complete files, two replayed test files and
 two partial files. The file-level claim for incremental/revalidate.rs
-is now rung 2. Only the coordinator assigns rung 4.
+was reduced to rung 2. Only the coordinator assigns rung 4.
 
-## 1. Infinite fractions in intern_calc
+### 1. Infinite fractions in intern_calc
 
 The first replay with the new regressions failed two cases. The
 calculation case used 10 px and a negative infinite fraction twice
@@ -34,7 +134,7 @@ packed-word change. It now checks payload-sensitive reuse. The default
 check runs oracle/calc.rs against the Rust table for 1,048,576 inserts.
 Only generated NaNs compare by class.
 
-## 2. Live K call followed by a Rust decision
+### 2. Live K call followed by a Rust decision
 
 The first overlay still uses the original generated bindings. The
 second records successful calls and requires every listed binding to
@@ -53,7 +153,7 @@ and the patch cursor. Each trial requires a marker from the changed
 binding and either a failed test or a difference from the stock rows.
 Only these nine entries have a successful-result substitution claim.
 
-## 3. Revalidation ownership and rollback
+### 3. Revalidation ownership and rollback
 
 The new review cursor carries running counts for nodes, full roots and
 short circuits. K supplies the retirement batch bound in the poll
@@ -85,7 +185,7 @@ Rust retains typed edits, general CalcValue insertion, live solver
 instances and shared cache publication. The lead's work and journal
 services still need the provider that lends the actual live objects.
 
-## 4. Serial guard
+### 4. Serial guard
 
 test_la_txn_no_run_serial supplies a layout answer with changed parent
 summary, children and run serial zero. It requires escalation and release
@@ -94,7 +194,7 @@ opposite cache decision. The full check also removes the serial guard
 in a separate copy and requires a failing test. See seed_serial in
 oracle/check.py and the targeted results in evidence.json.
 
-## 5. Lookup growth and question count
+### 5. Lookup growth and question count
 
 * la_txn_saved uses links in the journal. la_layout_job_mark_dirty and
   root lookup use two words per key, retaining insertion order and the
@@ -127,7 +227,7 @@ sorted patch rows including fragment zero. The 257-question sequence
 checks every transition. A separate case resumes at offset 2^32 in
 a sequence of 2^32 + 1 and checks the last answer and all counts.
 
-## Reproduction
+### Reproduction
 
 Use the environment in README.md. Run `./check.sh build` with the Rust
 tree unset. Run `./check.sh` with the pinned tree for the differential,
@@ -154,7 +254,7 @@ test_la_txn_review_layout_then_measure requires an earlier layout
 answer to survive one measure reply. That catches inversion of the
 stored layout flag, which the previous six-reply test missed.
 
-## Verified results
+### Verified results
 
 The full check in a clean archive of 77407f2cd finished in 11 minutes
 15 seconds on macOS arm64 with compiler 2f0700f0 and rustc 1.100.1.

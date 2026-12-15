@@ -491,3 +491,49 @@ results are recorded in evidence.json, with no timeouts. The older
 revalidate.lsrk line 4 equivalent remains in the ledger but was not
 drawn this time. The release products retained 0, 2 and 11 leaf symbols,
 respectively, with one driver, one entry and no unrelated symbols.
+
+## Second independent audit and compiler update 4
+
+[observed] The second audit used 3b5476346, transaction 59a539a16
+and compiler 2f0700f0. The new checkout joined 49a000de2 and compiler
+9d7587d8. The committed snapshot check first failed with
+`AssertionError: compiler pin changed`. Compared with the previous
+clean archive, owned functions have 308 residual sites on each
+target, down from 309. Comparing multisets of function name,
+expression bytes and site kind showed no added residual. The removed
+site was arithmetic overflow on state[1]=next+1 in la_txn_review_answer.
+Increment is guarded by next being strictly below the question count.
+
+[observed] A focused copy of test_la_txn_detached_order passed
+1/1, then failed 0/1 after deleting the insert exception. Pilot,
+optimized native and checked native agreed. The original Rust
+reparent fixture reported Some(1) and restored both epochs. The
+first wider fixture borrowed the job immutably during a mutable
+push and failed E0502. Reading the epoch before the push fixed it.
+
+[observed] The first instrumentation pass failed preprocessing with
+`('restore_observation', 4)`. The overlay generator puts the method
+closing brace at column zero. Scoping calls to the next method
+resolved that problem. The first runtime probe then found no witness
+for leaf_effect, touch_effect, walk_charge, wide or wide_credit.
+The added leaf membership fixture observes dirty and undo lengths
+and the parent epoch. Walking one edge observes depth and spend.
+The 128th insertion behind an epoch edit leaves 128, then 127,
+then 127 children across one-credit polls and finishes with Some(2).
+Each result is independently captured from the original Rust job.
+
+[observed] The scratch adapter with six named unused results passed
+the 34-row stock comparison. The private substitution probe failed
+with `discarded successful K answer` and listed la_txn_close_request,
+la_txn_end_enter, la_txn_restore_epoch, la_txn_suspend, root_release
+and root_select. The intact instrumented integration refused all
+57 early returns and 62 successful-result changes.
+
+[observed] The detached API catalog matched all nine inputs of the
+shared vendor check. Adding a newline to the scratch text copy
+raised ValueError. All nine assigned paths occurred exactly once in
+549 coverage files under examples/exact3. The lead's joined launcher
+failed with `AssertionError: update the recorded compiler pin`. Its
+oracle/compiler-pin was still 2f0700f0. The group has no authority
+to change it. The following diagnostic uses the installed 9d7587d8
+compiler and the shared build and peer replay functions directly.

@@ -37,7 +37,7 @@ Rust tests are compared byte for byte in the scratch workspace. The
 adapter also retains the five embedded rollback tests. The original
 paid-by-use test builds all three adapted examples through Cargo.
 
-Two files remain partial. For incremental.rs, K owns the tree journal,
+Three files remain partial. For incremental.rs, K owns the tree journal,
 calculation lookup and ordinary insertion, chunk growth and retention, capture and dirty policies,
 removal, patch and retirement walks, frame priority and handoff. The
 integrated job stack uses the jobs group's ten-word descriptors. The live
@@ -54,6 +54,12 @@ the async loop, owns typed marks, finds roots, lends provider values
 and performs tree, solver and scene effects. The separate standalone
 validation cursor runs in K replay. See AUDIT-RESPONSE.md for the tests
 that distinguish these paths.
+
+For incremental/rollback.rs the claim is partial at rung 3. K issues
+the credit, suspension, replacement and undo commands. Rust executes
+the typed tree operations and walks. Only la_txn_wide in restore.lsrk
+runs through the adapter. The other five functions there are exercised
+at rung 2 against the standalone tree representation.
 
 | Entry | Protocol |
 |---|---|
@@ -76,6 +82,9 @@ Set RUST_TREE to the disposable pin. Use EXACT3_PIN for a tree without git metad
 identity comes from K_PIN or LASER_PIN and the Rust identity from rustc
 at run time. All dependency locations come from Cargo JSON. Run here.
 
+* `./check.sh snapshot` checks the committed report against the compiler
+  pin, joined production and transaction replay hashes, declaration
+  count and base provenance. Rerun the full check after a peer change.
 * `./check.sh build` verifies and builds both K targets without Rust.
 * `./check.sh` also compares Rust vectors, runs the three-arm and Wasm
   replays, inspects release products, runs the mutation sample and
@@ -103,14 +112,24 @@ from its disposable group copy. Build and replay need no Rust tree.
 All generated sources, Cargo mirrors and mutation copies live under
 the supplied target directory.
 
+The join uses the lead's source reader, including its LLVM 22 product
+implementation. The lead's vendor checker reports the matching base
+snapshots for the entire API. When the API is copied without the rest
+of the checkout, the same inputs are verified against published hashes
+in oracle/base.json. Regenerate that catalog with
+`python3 -B oracle/snapshots.py > oracle/base.json` in a full checkout.
+
 The first integration uses ordinary compiler-generated bindings. The
 second checks the calls listed in oracle/adapter/entries.txt after K
 returns successfully. Each observed executable runs again with the
 same arguments, first normally and then with one binding returning a
 contract error before it can enter K. Missing calls and accepted skips
-fail the check. The private differential also replaces successful
-returns after the real K call. Each change must fail that executable or
-change its captured observations, including the skip-new decision.
+fail the check. Each binding also has a substitution after a successful
+K call. A marker must show that the altered return reached the process.
+The test must then fail, or the stock-checked example output or private
+observations must change. Both root and observation replacement calls
+are tested independently at selection and release. Commit entry and
+rollback entry have separate substitutions.
 Private cases run against the original bodies after
 the stock tests and compare signed-zero keys, infinite fractions, chunk boundaries, an
 idle future, bookmark edits and bounded patch restoration. They also
@@ -137,8 +156,8 @@ pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
 The fifteen entries in SOURCES contain 2,009 K lines. Local scaffolding
-has 1,303 K test lines, 14 K reproducer lines, 208 Rust harness and
-benchmark lines, 734 Rust adapter lines, 678 Python adapter lines, 580
+has 1,324 K test lines, 14 K reproducer lines, 208 Rust harness and
+benchmark lines, 803 Rust adapter lines, 777 Python adapter lines, 640
 other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
 and the other groups' producer bridges are excluded.
