@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/control/admission.rs,1298,src,partial,2,admission.lsrk cold.lsrk decisions.lsrk needs.lsrk gesture_values.lsrk writer.lsrk,Ordered judgment and map contents plus guard predicates. Rust retains ColdS0 evaluation and cache and origin resolution
+web/src/control/admission.rs,1298,src,partial,2,admission.lsrk cold.lsrk decisions.lsrk needs.lsrk gesture_values.lsrk writer.lsrk,K owns judgment and maps plus ancestor requests and scope cache and origin fallback. Rust evaluator still supplies initial values
 web/src/control/facts.rs,125,src,complete,2,facts.lsrk flags.lsrk fragments.lsrk a_boundary.lsrk writer.lsrk,Ancestry and lowered events and structural cuts plus exact conditional writers
 web/src/control/gesture-values.rs,7,src,complete,2,gesture_values.lsrk admission.lsrk,Selects the frozen document map by handle without rebuilding it
 web/src/control/needs.rs,130,src,complete,2,needs.lsrk report.lsrk decisions.lsrk writer.lsrk,K owns compact site and source tables plus masks and JSON encode and decode. Projection supplies fields and the publisher receives K events in its host Value type

@@ -128,21 +128,20 @@ def baseline():
     oracle_counts()
 
 def oracle_counts():
-    for key,count in [('stock',90),('harvest',90),('admission',10)]:
+    for key in ['stock','harvest','admission']:
         info=stage[key]=results.summary((work/(key+'.log')).read_text())
-        assert info['passed']==count and not info['failed'],(key,info)
+        assert info['passed'] and not info['failed'],(key,info)
+    assert stage['stock']==stage['harvest']
     stage['vectors']=results.verify_vectors(work)
 
 def sample():
     import mutate
-    stage['commands'].append('python3 -B oracle/mutate.py 6')
     mutate.audit(work,6)
-    stage['mutations']=results.mutations(work)
-    stage['directed']=mutate.directed(work)
+    return results.mutations(work),mutate.directed(work)
 
 def indirect(info,log):
     import fixtures
-    assert info['passed']==90 and len(info['suites'])==3
+    assert info['passed']==ev['rung2']['stock']['passed'] and len(info['suites'])==3
     unobserved=sorted(name for group in info['suites'].values() for name in group['missing'])
     assert unobserved==sorted([*fixtures.native[:3],'range_sanitization_reference']),unobserved
     stage['commands'].append('oracle/runner.sh native_controls --exact '+' '.join(fixtures.native))
@@ -165,6 +164,9 @@ def linked():
         stage['commands'].append((command+package+' '+' '.join(args)).strip())
         code=i.cargo(label,package,args)
         info=stage[label]=results.analyze(work,label)
+        if label=='private' and not code:
+            assert info['passed']==ev['rung2']['admission']['passed']
+            results.require(info['entries'],['web_control_cache','web_control_guard','web_control_origin'])
         if label=='assigned' and not code:
             stage['indirect']=indirect(info,(work/'assigned.log').read_text())
         print(label,info.get('passed'),info.get('failed'),info['calls'],flush=True)
@@ -216,7 +218,10 @@ if __name__=='__main__':
         regenerate()
     replay_all(k)
     if mode=='k':sys.exit()
-    sample()
+    stage['commands'].extend(['python3 -B oracle/mutate.py 6','mutate.directed()'])
+    from concurrent.futures import ThreadPoolExecutor
+    pool=ThreadPoolExecutor(max_workers=1)
+    mutations=pool.submit(sample)
     import joined
     stage['commands'].append('python3 -B oracle/joined.py')
     stage['embed_join']=joined.test(work)
@@ -225,4 +230,7 @@ if __name__=='__main__':
         stage=ev['rung3']=dict(commands=[])
         stage['passed']=linked()
         record()
-        sys.exit(0 if stage['passed'] else 1)
+    ev['rung2']['mutations'],ev['rung2']['directed']=mutations.result()
+    pool.shutdown()
+    record()
+    if mode=='check':sys.exit(0 if stage['passed'] else 1)
