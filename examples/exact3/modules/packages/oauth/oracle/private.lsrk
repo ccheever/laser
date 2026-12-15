@@ -120,6 +120,7 @@ pub fn test_oa_claim_boundaries() -> bool:
   if oa_audience(s: b"{}", client: b"x"): return false
   if oa_audience(s: b"{\x22aud\x22:[\x22y\x22],\x22x\x22:0}", client: b"x"): return false
   if oa_claims(s: b"{}", issuer: b"\xff", client: b"", nonce: b"", has_nonce: false, now: 0, leeway: 0)!=1: return false
+  if oa_claims(s: b"{}", issuer: b"", client: b"\xff", nonce: b"", has_nonce: false, now: 0, leeway: 0)!=1: return false
   let low: i64=-9223372036854775807-1
   return not oa_expired(exp: low, now: low, leeway: -1)
 
@@ -200,3 +201,28 @@ pub fn test_oa_ascii_fields() -> bool:
   if oa_skip(s: b"\x00\x00\x00\x00\x00\x00\x00\x00", at: 0, count: 1)!=4: return false
   if oa_eq(a: b"a", b: b"b"): return false
   return oa_eq(a: b"AZ", b: b"az")
+
+pub fn test_oa_stale_flight() -> bool:
+  var state: FixedArray[u64, 13]=fixed_new()
+  var flight: FixedArray[u64, 5]=fixed_new()
+  state[4]=1
+  state[7]=2
+  if oa_finish_refresh(edit state: state.as_mut_slice(), session: 0, generation: 0, flight: flight.as_slice(), authority: 1)!=5 or state[4]!=1: return false
+  if oa_login(edit state: state.as_mut_slice(), completed: 7, failed: false, received: b"", expected: b"")!=9: return false
+  if oa_login(edit state: state.as_mut_slice().take_mut(12), completed: 0, failed: false, received: b"", expected: b"")!=9: return false
+  return oa_logout(stage: 2, configured: true, refresh: false, access: false, end_session: true, failed: false, denied: false)==7
+
+pub fn test_oa_host_completions() -> bool:
+  var state: FixedArray[u64, 13]=fixed_new()
+  if oa_host(edit state: state.as_mut_slice(), op: 1, completed: 1, failed: false)!=2: return false
+  if oa_host(edit state: state.as_mut_slice(), op: 1, completed: 3, failed: false)!=10: return false
+  if oa_host(edit state: state.as_mut_slice(), op: 3, completed: 0, failed: false)!=7: return false
+  if oa_host(edit state: state.as_mut_slice(), op: 3, completed: 8, failed: false)!=10: return false
+  if oa_host(edit state: state.as_mut_slice(), op: 2, completed: 4, failed: false)!=5: return false
+  if oa_host(edit state: state.as_mut_slice(), op: 2, completed: 5, failed: false)!=6: return false
+  return oa_host(edit state: state.as_mut_slice(), op: 9, completed: 0, failed: false)==10
+
+pub fn test_oa_missing_credentials() -> bool:
+  var dst: FixedArray[u8, 96]=fixed_new()
+  if oa_redact(tag: 4, edit dst: dst.as_mut_slice())<=0 or not oa_is(s: dst.as_slice(), at: 0, word: b"NoRefreshToken"): return false
+  return oa_redact(tag: 11, edit dst: dst.as_mut_slice())>0 and oa_is(s: dst.as_slice(), at: 0, word: b"MissingCode")
