@@ -296,6 +296,7 @@ def check():
         with writers.reference(work/"stock"):
             cases.update(writers.compare(cargo,"stock",stage))
             writers.generated(cargo,work/"stock",stage,env)
+            shared.generated(cargo,work/"stock",stage,env)
         replay(body, cases)
         stage = report["wasm32"]
         verify(src,"wasm32")

@@ -116,3 +116,21 @@ def linked(work,run,laser,arms,body):
         out[key]=dict(arms=arms,passed=raw['passed'],wasm=cases,
                       approved=proof['checks_elided'],residual=proof['checks_emitted'])
     return out
+
+
+def generated(cargo,stock,stage,env):
+    """Check consumer results against the stock styles, scale and shadow parsers."""
+    import shutil
+    example=stock/'kernel/style/examples/linked_style.rs'
+    shutil.copy('shared/oracle/client.rs',example)
+    try:
+        data=cargo('stock','run','-p','exact-kernel-style','--example',example.stem,env=env)
+    finally:
+        example.unlink(missing_ok=True)
+    count,counts=data.split(' ',1)
+    n=int(count)
+    accepted=json.loads(counts)
+    names=['columns','box','text','property']
+    assert n>=1000000 and len(accepted)==len(names) and all(0<x<n for x in accepted)
+    stage['linked_generated']=dict(per_entry=n,seed='517a30e5',accepted=dict(zip(names,accepted)))
+    print('linked style',n,accepted,flush=True)

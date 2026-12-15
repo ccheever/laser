@@ -1281,3 +1281,18 @@ documented per entry in EXPORTS.md. An atomic tree batch returns
 its new topology and edit sequence on success. The original
 style_tree.rs applies edits sequentially. Its adapter keeps this
 behavior and does not promise rollback.
+
+### Contract comparisons
+
+[observed] At 6e0ee0b247, the build with no Rust tree emitted a
+native library and a 1,217,936-byte Wasm module. The stock Rust
+oracle in shared/oracle/client.rs linked this native library.
+Seed 517a30e5 produced one million input sets. The five ordered
+scale evaluations matched up to and including the first refusal.
+603,226 sets succeeded in every column. The shadow checks agreed
+on every color, CSS byte and refusal reason. 571,765 box cases and
+428,821 text cases succeeded. Property validation accepted 666,594
+values. For each one Rust decoded K's CSS to the same row value.
+These four counts exclude the explicit nesting and grammar probes.
+The same comparison is now part of the full check. It does not
+test a consumer crate or cover every generated codec.
