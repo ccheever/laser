@@ -300,9 +300,8 @@ fn gc_ar_corpus_saves(save: Slice[u8], table: Slice[u8], cases: Slice[u8]) -> u3
 				if not gc_ar_corpus_save_ok(src: buf.as_slice().take(n), table:, cases:, k:): return k
 				k+=1
 	for m in 0..<n:
-		if gc_ar_corpus_chosen(p: m, len: n):
-			if not gc_ar_corpus_save_ok(src: save.take(m), table:, cases:, k:): return k
-			k+=1
+		if not gc_ar_corpus_save_ok(src: save.take(m), table:, cases:, k:): return k
+		k+=1
 	let whole=gd_copy(edit dst: buf.as_mut_slice(), at: 0, src: save)
 	buf[n]=0
 	if not gc_ar_corpus_save_ok(src: buf.as_slice().take(n+1), table:, cases:, k:): return k
@@ -332,6 +331,9 @@ pub fn gc_archives_corpus_res() -> u32:
 pub fn gc_archives_corpus_caps() -> u32:
 	return gc_ar_corpus_roots(root: GC_AR_CORPUS_CAPS_ROOT, list: GC_AR_CORPUS_CAPS_BLOBS, table: GC_AR_CORPUS_CAPS_TABLE, cases: GC_AR_CORPUS_CAPS_CASES)
 
+pub fn gc_archives_corpus_empty() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_EMPTY_ROOT, list: GC_AR_CORPUS_EMPTY_BLOBS, table: GC_AR_CORPUS_EMPTY_TABLE, cases: GC_AR_CORPUS_EMPTY_CASES)
+
 pub fn gc_archives_corpus_s64() -> u32:
 	return gc_ar_corpus_saves(save: GC_AR_CORPUS_S64_SAVE, table: GC_AR_CORPUS_S64_TABLE, cases: GC_AR_CORPUS_S64_CASES)
 
@@ -346,6 +348,12 @@ pub fn gc_archives_corpus_sd() -> u32:
 
 pub fn gc_archives_corpus_sx() -> u32:
 	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SX_SAVE, table: GC_AR_CORPUS_SX_TABLE, cases: GC_AR_CORPUS_SX_CASES)
+
+pub fn gc_archives_corpus_s3d() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_S3D_SAVE, table: GC_AR_CORPUS_S3D_TABLE, cases: GC_AR_CORPUS_S3D_CASES)
+
+pub fn gc_archives_corpus_s3u() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_S3U_SAVE, table: GC_AR_CORPUS_S3U_TABLE, cases: GC_AR_CORPUS_S3U_CASES)
 
 pub fn gc_archives_corpus_many() -> u32:
 	return gc_ar_corpus_roots(root: GC_AR_CORPUS_MANY_ROOT, list: GC_AR_CORPUS_MANY_BLOBS, table: GC_AR_CORPUS_MANY_TABLE, cases: GC_AR_CORPUS_MANY_CASES)
@@ -378,4 +386,10 @@ pub fn gc_archives_corpus_run() -> u32:
 	if k!=GD_NONE: return 12000000+k
 	k=gc_archives_corpus_many()
 	if k!=GD_NONE: return 13000000+k
+	k=gc_archives_corpus_s3d()
+	if k!=GD_NONE: return 14000000+k
+	k=gc_archives_corpus_s3u()
+	if k!=GD_NONE: return 15000000+k
+	k=gc_archives_corpus_empty()
+	if k!=GD_NONE: return 16000000+k
 	return 0

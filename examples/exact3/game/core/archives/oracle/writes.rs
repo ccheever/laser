@@ -38,9 +38,25 @@ struct Unused {
 struct Note {
     text: [u8; 24],
 }
-// Two columns and four resources: one changes every tick, two never change
-// and one is never inserted, so a kept resource follows the column count.
-components! { saved: [Pos, Vel], resources: [Weather, Calm, Unused, Note], }
+#[derive(Clone, Copy, Debug, PartialEq, Data)]
+#[data(name = "archives.writes.Fog")]
+struct Fog {
+    d: u16,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Data)]
+#[data(name = "archives.writes.Tide")]
+struct Tide {
+    t: u32,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Data)]
+#[data(name = "archives.writes.Moon")]
+struct Moon {
+    m: i64,
+}
+// Two columns and seven resources: one changes every tick, five never
+// change and one is never inserted. With more resources than columns, an
+// unchanged resource lies past the column count in id order.
+components! { saved: [Pos, Vel], resources: [Weather, Calm, Unused, Note, Fog, Tide, Moon], }
 
 struct W;
 impl Game for W {
@@ -58,6 +74,9 @@ impl Game for W {
         w.insert_resource(Weather { wind: 1 });
         w.insert_resource(Calm { seed: 9 });
         w.insert_resource(Note { text: [7; 24] });
+        w.insert_resource(Fog { d: 3 });
+        w.insert_resource(Tide { t: 11 });
+        w.insert_resource(Moon { m: -5 });
     }
     // Each tick rewrites a different set of pages and despawns a few rows.
     fn tick(w: &mut World, _: &Input, _: &u32) {

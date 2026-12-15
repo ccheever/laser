@@ -6,7 +6,7 @@ use exact_game_core::{
     AutosaveError, AutosaveTracker, Data, Game, Identity, Input, Registration, Sim, World,
     CHANCE_ID,
 };
-use exact_game_durable::{FaultStore, Store};
+use exact_game_durable::{FaultStore, Refusal, Store};
 
 #[derive(Clone, Copy, Data)]
 #[data(name = "archives.Row")]
@@ -160,14 +160,25 @@ fn saturated() {
     ));
     println!("saturated {} {} StaleHistory", s.generation, s.attempt);
 }
+// The tally of distinct attempts must not grow quadratically: the best of
+// three opens at 20000 attempts may take at most 60 times the best at 2000.
+// Stock Rust gives about 10 and the K-backed build 19 to 29 under load; the
+// earlier quadratic tally gave 183.
 fn scaling() {
+    let mut best = Vec::new();
     for n in [2000, 5000, 10000, 20000] {
         let mut store = FaultStore::default();
         store.put("q-r-a", &root(0, n)).unwrap();
-        let start = std::time::Instant::now();
-        // Missing deltas force validation to stop at the first requested key.
+        let mut fastest = std::time::Duration::MAX;
+        for _ in 0..3 {
+            let start = std::time::Instant::now();
+            // Missing deltas force validation to stop at the first requested key.
+            drop(AutosaveTracker::open("q", &store).unwrap());
+            fastest = fastest.min(start.elapsed());
+        }
+        best.push(fastest);
         let mut t = AutosaveTracker::open("q", &store).unwrap();
-        eprintln!("descending {n} {:?}", start.elapsed());
+        eprintln!("descending {n} {:?}", fastest);
         let sim = Sim::new::<G>(
             1,
             2,
@@ -181,8 +192,64 @@ fn scaling() {
         assert_eq!((s.generation, s.attempt), (1, u64::MAX));
         println!("descending {n} {} {}", s.generation, s.attempt);
     }
+    let ratio = best[3].as_secs_f64() / best[0].as_secs_f64();
+    eprintln!("descending ratio {ratio:.1}");
+    assert!(ratio <= 60.0, "open grows superlinearly: {ratio:.1}");
+}
+// A store whose read of one key fails.
+struct Refusing {
+    inner: FaultStore,
+    key: &'static str,
+}
+impl Store for Refusing {
+    fn put(&mut self, k: &str, b: &[u8]) -> Result<(), Refusal> {
+        self.inner.put(k, b)
+    }
+    fn get(&self, k: &str) -> Result<Option<Vec<u8>>, Refusal> {
+        if k == self.key {
+            return Err(Refusal::Fault);
+        }
+        self.inner.get(k)
+    }
+    fn drop(&mut self, k: &str) -> Result<(), Refusal> {
+        self.inner.drop(k)
+    }
+    fn names(&self) -> Result<Vec<String>, Refusal> {
+        self.inner.names()
+    }
+}
+// The newest root references attempts 1 and 2. Attempt 1 is cut to its
+// 16-byte header, which still names it, so its spans fail only later; the
+// read of attempt 2 then fails, and that store error is the answer.
+fn header_only() {
+    let mut sim = Sim::new::<G>(
+        1,
+        2,
+        Identity {
+            logic: 9,
+            content: 7,
+        },
+    )
+    .unwrap();
+    let mut store = FaultStore::default();
+    let mut t = AutosaveTracker::new("h").unwrap();
+    t.commit(&mut store, t.capture_delta(&sim)).unwrap();
+    sim.step(1);
+    t.commit(&mut store, t.capture_delta(&sim)).unwrap();
+    let first = store.get("h-d-0000000000000001").unwrap().unwrap();
+    store.put("h-d-0000000000000001", &first[..16]).unwrap();
+    let store = Refusing {
+        inner: store,
+        key: "h-d-0000000000000002",
+    };
+    println!(
+        "header_only {:?} {:?}",
+        assemble_autosave(&store, "h").map(|b| b.len()),
+        AutosaveTracker::open("h", &store).map(|t| (t.is_uncertain(), t.reclaim_owed()))
+    );
 }
 fn main() {
+    header_only();
     scaling();
     saturated();
     unsorted();

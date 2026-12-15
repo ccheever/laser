@@ -48,7 +48,7 @@ for i,(old,new,case) in enumerate(faults):
         assert archive.count(old)==1,old
         p=Path(f'fault{i}.lsrk')
         p.write_text(archive.replace(old,new)+corpus)
-        subprocess.run([os.environ['LASER'],'build',str(p),'--exe',f'fault{i}','--entry','gc_archives_corpus_run','--release'],check=True,stdout=subprocess.DEVNULL)
+        subprocess.run([os.environ['LASER'],'build',str(p),'--exe',f'fault{i}','--entry','gc_archives_corpus_run','--release'],check=True,stdout=subprocess.DEVNULL,timeout=1800)
         r=subprocess.run([f'./fault{i}'],text=True,stdout=subprocess.PIPE,timeout=600)
         Path(f'fault{i}.log').write_text(r.stdout)
         assert r.returncode==0 and r.stdout.strip() not in ('','0'), r.stdout
@@ -56,7 +56,7 @@ for i,(old,new,case) in enumerate(faults):
         continue
     p=Path(f'fault{i}.lsrk')
     p.write_text(focus(src.replace(old,new),['test_gc_archives_'+case]))
-    r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=1800)
     Path(f'fault{i}.log').write_text(r.stdout)
     assert r.returncode and 'FAIL test_gc_archives_'+case in r.stdout, r.stdout
     print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')
