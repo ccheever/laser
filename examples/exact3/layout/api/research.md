@@ -1816,3 +1816,16 @@ acquiring only the base released exactly that reference. Substituting
 success for the graph retain broke the consumer. The check passed 38
 cases, 822 page operations and 23 tree changes, rejecting 12 faulty
 consumers. Lean approved 1,928/3,116 sites. All 40 mutations failed.
+
+## Leaf source undo, 335a4d45
+
+The job records a membership ticket for every edited key. Only a
+present leaf pushes an undo index. The K callbacks retain a posted
+source or retire a hold. Awaiting a measurement needs no source.
+The first shared check passed 41 cases, 822 page operations and 23
+tree changes, with 2,021/3,229 sites approved on both targets.
+The live leaf table test replaced and restored absent, awaiting and
+final entries. Replacing restore by unconditional removal failed.
+A mutation treating every saved value as a posted source survived
+the first sweep. A case with no posted source now rejects it.
+The restarted sweep rejected all 40 mutations.

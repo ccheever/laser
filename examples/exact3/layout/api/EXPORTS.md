@@ -196,3 +196,14 @@ Phase 3 allows `la_diff_begin` with a 25-word scene image. Persist
 with `la_diff_save` on that same owner and store, using the returned
 ticket. `la_diff_close` cancels outstanding loans and schedules the
 acquired references for release. Phase 6 ends ownership.
+
+## shared/leaves.lsrk
+
+`LaLeafValue` stores state 0 absent, 1 awaiting, 2 posted or 3 final
+and a source ID. `LaLeafSave` records tree, packed node, pre-save depth,
+value and liveness. Use `la_source_empty`, `la_source_blank` and
+`la_source_save` with the source table's reference counts. Query
+`la_source_action` with the current depth for the corresponding leaf
+table operation. Zero is invalid, 2 removes, 4 restores, 5 retires and
+6 discards an absent ticket locally. After a successful table edit call
+`la_source_finish` with that pre-edit depth to consume the ticket.

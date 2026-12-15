@@ -70,10 +70,11 @@ def check():
     tests+="\n"+Path("oracle/storage/solver_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/style_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/receipt_tests.lsrk").read_text()
+    tests+="\n"+Path("oracle/storage/leaf_save_tests.lsrk").read_text()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
-    reads.extend(Path(path).read_text() for path in ["tree/heap.lsrk","tree/storage.lsrk"])
+    reads.extend(Path(path).read_text() for path in ["tree/heap.lsrk","tree/storage.lsrk","leaf/table.lsrk"])
     for path,names in [
             ("tree/fields",("la_tree_copy_text",)),
             ("tree/admission",("la_tree_classify","la_tree_classify_stored")),
@@ -131,6 +132,7 @@ def check():
             ("replace_frame", r"continuation: f.handle, kind: f.kind", "continuation: 0, kind: f.kind", "test_la_shared_job_frames"),
             ("replace_factory", r"let configured=la_factory_load.*", "let configured=la_factory_absent()", "test_la_shared_factory"),
             ("replace_step", r"step: la_stack_parent\)", "step: la_stack_child)", "test_la_solver_stack"),
+            ("replace_restore",r"let action=la_source_action.*","let action: u32=LA_LEAF_REMOVE","test_la_shared_leaf_save"),
             ("skip_retain", r"if not la_fragment_arena_retain\(edit slots:, id:\): return false",
              "if false: return false", "test_la_shared_receipt"),
             ("replace_style", r"let restored=la_tree_read_box_style.*", "let restored=la_tree_init_box_style()", "test_la_shared_styles"),

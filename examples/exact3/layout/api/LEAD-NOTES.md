@@ -1332,3 +1332,27 @@ and above tables are borrowed. Keep the consumed-key buffer, heap,
 pending pages, operation chunks and scene stack with the cursor until
 completion. Restore the 25 words before advancing after a checkpoint.
 The scene group retains control of matching and patch consumption.
+
+## LeafTable save and restore
+
+### tree
+
+Import shared/leaves.lsrk in the src/style/undo.rs path. Use
+la_source_save with the tree identity, packed key and current undo
+depth. Never clone a source when the leaf is awaiting a post. The
+reference table and the K leaf provider use the same source IDs.
+
+### txn
+
+For src/incremental.rs and src/incremental/rollback.rs store the
+LaLeafSave with the captured node. Reserve storage before the leaf
+SAVE. Keep the original depth across a retry. On rollback use the
+operation selected by la_source_action. After success use
+la_source_finish with the same depth and current leaf. On commit
+use retire true. A local discard does not call the table.
+
+### leaf
+
+Use the existing la_leaf_table_edit with the source ticket in
+shared/leaves.lsrk. The complete comparison with the live table
+is in oracle/storage/leaf_save_tests.lsrk.

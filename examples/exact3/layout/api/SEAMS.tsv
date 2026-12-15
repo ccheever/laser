@@ -12,7 +12,7 @@ Rc<BoxStyle>	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layou
 Rc<TextStyle> and StoredText	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	published
 SolverRegistry factories	callback	layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3423	published
 ReceiptDiffJob and held roots	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2941	published
-LeafTable save and restore	callback	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	open
+LeafTable save and restore	callback	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published
 NodeFieldsSnapshot and RemovedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	open
 CalcTable and CalcValue	object	layout/api/src/incremental.rs,layout/api/src/style.rs	2655	open
 ShapeResult and posting payloads	payload	layout/api/src/job.rs,layout/api/src/shaper.rs,layout/api/tests/jobs.rs	2638	open
