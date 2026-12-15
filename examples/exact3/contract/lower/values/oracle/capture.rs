@@ -19,10 +19,14 @@ fn targets() -> Vec<String> {
 }
 
 #[test]
-fn harvest_values() {
+fn collect_values() {
     let mut buf = String::new();
     for t in targets() {
         writeln!(buf, "target\t{}\t{}", hex(&t), target_literal(&t)).unwrap();
     }
+    syntax_cases(&mut buf);
+    style_cases(&mut buf);
+    overflow_cases(&mut buf);
+    position_cases(&mut buf);
     std::fs::write(std::env::var("CL_VALUES_VECTORS").unwrap(), buf).unwrap();
 }

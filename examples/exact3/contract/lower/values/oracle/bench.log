@@ -1,0 +1,34 @@
+harvest
+verify
+native
+bench_build
+samples
+generated 1000000
+pair,rust_ns,k_ns,admitted
+0,2912833,17460041,283776
+1,2127250,19775042,283776
+2,2954292,22867250,283776
+3,2135125,17655666,283776
+4,3438667,21966458,283776
+5,3473417,31771833,283776
+6,5467500,22184791,283776
+7,2800791,22659584,283776
+        0.39 real         0.20 user         0.00 sys
+             2572288  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 353  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 826  involuntary context switches
+          2559015909  instructions retired
+           743021618  cycles elapsed
+             1819032  peak memory footprint
+

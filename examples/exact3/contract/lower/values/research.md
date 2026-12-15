@@ -13,3 +13,17 @@ for decimal digits rejected window-0 and failed two test batches. The SDK
 linker recovery is in the lane BLOCKERS.md. The first standalone run
 used 2,588,672 bytes peak RSS for the combined process. K validated UTF-8
 at the ABI and was slower than Rust on already typed strings.
+
+## Projections
+
+The lead supplies base, tag names, media literal selection, the schema
+image and numeric conversion. A type reply is borrowed from contract-types.
+The five calls captured by including the unmodified values/tests.rs in a
+second module compare all four public span fields. The visit count comes
+from K. Initializers have a binding link to their original scope and a
+checked bit. Initializer work is skipped on the second use. Building the
+type projection still asks Rust for the types of unused leaves.
+
+The first expanded run passed all 58 batches, then the harness rejected
+its own inventory because four private schema tests had run as well.
+The runner now exports and counts all four. No schema code was changed.

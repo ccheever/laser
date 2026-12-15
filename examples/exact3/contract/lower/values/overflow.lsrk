@@ -1,0 +1,154 @@
+// Borrowed axis ranges. The text pool starts with visible, auto, hidden,
+// followed by the default y. All ones is a computed axis.
+const CL_VALUES_UNKNOWN: u64=0xffffffffffffffff
+const CL_VALUES_VISIBLE: u64=7
+const CL_VALUES_AUTO: u64=0x70000000b
+const CL_VALUES_HIDDEN: u64=0xb00000011
+
+fn cl_values_range(a, b: u32) -> u64:
+  return (as_u64(a)<<32)|as_u64(b)
+
+fn cl_values_axis(text: Slice[u8], axis: u64) -> u32:
+  if axis==CL_VALUES_UNKNOWN: return 0
+  let s=text.take(as_u32(axis)).tail(as_u32(axis>>32))
+  if cl_same(a: s, b: b"visible"): return 1
+  if cl_same(a: s, b: b"clip"): return 2
+  if cl_same(a: s, b: b"hidden"): return 3
+  return 4
+
+fn cl_values_axes(text: Slice[u8], a, b: u32, edit x: u64, edit y: u64) -> bool:
+  let word=text.take(b).tail(a)
+  let span=cl_tags_trim(word)
+  let trimmed=word.take(as_u32(span)).tail(as_u32(span>>32))
+  if trimmed.len==0 or cl_same(a: trimmed, b: b"unset"): return true
+  var start=a
+  var depth: u32=0
+  var found=false
+  for i in a..<b:
+    let c=text[i]
+    if c==40: depth+=1
+    if c==41 and depth>0: depth-=1
+    if depth==0 and sc_space(c):
+      if start<i:
+        if found:
+          y=cl_values_range(a: start, b: i)
+          return true
+        x=cl_values_range(a: start, b: i)
+        y=x
+        found=true
+      start=i+1
+  if start<b:
+    y=cl_values_range(a: start, b:)
+    if not found: x=y
+  return true
+
+fn cl_values_axis_equal(text: Slice[u8], a, b: u64) -> bool:
+  if a==b: return true
+  if a==CL_VALUES_UNKNOWN or b==CL_VALUES_UNKNOWN: return false
+  return cl_same(a: text.take(as_u32(a)).tail(as_u32(a>>32)), b: text.take(as_u32(b)).tail(as_u32(b>>32)))
+
+fn cl_values_insert(text: Slice[u8], edit next: Slice[u64], n: u32, x, y: u64) -> u32:
+  for i in 0..<n:
+    if cl_values_axis_equal(text:, a: next[2*i], b: x) and cl_values_axis_equal(text:, a: next[2*i+1], b: y): return n
+  if n>=next.len/2: return CL_NONE
+  next[n*2]=x
+  next[n*2+1]=y
+  return n+1
+
+fn cl_values_computed(axis: u64, own, other: u32) -> u64:
+  if other>=3:
+    if own==1: return CL_VALUES_AUTO
+    if own==2: return CL_VALUES_HIDDEN
+  return axis
+
+// Bits 0 and 1 are may_scroll and may_scroll_y. Bits 2 and 3 collect
+// false and true evidence. Both means unknown.
+fn cl_values_scroll_flags(x, y: u32) -> u32:
+  var flags: u32=0
+  if x==4 or y==4 or (x==0 and y==3) or (x==3 and y==0): flags=1
+  if y==0 or y==4: flags=flags|2
+  if y==0 or (x==0 and y==1): return flags|12
+  if y==4: return flags|8
+  return flags|4
+
+@export_abi
+pub fn cl_overflow_may_scroll(flags: u32) -> bool:
+  return (flags&1)!=0
+
+@export_abi
+pub fn cl_overflow_may_scroll_y(flags: u32) -> bool:
+  return (flags&2)!=0
+
+@export_abi
+pub fn cl_overflow_scrolls_y(flags: u32) -> u32:
+  if (flags&12)==4: return 0
+  if (flags&12)==8: return 1
+  return CL_NONE
+
+// Each attribute has a name range and a count of preorder triples.
+// Return flags above count. CL_TAGS_BAD rejects malformed projections,
+// CL_LOCALES_FULL requests a retry with two larger disjoint pair arrays.
+@export_abi
+pub fn cl_overflow(text: Slice[u8], end: u32, rows: Slice[u32], edit cases: Slice[u64], edit next: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  if end<17 or end>text.len or not text.eq_at(0,b"visibleautohidden"): return CL_TAGS_BAD
+  if not cl_text(text.take(end)): return CL_TAGS_BAD
+  if cases.len<2: return CL_LOCALES_FULL
+  let default_y=cl_values_range(a: 17, b: end)
+  cases[0]=CL_VALUES_VISIBLE
+  cases[1]=default_y
+  var count: u32=1
+  var p: u32=0
+  while p<rows.len:
+    if rows.len-p<3: return CL_TAGS_BAD
+    let a=rows[p]
+    let b=rows[p+1]
+    let n=rows[p+2]
+    p+=3
+    if a>b or b>text.len or n>(rows.len-p)/3: return CL_TAGS_BAD
+    let name=text.take(b).tail(a)
+    if not cl_text(name): return CL_TAGS_BAD
+    let nodes=rows.tail(p).take(3*n)
+    p+=3*n
+    if cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+    let both=cl_same(a: name, b: b"overflow")
+    let to_x=both or cl_same(a: name, b: b"overflowX") or cl_same(a: name, b: b"overflow-x")
+    let to_y=both or cl_same(a: name, b: b"overflowY") or cl_same(a: name, b: b"overflow-y")
+    if not to_x and not to_y: continue
+    var computed=false
+    for j in 0..<n:
+      let k=nodes[3*j]
+      if k==2 or k==3 or k==6: computed=true
+    if computed:
+      for i in 0..<count:
+        if to_x: cases[2*i]=CL_VALUES_UNKNOWN
+        if to_y: cases[2*i+1]=CL_VALUES_UNKNOWN
+      continue
+    var used: u32=0
+    for i in 0..<count:
+      for j in 0..<n:
+        let at=j*3
+        if nodes[at]>1: continue
+        var x=CL_VALUES_VISIBLE
+        var y=default_y
+        if nodes[at]==1:
+          let ok=cl_values_axes(text:, a: nodes[at+1], b: nodes[at+2], edit x:, edit y:)
+        if not to_x: x=cases[2*i]
+        if not to_y: y=cases[2*i+1]
+        used=cl_values_insert(text:, edit next:, n: used, x:, y:)
+        if used==CL_NONE: return CL_LOCALES_FULL
+    if used>cases.len/2: return CL_LOCALES_FULL
+    count=used
+    let words=used*2
+    for i in 0..<words:
+      cases[i]=next[i]
+  var flags: u32=0
+  for i in 0..<count:
+    let x=cl_values_axis(text:, axis: cases[2*i])
+    let y=cl_values_axis(text:, axis: cases[2*i+1])
+    let cx=cl_values_computed(axis: cases[2*i], own: x, other: y)
+    let cy=cl_values_computed(axis: cases[2*i+1], own: y, other: x)
+    cases[2*i]=cx
+    cases[2*i+1]=cy
+    flags=flags|cl_values_scroll_flags(x: cl_values_axis(text:, axis: cx), y: cl_values_axis(text:, axis: cy))
+  return cl_values_range(a: flags, b: count)

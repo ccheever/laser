@@ -1,0 +1,12 @@
+fn cl_values_test_arms(raw, spans, target: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,1024]=fixed_new()
+  var scratch: FixedArray[u32,1024]=fixed_new()
+  let size=raw.len/4
+  for i in 0..<size:
+    rows[i]=raw.read_u32_le(4*i)
+  let result=cl_values_computed_string_arm(rows: rows.as_slice().take(size), edit work: scratch.as_mut_slice())
+  let id=as_u32(result)
+  if result==CL_TAGS_BAD or (result>>32)>=128: return false
+  if target.len==0: return id==CL_NONE
+  return id<spans.len/16 and target.len==16 and spans.eq_at(id*16,target)

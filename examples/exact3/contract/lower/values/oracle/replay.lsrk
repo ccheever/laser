@@ -1,0 +1,26 @@
+fn cl_values_test_prop(prop: u32, name: Slice[u8], tag: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let code=cl_values_prop_syntax(name:, prop:)
+  if expected.len==0: return code==tag
+  if (code&255)!=tag: return false
+  var dst: FixedArray[u8,1024]=fixed_new()
+  let n=cl_values_words(index: code>>8, edit dst: dst.as_mut_slice())
+  return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+
+fn cl_values_test_metric(text: Slice[u8], written, named: bool, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var nodes: FixedArray[u32,9]=fixed_new()
+  nodes[0]=4
+  nodes[3]=6
+  nodes[6]=1
+  nodes[8]=text.len
+  if cl_values_names(text:, nodes: nodes.as_slice())!=named: return false
+  let n=cl_values_refuse_authored(name: b"color", text:, written:, kind: 1, edit dst: dst.as_mut_slice())
+  return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+
+fn cl_values_test_grouped(name, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_values_grouped(name:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
