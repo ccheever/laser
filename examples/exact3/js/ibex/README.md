@@ -4,8 +4,7 @@ Experimental port of exact-js-ibex. The reply string encoder is in K.
 The other twelve source files still need Rust. [Coverage](coverage.csv)
 identifies the portions tested through K. The table below is the original
 interface plan. The working entry points follow the table.
-Source the lane environment and run `./check.sh` here. Use `./check.sh bench`
-for the paired baseline.
+Run `./check.sh` with the environment described below. The [dependency probes](repro/README.md) identify the missing operations and an origin normalization mismatch.
 
 ## Interface and ownership
 
@@ -66,22 +65,29 @@ a trusted caller and validated plan tables.
 | Rust work | K entries and state | Still in Rust |
 |---|---|---|
 | wire/strings.rs | measure, reservation, string. Choose exact or conservative capacity, check limits, decode scalars, replace unpaired surrogates and commit the UTF-8 frame. | The caller in wire.rs lends a Vec tail and truncates unused capacity. |
-| wire.rs | list, typed, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
-| actor.rs | schedule, cancel, advance, shutdown, can_turn. Six-word clock and stable slot triples. | Labels, normalized origins and engine lifetime. |
-| capsec.rs | admit, apply, turn_reset, release. Five counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
-| capsec_carriers.rs | receive, redirect, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL processing, grants, transport, Vec and session. |
-| host.rs | seed, fill, digest, entropy, console and vendored crypto_format_uuid. K evolves stream words and checks log capacity. | OS entropy, synchronization, VM callbacks and heap loans. |
-| lib.rs | ibc_end, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
-| carrier.rs and runtime.rs | app_source, signature. Separate name rules for caller-visible sources. | Plans, shapes, dispatcher, worker thread and engine. |
-| carrier/local.rs | local_allowed, local_op. Classify operations and argument requirements. | Pending IDs, JSON conversion, VM roots and replies. |
-| turn_host.rs | pump. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
-| web_events.rs | poll, stored, listener, propagate. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
-| intl.rs | style, currency, fraction. Parse date length and validate currency and fraction digits. | Guest coercion, catalogue and caches. |
+| wire.rs | list, typed, args, reserve, element_width, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
+| actor.rs | open_actor, schedule, cancel, advance, shutdown, can_turn, actor_result, origin, insert_origin, grant. Six-word clock, slot triples and length-prefixed grant keys. | Labels, backing buffers and engine lifetime. Combining marks can change the grant decision. |
+| capsec.rs | admit, apply, turn_reset, release, epoch, live, commit. Five counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
+| capsec_carriers.rs | http_step, follow, receive, redirect, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL processing, grants, transport, Vec and session. |
+| host.rs | seed, fill, draw, refilled, view, prelude, algorithm, digest, entropy, console and vendored crypto_format_uuid. K evolves stream words and checks log capacity. | OS entropy, synchronization, VM callbacks and heap loans. |
+| lib.rs | cache, promise, ibc_end, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
+| carrier.rs and runtime.rs | app_source, invoke, worker, signature, row, answer. K sequences validation, retirement, execution, worker requests and signature traversal. | Plans, shapes, dispatcher, worker thread and engine. |
+| carrier/local.rs | local_allowed, local_op, local_ticket, local_reply, local_wait. K manages pending IDs, slot reuse and reply frames. | JSON conversion, backing storage, result shapes and VM roots. |
+| turn_host.rs | binding, callback, install, pump, pending. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
+| web_events.rs | poll, stored, listener, propagate, abort. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
+| intl.rs | style, option, currency, fraction, digits, truth. Interpret formatter options, defaults and numeric bounds. | Guest coercion, catalogue and caches. |
 
 ## Reproduction
 
-Use the checkout and tool paths supplied by this lane. After sourcing
-`lane-env.sh` run these commands from the crate directory.
+Run in this directory. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR. Set RUST_TREE to the Exact3 checkout for harvest,
+integration and benchmarking. In the lane shell use
+`export RUST_TREE="$LANE_ROOT/rust"` after sourcing lane-env.sh.
+Output goes under CARGO_TARGET_DIR/ibx-check. Use the pinned compiler,
+Node, Cargo with the locked offline dependencies and LLVM ar.
+
+* `./check.sh build` verifies both targets and emits the archive
+  without visiting the Rust tree.
 
 * `./check.sh` builds the joined library, verifies native64 and wasm32
   with Lean, harvests Rust answers and runs three-arm and Node Wasm
@@ -89,7 +95,9 @@ Use the checkout and tool paths supplied by this lane. After sourcing
   script restores the stock sources in scratch before applying the
   adapters, then runs the original Ibex and Android session suites.
   Only a successful full run replaces [evidence.json](evidence.json).
-* `./check.sh replay` checks stored vectors and writes scratch/replay.json.
+* `./check.sh replay` checks stored vectors and writes replay.json in the output directory.
+* `./check.sh probe runtime intl` reharvests, checks selected modules
+  and runs library tests. It leaves evidence.json alone.
 * `./check.sh bench` builds the optimized mixed-text comparison and
   writes raw timings to [oracle/paired.txt](oracle/paired.txt).
 
@@ -105,9 +113,11 @@ Each oracle/writer.bin record starts with three little-endian u32s
 (wide flag, input length, prefixed frame length), then raw bytes, frame
 including a leading unit, then three (end, reservation) u32 pairs for
 short, exact and generous budgets. Other Rust probes emit K replay text
-into oracle/*_cases.txt. One private K test simulates allocation refusal.
+into oracle/*_cases.txt. Private K tests cover allocation refusal, stack guards and protocol transitions. Those assertions are distinct from differential observations.
 
-Scaffolding totals are 1,143 lines of Rust oracle, 119 of benchmarking,
-476 of Rust adapter templates, 446 of Python including adapter assembly,
-44 of K replay support, 14 of JavaScript, 10 of shell and 53 mutation
-rows. Generated replay text adds 2,207 lines. None is ported source.
+Scaffolding totals are 1,570 lines of Rust oracle, 119 of benchmarking,
+1,307 of Rust adapter templates, 638 of Python including adapter assembly,
+215 of K replay support, 13 of JavaScript, 12 of shell and 106
+mutation manifest rows. Additional mutations are in oracle/run.py.
+Generated replay text adds 2,828 lines. The separate dependency probes
+add 73 K, 41 Python and 10 Rust lines. These counts exclude ported source.

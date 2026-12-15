@@ -1,0 +1,29 @@
+"""Reach the unimplemented dependency calls and reproduce the current URL mismatch."""
+import json, os, subprocess, sys
+from pathlib import Path
+
+sys.path.insert(0, "oracle")
+import audit, deps
+
+api=Path("vendor/js/api")
+types=(api/"types.lsrk").read_text()
+faults=(api/"faults.lsrk").read_text()
+dispatcher=types[types.index("record JaDispatcher:"):]
+dispatcher+=faults[faults.index("pub fn ja_retires"):faults.index("\n\n",faults.index("pub fn ja_retires"))]+"\n"
+dispatcher+=(api/"dispatch.lsrk").read_text()
+body=Path("vendor/base/text.lsrk").read_text()+deps.crypto()+deps.origins()+dispatcher
+for module in ("strings","wire","capsec","capsec_carriers","carrier","local","host","intl","lib","origins","turn_host","web_events"):
+    body+=Path(module+".lsrk").read_text()
+tests=sorted(Path("repro").glob("*.lsrk"))
+body+="".join(p.read_text() for p in tests)
+# The API dispatcher's record constructor is present in the joined source.
+audit.scan(body)
+out=Path(os.environ["CARGO_TARGET_DIR"])/"ibx_witnesses.lsrk"
+out.parent.mkdir(parents=True,exist_ok=True)
+out.write_text(body)
+p=subprocess.run([os.environ["LASER"],"test",out,"--json"],capture_output=True,text=True)
+if p.returncode:
+    sys.exit(p.stderr+p.stdout)
+v=json.loads(p.stdout)
+assert v["ok"] and v["passed"]==len(tests)==12
+print(v["passed"],"boundary witnesses",v["arms"])

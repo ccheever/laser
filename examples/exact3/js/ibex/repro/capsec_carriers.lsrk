@@ -1,0 +1,8 @@
+// A scheme-relative Location requires a WHATWG join and a canonical host.
+@export_abi
+pub fn test_ibx_http_gap() -> bool:
+	facets no_gc, fuel
+	if ibx_follow(status: 307, hop: 1, post: true, location: true)!=1: return false
+	var h: FixedArray[u8,64]=fixed_new()
+	let m=gr_origin_of(s: b"https://e\xcc\x81xample.com",edit dst: h.as_mut_slice())
+	return gr_eq(a: h.as_slice().take(as_u32(m)),b: b"xn--example-tge.com")

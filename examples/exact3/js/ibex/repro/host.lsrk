@@ -1,0 +1,4 @@
+// A one-byte write is in bounds. Only the VM holds the backing store.
+@export_abi
+pub fn test_ibx_host_gap() -> bool:
+	return ibx_view(offset: 0,length: 1,buffer: 1,external: 1,live: true)

@@ -1,0 +1,4 @@
+// Successful deterministic init requests capture_realm_template_with_prelude_caps.
+@export_abi
+pub fn test_ibx_cache_gap() -> bool:
+	return ibx_cache(failed: false,thrown: false,contained: false,micro: false,draws: 0,reads: 0,calls: 0)==1

@@ -1,0 +1,6 @@
+// A validated, live call requests exec_rooted.
+@export_abi
+pub fn test_ibx_carrier_gap() -> bool:
+	facets no_gc, fuel
+	var n: FixedArray[u64,1]=fixed_new()
+	return ibx_invoke(edit counter: n.as_mut_slice(),done: 3,success: true,replaced: false)==4
