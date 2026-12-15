@@ -91,6 +91,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/runs.lsrk](shared/runs.lsrk) for `src/lines/paint.rs`, `src/lines/paint/alignment.rs`, `src/lines/paint/fast.rs`, `src/lines/pieces.rs`. Use te_run_add and te_run_containing for nonoverlapping byte ranges. Replace the box stack with te_box_enter and te_box_exit. Use the returned row IDs for contexts. Keep the frozen run and box payloads behind their IDs.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines/paint.rs`, `src/lines/paint/fast.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
 * Import [shared/placements.lsrk](shared/placements.lsrk) for `src/lines/paint.rs`, `src/lines/paint/fast.rs`. Use te_placements_open at the beginning of a line, te_place for glyph, atomic, inline and text-range IDs (tags 0 through 3), then te_placements_seal before publishing the contiguous span. te_placement resolves local indices. Glyphs and keys stay in their source arenas.
+* Import [shared/paint_state.lsrk](shared/paint_state.lsrk) for `src/lines/paint.rs`, `src/lines/paint/ends.rs`. Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.
 
 ### selection
 
@@ -103,6 +104,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/runs.lsrk](shared/runs.lsrk) for `src/lines.rs`. Use te_run_add and te_run_containing for nonoverlapping byte ranges. Replace the box stack with te_box_enter and te_box_exit. Use the returned row IDs for contexts. Keep the frozen run and box payloads behind their IDs.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
 * Import [shared/placements.lsrk](shared/placements.lsrk) for `src/lines.rs`, `src/lines/balance.rs`. Use te_placements_open at the beginning of a line, te_place for glyph, atomic, inline and text-range IDs (tags 0 through 3), then te_placements_seal before publishing the contiguous span. te_placement resolves local indices. Glyphs and keys stay in their source arenas.
+* Import [shared/paint_state.lsrk](shared/paint_state.lsrk) for `src/lines.rs`, `src/lines/balance.rs`. Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.
 
 ### walk
 
@@ -112,6 +114,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/shape_wait.lsrk](shared/shape_wait.lsrk) for `src/lines/walk.rs`. Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
 * Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/lines/walk.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines/walk.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
+* Import [shared/paint_state.lsrk](shared/paint_state.lsrk) for `src/lines/walk.rs`. Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.
 
 ### edit
 

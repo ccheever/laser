@@ -127,3 +127,13 @@ Use te_placements_open at the beginning of a line, te_place for glyph, atomic, i
 `te_atomic_add`, `te_item_add`, `te_item_atomic`
 
 Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena uses the frozen TeItem fields and ItemKind tags. te_item_atomic resolves tag 4, refusing stale indices. Keep box payloads in the caller's box table.
+
+## PaintJob / Ends
+
+[shared/paint_state.lsrk](shared/paint_state.lsrk)
+
+`TePaintTrim` (first: u32, end: u32, fit: u32, places: u32, hyphen: u32, phase: u32)
+
+`te_paint_trim`, `te_paint_take`, `te_paint_cancel`
+
+Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.

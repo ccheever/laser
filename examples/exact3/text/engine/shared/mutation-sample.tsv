@@ -57,3 +57,8 @@ shared/item_rows.lsrk	8	1	or	and	refused	3
 shared/item_rows.lsrk	12	1	>	>=	refused	4
 shared/item_rows.lsrk	13	1	==	!=	refused	4
 shared/item_rows.lsrk	19	1	index>=as_u64(rows.len)	true	refused	5
+shared/paint_state.lsrk	17	1	or	and	refused	6
+shared/paint_state.lsrk	17	1	job.first!=cursor.first or job.end!=cursor.end	false	refused	6
+shared/paint_state.lsrk	18	1	cursor.places<job.first or cursor.places>cursor.fit or cursor.fit>job.end	true	refused	3
+shared/paint_state.lsrk	18	1	or	and	refused	6
+shared/paint_state.lsrk	26	1	job.phase!=0	true	refused	5
