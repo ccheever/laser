@@ -5,3 +5,8 @@ query/geometry.lsrk	263	pair.denom!=0.0	true	An extra solve with a zero denomina
 query/geometry.lsrk	362	pair.denom==0.0	false	Parallel normals have zero speed. Even a cross product whose square underflows must pass pc_edge_closest, which rejects division by zero. Both versions charge the feature before this guard.
 query/geometry.lsrk	364	speed==0.0	false	For either sign of zero the time division gives infinity or NaN. pc_between rejects both and no witness is published.
 query/geometry.lsrk	366	>=	>	Both signs of zero already continued at the speed test two lines above.
+batches.lsrk	6	>	>=	Equal counts yield the same u64 sum as twice the row count.
+batches.lsrk	76	>	>=	On a tie the assignment writes level back to itself.
+batches.lsrk	81	>	>=	An equal maximum cannot change the batch count.
+batches.lsrk	90	<	<=	The new branch only assigns 4 to an existing 4.
+batches.lsrk	91	<	<=	The new branch only assigns n to an existing n.

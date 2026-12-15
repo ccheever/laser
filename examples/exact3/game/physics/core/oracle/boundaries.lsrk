@@ -9,8 +9,24 @@ pub fn test_extra_batches() -> bool:
 	var a: FixedArray[u32, 3]=fixed_new()
 	var b: FixedArray[u32, 2]=fixed_new()
 	var c: FixedArray[u32, 6]=fixed_new()
+	var short_a: FixedArray[u32, 1]=fixed_new()
+	var short_b: FixedArray[u32, 5]=fixed_new()
+	if pc_reserve_slots(prior: 4, wanted: 5)!=8: return false
+	let state=pc_batches_new()
+	if pc_batch_range(b: state, words: c.as_slice(), index: 0)!=0xffffffffffffffff: return false
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: short_a.as_mut_slice(), edit dst: c.as_mut_slice())!=2: return false
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: short_b.as_mut_slice())!=2: return false
+	if pc_colour(seed: true, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=0: return false
+	if c[1]!=7: return false
+	a[0]=1
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=1: return false
+	a[0]=0
+	a[2]=1
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=1: return false
+	a[2]=0
 	a[1]=1
-	return pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())==1
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=1: return false
+	return true
 
 pub fn test_extra_boundary() -> bool:
 	var keys: FixedArray[u32, 2]=fixed_new()
