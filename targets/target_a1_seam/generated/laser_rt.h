@@ -1107,6 +1107,9 @@ static LASER_NOINLINE void *laser_arena_push_slow(LaserArena *a, const void *ele
     size_t used = (size_t)a->len * stride;
     size_t available = 0;
     uint8_t *next = (uint8_t *)laserrt_resize(a->data, used, alloc_sz, alloc_sz, &available);
+#ifdef LASER_WASM_STORAGE
+    /* The native owner API exposes allocation refusal to callers.
+     * Only the bounded Wasm backend can retry within a partial page. */
     if (!next && new_cap > a->len + 1u) {
         /* One exact retry. Reuse spare aligned bytes without ever
          * increasing the nominal element budget. */
@@ -1116,6 +1119,7 @@ static LASER_NOINLINE void *laser_arena_push_slow(LaserArena *a, const void *ele
             alloc_sz = (size_t)new_cap * stride;
         }
     }
+#endif
     if (!next) return NULL;
     if (!a->data && used) memcpy(next, a->inline_buf, used);
     a->data = next;
