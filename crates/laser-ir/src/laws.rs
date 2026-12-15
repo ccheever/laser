@@ -96,6 +96,7 @@ pub fn check_tier0(module: &mut IrModule) {
 
 /// Law 1a / Osvald Rule 1: no `FirstClass` record or sum may store any `SecondClass*` view.
 fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) {
+    const STORAGE_HINT: &str = "Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.";
     for r in &module.records {
         for f in &r.fields {
             if f.ty.privilege() != Privilege::FirstClass {
@@ -107,7 +108,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
                         "record `{}` field `{}` stores a second-class view type (violates Law 1/2)",
                         r.name, f.name
                     ),
-                    hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                    hint: Some(STORAGE_HINT.into()),
                 });
             }
         }
@@ -124,7 +125,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
                             "sum `{}.{}` field `{}` stores a second-class view type (violates Law 1/2)",
                             s.name, v.name, fname
                         ),
-                        hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                        hint: Some(STORAGE_HINT.into()),
                     });
                 }
             }

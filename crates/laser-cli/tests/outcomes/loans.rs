@@ -227,3 +227,34 @@ pub fn probe() -> bool:
         );
     }
 }
+
+#[test]
+fn ownership_hints_lead_to_checked_k() {
+    let t = Trial::new("loan-hints");
+    for (bad, good, code, hint) in [
+        (
+            "record Run:\n  data: Slice[u8]\n",
+            "record Run:\n  start: u32\n  count: u32\n",
+            "LSR1001",
+            "offset and length",
+        ),
+        (
+            "fn f() -> bool:\n  var a: FixedArray[u8,4]=fixed_new()\n  let v=a.as_slice()\n  if v.len==0: return false\n  a[0]=1\n  return true\n",
+            "fn f() -> bool:\n  var a: FixedArray[u8,4]=fixed_new()\n  if true:\n    let v=a.as_slice()\n    if v.len==0: return false\n  a[0]=1\n  return true\n",
+            "LSR1003",
+            "smaller block",
+        ),
+        (
+            "record C:\n  pos:u32\nfn step(edit c:C, by:u32) -> bool:\n  c.pos+=by\n  return true\nfn f(edit c:C) -> bool:\n  return step(edit c:, by:c.pos)\n",
+            "record C:\n  pos:u32\nfn step(edit c:C, by:u32) -> bool:\n  c.pos+=by\n  return true\nfn f(edit c:C) -> bool:\n  let delta=c.pos\n  return step(edit c:, by:delta)\n",
+            "LSR1003",
+            "local before the call",
+        ),
+    ] {
+        t.write("hints.lsrk", bad);
+        let log = t.run(LASER, &["check", "hints.lsrk"], false);
+        assert!(log.contains(code) && log.contains(hint), "{log}");
+        t.write("hints.lsrk", good);
+        t.run(LASER, &["check", "hints.lsrk"], true);
+    }
+}
