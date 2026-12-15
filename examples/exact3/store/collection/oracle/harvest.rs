@@ -29,11 +29,14 @@ mod jobs {
     include!("job.inc");
 }
 mod coverage {
-    pub(crate) use super::private::split_version;
+    pub(crate) use super::private::{number, split_version};
     pub(crate) use super::{spans::Spans, SpanKeys};
 }
 fn main() {
     commands();
+    records::cases();
+    positions::cases();
+    visits::cases();
     probe::cases();
     tickets::cases();
     private::changes();
@@ -503,3 +506,14 @@ fn visible_spaces() {
         }
     }
 }
+mod records {
+    include!("primary.inc");
+}
+#[allow(dead_code)]
+#[path = "../src/storage.rs"]
+mod original;
+#[allow(dead_code)]
+mod positions {
+    include!("positions.inc");
+}
+#[allow(dead_code)] mod visits{include!("visits.inc");}

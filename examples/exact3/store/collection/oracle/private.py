@@ -54,3 +54,7 @@ use super::vector;
         probe+=('\n' if marker!='id' else '\n'+open('oracle/probe.rs').read())
         probe=probe.replace('/*'+marker+'*/',section('../probe/'+file,start,end))
     (ex/'probe.inc').write_text(probe)
+    (ex/'primary.inc').write_text(open('oracle/primary.rs').read()+open('oracle/adapter/record_loan.rs').read())
+    (ex/'positions.inc').write_text(open('oracle/ordered.rs').read()+open('oracle/adapter/spec.rs').read()+open('oracle/adapter/record_loan.rs').read())
+    visits=section('storage','const ORDER:', 'pub fn primary_key(')+section('storage','pub(crate) fn visit_order(')
+    (ex/'visits.inc').write_text(open('oracle/visits.rs').read().replace('/*storage*/',visits))
