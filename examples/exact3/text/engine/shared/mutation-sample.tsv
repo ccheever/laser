@@ -37,3 +37,8 @@ shared/runs.lsrk	26	1	lo<rows.len and as_u64(rows.at(lo).start)<=byte	false	refu
 shared/runs.lsrk	32	1	false	true	refused	2
 shared/runs.lsrk	34	1	!=	==	refused	4
 shared/runs.lsrk	34	1	or	and	refused	3
+shared/safety.lsrk	22	1	and	or	refused	4
+shared/safety.lsrk	23	1	row.first>words.len or row.count>words.len-row.first	false	refused	3
+shared/safety.lsrk	23	1	or	and	refused	5
+shared/safety.lsrk	23	1	row.first>words.len or row.count>words.len-row.first	true	refused	4
+shared/safety.lsrk	25	1	slot>=as_u64(row.count)	true	refused	3

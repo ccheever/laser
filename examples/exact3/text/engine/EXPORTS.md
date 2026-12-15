@@ -85,3 +85,15 @@ Replace the CssBreak vector and compact BreakPoint projection with te_break_stor
 `te_run_add`, `te_run_containing`, `te_box_enter`, `te_box_exit`
 
 Use te_run_add and te_run_containing for nonoverlapping byte ranges. Replace the box stack with te_box_enter and te_box_exit. Use the returned row IDs for contexts. Keep the frozen run and box payloads behind their IDs.
+
+## CachedRun / SafeBits
+
+[shared/safety.lsrk](shared/safety.lsrk)
+
+`TeRunSafety` (run: u32, tag: u32, inline_bits: u64, first: u32, count: u32)
+
+`TeSafetyWord` (bits: u64)
+
+`te_word_append`, `te_safety`, `te_safety_at`
+
+Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
