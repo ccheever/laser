@@ -735,3 +735,17 @@ pub fn test_ec_hash_loans_raw() -> bool:
 	if not ec_hash(op: 2, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
 	// FIPS 180-2 SHA-256("abc").
 	return base_compare(a: d.as_slice(), b: b"\xba\x78\x16\xbf\x8f\x01\xcf\xea\x41\x41\x40\xde\x5d\xae\x22\x23\xb0\x03\x61\xa3\x96\x17\x7a\x9c\xb4\x10\xff\x61\xf2\x00\x15\xad")==0
+
+fn ec_io_is(tag: u32, why, expected: Slice[u8]) -> bool:
+	var d: FixedArray[u8, 96]=fixed_new()
+	let n=ec_io_error(tag:, why:, edit dst: d.as_mut_slice())
+	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0
+
+// Each text is the format string at its src/process.rs or src/lib.rs site.
+pub fn test_ec_io_texts() -> bool:
+	if not ec_io_is(tag: 9, why: b"x", expected: b"the carrier's writer has stopped"): return false
+	if not ec_io_is(tag: 2, why: b"e", expected: b"the carrier does not read: e"): return false
+	if not ec_io_is(tag: 3, why: b"x", expected: b"its output closed"): return false
+	if not ec_io_is(tag: 4, why: b"e", expected: b"it wrote an answer that does not decode: e"): return false
+	if not ec_io_is(tag: 10, why: b"e", expected: b"the carrier did not start: e"): return false
+	return ec_io_is(tag: 11, why: b"e", expected: b"the carrier read a line that is not a call: e")
