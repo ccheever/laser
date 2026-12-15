@@ -1,0 +1,120 @@
+"""Reproduce the hybrid lead differential outside either source tree."""
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path.cwd()
+WORK = Path(os.environ["TMPDIR"])
+LASER = os.environ["LASER"]
+LOG = []
+
+
+def run(cmd, cwd=WORK, **kw):
+    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER")
+    print("+", show, flush=True)
+    LOG.append(show)
+    p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, **kw)
+    if p.returncode:
+        print(p.stdout, file=sys.stderr)
+        raise SystemExit(p.returncode)
+    return p.stdout
+
+
+def workspace():
+    # Keep paths seen by env! and include_str! identical relative to the workspace.
+    source = Path(os.environ["RUST_TREE"]).resolve()
+    tree = WORK / "stock"
+    if tree.exists():
+        shutil.rmtree(tree)
+    tree.mkdir()
+    for parent in (Path("."), Path("android")):
+        for path in (source / parent).iterdir():
+            if path.name in (".git", "target", "android", "hybrid"):
+                continue
+            (tree / parent / path.name).symlink_to(path)
+        if parent == Path("."):
+            (tree / "android").mkdir()
+    pkg = tree / "android/hybrid"
+    shutil.copytree(source / "android/hybrid", pkg)
+    (pkg / "examples").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "oracle/harvest.rs", pkg / "examples/harvest.rs")
+    return tree
+
+
+def harvest():
+    tree = workspace()
+    flags = dict(os.environ, RUSTFLAGS="--cfg exact_native")
+    out = run(["cargo", "run", "--profile", "test", "--offline", "--locked", "-p",
+               "exact-android", "--example", "harvest"], tree, env=flags)
+    (WORK / "actual.txt").write_text(out)
+    return out
+
+
+def modules():
+    for path in [ROOT / "types.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
+        shutil.copyfile(path, WORK / path.name)
+    (WORK / "abi").mkdir(exist_ok=True)
+
+
+def build():
+    results = {}
+    for target, extra in [
+        ("native", ["--static-lib", "libfields.a", "--emit-abi", "abi"]),
+        ("wasm32", ["--target=wasm32", "-o", "fields.wasm"]),
+    ]:
+        out = run([LASER, "build", "traits.lsrk", "--release", "--lean", *extra])
+        print(out)
+        approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())
+        results[target] = dict(approved=approved, residual=total - approved)
+    return results
+
+
+def literal(name, buf):
+    raw = "".join(f"\\x{b:02x}" for b in buf)
+    return f'const AH_{name}: Slice[u8]=b"{raw}"\n'
+
+
+def replay(vectors):
+    import struct
+    buf = bytearray()
+    for line in vectors.splitlines():
+        tag, *items = line.split()
+        assert tag == "T"
+        buf.extend(struct.pack("<17I", *map(int, items)))
+    code = (ROOT / "oracle/traits_test.lsrk").read_text()
+    (WORK / "replay.lsrk").write_text(code + "\n" + literal("T", buf))
+    out = run([LASER, "test", "replay.lsrk"])
+    print(out)
+    passed, total = map(int, re.search(r"(\d+)/(\d+) passed", out).groups())
+    assert total == passed > 0
+    return dict(vectors=len(vectors.splitlines()), tests=passed, arms=3)
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+    modules()
+    if mode == "build":
+        build()
+        return
+    path = ROOT / "oracle/vectors.txt"
+    if mode == "replay":
+        replay(path.read_text())
+        return
+    assert mode == "check"
+    if harvest() != path.read_text():
+        raise SystemExit("Rust vectors changed. Inspect $WORK/actual.txt")
+    evidence = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
+                    rustc=run(["rustc", "--version"]).strip(), host=platform.platform())
+    evidence["rung1"] = build()
+    evidence["differential"] = replay(path.read_text())
+    evidence["commands"] = LOG
+    (ROOT / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

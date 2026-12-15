@@ -71,7 +71,7 @@ The mapped K functions decide how to service the calls.
 | measure | `AndroidMeasure::measure_styled` | `ah_measure_measure_styled` | Session cache, shaper and VM guard |
 | measure | `AndroidMeasure::measure_paragraph` | `ah_measure_measure_paragraph` | Session cache, shaper and VM guard |
 | measure | `FixedMeasure` | `ah_measure_fixed` | Session cache, shaper and VM guard |
-| measure | `AndroidMeasure::measure` | `ah_measure_measure` | Session cache, shaper and VM guard |
+| measure | `FixedMeasure::measure` | `ah_measure_fixed` | Session cache, shaper and VM guard |
 | tier2_text | `GLYPH_TAIL_MAGIC` | `AH_GLYPH_TAIL_MAGIC` | Immutable |
 | tier2_text | `install_with_bridge` | `ah_tier2_text_install_with_bridge` | Session cache, shaper and VM guard |
 | tier2_text | `install_jni` | `ah_tier2_text_install_jni` | Session cache, shaper and VM guard |
@@ -261,8 +261,8 @@ The mapped K functions decide how to service the calls.
 | window | `Session::take_window_intents` | `ah_window_take_window_intents` | App directory and window auth fence |
 | window | `Session::set_fold_geometry` | `ah_window_set_fold_geometry` | App directory and window auth fence |
 | window | `Session::set_viewport_fold` | `ah_window_set_viewport_fold` | App directory and window auth fence |
-| jni | `AndroidMeasure::measure` | `ah_jni_measure` | Session requests and VM handles |
-| jni | `AndroidMeasure::measure_paragraph` | `ah_jni_measure_paragraph` | Session requests and VM handles |
+| jni | `JniMeasure::measure` | `ah_jni_measure` | Session requests and VM handles |
+| jni | `JniMeasure::measure_paragraph` | `ah_jni_measure_paragraph` | Session requests and VM handles |
 | jni | `Java_exact_android_Native_launchUrls` | `ah_jni_Native_launchUrls` | Session requests and VM handles |
 | jni | `Java_exact_android_Native_launchRequests` | `ah_jni_Native_launchRequests` | Session requests and VM handles |
 | jni | `Java_exact_android_Native_create` | `ah_jni_Native_create` | Session requests and VM handles |
@@ -349,3 +349,12 @@ The mapped K functions decide how to service the calls.
 | jni_window | `Java_exact_android_Native_syncAuthFence` | `ah_jni_Native_syncAuthFence` | Session requests and VM handles |
 | jni_window | `Java_exact_android_Native_takeWindowIntents` | `ah_jni_Native_takeWindowIntents` | Session requests and VM handles |
 | jni_window | `Java_exact_android_Native_setFoldGeometry` | `ah_jni_Native_setFoldGeometry` | Session requests and VM handles |
+
+## Reproduction
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE in the environment.
+The harness builds in a temporary workspace under CARGO_TARGET_DIR.
+`./check.sh build` needs no Rust checkout. `./check.sh replay` uses
+the committed Rust vectors. Oracle files are scaffolding and receive no
+coverage credit.

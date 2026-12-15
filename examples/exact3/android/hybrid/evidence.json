@@ -1,0 +1,28 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "native": {
+      "approved": 10,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 10,
+      "residual": 0
+    }
+  },
+  "differential": {
+    "vectors": 87,
+    "tests": 2,
+    "arms": 3
+  },
+  "commands": [
+    "cargo run --profile test --offline --locked -p exact-android --example harvest",
+    "rustc --version",
+    "$LASER build traits.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build traits.lsrk --release --lean --target=wasm32 -o fields.wasm",
+    "$LASER test replay.lsrk"
+  ]
+}
