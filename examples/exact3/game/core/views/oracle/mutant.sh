@@ -6,6 +6,12 @@ trap 'rm -rf "$d"' EXIT
 op=${MUTANT%.lsrk}
 replay_args=()
 case "$op" in
+    effects)
+        grep '^audit ' oracle/vectors > "$d/vectors"
+        cat "$PRELUDE" "$MUTANT" oracle/effects.lsrk > "$d/test.lsrk"
+        sed -n '/^fn gc_views_replay_audit(/,/^$/p; /^fn gc_views_replay_findings(/,/^$/p' oracle/replay.lsrk >> "$d/test.lsrk"
+        replay_args+=(--effects)
+        ;;
     anchors)
         grep '^extent ' oracle/vectors > "$d/vectors"
         cat "$PRELUDE" "$MUTANT" oracle/anchors.lsrk > "$d/test.lsrk"
@@ -28,7 +34,7 @@ case "$op" in
         {
             cat "$PRELUDE"
             while IFS= read -r part; do
-                case "$part" in audit.lsrk|around.lsrk) continue;; esac
+                case "$part" in audit.lsrk|around.lsrk|effects.lsrk) continue;; esac
                 cat "$part"
             done < join
             sed -n '/^fn gc_views_replay_extent(/,/^$/p' oracle/replay.lsrk

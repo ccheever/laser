@@ -8,6 +8,8 @@ for row in open(sys.argv[1]):
         groups["publication"].append(groups[op][-1])
 if "extent" in groups and ("--publication" in sys.argv or "--anchors" in sys.argv):
     groups["anchor_extent"]=groups["extent"]
+if "audit" in groups and ("--publication" in sys.argv or "--effects" in sys.argv):
+    groups["advice"]=groups["audit"]
 if "audit" in groups:
     groups["findings"]=groups["audit"]
 for op,rows in groups.items():
