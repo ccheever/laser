@@ -77,3 +77,194 @@ pub fn test_cr_gate_requests() -> bool:
 	if cr_gate(stand: 0, inside: 1, call: false, sole: true, reply: 0)!=5: return false
 	if cr_gate(stand: 1, inside: 0, call: false, sole: true, reply: 1)!=2: return false
 	return cr_gate(stand: 1, inside: 0, call: false, sole: true, reply: 2)==3
+
+fn cr_landing_case(runs, places: Slice[u32], keys: Slice[u8], success: bool, answers: Slice[u8]) -> bool:
+	if not cr_runs(old: 4, size: 4, places: places.len, runs:): return not success
+	var state: FixedArray[u32, 2]=fixed_new()
+	var seen: FixedArray[u64, 8]=fixed_new()
+	var text: FixedArray[u8, 2]=fixed_new()
+	var reply: u32=0
+	var count: u32=0
+	for step in 0..<10:
+		let action=cr_delivered(edit state: state.as_mut_slice(), places:, size: 4, runs: true, answer: reply)
+		if action==0: return not success
+		if action==6: return success and count==answers.len
+		let i=places[state[0]]
+		if action==2:
+			reply=1
+		else if action==4:
+			let letter=keys[i]
+			text[count]=letter
+			let all=text.as_slice()
+			let prefix=all.take(count+1)
+			reply=0
+			if cr_fresh(runs:, old: as_u32(letter)-97, keys: prefix, start: count, edit slots: seen.as_mut_slice()): reply=1
+		else if action==5:
+			if success and (count>=answers.len or as_u32(answers[count])!=i): return false
+			count+=1
+		else:
+			return false
+	return false
+
+pub fn test_cr_landing_requests() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	var places: FixedArray[u32, 2]=fixed_new()
+	places[1]=1
+	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 2, runs: false, answer: 0)!=1: return false
+	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 2, runs: false, answer: 1)!=1: return false
+	if state[0]!=1: return false
+	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 2, runs: false, answer: 0)!=2: return false
+	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 2, runs: false, answer: 1)!=3: return false
+	return cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 2, runs: false, answer: 0)==0
+
+fn cr_named_case(s: Slice[u8], expected: i64) -> bool:
+	var handlers: FixedArray[u32, 6]=fixed_new()
+	handlers[1]=4
+	handlers[3]=4
+	handlers[4]=3
+	var spans: FixedArray[u32, 4]=fixed_new()
+	return cr_named_event(s:, names: b"ping\xe6\xb5\xb7", handlers: handlers.as_slice(), edit spans: spans.as_mut_slice())==expected
+
+pub fn test_cr_spans() -> bool:
+	var handlers: FixedArray[u32, 3]=fixed_new()
+	handlers[1]=1
+	handlers[2]=2
+	var spans: FixedArray[u32, 4]=fixed_new()
+	let s=b"{\"args\":[[3],{}],\"exact:event\":\"e\"}"
+	if cr_named_event(s:, names: b"e", handlers: handlers.as_slice(), edit spans: spans.as_mut_slice())!=0: return false
+	return spans[0]==9 and spans[1]==12 and spans[2]==13 and spans[3]==15
+
+pub fn test_cr_named_capacity() -> bool:
+	var handlers: FixedArray[u32, 3]=fixed_new()
+	handlers[1]=1
+	handlers[2]=2
+	var short: FixedArray[u32, 3]=fixed_new()
+	let s=b"{\"args\":[[3],{}],\"exact:event\":\"e\"}"
+	if cr_named_event(s:, names: b"e", handlers: handlers.as_slice(), edit spans: short.as_mut_slice())!=-3: return false
+	handlers[0]=1
+	return cr_named_event(s:, names: b"e", handlers: handlers.as_slice(), edit spans: short.as_mut_slice())==-1
+
+pub fn test_cr_delivery_abort() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	var orders: FixedArray[u32, 1]=fixed_new()
+	orders[0]=1
+	if cr_delivered(edit state: state.as_mut_slice(), places: orders.as_slice(), size: 1, runs: true, answer: 0)!=0: return false
+	if state[0]!=0 or state[1]!=0: return false
+	orders[0]=0
+	if cr_delivered(edit state: state.as_mut_slice(), places: orders.as_slice(), size: 1, runs: true, answer: 0)!=2: return false
+	if cr_delivered(edit state: state.as_mut_slice(), places: orders.as_slice(), size: 1, runs: true, answer: 0)!=0: return false
+	return state[0]==0
+
+pub fn test_cr_limits() -> bool:
+	if cr_charge(spent: 18446744073709551610, bytes: 7)!=18446744073709551615: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if cr_typed(tag: 2, bits: 0, text: b"xy", edit dst: dst.as_mut_slice())!=-3: return false
+	return cr_typed(tag: 2, bits: 0, text: b"\xff", edit dst: dst.as_mut_slice())==-1
+
+pub fn test_cr_joined_json() -> bool:
+	// Missing hex reader or JSON step leaves the selected row at zero.
+	let escaped=b"{\"exact:\\u0065vent\":\"\\u6D77\",\"args\":[],\"n\":0.125}"
+	if not cr_named_case(s: escaped, expected: 1): return false
+	return not base_accept(b"{\"n\":1e400}")
+
+pub fn test_cr_admission() -> bool:
+	for n in 1..<11:
+		if cr_landing(phase: n, ok: false, fields: 5, bits: 19)!=0: return false
+		if n<9 and cr_landing(phase: n, ok: true, fields: 5, bits: 19)!=n+1: return false
+	if cr_landing(phase: 5, ok: true, fields: 1, bits: 3)!=0: return false
+	if cr_landing(phase: 5, ok: true, fields: 5, bits: 17)!=0: return false
+	if cr_landing(phase: 5, ok: true, fields: 5, bits: 3)!=10: return false
+	if cr_landing(phase: 5, ok: true, fields: 6, bits: 19)!=10: return false
+	if cr_landing(phase: 10, ok: true, fields: 2, bits: 3)!=12: return false
+	if cr_place(number: false, bits: 0)!=CR_NONE: return false
+	if cr_place(number: true, bits: f64_to_bits(1.75))!=1: return false
+	if cr_place(number: true, bits: f64_to_bits(-1.0))!=0: return false
+	return cr_landing(phase: 9, ok: true, fields: 5, bits: 19)==11 and cr_key_bytes(6)==30
+
+pub fn test_cr_enter_call() -> bool:
+	var row: FixedArray[u32, 5]=fixed_new()
+	if not cr_call(props: 9, start: 7, count: 2, captured: true, outlet: 17, edit row: row.as_mut_slice()): return false
+	if row[0]!=9 or row[1]!=7 or row[4]!=17: return false
+	if cr_program(start: row[1], count: row[2], done: 1, ok: true)!=9: return false
+	if cr_program(start: row[1], count: row[2], done: 1, ok: false)!=18446744073709551615: return false
+	if cr_enter(row: row.as_slice(), done: 1, phase: 1, ok: true)!=1: return false
+	if cr_enter(row: row.as_slice(), done: 2, phase: 1, ok: true)!=2: return false
+	if cr_enter(row: row.as_slice(), done: 2, phase: 2, ok: false)!=0: return false
+	if cr_enter(row: row.as_slice(), done: 2, phase: 2, ok: true)!=4: return false
+	if cr_frame(row: row.as_slice(), retained: true)!=5: return false
+	row[3]=0
+	row[4]=CR_NONE
+	if cr_enter(row: row.as_slice(), done: 0, phase: 0, ok: true)!=3: return false
+	if cr_frame(row: row.as_slice(), retained: false)!=6: return false
+	row[2]=0
+	if cr_frame(row: row.as_slice(), retained: false)!=0: return false
+	var path: FixedArray[u8, 20]=fixed_new()
+	if cr_link_path(path: b"/0", kind: 117, id: 123, edit dst: path.as_mut_slice())!=9: return false
+	return cr_equal(a: path.as_slice(), b: b"/0:4:u123")
+
+pub fn test_cr_init_call() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<3:
+		if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=i+1: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=1 or state[0]!=1: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: false)!=0: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=2: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: false)!=5: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=3: return false
+	return cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)==4 and state[0]==2
+
+fn cr_arg_case(s: Slice[u8], wanted: Slice[u8]) -> bool:
+	// {a: option<list<number>>, b: string}, with fields out of order.
+	var types: FixedArray[u32, 20]=fixed_new()
+	types[0]=7
+	types[3]=2
+	types[4]=5
+	types[5]=2
+	types[8]=6
+	types[9]=3
+	types[12]=1
+	types[16]=3
+	var fields: FixedArray[u32, 6]=fixed_new()
+	fields[0]=1
+	fields[2]=1
+	fields[3]=4
+	fields[4]=1
+	fields[5]=1
+	var stack: FixedArray[u32, 17]=fixed_new()
+	var tape: FixedArray[u32, 64]=fixed_new()
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	let length=cr_prepare(s:, root: 0, edit tape: tape.as_mut_slice(), edit normalized: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if length<=0: return false
+	let all=buf.as_slice()
+	let json=all.take(as_u32(length))
+	for i in 0..<wanted.len:
+		let op=cr_argument(s: json, types: types.as_slice(), fields: fields.as_slice(), names: b"ab", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: text.as_mut_slice())
+		if op!=as_u32(wanted[i]): return false
+		if op==1 and data[0]!=f64_to_bits(1.5): return false
+		if op==3 and (data[0]!=1 or text[0]!=120): return false
+		if op==7 and data[0]!=2: return false
+		if op==8 and data[0]!=2: return false
+	return true
+
+pub fn test_cr_record_args() -> bool:
+	if not cr_arg_case(s: b"{\"b\":0,\"b\":\"x\",\"a\":[1.5,1.5]}", wanted: b"\x01\x01\x07\x06\x03\x08\x09"): return false
+	if not cr_arg_case(s: b"{\"a\":null,\"b\":\"x\"}", wanted: b"\x05\x03\x08\x09"): return false
+	if not cr_arg_case(s: b"{\"a\":null,\"b\":\"x\",\"c\":1}", wanted: b"\x05\x03\x00"): return false
+	return cr_arg_case(s: b"{\"b\":\"x\"}", wanted: b"\x00")
+
+fn cr_scalar(s: Slice[u8], tag: u32) -> u64:
+	var shape: FixedArray[u32, 4]=fixed_new()
+	shape[0]=tag
+	var stack: FixedArray[u32, 5]=fixed_new()
+	var tape: FixedArray[u32, 64]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	let length=cr_prepare(s:, root: 0, edit tape: tape.as_mut_slice(), edit normalized: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if length<=0: return 18446744073709551615
+	let all=buf.as_slice()
+	let op=cr_argument(s: all.take(as_u32(length)), types: shape.as_slice(), fields: shape.as_slice(), names: b"", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: text.as_mut_slice())
+	if op!=tag: return 18446744073709551615
+	return data[0]
