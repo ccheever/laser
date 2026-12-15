@@ -156,3 +156,15 @@ p=src/"vm/layout.rs"
 s=section(p.read_text(),"const fn field(", "pub struct LayoutDescriptor", "")
 s=s[:s.index("/// Bake a validated")]+(here/"compile.rs").read_text()
 p.write_text(s.replace("    codec::{BinaryCodec, FieldDesc, FieldValue, TypeDesc, WireKind},\n",""))
+p=src/"style_ir/range.rs"
+s=p.read_text()
+p.write_text(s[:s.index("pub fn font_size(")]+(here.parents[2]/"fonts/oracle/adapter/range.rs").read_text())
+p=src/"layout_seam/driver.rs"
+s=p.read_text()
+s=s.replace("ALL.into_iter().find(|k| k.key() == key)", "ALL.get(core_k::core_refusal_named(key.as_bytes()).unwrap() as usize).copied()")
+s=method(s,"LayoutRefusalKey","pub fn fix(","""match core_k::core_refusal_fix(self as u32).unwrap(){
+            1=>"limit the grid to 4,096 tracks per axis",
+            2=>"keep each font size at or under 3,355,443 points",
+            _=>"repair the plan or launch URL, or regenerate its evaluator links"
+        }""")
+p.write_text(s)

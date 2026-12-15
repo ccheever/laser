@@ -80,3 +80,10 @@ compiled	index>=kinds.len or w<0	index>=kinds.len or w< -1
 pool	refs[i]>=as_u64(sizes.len)	refs[i]>as_u64(sizes.len)
 pool	width: 4, bits: refs[i]	width: 4, bits: as_u64(i)
 pool	if base_validate(text.tail(start).take(size))!=as_u64(size)	if false
+refusal	if key==13: return 2	if key==12: return 2
+refusal	b"layout.solver.grid"	b"layout.solver.grId"
+refusal	if a[i]!=b[i]: return false	if false: return false
+font_range	points<=CORE_FONT_SIZE_END	points<CORE_FONT_SIZE_END
+font_range	points*64.0+0.5	points*64.0
+leaf_limit	height>2147483647	height>3000000000
+leaf_limit	f32_to_f64(abs)*64.0+0.5	f32_to_f64(abs)*64.0-0.5

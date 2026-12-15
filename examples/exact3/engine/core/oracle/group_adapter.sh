@@ -39,4 +39,12 @@ for package in "${packages[@]}"; do
     "${profdata[@]}" merge "$BRIDGE/$package-"[0-9]*.profraw -o "$BRIDGE/$package.profdata"
     "${profdata[@]}" show --all-functions --counts "$BRIDGE/$package.profdata" > "$BRIDGE/$package.counts"
 done
+if [[ $1 == geometry ]]; then
+    export LLVM_PROFILE_FILE="$BRIDGE/text-plan-size-%p.profraw"
+    cargo run --offline --locked -p exact-core --example text_plan_size > "$BRIDGE/example.log" 2>&1 || { tail -40 "$BRIDGE/example.log" >&2; status=1; }
+    if [[ $status == 0 ]]; then
+        "${profdata[@]}" merge "$BRIDGE/text-plan-size-"[0-9]*.profraw -o "$BRIDGE/example.profdata"
+        "${profdata[@]}" show --all-functions --counts "$BRIDGE/example.profdata" > "$BRIDGE/example.counts"
+    fi
+fi
 exit "$status"

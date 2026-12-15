@@ -24,6 +24,7 @@ fn kinds() {
     std::fs::write("kinds.bin", bytes).unwrap();
 }
 fn main() {
+    refusal::collect();
     gaps::collect();
     points::collect();
     environment::collect();
@@ -197,7 +198,7 @@ fn plans() {
         space: Constraints::new(700, 300),
         style: &style,
     };
-    let mut compiled=Vec::new();
+    let mut compiled = Vec::new();
     for kind in LayoutKind::ALL {
         let bytes = compile_text_layout(
             &["Hello world"],
@@ -215,9 +216,10 @@ fn plans() {
             }
         }
     }
-    std::fs::write("compiled.bin",compiled).unwrap();
+    std::fs::write("compiled.bin", compiled).unwrap();
     std::fs::write("layouts.bin", &data).unwrap();
 }
 mod environment;
-mod points;
 mod gaps;
+mod points;
+mod refusal;

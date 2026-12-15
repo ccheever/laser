@@ -31,3 +31,16 @@ required+=["core_solver_gaps","core_grid_limit","core_grid_finish"]
 native_cases.append("compiled")
 focus_keys["compile"]=["compiled","pool"]
 required+=["core_vm_text","core_vm_record","core_vm_extend"]
+focus_keys["refusal"]=["refusal"]
+required+=["core_range_font_size","core_em_length"]
+
+def example():
+    import re
+    from pathlib import Path
+    counts=Path("example.counts").read_text()
+    calls={}
+    for name in ("core_vm_load","core_vm_continue"):
+        match=re.search(r"^  laser_"+name+r":\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M)
+        assert match and int(match[1])>0,name
+        calls[name]=int(match[1])
+    return dict(command="cargo run --offline --locked -p exact-core --example text_plan_size",exit=0,calls=calls)
