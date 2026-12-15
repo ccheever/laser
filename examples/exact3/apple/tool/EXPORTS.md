@@ -158,3 +158,7 @@ result, including after a successful rename.
 ## Cargo metadata and workspace membership
 
 `shared/cargo_metadata.lsrk` exports `AtCargoRange(first, count)`, `at_cargo_range`, `at_cargo_fits` and `at_cargo_slot` for checked slices of a job arena. `AtCargoMetadata(packages, resolve, members)` has `at_metadata_new`, `at_metadata_include`, `at_metadata_member`, `at_metadata_publish` and `at_metadata_find` by resolve slot. Membership deduplicates IDs and only the tail set can grow. Failed lookup returns u32 MAX.
+
+## Cargo package rows
+
+`shared/cargo_package.lsrk` exports `AtCargoPackage(id, name, version, source, manifest_path, targets)` and `at_cargo_package_new`, `at_cargo_package_append`, `at_cargo_package_local`, `at_cargo_package_find`. String and path handles share the job’s intern table. u32 MAX marks absent source or lookup failure. Empty strings remain present. Targets are checked against their typed arena before publication.

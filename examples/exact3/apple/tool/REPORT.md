@@ -1044,3 +1044,7 @@ device-input test file remain unclaimed.
 ## Cargo metadata and workspace membership
 
 Published `catalogue_inputs::Metadata` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 67 mutations refused. The combined `./check.sh targets` joined 350 files on native and wasm32, with 13569 Lean approvals and 7607 residuals on each. Five joined Wasm calls passed. The first sweep admitted three mutants. Added invalid-range cases and made inclusion report push success directly with count derived from arena length. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo package rows
+
+Published `catalogue_inputs::Package` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 351 files on native and wasm32, with 13572 Lean approvals and 7609 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
