@@ -453,3 +453,14 @@ Both integrated suites and both stock failure runs exited 101. The
 fresh mutation sample rejected 595 edits and accepted only the seven
 equivalences. All 60 regression positions and eight directed changes
 failed their assertions as intended.
+
+[observed] The addendum to update 6 calls for retaining the original
+kmutate sample for unchanged K and unchanged tests. I stopped the first
+335a4d45 wrapper during verification before its sweep started and
+restarted with this rule. The hashes in oracle/sweep.json were checked
+against the complete prior result at ddfec67c2, its raw TSV files and
+the source copies used by the sampler. An isolated extra newline in
+gesture_values.lsrk caused just its two edits to run. All 15 other
+samples retained their old pin. Separate changes to private.lsrk,
+probes.jsonl, wasm.mjs or the trial code each invalidated all 16.
+The eight directed changes and all stored regressions still run.

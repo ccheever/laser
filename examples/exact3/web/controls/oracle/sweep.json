@@ -1,0 +1,122 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "revision": "ddfec67c2",
+  "command": "python3 -B oracle/mutate.py 40",
+  "inputs": {
+    "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "mutation-survivors.tsv": "b75348d3833dd8b34d9004e50c898c81d6b34409ea1aa04040cefa79c2d2abe1",
+    "oracle/admit.jsonl": "24131a4e8997e908616b03754e70f16d81dfbb5d162ecb91dab43882e2166b2c",
+    "oracle/cold.tsv": "fbe216640ff1b5b334407d6e1acc56339afcf97f032b33e36a4b6fd8c46fd6b5",
+    "oracle/hooks.jsonl": "2da299c3278702f57554e562c5110f65722f5859aa75fb4f47670916c3652563",
+    "oracle/level.tsv": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+    "oracle/needs.jsonl": "3253f03a7d7f39deecab5c68d75ea293b000b250c5a307aae0f7418d514c68f4",
+    "oracle/private.lsrk": "dddfd9dfba1a8aa6b35f3a085f46169e286442e0ba92b8984360d01ce173445e",
+    "oracle/probes.jsonl": "4f322d382118e8d68c558b42ab36ec69ace3195b7bde02483c5dbd7ed566ad24",
+    "oracle/range.tsv": "3eb94a2f587df1ee79306b62c26e8daebb2fced8e6d63545055def546b08f885",
+    "oracle/reader.tsv": "e3576c96da52e390159ae6ff624071c11b64819e264a370ebb346ffbeb151e7f",
+    "oracle/regress.tsv": "522ce2cb92321e8d2717fd6d68838b1dd5e75f1fccca8b426895b5ccdd77154a",
+    "oracle/reports.jsonl": "103502ddb85a5ee867fe1e3ad06cfb58a99417c81df4af16ccda48586cdc9f30",
+    "oracle/wasm.mjs": "5135e1a58709f02f0791439e7cd558a95bf74246b5386f479aa9ab351af61ca2",
+    "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/006/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+    "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "oracle/mutate.py:trial": "c00e6071b50077b112ab8764fe41fb0b96489ed8d753d659a1ce642d581aef63"
+  },
+  "sources": {
+    "a_boundary.lsrk": "f4d779610fa379a37a4a44221fbf2e1bd0b13e1b89328c84c36a216d1499f219",
+    "admission.lsrk": "c914a1849141bdde1527700f78162b0884a74dc8b3a11d49ee8e85ac5555ac19",
+    "bootstrap.lsrk": "958fdeb1d7f548d588ee4254f046152ce111d63c4b4f503f64e07cc8e1480cc8",
+    "cold.lsrk": "4be44874d61d4a469d0a32eedf3e2dfe9a0f91f15dc8ece4a59e22b76f65aec0",
+    "decisions.lsrk": "d17b8182d854c4a46452c7f34f101ebc33f9c19c01b961725d0e8c71156f07bb",
+    "facts.lsrk": "ef7c3c71da0032c2e03190d259582a1140016378579a11e2a9b95a9a0ccc3f72",
+    "flags.lsrk": "a589587390e20678813c8622aefc1857d1fdc7650fbc97c5a2bd69f4348795e1",
+    "fragments.lsrk": "1e6aff2f3836bce6912cbed37b3f4d9b12018e11171ccc7d980ea0b7618c0d65",
+    "gesture_values.lsrk": "e14e91affca15999907cdb70e405a87eafb08f8b7625907095c3d26c41eca725",
+    "needs.lsrk": "32e9955867347e1a2558ec21ab2ebd84420f50a8c52ba8cef6e4951ba263c863",
+    "ordinary.lsrk": "b52945f8f216a26c1f4f8830d7287af6a91a2cebf94bf42d206fd7766656e326",
+    "reader.lsrk": "ebeb70cb9aaa38bb3ad0f8d93efc37bc20d947dc578ddfd4037e7bf8e72e9ca9",
+    "report.lsrk": "94dc28d3931fd5bfc412d562c1ce18ba6c9b829e6b1b48e77e151d3e882534db",
+    "rows.lsrk": "f8505f030148952b861b90449ed55a16122db9457200312fec7148af6a4a1a90",
+    "text_writer.lsrk": "b6726a42aba9e1b6ffdfa9097c5af7f59cd9186caeaadb28e08e9aa3274d8cf6",
+    "writer.lsrk": "34d38ee51b3d26c6ef26f67fb3013427c7f70b45fa2f8ad75bc256ed2be8f013"
+  },
+  "result": {
+    "seed": 1172,
+    "limit_per_file": 40,
+    "refused": 595,
+    "survivors": [
+      [
+        "report.lsrk",
+        "6",
+        "1",
+        "<",
+        "<="
+      ],
+      [
+        "report.lsrk",
+        "8",
+        "1",
+        ">=",
+        ">"
+      ],
+      [
+        "report.lsrk",
+        "50",
+        "1",
+        ">=",
+        ">"
+      ],
+      [
+        "report.lsrk",
+        "63",
+        "1",
+        ">=",
+        ">"
+      ],
+      [
+        "rows.lsrk",
+        "37",
+        "1",
+        ">=",
+        ">"
+      ],
+      [
+        "rows.lsrk",
+        "52",
+        "1",
+        "false",
+        "true"
+      ],
+      [
+        "writer.lsrk",
+        "19",
+        "1",
+        ">",
+        ">="
+      ]
+    ],
+    "counts": {
+      "a_boundary.lsrk": 40,
+      "admission.lsrk": 40,
+      "bootstrap.lsrk": 40,
+      "cold.lsrk": 40,
+      "decisions.lsrk": 40,
+      "facts.lsrk": 40,
+      "flags.lsrk": 40,
+      "fragments.lsrk": 40,
+      "gesture_values.lsrk": 2,
+      "needs.lsrk": 40,
+      "ordinary.lsrk": 40,
+      "reader.lsrk": 40,
+      "report.lsrk": 40,
+      "rows.lsrk": 40,
+      "text_writer.lsrk": 40,
+      "writer.lsrk": 40
+    },
+    "sampled": 602
+  }
+}
