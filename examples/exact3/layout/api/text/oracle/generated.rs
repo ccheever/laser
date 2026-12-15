@@ -1,0 +1,312 @@
+// Direct comparison against stock exact_layout, independent of the overlay.
+use exact_layout::*;
+use text_k as k;
+mod pack;
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> u32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 32) as u32
+    }
+    fn scalar(&mut self) -> char {
+        let c = self.next();
+        let alphabet = [
+            '\0',
+            '\n',
+            '\t',
+            '\r',
+            '"',
+            '\\',
+            '\x7f',
+            '\u{80}',
+            '\u{9f}',
+            '\u{ad}',
+            '\u{300}',
+            '\u{feff}',
+            '\u{200d}',
+            '\u{202e}',
+            '\u{d7ff}',
+            '\u{e000}',
+            '\u{ffff}',
+            '\u{10ffff}',
+            'é',
+            '中',
+            'क',
+            'ก',
+            'א',
+            '𐀀',
+            '🦀',
+            'a',
+            ' ',
+        ];
+        match c % 5 {
+            0 => char::from_u32(self.next() % 0x110000).unwrap_or('𐀀'),
+            1 => char::from((self.next() % 128) as u8),
+            _ => alphabet[self.next() as usize % alphabet.len()],
+        }
+    }
+    fn bits(&mut self) -> u32 {
+        let values = [
+            0,
+            0x80000000,
+            1,
+            0x7f800000,
+            0xff800000,
+            0x7f800001,
+            0x7fc00000,
+            0x7f7fffff,
+            0xbf800000,
+            0x41800000,
+            self.next(),
+        ];
+        values[self.next() as usize % values.len()]
+    }
+}
+fn wide(x: &[u32]) -> u64 {
+    x[0] as u64 | (x[1] as u64) << 32
+}
+fn fp(x: u32, y: f32) -> bool {
+    x == y.to_bits() || (f32::from_bits(x).is_nan() && y.is_nan())
+}
+
+fn bytes(data: &[u8], owned: bool) -> bool {
+    let mut store = [0; 64];
+    let mut tag = [0; 3];
+    let ok = k::la_text_from(data, &mut store, owned, &mut tag).unwrap();
+    let mut out = [0; 256];
+    let n = k::la_text_call(&[12], data, &mut [], &mut out).unwrap() as usize;
+    let Ok(s) = std::str::from_utf8(data) else {
+        assert!(!ok && n == 0, "invalid input accepted {data:?}");
+        return false;
+    };
+    let p = if owned {
+        ShapeParagraph::from(s.to_owned())
+    } else {
+        ShapeParagraph::from(s)
+    };
+    assert!(
+        ok && wide(&tag) == p.hash() && tag[2] as usize == s.len() && &store[..s.len()] == data,
+        "from {data:?}"
+    );
+    let expected = format!("{p:?}");
+    assert_eq!(&out[..n], expected.as_bytes(), "debug {data:?}");
+    assert_eq!(
+        k::la_text_call(&[12], data, &mut [], &mut out[..expected.len() - 1]).unwrap(),
+        0,
+        "short {data:?}"
+    );
+    true
+}
+
+fn shape(s: &str, rng: &mut Rng) {
+    let len = s.len() as u32;
+    let level = rng.next() as u8;
+    let size = rng.bits();
+    let em = f32::from_bits(rng.bits());
+    let mut req = ShapeRequest {
+        paragraph: s,
+        shared: None,
+        target: 0..s.len(),
+        context: 0..s.len(),
+        font: FontId(8).at_size(f32::from_bits(size)),
+        features: FeatureSetId(0),
+        level: BidiLevel(level),
+        script: Script(0),
+        lang: Lang(0),
+    };
+    let run = DeterministicShaper { em }.shape(&req);
+    let mut args = vec![
+        8,
+        0,
+        len,
+        0,
+        len,
+        8,
+        size,
+        0,
+        level.into(),
+        0,
+        0,
+        0,
+        0,
+        em.to_bits(),
+    ];
+    let mut out = [0; 128];
+    let mut flags = [1; 48];
+    let n = k::la_text_call(&args, s.as_bytes(), &mut out, &mut flags).unwrap() as usize;
+    let count = run.glyphs.len();
+    assert_eq!(
+        (n, out[0], out[1], out[2] as usize),
+        (3 + 5 * count, run.font.0, size, count),
+        "shape {args:?} {s:?}"
+    );
+    assert!(
+        flags[..count * 2].iter().all(|&x| x == 0),
+        "flags {args:?} {s:?}"
+    );
+    args[0] = 6;
+    args[13] = 8;
+    args.push(size);
+    for (g, w) in run.glyphs.iter().zip(out[3..n].chunks_exact(5)) {
+        assert!(
+            w[0] == g.id
+                && fp(w[1], g.advance)
+                && fp(w[2], g.x_offset)
+                && fp(w[3], g.y_offset)
+                && w[4] == g.cluster,
+            "glyph {args:?} {s:?} {w:?} {g:?}"
+        );
+        args.extend([
+            g.id,
+            g.advance.to_bits(),
+            g.x_offset.to_bits(),
+            g.y_offset.to_bits(),
+            g.cluster,
+        ]);
+    }
+    assert_eq!(
+        k::la_text_call(&args, s.as_bytes(), &mut out, &mut flags).unwrap(),
+        2
+    );
+    assert_eq!(out[0] != 0, req.accepts(&run), "accept {s:?} {args:?}");
+    args.truncate(13);
+    args[0] = 5;
+    args[1] = rng.next() % (len + 2);
+    args[2] = rng.next() % (len + 2);
+    req.target = args[1] as usize..args[2] as usize;
+    assert_eq!(
+        k::la_text_call(&args, s.as_bytes(), &mut out, &mut flags).unwrap(),
+        1
+    );
+    assert_eq!(out[0] != 0, req.is_valid(), "valid {s:?} {args:?}");
+    let glyph = Glyph {
+        id: 1,
+        cluster: rng.next() % (len + 2),
+        advance: em,
+        x_offset: 0.,
+        y_offset: -0.,
+    };
+    let prev = rng.next() % (len + 2);
+    args[0] = 7;
+    args.extend([1, prev, 1, em.to_bits(), 0, 0x80000000, glyph.cluster]);
+    assert_eq!(
+        k::la_text_call(&args, s.as_bytes(), &mut out, &mut flags).unwrap(),
+        1
+    );
+    assert_eq!(
+        out[0] != 0,
+        req.accepts_glyph(&glyph, Some(prev)),
+        "cluster {s:?} {args:?}"
+    );
+}
+
+fn line(rng: &mut Rng) {
+    let start = rng.next() as usize;
+    let end = start
+        + if start % 2 == 0 {
+            rng.next() as usize
+        } else {
+            1
+        };
+    let row = LineRecord {
+        bytes: start..end,
+        source: end..start,
+        forced: start % 3 == 0,
+        glyphs: vec![LineGlyph {
+            glyph: Glyph {
+                id: rng.next(),
+                cluster: rng.next(),
+                advance: f32::from_bits(rng.bits()),
+                x_offset: 0.,
+                y_offset: -0.,
+            },
+            face: 3,
+            source: start..end,
+            position: LayoutPoint {
+                x: LayoutUnit::from_raw(-2),
+                y: LayoutUnit::from_raw(3),
+            },
+        }],
+        ..Default::default()
+    };
+    let rows = [row];
+    let mut data = pack::pack(&rows);
+    let mut state = [0; 22];
+    state[5] = 1;
+    let got = k::la_text_hash(1, &mut state, &data).unwrap();
+    assert_eq!(got, LinesHash::of(&rows).finish(), "line {rows:?}");
+    let mut store = [0; 128];
+    assert!(
+        k::la_text_offer(&mut store, &data, 1, got, false, &mut state).unwrap(),
+        "offer {data:?}"
+    );
+    data[16 + rng.next() as usize % 3] = u32::MAX;
+    assert!(
+        !k::la_text_offer(&mut store, &data, 1, got, false, &mut state).unwrap(),
+        "malformed {data:?}"
+    );
+}
+
+fn main() {
+    let seed = 20261215;
+    let mut rng = Rng(seed);
+    let (mut scalars, mut surrogates, mut generated, mut invalid) = (0, 0, 0, 0);
+    for x in 0..=0x10ffff {
+        let mut buf = [0; 4];
+        let mut dst = [0; 5];
+        let ok = k::la_text_append(&mut buf, 0, 0, x % 2 != 0, x, &mut dst).unwrap();
+        if let Some(ch) = char::from_u32(x) {
+            let mut raw = [0; 4];
+            let s = ch.encode_utf8(&mut raw);
+            let mut p = ShapeParagraph::default();
+            p.push(ch);
+            assert!(
+                ok && wide(&dst[2..]) == p.hash()
+                    && dst[1] as usize == s.len()
+                    && &buf[..s.len()] == s.as_bytes(),
+                "append {x:x}"
+            );
+            assert!(bytes(s.as_bytes(), x % 2 == 0));
+            scalars += 1;
+        } else {
+            assert!(!ok, "surrogate {x:x}");
+            surrogates += 1;
+        }
+    }
+    let mut s = String::new();
+    let broken: &[&[u8]] = &[
+        b"\x80",
+        b"\xc0\x80",
+        b"\xe0\x80\x80",
+        b"\xf0\x80\x80\x80",
+        b"\xed\xa0\x80",
+        b"\xf4\x90\x80\x80",
+        b"\xc2",
+        b"\xe2\x82",
+        b"\xf0\x90\x80",
+        b"\xff",
+        b"\xf5\x80\x80\x80",
+    ];
+    for i in 0..1_200_000 {
+        s.clear();
+        for _ in 0..rng.next() % 13 {
+            s.push(rng.scalar());
+        }
+        assert!(bytes(s.as_bytes(), i % 2 == 0));
+        shape(&s, &mut rng);
+        line(&mut rng);
+        generated += 1;
+        let mut raw = s.as_bytes().to_vec();
+        raw.extend(broken[rng.next() as usize % broken.len()]);
+        if !bytes(&raw, i % 2 == 1) {
+            invalid += 1;
+        }
+    }
+    assert_eq!(invalid, generated);
+    println!(
+        "{{\"seed\":{seed},\"scalars\":{scalars},\"surrogates\":{surrogates},\"generated_text_shape_line\":{generated},\"invalid_utf8\":{invalid}}}"
+    );
+}

@@ -11,15 +11,7 @@ fn font_cmd(index: u32, italic: bool) -> [u32; 16] {
     call(&[1, index, italic as u32], "")
 }
 fn reserve_paragraph(n: usize, default: bool) -> ShapeParagraph {
-    let count = if n > u32::MAX as usize {
-        // A reservation is a capacity hint. It does not index K bytes.
-        u64::try_from(n)
-            .unwrap()
-            .checked_add(1)
-            .expect("capacity overflow")
-    } else {
-        text_k::la_text_defaults(9, n.try_into().unwrap(), default.into()).unwrap()
-    };
+    let count = text_k::la_text_defaults(9, n.try_into().unwrap(), default.into()).unwrap();
     let capacity = count.checked_sub(1).expect("paragraph exceeds K capacity");
     ShapeParagraph(alloc::rc::Rc::new(ParagraphBytes {
         text: String::with_capacity(capacity.try_into().unwrap()),

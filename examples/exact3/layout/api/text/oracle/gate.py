@@ -87,10 +87,31 @@ def test(source):
     print(result)
     return {k:result[k] for k in ("passed","failed","arms")}
 
-def binding():
+def traced_binding():
+    # Instrument the actual generated wrapper after a successful C ABI
+    # status check, never the adapter or the calling probe.
+    import re
+    source=(OUT/"text.rs").read_text()
+    counters=[]
+    arms=[]
+    def record(m):
+        name,args=m[1],m[2]
+        counter="SEEN_"+name.upper()
+        counters.append(f"static {counter}: AtomicU32=AtomicU32::new(0);")
+        arms.append(f'"{name}" => {counter}.swap(0,Ordering::Relaxed),')
+        op="op" if args.startswith("op:") else {"call":"v[0]", "from":"owned as u32"}.get(name,"0")
+        return m[0]+f"\n    super::{counter}.fetch_or(1u32 << ({op}),core::sync::atomic::Ordering::Relaxed);"
+    source=re.sub(r"pub fn la_text_(\w+)\(([^\n]*?)\) -> Result[^\n]*\n(?:    .*\n)*?    LaserError::from_status\(st\)\?;",record,source)
+    assert counters and len(counters)==source.count("pub fn la_text_")
+    path=OUT/"traced.rs"
+    path.write_text(source+"\nuse core::sync::atomic::{AtomicU32,Ordering};\n"+"\n".join(counters)+
+                    "\npub fn take(name:&str)->u32 {match name {\n"+"\n".join(arms)+'\n_=>panic!("unknown export")}}\n')
+    return path
+
+def binding(trace=False):
     lib=OUT/"libtext_k.rlib"
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=text_k","-Copt-level=3",
-        OUT/"text.rs",f"-Lnative={OUT}","-lstatic=text","-o",lib,cwd=RUST)
+        traced_binding() if trace else OUT/"text.rs",f"-Lnative={OUT}","-lstatic=text","-o",lib,cwd=RUST)
     return [f"-Ldependency={OUT}",f"--extern=text_k={lib}"]
 
 def compiler():
@@ -115,6 +136,12 @@ def debug_table():
     generated=run(OUT/"visibility")
     assert generated=="".join(Path("debug.lsrk").read_text().splitlines(True)[:2])
     return sha256(generated.encode()).hexdigest()
+
+def generated():
+    run("rustc",*rust(),*binding(),HERE/"oracle/generated.rs","-o",OUT/"generated",cwd=RUST)
+    results=json.loads(run(OUT/"generated"))
+    print("Generated comparison",results,flush=True)
+    return results
 
 def main():
     e["base"]=snapshot()
@@ -147,6 +174,8 @@ def main():
         "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
         "laser test replay.lsrk --json","laser test mutation.lsrk"],
         cases=len(data.splitlines()),test=test(source+suite))
+    e["rung2"]["generated"]=generated()
+    e["rung2"]["commands"].append("rustc -Copt-level=3 oracle/generated.rs with stock exact_layout and text_k")
     from seeds import mutate
     seeds=mutate(source,suite,LASER,OUT,{})
     e["rung2"]["mutations"]=seeds
@@ -175,6 +204,8 @@ def main():
         "commands":["rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
                     "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
                     "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
+                    "oracle/wide.rs compares both libraries to the stock full-width fixtures",
+                    "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced per entry",
                     "relink oracle/check.rs against the release overlay and compare all public vectors"],
         "suites":integrated(),
         "scope":"K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."}

@@ -78,7 +78,9 @@ impl LinesHash {
             .unwrap()
     }
     pub fn is_empty(&self) -> bool {
-        self.0[7] != 0
+        let mut state = self.0;
+        k::la_text_hash(4, &mut state, &[]).unwrap();
+        state[7] != 0
     }
     pub fn finish(&self) -> u64 {
         k::la_text_hash(4, &mut self.0.clone(), &[]).unwrap()
@@ -336,19 +338,31 @@ impl InlineCacheSlot {
 
 // Forward the typed writes selected by K to the caller's Hasher.
 fn hash_glyph<H: Hasher>(glyph: &LineGlyph, h: &mut H) {
-    let mut stream = [0; 13];
+    let mut stream = [0; 19];
     assert!(k::la_text_line_value(6, &glyph_input(glyph), &mut stream).unwrap());
-    let len = stream[0] as usize;
-    h.write_usize(len);
-    let mut bytes = [0; 24];
-    for (out, x) in bytes.chunks_exact_mut(4).zip(&stream[1..=len]) {
-        out.copy_from_slice(&x.to_ne_bytes());
+    let mut words = stream[..13].iter().copied();
+    let mut len = 0;
+    for tag in &stream[13..] {
+        match tag {
+            0 => {
+                len = words.next().unwrap() as usize;
+                h.write_usize(len);
+            }
+            1 => {
+                let mut bytes = [0; 24];
+                for out in bytes[..4 * len].chunks_exact_mut(4) {
+                    out.copy_from_slice(&words.next().unwrap().to_ne_bytes());
+                }
+                h.write(&bytes[..4 * len]);
+            }
+            2 => {
+                let lo = words.next().unwrap() as usize;
+                let hi = words.next().unwrap() as usize;
+                h.write_usize(lo | (hi << 32));
+            }
+            3 => h.write_i32(words.next().unwrap() as i32),
+            _ => unreachable!(),
+        }
     }
-    h.write(&bytes[..4 * len]);
-    for pair in stream[1 + len..11].chunks_exact(2) {
-        h.write_usize((pair[0] as usize) | ((pair[1] as usize) << 32));
-    }
-    for &x in &stream[11..] {
-        h.write_i32(x as i32);
-    }
+    assert!(words.next().is_none());
 }

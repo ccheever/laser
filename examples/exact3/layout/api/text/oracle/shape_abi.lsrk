@@ -197,7 +197,10 @@ pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
 		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
 	if op==9:
 		var slots: FixedArray[u32, 3]=fixed_new()
-		if a>0xffffffff: return 0
+		// Native capacity hints can exceed a single K loan. String
+		// reserves these bytes without publishing them as a Slice.
+		if a>0x7fffffffffffffff: return 0
+		if a>0xffffffff: return a+1
 		if b!=0:
 			let d=la_shape_paragraph_default(edit slots: slots.as_mut_slice(), limit: 0)
 			return as_u64(la_text_bit(d.ok))

@@ -3,7 +3,7 @@
 No shared changes requested. The graph test now joins lists before graph. Paragraph IDs are scoped to a session.
 A line lookup takes an explicit non-recycled u64 arena identity.
 
-Text vendors base snapshot 002 text.lsrk for UTF-8. Include that file
+Text vendors base snapshot 006 text.lsrk for UTF-8. Include that file
 only once if another group also vendors this snapshot in its SOURCES.
 Glyph storage uses five words in shared field order and the two safety
 maps use one byte per bool. Paragraph IDs are offsets in a directory of
@@ -43,3 +43,20 @@ atomic accessors take a zero-based element number. No step is queued for
 a list of eight records or fewer. For longer lists, requeue after every
 false result from la_line_retire_step. A true result means the iterator
 was empty at entry and its block has been released.
+
+
+## Storage after the independent audits
+
+The low bit of word 9 remains the forced flag. Bit 31 signals a second
+plane of equal length with the upper words of native source indices.
+The shared typed accessors still return u32 ranges. For a full native
+index use la_line_native_index with the record offset and the absolute
+offset of the lower word. Advance with la_line_end in either format.
+
+Keep the paragraph directory zeroed on creation and append zeroed
+slots when growing it. The last unused slot can cache a contiguous
+allocation prefix. Release and extension invalidate that cache.
+Offer allocation appends at the high-water mark, reclaims the last
+block on free, and merges interior holes under pressure. No live
+block moves. Isolated holes between live records can still require a
+larger loan.

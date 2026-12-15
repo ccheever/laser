@@ -219,3 +219,10 @@ fn la_line_record_atomic(data: Slice[u32], row: LaLineRecord, i: u32) -> LaLineA
 	let source=LaRange(start: data[k+2], end: data[k+3])
 	let bounds=LaLayoutRect(x: as_i32(data[k+4]), y: as_i32(data[k+5]), width: as_i32(data[k+6]), height: as_i32(data[k+7]))
 	return LaLineAtomic(node:, source:, bounds:)
+
+// Shared layout records carry u32 spans. For a native source range use
+// this accessor on its low word, passing the enclosing record's offset.
+fn la_line_native_index(data: Slice[u32], record_at, word: u32) -> u64:
+	let plane=la_line_plane(data:, at: record_at)
+	let upper=la_line_upper(data:, at: word, plane:)
+	return (as_u64(upper)<<32)|as_u64(data[word])

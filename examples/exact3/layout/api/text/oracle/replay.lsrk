@@ -53,6 +53,7 @@ pub fn test_la_text_batch() -> bool:
 	if la_collect_shapes_reserve(edit batch:, runs: 2, capacity: 2): return false
 	if not la_collect_shapes_collect(edit batch:, edit requests: ids.as_mut_slice(), id: 8): return false
 	if la_collect_shapes_collect(edit batch:, edit requests: ids.as_mut_slice(), id: 9): return false
+	if not la_collect_shapes_reserve(edit batch:, runs: 0, capacity: 2): return false
 	let pending=la_collect_shapes_poll_batch(edit batch:, ready: false)
 	if pending.requests.count!=1 or not batch.posting or ids[1]!=8: return false
 	if la_collect_shapes_reserve(edit batch:, runs: 1, capacity: 3): return false
@@ -103,7 +104,9 @@ pub fn test_la_text_actions() -> bool:
 	if la_text_defaults(op: 7, a: 10, b: 0x80000000)!=0x80000000: return false
 	if la_text_defaults(op: 8, a: 0, b: 0)!=0x41800000: return false
 	if la_text_defaults(op: 9, a: 0xffffffff, b: 0)!=0x100000000: return false
-	if la_text_defaults(op: 9, a: 0x100000000, b: 0)!=0: return false
+	if la_text_defaults(op: 9, a: 0x100000000, b: 0)!=0x100000001: return false
+	if la_text_defaults(op: 9, a: 0x7fffffffffffffff, b: 0)!=0x8000000000000000: return false
+	if la_text_defaults(op: 9, a: 0x8000000000000000, b: 0)!=0: return false
 	if la_text_defaults(op: 15, a: 0xffffffff, b: 0)!=1: return false
 	return la_text_defaults(op: 15, a: 0x100000000, b: 0)==0
 

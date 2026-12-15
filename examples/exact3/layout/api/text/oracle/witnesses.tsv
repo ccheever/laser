@@ -43,3 +43,7 @@ intern.lsrk	206	store[p+4]==0xffffffff	true	atomic_tail
 intern.lsrk	290	store[p+3]-%1	store[p+3]-1	borrow
 intern.lsrk	289	store[p+3]==0	false	borrow
 lines.lsrk	37	a.position.x==b.position.x and a.position.y==b.position.y	a.position.x==b.position.y and a.position.y==b.position.x	glyph_equality
+shaper.lsrk	40	<	<=	order_and_bounds
+shaper.lsrk	59	x.hash!=y.hash	false	order_and_bounds
+shaper.lsrk	139	not la_text_range(store:, p: req.paragraph, r: req.target)	false	order_and_bounds
+shaper.lsrk	211	count<=room	count<room	batch

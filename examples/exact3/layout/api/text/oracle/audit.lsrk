@@ -238,6 +238,7 @@ pub fn test_la_text_wide() -> bool:
 		let partial=row.as_slice()
 		if la_line_valid(data: partial.take(37), count: 1): return false
 	if la_line_end(data: row.as_slice(), at: 0)!=38: return false
+	if la_line_native_index(data: row.as_slice(), record_at: 0, word: 1)!=0x100000000: return false
 	let h=la_lines_hash_of(data: row.as_slice(), start: 0, count: 1)
 	if la_lines_hash_finish(h)!=17971469089672701183: return false
 	var store: FixedArray[u32, 91]=fixed_new()
@@ -250,3 +251,33 @@ pub fn test_la_text_wide() -> bool:
 	if la_line_compare(edit job:, store: store.as_slice(), p: b, edit left:)!=1: return false
 	store[b+LA_LINE_META+20]=1
 	return la_line_compare(edit job:, store: store.as_slice(), p: b, edit left:)==2 and job.at==b
+
+pub fn test_la_text_order_and_bounds() -> bool:
+	if la_text_order(a: 0xffffffffffffffff, b: 0xffffffffffffffff)!=0: return false
+	var args: FixedArray[u32, 12]=fixed_new()
+	let a=LaShapeParagraph(id: 1, text: LaSpan(start: 0, count: 2), hash: la_text_digest(b"aa").hash)
+	let b=LaShapeParagraph(id: 2, text: LaSpan(start: 2, count: 1), hash: la_text_digest(b"b").hash)
+	let x=la_text_input(v: args.as_slice(), p: a)
+	let y=la_text_input(v: args.as_slice(), p: b)
+	if la_shape_input_ord_cmp(a: x, b: y, store: b"aab")!=1: return false
+	args[0]=1
+	args[1]=1
+	args[3]=2
+	let req=la_shape_input_request(la_text_input(v: args.as_slice(), p: a))
+	var words: FixedArray[u32, 5]=fixed_new()
+	var flags: FixedArray[u8, 2]=fixed_new()
+	let run=la_deterministic_shaper_shaper_shape(shaper: la_deterministic_shaper_default(), req:, store: b"\xc3\xa9", edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice())
+	return not run.ok
+
+pub fn test_la_text_hasher() -> bool:
+	var args: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u32, 19]=fixed_new()
+	for i in 0..<12: args[i]=i+1
+	if true:
+		let short=dst.as_mut_slice()
+		if la_text_line_value(op: 6, v: args.as_slice(), edit dst: short.take_mut(18)): return false
+		if la_line_glyph_stream(g: la_text_line_glyph(args.as_slice()), first: 11, last: 12, edit dst: short.take_mut(12)): return false
+	if not la_text_line_value(op: 6, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=6 or dst[7]!=7 or dst[8]!=11 or dst[9]!=8 or dst[10]!=12: return false
+	if dst[11]!=9 or dst[12]!=10: return false
+	return dst[13]==0 and dst[14]==1 and dst[15]==2 and dst[16]==2 and dst[17]==3 and dst[18]==3

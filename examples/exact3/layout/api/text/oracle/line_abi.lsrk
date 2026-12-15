@@ -119,6 +119,15 @@ pub fn la_text_line_value(op: u32, v: Slice[u32], edit dst: Slice[u32]) -> bool:
 		if v[10]!=v[22] or v[11]!=v[23]: return false
 		return la_line_glyph_partial_eq(a: la_text_line_glyph(v), b: la_text_line_glyph(v.tail(12)))
 	if op==6:
+		if dst.len<19: return false
+		// One length prefix, a contiguous word slice, two full usize
+		// endpoints and the two signed position writes.
+		dst[13]=0
+		dst[14]=1
+		dst[15]=2
+		dst[16]=2
+		dst[17]=3
+		dst[18]=3
 		return la_line_glyph_stream(g: la_text_line_glyph(v), first: v[10], last: v[11], edit dst:)
 	if op==3:
 		var job=la_line_intern_of(1)
