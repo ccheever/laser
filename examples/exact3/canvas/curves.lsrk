@@ -65,7 +65,7 @@ fn canvas_angles(start,end: f64,anticlockwise: bool,edit dst: Slice[f64]) -> boo
 fn canvas_sine(x: f64) -> f64:
 	facets no_gc, fuel
 	if x==0.0: return x
-	let t=canvas_sincos(x)
+	let t=canvas_endpoint(x)
 	return t.s.h
 
 fn canvas_curve_point(a: Slice[f64],r,t: SvgTrig,tangent: bool) -> canvas_Point:
@@ -92,12 +92,12 @@ fn canvas_ellipse(a: Slice[f64],edit dst: Slice[f64]) -> u32:
 	let s=dst[0]
 	let e=dst[1]
 	let r=canvas_sincos(a[4])
-	var c0=canvas_sincos(s)
+	var c0=canvas_endpoint(s)
 	let first=canvas_curve_point(a:,r:,t: c0,tangent: false)
 	dst[0]=first.x
 	dst[1]=first.y
 	if a[2]==0.0 or a[3]==0.0:
-		let last=canvas_curve_point(a:,r:,t: canvas_sincos(e),tangent: false)
+		let last=canvas_curve_point(a:,r:,t: canvas_endpoint(e),tangent: false)
 		let _=canvas_line(edit dst:,at: 2,x: last.x,y: last.y)
 		return 9
 	let sweep=e-s
@@ -108,12 +108,12 @@ fn canvas_ellipse(a: Slice[f64],edit dst: Slice[f64]) -> u32:
 	if quarters>2.0: n=3
 	if quarters>3.0: n=4
 	let step=sweep/u32_to_f64(n)
-	let k=4.0/3.0*svg_tan(step/4.0)
+	let k=4.0/3.0*base_m_tan(step/4.0)
 	for i in 0..<n:
-		let c1=canvas_sincos(s+step*u32_to_f64(i+1))
+		let c1=canvas_endpoint(s+step*u32_to_f64(i+1))
 		let p0=canvas_curve_point(a:,r:,t: c0,tangent: false)
 		var finish=c1
-		if i+1==n: finish=canvas_sincos(e)
+		if i+1==n: finish=canvas_endpoint(e)
 		let p1=canvas_curve_point(a:,r:,t: finish,tangent: false)
 		let d0=canvas_curve_point(a:,r:,t: c0,tangent: true)
 		let d1=canvas_curve_point(a:,r:,t: c1,tangent: true)
@@ -127,42 +127,6 @@ fn canvas_ellipse(a: Slice[f64],edit dst: Slice[f64]) -> u32:
 		dst[at+6]=p1.y
 		c0=c1
 	return 2+n*7
-
-fn canvas_hypot(x,y: f64) -> f64:
-	var a=color_magnitude(x)
-	var b=color_magnitude(y)
-	if a<b:
-		let old=a
-		a=b
-		b=old
-	if b==0.0: return a
-	if not svg_finite(a) or b<a*1.0e-18: return a
-	// Use powers of two to keep both squares and the correction normal.
-	var scale=1.0
-	if a>1.0e100: scale=f64_from_bits(0x6ff0000000000000)
-	else if a<1.0e-100: scale=f64_from_bits(0x0ff0000000000000)
-	let u=svg_dd(a/scale)
-	let v=svg_dd(b/scale)
-	let sum=svg_add(a: svg_product(a: u,b: u),b: svg_product(a: v,b: v))
-	let root=f64_sqrt(sum.h)
-	let diff=svg_add(a: sum,b: svg_neg(svg_product(a: svg_dd(root),b: svg_dd(root))))
-	return (root+diff.h/(2.0*root))*scale
-
-fn canvas_atan2(y,x: f64) -> f64:
-	facets no_gc, fuel
-	let a=color_magnitude(x)
-	let b=color_magnitude(y)
-	var angle=0.0
-	if b!=0.0:
-		if a>b: angle=svg_acos(b/canvas_hypot(x:,y:))
-		else: angle=svg_acos(a/canvas_hypot(x:,y:))
-		if a>b: angle=1.5707963267948966-angle
-		let pair=canvas_sincos(angle)
-		let correction=svg_add(a: svg_product(a: svg_dd(b),b: pair.c),b: svg_neg(svg_product(a: svg_dd(a),b: pair.s)))
-		angle+=correction.h/(a*pair.c.h+b*pair.s.h)
-	if (f64_to_bits(x)>>63)!=0: angle=SVG_PI-angle
-	if (f64_to_bits(y)>>63)!=0: angle= -angle
-	return angle
 
 fn canvas_arc_to(a: Slice[f64],edit dst: Slice[f64]) -> u32:
 	facets no_gc, fuel
@@ -180,8 +144,11 @@ fn canvas_arc_to(a: Slice[f64],edit dst: Slice[f64]) -> u32:
 	let ay=y/l1
 	let bx=u/l2
 	let by=v/l2
-	let half=svg_acos(ax*bx+ay*by)/2.0
-	let dist=radius/svg_tan(half)
+	var dot=ax*bx+ay*by
+	if dot>1.0: dot=1.0
+	if dot< -1.0: dot= -1.0
+	let half=base_m_arc(x: dot,cosine: true)/2.0
+	let dist=radius/base_m_tan(half)
 	let px=a[2]+ax*dist
 	let py=a[3]+ay*dist
 	let qx=a[2]+bx*dist

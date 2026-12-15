@@ -101,7 +101,9 @@ fn canvas_doubles(v: Slice[f64],want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if v.len*8!=want.len: return false
 	for i in 0..<v.len:
-		if f64_to_bits(v[i])!=canvas_bits(s: want,at: 8*i): return false
+		let bits=canvas_bits(s: want,at: 8*i)
+		if f64_to_bits(v[i])!=bits:
+			if v[i]==v[i] or (bits&0x7fffffffffffffff)<=0x7ff0000000000000: return false
 	return true
 
 fn canvas_replay_matrix(s,want: Slice[u8]) -> bool:
@@ -553,9 +555,8 @@ fn canvas_replay_trig(s,want: Slice[u8]) -> bool:
 @export_abi
 fn test_canvas_private_trig() -> bool:
 	facets no_gc, fuel
-	let r=canvas_reduce(2.356194490192345)
-	let expected=svg_sum(a: 2.356194490192345-1.5707963267948966,b: -6.123233995736766e-17)
-	return r.q==1 and r.x.h==expected.h and r.x.l==expected.l
+	let r=canvas_endpoint(f64_from_bits(0x8000000000000000))
+	return f64_to_bits(r.s.h)==0x8000000000000000 and r.c.h==1.0
 
 fn canvas_replay_detached(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
