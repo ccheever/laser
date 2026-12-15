@@ -7,6 +7,7 @@ fn send(group: &str, row: &[u8]) {
 }
 fn main() {
     fixtures();
+    model_cases();
     // compressed_model_picture.rs, all classes and all mips.
     let mut seed = 92421u32;
     for enc in Encoding::PRIORITY {
