@@ -18,6 +18,7 @@
   ],
   "siblings": {
     "sha256": {
+      "alignment_map.lsrk": "58676c968bc072afad3ec0a2382ca12e4b252b95ae9c24e3714321359212ab07",
       "balance_poll.lsrk": "fd11b69256602d8978ac66b92158539f5399f5f1b58a852f93ea36528cd7c44d",
       "bands.lsrk": "747c5864d27b90827a97fd5298831c509a1db9fb39d65c8a4b19ea1621742485",
       "breaks.lsrk": "83a9502d331b20f5ac22b9d01e1423233d2b87a5f7b8d7c555e453e4f03f8bbf",
@@ -35,6 +36,7 @@
       "runs.lsrk": "1f2e9dec10f4f9d4d671da34459a59f5b71c13101402881c8aad254dbf6bd5b9",
       "safety.lsrk": "33c84e339513f07b6fe2afe8d57c6971a9afe53d075056a226349ce57e2ecf1c",
       "shape_wait.lsrk": "3dcfb3847c1c192bc0bc850b6b41c4e6a79bc628c7da876dcb1b1a7cc79eded0",
+      "alignment_map_test.lsrk": "16841aa44b25a590e5f0a21001ad1a21238b2773f293d2ef921f7d3ecbb7a4fe",
       "balance_poll_test.lsrk": "bfa9ee9530b2e9a0458acf3ade9cc870dea5f653d47973998342fcc404d53db1",
       "bands_test.lsrk": "e19c48a0012706efe5755cd9df29669b22a659d47286ebd39efc3d814e0c3a4b",
       "breaks_test.lsrk": "00a33e0ba431d8a420f6bde0007f1586ce7445f9bbb88ce75d3b180c23db68d8",
@@ -53,16 +55,16 @@
       "safety_test.lsrk": "71e7cb7091bcc0b34d72d71874c6c57218bcbe4d69e3dffeebc474a1ddeccb20",
       "shape_wait_test.lsrk": "45a16cd9f727a786e3b4968035180741040dce61d8fa90b5ed2fd4954f96b52e"
     },
-    "passed_per_arm": 18,
+    "passed_per_arm": 19,
     "native64": {
-      "approved": 25,
+      "approved": 30,
       "residual": 0
     },
     "wasm32": {
-      "approved": 25,
+      "approved": 30,
       "residual": 0
     },
-    "wasm": 18
+    "wasm": 19
   },
   "joined": {
     "paths": [
@@ -94,13 +96,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1365,
-    "sha256": "6473a92509dc852d8c8855895179cf2a2723c639db22c4544eef76aa5385b59e",
-    "approved": 1343,
-    "residual": 819,
+    "symbols": 1370,
+    "sha256": "d5d7744f7b9dd3eee26384033806c605d01c1ccf3085eaf9252827560544e7ac",
+    "approved": 1348,
+    "residual": 820,
     "wasm32": {
-      "approved": 1343,
-      "residual": 819
+      "approved": 1348,
+      "residual": 820
     }
   }
 }

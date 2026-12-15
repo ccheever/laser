@@ -193,3 +193,13 @@ Populate the BreakInput byte map with te_project_byte, recording the original bo
 `te_band_add`, `te_band_probe`, `te_band_reply`
 
 Use te_band_add for the exclusion callback's intervals in discovery order. te_band_probe returns 0 for full width, 1 for a tab-dependent measurement and 2 for exhaustion. te_band_reply advances only on a failed fit. Keep the closed empty-prefix fallback at the first interval.
+
+## Alignment.groups / by_inline
+
+[shared/alignment_map.lsrk](shared/alignment_map.lsrk)
+
+`TeGroupEntry` (box_id: u32, parent: u32, anchor: u32, down: f64, zero: u32, one: u32)
+
+`te_group_root`, `te_group_for`, `te_group_open`, `te_group_shift`
+
+Use te_group_root for the strut and te_group_open for each inline. Replace by_inline lookups with te_group_for and update resolved down shifts through te_group_shift. Each group links to its parent and nearest anchoring ancestor.

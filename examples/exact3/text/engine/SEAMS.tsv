@@ -16,7 +16,7 @@ SpacedHyphen / Following	payload	text/engine/src/lines/hyphen.rs,text/engine/src
 BalanceSelector / BalanceSearch	callback	text/engine/src/lines/balance.rs,text/engine/src/lines.rs,text/engine/src/edit.rs	2028	published
 BreakInput / strict / segmentation	callback	text/engine/src/linebreak.rs,text/engine/src/linebreak/css.rs,text/engine/tests/css_text_and_shaping.rs	1902	published
 Exclusions	callback	text/engine/src/lines.rs,text/engine/src/edit.rs	1813	published
-Alignment.groups / by_inline	map	text/engine/src/lines/paint/alignment.rs,text/engine/src/lines/paint.rs	1659	open
+Alignment.groups / by_inline	map	text/engine/src/lines/paint/alignment.rs,text/engine/src/lines/paint.rs	1659	published
 Pieces.indices / descendant_fragments	map	text/engine/src/lines/pieces.rs,text/engine/src/lines/paint.rs	1644	open
 bidi::Status / isolate links	map	text/engine/src/bidi.rs,text/engine/src/bidi/sequence.rs,text/engine/tests/unicode_conformance.rs	1417	open
 ParagraphState / CachedLine / Restart	object	text/engine/src/edit.rs,text/engine/src/edit/source.rs,text/engine/tests/inline_edits.rs	1120	open

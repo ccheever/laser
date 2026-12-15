@@ -1,0 +1,22 @@
+from "alignment_map.lsrk" import TeGroupEntry, te_group_root, te_group_for, te_group_open, te_group_shift
+
+@export_abi
+fn test_te_alignment_map() -> bool:
+	var groups: Arena[TeGroupEntry]=arena_new(0)
+	if te_group_for(groups:, box_id: 7)!=0: return false
+	if te_group_open(edit groups:, box_id: 1, parent: 0, anchored: false): return false
+	if not te_group_root(edit groups:) or te_group_root(edit groups:): return false
+	if te_group_for(groups:, box_id: 0xffffffff)!=1: return false
+	if te_group_open(edit groups:, box_id: 0xffffffff, parent: 0, anchored: true): return false
+	if not te_group_open(edit groups:, box_id: 7, parent: 0, anchored: true): return false
+	if te_group_open(edit groups:, box_id: 7, parent: 1, anchored: false): return false
+	if not te_group_open(edit groups:, box_id: 0, parent: 1, anchored: false): return false
+	if te_group_for(groups:, box_id: 7)!=1 or te_group_for(groups:, box_id: 4)!=3: return false
+	if groups.len!=3: return false
+	if not te_group_open(edit groups:, box_id: 3, parent: 2, anchored: false): return false
+	if not te_group_open(edit groups:, box_id: 1, parent: 2, anchored: true): return false
+	if te_group_for(groups:, box_id: 3)!=3 or te_group_for(groups:, box_id: 1)!=4 or te_group_for(groups:, box_id: 0)!=2: return false
+	if groups.len<5: return false
+	if not te_group_shift(edit groups:, index: 2, down: -2.5): return false
+	if groups.len<5: return false
+	return groups.at(2).parent==1 and groups.at(2).anchor==1 and groups.at(1).anchor==1 and groups.at(2).down== -2.5 and groups.at(1).down==0.0

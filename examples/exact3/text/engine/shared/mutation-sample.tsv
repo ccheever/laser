@@ -87,3 +87,8 @@ shared/bands.lsrk	27	1	probe.index>=rows.len	true	refused	2
 shared/bands.lsrk	38	1	or	and	refused	2
 shared/bands.lsrk	40	1	not fits	true	refused	2
 shared/bands.lsrk	40	1	not fits	false	refused	3
+shared/alignment_map.lsrk	12	1	!=	==	refused	3
+shared/alignment_map.lsrk	19	1	<	<=	refused	3
+shared/alignment_map.lsrk	31	1	anchored	true	refused	2
+shared/alignment_map.lsrk	36	1	==	!=	refused	5
+shared/alignment_map.lsrk	41	1	not groups.push(TeGroupEntry(box_id:, parent:, anchor:, down: 0.0, zero: 0xffffffff, one: 0xffffffff))	false	refused	3
