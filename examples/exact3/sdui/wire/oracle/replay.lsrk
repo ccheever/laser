@@ -203,7 +203,7 @@ fn sw_zero_push(edit s: SwStream, edit buf: Slice[u8], expected: Slice[u8], v: S
 fn sw_replay_stream(data: Slice[u8], count: u32) -> bool:
 	var c=sw_io()
 	var s=sw_stream_new(0)
-	var buf: FixedArray[u8, 1024]=fixed_new()
+	var buf: FixedArray[u8, 1048576]=fixed_new()
 	var t: FixedArray[u64, 1024]=fixed_new()
 	var ans: FixedArray[u64, 64]=fixed_new()
 	var entries: FixedArray[u32, 65]=fixed_new()
@@ -391,3 +391,45 @@ fn sw_replay_decimal(data: Slice[u8], count: u32) -> bool:
 		if sw_json(bits: v.arg,edit b: b.as_mut_slice())!=v.m: return false
 		if not sw_eq(b: b.as_slice(),p: 0,text: output.take(v.m)): return false
 	return c.err==0 and c.p==data.len
+
+fn sw_replay_sir(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let input=data.tail(v.src)
+		if sw_sir(src: input.take(v.n),s: sw_span(p: 0,n: v.n))!=(v.err==0): return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_bound(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,32]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let input=data.tail(v.src)
+		var q=sw_budget(true)
+		q.strings=v.arg
+		let before=q
+		let r=sw_decode(src: input.take(v.n),sandbox: true,edit q:,edit t: t.as_mut_slice())
+		if r.err!=v.err or before.alloc-q.alloc!=a[1] or before.strings-q.strings!=a[2] or as_u64(before.items-q.items)!=a[0]: return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_large(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,32]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	var stack: FixedArray[u32,18]=fixed_new()
+	var src: FixedArray[u8,65558]=fixed_new()
+	var dst: FixedArray[u8,65558]=fixed_new()
+	let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+	if count!=1 or v.arg!=65558 or v.n!=21 or c.err!=0 or c.p!=data.len: return false
+	for i in 0..<21:
+		src[i]=data[v.src+i]
+	var q=sw_budget(false)
+	let before=q
+	let r=sw_decode(src: src.as_slice(),sandbox: false,edit q:,edit t: t.as_mut_slice())
+	if r.err!=0 or before.alloc-q.alloc!=a[1] or before.strings-q.strings!=a[2] or as_u64(before.items-q.items)!=a[0]: return false
+	let e=sw_encode(src: src.as_slice(),edit t: t.as_mut_slice(),sandbox: false,checked: true,edit dst: dst.as_mut_slice(),edit stack: stack.as_mut_slice())
+	return e.err==0 and e.p==65558 and sw_eq(b: dst.as_slice(),p: 0,text: src.as_slice())
