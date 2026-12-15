@@ -1,1 +1,7 @@
 if c==47: c=95	if c==47: c=47
+x%4!=0	x%4==0
+value: b"127.0.0.1"	value: b"127.0.0.2"
+if not id_redeem(	if id_redeem(
+if rotate:	if not rotate:
+if (flags&128)!=0	if (flags&128)==0
+m[18]+=1	m[18]+=2

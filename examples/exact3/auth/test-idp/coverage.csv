@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 auth/test-idp/src/bin/exact-auth-idp.rs,35,src,untouched,0,,Interface only
 auth/test-idp/src/lib.rs,228,src,untouched,0,,Interface only
-auth/test-idp/src/protocol.rs,577,src,partial,2,challenge.lsrk,PKCE digest and encoding only
+auth/test-idp/src/protocol.rs,577,src,partial,2,challenge.lsrk bytes.lsrk fields.lsrk store.lsrk redirect.lsrk protocol.lsrk,Protocol traces and grant storage. URL normalization incomplete
 auth/test-idp/src/wire.rs,107,src,untouched,0,,Interface only
 auth/test-idp/tests/protocol.rs,577,test,untouched,0,,Interface only

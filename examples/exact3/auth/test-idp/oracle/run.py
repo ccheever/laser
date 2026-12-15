@@ -85,7 +85,7 @@ def test():
     build()
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
-    run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)
+    run(laser,"build",test,"--target=wasm32","--wasm-ld-arg","-z,stack-size=1048576","--lean","--release","-o",wasm)
     count=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert count==verdict["passed"]
     section.update(passed=count)
@@ -93,6 +93,14 @@ def test():
 raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
 src.write_text(raw)
 report["source_sha256"]=sha(raw)
+def harvest():
+    case=(reference/"tests/protocol.rs").read_text()
+    declarations="\n".join(re.findall(r'(?m)^const .*?;$',case))
+    for name,scope,kind in [("EXTERNAL","authorization_refuses_external","&str"),("CUSTOM","authorization_accepts_only","(&str,u16)"),("LOOPBACK","authorization_accepts_explicit","&str")]:
+        group=case.split("fn "+scope)[1].split(" in [",1)[1].split("] {",1)[0]
+        declarations+=f"\nconst {name}:&[{kind}]=&[{group}];"
+    (work/"inputs.rs").write_text(declarations)
+harvest()
 clean()
 test()
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
