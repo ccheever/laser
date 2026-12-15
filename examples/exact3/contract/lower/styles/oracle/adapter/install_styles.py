@@ -84,6 +84,9 @@ def install_styles(lower, tag_data):
             start=text.index('        let (values::PropSyntax::Atoms,')
             end=text.index('            for (state, rows) in &declared.paint',start)
             text=text[:start]+(here/'atom_names.rs').read_text()+text[end:]+(here/'atom_inputs.rs').read_text()
+            text=text.replace("Vec<(&'static str, Vec<Value>)>", "Vec<(&'static str, Vec<u8>)>")
+            text=text.replace("paint.insert(key, Value::Array(rows.clone()));","paint.insert(key,rows.clone());")
+            text=text.replace("Value::Object(paint).to_string()", "crate::lower_decor_k::table(&paint,&Default::default(),0)")
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)
@@ -184,20 +187,13 @@ def install_styles(lower, tag_data):
         }
     }
     output''')
-        if module in ('atoms/style','shorthands'):
-            flag = 'true' if module=='atoms/style' else 'false'
-            text = replace(text,'fn words(',f'    crate::lower_style_k::words(text, {flag})')
         if module=='shorthands':
+            text=replace(text,'fn words(', '    crate::lower_style_k::words(text, false)')
             text = shorthand_bridge(text,tag_data)
         if module=='states':
             text = state_bridge(text)
         if module=='atoms/style':
-            start=text.index('    pub(crate) fn finish(')
-            end=text.index("impl Lowerer",start)
-            text=text[:start]+(here/'atom_finish.rs').read_text()+"}\n"+text[end:]
-            text = length_bridge(text)
-            start=text.index('    pub(crate) fn atom_style_row(')
-            text=text[:start]+(here/'atom_style.rs').read_text()+"}\n"
+            text=(here/'atom_finish.rs').read_text()+"impl Lowerer<'_> {\n"+(here/'atom_style.rs').read_text()+"}\n"
         if module=='type_tokens':
             text = type_bridge(text)
         if module=='keyframes':
@@ -285,19 +281,6 @@ def state_bridge(text):
     Some(["color","background-color","opacity","box-shadow","-exact-tint-color","scale",
           "border-top-color","border-right-color","border-bottom-color","border-left-color"]
           .into_iter().find(|&s|s==name).unwrap())''')
-
-
-def length_bridge(text):
-    for name,param in [('line_width','word'),('px','text')]:
-        text=replace(text, f'fn {name}(',f'''
-    let bits=cl_ffi::cl_styles_{name}({param}.as_bytes()).unwrap();
-    crate::tags::record("atom_{name}");
-    (bits!=u64::MAX).then(||f64::from_bits(bits))''')
-    return replace(text,'fn px_or_em(','''
-    let mut dst=vec![0;352];
-    let n=cl_ffi::cl_styles_px_or_em(text.as_bytes(),&mut dst).unwrap();
-    crate::tags::record("atom_measure");
-    (n!=0).then(||crate::lower_style_k::text(dst,n))''')
 
 
 def type_bridge(text):

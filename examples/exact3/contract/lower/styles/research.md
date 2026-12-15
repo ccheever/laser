@@ -820,3 +820,13 @@ The first 48 answers caught nine. Later windows caught the remaining
 21, including the zero-width boundary. The 1,605-test replay includes
 24,684 answers. Compare the individual checkpoints in evidence.json
 for prior edits.
+
+The atom store replay compares the pinned method over every prefix
+of 20 multi-attribute sequences, both accepting and refusing color
+validation. Compare state insertion order and content, partial effects
+before a validation error, optional measured fields, binary64 border
+bits and the span of a width left without a style. The 144 comparisons
+passed 47 focused native tests, including private probes for small
+buffers and invalid references. The Rust adapter now lends buffers to
+the K store and marshals the final rows. It retains the declaration map,
+color service, syntax spans and expression compilation.

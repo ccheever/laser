@@ -17,7 +17,7 @@ selection arms, omitted spans, calls and budgets.
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_styles_paint. K selects the diagnostic and ordered paint descriptors. |
 | type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form and planned ClAtomStyle. K checks forms. Rust stores declarations and runs the style service. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. Rust retains the declaration map and checks color values. |
 
 These are target interfaces. See coverage.csv for current scope.
 
@@ -699,3 +699,35 @@ Apply measurements before color validation. A whole border clears the
 old width if none is present. Publish text paint followed by numeric
 paint after validation succeeds. K uses cs_state_of from the vendored
 syntax module and the atom variant of cl_styles_words.
+
+### Per-declaration atom storage
+
+Start each declaration with 13 zero u64 words and a byte arena. A
+store owns both regions until the paint and measured fields have been
+copied to the declaration. State references encode length in the high
+word and arena offset in the low word. Reserve four more u64 words per
+appended row and the length of the current text once, including when
+several IDs share that text.
+
+| Header words | Meaning |
+|---|---|
+| 0, 1 | Next byte offset and total paint rows |
+| 2 through 4 | Padding, iconSize and gap references, or zero |
+| 5 through 8 | Width bits and presence, style tag and last width span handle |
+| 9 through 12 | State count and insertion order of base, hover and checked |
+| After header | State key, paint ID, literal kind and reference or binary64 bits per row |
+
+Feed cl_styles_atom_store the row plan and a color-service completion.
+Reply 1 publishes success. Reply 2 retains changes preceding a failed
+color check. Reply 3 retains state opening on an outline parse error.
+False signals malformed storage or insufficient capacity. Discard the
+declaration on failure. cl_styles_atom_summary applies the measured
+field rules to this store and preserves the width span for a refusal.
+
+Read slots in order with cl_styles_atom_rows. Zero ends the sequence.
+The high word is the state key plus one and the low word counts bytes.
+The stream uses the decoration writer's binary literal representation.
+One text value can serve four color rows. Allow four times the arena
+length plus ten bytes per paint row. Store and input arena remain
+borrowed until the final state is copied. The adapter maintains only
+the span handles, lends buffers and forwards color validation.

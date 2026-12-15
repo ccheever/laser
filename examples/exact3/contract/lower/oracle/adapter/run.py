@@ -90,4 +90,6 @@ checks["decorations"]=suite("decorations",["contract-lower","--lib","lower_adapt
 assert checks["decorations"] and {"decoration_paint","decoration","decor_bind","decor_table","decor_json"} <= set(checks["decorations"]["tag_traces"])
 checks["atoms"]=suite("atoms",["contract-lower","--lib","lower_adapter_atom_form_probe"])
 assert checks["atoms"] and {"atom_form","atom_names","atom_finish"} <= set(checks["atoms"]["tag_traces"])
+checks["atom_style"]=suite("atom_style",["contract-lower","--lib","lower_adapter_atom_style_probe"])
+assert checks["atom_style"] and {"atom_form","atom_style","atom_finish","atom_names","atom_store","atom_rows","decor_json"} <= set(checks["atom_style"]["tag_traces"])
 (work/"integration.json").write_text(json.dumps(checks))

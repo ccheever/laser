@@ -70,8 +70,7 @@ pub(super) fn declare_atoms(&mut self, file: &File) -> Result<(), LowerError> {
                 .map(|pair| pair.0)
         };
         assert_eq!(finish(1, &[])?, 5);
-        style.finish(name, &mut row)?;
-        let mut paint = std::mem::take(&mut style.paint);
+        let mut paint = style.finish(name, &mut row)?;
         let mut states = vec![];
         for (key, _) in &paint {
             states.extend(u32::try_from(key.len()).unwrap().to_le_bytes());

@@ -580,3 +580,24 @@ seeds += [
     ('atom_style','if op==6: return cl_atom_line','if op==5: return cl_atom_line'),
     ('atom_style','plan[9]=1\n    if style==2:', 'plan[9]=0\n    if style==2:'),
 ]
+
+seeds += [
+    ('atom_store','if state[10+i]==key: return true','if state[10+i]!=key: return true'),
+    ('atom_store','state[10+count]=key','state[10+count]=0'),
+    ('atom_store','state[9]+=1\n  return true','state[9]+=0\n  return true'),
+    ('atom_store','if plan[4]!=0: extra+=1','if plan[4]==0: extra+=1'),
+    ('atom_store','if plan[9]!=0 or extra!=0:', 'if extra!=0:'),
+    ('atom_store','if op==5 or op==6: state[7]=plan[7]+1','if op==5: state[7]=plan[7]+1'),
+    ('atom_store','if op==4 or op==6:\n    state[5]', 'if op==4:\n    state[5]'),
+    ('atom_store','state[6]=plan[8]', 'state[6]=1'),
+    ('atom_store','state[8]=as_u64(span)','state[8]=0'),
+    ('atom_store','if op>=1 and op<=3: state[1+op]=word','if op>=2 and op<=3: state[1+op]=word'),
+    ('atom_store','state[at+1]=plan[2]+as_u64(i)','state[at+1]=plan[2]'),
+    ('atom_store','state[at+3]=plan[5]','state[at+3]=0'),
+    ('atom_store','if state[2]!=0: fields+=1','if state[2]==0: fields+=1'),
+    ('atom_store','if state[3]!=0: fields+=2','if state[3]==0: fields+=2'),
+    ('atom_store','if state[4]!=0: fields+=4','if state[4]==0: fields+=4'),
+    ('atom_store','if state[at]!=key: continue','if state[at]==key: continue'),
+    ('atom_store','if kind==2:\n      if not base_write_le','if kind!=2:\n      if not base_write_le'),
+    ('atom_store','if reply==1:\n    extra=as_u32(plan[3])','if reply!=3:\n    extra=as_u32(plan[3])'),
+]

@@ -142,6 +142,7 @@ fn main() {
     atom_names_cases::run();
     atom_finish_cases::run();
     atom_style_cases::run();
+    atom_style_cases::store_cases();
     decor_json_cases::run();
     side_cases::run();
     tokens::run();

@@ -160,3 +160,77 @@ fn cl_styles_test_atom_style(key, input: Slice[u8], status: u64, expected: Slice
   for i in 2..<9:
     if plan[i]!=expected.read_u64_le(1+8*i): return false
   return true
+
+fn cl_styles_test_atom_read(name, expected: Slice[u8], state: Slice[u64], arena: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,768]=fixed_new()
+  var border: FixedArray[u64,1]=fixed_new()
+  var p: u32=1
+  let count=as_u32(expected[0])
+  for slot in 0..<count:
+    let result=cl_styles_atom_rows(state:, arena:, slot:, edit dst: dst.as_mut_slice())
+    let length=expected.read_u32_le(p+1)
+    if (result>>32)!=1+as_u64(expected[p]) or as_u32(result)!=length: return false
+    if not dst.as_slice().eq_at(0,expected.tail(p+5).take(length)): return false
+    p+=5+length
+  if cl_styles_atom_rows(state:, arena:, slot: count, edit dst: dst.as_mut_slice())!=0: return false
+  let summary=cl_styles_atom_summary(name:, state:, edit border: border.as_mut_slice(), edit message: dst.as_mut_slice())
+  if (summary>>32)!=as_u64(expected[p]): return false
+  if expected[p]==2:
+    if state[8]!=as_u64(expected[p+1]): return false
+    return as_u32(summary)==expected.len-p-2 and dst.as_slice().eq_at(0,expected.tail(p+2))
+  p+=1
+  var mask: u32=0
+  for i in 0..<3:
+    let length=as_u32(expected[p])
+    p+=1
+    if length==0: continue
+    mask+=(as_u32(1)<<i)
+    let word=state[i+2]
+    if as_u32(word>>32)!=length or not arena.eq_at(as_u32(word),expected.tail(p).take(length)): return false
+    p+=length
+  if p<expected.len:
+    mask+=8
+    if expected.len-p!=8 or border[0]!=expected.read_u64_le(p): return false
+  return mask==as_u32(summary)
+
+fn cl_styles_test_atom_store(name, input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,96]=fixed_new()
+  var arena: FixedArray[u8,256]=fixed_new()
+  var plan: FixedArray[u64,10]=fixed_new()
+  var dst: FixedArray[u8,768]=fixed_new()
+  var p: u32=1
+  var span: u32=0
+  var reply: u32=1
+  while p<input.len:
+    let key=as_u32(input[p])
+    let size=as_u32(input[p+1])
+    p+=2
+    let result=cl_styles_atom_style(name:, attr: input.tail(p).take(key), value: input.tail(p+key).take(size), literal: true, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())
+    p+=key+size
+    if result==CL_TAGS_BAD: return false
+    let op=result>>32
+    if op==3 or (op==2 and input[0]==1): reply=as_u32(op)
+    if not cl_styles_atom_store(plan: plan.as_slice(), payload: dst.as_slice().take(as_u32(result)), span:, reply:, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
+    if reply!=1: break
+    span+=1
+  if p!=input.len or as_u64(reply)!=status: return false
+  return cl_styles_test_atom_read(name:, expected:, state: state.as_slice(), arena: arena.as_slice())
+
+pub fn test_cl_styles_atom_store_limits() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,17]=fixed_new()
+  var arena: FixedArray[u8,2]=fixed_new()
+  var dst: FixedArray[u8,8]=fixed_new()
+  var plan: FixedArray[u64,10]=fixed_new()
+  plan[2]=75
+  plan[3]=1
+  if cl_styles_atom_store(plan: plan.as_slice(), payload: b"xyz", span: 0, reply: 1, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
+  if state[0]!=0 or state[1]!=0 or state[9]!=0: return false
+  if not cl_styles_atom_store(plan: plan.as_slice(), payload: b"xy", span: 0, reply: 1, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
+  if cl_styles_atom_store(plan: plan.as_slice(), payload: b"", span: 1, reply: 1, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
+  let entry=cl_styles_atom_rows(state: state.as_slice(), arena: arena.as_slice(), slot: 0, edit dst: dst.as_mut_slice())
+  if entry!=cl_tags_failure(p: 1, size: 8) or not dst.as_slice().eq_at(0,b"K\x01\x02\x00\x00\x00xy"): return false
+  state[16]=0xffffffffffffffff
+  return cl_styles_atom_rows(state: state.as_slice(), arena: arena.as_slice(), slot: 0, edit dst: dst.as_mut_slice())==CL_TAGS_BAD

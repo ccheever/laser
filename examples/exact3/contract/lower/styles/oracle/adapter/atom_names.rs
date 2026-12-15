@@ -24,7 +24,7 @@
         }
         let declarations: Vec<_> = self.atoms.values().collect();
         let mut rows = Vec::new();
-        let mut paint = Map::new();
+        let mut paint = std::collections::BTreeMap::new();
         for entry in plan[..4 * count].chunks_exact(4) {
             let at = entry[0] as usize;
             let name = &names[at..at + entry[1] as usize];
