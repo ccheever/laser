@@ -78,6 +78,35 @@ other 13. The new checks cover the following cases.
 * A blank line or a less indented item stops ordered renumbering.
   A plain range beginning after a replaced marker omits that marker.
 
+### Clean verification after the third review
+
+On December 15 the full check passed in 53 min 44 s on a fresh macOS
+arm64 archive of 34fed00f862e122dd5b053a7c85543526188f7d7. Update 5
+became the active compiler during the sweep. The archive used an
+unchanging copy of 91ed8193, the corresponding rebuilt checker and
+Rust 1.100.1. I merged the integration branch containing that compiler
+and verified that its crates matched the pin. The Markdown files,
+base refresh script and snapshots were unchanged by that merge.
+[The evidence](evidence.json) is the full run record. The standalone
+build with RUST_TREE unset passed on identical source and compiler
+hashes. All archived crate files were unchanged after both builds.
+
+* Lean approved 1,924 of 4,523 sites with 2,599 residual checks.
+  The native replay reached 197 of 197 local implementation functions.
+* Both native builds and Wasm matched 84,872 original, 1,093 boundary
+  and 198,656 generated requests. The 2,215 Pilot batches included
+  81,276 original inputs and 3,596 smaller companions. All 80 boundary
+  batches, 52 private checks and four reader tests passed.
+* Rust regenerated all 72,572 committed vectors. The 52 hand-seeded
+  mutations, 93 regression mutations and five adapter bypasses were
+  rejected. All 1,112,064 Unicode scalars matched snapshot 006.
+* The 90 stock test names matched the adapter suite. Three additional
+  adapter tests, three terminal tests and eight size and range tests
+  passed. Both runtime probes saw operation 5. A million generated
+  inputs per typed entry plus the raw UTF-8 comparisons matched.
+* Coverage remains at rung 3 with eleven complete sources (5,114
+  lines), one partial source (88) and six replayed tests (3,396).
+
 ## Second review, December 15
 
 The second reviewer confirmed ten implementation rows and found no
@@ -286,16 +315,14 @@ Every comparison must fail in the second run. The integrated test list
 is compared with the stock list on the host including the ignored case.
 The overlay uses no serde decoder or encoder.
 
-## Clean rerun on update 4
+## Historical clean rerun on update 4
 
 I extracted `git archive 950e3f22ec471c7250af74070d0c7bb623c8abd9`
 on macOS arm64 with new build and compiler cache directories and a
 private copy of compiler 9d7587d8. The full check passed in 20 min
 34 s on December 15. The standalone build passed with RUST_TREE unset.
 The source and compiler digests agreed between both runs. The archived
-crate had identical file hashes before and after. The committed
-[evidence](evidence.json) is the full run record. Linux awaits independent
-verification.
+crate had identical file hashes before and after. That run record has since been superseded by the update 5 evidence.
 
 * Lean approved 1,893 of 4,426 sites with 2,533 residual checks.
   The instrumented native run reached 195 of 195 local function entries.
