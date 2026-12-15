@@ -732,3 +732,16 @@ batches, 252 predicates, 90 edits, 887 Core tests with 19 ignores
 and 16 Drift tests. The two separate ignored cases passed too.
 This aggregate process crossed a compiler change, so the 12:18
 single-pin rerun request still stands.
+
+### Looks follow-up
+
+The 11:58 snapshot repeated the earlier retirement failure at
+looks/oracle/fixtures.py:42 on the old cleanup driver.
+
+```text
+error: wasm32 Lean certify gate failed (876/1459 sites Lean-certified)
+fixture.gc_looks_test_cleanup (function 201), declared on K line 2514: Lean cutpoint check failed. Function not proved. See loops on K lines 2527, 2544, 2546, 2569.
+```
+
+All four callers failed their cutpoint checks too. Keep the updated
+cleanup fixture that passed our separate four-case replay.
