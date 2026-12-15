@@ -1,0 +1,98 @@
+mod k {
+    include!(env!("BINDINGS"));
+}
+use std::collections::{BTreeMap, BTreeSet};
+pub fn source_lines(file: &str, text: &str) -> usize {
+    k::pt_lines(file.as_bytes(), text.as_bytes()).unwrap() as usize
+}
+pub fn is_counted(file: &str) -> bool {
+    k::pt_counted(file.as_bytes()).unwrap()
+}
+fn call(op: u32, a: &str, z: &str, msg: &str, ret: &str, files: &str) -> Result<String, String> {
+    let len = a.len() + z.len() + files.len() + 128;
+    let mut cap = len;
+    loop {
+        let mut dst = vec![0; cap + 1024];
+        let n = k::pt_run(
+            op,
+            a.as_bytes(),
+            z.as_bytes(),
+            msg.as_bytes(),
+            ret.as_bytes(),
+            files.as_bytes(),
+            &mut vec![0; cap * 2],
+            &mut vec![0; cap],
+            &mut dst,
+        )
+        .unwrap();
+        if n == u64::MAX {
+            cap *= 2;
+            continue;
+        }
+        dst.truncate(n as u32 as usize);
+        let s = String::from_utf8(dst).unwrap();
+        return if n >> 32 == 0 { Ok(s) } else { Err(s) };
+    }
+}
+pub fn validate(text: &str) -> Result<(), String> {
+    call(1, "", text, "", "", "").map(drop)
+}
+pub fn transition(a: &str, z: &str) -> Result<(), String> {
+    call(3, a, z, "", "", "").map(drop)
+}
+fn limits(s: &str) -> BTreeMap<String, usize> {
+    let mut fields = s.split_terminator('\0');
+    std::iter::from_fn(|| Some((fields.next()?.to_owned(), fields.next()?.parse().unwrap())))
+        .collect()
+}
+pub fn ceilings(text: &str) -> Result<BTreeMap<String, usize>, String> {
+    call(2, "", text, "", "", "").map(|s| limits(&s))
+}
+pub fn ceiling(row: toml::Table) -> Result<Option<usize>, &'static str> {
+    let text = toml::to_string(&row).unwrap();
+    match call(0, "", &text, "", "", "") {
+        Ok(s) => Ok(s.parse().ok()),
+        Err(s) if s.starts_with("ceiling sum") => Err("ceiling sum must fit a nonnegative count"),
+        Err(_) => Err("state a nonnegative base and distinct [integer, reason] growths"),
+    }
+}
+pub struct Revision {
+    query: [String; 4],
+    pub checked_ceilings: BTreeMap<String, usize>,
+    pub failures: Vec<String>,
+}
+impl Revision {
+    pub fn source_owner(&self, file: &str) -> Option<&str> {
+        let [a, z, msg, ret] = &self.query;
+        let output = call(4, a, z, msg, ret, &format!("{file}\0")).unwrap();
+        let key = output.splitn(3, '\x01').nth(2)?.strip_suffix('\0')?;
+        self.checked_ceilings
+            .get_key_value(key)
+            .map(|p| p.0.as_str())
+    }
+}
+pub fn revision_transition(a: &str, z: &str, msg: &str) -> Result<Revision, String> {
+    revision_transition_retiring(a, z, msg, &BTreeSet::new())
+}
+pub fn revision_transition_retiring(
+    a: &str,
+    z: &str,
+    msg: &str,
+    retired: &BTreeSet<&str>,
+) -> Result<Revision, String> {
+    let ret = retired.iter().copied().collect::<Vec<_>>().join("\0");
+    let data = call(4, a, z, msg, &ret, "")?;
+    let mut parts = data.splitn(3, '\x01');
+    let failures = parts
+        .next()
+        .unwrap()
+        .split_terminator('\0')
+        .map(String::from)
+        .collect();
+    let checked_ceilings = limits(parts.next().unwrap());
+    Ok(Revision {
+        query: [a.into(), z.into(), msg.into(), ret],
+        checked_ceilings,
+        failures,
+    })
+}
