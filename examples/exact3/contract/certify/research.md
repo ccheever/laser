@@ -75,3 +75,20 @@ Long call graphs, queue and clock interactions, host allocation failure
 and Rust overflow panics on arbitrary private solver inputs have weaker
 coverage. The maximum portable counter for visits is u32. The step
 limit is u64.
+
+## Compiler and mutation audit
+
+Laser 378c10b8 verified 2,188 of 4,620 sites on each target, leaving
+2,432 residual checks. The join has 653 distinct declarations and no
+duplicate top-level names. Neither library uses eq_at, arena_new or
+Slice[i64]. The base number helper converts each f32 operand into a
+local before arithmetic. No f32 literal enters arithmetic directly.
+The largest fixed array in this library occupies 640 bytes. Larger
+workspace arrays occur only in the native test generator.
+
+The original nonlinear literal and equality split mutations remain
+in the release gate. It took more than identity examples to detect a
+reversed equality branch. The corpus now compares x equal to 1 and
+negative 1 at boot with x initially zero, and equality over separate
+columns. The private tests cover unbound domains, cancellation with
+an unsafe operand, exact parser capacity and negative intervals.

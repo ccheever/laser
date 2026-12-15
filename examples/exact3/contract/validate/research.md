@@ -47,7 +47,7 @@ Both targets had 999 sites approved by Lean and 981 residual dynamic
 checks. The 174 Rust vectors passed on Wasm and all three native test
 arms, with 16 more K tests in the native run. The separate table check
 reconstructed every Unicode escape boundary from Rust 1.100.1. The
-joined library has unique declarations. It uses no eq_at, f32
+joined library has unique declarations. It uses no eq_at, f32 literal
 arithmetic, Slice[i64] or arena_new. Large work arrays belong to the
 host. The native test harness allocates its own fixed arrays.
 
