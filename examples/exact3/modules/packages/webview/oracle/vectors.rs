@@ -81,6 +81,8 @@ fn main() {
     native_cases::run();
     projections();
     extra_cases();
+    misuse();
+    generated_inputs();
 }
 fn packed(rows: &[&str]) -> String {
     let mut data = vec![];
@@ -944,4 +946,76 @@ fn extra_cases() {
     probe(&swift, filter);
     probe(&swift.replace(filter, ""), filter);
     probe(&web, WEB_PARTITIONED_REFUSAL);
+}
+
+fn misuse() {
+    use exact_module_doubles::{L1Reducer, ReducerInput, ReducerState, StepEnv};
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    for cap in [20.0f32, f32::NAN] {
+        let mut c = ArtifactSessionController::new(100., Vec::<String>::new());
+        c.viewport_height_px = cap;
+        assert!(catch_unwind(AssertUnwindSafe(|| c.handle_resize_request(50., 0))).is_err());
+        check(format!("var s: FixedArray[u64, 6]=fixed_new()\n\ts[0]={}\n\treturn wv_resize(height: 50.0, now: 0, edit state: s.as_mut_slice())==254 and s[3]==0",cap.to_bits()));
+    }
+    let env = StepEnv {
+        target: Target::Ios,
+        now_ms: 0,
+        grants: BTreeSet::new(),
+        binding: exact_module_door::Binding::Double,
+        provider: "default".into(),
+    };
+    let input = ReducerInput::Call {
+        request_id: 15,
+        operation: "deletePartition".into(),
+        args: BTreeMap::new(),
+    };
+    for durable in [
+        json!(true),
+        json!([]),
+        json!(null),
+        json!({"z":1}),
+        json!({"a":1,"z":2}),
+        json!({"partitions":["",",","]",{"a":"b,c"}]}),
+    ] {
+        let state = ReducerState {
+            session: json!({}),
+            durable: durable.clone(),
+        };
+        let step = catch_unwind(|| WebViewReducer.step(&state, &input, &env));
+        let expect = match step {
+            Err(_) => "r==-3".to_owned(),
+            Ok((s, _)) => {
+                let v = s.durable.to_string();
+                format!(
+                    "r=={} and b.as_slice().eq_at(0,{})",
+                    (2u64 << 32) + v.len() as u64,
+                    lit(&v)
+                )
+            }
+        };
+        check(format!("var b: FixedArray[u8, 128]=fixed_new()\n\tlet r=wv_reduce(call: true, web: false, operation: b\"deletePartition\", args: b\"{{}}\", durable: {}, edit dst: b.as_mut_slice())\n\treturn {expect}",lit(&durable.to_string())));
+    }
+}
+
+fn generated_inputs() {
+    use exact_module_schema::codegen::{generate_kotlin, generate_swift6, generate_typescript_dts};
+    let s = exact_pkg_webview::schema();
+    let probe = |source: &str, needle: &str| {
+        let at = source.find(needle).unwrap();
+        check(format!(
+            "return base_find(s: {}, needle: {}, start: 0)=={at}",
+            lit(source),
+            lit(needle)
+        ));
+    };
+    for (slice, name) in [
+        ("embed", "ExactWebviewEmbedSlice"),
+        ("partitioned", "ExactWebviewPartitionedSlice"),
+    ] {
+        let swift = generate_swift6(&s, slice, "ExactModules").unwrap();
+        let kotlin = generate_kotlin(&s, slice).unwrap();
+        probe(&swift.content, name);
+        probe(&kotlin.content, name);
+    }
+    probe(&generate_typescript_dts(&s).content, "declare module");
 }

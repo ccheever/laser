@@ -7,10 +7,10 @@
   "setup": [
     "cargo run --offline --locked --quiet -p exact-pkg-webview --example vectors"
   ],
-  "source_sha256": "d6d8ad7c750f0ff6a7d32411dcf16c80a0370d58983aea7f20c3373c86fc578b",
+  "source_sha256": "7332ae7f9dd285a428b34546be4ca7032c9c52d4a4c3728dc418fbcb404b95dc",
   "rung2": {
-    "vectors": 465,
-    "sha256": "b9632e3ab0263ec1a89cccda88b622c5cdfeae6067fb7e32f36b7f1426e0f27a",
+    "vectors": 478,
+    "sha256": "1b626a2ddb08b39cc7b3af5e0e58061769c5a86500c2a3a420319fdcb2d332e5",
     "commands": [
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/mutant.lsrk --json"
@@ -100,15 +100,18 @@
       "435|if cmp==0: break|if cmp!=0: break",
       "429|if detent==0: return 0|if detent==1: return 0",
       "439|if app:|if not app:",
-      "444|GrantDenied(|grantDenied("
+      "444|GrantDenied(|grantDenied(",
+      "465|if not (cap>=48.0)|if cap>=48.0",
+      "467|durable[0]!=123 and durable[0]!=110|durable[0]==123 and durable[0]!=110",
+      "470|if obj[p]!=125:|if obj[p]==125:"
     ],
-    "private": 10,
+    "private": 11,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 475
+    "passed": 489
   },
   "rung1": {
     "commands": [
@@ -119,14 +122,14 @@
       "node ./oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 618,
-      "residual": 318
+      "approved": 630,
+      "residual": 323
     },
     "wasm32": {
-      "approved": 618,
-      "residual": 318
+      "approved": 630,
+      "residual": 323
     },
-    "wasm_tests": 475
+    "wasm_tests": 489
   },
   "rung3": {
     "commands": [
@@ -134,76 +137,76 @@
       "cargo test --offline --locked -p exact-pkg-webview",
       "cargo test --offline --locked -p exact-module-registry"
     ],
-    "artifact_jail.rs": "f8ed5096a36e613a31241f1f4b6e9a57c19dafc82b53bab845002d5e831ab961",
-    "lib.rs": "21bfd501b788fe3b7c7dba87ac4b8872553a11701d06dbf2e95ed37c7c67495b",
+    "artifact_jail.rs": "24853f6a9437983e4507435cd9719dbaf5ebac67b45331c1326c013813059d4e",
+    "lib.rs": "dfdc47bd5fabaae3607024fe4303130dea7b224cecf6055ec1928eb8eebfcaca",
     "native.rs": "462841348c515b11f8dbe006c5206b7034acbe3576e38ce77e8f19661f2aae87",
     "modules/packages/webview/src/tests.rs": "4451690390162016681a36831f2ec6cbf476c460aa22eb26180c59d29d435930",
     "modules/packages/webview/src/adapter_tests.rs": "dab1f52f40882b54deb4b974fd541921a4338735f5aaf038249191cf846b4782",
     "modules/registry/src/tests.rs": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
-    "oracle_rechecked": 465,
+    "oracle_rechecked": 478,
     "exact-pkg-webview": {
       "passed": 12,
       "ignored": 0,
       "tests": [
         "adapter_tests::android_delete_partition_deletes_without_loading_the_profile",
-        "adapter_tests::android_ephemeral_profiles_are_random_retained_and_deleted",
         "adapter_tests::ios_partition_index_is_per_key_and_recorded_on_persistent_mount",
-        "tests::seeded_refuses_cross_app_access_missing_grants_ephemeral_admin_and_origin_spoof",
-        "tests::seeded_tier2b_artifact_jails_block_exfil_spoofing_resize_loops_and_in_row_webviews",
-        "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
         "tests::persistent_partition_survives_relaunch_and_enforces_isolated_messaging",
-        "tests::regression_segment_dot_rejection_symlink_clear_stale_origin_and_hardened_jail",
+        "tests::seeded_tier2b_artifact_jails_block_exfil_spoofing_resize_loops_and_in_row_webviews",
         "tests::seeded_navigation_allowlist_bypass_is_refused",
-        "adapter_tests::native_slices_compile_from_their_declared_inputs",
+        "adapter_tests::android_ephemeral_profiles_are_random_retained_and_deleted",
+        "tests::seeded_refuses_cross_app_access_missing_grants_ephemeral_admin_and_origin_spoof",
+        "tests::regression_segment_dot_rejection_symlink_clear_stale_origin_and_hardened_jail",
+        "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
         "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_webview",
-        "tests::native_webview_trace_parity_partition_isolation_sign_out_and_web_admin_refusal"
+        "tests::native_webview_trace_parity_partition_isolation_sign_out_and_web_admin_refusal",
+        "adapter_tests::native_slices_compile_from_their_declared_inputs"
       ]
     },
     "exact-module-registry": {
       "passed": 41,
       "ignored": 23,
       "tests": [
+        "tests::unknown_declaration_entry_refuses_before_writing",
         "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface",
         "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-        "tests::unknown_declaration_entry_refuses_before_writing",
         "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+        "tests::exported_declarations_match_all_13_schemas_without_drift",
         "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
         "tests::seeded_declaration_drift_refuses_mutated_operation_result",
-        "tests::exported_declarations_match_all_13_schemas_without_drift",
-        "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
         "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+        "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
         "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
         "class_headers_read_supertypes_after_a_multiline_constructor",
         "an_app_that_reaches_no_slice_gains_nothing_on_android",
         "every_beta_slice_is_served_or_refused_on_android_as_declared",
         "seeded_android_defects_are_each_refused",
         "an_export_pdf_reply_carrying_a_byte_length_object_is_refused",
-        "seeded_extra_real_call_breaks_parity",
-        "stream_items_agree_across_l0_l1_real",
-        "keyboard_l0_l1_real_agree",
         "seeded_divergent_real_stream_item_is_refused",
-        "device_l0_l1_real_agree",
-        "local_server_l0_l1_real_agree",
         "clipboard_l0_l1_real_agree",
+        "device_l0_l1_real_agree",
+        "keyboard_l0_l1_real_agree",
+        "stream_items_agree_across_l0_l1_real",
+        "local_server_l0_l1_real_agree",
+        "seeded_extra_real_call_breaks_parity",
         "seeded_digest_without_lockfile_misses_a_dependency_change",
-        "schema_digests_are_deterministic_and_change_with_the_slice",
         "slice_one_cells_follow_the_locked_beta_roster",
-        "impl_digests_are_deterministic_and_cover_every_input",
+        "schema_digests_are_deterministic_and_change_with_the_slice",
         "local_server_web_cell_is_a_declared_refusal",
         "every_cell_is_declared_only_until_a_signed_baked_receipt_exists",
-        "seeded_unknown_map_format_is_an_error_not_an_empty_read",
+        "impl_digests_are_deterministic_and_cover_every_input",
         "every_linker_map_format_reads_live_symbols_and_the_fixture",
+        "seeded_unknown_map_format_is_an_error_not_an_empty_read",
         "seeds::every_seed_names_a_probe_and_the_tables_hold_their_counts",
         "no_adapter_declares_process_wide_mutable_state",
         "seeded_web_local_auth_reports_declared_refusal_and_impl_mutation_changes_digest",
         "betapkg_slice3_hostless_digests_parity_codegen_and_honest_declared_only_gate",
         "exporter_refuses_a_destination_argument",
         "seeded_missing_and_extra_declarations_are_refused",
-        "unknown_and_repeated_slice_names_are_refused_for_every_package",
-        "every_package_build_declares_each_type_and_interface_once",
         "seeded_unfiltered_single_slice_files_are_refused_by_the_p9_check",
-        "seeded_types_in_every_slice_file_are_refused_in_every_package",
-        "every_single_slice_file_declares_exactly_what_its_slice_reaches_and_owns"
+        "every_package_build_declares_each_type_and_interface_once",
+        "unknown_and_repeated_slice_names_are_refused_for_every_package",
+        "every_single_slice_file_declares_exactly_what_its_slice_reaches_and_owns",
+        "seeded_types_in_every_slice_file_are_refused_in_every_package"
       ]
     }
   }

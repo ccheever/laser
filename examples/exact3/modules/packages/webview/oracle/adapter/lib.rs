@@ -315,6 +315,7 @@ impl L1Reducer for WebViewReducer {
         let data = serde_json::to_vec(&state.durable).unwrap();
         let mut dst = vec![0; data.len() * 18 + 256];
         let r = wv_reduce(call, env.target == Target::Web, op, &args, &data, &mut dst).unwrap();
+        assert_ne!(r, -3, "cannot access partitions on a non-object");
         assert!(r >= 0);
         let mut next = state.clone();
         let value = &dst[..r as u32 as usize];

@@ -130,6 +130,7 @@ fn status(code: u32, arg: &str) -> Jail {
                 "@JavascriptInterface",
             ][(code - 20) as usize],
         ),
+        254 => panic!("invalid resize clamp interval"),
         _ => panic!("invalid jail ABI code {code}"),
     })
 }

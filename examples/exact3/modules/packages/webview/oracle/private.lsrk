@@ -63,6 +63,8 @@ pub fn test_wv_image_edges() -> bool:
 	var b: FixedArray[u8, 128]=fixed_new()
 	let n=wv_init(sid: 1,generation: 1,web: false,app: b"",edit dst: a.as_mut_slice().take_mut(36))
 	if n!=36: return false
+	if wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"",policy: b"",url: b"",edit dst: b.as_mut_slice().take_mut(n+12))!=-1: return false
+	if b[n+4]!=0: return false
 	let r=wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"x",policy: b"",url: b"kept",edit dst: b.as_mut_slice())
 	if r!=77: return false
 	if wv_update(state: b.as_slice().take(77),sid: 1,generation: 1,id: 1,op: 0,value: 0,origin: b"y",data: b"",payload: b"",edit dst: a.as_mut_slice())!=77: return false
@@ -101,6 +103,11 @@ pub fn test_wv_json_edges() -> bool:
 	if wv_json_end(s: b"\"a,b\":1",start: 0)!=5: return false
 	// State arrives from a typed value. Missing object keys become null.
 	var b: FixedArray[u8, 64]=fixed_new()
+	var n: u32=0
+	if wv_insert_null(obj: b"{\"a\"",edit dst: b.as_mut_slice(),edit n:): return false
+	if wv_insert_null(obj: b"{",edit dst: b.as_mut_slice(),edit n:): return false
+	if wv_insert_null(obj: b"{}",edit dst: b.as_mut_slice().take_mut(1),edit n:): return false
+	if wv_reduce(call: true,web: false,operation: b"\xff",args: b"{}",durable: b"{}",edit dst: b.as_mut_slice())!=-2: return false
 	let r=wv_reduce(call: true,web: false,operation: b"deletePartition",args: b"{}",durable: b"{\"a\":1}",edit dst: b.as_mut_slice())
 	return r==8589934617 and b.as_slice().eq_at(0,b"{\"a\":1,\"partitions\":null}")
 
@@ -128,9 +135,18 @@ pub fn test_wv_jail_edges() -> bool:
 pub fn test_wv_value_buffers() -> bool:
 	facets fuel
 	var b: FixedArray[u8, 64]=fixed_new()
+	if wv_style(rows: b"\x01\x00\x00\x00-\x00\x00\x00\x00\xff",name: b"--forma-x",value: b"v",edit dst: b.as_mut_slice())!=-1: return false
 	if wv_style(rows: b"\xff",name: b"--forma-x",value: b"v",edit dst: b.as_mut_slice())!=-1: return false
 	if wv_style(rows: b"\x01\x00\x00\x00z",name: b"--forma-x",value: b"v",edit dst: b.as_mut_slice())!=-1: return false
 	if wv_admin_error(code: 0,detail: b"x",edit dst: b.as_mut_slice().take_mut(8))!=0: return false
 	let n=wv_admin_error(code: 0,detail: b"x",edit dst: b.as_mut_slice())
 	if not b.as_slice().eq_at(0,b"unsupported webview operation \x60x\x60"): return false
 	return wv_admin_error(code: 0,detail: b"x",edit dst: b.as_mut_slice().take_mut(n-1))==0
+
+pub fn test_wv_jail_encoding() -> bool:
+	facets fuel
+	if wv_ios(op: 1,quarantined: false,main_frame: false,url: b"\xff")!=255: return false
+	if wv_origin(b"https://[a]x42").scheme!=0: return false
+	if wv_iframe(parent: b"https://a",sandbox: b"https://b",attr: b"\xff",referrer: b"",allow: b"",csp: b"")!=255: return false
+	if wv_settings(flags: 1,count: 0,origin: b"",allowed: b"\x00\x00\x00\x00")!=0: return false
+	return wv_css(name: b"--forma-x",value: b"a b")==0

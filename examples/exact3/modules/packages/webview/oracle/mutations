@@ -83,3 +83,6 @@ image_edges|if op==1:|if op==0:
 429|if detent==0: return 0|if detent==1: return 0
 439|if app:|if not app:
 444|GrantDenied(|grantDenied(
+465|if not (cap>=48.0)|if cap>=48.0
+467|durable[0]!=123 and durable[0]!=110|durable[0]==123 and durable[0]!=110
+470|if obj[p]!=125:|if obj[p]==125:

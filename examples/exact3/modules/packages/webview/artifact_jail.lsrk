@@ -240,6 +240,9 @@ pub fn wv_resize(height: f32, now: u64, edit state: Slice[u64]) -> u32:
 	let fraction: f32=WV_HEIGHT
 	let view=f32_from_bits(as_u32(state[0]))
 	let cap=view*fraction
+	// A caller may overwrite the public viewport after construction.
+	// Rust clamp panics if max is below min or is NaN.
+	if not (cap>=48.0): return 254
 	var h=height
 	if h<48.0: h=48.0
 	if h>cap: h=cap
