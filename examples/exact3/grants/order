@@ -14,3 +14,4 @@ parse
 json
 policy_parse
 resolve
+digest
