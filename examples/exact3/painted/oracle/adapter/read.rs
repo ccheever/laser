@@ -54,15 +54,11 @@ impl Cursor<'_> {
 }
 fn projection(s: &Snapshot, full: bool) -> Result<Read, String> {
     let (rows, pool) = wire::input(s);
-    let colour = s
-        .require_literal_colours("painted")
-        .err()
-        .unwrap_or_default();
+    let colour = wire::colours(s);
     let mut buf = vec![0; rows.len() * 2 + pool.len() + 256];
     let revision = s.header.revision;
     let len = loop {
-        let result =
-            k::painted_read(revision, full, &rows, &pool, colour.as_bytes(), &mut buf).unwrap();
+        let result = k::painted_read(revision, full, &rows, &pool, &colour, &mut buf).unwrap();
         if result == -1 {
             buf.resize(buf.len() * 2, 0);
         } else if result < 0 {
@@ -73,7 +69,7 @@ fn projection(s: &Snapshot, full: bool) -> Result<Read, String> {
         }
     };
     let mut c = Cursor(&buf[..len]);
-    let mut left = rows.len() / 88;
+    let mut left = rows.len() / 100;
     let accessibility = c.tree(u32::MAX, &mut left);
     assert_eq!(left, 0);
     let mut r = Read {
@@ -151,22 +147,25 @@ impl Read {
 mod lines {
     include!(concat!(env!("PAINT_ORACLE"), "/adapter/lines.rs"));
 }
-fn emit(out: &mut String) -> impl FnMut(u32, u32, bool, &[u8]) + '_ {
-    move |kind, depth, platform, fields| {
-        let mut dst = vec![0; fields.len() * 10 + depth as usize * 6 + 1200];
-        let n = k::painted_line(kind, depth, platform, fields, &mut dst).unwrap();
-        out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());
-    }
-}
 impl Read {
+    fn text(&self, tree: bool) -> String {
+        let src = lines::pack(self, tree);
+        let mut dst = vec![0; src.len() * 2 + 128];
+        loop {
+            let n = k::painted_text(tree, &src, &mut dst).unwrap();
+            if n == -1 {
+                dst.resize(dst.len() * 2, 0);
+                continue;
+            }
+            assert!(n >= 0);
+            dst.truncate(n as usize);
+            return String::from_utf8(dst).unwrap();
+        }
+    }
     pub fn accessibility_text(&self) -> String {
-        let mut text = String::new();
-        lines::access(&self.accessibility, 0, &mut emit(&mut text));
-        text
+        self.text(true)
     }
     pub fn display_text(&self) -> String {
-        let mut text = String::new();
-        lines::display(self, &mut emit(&mut text));
-        text
+        self.text(false)
     }
 }

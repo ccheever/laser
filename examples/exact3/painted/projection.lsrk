@@ -107,8 +107,14 @@ fn painted_access(rows, pool: Slice[u8], i: u32, edit dst: Slice[u8], edit w: Pa
 	let d=painted_put(edit dst:, edit w:, v: level)
 	let mark=w.pos
 	let e=painted_put(edit dst:, edit w:, v: 0)
-	let f=painted_put(edit dst:, edit w:, v: (flags>>2)&1)
-	let g=painted_put(edit dst:, edit w:, v: 1-((flags>>1)&1))
+	let bits=painted_word(rows:, i:, field: 5)
+	var input: u32=0
+	var reachable: u32=0
+	if not painted_blocked(rows:, i:, authored: true):
+		reachable=1
+		if (bits&3)!=0 and (bits&16)==0: input=1
+	let f=painted_put(edit dst:, edit w:, v: input)
+	let g=painted_put(edit dst:, edit w:, v: reachable)
 	let h=painted_box(edit dst:, edit w:, r: painted_frame(rows:, i:))
 	let length=painted_string(rows:, pool:, i:, mode: 0, edit dst:, edit w:)
 	if role==3 and length==0 and e: dst[mark]=1
@@ -164,15 +170,14 @@ fn painted_error(edit dst: Slice[u8], first: Slice[u8], id: u32, last: Slice[u8]
 pub fn painted_read(revision: u64, full: bool, rows, pool, colour: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if full and colour.len!=0:
-		if base_validate(colour)!=as_u64(colour.len): return -2
-		return painted_error(edit dst:, first: colour, id: 0, last: b"")
+		let refusal=painted_colours(colour:, edit dst:)
+		if refusal!=0: return refusal
 	if revision==0:
 		return painted_error(edit dst:, first: b"no scene revision applied; apply a whole snapshot before reading it", id: 0, last: b"")
 	let n=rows.len/PAINTED_ROW
 	if rows.len%PAINTED_ROW!=0: return -2
 	for i in 0..<n:
 		if painted_word(rows:, i:, field: 1)>i: return -2
-		if painted_word(rows:, i:, field: 14)>=n: return -2
 		for j in 0..<2:
 			let field=10+j*2
 			let len=painted_word(rows:, i:, field: field+1)
@@ -193,10 +198,13 @@ pub fn painted_read(revision: u64, full: bool, rows, pool, colour: Slice[u8], ed
 		var count: u32=0
 		if pass!=2:
 			if not painted_put(edit dst:, edit w:, v: 0): return -1
+		var slot: u32=0
 		for j in 0..<n:
-			let i=painted_word(rows:, i: j, field: 14)
+			if slot>=n: return -2
+			let i=slot
+			slot=painted_next(rows:, i:)
 			let id=painted_word(rows:, i:, field: 0)
-			let covered=(painted_word(rows:, i:, field: 4)&1)!=0
+			let covered=painted_blocked(rows:, i:, authored: false)
 			if covered:
 				if pass==0:
 					let added=painted_put(edit dst:, edit w:, v: id)

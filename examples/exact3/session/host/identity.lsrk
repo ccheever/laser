@@ -31,28 +31,7 @@ fn identity_quote(edit w: HostWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool
 		let point=base_scalar(s:, at:)
 		let cp=as_u32(point)
 		let end=as_u32(point>>32)
-		if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
-			let slash=identity_byte(edit w:, edit dst:, x: 92)
-			var code=as_u8(cp)
-			if cp==10: code=110
-			if cp==9: code=116
-			if cp==13: code=114
-			if cp==0: code=48
-			let escape=identity_byte(edit w:, edit dst:, x: code)
-		else:
-			if identity_escaped(cp):
-				let prefix=host_write(edit w:, edit dst:, s: b"\\u{")
-				var shift: u32=20
-				while shift>0 and (cp>>shift)==0:
-					shift-=4
-				while true:
-					let digit=identity_byte(edit w:, edit dst:, x: HOST_HEX[(cp>>shift)&15])
-					if shift==0: break
-					shift-=4
-				let suffix=identity_byte(edit w:, edit dst:, x: 125)
-			else:
-				let tail=s.tail(at)
-				let literal=host_write(edit w:, edit dst:, s: tail.take(end-at))
+		let escaped=identity_scalar(edit w:, edit dst:, cp:)
 		at=end
 	return identity_byte(edit w:, edit dst:, x: 34)
 
@@ -163,3 +142,30 @@ pub fn host_pretty(src: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if w.failed: return -1
 	if depth!=0 or quoted: return -2
 	return host_result(w)
+
+fn identity_scalar(edit w: HostWriter, edit dst: Slice[u8], cp: u32) -> bool:
+	facets no_gc, fuel
+	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+		let slash=identity_byte(edit w:, edit dst:, x: 92)
+		var code=as_u8(cp)
+		if cp==10: code=110
+		if cp==9: code=116
+		if cp==13: code=114
+		if cp==0: code=48
+		let escape=identity_byte(edit w:, edit dst:, x: code)
+	else:
+		if identity_escaped(cp):
+			let prefix=host_write(edit w:, edit dst:, s: b"\\u{")
+			var shift: u32=20
+			while shift>0 and (cp>>shift)==0:
+				shift-=4
+			while true:
+				let digit=identity_byte(edit w:, edit dst:, x: HOST_HEX[(cp>>shift)&15])
+				if shift==0: break
+				shift-=4
+			let suffix=identity_byte(edit w:, edit dst:, x: 125)
+		else:
+			var encoded: FixedArray[u8, 4]=fixed_new()
+			let n=base_emit(edit dst: encoded.as_mut_slice(), at: 0, x: cp)
+			let literal=host_write(edit w:, edit dst:, s: encoded.as_slice().take(n))
+	return not w.failed

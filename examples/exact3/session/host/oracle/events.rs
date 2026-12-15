@@ -524,6 +524,15 @@ pub fn builds(mut record: BuildRecord) {
         r#"["",0]"#,
         "{",
         "{\n \"name\": \"x\"\n}",
+        r#"{"name":"x","started_at_ms":"1"}"#,
+        r#"{"name":"x","started_at_ms":"a\n\"é\u0007\u002A"}"#,
+        r#"{"name":"x","started_at_ms":[]}"#,
+        r#"{"name":"x","started_at_ms":{}}"#,
+        r#"{"name":"x","started_at_ms":18446744073709551616}"#,
+        r#"{"name":"x","started_at_ms":1e2}"#,
+        r#"{"name":"x","started_at_ms":-0}"#,
+        r#"{"name":"x","started_at_ms":bad}"#,
+        r#"{"name":"x","started_at_ms":true}"#,
     ]
     .iter()
     .enumerate()
