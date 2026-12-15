@@ -27,8 +27,13 @@ def test(body, name, reject=False):
     print(result[-400:])
 
 portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
-src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path"))
+src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path","stroke","raster","clip","blur","gpu_blur"))
 replay.fixture(s,r)
+(s/"private.rs").write_text(f'''#[path="{r}/src/raster.rs"] mod private_raster;
+use private_raster::{{SparseStripMask,rasterize}};
+#[path="{r}/src/blur.rs"] mod private_blur;
+#[path="{r}/src/gpu_blur.rs"] mod private_tiles;
+''')
 k = s/"painter.lsrk"
 k.write_text(src)
 v = run(laser,"verify",k,"--lean")
@@ -40,7 +45,7 @@ target=s/"stock-target"
 run("cargo","build","--target-dir",target,"--manifest-path",r/"Cargo.toml","--offline","--locked","--lib","--release")
 ops = (r/"src/lib.rs").read_text().split("pub enum CompositeOp {")[1].split("}")[0]
 (s/"ops.rs").write_text("const OPS: &[CompositeOp] = &["+ops+"];")
-run("rustc","--edition=2021","-O","oracle/main.rs","--extern",
+run("rustc","--edition=2024","-O","oracle/main.rs","--extern","exact_gpu_device="+str(next((target/"release").rglob("libexact_gpu_device*.rlib"))),"--extern",
     "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
     "dependency="+str(next((target/"release").rglob("libexact_gpu_device*.rlib")).parent),"-L",s,"-lstatic=gp","-o",s/"oracle")
 if sys.argv[1:] == ["bench"]:
@@ -67,11 +72,13 @@ print(run("node","oracle/wasm.js"))
 e["wasm"] = len(vectors.splitlines())
 data=run(s/"oracle","geometry")
 Path("oracle/geometry.txt").write_text(data)
-cases=list(replay.generate(data))
+lines=data.splitlines()
+lines.sort(key=lambda x:0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
+cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
 e["rung2"]["geometry"]=len(cases)
-for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",-17),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3)]):
+for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",40),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),("if turn>gp_zero","if turn<gp_zero",59),("if i+1==segments: b=","if i==0: b=",98),("winding&1","winding&0",113),("clamped*gp_float(255)","clamped*gp_float(254)",112),("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112),("+127)/255","+0)/255",145),("gp_max(a: s.x, b: r.x)","s.x",142),("3*(d/2+1)\n\tvar verbs","2*(d/2+1)\n\tvar verbs",146),("if sigma<gp_two:", "if sigma<gp_one:",161),("sum/size","sum/(size+gp_one)",163),("sum=sum+(gp_d1+gp_d1)*w","sum=sum+gp_d1*w",170),("if column:","if not column:",181),("src[52]&65535","src[52]&255",188)]):
     assert body.count(old)==1,old
     test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
     e["rung2"]["mutations"]+=1

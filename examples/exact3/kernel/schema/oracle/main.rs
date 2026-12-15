@@ -1,3 +1,4 @@
+mod tables;
 mod vocab;
 mod numbers;
 mod core;
@@ -16,5 +17,5 @@ fn main() {
     println!("alert 4096");
     core::check(&mut seed);
     numbers::check(&mut seed);
-    vocab::check();
+    vocab::check(); tables::check();
 }

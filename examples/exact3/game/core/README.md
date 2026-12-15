@@ -8,6 +8,11 @@ the K implementation.
 
 ## Implemented by the lead
 
+[Coverage](coverage.csv) records three complete files and the four roll
+methods of `world.rs` at [rung 3](evidence.json). The other 162 files
+remain untouched. The integration checks cover the base group's calls.
+Other engine methods still run in Rust.
+
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The deployed surface here consists of
 addressed chance, World's four roll projections and compact save blocks.
@@ -836,7 +841,10 @@ million growth rolls. It does not set a rung.
 2. Link the original release library, include the original crate-private
    codec by path and record Rust answers in vectors.bin and reference.txt.
    Boundary and seeded inputs supplement the harvested inputs. Rebuild
-   these large vectors on each run. The K replay drivers under
+   these large vectors on each run. [The retained subset](oracle/base/samples.txt)
+   contains every Garden call in order plus 166 codec cases. The check
+   compares it against fresh Rust output before writing evidence.
+   The K replay drivers under
    oracle/base compare statuses, offsets, lengths, key words and values
    including each published byte. Only the single largest decode uses an
    arena specialization in laser test. See [research](research.md).
@@ -849,8 +857,8 @@ million growth rolls. It does not set a rung.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,057 lines of oracle/base code and 142 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 85
+The 1,115 lines of oracle/base code and 145 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 88
 lines are Rust forwarding code and 57 prepare and run the overlay.
-The two CSV timing files, check.sh and generated build output are
+The retained vectors, two CSV timing files, check.sh and generated build output are
 excluded from these line counts.

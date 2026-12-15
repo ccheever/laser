@@ -34,3 +34,17 @@ def declarations():
                     print(f'("{row}","{field}")=>("{ty}",{count}),',file=f)
         print('_=>panic!("missing declaration {row}.{name}")}}',file=f)
 if __name__=="__main__" and __import__("sys").argv[1:]==["layout"]: declarations()
+
+# A local Snapshot proxy captures apply and resolve calls. Keep the fixture
+# constructors, closures that corrupt revisions, and original assertions.
+source=(src/"tests/apply.rs").read_text()
+cases=source[source.index("fn tables("):source.index("/// A revision the walked")]
+names=re.findall(r"#\[test\]\nfn (\w+)\(",cases)
+assert len(names)==11
+Path("apply_cases.rs").write_text(cases.replace("#[test]","")+"\nfn run(){\n"+"".join(name+"();\n" for name in names)+"}\n")
+
+tests=(src/"src/tests.rs").read_text()
+for codec,case in [("shadow","shadow_wire_codec"),("motion","motion_exka_wire")]:
+    body=tests.split("fn "+case,1)[1].split("{",1)[1].split("\n}",1)[0]
+    body=body.split(";",1)[1].replace("crate::shadow::","")
+    Path(codec+"_cases.rs").write_text("fn run(){"+body+"\n}\n")

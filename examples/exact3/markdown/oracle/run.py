@@ -11,18 +11,18 @@ def run(rung,*args):
     p=subprocess.run(cmd,capture_output=True,text=True)
     log=p.stdout+p.stderr
     (D/f'run-{rung}-{len(result["rungs"][str(rung)])}.log').write_text(log)
-    lines=[x for x in log.splitlines() if re.search(r'passed|CheckIr sites approved|LEAN \d+|matched|vectors|replayed|refused|failed|^error',x)]
-    entry={'command':' '.join(cmd),'exit':p.returncode,'counts':lines[:15]}
+    lines=[x for x in log.splitlines() if re.search(r'^(test result:|3-arm|matched|replayed|refused|verify |[0-9]+ vectors|error)|CheckIr sites approved|LEAN [0-9]+',x)]
+    entry={'command':' '.join(cmd),'exit':p.returncode,'counts':[x[:1200] for x in lines[:15]]}
     if p.returncode:entry['output']=log[-1200:]
     result['rungs'][str(rung)].append(entry)
     save()
-    print('\n'.join(lines[:8]),flush=True)
+    print('\n'.join(x[:800] for x in lines[:8]),flush=True)
     if p.returncode:raise SystemExit(log[-1200:])
     return log
 save()
 run(2,'bash','oracle/ref.sh')
 run(2,'bash','oracle/capture.sh')
-files=['offsets','video','unicode','base','block','dest','inline','url','segment','style','json','atoms','pieces','reply','wire','edit','newline','selection','entry','oracle/replay']
+files=['offsets','video','unicode','base','block','dest','inline','url','segment','style','json','atoms','pieces','reply','wire','values','edit','newline','selection','entry','oracle/replay']
 src='\n'.join(pathlib.Path(x+'.lsrk').read_text() for x in files)
 md=D/'md.lsrk'
 md.write_text(src)
@@ -40,3 +40,9 @@ run(2,D/'checked-test',D/'vectors.bin',words,count)
 test=D/'test.lsrk'
 test.write_text(src+'\n'+pathlib.Path('reader_test.lsrk').read_text()+(D/'vectors.lsrk').read_text())
 run(2,laser,'test',test)
+result['vectors'] = dict(total=int(count), pilot=int(pilot), words=int(words),
+                         pilot_limit="FixedArray <= 1048576 words, fuel 5000000 per test. See research.md.")
+save()
+run(2,'python3','oracle/mutations.py')
+
+run(3,'bash','oracle/adapter/run.sh')

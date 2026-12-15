@@ -17,4 +17,3 @@ record GdRead:
 	status: u32
 	found: bool
 	n: u32
-

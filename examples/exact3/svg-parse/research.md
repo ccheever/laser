@@ -111,3 +111,28 @@ neither a join nor a duplicate here. A two-file probe reported "public
 record fields require a fixed-width integer". The dynamic eq_at and
 Wasm remainder probes still failed on this pin. Reproducers and their
 exact diagnostics are in the lane BLOCKERS.md.
+
+Ran ./check.sh bench once on Linux x86_64 with compiler dc92ac9b.
+Each pair gives elapsed nanoseconds, requests and bytes per 20,000
+calls, in that order. The second pair ran K first.
+
+```text
+Rust (3169354, 60000, 8000000) K (5794531, 100000, 32320000)
+Rust (3185247, 60000, 8000000) K (5797626, 100000, 32320000)
+Rust (3203175, 60000, 8000000) K (5791346, 100000, 32320000)
+```
+
+The adapted K path was about 1.82 times the Rust time in this run.
+It requested 1,616 heap bytes per call versus 400 in Rust. Of the K
+side's total, 1,216 bytes come from the two adapter arrays sized to
+the input byte length, before conversion into Rust collections.
+The K parser itself operates on loans and fixed stack arrays.
+The measurement includes allocator instrumentation and conversion.
+It does not isolate a language cost or justify a shipping change.
+
+The test suite includes 40 isolated source edits. Each mutant must
+compile, run and fail a named K test. This distinguishes an observed
+wrong result from a syntax error. The runner uses two workers with
+separate scratch files. The first combined run finished its checks
+but exited 1 at the pin guard after the compiler rollout. Its counts
+are excluded from the final machine-readable evidence.

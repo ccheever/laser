@@ -1,0 +1,22 @@
+@export_abi
+pub fn gs_present_work_default() -> GsPresentWork:
+	return GsPresentWork(gathered: 0, comparisons: 0, visited: 0, copied: 0, allocated: 0, membership: 0, scope_slots: 0, user_steps: 0, page_probes: 0, row_probes: 0, full_slots: 0, watermarks: 0, lookups: 0, judgments: 0, replayed: 0)
+
+@export_abi
+pub fn gs_present_work_equal(a, b: GsPresentWork) -> bool:
+	if a.gathered!=b.gathered: return false
+	if a.comparisons!=b.comparisons: return false
+	if a.visited!=b.visited: return false
+	if a.copied!=b.copied: return false
+	if a.allocated!=b.allocated: return false
+	if a.membership!=b.membership: return false
+	if a.scope_slots!=b.scope_slots: return false
+	if a.user_steps!=b.user_steps: return false
+	if a.page_probes!=b.page_probes: return false
+	if a.row_probes!=b.row_probes: return false
+	if a.full_slots!=b.full_slots: return false
+	if a.watermarks!=b.watermarks: return false
+	if a.lookups!=b.lookups: return false
+	if a.judgments!=b.judgments: return false
+	if a.replayed!=b.replayed: return false
+	return true

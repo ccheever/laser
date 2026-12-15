@@ -44,8 +44,16 @@ def check(name, sources):
     print(name, flush=True)
     commands = report["rung1"]["commands"]
     raw = "\n".join(Path(x+".lsrk").read_text() for x in sources)
-    src = work / (name+".lsrk")
-    src.write_text(raw)
+    def source(stem,text):
+        src = work / (stem+".lsrk")
+        src.write_text(text)
+        if name in ("transfer","trust"):
+            beam = run(laser,"lower-k",src)
+            src=src.with_suffix(".lsr")
+            std=root.parents[2]/"std"
+            src.write_text((std/"sha256.lsr").read_text()+"\n"+beam)
+        return src
+    src = source(name,raw)
     proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
     approved = proof["lean_approved_sites"]
@@ -62,20 +70,18 @@ def check(name, sources):
     helpers = root / "oracle" / (name+".lsrk")
     if helpers.exists():
         tests = "\n"+helpers.read_text()+tests
-    suite = work / (name+"_suite.lsrk")
-    suite.write_text(raw+tests)
+    suite = source(name+"_suite",raw+tests)
     verdict = json.loads(run(laser, "test", suite, "--json"))
-    assert verdict["ok"] and verdict["passed"] == len(checks) > 0
+    assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + (name in ("transfer","trust")) and checks
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
-    diff.update(tests=verdict["passed"], arms=verdict["arms"],
+    diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
                 vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         module, old, new = line.split("\t")
         if module != name:
             continue
         assert old in raw, old
-        mutated = work / "mutant.lsrk"
-        mutated.write_text(raw.replace(old,new,1)+tests)
+        mutated = source("mutant",raw.replace(old,new,1)+tests)
         answer = json.loads(run(laser, "test", mutated, "--json", mutant=True))
         assert answer["failed"]
         diff["rejected"].append([old,new,answer["failed"]])
@@ -83,12 +89,12 @@ def check(name, sources):
     wasm = work / (name+".wasm")
     run(laser, "build", suite, "--target=wasm32", "--release", "--lean", "-o", wasm)
     diff["wasm32"] = int(run("node", "oracle/wasm.js", wasm))
-    assert diff["wasm32"] == len(checks)
+    assert diff["wasm32"] == tests.count("pub fn test_del_")
     print("Lean", approved, "residual", report["rung1"]["residual"],
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["faults"], "evolution":["wire","evolution"]}
+modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
 deps = work / "deps"
@@ -110,15 +116,23 @@ else:
     calls = "".join(name+"();" for name in names)
     cases = cases.replace("#[test]", "").replace("check_beta_ota_evolution(", "super::beta(").replace("check_ga_ota_evolution(", "super::ga(").replace("SafeModeRefusal::check_embedded(", "super::safe(")
     (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
-    compile_rs("vectors",env=dict(os.environ,EVOLUTION_CASES=str(work / "evo.rs")))
+    libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde_json") for arg in
+          ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
+    compile_rs("vectors",*libs,env=dict(os.environ,EVOLUTION_CASES=str(work / "evo.rs"),
+                                       COMMON=str(rust / "delivery/tests/common/mod.rs")))
     for name in ([] if entry==["integrate"] else entry or modules):
         check(name,modules[name])
     if not entry or entry==["integrate"]:
         sys.path.insert(0,str(root / "oracle/adapter"))
-        from integrate import tests
+        from integrate import tests, build_journeys
         commands=evidence["rung3"]["commands"]=[]
         evidence["rung3"].update(tests(run,work,rust,modules))
+        build_journeys(run,work,rust)
         print("hybrid tests",evidence["rung3"],flush=True)
+        if not entry:
+            output=run("python3","-B","oracle/traces.py")
+            evidence["rung3"]["journey"]=json.loads(output.splitlines()[-1])
+            print("traces",evidence["rung3"]["journey"],flush=True)
     assert evidence["compiler_pin"] == pin.read_text().strip()
     if not entry:
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

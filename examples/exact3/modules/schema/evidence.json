@@ -1,0 +1,42 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -q -p exact-module-schema --example vectors",
+      "$LASER test $LANE_ROOT/scratch/schema/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 29,
+    "sha256": "896dbe393159425979de94698530a3ed29343bb9b219a79a5125748882828c35",
+    "refused": {
+      "pascal_slug\tvalue=c-32\tvalue=c": 22
+    }
+  },
+  "source_sha256": "9b6d7da4b2eea27ffb1322ee59b4cfc35d6eb335337eaa47fd92526fd58ee056",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/schema/schema.lsrk --lean --target=native64 --json",
+      "$LASER verify $LANE_ROOT/scratch/schema/schema.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/schema/schema.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/schema --static-lib $LANE_ROOT/scratch/schema/libschema.a",
+      "$LASER build $LANE_ROOT/scratch/schema/replay.lsrk --release --lean --target=wasm32 -o schema.wasm",
+      "node $LANE_ROOT/laser/examples/exact3/modules/schema/oracle/wasm.js schema.wasm"
+    ],
+    "native64": {
+      "approved": 47,
+      "residual": 32
+    },
+    "wasm32": {
+      "approved": 47,
+      "residual": 32
+    },
+    "wasm_passed": 29
+  }
+}

@@ -40,13 +40,12 @@ job and its uncommitted storage. No charge is known on that path.
 | refusal::Argument and From conversions, Refusal::{code,arguments,write}, Fragment::{new,delivery,data,Display} | argument tags, fragment text and refusal writer | K argument payloads, UTF-8 ranges and ordered chunks |
 | raise_refusal, raised, column_mismatch, column_missing, fallback_captured, fallback_populated, mixed_page, clamp_f32, clamp_f64 | raise, raised prefix, codes E1201–5, clamp32/64 | K session owns last refusal and fallback, caller handles abort |
 
-## Measurement plan
+## Measurement
 
-Compare optimized Rust and native K on the same deterministic 16 MiB
-stream and on repeated framed field writes followed by a digest. Include
-call overhead and allocation. Check equal results each round. After warmup
-rotate Rust, K and repeat Rust, report paired medians, quartiles and
-peak process memory. These are baselines on a shared machine.
+Run `./check.sh bench` once for digest-16MiB. The optimized Rust
+and K entry points share a prebuilt byte slice and alternate first
+position across three paired samples. The harness checks equality
+and prints raw nanoseconds plus combined process memory.
 
 ## Running the lane
 

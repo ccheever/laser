@@ -105,12 +105,19 @@ fn jv_prepare(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], 
 		if shape.tag!=obj.tag: continue
 		if obj.tag==JV_OBJECT:
 			if not jv_distinct(spec:, row: shape, fields:): continue
+			// A duplicate input key overwrites the answer, but the earlier
+			// value has already contributed rows to the cache.
+			var id=obj.raw
 			let n=shape.count
-			for j in 0..<n:
-				let field=fields[shape.first+j]
-				let id=jv_find(t:, pool:, a: obj, s: spec, field:)
-				if id==JV_END: continue
-				if not work.push(jv_frame(ty: field.ty, id:, field: JV_END)): return false
+			for member in 0..<limit:
+				if id==JV_END: break
+				let v=t[id]
+				for j in 0..<n:
+					let field=fields[shape.first+j]
+					if jv_match(pool:, at: v.key, size: v.size, s: spec, field:):
+						if not work.push(jv_frame(ty: field.ty, id:, field: JV_END)): return false
+						break
+				id=v.link
 		if obj.tag==JV_ARRAY:
 			let row=types[shape.elem]
 			if row.tag!=JV_OBJECT or not jv_distinct(spec:, row:, fields:): continue
@@ -127,7 +134,7 @@ fn jv_reuse(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], e
 	var fields: Arena[JvField]=arena_new(0)
 	var t: Arena[JvNode]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
-	var c=JvCursor(at: 0, back: 0)
+	var c=JvCursor(native: false, at: 0, back: 0)
 	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
 	if e==JV_END: return false
 	if e!=0:
@@ -135,9 +142,18 @@ fn jv_reuse(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], e
 		if not dst.push(1): return false
 		return jv_error_text(edit buf: dst, s:, c:, code: e)
 	if not jv_types(s: spec, edit types:, edit fields:): return false
+	let envelope=t[0]
+	var candidate=envelope.raw
+	let limit=t.len
+	if envelope.tag==JV_OBJECT:
+		for i in 0..<limit:
+			if candidate==JV_END: break
+			let v=t[candidate]
+			if jv_bytes(pool:, at: v.key, n: v.size, s: b"value"):
+				if not jv_prepare(s:, spec:, types:, fields:, root: candidate, edit t:, edit pool:, edit rows:, edit data:, edit hits:, collide:): return false
+			candidate=v.link
 	let root=jv_remove(edit t:, pool:, root: 0, key: b"value")
 	if not jv_envelope(edit dst:, t:, pool:): return false
 	if root!=JV_END:
-		if not jv_prepare(s:, spec:, types:, fields:, root:, edit t:, edit pool:, edit rows:, edit data:, edit hits:, collide:): return false
 		let settled=jv_settle(edit rows:, edit data:, ok: true)
 	return jv_answer(spec:, types:, fields:, ty: types.len-1, t:, pool:, root:, projection: false, edit dst:)

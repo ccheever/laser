@@ -216,7 +216,7 @@ fn md_track(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	var i=md_max(a:, b: w[MD_SKIP])
 	while i<b:
 		var hit: u32=0
-		if w[i]==104 and w[MD_CMTOP]==0 and (i==w[MD_BASE] or md_ws(i: md_prev(i:, w:), w:) or md_has(c: w[i-1], pat: b"(*_~")):
+		if w[i]==104 and w[MD_CMTOP]==0 and (i==w[MD_BASE] or w[w[MD_COL_CONTENT]+i]!=0 or md_ws(i: md_prev(i:, w:), w:) or md_has(c: w[i-1], pat: b"(*_~")):
 			hit=md_gfm(i:, b: w[MD_HI], edit w:)
 		if hit>0: i=hit
 		else: i=md_cm_step(i:, b: w[MD_HI], recording: false, edit w:)
@@ -225,7 +225,7 @@ fn md_track(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 
 fn md_url(i: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if i==w[MD_BASE] or md_ws(i: md_prev(i:, w:), w:) or w[i-1]==40:
+	if i==w[MD_BASE] or w[w[MD_COL_CONTENT]+i]!=0 or md_ws(i: md_prev(i:, w:), w:) or w[i-1]==40:
 		let h=md_scheme(a: i, b:, w:)
 		if h==0: return 0
 		var j=h

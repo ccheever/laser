@@ -1,3 +1,24 @@
 crc	IEEE	table: SW_IEEE)	table: SW_CAST)
 crc	Castagnoli	table: SW_CAST)	table: SW_IEEE)
 crc	reset	var c=~prior	var c: u32=4294967295
+header	foreign	b[i]!=SW_MAGIC[i]	b[i]==SW_MAGIC[i]
+header	version	return b.read_u16_le(8)	return 1
+header	tear	kind==3 and b[11]==12	kind==3 and b[11]==13
+header	change	b[8]=after	b[8]=before
+header	short	if b.len<12: return SW_SHORT	if b.len<12: return SW_BAD_SUM
+entry	delete	if deleted: n=SW_NONE	if deleted: n=0
+entry	key	if valid.status!=0: return 0	if valid.status==99: return 0
+entry	body	pos:, src: value.take(n)	pos:, src: value.take(0)
+bounds	boundary	offset+4095	offset+4094
+bounds	files	return SA_DENIED	return SA_FULL
+bounds	options	list_runs<4	list_runs<5
+wide	stride	(15-j)*256	(14+1-j)*255
+wide	extend	let count=sa_copy(edit dst:, pos: 0, src: bytes)	let count=sa_copy(edit dst:, pos: 0, src: bytes.take(0))
+identity	selector	pos: d, n: 2	pos: d, n: 1
+identity	partition	ids[i]=sw_u64_at(b:, pos: 16+i*8)	ids[i]=sw_u64_at(b:, pos: 8+i*8)
+identity	run_kind	if values: dst[16]=1	if values: dst[16]=0
+identity	run_file	pos: 52)!=id	pos: 52)==id
+manifest	shown	first: 1, epoch:	first: 2, epoch:
+manifest	manifest_logs	next: b.read_u32_le(32)	next: b.read_u32_le(28)
+manifest	manifest_with	n: epoch)	n: first)
+manifest	manifest_files	fields[5-logs+i]	fields[4-logs+i]

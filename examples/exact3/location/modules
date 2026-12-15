@@ -1,8 +1,10 @@
+vendor/base/001/text
 entity
 store
 url
 maps
 model
+index
 values
 codec
 prefix
@@ -15,6 +17,8 @@ redirect
 declared
 table
 identity
+owners
+study
 api
 cases
 tests

@@ -13,11 +13,11 @@ def lean(t):
     a=v.get('lean_approved_sites',0)
     return dict(approved=a,residual=v.get('lean_total_sites',0)-a,ok=v.get('lean_certify_ok',False))
 vectors=json.loads(read('replay.json') or '{}')
-report=dict(rust=pin('exact3-pin'),compiler=pin('compiler-pin'),host=platform.platform(),command='./check.sh',
+report=dict(rust=pin('exact3-pin'),compiler=read('compiler-pin').strip(),host=platform.platform(),command='./check.sh',
             passed=sys.argv[1]=='0',source_sha256=hashlib.sha256((d/'gd.lsrk').read_bytes()).hexdigest(),
             stock=dict(command='cargo test -p exact-game-data --offline --locked',passed=count('stock.log',r'test result: ok. (\d+) passed')),
             rungs={
-                '1':dict(commands=['laser verify gd.lsrk --lean --target={native64,wasm32} --json','laser build gd.lsrk --release --lean --target=native64 --emit-abi abi','laser build suite.lsrk --release --lean --target=wasm32','node oracle/wasm.mjs'],
+                '1':dict(commands=['laser verify gd.lsrk --lean --target={native64,wasm32} --json','laser build gd.lsrk --release --lean --target=native64 --emit-abi abi','laser build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm','node oracle/wasm.mjs'],
                          native64=lean('native64'),wasm32=lean('wasm32'),wasm_tests=count('wasm.log',r'wasm32 (\d+) passed')),
                 '2':dict(commands=['bash oracle/vectors.sh','python3 oracle/replay.py','laser test suite.lsrk --target=native64','bash oracle/check.sh','python3 oracle/mutate.py'],
                      vectors=vectors,count=sum(vectors.values()),vector_sha256=hashlib.sha256(read('vectors.txt').encode()).hexdigest(),

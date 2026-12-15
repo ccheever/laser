@@ -4,6 +4,7 @@ import collections
 import fcntl
 import json
 import os
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -48,7 +49,10 @@ def run(case, tmp):
     if case.get("busy"):
         held = (root / ".retained/.lock").open("rb")
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    req = dict(case["request"], root=str(root))
+    fatal = case.get("fatal", False)
+    req = dict(case["request"])
+    if not fatal or req.get("root") == "$fixture":
+        req["root"] = str(root)
     if req.get("op") == "copy":
         target = root / req["target"] if req["target"] else tmp / "copied"
         req["target"] = str(target)
@@ -60,12 +64,20 @@ def run(case, tmp):
         requests.insert(0, dict(case["lock"], root=str(root)))
         answers.insert(0, {"value": True})
     lines = [json.dumps(x, separators=(",", ":")).encode() for x in requests]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    wire = b"\n".join(lines)+b"\n"
+    if fatal:
+        stock = subprocess.run([s / "rust-filesystem"], input=wire, capture_output=True)
+        assert stock.returncode == 1 and not stock.stdout
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             env=dict(os.environ, FS_TRACE=str(trace)))
-    output, _ = proc.communicate(b"\n".join(lines)+b"\n", timeout=20)
+    output, err = proc.communicate(wire, timeout=20)
     expected = [json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()+b"\n"
                 for x in answers]
-    assert not proc.returncode and output == b"".join(expected), (output[:200], expected[-1][:200])
+    if fatal:
+        assert (proc.returncode, output, err) == (stock.returncode, stock.stdout, stock.stderr), (output, err, stock.stderr)
+        expected = [re.search(rb'error: "([^"]+)"', stock.stderr)[1]]
+    else:
+        assert not proc.returncode and not err and output == b"".join(expected), (output[:200], expected[-1][:200], err)
     after = image(root)
     assert after == case["after"], (list(after), list(case["after"]))
     if req.get("op") == "copy":
@@ -74,7 +86,7 @@ def run(case, tmp):
     # other state including parsed JSON, names, candidate data and reply.
     data = trace.read_bytes()
     pos = 0
-    packed = struct.pack("<III", proc.pid, reads, len(lines))
+    packed = struct.pack("<III", proc.pid, 2 if fatal else reads, len(lines))
     for line, answer in zip(lines, expected):
         rows = bytearray()
         inputs = bytearray()
@@ -106,6 +118,9 @@ def generate(cases):
     (s / "vectors.lsrk").write_text(code)
 
 
+from fixtures import verify
+verify(s / "answers.jsonl")
+
 cases, race = [], collections.Counter()
 failures = 0
 for i, line in enumerate((s / "answers.jsonl").read_text().splitlines()):
@@ -121,6 +136,9 @@ for i, line in enumerate((s / "answers.jsonl").read_text().splitlines()):
         except Exception as e:
             print("mismatch", i, case["case"], str(e)[:500])
             failures += 1
+for line in Path("oracle/fatal.jsonl").read_text().splitlines():
+    with tempfile.TemporaryDirectory(dir=s) as d:
+        cases.append(run(dict(fatal=True, request=json.loads(line), answer=None, before={}, after={}), Path(d)))
 print(len(cases), "native vectors matched,", failures, "failed. Live race inputs", dict(race))
 assert not failures
 (s / "vectors.bin").write_bytes(b"".join(pack(c) for c in cases))

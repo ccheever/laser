@@ -112,6 +112,7 @@ fn gd_frame(edit stack: Slice[u32], sp, p, q: u32) -> u32:
 @export_abi
 pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GDReader:
 	facets no_gc, fuel
+	certify no_alloc
 	var r=gd_reader()
 	r.fault=fault
 	if offsets.len<as_u32(old[4])/8:

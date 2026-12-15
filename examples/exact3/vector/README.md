@@ -102,3 +102,20 @@ fill opacity, winding, stroke triple, width, cap, join, miter, dash count
 and values, offset, stroke opacity and geometry. Paths interleave verbs
 and coordinates after the count. Rows are site and channel pairs.
 All floats occupy raw binary32 words. vector_try_encode consumes that layout.
+
+## Current interface and integration
+
+The partial implementation accepts lowered word tapes. vector_bake consumes
+(root site, word count, tape) entries and a separate refusal stream of
+(site, length-prefixed what, length-prefixed fix). Status 32 publishes a
+UTF-8 error in place of bytes. vector_encode_error renders a wire refusal
+from its code and high-word count. vector_geometry_segments accepts a
+kind followed by a geometry payload. It emits a count and tagged segments.
+vector_estimate_path_length and vector_check_dash_budget handle the runtime
+budget. Serde and the plan traversal are still Rust.
+
+The adapter replaces the catalogue function and the record implementation
+in a scratch checkout. Generated bindings live in a separate rlib. The
+original structs retain their Serialize derivations. The adapter converts
+Rust structures to and from the K tape, including enum discriminants.
+The script runs exact-vector and exact-sdui-host with unchanged tests.

@@ -1,0 +1,346 @@
+// The first 16 words are reserved. Zero is a missing field, including
+// for chained reads. Other nodes use the layout of vendor/diag/pool.
+fn gv_str(edit p: DgState, edit b: Slice[u8], v: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return dg_copy(edit p:, edit b:, v:)
+
+fn gv_view(lo: u32, hi: u32) -> u64:
+	facets no_gc, fuel
+	return dg_span(lo:, hi:)
+
+fn gv_end(a: u64) -> u32:
+	facets no_gc, fuel
+	return as_u32(a)+dg_len(a:)
+
+fn gv_eq(b: Slice[u8], a: u64, x: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return dg_eq(b:, a:, v: x)
+
+fn gv_same(b: Slice[u8], a: u64, z: u64) -> bool:
+	facets no_gc, fuel
+	return dg_cmp(b:, a:, z:)==1
+
+fn gv_starts(b: Slice[u8], a: u64, x: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return dg_len(a:)>=x.len and dg_at(s: b, i: as_u32(a), v: x)
+
+fn gv_ends(b: Slice[u8], a: u64, x: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return dg_len(a:)>=x.len and dg_at(s: b, i: gv_end(a:)-x.len, v: x)
+
+fn gv_prefix(b: Slice[u8], a: u64, x: u64) -> bool:
+	facets no_gc, fuel
+	if dg_len(a: x)>dg_len(a:): return false
+	return gv_same(b:, a: gv_view(lo: as_u32(a), hi: as_u32(a)+dg_len(a: x)), z: x)
+
+fn gv_suffix(b: Slice[u8], a: u64, x: u64) -> bool:
+	facets no_gc, fuel
+	if dg_len(a: x)>dg_len(a:): return false
+	return gv_same(b:, a: gv_view(lo: gv_end(a:)-dg_len(a: x), hi: gv_end(a:)), z: x)
+
+fn gv_find(b: Slice[u8], a: u64, x: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let hi=gv_end(a:)
+	if dg_len(a:)<x.len: return hi
+	for j in as_u32(a)..<hi-x.len+1:
+		if dg_at(s: b, i: j, v: x): return j
+	return hi
+
+fn gv_last(b: Slice[u8], a: u64, x: u8) -> u32:
+	facets no_gc, fuel
+	var i=gv_end(a:)
+	while i>as_u32(a):
+		i-=1
+		if b[i]==x: return i
+	return gv_end(a:)
+
+fn gv_ws(b: Slice[u8], i: u32, hi: u32) -> u32:
+	facets no_gc, fuel
+	let c=b[i]
+	if c==32 or c>=9 and c<=13: return 1
+	if c==194 and hi-i>=2 and (b[i+1]==133 or b[i+1]==160): return 2
+	if hi-i<3: return 0
+	if c==225 and b[i+1]==154 and b[i+2]==128: return 3
+	if c==227 and b[i+1]==128 and b[i+2]==128: return 3
+	if c==226:
+		let z=b[i+2]
+		if b[i+1]==128 and (z>=128 and z<=138 or z==168 or z==169 or z==175): return 3
+		if b[i+1]==129 and z==159: return 3
+	return 0
+
+fn gv_trim_end(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	var i=gv_end(a:)
+	while i>as_u32(a):
+		var j=i-1
+		while j>as_u32(a) and (b[j]&192)==128:
+			j-=1
+		if gv_ws(b:, i: j, hi: i)==0: break
+		i=j
+	return gv_view(lo: as_u32(a), hi: i)
+
+fn gv_trim(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	var i=as_u32(a)
+	let hi=gv_end(a:)
+	while i<hi:
+		let n=gv_ws(b:, i:, hi:)
+		if n==0: break
+		i+=n
+	return gv_trim_end(b:, a: gv_view(lo: i, hi:))
+
+fn gv_append(edit p: DgState, edit b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let hi=gv_end(a:)
+	for i in as_u32(a)..<hi:
+		let x=b[i]
+		if not dg_save(edit p:, edit b:, x:): return false
+	return true
+
+fn gv_join2(edit p: DgState, edit b: Slice[u8], a: u64, z: u64) -> u64:
+	facets no_gc, fuel
+	let lo=p.used
+	if not gv_append(edit p:, edit b:, a:) or not gv_append(edit p:, edit b:, a: z): return 0
+	return gv_view(lo:, hi: p.used)
+
+fn gv_dec(edit p: DgState, edit b: Slice[u8], n: u32) -> u64:
+	facets no_gc, fuel
+	let lo=p.used
+	var x=n
+	var scale: u32=1
+	while x/scale>=10:
+		scale=scale*10
+	while scale>0:
+		if not dg_save(edit p:, edit b:, x: as_u8(48+x/scale)): return 0
+		x=x%scale
+		scale=scale/10
+	return gv_view(lo:, hi: p.used)
+
+fn gv_node(edit p: DgState, edit t: Slice[u64], parent: u32, kind: u64, val: u64) -> u32:
+	facets no_gc, fuel
+	return dg_add(edit p:, edit t:, parent:, key: 0, kind:, val:)
+
+fn gv_field(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key: Slice[u8], kind: u64, val: u64) -> u32:
+	facets no_gc, fuel
+	return dg_append(edit p:, edit t:, edit b:, n:, key:, kind:, val:)
+
+fn gv_put(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	return gv_field(edit p:, edit t:, edit b:, n:, key:, kind: 1, val: a)
+
+fn gv_get(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return dg_get(t:, b:, n:, key:)
+
+fn gv_val(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return dg_val(t:, b:, n:, key:)
+
+fn gv_first(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	return dg_first(t:, n:)
+
+fn gv_next(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	return dg_next(t:, n:)
+
+fn gv_count(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	var i=gv_first(t:, n:)
+	var size: u32=0
+	while i!=0:
+		size+=1
+		i=gv_next(t:, n: i)
+	return size
+
+fn gv_contains(t: Slice[u64], b: Slice[u8], n: u32, a: u64) -> bool:
+	facets no_gc, fuel
+	var i=gv_first(t:, n:)
+	while i!=0:
+		if gv_same(b:, a: t[i+2], z: a): return true
+		i=gv_next(t:, n: i)
+	return false
+
+fn gv_split(edit p: DgState, edit t: Slice[u64], b: Slice[u8], n: u32, a: u64, x: Slice[u8], clean: bool) -> bool:
+	facets no_gc, fuel
+	var lo=as_u32(a)
+	let hi=gv_end(a:)
+	while lo<=hi:
+		let stop=gv_find(b:, a: gv_view(lo:, hi:), x:)
+		var item=gv_view(lo:, hi: stop)
+		if clean: item=gv_trim(b:, a: item)
+		if gv_node(edit p:, edit t:, parent: n, kind: 1, val: item)==0: return false
+		if stop==hi: break
+		lo=stop+x.len
+	return true
+
+// Insertion sort over sibling links. Equal keys keep their source order.
+fn gv_sort(edit t: Slice[u64], b: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	var i=gv_first(t:, n:)
+	t[n+3]=0
+	t[n+4]=0
+	while i!=0:
+		let after=gv_next(t:, n: i)
+		let tail=as_u32(t[n+4])
+		var link=n+3
+		if tail!=0 and dg_cmp(b:, a: t[tail+2], z: t[i+2])!=2: link=tail+5
+		while t[link]!=0:
+			let j=as_u32(t[link])
+			if dg_cmp(b:, a: t[j+2], z: t[i+2])==2: break
+			link=j+5
+		t[i+5]=t[link]
+		if t[link]==0: t[n+4]=as_u64(i)
+		t[link]=as_u64(i)
+		i=after
+	return true
+
+// A frame lives in a detached node. Words 0,1,2,6,7 hold operation,
+// phase, path, caller and input. Only K writes the continuation.
+fn gv_push(edit p: DgState, edit t: Slice[u64], op: u32, path: u64, arg: u32) -> u32:
+	facets no_gc, fuel
+	let f=gv_node(edit p:, edit t:, parent: 0, kind: as_u64(op), val: path)
+	if f!=0:
+		t[f+6]=t[9]
+		t[f+7]=as_u64(arg)
+		t[9]=as_u64(f)
+	return f
+
+fn gv_done(edit t: Slice[u64], f: u32, result: u32) -> u32:
+	facets no_gc, fuel
+	t[9]=t[f+6]
+	t[13]=as_u64(result)
+	return 0
+
+fn gv_ask(edit t: Slice[u64], f: u32, stage: u32, op: u32, path: u64) -> u32:
+	facets no_gc, fuel
+	t[f+1]=as_u64(stage)
+	t[10]=as_u64(op)
+	t[11]=path
+	return op
+
+fn gv_arg(t: Slice[u64], f: u32) -> u32:
+	facets no_gc, fuel
+	return as_u32(t[f+7])
+
+fn gv_result(t: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return as_u32(t[13])
+
+fn gv_input(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let root=p.free
+	p.i=0
+	if not dg_utf(s:) or not dg_value(edit p:, edit t:, edit b:, s:, parent: 0, key: 0, json: true): return 0
+	if dg_space(edit p:, s:, json: true, lines: true): return 0
+	return root
+
+fn gv_lossy(edit p: DgState, edit b: Slice[u8], s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let start=p.used
+	var i: u32=0
+	while i<s.len:
+		let n=dg_width(s:, i:)
+		if n==0:
+			let wrote209=gv_str(edit p:, edit b:, v: b"\xef\xbf\xbd")
+			i+=1
+		else:
+			for j in 0..<n:
+				if not dg_save(edit p:, edit b:, x: s[i+j]): return 0
+			i+=n
+	return gv_view(lo: start, hi: p.used)
+
+fn gv_copy_tree(edit p: DgState, edit t: Slice[u64], src: u32, parent: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	let root=gv_node(edit p:, edit t:, parent:, kind: t[src], val: t[src+2])
+	if root==0: return 0
+	t[root+1]=key
+	var a=src
+	var z=root
+	while true:
+		if gv_first(t:, n: a)!=0:
+			a=gv_first(t:, n: a)
+		else:
+			while a!=src and gv_next(t:, n: a)==0:
+				a=as_u32(t[a+6])
+				z=as_u32(t[z+6])
+			if a==src: break
+			a=gv_next(t:, n: a)
+			z=as_u32(t[z+6])
+		z=gv_node(edit p:, edit t:, parent: z, kind: t[a], val: t[a+2])
+		if z==0: return 0
+		t[z+1]=t[a+1]
+	return root
+
+fn gv_clone_field(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], src: u32, dest: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let child=gv_get(t:, b:, n: src, key:)
+	return gv_copy_tree(edit p:, edit t:, src: child, parent: dest, key: t[child+1])
+
+fn gv_tail_name(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	let slash=gv_last(b:, a:, x: 47)
+	if slash==gv_end(a:): return a
+	return gv_view(lo: slash+1, hi: gv_end(a:))
+
+fn gv_path_join(edit p: DgState, edit b: Slice[u8], a: u64, z: u64) -> u64:
+	facets no_gc, fuel
+	if dg_len(a:)==0 or gv_starts(b:, a: z, x: b"/"): return z
+	if gv_ends(b:, a:, x: b"/"): return gv_join2(edit p:, edit b:, a: a, z: z)
+	return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: a, z: gv_str(edit p:, edit b:, v: b"/")), z: z)
+
+fn gv_directory(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// Directory completions are [kind, name] pairs in enumeration order.
+	let list=gv_input(edit p:, edit t:, edit b:, s:)
+	var i=gv_first(t:, n: list)
+	while i!=0:
+		let kind=gv_first(t:, n: i)
+		t[i+7]=t[kind+2]
+		t[i+2]=t[gv_next(t:, n: kind)+2]
+		i=gv_next(t:, n: i)
+	return list
+
+// diag visitor extended to boolean fields.
+fn gv_json(t: Slice[u64], b: Slice[u8], root: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=root
+	while not w.full:
+		if n!=root:
+			let par=as_u32(t[n+6])
+			if t[par]==4:
+				let ok8274=dg_quote(edit w:, edit dst:, b:, a: t[n+1])
+				let ok8322=dg_put(edit w:, edit dst:, v: b":")
+		let kind=t[n]
+		if kind==1:
+			let ok8392=dg_quote(edit w:, edit dst:, b:, a: t[n+2])
+		else if kind==2:
+			let ok8458=dg_number(edit w:, edit dst:, high: 0, low: t[n+2])
+		else if kind==7:
+			let wrote278=dg_write(edit w:, edit dst:, b:, a: t[n+2])
+		else if kind==6:
+			if t[n+2]==0: let wrote280=dg_put(edit w:, edit dst:, v: b"false")
+			else: let wrote281=dg_put(edit w:, edit dst:, v: b"true")
+		else if kind==5:
+			let ok8532=dg_put(edit w:, edit dst:, v: b"null")
+		else:
+			if kind==4:
+				let ok8597=dg_put(edit w:, edit dst:, v: b"{")
+			else:
+				let ok8646=dg_put(edit w:, edit dst:, v: b"[")
+			if t[n+3]!=0:
+				n=dg_first(t:, n:)
+				continue
+		while true:
+			if t[n]==4:
+				let ok8768=dg_put(edit w:, edit dst:, v: b"}")
+			if t[n]==3:
+				let ok8823=dg_put(edit w:, edit dst:, v: b"]")
+			if n==root: return not w.full
+			if t[n+5]!=0:
+				let ok8913=dg_put(edit w:, edit dst:, v: b",")
+				n=dg_next(t:, n:)
+				break
+			n=as_u32(t[n+6])
+	return false
+

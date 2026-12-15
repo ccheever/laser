@@ -45,7 +45,7 @@ def between(text, start, stop):
 
 
 lib = source('lib')
-prefix = lib[:lib.index("impl Value<'_>")].replace('#![forbid(unsafe_code)]', '')
+prefix = lib[:lib.index("impl Value<'_>")].replace('#![forbid(unsafe_code)]', '#![deny(unsafe_code)]')
 prefix = prefix.replace('    Compare, Form, Instruction, Type,', '    Form,')
 # The only unsafe code is the compiler-generated FFI module.
 prefix = prefix.replace(", MAX_STACK,", ",") + "\n#[cfg(test)] use form::Instruction;\n"
@@ -53,7 +53,7 @@ views = between(lib, '#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Hel
 views = views.replace(' && proposal.changed', '').replace('    changed: bool,','').replace('        changed: false,','')
 views = views[:views.index('                if !proposals')] + views[views.index('                let read = &self.reads[index]'):]
 default = between(lib, 'impl<Row: Copy> Default', 'struct Stack')
-(dest/'lib.rs').write_text(prefix + views + '}\n' + default + adapter('lib') +
+(dest/'lib.rs').write_text(prefix + views + '}\n' + default + adapter("transport") + adapter('lib') +
                            lib[lib.index('#[cfg(test)]\n#[path'):])
 form = source('form')
 consts = ''
@@ -71,7 +71,7 @@ fields += '''    pub fn iter(self) -> impl Iterator<Item=u32> + 'a {
 '''
 fields += between(form, 'impl fmt::Debug for Fields', '#[derive(Clone, Copy, Debug)]\nstruct Params')
 view = between(form, '    pub fn bytes(&self)', '/// Owned operation bytes')
-(dest/'form.rs').write_text(consts + types + fields + adapter("form") + view +
+(dest/'form.rs').write_text(consts + types + fields + adapter("form") + "impl<'a> Form<'a>{\n" + view +
                              form[form.index('#[cfg(test)]\n#[path'):])
 agent = source('agent')
 declarations = between(agent, '#[derive', 'fn insert_sorted') + between(agent,'#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]','    pub fn to_hex')

@@ -42,6 +42,7 @@ fn vector_write_geometry(r: Slice[u32],kind: u32,edit dst: Slice[u8],edit w: vec
 		let count=vector_word(r:,edit w:)
 		if count>65535:
 			w.err=30
+			w.size=as_u64(count)
 			return
 		let _=vector_emit(edit dst:,edit w:,v: count,n: 2)
 		let start=w.pos
@@ -104,6 +105,7 @@ fn vector_write_node(r: Slice[u32],edit dst: Slice[u8],edit w: vector_Writer) ->
 			bits=bits|8
 			if n>255:
 				w.err=29
+				w.size=as_u64(n)
 				return
 			if n!=0: bits=bits|16
 			if r[p+14+n]!=0x3f800000: bits=bits|64
@@ -143,8 +145,8 @@ fn vector_try_encode(r: Slice[u32],edit dst: Slice[u8]) -> u64:
 	let flags=r[0]
 	let nodes=r[2]
 	let rows=r[3]
-	if nodes>65535: return 25
-	if rows>65535: return 26
+	if nodes>65535: return (as_u64(nodes)<<32)|25
+	if rows>65535: return (as_u64(rows)<<32)|26
 	var w=vector_Writer(pos: 4,size: 0,err: 0)
 	let _=vector_emit(edit dst:,edit w:,v: flags,n: 1)
 	let _=vector_emit(edit dst:,edit w:,v: r[1],n: 1)
@@ -156,7 +158,7 @@ fn vector_try_encode(r: Slice[u32],edit dst: Slice[u8]) -> u64:
 			let _=vector_emit(edit dst:,edit w:,v:,n: 4)
 	if (flags&4)!=0:
 		let n=vector_word(r:,edit w:)
-		if n>65535: return 27
+		if n>65535: return (as_u64(n)<<32)|27
 		let _=vector_emit(edit dst:,edit w:,v: n,n: 2)
 		for i in 0..<n:
 			let v=vector_word(r:,edit w:)
@@ -167,6 +169,7 @@ fn vector_try_encode(r: Slice[u32],edit dst: Slice[u8]) -> u64:
 			if not vector_utf8(dst.tail(start).take(n)): return 11
 	for i in 0..<nodes:
 		let _=vector_write_node(r:,edit dst:,edit w:)
+		if w.err==29 or w.err==30: return (w.size<<32)|as_u64(w.err)
 		if w.err!=0: return as_u64(w.err)
 	for i in 0..<rows:
 		let site=vector_word(r:,edit w:)
@@ -177,3 +180,36 @@ fn vector_try_encode(r: Slice[u32],edit dst: Slice[u8]) -> u64:
 	if w.size>4294967295: return 31
 	if w.size>as_u64(dst.len): return (w.size<<32)|23
 	return w.size<<32
+
+fn vector_decimal(edit dst: Slice[u8],pos,v: u32) -> u32:
+	facets no_gc, fuel
+	var divisor=1
+	while v/divisor>=10:
+		divisor=divisor*10
+	var at=pos
+	while divisor!=0:
+		if at>=dst.len: return 0
+		dst[at]=as_u8(48+((v/divisor)%10))
+		at+=1
+		divisor=divisor/10
+	return at
+
+@export_abi
+fn vector_encode_error(result: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=as_u32(result)
+	if code==28: return vector_copy(edit dst:,pos: 0,s: b"node parent 0xffff collides with the root sentinel; simplify the svg to at most 65,535 nodes")
+	if code==31: return vector_copy(edit dst:,pos: 0,s: b"encoded record exceeds u32::MAX bytes; simplify the svg")
+	var at=0
+	if code==25 or code==26: at=vector_copy(edit dst:,pos: 0,s: b"record has ")
+	if code==27: at=vector_copy(edit dst:,pos: 0,s: b"accessible label is ")
+	if code==29: at=vector_copy(edit dst:,pos: 0,s: b"stroke-dasharray has ")
+	if code==30: at=vector_copy(edit dst:,pos: 0,s: b"path has ")
+	if at==0: return 0
+	at=vector_decimal(edit dst:,pos: at,v: as_u32(result>>32))
+	if at==0: return 0
+	if code==25: return vector_copy(edit dst:,pos: at,s: b" nodes (limit 65535); simplify the svg to at most 65,535 nodes")
+	if code==26: return vector_copy(edit dst:,pos: at,s: b" dynamic paint rows (limit 65535); reduce state-bound paints to at most 65,535")
+	if code==27: return vector_copy(edit dst:,pos: at,s: b" bytes (limit 65535); shorten the svg aria-label to at most 65,535 UTF-8 bytes")
+	if code==29: return vector_copy(edit dst:,pos: at,s: b" entries (limit 255); shorten the dash list to at most 255 entries")
+	return vector_copy(edit dst:,pos: at,s: b" segments (limit 65535); simplify or split the path to at most 65,535 segments")
