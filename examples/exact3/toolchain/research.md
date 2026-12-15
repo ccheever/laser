@@ -1487,3 +1487,10 @@ assignment or the exact passed-status literal. Both still produce the
 original edits. The component writer also has a private round trip at
 the longest spelling, debug-symbols, which caught three sampled changes
 missed by the payload-only replay.
+
+The first publisher overlay placed LegInput after the qualification
+test module. The Rust tests passed but the independent case collector
+rejected the modified file suffix with `changed tests in qualification`.
+The overlay now puts the helper before impl Hourly. All 8,767 bytes
+from the test marker to the end of the file match the pin. The audit
+still compares the full suffix.

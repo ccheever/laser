@@ -58,7 +58,10 @@ def install_publish(base,replace):
     file=src/'qualification.rs'
     s=replace(file.read_text(),'hex','    crate::xtc::xtc_qualify_hex(value.as_bytes(),len as u64).unwrap()')
     s=replace(s,'passed_legs','        LegInput::new(self).collect()')
-    file.write_text(s+'\n'+Path(__file__).with_name('legs_driver.rs').read_text())
+    # Keep the entire test module, including the end of the file, byte-identical.
+    start=s.index('impl Hourly {')
+    driver=Path(__file__).with_name('legs_driver.rs').read_text()
+    file.write_text(s[:start]+driver+'\n'+s[start:])
     file=src/'trust_ledger.rs'
     s=file.read_text()
     i=s.index('            if prev.domain != next.domain')
