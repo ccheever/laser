@@ -33,3 +33,18 @@ pub fn test_gp_empty_contour() -> bool:
 	var credit: FixedArray[u64,1]=fixed_new()
 	src[6]=0x3f800000
 	return gp_stroke(src: src.as_slice(),edit credit: credit.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+pub fn test_gp_underflow_miter() -> bool:
+	facets no_gc, fuel
+	var line: Arena[gp_P]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var left: u64=32
+	let t=gp_translate(x: gp_zero,y: gp_zero)
+	if not line.push(gp_P(x: -gp_one,y: -gp_one)): return false
+	if not line.push(gp_P(x: gp_zero,y: gp_zero)): return false
+	if not line.push(gp_P(x: -gp_one,y: f32_from_bits(0xbf800080))): return false
+	// Both components of the summed normals are nonzero, but the
+	// squared length rounds to zero. The join must stay triangular.
+	if not gp_expand(line:,closed: false,t:,half: f32_from_bits(0x1e3ce508),cap: 0,join: 0,miter: f32_from_bits(0x7f800000),edit left:,edit pts:,edit cs:): return false
+	return pts.len==11 and cs.len==3

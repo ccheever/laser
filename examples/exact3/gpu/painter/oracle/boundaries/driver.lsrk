@@ -55,3 +55,13 @@ pub fn test_gp_merged_full_slab() -> bool:
 	row[0]=5
 	row[1]=9
 	return not gp_request(record_words: row.as_slice().take(11),closed: false,edit dst: dst.as_mut_slice())
+
+pub fn test_gp_extreme_sample() -> bool:
+	facets no_gc, fuel
+	var color: FixedArray[u32,4]=fixed_new()
+	let alpha: f32=1.0
+	color[0]=1
+	if not gp_sample(x: 0,y: 0,origin_x: 0,origin_y: -4294967295,width: 1,alpha:,pixels: b"a",edit color: color.as_mut_slice()): return false
+	if color[0]!=0: return false
+	if gp_sample(x: 0,y: 0,origin_x: 0,origin_y: -4294967296,width: 1,alpha:,pixels: b"a",edit color: color.as_mut_slice()): return false
+	return not gp_sample(x: 0,y: 0,origin_x: -4294967295,origin_y: 0,width: 4294967295,alpha:,pixels: b"a",edit color: color.as_mut_slice())
