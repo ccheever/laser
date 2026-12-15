@@ -29,6 +29,23 @@ fn mkdir(dir: &File, s: &str, mode: u32) -> io::Result<()> {
     let name = c(s)?;
     check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), mode) })
 }
+fn directory(dir: &File, part: &str, create: bool, mode: u32) -> io::Result<File> {
+    let mut event = efs_directory_step(0, 0, create).unwrap();
+    loop {
+        let response = match event {
+            1 => mkdir(dir, part, mode).map(|_| None),
+            2 => at(dir, part, libc::O_DIRECTORY, 0).map(Some),
+            _ => unreachable!(),
+        };
+        let status = response.as_ref().err().map_or(0, |e| code(e).max(1));
+        event = efs_directory_step(event, status, create).unwrap();
+        match event {
+            0 => return Ok(response?.unwrap()),
+            3 => return Err(response.unwrap_err()),
+            _ => {}
+        }
+    }
+}
 pub(crate) fn walk(dir: File, path: &str, cursor: u32, create: bool) -> io::Result<Parent> {
     walk_mode(dir, path, cursor, create, 0o700)
 }
@@ -49,14 +66,7 @@ pub(crate) fn walk_mode(
         if span >> 63 != 0 {
             return Ok(Parent(dir, part.into()));
         }
-        if create {
-            if let Err(e) = mkdir(&dir, part, mode) {
-                if e.kind() != io::ErrorKind::AlreadyExists {
-                    return Err(e);
-                }
-            }
-        }
-        dir = at(&dir, part, libc::O_DIRECTORY, 0)?;
+        dir = directory(&dir, part, create, mode)?;
         cursor = end;
     }
 }
@@ -195,12 +205,21 @@ fn collect_names(entries: std::fs::ReadDir, limit: u64) -> Answer<FsResult> {
     let mut used = 0;
     for entry in entries {
         let name = entry?.file_name().to_string_lossy().into_owned();
-        used = efs_name_budget(used, limit, name.as_bytes()).unwrap();
+        let i = starts.len() - 1;
+        starts.push(0);
+        data.resize(data.len() + name.len(), 0);
+        used = efs_append_name(
+            &mut starts,
+            &mut data,
+            i as u32,
+            used,
+            limit,
+            name.as_bytes(),
+        )
+        .unwrap();
         if used == u64::MAX {
             return Err(error(12, ""));
         }
-        data.extend(name.as_bytes());
-        starts.push(data.len() as u32);
     }
     let mut order = vec![0; starts.len() - 1];
     if !efs_sort_names(&mut order, &starts, &data).unwrap() {
@@ -248,12 +267,42 @@ pub(crate) fn execute(
     let mut target = None;
     let mut result = FsResult::Done;
     let limit = ctx.limits.bytes as u64;
-    let arg = || {
-        let span = efs_argument(data).unwrap();
-        if span == u64::MAX {
-            return Err(error(8, "invalid argument"));
+    match efs_leaf_check(op, doc, !source.1.is_empty(), ctx.locks.is_some(), data).unwrap() {
+        0 => {}
+        1 => {
+            let m = std::fs::symlink_metadata(source.entry());
+            let k = m.as_ref().map_or(0, kind);
+            let e = m
+                .as_ref()
+                .err()
+                .map_or(0, |e| if code(e) == 0 { 10 } else { code(e) });
+            let check = efs_doc_atomic(k, e).unwrap();
+            if check != 0 {
+                return Err(guest(check - 100, path));
+            }
         }
-        Ok(std::str::from_utf8(&data[span as u32 as usize..(span >> 32) as usize]).unwrap())
+        7 => return Err(error(7, "filesystem: flock requires a session LockTable")),
+        8 => {
+            return Err(error(
+                8,
+                if op == 14 {
+                    "filesystem: chmod needs a mode"
+                } else {
+                    "filesystem: access needs a mode"
+                },
+            ))
+        }
+        _ => {
+            return Err(error(
+                9,
+                "filesystem: operation needs a path below the app root",
+            ))
+        }
+    }
+    let text = String::from_utf8_lossy(if op == 15 || op == 16 { data } else { b"" });
+    let arg = || -> Answer<&str> {
+        let span = efs_argument(text.as_bytes()).unwrap();
+        Ok(&text[span as u32 as usize..(span >> 32) as usize])
     };
     let failed = |e: io::Error| {
         if doc {
@@ -278,7 +327,7 @@ pub(crate) fn execute(
                         &source.0,
                         source.leaf()?,
                         flags,
-                        if doc { 0o666 } else { 0o600 },
+                        efs_open_mode(op, doc).unwrap(),
                     )
                     .map_err(failed)?,
                 );
@@ -293,8 +342,10 @@ pub(crate) fn execute(
                 )
             }
             8 => {
-                result =
-                    FsResult::Text(digest(file.take().unwrap(), arg()?).map_err(FsError::failed)?)
+                result = FsResult::Text(
+                    digest(file.take().unwrap(), arg()?)
+                        .map_err(|e| error(9, format!("filesystem: {e}")))?,
+                )
             }
             9 => result = stat(meta.as_ref().unwrap(), doc, false),
             10 => AtomicTarget(Parent(source.0.try_clone()?, source.leaf()?.into())).write(data)?,
@@ -347,12 +398,8 @@ pub(crate) fn execute(
             17 => result = names(source, limit)?,
             18 => {
                 if !source.1.is_empty() {
-                    if let Err(e) = mkdir(&source.0, &source.1, if doc { 0o777 } else { 0o700 }) {
-                        if e.kind() != io::ErrorKind::AlreadyExists {
-                            return Err(e.into());
-                        }
-                    }
-                    at(&source.0, &source.1, libc::O_DIRECTORY, 0)?;
+                    directory(&source.0, &source.1, true, efs_open_mode(5, doc).unwrap())
+                        .map_err(failed)?;
                 }
             }
             19 => {
@@ -414,10 +461,21 @@ pub(crate) fn execute(
             }
             25 => {
                 let name = c(source.leaf()?)?;
-                let link = c(arg()?)?;
+                let link = c(arg()?).map_err(|_| error(9, "filesystem: a NUL in a link target"))?;
                 check(unsafe {
                     libc::symlinkat(link.as_ptr(), source.0.as_raw_fd(), name.as_ptr())
                 })?;
+            }
+            103 if doc => return Err(guest(4, path)),
+            103 => {
+                return Err(error(
+                    3,
+                    format!(
+                        "filesystem: {} needs a regular file: {}",
+                        if op == 9 { "copy" } else { "read" },
+                        io::Error::from_raw_os_error(libc::EISDIR)
+                    ),
+                ))
             }
             n if n >= 100 => return Err(error(n - 100, path)),
             _ => return Err(error(7, "unsupported host request")),
@@ -443,53 +501,78 @@ fn batch(dir: &File) -> io::Result<Vec<CString>> {
         .collect()
 }
 fn remove_entry(parent: &File, leaf: &CString) -> Answer<bool> {
-    let mut frame = [0; 4];
-    let mut dir = None;
-    let mut entries = Vec::new();
+    // K owns the stack pointer and batch cursor. Each frame borrows a
+    // kernel descriptor and the current readdir batch from this table.
+    type Handles = (Option<File>, Vec<CString>);
+    let mut handles: Vec<Handles> = vec![(None, Vec::new())];
+    let mut stack = vec![0u32; 7];
     let mut event = 0;
     loop {
-        let mut err = 0;
+        let d = stack[0] as usize;
         let mut count = 0;
-        let mut changed = false;
         let mut same = false;
-        match event {
-            0 => {}
-            1 => {
-                // Retain the same no-follow directory descriptor for every
-                // batch until K issues unlinkat on its parent.
-                let fd = unsafe {
-                    libc::openat(
-                        parent.as_raw_fd(),
-                        leaf.as_ptr(),
-                        libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-                    )
-                };
-                if fd < 0 {
-                    err = efs_io_error(code(&io::Error::last_os_error())).unwrap()
-                } else {
-                    dir = Some(unsafe { File::from_raw_fd(fd) })
+        let result: io::Result<()> = (|| {
+            match event {
+                0 => {}
+                1 | 4 | 5 => {
+                    let (p, name) = if d == 0 {
+                        (parent, leaf)
+                    } else {
+                        let prev = &handles[d - 1];
+                        (
+                            prev.0.as_ref().unwrap(),
+                            &prev.1[stack[3 + (d - 1) * 4 + 2] as usize],
+                        )
+                    };
+                    if event == 1 {
+                        // Both handles stay live through this no-follow call.
+                        let fd = unsafe {
+                            libc::openat(
+                                p.as_raw_fd(),
+                                name.as_ptr(),
+                                libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                            )
+                        };
+                        check(fd)?;
+                        handles[d].0 = Some(unsafe { File::from_raw_fd(fd) });
+                    } else {
+                        let flags = if event == 4 { libc::AT_REMOVEDIR } else { 0 };
+                        check(unsafe { libc::unlinkat(p.as_raw_fd(), name.as_ptr(), flags) })?;
+                    }
                 }
+                2 | 6 => {
+                    let entries = batch(handles[d].0.as_ref().unwrap())?;
+                    count = entries.len() as u32;
+                    if event == 6 {
+                        same = entries == handles[d].1
+                    } else {
+                        handles[d].1 = entries
+                    }
+                }
+                11 => {
+                    stack.resize(3 + 4 * (d + 2), 0);
+                    handles.push((None, Vec::new()));
+                }
+                12 => {
+                    drop(handles.pop());
+                }
+                _ => unreachable!(),
             }
-            2 => {
-                entries = batch(dir.as_ref().unwrap())?;
-                count = entries.len() as u32;
-            }
-            3 => changed = remove_entry(dir.as_ref().unwrap(), &entries[frame[2] as usize])?,
-            4 | 5 => {
-                let flags = if event == 4 { libc::AT_REMOVEDIR } else { 0 };
-                check(unsafe { libc::unlinkat(parent.as_raw_fd(), leaf.as_ptr(), flags) })?;
-            }
-            6 => {
-                let next = batch(dir.as_ref().unwrap())?;
-                count = next.len() as u32;
-                same = next == entries;
-            }
+            Ok(())
+        })();
+        let err = result
+            .as_ref()
+            .err()
+            .map_or(0, |e| efs_io_error(code(e)).unwrap());
+        event = efs_remove_drive(&mut stack, event, err, count, same).unwrap();
+        match event {
             7 => return Ok(true),
             8 => return Ok(false),
             9 => return Err(io::Error::from_raw_os_error(libc::ENOTEMPTY).into()),
-            _ => return Err(error(9, "invalid removal request")),
+            10 => return Err(error(9, "invalid removal request")),
+            n if n >= 100 => return Err(result.unwrap_err().into()),
+            _ => {}
         }
-        event = efs_remove_step(&mut frame, event, err, count, changed, same).unwrap();
     }
 }
 

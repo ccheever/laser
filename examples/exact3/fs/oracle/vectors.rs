@@ -62,6 +62,7 @@ fn main() {
     grant::failures();
     policy::lease_table();
     paths::guard_rows();
+    paths::unix_cases();
 }
 
 #[cfg(not(bench))]

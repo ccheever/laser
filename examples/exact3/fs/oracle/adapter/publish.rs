@@ -4,6 +4,11 @@ pub struct AppDirectories {
     pub(crate) roots: Arc<Vec<Option<File>>>,
     paths: Arc<Vec<PathBuf>>,
 }
+pub(crate) fn app_error(p: &str) -> FsError {
+    let mut detail = [0; 96];
+    let n = efs_app_error(p.as_bytes(), &mut detail).unwrap();
+    error(6, std::str::from_utf8(&detail[..n as usize]).unwrap())
+}
 impl AppDirectories {
     pub fn new(a: impl AsRef<Path>, b: impl AsRef<Path>, c: impl AsRef<Path>) -> Answer<Self> {
         Self::open([a.as_ref(), b.as_ref(), c.as_ref()], false)
@@ -44,21 +49,25 @@ impl AppDirectories {
     pub(crate) fn root(&self, p: &str) -> Answer<File> {
         let index = efs_app_root(p.as_bytes(), false).unwrap();
         if index == 0 {
-            return Err(error(6, p));
+            return Err(app_error(p));
         }
         Ok(self.roots[index as usize - 1]
             .as_ref()
-            .ok_or_else(|| error(2, p))?
+            .ok_or_else(|| io::Error::from_raw_os_error(libc::ENOENT))?
             .try_clone()?)
     }
     fn checked(&self, g: &GrantSet, p: &str, mask: u32) -> Answer<Parent> {
         let status = efs_single(p.as_bytes(), permissions(g, p), mask).unwrap();
+        if status == 6 {
+            return Err(app_error(p));
+        }
         if status != 0 {
             return Err(error(status, p));
         }
         let par = walk(self.root(p)?, p, efs_offset(p.as_bytes()).unwrap(), false)?;
         if mask != 1 {
-            par.leaf()?;
+            par.leaf()
+                .map_err(|_| error(9, "filesystem: operation needs a path below the app root"))?;
         }
         Ok(par)
     }
@@ -340,9 +349,11 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
         Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
         Err(e) => return Err(e.into()),
     };
-    let status = efs_sqlite(a.dev(), a.ino(), b.dev(), b.ino(), leaf).unwrap();
-    if status != 0 {
-        return Err(error(status, p));
+    match efs_sqlite(a.dev(), a.ino(), b.dev(), b.ino(), leaf).unwrap() {
+        0 => {}
+        6 => return Err(error(6, "filesystem: app directory was replaced")),
+        _ if leaf == 3 => return Err(io::Error::from_raw_os_error(libc::ELOOP).into()),
+        _ => return Err(error(9, "filesystem: database is not a regular file")),
     }
     Ok(physical)
 }

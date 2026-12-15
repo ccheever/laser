@@ -96,20 +96,22 @@ fn efs_seeded_case(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u3
 
 fn efs_tree_case(count: u32,missing: bool) -> bool:
 	facets no_gc, fuel
-	var frame: FixedArray[u32,4]=fixed_new()
+	var stack: FixedArray[u32,11]=fixed_new()
 	var event: u32=0
 	var batches: u32=0
 	var visits: u32=0
-	for i in 0..<32:
+	for i in 0..<64:
 		var err: u32=0
 		var n: u32=0
 		if event==1 and missing: err=2
+		if event==1 and stack[0]!=0: err=9
 		if event==2:
 			if batches==0: n=count
 			batches+=1
-		if event==3: visits+=1
+		if event==11: visits+=1
+		if event==6: return false
 		if event==4 and (visits!=count or batches!=2): return false
-		let next=efs_remove_step(edit frame: frame.as_mut_slice(),event:,err:,count: n,changed: true,same: false)
+		let next=efs_remove_drive(edit stack: stack.as_mut_slice(),event:,err:,count: n,same: false)
 		if next==8: return missing and visits==0
 		if next==7: return not missing and visits==count and event==4
 		event=next

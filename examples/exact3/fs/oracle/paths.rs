@@ -114,9 +114,11 @@ pub fn cases() {
 \tlet blob={}",
         bytes(blob.as_bytes())
     );
-    for (i, n) in offsets.iter().enumerate() {
-        println!("\tstarts[{i}]={n}");
+    println!("\tvar packed: FixedArray[u8,64]=fixed_new()\n\tvar charge: u64=0");
+    for (i, pair) in offsets.windows(2).enumerate() {
+        println!("\tcharge=efs_append_name(edit starts: starts.as_mut_slice(),edit data: packed.as_mut_slice(),i: {i},used: charge,limit: 100,name: {})\n\tif starts[{}]!={}: return false",bytes(&blob.as_bytes()[pair[0]..pair[1]]),i+1,pair[1]);
     }
+    println!("\tif not gr_eq(a: packed.as_slice().take(starts[6]),b: blob): return false");
     println!("\tif not efs_sort_names(edit order: order.as_mut_slice(),starts: starts.as_slice(),data: blob): return false");
     for (i, s) in names.iter().enumerate() {
         println!("\tif not gr_eq(a: blob.take(starts[order[{i}]+1]).tail(starts[order[{i}]]),b: {}): return false",bytes(s.as_bytes()));
@@ -220,4 +222,22 @@ pub fn guard_rows() {
         println!("\tif (efs_guard_lookup(rows: rows.as_slice(),text: text.as_slice(),role: b\"{key}\")==4)!={}: return false",refused[i]);
     }
     println!("\treturn rows[0]==4");
+}
+
+pub fn unix_cases() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = AppDirectories::new(dir.path(), dir.path(), dir.path()).unwrap();
+    let g = GrantSet::parse("fs.write app:/").unwrap();
+    for (i, p) in [
+        "/native",
+        "app:/unknown/test",
+        "app:/tmp/../x",
+        "app:/data/x\0",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let detail = d.prepare_atomic(&g, p).err().unwrap().to_string();
+        println!("pub fn test_efs_unix_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_app_error(path: {},edit dst: dst.as_mut_slice())\n\treturn gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(detail.as_bytes()));
+    }
 }

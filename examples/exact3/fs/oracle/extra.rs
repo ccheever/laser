@@ -16,6 +16,15 @@ fn main() {
         directories: Some(&dirs),
         ..FsContext::new(&grants)
     };
+    let tree = dir.path().join("tree");
+    let deep = tree.join("x/".repeat(72));
+    std::fs::create_dir_all(&deep).unwrap();
+    for i in 0..300 {
+        std::fs::write(deep.join(i.to_string()), b"x").unwrap();
+    }
+    run_with_context(&ctx, FsOp::Remove, "app:/data/tree", None, None).unwrap();
+    println!("removed deep tree {}", !tree.exists());
+    assert!(!tree.exists());
     for base in ["app:/cache", root] {
         let p = |s: &str| format!("{base}/{s}");
         let single =

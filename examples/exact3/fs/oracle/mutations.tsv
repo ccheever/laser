@@ -77,3 +77,6 @@ leased	missing leaf	relative.len==0 and op>=1	relative.len==0 and op>=2
 rows	deduplicate guard	if cmp==0: return at	if cmp==0: return 0
 rows	protect component	rows[at+3]=1	rows[at+3]=0
 rows	retain role	rows[j+4]=rows[j]	rows[j+4]=0
+tree	child progress	if next==7: stack[2]=1	if next==7: stack[2]=0
+unix	unknown app	b"filesystem: unknown app directory"	b"filesystem: unknown directory"
+sort	name arena	starts[i+1]=gr_put(edit dst: data,p: pos,s: name)	starts[i+1]=pos

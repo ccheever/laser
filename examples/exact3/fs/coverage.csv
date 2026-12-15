@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 fs/src/app_fs.rs,180,src,complete,2,app_fs.lsrk,Platform selector and stateless fallback including identity. Compared verbatim inactive module separately
 fs/src/app_fs_create.rs,112,src,complete,2,app_fs_create.lsrk,K owns indexed component walk exclusive open copy request atomic publication and cleanup
 fs/src/app_fs_publish.rs,57,src,complete,2,app_fs_publish.lsrk,Indexed source bytes and separate open stat sync rename recovery and diagnostic transitions
-fs/src/app_fs_unix.rs,1131,src,partial,2,app_fs_unix.lsrk + app_fs_create.lsrk,Linux descriptor actions staging and recursive batch removal. Host retains descriptors and recursive frames
+fs/src/app_fs_unix.rs,1131,src,complete,2,app_fs_unix.lsrk + app_fs_create.lsrk,K requests descriptor operations and manages names and removal stack. Linux host holds opaque handles and IO loans
 fs/src/app_fs_windows.rs,509,src,untouched,0,,Platform-specific Windows handles. No NT test host
 fs/src/documents.rs,417,src,complete,2,documents.lsrk,Indexed lease storage provider access target actions guest errors and location requests. Linux host holds opaque guard and descriptor
 fs/src/fs.rs,1023,src,partial,2,fs.lsrk,Direct requests admission normalization reach bounded reads and directory budgets. Host retains buffers and link walk loop
