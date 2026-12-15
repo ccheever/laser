@@ -13,3 +13,4 @@ subsumes
 parse
 json
 policy_parse
+resolve

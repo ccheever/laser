@@ -68,3 +68,10 @@ survived local classification, so four direct origin vectors now compare
 canonical spelling. The local JSON decoder supports ordered objects and
 duplicate replacement, depth limits, integer budgets and string escapes.
 Full serde_json syntax diagnostics and numeric edge cases are outstanding.
+
+The first integration passed 56 grant tests plus 80 unit and 3 seeded
+dependent tests. Only local, process, Windows paths, SHA and valid_name
+were redirected in that trial. Unredirected reference bodies in scratch
+receive no integration credit. Compiler update 1 permits plain record
+declarations but not these cross-file record signatures. All shared
+declarations are in types.lsrk, without duplication. The join remains.

@@ -1,0 +1,162 @@
+fn gr_count(j: Slice[u32],i: u32,mask: u32) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	var v=j[i+2]
+	while v!=0:
+		if mask==0 or (j[v+10]&mask)!=0: n+=1
+		v=j[v+3]
+	return n
+
+fn gr_in_list(j: Slice[u32],d: Slice[u8],i: u32,name: Slice[u8],default_app: bool) -> bool:
+	facets no_gc, fuel
+	if i==0: return default_app and gr_eq(a: name,b: b"app")
+	var v=j[i+2]
+	while v!=0:
+		if gr_value_eq(j:,d:,i: v,s: name): return true
+		v=j[v+3]
+	return false
+
+fn gr_newline(edit dst: Slice[u8],n: u32) -> u32:
+	facets no_gc, fuel
+	if n==0: return 0
+	return gr_put(edit dst:,p: n,s: b"\n")
+
+fn gr_check_packages(edit j: Slice[u32],d: Slice[u8],root,pkgs,hashes: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let app=gr_field(j:,d:,i: root,key: b"app")
+	let limits=gr_field(j:,d:,i: root,key: b"limits")
+	var n: u32=0
+	var pkg=j[pkgs+2]
+	while pkg!=0:
+		let name=d.tail(j[pkg+4]).take(j[pkg+5])
+		let h=gr_field(j:,d:,i: hashes,key: name)
+		if h==0:
+			n=gr_newline(edit dst:,n:)
+			n=gr_format(edit dst:,p: n,fmt: b"grants.json declares package `$` which is absent from the module graph",a: name,b: b"")
+		pkg=j[pkg+3]
+	pkg=j[pkgs+2]
+	while pkg!=0:
+		let name=d.tail(j[pkg+4]).take(j[pkg+5])
+		let g=gr_field(j:,d:,i: pkg,key: b"grants")
+		let h=gr_field(j:,d:,i: hashes,key: name)
+		if j[g+9]!=0:
+			if h!=0: j[h+10]=3
+			if not gr_set_covers(wr: rows,nr: rows.tail(j[g+8]),wc: j[app+9],nc: j[g+9],wt: t,nt: t):
+				n=gr_newline(edit dst:,n:)
+				n=gr_format(edit dst:,p: n,fmt: b"package `$` grants exceed `app` authority ceiling",a: name,b: b"")
+		let bounds=gr_field(j:,d:,i: pkg,key: b"limits")
+		var fam=j[limits+2]
+		while fam!=0:
+			let key=d.tail(j[fam+4]).take(j[fam+5])
+			let spec=gr_field(j:,d:,i: bounds,key:)
+			if spec!=0 and not gr_within(j:,d:,i: spec,ceiling: fam):
+				n=gr_newline(edit dst:,n:)
+				n=gr_format(edit dst:,p: n,fmt: b"package `$` limits.% exceed `app` limits ceiling",a: name,b: key)
+			fam=j[fam+3]
+		pkg=j[pkg+3]
+	return n
+
+// Importer and dependency reachability are deliberately independent.
+// Flags 1/2 are discovered, 4/8 mark completed visits.
+fn gr_closure(edit j: Slice[u32],d: Slice[u8],pkgs,hashes,edges: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=p
+	var more=true
+	while more:
+		more=false
+		var h=j[hashes+2]
+		while h!=0:
+			let name=d.tail(j[h+4]).take(j[h+5])
+			if (j[h+10]&5)==1:
+				j[h+10]=j[h+10]|4
+				let pkg=gr_field(j:,d:,i: pkgs,key: name)
+				let allow=gr_field(j:,d:,i: pkg,key: b"allowImporters")
+				var v=j[allow+2]
+				while v!=0:
+					let imp=d.tail(j[v+6]).take(j[v+7])
+					if not gr_eq(a: imp,b: b"app"):
+						let dep=gr_field(j:,d:,i: hashes,key: imp)
+						if dep==0:
+							n=gr_newline(edit dst:,n:)
+							n=gr_format(edit dst:,p: n,fmt: b"allowImporters on `$` names unknown package `%`",a: name,b: imp)
+						else:
+							if (j[dep+10]&1)==0:
+								j[dep+10]=j[dep+10]|1
+								more=true
+					v=j[v+3]
+			if (j[h+10]&10)==2:
+				j[h+10]=j[h+10]|8
+				let edge=gr_field(j:,d:,i: edges,key: name)
+				var v=j[edge+2]
+				while v!=0:
+					let imp=d.tail(j[v+6]).take(j[v+7])
+					let dep=gr_field(j:,d:,i: hashes,key: imp)
+					if dep!=0 and not gr_eq(a: imp,b: b"app") and (j[dep+10]&2)==0:
+						j[dep+10]=j[dep+10]|2
+						more=true
+					v=j[v+3]
+			h=j[h+3]
+	return n
+
+fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let pkgs=gr_field(j:,d:,i: root,key: b"packages")
+	let hashes=j[graph+2]
+	let edges=j[hashes+3]
+	if j[graph]!=2 or j[hashes]!=1 or j[edges]!=1 or j[edges+3]!=0: return gr_NONE
+	j[root+11]=graph
+	var edge=j[edges+2]
+	while edge!=0:
+		if j[edge]!=2: return gr_NONE
+		let sorted=gr_sort_values(edit j:,d:,i: edge)
+		edge=j[edge+3]
+	let start=gr_check_packages(edit j:,d:,root:,pkgs:,hashes:,rows:,t:,edit dst:)
+	var n=gr_closure(edit j:,d:,pkgs:,hashes:,edges:,edit dst:,p: start)
+	edge=j[edges+2]
+	while edge!=0:
+		let imp=d.tail(j[edge+4]).take(j[edge+5])
+		if not gr_eq(a: imp,b: b"app") and gr_field(j:,d:,i: hashes,key: imp)==0:
+			n=gr_newline(edit dst:,n:)
+			n=gr_format(edit dst:,p: n,fmt: b"module graph edge importer `$` is missing from graph.packages",a: imp,b: b"")
+		var v=j[edge+2]
+		while v!=0:
+			if j[v]!=3: return gr_NONE
+			let target=d.tail(j[v+6]).take(j[v+7])
+			let dep=gr_field(j:,d:,i: hashes,key: target)
+			if dep==0 and not gr_eq(a: target,b: b"app"):
+				n=gr_newline(edit dst:,n:)
+				n=gr_format(edit dst:,p: n,fmt: b"module graph edge target `$` is missing from graph.packages",a: target,b: b"")
+			if (j[dep+10]&1)!=0:
+				let pkg=gr_field(j:,d:,i: pkgs,key: target)
+				let allow=gr_field(j:,d:,i: pkg,key: b"allowImporters")
+				if not gr_in_list(j:,d:,i: allow,name: imp,default_app: true):
+					n=gr_newline(edit dst:,n:)
+					n=gr_format(edit dst:,p: n,fmt: b"unauthorized import edge `$` -> privileged package `%` (not listed in allowImporters)",a: imp,b: target)
+				else:
+					j[v+10]=1
+			v=j[v+3]
+		edge=j[edge+3]
+	var h=j[hashes+2]
+	while h!=0:
+		if j[h]!=3: return gr_NONE
+		if (j[h+10]&3)!=0 and j[h+7]==0:
+			let key=d.tail(j[h+4]).take(j[h+5])
+			n=gr_newline(edit dst:,n:)
+			n=gr_format(edit dst:,p: n,fmt: b"missing non-empty content integrity hash for covered package `$`",a: key,b: b"")
+		h=j[h+3]
+	return n
+
+fn gr_binding(j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t,principal,cap: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var g=gr_field(j:,d:,i: root,key: b"app")
+	if not gr_eq(a: principal,b: b"app"):
+		let pkg=gr_field(j:,d:,i: gr_field(j:,d:,i: root,key: b"packages"),key: principal)
+		g=gr_field(j:,d:,i: pkg,key: b"grants")
+	var buf: FixedArray[u8,80]=fixed_new()
+	let count=j[g+9]
+	for i in 0..<count:
+		let row=gr_get(rows: rows.tail(j[g+8]),i:)
+		let n=gr_specifier(g: row,t:,edit dst: buf.as_mut_slice())
+		if n<=buf.len and gr_eq(a: buf.as_slice().take(n),b: cap): return true
+	return false
+
