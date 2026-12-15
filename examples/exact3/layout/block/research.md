@@ -395,3 +395,23 @@ ETIMEDOUT` and `Gate exceeded its 60-second budget.` after the merge.
 I reran the four commands in COMPILER.md individually. The seven cap
 categories passed, caps.test passed 22/22, issue format passed and
 ref-check reported 271 LLP docs, 1,497 refs, 0 errors and 0 unchecked.
+
+## Checking inactive and default fields
+
+The orthogonal-space adapter previously sent only changed fields back
+to Rust. Six edits to defaults survived. The Rust encoder now checks the
+other fields against the full stock default. K sets an error bit on an
+unexpected constraint or stale payload. The adapter rejects that bit.
+All 1,729 recorded child spaces passed eleven batches. Mutating clearance,
+IDs, fixed dimensions, definiteness, the layout-root bit, BFC offset or
+fragmentainer was caught. The predicate that checks a columns container
+also has direct tests for FlowRoot and InlineBlock. Their earlier return
+from separate hid the effect of the predicate in the original sample.
+
+A shift of one byte in the authored percentage's high coefficient and
+one in the box-sizing tag survived. A private wire check puts distinct
+bytes on each side of the field boundary. Both changes now fail. A second
+private check exercises calculation window lengths of 7, 8, 39 and 40
+bytes, a 65-node table with a 64-node loan, distinct rebasing for the four
+sides and a missing ID. This verifies the private conversion to the API
+layout, including zero, negative zero and the smallest nonzero pixel bits.

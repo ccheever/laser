@@ -101,7 +101,7 @@ pinned source tree. The defaults use EXACT3_BASE for the source and a
 temporary directory for build output. Set LASER_CACHE_DIR and
 CARGO_TARGET_DIR to reuse build directories. Use a
 warm Cargo registry. The runner uses offline locked workspaces, Python 3,
-Rust, Clang, ar and Node. The native measurements use macOS time.
+Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report RSS in bytes.
 
 | Command | Scope |
 |---|---|
@@ -111,7 +111,7 @@ Rust, Clang, ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,342 source lines
+The differential, build and measurement harness under oracle has 1,349 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.
