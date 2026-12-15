@@ -96,9 +96,9 @@ pub fn test_ca_{i}() -> bool:
 tt=d/'tests.lsrk'
 tt.write_text(tt.read_text().expandtabs(2))
 msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
-two['private_tests']=3
+two['private_tests']=Path('oracle/refusal.lsrk').read_text().count('pub fn test_')
 two['vendor_tests']=src.count('pub fn test_')
-assert f'{len(cases)+3+two["vendor_tests"]}/{len(cases)+3+two["vendor_tests"]} passed' in msg
+assert f'{len(cases)+two["private_tests"]+two["vendor_tests"]}/{len(cases)+two["private_tests"]+two["vendor_tests"]} passed' in msg
 two['three_arm']=len(cases)
 mutations=[('routes!=0','routes==0'),('if i==task: return true','if i==task: return false'),('return w[root]!=0','return false'),('b"performanceNow"','b"clock"')]
 mutations.extend([("b\"analyze-send-twice\"","b\"dropped\""),("b\"analyze-send-assigned\"","b\"no-warning\"")])

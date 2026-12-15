@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 
-files='vendor/base/fields vendor/base/text vendor/base/number vendor/types/shared vendor/types/lead/url vendor/syntax/shared vendor/syntax/lex/text vendor/syntax/lex/lib vendor/syntax/lex/grammar_table tags tree walk basic events arity url vnext guards history properties clock gates candidate memo rereads sends chords windows shortcuts sets actions footprint frame values eval facts format suggestions payload advice view lib check entry'.split()
+files='vendor/base/fields vendor/base/text vendor/base/number vendor/types/shared vendor/types/lead/url vendor/syntax/shared vendor/syntax/lex/text vendor/syntax/lex/lib vendor/syntax/lex/grammar_table tags tree walk basic limits events arity url vnext guards history properties clock gates candidate memo rereads sends chords windows shortcuts sets actions footprint frame values eval facts format suggestions payload advice view lib check entry'.split()
 
 def join(root=Path.cwd()):
     # The syntax snapshot predates the signed -> is_signed label change.

@@ -31,7 +31,7 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
                 .iter()
                 .position(|&s| s == span)
                 .expect("missing span");
-            out.extend((index as u32).to_le_bytes());
+            out.extend(u32::try_from(index).unwrap().to_le_bytes());
             out.extend(msg.as_bytes());
             out.push(0);
         }
@@ -44,6 +44,7 @@ fn main() {
         return bench::bench();
     }
     extra::cases();
+    extra::malformed();
     footprints::cases();
     {
         use contract_syntax::Span;
@@ -280,11 +281,11 @@ fn main() {
     .chain((32u8..=126).flat_map(|c| [format!("{}", c as char), format!("Shift+{}", c as char)]))
     {
         let (mods, codes) = ca::chord_codes(&chord);
-        let mut bytes = (mods.len() as u32).to_le_bytes().to_vec();
+        let mut bytes = u32::try_from(mods.len()).unwrap().to_le_bytes().to_vec();
         for m in mods {
-            let a = (m.as_ptr() as usize - chord.as_ptr() as usize) as u32;
+            let a = u32::try_from(m.as_ptr() as usize - chord.as_ptr() as usize).unwrap();
             bytes.extend(a.to_le_bytes());
-            bytes.extend((a + m.len() as u32).to_le_bytes())
+            bytes.extend((a.checked_add(u32::try_from(m.len()).unwrap()).unwrap()).to_le_bytes())
         }
         for code in codes {
             bytes.extend(code.as_bytes());
