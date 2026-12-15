@@ -1,13 +1,9 @@
+from link import libraries
 import os,re,shutil,statistics,sys
 
 def bench(run,src,work,target,rust):
     names=['exact-canvas-painter','exact-canvas-painter-dash','exact-gpu-painter']
-    run(0,'cargo','build','--release','--offline','--locked',*[arg for name in names for arg in ('-p',name)],cwd=rust)
-    out=target/'release'
-    args=['-Ldependency='+str(d) for d in sorted({p.parent for p in out.rglob('*.rlib')})]
-    for name in names:
-        lib=name.replace('-','_')
-        args.extend(['--extern',lib+'='+str(out/('lib'+lib+'.rlib'))])
+    args=libraries(run,rust,names,release=True,rung=0)
     run(0,'rustc','--crate-name=dash_k','--crate-type=rlib','--edition=2021','-Copt-level=3','-Cpanic=abort',src/'oracle/adapter/binding.rs','-L',work,'-lstatic=unit')
     run(0,'rustc','--edition=2024','-Cpanic=abort','-Copt-level=3','-Ccodegen-units=1',
         '--extern','dash_k=libdash_k.rlib','-L',work,*args,src/'oracle/bench.rs','-o','bench')

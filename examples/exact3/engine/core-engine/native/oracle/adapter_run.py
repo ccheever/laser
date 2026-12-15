@@ -39,13 +39,16 @@ def diagnostic(results):
         example.unlink(missing_ok=True)
         shutil.copy(original/fixture, root/fixture)
 
-def integrate():
+def integrate(controls):
     results = {}
     prepare()
     engine = ['-p','exact-core-engine']
     record('reference', engine+['--test','contract'], results)
     record('reference_oracle', engine+['--test','oracle'], results)
     install(root, tmp/'abi')
+    from probes import adapter_control,stale_child
+    controls['skip_negative']=adapter_control()
+    controls['removed_child']=stale_child()
     record('unit', engine+['--lib'], results)
     record('worker', ['-p','exact-engine-worker'], results)
     record('views', engine+['--test','native_views'], results)
@@ -55,4 +58,4 @@ def integrate():
     return results
 
 if __name__=='__main__':
-    integrate()
+    integrate({})

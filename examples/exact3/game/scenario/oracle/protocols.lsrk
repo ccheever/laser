@@ -153,9 +153,12 @@ pub fn test_sc_protocol_admission() -> bool:
 	var short: FixedArray[u64,3]=fixed_new()
 	if sc_plan(edit state: state.as_mut_slice(),tag: 0,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=SC_NONE: return false
 	if state[0]!=9 or state[1]!=0: return false
-	state[1]=4294967295
+	state[1]=18446744073709551615
 	if sc_plan(edit state: state.as_mut_slice(),tag: 1,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=SC_NONE: return false
-	if state[0]!=9 or state[1]!=4294967295: return false
+	if state[0]!=9 or state[1]!=18446744073709551615: return false
+	state[1]=18446744073709551614
+	if sc_plan(edit state: state.as_mut_slice(),tag: 1,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=1: return false
+	if state[1]!=18446744073709551615: return false
 	if sc_recording(phase: 3,admitted: false,prepared: true,diverged: false)!=9: return false
 	if sc_recording(phase: 4,admitted: true,prepared: false,diverged: true)!=11: return false
 	if sc_workers(n: 0,threads: 3)!=0 or sc_workers(n: 8,threads: 0)!=1 or sc_workers(n: 2,threads: 3)!=2: return false

@@ -27,3 +27,12 @@ at 9a723f226. Please remove selection.rs, sites.rs and sites/region_tests.rs
 from the lead inventory and use this group's three rows exactly once.
 The physical counts are 648, 483 and 194. The check stores fresh evidence
 in scratch. It also creates evidence.json when absent in your staging tree.
+
+At f5a61c229 the three region totals are u64. The span and instance
+references stay u32. Pass the whole Plan byte store as painted in
+cl_selection_record. Binding offsets are relative to that store. The
+new cl_sites_literal_request returns 0 to skip, 1 to ask the bytecode
+producer and 2 for an invalid range. The existing job and record layouts
+are unchanged. Both sources still use producer responses from external
+syntax, kernel, Plan and lowering APIs in the hosted test. No package
+or kernel traversal is claimed for this group.

@@ -26,6 +26,14 @@ pub fn encode(v: &[PathVerb], t: Transform) -> Vec<u32> {
     data
 }
 
+fn coordinate(x: f32) -> u32 {
+    if x.is_nan() {
+        f32::NAN.to_bits()
+    } else {
+        x.to_bits()
+    }
+}
+
 pub fn answer(r: Result<(&[Contour], &[Point]), &Refusal>) -> (u32, Vec<u32>) {
     let (runs, dots) = match r {
         Ok(v) => v,
@@ -36,12 +44,12 @@ pub fn answer(r: Result<(&[Contour], &[Point]), &Refusal>) -> (u32, Vec<u32>) {
     for run in runs {
         assert!(!run.closed);
         words.push(u32::try_from(run.points.len()).unwrap());
-        words.extend(run.points.iter().flatten().map(|x| x.to_bits()));
+        words.extend(run.points.iter().flatten().copied().map(coordinate));
     }
     words[0] = u32::try_from(words.len()).unwrap();
     for p in dots {
         words.push(1);
-        words.extend(p.map(f32::to_bits));
+        words.extend(p.map(coordinate));
     }
     (0, words)
 }
@@ -229,6 +237,7 @@ fn boundaries() {
 #[test]
 fn refusal_priority() {
     use exact_gpu_painter::Path;
+    let mut cases = 0;
     for (length, left, expected) in [(262149., 12, 1), (262149., 13, 2), (262148., 13, 1)] {
         let mut path = Path::new();
         path.move_to(0., 0.).line_to(length, 0.);
@@ -242,5 +251,35 @@ fn refusal_priority() {
         };
         let (remaining, (status, words)) = stock(&[1., 1.], &stroke, left);
         assert_eq!((remaining, status, words.len()), (0, expected, 0));
+        cases += 1;
+    }
+    std::fs::write("precedence", cases.to_string()).unwrap();
+}
+
+// Repeatedly adding 1.5 rounds the period up to 16_777_226.
+// Probe the last ordinary interval, fallthrough and exact period.
+pub fn rounding() {
+    use exact_gpu_painter::Path;
+    let input = [16_777_216., 1.5, 1.5, 1.5, 1.5, 1.5];
+    let d = crate::dash::Dash::new(input.into_iter()).unwrap();
+    let mut line = Path::new();
+    line.move_to(0., 0.).line_to(10., 0.);
+    for value in [16_777_222., 16_777_224., 16_777_226.] {
+        let side = value / 4.;
+        let rect = Path::rect(0., 0., side, side);
+        for (path, rectangle, offset, left) in [
+            (&line, false, f64::from(value), 1000),
+            (&rect, true, 0., 10000),
+        ] {
+            let stroke = Stroke {
+                path,
+                shift: [0.; 2],
+                rectangle,
+                caps: true,
+                matrix: Transform::identity(),
+                offset,
+            };
+            crate::dash::observe_cut(&d, &stroke, left).unwrap();
+        }
     }
 }

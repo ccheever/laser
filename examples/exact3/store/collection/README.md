@@ -43,7 +43,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 9194 lines including bench and driver. Adapter 6466 lines.
+Harness 9541 lines including bench and driver. Adapter 6466 lines.
 
 ## Persistent state
 
@@ -170,8 +170,22 @@ The adapter also provides the spelling of usage and error messages.
 The portable build joins modules in the order in oracle/check.py. It
 selects complete definitions from the vendored snapshots, normalizing
 indentation for the joined unit. ColWrites and ColSpans use separate
-native owner builds. Their arena runtime is unavailable on wasm32.
-The Wasm test count covers the portable replay only.
+native owner builds. Wasm uses
+caller-backed storage in buffers.lsrk. Native and Wasm both replay the
+same 224 span and pending-write vectors against that storage. The
+portable_buffers entry in evidence.json counts those tests separately
+to keep the vector total independent of the number of backends.
+
+Each portable span or write instance has its own byte log and u32
+index. The first two zero-initialized words are used bytes and slot
+count. Each span uses three words and each write uses five. Only K
+updates the index. On growth preserve both live prefixes. buf_add
+returns 1 for index space or 2 for log space. buf_query tests a point
+or half-open range. buf_command holds eight additional u64 price and
+error words and returns 3 for insufficient capacity. buf_lower and
+buf_fetch expose sorted entries and byte offsets. Discard all loans
+on batch cancellation. As with the other sessions, mutation by the
+host invalidates the private layout.
 
 ## Reproduction and scope
 
@@ -181,8 +195,11 @@ Use a dedicated scratch parent for CARGO_TARGET_DIR, or set COL_SCRATCH.
 Cargo requires an offline registry with the packages in oracle/Cargo.lock.
 The script copies the pinned store workspace to scratch. It builds the
 Rust oracle and the adapter in separate copies. Neither requires writes
-to RUST_TREE. The portable modules and native owners can be built from
-the checked-in K alone.
+to RUST_TREE. To build without a Rust tree, use `./check.sh build`. It emits
+native/libcol.a, native/libspans.a, native/libwrites.a, col.wasm and
+buffers.wasm below the scratch root. It also emits the generated
+native bindings. The command verifies both targets and does not
+overwrite the differential evidence.
 
 Run `./check.sh` for the enabled suites, differential vectors, seeded
 faults, Lean and Wasm replay. The file-host gates include the collection
@@ -197,3 +214,31 @@ stock window regressions. It writes oracle/extended.json and exits
 nonzero on failures even when they reproduce on the Rust pin. It does
 not repeat duplicate imports of acceptance.rs or build the unrelated
 ignored collection-host browser admission fixture.
+
+The full audit writes `oracle/sampled.tsv` with the exact sites checked.
+The automatic sample is separate from the 588 deterministic seeded
+changes in the default check. The latter count includes the 18
+freestanding storage faults in `rungs.2.portable_buffers`.
+
+The extended check also writes `oracle/hourly.json`. It isolates the
+192 hourly seeds so the first assertion failure cannot hide the next
+seed. The pinned stock implementation and adapter both fail the two
+ignored window regressions. The command retains a failing exit status.
+
+The current base files are unchanged copies of snapshot 006. The
+enabled gate and isolated hourly comparison use 006. The supplemental
+release evidence records all 40 ignored cases at 005, plus matching
+006 reruns of acceptance, costs, reading, native marks and comparison.
+The 21 ignored file-host sync cases ran on 005.
+
+## Results
+
+All 24 source rows have native rung 3 evidence. All 78 test and
+fixture rows ran through the adapter. Replayed indicates execution.
+The 668 enabled instances passed. Of the 40 distinct ignored
+collection cases, 38 passed. Two fail on both the reference and
+adapter at window_schedules.rs line 641. The individual seed audit
+found the same two failures and 190 matching successes. See
+[release evidence](oracle/extended.json) and [seed results](oracle/hourly.json).
+The file inventory follows the supplied line counts, which include
+the final empty field after a trailing newline.

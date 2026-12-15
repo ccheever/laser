@@ -48,7 +48,7 @@
         loop {
             let result=k::gc_saves_write(self.identity.logic,self.identity.content,
                 schema.registration.hz,world.tick,world.seed,shape.as_bytes(),args.as_bytes(),
-                sealed.as_bytes(),allocator.as_bytes(),schema.saved.len() as u32,&entries,
+                sealed.as_bytes(),allocator.as_bytes(),save_count(schema.saved.len()),&entries,
                 shapes.as_bytes(),values.as_bytes(),&omit,COMPRESS,content_bytes,false,input.as_bytes(),
                 &messages,&cues,outbox.digest,&caps,&mut tags,&mut dst).unwrap();
             if result.status==3 {

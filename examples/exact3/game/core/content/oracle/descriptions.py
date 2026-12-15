@@ -21,7 +21,8 @@ def replay(lines,literal):
 	if gc_authoring_description_export(encoded: data.as_slice(), edit dst: dst.as_mut_slice())!={n}: return false
 	if not gc_content_same(a: dst.as_slice(), b: {literal(export)}): return false
 	let short=gc_authoring_description_unchecked(header:, {args}, text:, keep_names: false, edit dst: data.as_mut_slice())
-	return short>0 and gc_authoring_description_digest(data.as_slice().take(short))=={without}
+	if short==0 or gc_authoring_description_digest(data.as_slice().take(short))!={without}: return false
+	return gc_authoring_description_digest_without_names(header:, {args}, text:, edit dst: data.as_mut_slice())=={without}
 ''')
     return tests
 

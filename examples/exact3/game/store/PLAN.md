@@ -6,7 +6,9 @@ Frozen types SHA-256 is `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514
 
 ## Coverage handoff
 
-The lead maintains the aggregate. Each Rust path must occur once across the root and group ledgers. The root holds the lead's base rows and the original port inventory until each group's first ledger lands. When merging that ledger the lead removes the corresponding root rows. Each group retains its own file and the lead keeps earlier evidence in the report. The combined check verifies assignments and counts across the union.
+Each group has its own coverage.csv. The root header has no duplicate claims. File paths in the K column are relative to the crate directory. The root checks the ledger union against the complete pinned Rust file inventory. A group check starts the combined command, which generates inputs once, builds K, executes Rust tests and calls each lead group's check with fresh measurements. The group checks its own paths, named replay families, native owners and bypass results before writing evidence. Independent incoming group scripts continue to run separately.
+
+The lead takes groups one at a time in table order until a dedicated writer appears. A group with recorded blockers stays assigned to the lead. Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
 
 ## Join and dependencies
 

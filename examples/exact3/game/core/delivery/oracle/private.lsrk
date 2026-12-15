@@ -1,5 +1,5 @@
 fn gc_delivery_value_check(shape, payload, caps: Slice[u8], code, at, why: u32, bits: u64) -> bool:
-	var nodes: FixedArray[u64, 64]=fixed_new()
+	var nodes: FixedArray[u64, 528]=fixed_new()
 	let a=gc_message_value(shape:, payload:, caps:, edit nodes: nodes.as_mut_slice())
 	let b=gc_cue_value(shape:, payload:, caps:, edit nodes: nodes.as_mut_slice())
 	if a.code!=code or a.at!=at or a.why!=why: return false
@@ -17,6 +17,14 @@ fn gc_delivery_restore_test(msg, cue: Slice[u8], prior, digest: u64, n: u32) -> 
 	let b=gc_delivery_open(src: cue, cue: true, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice())
 	let s=gc_outbox_open(messages: a, cues: b, digest: prior)
 	if s.status!=0 or s.cues!=2 or s.messages!=1 or s.size!=0: return false
+	let msgrow=gc_delivery_row(data: m.as_slice(), at: mr[0], cue: false)
+	if msgrow.tick!=1 or msgrow.topic!=12 or msgrow.length!=3 or msgrow.payload!=19 or msgrow.end!=20: return false
+	if msgrow.kind!=0 or msgrow.present!=0 or msgrow.index!=0 or msgrow.generation!=0 or msgrow.n!=0: return false
+	let none=gc_delivery_row(data: c.as_slice(), at: cr[0], cue: true)
+	if none.present!=0 or none.n!=4294967295 or none.payload!=25 or none.end!=26: return false
+	let row=gc_delivery_row(data: c.as_slice(), at: cr[1], cue: true)
+	if row.tick!=1 or row.kind!=9 or row.present!=1 or row.index!=2 or row.generation!=1 or row.n!=0: return false
+	if row.payload!=59 or row.end!=60 or row.topic!=0 or row.length!=0: return false
 	let first=gc_delivery_message(data: m.as_slice(), at: mr[0])
 	let second=gc_delivery_cue(data: c.as_slice(), at: cr[1])
 	if first.tick.value!=1 or first.topic.first!=12 or first.topic.count!=3 or first.payload.first!=19 or first.payload.count!=1: return false
@@ -240,15 +248,38 @@ pub fn test_gc_delivery_stop_on_error() -> bool:
 	let array=gd_shape_decode(src: b"\x0d\x02\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
 	if array.code!=0: return false
 	var r=gd_reader()
-	if gc_delivery_fields(edit r:, src: b"\x02", nodes: nodes.as_slice()): return false
+	if gc_delivery_fields(edit r:, src: b"\x02", edit nodes: nodes.as_mut_slice()): return false
 	if r.code!=2 or r.at!=0 or r.why!=1 or r.steps!=2: return false
 	let opts=gd_shape_decode(src: b"\x0d\x02\x00\x00\x00\x0e\x01", edit nodes: nodes.as_mut_slice())
 	if opts.code!=0: return false
 	r=gd_reader()
-	if gc_delivery_fields(edit r:, src: b"\x02", nodes: nodes.as_slice()): return false
+	if gc_delivery_fields(edit r:, src: b"\x02", edit nodes: nodes.as_mut_slice()): return false
 	if r.code!=2 or r.at!=0 or r.why!=1 or r.steps!=2: return false
 	var stream: FixedArray[u8, 16]=fixed_new()
 	var rows: FixedArray[u32, 2]=fixed_new()
 	rows[1]=99
 	let open=gc_delivery_open(src: b"\x02\x00\x00\x00abcdefgh\x00\x00\x00\x00\x01\x00\x00\x00", cue: false, edit stream: stream.as_mut_slice(), edit rows: rows.as_mut_slice())
 	return open.code==2 and open.at==16 and open.why==3 and open.written==0 and rows[1]==99
+
+pub fn test_gc_delivery_record_walk() -> bool:
+	var nodes: FixedArray[u64, 24]=fixed_new()
+	let shape=b"\x0fabcdefgh\x02\x00\x00\x00\x01\x00\x00\x00\x01\x02\x00\x00\x00\x00"
+	let a=gc_message_value(shape:, payload: b"x\x01", caps: b"", edit nodes: nodes.as_mut_slice())
+	if a.code!=0 or a.written!=2 or nodes[6]!=4294967295: return false
+	let b=gc_cue_value(shape:, payload: b"x\x02", caps: b"", edit nodes: nodes.as_mut_slice())
+	if b.code!=2 or b.why!=1 or b.at!=1: return false
+	let empty=gc_delivery_declaration(src: b"\x10abcdefgh\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	if empty.code!=0: return false
+	var r=gd_reader()
+	if gc_delivery_fields(edit r:, src: b"\x03\x00\x00\x00", edit nodes: nodes.as_mut_slice()): return false
+	return r.code==5 and r.tag==3
+
+pub fn test_gc_delivery_variant_walk() -> bool:
+	var nodes: FixedArray[u64, 40]=fixed_new()
+	let shape=b"\x10abcdefgh\x02\x00\x00\x00\x09\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x02\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	let a=gc_message_value(shape:, payload: b"\x09\x00\x00\x00x\x01", caps: b"", edit nodes: nodes.as_mut_slice())
+	if a.code!=0 or a.written!=6: return false
+	let b=gc_cue_value(shape:, payload: b"\x09\x00\x00\x00x\x02", caps: b"", edit nodes: nodes.as_mut_slice())
+	if b.code!=2 or b.why!=1 or b.at!=5: return false
+	let c=gc_message_value(shape:, payload: b"\x07\x00\x00\x00", caps: b"", edit nodes: nodes.as_mut_slice())
+	return c.code==0 and c.written==4

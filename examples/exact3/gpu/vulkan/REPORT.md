@@ -1,55 +1,77 @@
 # Vulkan lead handoff
 
-The lead's core group has reached **rung 2**. The crate remains incomplete.
-K owns the wire conversions, feature and extension selection, capability
-grants, per-pass slot storage and per-chain receipt queue. [PLAN.md](PLAN.md)
-defines how the other groups use them. There is no shipping Rust change.
+The crate is **incomplete**. Core has rung 2 evidence for all five files.
+The workers group has three complete sources, two partial sources, two
+replayed test suites and two GPU suites awaiting a supported host.
+Shipping Rust remains unchanged. [PLAN.md](PLAN.md) and [GROUPS.tsv](GROUPS.tsv)
+cover all 120 files. The assigned paths have not moved.
 
 ## Coverage at Exact3 fa6a2bcc
 
-| Highest rung in this checkout | Files | Physical Rust lines | Status |
+| Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 115 | 47,205 | Reserved to the 14 open groups |
-| 1 only | 0 | 0 | All lead rows passed differential checks |
-| 2 | 5 | 816 | Four complete sources (732) and one replayed test (84) |
+| 0 | 108 | 45,438 | Two GPU suites and 106 paths in the remaining 13 groups |
+| 1 only | 0 | 0 | No build-only claims |
+| 2 | 12 | 2,583 | Seven complete sources, two partial sources and three replayed tests |
 | 3 or 4 | 0 | 0 | Native dependent execution and independent review outstanding |
 | All | 120 | 48,021 | Each path assigned once |
 
-[GROUPS.tsv](GROUPS.tsv) is the complete ownership ledger. The single-writer
-rule and WORKAROUNDS R6 give [coverage.csv](coverage.csv) only the five lead
-rows. A done group marks completion of that allocation. The other groups'
-coverage belongs in their own subdirectories. Their remaining work totals
-49 sources (16,592 lines), 61 tests (29,818), four examples (784) and the
-build script (11). Those counts describe this checkout only.
+Complete source files account for 1,323 lines and replayed test files for
+591. The two partial source files contain 669 lines. Their full length
+contributes to file-level totals only. [Core](coverage.csv) and
+[workers](workers/coverage.csv) own separate rows. The
+[aggregate](combined-evidence.json) recomputes coverage from the ledgers.
 
-## Checks on Darwin arm64
+## Checks on Darwin arm64 with rustc 1.100.1
 
-* The pinned compiler 2f0700f0 approved 193 of 270 Lean sites, with 118
-  checks elided and 77 retained. The separate K slot owner built with Lean.
-* [Evidence](evidence.json) records 185 tests passing on all three K builds.
-  The 7,301 Rust vectors cover 6,362 conversions, 228 timing operations,
-  218 slot operations and 493 profiles.
+* With compiler 2f0700f0 and base 006 the [core build](evidence.json)
+  had 196 of 273 sites approved by Lean. The separate K slot owner
+  also built. [Workers](workers/evidence.json) had 622 of 701 approved.
+  The joined library had 795 of 940 approved and kept 145 runtime checks.
+* All 64 shared records, including 407 fields, passed through two sibling
+  consumers on native O3, native ASan/UBSan and Pilot. The explicit
+  native64 build passed as well. Every group can use the same schema.
+* All 185 core tests and 119 worker tests passed on each of those three
+  builds. The 7,301 core vectors cover 6,362 conversions, 228 timing
+  operations, 218 slot operations and 493 profiles. Workers cover 387
+  batch steps, 16 join schedules, 437 cache cases, 196 launch observations
+  and 159 pipeline and cache-read observations.
 * The 59 original host tests passed on both workspaces. Four timing tests
   actually called K. The overlapping 20-test supplement passed on both
   workspaces, reached all 13 instrumented entries and matched the reference
   byte stream. These suites must not be added together.
-* All 15 explicit mutations caused failed assertions. Of 160 kmutate
-  changes, 159 were refused, one [equivalent](mutation-survivors.tsv)
-  survived and none timed out.
-* The production Android interface and two dependent interfaces passed
-  cargo check with stock and adapter sources. These are metadata checks.
-* Seven paired samples per [run](research.md) produced matching checksums.
-  At the updated pin, median time for 6,291,456 conversions was 34.96 ms
-  in K and 19.07 ms in Rust. Peak RSS was at most 2,310,144 and 2,293,760
-  bytes respectively. Timing was variable on the shared machine.
+* The 12 thread tests, nine of them original Rust tests, passed stock,
+  with the worker adapter and against the joined archive. The cache run
+  passed four original tests on both sides, three cache supplements and one
+  launch comparison. A separate pipeline capture passed. The native
+  generator compared one million paired seal and open cases. A further
+  78 scripted reads compared errors, bytes and unread tails. Launch and
+  pipeline methods ran with a scripted host. A separate uninstrumented
+  joined-archive run matched all 792 cache, launch and pipeline rows.
+* The runner detected all 25 early returns across both sets of bindings.
+  It refused all 15 targeted changes and 397 of 400 kmutate changes.
+  One [core](mutation-survivors.tsv) and two [worker](workers/mutation-survivors.tsv)
+  changes were equivalent. No mutation timed out.
+* The Android production library, exact-game-android library and
+  exact-game-android-surface-ffi test interface passed metadata checks
+  against stock, core and the combined core and worker overlay.
+* Seven [paired samples](oracle/texture-base006.csv) matched checksums.
+  For 6,291,456 conversions median time was 21.01 ms in K and 13.39 ms
+  in Rust. Peak RSS was 2,277,376 and 2,293,760 bytes respectively.
+  This was a shared host and the workload measured no GPU execution.
 
 ## Outstanding work and failed checks
 
-* **Group integration.** The coordinator can staff workers, access,
-  admission, adapter, objects, commands, windows, clock, present, queue and
-  processor from the frozen schema. Walk and corpus need the live queue.
-  Readings needs corpus and processor. None of those groups has landed
-  here. The lead cannot integrate absent providers or write for those groups.
+* **Group integration.** Through aa1a78cb3 the only groups present here
+  are core and workers. No requests appeared in group notes on any of the
+  four refreshes. The worker implementation still needs live object and generation integration.
+  Driver dispatch and timed probe instrumentation remain Rust. The 11
+  pool and 15 launch integration cases require a real queue, registered
+  shaders and driver. Their 1,341 lines remain at rung 0.
+* **Dependencies.** The access, admission, adapter, objects, commands,
+  windows, clock, present, queue and processor groups can start on the
+  frozen records. Walk and corpus require queue results. Readings needs
+  corpus and processor. No evidence is claimed for those 106 paths.
 * **Native qualification.** The shipping library is gated off on macOS.
   The Linux gpu-census test path needs a Vulkan driver and validator. No
   real Vulkan-dependent test executed on this machine. No wasm32 backend
@@ -68,10 +90,11 @@ build script (11). Those counts describe this checkout only.
   schema. The main ABI and replay use a sibling import. macOS SDK 27.2
   produced an unknown arm64e.x1 target, so the check uses installed SDK
   26.5. Reproducers are in the lane blocker file.
-* **Repository gate.** The first combined check reported the timeout below.
-  A retry of npm run check passed in 55.64 seconds. The separate runs passed all seven budget categories, 22/22
-  cap tests, issue format and reference validation (271 LLP documents,
-  1,637 references, zero errors and zero unchecked).
+* **Repository gate.** The initial run timed out as shown below.
+  A retry passed. After the aa1a78cb3 merge, npm run check passed in
+  38.57 seconds and again in 18.10 seconds with base 006. The latter run
+  passed all 22 cap tests, issue validation and 1,673
+  references across 271 LLP documents with zero errors and zero unchecked.
 
       LLP references and metadata: spawnSync python3 ETIMEDOUT
       Gate exceeded its 60-second budget.

@@ -6,8 +6,12 @@ base = Path("integrated/game/core/src")
 binding = Path("combined/combined.rs").read_text()
 sources = "".join((base/p).read_text() for p in ("around.rs", "sim/presentation.rs", "view.rs"))
 names = sorted(set(re.findall(r"crate::kv::(gc_\w+)\(", sources)))
-# Propagation exercises the Tree dependency for render's world-only cases.
-names.append("gc_tree_propagate")
+# The Tree provider now calls the propagation planner inside its K
+# cursor. Observe both native entry points used for each world tick.
+tree = (base / "hier.rs").read_text()
+for entry in ("gc_tree_tick", "gc_tree_report"):
+    assert f"k::{entry}(" in tree, entry
+    names.append(entry)
 assert 0 < len(names) < 64
 for index, name in enumerate(names):
     match = re.search(rf"^    let st = unsafe \{{ laser_{name}\(.*$", binding, re.M)

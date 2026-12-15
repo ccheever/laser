@@ -37,7 +37,7 @@ fn cs_p_node_if(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: S
       f[12]=other
       f[13]=p.pos
       let n=cs_bytes(edit dst:, pos: 0, src: b"elif")
-      if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
       f[3]=n
       return CsResult(status: CS_VIEW_OTHERWISE, value: other)
     if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
@@ -186,7 +186,7 @@ fn cs_p_node_match(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f
     f[0]=5
     return CsResult(status: CS_VIEW_CHILDREN, value: 2)
   if f[0]==5:
-    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
   if action!=0:
     f[0]=4

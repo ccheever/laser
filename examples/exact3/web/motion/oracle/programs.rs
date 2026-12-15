@@ -221,3 +221,110 @@ fn zz_takeover() {
         assert!(m.end(serial, None, 0.05).unwrap());
     }
 }
+
+#[test]
+fn zz_wire_maps() {
+    use codec::*;
+    for (n, p) in [
+        Property::Translate,
+        Property::Scale,
+        Property::Rotate,
+        Property::Opacity,
+        Property::Height,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(property_from_u32(n as u32), Some(p));
+        assert_eq!(property_to_f64(p), n as f64);
+    }
+    assert_eq!(property_from_u32(5), None);
+    assert_eq!(property_to_f64(Property::R), -1.);
+    assert_eq!(commit_direction_from_u32(2), Some(CommitDirection::Either));
+    assert_eq!(commit_direction_from_u32(3), None);
+    assert_eq!(pointer_phase_from_u32(4), Some(PointerPhase::LostCapture));
+    assert_eq!(pointer_phase_from_u32(5), None);
+    assert_eq!(event_kind_to_f64(GestureEventKind::Cancelled), 3.);
+    assert_eq!(haptic_kind_to_f64(HapticKind::ImpactMedium), 2.);
+    assert_eq!(touch_action_to_u32(TouchAction::from_bits(63)), 63);
+}
+
+#[test]
+fn zz_validation_order() {
+    let mut m = Motion::default();
+    let cue = HapticThreshold {
+        value: 1.,
+        hysteresis: 0.,
+        kind: HapticKind::Selection,
+        direction: CrossingDirection::Rising,
+    };
+    let companion = CompanionBinding {
+        node: 9,
+        property: Property::Opacity,
+        map: RangeMap {
+            in_min: 0.,
+            in_max: 1.,
+            out_min: 0.,
+            out_max: 1.,
+            clamp: true,
+        },
+    };
+    let GestureProgram::Single(mut program) =
+        GestureProgram::sheet_detents(5, Property::Height, vec![0., 10.], 0.2)
+    else {
+        unreachable!()
+    };
+    let check = |m: &mut Motion, p: &SingleProgram| {
+        m.register_gesture_program(GestureProgram::Single(p.clone()))
+    };
+    program.input_scale = 0.;
+    program.companions = vec![companion; 5];
+    program.haptics = vec![cue; 17];
+    program.release = ReleaseRule::SnapDetents {
+        detents: (0..17).map(f64::from).collect(),
+        projection_tau_s: 0.,
+    };
+    assert_eq!(
+        check(&mut m, &program),
+        Err(GestureError::InvalidSpec(
+            "input_scale must be finite and non-zero"
+        ))
+    );
+    program.input_scale = 1.;
+    assert!(check(&mut m, &program).is_err());
+    program.release = ReleaseRule::SnapDetents {
+        detents: (0..16).map(f64::from).collect(),
+        projection_tau_s: 0.,
+    };
+    program.spring = Some(SpringConfig {
+        stiffness: 0.,
+        damping: 1.,
+        mass: 1.,
+    });
+    assert_eq!(
+        check(&mut m, &program),
+        Err(GestureError::InvalidSpec("invalid fallback SpringConfig"))
+    );
+    program.spring = None;
+    assert!(check(&mut m, &program).is_err());
+    program.haptics.pop();
+    program.haptics[15].hysteresis = -1.;
+    assert!(check(&mut m, &program).is_err());
+    program.haptics[15].hysteresis = 0.;
+    assert!(check(&mut m, &program).is_err());
+    program.companions.pop();
+    assert_eq!(check(&mut m, &program), Ok(ProgramId(1)));
+    assert!(m
+        .gesture_pointer(
+            PointerSample::new(1, PointerPhase::Down, f64::NAN, 0., -1.),
+            &[]
+        )
+        .is_err());
+    let mut sample = PointerSample::new(1, PointerPhase::Down, 10., 20., 0.);
+    sample.edge.leading = -1.;
+    assert!(m.gesture_pointer(sample, &[]).is_err());
+    sample.edge.leading = 0.;
+    assert!(m.gesture_pointer(sample, &[]).is_ok());
+    assert!(m.gesture_advance(1.).is_ok());
+    assert!(m.gesture_advance(0.).is_err());
+}

@@ -148,11 +148,11 @@ pub(super) fn number_action(
     if status != 0 {
         return false;
     }
-    let mut pcs = state.last_write_pcs.borrow_mut();
+    let port = state.session_port.as_ref().unwrap();
     for row in stores[..msg[0] as usize * 3].chunks_exact(3) {
         let slot = SlotsId(row[0] as u32);
         writes.push((slot, Value::Number(f64::from_bits(row[1]))));
-        pcs.push((slot, row[2]));
+        port.store_pc(slot, id.0, row[2] as u32);
     }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         std::eprintln!("K action {} stores {}", id.0, msg[0]);
@@ -260,35 +260,53 @@ impl Port {
     }
 }
 
-// Host callbacks can depend on earlier calls. Invoke each exactly once
-// and transfer its answer. K returns the stable order and split point.
+// The Rust slice is a cache for the public borrowed view. CpSession
+// holds the queue and reports the order of the argument loans.
 type Command = (String, Vec<super::Value>);
 
-pub(super) fn drain(
-    commands: &mut Vec<Command>,
-    mut pred: impl FnMut(&str, usize) -> bool,
-) -> Vec<Command> {
-    let mut source = core::mem::take(commands);
-    let answers = source
-        .iter()
-        .map(|(key, args)| pred(key, args.len()) as u64)
-        .collect::<Vec<_>>();
-    let mut ids = vec![0; answers.len()];
-    let answer = native::ffi::cp_session_command_order(&answers, &mut ids).unwrap();
-    assert_eq!(answer >> 32, 0);
-    #[cfg(not(exact_core_no_std))]
-    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K drain {} selected {answer}", answers.len());
+impl Port {
+    pub(super) fn enqueue(&self, rows: &[Command], append: bool) {
+        let mut names = String::new();
+        let mut batch = Vec::new();
+        for (key, values) in rows {
+            names.push_str(key);
+            batch.push((key.len() as u64) << 32 | values.len() as u64);
+            batch.extend(0..values.len() as u64);
+        }
+        let mut msg = [0; 10];
+        msg[0] = append.into();
+        let code = self.0.borrow_mut().send(0, 47, names.as_bytes(), &batch, &mut msg).unwrap();
+        assert_eq!(code, 0);
     }
-    let mut project = |indices: &[u32]| {
-        indices
-            .iter()
-            .map(|&i| core::mem::take(&mut source[i as usize]))
-            .collect::<Vec<_>>()
-    };
-    let (selected, kept) = ids.split_at(answer as usize);
-    *commands = project(kept);
-    project(selected)
+
+    pub(super) fn drain(
+        &self,
+        commands: &mut Vec<Command>,
+        mode: u64,
+        key: &str,
+        answers: &[u64],
+    ) -> Vec<Command> {
+        let mut order = vec![0; commands.len() + 1];
+        order[0] = mode;
+        let code = self.0.borrow_mut().send(0, 48, key.as_bytes(), answers, &mut order).unwrap();
+        assert_eq!(code, 0);
+        let count = order[0] as usize;
+        #[cfg(not(exact_core_no_std))]
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            if mode == 2 {
+                std::eprintln!("K drain {} selected {count}", commands.len());
+            } else {
+                std::eprintln!("K queue {mode} {} selected {count}", commands.len());
+            }
+        }
+        let mut source = core::mem::take(commands);
+        let mut project = |indices: &[u64]| {
+            indices.iter().map(|&i| core::mem::take(&mut source[i as usize])).collect::<Vec<_>>()
+        };
+        let (selected, kept) = order[1..].split_at(count);
+        *commands = project(kept);
+        project(selected)
+    }
 }
 
 // The graph owns each borrowed Value. K decides its position and
@@ -381,4 +399,91 @@ pub(super) fn armed(timers: &[super::timers::TimerSlot]) -> Vec<(usize, f64)> {
         .chunks_exact(2)
         .map(|pair| (pair[0] as usize, f64::from_bits(pair[1])))
         .collect()
+}
+
+impl Port {
+    pub(super) fn set_change(&self, key: Option<f64>) {
+        let mut msg = [0; 10];
+        msg[0] = u64::from(key.is_some());
+        msg[1] = key.unwrap_or_default().to_bits();
+        assert_eq!(self.call(36, &mut msg), 0);
+    }
+
+    pub(super) fn change(&self) -> Option<f64> {
+        let mut msg = [0; 10];
+        assert_eq!(self.call(37, &mut msg), 0);
+        (msg[0] != 0).then(|| f64::from_bits(msg[1]))
+    }
+}
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn store_pc(&self, slot: super::SlotsId, action: u32, pc: u32) {
+        let mut msg = [0; 10];
+        msg[..3].copy_from_slice(&[slot.0.into(), action.into(), pc.into()]);
+        assert_eq!(self.call(39, &mut msg), 0);
+    }
+
+    pub(super) fn last_pc(&self, slot: super::SlotsId) -> Option<u64> {
+        let mut msg = [0; 10];
+        msg[0] = slot.0.into();
+        assert_eq!(self.call(40, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K write site {} present {}", slot.0, msg[0]);
+        }
+        (msg[0] != 0).then_some(msg[1])
+    }
+
+    pub(super) fn clear_pcs(&self) {
+        assert_eq!(self.call(41, &mut [0; 10]), 0);
+    }
+}
+
+impl Port {
+    pub(super) fn set_effect(&self, op: u32, yes: bool) {
+        let mut msg = [0; 10];
+        msg[0] = yes.into();
+        assert_eq!(self.call(op, &mut msg), 0);
+    }
+
+    pub(super) fn take_reset(&self) -> bool {
+        let mut msg = [0; 10];
+        assert_eq!(self.call(46, &mut msg), 0);
+        msg[0] != 0
+    }
+
+    pub(super) fn disjoint(&self, prior: u64, next: &exact_core_eval::routes::Router) -> bool {
+        let mut msg = [0; 10];
+        msg[1] = prior;
+        msg[2] = next.next;
+        let ids: Vec<_> = next.tabs.iter().flat_map(|t| t.stack.iter().map(|e| e.id)).collect();
+        let code = self.0.borrow_mut().send(0, 44, &[], &ids, &mut msg).unwrap();
+        assert_eq!(code, 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K reset {prior} {} {}", next.next, msg[0]);
+        }
+        msg[0] != 0
+    }
+
+    pub(super) fn dialog(&self, name: &str, arity: usize, target: impl FnOnce() -> bool) -> bool {
+        let ask = |answer| {
+            let mut msg = [0; 10];
+            msg[0] = arity as u64;
+            msg[1] = answer;
+            let code = self.0.borrow_mut().send(0, 43, name.as_bytes(), &[], &mut msg).unwrap();
+            assert!(code == 0 || code == 17);
+            (code, msg[0])
+        };
+        match ask(0) {
+            (0, 0) => true,
+            (0, 1) => {
+                let (code, pending) = ask(1 + u64::from(target()));
+                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                    std::eprintln!("K dialog {name} {code}");
+                }
+                (code, pending) == (0, 0)
+            }
+            _ => false,
+        }
+    }
 }

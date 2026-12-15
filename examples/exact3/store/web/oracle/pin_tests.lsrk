@@ -1,0 +1,34 @@
+fn sw_test_pins(n: u32, charge, width, cap, tick, old, size, next: u64, count, victim: u32) -> bool:
+	facets no_gc, fuel
+	var times: FixedArray[u64,256]=fixed_new()
+	var decoded: u64=0
+	for i in 0..<n:
+		times[i]=as_u64((i+7)%n)
+		decoded=sw_page_charge(decoded:, charge:, remove: false)
+	if sw_page_oldest(ticks: times.as_slice().take(n))!=victim: return false
+	if sw_page_bytes(decoded:, capacity: cap, width:)!=old: return false
+	var capacity=cap
+	var active=n
+	for step in 0..<260:
+		let code=sw_page_room(count: active, decoded:, capacity:, width:, charge:)
+		if code==1: capacity=256
+		if code==2:
+			if active==0: return false
+			decoded=sw_page_charge(decoded:, charge:, remove: true)
+			active-=1
+		if code==3: return false
+		if code==0:
+			decoded=sw_page_charge(decoded:, charge:, remove: false)
+			return active+1==count and sw_page_bytes(decoded:, capacity:, width:)==size and sw_page_tick(tick:)==next
+	return false
+
+fn sw_test_place(n, file, want: u32, offset: u64, hit: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	var order: i32=0
+	for step in 0..<32:
+		let op=sw_path(edit s: s.as_mut_slice(), count: n, order:)
+		if op!=1: return (op==2)==hit and s[2]==want
+		let at=s[2]
+		order=sw_page_order(file: at/2, offset: as_u64(at%2)*4096, wanted: file, at: offset)
+	return false

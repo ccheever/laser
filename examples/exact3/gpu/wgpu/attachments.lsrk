@@ -1,0 +1,65 @@
+from "number.lsrk" import base_digits
+// A target edit starts after wg_surface_edit has admitted the id.
+// The caller retains the old key and extent until a publication request.
+// Operation 0 attach, 1 resize, 2 detach. Completion 1 created,
+// 2 configured, 3 failed. Discard unpublished targets on failure.
+// Requests: 1 create, 2 configure, 4 install and attach, 8 resize,
+// 16 release window and preferences, 32 remove and detach.
+@export_abi
+pub fn wg_target(op: u32, web: bool, done: u32) -> u32:
+	if done==3: return 0
+	if op==0:
+		if not web or done==2: return 4
+		if done==0: return 1
+		return 2
+	if op==1:
+		if done==2: return 8
+		return 2
+	if web: return 32
+	return 48
+
+// Return required capacity. Only publish the output when the whole
+// message fits. Strings come from the typed Rust Debug implementation.
+fn wg_append(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	let stop=at+s.len
+	if stop<=dst.len:
+		for i in 0..<s.len: dst[at+i]=s[i]
+	return stop
+
+fn wg_decimal(edit dst: Slice[u8], at, id: u32) -> u32:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	let n=as_u32(base_digits(bits: as_u64(id), is_signed: false, edit dst: digits.as_mut_slice()))
+	if at+n<=dst.len:
+		for i in 0..<n: dst[at+i]=digits[i]
+	return at+n
+
+@export_abi
+pub fn wg_surface_reason(code, id: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==1: return wg_append(edit dst:, at: 0, s: b"surface busy; fix: poll staged submissions before changing attachments")
+	if code==4:
+		if base_validate(name)!=as_u64(name.len): return 0
+		let prefix=wg_append(edit dst:, at: 0, s: b"canvas acquire: ")
+		let end=wg_append(edit dst:, at: prefix, s: name)
+		return wg_append(edit dst:, at: end, s: b"; fix: recover or resize the canvas")
+	let head=wg_append(edit dst:, at: 0, s: b"surface ")
+	let first=wg_decimal(edit dst:, at: head, id:)
+	if code==2: return wg_append(edit dst:, at: first, s: b" is not attached; fix: attach it first")
+	return wg_append(edit dst:, at: first, s: b" is already attached; fix: detach it first")
+
+@export_abi
+pub fn wg_setup(format, space, mode: Slice[u8], latency: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
+	var i=wg_append(edit dst:, at: 0, s: format)
+	if space.len!=4 or not space.eq_at(0,b"Auto"):
+		i=wg_append(edit dst:, at: i, s: b" (")
+		i=wg_append(edit dst:, at: i, s: space)
+		i=wg_append(edit dst:, at: i, s: b")")
+	i=wg_append(edit dst:, at: i, s: b", ")
+	i=wg_append(edit dst:, at: i, s: mode)
+	i=wg_append(edit dst:, at: i, s: b", frame latency ")
+	i=wg_decimal(edit dst:, at: i, id: latency)
+	return wg_append(edit dst:, at: i, s: b" asked (the least the surface allows)")

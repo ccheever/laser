@@ -82,8 +82,8 @@ def wasm(run,laser,work,prod,tests,private):
     blocked=run(laser,"build",raw,"--target=wasm32","--release","--lean","-o",work/"arena.wasm",reject=True)
     assert "LaserArena" in blocked
     src=prod+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+"\n".join(t for _,t in tests)
-    for var,ty,n in [("sizes","LaGridTrackSize",3),("tracks","GdTrack",4096),
-                     ("entries","GdSpreadEntry",4096),("cells","GdPlanCell",4096)]:
+    for var,ty,n in [("sizes","LaGridTrackSize",3),("tracks","GdTrack",4097),
+                     ("entries","GdSpreadEntry",4097),("cells","GdPlanCell",4097)]:
         src=storage(src,var,ty,n)
     assert "Arena[" not in src
     src=src.replace("@export_abi\n","").replace("pub fn test_gd_", "@export_abi\npub fn test_gd_")
@@ -92,7 +92,7 @@ def wasm(run,laser,work,prod,tests,private):
     path.write_text(src)
     module=work/"bounded.wasm"
     run(laser,"build",path,"--release","--target=wasm32","--lean",
-        "--wasm-shim","vendor/layout/unit/oracle/wasm_abi.c","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152","-o",module)
+        "--wasm-shim","vendor/layout/unit/oracle/wasm_abi.c","--wasm-ld-arg","-zstack-size=2097152","-o",module)
     passed=int(run("node","oracle/wasm.js",module))
     assert passed==len(tests)+private
     return dict(arena_error=blocked.splitlines()[:2],fixed_storage_tests=passed,bytes=module.stat().st_size)

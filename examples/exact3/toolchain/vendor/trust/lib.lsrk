@@ -1,0 +1,63 @@
+const TRUST_ROOT_LIMIT: u32=8192
+const TRUST_TARGETS_LIMIT: u32=16384
+const TRUST_TIMESTAMP_LIMIT: u32=2048
+const TRUST_MAX_ROLE_KEYS: u32=8
+const TRUST_MAX_SIGS_PER_ROLE: u32=16
+const TRUST_MAX_ROOT_STEPS: u32=16
+const TRUST_CLOCK_SKEW_SECS: u64=300
+const TRUST_DEFAULT_AUTOMATED_MAX_AGE: u64=86400
+const TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE: u64=2592000
+const TRUST_MAX_SIGNED_HEAD_AGE: u64=7776000
+
+fn trust_nibble(b: u8) -> u8:
+  facets no_gc
+  if b>=48 and b<=57: return b-48
+  if b>=97 and b<=102: return b-87
+  return 255
+
+fn trust_hex_valid(s: Slice[u8],at,n: u32) -> bool:
+  facets no_gc, fuel
+  if at>s.len or n>s.len-at: return false
+  for i in 0..<n:
+    if trust_nibble(b: s[at+i])==255: return false
+  return true
+
+@export_abi
+pub fn trust_decode(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+  for i in 0..<dst.len:
+    let j=at+i*2
+    dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
+  return true
+
+@export_abi
+pub fn trust_encode(bytes: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if bytes.len>dst.len/2: return 0
+  let digits: Slice[u8]=b"0123456789abcdef"
+  for i in 0..<bytes.len:
+    dst[i*2]=digits[as_u32(bytes[i]>>4)]
+    dst[i*2+1]=digits[as_u32(bytes[i]&15)]
+  return bytes.len*2
+
+@export_abi
+pub fn trust_sha256_bytes(data: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if dst.len<32: return 0
+  let h=sha256_digest(msg: data)
+  for i in 0..<32:
+    dst[i]=h[i]
+  return 32
+
+@export_abi
+pub fn trust_sha256_hex(data: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let h=sha256_digest(msg: data)
+  return trust_encode(bytes: h.as_slice(), edit dst:)
+
+@export_abi
+pub fn trust_key_id(key: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if key.len!=32: return 0
+  return trust_sha256_hex(data: key,edit dst:)

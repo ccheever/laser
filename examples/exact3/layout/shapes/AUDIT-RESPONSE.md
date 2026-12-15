@@ -2,7 +2,46 @@
 
 The ledger counts 595 source lines and 175 replayed test lines.
 [Evidence](evidence.json) records the host, pins, commands and results.
-The independent rerating remains with the coordinator.
+The independent reviewer kept polygon.rs at complete, rung 3.
+
+## Round 3
+
+### 1. Active edge at the midpoint (NEW-M4)
+
+[Three Rust vectors](oracle/horizontal.jsonl) place the horizontal
+even-odd polygon with x coordinates 100, 300 and 200 at y = 49, 50
+and 51 in band [0, 100]. Rust returns the full gap [(0, 1000)] on
+each input. I changed the upper edge test in sh_order from `<=` to
+`<` in scratch. Wasm replay failed at y = 50 with zero gaps instead
+of one. Unchanged K passed all three. The [harvest](oracle/harvest.sh)
+compares the saved answers with fresh Rust output before replay.
+
+### 2. Crossing at the upper endpoint (NEW-M2)
+
+[test_sh_crossing_upper_endpoint](exclusions.lsrk) varies the second
+edge's starting x through 8, 9 and 10. Its line meets x = 5 at
+y = 3.75, 5 and 6.25. Only 3.75 is inside the edge. At and above
+5 the helper returns the first edge's starting y, zero. This checks
+the crossing before a duplicate can consume scratch and disappear
+during deduplication. Changing `>=` to `>` failed this test on Wasm.
+The previous lower-endpoint case remains in place.
+
+[The regression suite](oracle/mutations.py) now requires both edits
+to build with Lean and fail replay. Neither finding needed a change
+to the geometry implementation.
+
+### Integration controls
+
+[The bypass check](oracle/adapter/bypass.py) makes one early return
+at a time in the disposable adapter. It substitutes Clear for Both,
+an empty gap vector or a missing edge. Each edit must fail an original
+Rust assertion. The edits failed five, seven and three tests respectively
+on macOS. A compiler error cannot satisfy this check. The gate
+also requires evidence of calls to all three K entries. The adapter
+passes typed geometry and raw alpha samples. There is no serde
+conversion, text parser or encoded image format in this crate.
+The two queries retain the refusal, retry and limit checks described
+below. [Evidence](evidence.json) records the observed counts.
 
 ## Round 2
 
@@ -83,7 +122,7 @@ No sweep timed out. Each equivalent edit has a
 shapes, particularly binary32 roots and layout-unit conversions.
 This makes no claim about equivalence for callers of those other APIs.
 [recheck.py](oracle/recheck.py) verifies the changed predicates against
-the private tests and 833 committed rows. Its 30 assertions cover 29
+the private tests and 836 committed rows including Round 3. Its 30 assertions cover 29
 original survivors. The two partial-row edits now share a helper and
 both positions of two ambiguous comparison edits are exercised.
 
@@ -102,8 +141,8 @@ python3 oracle/recheck.py
 The improved tests check the two bounds of a crossing, each endpoint
 of the band, zero masks, partial rows, threshold equality, reservation
 status at u32 maximum, a row product that would wrap, and the early
-return before any retry on an empty band. The separate 74-edit
-regression suite remains in [check.sh](check.sh).
+return before any retry on an empty band. The separate regression
+suite now has 76 edits in [check.sh](check.sh).
 
 ## Round 1 retained checks
 

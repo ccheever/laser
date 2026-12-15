@@ -144,8 +144,7 @@ here targets exact_native and exact_typography. It does not establish
 coverage of every product, AppKit, image or scene admission configuration.
 A private test covers the AppKit popover branch. Foreign property
 lifetimes, allocation faults when copying Text and actual scene table
-writes require the shared reader and projection owners. No independent
-review or shipping claim is implied.
+writes require the shared reader and projection owners. The subsequent independent review covered only these five files.
 
 ## Shared assembly at 95645d51d
 
@@ -171,7 +170,7 @@ type mismatch. The other groups are outside this lane's edit scope.
 
 At d45a2a5d3 the paint and engine join passed 21 tests and the fields
 join passed nine. The full assembly and the assembly without native
-both yielded the same 41 distinct messages. BLOCKERS.md lists them.
+both yielded the same 41 distinct messages. This was a historical failure.
 
 The independent Rust oracle target failed on the unmodified reference
 and in the scratch diagnostic. Three tests panic in mirror.rs:176 with
@@ -179,3 +178,32 @@ an empty root vector. Two need lake, which is absent. The Laser Lean
 checker is a separate executable and verified both K targets. The
 diagnostic runs all integration test targets using the generated
 external fixture. The native views count is included in that total.
+
+## Independent audit and compiler Update 3
+
+The reviewer confirmed all five files on 57ddbe47c and found three
+surviving mutations and one adapter panic. A missing child was treated
+like an invalid node index even in a subtree never visited by the
+original publisher. The fixed K resolver preserves the child order and
+places the absent offset in the gap. A live node numbered zero has a
+nonzero offset. Malformed row order is still an error.
+
+The wider first pass accepted 24 of 60 mutations. Two were equivalent.
+In the menu check a missing part and an invalid submenu each gave the
+same error. Only the valid flat menu made success depend on the part
+guard. The audit response identifies the other inputs and results.
+Mutation sampling cannot establish correctness of every branch.
+
+The native join uses text from base 006, including Unicode 18, and
+keeps the earlier field, decimal and radix dependencies. Updating
+compiler literal rounding removed the old gradient promotion. The
+generated native C uses 2.00000000000000000e0f in all three divisions.
+The check uses Rust gradient outputs for corners, zeros, subnormals
+and overflow, with NaN equality by class.
+
+The generated input probe runs against original Rust functions and
+generated ABI bindings in the same scratch package. It compares
+numeric fields of accepted drops, extracted gesture bytes, parsed
+route keys, autofill traits, dialog choices and alert parts. It
+does not compare the allocation layout of foreign scene tables.
+The fixed packets still run independently on every K target.

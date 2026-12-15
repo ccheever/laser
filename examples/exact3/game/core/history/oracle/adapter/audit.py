@@ -44,13 +44,13 @@ mask = (1 << len(entries)) - 1
 
 
 def trial(skip):
-    p = subprocess.run([binary, str(skip)], capture_output=True, text=True)
+    p = subprocess.run([binary, str(skip)], capture_output=True, text=True, timeout=60)
     hits = int(p.stderr.strip())
-    return not p.returncode and p.stdout == want and hits == mask, hits, p.stdout
+    return not p.returncode and p.stdout == want, hits, p.stdout
 
 
 ok, hits, actual = trial(len(entries))
-assert ok, (want, actual, [name for i, name in enumerate(entries) if not hits & (1 << i)])
+assert ok and hits == mask, (want, actual, [name for i, name in enumerate(entries) if not hits & (1 << i)])
 for i, entry in enumerate(entries):
     ok, hits, actual = trial(i)
     assert not ok and not hits & (1 << i), entry

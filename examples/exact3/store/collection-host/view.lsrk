@@ -10,12 +10,14 @@ const CH_PROJECTED_VIEW: u32=12
 const CH_TAKE: u32=15
 const CH_EMPTY: u32=23
 
+pub fn ch_take(port: Slice[u64], edit h: Slice[u64]) -> u32:
+	if port.len<2 or h.len<8: return CH_SPACE
+	if port[1]==0: return CH_EMPTY
+	h[5]=port[1]
+	return CH_TAKE
+
 pub fn ch_view(port: Slice[u64], op: u32, data: Slice[u8], edit h: Slice[u64]) -> u32:
 	if port.len<2 or h.len<8: return CH_SPACE
-	if op==CH_TAKE:
-		if port[1]==0: return CH_EMPTY
-		h[5]=port[1]
-		return CH_TAKE
 	let d=ch_catalog(edit h:, text: false)
 	if d==0: return CH_SPACE
 	var r=CaReader(pos: 0, end: data.len)

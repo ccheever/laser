@@ -7,82 +7,82 @@
   "digest": "0x3855fe3868e4e617",
   "warmup": {
     "rust": {
-      "ns": 5575082,
-      "peak_bytes": 2490368
+      "ns": 31433101,
+      "peak_bytes": 2621440
     },
     "adapter": {
-      "ns": 28242147,
+      "ns": 140034185,
       "peak_bytes": 2621440
     }
   },
   "pairs": [
     {
       "adapter": {
-        "ns": 21666350,
+        "ns": 43510430,
         "peak_bytes": 2621440
       },
       "rust": {
-        "ns": 11641635,
+        "ns": 9225199,
         "peak_bytes": 2490368
       }
     },
     {
       "rust": {
-        "ns": 7637767,
+        "ns": 38126616,
         "peak_bytes": 2490368
       },
       "adapter": {
-        "ns": 35524169,
+        "ns": 150501616,
         "peak_bytes": 2621440
       }
     },
     {
       "adapter": {
-        "ns": 48690510,
+        "ns": 34450605,
         "peak_bytes": 2621440
       },
       "rust": {
-        "ns": 11435265,
-        "peak_bytes": 2490368
-      }
-    },
-    {
-      "rust": {
-        "ns": 7565279,
-        "peak_bytes": 2490368
-      },
-      "adapter": {
-        "ns": 36530445,
-        "peak_bytes": 2621440
-      }
-    },
-    {
-      "adapter": {
-        "ns": 24179236,
-        "peak_bytes": 2621440
-      },
-      "rust": {
-        "ns": 13372051,
+        "ns": 8666581,
         "peak_bytes": 2490368
       }
     },
     {
       "rust": {
-        "ns": 13770584,
+        "ns": 8599764,
         "peak_bytes": 2621440
       },
       "adapter": {
-        "ns": 30401334,
+        "ns": 30822164,
         "peak_bytes": 2621440
       }
     },
     {
       "adapter": {
-        "ns": 21439340,
+        "ns": 148601267,
+        "peak_bytes": 2490368
+      },
+      "rust": {
+        "ns": 37622010,
+        "peak_bytes": 2490368
+      }
+    },
+    {
+      "rust": {
+        "ns": 11186283,
+        "peak_bytes": 2490368
+      },
+      "adapter": {
+        "ns": 106516175,
+        "peak_bytes": 2621440
+      }
+    },
+    {
+      "adapter": {
+        "ns": 32740967,
         "peak_bytes": 2621440
       },
       "rust": {
-        "ns": 13349137,
+        "ns": 11924850,
         "peak_bytes": 2490368
       }
     }

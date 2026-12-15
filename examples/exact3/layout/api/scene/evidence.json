@@ -37,7 +37,7 @@
     "scene/canonical_bytes.lsrk",
     "scene/canonical.lsrk"
   ],
-  "joined_sha256": "fedf14659c953500bd8ba336ad073ded19866579747c7a481be9a9e3dc191228",
+  "joined_sha256": "c7312be22a381541a1d2be71f05eaac200283d8935d0c2bd485b4a4423304954",
   "complete": true,
   "rung1": {
     "commands": [
@@ -46,14 +46,14 @@
       "laser build scene.lsrk --target=wasm32 --release --lean -o scene.wasm --json"
     ],
     "native64": {
-      "approved": 2129,
-      "total": 4015,
-      "residual": 1886
+      "approved": 2182,
+      "total": 4100,
+      "residual": 1918
     },
     "wasm32": {
-      "approved": 2129,
-      "total": 4015,
-      "residual": 1886
+      "approved": 2182,
+      "total": 4100,
+      "residual": 1918
     }
   },
   "scope": {
@@ -64,6 +64,63 @@
     "layout/api/tests/fields.rs": "149ff4caa396314152b773285cc8ed0b0d1137b6b10f5d0225536c5b5836d669",
     "layout/api/tests/interim.rs": "d02b401b2d46000a7d9a6ef9d596e99bddb3473a902d133e222e66f5922dcbdf",
     "layout/api/tests/receipts.rs": "6f208208f9b3c1844c9436074399a4f2fa27a238af2774a42793f8db1e708ee8"
+  },
+  "runtime": {
+    "panics": {
+      "bad-diff": "unknown fragment",
+      "bad-base": "unknown fragment",
+      "bad-interim": "unknown fragment",
+      "bad-child": "unknown fragment",
+      "bad-canonical": "unknown fragment",
+      "bad-absolute": "unknown fragment",
+      "bad-walk": "unknown fragment",
+      "hole": "unknown fragment",
+      "replace": "called `Option::unwrap()` on a `None` value",
+      "reorder": "called `Option::unwrap()` on a `None` value",
+      "update": "called `Option::unwrap()` on a `None` value",
+      "empty": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "root": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "root-parent": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "missing": "published child requires a parent",
+      "forward": "assertion failed: parent < idx",
+      "huge": "assertion failed: parent < idx",
+      "root-first": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "last-missing": "published child requires a parent",
+      "last-forward": "assertion failed: parent < idx"
+    },
+    "skipped": {
+      "la_absolute_boxes": "caller failed",
+      "la_apply_receipt": "caller failed",
+      "la_canonical_tree_to_bytes": "output changed",
+      "la_canonicalize_fragment_tree": "caller failed",
+      "la_fresh_walk": "caller failed",
+      "la_interim_installed": "caller failed",
+      "la_interim_job_cancel": "caller failed",
+      "la_interim_job_drop": "missing dispatch",
+      "la_interim_job_job_cancel": "missing dispatch",
+      "la_interim_job_job_deliver_shaping": "missing dispatch",
+      "la_interim_job_job_step": "caller failed",
+      "la_interim_job_new": "caller failed",
+      "la_interim_job_step": "caller failed",
+      "la_interim_next": "caller failed",
+      "la_interim_plan": "caller failed",
+      "la_interim_reuse": "caller failed",
+      "la_layout_job_published_child": "caller failed",
+      "la_layout_receipt_to_bytes": "output changed",
+      "la_line_record_encode_into": "output changed",
+      "la_scene_directory_blocks": "missing dispatch",
+      "la_scene_geometry": "caller failed",
+      "la_scene_job/0": "caller failed",
+      "la_scene_job/1": "caller failed",
+      "la_scene_job/2": "caller failed",
+      "la_scene_job/3": "missing dispatch",
+      "la_scene_live": "caller failed",
+      "la_scene_page_words": "caller failed",
+      "la_scene_patch_table": "caller failed",
+      "la_scene_poll": "caller failed",
+      "la_scene_retire": "missing dispatch",
+      "la_scene_root": "caller failed"
+    }
   },
   "rung2": {
     "commands": [
@@ -85,17 +142,17 @@
     "roots": 5,
     "wasm32": 188,
     "vector_tests": 195,
-    "private_tests": 14,
+    "private_tests": 27,
     "test": {
       "ok": true,
-      "passed": 209,
+      "passed": 222,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 336027.353
+      "elapsed_ms": 246314.649
     },
     "mutations": {
       "rejected": 66,
@@ -379,8 +436,8 @@
         [
           "tree_loans",
           "canonicalize_fragment_tree",
-          "if child>=n: return false",
-          "if child>=n: return true"
+          "if data[f+26+idx*2]>=as_u64(n): return false",
+          "if data[f+26+idx*2]>=as_u64(n): return true"
         ],
         [
           "tree_loans",
@@ -497,7 +554,8 @@
           "let p=at+10+i*2\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif false"
         ]
       ]
-    }
+    },
+    "mutations_rejected": 66
   },
   "rung3": {
     "commands": [

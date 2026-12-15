@@ -1,0 +1,129 @@
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_compare
+from "number.lsrk" import base_integer
+from "types.lsrk" import XtcSpan, XtcLoad
+
+// The Rust header fields are Unicode strings. Validate before trimming.
+// Raw names trim only on the right. Extended names trim NUL and space.
+fn xtc_trim(s: Slice[u8], both: bool) -> XtcSpan:
+	facets no_gc, fuel
+	var start: u32=0
+	var last: u32=0
+	var i: u32=0
+	while i<s.len:
+		let cp=base_scalar(s:, at: i)
+		let j=as_u32(cp>>32)
+		if not base_whitespace(as_u32(cp)):
+			last=j
+		else:
+			if both and start==i:
+				start=j
+				last=j
+		i=j
+	return XtcSpan(start:, length: last-start)
+
+fn xtc_meta_member(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=s.len
+	while n>0:
+		let c=s[n-1]
+		if c!=0 and c!=32: break
+		n-=1
+	let name=s.take(n)
+	if xtc_same(s: name, t: b"__.SYMDEF") or xtc_same(s: name, t: b"__.SYMDEF SORTED"): return true
+	if xtc_same(s: name, t: b"/") or xtc_same(s: name, t: b"/SYM64/"): return true
+	return xtc_same(s: name, t: b"//")
+
+// The caller already checked the eight-byte archive magic. Keep the
+// absolute base so a malformed field in a fat slice names the right bytes.
+fn xtc_bsd(b: Slice[u8], base, kind: u32, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=8
+	var member=false
+	var number: FixedArray[u64, 1]=fixed_new()
+	while pos<b.len:
+		if b.len-pos<60: return 18
+		let h=b.tail(pos).take(60)
+		if h[58]!=96 or h[59]!=10: return 19
+		let name=h.take(16)
+		if base_validate(name)!=16: return 20
+		let raw=name.take(xtc_trim(s: name, both: false).length)
+		let field=h.tail(48).take(10)
+		if base_validate(field)!=10: return 21
+		let span=xtc_trim(s: field, both: true)
+		let digits=field.tail(span.start).take(span.length)
+		if base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0:
+			return xtc_note(edit detail:, start: base+pos+48+span.start, length: span.length, tag: 22)
+		let start=pos+60
+		if number[0]>as_u64(b.len-start): return 23
+		let size=as_u32(number[0])
+		let body=b.tail(start).take(size)
+		var skip: u32=0
+		var meta=false
+		if xtc_prefix(s: raw, t: b"#1/"):
+			if base_integer(s: raw.tail(3), is_signed: false, edit dst: number.as_mut_slice())!=0:
+				return xtc_note(edit detail:, start: base+pos, length: raw.len, tag: 24)
+			if number[0]>as_u64(size): return 25
+			skip=as_u32(number[0])
+			let ext=body.take(skip)
+			if base_validate(ext)!=as_u64(skip): return 26
+			meta=xtc_meta_member(ext)
+		else:
+			meta=xtc_meta_member(raw)
+		if not meta:
+			let problem=xtc_thin(b: body.tail(skip), kind:, edit detail:)
+			if problem!=0: return problem
+			member=true
+		pos=start+size
+		if (size&1)==1 and pos<b.len:
+			if b[pos]!=10: return 27
+			pos+=1
+	if not member: return 28
+	return 0
+
+fn xtc_fat_magic(m: u32) -> bool:
+	return m==0xcafebabe or m==0xbebafeca or m==0xcafebabf or m==0xbfbafeca
+
+fn xtc_apple(b: Slice[u8], kind: u32, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if (kind==6 or kind==7) and xtc_prefix(s: b, t: b"!<arch>\x0a"):
+		return xtc_bsd(b:, base: 0, kind:, edit detail:)
+	var magic: u32=0
+	if b.len>=4: magic=xtc_word(b:, at: 0, le: false)
+	if not xtc_fat_magic(magic): return xtc_thin(b:, kind:, edit detail:)
+	if b.len<8: return 13
+	let wide=magic==0xcafebabf or magic==0xbfbafeca
+	let le=magic==0xbebafeca or magic==0xbfbafeca
+	let count=xtc_word(b:, at: 4, le:)
+	if count==0 or count>64:
+		detail[1]=as_u64(count)
+		return 14
+	var stride: u32=20
+	if wide: stride=32
+	let end=8+count*stride
+	if end>b.len: return 15
+	var found=false
+	for i in 0..<count:
+		let pos=8+i*stride
+		let cpu=xtc_word(b:, at: pos, le:)
+		var off: u64=0
+		var length: u64=0
+		if wide:
+			off=xtc_wide(b:, at: pos+8, le:)
+			length=xtc_wide(b:, at: pos+16, le:)
+		else:
+			off=as_u64(xtc_word(b:, at: pos+8, le:))
+			length=as_u64(xtc_word(b:, at: pos+12, le:))
+		if off<as_u64(end) or not xtc_range(offset: off, size: length, limit: as_u64(b.len)):
+			detail[0]=as_u64(i)
+			return 16
+		if cpu==0x0100000c:
+			let sub=b.tail(as_u32(off)).take(as_u32(length))
+			var problem: u32=0
+			if kind==7 and xtc_prefix(s: sub, t: b"!<arch>\x0a"):
+				problem=xtc_bsd(b: sub, base: as_u32(off), kind:, edit detail:)
+			else:
+				problem=xtc_thin(b: sub, kind:, edit detail:)
+			if problem!=0: return problem
+			found=true
+	if not found: return 17
+	return 0

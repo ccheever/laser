@@ -1,0 +1,38 @@
+fn fx_put_rect(r: LaLayoutRect, at: u32, edit q: Slice[u32]) -> void:
+	q[at]=as_u32(r.x)
+	q[at+1]=as_u32(r.y)
+	q[at+2]=as_u32(r.width)
+	q[at+3]=as_u32(r.height)
+
+@export_abi
+fn fx_layout_finish(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=272 and q.len>=29
+	for j in 0..<29: q[j]=0
+	let size=fx_layout_size(d:, fixed: d.tail(156))
+	q[0]=as_u32(size.width)
+	q[1]=as_u32(size.height)
+	let bounds=fx_scroll_state(d.tail(159))
+	let flags=fx_physical_reverse(mode: d[33], reverse: d[27])
+	let axes=LaAxes(x: (flags&1)!=0, y: (flags&2)!=0)
+	let scroll=la_scroll_content_finish(c: bounds, style: fx_scroll_style(d.tail(167)), size:, reverse: axes)
+	var overflow=la_scroll_content_border_overflow(c: bounds, size:)
+	if scroll.present:
+		q[6]=1
+		let _=fx_put_rect(r: scroll.value.port, at: 7, edit q:)
+		let _=fx_put_rect(r: scroll.value.overflow, at: 11, edit q:)
+		overflow=la_scroll_geometry_border_overflow(scroll: scroll.value, size:)
+	let _=fx_put_rect(r: overflow, at: 2, edit q:)
+	let definite=(d[24]&2)!=0 and (d[25]!=2 or (d[24]&1)!=0)
+	q[15]=LA_HEIGHT_PROOF_UNPROVED
+	if definite and (d[23]&2)!=0 and d[22]==d[46-d[26]]: q[15]=LA_HEIGHT_PROOF_DEFINITE
+	else if d[61]!=0: q[15]=LA_HEIGHT_PROOF_MEASURED
+	for j in 0..<4:
+		q[16+j]=d[j]
+		q[20+j]=d[183+j]
+	for j in 0..<5: q[24+j]=d[267+j]
+	// FragmentArena::insert publishes clamped baselines on scroll boxes.
+	if scroll.present:
+		for j in 0..<2:
+			let value=LaOptionalUnit(present: fx_has(mask: d[269], axis: j), raw: as_i32(d[267+j]))
+			q[24+j]=as_u32(la_graph_clamp(value:, height: size.height).raw)

@@ -1,0 +1,106 @@
+[
+ [
+  "",
+  "called `Result::unwrap()` on an `Err` value: Error(\"EOF while parsing a value\", line: 1, column: 0)"
+ ],
+ [
+  "5b",
+  "called `Result::unwrap()` on an `Err` value: Error(\"EOF while parsing a list\", line: 1, column: 1)"
+ ],
+ [
+  "22",
+  "called `Result::unwrap()` on an `Err` value: Error(\"EOF while parsing a string\", line: 1, column: 1)"
+ ],
+ [
+  "7b22612220307d",
+  "called `Result::unwrap()` on an `Err` value: Error(\"expected `:`\", line: 1, column: 6)"
+ ],
+ [
+  "5b3120325d",
+  "called `Result::unwrap()` on an `Err` value: Error(\"expected `,` or `]`\", line: 1, column: 4)"
+ ],
+ [
+  "7b2261223a31202262223a327d",
+  "called `Result::unwrap()` on an `Err` value: Error(\"expected `,` or `}`\", line: 1, column: 8)"
+ ],
+ [
+  "7472756565",
+  "called `Result::unwrap()` on an `Err` value: Error(\"trailing characters\", line: 1, column: 5)"
+ ],
+ [
+  "747275652066616c7365",
+  "called `Result::unwrap()` on an `Err` value: Error(\"trailing characters\", line: 1, column: 6)"
+ ],
+ [
+  "666158",
+  "called `Result::unwrap()` on an `Err` value: Error(\"expected ident\", line: 1, column: 3)"
+ ],
+ [
+  "21626164",
+  "called `Result::unwrap()` on an `Err` value: Error(\"expected value\", line: 1, column: 1)"
+ ],
+ [
+  "225c7122",
+  "called `Result::unwrap()` on an `Err` value: Error(\"invalid escape\", line: 1, column: 3)"
+ ],
+ [
+  "3031",
+  "called `Result::unwrap()` on an `Err` value: Error(\"invalid number\", line: 1, column: 2)"
+ ],
+ [
+  "3165393939",
+  "called `Result::unwrap()` on an `Err` value: Error(\"number out of range\", line: 1, column: 5)"
+ ],
+ [
+  "225c753030307822",
+  "called `Result::unwrap()` on an `Err` value: Error(\"invalid escape\", line: 1, column: 7)"
+ ],
+ [
+  "22610d6222",
+  "called `Result::unwrap()` on an `Err` value: Error(\"control character (\\\\u0000-\\\\u001F) found while parsing a string\", line: 1, column: 3)"
+ ],
+ [
+  "7b66616c73657d",
+  "called `Result::unwrap()` on an `Err` value: Error(\"key must be a string\", line: 1, column: 2)"
+ ],
+ [
+  "225c756466666622",
+  "called `Result::unwrap()` on an `Err` value: Error(\"lone leading surrogate in hex escape\", line: 1, column: 7)"
+ ],
+ [
+  "5b312c0a5d",
+  "called `Result::unwrap()` on an `Err` value: Error(\"trailing comma\", line: 2, column: 1)"
+ ],
+ [
+  "225c75643830307822",
+  "called `Result::unwrap()` on an `Err` value: Error(\"unexpected end of hex escape\", line: 1, column: 8)"
+ ],
+ [
+  "0a0a0a0a0a0a0a0a0a0a0a0a",
+  "called `Result::unwrap()` on an `Err` value: Error(\"EOF while parsing a value\", line: 13, column: 0)"
+ ],
+ [
+  "7b227461626c6573223a5b7b22726f7773223a22222c226e616d65223a224e222c2266656174757265223a225c7530336139227d5d7d",
+  "map the scene feature \u03a9 to its selection"
+ ],
+ [
+  "7b7d",
+  "called `Option::unwrap()` on a `None` value"
+ ],
+ [
+  "7b",
+  "called `Result::unwrap()` on an `Err` value: Error(\"EOF while parsing an object\", line: 1, column: 1)"
+ ],
+ [
+  "ff",
+  "called `Result::unwrap()` on an `Err` value: Error { kind: InvalidData, message: \"stream did not contain valid UTF-8\" }"
+ ],
+ [
+  "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b",
+  "called `Result::unwrap()` on an `Err` value: Error(\"recursion limit exceeded\", line: 1, column: 128)"
+ ],
+ [
+  "7b227461626c6573223a5b7b22726f7773223a22222c226e616d65223a224e222c227370617273655f657874656e73696f6e223a747275652c2266656174757265223a2278227d5d7d",
+  "map the sparse scene feature x to its selection"
+ ]
+]

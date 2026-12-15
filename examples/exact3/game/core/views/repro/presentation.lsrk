@@ -1,0 +1,3 @@
+// sim/presentation.rs:136 borrows the live look table from Scopes.
+fn gc_views_probe_look_rows(scopes: GcFramesScopes) -> bool:
+	return scopes.look_rows.present

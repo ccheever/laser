@@ -321,5 +321,64 @@ fn main() {
             &[(DrawImage, &[1., 0., 0., 2., 2., 0., 0., 0.5, 0.5])],
         );
     }
+    // The stop tie changes which colour is selected by a one-ULP error.
+    cp_trace::init([4, 2]);
+    let mut cx = Context::new([4, 2]).unwrap();
+    let edge = 0.5000000596046448;
+    let scale = 9.092155828519098e-24;
+    draw(
+        &mut cx,
+        &[
+            (
+                LinearGradient,
+                &[
+                    1.,
+                    3187865.5,
+                    4620071.,
+                    5.214769349568049e22,
+                    5.491882590039597e22,
+                ],
+            ),
+            (ColorStop, &[1., 0., 255., 0., 0., 1.]),
+            (ColorStop, &[1., edge, 255., 0., 0., 1.]),
+            (ColorStop, &[1., edge, 0., 0., 255., 1.]),
+            (ColorStop, &[1., 1., 0., 0., 255., 1.]),
+            (FillGradient, &[1.]),
+            (SetTransform, &[scale, 0., 0., 1., 0., 0.]),
+            (FillRect, &[0., 0., 4. / scale, 2.]),
+        ],
+    );
+    for (a, rep) in [(1e-308, 0.), (-1e-308, 0.), (1e-308, 1.)] {
+        cp_trace::init([4, 2]);
+        let mut cx = Context::new([4, 2]).unwrap();
+        let image = Image {
+            width: 2,
+            height: 1,
+            pixels: vec![[255, 0, 0, 255], [0, 0, 255, 255]],
+        };
+        cp_trace::add("a", &image);
+        cp_trace::added(&cx.add_image("a", image));
+        draw(
+            &mut cx,
+            &[
+                (ImageOp, &[1., 97.]),
+                (Pattern, &[1., 1., rep]),
+                (PatternTransform, &[1., a, 0., 0., 1., 0., 0.]),
+                (ImageSmoothing, &[0., 0.]),
+                (FillPattern, &[1.]),
+                (FillRect, &[0., 0., 4., 2.]),
+            ],
+        );
+    }
+    draw(
+        &mut fresh(),
+        &[
+            (ConicGradient, &[1., 0., 0.5, 0.5]),
+            (ColorStop, &[1., 0., 255., 0., 0., 1.]),
+            (ColorStop, &[1., 1., 0., 0., 255., 1.]),
+            (FillGradient, &[1.]),
+            rect,
+        ],
+    );
 }
 use Op::Image as ImageOp;

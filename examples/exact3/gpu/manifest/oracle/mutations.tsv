@@ -103,3 +103,8 @@ local-axis-z	s.read_u32_le(size+16)==0	s.read_u32_le(size+16)==1
 binding-tag	max: 12, error: 10	max: 13, error: 10
 target-tag	max: 6, error: 6	max: 7, error: 6
 varying-order	s.read_u32_le(a-9)>=s.read_u32_le(a)	s.read_u32_le(a-9)>s.read_u32_le(a)
+n-heap-loan	if n>heap.len/4: return 0	if n>heap.len: return 0
+n-stack-heap-256	if n<=256:	if n<=257:
+n-escape-last-range	var hi=GM_ESCAPES.len/8	var hi=GM_ESCAPES.len/8-1
+m-sizes-self-field	slot<256 and slots.at(slot)==0	slot<256 and slot!=a.sizes and slots.at(slot)==0
+m-maxima-slot-254	for j in 0..<256:	for j in 0..<254:

@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/ffi/swapchain.rs,544,src,partial,2,windows.lsrk,"K checks pre-transform admission. Rust retains list enumeration, surface ownership and synchronization."
+gpu/vulkan/src/ffi/swapchain/chain.rs,383,src,partial,2,windows.lsrk,"K retains the last suboptimal turn. Acquire, present and timing calls remain native."
+gpu/vulkan/src/ffi/swapchain/surface.rs,466,src,partial,2,windows.lsrk,"K checks single-format capabilities and selects extent, usage, alpha and image count. Rust owns multiple-format search, mode queries, diagnostic strings and creation."
+gpu/vulkan/src/ffi/present_draw.rs,680,src,partial,2,windows.lsrk,"K maps admitted rotations to extent and first vertex. Descriptor leases, shaders and drawing remain native."
+gpu/vulkan/src/ffi/surface_tests.rs,153,test,untouched,0,,WSI double needs the actual platform surface and swapchain implementation.
+gpu/vulkan/src/ffi/xlib.rs,162,src,untouched,0,,Xlib attachment requires a Linux X server and native loader.
+gpu/vulkan/tests/support/surface_boundary.rs,1247,test,untouched,0,,Native boundary observations require a working surface-tests build.
+gpu/vulkan/tests/support/surface_rotation.rs,388,test,untouched,0,,Rotation pixel and geometry cases require driver presentation.
+gpu/vulkan/tests/support/host_window.rs,63,test,untouched,0,,Window fixture depends on the OS-specific attachment variant.
