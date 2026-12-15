@@ -48,3 +48,99 @@ differential oracle (one codegen unit, LTO off) on each side and the
 unchanged shipping source for Rust. This measures the mixed adapter
 including remaining Rust work. It cannot establish the effect of
 replacing all of web or of enabling distribution ThinLTO.
+
+## Transaction group research LLP, draft findings
+
+### Author assessment
+
+[observed] The paragraphs above record successive checkpoints. The
+current [check](check.sh) verifies both targets at 91ed8193 with 2,452
+of 3,858 sites approved and 1,406 retained run-time checks per target.
+The bytecode contract is fixed at the Rust pin in [evidence](evidence.json).
+The harness links the release web crate, includes private functions
+verbatim from that pin and supplies smaller plan views where those
+functions need private fields. Some region snippets are extracted from
+larger functions and given explicit context. Those comparisons validate
+the snippets. They say little about constructing a complete, correct plan.
+
+[observed] The direct corpus has 68 strings and 408 span answers,
+32 patch cases including failure text, 92 writer and cache records,
+and additional gate, capacity, misuse and ownership cases. The route
+trace includes 12 lookups and records whether the computation ran and
+the number of live entries. All four applyWrite results are compared.
+The complete 226 predicates passed optimized native, forced-check
+ASan/UBSan, Pilot and separate native and wasm32 ABI probes. There were
+five million additional native comparisons on one million generated
+inputs. The generated set exercises the five span operations only.
+The two test files remain unchanged and exercise the mixed adapter.
+The isolated corpus is not a complete harvest of their full plans.
+
+[observed] Some early faults escaped. Two activation exclusions
+survived before independent gate coverage. Three batch faults escaped
+before adding the trailing-byte, output layout and deduplication cases.
+A changed newest-mode decision motivated the four direct row fixtures.
+Seed 1 samples at most four mutations per implementation file. The
+import and literal-only files offered zero sites to kmutate. This sample
+does not establish resistance to arbitrary mutations.
+
+[observed] K now retains lazily built payloads and negative entries,
+computes shared owners, emits ordered pending rows and suppresses
+duplicate external paths. The host owns just the input snapshot and
+commit for that stage. This avoids transferring an arena handle between
+builds. The emitter reserves 105 bytes of metadata per compiled payload
+plus two caller buffers. Grouping is quadratic in the number of
+candidates in the worst case. The cache tables also use linear lookup.
+No timing isolates either algorithm yet.
+
+[observed] Snapshot 006 supplies text, digits, SHA-256, base64 and
+JSON helpers. The vendored web files supply sanitize, routing, chunk
+policy, regions, history keep, event diagnostics and mutation requests
+and gates. The adapter still uses the carried-request provider. The
+isolated staging script selects the required declarations, strips
+unused sibling imports and resolves the providers once. The production
+sources import WebTxDoc and WebActivationCache from types.lsrk without
+redeclaring them. Private constants and helpers still require a local
+join. Local functions implement ordered splice and append, marker
+search, candidate ownership, the compact cache key comparison and
+opcode rules. No build step transcribes JavaScript constants from Rust.
+
+[observed] An early build refused a rebindable static view (LSR1013).
+Direct branch writes work. Arena[u32] has no as_slice or as_mut_slice
+(LSR0107). The batch now borrows typed row storage. Binding available
+capacity before taking an edit view resolved LSR1003. Splitting one
+batch loop into gather, build, fresh and write removed the Lean
+cutpoint failure while keeping the same order. The proof and visibility
+limits are recorded with examples in the lane BLOCKERS.md.
+
+[inferred] The small expression and row functions read clearly in K.
+The longest repeated code handles buffer growth, diagnostics and text
+splicing. A library byte writer with explicit capacity status and a
+separate read view would address most of that repetition. Keeping the
+exclusive loan rule avoids invalidating a view on growth. No language
+change has enough evidence for a sub-RFC in this experiment.
+
+### Section measurements
+
+[observed] Ratios below are medians of eight paired elapsed times,
+with the full range in parentheses. Lower is faster. The noise column
+is repeated Rust divided by the first Rust timing in that pair. These
+runs share a busy host.
+
+| Sample | K / matched Rust | Rust control | Additional comparison |
+|---|---|---|---|
+| [Second span](baseline-second.txt) | 1.007 (0.651–1.384) | 0.965 (0.688–1.097) | K / shipping 1.097 (0.955–1.196) |
+| [Second patch](baseline-second.txt) | 0.991 (0.784–1.159) | 1.022 (0.873–1.045) | Reused K / Rust 0.951 (0.850–1.064) |
+| [Final span](baseline.txt) | 1.130 (0.965–2.393) | 1.184 (0.783–2.638) | K / shipping 0.939 (0.331–1.964) |
+| [Final patch](baseline.txt) | 1.246 (0.482–1.693) | 1.114 (0.693–1.731) | Reused K / Rust 1.341 (0.542–1.686) |
+
+[observed] Ten successful patch cases give 1,000 calls per sample.
+K reserves up to 15,246 bytes for its three buffers. The largest
+returned Rust string had 4,674 bytes of capacity. The latter excludes
+temporary allocations. Reused K returns only a length into borrowed
+storage and omits the owned result conversion. Use that column only
+to diagnose boundary costs. These numbers do not show memory parity
+or a reliable time advantage. Keep Rust.
+
+[decision] No independent assessment was solicited. The lane brief
+prohibits other agents, reviewers and remote commands. Astra 6.3, Fable
+and Neon are all open seats. No substitutes or review credit.
