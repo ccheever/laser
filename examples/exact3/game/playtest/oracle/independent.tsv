@@ -1,6 +1,6 @@
 file	line	class	was	became	result	source
 actionability.lsrk	26	1	src[a+i]!=src[b+i]	false	refused	if src[a+i]!=src[b+i]: return false
-actionability.lsrk	56	1	not	(removed)	refused	if not found or r.bottom>rect.bottom: rect.bottom=r.bottom
+actionability.lsrk	56	1	not	(removed)	refused	if not found or r.bottom>=rect.bottom: rect.bottom=r.bottom
 actionability.lsrk	77	1	and	or	refused	if checked and not visible:
 actionability.lsrk	129	1	groups>=cap	false	refused	if groups>=cap:
 diagnostic.lsrk	5	1	code==1	true	refused	"if code==1: return pt_template(pattern: b""trailing characters after JSON"",msg:,a: pos,b: 0,edit dst:)"
@@ -19,30 +19,30 @@ fields.lsrk	90	1	t[p]!=5	true	refused	if t[p]!=5: return 128
 fields.lsrk	124	1	!=	==	refused	if t[p]!=2 or (t[p+1]>>63)!=0: return 2
 fields.lsrk	130	1	!=	==	refused	if t[p]!=4: return 3
 fields.lsrk	148	1	t[p]!=6	false	refused	if t[p]!=6: return 1
-gestures.lsrk	119	1	!=	==	refused	if end!=0 or kind==6: return end
-gestures.lsrk	128	1	i==last	true	refused	if i==last:
-gestures.lsrk	135	1	!=	==	refused	if code!=0: return code
-gestures.lsrk	164	1	previous==5	true	refused	if previous==5: return 6
-input.lsrk	90	1	and	or	refused	if row[24]!=0 and not (hit and op==7): remaining=true
-input.lsrk	90	1	true	false	refused	if row[24]!=0 and not (hit and op==7): remaining=true
-input.lsrk	167	1	kind==2	true	refused	if kind==2: count=as_u64(actions)
-input.lsrk	183	1	kind==2	true	refused	if kind==2: event=1
+gestures.lsrk	62	1	not pt_finite(x) or not pt_finite(y)	true	refused	if not pt_finite(x) or not pt_finite(y): return 2
+gestures.lsrk	95	1	!=	==	refused	if kind==5 and steps!=0: total=pt_add(a: steps,b: hold)
+gestures.lsrk	124	1	!=	==	refused	if status!=0 or n==1: return status
+gestures.lsrk	129	1	kind==4 or kind==6	false	refused	if kind==4 or kind==6:
+input.lsrk	57	1	and	or	refused	if op>7 or (op>=5 and data.len!=25): return -2
+input.lsrk	58	1	==	!=	refused	if op==1 or op==2:
+input.lsrk	93	1	==	!=	refused	let finishing=old==0 and leased and (op==0 or op==2 or op==3 or op==7)
+input.lsrk	103	1	true	false	refused	var keep=true
 interop.lsrk	41	1	and	or	refused	if pending and enqueue<=step: return 1
 interop.lsrk	75	1	x==a.len or y==b.len	false	refused	if x==a.len or y==b.len: return i
 interop.lsrk	99	1	done<actions	false	refused	if done<actions: return 1
 interop.lsrk	147	1	and	or	refused	if x==a.len and y==b.len: return false
-json.lsrk	52	1	s.len%2!=0	false	refused	if s.len%2!=0: return -2
-json.lsrk	92	1	==	!=	refused	if p==end: break
-json.lsrk	114	1	frame[6]!=0xffffffff	false	refused	if frame[6]!=0xffffffff:
-json.lsrk	131	1	op==11	false	refused	if op==11: return 0x0e0d0c0b
+json.lsrk	34	1	or	and	refused	if mutated or changed: flags=1
+json.lsrk	71	1	t[list]!=5	true	refused	if t[list]!=5: return 64
+json.lsrk	88	1	<	<=	refused	for i in 0..<t.len:
+json.lsrk	129	1	op==12	false	refused	if op==12: return 0x02100f
 observe.lsrk	66	1	state[2]==cap	false	refused	if state[2]==cap:
 observe.lsrk	109	1	>	>=	refused	if s[a+6+j]>s[b+6+j]: return 2
 observe.lsrk	124	1	<	<=	refused	for j in 0..<n:
 observe.lsrk	159	1	not pt_retain(tick:,data: now,edit dst: next)	false	refused	if not pt_retain(tick:,data: now,edit dst: next): return 0xffffffff
-parse.lsrk	27	1	<	<=	refused	for j in 0..<s.len:
-parse.lsrk	35	1	b<32	true	refused	if b<32: return 9
-parse.lsrk	77	1	pt_byte(s:,p:)==46	false	refused	if pt_byte(s:,p:)==46:
-parse.lsrk	168	1	complete	false	refused	if complete:
+parse.lsrk	41	1	<	<=	refused	if s.len-p<2: return 11
+parse.lsrk	88	1	base_float(s: token,single: false,edit dst: bits.as_mut_slice())!=0	true	refused	if base_float(s: token,single: false,edit dst: bits.as_mut_slice())!=0: return 19
+parse.lsrk	165	1	b!=44	true	refused	if b!=44:
+parse.lsrk	170	1	pt_byte(s:,p: c.pos)!=34	false	refused	if pt_byte(s:,p: c.pos)!=34: return 5
 render.lsrk	68	1	not w.ok or n>=dst.len	false	refused	if not w.ok or n>=dst.len:
 render.lsrk	88	1	==	!=	refused	if b==63:
 render.lsrk	110	1	b==94	true	refused	if b==94:
@@ -59,10 +59,10 @@ session.lsrk	27	1	false	true	refused	if paused or pin.len<2: return false
 session.lsrk	62	1	cmp==3	false	refused	if cmp==3: return a!=b
 session.lsrk	90	1	kind==0	true	refused	if kind==0: return stepped!=0 and stepped>=value
 session.lsrk	92	1	kind==5	true	refused	if kind==5: return false
-stdio.lsrk	4	1	or	and	refused	return b==32 or b==9 or b==10 or b==12 or b==13
-stdio.lsrk	11	1	size%4!=0	false	refused	if size%4!=0: return -2
-stdio.lsrk	27	1	quad[2]==61	false	refused	if quad[2]==61:
+stdio.lsrk	4	1	==	!=	refused	return b==32 or b==9 or b==10 or b==12 or b==13
+stdio.lsrk	4	1	==	!=	refused	return b==32 or b==9 or b==10 or b==12 or b==13
 stdio.lsrk	50	1	line!=1	true	refused	if line!=1: return 0
+stdio.lsrk	66	1	==	!=	refused	if n==dst.len: return -1
 types.lsrk	39	1	looks	true	refused	if looks: available=pt_union(a: available,b: 16)
 types.lsrk	40	1	audio	true	refused	if audio: available=pt_union(a: available,b: 32)
 types.lsrk	40	1	audio	false	refused	if audio: available=pt_union(a: available,b: 32)

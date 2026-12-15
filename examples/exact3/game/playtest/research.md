@@ -471,16 +471,73 @@ tests also observe Rc assignment and event allocation identity. K uses
 indices for checkpoint slots, and Rust manages the retained Rust objects.
 The four partial sources retain these ownership boundaries.
 
+## Independent audit preparation
+
+At coordinator aa1a78cb3 the game dependencies and the needed base
+snapshot 006 files were copied unchanged. The shared hex readers now
+accept a leading plus where the pinned Rust radix reader does. The
+playtest wrapper still checks UTF-8 on each byte pair and reports the
+first error. A guard for the earlier dynamic equality finding passes
+two same-length markers to the vendored gd_fields function.
+
+The wider mutation run found a real disagreement in the owner bounds.
+K retained the previous value for equal coordinates. The stock Rust
+min and max operations on the test host returned the later operand.
+A pair of bounds with opposite signs of zero exposed the difference.
+Both orders are now fixed vectors. The union chooses the later equal
+operand, while a clipped input of negative zero keeps its sign.
+The test failed before this change on native, sanitizer and Pilot.
+Apple silicon remains untested.
+
+The first default run refused 590 of 673 faults. The follow-up
+included new faults because edits changed the candidate sets. It
+also revealed that a prefix comparison test could pass after reading
+the adjacent row tag. A zero byte after the prefix now distinguishes
+the order. The detent case checks the offending intermediate position,
+which can differ from the final position. The base64 tests cover the
+third invalid character and the exact size of the UTF-8 error reply.
+
+[Final samples](oracle/review.tsv) combine per-file runs, including
+reruns of actionability, gestures, observe and stdio after those
+additional cases. The final source and seed reproduce the file, line,
+operator, replacement and source text of every sampled change. Of 673
+changes, 669 were refused. Four equivalents survived. base_digits
+cannot return zero, and each modified channel mask would set bit zero
+when that bit is already set. The [explanations](mutation-survivors.tsv)
+also retain a rounded single-tick equivalent from the first draw.
+A refusal can be a compile error. Only the separate selected mutations
+require a named replay failure.
+
+The capacity probe compares the original and mixed sessions for a
+flick with u64::MAX steps. Invalid starting coordinates fail before
+reservation. Otherwise K returns a size refusal and the binding
+restores the original capacity panic. The u32 loan bound remains a
+limit for custom budgets large enough to require more than 715,827,882
+events in one plan. Such an allocation could fit a Rust Vec on a large
+machine. The K refusal for that case is an explicit limitation.
+
+The base64 adapter now passes bounded windows to K. K compacts ASCII
+whitespace into unpublished storage. The host gives the decoder the
+short window first, so an incomplete quad anywhere wins over invalid
+characters. Remaining windows contain whole quads. This works because
+the Rust decoder permits padded intermediate groups. The mixed and
+stock comparisons also exercise exact, short and long windows.
+
 ## Measurements on the revised library
 
 The ten alternating pairs in [bench.csv](oracle/bench.csv) use the
 same 4,096-byte ramp and 5,000 encodes per sample. Median elapsed time
-was 105.16 ms for Rust and 106.20 ms for K. The paired median difference
-was 6.49 ms slower for K. Individual differences ranged from 38.71 ms
-faster to 16.39 ms slower. Both checksums were 350000. Peak process
-RSS in [memory.csv](oracle/memory.csv) was 2,448 KiB for Rust and
-2,352 KiB for K. This shared-host result is too noisy to recommend
-either implementation on speed. Only the base64 workload was measured.
+was 45.99 ms for Rust and 41.47 ms for K. The median paired difference
+favored K by 5.18 ms. Individual differences ranged from 24.35 ms faster
+to 6.21 ms slower for K. Both checksums were 350000. Peak process RSS
+from wait4 in [memory.csv](oracle/memory.csv) was 24,988 KiB for both.
+The child high-water mark can include the launcher before exec. These
+identical readings cannot resolve a difference in codec allocations.
+The earlier VmHWM experiment is recorded above. The workload covers
+only base64 encoding on a shared machine. As a cross-check I ran each
+arm directly three times with GNU time on Linux. Each invocation of
+`command time -f %M "$work/stock" "$arm"` reported 1,536 KiB and
+checksum 350000. Launch context clearly affects this measurement.
 
 The generated run compared 10,009,938 inputs across ten entries. The
 private parser received 1,000,938 in-range inputs, including 484,969
@@ -500,30 +557,41 @@ number, a negative refusal and the default for an absent field.
 
 ## Current evidence
 
-The [ledger](coverage.csv) accounts for all 14 Rust files and 5,883
-assigned lines. Rung 3 includes six complete sources, four partial
-sources and three replayed test files. The re-export module remains
-untouched. No file's highest rung is 1, 2 or 4.
+The [ledger](coverage.csv) accounts for all 14 Rust files and 5,869
+newlines. Rung 3 includes six complete sources, four partial sources
+and three replayed test files. The re-export module remains untouched.
+No file's highest rung is 1, 2 or 4.
 
-The [check results](evidence.json) record 1,205 Lean-approved sites
-and 878 residual sites per target. The oracle regenerated 1,105 vectors
-in 42 families byte for byte. All 83 tests and the separate guard passed
-on optimized native, ASan/UBSan, Pilot and Wasm. Platform and shared
-libm rounding agreed on all 23 inputs. Each of the 182 selected changes
-caused a named test failure. The separate seed-1 sample refused four
-changes in each of 17 modules. There were no survivors or timeouts in
-that sample. The sample does not cover every possible mutation.
+The clean archive used implementation commit 318d42e81. The K-only,
+main and benchmark runs put their output in scratch. The K-only run
+had both Rust source variables unset. The main check used the Exact3
+reference through EXACT3_BASE and fresh Cargo and Laser caches. The
+benchmark reused the lane's Cargo cache. File names, contents and
+modes of all 30,249 archived files matched before and after each run.
+The [standalone evidence](oracle/standalone.json) records the same
+library hash as the integrated check.
 
-The unchanged playtest suite passed 19 cases and reached 75 K entries.
+The [check results](evidence.json) record 1,236 Lean-approved sites
+and 880 residual sites per target. The oracle regenerated 1,371 vectors
+in 42 families byte for byte. All 116 tests and the two separate guards
+passed on optimized native, ASan/UBSan, Pilot and Wasm. Platform and
+shared libm rounding agreed on all 23 inputs. Each of the 184 selected
+changes caused a named test failure. The separate seed-1 smoke sample
+refused all 68 changes. The generated differential passed 30 additional
+base64 window checks and both capacity panic comparisons.
+
+The unchanged playtest suite passed 19 cases and reached 76 K entries.
 The Drift suite passed 16 cases, four of which reached K. The original
 playtest traces matched at 15 instrumented boundaries across 1,048 calls
 and 3,046,644 bytes. Another 17 calls and 5,497 bytes matched in the
 supplemental case. The latter reached pt_input_detail and pt_unhex,
-which the original cases missed. All 77 skipped bindings caused the
+which the original cases missed. All 78 skipped bindings caused the
 expected test failure. Negative command statuses in the evidence record
-these probes and the selected K mutants.
+these probes and the selected K mutants. All 136 local functions
+are statically reachable from both the runtime binding inventory and
+the replay suite. This does not imply full branch coverage.
 
-The compiler and library hashes were checked against the run. All 187
+The compiler and library hashes were checked against the run. All 215
 vendored K files matched the corresponding game sources or base snapshot
-005. The run was on Linux x86-64. The macOS path has not been exercised
+006. The run was on Linux x86-64. The macOS path has not been exercised
 in this lane.
