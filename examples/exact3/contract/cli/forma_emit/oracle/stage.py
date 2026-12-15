@@ -1,0 +1,128 @@
+"""The generator and importers are private modules in the binary."""
+from pathlib import Path
+import os, re, json, shutil, subprocess
+
+root=Path(__file__).resolve().parent
+adapter=root/'adapter'
+target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+tree=target.parent/'emit-tree'
+rust=Path(os.environ['RUST_TREE']).resolve()
+cli=Path('contract/cli')
+source=rust/cli/'src'
+dest=tree/cli/'src'
+work=target/'forma_emit'
+modules=['forma_gen','forma_import','forma_export','forma_import_css']
+
+def reference():
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,
+            ignore=lambda p,files: ['.git','target'] if Path(p)==rust else [])
+        subprocess.run(['git','init','-q'],cwd=tree,check=True)
+        subprocess.run(['git','add','-f','.'],cwd=tree,check=True)
+        (tree/'.emit-copy').touch()
+    assert (tree/'.emit-copy').exists()
+    shutil.copyfile(rust/cli/'Cargo.toml',tree/cli/'Cargo.toml')
+    shutil.rmtree(tree/cli/'fe_capture',ignore_errors=True)
+    for mod in modules+['main']:
+        shutil.copyfile(source/(mod+'.rs'),dest/(mod+'.rs'))
+    for path in ['build.rs','src/fe.rs','src/emit.rs','src/designs.json']:
+        (tree/cli/path).unlink(missing_ok=True)
+
+def prepare():
+    fixtures=target.parent/'fixtures'
+    fixtures.mkdir(exist_ok=True)
+    os.environ.update(CARGO_TARGET_DIR=str(tree/'target'),CARGO_PROFILE_TEST_DEBUG='0',
+                      TMPDIR=str(fixtures),FE_CAPTURE=str(work))
+
+def append(module,*files):
+    with (dest/(module+'.rs')).open('a') as f:
+        for path in files:
+            f.write('\n'+(root/path).read_text()+'\n')
+
+def capture():
+    global dest
+    dest=tree/cli/'fe_capture'
+    shutil.rmtree(tree/cli/'tests/fe_oracle',ignore_errors=True)
+    (tree/cli/'Cargo.toml').write_text((rust/cli/'Cargo.toml').read_text()+'\n[[test]]\nname="fe_oracle"\npath="fe_capture/main.rs"\n')
+    if dest.exists(): shutil.rmtree(dest)
+    shutil.copytree(source,dest)
+    fixture=(rust/cli/'tests/it/forma_gen.rs').read_text()
+    designs=list(dict.fromkeys(json.loads(x) for x in re.findall(r'"forma [^"\n]*?\\n[^"\n]*"',fixture)))
+    designs.extend(['forma app\n','forma t\n\naxes\n  a = p | q\n  b = l | r\n\ntheme\n  ink = #123\n    when a=p: #234\n  paper = #777\n    when b=r: #345\n'])
+    (dest/'designs.json').write_text(json.dumps(designs))
+    (dest/'main.rs').open('a').write('\nmod fe;\n')
+    append('fe','adapter/packet.rs','capture.rs')
+    append('forma_gen','adapter/design.rs','generate.rs')
+    append('forma_export','adapter/entries.rs','export.rs')
+    append('forma_import','adapter/op.rs','import.rs')
+    append('forma_import_css','css.rs')
+
+def replace(module,start,stop,body):
+    f=dest/(module+'.rs')
+    text=f.read_text()
+    a=text.index(start)
+    b=text.index(stop,a) if stop else len(text)
+    f.write_text(text[:a]+body+'\n'+text[b:])
+
+def install():
+    global dest
+    dest=tree/cli/'src'
+    shutil.rmtree(tree/cli/'tests/fe_oracle',ignore_errors=True)
+    reference()
+    (dest/'main.rs').open('a').write('\nmod fe;\n')
+    (tree/cli/'build.rs').write_text('''fn main() {
+    let lib=std::env::var("FE_CAPTURE").unwrap();
+    println!("cargo:rustc-link-search=native={lib}");
+    println!("cargo:rustc-link-lib=static=emit");
+    println!("cargo:rerun-if-changed={lib}/libemit.a");
+}''')
+    shutil.copyfile(work/'abi/emit.rs',dest/'emit.rs')
+    append('fe','adapter/packet.rs','adapter/call.rs')
+    replace('forma_gen','pub fn camel','/// One token as','')
+    replace('forma_gen','/// Each full tuple','pub fn run','')
+    replace('forma_gen','    binding: String,','    kind: String,','')
+    replace('forma_gen','/// What a token','/// The tokens a binding','')
+    replace('forma_gen','            binding: binding','            kind:','')
+    append('forma_gen','adapter/design.rs','adapter/generate.rs')
+    replace('forma_export','pub fn baselines','/// A directory','')
+    replace('forma_export','fn kept_files','#[cfg(test)]','')
+    replace('forma_export','    let digest = exact_forma','    // A new file','''    let digest = exact_forma::export::digest(exported).unwrap_or_default();
+    let mut bytes=vec![0;digest.len()+5];
+    let len=ffi::cli_keep(digest.as_bytes(),&mut bytes).unwrap();
+    if len<0 {return Err(std::io::Error::other("the export names no digest"));}
+    let file=String::from_utf8(bytes).unwrap();''')
+    replace('forma_export','    let file = format!','    let kept =','')
+    replace('forma_export','        if n > left','        // (a read','''        let remaining=ffi::cli_fe_charge(left,n).unwrap();
+        if remaining<0 { break; }
+        left=remaining as u64;''')
+    f=dest/'forma_export.rs'
+    f.write_text(f.read_text().replace('KEPT.saturating_sub(1)','(ffi::cli_fe_retained(true).unwrap() as usize)')
+                 .replace('take(KEPT)','take(ffi::cli_fe_retained(false).unwrap() as usize)')
+                 .replace('kept_within(design, KEPT_BYTES)','kept_within(design, ffi::cli_fe_limit().unwrap())'))
+    append('forma_export','adapter/entries.rs','adapter/export.rs')
+    replace('forma_import','pub(crate) fn marks_only','/// One import','')
+    replace('forma_import','pub fn op_json','#[cfg(test)]','')
+    append('forma_import','adapter/op.rs','adapter/import.rs')
+    replace('forma_import_css','fn importance','/// The source\'s name','')
+    append('forma_import_css','adapter/css.rs')
+    append('fe','adapter/args.rs')
+    for mod,(stop,bindings) in commands.items():
+        body='''pub fn run(args: &[String]) -> ExitCode {
+    let values=match crate::fe::args(crate::fe::ffi::cli_'''+mod+'''_run,args,USAGE) {
+        Ok(v)=>v,
+        Err(status)=>return status,
+    };
+    '''+bindings
+        replace(mod,'pub fn run(args: ',stop,body)
+
+commands={
+    'forma_gen':('    let app = Path::new(&input);','''let [target,input,out,_]=values;
+    let (target,input,out)=(target.unwrap(),input.unwrap(),out.map(PathBuf::from));'''),
+    'forma_export':('    if kind != "dtcg"','''let [kind,input,out,_]=values;
+    let (kind,input)=(kind.unwrap(),input.unwrap());'''),
+    'forma_import':('    // The source\'s files:', '''let [kind,source,app,prefix]=values;
+    let (kind,source)=(kind.unwrap(),source.unwrap());'''),
+    'forma_import_css':('    let css = match std::fs', '''let [_,source,app,_]=values;
+    let source=PathBuf::from(source.unwrap());
+    let app=app.map(PathBuf::from);'''),
+}

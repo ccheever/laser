@@ -1,10 +1,12 @@
 from pathlib import Path
+import vectors
+import deps,stage,sweep,integration
 import json,os,platform,shlex,shutil,re,subprocess,sys
 
 root=Path.cwd()
 env=os.environ
 target=Path(env['CARGO_TARGET_DIR']).resolve()
-work=target/'forma_emit'
+work=target/('fe_mutations' if 'KMUTATE_ROOT' in env else 'forma_emit')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -18,7 +20,7 @@ report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','LASER_PIN'
             rungs={'1':[],'2':[],'3':[]})
 def run(rung,cmd,mutant=False):
     args=list(map(str,cmd))
-    label=shlex.join(args).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(rust),'$RUST_TREE')
+    label=shlex.join(args).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(stage.tree),'$TREE').replace(str(rust),'$RUST_TREE')
     print(label,flush=True)
     result=subprocess.run(args,cwd=work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     out=result.stdout
@@ -62,12 +64,23 @@ for f in Path('vendor/base').glob('*.lsrk'):
         assert f.read_bytes()==(latest/f.name).read_bytes() and latest.name==Path('vendor/base/SNAPSHOT').read_text().strip()
         print(f,latest.name)
     shutil.copy(f,work)
+deps.stage(work)
 src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
 (work/'emit.lsrk').write_text(src)
 test=[laser,'test','tests.lsrk']
 mode=sys.argv[1:] or ['check']
-if mode==['replay']:
-    (work/'tests.lsrk').write_text(src+replay())
+def all_tests():
+    return replay()+Path('oracle/misuse.lsrk').read_text()+'\n'.join(vectors.replay(root,lit,report))+'\n'
+
+def persist():
+    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if mode==['names']:
+    (work/'tests.lsrk').write_text(Path('imports').read_text().split(', base_validate')[0]+'\n'+Path('names.lsrk').read_text()+replay())
+    run(2,test)
+    sys.exit()
+if mode[0]=='replay':
+    (work/'tests.lsrk').write_text(src+Path('oracle/misuse.lsrk').read_text()+(replay() if len(mode)==1 else '')+'\n'.join(vectors.replay(root,lit,report,mode[1] if len(mode)>1 else None))+'\n')
     run(2,test)
     sys.exit()
 run(1,[laser,'build','emit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libemit.a'])
@@ -82,16 +95,50 @@ if mode==['bench']:
     print(out)
     Path('samples.txt').write_text(out)
     sys.exit()
-vectors=run(2,['./names'])
-if mode==['capture']: Path('oracle/names.txt').write_text(vectors)
-assert vectors==Path('oracle/names.txt').read_text()
-tests=replay()
+names=run(2,['./names'])
+assert names==Path('oracle/names.txt').read_text()
+report['sweep']=run(2,['./names','sweep']).strip()
+sweep.build(work)
+run(2,['rustc','--edition=2021','-O','sweep.rs','-L','.','-lstatic=emit'])
+assert run(2,['./sweep'])==Path('oracle/arguments.txt').read_text()
+report['parser_sweep']=run(2,['./sweep','sweep']).strip()
+run(1,[laser,'build','emit.lsrk','--target=wasm32','--release','--lean'])
+if shutil.which('node'):
+    report['wasm']=run(2,['node',root/'oracle/wasm.mjs']).strip()
+else:
+    report['wasm']='not run (node unavailable)'
+tests=all_tests()
 (work/'tests.lsrk').write_text(src+tests)
-run(2,test)
+out=run(2,test)
+assert report['rungs']['2'][-1]['passed']==tests.count('pub fn test_cli_')
+# Each writer has a distinct test name. Refuse a bypass at every ABI.
+def bypass(m):
+    signature=m[0]
+    answer='false' if '-> bool' in signature else '0'
+    return signature+'\tif true: return '+answer+'\n'
+bad,count=re.subn(r'(?m)^pub fn cli_.*?:\n(?:\tfacets [^\n]+\n)?',bypass,src)
+(work/'mutant.lsrk').write_text(bad+tests)
+out=run(2,[laser,'test','mutant.lsrk'],True)
+report['bypassed_entries']=count
+report['rejected_cases']=out.count('FAIL test_cli_')
 for before,after in [('x==45','x==44'),('lower and base_uppercase(x)','false and base_uppercase(x)')]:
     assert before in src
-    (work/'mutant.lsrk').write_text(src.replace(before,after,1)+tests)
-    run(2,[laser,'test','mutant.lsrk'],True)
-report['sweep']=run(2,['./names','sweep']).strip()
-run(1,[laser,'build','emit.lsrk','--target=wasm32','--release','--lean'])
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    body=Path('imports').read_text().split(', base_validate')[0]+'\n'+Path('names.lsrk').read_text()
+    (work/'fault.lsrk').write_text(body.replace(before,after,1)+replay())
+    run(2,[laser,'test','fault.lsrk'],True)
+    report['rungs']['2'][-1]['fault']=[before,after]
+if mode==['local']:
+    (work/'local.json').write_text(json.dumps(report,indent=2))
+    sys.exit()
+if mode!=['check']: raise SystemExit('expected check, replay, local or bench')
+stage.prepare()
+stage.reference()
+integration.suite(report,'stock')
+stage.capture()
+result=run(2,['cargo','test','--offline','--locked','--manifest-path',stage.tree/'Cargo.toml','-p','contract','--test','fe_oracle','capture_fe_','--','--test-threads=1'])
+assert result.count('capture_fe_')==len(vectors.groups)
+vectors.encode(work,root,False)
+stage.install()
+integration.suite(report,'adapted')
+persist()
+sys.exit(int(bool(report.get('failed_steps'))))

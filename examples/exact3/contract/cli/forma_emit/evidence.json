@@ -8,14 +8,14 @@
       {
         "command": "$LASER build emit.lsrk --release --lean --emit-abi abi --static-lib libemit.a",
         "exit": 0,
-        "approved": 68,
-        "residual": 44
+        "approved": 982,
+        "residual": 574
       },
       {
         "command": "$LASER build emit.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 68,
-        "residual": 44
+        "approved": 982,
+        "residual": 574
       }
     ],
     "2": [
@@ -28,32 +28,90 @@
         "exit": 0
       },
       {
-        "command": "$LASER test tests.lsrk",
-        "exit": 0,
-        "passed": 86,
-        "total": 86
-      },
-      {
-        "command": "$LASER test mutant.lsrk",
-        "exit": 1,
-        "passed": 49,
-        "total": 86,
-        "refused": true
-      },
-      {
-        "command": "$LASER test mutant.lsrk",
-        "exit": 1,
-        "passed": 53,
-        "total": 86,
-        "refused": true
-      },
-      {
         "command": "./names sweep",
         "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O sweep.rs -L . -lstatic=emit",
+        "exit": 0
+      },
+      {
+        "command": "./sweep",
+        "exit": 0
+      },
+      {
+        "command": "./sweep sweep",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test tests.lsrk",
+        "exit": 0,
+        "passed": 439,
+        "total": 439
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "passed": 91,
+        "total": 439,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "passed": 51,
+        "total": 88,
+        "refused": true,
+        "fault": [
+          "x==45",
+          "x==44"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "passed": 53,
+        "total": 88,
+        "refused": true,
+        "fault": [
+          "lower and base_uppercase(x)",
+          "false and base_uppercase(x)"
+        ]
       }
     ],
     "3": []
   },
-  "names": 85,
-  "sweep": "1112064 inputs per mapping"
+  "sweep": "1112064 inputs per mapping",
+  "parser_sweep": "1000000 inputs per argument parser, baseline path, CSS importance, value and scope",
+  "names": 87,
+  "generate": {
+    "forma_gen_typescript": 15,
+    "css": 10,
+    "forma_gen_rust": 10,
+    "swift": 15,
+    "kotlin": 10,
+    "admitted": 15
+  },
+  "export": {
+    "baselines": 15,
+    "keep": 3,
+    "kept": 23
+  },
+  "import": {
+    "marks": 81,
+    "op_json": 24
+  },
+  "css": {
+    "fe_importance": 20,
+    "fe_css_value": 20,
+    "fe_scope": 11
+  },
+  "arguments": {
+    "forma_gen_run": 19,
+    "forma_export_run": 19,
+    "forma_import_run": 19,
+    "forma_import_css_run": 19
+  },
+  "bypassed_entries": 23,
+  "rejected_cases": 348
 }

@@ -4,7 +4,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 fn main() {
-    let mut words = vec!["", ".-.", "09", "iD3Card", "É.ß-ǅ", "İ-i", "a.Σ", "𐐀𐐨", "ﬃ", "aB-C_d", "param.hash.MapCard.pin"];
+    let mut words = vec!["", ".-.", "09", "0A", "9Z", "iD3Card", "É.ß-ǅ", "İ-i", "a.Σ", "𐐀𐐨", "ﬃ", "aB-C_d", "param.hash.MapCard.pin"];
     let fixture=include_str!("fixture.rs");
     for line in fixture.split("\\n") {
         if let Some((key,_))=line.trim().split_once(" = ") {

@@ -1,0 +1,3 @@
+file	line	change	reason
+names.lsrk	6	false to true	Before the first emitted scalar pos is zero. The guard skips lower and overwrites it on the first nonseparator.
+names.lsrk	17	false to true	After a separator first is true. The guard ignores lower until its next assignment.

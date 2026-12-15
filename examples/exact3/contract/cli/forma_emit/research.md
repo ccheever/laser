@@ -28,3 +28,35 @@ ordinary helpers first. No language change proposed.
 
 The brief precludes independent review. Astra 6.3, Fable and Neon seats
 remain open.
+
+## Design writers
+
+[observed] The five emitters and admission operate on checked, selected
+tokens from the CLI binary. K borrows the axis and token strings and computes
+mixed-radix tuple keys, binding names, first-seen unions, supported kinds,
+keyword escapes, and refusal order. Each admission pass owns two local arenas.
+A loop-local arena trips LSR1005. A function per pass releases it even on
+failure. Name collision search still compares each prior token. A hash index
+would need to retain the first original spelling and issue failures in source
+order. The Rust selection, color fallback and outside-value conversion are
+still needed upstream. No integrated performance conclusion.
+
+## Baselines
+
+[observed] K orders an index heap by encoded modification time and raw
+filename and owns the byte and count limits. It keeps OS bytes separate
+from UTF-8. The host supplies metadata and handles. The pinning and
+directory-write sequence remain in Rust. Preserve the reference on
+missing cleanup or higher-level operation evidence.
+
+## Import and CSS
+
+[observed] K writes all twelve Op wire variants including optional comments,
+conditions and alternate values. The representation stage maps Rust enum
+payloads to borrowed text fields. The return to serde_json::Value still costs
+a parse. K identifies marks-only requests by type and nullness. CSS scope,
+importance and values use base 006 and the committed Forma name and Lower
+whole_var implementations. The lower dependency is staged from unchanged
+sections in vendor/lower to avoid unrelated numeric parsers. cli_fe_trim
+implements Unicode trim and cli_fe_squash joins whitespace runs. These
+helpers need no language extension.
