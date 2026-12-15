@@ -1,0 +1,185 @@
+// Column zero is the canonical role. Exact Apple spelling deliberately
+// bypasses the alias normalization used for ordinary symbol: sources.
+@export_abi
+pub fn cl_symbols_apple(sf: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(sf): return CL_NONE
+  return sc_locate(rows: sc_group(b"symbols"),key: sf,col: 1)
+
+fn cl_graphics_role(id, col: u32) -> u32:
+  facets no_gc, fuel
+  return sc_child(p: sc_row(key: b"symbols",i: id),i: col)
+
+fn cl_graphics_role_of(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if svg_at(s: name,p: 0,t: b"sf/"): return cl_symbols_apple(name.tail(3))
+  let id=cl_assets_symbol_role(name)
+  if id==CL_NONE or sc_is(p: cl_graphics_role(id:,col: 0),s: name): return CL_NONE
+  return id
+
+fn cl_graphics_near(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if name.len>64: return CL_NONE
+  for i in 0..<name.len:
+    if name[i]>127: return CL_NONE
+  let roles=sc_group(b"symbols")
+  let n=sc_len(roles)
+  for pass in 0..<2:
+    var found=CL_NONE
+    for i in 0..<n:
+      let p=sc_child(p: sc_child(p: roles,i:),i: 0)
+      let candidate=SC_ROM.tail(p+5).take(sc_len(p))
+      var fits=sc_ci(a: name,b: candidate)
+      if pass==1: fits=cl_spelling_edit(name:,candidate:)
+      if fits:
+        if found!=CL_NONE: return CL_NONE
+        found=i
+    if found!=CL_NONE: return found
+  return CL_NONE
+
+// Catalogue rows are kind followed by five (start,length) pairs.
+// Icons carry name, SF, view box, path and SVG. Refusals, targets
+// and their ordered reasons only use the first pair.
+fn cl_graphics_icon(data: Slice[u8], cat: Slice[u32], name: Slice[u8], refused: bool) -> u32:
+  facets no_gc, fuel
+  let sf=svg_at(s: name,p: 0,t: b"sf/")
+  for i in 0..<cat.len/11:
+    let p=i*11
+    if refused:
+      if cat[p]==1 and cl_graphics_named(text: data,rows: cat,p: p+1,name:): return p
+    else if cat[p]==0:
+      if sf:
+        if name.len>3 and cl_graphics_named(text: data,rows: cat,p: p+3,name: name.tail(3)): return p
+      else if cl_graphics_named(text: data,rows: cat,p: p+1,name:): return p
+  return CL_NONE
+
+fn cl_graphics_icon_text(data: Slice[u8], cat: Slice[u32], p: u32, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  let n=cl_put(edit dst:,pos:,part: b"symbol:")
+  if n==CL_NONE: return CL_NONE
+  let m=cl_icons_form(sf: data.tail(cat[p+3]).take(cat[p+4]),view: data.tail(cat[p+5]).take(cat[p+6]),path: data.tail(cat[p+7]).take(cat[p+8]),svg: data.tail(cat[p+9]).take(cat[p+10]),edit dst: dst.tail_mut(n))
+  if m==CL_NONE: return CL_NONE
+  return n+m
+
+fn cl_graphics_constant(text: Slice[u8], e: Slice[u32], p: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let end=e[p+1]
+  var n: u32=0
+  var i=p
+  while i<end:
+    if e[i]==1 or e[i]==3:
+      n=cl_put(edit dst:,pos: n,part: text.tail(e[i+2]).take(e[i+3]))
+    else if e[i]!=2: return CL_NONE
+    i+=6
+  return n
+
+@export_abi
+pub fn cl_symbols_constant(text: Slice[u8], e: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if e.len==0 or not cl_graphics_exprs(text:,e:): return CL_NONE
+  return cl_graphics_constant(text:,e:,p: 0,edit dst:)
+
+fn cl_graphics_computed(text: Slice[u8], e: Slice[u32], p: u32) -> bool:
+  if e[p]!=2 or p+6>=e[p+1] or e[p+6]!=3: return true
+  let s=text.tail(e[p+8]).take(e[p+9])
+  return svg_at(s:,p: 0,t: b"symbol:") or svg_at(s: b"symbol:",p: 0,t: s)
+
+@export_abi
+pub fn cl_symbols_literals(text: Slice[u8], e: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_graphics_exprs(text:,e:): return CL_NONE
+  var n: u32=0
+  var p: u32=0
+  while p<e.len:
+    if e[p]==1:
+      if n==dst.len: return CL_NONE
+      dst[n]=p
+      n+=1
+    if e[p]==4: p+=6
+    else: p=e[p+1]
+  return n
+
+fn cl_graphics_catalog(data: Slice[u8], cat: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(data) or cat.len%11!=0: return false
+  for i in 0..<cat.len/11:
+    let p=i*11
+    if cat[p]>3: return false
+    for j in 0..<5:
+      let k=p+j*2+1
+      if cat[k]>data.len or cat[k+1]>data.len-cat[k]: return false
+  return true
+
+// Operation 0 rewrites sources. Operation 1 lints, 2 checks roles.
+// A row gives the expression offset, action, detail and text interval.
+// Action 1 replaces, 2 keeps all icons, 3 warns alias, 4 warns platform,
+// 5 refuses. Only a successful return publishes the staged rows.
+@export_abi
+pub fn cl_symbols(text: Slice[u8], e: Slice[u32], data: Slice[u8], cat: Slice[u32], op: u32, prior: bool, edit tmp: Slice[u8], edit dst: Slice[u32], edit bytes: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if op>2 or not cl_graphics_exprs(text:,e:) or not cl_graphics_catalog(data:,cat:): return CL_NONE
+  if tmp.len<text.len: return CL_NONE
+  var repeated=prior
+  var pos: u32=0
+  var n: u32=0
+  var p: u32=0
+  while p<e.len:
+    if e[p]==4:
+      p+=6
+      continue
+    let id=p
+    p=e[p+1]
+    let length=cl_graphics_constant(text:,e:,p: id,edit dst: tmp)
+    var action: u32=0
+    var detail=CL_NONE
+    let start=pos
+    if length==CL_NONE:
+      if op!=0 or not cl_graphics_computed(text:,e:,p: id): continue
+      action=2
+    else:
+      if length<7 or not tmp.eq_at(0,b"symbol:"): continue
+      let name=tmp.take(length).tail(7)
+      if op==2:
+        if name.len==0 or svg_at(s: name,p: 0,t: b"sf/") or svg_at(s: name,p: 0,t: b"icon|"): continue
+        if cl_assets_symbol_role(name)!=CL_NONE or cl_graphics_icon(data:,cat:,name:,refused: true)!=CL_NONE: continue
+        pos=cl_symbols_check(name:,edit dst: bytes)
+        action=5
+      else:
+        let sf=svg_at(s: name,p: 0,t: b"sf/")
+        let icon=cl_graphics_icon(data:,cat:,name:,refused: false)
+        if icon!=CL_NONE and (op==0 or sf):
+          if op==0:
+            detail=icon
+            action=1
+            pos=cl_graphics_icon_text(data:,cat:,p: icon,edit dst: bytes,pos:)
+          else:
+            action=3
+            pos=cl_symbols_aliases(name:,role: data.tail(cat[icon+1]).take(cat[icon+2]),icon: true,edit dst: bytes,pos:)
+        else:
+          let role=cl_graphics_role_of(name)
+          if role!=CL_NONE:
+            let key=cl_graphics_role(id: role,col: 0)
+            let r=SC_ROM.tail(key+5).take(sc_len(key))
+            if op==0:
+              action=1
+              pos=cl_put(edit dst: bytes,pos:,part: b"symbol:")
+              pos=cl_put(edit dst: bytes,pos:,part: r)
+            else:
+              action=3
+              pos=cl_symbols_aliases(name:,role: r,icon: false,edit dst: bytes,pos:)
+          else if op==1 and sf and name.len>3:
+            pos=cl_symbols_image_source(sf: name.tail(3),data:,cat:,prior: repeated,edit dst: bytes,pos:)
+            if pos!=start:
+              action=4
+              repeated=true
+    if pos==CL_NONE: return CL_NONE
+    if action==0: continue
+    if dst.len-n<5: return CL_NONE
+    dst[n]=id
+    dst[n+1]=action
+    dst[n+2]=detail
+    dst[n+3]=start
+    dst[n+4]=pos
+    n+=5
+    if action==5: break
+  return n

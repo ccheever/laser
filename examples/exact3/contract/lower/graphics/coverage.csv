@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/svg.rs,1490,src,partial,1,tags.lsrk,Tag and length classification plus content decisions only
-contract/lower/src/svg/hoist.rs,173,src,untouched,0,,Interface only
-contract/lower/src/symbols.rs,258,src,untouched,0,,Interface only
-contract/lower/src/symbols/ink.rs,99,src,untouched,0,,Interface only
-contract/lower/src/symbols/tint.rs,224,src,untouched,0,,Interface only
-contract/lower/tests/svg_conditions.rs,171,test,untouched,0,,Interface only
+contract/lower/src/svg.rs,1490,src,complete,3,tags.lsrk hoist.lsrk placement.lsrk coerce.lsrk length.lsrk choices.lsrk motion.lsrk frames.lsrk compose.lsrk,Placement coercion choices keyframes and composition with generated differentials
+contract/lower/src/svg/hoist.rs,173,src,complete,3,hoist.lsrk,Preorder distribution and deferred condition requests
+contract/lower/src/symbols.rs,258,src,complete,3,symbols.lsrk advice.lsrk ink.lsrk,Role and warning replay
+contract/lower/src/symbols/ink.rs,99,src,complete,3,ink.lsrk,Ordered ink and guards including empty templates
+contract/lower/src/symbols/tint.rs,224,src,complete,3,ink.lsrk tint.lsrk,Warnings through parameter service
+contract/lower/tests/svg_conditions.rs,171,test,replayed,3,oracle/trees.rs,Four unchanged tests plus replay of expanded subtrees
