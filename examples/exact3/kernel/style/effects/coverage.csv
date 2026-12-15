@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/style/backdrop.rs,215,src,untouched,0,,Group effects
-kernel/style/src/style/border.rs,344,src,untouched,0,,Group effects
-kernel/style/src/style/effects.rs,48,src,untouched,0,,Group effects
-kernel/style/src/style/shadow.rs,396,src,untouched,0,,Group effects
-kernel/style/src/style/space.rs,333,src,untouched,0,,Group effects
-kernel/style/src/style/stroke.rs,102,src,untouched,0,,Group effects
-kernel/style/src/style/symbols.rs,108,src,untouched,0,,Group effects
+kernel/style/src/style/backdrop.rs,215,src,partial,2,effects/backdrop.lsrk,K parses ordered operations and selects exact named refusals and renders CSS and checks finite values. Rust keeps OnceLock and carrier access and is_none.
+kernel/style/src/style/border.rs,344,src,partial,2,effects/border.lsrk,K computes widths and device rounding and fixed and linear wide shading. Rust gathers sides and resolves references and converts and publishes wide colors.
+kernel/style/src/style/effects.rs,48,src,partial,2,effects/backdrop.lsrk,K selects refusal or direct or registered grammar from platform and link state. Rust holds the table and OnceLock and invokes the opaque generic picker.
+kernel/style/src/style/shadow.rs,396,src,partial,2,effects/paint.lsrk,K owns both shadow grammars and refusal order and CSS and wire layout. Rust resolves requested colors and holds link state and published types and borrows.
+kernel/style/src/style/space.rs,333,src,partial,2,effects/space.lsrk,K owns velocity and rotation and translation and perspective and stretch and typed scalar dispatch. Rust holds linking and default and is_3d and typed errors and carriers.
+kernel/style/src/style/stroke.rs,102,src,partial,2,effects/paint.lsrk,K owns stroke token boundaries and validity and refusal priority. Rust retains link and requested color resolution.
+kernel/style/src/style/symbols.rs,108,src,partial,2,effects/paint.lsrk,K owns palette requests and length policy and text layout. Rust retains link and color resolution and palette publication.

@@ -1082,3 +1082,13 @@ and distinguished all 172 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 4,410 approved and 1,826 residual
 sites. Wasm had 4,410 approved and 1,826 residual sites.
+
+### Effects
+
+The [effects results](effects/research.md) include a signed-zero
+width counterexample and the corresponding fix. The color
+protocol compares every requested slice on successful and failed
+parses. Wide color publication and scoped reference lookup are
+still external to that protocol. The shared schema rotation
+provider and the existing SVG lexical and cell-width helpers
+supply their decisions without new local copies.

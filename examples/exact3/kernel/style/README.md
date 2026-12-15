@@ -743,3 +743,10 @@ describe transforms, normalized attribute lengths, color requests,
 paint ordering, dash patterns, filter lists and geometry.
 See the [ledger](svg/coverage.csv) for typed environment, color
 and node operations that still run in Rust.
+
+The [effects group](effects/README.md) supplies the grammar and
+renderer for backdrop filters, color requests for strokes,
+palettes and shadows, transform parsing, typed scalar row
+selection, border widths and shading. See [the ABI](effects/NOTES.md)
+for the request sequence and [the ledger](effects/coverage.csv)
+for the linked grammars and value owners that remain in Rust.
