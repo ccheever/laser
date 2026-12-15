@@ -13,8 +13,7 @@ def run(*a,cwd=work):
     p=sp.run(a,cwd=cwd,stdout=sp.PIPE,text=True)
     if p.returncode: print(p.stdout);p.check_returncode()
     return p.stdout
-def join():
-    return '\n'.join((src/f).read_text() for f in (src/'sources.txt').read_text().splitlines())
+from join import join
 code=join()
 Path("scope.lsrk").write_text(code)
 verify=run(laser,'verify','scope.lsrk','--lean')
