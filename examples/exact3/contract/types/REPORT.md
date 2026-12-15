@@ -1,7 +1,7 @@
 # Contract types integration
 
 **Lead, algebra and events passed rung 3.**
-The lead and algebra library passed the type, analyzer and lower suites. Keep shipping
+All three groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
@@ -104,6 +104,13 @@ All 78 type tests and both analyzer tests passed.
 Independent event checks refused 398 of 400 changes. Two redundant
 conditions have equivalence arguments in events/mutation-survivors.tsv.
 The last four per-file reruns refused all 160 changes.
+
+The clean root run on f4ae1f56a repeated the algebra and events
+suites, then linked all three groups in one library. Native and Wasm
+each approved 2,534 sites and retained 1,675. All 41 lead binding
+suppressions changed the replay. The joined library passed 78 type,
+two analyzer and 205 lower tests with the same three ignored cases
+as shipping Rust. See [root evidence](evidence.json).
 
 ### Routes in progress
 
