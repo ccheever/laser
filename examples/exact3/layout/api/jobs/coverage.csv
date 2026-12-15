@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/job.rs,1489,src,untouched,0,,Interface planned
+layout/api/src/job.rs,1489,src,partial,2,checkpoint.lsrk,Single-credit poll and solver names. Other scheduling pending.
 layout/api/src/job/cold.rs,931,src,untouched,0,,Interface planned
 layout/api/src/job/shaping.rs,429,src,untouched,0,,Interface planned
 layout/api/src/retirement.rs,200,src,untouched,0,,Interface planned
