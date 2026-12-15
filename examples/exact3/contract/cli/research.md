@@ -498,3 +498,22 @@ non-base K files, with trig and the semantics reproduction codec removed
 upstream. All 18 vendored base modules still match snapshot 006.
 The root and standalone group checks compare the bytes with the published
 snapshots before any build. They fail on an unpublished or outdated file.
+
+The separate paths run before the outer resolver was installed used
+base 006. K replayed 67 SDK, 133 policy, 165 read, 86 walk and 143
+export tests in all three modes. The first export audit had 37
+refusals, one survivor and two timeouts. Its rerun after the bounded
+condition walk and extra capacity tests refused all 40. The old
+integration returned 2275 passes, 116 failures and 4 ignored on both
+sides. Of those failures, 115 were common. The Rust-only failure was
+the newest-job assertion in forma_check.rs:470 and the adapter-only
+failure was a 12.047806 ms row write in forma_rows_check.rs:478.
+All 19 MCP cases passed both ways. The detailed output remains in
+the paths evidence history.
+
+Comparing the public result alone missed an extra internal request.
+All eight failing scripted traces were view lookups of missing entries.
+The original supplies a throwaway unreadable field there. K now produces
+the same final refusal directly for a view and asks to publish an
+unreadable export only for source resolution. All 276 package traces
+and all 154 specifier and relative-path tests then passed.
