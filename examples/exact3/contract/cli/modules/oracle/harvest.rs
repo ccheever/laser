@@ -100,6 +100,7 @@ fn main() {
             emit("same", &d, a, b, &[modules::same(t, &all[j]) as u8]);
         }
     }
+    cases::nested_events();
     #[cfg(check_adapter)]
     for op in 0..=6 {
         assert!(cli_k::calls(op) > 0, "no K call for op {op}");

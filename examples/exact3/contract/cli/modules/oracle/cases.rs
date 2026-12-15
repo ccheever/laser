@@ -817,3 +817,70 @@ pub fn wide() {
         println!("{n} {rust_ns} {k_ns}");
     }
 }
+
+// Both branches carry an event below the outermost element. Distinct
+// spans expose a skipped child list or reversed traversal order.
+pub fn nested_events() {
+    let mut scopes = [Scope::default()];
+    scopes[0]
+        .names
+        .insert((Kind::Call, "heard".into()), "tap".into());
+    let mut m = module("tap");
+    m.kind = ModuleKind::Event;
+    let mut f = app();
+    f.modules.push(m);
+    let branch = |at| {
+        let mut el = app().components.remove(0).view.remove(0);
+        let Node::Element { attrs, .. } = &mut el else {
+            panic!()
+        };
+        attrs.push(Attr {
+            name: "heard".into(),
+            value: ident("opened"),
+            span: Span::at(at, 1, 8, 0),
+            written: true,
+        });
+        vec![el]
+    };
+    f.components[0].view = vec![
+        Node::Use {
+            name: "Child".into(),
+            args: vec![],
+            children: branch(20),
+            span: S,
+        },
+        Node::Let {
+            name: "x".into(),
+            value: string("x"),
+            body: branch(30),
+            span: S,
+        },
+        Node::When {
+            tag: 0,
+            cond: Expr::Bool(true, S),
+            then: branch(40),
+            otherwise: branch(50),
+            span: S,
+        },
+        Node::WithStyle {
+            attrs: vec![],
+            body: branch(60),
+            span: S,
+        },
+        Node::Section {
+            name: "header".into(),
+            attrs: vec![],
+            when: None,
+            body: branch(70),
+            span: S,
+        },
+        Node::Match {
+            tag: 0,
+            subject: ident("x"),
+            some: ("v".into(), branch(80)),
+            none: branch(90),
+            span: S,
+        },
+    ];
+    case(&f, &scopes, true);
+}

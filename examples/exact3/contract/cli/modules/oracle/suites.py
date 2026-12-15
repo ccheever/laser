@@ -17,6 +17,31 @@ def summary(output):
     focus=sorted(re.findall(r'^test ((?:modules|module_events|shape_cycles|shape_schema)::.*?) \.\.\. ok$',contract,re.M))
     return dict(contract=counts(contract),dependent=counts(dep),failed=rows,assigned=focus)
 
+def records_probe(w,oracle,env,entry):
+    # Use the pinned test's module declaration for both builds. Stage a
+    # separate crate root so the test sources and counts remain untouched.
+    original=(w/'modules.rs').read_text().split('mod tests {',1)[1]
+    fixture=original[original.index('let span ='):original.index('let call_stmt =')]
+    code=(oracle/'records.rs').read_text().replace('// MODULE_FIXTURE',fixture)
+    outputs=[]
+    trace=Path(tempfile.mkdtemp(prefix='records-',dir=w))
+    env=dict(env,CLI_MODULE_TRACE=str(trace))
+    commands=[]
+    for group,folder in [('stock',w),('installed',w/'tree/contract/cli/src')]:
+        (folder/'records_probe.rs').write_text(code)
+        name='probe_'+group
+        args=(w/'native.args').read_text().replace('native.rs\n-o\nnative\n',
+                str((folder/'records_probe.rs').relative_to(w))+'\n-o\n'+name+'\n')
+        (w/(name+'.args')).write_text(args)
+        cmd=['rustc','@'+name+'.args']
+        subprocess.run(cmd,cwd=w,env=env,check=True)
+        outputs.append(subprocess.check_output(['./'+name],cwd=w,env=env))
+        commands.append(' '.join(cmd)+' && ./'+name)
+    called=(trace/'4').is_file() and (trace/'4').read_bytes()==b'returned'
+    entry['records_probe']=dict(commands=commands,matches_stock=outputs[0]==outputs[1],
+                                completed_k_call=called)
+    return called and outputs[0]==outputs[1]
+
 def integrate(w,oracle,target,evidence,clean):
     parent=oracle.parents[1]/'oracle/adapter'
     assert (parent/'integrate.py').is_file()
@@ -31,6 +56,9 @@ def integrate(w,oracle,target,evidence,clean):
             stage=[sys.executable,parent/'integrate.py','stock']
         else:
             stage=[sys.executable,oracle/'adapter/install.py']
+            # Cargo's wrapper only supplies rustc with the binding search
+            # path. The dependent's rustdoc must find the same transitive rlib.
+            env['RUSTDOCFLAGS']=(env.get('RUSTDOCFLAGS','')+' -L dependency='+str(w)).strip()
             trace=Path(tempfile.mkdtemp(prefix='calls-',dir=w))
             env['CLI_MODULE_TRACE']=str(trace)
             env['RUSTC_WRAPPER']=str(parent/'compiler.py')
@@ -49,12 +77,15 @@ def integrate(w,oracle,target,evidence,clean):
         details=summary(output)
         entry.update(details)
         if name=='adapter':
-            expected={0,2,3,4,6}
+            entry['rustdocflags']=clean(env['RUSTDOCFLAGS'])
+            expected={0,2,3,6}
             seen={int(f.name) for f in trace.iterdir() if f.read_bytes()==b'returned'}
             entry.update(k_operations=sorted(seen),missing_operations=sorted(expected-seen))
             print('Observed K operations',sorted(seen),flush=True)
         records.append(details)
         print(name,details['contract'],details['dependent'],flush=True)
+    probed=records_probe(w,oracle,env,entry)
+    print('Installed records match stock and called K',probed,flush=True)
     a,b=records
     evidence['new_failures']=sorted(set(b['failed'])-set(a['failed']))
     evidence['removed_failures']=sorted(set(a['failed'])-set(b['failed']))
@@ -63,6 +94,6 @@ def integrate(w,oracle,target,evidence,clean):
     delta=set(a['failed'])^set(b['failed'])
     evidence['timing_delta']=sorted(delta & timing)
     evidence['other_delta']=sorted(delta - timing)
-    return (not entry['missing_operations'] and a['assigned']==b['assigned']
+    return (probed and not entry['missing_operations'] and a['assigned']==b['assigned']
             and not any(x['exit'] or x['failed'] for x in evidence['rungs']['3'])
             and a['contract']==b['contract'] and a['dependent']==b['dependent'])
