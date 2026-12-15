@@ -531,3 +531,45 @@ declarations. All eq_at needles are byte literals. The two f32 thresholds
 in the number vendor are typed local bindings. There is no Slice[i64].
 The Wasm stack allowance is 1 MiB for the joined replay. There is no
 source transcription from Rust to K in the build.
+
+### Replaying the second pass
+
+The stock and integrated runs each passed 127 checks across seam,
+logic ABI, Caltrain data and plan analysis. The final committed join
+uses 1,748 portable and 50 hosted records. Node ran the 149 portable
+groups. Optimized native, checked native and Pilot agreed on those
+groups and on the seven hosted groups. All 134 selected edits failed
+at runtime under the three-arm test runner. The two isolated release
+builds used only the joined K sources. Lean leaves dynamic checks
+in both libraries. See evidence.json for the per-target counts.
+
+The separate kmutate pass uses seed 1 and up to 40 changes per file.
+Run oracle/audit.sh from a checkout with kmutate on PATH. Each trial
+rebuilds from relative paths in the tool's copied root. The dependency
+walk in oracle/fault.py selects committed vectors that reach the changed
+module and includes K-only guards. The script uses laser run for a fast
+focused comparison and laser test on native64 for the modules listed in
+its case statement. This sampling is independent of the 134 edits above.
+The lib sample also runs two extra copies with a renderer or release
+failure injected. Both copies must refuse publication. The original Plan
+calls still run for every unmodified comparison.
+
+Early samples used snapshot 004 and earlier vector sets. The implementation
+lines in the recorded samples are checked against the final files. The
+unchanged focused checks ran again with 005, along with the full three-arm
+replay. The text helper's final focused replay also passed on all three
+arms with 1,302 vectors and 34 guards in 112 groups. A changed loop
+condition can make the compiled test nonterminating. The native runner
+bounds each child to 30 CPU seconds. Such an exit rejects the changed
+program, just as a nonzero test result does. The sample results include
+the file, location and source in oracle/kmutate.tsv. Related equivalence
+arguments refer to the copied program and its input representation.
+
+The final sample totals 937 changes across 24 files. There are 40 per
+file except the reexport bridge, for which the tool found 17 possible
+changes. It refused 920. The remaining 17 are accounted for individually
+in mutation-survivors.tsv. This includes three changes to an early
+invalid-tag check. The Plan release routine independently rejects tag
+255 before any caller output is written. The other cases involve capacity
+checks, overwritten initializers, fixed ASCII names or unused information
+in the representation. This sample cannot establish exhaustive coverage.
