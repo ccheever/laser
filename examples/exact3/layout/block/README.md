@@ -78,5 +78,6 @@ text engine's PlaceRule tag.
 
 From the lane root source `lane-env.sh`, then enter
 `laser/examples/exact3/layout/block`. Run `./check.sh` for evidence and
-`./check.sh bench` for the paired baseline. The interface checkpoint precedes
-the harness. Oracle and adapter currently have zero lines.
+`./check.sh bench` for the paired baseline.
+The first projection slice has 272 oracle source lines plus 1,126 data rows.
+No adapter yet.

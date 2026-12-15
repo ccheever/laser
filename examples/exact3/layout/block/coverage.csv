@@ -6,7 +6,7 @@ layout/block/examples/common/mod.rs,60,example,untouched,0,,products group. Rust
 layout/block/examples/full_layout.rs,11,example,untouched,0,,products group. Rust owns the file.
 layout/block/examples/text_only.rs,48,example,untouched,0,,products group. Rust owns the file.
 layout/block/examples/with_columns.rs,50,example,untouched,0,,products group. Rust owns the file.
-layout/block/src/bands.rs,315,src,untouched,0,,bands group. Rust owns the file.
+layout/block/src/bands.rs,315,src,partial,2,bands/project.lsrk bands/edges.lsrk,Free interval projection only. Rust still stores and queries the index.
 layout/block/src/button.rs,209,src,untouched,0,,controls group. Rust owns the file.
 layout/block/src/button_scope.rs,223,src,untouched,0,,controls group. Rust owns the file.
 layout/block/src/clamp.rs,517,src,untouched,0,,controls group. Rust owns the file.
