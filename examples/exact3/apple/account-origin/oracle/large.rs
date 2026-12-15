@@ -6,6 +6,10 @@ mod k {
     include!(env!("AO_BINDINGS"));
 }
 mod port {
+    use exact_apple_account_origin::write_record as wide_write_record;
+    fn wide_read_record(_: &str) -> ! {
+        panic!("the audit record must reach K")
+    }
     use super::AuthConfig;
     include!(concat!(env!("AO_ORACLE"), "/adapter/utf8.rs"));
     include!(concat!(env!("AO_ORACLE"), "/adapter/lossy.rs"));

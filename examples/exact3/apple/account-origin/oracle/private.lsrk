@@ -153,3 +153,17 @@ pub fn test_ao_prepare() -> bool:
 	if ao_header_error(edit dst: buf.as_mut_slice())!=expected.len: return false
 	if not buf.as_slice().eq_at(0,expected): return false
 	return ao_lossy(s: b"\xff",edit dst: buf.as_mut_slice().take_mut(2))==gr_NONE
+
+pub fn test_ao_last_field_room() -> bool:
+	var ends: FixedArray[u32,7]=fixed_new()
+	ends[6]=1
+	var dst: FixedArray[u8,7]=fixed_new()
+	if ao_write(data: b"x",ends: ends.as_slice(),scopes: 1,edit dst: dst.as_mut_slice().take_mut(6))!= -2: return false
+	return ao_write(data: b"x",ends: ends.as_slice(),scopes: 1,edit dst: dst.as_mut_slice())==7
+
+pub fn test_ao_queue_wrapping() -> bool:
+	var q: FixedArray[u64,2]=fixed_new()
+	if ao_inbox(edit state: q.as_mut_slice(),op: 2)!=0: return false
+	if q[0]!=18446744073709551615 or q[1]!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 3)!=1: return false
+	return ao_inbox(edit state: q.as_mut_slice(),op: 1)==0 and q[0]==0

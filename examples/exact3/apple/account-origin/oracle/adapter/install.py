@@ -46,7 +46,10 @@ def install(crate, work):
     (src/'host.rs').write_text(adapt(host,part))
     carrier=(src/'carrier.rs').read_text().replace('use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};','')
     carrier=part(carrier,'pub(crate) struct Inbox','pub(crate) struct HostTransport',(here/'inbox.rs').read_text())
-    carrier=part(carrier,'pub fn encode_headers','#[cfg(test)]',(here/'headers.rs').read_text())
+    # Retain the stock implementation only for buffers that cannot
+    # be lent over a u32 ABI. These paths receive no K credit.
+    carrier=carrier.replace('pub fn encode_headers','fn wide_encode_headers').replace('pub fn decode_headers','fn wide_decode_headers')
+    carrier=carrier.replace('#[cfg(test)]',(here/'headers.rs').read_text()+'\n#[cfg(test)]',1)
     carrier=part(carrier,'method: "POST"', 'body: form', '''method: token(0), url:endpoint.as_str().into(),
             headers:vec![(token(1), token(2)), (token(3), token(4))],''')
     carrier=part(carrier,'if state.cancelled','self.carrier.send(request, done);','''if !crate::k::ao_gate(&mut *state,false).unwrap(){
@@ -72,7 +75,8 @@ def install(crate, work):
     ffi+=(here/'completion.rs').read_text()
     (src/'ffi.rs').write_text(ffi+(here/'lossy.rs').read_text())
     launch=(src/'launch.rs').read_text()
-    launch=part(launch,'pub fn read_record','/// Everything the door opens',(here/'record.rs').read_text())
+    launch=launch.replace('pub fn read_record','fn wide_read_record').replace('pub fn write_record','fn wide_write_record')
+    launch=launch.replace('/// Everything the door opens',(here/'record.rs').read_text()+'\n/// Everything the door opens')
     launch=part(launch,'        let (auth, grants) = read_record(record)?;', '        let product = Product', (here/'opening.rs').read_text())
     launch=launch.replace('session: SESSION,','session: policy[0],').replace('silent: SILENT,','silent: Duration::from_secs(policy[1]),')
     (src/'launch.rs').write_text(launch)

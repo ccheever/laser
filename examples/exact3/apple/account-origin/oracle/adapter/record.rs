@@ -1,4 +1,8 @@
 pub fn read_record(record: &str) -> Result<(AuthConfig, Vec<String>), String> {
+    // A bad grant can appear verbatim in a refusal.
+    if record.len() > u32::MAX as usize - 128 {
+        return wide_read_record(record);
+    }
     let s = record.as_bytes();
     let mut spans = vec![0; 16];
     let count = loop {
@@ -28,6 +32,9 @@ pub fn read_record(record: &str) -> Result<(AuthConfig, Vec<String>), String> {
             (span >> 32) as usize - span as u32 as usize
         })
         .sum();
+    if url_bytes > (u32::MAX as usize - 32) / 18 {
+        return wide_read_record(record);
+    }
     let room = 16 + 9 * url_bytes;
     let tag = crate::k::ao_validate(
         s,
@@ -82,6 +89,9 @@ pub fn write_record(config: &AuthConfig, grants: &[String]) -> String {
     .chain(&config.scopes)
     .chain(grants)
     {
+        if field.len() >= u32::MAX as usize - data.len() - ends.len() {
+            return wide_write_record(config, grants);
+        }
         data.extend_from_slice(field.as_bytes());
         ends.push(data.len().try_into().unwrap());
     }
