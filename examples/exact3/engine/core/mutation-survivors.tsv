@@ -9,3 +9,4 @@ lead/window2d.lsrk	41	<=	<	When lo equals sticky and x reaches this test it is a
 storage/table.lsrk	50	>	>=	On an empty free stack Arena.pop returns false without mutation, and the result is discarded. For every nonempty stack both conditions pop once. See docs/k-page-directory.md.
 lead/column.lsrk	21	>=	>	At equality the following strict slot limit prevents even one iteration and returns CORE_NO_SLOT.
 lead/column.lsrk	21	start>=CORE_SLOT_LIMIT	false	Every out-of-range start fails the loop guard before any directory access and falls through to the same sentinel.
+storage/shared.lsrk	112	>	>=	The byte count is a multiple of 24. Adjacent counts 65,520 and 65,544 straddle 65,536, so equality cannot occur.
