@@ -1,0 +1,72 @@
+{
+  "expr_calls": {
+    "refused": 40,
+    "equivalent": 0,
+    "report": "oracle/call_mutations.tsv"
+  },
+  "expr_analysis": {
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/expr_analysis_mutations.tsv"
+  },
+  "witness": {
+    "refused": 7,
+    "equivalent": 1,
+    "report": "oracle/witness_mutations.tsv"
+  },
+  "expr_alternatives": {
+    "refused": 40,
+    "equivalent": 0,
+    "report": "oracle/expr_alternatives_mutations.tsv"
+  },
+  "expr_helpers": {
+    "refused": 40,
+    "equivalent": 0,
+    "report": "oracle/expr_helpers_mutations.tsv"
+  },
+  "expr_finite": {
+    "refused": 7,
+    "equivalent": 1,
+    "report": "oracle/expr_finite_mutations.tsv"
+  },
+  "lowering": {
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/lowering_mutations.tsv"
+  },
+  "lower_print": {
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/lower_print_mutations.tsv"
+  },
+  "witness_build": {
+    "refused": 7,
+    "equivalent": 1,
+    "report": "oracle/witness_build_mutations.tsv"
+  },
+  "lower_stage": {
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/lower_stage_mutations.tsv"
+  },
+  "finite_visit": {
+    "refused": 6,
+    "equivalent": 2,
+    "report": "oracle/finite_visit_mutations.tsv"
+  },
+  "web_decode": {
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/web_decode_mutations.tsv"
+  },
+  "alternative_values": {
+    "refused": 7,
+    "equivalent": 1,
+    "report": "oracle/alternative_values_mutations.tsv"
+  },
+  "witness_plan": {
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/witness_plan_mutations.tsv"
+  }
+}

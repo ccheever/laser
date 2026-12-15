@@ -6,11 +6,11 @@
   "reference": "rustc -O verbatim template body, stream and P2 fixtures",
   "replay": {
     "command": "laser test replay.lsrk --json --pilot-fuel 200000000",
-    "passed": 178
+    "passed": 329
   },
   "rung1": {
     "command": "laser build surfaces.lsrk --lean --release --static-lib libsurfaces.a --emit-abi abi",
-    "approved": 98,
-    "residual": 46
+    "approved": 115,
+    "residual": 73
   }
 }

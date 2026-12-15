@@ -60,13 +60,15 @@ fn visibility_plan(plan:&Plan, inputs:&Inputs, sheet:&mut Sheet)->Vec<(usize,Opt
     }
     let mut nodes=Vec::new();
     for node in plan.nodes.iter(){
-        let mut hazard=flags(&[!node.handlers.is_empty(),node.surface.is_some(),
-            !matches!(NodeType::from_wire(node.node_type),Some(NodeType::View|NodeType::Text))]);
-        for id in node.bindings.iter(){
+        let kind=NodeType::from_wire(node.node_type);
+        let node_flags=flags(&[!node.handlers.is_empty(),node.surface.is_some(),
+            kind==Some(NodeType::View),kind==Some(NodeType::Text)]);
+        let bindings=node.bindings.iter().map(|id|{
             let b=plan.binding(id);
-            hazard|=flags(&[b.kind==BindingKind::Prop && b.id==PropId::Id as u16,
-                !sheet.binding(id.0) && !exact_plan::bytecode::is_literal(plan,plan.code(b.expr))])<<3;
-        }
+            flags(&[b.kind==BindingKind::Prop,b.id==PropId::Id as u16,
+                sheet.binding(id.0),exact_plan::bytecode::is_literal(plan,plan.code(b.expr))]) as u8
+        }).collect::<Vec<_>>();
+        let hazard=(!k::web_viewport_passive(node_flags,&bindings).unwrap()) as u32;
         nodes.extend([node.arm.map_or(0,|a|a.0+1),node.parent.map_or(0,|a|a.0+1),hazard]);
     }
     let mut regions=Vec::new();

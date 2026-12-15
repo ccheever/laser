@@ -15,32 +15,41 @@ in the Laser checkout.
 
 Rung 3 includes 11 complete source files (4,289 lines) and three
 replayed integration files (1,023 lines). The implementation is 2,569
-K lines. The 5,438 lines of test and adapter code and all vendor files
+K lines. The 5,570 lines of test and adapter code and all vendor files
 are excluded.
 
-## Response to the independent audit
+## Final independent review
 
-The review found two wrong answers and an accepted first-line mutation.
-I marked the two affected files partial, added failing inputs and fixed
-the crossing decision and absent-width handling in K. The new tests
-also reject skipping the first line. Both files passed the full rerun.
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) lists the evidence for each finding.
-The next step is the coordinator's independent recheck.
+The macOS arm64 reviewer confirmed all 14 rung 3 rows. The coordinator
+closed the audit rounds. The final review found two gaps.
+
+* The check failed on macOS with Thin LTO and Python 3.9.6. It now
+  disables release LTO before building Rust libraries and hashes
+  vectors in chunks with hashlib.sha256.
+* Changing the exclusive crossing bound to include the column end
+  survived the old tests. Rust and K now exercise box tops at 219,
+  220 and 221 with end 220. Only the first is refused. The new seed
+  causes a test failure at equality.
+
+The earlier crossing-order and absent-width fixes and the first-line
+regression remain covered. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+maps the findings from both rounds to their tests.
 
 ## Verification
 
-I ran the full command from a Git archive of 39834a954 on Linux x86-64
-with Laser 2f0700f0 and rustc 1.100.1. The native archive and bindings
-also built with RUST_TREE unset. Hashing the files before and after each
+I ran the full command from a clean Git archive of this crate and the
+base checker and snapshots at 2cde915c2 on Linux x86-64 with Laser 9d7587d8
+and rustc 1.100.1. The native archive and bindings also built with RUST_TREE unset. Hashing the files before and after each
 command confirmed that the checkout remained unchanged. macOS arm64 was
 unavailable.
 
-* Lean approved 1,122 sites and retained 583 checks. The portable Wasm
-  subset passed admission, track count and gap checks in Node.
-* Each K build passed 289 tests. These cover 339,480 gap evaluations
+* Lean approved 1,122 sites and retained 583 checks, unchanged from
+  update 3. The Wasm build passed admission, count, gap and pushed
+  crossing checks in Node. All 15 vendored base files matched 006.
+* Each K build passed 290 tests. These cover 339,480 gap evaluations
   across 111 groups, 206 admission steps in a single test, 82 bounded frames,
-  40 private tests and 55 refusal cases. All 55 cases detected diagnostic
-  substitutions across 65 sites. All 24 separate seeds caused test failures.
+  41 private tests and 55 refusal cases. All 55 cases detected diagnostic
+  substitutions across 65 sites. All 25 separate seeds caused test failures.
 * The stock and native factories matched across 10,193 observed frames
   and 182,026 steps from 20 original cases and ten supplemental cases.
   The SHA-256 of both normalized streams was
@@ -58,8 +67,8 @@ unavailable.
 * Across all 16 implementation files, kmutate recorded 603 nonzero
   exits and five equivalent edits in 608 trials, with no timeouts.
   These exits include compile failures. All five edits were replayed
-  against the final vectors. The five arguments and the independent
-  review's additional equivalent edit are in mutation-survivors.tsv.
+  against the final vectors. The survivor table explains
+  all five and two additional edits from the independent reviews.
 
 The repository check passed all 22 budget regressions, issue formatting
 and reference validation. I compared the verified archive with the final
@@ -69,15 +78,15 @@ match the reference paths and newline counts.
 ## Measurement
 
 Seven release pairs, 40,000 frames per process, 64 children and one
-credit per poll. Median elapsed time was 106.54 ms in K and 93.18 ms in
-Rust. The median of the seven K-to-Rust time ratios was 1.46. Median process peak RSS
-was 2,560 KiB for both implementations. These numbers include the
+credit per poll. Median elapsed time was 173.37 ms in K and 71.24 ms in
+Rust. The median of the seven K-to-Rust time ratios was 1.88. Median process peak RSS
+was 2,304 KiB for both implementations. These numbers include the
 bridge and cover only intrinsic admission. See oracle/bench.json.
 
 ## Scope and limits
 
-The complete owner cannot target Wasm on this pin. The compiler rejects
-an owner with --target, and the standalone arena runtime lacks LaserArena.
+Local arenas now work on Wasm. The full persistent owner remains native
+because the compiler rejects --target=wasm32 together with --owner.
 See BLOCKERS.md for reproductions and resolved authoring friction.
 No source row is blocked on native. The bridge still talks to the
 reference graph, block metrics, line and positioning services. The

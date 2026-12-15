@@ -14,7 +14,11 @@ The steering example needs the Rust `wasm32-unknown-unknown` target and Clang Wa
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/steer/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 1099 physical lines and the adapter contains 481. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 1172 physical lines and the adapter contains 635. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+
+## Adapter verification
+
+Before compilation, `oracle/adapter/witness.py` checks the installed source hashes and ordered K call sites against [the reviewed manifest](oracle/adapter/entries.json). Any intentional change to an installed body requires review of its exact text, ordered calls and SHA-256. The check also tries restoring original files and deleting each call in memory. Only the integration library records entry flags, using atomic stores and writing a trace on process exit. Every direct K target in the manifest must run in the positive integration stage. The separate bypass test contributes no hits. Evidence lists the targets as `integration.bindings.entered`. A hit establishes entry, without proving every caller or branch executed.
 
 ## Mutation replay
 
@@ -63,10 +67,10 @@ The last column describes the owner. An entry marked host remains in the origina
 | school · `SchoolRule::with_separation` | Host, planned `st_school_rule_with_separation` | Rust retains this interface and its storage |
 | school · `SchoolRule::with_weights` | Host, planned `st_school_rule_with_weights` | Rust retains this interface and its storage |
 | school · `SchoolRule::with_filter` | Host, planned `st_school_rule_with_filter` | Rust retains this interface and its storage |
-| school · `SchoolWork` | `st_selection count` | K owns reduction. Rust retains spatial and pose storage |
-| school · `school_each` | `st_school_plan + st_slot + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
-| school · `school_each_buffered` | `st_school_plan + st_slot + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
-| school · `school_each_counted` | `st_school_plan + st_slot + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+| school · `SchoolWork` | `st_work` | K owns reduction. Rust retains spatial and pose storage |
+| school · `school_each` | `st_school_plan + st_slot + st_selection + st_scan + st_work + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+| school · `school_each_buffered` | `st_school_plan + st_slot + st_selection + st_scan + st_work + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+| school · `school_each_counted` | `st_school_plan + st_slot + st_selection + st_scan + st_work + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
 | examples · `steer_digest` | `st_demo + st_digest_tick + st_print_digest` | Rust runs the fixture and writes bytes |
 | examples · `steer_digest_wasm` | `st_demo + st_digest_tick` | Rust runs the fixture and exports the result |
 

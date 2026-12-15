@@ -271,6 +271,13 @@ fn main() {
         if i % 5 == 0 {
             map.push((g.next() & 255) as u8);
         }
+        // Repeated objects exercise both per-group and live-byte wrap.
+        if i % 8 == 0 {
+            let extra = (i / 8) % 3;
+            map.extend(format!(
+                "\n# Symbols:\n0\tFFFFFFFFFFFFFFFF\t[1] __RC3std\n0\t{extra}\t[1] __RC3std\n"
+            ).as_bytes());
+        }
         if i % 7 == 0 {
             map.extend(b"\n\n# Dead Stripped Symbols:\nx\t1\t[1] __RC3std");
         }
@@ -294,11 +301,26 @@ fn main() {
             &reply(&l, |names| live_bytes(&map, names)),
             |dst| k::at_ledger_live_symbols(&map, dst),
         );
-        let f = lt::forbidden(&map);
+        let mut f = lt::forbidden(&map);
         let bytes = report(&f);
         checks.compare(i, "forbidden", &map, &bytes, |dst| {
             k::at_ledger_forbidden(&map, dst)
         });
+        // Public reports may contain arbitrary static names. Preserve the
+        // original scan comparison above before adding caller-supplied rows.
+        if i % 8 == 1 {
+            let names = ["ü", "αβ", "a\u{301}", "表", "🌲", "123456789012345ü"];
+            for n in [u64::MAX, ((i / 8) % 3) as u64] {
+                f.crates.push(lt::Held {
+                    group: "caller",
+                    name: names[(i / 24) % names.len()],
+                    owned: n,
+                    inlined: n,
+                    named: n,
+                });
+            }
+        }
+        let bytes = report(&f);
         for (mode, output) in [
             strings(&f.findings()),
             strings(&f.copied_engine_findings()),
@@ -316,12 +338,15 @@ fn main() {
                 |dst| k::at_ledger_render(&bytes, mode as u32, dst),
             );
         }
-        let measured: lt::Ledger = [
+        let mut measured: lt::Ledger = [
             (name.clone(), total),
             ("swift:A".to_string(), i as u64),
             ("resource:x".to_string(), g.next() & 255),
         ]
         .into();
+        if i % 8 == 2 {
+            measured.insert("swift:B".into(), u64::MAX);
+        }
         let bytes = ledger_bytes(&measured);
         checks.compare(
             i,

@@ -30,7 +30,7 @@ pub fn ao_wake(present: bool,due,cutoff: f64) -> bool:
 // A zero length admits the input. On refusal report both the malformed
 // width and the original byte position, as the view's public error does.
 @export_abi
-pub fn ao_view_text(s: Slice[u8],edit msg: Slice[u8]) -> u32:
+pub fn ao_view_text(s: Slice[u8],offset: u64,edit msg: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let valid=base_validate(s)
 	if valid==as_u64(s.len): return 0
@@ -42,7 +42,7 @@ pub fn ao_view_text(s: Slice[u8],edit msg: Slice[u8]) -> u32:
 		n=gr_put(edit dst: msg,p: 0,s: b"invalid utf-8 sequence of ")
 		n=gr_number(edit dst: msg,p: n,v: width,radix: 10)
 		n=gr_put(edit dst: msg,p: n,s: b" bytes from index ")
-	n=gr_number(edit dst: msg,p: n,v: valid&4294967295,radix: 10)
+	n=gr_number(edit dst: msg,p: n,v: offset+(valid&4294967295),radix: 10)
 	return gr_put(edit dst: msg,p: n,s: b"; supply UTF-8")
 
 // One slot holds the pending error, another the last string lent to C.
@@ -67,3 +67,18 @@ pub fn ao_after(route: u32,accepted: bool) -> u32:
 	if route==3: return 2
 	if route==1: return 4
 	return 0
+
+// A nonfinal page can end in at most three bytes of an unfinished
+// scalar. Retry that suffix with the next page, including on bad input.
+@export_abi
+pub fn ao_text_end(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for back in 1..<4:
+		if back>s.len: break
+		let at=s.len-back
+		let c=s[at]
+		if c<128: break
+		if c>=192:
+			if base_scalar(s:,at:)==0xffffffff: return at
+			break
+	return s.len

@@ -1,0 +1,6 @@
+// The catalogue always uses the built-in table. The lower-level entry
+// also accepts a table loan for small cross-target differential fixtures.
+@export_abi
+pub fn intl_local(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, time: u32, zoned: bool, zone: Slice[u8], epoch: i64, validate: bool, edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8], edit work: Slice[u8], edit aux: Slice[u8], edit extra: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return intl_datetime(src:, index:, tag:, date:, time:, zoned:, zone:, db: INTL_ZONES, epoch:, validate:, edit scratch:, edit state:, edit keys:, edit work: work, edit aux: aux, edit extra: extra, edit dst:)
