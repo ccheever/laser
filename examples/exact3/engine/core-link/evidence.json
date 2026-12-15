@@ -7,13 +7,13 @@
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 743,
+        "approved": 798,
         "residual": 441
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o suite.wasm",
         "exit": 0,
-        "approved": 2887,
+        "approved": 3316,
         "residual": 949
       }
     ],
@@ -37,24 +37,24 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 620,
+        "vectors": 670,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 620,
-        "total": 620
+        "passed": 670,
+        "total": 670
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 620",
+        "command": "node $PORT/oracle/wasm.js suite.wasm 670",
         "exit": 0,
-        "passed": 620,
-        "total": 620
+        "passed": 670,
+        "total": 670
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 602,
-        "total": 620,
+        "passed": 652,
+        "total": 670,
         "refused": true
       }
     ],

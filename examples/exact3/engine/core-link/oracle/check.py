@@ -62,7 +62,7 @@ def rust_build():
         'grid':'pub fn canonical(s:&str)->Option<Vec<Track>>{let mut v=vec![];lower(s,&mut v,&mut false)?;Some(v)}',
         'box_values':'pub(crate) fn oracle_units(n:f32,s:f64)->Option<i32>{units(n,s)}',
         'style':'pub(crate) use box_values::oracle_units; pub(crate) fn oracle_placement(s:&str)->Option<[u32;2]>{pack_grid_placement(s)}',
-        'lib':'pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical};'
+        'lib':'pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical}; pub fn format_op(op:exact_core_layout::math::MathOp)->String{style::math::format_op(op)} pub fn reads_env(ops:&[exact_core_layout::math::MathOp])->bool{style::math::reads_env(ops)} pub fn combine(kind:u32,size:usize,fixed:u16)->(Option<u16>,Vec<exact_core_layout::math::MathOp>){use style::math::Combine::*;let mut ops=vec![exact_core_layout::math::MathOp::Auto;size];let root=[Sum,Min,Max][kind as usize].apply(&mut ops,fixed);(root,ops.split_off(size))}'
     }.items():
         with (copy/(name+'.rs')).open('a') as f: print('\n'+accessor,file=f)
     crates='exact_core exact_core_fetch exact_core_layout exact_core_eval exact_core_plan exact_kernel_style exact_motion exact_num exact_plan exact_scene serde_json'.split()
@@ -114,6 +114,9 @@ def main():
         if mode=='bench': return
     only=sys.argv[2] if mode=='replay' and len(sys.argv)>2 else None
     tests,count=replay(root,only)
+    if only:
+        from subset import subset
+        src=subset(src,tests)
     (work/'suite.lsrk').write_text(src+'\n'+tests)
     run(2,laser,'test','suite.lsrk',vectors=count)
     if mode=='replay': return

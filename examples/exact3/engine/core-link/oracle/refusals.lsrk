@@ -1,6 +1,6 @@
 // These malformed projections cannot be produced by a validated Plan.
 @export_abi
-pub fn test_cl_short_tags() -> bool:
+pub fn test_cl_predicates_short_tags() -> bool:
 	facets fuel
 	var r: FixedArray[u32, 6]=fixed_new()
 	r[1]=1
@@ -9,7 +9,7 @@ pub fn test_cl_short_tags() -> bool:
 	return not cl_plan_uses_video(rows: r.as_slice(), pool: b"")
 
 @export_abi
-pub fn test_cl_min_svg() -> bool:
+pub fn test_cl_tier2_min_svg() -> bool:
 	facets fuel
 	var r: FixedArray[u32, 6]=fixed_new()
 	r[1]=1
@@ -23,7 +23,7 @@ pub fn test_cl_min_svg() -> bool:
 	return cl_plan_tier2_text_promotions(edit rows: r.as_mut_slice(), pool: b"", kinds: b"\x07", parents: parents.as_slice(), edit sites: sites.as_mut_slice())==0xffffffff
 
 @export_abi
-pub fn test_cl_open_layer_span() -> bool:
+pub fn test_cl_paint_values_open_layer_span() -> bool:
 	facets fuel
 	var r: FixedArray[u32, 4]=fixed_new()
 	var ids: FixedArray[u32, 1]=fixed_new()
@@ -35,3 +35,20 @@ pub fn test_cl_open_layer_span() -> bool:
 	if cl_layers(rows: r.as_slice(), text: b"xx", edit animations: ids.as_mut_slice())!=1: return false
 	r[2]=3
 	return cl_layers(rows: r.as_slice(), text: b"\x03\x28", edit animations: ids.as_mut_slice())==0xffffffffffffffff
+
+@export_abi
+pub fn test_cl_math_short_op() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 5]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if cl_format_op(row: row.as_slice().take(4), edit dst: dst.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	row[0]=28
+	return cl_format_op(row: row.as_slice(), edit dst: dst.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_grid_invalid_fit() -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 5]=fixed_new()
+	if cl_tracks(s: b"fit-content(2fr)",edit dst: dst.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	if cl_tracks(s: b"fit-content(auto)",edit dst: dst.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	return cl_tracks(s: b"1px 1px",edit dst: dst.as_mut_slice())==CP_DISPLAY_NONE

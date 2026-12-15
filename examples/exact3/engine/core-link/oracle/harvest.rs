@@ -20,6 +20,7 @@ fn main() {
         image(&path, &plan);
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
+    math::cases();
     values::cases();
     tier::cases();
     capabilities::cases();
@@ -64,6 +65,8 @@ fn main() {
     }
 }
 
+mod math;
+mod math_words;
 mod values;
 mod tier;
 mod capabilities;

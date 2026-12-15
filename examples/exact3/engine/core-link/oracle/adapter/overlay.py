@@ -79,6 +79,14 @@ def prepare(root,rust,work):
     crate::bridge::tracks(parsed.css())""")
     grid=grid[:grid.index('fn lower(')]+grid[grid.index('pub const LINK:'):]
     (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
+    with (src/'bridge.rs').open('a') as f:
+        f.write((root/'oracle/math_words.rs').read_text()+(adapter/'math.rs').read_text())
+    math=(base/'math.rs').read_text()
+    for name,arg in [('reads_env','ops'),('format_op','op')]:
+        math=body(math,name,f'crate::bridge::{name}({arg})')
+    start=math.index('        if usize::from(fixed)')
+    math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
+    (src/'math.rs').write_text(math)
     return dest
 
 def integrate(root,rust,work,run,evidence):

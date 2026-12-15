@@ -53,6 +53,22 @@ def case(row):
     elif op=='command':
         name,argc,flags=args
         check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='math':
+        row,answer,env=args
+        lines+=['var row: FixedArray[u64, 5]=fixed_new()','var dst: FixedArray[u8, 128]=fixed_new()']
+        for i,x in enumerate(row): lines.append(f'row[{i}]={x}')
+        check(f'cl_reads_env({literal([0,row[0]])})',env)
+        check(f'cl_format_op(row: row.as_slice(), edit dst: dst.as_mut_slice().take_mut({len(answer)-1}))',4294967295)
+        check('cl_format_op(row: row.as_slice(), edit dst: dst.as_mut_slice())',len(answer))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(answer)})')
+        return lines
+    elif op=='combine':
+        kind,size,fixed,root,added=args
+        lines.append('var dst: FixedArray[u32, 5]=fixed_new()')
+        check(f'cl_combine(kind: {kind}, fixed: {fixed}, size: {size}, edit dst: dst.as_mut_slice())',len(added))
+        if added: check('dst[0]',added[0][0])
+        if root is not None:
+            for i,w in enumerate(added[1][:3]+[root],1): check(f'dst[{i}]',w)
     elif op=='units':
         bits,scale,want=args
         check(f'cl_units(bits: {bits}, scale: {scale})',4294967296 if want is None else want)
@@ -124,11 +140,13 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))
         tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
     assert tests
     private=(root/'oracle/refusals.lsrk').read_text()
+    if only:
+        private=''.join('@export_abi'+s for s in private.split('@export_abi')[1:] if ('test_cl_'+only.split('.')[0]+'_') in s)
     return '\n'.join(tests)+'\n'+private,len(tests)+private.count('pub fn test_cl_')

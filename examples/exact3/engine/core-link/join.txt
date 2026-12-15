@@ -21,3 +21,4 @@ vendor/base/005/number.lsrk
 box_values.lsrk
 style.lsrk
 grid.lsrk
+math.lsrk
