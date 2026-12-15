@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/selected.lsrk	7	1	revision==0	false	refused	1	if revision==0: return -2
+shared/selected.lsrk	8	1	==	!=	refused	1	if node_use!=component_use or (component==0)!=(component_use==0): return -3
+shared/selected.lsrk	13	1	component!=0 and instance_call==0	true	refused	1	if component!=0 and instance_call==0: return -4
+shared/selected.lsrk	14	1	component==0	false	refused	1	if component==0: caller=0
+shared/selected.lsrk	14	1	==	!=	refused	1	if component==0: caller=0
+shared/selected.lsrk	15	1	not sites.push(SesSite(place: selected,revision:,component:,caller:,held: 0))	false	refused	1	if not sites.push(SesSite(place: selected,revision:,component:,caller:,held: 0)): return -5
+shared/selected.lsrk	22	1	site.revision!=revision	false	refused	1	if site.revision!=revision: return false
+shared/selected.lsrk	31	1	i>0	false	refused	1	while i>0:

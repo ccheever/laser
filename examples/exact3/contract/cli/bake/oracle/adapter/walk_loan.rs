@@ -3,8 +3,7 @@ fn words(a: impl IntoIterator<Item = u32>) -> Vec<u8> {
     a.into_iter().flat_map(u32::to_le_bytes).collect()
 }
 pub fn forest(r: &BakedSession, ids: impl Iterator<Item = u32>) -> Vec<u8> {
-    let mut ids: Vec<_> = ids.collect();
-    ids.sort_unstable();
+    let ids: Vec<_> = ids.collect();
     let n = u32::try_from(ids.len()).unwrap();
     let mut rows = vec![n];
     let mut edges = vec![];

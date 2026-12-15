@@ -1,0 +1,4 @@
+1000 false true true
+1000 true false false
+64000 false true true
+64000 true false false

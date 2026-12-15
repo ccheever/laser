@@ -147,3 +147,17 @@ pub fn sq_journal(wal: bool, mode: Slice[u8]) -> bool:
 pub fn sq_lease(held, acquired, released: bool) -> bool:
 	if released: return false
 	return held or acquired
+
+// DELETE RETURNING is complete only after the drain step. A read or
+// drain failure takes precedence over retiring any returned body.
+@export_abi
+pub fn sq_delete(op: u32, failed: bool) -> u32:
+	if failed: return 3
+	if op==0: return 1
+	if op==1: return 2
+	return 0
+
+@export_abi
+pub fn sq_scan_sql(reverse: bool) -> u32:
+	if reverse: return 17
+	return 16

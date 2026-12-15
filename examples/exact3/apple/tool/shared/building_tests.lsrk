@@ -1,0 +1,19 @@
+from "types.lsrk" import AtBuilding
+from "building.lsrk" import at_building_new, at_building_find, at_building_release
+
+@export_abi
+pub fn test_at_building_cleanup() -> bool:
+	facets fuel
+	var guards: Arena[AtBuilding]=arena_new(0)
+	if at_building_find(guards:, path: 0)!=4294967295: return false
+	if not guards.push(at_building_new(path: 0)): return false
+	if not guards.push(at_building_new(path: 4294967294)): return false
+	if at_building_find(guards:, path: 4294967294)!=1: return false
+	if at_building_find(guards:, path: 0)!=0: return false
+	var current=guards.at(1)
+	if at_building_release(edit guard: current)!=4294967294: return false
+	if at_building_release(edit guard: current)!=4294967295: return false
+	guards[1]=current
+	if at_building_find(guards:, path: 4294967294)!=4294967295: return false
+	var other=guards.at(0)
+	return at_building_release(edit guard: other)==0 and other.path==4294967295

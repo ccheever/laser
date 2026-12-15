@@ -1,0 +1,36 @@
+// Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans.
+pub record GvHazardEntry:
+	space: u32
+	resource: u32
+	mip: u32
+	layer: u32
+	layout: i32
+	write_stages: u64
+	write_access: u64
+	available: u32
+	reads: u64
+	visible: u32
+	undefined: u32
+
+pub fn gv_hazards_find(rows: Arena[GvHazardEntry], space: u32, resource: u32, mip: u32, layer: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.space==space and row.resource==resource and row.mip==mip and row.layer==layer: return i
+	return rows.len
+
+pub fn gv_hazards_store(edit rows: Arena[GvHazardEntry], item: GvHazardEntry) -> bool:
+	facets fuel
+	requires item.undefined<2
+	let i=gv_hazards_find(rows:, space: item.space, resource: item.resource, mip: item.mip, layer: item.layer)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+// Return the state in the overlay when present. A miss in both arenas
+// uses the caller's fresh zeroed State rather than aliasing another key.
+pub fn gv_hazards_changed(changes: Arena[GvHazardEntry], base: GvHazardEntry) -> GvHazardEntry:
+	facets fuel
+	let pos=gv_hazards_find(rows: changes, space: base.space, resource: base.resource, mip: base.mip, layer: base.layer)
+	if pos==changes.len: return base
+	return changes.at(pos)

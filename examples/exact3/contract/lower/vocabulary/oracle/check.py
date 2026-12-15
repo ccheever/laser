@@ -19,7 +19,7 @@ work = Path(env['CARGO_TARGET_DIR']).resolve()/'vocabulary'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR']=str(work)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-assert mode in ['k','replay','check','record','bench','harvest','differential','integrate']
+assert mode in ['k','replay','check','record','bench','harvest','differential','integrate','compare']
 initial=identity()
 vectors = Path('oracle/answers.tsv')
 source = assemble(work)
@@ -57,7 +57,7 @@ def rust():
     args = ['rustc','--edition=2021','-O','-C','panic=abort']
     for folder in sorted(search):
         args.extend(['-L',f'dependency={folder}'])
-    for name in ['contract_lower','exact_kernel_style']:
+    for name in ['contract_lower','exact_kernel_style','exact_motion']:
         args.extend(['--extern',f'{name}={libs[name]}'])
     return args
 
@@ -88,7 +88,7 @@ if mode not in ['k','replay','integrate']:
         vectors.write_text(fresh)
     if fresh!=vectors.read_text():
         sys.exit('Rust answers drifted')
-    if mode=='harvest':
+    if mode in ('harvest','compare'):
         sys.exit(0)
 if mode=='k':
     build()
@@ -124,7 +124,8 @@ if mode!='integrate':
     seeds=[('dataset.lsrk','c>=97','c>97'),('part_colors.lsrk','n!=2','n!=1'),
            ('editor_grammar.lsrk','code+3','code+2'),('vocab.lsrk','row==213','row==212'),
            ('style_hosts.lsrk','b"tvos"','b"xvos"'),('bindings.lsrk','if cmp==0','if cmp!=0'),
-           ('build.lsrk','if tok.kind!=256','if tok.kind==256')]
+           ('build.lsrk','if tok.kind!=256','if tok.kind==256'),
+           ('motion.lsrk','scratch[0]==22.0','scratch[0]==23.0')]
     mutant=work/'mutated.lsrk'
     # A single suite exposes independent faults in disjoint test groups.
     changed=source
@@ -135,7 +136,7 @@ if mode!='integrate':
     mutant.write_text(changed+'\n'+cases)
     bad=sp.run([laser,'test',mutant,'--pilot-fuel','200000000'],stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
     (work/'mutants.log').write_text(bad.stdout)
-    for tag in ['word','colors','treesitter','default','hosts','bindings','scan']:
+    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion']:
         assert bad.returncode and 'FAIL test_cl_vocabulary_'+tag in bad.stdout,bad.stdout[-600:]
     report=dict(**initial,compiler=initial['pins']['laser'],rust=initial['pins']['exact3'],
                 rustc=sp.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
@@ -162,7 +163,9 @@ if mode not in ['record','differential']:
         sys.path.insert(0,str(Path('oracle/adapter').resolve()))
         from run import generate
         generate(work,Path(env['RUST_TREE']).resolve(),abi)
-    report['applications']=compare(work,Path(env['RUST_TREE']).resolve(),abi,records)
+    lines=compare(work,Path(env['RUST_TREE']).resolve(),abi,records)
+    report['applications']=dict(cmd='rustc oracle/corpus.rs against original and adapted lower',
+                                matched=lines,sha256=hashlib.sha256((work/'original.out').read_bytes()).hexdigest())
     sys.path.insert(0,str(Path('oracle/adapter').resolve()))
     from run import integrated
     report['rung3']=integrated(work,Path(env['RUST_TREE']).resolve(),abi)

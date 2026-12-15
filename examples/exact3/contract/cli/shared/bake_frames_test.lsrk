@@ -1,0 +1,94 @@
+from "shared.lsrk" import CliBakeFrame
+from "bake_frames.lsrk" import CliBakeBinding, CliComponentArgument, cli_binding_get, cli_binding_set, cli_bake_push, cli_bake_pop, cli_bake_owner_slot, cli_bake_component_arg, cli_bake_cut
+
+pub fn test_cli_bake_shadow() -> bool:
+	facets no_gc, fuel
+	var frames: Arena[CliBakeFrame]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var bindings: Arena[CliBakeBinding]=arena_new(0)
+	var p: FixedArray[u64,6]=fixed_new()
+	p[0]=100
+	p[1]=7
+	if not cli_bake_push(edit frames:,edit cells:,tag: 0,payload: p.as_slice().take(2)): return false
+	p[0]=5
+	p[1]=200
+	p[2]=4294967295
+	p[3]=11
+	p[4]=12
+	p[5]=13
+	if not cli_bake_push(edit frames:,edit cells:,tag: 3,payload: p.as_slice()): return false
+	p[0]=300
+	p[1]=42
+	p[2]=4294967296
+	p[3]=14
+	if not cli_bake_push(edit frames:,edit cells:,tag: 1,payload: p.as_slice().take(4)): return false
+	if cells.at(10)!=4294967296: return false
+	p[0]=400
+	p[2]=15
+	if not cli_bake_push(edit frames:,edit cells:,tag: 2,payload: p.as_slice().take(3)): return false
+	if cli_bake_cut(frames:,cells:,live: 4,region: 400)!=0: return false
+	if cli_bake_cut(frames:,cells:,live: 4,region: 300)!=1: return false
+	if cli_bake_cut(frames:,cells:,live: 4,region: 200)!=2: return false
+	if cli_bake_cut(frames:,cells:,live: 4,region: 100)!=3: return false
+	if cli_bake_cut(frames:,cells:,live: 4,region: 5)!=4294967295: return false
+	if cli_bake_cut(frames:,cells:,live: 2,region: 4294967295)!=2: return false
+	if not cli_binding_set(edit bindings:,store: 7,key: 1,value: 99): return false
+	if not cli_binding_set(edit bindings:,store: 14,key: 1,value: 100): return false
+	if not cli_binding_set(edit bindings:,store: 14,key: 2,value: 8): return false
+	if not cli_binding_set(edit bindings:,store: 14,key: 1,value: 101): return false
+	if bindings.len!=3 or cli_binding_get(bindings:,store: 14,key: 2)!=8: return false
+	if cli_bake_owner_slot(frames:,cells:,bindings:,live: 4,key: 1)!=101: return false
+	if cli_bake_owner_slot(frames:,cells:,bindings:,live: 2,key: 1)!=99: return false
+	if cli_bake_owner_slot(frames:,cells:,bindings:,live: 4,key: 3)!=4294967295: return false
+	if not cli_binding_set(edit bindings:,store: 11,key: 5,value: 66): return false
+	let arg=cli_bake_component_arg(frames:,cells:,bindings:,live: 4,key: 5)
+	if arg.frame!=1 or arg.code!=66 or arg.value!=4294967295: return false
+	if not cli_binding_set(edit bindings:,store: 12,key: 5,value: 77): return false
+	if cli_bake_component_arg(frames:,cells:,bindings:,live: 2,key: 5).value!=77: return false
+	if cli_bake_component_arg(frames:,cells:,bindings:,live: 1,key: 5).frame!=4294967295: return false
+	if cli_bake_component_arg(frames:,cells:,bindings:,live: 4,key: 1).frame!=4294967295: return false
+	for i in 0..<4:
+		if not cli_bake_pop(edit frames:,edit cells:): return false
+	if cli_bake_pop(edit frames:,edit cells:): return false
+	return cells.len==0 and frames.len==0
+
+pub fn test_cli_bake_frames_rejected() -> bool:
+	facets no_gc, fuel
+	var frames: Arena[CliBakeFrame]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var few: Arena[u64]=arena_new(8)
+	var full: Arena[CliBakeFrame]=arena_new(1)
+	var p: FixedArray[u64,4]=fixed_new()
+	if cli_bake_push(edit frames:,edit cells:,tag: 4,payload: p.as_slice().take(2)): return false
+	if cli_bake_push(edit frames:,edit cells:,tag: 2,payload: p.as_slice()): return false
+	if cli_bake_push(edit frames:,edit cells: few,tag: 1,payload: p.as_slice()): return false
+	if not cells.push(99): return false
+	if cli_bake_push(edit frames: full,edit cells:,tag: 1,payload: p.as_slice()): return false
+	if cells.len!=1 or cells.at(0)!=99: return false
+	cells.pop()
+	if cells.len!=0 or few.len!=0 or frames.len!=0 or full.len!=0: return false
+	p[2]=4294967296
+	if cli_bake_push(edit frames:,edit cells:,tag: 2,payload: p.as_slice().take(3)): return false
+	p[2]=0
+	p[3]=4294967296
+	if cli_bake_push(edit frames:,edit cells:,tag: 1,payload: p.as_slice()): return false
+	if not frames.push(CliBakeFrame(tag: 0,first: 1,count: 2)): return false
+	if cli_bake_pop(edit frames:,edit cells:): return false
+	if not cells.push(3): return false
+	if cli_bake_pop(edit frames:,edit cells:): return false
+	frames[0]=CliBakeFrame(tag: 0,first: 1,count: 0)
+	return not cli_bake_pop(edit frames:,edit cells:) and cells.len==1 and frames.len==1
+
+pub fn test_cli_bake_depth_bound() -> bool:
+	facets no_gc, fuel
+	var frames: Arena[CliBakeFrame]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if not cells.push(1) or not cells.push(2): return false
+	let frame=CliBakeFrame(tag: 0,first: 0,count: 2)
+	if not frames.fill(65537,frame): return false
+	if not cells.push(3) or not cells.push(4): return false
+	frames[0]=CliBakeFrame(tag: 0,first: 2,count: 2)
+	if cli_bake_cut(frames:,cells:,live: 65536,region: 3)!=65535: return false
+	if cli_bake_cut(frames:,cells:,live: 65535,region: 4294967295)!=65535: return false
+	if cli_bake_cut(frames:,cells:,live: 65536,region: 4294967295)!=4294967295: return false
+	return cli_bake_cut(frames:,cells:,live: 65537,region: 99)==4294967295

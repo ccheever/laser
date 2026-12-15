@@ -139,7 +139,8 @@ def main():
         groups.combined()
         corpus(binding(combined=True), mode=="corpus")
     builds = {"base":shared_inputs,"native_owner":built, "native_modules":modules(),
-              "schema":groups.schema(), "combined":groups.combined(mode=="check"),
+              "schema":groups.schema(), "alignment_dispatch":groups.dispatch(),
+              "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
     if mode=="build":
         builds["wasm32_owner"] = portable_owner(library, False)

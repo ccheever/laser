@@ -12,12 +12,12 @@
       "$LASER build $BUILD/editing.lsrk --lean --release --target=wasm32 -o $BUILD/editing.wasm"
     ],
     "native64": {
-      "approved": 133,
-      "residual": 70
+      "approved": 141,
+      "residual": 71
     },
     "wasm32": {
-      "approved": 133,
-      "residual": 70
+      "approved": 141,
+      "residual": 71
     }
   },
   "rung2": {
@@ -64,7 +64,11 @@
       "$LASER test $BUILD/mutant_31.lsrk --json",
       "$LASER test $BUILD/mutant_32.lsrk --json",
       "$LASER test $BUILD/mutant_33.lsrk --json",
-      "$LASER test $BUILD/mutant_34.lsrk --json"
+      "$LASER test $BUILD/mutant_34.lsrk --json",
+      "$LASER test $BUILD/mutant_35.lsrk --json",
+      "$LASER test $BUILD/mutant_36.lsrk --json",
+      "$LASER test $BUILD/mutant_37.lsrk --json",
+      "$LASER test $BUILD/mutant_38.lsrk --json"
     ],
     "invalid_utf8": 499968,
     "iterations": 1000000,
@@ -74,6 +78,10 @@
       "ses_edit_commit",
       "ses_edit_reply",
       "ses_edit_file_error",
+      "ses_edit_capacity",
+      "ses_edit_image",
+      "ses_edit_writer",
+      "ses_edit_resource",
       "ses_edit_offset",
       "ses_edit_line_start",
       "ses_edit_removal",
@@ -82,13 +90,30 @@
       "ses_edit_calls",
       "ses_edit_get"
     ],
-    "passed": 69,
+    "adapter_replacements_rejected": [
+      "ses_edit_stage",
+      "ses_edit_commit",
+      "ses_edit_reply",
+      "ses_edit_file_error",
+      "ses_edit_capacity",
+      "ses_edit_image",
+      "ses_edit_writer",
+      "ses_edit_resource",
+      "ses_edit_offset",
+      "ses_edit_line_start",
+      "ses_edit_removal",
+      "ses_edit_splice",
+      "ses_edit_changed_lines",
+      "ses_edit_calls",
+      "ses_edit_get"
+    ],
+    "passed": 71,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 69,
+    "wasm": 71,
     "vectors": 63,
     "sha256": "cb446b282352b78959000a61afc38a0c64fe2c37b0e37c32e08a21025d7f5c8e",
     "rejected": [
@@ -126,7 +151,11 @@
       "while root<n/2:\twhile root<n/3:",
       "if lo==0: return 0\tif lo==0: return 1",
       "l==line and c>col\tl==line and c>=col",
-      "return as_i64(last)+1\treturn as_i64(last)"
+      "return as_i64(last)+1\treturn as_i64(last)",
+      "return ses_staged_size(path:,before:,after:)\treturn ses_staged_size(path:,before:,after:)+1",
+      "return image\treturn ses_staged_new()",
+      "b\"writer-\"\tb\"reader-\"",
+      "b\"edit:\"\tb\"emit:\""
     ]
   }
 }

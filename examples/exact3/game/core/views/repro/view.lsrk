@@ -1,3 +1,4 @@
-// A game supplies its own clone operation for a rig slot.
-pub fn gc_views_probe_clone(copy: fn(u64) -> u64, slot: u64) -> u64:
-	return copy(slot)
+// A retained slot must call the game-selected clone after installation.
+record GcViewsRigSlot:
+	state: u64
+	clone_rig: fn(u64) -> u64

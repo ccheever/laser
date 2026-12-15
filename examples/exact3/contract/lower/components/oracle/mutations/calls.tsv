@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+calls.lsrk	7	1	or	and	refused	4	var frame=slots!=0 or actions!=0 or children or nested
+calls.lsrk	7	1	or	and	refused	4	var frame=slots!=0 or actions!=0 or children or nested
+calls.lsrk	7	1	or	and	refused	2	var frame=slots!=0 or actions!=0 or children or nested
+calls.lsrk	10	1	>	>=	refused	2	if capture>5: return 5
+calls.lsrk	12	1	>=	>	refused	3	if capture>=2:
+calls.lsrk	12	1	capture>=2	true	refused	2	if capture>=2:
+calls.lsrk	15	1	capture>=4	true	refused	6	if capture>=4: kind=2
+calls.lsrk	28	1	>	>=	refused	6	if count>as_u64(jobs.len/2): return 2
+calls.lsrk	30	1	<	<=	refused	0	for i in 0..<derives.len:
+calls.lsrk	38	1	<	<=	refused	1	for i in 0..<derives.len:
+calls.lsrk	42	1	<	<=	refused	0	for i in 0..<actions:
+calls.lsrk	48	1	!=	==	refused	3	if (key&1)!=0: jobs[p+1]=1
+calls.lsrk	58	1	!=	==	refused	4	if props.len%2!=0: return CL_NONE
+calls.lsrk	58	1	props.len%2!=0	true	refused	5	if props.len%2!=0: return CL_NONE
+calls.lsrk	58	1	props.len%2!=0	false	refused	3	if props.len%2!=0: return CL_NONE
+calls.lsrk	59	1	or	and	refused	2	if jobs.len==0 or by_name.len<props.len/2: return CL_NONE
+calls.lsrk	59	1	<	<=	refused	5	if jobs.len==0 or by_name.len<props.len/2: return CL_NONE
+calls.lsrk	61	1	visits!=as_u64(args.len)+as_u64(by_name.len)	true	refused	5	if visits!=as_u64(args.len)+as_u64(by_name.len): return CL_NONE
+calls.lsrk	64	1	capture	false	refused	3	if capture: flags=flags|4
+calls.lsrk	66	1	<	<=	refused	0	for phase in 1..<3:
+calls.lsrk	71	1	jobs.len-p<3	false	refused	3	if jobs.len-p<3: return CL_NONE
+calls.lsrk	79	1	kind==2	true	refused	2	if kind==2: flags=flags|2
+calls.lsrk	80	1	phase==1	false	refused	4	if phase==1:
+calls.lsrk	81	1	jobs.len-p<3	false	refused	4	if jobs.len-p<3: return CL_NONE
+calls.lsrk	81	1	jobs.len-p<3	true	refused	2	if jobs.len-p<3: return CL_NONE
+calls.lsrk	93	1	not active	false	refused	4	if not active: return 1
+calls.lsrk	93	1	not active	true	refused	3	if not active: return 1
+calls.lsrk	93	1	not	(removed)	refused	3	if not active: return 1
+calls.lsrk	94	1	row.len<4	true	refused	4	if row.len<4: return 2
+calls.lsrk	104	1	not cl_text(data: name) or not cl_text(data: prop)	true	refused	3	if not cl_text(data: name) or not cl_text(data: prop): return CL_NONE
+calls.lsrk	104	1	not	(removed)	refused	5	if not cl_text(data: name) or not cl_text(data: prop): return CL_NONE
+calls.lsrk	106	1	==	!=	refused	6	if code==1:
+calls.lsrk	106	1	code==1	true	refused	2	if code==1:
+calls.lsrk	110	1	==	!=	refused	4	if code==5:
+calls.lsrk	114	1	code<2 or code>4	false	refused	2	if code<2 or code>4: return CL_NONE
+calls.lsrk	114	1	<	<=	refused	2	if code<2 or code>4: return CL_NONE
+calls.lsrk	116	1	code!=4	false	refused	3	if code!=4: n=cl_put(edit dst:, pos: n, part: b"missing ")
+calls.lsrk	117	1	!=	==	refused	3	if code!=2: n=cl_put(edit dst:, pos: n, part: b"action ")
+calls.lsrk	123	1	code==4	true	refused	6	if code==4: n=cl_put(edit dst:, pos: n, part: b" must name an action or `action(args)`")
+calls.lsrk	123	1	code==4	false	refused	3	if code==4: n=cl_put(edit dst:, pos: n, part: b" must name an action or `action(args)`")

@@ -32,7 +32,13 @@ unmodified seeded scan in Work::lookup.
 Set LASER, LASER_LEAN_CHECK, K_PIN, LASER_CACHE_DIR, RUST_TREE, EXACT3_PIN
 and a private CARGO_TARGET_DIR. Use the pinned Rust toolchain, Node, Python
 3 and a populated offline Cargo cache. The lane environment supplies
-these defaults. Run from this directory.
+these defaults. Run from this directory. The JS dependent honors
+EXACT_TS_TOOLS_DIR, if configured, for esbuild 0.28.2 and tsc 7.0.2.
+The lead supplies paths to cached Linux binaries. On Darwin arm64,
+the harness can project the checksum-verified cached npm binary and
+matching cached Bun checker into the private build directory. No
+downloads are attempted. Only unfiltered parent test binaries receive
+--test-threads=1. Child processes keep the default output format.
 
 - `./check.sh build` verifies and builds native and wasm32 without Exact3.
 - `./check.sh replay` recomputes the committed vectors, compares all test
@@ -52,7 +58,7 @@ these defaults. Run from this directory.
 
 The three implementation files total 487 lines, excluding the unchanged
 base text provider. Scaffolding includes 441 lines of Rust oracle code,
-585 of Rust adapter code, 177 of Python harness code, 408 of Python
+585 of Rust adapter code, 177 of Python harness code, 460 of Python
 adapter and probe code, 304 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

@@ -1,0 +1,42 @@
+pub record TeSchedule:
+	steps: u8
+	scheduled: u32
+	pending: u32
+
+sum TePollState:
+	Charging
+	Yielded
+	Invalid
+
+fn te_poll_state(tag: u32) -> TePollState:
+	if tag==0: return TePollState.Charging
+	if tag==1: return TePollState.Yielded
+	return TePollState.Invalid
+
+fn te_due_part(n: u32) -> bool:
+	return n>=256
+
+fn te_poll_when(n: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(n)
+
+pub fn te_schedule(scheduled: bool) -> TeSchedule:
+	return TeSchedule(steps: 0, scheduled: as_u32(scheduled), pending: 0)
+
+pub fn te_charge_poll(edit work: TeSchedule, n: u32) -> bool:
+	if work.pending!=0: return false
+	if work.scheduled==0: return true
+	let total=as_u32(work.steps)+(n&255)
+	work.steps=as_u8(total&255)
+	if te_poll_when(n, te_due_part) or te_poll_when(total, te_due_part):
+		work.pending=1
+		return false
+	return true
+
+pub fn te_resume_poll(edit work: TeSchedule) -> bool:
+	let state=te_poll_state(work.pending)
+	match state:
+		TePollState.Charging: return false
+		TePollState.Yielded:
+			work.pending=0
+			return true
+		TePollState.Invalid: return false

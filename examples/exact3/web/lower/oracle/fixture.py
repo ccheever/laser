@@ -15,12 +15,12 @@ def fixture(work, rust, lib, clean, harvest=False):
         assert (tree/test).read_bytes()==(rust/test).read_bytes()
     patch(linked,rust)
     path='web/src/expr_finite.rs'
-    src=(rust/path).read_text()
+    src=(linked/path).read_text()
     start=src.index('    if scope.string_choices {',src.index('pub(super) fn finite_lower'))
     end=src.index('    let mut scope = scope.clone();',start)
     driver=src[end:src.index('    let mut cx = VisitCx',end)]
     suffix=src[src.index('/// Helper for '):]
-    (linked/path).write_text(src[:start]+driver+(adapter/'finite.rs').read_text()+'\n'+suffix)
+    (linked/path).write_text(src[:start]+driver+(adapter/'finite.rs').read_text()+Path('oracle/record_fixture.rs').read_text()+'\n'+suffix)
     record={'commands':[]}
     args=['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','lower_abi',
           '-L',f'native={lib}','-l','static=weblower',str(lib/'weblower.rs'),'-o',str(lib/'liblower_abi.rlib')]

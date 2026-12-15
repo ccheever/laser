@@ -80,7 +80,7 @@ fn gd_reorder(edit r: GDReader, old, now: Slice[u64], p, q, base, first: u32, de
 	var b=q+8
 	for i in 0..<count:
 		let tag=as_u32(now[b+3])
-		if gd_find_field(nodes: old, p:, tag:)==GD_NONE:
+		if work[b/2]==GD_NONE:
 			if not gd_default(edit r:, edit dst:, defaults:, index: b/8, ty: gd_record_id(nodes: now, p: q), tag:): return false
 		else:
 			let at=work[b/2]
@@ -99,6 +99,16 @@ fn gd_reorder(edit r: GDReader, old, now: Slice[u64], p, q, base, first: u32, de
 					placed[y+k]=work[x+k]
 				placed[y+2]=start+(work[x+2]-at)
 				placed[0]+=1
+		b=as_u32(now[b+4])
+	return true
+
+// A reordered record marks each current field unconverted. Only a
+// current field that some saved field reached takes saved bytes.
+fn gd_unmark(edit work: Slice[u32], now: Slice[u64], q: u32) -> bool:
+	let count=as_u32(now[q+2])
+	var b=q+8
+	for i in 0..<count:
+		work[b/2]=GD_NONE
 		b=as_u32(now[b+4])
 	return true
 
@@ -125,16 +135,17 @@ fn gd_conv_frame(edit stack: Slice[u32], sp, p, q, lo, hi, start, base, first: u
 // Modes 0 Write, 1 Locate, 2 Filled. Locate and Filled take the same
 // schema twice. Sorted paths must not be prefixes of one another.
 // Rust converts a reordered record's kept fields into separate writers
-// and writes them out after the last one. A refusal inside such a record
-// therefore leaves the output and the placements as they were when the
-// outermost reordered record on the stack began.
+// and writes them out after the last one. A refusal while converting
+// those parts leaves the output and the placements as they were when
+// the outermost reordered record on the stack began. A missing default
+// while writing them out keeps the parts already written, as Rust does.
 @export_abi
 pub fn gd_convert(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes, steps: Slice[u32], edit dst: Slice[u8], edit placed, edit work: Slice[u32], mode, fault: u32) -> GDReader:
 	facets no_gc, fuel
 	var frames: FixedArray[u32, 952]=fixed_new()
 	var top: FixedArray[u32, 1]=fixed_new()
 	var r=gd_convert_walk(old:, now:, retired:, src:, defaults:, holes:, steps:, edit dst:, edit placed:, edit work:, mode:, fault:, edit frames: frames.as_mut_slice(), edit top: top.as_mut_slice())
-	if r.code==0 or r.code==8 or mode!=0: return r
+	if r.code==0: return r
 	let n=top.at(0)/14
 	for i in 0..<n:
 		if frames.at(14*i+2)==3:
@@ -206,12 +217,16 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 					if b==GD_NONE:
 						let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
 						return r
-				let ordered=gd_order(edit r:, old:, now:, retired:, p: a, q: b)
+				// Locating walks the build's own fields in order, as Rust does.
+				var ordered=true
+				if mode==0: ordered=gd_order(edit r:, old:, now:, retired:, p: a, q: b)
 				if r.code!=0: return r
 				frames[f]=a
 				frames[f+1]=b
 				frames[f+2]=2
-				if not ordered: frames[f+2]=3
+				if not ordered:
+					frames[f+2]=3
+					let marked=gd_unmark(edit work:, now:, q: b)
 				frames[f+3]=a+8
 				frames[f+4]=as_u32(old[a+4])
 				frames[f+11]=b+8
@@ -267,7 +282,8 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 			b=as_u32(now[q+4])
 			if a<limit:
 				step=as_u32(old[a+3])
-				b=gd_find_field(nodes: now, p: q, tag: step)
+				b=q+(a-p)
+				if mode==0: b=gd_find_field(nodes: now, p: q, tag: step)
 				if b==GD_NONE:
 					if not gd_skip(edit r:, src:, nodes: old, root: a): return r
 					frames[f+3]=as_u32(old[a+4])
@@ -279,13 +295,17 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 					frames[f+11]=as_u32(now[next+4])
 					continue
 			if a>=limit:
+				// Rust writes the parts in build order and keeps what it
+				// wrote before a missing default: no rollback for this frame.
+				frames[f+2]=6
 				if phase==3:
 					if not gd_reorder(edit r:, old:, now:, p:, q:, base: frames.at(f+9), first: frames.at(f+10), defaults:, edit dst:, edit placed:, edit work:): return r
 				frames[f+2]=6
 				continue
 			frames[f+3]=as_u32(old[a+4])
 			frames[f+11]=as_u32(now[b+4])
-			if phase==3:
+			// The first saved field with a tag supplies it, as Rust's find does.
+			if phase==3 and work[b/2]==GD_NONE:
 				work[b/2]=r.written
 				work[b/2+2]=placed[0]
 				frames[f+13]=b/2

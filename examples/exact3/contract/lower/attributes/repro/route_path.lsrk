@@ -1,0 +1,7 @@
+// The expanded part kind and ordinal can coincide for two calls.
+// The expression service must also return the inferred carrier from the
+// current scope. An Id with a string carrier skips the conversion.
+pub fn test_cl_attributes_path_reply() -> bool:
+  let s=cl_compile_path(kind:1,index:1,string:false,id_string:true)
+  let n=cl_compile_path(kind:1,index:1,string:false,id_string:false)
+  return s==10 and n==11

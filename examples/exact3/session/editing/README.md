@@ -60,3 +60,12 @@ returns the last equal row plus one, or zero when absent. Release
 the permutation with the graph. The original component test contributes
 its 50 and 400 use sources. The oracle checks every returned borrow and
 records the ordinal and the number of visits.
+
+The implemented writer now uses [the shared source image](../EXPORTS.md).
+ses_edit_capacity and ses_edit_image allocate ranges in an opaque loan
+and store both versions and both paths. ses_edit_writer and
+ses_edit_resource build the implicit holder and lease resource names.
+The host carries the OS handles and projects returned byte ranges.
+The differential harness tests the automatic holder against the live
+registry as well as the explicit holder traces. It disables each ABI
+call and independently replaces its result after the call has run.

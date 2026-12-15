@@ -1,13 +1,13 @@
 # exact-toolchain in Laser K
 
-Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
-payload and storage work. [Transport](transport/coverage.csv),
+Experimental port at Exact3 fa6a2bcc. [Payload](payload/coverage.csv),
+[storage](storage/coverage.csv), [transport](transport/coverage.csv),
 [signing](signing/coverage.csv), [archive](archive/coverage.csv),
 [origin](origin/coverage.csv), [client](client/coverage.csv),
 [catalog](catalog/coverage.csv), [rotation](rotation/coverage.csv) and
 [publish](publish/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
-their ownership and totals every row, counting missing groups at zero.
+each group's ledger and rejects missing, misplaced or duplicate rows.
 The nested [api](api/README.md) and [web-bake](web-bake/README.md)
 ports have separate inventories.
 
@@ -100,11 +100,16 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
 | `./check.sh web` | Rebuild and run the supplementary packed web dependent with toolchain |
 | `./oracle/sweep.sh` | Sample six faults per implementation file with kmutate and one worker |
+| `python3 -B oracle/review.py` | Verify saved reports, print uncalled bindings by group and return the integration status |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
 
 Run `python3 -B oracle/preflight.py` to check that every mutation
 selects exactly one site and that pinned comparison cases still exist.
 The combined check also runs this before replaying the groups.
+It requires a fresh report for each successful check, compares the
+toolchain pins and records the hash of every group ledger. The
+[payload check](payload/README.md) also compares the exact diagnostic
+for every Unicode scalar with Target::parse.
 It checks the compiler and Lean checker digests between groups and
 after linking. A deployment during the run invalidates that result.
 From storage through publish the fault runner uses up to two workers,
@@ -113,10 +118,11 @@ graph and compiles a fresh Wasm module. The reports keep seed order.
 Use `./check.sh harvest` only to regenerate reviewed vector files. The
 ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
 workspaces, generated K, host driver and Cargo logs are under xtc/
-there. The CLI uses the caller's temporary directory for session work. The root coverage
-ledger excludes the nested API and vendored sources.
+there. The CLI uses the caller's temporary directory for session work.
+Each Rust file has one row in its assigned group's ledger. The root
+CSV holds only the header.
 
-Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
+Run `./payload/check.sh`, `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
 `./archive/check.sh`, `./origin/check.sh`, `./client/check.sh`, `./catalog/check.sh`,
 `./rotation/check.sh` or `./publish/check.sh`
 for a single group. Use
@@ -167,7 +173,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 2,206 | 547 |
+| oracle | 2,454 | 547 |
 | storage/oracle | 2,946 | 1,274 |
 | transport/oracle | 3,583 | 1,317 |
 | signing/oracle | 980 | 155 |
@@ -175,5 +181,5 @@ credit.
 | origin/oracle | 1,630 | 529 |
 | client/oracle | 1,384 | 348 |
 | catalog/oracle | 986 | 253 |
-| rotation/oracle | 296 | 0 |
+| rotation/oracle | 297 | 0 |
 | publish/oracle | 2,047 | 583 |

@@ -1,0 +1,32 @@
+from "shared.lsrk" import LcCapture
+
+pub fn lc_capture_put(edit rows: Arena[LcCapture], seed: u64, mode, first, count, limit: u32) -> bool:
+	if mode>1 or first>limit or count>limit-first: return false
+	if mode==1 and count!=64: return false
+	let row=LcCapture(seed:, expected: mode, first:, count:)
+	if rows.len>0:
+		let last=rows.at(rows.len-1)
+		if seed<=last.seed: return false
+	return rows.push(row)
+
+pub fn lc_capture_find(edit rows: Arena[LcCapture], seed: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		let row=rows.at(i)
+		if row.seed==seed: return i
+		if row.seed<seed: lo=i+1
+		else: hi=i
+	return rows.len
+
+pub fn lc_capture_relocate(edit rows: Arena[LcCapture], seed: u64, first, limit: u32) -> bool:
+	facets fuel
+	let index=lc_capture_find(edit rows:, seed:)
+	if index==rows.len: return false
+	var row=rows.at(index)
+	if first>limit or row.count>limit-first: return false
+	row.first=first
+	rows[index]=row
+	return true

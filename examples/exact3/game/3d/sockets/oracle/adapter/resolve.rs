@@ -46,7 +46,7 @@ impl<const ENABLED:bool> Sockets<ENABLED> {
         let offset=xyz(self.rows[i].look.offset);
         let mut p=self.palettes.borrow_mut();
         #[cfg(debug_assertions)]
-        {p.work.socket_visited+=1;}
+        {assert!(k::g3_motion_note(&mut p.book,3,1,0).unwrap());}
         let found=p.find(host.0,&host.1);
         let model=p.find(key.0,&key.1).map(|s|&p.models[p.instances[s].as_ref().unwrap().model]);
         let mut issue=k::g3_socket_evaluate(&offset,scope_id(key.0),scope_id(host.0),host==*key,
@@ -88,7 +88,7 @@ impl<const ENABLED:bool> Sockets<ENABLED> {
                 None=>{}
             }
             #[cfg(debug_assertions)]
-            {p.work.socket_resolved+=u64::from(resolved);p.work.socket_composed+=u64::from(result.is_some());}
+            {assert!(k::g3_motion_note(&mut p.book,4,u64::from(resolved),u64::from(result.is_some())).unwrap());}
         }
         drop(p);
         let old=ISSUES.iter().position(|&v|v==row.error).unwrap() as u32;

@@ -11,6 +11,7 @@ tests=raw[len(lib):]
 cases='\n'.join(fixtures.cases((group/'oracle/messages.txt').read_text(),(group/'oracle/private.txt').read_text()))
 extra=(group/'oracle/fixtures.lsrk').read_text()+'\n'+cases+'\n'
 modules={
+    'lifecycle':'lifecycle', 'declaration':'declaration',
     'restarts':'observer summary', 'name_work':'names', 'limit':'limit', 'tracks':'track',
     'decisions':'ordinal', 'log_window':'serial', 'directory':'names', 'spare_index':'spare',
     'rows':'hints proof abort retirement', 'transaction':'hints proof abort retirement',
@@ -18,6 +19,7 @@ modules={
 }
 def join(file):
     base=(group.parent/'types.lsrk').read_text()+(group.parent/'vendor/game/data/text.lsrk').read_text()
+    if file in ('lifecycle','declaration'): return (group/'oracle'/('edges_'+file+'.lsrk')).read_text()
     if file=='spare_index':
         import spare
         base='\n'.join(spare.replay((group/'oracle/spare.txt').read_text()))+'\n'
@@ -53,6 +55,7 @@ for file in ([] if report_only else sys.argv[2:] or modules):
     root=work/('scan-'+file)
     root.mkdir(exist_ok=True)
     name=file+'.lsrk'
+    (root/'compiler-pin').write_text(os.environ.get('K_PIN') or os.environ['LASER_PIN'])
     (root/name).write_bytes((group/name).read_bytes())
     (root/'check.txt').write_text(join(file))
     command='cat '+name+' check.txt > run.lsrk && "$LASER" test run.lsrk'
@@ -76,10 +79,22 @@ if unexpected: raise SystemExit(f'Unresolved mutations: {unexpected}')
 if report_only or not sys.argv[2:]:
     def digest(data):
         return hashlib.sha256(data).hexdigest()
+    prior=json.loads((group/'mutation-scan.json').read_text()) if report_only else {}
     files={}
     for file in sorted(modules):
         name=file+'.lsrk'
         root=work/('scan-'+file)
+        if report_only and not root.exists():
+            old=prior['files'][name]
+            assert prior['seed']==1 and prior['vectors_sha256']==digest((work/'vectors.txt').read_bytes())
+            assert old['source_sha256']==digest((group/name).read_bytes()),name
+            assert old['tests_sha256']==digest(join(file).encode()),name
+            assert old['compiler_pin'] and old['seeded']==old['refused']+len(old['survived'])==40
+            for edit in old['survived']:
+                assert any(item['file']==name and [item[k] for k in ('line','was','became')]==edit
+                           for item in equivalents),edit
+            files[name]=old
+            continue
         source=(root/name).read_bytes()
         checks=(root/'check.txt').read_bytes()
         assert source==(group/name).read_bytes() and checks==join(file).encode(),name
@@ -96,7 +111,7 @@ if report_only or not sys.argv[2:]:
                 assert any(all(row[k]==item[k] for k in ('file','line','was','became'))
                            for item in equivalents),row
                 survived.append(edit)
-        files[name]=dict(source_sha256=digest(source),tests_sha256=digest(checks),
+        files[name]=dict(compiler_pin=(root/'compiler-pin').read_text().strip(),source_sha256=digest(source),tests_sha256=digest(checks),
                          sample_sha256=digest(json.dumps(sample).encode()),
                          seeded=len(rows),refused=len(rows)-len(survived),survived=survived)
     report=dict(seed=1,vectors_sha256=digest((work/'vectors.txt').read_bytes()),files=files)

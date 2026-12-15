@@ -1,0 +1,13 @@
+pub record Entry:
+	key: u32
+	slot: u32
+
+fn first(rows: Slice[Entry]) -> u32:
+	if rows.len==0: return 0
+	return rows[0].slot
+
+@export_abi
+pub fn update(edit rows: Slice[Entry]) -> u32:
+	let prior=first(rows)
+	if rows.len!=0: rows[0]=Entry(key: 0,slot: 0)
+	return prior

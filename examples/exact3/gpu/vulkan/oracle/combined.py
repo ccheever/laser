@@ -10,6 +10,7 @@ import shutil
 import sys
 
 from schema import generate
+import seams
 from inventory import combined_coverage
 
 S = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"vulkan_join"
@@ -52,7 +53,7 @@ def providers(group):
     if group=="workers":
         names = Path("vendor/manifest/bytes.lsrk").read_text().splitlines()
         yield "manifest/space",next(line for line in names if line.startswith("const GM_SPACE:"))
-        yield "manifest/hash",Path("vendor/manifest/hash.lsrk").read_text()
+        yield "manifest/hash",Path("vendor/manifest/hash.lsrk").read_text().split("\n// Opaque continuation",1)[0]
 
 
 def combine(rows):
@@ -94,13 +95,20 @@ def combine(rows):
     code = re.sub(r'//[^\n]*|"(?:[^"\\]|\\.)*"',"",source)
     used = [t for t in types if re.search(r"\b"+t+r"\b",code)]
     source = 'from "shared.lsrk" import '+", ".join(used)+"\n"+source
+    seams.stage(S)
+    source=source.replace('from "shared.lsrk" import ', 'from "shared.lsrk" import GvSubmitError, ', 1)
+    source='from "native_result.lsrk" import gv_native_error, gv_native_lost, gv_submit_error\n'+source
     (S/"vulkan.lsrk").write_text(source)
     out = run([laser,"build",S/"vulkan.lsrk","--lean","--release","--emit-abi",S/"abi",
                "--static-lib",S/"libvulkan.a"],"joined")
     print(out.splitlines()[0],flush=True)
     match = re.search(r"LEAN (\d+)/(\d+)",out)
     assert match and (S/"libvulkan.a").stat().st_size>0
-    return dict(order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
+    wasm=run([laser,"build",S/"vulkan.lsrk","--target=wasm32","--release","--lean","-o",S/"vulkan.wasm"],"joined-wasm")
+    stats=list(map(int,re.search(r"LEAN (\d+)/(\d+)",wasm).groups()))
+    actual=int(run(["node","adapter/oracle/render.cjs",S/"vulkan.wasm","adapter/oracle/native-vectors"],"joined-render"))
+    assert actual==len(Path("adapter/oracle/native-vectors").read_bytes().splitlines())
+    return dict(wasm_lean=stats,wasm_results=actual,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
                 approved=int(match[1]),sites=int(match[2]),sha256=hashlib.sha256(source.encode()).hexdigest())
 
 

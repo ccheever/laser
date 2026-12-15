@@ -1,0 +1,45 @@
+from "image_types.lsrk" import CpImageSlot
+from "image_types.lsrk" import CpImageReads
+from "image.lsrk" import cp_image_reads
+from "image.lsrk" import cp_image_find
+from "image.lsrk" import cp_image_insert
+from "image.lsrk" import cp_image_read
+
+pub fn test_cp_image_set() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,5]=fixed_new()
+	var r=cp_image_reads(size: 0)
+	if cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice().take_mut(0), id: 1): return false
+	if not cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice(), id: 0xffffffffffffffff): return false
+	if not cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice(), id: 9): return false
+	if not cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice(), id: 0): return false
+	if not cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice(), id: 0x100000009): return false
+	if cp_image_find(reads: r, keys: keys.as_slice(), id: 0x100000008)!=2: return false
+	if cp_image_find(reads: r, keys: keys.as_slice(), id: 0x10000000a)!=3: return false
+	if not cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice(), id: 8): return false
+	if not cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice(), id: 9): return false
+	if cp_image_insert(edit reads: r, edit keys: keys.as_mut_slice(), id: 7): return false
+	if r.size!=5 or keys[0]!=0 or keys[1]!=8 or keys[2]!=9: return false
+	return keys[3]==0x100000009 and keys[4]==0xffffffffffffffff
+
+pub fn test_cp_image_sources() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,3]=fixed_new()
+	var r=cp_image_reads(size: 0)
+	var s=CpImageSlot(id: 5, local: true, owned: false, readable: false, staged: true, pending: true)
+	if cp_image_read(edit reads: r, edit keys: keys.as_mut_slice(), slot: s)!=19 or r.size!=0: return false
+	s.owned=true
+	if cp_image_read(edit reads: r, edit keys: keys.as_mut_slice(), slot: s)!=1 or r.size!=0: return false
+	s.local=false
+	if cp_image_read(edit reads: r, edit keys: keys.as_mut_slice(), slot: s)!=8 or r.size!=0: return false
+	s.readable=true
+	if cp_image_read(edit reads: r, edit keys: keys.as_mut_slice(), slot: s)!=4 or r.size!=1: return false
+	s.id=6
+	s.staged=false
+	if cp_image_read(edit reads: r, edit keys: keys.as_mut_slice(), slot: s)!=3 or r.size!=2: return false
+	s.id=4
+	s.pending=false
+	if cp_image_read(edit reads: r, edit keys: keys.as_mut_slice(), slot: s)!=2 or r.size!=3: return false
+	s.id=9
+	if cp_image_read(edit reads: r, edit keys: keys.as_mut_slice(), slot: s)!=0 or r.size!=3: return false
+	return keys[0]==4 and keys[1]==5 and keys[2]==6

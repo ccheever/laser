@@ -1,0 +1,31 @@
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_store, gv_objects_publish
+
+@export_abi
+pub fn test_gv_objects_table() -> bool:
+	facets fuel
+	var rows: Arena[GvObjectEntry]=arena_new(0)
+	var item=GvObjectEntry(namespace: 15, id: 16, generation: 17, native: 4294967403, payload: 19, retained: 20, staged: 1)
+	if not gv_objects_store(edit rows:, item:): return false
+	let alt0=GvObjectEntry(namespace: 1, id: 16, generation: 17, native: 4294967403, payload: 19, retained: 20, staged: 1)
+	if not gv_objects_store(edit rows:, item: alt0): return false
+	if gv_objects_find(rows:, namespace: alt0.namespace, id: alt0.id)!=1: return false
+	let alt1=GvObjectEntry(namespace: 15, id: 1, generation: 17, native: 4294967403, payload: 19, retained: 20, staged: 1)
+	if not gv_objects_store(edit rows:, item: alt1): return false
+	if gv_objects_find(rows:, namespace: alt1.namespace, id: alt1.id)!=2: return false
+	item.staged=0
+	if not gv_objects_store(edit rows:, item:) or rows.len!=3: return false
+	if gv_objects_find(rows:, namespace: item.namespace, id: item.id)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.staged!=0 or other.staged!=1: return false
+	item.staged=1
+	if gv_objects_publish(edit row: item, generation: 9) or item.staged!=1: return false
+	if not gv_objects_publish(edit row: item, generation: 17) or item.staged!=0: return false
+	return not gv_objects_publish(edit row: item, generation: 17)
+
+@export_abi
+pub fn reject_2_objects(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvObjectEntry]=arena_new(0)
+	let item=GvObjectEntry(namespace: 15, id: 16, generation: 17, native: 4294967403, payload: 19, retained: 20, staged: n)
+	return gv_objects_store(edit rows:, item:)

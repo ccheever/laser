@@ -1,17 +1,17 @@
 # Spatial physics lead
 
-Rotation, convex geometry, volume moments, scalar rows and pack execution have rung 2 evidence. The whole crate is
+Rotation, convex geometry, volume moments, body motion, scalar rows and pack execution have rung 2 evidence. The whole crate is
 blocked at integration. The lead branch is lane/game-physics-3d-lead.
 The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 9 | 3,173 |
+| 2, complete source | 10 | 3,431 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 20 | 9,660 |
+| 1, partial source | 19 | 9,402 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 28 | 7,446 |
-| 0, no replay or port | 51 | 14,652 |
+| 1, replayed test files | 31 | 7,903 |
+| 0, no replay or port | 48 | 14,195 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -393,3 +393,41 @@ The remaining work requires the World, saved resource, terrain and
 solver ownership boundaries detailed in the lane's BLOCKERS.md and
 the pinned Rust fixture failures to be resolved. The stored scratch
 arrays, callback state and public tick still depend on Rust.
+
+## Update 6 and the first adopted seam
+
+The Body seam initially affected 13 partial rows holding 7,374 lines.
+The native body projection now borrows components and returns K's result.
+This frees body.rs, 258 source lines at rung 2. The five presence bits
+are exercised in all combinations. The 654 Rust vectors matched native,
+all three test arms and wasm32. All 89 targeted edits were rejected.
+The 26 adapter challenges include 309 differences when skipping the read,
+320 when replacing its result and 20 for the generic component selection.
+The selected suites passed 35 authoring, kinematic and tumble tests,
+30 unit tests and four dependent tests with one ignored.
+
+The 14-group release join on 335a4d45 certified 3,945 sites and retained
+1,596 on both targets. Direct shared-body checks passed three tests
+and three invalid calls. Both rotation Cargo suites reproduced the
+459/2/165 result and both dependent runs had 4/0/1. A matching failure
+keeps the full check red. The two edited implementation files received
+103 kmutate trials with no timeouts. Follow-up probes rejected 14 of
+the 16 initial survivors. The other two are documented as equivalent.
+
+## Geometry adoption on 335a4d45
+
+The Geometry seam touched 7,072 lines at inventory time. The ordinary
+implementation in part_walk.rs now runs in K, freeing 58 lines at rung 2.
+The shared Walk plan is published. The indexed path is still partial.
+The 837 terrain observations match stock Rust on native, all three arms
+and wasm32. All 17 adapter challenges changed results. Replacing active,
+cold, next and rediscovery changed 16, 72, 133 and 72 observations,
+respectively. The original source and terrain suites passed 6 and 46
+cases. Four dependent tests passed with one ignored.
+
+The first 85 seeded edits and the two in terrain/walk-extra.json were
+rejected. Follow-up probes bring the automatic results to 68 of 74,
+with six equivalent edits recorded. The two-target release join in
+shared/geometry-joined.json certified 3,958 sites and retained 1,603
+per target. The body and geometry graphs each passed three tests and
+three precondition checks. The combined check remains red on rotation.

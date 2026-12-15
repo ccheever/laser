@@ -1,0 +1,10 @@
+from "targets.lsrk" import SesAuthoredTarget, ses_targets_add
+pub fn test_bad_target_rank() -> bool:
+	var rows: Arena[SesAuthoredTarget]=arena_new(0)
+	return ses_targets_add(edit rows:,rank: 0,head: 1,at: 1,component: 0,argument: 0,literal: true)
+pub fn test_bad_target_head() -> bool:
+	var rows: Arena[SesAuthoredTarget]=arena_new(0)
+	return ses_targets_add(edit rows:,rank: 1,head: 0,at: 1,component: 0,argument: 0,literal: true)
+pub fn test_bad_target_site() -> bool:
+	var rows: Arena[SesAuthoredTarget]=arena_new(0)
+	return ses_targets_add(edit rows:,rank: 1,head: 1,at: 0,component: 0,argument: 0,literal: true)

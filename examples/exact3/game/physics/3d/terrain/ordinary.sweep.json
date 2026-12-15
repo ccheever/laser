@@ -1,0 +1,64 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "terrain/ordinary.lsrk",
+  "sha256": "3bdaec4e1fc15df0b72762f7a82db62ee2479bd7625bad03ea276df325a687eb",
+  "command": [
+    "kmutate",
+    "terrain/ordinary.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./terrain/check.sh audit",
+    "--max",
+    "150"
+  ],
+  "tried": 11,
+  "refused": 4,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "5",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "5",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "6",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "7",
+      "was": "f.tag==4",
+      "became": "true"
+    },
+    {
+      "line": "12",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "13",
+      "was": "1",
+      "became": "2"
+    },
+    {
+      "line": "13",
+      "was": "1",
+      "became": "0"
+    }
+  ],
+  "rechecked": {
+    "script": "terrain/oracle/mutations.tsv",
+    "labels": [
+      "walk_guard",
+      "walk_ordinal"
+    ],
+    "equivalent": "terrain/mutation-survivors.tsv"
+  }
+}

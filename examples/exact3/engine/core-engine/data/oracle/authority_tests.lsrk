@@ -1,0 +1,33 @@
+pub fn test_ce_data_private_capability() -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	if ce_capability_info(ticket: 8,session: 43,generation: 91,edit words: short.as_mut_slice())!=1: return false
+	if ce_capability_info(ticket: 0xffffffffffffffff,session: 43,generation: 91,edit words: words.as_mut_slice())!=0: return false
+	var ticket: FixedArray[u64,1]=fixed_new()
+	if ce_capability_ticket(words: short.as_slice(),edit ticket: ticket.as_mut_slice())!=2: return false
+	if ce_capability_ticket(words: words.as_slice(),edit ticket: ticket.as_mut_slice())!=0: return false
+	if ticket[0]!=0xffffffffffffffff: return false
+	if words[0]!=words[3] or words[1]!=43 or words[2]!=91: return false
+	if ce_data_path_check_reply_admitted(data: false,current: 1,supplied: 2,session: false,epoch: false,checked: false,construction: 0)!=5: return false
+	if ce_data_path_check_reply_admitted(data: false,current: 1,supplied: 1,session: false,epoch: false,checked: false,construction: 0)!=11: return false
+	if ce_data_path_check_reply_admitted(data: true,current: 1,supplied: 1,session: false,epoch: true,checked: false,construction: 0)!=6: return false
+	if ce_data_path_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: false,checked: false,construction: 0)!=6: return false
+	if ce_data_path_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: true,checked: false,construction: 0)!=70: return false
+	if ce_data_path_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: true,checked: true,construction: 6)!=6: return false
+	return ce_data_path_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: true,checked: true,construction: 0)==71
+
+pub fn test_ce_data_lookup() -> bool:
+	if not ce_data_lookup(forced: false,store: true,resource: true,current: false,declared: true): return false
+	if ce_data_lookup(forced: true,store: true,resource: true,current: false,declared: true): return false
+	if ce_data_lookup(forced: false,store: false,resource: true,current: false,declared: true): return false
+	if ce_data_lookup(forced: false,store: true,resource: false,current: false,declared: true): return false
+	if ce_data_lookup(forced: false,store: true,resource: true,current: true,declared: true): return false
+	if ce_data_lookup(forced: false,store: true,resource: true,current: false,declared: false): return false
+	if ce_data_path_released_http(data: true,session: false) or ce_data_path_released_http(data: false,session: true): return false
+	if ce_data_path_cancelled_work(data: true,session: false) or ce_data_path_cancelled_work(data: false,session: true): return false
+	return ce_data_path_released_http(data: true,session: true) and ce_data_path_cancelled_work(data: true,session: true)
+
+pub fn test_ce_data_ticket_capacity() -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	return ce_capability_ticket(words: words.as_slice(),edit ticket: dst.as_mut_slice().take_mut(0))==1
