@@ -10,7 +10,7 @@ and wasm32 still require standalone joins. See BLOCKERS.md for probes.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,218 and 503 production K lines respectively. Sixteen
+and session, 1,267 and 510 production K lines respectively. Sixteen
 other groups can start from the published interfaces. Window, region,
 display and hello test groups await linked execution. Seven collaborator directories landed at 95645d51d. Catalogue,
 bytecode, clocks, links, sites and native supplied implementation
@@ -29,8 +29,8 @@ The brief counts a trailing empty split on every file, 57,513 lines.
 The group and aggregate ledgers now count physical lines at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
-window calculations, previews, anchors and work counts. Separate
-preview handles, test-only accounting across owners, clone and slice
+window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
+read-only tree. Host preview handles, test-only accounting across owners, clone and slice
 charges, indexed map transfer and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues and dense numeric root tables. K can stage direct
@@ -40,12 +40,14 @@ layout turns still use Rust. See the two group READMEs.
 
 ## Checks
 
-The index compares 54 scalar vectors and 1,088 operations over 13
-traces with 273 work counts. The scalar replay passed 1/1 on the
-three arms and in wasm32 under Node. All 14 stateful and private
-tests passed and all 60 manual mutations were refused. Session has
-573 operations over 23 traces, a portable 61-operation projection
-and 40 manual mutations. See session/evidence.json. An additional
+The index compares 54 scalar vectors and 1,102 operations over 14
+traces with 290 work deltas and 308 tree visit counts. The scalar replay passed 1/1 on the
+three arms and in wasm32 under Node. All 15 stateful and private
+tests passed. The earlier 60 manual changes were refused. The new
+preview and visit subset refused 6/6 mutations. Session passed 26/26
+with 724 operations over 23 traces. The earlier session run passed
+61 portable vectors and refused 40 manual mutations. The expanded
+mutation runs are in progress. An additional
 kmutate sample of four changes per production file exposed six
 index and two session gaps. The final samples refused 40/40 and
 32/32 after strengthening the replays. The sampling is not exhaustive.
@@ -59,7 +61,20 @@ outcomes. exact-core-plan passed 457 and failed the census, with
 no ignores. exact-core-cost passed 25, ignored six and failed none.
 The census outputs had the identical SHA-256
 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
-The default command returns failure. Never suppress this check.
+The third run had the same plan outcomes and stock cost result.
+The six-arena overlay failed the one-row cost test, passing 24,
+failing one and ignoring six. It held 156,072 bytes at a 155,000
+limit, reproduced serially against 149,600 stock. Sharing queue
+storage reduced the generated slot allocation by 2,128 bytes. The
+next checks must confirm the actual one-row result. The default
+command returns failure.
+
+Catalogue, bytecode, links and sites passed 1/1, 8/8, 8/8 and 1/1
+respectively. The native default check reports a collision between the
+executable words and ABI directory words. The separate native slice
+passed 16/16 and caught seven mutations. An independent stock harvest
+to scan_words matched all 113 native vectors. Both this failure and
+the clocks dependency error are assigned in LEAD-NOTES.md.
 
 ## Baselines
 
