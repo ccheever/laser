@@ -112,3 +112,5 @@ def install(rust, dst):
     install_files(body,here,read,write)
     from startup import install_startup
     install_startup(body,here,read,write)
+    from lifecycle import install_lifecycle
+    install_lifecycle(body,here,read,write)

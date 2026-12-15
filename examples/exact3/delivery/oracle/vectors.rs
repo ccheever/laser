@@ -1,3 +1,6 @@
+use exact_delivery::Error;
+type Result<T,E=Error>=std::result::Result<T,E>;
+mod lifecycle;
 mod startup;
 mod files;
 mod boot_bytes;
@@ -57,11 +60,12 @@ fn main() {
         "assets" => assets::replay(),
         "manifest" => manifest::replay(),
         "files" => files::replay(),
+        "lifecycle" => lifecycle::replay(),
         "startup" => startup::replay(),
         "boot_bytes" => boot_bytes::replay(),
         "trust" => trust::replay(),
         "signature" => trust::signatures(),
-        "collection" => collection::replay(),
+        "collection" => {collection::replay();collection::directory()},
         "boot" => boot_oracle::replay(),
         "store" => store::replay(),
         "transfer" => transfer::replay(),

@@ -208,3 +208,30 @@ in each file. Hits demonstrate execution of those functions. A hit alone
 cannot show that K owns the entire behavior under test. Mixed-only test
 rows conservatively stay at rung 1. K symbols used in tests are recorded
 separately from the uninstrumented syscall histories.
+
+## Rollback and cleanup
+
+[observed] Six resume results and ten explicit rollback outcomes exercise
+wrong store, stale epoch, unreadable schema, wrong boot stage and a clock
+at the stability deadline. The report controller orders quarantine and boot
+writes before dropping the owner. The suspended generation remains reachable
+if background publication fails. The directory recorder includes the
+unaltered private Rust module in the harness, tests real files, creation
+collisions and non-UTF-8 names, and compares leaf classifications. A K
+packed set handles retained digests. Its linear scans can cost quadratic
+time. Rust still walks the observed directory lists and owns handle slots.
+
+[observed] Snapshot 001 of base supplies text comparison in the fault
+identity check. The tracked copy is unchanged. The joined scratch file
+expands tabs to two spaces after the compiler reported
+`K line 167: mixed indentation. Use one tab or two spaces per level throughout the file`.
+The native-only vector helper in 001 is unsuitable for stored handles
+and the Wasm replay. No numbered JSON or hashing snapshot was available.
+
+[observed] The expanded trace runner includes initialization, close and
+the system calls of a second process. The first run stopped at close 5
+with exit 101 in Rust std on the reference side.
+`unexpected error during closedir: Os { code: 5, kind: InputOutputError, message: "Input/output error" }`
+This exact panic, corresponding writes, unwind and subsequent retry are
+now compared. No other unexpected nonzero exit is accepted. An injected
+EIO replaces a call, so a failed close need not have released its handle.
