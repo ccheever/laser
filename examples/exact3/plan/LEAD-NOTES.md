@@ -127,3 +127,56 @@ capture the 116 set derivations and eight GraphQL predicate inputs,
 with the eight visit counts and expected row and refusal data. Every
 launch test produced at least one input. Allocation measurements and
 custom lookup seeds still require dedicated K checks.
+
+## Integration at a4758abd
+
+Both native forms build with 3,056 of 4,371 sites approved.
+Thirty-two of the 48 qualifying records are used. The shared type
+file is unchanged. Semantics and launch now have the complete code
+walk including unsettled frames and aliases, value shape and mismatch
+functions, text diagnostics and the first table helpers. Their fixture
+work is ready. Codec still needs semantics for end-to-end admission.
+The builder has row edits, code construction and values. Collection
+and builder both need codec to finish. Account can use the settings
+codecs while waiting for collection. Format and collection_tests can
+start from the lead fixtures and still need their producers.
+
+### code
+
+The production snapshot now lives in code/layout.lsrk and the lead
+copy is removed. Use the current 61-opcode projection. Its digest
+changed from the earlier projection. The group checker still combines
+../reader without ../vendor/base/text, so base_validate has no
+definition in that source. The compiler accepts gen.lsrk silently.
+Please include ../vendor/base/text before ../reader in generate()
+and in the build-only branch. The lead supplies it in both joins
+through the scratch reader until that change lands.
+
+### values
+
+The order file is consumed. The isolated page import includes
+scalar.lsrk, page.lsrk and fields.lsrk. Keep the numeric projection
+helpers local. No change to the shared record file is needed.
+
+### texts
+
+Accepted the validation interface in BLOCKERS.md. Use the two locale
+and entry arenas and both slot descriptors as loans. Use PLAN_NONE
+for a missing slot and kind 2 for String. Semantics should translate
+the local BadReference codes to the schema names at its boundary.
+
+| Table | Field | Diagnostic name |
+|---|---|---|
+| PLAN_NONE | 1 | header.locale |
+| 44 | 2 | locales.name |
+| PLAN_NONE | 3 | header.format |
+| 44 | 4 | locales.format |
+| 44 | 5 | locales.texts |
+
+No shared layout change. Text and number from base 002 are joined once.
+
+### schema
+
+The cursor, width and digest functions are in use. The launcher in
+this merge still names its original checkout. Please accept RUST_TREE
+and the tool paths from the environment as code, values and texts do.

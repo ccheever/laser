@@ -848,14 +848,18 @@ reads and the pool have native evidence only.
 Run `./check.sh build` with the K tools and output directories to produce
 both native libraries and their ABI bindings without a Rust checkout.
 The printed directory also contains the ordered source list, merged
-module and import diagnostics. The temporary layout.lsrk snapshot comes
+module and import diagnostics. The code/layout.lsrk snapshot comes
 from the K instruction generator. The full gate compares its SHA-256
 with fresh generator output.
 
 The root check builds both the standalone join and the native import
 projection from [PLAN.md](PLAN.md). It runs every landed group check
 in its own copy under scratch, records its receipt in evidence.json
-and updates the 41-row view from the checks that ran. A nested crate
+and updates the 41-row view from the checks that ran. Between merges
+`python3 oracle/ledger.py` combines the checked-in writer receipts
+for the same pins with the lead receipt. During a rerun the root
+evidence still describes its last run. See each writer's evidence.json
+for newer individual rows. A nested crate
 such as plan/observe has its own ledger. See [LEAD-NOTES.md](LEAD-NOTES.md)
 for dependency status, reader imports and shared type decisions.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
