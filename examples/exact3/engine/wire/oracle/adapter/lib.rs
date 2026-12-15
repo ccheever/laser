@@ -43,3 +43,18 @@ fn encode(id: u32, f: &[u64], data: &[u8]) -> Result<Vec<u8>, WireError> {
     v.truncate(n);
     Ok(v)
 }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WireError {
+    VersionDisagreement { expected: u16, got: u16 },
+    Truncated,
+    TrailingBytes { remaining: usize },
+    UnknownMessage(u8),
+    UnknownVariant { enum_name: &'static str, value: u8 },
+    InvalidBool(u8),
+    InvalidUtf8,
+    Budget(BudgetError),
+}
+impl From<BudgetError> for WireError {
+    fn from(e: BudgetError) -> Self { Self::Budget(e) }
+}

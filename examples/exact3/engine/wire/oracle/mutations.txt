@@ -11,10 +11,16 @@ t.bytes=next => t.bytes=0
 return 0xffffffffffffffff => return 0
 remaining*64<cap => remaining*63<cap
 x>>as_u64(8*j) => x>>as_u64(4*j)
-id==0 or id>7 => id==0 or id>99
+id==0 or wire_kind(id:, i: 0)==0 => wire_kind(id:, i: 0)==0
 version!=WIRE_VERSION => version==WIRE_VERSION
 src.len!=p => src.len<p
 k==5 and x>1: return wire_error(code: 12, value: x) => k==5 and x>=1: return wire_error(code: 12, value: x)
 value<count => value<=count
 lead<194 => lead<195
 k==6 and x>b.text => k==6 and x<b.text
+if k==6 and as_u64(n)>WIRE_MAX_TEXT => if k==6 and false
+if k==7 and as_u64(n)>WIRE_MAX_PAYLOAD => if k==7 and false
+if width<8 => if width<4
+if k==7 and x>b.bytes => if k==7 and false
+if field==7 and t.depth>0 => if field==7
+if group==WIRE_OwnerLife: return WIRE_COUNT_2 => if group==WIRE_OwnerLife: return WIRE_COUNT_3

@@ -17,8 +17,10 @@ if not os.environ.get("CARGO_HOME"):
     os.environ["CARGO_HOME"]=str(Path.home()/".cargo")
 rustc=subprocess.check_output(["rustc","-V"],text=True).strip()
 if not rustc.startswith("rustc 1.100.1 "): sys.exit("Expected Rust 1.100.1, got "+rustc)
+pinfile=Path(os.environ.get("KPORT","."))/"compiler-pin"
+pin=pinfile.read_text().strip() if pinfile.is_file() else os.environ.get("K_PIN","unknown")
 evidence=dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),rustc=rustc,
-              compiler_pin=os.environ.get("K_PIN","unknown"),
+              compiler_pin=pin,compiler_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
               host=platform.system()+' '+platform.release()+' '+platform.machine(),rungs={})
 dest=Path('evidence.json')
 def publish():

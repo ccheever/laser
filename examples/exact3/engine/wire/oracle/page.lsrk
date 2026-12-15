@@ -5,3 +5,20 @@ fn wire_page(table,expected: Slice[u8]) -> bool:
 	for i in 0..<n:
 		if dst[i]!=expected[i]: return false
 	return true
+
+pub fn test_wire_table_bounds() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if wire_normalize(s: b"\x80", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_normalize(s: b"#\xc3\xa9\n[abc]\na='b'", edit buf: buf.as_mut_slice())!=11: return false
+	if wire_normalize(s: b"abc", edit buf: buf.as_mut_slice().take_mut(2))!=0: return false
+	if wire_normalize(s: b"'abc", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_decimal(edit dst: buf.as_mut_slice(), at: 1, n: 1023)!=5 or buf[4]!=51: return false
+	return wire_decimal(edit dst: buf.as_mut_slice(), at: 32, n: 0)==32
+
+pub fn test_wire_lexemes() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if wire_decimal(edit dst: buf.as_mut_slice(), at: 33, n: 1)!=32: return false
+	if wire_decimal(edit dst: buf.as_mut_slice(), at: 31, n: 20)!=32: return false
+	if wire_normalize(s: b"[a]", edit buf: buf.as_mut_slice().take_mut(1))!=0: return false
+	if wire_normalize(s: b"\"a\\\"b\"", edit buf: buf.as_mut_slice())!=5: return false
+	return buf[2]==34

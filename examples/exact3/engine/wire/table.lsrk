@@ -1,0 +1,93 @@
+// Normalize the actor table's section, scalar and string-array syntax.
+// Newline before a header distinguishes it from a field array.
+fn wire_normalize(s: Slice[u8], edit buf: Slice[u8]) -> u32:
+	if base_validate(s)!=as_u64(s.len): return 0
+	var p: u32=0
+	var quote: u8=0
+	var comment=false
+	var line=true
+	var number=false
+	var escape=false
+	for i in 0..<s.len:
+		let c=s[i]
+		if comment and c!=10: continue
+		if p>=buf.len: return 0
+		if quote!=0:
+			if escape:
+				escape=false
+			else if c==92 and quote==34:
+				escape=true
+				continue
+			else if c==quote:
+				buf[p]=34
+				p+=1
+				quote=0
+				continue
+			buf[p]=c
+			p+=1
+			continue
+		if c==35:
+			comment=true
+			continue
+		if c==10 or c==13:
+			comment=false
+			line=true
+			number=false
+			continue
+		if c==32 or c==9: continue
+		if c==91 and line:
+			buf[p]=10
+			p+=1
+			if p>=buf.len: return 0
+		line=false
+		if c==34 or c==39:
+			quote=c
+			buf[p]=34
+		else:
+			if number and (c==95 or c==43): continue
+			if c==61: number=true
+			else if c<48 or c>57: number=false
+			buf[p]=c
+		p+=1
+	if quote!=0: return 0
+	return p
+
+fn wire_decimal(edit dst: Slice[u8], at,n: u32) -> u32:
+	if at>=dst.len: return dst.len
+	var p=at
+	var q=n
+	for i in 0..<10:
+		if p>=dst.len: return dst.len
+		dst[p]=as_u8(48+q%10)
+		p+=1
+		q=q/10
+		if q==0: break
+	let half=(p-at)/2
+	for i in 0..<half:
+		let c=dst[at+i]
+		dst[at+i]=dst[p-1-i]
+		dst[p-1-i]=c
+	return p
+
+fn wire_number(s: Slice[u8], at: u32) -> WireSpan:
+	var hi=at
+	for i in at..<s.len:
+		if s[i]<48 or s[i]>57: break
+		hi=i+1
+	return WireSpan(lo: at, hi:)
+
+fn wire_equal(s: Slice[u8], w: WireSpan, name: Slice[u8]) -> bool:
+	if w.hi-w.lo!=name.len: return false
+	for i in 0..<name.len:
+		if s[w.lo+i]!=name[i]: return false
+	return true
+
+fn wire_type(s: Slice[u8], ty: WireSpan) -> u32:
+	if wire_equal(s:, w: ty, name: b"u8"): return 1
+	if wire_equal(s:, w: ty, name: b"u16"): return 2
+	if wire_equal(s:, w: ty, name: b"u32"): return 4
+	if wire_equal(s:, w: ty, name: b"u64"): return 8
+	if wire_equal(s:, w: ty, name: b"bool"): return 5
+	if wire_equal(s:, w: ty, name: b"text"): return 6
+	if wire_equal(s:, w: ty, name: b"bytes"): return 7
+	return 0

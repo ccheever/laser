@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/style/api/src/lib.rs,105,src,complete,3,style.lsrk json.lsrk vendor/base/text.lsrk,Typed JSON schema and canonical value representation
+engine/style/api/src/lib.rs,105,src,partial,2,style.lsrk json.lsrk records.lsrk vendor/base/json.lsrk,Typed K access and wire codec. Adapter still projects typed Rust values through serde_json

@@ -5,24 +5,9 @@ fn wire_error(code: u32, value: u64) -> WireResult:
 
 @export_abi
 fn wire_variant(group,value: u32) -> WireResult:
-	var count: u32=0
-	if group==WIRE_DeliveryVerdictTag: count=WIRE_COUNT_0
-	if group==WIRE_EffectClassTag: count=WIRE_COUNT_1
-	if group==WIRE_OwnerLife: count=WIRE_COUNT_2
-	if group==WIRE_StrictStateTag: count=WIRE_COUNT_3
+	let count=wire_count(group)
 	if value<count: return WireResult(code: 0, value: as_u64(value), limit: 0)
 	return WireResult(code: 11, value: as_u64(value), limit: as_u64(group))
-
-fn wire_kind(id,i: u32) -> u32:
-	if id==0 and i<WIRE_FIELDS_0.len: return as_u32(WIRE_FIELDS_0[i])-48
-	if id==1 and i<WIRE_FIELDS_1.len: return as_u32(WIRE_FIELDS_1[i])-48
-	if id==2 and i<WIRE_FIELDS_2.len: return as_u32(WIRE_FIELDS_2[i])-48
-	if id==3 and i<WIRE_FIELDS_3.len: return as_u32(WIRE_FIELDS_3[i])-48
-	if id==4 and i<WIRE_FIELDS_4.len: return as_u32(WIRE_FIELDS_4[i])-48
-	if id==5 and i<WIRE_FIELDS_5.len: return as_u32(WIRE_FIELDS_5[i])-48
-	if id==6 and i<WIRE_FIELDS_6.len: return as_u32(WIRE_FIELDS_6[i])-48
-	if id==7 and i<WIRE_FIELDS_7.len: return as_u32(WIRE_FIELDS_7[i])-48
-	return 0
 
 fn wire_width(k: u32) -> u32:
 	if k==5: return 1
@@ -31,7 +16,7 @@ fn wire_width(k: u32) -> u32:
 
 @export_abi
 fn wire_encode(id: u32, fields: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> WireResult:
-	if id>7: return wire_error(code: 10, value: as_u64(id))
+	if wire_kind(id:, i: 0)==0: return wire_error(code: 10, value: as_u64(id))
 	var size: u64=0
 	if id!=0: size=3
 	for i in 0..<9:
@@ -85,7 +70,7 @@ fn wire_decode(message: bool, src: Slice[u8], b: WireLimits, edit fields: Slice[
 	if message:
 		if src.len<3: return short
 		id=as_u32(src[2])
-		if id==0 or id>7: return wire_error(code: 10, value: as_u64(id))
+		if id==0 or wire_kind(id:, i: 0)==0: return wire_error(code: 10, value: as_u64(id))
 		p=3
 	var values: FixedArray[u64, 9]=fixed_new()
 	var offsets: FixedArray[u32, 9]=fixed_new()

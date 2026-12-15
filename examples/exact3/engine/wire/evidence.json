@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -12,12 +13,29 @@
       "modules": {
         "wire": {
           "native64": {
-            "approved": 373,
-            "residual": 84
+            "approved": 424,
+            "residual": 85
           },
           "wasm32": {
-            "approved": 373,
-            "residual": 84
+            "approved": 424,
+            "residual": 85
+          },
+          "tests": 20,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 20
+        },
+        "generator": {
+          "native64": {
+            "approved": 328,
+            "residual": 69
+          },
+          "wasm32": {
+            "approved": 328,
+            "residual": 69
           },
           "tests": 17,
           "arms": [
@@ -26,23 +44,6 @@
             "pilot"
           ],
           "wasm_tests": 17
-        },
-        "generator": {
-          "native64": {
-            "approved": 192,
-            "residual": 30
-          },
-          "wasm32": {
-            "approved": 192,
-            "residual": 30
-          },
-          "tests": 2,
-          "arms": [
-            "native-o3",
-            "native-asan-ubsan",
-            "pilot"
-          ],
-          "wasm_tests": 2
         }
       }
     },
@@ -58,7 +59,7 @@
       ],
       "vectors": 91,
       "sha256": "a706f6334efc1540b26699d0f97571bc19ecf57bfb5b77797d545b931737f8a7",
-      "mutations": 21,
+      "mutations": 29,
       "native": [
         "30000 charge, refusal and retry snapshots matched",
         "32000 frame results and 1024 enum results matched",
@@ -72,13 +73,13 @@
       "passed": 11,
       "ignored": 0,
       "suites": [
-        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_data_actor_api-c84082a7ebfc8059)",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/exact-data-actor-api/ddd21d46029dd24b/out/exact_data_actor_api-ddd21d46029dd24b)",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running tests/explorer.rs ($LANE_ROOT/scratch/target/release/deps/explorer-283a8463102b5212)",
+        "Running tests/explorer.rs ($CARGO_TARGET_DIR/release/build/exact-data-actor-api/11dfe2248fa71f84/out/explorer-11dfe2248fa71f84)",
         "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_engine_wire-0056ad124ac20836)",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/exact-engine-wire/bfe4ba3b490bd735/out/exact_engine_wire-bfe4ba3b490bd735)",
         "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running tests/actor_v2.rs ($LANE_ROOT/scratch/target/release/deps/actor_v2-9951db3b3ea3a668)",
+        "Running tests/actor_v2.rs ($CARGO_TARGET_DIR/release/build/exact-engine-wire/7a78a88bd8aef888/out/actor_v2-7a78a88bd8aef888)",
         "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
         "Doc-tests exact_data_actor_api",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
@@ -86,5 +87,6 @@
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
       ]
     }
-  }
+  },
+  "table_vectors": 12
 }
