@@ -34,8 +34,8 @@ Rust borrow. It retains the one Rc identity and callback result.
 Published table and metadata are Rust projections. Direct re-exports
 still use the Rust exact-route dependency at the Rust boundary.
 
-Scaffolding comprises 607 Rust adapter lines, 311 Rust capture and
-comparison lines, 44 benchmark lines, 218 Python lines, 77 C lines, 62 JavaScript
+Scaffolding comprises 607 Rust adapter lines, 424 Rust capture and
+comparison lines, 44 benchmark lines, 248 Python lines, 77 C lines, 62 JavaScript
 lines and 66 K test helper lines. Generated bindings live in scratch.
 Run ./check.sh for both replays and the overlay. See research.md for
 scope, concurrency assumptions and timing. Rust remains in production.

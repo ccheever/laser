@@ -22,7 +22,7 @@ edges. The first seed changed an unrelated mode test inside the location
 snapshot. All tests still passed. Targeting the query declaration
 argument killed three tests. Six targeted mutations now cover that call,
 root handling, restored-router admission, back depth, spelling cache and
-integer conversion. Seventy three-arm tests include one location test.
+integer conversion. Seventy three-arm tests include one location and one route dependency test.
 Loop diagnostics from rtLower and four codec functions leave runtime
 checks in place. The release build succeeds with the Lean mask.
 
@@ -62,3 +62,18 @@ arguments. The integration gate passed 14 query, six table, two URL and
 25 evaluator tests. Replacing a shell runner during an earlier check
 left its old shell file offset in the new file, causing an unexpected
 EOF after the evidence write. Recheck from the portable entry point.
+
+[observed] The forced native build used --force-all-checks with
+AddressSanitizer and UndefinedBehaviorSanitizer. Its separate C reader
+also matched every captured response. The native surface probe links
+both implementations. It checks 63 combinations of incoming URL,
+origin and policy, metadata, pattern validation, redirect fallback,
+normal and rooted launches, invalid records, dismissed IDs and
+reentrant spelling. That independent probe can also run through
+./check.sh surface. Its commands are in oracle/surface.json.
+
+[observed] The portable rerun exited successfully without LANE_ROOT
+or KPORT. Lean approved 3,782 sites with 631 residual per target.
+All 70 tests passed on each arm and wasm32. The forced and ordinary
+replays agree on the capture hash in evidence.json. The integrated
+suites again passed 22 and 25 tests respectively.

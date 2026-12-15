@@ -74,6 +74,19 @@ if 'overlay' in sys.argv:
 if 'overlay' in sys.argv or 'retry' in sys.argv:
     sys.exit(int(not all(r.get('passed') and not r['failed'] and not r['errors'] for r in integration().values())))
 deps=stock()
+import surface
+def check_surface():
+    start=len(commands)
+    count=surface.compare(d,rust,deps,run)
+    assert count==63
+    extra=dict(entity_cases=count,commands=commands[start:],source_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    Path('oracle/surface.json').write_text(json.dumps(extra,indent=2)+'\n')
+    print('entity cases:',count)
+if 'surface' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
+    integrate.link(d,run)
+    check_surface()
+    sys.exit()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
 import integrate
@@ -131,5 +144,6 @@ capture['forced']=int(run(forced/'full',d/'harvested.txt'))
 assert capture['native']==capture['wasm']==capture['forced']==capture['calls'] and capture['cases']==22
 evidence['capture']=capture
 evidence['rung3']=integration()
+check_surface()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())
