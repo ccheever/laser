@@ -2,16 +2,16 @@
 
 The published crate contains eight unit tests in de/error.rs. The runner
 extracts their inputs and the unchanged translate_position body into scratch
-and adds three boundaries. Position uses snapshot 002 UTF-8 validation.
+and adds three boundaries. The initial helper used snapshot 002 UTF-8 validation.
 A column falls back to bytes when a prefix splits a scalar. The first 11
 comparisons passed on all three arms with 47 approved and 37 residual sites.
-No parser credit follows from this helper. Snapshot 002 number is reserved
+No parser credit follows from this helper. Snapshot 002 number was reserved
 for binary64 conversion.
 
 K owns lexical boundaries, decoded string bytes, radix and decimal grammar,
 calendar arithmetic, nesting, duplicate detection and published event links.
-No Exact3 crate dependency. The only shared dependencies are unchanged
-snapshot 002 text and number. Local bt_encode handles escape emission.
+No Exact3 crate dependency. The initial shared dependencies were snapshot 002 text and number.
+The current files use snapshot 006 fields, text and number. Local bt_encode handles escape emission.
 The cursor stays private. Cross-file record imports do not help a standalone
 Wasm build. Explicit target builds concatenate sources in scratch.
 
@@ -107,10 +107,10 @@ During development the new Rust harness tried Spanned::map and got
 the original span and owned contents.
 
 [The response](AUDIT-RESPONSE.md) maps each finding to its check.
-[Evidence](evidence.json) records the builds and counts. The replay
-checks 1,356 documents on four builds, with 20 position checks and
-one storage and ordering test. The import test runs separately.
-Native comparison checks both modes on 1,500,972 generated and fixture
+[Evidence](evidence.json) records the latest run. The first audit replay
+checked 1,356 documents on four builds, with 20 position checks and
+one storage and ordering test. The import test ran separately.
+Native comparison checked both modes on 1,500,972 generated and fixture
 inputs and 1,260 Rust-tree files. Counts overlap with replay.
 These comparisons sample compound errors without proving equivalence
 for arbitrary input.
@@ -308,7 +308,7 @@ valid inputs. The named seeds in mutations.tsv, project.tsv, map.tsv,
 render.tsv and encode.tsv must compile and produce runtime test failures.
 The fixed seeds and random samples overlap. Their counts are separate.
 
-## Follow-up results
+## Earlier results on compiler 2f0700f0
 
 The primary and encoder stages were run separately during development.
 The primary stage passed 488 K tests and the encoder stage passed 11,
@@ -322,7 +322,7 @@ For each target the main K assembly had 1,354 Lean-approved sites and
 986 residuals. The encoder assembly had 1,289 approved and 879 residuals.
 These assemblies overlap. The 17 main and three additional public
 functions passed no_alloc certification. The check now invokes both
-stages in sequence. The saved evidence combines both runs after checking
+stages in sequence. The earlier evidence combined both runs after checking
 each implementation hash and the runtime arms for agreement.
 
 The native comparisons reported no mismatch in 1,500,979 cases per
@@ -332,3 +332,32 @@ Document and inline writing, mutable operation sequences and ordered
 ledger plus dynamic manifest serialization each passed a million cases.
 Repeated templates and overlap between the corpora preclude treating
 these counts as distinct real applications or an exhaustive proof.
+
+## Second audit and compiler update 4
+
+The first replay after adding 13 numeric extension and control cases
+failed two batches. The deferred error's word already held the conversion
+class, but the extension code inspected only the common failed-number
+tag. Passing word 7 into both conflict paths preserves the float message
+even though conversion reporting waits for ordered traversal. The
+array-of-tables case was unreachable there because path walking had
+already selected the most recent element.
+
+A million targeted inputs combine twelve numeric spellings, eight
+extension forms, alternate spellings of the same key or a different key,
+three line endings or comment forms, three dot separators and varying
+child names. Of those, 83,320 parsed successfully. Both K modes agreed
+with the pinned crate on all cases, including complete error text.
+The original million generated documents and 500,000 fixture edits
+still run. The adapter now replays 952 UTF-8 refusals with both Rust
+entry points and compares span, message and display individually.
+
+The native verification JSON for the main assembly on 9d7587d8 showed
+995 residual sites. Of these, 477 involve arithmetic overflow, 401 bounds,
+37 call preconditions, 37 slice takes, 28 slice tails, 9 negations and
+6 divisors. The new reads in bt_path each retain a check on node+7 and
+a bounds check on that word. The table lookup returns a previously
+reserved 16-word node. The header recovery increment also remains
+checked. The helper scans at most the remaining bytes of the input.
+The compiler retains these runtime checks. A passing certification
+does not imply that every site was statically discharged.

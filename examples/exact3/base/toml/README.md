@@ -155,13 +155,17 @@ The runner regenerates [vectors.lsrk](oracle/vectors.lsrk) from the
 pinned crate and requires byte equality. It retains a binary copy and
 a name index in scratch. Neither the reader nor the committed K replay
 requires a Rust tree. Run `python3 -B oracle/recheck.py` for the replay
-alone. The main runner limits each command to 300 seconds and each
-seeded mutation to 120 seconds. The standalone replay allows 90 seconds.
+alone. The main build and comparison commands allow 600 seconds each.
+A named mutation must produce a failed runtime test within 480 seconds.
+Compilation failure, a timeout or an unexpected result stops the check.
+A standalone replay allows 480 seconds per command. Inside kmutate,
+only the outer runner sets the deadline so that its TSV can distinguish
+timeouts. Add `--wasm` to replay a group using the Wasm build and Node.
 
 | Execution | Inputs | Comparison |
 |---|---:|---|
-| K document replay | 1,363 | 783 fixtures, 196 boundaries, 256 template mutations, 128 fixture edits |
-| Native reader differential per mode | 1,500,979 | Fixtures and boundaries, one million generated inputs and 500,000 fixture edits |
+| K document replay | 1,376 | 783 fixtures, 209 boundaries, 256 template mutations, 128 fixture edits |
+| Native reader differential per mode | 2,500,992 | Fixtures and boundaries, one million generated inputs, one million numeric extension cases and 500,000 fixture edits |
 | Native on the pinned tree | 1,260 | All regular .toml files outside target and .git |
 | Typed native | 13,000,000 generated and 794 real | Field selection, values, defaults, rejection spans and text |
 | Formatting native | 1,000,000 generated plus valid corpus files | Inline, document and child output, including failure text |
@@ -171,8 +175,8 @@ seeded mutation to 120 seconds. The standalone replay allows 90 seconds.
 The input sets overlap. Both readers compare error messages and display,
 decoded keys and strings, array order, spans and packed calendar fields.
 NaNs compare by class. Other floats compare bit for bit, including signed
-zero. The native, sanitizer, Pilot and Wasm replays include 194 document
-batches, 20 positions, a storage contract and additional typed, formatting
+zero. The native, sanitizer, Pilot and Wasm replays include 195 document
+batches, 20 positions, a storage and ordering contract and additional typed, formatting
 and map tests. Pass project, render, map or encode to `python3 -B oracle/recheck.py` for
 individual groups. The primary check regenerates the schema and Unicode
 tables in scratch and verifies them against the K literals. K builds
@@ -180,12 +184,17 @@ independently from the committed literals.
 
 The scratch overlay redirects DeTable::parse and translate_position.
 It copies K diagnostics and ranges, reboxes events and converts numeric
-bits to the DeValue representation. The unmodified Rust tests still use
-Rust serde visitors, Rust collection methods and the crate's Error Display
-in that overlay. The standalone differential exercises K projection,
+bits to the DeValue representation. In that overlay Rust serde visitors
+reparse the numeric strings and construct the owned BTreeMap. Rust also
+formats Error Display around the K message. Four adapter tests supplement
+the packaged tests. They include both Table and Value reads of all 952
+UTF-8 error vectors against spans, messages and display text collected
+from the unmodified crate. The standalone differential exercises K projection,
 map methods and formatting separately. Scratch switches force each of
-the two adapter entries and fifteen direct FFI entries to skip K and
-require runtime failures. The crate archive omits upstream tests outside
+the two adapter entries and sixteen direct FFI entries to skip K and
+require runtime failures. The overlay repeats the full two-package test
+command with the sorted parser, diagnostic writer and position helper
+disabled individually at the FFI boundary. The crate archive omits upstream tests outside
 src. The harness includes the packaged tests and Exact3 piece-table.
 
 Coverage is bounded by the stated shapes and generator distributions.
@@ -197,10 +206,10 @@ Scaffolding line counts exclude manifests, lockfiles and generated data.
 
 | Role | Lines |
 |---|---:|
-| Rust fixture, generator and comparison harness | 1,498 |
+| Rust fixture, generator and comparison harness | 1,583 |
 | Rust timing and allocator probes | 136 |
-| Rust adapter | 134 |
-| Python overlay builder | 62 |
-| Python runner, descriptor generation and mutations | 625 |
-| K replay, import and contract helpers | 399 |
+| Rust adapter | 172 |
+| Python overlay builder | 63 |
+| Python runner, descriptor generation and mutations | 653 |
+| K replay, import and contract helpers | 415 |
 | Wasm driver and shell entry | 22 |
