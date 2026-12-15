@@ -68,3 +68,24 @@ field materialization. K owns the new index, its storage and all
 binding decisions. The new local arena can grow Wasm memory. The
 Node harness now reserves space for the result and obtains fresh byte
 views after guest calls.
+
+## Mutation and size results
+
+The usual seed 1243 refused 30 of 32 samples. The second seed 2026
+refused 47 of 48. Neither run timed out. Both sampled the unreachable
+zero end of decimal output. The first also sampled the redundant
+capacity comparison. [The equivalence arguments](mutation-survivors.tsv)
+apply to every survivor. The sample reports include each edit and its
+outcome.
+
+| Source | Seed 1243 | Seed 2026 |
+|---|---|---|
+| Regions | [7/8](oracle/regions.tsv) | [11/12](oracle/regions.extra.tsv) |
+| Sites | [8/8](oracle/sites.tsv) | [12/12](oracle/sites.extra.tsv) |
+| Choices | [7/8](oracle/choices.tsv) | [12/12](oracle/choices.extra.tsv) |
+| Arms | [8/8](oracle/arms.tsv) | [12/12](oracle/arms.extra.tsv) |
+
+The archive run took 21.48 µs for 2,048 keys and 323.56 µs for 32,768.
+Median CPU time per row was 0.94 times the smaller case, down from
+16.00 times in the reproducer. Each output row was checked in both
+sizes before timing.
