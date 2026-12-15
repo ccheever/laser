@@ -1,0 +1,19 @@
+@export_abi
+pub fn web_transaction_region_errors(code: i64, file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if code==1:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"Missing tx boot marker in cold document"): return -1
+		return as_i64(n)
+	if code==2:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"Missing inline script opener before tx boot marker"): return -1
+		return as_i64(n)
+	if code==3:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"Missing inline script closer after tx boot marker"): return -1
+		return as_i64(n)
+	if code==-4:
+		if base_validate(file)!=as_u64(file.len): return -2
+		if not web_transaction_append(edit dst:, edit used: n, part: b"Duplicate tx boot marker in "): return -1
+		if not web_transaction_append(edit dst:, edit used: n, part: file): return -1
+		return as_i64(n)
+	return -3
