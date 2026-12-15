@@ -7,7 +7,7 @@ fn plan_texts_dispatch(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: A
 	if op==24: return plan_writer_bytes(edit dst:, b: PLAN_TEXTS_WORDS)
 	if op>=18 and op<=23: return plan_texts_surface_call(op:, data:, edit r:, edit dst:)
 	if op==17: return plan_texts_audit_call(data:, edit r:, edit dst:)
-	if op>=10 and op<=16: return plan_texts_messages(op:, data:, edit r:, edit dst:)
+	if (op>=10 and op<=16) or op==26: return plan_texts_messages(op:, data:, edit r:, edit dst:)
 	if op>=6 and op<=9: return plan_texts_locale_call(op:, data:, edit r:, edit dst:)
 	let text=plan_texts_input_string(edit r:, data:)
 	if plan_sticky_failed(r): return false

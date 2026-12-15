@@ -52,7 +52,9 @@ modal=method(read('modal'),'synthesize_modal_impact','''
 exec((here/'modes.py').read_text())
 modal=method(modal,'new','let mut w=[0;2]; crate::k::ga_impact_defaults(&mut w).unwrap();Self{material,size_scale,impulse,duration_s:crate::rows::f(w[0]),rate:w[1] as _}')
 modal=modal.replace('use exact_game_core::math::{exp, sin_cos};','')
-put('modal',method(modal,'estimate_zero_crossing_hz','crate::k::ga_crossings(samples.rate,&samples.data.iter().copied().map(i32::from).collect::<Vec<_>>()).unwrap()'))
+put('modal',method(modal,'estimate_zero_crossing_hz','''let hz=crate::k::ga_crossings(samples.rate,&samples.data.iter().copied().map(i32::from).collect::<Vec<_>>()).unwrap();
+    if hz<0.0 {panic!("slice index starts at 1 but ends at 0")}
+    hz'''))
 f=read('facts')
 f=f[:f.index('fn linear_to_dbfs')]+bridge('facts')+f[f.index('/// Declarative assertions'):]
 f=method(f,'clean_audible','''let mut e=[0;7]; crate::k::ga_clean_audible(&mut e).unwrap();

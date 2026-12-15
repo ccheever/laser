@@ -1,0 +1,36 @@
+// Rigid source feature ordinals are supplied by the receipt owner.
+pub fn p2_feature(first, last, raw: u32) -> u32:
+	if raw==0: return first
+	if raw==1: return last
+	return as_u32(RG_FACE)
+
+// Choose 0 to retain the current patch, 1 to replace it, 2 to merge
+// tangent extremes of both collinear faces.
+pub fn p2_merge_choice(n, next: GMV2, old, dist: f32) -> u32:
+	let eps: f32=0.00001
+	if not gm_v2_eq(a: n, b: next) or gm_abs(dist-old)>eps:
+		if dist<old: return 1
+		return 0
+	return 2
+
+pub fn p2_extremes(n, a, b, c, d: GMV2, first, second: u32) -> P2Ends:
+	let t=pc_tangent_2d(n)
+	var lo: u32=0
+	var hi: u32=0
+	var low=gm_v2_dot(a:, b: t)
+	var high=low
+	for i in 1..<4:
+		if i==1 and first<2: continue
+		if i==3 and second<2: continue
+		var point=b
+		if i==2: point=c
+		if i==3: point=d
+		let u=gm_v2_dot(a: point, b: t)
+		if u<low:
+			low=u
+			lo=i
+		if u>high:
+			high=u
+			hi=i
+	if low<high: return P2Ends(lo:, hi:, count: 2)
+	return P2Ends(lo:, hi:, count: 1)

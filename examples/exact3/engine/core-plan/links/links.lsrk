@@ -191,3 +191,90 @@ pub fn cp_links_held(shape_a, shape_b: Slice[u8], a, b: Slice[u64]) -> bool:
 		if f64_from_bits(a[i])!=f64_from_bits(b[i]): equal=false
 		if not equal and not identical: return false
 	return true
+
+// Compare two borrowed values without copying their trees. The provider
+// lends a pair of nodes at a time. Number payloads are raw bits, list
+// and record payloads are arities. Tags 1..4 are false, true, unit and
+// none. Tag 5 is some, 6 list, 7 record, 8 text. Cursor header holds
+// depth and the two disproved relations. Each frame is [arity,index].
+// 0 unequal, 1 held, 2 request child, 3 grow and retry, 4 invalid.
+@export_abi
+pub fn cp_links_compare(left, right: u32, a, b: u64, x, y: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	if cursor.len<2: return 3
+	var depth=cursor[0]
+	var disproved=cursor[1]
+	if depth>(cursor.len-2)/2 or disproved>2 or left>8 or right>8: return 4
+	if left!=right: return 0
+	var count: u32=0
+	if left==0:
+		if a!=b: disproved=disproved|1
+		if f64_from_bits(a)!=f64_from_bits(b): disproved=disproved|2
+		if disproved==3: return 0
+	if left==8:
+		if x.len!=y.len or not x.eq_at(0,y): return 0
+	if left==5: count=1
+	if left==6 or left==7:
+		if a>4294967295 or b>4294967295: return 4
+		if a!=b: return 0
+		count=as_u32(a)
+	if count!=0:
+		if depth==(cursor.len-2)/2: return 3
+		depth+=1
+		cursor[depth*2]=count
+		cursor[depth*2+1]=0
+		cursor[0]=depth
+		return 2
+	while depth>0:
+		let len=cursor[depth*2]
+		let index=cursor[depth*2+1]
+		if index>=len: return 4
+		if index+1<len:
+			cursor[depth*2+1]=index+1
+			cursor[0]=depth
+			cursor[1]=disproved
+			return 2
+		depth-=1
+	return 1
+
+// Admission requests router first. A false result prevents location
+// dispatch. Reply is the previous callback's boolean result.
+@export_abi
+pub fn cp_links_route(last, location: u32, reply: bool) -> u32:
+	if last==0: return 2
+	if last==2:
+		let action=cp_links_admits(router: reply, location:)
+		if action==2: return 3
+		return action
+	if last==3 and location!=CP_LINKS_NONE:
+		if reply: return 1
+		return 0
+	return 4
+
+// A session supplies one exclusively lent row per plan slot. The
+// editor holds the owner lock for this call. Words are generation,
+// reference count and index in the owner's decoded plan store.
+// op 0 installs a transferred/copied value, 1 retains, 2 releases.
+// 0 success, 1 final retirement, 2 stale or occupied, 3 exhausted,
+// 4 malformed. Only retirement authorizes releasing the stored plan.
+@export_abi
+pub fn cp_links_lease(op, generation, plan: u32, edit row: Slice[u32]) -> u32:
+	if row.len<3 or op>2 or plan==CP_LINKS_NONE: return 4
+	if generation!=row[0]: return 2
+	let refs=row[1]
+	if op==0:
+		if refs!=0: return 2
+		if generation==CP_LINKS_NONE: return 3
+		row[2]=plan
+		row[1]=1
+		return 0
+	if refs==0 or row[2]!=plan: return 2
+	if generation==CP_LINKS_NONE: return 4
+	if op==1:
+		if refs==0xffffffff: return 3
+		row[1]=refs+1
+		return 0
+	row[1]=refs-1
+	if refs!=1: return 0
+	row[0]=generation+1
+	row[2]=CP_LINKS_NONE
+	return 1

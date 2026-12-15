@@ -47,14 +47,19 @@ fn ce_dup(edit h: Slice[u8], edit w: CeWriter, a, z: u32) -> bool:
 	w.pos+=n
 	return true
 
+// Some charges only its payload, list and tuple charge their own node.
+fn ce_collection_size(t: u32) -> CeSize:
+	var total=ce_container()
+	if t==5: total.nodes=0
+	return total
+
 fn ce_collect(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, count, t: u32) -> u32:
 	if count>f.sp-f.base: return 2
 	let first=f.sp-count
 	let pos=w.pos
 	if not ce_byte(edit dst: h, edit w:, b: t): return w.err
 	if t!=5 and not ce_word(edit dst: h, edit w:, u: count): return w.err
-	var total=ce_container()
-	if t==5: total.nodes=0
+	var total=ce_collection_size(t)
 	let end=f.sp
 	for i in first..<end:
 		let a=mem[i]

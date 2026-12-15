@@ -71,3 +71,13 @@ pub fn test_vendor_text() -> bool:
   if base_case(s: b"A\xce\xa3Z",upper: false,edit dst: dst.as_mut_slice())!=4: return false
   if not dst.as_slice().eq_at(0,b"a\xcf\x83z"): return false
   return base_case(s: b"ab",upper: true,edit dst: dst.as_mut_slice().take_mut(1))==-1
+
+@export_abi
+pub fn test_bi_backend_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  for i in 0..<5:
+    let size=bi_backend(tag: i,edit dst: dst.as_mut_slice())
+    if size==0 or bi_backend(tag: i,edit dst: dst.as_mut_slice().take_mut(size-1))!=0: return false
+    if bi_backend(tag: i,edit dst: dst.as_mut_slice().take_mut(size))!=size: return false
+  return true

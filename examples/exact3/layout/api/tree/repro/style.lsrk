@@ -1,0 +1,7 @@
+// A row's borrowed child list must survive a call into the solver.
+record TreeView:
+	generation: u32
+	indices: Slice[u32]
+
+fn child_count(row: TreeView) -> u32:
+	return row.indices.len

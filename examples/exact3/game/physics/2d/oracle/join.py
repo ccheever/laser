@@ -2,10 +2,19 @@
 from pathlib import Path
 import re
 
-def join():
-    local='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+def join(contacts=True,plan=False):
+    files=sorted([*Path(".").glob("*.lsrk"),*Path("solver").glob("*.lsrk"),*Path("ccd").glob("*.lsrk")])
+    if not contacts:
+        files=[p for p in files if p.name not in ('hull.lsrk','sweep.lsrk')]
+    local='\n'.join(p.read_text() for p in files)
+    if plan:
+        local+='\n'+Path('solver/plan/schedule.lsrk').read_text()
+    else:
+        local=local.split('\n// Solver row scheduling.')[0]
+    if not contacts:
+        local=local.split('\n// Convex part and the optional adjacency')[0]
     parts={}
-    for name in ['math/types','math/scalar','math/vector','math/turn','physics/core/types','physics/core/math','physics/core/wide']:
+    for name in ['math/types','math/scalar','math/vector','math/turn','math/power','collide/rigid/part','physics/core/admission','physics/core/types','physics/core/math','physics/core/wide','physics/core/batches','physics/core/boundary']:
         text=Path('vendor/game/'+name+'.lsrk').read_text()
         for m in re.finditer(r'(?m)^(?:pub )?(?:record|const|fn|sum) (\w+).*\n(?:\t.*\n|\n|//.*\n)*', text):
             assert m[1] not in parts,m[1]

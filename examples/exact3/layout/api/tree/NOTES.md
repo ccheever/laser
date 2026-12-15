@@ -68,3 +68,17 @@ The stock Rust suites still need the same session owner to service both
 the high-level job writes and the rollback path. The current Rust adapter
 lends slots for reads and order edits and provides nested Debug values.
 See BLOCKERS.md for the lifetime and formatting constraints.
+
+## For the lead — session handoff
+
+The remaining request is a job service that resolves a tree token in
+the same active session for writes, snapshots, rollback and retirement.
+A slot number alone aliases other sessions and reused keys. Preserve the
+tree identity, slot generation and a held payload ID across suspension.
+On capture, acquire the payloads and the leaf undo entry before returning
+the log entry. On restore, supply the old contribution before returning
+the leaf hold, then restore the row and drain the ancestor walk. On
+commit or cancellation discard the saved payloads once. No new shared
+record is required. The Rust provider currently owns these lifetimes.
+The observation service in observation.lsrk and the txn tree journal
+both remain necessary for live job writes.

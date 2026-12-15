@@ -1,47 +1,100 @@
 # Session wire study
 
-The first five cases use Cursor on the pinned receive implementation. They compare
-the unconsumed oversize slice and the exact boundary using a count and the last
-two lines. The direct Rust test still needs the entire buffer at the ABI.
-The host K snapshot has no read_reply. sa_chunk and sa_next stand in for it.
-The compiler cannot accept a generic serde parameter. See the lane blockers.
+The first five cases use Cursor on the pinned receive implementation.
+They compare the unconsumed oversize slice and the exact boundary using
+a count and the last two lines. The unmodified integration test uses
+complete 16 MiB buffers. K calls host_receive, host_reply and host_problem
+from the copied session host. The write cursor handles short writes,
+interrupts, zero progress, failure and flush. Rust loans the current buffer,
+performs stream calls and maps error values to and from io::Error.
 
-## Wire and display
+## Typed data and display
 
-The runner uses snapshot 002 of base for UTF-8, decimal conversion, JSON
-syntax, escaping and number display. The source join strips import lines
-from the temporary build unit. Vendored files remain byte-identical.
-The joined unit uses private record helpers and mutable views, beyond the
-plain integer record import surface of the current compiler. The earlier
-directory and layout graph examples informed the explicit publication rules.
-No code from them was necessary.
+The join uses base snapshot 004 for UTF-8, numeric conversion, JSON,
+escaping and Value order. All vendored sources used for the API are
+unchanged copies from e1c90be60. We strip imports from the temporary join
+only. Private records with mutable views, record arguments and Wasm
+compilation still need the join. Importing integer-only fields by name
+would leave those dependencies. The directory and layout graph examples
+informed the publication rules. No code from them was necessary.
 
-The local sa_field, sa_value and sa_end helpers locate typed fields because
-base_json would sort the keys as a generic Value. sa_wire instead walks the
-schema and reconstructs record order with a fixed stack. sa_mount and
-sa_build implement host text forms missing from the host snapshot.
-Studio operations and diagnostic payloads remain foreign. Snapshots of
-the published engine, host, studio and style K files are under vendor.
+A typed record has a schema ID and canonical bytes. The base Value
+encoder sorts object keys. A record instead has declaration order, so
+sa_field, sa_value and sa_end locate the next typed field and sa_member
+visits it in that order. The cursor stores either a schema offset or an
+array position. The explicit stack can hold 128 nested calls. Digits
+0–9 encode the first hundred IDs and letters A–X extend the tens place.
+The stack retains offsets only. A second owner may reuse every temporary
+buffer after publication. The committed K tests exercise exact and short
+output, invalid input, previous contents and refusal without publication.
 
-The test suite includes 161 comparisons and two private refusal checks.
-The 26 seeded edits each produce at least one failing test across the
-three-arm run. Lean approved 889 sites and kept 362 checks. Wasm ran 163
-tests. The 16 MiB cases in Pilot use a prefix count and actual suffix.
-The unmodified Rust integration test uses complete buffers. The 14 tests
-of the consumer passed through the adapter. Running the oracle a second time
-with that adapter reproduced all 161 answers including the handle and
-explanation cases. See evidence.json for commands
-and the mutation list. Generated vectors are in the scratch target under
-exact-session-api/vectors.lsrk.
+The two work records are defined in handles.lsrk. The installer generates
+the consumer-facing Rust structs from these rows in the scratch workspace.
+A result uses the base Value encoder, including repeated object keys and
+nested values. Findings go through the diagnostic pool, parser and encoder.
+The pool requires a fresh zero node on each call even if the caller reuses
+its allocation. K owns the choice to reject an invalid record or request
+more output or temporary space.
 
-A canonical Rust serialization is the input to display. In particular
-the formatter passes through quoted Type text and the Studio payload.
-This does not prove equivalence on arbitrary JSON spellings. There are
-no exhaustive comparisons of all foreign schemas, serde error messages,
-alternate positional struct encodings or allocation failures. K accepts
-a fixed-width wire subset. The generic trait bridge and externally owned
-payloads prevent claiming an independent Rust-free replacement for every
-consumer. Joining the schema with base also increases verification cost.
+The record module uses the same schema visitor. For a clock reading it
+decodes the compact or paired representation using the engine codec.
+For a Studio operation it projects the upstream st_member table into
+temporary field rows. The published Studio codec calls the base 003
+version of base_string with a write flag, incompatible with this unit.
+Using its field table avoids duplicating the variants. Selection uses
+the sorted Value codec after checking string values. Publication, steps,
+file ranges and mounts are typed records. K packs the rows used by
+host_mount and host_build_text. The K projection owns Cited::of and
+the text paths include Change and Stated::lines. The display caller
+loans a canonical record and copies the completed text to Formatter.
+The Rust adapter retains public type declarations and generated trait
+implementations for Rust callers. It has no original formatter bodies.
+
+## Limits
+
+The original API includes open generic send and receive functions.
+Serde implementations can be user-defined. The adapter still calls
+Serde for conversion of consumer types. For a recognized local type
+K traverses the schema at run time, normalizes fields and checks the
+frame. Unmodeled external payloads in the main API, including engine
+questions, host commands and scene revisions, keep their supplied JSON.
+K cannot supply arbitrary foreign constructors or reproduce custom trait
+errors. These remain gaps in src/lib.rs. See the lane reproducers.
+The wire tests cover canonical typed values, selected positional and
+object encodings and invalid forms. They cannot establish equivalence
+on every possible noncanonical input, error string or allocation failure.
+
+## Verification
+
+The runner reharvests 202 answers from the pinned Rust implementation.
+The generated source must match oracle/vectors.lsrk before replay.
+Eight private K checks exercise behavior invisible at the Rust interface.
+The installed adapter reproduced all 202 answers and passed the original
+reply-limit test and the 14 engine tests. The engine is an actual
+consumer through the exact-session re-export. The K build has no Rust
+source dependency. See evidence.json for the commands and counts.
+
+## Mutation results
+
+The external tool copies this directory before each change. Its command
+`python3 -B oracle/replay.py` joins the files listed in order and runs
+the committed cases with all three arms. See oracle/km for raw results.
+The default seed was 1. The initial handle run tried 40 changes. Reusing
+dirty diagnostic storage exposed the only survivor. The replay with
+--seed 8 --max 1 rejected it. The directed check now also removes the
+same initialization and requires a failed test. The external tool reports
+any nonzero exit as refused, including syntax errors from unary plus.
+The directed check requires actual test failures.
+
+The first schema run preceded the added Studio and publication rows.
+Its two survivors lacked EditPlace and Recorded.writes cases. The
+expanded run found a missing StyleSet test. Replaying these same changes
+with seeds 468, 874 and 133 rejected all three. An invalid Studio tag
+test also rejected the missing row guard with seed 40. Two equivalent
+cursor and schema mutations are explained in mutation-survivors.tsv.
+The build mutation changing the second step loop to include the end
+sentinel timed out. At that cursor sa_next_item repeats the sentinel.
+The timeout is recorded separately from refusals.
 
 ## Timing and memory
 
@@ -49,11 +102,10 @@ The declared workload allocates a returned string for each of 100,000
 checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
-output bytes and alternates execution order. Median elapsed time was
-13.328 ms for Rust and 8.830 ms for K. The median paired change was
-−34.4%, with individual changes from −51.0% to +128.3%. The slowest K
-sample took 55.277 ms. A separate single-arm process per side used 768
-and 1,536 KiB peak RSS respectively. These process high-water marks
+output bytes and alternates execution order. The median took
+45.870 ms in Rust and 22.047 ms in K. The median paired change was
+-49.3%, ranging from -77.1% to -41.3%. Both single-arm processes
+peaked at 1,536 KiB RSS. These process high-water marks
 include runtime and executable pages. See oracle/bench.csv for raw samples.
 An earlier shared-machine run had substantially lower absolute times.
 Neither this noisy microbenchmark nor the correctness runs establish

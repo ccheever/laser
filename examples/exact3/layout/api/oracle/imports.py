@@ -18,6 +18,20 @@ def attempt(*options):
     return None
 
 
+def consumers(records,qualified):
+    from groups import assignments, production
+    from run import SOURCES
+    names=set(dict(records))
+    result={}
+    for group in assignments():
+        files=SOURCES[1:] if group=="core" else production(group)
+        text="\n".join((ROOT/path).read_text() for path in files)
+        used=names & set(re.findall(r"\b\w+\b",re.sub(r"//[^\n]*","",text)))
+        result[group]={"public":sorted(used & set(qualified)),
+                       "joined":sorted(used - set(qualified))}
+    return result
+
+
 def probe():
     OUT.mkdir(exist_ok=True, parents=True)
     qualified = []
@@ -53,7 +67,7 @@ def probe():
     (OUT/"rejected.json").write_text(json.dumps(rejected, indent=2))
     print("record imports", len(qualified), "/", len(records), "native builds")
     return dict(records=len(records), native=qualified, rejected=len(rejected),
-                call_boundary=boundary, wasm=wasm)
+                call_boundary=boundary, wasm=wasm, consumers=consumers(records,qualified))
 
 
 if __name__=="__main__":

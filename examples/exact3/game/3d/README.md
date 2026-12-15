@@ -6,6 +6,38 @@ operations. [PLAN.md](PLAN.md) defines publication and release, and
 claims only the lead's six values files. The other groups own their own rows.
 The original Rust crate is the reference and remains shipping code.
 
+## Current scope
+
+The lead owns the value layer. The four source rows cover 782 physical
+Rust lines. Two original Rust test files add 38. The other 136 paths
+remain assigned to separate writers. The renderer, GPU, scene, animation,
+streaming and asset owners still execute their original bodies in the
+integration. No device or game behavior outside these six rows is claimed.
+
+K constructs materials and looks by value, validates light and surface
+inputs, applies overrides, packs material words, writes shader text,
+declares the five ordered looks, and owns the name, type, tag, width
+and optionality of each Override field. The immutable finishes, schema
+and component IDs live in K. Callers own returned values and lend bounded
+output storage. None of these operations keeps pointers or owns a heap.
+A completed shader returns the full byte count even when only a prefix
+fits. Invalid UTF-8 returns u64 maximum before a write. A bad wire flag or
+short field leaves decoded storage untouched and reports consumed bytes.
+A short encoding destination receives no bytes. All float words are
+compared exactly, including signed zeros. The game-data wire writer
+canonicalizes NaNs by specification. Payload copies preserve NaN bits.
+
+The typed adapter converts records, panic messages, trait types and
+compile-time constants. It removes the original components macro and
+Override Data derive. Core still supplies its generic registration carriers.
+The game-data provider handles evolved saves with its own Cursor, Slot
+and step operations using K's declared schema. Its implementation remains
+Rust in this mixed build. The plain codec runs K for encode, decode and
+skip. The Rust fixture and shader macro require compile-time constants.
+A build helper runs K on all shader sources and the original fixture.
+An independent native comparison drives the same K exports at runtime,
+including short buffers, baked selection and untouched tails.
+
 ## Public interface
 
 Each Rust type T maps to G3T in [types.lsrk](types.lsrk). The table gives
@@ -29,7 +61,7 @@ padding, pointers or TypeId values cross the boundary.
 | Solid (new, base, emissive) | g3_solid_* | Scope owns the shape, material and override look |
 | Sun (new, colour, shadows), Fill (new, colour), Fog | g3_sun_*, g3_fill_*, G3Fog | World look values |
 | Environment (day, golden_hour, overcast, twilight, night) | g3_environment_* | World owns the sky and fog |
-| Shadows (new, default, cascades, size, distance, quality, filter_radius) | g3_shadows_* | Producer configuration |
+| Shadows (new, default, cascades, size, distance, quality, filter_radius) | g3_shadows_*, g3_shadow_quality_default | Producer configuration |
 | list | g3_list | Core registration of Solid, Sun, Fill, Environment, ModelLook |
 | Vertex (new, colour), Shape (cuboid, plane, sphere, cylinder, capsule, cone, ring, torus) | g3_vertex_*, g3_shape_* | Geometry builder owns vertex and index storage until transfer |
 | Shape (beveled_cuboid, wedge, gable_roof, arch, extrude_polygon, lathe, heightfield, try_heightfield_bounds, grass_tuft, boulder, canopy, ribbon), MAX_HEIGHTFIELD_VERTICES | g3_shape_*, G3_MAX_HEIGHTFIELD_VERTICES | Geometry builder owns checked procedural meshes |
@@ -60,8 +92,34 @@ padding, pointers or TypeId values cross the boundary.
 
 ## Running
 
-Source the supplied environment and set RUST_TREE to the disposable Exact3
-tree. Run `./check.sh` from this directory for evidence and `./check.sh bench`
-for matched timings. The compiler, Lean checker, caches, Cargo target and
-pins come from the environment. Scaffolding at interface freeze is zero
-oracle lines and zero adapter lines.
+Source the supplied environment and set RUST_TREE to the disposable
+Exact3 root. Use the pinned compiler, Lean checker, Rust toolchain,
+Node and an offline Cargo cache. Point CARGO_TARGET_DIR and LASER_CACHE_DIR
+at scratch. On Darwin with the SDK 27 linker failure, check.sh discovers
+the installed SDK 26 unless the caller already supplied SDKROOT.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Check ledger and frozen layout, regenerate stock answers in scratch, compare committed vectors, verify and test K, refuse mutations, run the release overlay and write evidence.json only on success |
+| `./check.sh build` | Build and verify native and Wasm from K and vendor alone, exercise the cross-file graph |
+| `./check.sh replay` | Run the Wasm replay on committed vectors, used by kmutate |
+| `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
+| `./check.sh integrate` | Run just the build and disposable integration |
+| `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
+
+The harness prints its scratch directory. The log number is the zero-based
+command index in [evidence.json](evidence.json). The overlay adds a local
+FFI dependency and a lock entry to a disposable copy. Package tests run
+with two test threads and no filters. The auxiliary wire example is added
+only after the unchanged tests finish. See [research.md](research.md)
+for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the separate
+development-profile failure.
+
+## Scaffolding
+
+The shared schema has 705 lines, with 586 implementation lines in values.
+The oracle outside the adapter contains 644 Rust, 351 Python, 222 K and
+14 JavaScript lines. The adapter contains 539 Rust and 205 Python lines,
+including generated-source templates. The shell driver has 17 lines.
+Scaffolding, generated bindings, data files and unchanged provider copies
+are excluded from ported totals.

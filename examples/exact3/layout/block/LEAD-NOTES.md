@@ -3,9 +3,9 @@
 ## All groups
 
 The lead now owns geometry, including bands and margin_trim. The completed
-bands code remains in bands/. All 34 original Lb records imported in a
-native sibling. Stage the original shared.lsrk next to each consumer. See
-PLAN.md for the fixed join where calls use records, for Wasm and for tests.
+bands code remains in bands/. All 34 Lb records can pass between modules on native and Wasm.
+Stage the original shared.lsrk next to each consumer. See PLAN.md for
+the current recipe and the cases that still require a join.
 
 The root check runs each landed check.sh in its group directory in a
 disposable copy of the crate. Use relative files plus the tool environment. An optional
@@ -106,3 +106,28 @@ for all length consumers. oracle/run.py exposes them as length_math.
 The former core_power.lsrk has been retired upstream. Join the new
 API session projection and boundary after txn. The standalone link,
 all 34 record imports and both bounded Wasm builds passed.
+
+## Compiler 2f0700f0
+
+Import the exact record name in both caller and callee. A function
+returning LbBandEdges requires that import even in a caller inferring
+the result type. All 34 records passed as arguments and results in the
+same graph. The three-arm and Wasm probes both passed. Keep the owner
+build standalone. Join edited record parameters, arenas and nested types.
+No sibling request was present at the eighth coordinator check.
+
+## Dependency snapshot at 9a723f226
+
+The new session observation service follows the API boundary. The text
+engine now adds bidi, itemize and prepare in their published join.txt
+order after flow. The joined native build and both sibling import targets
+passed. No block group request was present. The coordinator tree now
+includes compiler 2f0700f0.
+
+## Combined check at 9a723f226
+
+The tenth coordinator check at 03:55 Pacific on December 15 returned
+`Already up to date.` There was no sibling block source or NOTES.md.
+No type requests are outstanding. The geometry group is done and the
+eleven other assignments are ready and open. The root check at 4b6bb8f2c
+passed all 436 enabled tests and rejected all 14 adapter bypasses.

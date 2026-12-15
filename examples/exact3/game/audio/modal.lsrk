@@ -98,6 +98,9 @@ pub fn ga_crossings(rate: u32, pcm: Slice[i32]) -> f32:
 	let ga_nil: f32=0.0
 	if rate==0 or pcm.len<32: return ga_nil
 	let n=as_u32(ga_min(a: as_u64(pcm.len), b: as_u64(rate/10)))
+	// Rust forms pcm[1..n] after the short-input guard. Negative Hz
+	// is reserved for this invalid range and never a frequency.
+	if n==0: return -1.0
 	var count: u32=0
 	for i in 1..<n:
 		let a=pcm[i-1]

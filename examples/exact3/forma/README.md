@@ -1,9 +1,10 @@
 # Exact Forma in Laser K
 
 Experimental port of `exact-forma` at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The [plan](PLAN.md) assigns all 53 source and 23 test files. The lead
-implements the core group, including grammar. [Coverage](core/coverage.csv) distinguishes working
-K from the interface below. All unimplemented logic and state remain Rust.
+The [plan](PLAN.md) assigns all 53 source and 23 test files. See [core](core/coverage.csv)
+and [values](values/coverage.csv) for implemented operations and their
+evidence. Each Rust file occurs in one group ledger. The [manifest](GROUPS.tsv)
+orders the groups. All unimplemented logic and state remain Rust.
 The real reference stays unmodified.
 
 ## Ownership contract
@@ -72,46 +73,46 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `Kind::name` | `forma_kind_name` | Check | `src/measure.rs:42` |
 | `Kind::parse` | `forma_kind_parse` | Check | `src/measure.rs:57` |
 | `Length { Px, Rem, Em, Named, Base }` | `FormaLength` | Check | `src/measure.rs:75` |
-| `Length::css` | `forma_length_css` | Check | `src/measure.rs:93` |
+| `Length::css` | `forma_value(op: 40, tag: 9)` | Check | `src/measure.rs:93` |
 | `MAX_AXES` | `FORMA_MAX_AXES` | Check | `src/bound.rs:46` |
 | `MAX_REFERENCE_DEPTH` | `FORMA_MAX_REFERENCE_DEPTH` | Check | `src/bound.rs:41` |
-| `MAX_RESIDUAL_ATOMS` | `FORMA_MAX_RESIDUAL_ATOMS` | Check | `src/residual.rs:18` |
+| `MAX_RESIDUAL_ATOMS` | `FORMA_ATOMS` | Check | `src/residual.rs:18` |
 | `MAX_TUPLES` | `FORMA_MAX_TUPLES` | Check | `src/check.rs:22` |
-| `MAX_VALUE_BYTES` | `FORMA_MAX_VALUE_BYTES` | Source | `src/css.rs:31` |
-| `MAX_VALUE_DEPTH` | `FORMA_MAX_VALUE_DEPTH` | Source | `src/css.rs:35` |
+| `MAX_VALUE_BYTES` | `FORMA_VALUE_BYTES` | Source | `src/css.rs:31` |
+| `MAX_VALUE_DEPTH` | `FORMA_VALUE_DEPTH` | Source | `src/css.rs:35` |
 | `MAX_WHENS` | `FORMA_MAX_WHENS` | Check | `src/bound.rs:50` |
 | `Op { SetDial, SetToken, UnsetTokenWhen, AddToken, RenameToken, RemoveToken, SetParam, UnsetParam, AddAxisValue, RemoveAxisValue, AddAxis, Restore }` | `FormaOp` | Edit | `src/edit.rs:25` |
 | `Param { name, kind, value, range, meta }` | `FormaParam` | Source | `src/component.rs:23` |
 | `Planned { files, changed, class, diff, synthetic, values }` | `FormaPlanned` | Transaction | `src/session.rs:46` |
 | `Refused` | `FormaRefused` | Transaction | `src/session.rs:199` |
 | `Residual { terms, px }` | `FormaResidual` | Check | `src/residual.rs:22` |
-| `Residual::bare` | `forma_residual_bare` | Check | `src/residual.rs:70` |
-| `Residual::bases` | `forma_residual_bases` | Check | `src/residual.rs:173` |
-| `Residual::css` | `forma_residual_css` | Check | `src/residual.rs:237` |
-| `Residual::fold` | `forma_residual_fold` | Check | `src/residual.rs:199` |
+| `Residual::bare` | `forma_residual(op: 3)` | Check | `src/residual.rs:70` |
+| `Residual::bases` | `forma_residual(op: 12)` | Check | `src/residual.rs:173` |
+| `Residual::css` | `forma_residual(op: 13)` | Check | `src/residual.rs:237` |
+| `Residual::fold` | `forma_residual(op: 14)` | Check | `src/residual.rs:199` |
 | `Retention { bindable, computed, computed_measure, words, native_params, folded }` | `FormaRetention` | Transaction | `src/session.rs:101` |
 | `Retention::keeps` | `forma_retention_keeps` | Transaction | `src/session.rs:175` |
 | `Retention::retain_native_params` | `forma_retention_retain_native_params` | Transaction | `src/session.rs:127` |
 | `Role { name, system, fallback, accent }` | `FormaRole` | Caller | `src/lib.rs:126` |
 | `Shadow { inset, lengths, color }` | `FormaShadow` | Check | `src/shadow.rs:20` |
 | `ShadowLength { Px, Base }` | `FormaShadowLength` | Check | `src/shadow.rs:33` |
-| `ShadowLength::css` | `forma_shadow_length_css` | Check | `src/shadow.rs:42` |
-| `ShadowLength::px` | `forma_shadow_length_px` | Check | `src/shadow.rs:51` |
+| `ShadowLength::css` | `forma_shadow_view(op: 48)` | Check | `src/shadow.rs:42` |
+| `ShadowLength::px` | `forma_shadow_view(op: 47)` | Check | `src/shadow.rs:51` |
 | `Shadows { text, list }` | `FormaShadows` | Check | `src/shadow.rs:61` |
-| `Shadows::bases` | `forma_shadows_bases` | Check | `src/shadow.rs:93` |
-| `Shadows::css` | `forma_shadows_css` | Check | `src/shadow.rs:70` |
-| `Shadows::folded` | `forma_shadows_folded` | Check | `src/shadow.rs:113` |
+| `Shadows::bases` | `forma_shadow_view(op: 45)` | Check | `src/shadow.rs:93` |
+| `Shadows::css` | `forma_shadow_view(op: 44)` | Check | `src/shadow.rs:70` |
+| `Shadows::folded` | `forma_shadow_view(op: 46)` | Check | `src/shadow.rs:113` |
 | `Synthetic { file, exprs, retention, params }` | `FormaSynthetic` | Caller | `src/session.rs:69` |
 | `Synthetic::default` | `forma_synthetic_default` | Caller | `src/session.rs` |
 | `TEXT_CONTRAST` | `FORMA_TEXT_CONTRAST` | Folding | `src/lib.rs:362` |
 | `Token { name, kind, value, whens, meta }` | `FormaToken` | Source | `src/syntax.rs:92` |
 | `Type { style, weight, size, leading, family }` | `FormaType` | Check | `src/typeface.rs:12` |
-| `Type::css` | `forma_type_css` | Check | `src/typeface.rs:29` |
-| `Type::longhands` | `forma_type_longhands` | Check | `src/typeface.rs:43` |
+| `Type::css` | `forma_typeface(op: 33)` | Check | `src/typeface.rs:29` |
+| `Type::longhands` | `forma_typeface(op: 34)` | Check | `src/typeface.rs:43` |
 | `Value { Inherited, Color, Length, Number, Shadow, Duration, Easing, Type, Family }` | `FormaValue` | Check | `src/measure.rs:106` |
-| `Value::color` | `forma_value_color` | Check | `src/measure.rs:160` |
-| `Value::css` | `forma_value_css` | Check | `src/measure.rs:145` |
-| `Value::kind` | `forma_value_kind` | Check | `src/measure.rs:129` |
+| `Value::color` | `forma_value(op: 39)` | Check | `src/measure.rs:160` |
+| `Value::css` | `forma_value(op: 40)` | Check | `src/measure.rs:145` |
+| `Value::kind` | `forma_value(op: 38)` | Check | `src/measure.rs:129` |
 | `Vocab { roles, named_lengths, sizes, bases }` | `FormaVocab` | Caller | `src/lib.rs:141` |
 | `Vocab::named_lengths` | `forma_vocab_named_lengths` | Caller | `src/lib.rs:168` |
 | `When { conds, value, line, col }` | `FormaWhen` | Source | `src/syntax.rs:107` |
@@ -224,11 +225,13 @@ RUST_TREE to its rust directory. It takes a scratch snapshot under
 CARGO_TARGET_DIR for the duration of each check. The committed
 [identity file](oracle/identity.json) binds the 76 Rust sources, lock,
 workspace manifest and toolchain to the reference. A local compiler
-pin comes from KPORT/compiler-pin, LASER_PIN or COMPILER_PIN. For a
+pin comes from K_PIN, LASER_PIN, COMPILER_PIN or KPORT/compiler-pin in that order. For a
 standalone audit with no declared pin, identical binary hashes recover
 the recorded commit. A different binary is identified by its digest.
-`python3 oracle/production.py` supplies the joined K source without
-consulting the Rust tree.
+`python3 oracle/production.py` emits core alone. Supply a group name to
+include that group and every preceding group in manifest order. Use
+`python3 oracle/production.py all` for the whole landed library. These
+commands need only Python and the Forma directory. They read no Rust tree.
 
 The combined runner validates [group assignments](GROUPS.tsv), probes the shared records,
 runs each landed check in a scratch copy in dependency order, and verifies
@@ -238,7 +241,7 @@ combined library have separate results in the combined section.
 It projects the pinned Cargo workspace to Forma and contract-lower
 and removes only other members' dev dependencies to avoid unrelated
 uncached Git sources. Cargo runs offline and locked. The timing and test
-builds use release with LTO off. Compiler 378c10b8 supports the system archiver. The runner records
+builds use release with LTO off. The native library uses the system archiver. The runner records
 the Rust compiler, checks the K pin for drift, and separately runs
 the three ignored full-width dependent cases in a single thread.
 See [evidence](evidence.json) for the exact commands, pins and counts.
@@ -249,7 +252,7 @@ With kmutate on PATH, `./check.sh audit` reruns the separate fixed-seed
 campaign against the committed K vector readers. Each command operates
 on an independent copy, runs its unchanged control first and samples
 40 faults per implementation file. The regular check retains its own
-three-arm replay and all 78 targeted mutations. See the
+three-arm replay and all 80 targeted mutations. See the
 [raw campaign](oracle/mutation-audit.tsv), [counts](oracle/mutation-audit.json)
 and [equivalence explanations](mutation-survivors.tsv).
 
@@ -313,11 +316,13 @@ thread-local storage for the borrowed job cells, closure calls, and
 projection of existing serde trees. The byte buffers, iterator loan,
 typed Vec and String results at the Rust API remain caller allocations.
 K owns the scan, order, status, positions, continuation, accounting and
-publication decisions for these operations. The combined Rust adapter
-still runs the other ten groups in Rust, including the checker, real import and export
-paths, editor and file operations. Suite credit stays tied to the bypass list in the evidence.
+publication decisions for these operations. The [values check](values/README.md) builds a second adapter over that
+core, including CSS, motion, typeface, residuals, quantities and shadows.
+The semantic checker, colour operations, editor, import, export and file
+operations remain Rust at this checkpoint. Suite credit stays tied to
+the bypass list in each evidence file.
 
-The runner executes the public Rust oracle and imports the original
+The core runner executes the public Rust oracle and imports the original
 private modules by path into the scratch examples. It re-harvests the
 recorded hex vectors on every full run. No source fixture is rewritten.
 Native consumers stage the flat sibling graph in scratch. The runner
@@ -326,7 +331,7 @@ the caller's Lean proof. Source copies in vendor remain unchanged.
 The three-arm replay, foreign ABI and Wasm use one deterministic join.
 See [research](research.md) for the comparison and limitations.
 
-| Scaffolding | Handwritten lines |
+| Core checkpoint scaffolding | Handwritten lines |
 |---|---:|
 | Rust adapter including the 25-line shared JSON projection | 427 |
 | Other Rust examples, K replay and smoke entry, Python and Node runner | 1954 |

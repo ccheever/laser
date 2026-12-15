@@ -1,5 +1,5 @@
 from pathlib import Path
-import re, platform
+import re
 from mutations import reachable
 
 def module(n):
@@ -26,8 +26,6 @@ def library():
         ('svg','types color/types color/named color/platform_x86_64 color/common color/syntax color/parse text color'),
     ]:
         deps.extend('vendor/'+group+'/'+n for n in names.split())
-    if platform.machine() not in ("x86_64","amd64","AMD64"):
-        deps=[name.removesuffix("_x86_64") for name in deps]
     vendor=re.sub(r'(?m)^from .* import .*$', '', join(deps)).replace('@export_abi','')
     # Motion and SVG depend on different revisions of color. Give
     # Motion's private color symbols a module prefix in the joined unit.
