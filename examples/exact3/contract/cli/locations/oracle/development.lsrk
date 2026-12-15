@@ -79,4 +79,14 @@ pub fn test_cli_loc_corrupt_lookup() -> bool:
 	var hits: FixedArray[u64,1]=fixed_new()
 	if cli_development_table_nodes_at(bytes: bytes.as_slice(),index: index.as_slice(),path: b"x",line: 2,col: 2,edit dst: hits.as_mut_slice())!=-2: return false
 	bytes[14]=1
+	if cli_development_table_nodes_at(bytes: bytes.as_slice(),index: index.as_slice(),path: b"x",line: 2,col: 2,edit dst: hits.as_mut_slice().take_mut(0))!=-1: return false
 	return cli_development_table_nodes_at(bytes: bytes.as_slice(),index: index.as_slice(),path: b"x",line: 2,col: 2,edit dst: hits.as_mut_slice())==1
+
+pub fn test_cli_loc_errors() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let missing=b"development sites: missing source range; rebuild the mapped plan"
+	let damaged=b"development sites: corrupt table; rebuild the development bundle"
+	if cli_loc_error(code: -9,edit dst: dst.as_mut_slice())!=as_i64(missing.len) or not dst.as_slice().eq_at(0,missing): return false
+	if cli_loc_error(code: -2,edit dst: dst.as_mut_slice())!=as_i64(damaged.len) or not dst.as_slice().eq_at(0,damaged): return false
+	return cli_loc_error(code: -2,edit dst: dst.as_mut_slice().take_mut(damaged.len-1))==-1

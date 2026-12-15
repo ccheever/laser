@@ -72,6 +72,13 @@ def join():
         shutil.copyfile(f,work/f.name)
     imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan, CliLocMember\nfrom "loc_members.lsrk" import cli_loc_member\n'
     imports+='from "loc_store.lsrk" import cli_loc_span_id, cli_loc_step_id, cli_loc_walk_id, cli_loc_add_part\n'
+    # Forma grammar and lexer share private helpers. Keep the published
+    # files unchanged and hoist the imports only in the temporary join.
+    forma=Path('vendor/forma')
+    shutil.copyfile(forma/'types.lsrk',work/'types.lsrk')
+    imports+='from "types.lsrk" import FormaScan\n'
+    for unit in ('name','conditions','lex','grammar'):
+        imports+=re.sub(r'^from .*\n','',(forma/'core'/(unit+'.lsrk')).read_text(),flags=re.M)+'\n'
     return imports+'\n'.join(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),f.read_text(),flags=re.M) for f in parts)+'\n'
 
 def test(source, fault=False):

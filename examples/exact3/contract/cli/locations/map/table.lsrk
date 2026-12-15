@@ -182,6 +182,7 @@ pub fn cli_loc_error(code: i64, edit dst: Slice[u8]) -> i64:
 	if code==-3: return cli_loc_raw(p: 0,bytes: b"development sites: source exceeds u32 offsets",edit dst:)
 	if code==-4: return cli_loc_raw(p: 0,bytes: b"development sites: plan digest mismatch; rebuild the development bundle",edit dst:)
 	if code==-2: return cli_loc_raw(p: 0,bytes: b"development sites: corrupt table; rebuild the development bundle",edit dst:)
+	if code==-15: return cli_loc_raw(p: 0,bytes: b"a token's source line is absent",edit dst:)
 	return cli_loc_raw(p: 0,bytes: b"development sites: missing source range; rebuild the mapped plan",edit dst:)
 
 // The row order, extent decoding and lookup index are published together.

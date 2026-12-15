@@ -18,81 +18,108 @@ impl SourceMap {
     pub(super) fn style_sites(&self, bytes: &[u8]) -> Result<Vec<(u8, u64, Span, Span)>, String> {
         let mut raw = Vec::new();
         let mut spans = vec![];
+        let mut origins = vec![];
+        fn lend(
+            origin: &Origin,
+            spans: &mut Vec<Span>,
+            origins: &mut Vec<u32>,
+            sites: &contract_lower::Sites,
+        ) -> u32 {
+            let nil = u32::MAX;
+            let row = match origin {
+                Origin::Own(w) | Origin::Class(_, w) => {
+                    let tag = matches!(origin, Origin::Class(..)) as u32;
+                    if let Some(w) = w {
+                        let at = spans.len() as u32;
+                        spans.extend([
+                            w.span,
+                            sites.extents.get(&w.span).copied().unwrap_or(w.span),
+                        ]);
+                        [tag, at, at + 1]
+                    } else {
+                        [tag, nil, nil]
+                    }
+                }
+                Origin::Tag => [2, nil, nil],
+                Origin::State { .. } => [3, nil, nil],
+                Origin::Folded { base, .. } => [
+                    4,
+                    base.as_deref()
+                        .map_or(nil, |o| lend(o, spans, origins, sites)),
+                    nil,
+                ],
+            };
+            let id = origins.len() / 3;
+            origins.extend(row);
+            id as u32
+        }
         for (node, site) in self.sites.nodes.iter().enumerate() {
+            let at = spans.len() as u32;
+            spans.extend([
+                site.span,
+                site.end,
+                self.sites
+                    .extents
+                    .get(&site.span)
+                    .copied()
+                    .unwrap_or(site.span),
+            ]);
             for (row, origin) in &site.rows {
-                let tag = match origin {
-                    Origin::Own(_) => 0,
-                    Origin::Class(..) => 1,
-                    Origin::Tag => 2,
-                    Origin::State { .. } => 3,
-                    Origin::Folded { .. } => 4,
-                };
-                let mut push = |s| {
-                    let id = spans.len() as u32;
-                    spans.push(s);
-                    id
-                };
-                let extent = |s| self.sites.extents.get(&s).copied().unwrap_or(s);
-                let w = origin.written();
-                raw.extend([
-                    node as u32,
-                    *row as u32,
-                    tag,
-                    w.map_or(u32::MAX, |w| push(w.span)),
-                    w.map_or(u32::MAX, |w| push(extent(w.span))),
-                    push(site.span),
-                    push(site.end),
-                    push(extent(site.span)),
-                ]);
+                let id = lend(origin, &mut spans, &mut origins, &self.sites);
+                raw.extend([node as u32, *row as u32, id, at, at + 1, at + 2]);
             }
         }
-        let mut dst = vec![0; raw.len()];
-        let n = cli_k::cli_style_sites(&raw, &mut dst).unwrap();
+        let mut dst = vec![0; raw.len() / 6 * 8];
+        let mut scratch = vec![0; dst.len()];
+        let n = cli_k::cli_loc_style_origins(&raw, &origins, &mut scratch, &mut dst).unwrap();
         let mut rows = dst[..usize::try_from(n).unwrap() * 4]
             .chunks_exact(4)
             .map(|r| (r[0] as u8, r[1], spans[r[2] as usize], spans[r[3] as usize]))
             .collect::<Vec<_>>();
         let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
         for (source, text) in self.sources.texts.iter().enumerate() {
-            if !self
-                .sources
-                .home(source)
-                .is_some_and(|h| h.ends_with(".forma"))
-            {
+            let design = super::LocDesign::parse(self.sources.home(source), text, false)?;
+            if design.fields.is_empty() {
                 continue;
             }
-            let design = exact_forma::parse(text).map_err(|e| format!("{e:?}"))?;
-            let mut data = vec![];
+            let mut data = design.data;
             let mut defs = vec![];
             let mut positions = vec![];
-            for (key, val) in design
-                .tokens
-                .iter()
-                .chain(&design.params)
-                .map(|t| (&t.name, &t.value))
-                .chain(design.dials.iter().map(|d| (&d.name, &d.value)))
-            {
-                for s in [&key.value, &val.value] {
-                    defs.extend([data.len() as u32, s.len() as u32]);
-                    data.extend(s.as_bytes());
-                }
-                positions.push((key.line, key.col));
+            for row in design.fields.chunks_exact(8) {
+                defs.extend_from_slice(&row[..4]);
+                positions.extend_from_slice(&row[4..6]);
             }
-            let mut links = vec![0; positions.len()];
-            for (index, t) in plan.theme.iter().enumerate() {
-                let n =
-                    cli_k::cli_token_links(&data, &defs, plan.str(t.name).as_bytes(), &mut links)
-                        .unwrap();
-                for (link, &id) in links[..usize::try_from(n).unwrap()].iter().enumerate() {
-                    let (line, col) = positions[id as usize];
-                    let n = cli_k::cli_loc_declaration_end(text.as_bytes(), line.max(1)).unwrap();
-                    if n < 0 {
-                        return Err("a token's source line is absent".into());
-                    }
-                    let end = n as u32;
-                    let span = Span::at(line, col, end, source as u32);
-                    rows.push((6, ((index as u64) << 32) | link as u64, span, span));
+            let mut names = vec![];
+            for token in &plan.theme {
+                let s = plan.str(token.name);
+                names.extend([data.len() as u32, s.len() as u32]);
+                data.extend_from_slice(s.as_bytes());
+            }
+            let mut ids = vec![0; positions.len() / 2];
+            let mut out = vec![0; 4 + names.len() * 2];
+            loop {
+                let n = cli_k::cli_loc_style_links(
+                    text.as_bytes(),
+                    &data,
+                    &defs,
+                    &positions,
+                    &names,
+                    &mut ids,
+                    &mut out,
+                )
+                .unwrap();
+                if n == -1 {
+                    out.resize(out.len() * 2, 0);
+                    continue;
                 }
+                if n < 0 {
+                    return Err(super::loc_error(n));
+                }
+                rows.extend(out[..n as usize * 4].chunks_exact(4).map(|r| {
+                    let span = Span::at(r[1] as u32, r[2] as u32, r[3] as u32, source as u32);
+                    (6, r[0], span, span)
+                }));
+                break;
             }
         }
         Ok(rows)
