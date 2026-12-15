@@ -332,3 +332,25 @@ exact-core-engine --lib --features development`. It passed 94 and
 ignored four, including the debug workload and generated fresh-session
 comparison in the passing set. This extra feature run is outside the
 default check and does not advance the coverage rung.
+
+## Seven-group integration at 95645d51d
+
+The preceding 21-input graph and base 002 observations describe the
+lead-only check before this merge. The join now shares snapshot 004
+and the updated schema common file verbatim with native. SC_SHORT
+indicates insufficient capacity. SC_NONE signals an unsupported
+feature in ce_cfg. The short configuration test distinguishes them.
+The evaluator's ce_valid checks UTF-8. The original stacking predicate
+with that name checked a slot map, so the paint function now has the
+private name ce_stacking_valid. The state group computes its reachable
+dependency declarations once and qualifies the private evaluator span.
+The 52-input graph passed laser check with zero diagnostics.
+
+The first native build of this join approved 2,280 sites and retained
+1,577. The combined Rust adapter uses each group's implementation
+snippets with the same archive. The state method transforms are
+applied only in scratch. Windows contributes waker decisions, route
+digest and EXNV. Fields contributes video flags and development sites.
+Native contributes dialog, menu and tab packet operations for builds
+that select native. Snapshot contributes the development index.
+The tests exercise only code selected by the configurations built.
