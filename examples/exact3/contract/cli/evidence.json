@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -17,24 +17,24 @@
         "cwd": "$WORK",
         "command": "$LASER build excerpt.lsrk --lean --release --emit-abi abi --static-lib libexcerpt.a",
         "exit": 0,
-        "approved": 232,
-        "residual": 196
+        "approved": 248,
+        "residual": 208
       },
       {
         "name": "verify_cap",
         "cwd": "$WORK",
         "command": "$LASER verify cap.lsrk --lean",
         "exit": 0,
-        "approved": 36,
-        "residual": 52
+        "approved": 40,
+        "residual": 49
       },
       {
         "name": "build_cap",
         "cwd": "$WORK",
         "command": "$LASER build cap.lsrk --lean --release --emit-abi abi --static-lib libcap.a",
         "exit": 0,
-        "approved": 82,
-        "residual": 82
+        "approved": 102,
+        "residual": 91
       },
       {
         "name": "verify_diff",
@@ -49,23 +49,29 @@
         "cwd": "$WORK",
         "command": "$LASER build diff.lsrk --lean --release --emit-abi abi --static-lib libdiff.a",
         "exit": 0,
-        "approved": 266,
-        "residual": 268
+        "approved": 282,
+        "residual": 280
       },
       {
         "name": "wasm_build",
         "cwd": "$WORK",
         "command": "$LASER build render.lsrk --lean --release --target=wasm32 --wasm-export laser_cli_quoted --wasm-export laser_cli_excerpt --wasm-export laser_cli_cap_diagnostics --wasm-export laser_cli_unified -o render.wasm",
         "exit": 0,
-        "approved": 356,
-        "residual": 348
+        "approved": 376,
+        "residual": 357
       }
     ],
     "2": [
       {
+        "name": "toolchain",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
         "name": "rust",
         "cwd": "$RUST_TREE",
-        "command": "cargo build --offline --locked --release -p contract --lib",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
         "exit": 0
       },
       {
@@ -93,22 +99,63 @@
         "cwd": "$WORK",
         "command": "$LASER test cap_test.lsrk",
         "exit": 0,
-        "passed": 17,
-        "tests": 17
+        "passed": 18,
+        "tests": 18
       },
       {
         "name": "replay_diff",
         "cwd": "$WORK",
         "command": "$LASER test diff_test.lsrk",
         "exit": 0,
-        "passed": 79,
-        "tests": 79
+        "passed": 83,
+        "tests": 83
       },
       {
         "name": "compile_sweep",
         "cwd": "$RUST_TREE",
         "command": "rustc @$WORK/sweep.args",
         "exit": 0
+      },
+      {
+        "name": "adapter_control",
+        "cwd": "$WORK",
+        "command": "./sweep control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_excerpt",
+        "cwd": "$WORK",
+        "command": "./sweep excerpt",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_excerpt_with",
+        "cwd": "$WORK",
+        "command": "./sweep excerpt_with",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_quoted",
+        "cwd": "$WORK",
+        "command": "./sweep quoted",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_cap_diagnostics",
+        "cwd": "$WORK",
+        "command": "./sweep cap_diagnostics",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_unified",
+        "cwd": "$WORK",
+        "command": "./sweep unified",
+        "exit": 7,
+        "refused": true
       },
       {
         "name": "sweep",
@@ -124,20 +171,11 @@
         "cwd": "$WORK",
         "command": "node $CLI/oracle/wasm.js render.wasm $CLI/oracle/vectors.tsv",
         "exit": 0,
-        "vectors": 173
-      },
-      {
-        "name": "reject_bom",
-        "cwd": "$WORK",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 56,
-        "tests": 81,
-        "refused": true
+        "vectors": 178
       },
       {
         "name": "reject_tab",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_tab",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 59,
@@ -145,8 +183,17 @@
         "refused": true
       },
       {
+        "name": "reject_bom",
+        "cwd": "$WORK/fault_bom",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 56,
+        "tests": 81,
+        "refused": true
+      },
+      {
         "name": "reject_window",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_window",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
@@ -155,7 +202,7 @@
       },
       {
         "name": "reject_left",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_left",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 74,
@@ -164,7 +211,7 @@
       },
       {
         "name": "reject_trim",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_trim",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 70,
@@ -173,7 +220,7 @@
       },
       {
         "name": "reject_column",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_column",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 67,
@@ -182,7 +229,7 @@
       },
       {
         "name": "reject_width",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_width",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 51,
@@ -191,7 +238,7 @@
       },
       {
         "name": "reject_short",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_short",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -200,7 +247,7 @@
       },
       {
         "name": "reject_overlay",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_overlay",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -209,7 +256,7 @@
       },
       {
         "name": "reject_disk",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_disk",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -218,7 +265,7 @@
       },
       {
         "name": "reject_newline",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_newline",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 74,
@@ -227,7 +274,7 @@
       },
       {
         "name": "reject_encoding",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_encoding",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -236,7 +283,7 @@
       },
       {
         "name": "reject_file",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_file",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 77,
@@ -245,7 +292,7 @@
       },
       {
         "name": "reject_position",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_position",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -254,7 +301,7 @@
       },
       {
         "name": "reject_invalid",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_invalid",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 77,
@@ -262,8 +309,17 @@
         "refused": true
       },
       {
+        "name": "reject_cap",
+        "cwd": "$WORK/fault_cap",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 18,
+        "refused": true
+      },
+      {
         "name": "reject_end",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_end",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
@@ -271,296 +327,296 @@
         "refused": true
       },
       {
-        "name": "reject_cap",
-        "cwd": "$WORK",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 12,
-        "tests": 17,
-        "refused": true
-      },
-      {
         "name": "reject_hole",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_hole",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 9,
-        "tests": 17,
+        "passed": 10,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_assign",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_assign",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 7,
-        "tests": 17,
+        "passed": 8,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_duplicate",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_duplicate",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 1,
-        "tests": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_path",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_path",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_root",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_root",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_identity",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_identity",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 4,
-        "tests": 17,
+        "passed": 5,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_message",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_message",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 4,
-        "tests": 17,
+        "passed": 5,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_malformed",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_malformed",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_slots",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_slots",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_storage",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_storage",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_prefix",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_prefix",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 77,
-        "tests": 79,
+        "passed": 81,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_suffix",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_suffix",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 68,
-        "tests": 79,
+        "passed": 72,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_anchor",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_anchor",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 49,
-        "tests": 79,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_earliest",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_earliest",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 71,
-        "tests": 79,
+        "passed": 75,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_context",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_context",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 74,
-        "tests": 79,
+        "passed": 78,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_trailing",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_trailing",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 74,
-        "tests": 79,
+        "passed": 78,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_join",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_join",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 77,
-        "tests": 79,
+        "passed": 81,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_split",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_split",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_eof",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_eof",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 3,
-        "tests": 79,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_empty",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_empty",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 4,
-        "tests": 79,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_header",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_header",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 4,
-        "tests": 79,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_delete",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_delete",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 11,
-        "tests": 79,
+        "passed": 12,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_insert",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_insert",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 11,
-        "tests": 79,
+        "passed": 12,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_capacity",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_capacity",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 77,
-        "tests": 79,
+        "passed": 81,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_bytes",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_bytes",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_limit",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_limit",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_overflow",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_overflow",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_short_need",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_short_need",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_before_utf8",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_before_utf8",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_after_utf8",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_after_utf8",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_path_utf8",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_path_utf8",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
-        "tests": 79,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {
         "name": "reject_phase",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_phase",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 80,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_quoted_utf8",
+        "cwd": "$WORK/fault_quoted_utf8",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -569,7 +625,7 @@
       },
       {
         "name": "reject_overlay_utf8",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_overlay_utf8",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
@@ -577,49 +633,195 @@
         "refused": true
       },
       {
-        "name": "reject_quoted_utf8",
-        "cwd": "$WORK",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 80,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_id_utf8",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_id_utf8",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_file_absent",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_file_absent",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_message_range",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_message_range",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
         "name": "reject_file_range",
-        "cwd": "$WORK",
+        "cwd": "$WORK/fault_file_range",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 16,
-        "tests": 17,
+        "passed": 17,
+        "tests": 18,
         "refused": true
+      },
+      {
+        "name": "reject_id_bytes",
+        "cwd": "$WORK/fault_id_bytes",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 17,
+        "tests": 18,
+        "refused": true
+      },
+      {
+        "name": "reject_exact_window",
+        "cwd": "$WORK/fault_exact_window",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 79,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_shorter",
+        "cwd": "$WORK/fault_shorter",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_three",
+        "cwd": "$WORK/fault_three",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_right_limit",
+        "cwd": "$WORK/fault_right_limit",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_left_limit",
+        "cwd": "$WORK/fault_left_limit",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 78,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_wrap",
+        "cwd": "$WORK/fault_wrap",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 11,
+        "tests": 18,
+        "refused": true
+      },
+      {
+        "name": "audit_cap",
+        "cwd": "$WORK/audit",
+        "command": "kmutate cap.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/cap-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test cap_test.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused_count": 39,
+        "timeouts": [],
+        "survivors": [
+          {
+            "file": "cap.lsrk",
+            "line": "46",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "8",
+            "source": "while x<a.len or y<b.len:"
+          }
+        ]
+      },
+      {
+        "name": "audit_excerpt",
+        "cwd": "$WORK/audit",
+        "command": "kmutate excerpt.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/excerpt-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test excerpt_test.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused_count": 35,
+        "timeouts": [],
+        "survivors": [
+          {
+            "file": "excerpt.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "SURVIVED",
+            "seconds": "14",
+            "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
+          },
+          {
+            "file": "excerpt.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
+          },
+          {
+            "file": "excerpt.lsrk",
+            "line": "40",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "14",
+            "source": "if first>count: first=count"
+          },
+          {
+            "file": "excerpt.lsrk",
+            "line": "44",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "13",
+            "source": "if count>140 and first>46: start=first-46"
+          },
+          {
+            "file": "excerpt.lsrk",
+            "line": "46",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "14",
+            "source": "if count-start>140: stop=start+140"
+          }
+        ]
+      },
+      {
+        "name": "audit_diff",
+        "cwd": "$WORK/audit",
+        "command": "kmutate diff.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/diff-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test diff_test.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused_count": 40,
+        "timeouts": [],
+        "survivors": []
       }
     ],
     "3": [
@@ -634,10 +836,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "ed in 0.14s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "ed in 1.09s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2275,
-          "failed": 116,
+          "passed": 2274,
+          "failed": 117,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -681,6 +883,7 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
@@ -779,10 +982,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "ed in 0.14s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "ed in 0.77s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2275,
-          "failed": 116,
+          "passed": 2274,
+          "failed": 117,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -826,6 +1029,7 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
@@ -920,7 +1124,12 @@
     "lines": 168522,
     "groups": 48
   },
-  "vectors": 173,
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "pin_commands": [
+    "cat $KPORT/exact3-pin",
+    "cat $KPORT/compiler-pin"
+  ],
+  "vectors": 178,
   "integration_tmpdir": "$CARGO_TARGET_DIR/../contract-fixtures",
   "integration_delta": {
     "only_in_adapter": [],
@@ -929,5 +1138,18 @@
   "failed_steps": [
     "reference_suite",
     "adapter_suite"
+  ],
+  "prior_attempts": [
+    {
+      "step": "compile_sweep",
+      "result": {
+        "name": "compile_sweep",
+        "cwd": "$RUST_TREE",
+        "command": "rustc @$WORK/sweep.args",
+        "exit": 1,
+        "error": "error[E0308]: mismatched types\n  --> $WORK/sweep.rs:77:23\n   |\n77 |     error.file = Some(path.to_owned());\n   |                  ---- ^^^^^^^^^^^^^^^ expected `Box<Path>`, found `PathBuf`\n   |                  |\n   |                  arguments to this enum variant are incorrect\n   |\n   = note: expected struct `Box<Path>`\n              found struct `PathBuf`\nhelp: the type constructed contains `PathBuf` due to the type of the argument passed\n  --> $WORK/sweep.rs:77:18\n   |\n77 |     error.file = Some(path.to_owned());\n   |                  ^^^^^---------------^\n   |                       |\n   |                       this argument influences the type of `Some`\nnote: tuple variant defined here\n  --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/option.rs:606:4\nhelp: call `Into::into` on this expression to convert `PathBuf` into `Box<Path>`\n   |\n77 |     error.file = Some(path.to_owned().into());\n   |                                      +++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+      },
+      "resolution": "Corrected the boxed path in the probe. Recompiled and reran the full sweep stage under the same pins."
+    }
   ]
 }

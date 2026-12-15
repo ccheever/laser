@@ -362,3 +362,23 @@ preflights the entire result and leaves room for at least one caret.
 The two clamp assignments write the existing value at equality. The
 window's 46-column subtraction at equality gives the existing start
 of zero. The last cap path iteration finds both paths exhausted.
+
+### Final comparison on 2f0700f0
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Contract stock | 2,274 | 117 | 4 |
+| Contract with two K-backed modules | 2,274 | 117 | 4 |
+| exact-agent-mcp stock | 19 | 0 | 0 |
+| exact-agent-mcp with the adapter | 19 | 0 | 0 |
+
+All 117 failure names matched. Both arms passed the 5 inline tests,
+8 direct fmt tests, 2 direct unsaved tests and 18 imported fmt cases.
+The initial 116 stock failures recurred. The additional case was
+tests/it/forma_rows_check.rs:478, with 11.759725 ms on stock and
+13.65599 ms with the adapter against a 10 ms budget. There were 109
+failures in it, 1 in llp1248_wave1, 1 in pages, 2 in ported and 4 in
+vnext. Both Cargo commands exited 101. The [evidence](evidence.json)
+includes the failed probe compilation under prior_attempts and the
+successful sweep retry in rung 2. It retains both failed Cargo steps.
+The failing suite and the remaining unported groups prevent rung 3.
