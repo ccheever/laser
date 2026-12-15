@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-cost/build.rs,52,build,partial,1,lib.lsrk sources.lsrk,K selects eight products. Host compiles links and writes files
+engine/core-cost/build.rs,52,build,complete,2,build.lsrk lib.lsrk sources.lsrk,K drives 44 ordered build effects. Rust executes requested file and dependency calls
 engine/core-cost/examples/hello_core.rs,78,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
 engine/core-cost/examples/hello_core_all.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
 engine/core-cost/examples/hello_core_flex.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects

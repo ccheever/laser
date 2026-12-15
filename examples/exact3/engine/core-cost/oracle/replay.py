@@ -117,3 +117,30 @@ for line in Path('oracle/vectors.txt').read_text().splitlines():
     if int(mask)%8==0:print(f'pub fn test_cc_phase_mask{mask}() -> bool:\n\tfacets fuel')
     print(f'\tif not cc_phase_replay(mask: {mask}, want: {lit(want.encode())}): return false')
     if int(mask)%8==7: print('\treturn true')
+print("""fn cc_build_probe(cursor, spec: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8, 64]=fixed_new()
+	if cc_build(cursor:, success: false, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if name.len>0 and cc_build(cursor:, success: true, edit dst: d.as_mut_slice().take_mut(name.len-1))!=EC_SHORT: return false
+	let got=cc_build(cursor:, success: true, edit dst: d.as_mut_slice().take_mut(name.len))
+	return got==spec and d.as_slice().eq_at(0, name)
+
+pub fn test_cc_build_order() -> bool:
+	facets fuel""")
+slot=0
+for i,line in enumerate(Path('oracle/build.trace').read_text().splitlines()+['done']):
+    parts=line.split()
+    path=''
+    if line=='output': spec=1
+    elif line.startswith('cargo:'):spec,path=2,line.split('=')[1]
+    elif parts[0]=='read':spec,path=3+(slot<<8),parts[1]
+    elif parts[0]=='compile':
+        assert int(parts[1])==slot
+        spec=4+(slot<<8)+([0,1,0,2,3,4,5][slot]<<16)
+        slot+=1
+    elif parts[0]=='path':spec,path=5+(int(parts[1])<<8),parts[2]
+    elif parts[0]=='write':spec,path=int(parts[2])+(int(parts[1])<<8),parts[3]
+    elif parts[0]=='emit':spec=7+(int(parts[1])<<8)
+    else:assert line=='done'; spec=0
+    print(f'\tif not cc_build_probe(cursor: {i}, spec: {spec+(len(path)<<24)}, name: b"{path}"): return false')
+print('\treturn cc_build_probe(cursor: 45, spec: 4294967295, name: b"")')

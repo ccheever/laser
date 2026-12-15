@@ -34,6 +34,8 @@ cp "$RUST_TREE/engine/core-cost/src/sources.rs" "$w/source.inc"
 rustc --edition 2021 "$w/source.rs" -o "$w/source"
 "$w/source" > "$w/source.tsv"
 cmp oracle/source.tsv "$w/source.tsv"
+bash oracle/build_trace.sh
+cmp oracle/build.trace "$w/build.trace"
 python3 oracle/replay.py > "$w/tests"
 cat "$w/library.lsrk" "$w/tests" > "$w/replay.lsrk"
 "$LASER" test "$w/replay.lsrk" 2>&1 | tee "$w/test"
