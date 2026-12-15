@@ -17,20 +17,24 @@ the K completion check. The bridge currently turns a file above u32::MAX
 into a read error. `repro/drawing.lsrk` supplies the completion without
 allocating 4 GiB. Merely accepting its count would leave the next module
 and carrier slices unable to address the payload. This is a protocol
-gap. The Rust host also lends Value and plan fields, performs requested
+gap. Frame counts use u32 and wire::count can panic on a larger count.
+The bridge passes encoded path components to K for containment, creates
+provenance keys and checks read capacity. The Rust host also lends Value and plan fields, performs requested
 filesystem work, applies map updates and dispatches region, census and
 world callbacks.
 
 ### drawing_layout.rs
 
-The missing capability is complete serde-compatible typed signature
-decoding, including visitor errors at the same offsets. Lines 17–34,
-36–42, 368–372 and 455–456 cover 32/524 lines (6.1%). The short
-record nested inside a list in `repro/drawing_layout.lsrk` needs the outer untagged
-list diagnostic at column 47. The visitor reports the inner tuple
-error at column 45. The same short tuple outside a list is covered
-by a passing Rust vector. K already reads nested
-lists and skips deeply nested unknown fields. The upstream mapped
+The serde_json diagnostic texts for malformed signatures differ. This
+affects Layout::verify and the errors exposed to users by module::check.
+Lines 17–34, 36–42, 368–372 and 455–456 cover 32/524 lines (6.1%).
+The audit found integer range, unknown variant, syntax, surrogate and
+position errors. The specific new regression vectors and the previous
+short-record witness now agree. The independent edit stream in
+oracle/bulk.rs still finds 32,835 different messages per 1,000,000
+inputs with zero decision differences. In repro/drawing_layout.lsrk
+the args sequence lacks its opening bracket. Rust reports the map at
+column 20 and K reports it at 21. The upstream mapped
 Contract compiler and source-map query remain Rust calls at 389–390
 and 411–413. The lead supplies these facts to the drawing group.
 
