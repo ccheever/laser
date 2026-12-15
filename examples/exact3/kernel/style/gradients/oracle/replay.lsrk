@@ -160,3 +160,78 @@ fn ks_replay_gradients(data: Slice[u8]) -> bool:
 		if not ks_gt_record(mode: data.read_u32_le(i),meta: data.read_u32_le(i+4),s: body.take(a),t: body.tail(a).take(b),trace: body.tail(a+b).take(c)): return false
 		i+=20+a+b+c
 	return true
+
+@export_abi
+fn test_ks_gradient_limits() -> bool:
+	var parts: FixedArray[u64,4]=fixed_new()
+	if ks_grad_layers(s: b"a,b,c,d,e,f",edit parts: parts.as_mut_slice())!=5: return false
+	if ks_grad_split(s: b"\xff",sep: 44,edit parts: parts.as_mut_slice())!=0xffffffff: return false
+	var text: FixedArray[u8,8]=fixed_new()
+	var req: FixedArray[u64,4]=fixed_new()
+	if ks_grad_stop(s: b"red",conic: false,edit words: parts.as_mut_slice(),edit text: text.as_mut_slice(),edit request: req.as_mut_slice().take_mut(3))!=21: return false
+	if ks_grad_stop(s: b"red",conic: false,edit words: parts.as_mut_slice(),edit text: text.as_mut_slice(),edit request: req.as_mut_slice())!=0: return false
+	if ks_grad_stop(s: b"\xff",conic: false,edit words: parts.as_mut_slice(),edit text: text.as_mut_slice(),edit request: req.as_mut_slice())!=21: return false
+	var stops: FixedArray[u64,2]=fixed_new()
+	stops[0]=0x100000000
+	if ks_grad_finish(radial: true,edit stops: stops.as_mut_slice())!=0: return false
+	stops[0]=0x180000001
+	return ks_grad_finish(radial: true,edit stops: stops.as_mut_slice())==29
+
+@export_abi
+fn test_ks_grad_short_and_exact() -> bool:
+	var g: FixedArray[u32,6]=fixed_new()
+	g[3]=0x42c80000
+	var stops: FixedArray[u64,2]=fixed_new()
+	var result: FixedArray[u64,2]=fixed_new()
+	stops[0]=0x42c80000
+	if ks_grad_place(repeating: false,edit stops: stops.as_mut_slice(),edit g: g.as_mut_slice(),edit dst: result.as_mut_slice().take_mut(1))!=2: return false
+	if ks_grad_place(repeating: false,edit stops: stops.as_mut_slice(),edit g: g.as_mut_slice(),edit dst: result.as_mut_slice())!=2: return false
+	if result[0]!=0x42c80000 or result[1]!=0x100000000: return false
+	stops[0]=0
+	if ks_grad_place(repeating: true,edit stops: stops.as_mut_slice(),edit g: g.as_mut_slice(),edit dst: result.as_mut_slice())!=2: return false
+	if result[0]!=0x100000000 or result[1]!=0x142c80000: return false
+	stops[1]=0x3c480000
+	if ks_grad_place(repeating: true,edit stops: stops.as_mut_slice(),edit g: g.as_mut_slice(),edit dst: result.as_mut_slice())!=16384 or g[5]!=0: return false
+	stops[1]=0x3c47ffff
+	if ks_grad_place(repeating: true,edit stops: stops.as_mut_slice(),edit g: g.as_mut_slice(),edit dst: result.as_mut_slice())!=2 or g[5]!=1: return false
+	return not ks_grad_cycle(stops: stops.as_slice(),first: 0.0,period: -1.0,cycle: 0,offset: 0,edit dst: result.as_mut_slice())
+
+@export_abi
+fn test_ks_grad_zero_alpha() -> bool:
+	var entries: FixedArray[u64,3]=fixed_new()
+	entries[0]=ks_grad_point(at: 0.0,rgba: 0xff0000ff)
+	entries[1]=ks_grad_point(at: 1.0,rgba: 0xff)
+	entries[2]=ks_grad_point(at: 0.0,rgba: 0xff)
+	return ks_grad_average(entries.as_slice())==0
+
+@export_abi
+fn test_ks_grad_ramp_guards() -> bool:
+	var stops: FixedArray[u64,1]=fixed_new()
+	if ks_grad_fix(edit stops: stops.as_mut_slice().take_mut(0)): return false
+	if not ks_grad_fix(edit stops: stops.as_mut_slice()): return false
+	if ks_grad_byte(-1.0)!=0 or ks_grad_byte(0.0)!=0: return false
+	if ks_grad_byte(255.0)!=255 or ks_grad_byte(256.0)!=255: return false
+	return ks_grad_byte(0.5)==1 and ks_grad_byte(254.5)==255
+
+@export_abi
+fn test_ks_grad_empty_radial() -> bool:
+	var v: FixedArray[u32,12]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	return ks_grad_radial(s: b"",words: words.as_slice().take(0),edit v: v.as_mut_slice())==0 and v[5]==3
+
+@export_abi
+fn test_ks_grad_geometry_guards() -> bool:
+	var v: FixedArray[u32,8]=fixed_new()
+	var answer: FixedArray[u32,5]=fixed_new()
+	v[0]=3
+	v[5]=4
+	if ks_grad_geometry(v: v.as_slice().take(7),width: 0,height: 0,edit dst: answer.as_mut_slice()): return false
+	if ks_grad_geometry(v: v.as_slice(),width: 0,height: 0,edit dst: answer.as_mut_slice().take_mut(4)): return false
+	if not ks_grad_geometry(v: v.as_slice(),width: 0,height: 0,edit dst: answer.as_mut_slice()): return false
+	v[0]=4
+	if ks_grad_geometry(v: v.as_slice(),width: 0,height: 0,edit dst: answer.as_mut_slice()): return false
+	v[0]=3
+	v[5]=5
+	if ks_grad_geometry(v: v.as_slice(),width: 0,height: 0,edit dst: answer.as_mut_slice()): return false
+	let neg=f32_from_bits(0x80000000)
+	return f32_to_bits(ks_gradient_max(a: neg,b: 0.0))==0x80000000 and f32_to_bits(ks_gradient_max(a: 0.0,b: neg))==0

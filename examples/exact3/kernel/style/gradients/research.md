@@ -27,3 +27,29 @@ agreed on the input token and result for every call. All 72
 focused replays passed on the three native arms and Node Wasm.
 The initial six generated comparisons passed a million inputs
 each, including invalid bytes and 2,048 nested parentheses.
+
+[observed] The five 40-change sweeps refused 179 changes initially.
+The remaining 21 exposed 16 gaps and five equivalent edits. The
+new tests cover signed zero, empty radial arguments, the exact
+repeat ceiling, the layer maximum, short slices, clamping and
+the transparent average. Reapplying the edits refused all 16,
+including both choices of disjunction on the short slice line.
+The five unchanged results are explained in mutation-survivors.tsv.
+The first geometry probe used out for its local array. K reported
+LSR0002, expected binding name, found out. With answer instead,
+all 78 focused tests passed under O3, ASan with UBSan, Pilot and
+Node Wasm.
+
+[observed] A source-only build with the Rust tree unset gave the
+same production source, 901,880-byte archive and 937,059-byte Wasm
+as the full build. The repository checks passed 22 tests, issue
+format and 1,701 references in 271 LLP documents.
+
+[observed] The gradients group check on 2f0700f0 compared
+16,216 fixed records and 47,000,000 generated inputs across entries.
+All 647 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 42 seeded changes
+and distinguished all 128 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,835 approved and 1,553 residual
+sites. Wasm had 3,835 approved and 1,553 residual sites.
