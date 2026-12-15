@@ -1422,3 +1422,9 @@ The public refinement exercise accepted two and refused sixteen.
 The shadowed scope pass improved by 17.61% in isolation. Parsing
 regressed by 153.22%, the isolated checker by 25.09% and the joined
 checker by 188.80%. Retain shipping Rust.
+
+The offline repository gate before 8fbe11457 passed its budgets
+check. It then logged `caps tests: spawnSync ... ETIMEDOUT`,
+`issues: spawnSync ... ETIMEDOUT` and `LLP references and metadata:
+spawnSync python3 ETIMEDOUT`, followed by `4 check(s) failed in
+60.04s`. Individual checks pending. The lead now owns the driver.
