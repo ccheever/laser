@@ -24,3 +24,18 @@ integration after the handoff.
 The lead owns sun. Atlas, maps and producer can borrow G3Shadows from
 types.lsrk. Call g3_cascade_room for guard texels. The sun README gives
 the input and output spans for the live fit.
+
+## Provider update at aa1a78cb3
+
+There were no group requests at this merge. The asset, game core and
+render-core copies have been refreshed without edits. The shared record
+digest is unchanged. The cross-file example in oracle/modules.py now
+passes G3Shadows from the values constructors to the sun guard for both
+standard and high quality. Use only the public names from that example
+when staging those modules separately.
+
+The CPU fit handles settings before producer validation. Pass the actual
+cascade count to g3_cascade_fit and g3_splits. They bound the number
+of outputs and preserve the requested divisor. The producer must still
+validate the count before registration. g3_sun_plan and the receiver
+writer refuse counts above three.

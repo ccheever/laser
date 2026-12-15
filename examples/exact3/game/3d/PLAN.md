@@ -63,7 +63,9 @@ to draw provider definitions from in providers.order. Paths are relative
 to the group. Include neither the frozen schema nor test suffixes.
 Only the 91 records in types.lsrk define the shared data. All 91 passed
 the import experiment. The graph in oracle/modules.py shows a
-cross-module call with the imported records. The aggregate ABI joins
+cross-module call with the imported records. The same graph constructs
+a G3Shadows in values/lib.lsrk, sets the high filter limit and sends
+both quality levels to sun/shadow_quality.lsrk using record imports. The aggregate ABI joins
 writable calls as described above. See LEAD-NOTES.md for coordination.
 
 ## Ownership and release
