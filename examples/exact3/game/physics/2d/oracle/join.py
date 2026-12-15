@@ -2,11 +2,15 @@
 from pathlib import Path
 import re
 
-def join(contacts=True,plan=False):
+def join(contacts=True,plan=False,admit=False):
     files=sorted([*Path(".").glob("*.lsrk"),*Path("solver").glob("*.lsrk"),*Path("ccd").glob("*.lsrk")])
     if not contacts:
         files=[p for p in files if p.name not in ('hull.lsrk','sweep.lsrk')]
     local='\n'.join(p.read_text() for p in files)
+    if admit:
+        local+='\n'+Path('body/admit.lsrk').read_text()
+    else:
+        local=local.split('\n// Input columns and the derived body')[0]
     if plan:
         local+='\n'+Path('solver/plan/schedule.lsrk').read_text()
     else:

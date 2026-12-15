@@ -91,3 +91,82 @@ registered saved columns and hierarchy dispatch still require Rust.
 The snapshot is vendored unchanged. This crate uses no local substitute
 for a missing producer implementation. The two ordinals for a segment
 come directly from its receipt. RG_FACE comes from the collide port.
+
+## Scheduling, read and validation results
+
+The K scheduler borrows the body's dynamic flags and a compact twelve-word
+description of each row, joins the dynamic endpoints of contacts and
+flights, and flattens the island forest. A dense bucket range and enough
+credit permit counting. Otherwise the row descriptors merge in comparison
+order. Joint identity and the original row index break ties. The grouped
+pass calls the unchanged physics-core K colour implementation. A joint
+can be emitted before a pending partial pack. Each new batch closes the
+pack. The 96 scheduling cases compare every root, every ordered index,
+all group words, the scratch charge and the visit counter. The full adapter
+still allocates the transport and iterates and scatters in Rust. Direct
+unit calls of the old order helper can still execute Rust.
+
+The column probe takes the nested reserved-byte inputs from the earlier
+shared fixture and compiles the original validation span with world
+lookups replaced by parameters. It also exercises missing and parented
+transforms, nonfinite values, invalid kinds, inactive and moving targets,
+NO_SLEEP and zero mass. K now agrees on the invalid reserved byte pair
+even at the failing earlier-tree assertion. The adapter preserves the
+stock error and does not change the archived row.
+
+The final differential across 67 operations has 1,545 answers. Each
+matched in native optimized, forced-check sanitizer, Pilot and Wasm.
+Lean approved 836 of 1,062 sites per target. The remaining 226 retain
+checks. Rust's reach scaling uses platform log2. The differential uses
+libm::log2f and the corresponding game/math implementation. Of 262
+finite positive inputs, 5 platform results differed by one ULP on the
+recorded Linux host. The powers of two used by mass scaling are exact.
+The private snippets for pair flags, observations, cardinality, impulse
+transfer and anchors model expressions taken from the production loops.
+These have less independence than the direct Rust method probes. None
+of these vectors covers a complete, persistent World transaction.
+
+All 92 hand-seeded changes gave different observable results. The
+independent kmutate sample uses seed 1 with at most four changes per
+file. It is a sample. In particular, ccd.lsrk contains no operator that
+the tool selects. Explicit carrier and displacement seeds still exercise
+that file. An additional near-horizontal endpoint witness at the cone
+tolerance caught the strict inequality mutation in sweep.lsrk. An idle
+lane, an unpaired row with a nonzero cross term and an independent second
+gap caught three solver mutations. The equal-time assignment is explained
+in mutation-survivors.tsv. The samples leave many failure combinations
+unaudited.
+
+## Measured scope
+
+The first run's median durations for 200,000 calls were 16.574 ms Rust,
+18.287 ms K and 17.184 ms Rust repeat. Peak RSS was 12,120 KiB combined.
+In the [later run](oracle/bench.txt) the respective medians were 8.589,
+9.094 and 8.591 ms with peak RSS 12,088 KiB. Both use nine pairs. See
+[the initial run](oracle/bench-initial.txt) for the earlier raw samples.
+Host load varied significantly. Only shape validation is timed and the
+measurement excludes the adapter's short-lived arrays. No whole-step
+performance or memory conclusion follows.
+
+## Integration and failure interpretation
+
+The default stock physics suite gave 305 passes, one failure and 119
+ignored. The 20 dependent Wharf cases passed. The initial 61-operation
+bridge had the same case names, outcomes and normalized assertion text.
+The additional 46-case runs used K contact construction and then also K
+scheduling. They included ignored cases. Each had 45 passes and the same
+failure as the reference. A later run of seven integration files used all
+67 operations, with 50 passes, the original earlier_rows failure and one
+ignored fixture printer. Counts overlap across these runs.
+
+- earlier_rows.rs line 48 gets Invalid("reserved_body_flags") for the
+  first [0, 1] row. The fixture begins 857c737db5c9ef56. The stock pin
+  rejects both nonzero reserved bytes in Body::read.
+- tests/unit/corpus/scenes.rs line 466 expects a panic for three
+  iterations and a limit of two. The helper computes 2 * 1 + 1 and
+  accepts three. The ignored control fails without calling the tier.
+
+Both raw failures are retained in evidence.json. Only process IDs and
+scratch path prefixes are normalized in the comparisons. No tests or
+fixtures were changed. The stock failure and missing generic world and
+source ownership preclude a whole-crate rung 3 claim.

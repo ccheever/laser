@@ -7,8 +7,8 @@ game=Path(os.environ['RUST_TREE'])/'game'
 laser=os.environ['LASER']
 e=dict(rust=os.environ['EXACT3_PIN'],laser=os.environ['K_PIN'],host=platform.platform(),commands=[])
 def run(*args,cwd=s,negative=False,env=None):
-    cmd=shlex.join(list(map(str,args)))
     if args[0]=='rustc' and '--test' in args:args=(*args,'--error-format=short')
+    cmd=shlex.join(list(map(str,args)))
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True,env=env)
     if args[0]=="cargo" and args[1]=="test":(s/(args[6]+".err")).write_text(p.stderr)
     for path,token in [(laser,'$LASER'),(str(s),'$S'),(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(str(game),'$RUST_TREE/game'),(str(root),'$PWD')]:
@@ -51,7 +51,7 @@ def harvest(plan=False):
     src=copy_source("private")
     private=Path("oracle/private.rs").read_text()
     path=src/'lib.rs'
-    code=path.read_text().replace('mod broadphase;',private[:private.index('fn main()')]+'\nmod broadphase;')
+    code=path.read_text().replace('mod body;',private[:private.index('fn main()')]+'\nmod body;')
     path.write_text(code+'\n'+private[private.index('fn main()'):].rstrip()[:-1]+'solver::probe_rows();solver::probe_limits();geometry::probe_geometry();geometry::probe_hulls();broadphase::probe_bounds();probes();ccd::probe_ccd();\n}\n')
     from fragments import phases,search
     add(src/'lib.rs',phases(src))
@@ -59,8 +59,10 @@ def harvest(plan=False):
     add(src/"solver/lanes.rs",Path("oracle/lanes.rs").read_text())
     add(src/'solver.rs',Path("oracle/solver.rs").read_text())
     if plan:
+        from fragments import admission
+        add(src/'body.rs',admission(src))
         add(src/'solver.rs',Path('oracle/schedule.rs').read_text())
-        path.write_text(path.read_text().replace('solver::probe_limits();','solver::probe_limits();solver::probe_schedule();'))
+        path.write_text(path.read_text().replace('solver::probe_limits();','solver::probe_limits();solver::probe_schedule();body::probe_read();'))
     for name in ['geometry','broadphase']:
         add(src/(name+'.rs'),Path('oracle/'+name+'.rs').read_text())
     (s/'square.rs').write_text('['+squares[0]+']')
@@ -106,7 +108,10 @@ def faults(code,rows):
     return dict(rejected=len(seeds),seeds=seeds)
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else 'all'
-    code=join(contacts=mode!='integrate',plan=mode not in ('integrate','contacts'))
+    if mode not in ('all','latest','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
+                    'integrate','contacts','schedule-tests','body-tests'):
+        raise SystemExit('Unknown check '+mode)
+    code=join(contacts=mode!='integrate',plan=mode not in ('integrate','contacts'),admit=mode not in ('integrate','contacts','schedule-tests'))
     path=Path('oracle/vectors.jsonl')
     if sys.argv[1:]==['audit']:
         from audit import compare
@@ -128,13 +133,8 @@ def main():
         adapt(src)
         run(*rust(),"-Copt-level=0","-Cdebug-assertions=no","--crate-type=rlib",src/"lib.rs","--extern","p2_bridge=libp2_bridge.rlib","-o","libprobe.rlib",env=dict(os.environ,CARGO_PKG_NAME="exact-game-physics-2d"))
         return
-    if sys.argv[1:]==['test-adapter']:
-        from overlay import integration
-        assert (s/'p2.lsrk').read_text() in [code,join(),join(False)]
-        integration(run)
-        return
     if sys.argv[1:]==['harvest']:
-        Path('oracle/extra.tmp').write_text(harvest(True))
+        (s/'harvest.jsonl').write_text(harvest(True))
         return
     e['rustc']=run('rustc','--version').strip()
     (s/'p2.lsrk').write_text(code)
@@ -146,14 +146,26 @@ def main():
     run(laser,'build','p2.lsrk','--release','--lean','--emit-abi','abi')
     bindings()
     if sys.argv[1:]==['build']:return
+    if mode=='body-tests':
+        from contact_tests import exercise
+        assert (s/'p2.lsrk').read_text()==code
+        results=exercise(run,True,True)
+        if any(not r['counts'] or r['counts'][1] for r in results.values()):raise SystemExit(1)
+        return
+    if mode=='schedule-tests':
+        from contact_tests import exercise
+        assert (s/'p2.lsrk').read_text()==code
+        results=exercise(run,True)
+        if not results['counts'] or results['counts'][1]: raise SystemExit(1)
+        return
     if mode=='contacts':
         from contact_tests import exercise
         results=exercise(run)
         if not results['counts'] or results['counts'][1]: raise SystemExit(1)
         return
-    if mode=='integrate':
+    if mode in ('integrate','latest'):
         from overlay import integration
-        result=integration(run)
+        result=integration(run,mode=='latest')
         if any(not result[key]['counts'] or result[key]['counts'][1] for key in ['physics-2d','wharf']):
             raise SystemExit(1)
         return
@@ -173,6 +185,8 @@ def main():
     e['wasm_passed']=len(rows)
     (s/'differential.json').write_text(json.dumps(e,indent=2))
     e['mutations']=faults(code,rows)
+    assert set(e['operations'])==set(re.findall(r'(?m)^pub fn p2_(\w+)\(',code))
+    assert set(e['operations'])<={seed[2] for seed in e['mutations']['seeds']}
     print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
     if mode=='all':
@@ -182,8 +196,11 @@ def main():
         with stock.open('w') as stream:
             subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-physics-2d',
                 '-p','exact-game-wharf','--','--test-threads=2'],cwd=game,stdout=stream,stderr=subprocess.STDOUT)
-        for job in ['integrate','contacts']:
+        for job in ['latest','contacts','schedule-tests','body-tests']:
             folder=s/job
             subprocess.run([root/'check.sh',job],env=dict(os.environ,P2_SCRATCH=str(folder)))
-        report(e,stock,s/'integrate',s/'contacts',s/'samples')
+        from ignored import extra
+        extra(Path(os.environ['CARGO_TARGET_DIR']),game,s/'extras/reference')
+        extra(s/'latest/integrated-target',s/'latest/integrated/game',s/'extras/adapter')
+        report(e,stock,s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',s/'samples',s/'extras')
 if __name__=='__main__':main()

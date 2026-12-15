@@ -27,3 +27,11 @@ def search(src):
             .replace('%gap%',between(t,'a >= 0. && b >= 0.', ' {'))
             .replace('%clear%',between(t,'        if (beta <= 0.', '        if let Some((vn, (contact, raw)))').replace('return Ok(None);','return true;'))
             .replace('%advance%',advance))
+
+def admission(src):
+    body=(src/'body.rs').read_text()
+    excerpt=between(body,'        let pose = planar(pose.0)?;', '\n    }')
+    excerpt=excerpt.replace('w.parent(e).is_none()', '!parented').replace('let target = read::<KinematicTarget>(w, e);','')
+    fixture=(src/'../../core/tests/shared/earlier_rows.rs').read_text()
+    loops=between(fixture,'    for r0 in [','            out.push((')
+    return Path('oracle/read.rs').read_text().replace('%read%',excerpt).replace('%reserved%',loops)
