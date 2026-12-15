@@ -103,7 +103,7 @@ def main():
     fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
     base = Path(os.environ.get("EXACT3_BASE_K", root.parents[len(Path(crate).parts)-1] / "base"))
-    check = run("python3", base/"refresh.py", "vendor/base/006")
+    check = run("python3", base/"refresh.py", "vendor/base/007")
     print(check.stdout, end="", flush=True)
     report["base"] = check.stdout.splitlines()[-1].split(": ")[-1]
     deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()).replace("pub record ","record ")
