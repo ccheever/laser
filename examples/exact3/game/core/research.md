@@ -1114,3 +1114,21 @@ arms and Wasm, 207 trace bytes. Eight targeted edits were refused,
 including dropping Buffer to return only the apparent cause. This
 tests the observed behavior. Exact attribution remains unresolved
 upstream.
+
+[observed] The 15:57 UTC merge at 9bf89c814 had no new group
+requests. The 192-source build on 9d7587d8 passed on both targets
+with 6,568 of 11,887 sites approved, 5,319 residual and 780,848
+Wasm bytes. The earlier 12:18 combined snapshot finished with
+seven group passes and ten failures. See LEAD-NOTES.md.
+
+[observed] The ordinary traversal of Twins scans live terms in
+entity order, including the Heat ordinal that determines which
+slot to replace. The 25 three-arm tests passed. Native and Wasm
+matched 21 layouts, 1,912 steps, four watch comparisons, six
+digests and 9,092 Shown publications per form. All 16 targeted
+edits failed their intended observations. The first Wasm driver
+allocated 109,840 stack bytes against the 65,536 limit. Caller
+loans for retained and published rows keep the default stack.
+Both targets verified 350 of 578 driver sites with 228 residual.
+The comparison covers the fixture and the previous look of each
+live Count. The generic renderer remains outside this claim.

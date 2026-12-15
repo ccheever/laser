@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 12,731 lines of oracle code include the Rust observers, K replay driver,
+Its 13,084 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -729,3 +729,17 @@ retained and fresh scratch, finds the first mismatch at tick one,
 collects both names and compares the entire diagnostic. The other
 [proof replay](oracle/proof/games.lsrk) compares all three histories
 separately. Replaying the ignored input leaves its assertion failing.
+
+## Ordinary traversal and Shown
+
+[Twins by row](dense/ordinary.lsrk) iterates the two matching
+component sets directly and selects the Heat ordinal by counting
+live rows. It shares the row geometry and hash with the dense game.
+[The observer](oracle/ordinary/record.rs) compares both Rust games
+at ticks 0, 1, 2, 36, 37 and 38. For each Count it records the
+entity, generation, Shown value and optional previous value.
+K keeps three words per index and writes five per publication.
+A new generation or an unchanged value has no previous look.
+Both K traversals replay the published rows. The caller lends
+buffers for retained and published rows to keep the Wasm stack
+within 64 KiB. Generic settings and drawing stay with the host.

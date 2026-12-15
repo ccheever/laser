@@ -84,6 +84,10 @@ if 'dense_reloads' in proof['2']:
     paths, notes = changes['tests/dense.rs']
     changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/load.lsrk vendor/game/store/base/page/table.lsrk vendor/game/store/base/page/decode.lsrk',
         notes.replace('Rust loads them.', 'K reloads the captured columns and resumes the hashes. Rust owns generic game loading.'))
+if 'ordinary' in proof['2']:
+    paths, notes = changes['tests/dense/twins.rs']
+    changes['tests/dense/twins.rs'] = (paths + ' dense/ordinary.lsrk oracle/ordinary/replay.lsrk',
+        'Both traversals, setup, slot reuse, watches, poison, six digests and 9,092 current and previous Shown rows per form. Rust owns unwinding and generic presentation.')
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
@@ -149,6 +153,9 @@ for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'
     name = path.removeprefix('game/core/')
+    if (name == 'tests/dense/twins.rs' and 'dense_interrupt' in proof['2'] and 'dense_readers' in proof['2']
+            and proof['2'].get('ordinary', {}).get('shown_per_form') == 9092 and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
     if (name == 'tests/scratch.rs' and 'scratch_restore' in proof['2']
             and 'computed_scratch_hashes' in proof['2'] and proof['2']['callback_events'] == 193
             and proof['2'].get('scratch_attribution', {}).get('explicit_rust_failures') == 1
