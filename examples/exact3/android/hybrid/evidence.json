@@ -14,18 +14,19 @@
       "motion": 3,
       "colours": 5,
       "media": 9,
+      "views": 4,
       "navigation": 6
     },
     "by_rung": {
       "2": {
-        "src": 17,
-        "test": 3,
-        "lines": 6202
+        "src": 18,
+        "test": 4,
+        "lines": 6882
       },
       "0": {
         "src": 0,
-        "test": 18,
-        "lines": 9570
+        "test": 20,
+        "lines": 11854
       }
     },
     "lead_files": 2,
@@ -114,6 +115,10 @@
     "media/transforms.lsrk",
     "media/vectors.lsrk",
     "media/publish.lsrk",
+    "views/vendor/base/order.lsrk",
+    "views/codec.lsrk",
+    "views/paths.lsrk",
+    "views/writer.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
     "vendor/scene/presented_stack.lsrk",
@@ -124,12 +129,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 2647,
-      "residual": 1624
+      "approved": 2822,
+      "residual": 1921
     },
     "wasm32": {
-      "approved": 2647,
-      "residual": 1624
+      "approved": 2822,
+      "residual": 1921
     }
   },
   "differential": {
@@ -376,6 +381,7 @@
       "motion",
       "colours",
       "media",
+      "views",
       "navigation"
     ],
     "checks": {
@@ -488,6 +494,26 @@
           ]
         },
         "faults": 14
+      },
+      "views": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "views/evidence.json",
+        "vectors": 236,
+        "wasm": 236,
+        "native": {
+          "split": [
+            1000000,
+            652645,
+            347355
+          ],
+          "decode": [
+            1000000,
+            142562,
+            857438
+          ]
+        },
+        "faults": 12
       },
       "navigation": {
         "command": "./check.sh",
