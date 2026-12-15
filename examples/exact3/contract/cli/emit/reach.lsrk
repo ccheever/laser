@@ -140,13 +140,6 @@ fn cli_emit_base_type(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], 
 	if t.kind==3:
 		let _=cli_emit_put(edit w:, edit dst:, s: b"()")
 	if t.kind==6:
-		let span=cli_emit_str(p:, i: t.name)
-		if mode==0 and span.size==0:
-			let _=cli_emit_refuse(edit w:)
-			let _=cli_emit_put(edit w:, edit dst:, s: b"type ")
-			let _=cli_emit_dec(edit w:, edit dst:, x: i)
-			let _=cli_emit_put(edit w:, edit dst:, s: b" is a record with no shape name")
-			return false
 		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
 	return w.status==0
 
