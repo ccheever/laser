@@ -1,4 +1,5 @@
 """Derive counts from this run. Never promote a failed or missing arm."""
+import gzip
 import hashlib
 import json
 import os
@@ -37,6 +38,8 @@ assert f'GATE_STATES {states} TRANSITIONS {edges}' in log('integrated.log')
 echo=arm('echo/results.log')
 assert echo==8 and f'wasm matched {echo} vectors' in log('echo.log')
 caps=log('reference-cap.log').splitlines()
+assert Path('oracle/carrier.txt').read_text().splitlines()==[line.split(' Observation ')[0] for line in caps[:11]]
+assert gzip.decompress(Path('oracle/vectors.json.gz').read_bytes())==(s/'vectors.json').read_bytes()
 assert len(caps)==52 and caps==log('integrated-cap.log').splitlines()
 assert 'UnknownCapability' in caps[0]
 assert verified['lean_certify_ok'] and approved==verified['lean_approved_sites'] and total==verified['lean_total_sites']

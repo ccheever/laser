@@ -161,6 +161,12 @@ fn main() {
     // Deserialization shapes and refusal cases. Only status 48 is the
     // K contract for invalid JSON, independent of serde's diagnostic text.
     for (mode, input) in [
+        (18, "[1;2,3]"),
+        (16, r#"[1,2,["\uD800\xDC00"],3]"#),
+        (16, r#"[1,2,["\u0080","\u07FF"],3]"#),
+        (18, r#"{"file":1,"start":2,"end":3,"x":"\"\\\/\b\f\n\r\t"}"#),
+        (18, r#"{"x":"abc\"#),
+        (18, r#"{"x":"abc"#),
         (18, r#"{"file":1,"start":2,"end":3,"x":1E5}"#),
         (18, "[ 1 ,\t2 ,\r\n3 ]"),
         (18, r#"{"file":1,"start":2,"end":3,"x":"\u123"}"#),

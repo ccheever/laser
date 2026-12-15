@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const path = process.env.S
 const mod = new WebAssembly.Module(fs.readFileSync(process.argv[2] || path+'/model.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(mod), [])
-const { memory, laser_model_session:call, laser_model_run:run, __heap_base:heap } = new WebAssembly.Instance(mod).exports
+const { laser_model_delivered:delivered, memory, laser_model_session:call, laser_model_run:run, __heap_base:heap } = new WebAssembly.Instance(mod).exports
 memory.grow(96)
 const bytes = Buffer.from(memory.buffer)
 const h = (heap.value+7)&~7
@@ -48,6 +48,10 @@ for(const [mode,press,session,code,text,answer] of JSON.parse(fs.readFileSync(pa
 }
 console.log('wasm matched '+count+' vectors')
 if(sessions) {
+  for(let v=0;v<22;v++) {
+    assert.equal(delivered(v,h+24),0)
+    assert.equal(bytes[h+24],Number([0,15,21].includes(v)))
+  }
   // Same namespace and ticket, different owner and kind. Compare the
   // verdict to the independent Rust carrier run and check no state write.
   const carrier=fs.readFileSync(path+'/reference-cap.log','utf8').split('\n')

@@ -80,3 +80,4 @@ with open(s/'inputs.tsv','a') as f:
     for app in (3,6):
         for ticket,op in [(1,2**64-1),(2**64-1,1)]:
             audit(f'durable_wrap_{app}_{ticket}',app,[restore(ticket=ticket,operation=op)]+create+['call post 3 0','drain','drain','drain'])
+    audit('law_query',6,[restore('42 7')])
