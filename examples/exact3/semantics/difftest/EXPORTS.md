@@ -49,3 +49,4 @@ beside each source shows exact call labels and imports.
 | `script::Scripted` | [cases](shared/cases.lsrk) | `DtScripted` | `dt_scripted_row_` | add, find, set | Associate one program with interleaved authored items and delivery progress. |
 | `compare::Outcome` | [outcomes](shared/outcomes.lsrk) | `DtOutcome` | `dt_outcome_row_` | add, find, set | Pair a case and verdict with optional observation lists. |
 | `compare::Verdict` | [outcomes](shared/outcomes.lsrk) | `DtVerdict` | `dt_verdict_row_` | add, find, set | Preserve the six comparison alternatives and separate raw and projected Lean output. |
+| `script::Delivery` | [cases](shared/cases.lsrk) | `DtDelivery` | `dt_delivery_row_` | add, find, set | Retain stop location, ordered event spans, clock counts and expansion state. |

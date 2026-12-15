@@ -61,6 +61,7 @@ Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for
 * For `script.rs`, `settle.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 * For `script.rs`, replace `gen::Size` with `DtSize` via `shared/generator.lsrk`. Use `dt_size_row_` with add, find, set, default. Store the five generator bounds and scheduling flag. Use the original defaults.
 * For `script.rs`, `settle.rs`, replace `script::Scripted` with `DtScripted` via `shared/cases.lsrk`. Use `dt_scripted_row_` with add, find, set. Associate one program with interleaved authored items and delivery progress.
+* For `script.rs`, `settle.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 
 ### properties
 
@@ -85,6 +86,7 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `lib.rs`, `property_corpus.rs`, `gate.rs`, replace `script::Scripted` with `DtScripted` via `shared/cases.lsrk`. Use `dt_scripted_row_` with add, find, set. Associate one program with interleaved authored items and delivery progress.
 * For `lib.rs`, `gate.rs`, replace `compare::Outcome` with `DtOutcome` via `shared/outcomes.lsrk`. Use `dt_outcome_row_` with add, find, set. Pair a case and verdict with optional observation lists.
 * For `lib.rs`, `gate.rs`, replace `compare::Verdict` with `DtVerdict` via `shared/outcomes.lsrk`. Use `dt_verdict_row_` with add, find, set. Preserve the six comparison alternatives and separate raw and projected Lean output.
+* For `lib.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 
 ### validation
 
@@ -103,6 +105,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `walk.rs`, `verify.rs`, replace `script::Scripted` with `DtScripted` via `shared/cases.lsrk`. Use `dt_scripted_row_` with add, find, set. Associate one program with interleaved authored items and delivery progress.
 * For `verify.rs`, replace `compare::Outcome` with `DtOutcome` via `shared/outcomes.lsrk`. Use `dt_outcome_row_` with add, find, set. Pair a case and verdict with optional observation lists.
 * For `verify.rs`, replace `compare::Verdict` with `DtVerdict` via `shared/outcomes.lsrk`. Use `dt_verdict_row_` with add, find, set. Preserve the six comparison alternatives and separate raw and projected Lean output.
+* For `walk.rs`, `verify.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 
 ### commands
 

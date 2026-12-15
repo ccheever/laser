@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtCase, DtEvent, DtScripted
+from "shared.lsrk" import DtCase, DtEvent, DtScripted, DtDelivery
 
 // Indices remain stable while this case arena lives. Names are interned.
 // Equal names are allowed. Search from a supplied offset to see variants.
@@ -78,6 +78,27 @@ pub fn dt_scripted_row_add(edit rows: Arena[DtScripted], value: DtScripted, limi
 	return id
 
 pub fn dt_scripted_row_set(edit rows: Arena[DtScripted], id: u32, value: DtScripted) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// script::Delivery. Retain stop location, ordered event spans, clock counts and expansion state.
+pub fn dt_delivery_row_find(rows: Arena[DtDelivery], events: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.events==events: return i
+	return 0xffffffff
+
+pub fn dt_delivery_row_add(edit rows: Arena[DtDelivery], value: DtDelivery, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_delivery_row_set(edit rows: Arena[DtDelivery], id: u32, value: DtDelivery) -> bool:
 	requires id<rows.len
 	rows[id]=value
 	return true
