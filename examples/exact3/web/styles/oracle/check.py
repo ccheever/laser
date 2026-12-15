@@ -46,7 +46,10 @@ def harvest():
               'harvest_styles_vectors',cwd=tree,
               env=dict(env,STYLE_FRAMES=str(work/'frames.jsonl'),STYLE_OPTIONS=str(work/'options.jsonl'),STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
     stage['harvest_tests']=re.findall(r'(?m)^test (\S*harvest_styles_vectors\w*) \.\.\. ok$',log)
-    assert len(stage['harvest_tests'])==6 and '6 passed' in log, log[-1000:]
+    observers=('harvest','frames','generate','dials','bypass')
+    expected=[name for f in observers for name in re.findall(
+        r'(?m)^fn (harvest_styles_vectors\w*)\(',P('oracle',f+'.rs').read_text())]
+    assert expected and sorted(t.split('::')[-1] for t in stage['harvest_tests'])==sorted(expected),log[-1000:]
     stage['bypasses_refused']=(work/'refused.txt').read_text().splitlines()
     assert sorted(stage['bypasses_refused'])==sorted(faults)
     run('rustc','--edition=2021','-Awarnings','-O','oracle/readers.rs','-L',work,'-lstatic=webstyles','-o',work/'readers',
@@ -54,7 +57,7 @@ def harvest():
     stage['readers']={}
     for name in ('lengths','options','frames'):
         result=json.loads(run(work/'readers',name,cwd=work))
-        assert result['inputs']>=1000000 and result['differences']==0
+        assert result['inputs']==(2200000 if name=='lengths' else 1000000) and result['differences']==0
         stage['readers'][name]=result
         print(name,result,flush=True)
     for name in ('lengths','options','frames'):
@@ -63,7 +66,7 @@ def harvest():
     log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib',
             'styles_cases_for_the_browser','--','--include-ignored',cwd=tree,
             env=dict(env,EXACT_STYLES_CASES=str(fixture)))
-    assert '1 passed' in log
+    assert re.search(r'(?m)^test \S*styles_cases_for_the_browser \.\.\. ok$',log),log[-1000:]
     digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
     stock=P('oracle/stock-cases.sha256')
     if mode=='harvest': stock.write_text(digest+'\n')
@@ -114,26 +117,42 @@ def verify(source):
     stage['declarations']=len(names)
     stage['runtime_needles']=len(re.findall(r'\.eq_at\([^,]+,\s*(?!b")\w+',source))
     stage['largest_fixed_count']=max(map(int,re.findall(r'FixedArray\[\w+,\s*(\d+)\]',source)))
-    for target in ['native64','wasm32']:
+    assert 0<stage['largest_fixed_count']<=1048576
+    for target in (['wasm32'] if mode=='wasm' else ['native64','wasm32']):
         result=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
         assert result['ok'] and result['lean_certify_ok']
         a=result['lean_approved_sites']
+        assert 0<=a<=result['lean_total_sites'] and result['lean_total_sites']>0
         stage[target]=dict(approved=a,residual=result['lean_total_sites']-a)
-    run(laser,'build',src,'--lean','--release','--emit-abi',work,'--static-lib',work/'libwebstyles.a')
+    if mode!='wasm':
+        run(laser,'build',src,'--lean','--release','--emit-abi',work,'--static-lib',work/'libwebstyles.a')
     run(laser,'build',src,'--lean','--release','--target=wasm32','-o',work/'webstyles.wasm')
+
+def wasm(binary,count):
+    result=json.loads(run('node','oracle/wasm.mjs',work/binary))
+    vectors=[json.loads(line) for line in P('oracle/vectors.jsonl').read_text().splitlines()]
+    assert vectors and result['calls']==2+sum(1+bool(out) for _,_,out in vectors)
+    assert result['tests']==count
+    print(binary,result,flush=True)
+    return result
 
 def test(source):
     path=work/'replay.lsrk'
     tests=replay()
     path.write_text(source+'\n'+tests)
+    count=tests.count('pub fn test_web_')
+    assert count>0
+    if evidence['rung1']['runtime_needles']:
+        assert 'pub fn test_web_styles_runtime_needle()' in tests
+    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',work/'replay.wasm')
+    stage['wasm_replay']=wasm('replay.wasm',count)
+    if mode!='k': witnesses(stage,work)
+    if mode=='wasm': return
     result=json.loads(run(laser,'test',path,'--json'))
-    assert result['ok'] and result['passed']==tests.count('pub fn test_web_')
+    assert result['ok'] and result['passed']==count
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'], arms=result['arms'])
     print(result,flush=True)
-    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',work/'replay.wasm')
-    stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'replay.wasm'))
-    assert stage['wasm_replay']['tests']==result['passed']
     if mode=='k': return
     stage['refused']=[]
     for a,b in [('&amp;', '&AMP;'),('context>2','context>3'),('b"@keyframes "','b"@keyframe "'),('kind==1 and id==111','kind==1 and id==112'),('op==5 and after==1','op==4 and after==1'),('restored[mid]==id: return -2','restored[mid]==id: return -1'),('s.len>dst.len-at','s.len>=dst.len-at')]:
@@ -155,18 +174,21 @@ def run_integration():
     save()
     return passed
 
-from audit import audit,sources
+from audit import audit,sources,witnesses
 if mode=='mutations':
     audit(dict(commands=[]),work,sources())
     sys.exit(0)
-if mode not in ('k','harvest','bench','vectors','check','integrate','scoped'):
-    sys.exit('usage: ./check.sh [k|harvest|bench|vectors|mutations|integrate|scoped]')
+if mode not in ('k','wasm','harvest','bench','vectors','check','integrate','scoped'):
+    sys.exit('usage: ./check.sh [k|wasm|harvest|bench|vectors|mutations|integrate|scoped]')
 
 stage=evidence['rung1']=dict(commands=[])
-evidence['rustc']=run('rustc','--version').strip()
+if mode!='wasm': evidence['rustc']=run('rustc','--version').strip()
 source=stage_source()
 evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
 verify(source)
+if mode=='wasm':
+    test(source)
+    sys.exit(0)
 if mode in ('integrate','scoped'):
     prior=json.loads(P('evidence.json').read_text())
     for key in ('compiler_pin','rust_pin','rustc','source_sha256','host'):
@@ -182,7 +204,7 @@ if mode in ('check','bench','vectors'):
     extra=seed_cases(work,run)
     assert extra==P('oracle/seeds.jsonl').read_bytes()
     stage['seeds.jsonl']=dict(count=len(extra.splitlines()),sha256=hashlib.sha256(extra).hexdigest())
-    stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webstyles.wasm'))
+    stage['wasm']=wasm('webstyles.wasm',0)
 if mode=='check':
     from concurrent.futures import ThreadPoolExecutor
     sampled=dict(commands=[])

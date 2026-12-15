@@ -23,6 +23,8 @@ pub fn test_web_styles_malformed_rules() -> bool:
 	var used: Arena[WebSpan]=arena_new(0)
 	if web_styles_identifier(name: b"9\x0f", edit dst: dst.as_mut_slice(), pos: 0)!=7: return false
 	if not dst.as_slice().eq_at(0,b"\\39 \\f "): return false
+	if web_styles_identifier(name: b"9\x10", edit dst: dst.as_mut_slice(), pos: 0)!=8: return false
+	if not dst.as_slice().eq_at(0,b"\\39 \\10 "): return false
 	if web_keyframes_emit(expr: b"\x80", rules: b"", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if web_keyframes_emit(expr: b"", rules: b"\x00", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
 	if web_styles_collect(expr: b"\x01\x01\x00\x00\x00", edit rows: rows.as_mut_slice(), edit used:)!= -3: return false
