@@ -45,16 +45,18 @@ The reference harness compiles the Cargo package offline and locked,
 runs its own tests and compares the node and event vectors with the
 rlib. A second build in scratch adds read access to the private engine
 while retaining the original Motion bodies. It records calls from the
-unchanged test file and five extra cases covering typed programs,
-interruptions, channel pairs, errors and manual takeovers. The same
+unchanged test file and seven extra cases covering typed programs,
+interruptions, channel pairs, wire mappings, error order and manual
+takeovers. The same
 tests include the original tests.rs against generated native bindings.
 The Wasm harness compares the Rust cdylib and K one call at a time,
 then replays the native trace through a fresh K Wasm instance. The
 dependent uses the actual web/src/motion-runtime.js and its unchanged
 end-to-end test. There is no dependent Cargo package.
 
-Wire comparisons preserve signed zero, NaN payloads, variant lengths,
-event order, spring frames and clock state. Both modules must trap on a
+All non-NaN numeric outputs, including signed zeros, compare bit for
+bit. Two numeric NaNs compare equal. Tags, IDs, variant lengths,
+event order, spring frames and clock state are checked at each call. Both modules must trap on a
 transition length beyond the most recent text loan. The private checks
 also cover unpublished suffixes, retries, stale serials and exhaustion.
 All 39 m_ functions are called. No platform transcendental is invoked
@@ -66,11 +68,29 @@ bits over the full domain of those underlying math functions.
 The public scope is narrower than all of motion. In particular these
 tests do not establish exhaustive equivalence for every possible graph
 of simultaneous programs, all oversized DSLs, or allocator exhaustion.
-Wasm uses bounded parser scratch, a 1 MiB stack and 9,216 event words.
+Wasm uses a 1 MiB stack, a bounded clause buffer and growable buffers
+for edges and event words. The native and browser hosts retry K size
+requests. The Rust adapter reconstructs the error or panic that K
+selected. The browser trap selector is distinct from a request to grow.
 The native harness serializes access across sessions. It gives no
 concurrent throughput or production lock-free guarantee. nm reports only
 memcpy and memset as undefined in the archive. WebAssembly.Module.imports
-returns an empty list for the 375,918-byte K module.
+returns an empty list for the 376,272-byte K module.
+
+## Seeded input generation
+
+The native harness compares a million inputs at each of four boundaries.
+It feeds random binary64 patterns to node decoding, varies chain lengths
+from 0 through 66 and constructs both CSS declarations and gesture
+programs. The grammar includes nested calls, newlines, incomplete tokens,
+all byte values, conflicting graph edges and lengths on both sides of
+limits. The two typed text interfaces share a lossy UTF-8 conversion in
+the generator. The browser harness reads the original bytes and uses the
+actual m_in and text exports on both Wasm modules. It removes the node
+after each pair of calls while retaining the serial cursor. The native
+checks compare accepted results, ID sequences and diagnostics. The
+browser compares the narrower return values exposed to JavaScript.
+Both runners report the first differing input.
 
 ## Mistakes and regressions found
 
@@ -107,6 +127,30 @@ returns an empty list for the 375,918-byte K module.
   The single and transform takeovers both check the live serial, query
   the value and then end the manual hold.
 
+- Gesture input 520 returned [4] instead of [1, 1, 2] for tap and pan
+  with 257 simultaneous edges. The old scratch size assumed one edge
+  per recognizer. K now requests five words per possible relation,
+  coalesces duplicate set edges and preserves ordered dependencies.
+  The ABI requests event space before a consuming call. The replay's
+  old 256-word event buffer also failed its unchanged-copy check. The
+  committed replay now supplies 32,768 words for this trace.
+- An early count check masked higher-priority diagnostics on oversized
+  programs. For each excess count K passes a one-element-over-limit
+  slice to the validator, without reading beyond the original packet.
+  The added cases combine errors in shape, scale, spring and counts.
+- The verifier rejected the combined relation pass with
+  `Lean cutpoint check failed` at wm_clauses. Separating wm_link_clauses
+  retained full validation before registration.
+
+- The first clean archive passed the three arms, 21 codec edits and
+  six million generated comparisons, then reported
+  `wasm32 Lean certify gate failed (2873/6014 sites Lean-certified)`
+  in the instrumented build. The failed cutpoint in wm_gesture also
+  prevented certification of wm_call and wm_abi. Moving removal and
+  compaction to wm_detach let the same instrumented build pass
+  with 3,040 of 6,016 sites approved. The production gate and
+  instrumented gate both require Lean certification.
+
 ## Compiler and audit
 
 On 2f0700f0 the minimal cross-module point import still fails on both
@@ -120,9 +164,9 @@ number converter binds both f32 operands before arithmetic. Parser
 scratch is budgeted explicitly. The compiler now handles wide Wasm
 multiplication without the old helper.
 
-The first line-count audit reported 533 instead of 534 for abi.rs.
-Splitting on newline, including the trailing empty field, matches the
-brief for all four rows. Code and scaffolding counts use wc -l. A
+The brief counted one extra trailing empty field per file. Using wc -l
+on the four files gives 1,265 source lines and 562 test lines. Only this
+crate owns these four coverage rows. A
 whole-branch whitespace check flagged a blank line at EOF in unchanged
 vendored color sources. Leaving those files unchanged retains the
 dependency byte comparison.
@@ -142,6 +186,10 @@ In separate processes the control passed. Edit 32 failed with
 "Missing expected exception (RuntimeError)" and 33 with "row 383 word 1". The harness now uses one V8 worker, a small libuv pool and one fresh retry after
 a timeout. The source change and comparison stay the same on retry.
 
+Three further controls disable the K session, codec and Wasm adapter
+one at a time. The native controls must fail unmodified package tests.
+The browser control must fail an assertion against Rust.
+
 The separate kmutate audit mutates files in copies. Its "refused" count
 includes compiler rejections. Some changes to a half-open range even
 produce invalid syntax. Treat it as a supplementary sample. It has no
@@ -153,13 +201,23 @@ have probes for preserving the height delay and reading an unobserved
 slot. The earlier batch-size comparison is equivalent. Its line moved
 when the arena was added and the final sample chose other sites.
 
-The first dispatcher sample for the shared arena used 387 calls. The
-final dispatch audit also includes the 24 manual-takeover calls. The
+The final dispatcher sample uses all 424 calls. Direct probes check
+the decoded spring and initial-value flags, recognizer allocation,
+a transform at the recognizer limit and invalid property reads. One
+cost calculation still passed with its condition reversed. A long
+press with a single slot left distinguishes the recognizer tag from
+the transform program tag. The
+ABI probes also test one-word and two-word output loans, growth before
+event publication and a wide request with a stale reply in memory. The
 supporting modules use a separate sample with both the session and
 browser traces in a native development build. Private checks watch the
 tracker count after takeover of either half of a transform and preserve
-the nonzero target of a cancelled pan. See mutation-survivors.tsv for
-equivalences and oracle/kmutate for results per source site.
+the nonzero target of a cancelled pan. The 14 files yielded 138 refusals and four equivalent survivors in
+142 samples. Two dispatcher guards preserve identical word counts or
+compare against an unreachable odd count. The other two survivors
+round to identical binary64 bits or change an unused color flag. See
+mutation-survivors.tsv for the reasons, including two earlier samples,
+and oracle/kmutate for results per source site.
 
 ## Timing and memory
 
@@ -168,9 +226,9 @@ samples, a velocity estimate, release and drop. After warmup it alternates
 the optimized implementations for eleven pairs of 20,000 iterations,
 checking answer bits and repeating Rust as a control. baseline.json
 contains raw nanoseconds and fractional overheads. The paired median K
-time was 6.55 times Rust, with the middle half between 4.67 and 7.67.
-The repeated Rust median was 16.09% slower than the first Rust run on
-this shared machine. An earlier build measured 4.48 times Rust. The
+time was 4.68 times Rust, with the middle half between 4.45 and 5.03.
+The repeated Rust median was 0.98% faster than the first Rust run on
+this shared machine. An earlier build measured 6.55 times Rust. The
 variation and concurrent compiler load limit comparisons between runs.
 The K tracker rebuilds a record from the chronological ring on each
 call. That copying and the slice boundary are useful measurement targets.
@@ -183,13 +241,25 @@ five property slots even when only one is used.
 
 ## Final run
 
-On compiler 2f0700f0 the complete gate passed. Both targets verified
-425 functions with 2,987 approved and 2,906 residual sites each. All
-nine replay and private tests passed on optimized native, sanitizer
-and Pilot builds. The 1,465 vectors include 142 node, 92 codec, 411
-session and 820 browser calls. The gate refused all 54 semantic edits.
-The separate 142-site kmutate audit had 139 refusals and three equivalent
-survivors. The original 13 tests and the five supplementary tests passed
-through the K adapter. The unchanged web consumer passed 22 assertions.
-The repository gate and the local diff check against the merged base
-also passed. See evidence.json for commands and observed versions.
+On Linux x86-64, a Git archive of f7fe5a841 passed ./check.sh with
+fresh build and compiler caches. All 154 files in the crate had identical
+hashes before and after the run. The reference came from EXACT3_BASE
+pointing to the pinned disposable checkout. A separate ./check.sh k run
+with RUST_TREE, EXACT3_BASE, LASER_CACHE_DIR and CARGO_TARGET_DIR unset
+produced byte-identical native and Wasm binaries. No macOS runner was
+available. evidence.json records the actual pins, commands and results.
+
+On Laser 2f0700f0 both targets verified 427 functions with 3,005 approved
+and 2,911 residual sites each. All 11 K tests passed on optimized native,
+native ASan/UBSan and Pilot. The 1,478 fixed vectors comprise 142 node
+cases, 92 codec cases, 424 session calls and 820 browser calls. The
+session trace compares 37,777 reply words. All 39 browser exports ran
+and the out-of-bounds transition read trapped on both modules.
+
+All six million generated comparisons matched. Of the native inputs,
+651,902 chains, 139,749 transitions and 327,386 gesture programs were
+accepted. All 54 seeded changes failed their semantic check. Disabling
+the session failed 12 original tests, disabling the codec failed five
+and disabling Wasm delegation failed the Rust comparison. All 13 original
+tests and seven extra cases passed through the working K adapter. The
+unchanged web consumer passed one Bun test with 22 expectations.

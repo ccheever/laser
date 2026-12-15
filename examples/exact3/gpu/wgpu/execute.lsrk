@@ -1,0 +1,87 @@
+// Clock result uses a separate presence bit because every u64 is valid.
+// Widen two exact 32-bit pieces before the one rounding addition.
+fn wg_duration(start, end: u64, bits: u32) -> WgDuration:
+	let none=WgDuration(valid: false, nanos: 0)
+	if bits==0 or bits>=2139095040 or end<start: return none
+	let delta=end-start
+	if bits==1065353216: return WgDuration(valid: true, nanos: delta)
+	let high=u32_to_f64(as_u32(delta>>32))*4294967296.0
+	let ticks=high+u32_to_f64(as_u32(delta&4294967295))
+	let rounded=f64_round(ticks*f32_to_f64(f32_from_bits(bits)))
+	if rounded>=18446744073709551616.0: return none
+	if rounded>=9223372036854775808.0:
+		let lo=as_u64(f64_to_i64_sat(rounded-9223372036854775808.0))
+		return WgDuration(valid: true, nanos: lo|9223372036854775808)
+	return WgDuration(valid: true, nanos: as_u64(f64_to_i64_sat(rounded)))
+
+@export_abi
+pub fn wg_ticks(start, end: u64, bits: u32, presence: bool) -> u64:
+	let value=wg_duration(start:, end:, bits:)
+	if not presence: return value.nanos
+	if value.valid: return 1
+	return 0
+
+// Byte indices and lengths come from the host compiler. Reject inconsistent
+// coordinates or split scalar boundaries before computing a scalar column.
+@export_abi
+pub fn wg_position(source: Slice[u8], offset, length, line, column: u32) -> u64:
+	facets fuel
+	if offset>source.len or length>source.len-offset: return 0
+	if base_validate(source)!=as_u64(source.len): return 0
+	let end=offset+length
+	if offset<source.len and (source[offset]&192)==128: return 0
+	if end<source.len and (source[end]&192)==128: return 0
+	var row: u64=1
+	var start: u32=0
+	var col: u64=1
+	for i in 0..<offset:
+		if source[i]==10:
+			row+=1
+			start=i+1
+			col=1
+		else:
+			if (source[i]&192)!=128: col+=1
+	if row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column): return 0
+	return (row<<32)|col
+
+@export_abi
+pub fn wg_excerpt(column, count: u64) -> u64:
+	if column<=81 or count<=160: return 0
+	if column-81<count-160: return column-81
+	return count-160
+
+@export_abi
+pub fn wg_pitch(width, fmt: u32) -> u64:
+	let row=as_u64(width)*as_u64(gd_pixel(fmt))
+	return ((row+255)/256)*256
+
+@export_abi
+pub fn wg_extent(fmt, n: u32) -> u64:
+	return as_u64(gd_rows(fmt:, n:))*as_u64(gd_block(fmt))
+
+@export_abi
+pub fn wg_texture_bytes(fmt, width, height: u32) -> u64:
+	return gd_row(fmt:, n: width)*as_u64(gd_rows(fmt:, n: height))
+
+@export_abi
+pub fn wg_layers(layers: u32) -> u32:
+	if layers==0: return 1
+	return layers
+
+@export_abi
+pub fn wg_array(layers: u32, seed: u8) -> bool:
+	return layers>0 and seed!=2
+
+// Caller lends one mapped image and an output of exactly the reported size.
+@export_abi
+pub fn wg_unpad(mapped: Slice[u8], edit dst: Slice[u8], row, pitch: u32) -> bool:
+	facets fuel
+	if pitch==0 or row>pitch or mapped.len%pitch!=0: return false
+	let rows=mapped.len/pitch
+	if dst.len!=rows*row: return false
+	for y in 0..<rows:
+		let src=y*pitch
+		let target=y*row
+		for x in 0..<row:
+			dst[target+x]=mapped[src+x]
+	return true

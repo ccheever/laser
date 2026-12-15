@@ -226,7 +226,7 @@ pub fn col_point_source(id: u32,name: Slice[u8],put: bool,size: u64,edit dst: Sl
 	let key=col_record_key(id:,name:,named: true,edit dst:)
 	if key==0: return 4
 	if not put: return key
-	if size>CA_MAX_BATCH: return 3
+	if size>SAPI_MAX_BATCH_BYTES: return 3
 	return key
 
 @export_abi

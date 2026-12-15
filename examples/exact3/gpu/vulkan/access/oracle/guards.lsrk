@@ -1,0 +1,9 @@
+pub fn test_gv_access_loans() -> bool:
+	var a: FixedArray[u64, 22]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	return gv_access_enter(edit q: a.as_mut_slice())==2 and gv_access_lower(edit q: b.as_mut_slice())==3
+
+pub fn test_gv_access_capacity() -> bool:
+	var a: FixedArray[u64, 7]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	return gv_access_reserve(edit q: a.as_mut_slice())==4 and gv_access_ticks(edit q: b.as_mut_slice())==2

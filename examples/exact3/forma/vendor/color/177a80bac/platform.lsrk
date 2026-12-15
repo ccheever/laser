@@ -1,0 +1,2 @@
+// AArch64 Rust lowers min/max to the numeric minimum/maximum instructions.
+const COLOR_RIGHT_TIE: bool=false

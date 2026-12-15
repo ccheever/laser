@@ -14,3 +14,5 @@ Hit the end of buffer	End of buffer
 upper=true	upper=false
 if keywords and size==8	if keywords and size==9
 if kind>1 or index.len%2!=0 or data.len%4!=0:	if kind>1 or data.len%4!=0:
+Deserialize (marker:	Deserialize (Marker:
+if flag>1: return 4	if flag>2: return 4

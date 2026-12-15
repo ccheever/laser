@@ -1,2 +1,3 @@
 file	line	was	became	reason
 text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.
+blocks.lsrk	127	reader	true	The private llp_table has a single caller, llp_blocks at line 167, which always passes reader=true from line 146. No application input can alter the flag.

@@ -13,7 +13,7 @@ impl SurfaceSlot {
         ];
         let status =
             crate::k::term_surface_transition(&mut words, op, node, a, b, 2, guarded).unwrap();
-        self.node_id = words[0].checked_sub(1).map(|n| n as u32);
+        self.node_id = words[0].checked_sub(1).map(|n| u32::try_from(n).unwrap());
         self.geometry = SurfaceGeometry {
             cols: words[1] as usize,
             rows: words[2] as usize,
@@ -22,7 +22,7 @@ impl SurfaceSlot {
         };
         self.submitted_gen = words[4];
         self.presented_gen = words[5];
-        self.last_flush_ms = words[6] as u32;
+        self.last_flush_ms = u32::try_from(words[6]).unwrap();
         if words[7] == 0 {
             self.frame = None;
         }

@@ -203,8 +203,8 @@ pub fn hw_reply(edit w: Slice[u64], generation: u32, skipped, fault: bool) -> bo
 	if skipped or fault: w[HW_OWED]=1
 	return skipped or fault
 
-@export_abi
-pub fn hw_save(edit w: Slice[u64], at: u64, commit: bool) -> bool:
+// Internal to capture.
+fn hw_save(edit w: Slice[u64], at: u64, commit: bool) -> bool:
 	if w[HW_SAVED]!=0 and at<w[HW_MARK]: return false
 	if commit:
 		w[HW_SAVED]=1
@@ -215,5 +215,13 @@ pub fn hw_save(edit w: Slice[u64], at: u64, commit: bool) -> bool:
 pub fn hw_custom(edit w: Slice[u64], present: bool, length: u64) -> u32:
 	if not present: return 0
 	if length>65536: return 2
+	if w[HW_CUSTOM]==HW_MAX: return 3
 	w[HW_CUSTOM]+=1
 	return 1
+
+// Maximum representable loan, independent of the native pointer size.
+// A negative result is a refusal before any growth or narrowing.
+@export_abi
+pub fn hw_room(used, extra: u64) -> i64:
+	if used>4294967295 or extra>4294967295-used: return -1
+	return as_i64(used+extra)

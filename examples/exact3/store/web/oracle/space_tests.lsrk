@@ -1,0 +1,211 @@
+fn sw_test_charge(entries: Slice[u8], strict: bool, record, puts, key, start: u64, code: u32, want: u64) -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	if not sw_reservation(edit r: r.as_mut_slice(), begin: true, strict:, deleted: false, key: 0, value: 0): return false
+	let n=entries.len/8
+	for i in 0..<n:
+		let at=i*8
+		let k=entries.read_u32_le(at)
+		let v=entries.read_u32_le(at+4)
+		if not sw_reservation(edit r: r.as_mut_slice(), begin: false, strict:, deleted: v==SW_NONE, key: k, value: v): return false
+	if r[0]!=record or r[1]!=puts or r[2]!=key: return false
+	var end: FixedArray[u64,1]=fixed_new()
+	if sw_reservation_end(r: r.as_slice(), start:, edit end: end.as_mut_slice())!=code: return false
+	return end[0]==want
+
+fn sw_test_map_order(m: Slice[u32], nodes, q: Slice[u64], want: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if want.len<9 or sw_u64_at(b: want, pos: 0)!=q[4] or as_u64(want[8])!=q[3]: return 0
+	var c: FixedArray[u64,35]=fixed_new()
+	var pos: u32=9
+	let count=as_u32(q[3])
+	for j in 0..<count:
+		if pos>want.len or want.len-pos<12: return 0
+		if not sw_map_next(m:, nodes:, edit c: c.as_mut_slice()): return 0
+		if c[1]!=as_u64(want.read_u32_le(pos)) or c[2]!=sw_u64_at(b: want, pos: pos+4): return 0
+		pos+=12
+	if sw_map_next(m:, nodes:, edit c: c.as_mut_slice()): return 0
+	return pos
+
+fn sw_test_map(ops, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,5]=fixed_new()
+	q[0]=1
+	q[1]=71680
+	q[2]=1
+	var m: FixedArray[u32,4]=fixed_new()
+	var nodes: FixedArray[u64,96]=fixed_new()
+	var cap: u32=0
+	var pos: u32=0
+	let n=ops.len/13
+	for i in 0..<n:
+		let at=i*13
+		let id=ops.read_u32_le(at)
+		let size=sw_u64_at(b: ops, pos: at+4)
+		let forget=ops[at+12]!=0
+		let need=sw_quota_retire(edit q: q.as_mut_slice(), edit m: m.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(cap), file: id, length: size, forget:)
+		if need!=0:
+			if need>32: return false
+			cap=need*3
+			if sw_quota_retire(edit q: q.as_mut_slice(), edit m: m.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(cap), file: id, length: size, forget:)!=0: return false
+		let used=sw_test_map_order(m: m.as_slice(), nodes: nodes.as_slice(), q: q.as_slice(), want: want.tail(pos))
+		if used==0: return false
+		pos+=used
+	return pos==want.len
+
+fn sw_test_probes(trace: Slice[u8], edit q: Slice[u64], prior: Slice[u32], old: Slice[u64], edit m: Slice[u32], edit nodes: Slice[u64], refresh: bool) -> u32:
+	facets no_gc, fuel
+	var finished: FixedArray[u32,6]=fixed_new()
+	finished[0]=25
+	finished[1]=12
+	finished[2]=65
+	finished[4]=12
+	finished[5]=SW_NONE
+	var next: FixedArray[u64,5]=fixed_new()
+	if sw_quota_begin(edit q:, edit next: next.as_mut_slice(), stated: true, allowance: 16400, refresh:)!=1: return 2
+	var c: FixedArray[u64,35]=fixed_new()
+	var pos: u32=0
+	while sw_quota_probe(finished: finished.as_slice(), m: prior, nodes: old, refresh:, edit c: c.as_mut_slice()):
+		if pos>trace.len or trace.len-pos<8: return 2
+		if c[1]!=as_u64(trace.read_u32_le(pos)): return 2
+		let n=trace.read_u32_le(pos+4)
+		pos+=8
+		var status: u32=0
+		if n==SW_NONE: status=1
+		if n==4294967294: status=2
+		let op=sw_space_length(status:)
+		if op==2:
+			if pos!=trace.len: return 2
+			return 1
+		if sw_quota_reply(edit m:, edit nodes:, c: c.as_slice(), present: op==1, length: as_u64(n))!=0: return 2
+	if pos!=trace.len or not sw_quota_commit(edit q:, next: next.as_slice(), m:, nodes:): return 2
+	return 0
+
+fn sw_test_quota(trace: Slice[u8], refresh, failed, counted: bool, allowance, n, bytes: u64) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,5]=fixed_new()
+	var prior: FixedArray[u32,4]=fixed_new()
+	var old: FixedArray[u64,48]=fixed_new()
+	var m: FixedArray[u32,4]=fixed_new()
+	var nodes: FixedArray[u64,48]=fixed_new()
+	if refresh:
+		let first=b"\x19\x00\x00\x00\x28\x00\x00\x00\x0c\x00\x00\x00\x0a\x00\x00\x00\x41\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x11\x00\x00\x00\x0c\x00\x00\x00\x0a\x00\x00\x00\xff\xff\xff\xff\x21\x00\x00\x00"
+		if sw_test_probes(trace: first, edit q: q.as_mut_slice(), prior: m.as_slice(), old: nodes.as_slice(), edit m: prior.as_mut_slice(), edit nodes: old.as_mut_slice(), refresh: false)!=0: return false
+	let status=sw_test_probes(trace:, edit q: q.as_mut_slice(), prior: prior.as_slice(), old: old.as_slice(), edit m: m.as_mut_slice(), edit nodes: nodes.as_mut_slice(), refresh:)
+	if status>1 or (status==1)!=failed: return false
+	return (q[2]!=0)==counted and q[1]==allowance and q[3]==n and q[4]==bytes
+
+fn sw_test_space_total(trace: Slice[u8], disk, reclaim: u64) -> bool:
+	facets no_gc, fuel
+	var totals: FixedArray[u64,2]=fixed_new()
+	let n=trace.len/5
+	for i in 0..<n:
+		let at=i*5
+		let size=trace.read_u32_le(at)
+		if sw_space_total(edit totals: totals.as_mut_slice(), reclaimable: trace[at+4]!=0, present: size!=SW_NONE, length: as_u64(size))!=0: return false
+	return totals[0]==disk and totals[1]==reclaim
+
+fn sw_test_admit(initial, newer, retired, actual, log: u64, asked: bool, now, later: u64, holds, waits: bool, code, calls, probes: u32, after, pressure: bool) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,5]=fixed_new()
+	var next: FixedArray[u64,5]=fixed_new()
+	var sums: FixedArray[u64,3]=fixed_new()
+	var need: FixedArray[u64,2]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	var end: FixedArray[u64,1]=fixed_new()
+	if initial!=0:
+		q[0]=1
+		q[1]=initial
+		q[2]=1
+		q[4]=retired
+	if not sw_space_need(sums: sums.as_slice(), end: log, frozen: 0, unit: false, wide: false, edit need: need.as_mut_slice()): return false
+	if sw_space_holds(q: q.as_slice(), now: need[0], more: 8192, waiting: false)!=holds: return false
+	if sw_space_holds(q: q.as_slice(), now:, more: 0, waiting: true)!=waits: return false
+	if not sw_space_status(q: q.as_slice()): return initial==0 and code==0 and after==asked and not pressure
+	if not sw_reservation(edit r: r.as_mut_slice(), begin: true, strict: true, deleted: false, key: 0, value: 0): return false
+	if not sw_reservation(edit r: r.as_mut_slice(), begin: false, strict: true, deleted: false, key: 40, value: 300): return false
+	if sw_reservation_end(r: r.as_slice(), start: log, edit end: end.as_mut_slice())!=0: return false
+	if not sw_space_hold(edit sums: sums.as_mut_slice(), length: 0, data: r[1], key: r[2]): return false
+	let unit=sw_space_unit(puts: r[1], force: false, skip: false)
+	if not sw_space_need(sums: sums.as_slice(), end: end[0], frozen: 0, unit:, wide: false, edit need: need.as_mut_slice()): return false
+	if need[0]!=now or need[1]!=later: return false
+	var state: FixedArray[u32,2]=fixed_new()
+	if asked: state[0]=1
+	var seen: u32=0
+	var lengths: u32=0
+	var pressed: FixedArray[u32,1]=fixed_new()
+	for i in 0..<3:
+		let op=sw_space_fits(q: q.as_slice(), now:, later:, edit state: state.as_mut_slice(), stale_allowance: false, stale_quota: false)
+		if op==1:
+			seen+=1
+			if sw_quota_begin(edit q: q.as_mut_slice(), edit next: next.as_mut_slice(), stated: newer!=0, allowance: newer, refresh: false)!=0: return false
+		if op==2:
+			if retired!=0: lengths+=1
+			q[4]=actual
+		if op==3 or op==4:
+			let status=sw_space_admit(q: q.as_slice(), r: r.as_slice(), log:, frozen: 0, runs: 0, fits: op==3, eager: false, suppress: false, edit pressure: pressed.as_mut_slice())
+			return status==code and (pressed[0]!=0)==pressure and calls==seen and lengths==probes and after==(state[0]!=0)
+	return false
+
+fn sw_test_job(job: Slice[u32], selected: bool) -> u32:
+	if not selected: return SW_NONE
+	return job[0]*8+job[1]
+
+fn sw_test_route(rows, options, levels, limits: Slice[u8], budget, checksum, allowance: u64, pressed, owed: bool, place, flush, merge, routed_flush, routed_merge: u32) -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u64,36]=fixed_new()
+	var o: FixedArray[u64,17]=fixed_new()
+	var q: FixedArray[u64,5]=fixed_new()
+	if allowance!=0:
+		q[0]=1
+		q[1]=allowance
+		q[2]=1
+	let n=rows.len/8
+	if n>36 or options.len!=96: return false
+	for i in 0..<n:
+		r[i]=sw_u64_at(b: rows, pos: i*8)
+	for i in 0..<12:
+		o[i]=sw_u64_at(b: options, pos: i*8)
+	let data=r.as_slice().take(n)
+	let opt=o.as_slice()
+	var share: FixedArray[u64,6]=fixed_new()
+	if not sw_share_cache(budget:, checksum:, runs: data, whole: false, edit limits: share.as_mut_slice()): return false
+	if levels.len!=n/6: return false
+	for j in 0..<levels.len:
+		let at=j*6
+		if sw_level(length: r[at], first: o[0], ratio: o[1])!=as_u32(levels[j]): return false
+		if share[j]!=sw_u64_at(b: limits, pos: j*8): return false
+	if sw_place(runs: data, opt:)!=place: return false
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	let yes=sw_flush_job(runs: data, opt:, q: q.as_slice(), pressed:, edit job: a.as_mut_slice())
+	if sw_test_job(job: a.as_slice(), selected: yes)!=flush: return false
+	let pair=sw_merge_job(runs: data, opt:, q: q.as_slice(), edit job: b.as_mut_slice())
+	if sw_test_job(job: b.as_slice(), selected: pair)!=merge: return false
+	let mask=sw_routed(runs: data, opt:, q: q.as_slice(), pressed:, owed:, edit flush: a.as_mut_slice(), edit merge: b.as_mut_slice())
+	if sw_test_job(job: a.as_slice(), selected: (mask&1)!=0)!=routed_flush: return false
+	return sw_test_job(job: b.as_slice(), selected: (mask&2)!=0)==routed_merge
+
+fn sw_test_inventory(present, runs, needed, retired, finished: Slice[u32], live, frozen: u32, has_frozen: bool, trace: Slice[u8], disk, reclaim: u64) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,4]=fixed_new()
+	var nodes: FixedArray[u64,192]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	var cap: u32=0
+	for i in 0..<64:
+		let need=sw_space_inventory(edit m: m.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(cap), edit state: state.as_mut_slice(), live:, frozen:, has_frozen:, present:, runs:, needed:, retired:, finished:)
+		if need==0: break
+		if need>64: return false
+		cap=need*3
+	if state[0]!=6: return false
+	var c: FixedArray[u64,35]=fixed_new()
+	var totals: FixedArray[u64,2]=fixed_new()
+	let n=trace.len/8
+	for i in 0..<n:
+		let at=i*8
+		if not sw_map_next(m: m.as_slice(), nodes: nodes.as_slice(), edit c: c.as_mut_slice()): return false
+		if c[1]!=as_u64(trace.read_u32_le(at)): return false
+		let size=trace.read_u32_le(at+4)
+		if sw_space_total(edit totals: totals.as_mut_slice(), reclaimable: c[2]!=0, present: size!=SW_NONE, length: as_u64(size))!=0: return false
+	if sw_map_next(m: m.as_slice(), nodes: nodes.as_slice(), edit c: c.as_mut_slice()): return false
+	return totals[0]==disk and totals[1]==reclaim

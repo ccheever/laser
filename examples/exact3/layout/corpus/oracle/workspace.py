@@ -69,8 +69,17 @@ def adapter():
             tests=original[original.index(b'#[cfg(test)]\nmod tests'): ]
             data+=b'\n'+tests
         put(src/file.name,data)
-    for name in ('layout/corpus/src/main.rs','layout/parity/tests/parity.rs'):
+    document=(RUST/'layout/corpus/src/document.rs').read_text()
+    start=document.index('    pub fn html(')
+    end=document.index('\n}',start)
+    document=document[:start]+"""    pub fn html(&self)->String {crate::lc_styles::render(self,false,false)}
+    pub fn browser_html(&self)->String {self.browser_html_as(false)}
+    pub fn browser_html_as(&self,calc:bool)->String {crate::lc_styles::render(self,true,calc)}"""+document[end:]
+    put(src/'document.rs',document.encode())
+    put(src/'lc_styles.rs',Path('styles/oracle/adapter.rs').read_bytes()+b'\n'+Path('styles/oracle/pack.rs').read_bytes())
+    for name in ('layout/corpus/src/main.rs' ,'layout/parity/tests/parity.rs'):
         raw=(RUST/name).read_bytes()
+        if 'corpus' in name: raw+=b'\nmod lc_styles;\n'
         for lib,module in [('corpus','lc'),('measurements','lc_store')]:
             if 'parity' in name and lib=='measurements': continue
             raw+=f'\n#[link(name="{lib}",kind="static")] extern "C" {{}}\n'.encode()
@@ -130,7 +139,9 @@ def process_test(run,root,env):
 def integrate(run):
     root=adapter()
     env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}'}
-    result={}
+    sys.path.insert(0,str(Path('inline/oracle').resolve()))
+    from overlay import attach
+    result={'inline':attach(root)}
     for package in ['parity','corpus']:
         result[package]={'stock':suite(run,package,RUST),
                          'adapter':suite(run,package,root,env)}

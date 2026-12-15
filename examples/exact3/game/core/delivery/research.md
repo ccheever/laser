@@ -34,14 +34,14 @@ Only that rustc process sets RUSTC_BOOTSTRAP=gc_names. Constants remain declarat
 fnv1a. The generic Rust Data implementation materializes validated bytes.
 K handles its shape, length and scalar admission. Arbitrary custom Rust
 decoders, the caller's lifetime Rc, store and confirmation logic remain
-outside the port. No independent review in this lane.
+outside the port. The independent audit later challenged this boundary.
 
-## Differential and negative controls
+## Earlier differential and negative controls on 378c10b8
 
 The recorder links the pinned core crate and compiles the original private
 outbox module alongside it. The small state vectors carry the admitted
 row, expected key, work, lengths, digest and both transferred lists.
-The current replay has 51 tests, including private refusals and retry,
+That replay had 51 tests, including private refusals and retry,
 a loaded maximal ordinal, stable ordering after a nonmonotone load and
 typed error precedence. They passed native -O3, forced ASan/UBSan, Pilot
 and freestanding Wasm. Lean approved 467 of 786 sites on each production
@@ -129,7 +129,7 @@ replayed Rust test rows cover 450. No K reimplementation of the Rust
 tests is counted for these new rows. Independent review remains with
 the coordinator.
 
-## Typed declarations on the current compiler
+## Typed declarations on 378c10b8
 
 Rust's Shape encoding erases sequence and string capacities. With only
 those bytes, an overlong Seq could report an invalid growing count before
@@ -149,7 +149,7 @@ admission. The declaration must describe the payload. Arbitrary custom
 Data hooks with a wire format that disagrees with their declared Shape
 are outside the shape reader's evidence.
 
-## Additional mutation checks
+## Earlier mutation checks on 378c10b8
 
 The 55 targeted faults all failed a runtime test. The six new controls
 remove fixed sequence admission, move the string bound, reject zero-width
@@ -168,19 +168,19 @@ error, zero-width work and capacity requests observable. Another test
 lends nine bytes to the encoder. A rejected match must return immediately
 even when the last literal would fit if written at zero.
 
-The [audit](oracle/sweep.json) covers eleven implementation files in
+The previous sweep covered eleven implementation files in
 delivery and the shared base. Of 397 edits, 383 were refused. The
-[remaining 14](mutation-survivors.tsv) leave behavior unchanged under
+remaining 14 leave behavior unchanged under
 the documented preconditions. The trials ran in batches. After a driver
 exited early, the audit checked each saved result against its current
 source line and compared every survivor with the explanation list.
 No trial has a kmutate timeout. The Wasm runner can reject a mutant
 earlier for exceeding five CPU seconds.
 
-## Apple silicon verification and cue baseline
+## Previous Apple silicon verification and cue baseline
 
 Laser 378c10b8 and the pinned Rust 1.100.1 workspace on Darwin arm64
-produced the [current receipt](evidence.json). The 887 core passes
+produced the receipt at be94b1717. The 887 core passes
 include 74 doctests, with 19 tests ignored in the default run. All 16
 Drift tests passed. A separate example compared runtime naming and
 both public value methods with the data dependency in 27 checks.
@@ -189,7 +189,7 @@ side. Twelve traces matched byte for byte across 149,976 cues, 852
 messages and 316 takes. The remaining three cases have no outbox calls.
 The earlier Linux result used an older compiler.
 
-Repeating the protocol for [seven pairs](oracle/bench.csv) gives
+Repeating the protocol for seven pairs at be94b1717 gave
 medians of 13.51 ms Rust and 14.91 ms K per eight histories. The
 median of the paired changes was +6.05%, with a range of −69.11% to
 +96.58%. The second Rust sample varied from −56.68% to +124.71%
@@ -197,3 +197,89 @@ against the first. Median process peak RSS was 4,656 KiB Rust and
 5,200 KiB K. All counts, digests and order checksums matched. The
 shared host was busy during sampling. The control spread precludes
 a speed conclusion.
+
+## Update 3 audit work
+
+The original port applied a wire schema rule to a typed call. A Rust
+Option can decode None without ever traversing the inner declaration.
+A 65th container therefore has no reason to force refusal. The new
+K declaration builder calls gd_schema_node with a fresh local depth
+per node. It reuses the pending node's cap slot until all its children
+are complete. The payload walker records repetitions in the high half
+of the parent link and uses subtree ends to skip unchosen variants.
+These walks are iterative. They require the caller's existing node
+loan, with no second stack or arbitrary depth bound.
+
+The standalone K vectors first failed at 30, 32, 33 and 34, with both
+depth-64 controls passing. The same four now fail only on restoring
+the obsolete limit. Testing mutations of the new traversal exposed
+a missing multi-field record and enum case. The enum has a second
+empty variant so visiting a sibling after the selected variant is
+observable. All 40 sampled edits to values.lsrk were then refused.
+
+The LZ decoder already validates a complete block on a short loan.
+This made the fix possible without a second implementation of the
+block parser. K chooses a bounded first size and permits the adapter
+to request the full size after GC_BLOCK_FULL. A four-byte header for
+256 MiB reports Invalid at 4 and retains a capacity of 1 MiB. The
+valid, repetitive 1,048,577-byte probe exercises the second pass.
+
+The generated comparison uses a fixed xorshift seed. It builds LZ
+literal and match runs, overlap, extensions, truncations and corrupted
+lengths. It generates two kinds of row lists, optional sources, text,
+payloads, fixed and growing lists, scalar bit patterns and option
+chains. It also compares UTF-8 admission and hashes on arbitrary name
+bytes. The recorded accepted and refused totals include repeated
+grammar cases. The million inputs per mode are separate from the
+129,318 unique digest inputs. These are native Rust differentials.
+The stored small vectors and digest inputs run on all three native
+arms and Wasm. The Garden arena cases are native only.
+
+The list adapter no longer delegates list decoding to Rust. The generic
+Data value projection still calls T::decode. The underlying declaration
+for Vec<()> triggers a Rust debug assertion even on empty input. The
+adapter explicitly supplies the missing declaration and K checks both
+the count and progress condition. This special case does not solve
+arbitrary custom declarations. The audit response records why Outbox
+remains partial.
+
+## Update 3 measurements on Apple silicon
+
+The Darwin arm64 run used Laser 2f0700f0 and rustc 1.100.1. Lean
+approved 498 of 831 sites for the production join on each target,
+leaving 333 runtime checks. The final replay join has 739 of 1,133
+approved and 394 residual. All 59 delivery and 24 base tests passed
+optimized native, forced ASan/UBSan and Pilot. The 59 delivery tests
+and 19 portable base tests passed Wasm. The Rust-free production and
+171-source aggregate builds both passed on native64 and Wasm.
+
+The [raw pairs](oracle/bench.csv) again use eight fresh histories of
+8,000 cues per timed sample. K now returns individual row projections
+to the adapter. Counts, digest and checksum matched in every pair.
+Median process peak RSS was 4,624 KiB Rust and 4,528 KiB K. Median
+elapsed time was 11.06 ms Rust and 6.63 ms K. The median paired change
+was −38.83%, with a range of −60.70% to −13.64%. Repeating Rust in
+the same pair gave changes from −41.55% to +88.19%. Another verification
+was active on the shared machine. This is a workload baseline only.
+
+The first clean adapter run registered an extra public free function
+named gc_delivery_entries. Two hier::reads inventory tests failed with
+557 passes, 2 failures and 17 ignored in the suite binary. The private
+operations needed by the bypass test now become accessible only during
+a separate example build, after the ordinary and traced fixtures.
+The example runner saves and restores its three source files in a
+finally block. The original Rust tests and their API expectations
+remain unchanged.
+
+The final [receipt](evidence.json) records the current compiler,
+toolchain and hashes. The integrated run passed 887 core tests
+including 74 doctests, with 19 ignored, and all 16 Drift tests.
+Both builds passed 15 assigned fixtures when the ignored measurement
+was enabled. Twelve traces matched across 149,976 cues, 852 messages
+and 316 takes. The two Garden cases and the pre-emission capability
+refusal have no outbox trace. The example made 41 public comparisons
+and detected every one of 24 suppressed K calls. A second run from
+an exported core tree, resumed at the adapter after isolating the
+probe, produced the same production join hash, generated counts,
+vectors, digest inputs and integration results. The final run also
+included the additional enum and clock tests.

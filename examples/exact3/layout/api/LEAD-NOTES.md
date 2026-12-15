@@ -454,3 +454,104 @@ The directory retains nothing on a declined offer. Use la_session_overlay
 for sorted child insertion and la_session_forget for removal. Both
 check the full generation. Give replacement or removal a free retired
 overlay slot and drain it before consuming another displaced set.
+
+## Integration at aa1a78cb3
+
+### tree, jobs and txn
+
+Accepted the session handoff request in tree/NOTES.md. Keep the existing
+shared types. The lead will supply the session binding for the tree
+journal. Keep the session, generation, tree identity, active slot, full
+node key and owned snapshot token together. Resolve them before any
+write, capture, restore or discard. Snapshot both payload and leaf
+before publishing the entry. Return the old contribution before the
+leaf, then restore the row and drain the ancestor walk. Keep the entry
+until the walk finishes. Commit and cancellation consume the saved
+payloads once. The existing tree owner, txn journal and observation
+journal remain authoritative. No group should introduce another copy.
+The Rust callback that lends all of those owners remains open.
+
+The isolated work cursor requested by txn is in work.lsrk. See
+“Resuming isolated work” in the README. Keep the host solver attached to
+the ticket through suspension. For the new report path, the lead will
+also recognize fresh txn/evidence.json under CARGO_TARGET_DIR.
+
+### graph, scene and text
+
+No shared changes needed. Keep the independent seven-word calculation
+row and tree import in graph. The production join already orders lists
+before graph. Preserve the scene vacancy sentinel and the single take
+of the kept receipt. Scene's interim loan is eleven words. The new text
+and scene error priorities apply to their borrowers.
+
+### tree and txn field journal
+
+Use journal.lsrk after work.lsrk. See the README for the binding and
+reply codes. The new la_session_tree_capture saves the leaf plus the
+existing txn field record. la_session_tree_text updates a live node
+under that token. la_session_tree_finish borrows t.end and t.walk
+and consumes one record. An ancestor yield preserves the token but
+the leaf has already transferred. Process the leaf reply once.
+The caller still provides the loans, typed leaf clone and dispatch
+to the other journal kinds. Keep the Rust provider visible in coverage.
+
+## Tree count in the 9518a8f8a full run
+
+### tree
+
+At compiler 2f0700f0 the full check of 9518a8f8a failed in
+tree/oracle/limits.py after the 149 tests, 23 mutations, 112
+adapted layout tests and 67 Flex tests passed.
+
+```
+File "tree/oracle/limits.py", line 16, in <module>
+    assert result["ok"] and result["passed"]==6 and len(result["arms"])==3
+AssertionError
+```
+
+The generated limits.lsrk has seven tests including the new
+test_la_txn_restore_guard. Replaying that exact file gave 7/7
+passes on the three arms. Keep the dynamic transaction count
+and required guard from aa1a78cb3. That version's isolated limits
+check reported 10/10 on the three arms. No further edit requested.
+The earlier full run keeps its failure.
+
+## Jobs, txn and observe on root replacement
+
+The lead join now ends with roots.lsrk. Pass the live directory entry
+and optional legacy handle separately. The boundary retains a validated
+answer during the diff. Publish after consuming patches and saving the
+root, single-root legacy value and observation. See the README for
+rollback order. The provider selects directory entries and schedules
+solver callbacks and the patch walk. Keep these out of the saved
+fragment count. No shared type or group manifest changes are needed.
+
+## Jobs and text at the 12:47 UTC integration
+
+No upstream changes since aa1a78cb3. The lead supplies the pending
+payload directory and deferred check queue in shaping.lsrk. Keep the
+jobs table, original ticket, frame shaping span and full tree identity.
+The README describes the separate lifetimes of pending slots and
+runs, growth, immediate errors, delayed validation and retirement.
+Job polling still selects the check and the provider still lends the
+immutable input, glyphs and cache. No changes to shared.lsrk.
+
+## Leaf in the 9518a8f8a full run
+
+The K tests passed 35/35 and Wasm matched 1,012 vectors. The adapted
+cargo test --offline --locked --release -p exact-layout -- --include-ignored
+then failed in generated layout/api/src/leaf.rs at line 384.
+
+```
+let d = call(&self.leaf_post_input(node, at, epoch, source.as_ref(), true, local));
+error[E0425]: cannot find value `node` in this scope
+error[E0425]: cannot find value `at` in this scope
+error[E0425]: cannot find value `epoch` in this scope
+error[E0425]: cannot find value `source` in this scope
+error[E0425]: cannot find value `local` in this scope
+error[E0599]: no method named `leaf_post_input` found for mutable reference `&mut MeasuredLeaves` in the current scope
+```
+
+Keep 9b3ebe30b. It removes the stray post call from clear_saved in
+leaf/oracle/adapter/table.rs. No further source change requested.
+The earlier run retains its failure.

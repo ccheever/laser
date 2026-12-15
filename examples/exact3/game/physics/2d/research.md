@@ -11,10 +11,10 @@ of the executable. This does not isolate per-arm stack cost. A standalone
 comparison cannot qualify the engine for replacement.
 
 The snapshot in vendor/game contains unmodified implementation K sources
-of core, math, data, collide, spatial and physics/core. oracle/join.py
+of core, math, data, collide, spatial, physics/core and physics/sources. oracle/join.py
 selects transitive declarations because the vector and quaternion types
 have floating fields and cannot use the integer-only import protocol.
-No physics/sources tree was available. No local replacement yet.
+The initial validation slice predated the physics/sources snapshot.
 LLP 0041.004 motivates fixed-width indices and charges. The binary32
 operations follow examples/game via the published game/math port.
 Do not infer the correctness of ABI conversion or behavior from Lean
@@ -91,3 +91,141 @@ registered saved columns and hierarchy dispatch still require Rust.
 The snapshot is vendored unchanged. This crate uses no local substitute
 for a missing producer implementation. The two ordinals for a segment
 come directly from its receipt. RG_FACE comes from the collide port.
+
+## Scheduling, read and validation results
+
+The K scheduler borrows the body's dynamic flags and a compact twelve-word
+description of each row, joins the dynamic endpoints of contacts and
+flights, and flattens the island forest. A dense bucket range and enough
+credit permit counting. Otherwise the row descriptors merge in comparison
+order. Joint identity and the original row index break ties. The grouped
+pass calls the unchanged physics-core K colour implementation. A joint
+can be emitted before a pending partial pack. Each new batch closes the
+pack. The 96 scheduling cases compare every root, every ordered index,
+all group words, the scratch charge and the visit counter. The full adapter
+still allocates the transport and iterates and scatters in Rust. Direct
+unit calls of the old order helper can still execute Rust.
+
+The column probe takes the nested reserved-byte inputs from the earlier
+shared fixture and compiles the original validation span with world
+lookups replaced by parameters. It also exercises missing and parented
+transforms, nonfinite values, invalid kinds, inactive and moving targets,
+NO_SLEEP and zero mass. K now agrees on the invalid reserved byte pair
+even at the failing earlier-tree assertion. The adapter preserves the
+stock error and does not change the archived row.
+
+The final differential across 67 operations has 1,545 answers. Each
+matched in native optimized, forced-check sanitizer, Pilot and Wasm.
+Lean approved 836 of 1,062 sites per target. The remaining 226 retain
+checks. Rust's reach scaling uses platform log2. The differential uses
+libm::log2f and the corresponding game/math implementation. Of 262
+finite positive inputs, 5 platform results differed by one ULP on the
+recorded Linux host. The powers of two used by mass scaling are exact.
+The private snippets for pair flags, observations, cardinality, impulse
+transfer and anchors model expressions taken from the production loops.
+These have less independence than the direct Rust method probes. None
+of these vectors covers a complete, persistent World transaction.
+
+All 92 hand-seeded changes gave different observable results. The
+independent kmutate sample uses seed 1 with at most four changes per
+file. It is a sample. In particular, ccd.lsrk contains no operator that
+the tool selects. Explicit carrier and displacement seeds still exercise
+that file. An additional near-horizontal endpoint witness at the cone
+tolerance caught the strict inequality mutation in sweep.lsrk. An idle
+lane, an unpaired row with a nonzero cross term and an independent second
+gap caught three solver mutations. The equal-time assignment is explained
+in mutation-survivors.tsv. The samples leave many failure combinations
+unaudited.
+
+## Measured scope
+
+The first run's median durations for 200,000 calls were 16.574 ms Rust,
+18.287 ms K and 17.184 ms Rust repeat. Peak RSS was 12,120 KiB combined.
+In the [later run](oracle/bench.txt) the respective medians were 8.589,
+9.094 and 8.591 ms with peak RSS 12,088 KiB. Both use nine pairs. See
+[the initial run](oracle/bench-initial.txt) for the earlier raw samples.
+Host load varied significantly. Only shape validation is timed and the
+measurement excludes the adapter's short-lived arrays. No whole-step
+performance or memory conclusion follows.
+
+## Integration and failure interpretation
+
+The default stock physics suite gave 305 passes, one failure and 119
+ignored. The 20 dependent Wharf cases passed. The initial 61-operation
+bridge had the same case names, outcomes and normalized assertion text.
+The additional 46-case runs used K contact construction and then also K
+scheduling. They included ignored cases. Each had 45 passes and the same
+failure as the reference. A later run of seven integration files used all
+67 operations, with 50 passes, the original earlier_rows failure and one
+ignored fixture printer. Counts overlap across these runs.
+
+- earlier_rows.rs line 48 gets Invalid("reserved_body_flags") for the
+  first [0, 1] row. The fixture begins 857c737db5c9ef56. The stock pin
+  rejects both nonzero reserved bytes in Body::read.
+- tests/unit/corpus/scenes.rs line 466 expects a panic for three
+  iterations and a limit of two. The helper computes 2 * 1 + 1 and
+  accepts three. The ignored control fails without calling the tier.
+
+Both raw failures are retained in evidence.json. Only process IDs and
+scratch path prefixes are normalized in the comparisons. No tests or
+fixtures were changed. The stock failure and missing generic world and
+source ownership preclude a whole-crate rung 3 claim.
+
+## Combined adapter and per-case observations
+
+With all 67 operations linked, the default physics run again gave 305
+passes, one failure and 119 ignored across 22 binaries including doc
+tests. All 20 Wharf cases passed across eight binaries. The case lists,
+results and assertion text matched the reference on both suites. Cargo
+used the original test sources. The scratch copy bypassed only the
+production operations identified in the ledger.
+
+A separate build marked the first successful return through each planar
+binding per thread. Rust captures worker output with the test that
+launched the worker. Reading those capture blocks also counts the
+unnamed workers in the continuation tests. The ordinary Cargo builds
+have no such instrumentation. Among 279 cases in the diagnostic, 249
+called K. Of 67 exports, the diagnostic observed 64. It did not see
+standalone calls of speed, apply or wide_bytes. Each has differential
+vectors and a hand fault. The 279 cases overlap the default and extra
+runs. A failed case can still appear in the call log.
+
+The generator-only rolling disc omission case in swept_rest.rs has no
+K call. Its nine sibling cases reached K, as did all nine cases in the
+separate shared module. The saved-layout controls and several producer
+controls similarly run without any planar call. They receive no file
+credit. For the long stacks and shared sequence suites the
+ledger uses the native results and source call paths. They are outside
+the diagnostic. Only the direct cases of each file count for that row.
+
+## Sweeps and additional controls
+
+The bare ignored library run on each arm had 91 successes and seven
+failures. The clamp test above accounts for one. The other six unwrap
+SWEEP_CASES without a default, which produced NotPresent. Other cases
+returned successfully without running their generated inputs. An initial
+attempt to set one selection for all families (0..8192) exceeded three
+domains. The incident product indexed 8184 of 8184, parallel corridors
+indexed 3 of 3 speeds and successive carriers indexed 2 of 2 spins.
+
+The corrected runner reads physics/core/tests/sweep/families.csv from
+the pin. It selects the full index range per family and checks the ten
+seeded family sizes against tests/unit/tunnels.rs. It runs the 1,087
+grid IDs with both 1 and 64 divisions. The 47,192 product, 23 cross
+and 8,720 seeded IDs run at one division. This is 57,022 family and ID
+pairs and 58,109 runs before capture repeats. Both binaries passed all
+66 invocations. The normalized test logs matched. None emitted product-law
+lines. The first and last cases of each of the ten tunnel families were
+also captured. All 20 geometry files and 20 binary flight traces have
+equal SHA-256 on both arms. This compares Rust test results and sampled
+trajectories. It does not rerun the separate C++ sweep adjudicator.
+
+Ten ignored cases in durable_save, save_layout, source_ground, sweep and
+swept_rest all passed. Of four additional drawn tests, the saved cases
+reader and seed zero passed. Two awaited controls failed identically.
+Rust physics/awaited.toml documents both. The chain-end crossing in
+physics/core/tests/drawn/kept.rs line 670 finds no verdict. The speed in
+the warm start control at line 449 rises from 0.0000000105355866253376
+to 284057.25. The drawn, ignored unit and default failure outputs are in
+evidence.json. Unmodified release allocation and timing tests had nine
+passes per arm. Their counts overlap the default suite.

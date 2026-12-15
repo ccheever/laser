@@ -19,22 +19,35 @@ external codecs and game engine, hosts callbacks, threads and filesystem
 operations, and supplies Wasm addresses. A K return in a test confirms
 that the test exercised K. It does not transfer ownership of every method.
 
-## Seven audit steps
+## Independent audit response
 
-1. **Pins.** The full check used Laser 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1 (20ddd0171 2026-11-25). Both Lean targets approved 1,251 sites and retained 528 checks. The two historical silent findings were false alarms. The unused stale Data copy was refreshed. The typed float audit passed.
-2. **Clean checkout.** The check reads Cargo artifact messages and writes under supplied build roots. A git archive of c4c4d7709 passed on macOS arm64, including whitespace in the paths. The before and after manifests matched across 22,122 files. Linux x86-64 remains untested here.
-3. **Source-only build.** With RUST_TREE and R unset, the archive built both native64 and wasm32 from the committed K join. All 173 vendor files matched the upstream copies at d45a2a5d3.
-4. **Runtime.** A separate instrumented control entered all 133 scenario bodies. The integrated suites returned through 91 distinct scenario bindings and four playtest bindings. CLI processes returned through 17 bindings. Both counter versions ran on Wasm.
-5. **Coverage.** All 25 paths have a single coverage row. The nine test files are replayed. The evidence records the actual tool versions, source and vector hashes, commands and per-test returns.
-6. **Refusals.** All 713 Rust records in 46 batches and 51 private tests passed on optimized native, ASan/UBSan, Pilot and standalone Wasm. They cover competing drive errors, capacity and tick limits, cleanup and signed zero. NaNs compare by class. All 38 manual controls passed and all 162 substitutions failed a named test.
-7. **Faults.** Across 17 files kmutate refused 614 of 627 changes with zero timeouts. The 13 equivalent changes have individual reasons in mutation-survivors.tsv. The complete rows account for 461 refusals in 467 changes. The full sweep control passed 104 tests on each of four paths.
+The previous audit refuted the submission. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+pairs F1 through F5 with the changes and regressions. The new checks ran
+on macOS arm64. The coordinator's independent rerun remains pending.
 
-The first sweep stopped at the survivor check with six unexpected
-results and one stale explanation. After the new tests, all six
-affected joins were reseeded. The full control and all 17 result
-tables passed validation. See research.md for the exact diagnostic.
-The separate manual mutation suite requires a named failing test.
-The kmutate total also includes builds refused by the compiler.
+* Laser 2f0700f0c59dbe568fb89bcc0548a577065dcede and rustc 1.100.1 (20ddd0171 2026-11-25) ran
+  against Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Both Lean targets approved
+  1,361 sites and retained 545 runtime checks. The local snapshot at
+  aa1a78cb3 matched all 255 vendored files.
+* A fresh archive of 0a9b32d97 passed the source-only build with RUST_TREE
+  and R unset, the default check and the benchmark in paths with spaces.
+  The before and after SHA-256 manifests matched across 30,305 files.
+  All outputs used separate build roots.
+* The default check matched 713 vectors in 46 batches and ran 60 private
+  cases. All 106 passed on optimized native, ASan/UBSan, Pilot and Wasm.
+  It compared 4,105 float displays, one million drives through both
+  decoder paths, one million history names and one million command lines.
+* The native control reached all 141 bodies and rejected all 141 single
+  early returns. The adapter rejected stock-only fallback, 92 native
+  test bypasses, 17 CLI bypasses and a Wasm counter bypass. Playtest
+  reached four bindings. All 40 manual controls passed. Each of the
+  173 mutations failed a named test, including M1, M3 and M6.
+* Across 17 files kmutate refused 612 of 627 faults with zero timeouts.
+  [Survivor notes](mutation-survivors.tsv) explain the 15 equivalent changes.
+  The complete rows account for 459 refusals in 467 changes. The
+  118-test sweep control passed on all four paths. The kmutate counts
+  include faults refused at build time. See research.md for the initial
+  failures and the joins retested after adding controls.
 
 ## Integration checks
 
@@ -66,13 +79,12 @@ diagnostics. These estimates charge each mixed range in full.
 
 ## Performance and verification
 
-Ten alternating history-600k pairs produced equal checksums. K took
-6.374–7.591 ms and Rust 0.531–0.649 ms. Combined peak RSS was 2,146,304
-bytes. K was slower in this parser workload, which includes the ABI
-and UTF-8 checks. This is not a whole-scenario measurement.
+Ten alternating history-600k pairs had equal checksums. K took
+8.752–11.127 ms and Rust 0.611–1.126 ms. Combined peak RSS was 2,146,304
+bytes. The K parser was slower. Its measurement includes ABI and UTF-8
+checks. The benchmark covers history parsing alone.
 
-The Exact3 reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. See README.md for
-commands and research.md for failures and fixes. The private overlay
-emitted 14 unused import and mutability warnings. The repository check
-passed its 22 budget regression tests, issue check and LLP verification.
-No compiler changes or push were made.
+The repository check passed all 22 budget tests, issue format and LLP
+verification. The private Rust overlay emitted nine warnings. See [research.md](research.md)
+for earlier failures and the audit reruns. The compiler was unchanged.
+No push was made.

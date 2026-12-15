@@ -1,0 +1,80 @@
+"""Small alternate schema inputs run through the unchanged build executable."""
+import json
+import re
+import subprocess
+from matrix import array
+
+
+def harvest(build, work, env):
+    root = work / "fixture"
+    for sub in ("plan/tables", "scene/tables", "engine/core-plan"):
+        (root / sub).mkdir(parents=True, exist_ok=True)
+    plan = dict(formatVersion=7, header=[dict(name="title", codec="string"),
+                                       dict(name="owner", codec="opt:row")],
+                tables=[dict(name="modules", fields=[dict(name="sync", codec="str")]),
+                        dict(name="slots", paginated_extension=True,
+                             fields=[dict(name="late", codec="bool"),
+                                     dict(name="mode", codec="enum:test")]),
+                        dict(name="timers", fields=[dict(name="gate", codec="code"),
+                                                    dict(name="wait", codec="u8")])])
+    scene = dict(vector_version=7, kinds=[], vector_kinds=[], tables=[dict(name="Heading", fields=[["level", "u32", [2, 8]]])],
+                 states=[dict(name="valued"), dict(name="visible", prop="disabled", word="false")],
+                 field_traits=dict(keyboard=[[" a\tb  c ", "native"]]),
+                 roles=[dict(name="image", feature="images", aliases=["img"]),
+                        dict(name="list", aliases=["items", "é"])])
+    plan_path = root / "plan/tables/format.json"
+    scene_path = root / "scene/tables/scene.json"
+    dump = lambda x: json.dumps(x, separators=(",", ":"))
+    plan_path.write_text(dump(plan))
+    scene_path.write_text(dump(scene))
+    results = []
+    for mask in [0, 1, 8, 17]:
+        opts = ["NATIVE", "SCENE_ADMISSION", "CANVAS_FIELD_EVENTS", "CANVAS_IMAGES", "VECTORS"]
+        flags = {"CARGO_CFG_EXACT_"+k:"1" for i,k in enumerate(opts) if mask & (1<<i)}
+        subprocess.run([build], cwd=root/"engine/core-plan", env=env|flags|{"OUT_DIR":str(root)},
+                       stdout=subprocess.DEVNULL, check=True)
+        rs = (root/"catalog.rs").read_text()
+        if mask == 0:
+            names = re.findall(r'visit\("([^"]+)"', rs)
+            headers = [n for n in names if n.startswith("header.")]
+            features = [n for n in names if not n.startswith("header.")]
+            sections = re.findall(r'\("((?:table|pool)\.\w+)", p\.',rs)
+            results.append([1,mask,dump(plan),[[11,sections],[12,headers],[13,features]],
+                            sections.index(array(rs,"PAGE_TABLES")[0])])
+        bounds = re.search(r'HEADING_LEVEL: \[u32; 2\] = \[(\d+),\s*(\d+)\]',rs)
+        states = array(rs,"STATES")
+        roles = array(rs,"ROLES")
+        keys = array(rs,"KEYBOARDS") if mask & 1 else []
+        results.append([2,mask,dump(scene),[[3,[r[0] for r in roles]],[4,[r[2] for r in states]],[5,keys]],
+                        [int(bounds[1]),int(bounds[2]),int(re.search(r'VALUED: u32 = (\d+)',rs)[1]),
+                         states[0][0],states[0][1],*[r[1] for r in roles]]])
+    return "".join("schema\t"+dump(r)+"\n" for r in results)
+
+
+def replay(row, index, literal):
+    request,mask,doc,groups,extra = json.loads(row)
+    src = literal(doc.encode())
+    code=f"""
+@export_abi
+pub fn test_cp_catalogue_schema_{index}() -> u32:
+	var t: FixedArray[u32,512]=fixed_new()
+	var p: FixedArray[u8,512]=fixed_new()
+	var m: FixedArray[u32,128]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	let status=cp_catalogue_generate(request: {request},flags: {mask},src: {src},edit tree: t.as_mut_slice(),edit pool: p.as_mut_slice(),edit meta: m.as_mut_slice(),edit dst: d.as_mut_slice())
+	if status!=0: return 100+status
+"""
+    n = sum(len(names) for _,names in groups)+(2 if request==2 else 0)
+    code+=f"\tif m[0]!={n}: return 1\n"
+    check=1
+    for group,names in groups:
+        for i,name in enumerate(names):
+            check+=1
+            code+=f"\tif not cp_catalogue_test_word(m: m.as_slice(),d: d.as_slice(),group: {group},ordinal: {i},word: {literal(name.encode())}): return {check}\n"
+    if request==1:
+        code+=f"\tif cp_catalogue_test_data(m: m.as_slice(),group: 11,ordinal: {extra},field: 4)!=1: return 70\n"
+    else:
+        for i,val in enumerate(extra):
+            group,ordinal,field=[(16,0,3),(16,0,4),(17,0,3),(4,0,3),(4,0,4)][i] if i<5 else (3,i-5,3)
+            code+=f"\tif cp_catalogue_test_data(m: m.as_slice(),group: {group},ordinal: {ordinal},field: {field})!={val}: return {70+i}\n"
+    return code+"\treturn 0\n"

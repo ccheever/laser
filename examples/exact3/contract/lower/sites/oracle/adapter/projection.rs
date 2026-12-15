@@ -19,7 +19,7 @@ pub(crate) fn bindings(rows: &[BindingsRow], origins: &[Origin]) -> Vec<u32> {
                 Origin::State { .. } => (3, None),
                 Origin::Folded { .. } => (4, None),
             };
-            let next = ids.len() as u32;
+            let next = u32::try_from(ids.len()).expect("projection exceeds u32");
             let id = written.map_or(ABSENT, |v| *ids.entry(v.span).or_insert(next));
             [
                 b.kind as u32,
@@ -66,7 +66,7 @@ impl Shape {
         let mut spans = vec![];
         let mut bits = [0; 2];
         let mut id = |s: Span| {
-            let i = spans.len() as u32;
+            let i = u32::try_from(spans.len()).expect("projection exceeds u32");
             spans.push(s);
             i
         };

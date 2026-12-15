@@ -1,6 +1,6 @@
 # Grid integration
 
-The initial published assignments apply. Geometry and place belong to
+The initial published assignments apply. Geometry, place, lanes and support belong to
 the lead. Tracks and sizing have handed off their work. Position remains its
 own group. See PLAN.md for the shared layout and call conventions.
 
@@ -351,3 +351,74 @@ All 65 grid tests and 192 enabled block tests passed together. No
 source edits were needed in staffed directories. The handoff checks
 now also cover the full sizing trace, live pool state and release order.
 The next fetch was already current at 9a723f226. No requests are pending.
+
+## Grid lanes at 2f0700f0
+
+The 04:02 Pacific merge still points to 9a723f226. The notes in place,
+tracks and sizing request no new declarations. The original schema is
+unchanged. The lanes group is ready for lane_updates. Keep the Rust
+incremental module in place until its own comparison passes.
+
+* Import GdPair, GdLanesFrame and GdLanePick. Join lanes/SOURCES after
+  geometry and place. The frame uses the existing GdRank heap.
+* gd_resolve_lane_span accepts a GdPair and a count. For gd_pick_lane,
+  pass a zero code for auto and one plus the start for an explicit lane.
+  Supply a nonempty depth slice and an equally long byte occupancy slice.
+  A nonzero byte means the lane already holds an item.
+* gd_has_item_bit and gd_set_item_bit use a 64-bit mask. gd_span_extent
+  takes the first and last track origins and the last base. The grid
+  owner records checkpoints before item 0 and each group of 32.
+* The owner owns scheduling and consumption of replies. The frame
+  adapter submits one dispatch per budget unit and destroys a refused
+  owner before reuse. No host reference crosses a K suspension.
+
+The [handoff check](oracle/handoffs.json) passed the 65 grid and 192
+enabled block tests with all eight replacement modules. The ignored
+incremental test still fails on the same seed in both arms.
+
+## Merge aa1a78cb3
+
+### sizing
+
+The merge at 04:21 Pacific brought updated sizing checks and evidence.
+It changes the number of mutation workers from two to three and supplies
+the Wasm linker stack size in a single argument. All 64 bounded traces
+passed in a separate invocation of the updated target function on this
+macOS arm64 host. The production K, adapter, assignment and shared types
+are unchanged. The sizing report's separate 240-fault study uses
+378c10b8. It stays separate from the lead's sample on 2f0700f0.
+
+### geometry
+
+The silent-call issue still refers to an older draft. The current
+item.lsrk has none of the named unresolved helpers. The lead retains
+the bounded natural-height experiment alongside the production results.
+The frozen record fields and layouts still apply to every writer.
+There were no new schema requests in place, tracks or sizing.
+
+## Merge check at 04:41 Pacific
+
+The integration branch remains at aa1a78cb3. No shared declaration
+change was requested by place, tracks or sizing. The lead reserved
+lane_updates in 20fb0b7ac after confirming it had no directory upstream.
+It and patch each supply two open groups. The existing lanes and
+support handoffs are ready for incremental updates.
+
+## Merge check at 05:01 Pacific
+
+The integration branch is still aa1a78cb3. Place, tracks and sizing
+requested no shared type changes. The lead's lane_updates adapter now
+replaces the complete Rust incremental module. Simple and frame can
+use it after lanes and support. The frozen schema is unchanged.
+
+### lane_updates
+
+Ask gd_update_route for the first mode. Send command zero to
+gd_update_step with a fresh 240-word loan. Keep it private until
+publication or refusal. The [command list](lane_updates/README.md)
+names the API calls. End the parent fragment read loan before calling
+clone_prefix. Check record identity before reading the previous space.
+Record both observation lengths before a trial and restore both if K
+declines it. The replacement passed the 65 grid and 192 enabled block
+tests. The separately ignored incremental block case still fails at
+uncached seed 1 in both arms.

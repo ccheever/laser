@@ -1,7 +1,7 @@
 # exact-core-plan in Laser K
 
 This is an experimental interface inventory for Exact3 fa6a2bcc. See
-[coverage.csv](coverage.csv) for what actually runs, [PLAN.md](PLAN.md)
+[the report](REPORT.md) for what runs, [PLAN.md](PLAN.md)
 for store lifetimes and [GROUPS.tsv](GROUPS.tsv) for writer assignments.
 The table specifies destinations, including unported items. The definition
 row also covers unchanged re-exports. Aliases name the defining item.
@@ -18,9 +18,10 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead owns index and session. The aggregate includes landed group
-rows and preserves each writer's claim. The lead checks the original
-paths against the pinned files. The brief reports 57,513 lines by
+The lead owns index and session. The [root ledger](coverage.csv) covers
+index. Each other landed group has its own ledger. With RUST_TREE set,
+run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
+each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
 57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
 
@@ -43,6 +44,12 @@ only the local K sources and the Python join. For differential checks
 and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
+
+Use `./check.sh replay` for a fresh Rust harvest and comparison on
+both lead owners. The index and session runs write replay-evidence.json
+in the root and session directories. Each includes the portable subset.
+This focused command excludes mutations, collaborator checks and the
+Rust integration runs. The default check still runs them all.
 
 Use `./check.sh joined` for the shared record experiment and the
 combined library alone. The default `./check.sh` runs the lead index,
@@ -87,9 +94,9 @@ clears the pending table.
 
 `index/owner.lsrk` exports CpSizeIndex. One host session slot creates,
 owns and releases all nodes, key bytes, generations, journal preimages and
-segment storage. Send operation 0 once before use. The joined implementation
-has the same entry point, cp_index_message, for K callers with private
-storage. See oracle/trace.py for source order. The names in the public
+segment storage, plus a pool of sparse preview trees. Send operation 0 once before use. The joined implementation
+uses cp_index_message for K callers with private storage and
+cp_index_host for callers sharing a preview pool. See oracle/trace.py for source order. The names in the public
 inventory are the logical operations. Use the entries below to invoke them.
 The owner dispatches `send(op, key, ends, edit msg)`. The first nine u64
 words of msg transport arguments and results, with raw f64 bits, 0xffffffff
@@ -117,6 +124,9 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 33–35 | window_led, indexed segment of last window, raw tree projection |
 | 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
 | 42 | replace_keys_indexed with key bytes and explicit position pairs |
+| 43–46 | open a preview, set a row height, read its raw total, release it |
+| 47–49 | padding and gap fields, shared key presence, denoised height |
+| 50 | current sum-tree visits and successful membership rebuilds |
 | format_error | required byte count, write IndexError text only when space suffices |
 
 The window shorthand supplies the viewport as both leads to operation
@@ -135,9 +145,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,312 lines and the index Rust adapter has 357. The
-session oracle has 1,993 lines and its adapter has 384 lines of Rust
-and 192 lines of Python. Shell launchers are separate. These counts
+root oracle has 3,088 lines and the index Rust adapter has 545. The
+session oracle has 2,421 lines and its adapter has 489 lines of Rust
+and 255 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -853,13 +863,13 @@ earn no source coverage.
 | `Session::journal` | `CpSession.send` 10 | session |
 | `Session::open_modals` | `CpSession.send` 8 | session |
 | `Session::commands` | `CpSession.send` 13 | session |
-| `Session::drain_commands` | `CpSession.send` 12 mode 0, then 14 | session |
-| `Session::drain_matching_commands` | `CpSession.send` 29 with predicate answers, then 14 | session |
-| `Session::drain_command_overloads` | `CpSession.send` 29 with predicate answers, then 14 | session |
-| `Session::restore_commands` | `CpSession.send` 11 per command in reverse order | session |
-| `Session::drain_named_commands` | `CpSession.send` 12 mode 1, then 14 | session |
-| `Session::set_validate_dialog_commands` | `cp_session_set_validate_dialog_commands` | session |
-| `Session::take_did_reset` | `cp_session_take_did_reset` | session |
+| `Session::drain_commands` | `CpSession.send` 12 or 48 mode 0, then 14 | session |
+| `Session::drain_matching_commands` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
+| `Session::drain_command_overloads` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
+| `Session::restore_commands` | `CpSession.send` 47 mode 0, or 11 per command in reverse order | session |
+| `Session::drain_named_commands` | `CpSession.send` 12 or 48 mode 1, then 14 | session |
+| `Session::set_validate_dialog_commands` | `CpSession.send` 42 | session |
+| `Session::take_did_reset` | `CpSession.send` 46 | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
 | `Session::guards_allow_all_tabs` | `cp_session_guards_allow_all_tabs` | session |
 | `Session::set_intrinsic_size` | `cp_session_set_intrinsic_size` | session |
@@ -879,7 +889,7 @@ earn no source coverage.
 | `Session::dispatch_control_event` | `cp_session_dispatch_control_event` | session |
 | `Session::dispatch_reorder_drop` | `cp_session_dispatch_reorder_drop` | session |
 | `Session::now` | `CpSession.send` 1 | session |
-| `Session::set_change_key` | `cp_session_set_change_key` | session |
+| `Session::set_change_key` | `CpSession.send` 36 | session |
 | `Session::reschedule_live_due` | `cp_session_reschedule_live_due` | session |
 | `Session::advance` | `CpSession.send` 2 | session |
 | `Session::set_route` | `cp_session_set_route` | session |
@@ -1008,8 +1018,8 @@ earn no source coverage.
 | `Session::resource_tail` | `cp_session_resource_tail` | session |
 | `Session::resource_snapshot` | `cp_session_resource_snapshot` | session |
 | `Session::mutation_snapshot` | `cp_session_mutation_snapshot` | session |
-| `Session::last_write_pc` | `CpSession.send` 23 for numeric action stores | session |
-| `Session::clear_last_write_pcs` | `cp_session_clear_last_write_pcs` | session |
+| `Session::last_write_pc` | `CpSession.send` 23 on numeric roots or 40 on mounted graphs | session |
+| `Session::clear_last_write_pcs` | `CpSession.send` 41 | session |
 | `Session::failed_resources` | `cp_session_failed_resources` | session |
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
 | `Session::replace_design_plan` | `cp_session_replace_design_plan` | session |

@@ -77,8 +77,8 @@ tracks/stages.lsrk	108	1	or	and	refused	if stage==GD_STAGE_MIN_CONTENT or stage=
 tracks/stages.lsrk	109	1	stage==GD_STAGE_MAX_AUTO	true	refused	if stage==GD_STAGE_MAX_AUTO:
 tracks/stages.lsrk	110	1	not max_content or not spanning or flexible	true	refused	if not max_content or not spanning or flexible: return 0
 tracks/stages.lsrk	110	1	or	and	refused	if not max_content or not spanning or flexible: return 0
-tracks/stages.lsrk	119	1	stage==GD_STAGE_MIN_LIMIT and track.has_limit==0	false	refused	if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: track.growing_limit_group=group
-tracks/stages.lsrk	119	1	==	!=	refused	if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: track.growing_limit_group=group
+tracks/stages.lsrk	127	1	stage==GD_STAGE_MIN_LIMIT and track.has_limit==0	false	refused	if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: selected=group
+tracks/stages.lsrk	127	1	==	!=	refused	if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: selected=group
 tracks/lengths.lsrk	16	3	7	8	refused	let table=LaCalcTable(count: calc.len/7, compare: comparisons)
 tracks/lengths.lsrk	16	3	7	6	refused	let table=LaCalcTable(count: calc.len/7, compare: comparisons)
 tracks/lengths.lsrk	17	1	==	!=	refused	var reads=v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
@@ -97,44 +97,44 @@ tracks/lengths.lsrk	21	3	7	8	refused	reads=la_lengths_reads(la_lengths_read_expr
 tracks/lengths.lsrk	21	3	7	6	refused	reads=la_lengths_reads(la_lengths_read_expr(data: calc, at: v.word*7))
 tracks/breadth.lsrk	24	1	false	true	refused	var r=GdBreadthResult(diagnostic: 0, reads: false, value: gd_breadth_new(tag: GD_AUTO, raw: 0, weight: 0))
 tracks/breadth.lsrk	26	1	tag==LA_GRID_TRACK_SIZE_AUTO or tag==LA_GRID_TRACK_SIZE_MIN_MAX	true	refused	if tag==LA_GRID_TRACK_SIZE_AUTO or tag==LA_GRID_TRACK_SIZE_MIN_MAX: return r
-tracks/breadth.lsrk	26	1	tag==LA_GRID_TRACK_SIZE_AUTO or tag==LA_GRID_TRACK_SIZE_MIN_MAX	false	refused	if tag==LA_GRID_TRACK_SIZE_AUTO or tag==LA_GRID_TRACK_SIZE_MIN_MAX: return r
+tracks/breadth.lsrk	27	1	tag==LA_GRID_TRACK_SIZE_MIN_CONTENT or tag==LA_GRID_TRACK_SIZE_MAX_CONTENT	false	refused	if tag==LA_GRID_TRACK_SIZE_MIN_CONTENT or tag==LA_GRID_TRACK_SIZE_MAX_CONTENT:
+tracks/breadth.lsrk	27	1	or	and	refused	if tag==LA_GRID_TRACK_SIZE_MIN_CONTENT or tag==LA_GRID_TRACK_SIZE_MAX_CONTENT:
 tracks/breadth.lsrk	30	1	==	!=	refused	if tag==LA_GRID_TRACK_SIZE_FR:
-tracks/breadth.lsrk	30	1	tag==LA_GRID_TRACK_SIZE_FR	true	refused	if tag==LA_GRID_TRACK_SIZE_FR:
+tracks/breadth.lsrk	30	1	tag==LA_GRID_TRACK_SIZE_FR	false	refused	if tag==LA_GRID_TRACK_SIZE_FR:
 tracks/breadth.lsrk	32	1	bits>=0x7f800000	true	refused	if bits>=0x7f800000:
-tracks/breadth.lsrk	32	1	bits>=0x7f800000	false	refused	if bits>=0x7f800000:
-tracks/breadth.lsrk	32	1	>=	>	refused	if bits>=0x7f800000:
-tracks/breadth.lsrk	34	1	>	>=	refused	if bits>0x7f800000: r.diagnostic=LU_NAN_INPUT
-tracks/breadth.lsrk	34	1	bits>0x7f800000	false	refused	if bits>0x7f800000: r.diagnostic=LU_NAN_INPUT
+tracks/breadth.lsrk	34	1	bits>0x7f800000	true	refused	if bits>0x7f800000: r.diagnostic=LU_NAN_INPUT
+tracks/breadth.lsrk	37	1	f<=0.0	false	refused	if f<=0.0: f=0.0
 tracks/breadth.lsrk	37	1	<=	<	refused	if f<=0.0: f=0.0
-tracks/breadth.lsrk	39	1	f<0.00000095367431640625	false	refused	if f<0.00000095367431640625: f=0.00000095367431640625
 tracks/breadth.lsrk	39	1	<	<=	SURVIVED	if f<0.00000095367431640625: f=0.00000095367431640625
-tracks/breadth.lsrk	48	1	a.diagnostic!=0	true	refused	if a.diagnostic!=0: return r
-tracks/breadth.lsrk	50	1	tag==LA_GRID_TRACK_SIZE_MIN_LENGTH	true	refused	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH:
+tracks/breadth.lsrk	39	1	f<0.00000095367431640625	true	refused	if f<0.00000095367431640625: f=0.00000095367431640625
+tracks/breadth.lsrk	40	1	f>1048576.0	true	refused	if f>1048576.0: f=1048576.0
+tracks/breadth.lsrk	48	1	a.diagnostic!=0	false	refused	if a.diagnostic!=0: return r
 tracks/breadth.lsrk	50	1	==	!=	refused	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH:
-tracks/breadth.lsrk	53	1	or	and	refused	r.reads=a.reads or b.reads
-tracks/breadth.lsrk	54	1	b.diagnostic!=0 or not b.present	true	refused	if b.diagnostic!=0 or not b.present: return r
 tracks/breadth.lsrk	54	1	!=	==	refused	if b.diagnostic!=0 or not b.present: return r
-tracks/breadth.lsrk	56	1	not a.present	false	refused	if not a.present: return r
+tracks/breadth.lsrk	56	1	not	(removed)	refused	if not a.present: return r
+tracks/breadth.lsrk	58	1	tag==LA_GRID_TRACK_SIZE_FIT_CONTENT	false	refused	if tag==LA_GRID_TRACK_SIZE_FIT_CONTENT: kind=GD_FIT
 tracks/breadth.lsrk	68	1	==	!=	refused	if spec.tag==LA_GRID_TRACK_SIZE_MIN_MAX: first=lower
 tracks/breadth.lsrk	71	1	a.diagnostic!=0	true	refused	if a.diagnostic!=0: return result
 tracks/breadth.lsrk	71	1	a.diagnostic!=0	false	refused	if a.diagnostic!=0: return result
-tracks/breadth.lsrk	73	1	spec.tag==LA_GRID_TRACK_SIZE_MIN_MAX	false	refused	if spec.tag==LA_GRID_TRACK_SIZE_MIN_MAX:
 tracks/breadth.lsrk	76	1	b.diagnostic!=0	true	refused	if b.diagnostic!=0: return result
+tracks/breadth.lsrk	79	1	low.tag==GD_FLEX or low.tag==GD_FIT	true	refused	if low.tag==GD_FLEX or low.tag==GD_FIT:
 tracks/breadth.lsrk	79	1	==	!=	refused	if low.tag==GD_FLEX or low.tag==GD_FIT:
 tracks/breadth.lsrk	79	1	==	!=	refused	if low.tag==GD_FLEX or low.tag==GD_FIT:
+tracks/breadth.lsrk	79	1	low.tag==GD_FLEX or low.tag==GD_FIT	false	refused	if low.tag==GD_FLEX or low.tag==GD_FIT:
 tracks/breadth.lsrk	89	1	low.tag==GD_FIXED	true	SURVIVED	if low.tag==GD_FIXED: t.base=low.raw
-tracks/breadth.lsrk	89	1	low.tag==GD_FIXED	false	refused	if low.tag==GD_FIXED: t.base=low.raw
 tracks/breadth.lsrk	90	1	high.tag==GD_FIXED	true	refused	if high.tag==GD_FIXED: t.limit=gd_track_max(a: t.base, b: high.raw)
-tracks/breadth.lsrk	92	1	not basis.present and (a.reads or b.reads)	false	refused	if not basis.present and (a.reads or b.reads): result.cyclic=1
 tracks/breadth.lsrk	92	1	not	(removed)	refused	if not basis.present and (a.reads or b.reads): result.cyclic=1
+tracks/breadth.lsrk	92	1	not basis.present and (a.reads or b.reads)	true	refused	if not basis.present and (a.reads or b.reads): result.cyclic=1
+tracks/breadth.lsrk	92	1	not basis.present and (a.reads or b.reads)	false	refused	if not basis.present and (a.reads or b.reads): result.cyclic=1
 tracks/breadth.lsrk	110	1	<=	<	refused	requires implicit_count<=4294967294
-tracks/breadth.lsrk	111	1	present	true	refused	if present: return GD_TRACK_EXPLICIT
-tracks/breadth.lsrk	112	1	implicit_count==0	false	refused	if implicit_count==0: return GD_TRACK_ABSENT
-tracks/breadth.lsrk	114	1	index>=0	false	refused	if index>=0: offset=index-as_i64(count)
-tracks/breadth.lsrk	114	1	index>=0	true	refused	if index>=0: offset=index-as_i64(count)
-tracks/breadth.lsrk	117	1	r<0	true	refused	if r<0: return as_u32(r+n)
-tracks/breadth.lsrk	117	1	<	<=	refused	if r<0: return as_u32(r+n)
-tracks/breadth.lsrk	117	1	r<0	false	refused	if r<0: return as_u32(r+n)
+tracks/breadth.lsrk	118	1	<=	<	refused	requires implicit_count<=0x7fffffffffffffff
+tracks/breadth.lsrk	119	1	present	true	refused	if present: return GD_NATIVE_EXPLICIT
+tracks/breadth.lsrk	120	1	implicit_count==0	false	refused	if implicit_count==0: return GD_NATIVE_ABSENT
+tracks/breadth.lsrk	122	1	>=	>	refused	if index>=0: offset=index-as_i64(count)
+tracks/breadth.lsrk	122	1	index>=0	false	refused	if index>=0: offset=index-as_i64(count)
+tracks/breadth.lsrk	122	1	index>=0	true	refused	if index>=0: offset=index-as_i64(count)
+tracks/breadth.lsrk	125	1	r<0	false	refused	if r<0: return as_u64(r+n)
+tracks/breadth.lsrk	125	1	<	<=	refused	if r<0: return as_u64(r+n)
 tracks/table.lsrk	2	3	0	1	refused	return GdTrackResult(diagnostic: LU_INVALID_BUFFER, cyclic: 0, track: gd_track_collapsed())
 tracks/table.lsrk	8	1	==	!=	refused	if track.tag==LA_GRID_TRACK_SIZE_MIN_MAX:
 tracks/table.lsrk	8	1	track.tag==LA_GRID_TRACK_SIZE_MIN_MAX	true	refused	if track.tag==LA_GRID_TRACK_SIZE_MIN_MAX:
@@ -168,122 +168,122 @@ tracks/table.lsrk	33	1	at!=GD_TRACK_ABSENT	false	refused	if at!=GD_TRACK_ABSENT:
 tracks/table.lsrk	33	1	!=	==	refused	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)
 tracks/table.lsrk	33	2	+	-	refused	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)
 tracks/planned.lsrk	17	1	==	!=	refused	return plan.dirty_count==0
-tracks/planned.lsrk	21	1	false	true	refused	if len>4096: return false
-tracks/planned.lsrk	21	1	>	>=	refused	if len>4096: return false
-tracks/planned.lsrk	21	1	len>4096	true	refused	if len>4096: return false
-tracks/planned.lsrk	21	1	len>4096	false	refused	if len>4096: return false
-tracks/planned.lsrk	24	1	not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0))	true	refused	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
-tracks/planned.lsrk	24	1	not	(removed)	refused	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
-tracks/planned.lsrk	24	1	not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0))	false	refused	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
-tracks/planned.lsrk	25	1	cells.len>old	false	refused	while cells.len>old:
-tracks/planned.lsrk	25	1	>	>=	refused	while cells.len>old:
-tracks/planned.lsrk	27	1	false	true	refused	return false
-tracks/planned.lsrk	28	1	==	!=	refused	if plan.generation==0: plan.generation=1
-tracks/planned.lsrk	28	1	plan.generation==0	true	refused	if plan.generation==0: plan.generation=1
-tracks/planned.lsrk	28	1	plan.generation==0	false	refused	if plan.generation==0: plan.generation=1
-tracks/planned.lsrk	32	1	==	!=	refused	if index>=cells.len or plan.generation==0: return false
-tracks/planned.lsrk	32	1	index>=cells.len or plan.generation==0	true	refused	if index>=cells.len or plan.generation==0: return false
-tracks/planned.lsrk	32	1	index>=cells.len or plan.generation==0	false	refused	if index>=cells.len or plan.generation==0: return false
-tracks/planned.lsrk	32	1	or	and	refused	if index>=cells.len or plan.generation==0: return false
-tracks/planned.lsrk	32	1	false	true	refused	if index>=cells.len or plan.generation==0: return false
-tracks/planned.lsrk	32	1	>=	>	refused	if index>=cells.len or plan.generation==0: return false
-tracks/planned.lsrk	34	1	cell.stamp!=plan.generation	false	refused	if cell.stamp!=plan.generation:
-tracks/planned.lsrk	34	1	cell.stamp!=plan.generation	true	refused	if cell.stamp!=plan.generation:
-tracks/planned.lsrk	34	1	!=	==	refused	if cell.stamp!=plan.generation:
-tracks/planned.lsrk	41	1	>	>=	SURVIVED	if maximum and value>cell.value: cells[index].value=value
-tracks/planned.lsrk	41	1	maximum and value>cell.value	false	refused	if maximum and value>cell.value: cells[index].value=value
-tracks/planned.lsrk	41	1	and	or	refused	if maximum and value>cell.value: cells[index].value=value
-tracks/planned.lsrk	42	1	true	false	refused	return true
-tracks/planned.lsrk	45	1	false	true	refused	return gd_planned_tracks_insert(edit plan:, index:, value:, maximum: false, edit cells:)
-tracks/planned.lsrk	48	1	true	false	refused	return gd_planned_tracks_insert(edit plan:, index:, value:, maximum: true, edit cells:)
-tracks/planned.lsrk	52	1	==	!=	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
-tracks/planned.lsrk	52	1	plan.dirty_count==0	false	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
-tracks/planned.lsrk	52	1	plan.dirty_count==0	true	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
-tracks/planned.lsrk	52	1	false	true	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
-tracks/planned.lsrk	58	1	pos==0	false	refused	if pos==0:
-tracks/planned.lsrk	58	1	pos==0	true	refused	if pos==0:
-tracks/planned.lsrk	60	1	plan.generation==0	true	refused	if plan.generation==0:
-tracks/planned.lsrk	60	1	==	!=	refused	if plan.generation==0:
-tracks/planned.lsrk	60	1	plan.generation==0	false	refused	if plan.generation==0:
-tracks/planned.lsrk	61	1	<	<=	refused	for i in 0..<cells.len:
-tracks/planned.lsrk	64	1	true	false	refused	return GdPlannedValue(present: true, index:, value: cell.value)
-tracks/spread.lsrk	48	1	range.end>range.start	true	refused	if range.end>range.start:
-tracks/spread.lsrk	63	1	gd_intrinsic_stage_grows_base(stage) or (spanning and t.growing_limit_group!=info.group)	true	refused	if gd_intrinsic_stage_grows_base(stage) or (spanning and t.growing_limit_group!=info.group):
-tracks/spread.lsrk	63	1	or	and	refused	if gd_intrinsic_stage_grows_base(stage) or (spanning and t.growing_limit_group!=info.group):
-tracks/spread.lsrk	63	1	!=	==	refused	if gd_intrinsic_stage_grows_base(stage) or (spanning and t.growing_limit_group!=info.group):
-tracks/spread.lsrk	64	1	t.has_limit!=0	false	refused	if t.has_limit!=0: cap=gd_track_min(a: cap, b: t.limit)
-tracks/spread.lsrk	67	1	s.flexible	false	refused	if s.flexible: weight=gd_track_weight(t)
-tracks/spread.lsrk	74	1	and	or	refused	if s.flexible and factors.hi==0 and factors.lo<GD_ONE_FR:
-tracks/spread.lsrk	82	1	s.targets==GD_TARGET_AFFECTED and e.affected	false	refused	if s.targets==GD_TARGET_AFFECTED and e.affected: cap=e.cap
-tracks/spread.lsrk	83	1	and	or	refused	if s.targets==GD_TARGET_OTHER and not e.affected and not s.flexible: cap=e.cap
-tracks/spread.lsrk	84	1	and	or	refused	if s.targets==GD_TARGET_PREFERRED and e.affected and e.preferred: cap=e.beyond
-tracks/spread.lsrk	94	1	e.room==0	false	refused	if e.room==0: return
-tracks/spread.lsrk	105	1	e.room>0	false	refused	if e.room>0: s.next_weight=gd_spread_add(a: s.next_weight, b: w)
-tracks/spread.lsrk	105	1	e.room>0	true	refused	if e.room>0: s.next_weight=gd_spread_add(a: s.next_weight, b: w)
-tracks/spread.lsrk	113	1	true	false	refused	if s.space<=0 or s.affected==0: return true
-tracks/spread.lsrk	113	1	==	!=	refused	if s.space<=0 or s.affected==0: return true
-tracks/spread.lsrk	113	1	s.space<=0 or s.affected==0	true	refused	if s.space<=0 or s.affected==0: return true
-tracks/spread.lsrk	120	1	==	!=	refused	if s.phase==GD_SPREAD_SCAN:
-tracks/spread.lsrk	120	1	s.phase==GD_SPREAD_SCAN	true	refused	if s.phase==GD_SPREAD_SCAN:
-tracks/spread.lsrk	123	1	!=	==	refused	if w.hi!=0 or w.lo!=0:
-tracks/spread.lsrk	123	1	!=	==	refused	if w.hi!=0 or w.lo!=0:
-tracks/spread.lsrk	123	1	w.hi!=0 or w.lo!=0	false	refused	if w.hi!=0 or w.lo!=0:
-tracks/spread.lsrk	123	1	w.hi!=0 or w.lo!=0	true	refused	if w.hi!=0 or w.lo!=0:
-tracks/spread.lsrk	129	1	false	true	refused	return false
-tracks/spread.lsrk	133	1	s.phase!=GD_SPREAD_SCAN or s.first+s.cursor>=s.end	false	refused	if s.phase!=GD_SPREAD_SCAN or s.first+s.cursor>=s.end: return false
-tracks/spread.lsrk	133	1	false	true	refused	if s.phase!=GD_SPREAD_SCAN or s.first+s.cursor>=s.end: return false
-tracks/spread.lsrk	142	1	s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN)	true	refused	if s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN): return action
-tracks/spread.lsrk	142	1	<=	<	refused	if s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN): return action
-tracks/spread.lsrk	143	1	index==s.end	false	refused	if index==s.end:
-tracks/spread.lsrk	143	1	==	!=	refused	if index==s.end:
-tracks/spread.lsrk	144	1	not gd_spread_finish_round(edit s:)	false	refused	if not gd_spread_finish_round(edit s:): action.status=1
-tracks/spread.lsrk	149	1	pos>=capacity or not entries.push(e)	true	refused	if pos>=capacity or not entries.push(e):
-tracks/spread.lsrk	158	1	e.affected and t.has_limit==0	true	refused	if e.affected and t.has_limit==0:
-tracks/spread.lsrk	163	1	==	!=	refused	if s.phase==GD_SPREAD_PREPARE:
-tracks/spread.lsrk	173	1	a.kind==1	false	refused	if a.kind==1: return gd_planned_tracks_or_insert(edit plan:, index: a.index, value: a.value, edit cells:)
-tracks/spread.lsrk	179	1	or	and	refused	if s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0:
-tracks/spread.lsrk	179	1	or	and	refused	if s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0:
-tracks/spread.lsrk	179	1	==	!=	refused	if s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0:
-tracks/spread.lsrk	179	1	s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0	false	refused	if s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0:
-tracks/spread.lsrk	179	1	>	>=	refused	if s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0:
-tracks/spread.lsrk	182	1	gd_spread_needs_track(s)	true	refused	if gd_spread_needs_track(s): t=tracks.at(s.first+s.cursor)
-tracks/owner.lsrk	2	1	not gd_spread_needs_track(s)	false	refused	if not gd_spread_needs_track(s): return 4294967295
+tracks/planned.lsrk	22	1	<	<=	refused	for i in old..<len:
+tracks/planned.lsrk	23	1	not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0))	true	refused	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
+tracks/planned.lsrk	23	1	not	(removed)	refused	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
+tracks/planned.lsrk	23	1	not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0))	false	refused	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
+tracks/planned.lsrk	24	1	>	>=	refused	while cells.len>old:
+tracks/planned.lsrk	24	1	cells.len>old	false	refused	while cells.len>old:
+tracks/planned.lsrk	26	1	false	true	refused	return false
+tracks/planned.lsrk	27	1	==	!=	refused	if plan.generation==0: plan.generation=1
+tracks/planned.lsrk	27	1	plan.generation==0	false	refused	if plan.generation==0: plan.generation=1
+tracks/planned.lsrk	27	1	plan.generation==0	true	refused	if plan.generation==0: plan.generation=1
+tracks/planned.lsrk	28	1	true	false	refused	return true
+tracks/planned.lsrk	31	1	==	!=	refused	if index>=cells.len or plan.generation==0: return false
+tracks/planned.lsrk	31	1	index>=cells.len or plan.generation==0	false	refused	if index>=cells.len or plan.generation==0: return false
+tracks/planned.lsrk	31	1	false	true	refused	if index>=cells.len or plan.generation==0: return false
+tracks/planned.lsrk	31	1	or	and	refused	if index>=cells.len or plan.generation==0: return false
+tracks/planned.lsrk	31	1	index>=cells.len or plan.generation==0	true	refused	if index>=cells.len or plan.generation==0: return false
+tracks/planned.lsrk	31	1	>=	>	refused	if index>=cells.len or plan.generation==0: return false
+tracks/planned.lsrk	33	1	!=	==	refused	if cell.stamp!=plan.generation:
+tracks/planned.lsrk	33	1	cell.stamp!=plan.generation	true	refused	if cell.stamp!=plan.generation:
+tracks/planned.lsrk	33	1	cell.stamp!=plan.generation	false	refused	if cell.stamp!=plan.generation:
+tracks/planned.lsrk	40	1	>	>=	SURVIVED	if maximum and value>cell.value: cells[index].value=value
+tracks/planned.lsrk	40	1	maximum and value>cell.value	true	refused	if maximum and value>cell.value: cells[index].value=value
+tracks/planned.lsrk	40	1	maximum and value>cell.value	false	refused	if maximum and value>cell.value: cells[index].value=value
+tracks/planned.lsrk	40	1	and	or	refused	if maximum and value>cell.value: cells[index].value=value
+tracks/planned.lsrk	41	1	true	false	refused	return true
+tracks/planned.lsrk	44	1	false	true	refused	return gd_planned_tracks_insert(edit plan:, index:, value:, maximum: false, edit cells:)
+tracks/planned.lsrk	47	1	true	false	refused	return gd_planned_tracks_insert(edit plan:, index:, value:, maximum: true, edit cells:)
+tracks/planned.lsrk	51	1	plan.dirty_count==0	true	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
+tracks/planned.lsrk	51	1	false	true	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
+tracks/planned.lsrk	51	1	plan.dirty_count==0	false	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
+tracks/planned.lsrk	51	1	==	!=	refused	if plan.dirty_count==0: return GdPlannedValue(present: false, index: 0, value: 0)
+tracks/planned.lsrk	57	1	pos==0	false	refused	if pos==0:
+tracks/planned.lsrk	57	1	==	!=	refused	if pos==0:
+tracks/planned.lsrk	57	1	pos==0	true	refused	if pos==0:
+tracks/planned.lsrk	59	1	==	!=	refused	if plan.generation==0:
+tracks/planned.lsrk	59	1	plan.generation==0	true	refused	if plan.generation==0:
+tracks/planned.lsrk	59	1	plan.generation==0	false	refused	if plan.generation==0:
+tracks/planned.lsrk	60	1	<	<=	refused	for i in 0..<cells.len:
+tracks/planned.lsrk	63	1	true	false	refused	return GdPlannedValue(present: true, index:, value: cell.value)
+tracks/spread.lsrk	49	1	range.end>range.start	false	refused	if range.end>range.start:
+tracks/spread.lsrk	49	1	range.end>range.start	true	refused	if range.end>range.start:
+tracks/spread.lsrk	64	1	gd_intrinsic_stage_grows_base(stage) or (spanning and track_group!=s.group)	false	refused	if gd_intrinsic_stage_grows_base(stage) or (spanning and track_group!=s.group):
+tracks/spread.lsrk	65	1	!=	==	refused	if t.has_limit!=0: cap=gd_track_min(a: cap, b: t.limit)
+tracks/spread.lsrk	68	1	s.flexible	true	refused	if s.flexible: weight=gd_track_weight(t)
+tracks/spread.lsrk	75	1	and	or	refused	if s.flexible and (factors.hi<0 or (factors.hi==0 and factors.lo<GD_ONE_FR)):
+tracks/spread.lsrk	87	1	s.targets==GD_TARGET_AFFECTED and e.affected	true	refused	if s.targets==GD_TARGET_AFFECTED and e.affected: cap=e.cap
+tracks/spread.lsrk	88	1	s.targets==GD_TARGET_OTHER and not e.affected and not s.flexible	true	refused	if s.targets==GD_TARGET_OTHER and not e.affected and not s.flexible: cap=e.cap
+tracks/spread.lsrk	90	1	s.targets==GD_TARGET_BEYOND and e.affected	false	refused	if s.targets==GD_TARGET_BEYOND and e.affected: cap=e.beyond
+tracks/spread.lsrk	99	1	==	!=	refused	if e.room==0: return
+tracks/spread.lsrk	99	1	e.room==0	true	refused	if e.room==0: return
+tracks/spread.lsrk	105	1	increase>e.room	false	refused	if increase>e.room: increase=e.room
+tracks/spread.lsrk	110	1	>	>=	refused	if e.room>0: s.next_weight=gd_spread_add(a: s.next_weight, b: w)
+tracks/spread.lsrk	110	1	e.room>0	false	refused	if e.room>0: s.next_weight=gd_spread_add(a: s.next_weight, b: w)
+tracks/spread.lsrk	111	1	increase>0	true	refused	if increase>0:
+tracks/spread.lsrk	118	1	or	and	refused	if s.space<=0 or s.affected==0: return true
+tracks/spread.lsrk	118	1	true	false	refused	if s.space<=0 or s.affected==0: return true
+tracks/spread.lsrk	118	1	==	!=	refused	if s.space<=0 or s.affected==0: return true
+tracks/spread.lsrk	118	1	s.space<=0 or s.affected==0	false	refused	if s.space<=0 or s.affected==0: return true
+tracks/spread.lsrk	125	1	==	!=	refused	if s.phase==GD_SPREAD_SCAN:
+tracks/spread.lsrk	125	1	s.phase==GD_SPREAD_SCAN	false	refused	if s.phase==GD_SPREAD_SCAN:
+tracks/spread.lsrk	127	1	false	true	refused	return false
+tracks/spread.lsrk	128	1	!=	==	refused	if w.hi>0 or (w.hi==0 and w.lo!=0):
+tracks/spread.lsrk	128	1	and	or	refused	if w.hi>0 or (w.hi==0 and w.lo!=0):
+tracks/spread.lsrk	131	1	true	false	refused	if s.targets==GD_TARGET_BEYOND: return true
+tracks/spread.lsrk	134	1	false	true	refused	return false
+tracks/spread.lsrk	138	1	or	and	refused	if s.phase!=GD_SPREAD_SCAN or s.first+s.cursor>=s.end: return false
+tracks/spread.lsrk	138	1	false	true	refused	if s.phase!=GD_SPREAD_SCAN or s.first+s.cursor>=s.end: return false
+tracks/spread.lsrk	139	1	or	and	refused	return s.space>0 or not gd_intrinsic_stage_grows_base(info.stage)
+tracks/spread.lsrk	147	1	<=	<	refused	if s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN): return action
+tracks/spread.lsrk	147	1	s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN)	false	refused	if s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN): return action
+tracks/spread.lsrk	148	1	index==s.end	false	refused	if index==s.end:
+tracks/spread.lsrk	158	1	e.affected	true	refused	if e.affected:
+tracks/spread.lsrk	158	1	e.affected	false	refused	if e.affected:
+tracks/spread.lsrk	163	1	e.affected and t.has_limit==0	true	refused	if e.affected and t.has_limit==0:
+tracks/spread.lsrk	163	1	==	!=	refused	if e.affected and t.has_limit==0:
+tracks/spread.lsrk	179	1	==	!=	refused	if a.kind==2: return gd_planned_tracks_max_insert(edit plan:, index: a.index, value: a.value, edit cells:)
+tracks/spread.lsrk	184	1	==	!=	refused	if s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0:
+tracks/spread.lsrk	187	1	gd_spread_needs_track(s)	true	refused	if gd_spread_needs_track(s): t=tracks.at(s.first+s.cursor)
+tracks/spread.lsrk	187	1	gd_spread_needs_track(s)	false	refused	if gd_spread_needs_track(s): t=tracks.at(s.first+s.cursor)
 tracks/owner.lsrk	2	1	not gd_spread_needs_track(s)	true	refused	if not gd_spread_needs_track(s): return 4294967295
 tracks/owner.lsrk	2	1	not	(removed)	refused	if not gd_spread_needs_track(s): return 4294967295
+tracks/owner.lsrk	2	1	not gd_spread_needs_track(s)	false	refused	if not gd_spread_needs_track(s): return 4294967295
 tracks/owner.lsrk	3	2	+	-	refused	let index=s.first+s.cursor
-tracks/owner.lsrk	4	1	index>=count	false	refused	if index>=count: return 4294967294
 tracks/owner.lsrk	4	1	index>=count	true	refused	if index>=count: return 4294967294
+tracks/owner.lsrk	4	1	index>=count	false	refused	if index>=count: return 4294967294
 tracks/owner.lsrk	4	1	>=	>	refused	if index>=count: return 4294967294
 tracks/owner.lsrk	4	3	4294967294	4294967295	refused	if index>=count: return 4294967294
-tracks/owner.lsrk	10	3	0	1	SURVIVED	plan: GdPlannedTracks=GdPlannedTracks(slot: 0, generation: 0, dirty_count: 0)
-tracks/owner.lsrk	11	3	0	1	refused	cells: Arena[GdPlanCell]=arena_new(0)
-tracks/owner.lsrk	12	3	0	1	refused	states: Arena[GdSpreadDraft]=arena_new(0)
-tracks/owner.lsrk	17	1	true	false	refused	return true
-tracks/owner.lsrk	27	3	0	1	refused	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
-tracks/owner.lsrk	27	3	1	2	SURVIVED	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
-tracks/owner.lsrk	27	3	2	1	refused	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
-tracks/owner.lsrk	27	3	4	3	refused	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
-tracks/owner.lsrk	33	1	not v.present	true	refused	if not v.present: return false
-tracks/owner.lsrk	33	1	false	true	refused	if not v.present: return false
-tracks/owner.lsrk	33	1	not	(removed)	refused	if not v.present: return false
-tracks/owner.lsrk	33	1	not v.present	false	refused	if not v.present: return false
-tracks/owner.lsrk	35	3	1	2	refused	dst[1]=as_u64(v.value)
-tracks/owner.lsrk	36	1	true	false	refused	return true
-tracks/owner.lsrk	39	1	states.len!=0 or first>end or end>4096	false	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	1	states.len!=0 or first>end or end>4096	true	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	1	or	and	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	1	!=	==	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	1	or	and	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	1	false	true	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	1	>	>=	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	1	>	>=	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	39	3	4096	4095	refused	if states.len!=0 or first>end or end>4096: return false
-tracks/owner.lsrk	56	3	2	3	refused	t.max_raw=as_i32(row[2])
-tracks/owner.lsrk	58	3	4	5	refused	t.max_weight_hi=as_i64(row[4])
-tracks/owner.lsrk	59	3	5	4	refused	t.base=as_i32(row[5])
-tracks/owner.lsrk	60	3	6	7	refused	t.has_limit=as_u8(row[6])
-tracks/owner.lsrk	64	3	4096	4097	SURVIVED	let a=gd_spread_advance(edit s:, t:, edit entries:, capacity: 4096)
-tracks/owner.lsrk	64	3	4096	4095	refused	let a=gd_spread_advance(edit s:, t:, edit entries:, capacity: 4096)
-tracks/owner.lsrk	65	3	0	1	refused	states[0]=s
-tracks/owner.lsrk	69	3	3	4	refused	dst[3]=as_u64(a.index)
-tracks/owner.lsrk	71	1	==	!=	refused	return a.status==2
+tracks/owner.lsrk	8	1	false	true	refused	if states.len!=0 or first>end: return false
+tracks/owner.lsrk	8	1	states.len!=0 or first>end	false	refused	if states.len!=0 or first>end: return false
+tracks/owner.lsrk	8	1	!=	==	refused	if states.len!=0 or first>end: return false
+tracks/owner.lsrk	8	1	states.len!=0 or first>end	true	refused	if states.len!=0 or first>end: return false
+tracks/owner.lsrk	8	1	>	>=	refused	if states.len!=0 or first>end: return false
+tracks/owner.lsrk	8	1	or	and	refused	if states.len!=0 or first>end: return false
+tracks/owner.lsrk	8	3	0	1	refused	if states.len!=0 or first>end: return false
+tracks/owner.lsrk	17	3	0	1	refused	plan: GdPlannedTracks=GdPlannedTracks(slot: 0, generation: 0, dirty_count: 0)
+tracks/owner.lsrk	17	3	0	1	SURVIVED	plan: GdPlannedTracks=GdPlannedTracks(slot: 0, generation: 0, dirty_count: 0)
+tracks/owner.lsrk	19	3	0	1	refused	states: Arena[GdSpreadDraft]=arena_new(0)
+tracks/owner.lsrk	20	3	0	1	refused	entries: Arena[GdSpreadEntry]=arena_new(0)
+tracks/owner.lsrk	23	3	0	1	SURVIVED	plan=gd_planned_tracks_default(0)
+tracks/owner.lsrk	24	1	true	false	refused	return true
+tracks/owner.lsrk	34	3	3	4	refused	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
+tracks/owner.lsrk	34	3	3	2	refused	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
+tracks/owner.lsrk	34	3	1	0	SURVIVED	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
+tracks/owner.lsrk	34	3	4	3	refused	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
+tracks/owner.lsrk	34	3	2	3	refused	let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
+tracks/owner.lsrk	40	1	not v.present	true	refused	if not v.present: return false
+tracks/owner.lsrk	40	1	not v.present	false	refused	if not v.present: return false
+tracks/owner.lsrk	40	1	not	(removed)	refused	if not v.present: return false
+tracks/owner.lsrk	40	1	false	true	refused	if not v.present: return false
+tracks/owner.lsrk	43	1	true	false	refused	return true
+tracks/owner.lsrk	53	3	0	1	refused	let s=states.at(0)
+tracks/owner.lsrk	57	3	0	1	refused	return gd_track_request(s: states.at(0), count:)
+tracks/owner.lsrk	63	3	1	0	refused	t.max_tag=as_u32(row[1])
+tracks/owner.lsrk	68	3	6	5	refused	t.has_limit=as_u8(row[6])
+tracks/owner.lsrk	69	3	7	8	refused	t.limit=as_i32(row[7])
+tracks/owner.lsrk	71	2	-	+	refused	let capacity=s.end-s.first
+tracks/owner.lsrk	78	3	4	3	refused	dst[4]=as_u64(a.value)
+tracks/owner.lsrk	79	1	==	!=	refused	return a.status==2
+tracks/owner.lsrk	79	3	2	3	refused	return a.status==2

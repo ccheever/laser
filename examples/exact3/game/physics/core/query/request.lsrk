@@ -138,7 +138,7 @@ pub fn pc_request_hit(r: PcRequest, collider, body: u64, hit: PcWitness) -> PcQu
 // Return the insertion position and retained length, high half first.
 // A rejected candidate returns the unchanged length and position MAX.
 @export_abi
-pub fn pc_retain(keys: Slice[u64], distance: u32, collider: u64, budget: u32) -> u64:
+pub fn pc_retain(keys: Slice[u64], distance: u32, collider: u64, budget: u64) -> u64:
 	facets fuel, no_gc
 	let n=keys.len/2
 	var lo: u32=0
@@ -151,9 +151,9 @@ pub fn pc_retain(keys: Slice[u64], distance: u32, collider: u64, budget: u32) ->
 			lo=mid+%1
 		else:
 			hi=mid
-	if lo>=budget: return (as_u64(0xffffffff)<<32)|as_u64(n)
+	if as_u64(lo)>=budget: return (as_u64(0xffffffff)<<32)|as_u64(n)
 	var count=n
-	if n!=budget: count=n+%1
+	if as_u64(n)!=budget: count=n+%1
 	return (as_u64(lo)<<32)|as_u64(count)
 
 // The shape completion precedes validation of the sweep delta. A rejected
@@ -172,7 +172,7 @@ pub fn pc_request_finish(q: PcQuery, planar, failed: bool, shape: Slice[u64], ed
 // Index n denotes the pending hit. Return an ordered read plan over
 // the old records and that last slot. No loans survive a publication.
 @export_abi
-pub fn pc_hit_order(keys: Slice[u64], distance: u32, collider: u64, budget: u32, edit order: Slice[u32]) -> u64:
+pub fn pc_hit_order(keys: Slice[u64], distance: u32, collider: u64, budget: u64, edit order: Slice[u32]) -> u64:
 	facets no_gc, fuel
 	let plan=pc_retain(keys:, distance:, collider:, budget:)
 	let pos=as_u32(plan>>32)

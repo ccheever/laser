@@ -1,3 +1,8 @@
 file	line	change	reason
 schema.lsrk	194	id>=200 to id>200	Only ID 200 changes dispatch. It selects t=0, for which st_member returns no fields and sa_studio returns 2 before changing the cursor. The default branch also returns 2.
 json.lsrk	7	pos>=s.len to false	At or beyond the end, the forward range pos..<s.len has zero iterations. The fallthrough returns s.len just like the guard. No value or state changes.
+record.lsrk	105	number>=s.len to number>s.len	At equality sa_end returns the end, and base_read_decimal returns status 1 for the empty slice. Either path returns SA_FAIL before writing another byte.
+record.lsrk	105	n>dst.len to n>=dst.len	At equality there is no room. A valid arrival always requires a digit, so base_display returns -1 before copying. The existing path and the earlier guard both return SA_FAIL.
+record.lsrk	110	count<0 to count<=0	The decimal display of a finite arrival always has at least one digit. The only other result of base_display here is a negative capacity result.
+record.lsrk	220	s.len-subject>=6 to s.len-subject>6	A successful match needs the opening quote, the five bytes of node plus space, and the closing quote. Valid JSON therefore has at least seven bytes remaining at the subject.
+json.lsrk	50	p>=s.len to p>s.len	All callers of sa_skip first require an in-bounds delimiter. sa_first checks p, sa_next_item checks x, and sa_value checks colon. Equality is unreachable.

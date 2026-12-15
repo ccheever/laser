@@ -1,0 +1,326 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build door.lsrk --release --lean --emit-abi abi --static-lib abi/libdoor.a --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-auth-door --example door_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test fault_0.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_1.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_2.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_3.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_4.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_5.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_6.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_7.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_8.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_9.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_10.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_11.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_12.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_13.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_14.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_15.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-auth-door --example door_generate -- -O -L $WORK/abi -lstatic=door",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/door_generate",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-auth-door",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-account-origin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-auth-door --example door_vectors",
+      "exit": 0
+    }
+  ],
+  "source_sha256": "701270700753891fc17ff9c7ad15d86a57bcd0a424e89a0367deab6ca0d4528b",
+  "rung1": {
+    "approved": 433,
+    "residual": 153
+  },
+  "rung2": {
+    "tests": 239,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 228,
+    "refused": 16
+  },
+  "wasm": 239,
+  "generated": {
+    "fill": 1000000,
+    "account_value": 1000000,
+    "outcome_value": 1000000
+  },
+  "origin_start": "vendored K and upstream Unix adapter in the same archive",
+  "integration": {
+    "exact-auth-door": {
+      "named_tests_with_k_calls": 60,
+      "passed": 65,
+      "ignored": 0,
+      "functions": [
+        "ad_admits",
+        "ad_advance",
+        "ad_advance_refresh",
+        "ad_answer",
+        "ad_attempt",
+        "ad_awaiting",
+        "ad_bearer",
+        "ad_begin",
+        "ad_can_park",
+        "ad_cancel",
+        "ad_cancelled",
+        "ad_capacity",
+        "ad_claim",
+        "ad_credentialed",
+        "ad_deadline",
+        "ad_deliver",
+        "ad_dispatch",
+        "ad_enter",
+        "ad_exchange",
+        "ad_fail_parked",
+        "ad_fence",
+        "ad_fill",
+        "ad_fill_failure",
+        "ad_finish",
+        "ad_follow",
+        "ad_handoff",
+        "ad_hold",
+        "ad_intercept",
+        "ad_issue",
+        "ad_join_ms",
+        "ad_kept_io",
+        "ad_kept_path",
+        "ad_land",
+        "ad_leave",
+        "ad_live",
+        "ad_moving",
+        "ad_next_header",
+        "ad_open",
+        "ad_parked",
+        "ad_partition",
+        "ad_passed",
+        "ad_phase",
+        "ad_product",
+        "ad_publish",
+        "ad_pump",
+        "ad_read_error",
+        "ad_record",
+        "ad_refused",
+        "ad_release",
+        "ad_reserve",
+        "ad_retry_ms",
+        "ad_retryable",
+        "ad_rotation",
+        "ad_scrubbed",
+        "ad_settle_attempt",
+        "ad_settled",
+        "ad_sort",
+        "ad_source",
+        "ad_spend",
+        "ad_startup",
+        "ad_take",
+        "ad_temporary",
+        "ad_try_exchange",
+        "ad_unstored",
+        "ad_waiting"
+      ],
+      "threads": 62
+    },
+    "exact-apple-account-origin": {
+      "named_tests_with_k_calls": 32,
+      "passed": 43,
+      "ignored": 3,
+      "functions": [
+        "ad_admits",
+        "ad_advance",
+        "ad_advance_refresh",
+        "ad_answer",
+        "ad_attempt",
+        "ad_awaiting",
+        "ad_bearer",
+        "ad_begin",
+        "ad_can_park",
+        "ad_cancelled",
+        "ad_capacity",
+        "ad_claim",
+        "ad_credentialed",
+        "ad_deadline",
+        "ad_deliver",
+        "ad_dispatch",
+        "ad_enter",
+        "ad_exchange",
+        "ad_fence",
+        "ad_fill",
+        "ad_fill_failure",
+        "ad_finish",
+        "ad_follow",
+        "ad_handoff",
+        "ad_hold",
+        "ad_intercept",
+        "ad_issue",
+        "ad_join_ms",
+        "ad_kept_io",
+        "ad_kept_path",
+        "ad_land",
+        "ad_landed",
+        "ad_leave",
+        "ad_live",
+        "ad_moving",
+        "ad_next_header",
+        "ad_open",
+        "ad_parked",
+        "ad_partition",
+        "ad_passed",
+        "ad_phase",
+        "ad_product",
+        "ad_publish",
+        "ad_pump",
+        "ad_read_error",
+        "ad_record",
+        "ad_refused",
+        "ad_release",
+        "ad_reserve",
+        "ad_retry_ms",
+        "ad_rotation",
+        "ad_scrubbed",
+        "ad_settle_attempt",
+        "ad_settled",
+        "ad_sort",
+        "ad_source",
+        "ad_spend",
+        "ad_startup",
+        "ad_take",
+        "ad_try_exchange",
+        "ad_waiting"
+      ],
+      "threads": 34
+    }
+  },
+  "linked_exports": 67,
+  "linked_vector_functions": [
+    "ad_admits",
+    "ad_advance",
+    "ad_answer",
+    "ad_attempt",
+    "ad_awaiting",
+    "ad_bearer",
+    "ad_begin",
+    "ad_cancelled",
+    "ad_capacity",
+    "ad_credentialed",
+    "ad_deadline",
+    "ad_dispatch",
+    "ad_enter",
+    "ad_exchange",
+    "ad_fence",
+    "ad_fill",
+    "ad_finish",
+    "ad_follow",
+    "ad_hold",
+    "ad_kept_io",
+    "ad_kept_path",
+    "ad_landed",
+    "ad_leave",
+    "ad_live",
+    "ad_moving",
+    "ad_next_header",
+    "ad_open",
+    "ad_partition",
+    "ad_passed",
+    "ad_phase",
+    "ad_product",
+    "ad_publish",
+    "ad_pump",
+    "ad_record",
+    "ad_release",
+    "ad_reserve",
+    "ad_settle_attempt",
+    "ad_settled",
+    "ad_source",
+    "ad_startup",
+    "ad_state_name",
+    "ad_take",
+    "ad_try_exchange",
+    "ad_waiting"
+  ],
+  "linked_vectors": 228
+}

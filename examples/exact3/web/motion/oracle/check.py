@@ -4,42 +4,45 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shlex
 import struct
 import subprocess
 import sys
 from pathlib import Path
 from bench import benchmark
-from integration import run_tests, trace, abi_test
+from integration import run_tests, trace, abi_test, test_count, bypass
 from join import source
 from mutate import mutants
 
 env = os.environ
 work = Path(env['TMPDIR'])
-rust = Path(env['RUST_TREE'])
+k_only = sys.argv[1:]==['k']
+rust = None if k_only else Path(env['RUST_TREE'])
 laser = env['LASER']
 wasm_rel = 'wasm32-unknown-unknown/release/exact_web_motion.wasm'
 wasm = work/'k'/wasm_rel
 arms = ['native-o3','native-asan-ubsan','pilot']
 def identify():
-    try:
-        return subprocess.check_output(
-            ['git', '-C', Path(laser).resolve().parent, 'rev-parse', 'HEAD'],
-            text=True, stderr=subprocess.DEVNULL).strip()
-    except subprocess.CalledProcessError:
-        return (Path(env['KPORT'])/'compiler-pin').read_text().strip()
+    pin=env.get('K_PIN') or env.get('LASER_PIN')
+    if not pin:
+        pin=subprocess.check_output(
+            ['git','-C',Path(laser).resolve().parent,'rev-parse','HEAD'],text=True).strip()
+    if not re.fullmatch('[0-9a-f]{40}',pin):
+        raise RuntimeError('Expected a full K compiler commit')
+    return pin
 
-
-evidence = dict(rust_pin=env['EXACT3_PIN'], compiler_pin=identify(),
-                rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
-                host=platform.platform(), failures=[])
+evidence = dict(compiler_pin=identify(), host=platform.platform(), failures=[])
+if not k_only:
+    evidence.update(rust_pin=env['EXACT3_PIN'],
+                    rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
 stage = evidence['rung1'] = {'commands': []}
 
 
 def run(*args, reject=False, **kw):
     cmd=shlex.join(list(map(str,args)))
     for key in ['LASER','TMPDIR','RUST_TREE','CARGO_TARGET_DIR']:
-        cmd=cmd.replace(env[key],'$'+key)
+        if env.get(key): cmd=cmd.replace(env[key],'$'+key)
     if 'env' in kw:
         cmd=' '.join(k+'='+v.replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')
                      for k,v in kw['env'].items() if env.get(k)!=v)+' '+cmd
@@ -103,22 +106,41 @@ def wasm_oracle():
     ref,=[f for row in map(json.loads,log.splitlines())
           for f in row.get('filenames',[]) if f.endswith('.wasm')]
     captured=work/'wasm.jsonl'
-    stats=json.loads(run('node','oracle/wasm.mjs',ref,wasm,captured))
+    stats=json.loads(run('node','--v8-pool-size=1','oracle/wasm.mjs',ref,wasm,captured))
     assert stats['exports']==39 and captured.read_bytes()==Path('oracle/wasm.jsonl').read_bytes()
-    stage['wasm32']=dict(**stats,trap_pairs=1,rust_bytes=Path(ref).stat().st_size,k_bytes=wasm.stat().st_size)
+    assert stats['trap_pairs']>0
+    stage['wasm32']=dict(**stats,rust_bytes=Path(ref).stat().st_size,k_bytes=wasm.stat().st_size)
     stage['vectors']['abi']=stats['calls']
     return ref,abi_test(captured.read_text().splitlines())
+
+
+def grammar(libs,ref):
+    corpus=work/'corpus.bin'
+    generator=work/'generated'
+    run('rustc','--edition=2021','-O','-Cpanic=abort','oracle/generated.rs',*libs,
+        '-L',work,'-lstatic=wm','-o',generator,env=dict(env,BINDINGS=str(work/'webmotion.rs')))
+    names=['node','hit_chain','transitions','gesture_dsl','valid_chains','valid_transitions','valid_gestures']
+    counts=list(map(int,run(generator,'1000000',corpus).split()))
+    assert len(counts)==len(names) and min(counts[:4])>=1000000
+    assert all(0<n<counts[0] for n in counts[4:])
+    results=dict(zip(names,counts))
+    browser=json.loads(run('node','--v8-pool-size=1','oracle/generated.mjs',ref,wasm,corpus))
+    assert browser['m_transitions']==counts[2] and browser['m_gp_register_dsl']==counts[3]
+    results.update(browser)
+    print('Generated comparisons',results,flush=True)
+    return results
 
 
 def replay(body):
     global stage
     stage=evidence['rung2']={'commands':[],'vectors':{},'arms':arms,'passed':0,'refused':[]}
     log=cargo('test')
-    assert '13 passed; 0 failed; 0 ignored' in log
-    stage['stock_tests']=13
+    stage['stock_tests']=test_count(log)
     libs=stock()
-    tests=harvest('node',libs)+harvest('codec',libs)
-    rows=run_tests(run,cargo,rust,work,env,True)
+    tests=Path('oracle/results.lsrk').read_text()+harvest('node',libs)+harvest('codec',libs)
+    rows,stock_tests,extra,_=run_tests(run,cargo,rust,work,env,True)
+    assert stock_tests==stage['stock_tests']
+    stage['extra_tests']=extra
     assert [r.rstrip() for r in rows]==Path('oracle/trace.txt').read_text().splitlines()
     stage['vectors']['session']=len(rows)
     stage['reply_words']=sum(int(row.split()[1]) for row in rows)
@@ -127,9 +149,13 @@ def replay(body):
     run(work/'compare','oracle/trace.txt')
     ref,abi=wasm_oracle()
     print('Rust vectors',stage['vectors'],flush=True)
+    bridge=run('python3','-B','oracle/abi_bridge.py')
+    stage['bridge_vectors']=int(re.search(r'(\d+) ABI vectors passed',bridge)[1])
+    assert stage['bridge_vectors']==stage['vectors']['abi']
     # Build the Wasm mutation suite while the replay runs.
     with ThreadPoolExecutor(max_workers=1) as tests_pool:
         builds=tests_pool.submit(mutants,work,laser,ref)
+        generated=tests_pool.submit(grammar,libs,ref)
         three_arm(work/'replay.lsrk',body+tests+trace(rows)+abi+Path('oracle/private.lsrk').read_text()+Path('oracle/codec_private.lsrk').read_text()+Path('oracle/abi_private.lsrk').read_text())
         codec=Path('codec.lsrk').read_text()
         for line in Path('oracle/mutations.tsv').read_text().splitlines():
@@ -139,10 +165,13 @@ def replay(body):
             stage['refused'].append(label)
         print('codec mutations',len(stage['refused']),flush=True)
         results=builds.result()
+        stage['generated']=generated.result()
+        assert results.pop('skip browser adapter')
+        stage['skipped_browser_refused']=True
     stage['commands'].extend([
         'Instrument each oracle/behavior.tsv edit once at its source line via oracle/mutate.py',
         '$LASER build $TMPDIR/mutations.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-shim $TMPDIR/mutations.c -o $TMPDIR/mutations.wasm',
-        'For each i in 0..33 run WM_FAULT=i UV_THREADPOOL_SIZE=1 node --v8-pool-size=1 oracle/wasm.mjs $CARGO_TARGET_DIR/'+wasm_rel+' $TMPDIR/mutations.wasm'])
+        'For each i in 0..34 run WM_FAULT=i UV_THREADPOOL_SIZE=1 node --v8-pool-size=1 oracle/wasm.mjs $CARGO_TARGET_DIR/'+wasm_rel+' $TMPDIR/mutations.wasm'])
     stage['refused'].extend(k for k,v in results.items() if v)
     stage['survived']=[k for k,v in results.items() if not v]
     assert not stage['survived'],stage['survived']
@@ -151,17 +180,21 @@ def replay(body):
 def integrate():
     global stage
     stage=evidence['rung3']={'commands':[]}
-    run_tests(run,cargo,rust,work,env,False)
-    stage['adapter_tests']=13
-    stage['additional_tests']=5
+    _,original,extra,libs=run_tests(run,cargo,rust,work,env,False)
+    assert original==evidence['rung2']['stock_tests'] and extra==evidence['rung2']['extra_tests']
+    stage.update(adapter_tests=original,additional_tests=extra)
+    stage['skipped_adapter_failures']=bypass(run,libs,rust,work,env)
     consumer=rust/'web/tests/motion-gesture-e2e.test.mjs'
     e=dict(env,CARGO_TARGET_DIR=str(work/'k'))
     stage['commands'].append('CARGO_TARGET_DIR=$TMPDIR/k bun test $RUST_TREE/web/tests/'+consumer.name)
     result=subprocess.run(['bun','test',consumer],env=e,text=True,capture_output=True)
     log=result.stdout+result.stderr
     print(log)
-    assert result.returncode==0 and '1 pass' in log and '0 fail' in log and '22 expect()' in log, log
-    stage.update(dependent='web/src/motion-runtime.js',tests=1,assertions=22)
+    assert result.returncode==0 and '0 fail' in log,log
+    passed=int(re.search(r'(\d+) pass',log)[1])
+    expectations=int(re.search(r'(\d+) expect\(\)',log)[1])
+    assert passed>0 and expectations>=22,log
+    stage.update(dependent='web/src/motion-runtime.js',tests=passed,assertions=expectations)
 
 
 def main():
@@ -174,7 +207,7 @@ def main():
         run(*native)
         benchmark(run,work,env,stock())
         return
-    assert not sys.argv[1:]
+    assert not sys.argv[1:] or k_only
     wasm.parent.mkdir(parents=True,exist_ok=True)
     browser=(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg',
              '-zstack-size=1048576','--wasm-shim','oracle/adapter/wasm.c','-o',wasm)
@@ -183,6 +216,7 @@ def main():
               pool.submit(verify,src,'native64'),pool.submit(verify,src,'wasm32')]
         for job in jobs:
             job.result()
+    if k_only: return
     replay(body)
     integrate()
 
@@ -193,5 +227,7 @@ except Exception as error:
     evidence['failures'].append(repr(error))
     raise
 finally:
-    if not sys.argv[1:]:
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if not sys.argv[1:] or k_only:
+        report=work/('k-only.json' if k_only else 'evidence.json')
+        report.write_text(json.dumps(evidence,indent=2)+'\n')
+        print('Evidence saved to',report,flush=True)

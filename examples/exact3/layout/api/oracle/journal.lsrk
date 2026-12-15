@@ -1,0 +1,99 @@
+fn la_test_tree_entry(commit: bool) -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 768]=fixed_new()
+	var meta: FixedArray[u64, 128]=fixed_new()
+	var pool: FixedArray[u64, 1024]=fixed_new()
+	var links: FixedArray[u64, 6]=fixed_new()
+	var undo: FixedArray[u64, 1]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var owners: FixedArray[u64, 1]=fixed_new()
+	var crossed: FixedArray[u64, 8]=fixed_new()
+	var dirty: FixedArray[u64, 4]=fixed_new()
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	let _=la_layout_job_start(edit job:)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 0x100000008): return 1
+	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style: la_box_style_default(), edit crossed: crossed.as_mut_slice(), local: false)
+	if not root.present: return 2
+	let k=root.node
+	if not la_simple_tree_set_text(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: k, text: b"old", edit crossed: crossed.as_mut_slice(), local: false): return 3
+	if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_SET, index: k.index, generation: k.generation, keep: 0)!=0: return 4
+	let ready=LaTreeLeaf(member: true, ready: true, source: as_u32(result[0]), final_height: true)
+	if not la_tree_leaf_edit(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: k, leaf: ready, edit crossed: crossed.as_mut_slice(), local: false): return 5
+	let old=la_layout_tree_text(m: m.as_slice(), node: k)
+	let style=as_u32(m[la_tree_row(k.index)+5])
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	var a=la_session_tree_bind(job:, identity: m[4], slot: 2, node: k)
+	var sequence: u64=0x100000003
+	if la_session_tree_capture(edit a:, job:, slot: 2, edit sequence:, edit t:, m: m.as_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice().take_mut(0), edit result: result.as_mut_slice())!=(LA_LEAF_MORE_UNDO|1): return 6
+	if t.undo!=0 or owners[0]!=0 or links[2]!=0 or h[old.start-1]!=1 or a.payload!=0: return 7
+	if la_session_tree_capture(edit a:, job:, slot: 2, edit sequence:, edit t:, m: m.as_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice())!=0: return 8
+	if a.payload!=0x100000004 or owners[0]!=a.payload or t.undo!=1 or log[0]!=LA_TXN_FIELDS: return 9
+	if h[old.start-1]!=2 or h[style-1]!=2 or links[2]!=1 or undo[0]!=LA_PAGE_SOME: return 10
+	var foreign=job
+	foreign.generation=job.generation+1
+	if la_session_tree_text(a:, job: foreign, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 11
+	foreign=job
+	foreign.session=job.session+1
+	if la_session_tree_text(a:, job: foreign, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 12
+	foreign=job
+	foreign.tree=job.tree+1
+	if la_session_tree_text(a:, job: foreign, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 13
+	if la_session_tree_text(a:, job:, slot: 3, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 14
+	m[4]=8
+	if la_session_tree_text(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 15
+	m[4]=a.identity
+	owners[0]=4
+	if la_session_tree_text(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 16
+	owners[0]=a.payload
+	m[la_tree_row(k.index)]=as_u64(k.generation)+1
+	if la_session_tree_text(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 17
+	m[la_tree_row(k.index)]=as_u64(k.generation)
+	if t.begun or t.dirty!=0 or h[old.start-1]!=2: return 18
+	let turn=m[0]
+	if la_session_tree_text(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"\xff"): return 38
+	if t.begun or m[0]!=turn or h[old.start-1]!=2: return 39
+	if not la_session_tree_text(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), log: log.as_slice(), owners: owners.as_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), text: b"fresh"): return 19
+	let fresh=la_layout_tree_text(m: m.as_slice(), node: k)
+	if fresh.count!=5 or fresh.start==old.start or h[old.start-1]!=1 or t.dirty!=1 or t.undo!=1: return 20
+	// Remove the live source. Only its undo entry now holds the old one.
+	if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_REMOVE, index: k.index, generation: k.generation, keep: 0)!=0: return 21
+	let gone=LaTreeLeaf(member: false, ready: false, source: 0, final_height: false)
+	if not la_tree_leaf_edit(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: k, leaf: gone, edit crossed: crossed.as_mut_slice(), local: false): return 22
+	var budget=la_budget_new(0)
+	if la_session_tree_finish(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), commit:, edit budget:)!=0: return 23
+	if t.undo!=1 or links[2]!=1 or h[old.start-1]!=1: return 24
+	budget=la_budget_new(1)
+	if la_session_tree_finish(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice().take_mut(0), edit result: result.as_mut_slice(), commit:, edit budget:)!=(LA_LEAF_MORE_UNDO|1): return 25
+	if budget.spent!=0 or links[2]!=1 or t.undo!=1 or h[old.start-1]!=1: return 26
+	if not commit:
+		// Exhaust the ancestor allowance just before this record.
+		t.ending=true
+		var cursor=la_layout_job_rollback_txn(t.undo)
+		cursor.records=1
+		t.end=cursor
+		if la_session_tree_finish(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), commit:, edit budget:)!=2: return 27
+		if t.undo!=1 or links[2]!=0 or log[0]!=0 or owners[0]!=a.payload or result[0]!=LA_PAGE_SOME: return 28
+		if la_session_tree_finish(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), commit: true, edit budget:)!=LA_SESSION_TREE_BAD: return 29
+	if la_session_tree_finish(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), commit:, edit budget:)!=1: return 30
+	if t.undo!=0 or links[2]!=0 or owners[0]!=0 or la_ancestor_undo_pending(t.walk): return 31
+	if la_session_tree_finish(a:, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), commit:, edit budget:)!=LA_SESSION_TREE_BAD: return 32
+	let now=la_layout_tree_text(m: m.as_slice(), node: k)
+	let live=la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), links: links.as_slice(), index: k.index, generation: k.generation)
+	if h[style-1]!=1: return 33
+	if not commit and result[0]!=0: return 37
+	if commit:
+		if result[0]!=LA_PAGE_SOME or live!=0 or now.start!=fresh.start or h[old.start-1]!=0 or h[fresh.start-1]!=1: return 34
+	else:
+		if live!=LA_PAGE_SOME or now.start!=old.start or h[old.start-1]!=1 or h[fresh.start-1]!=0: return 35
+		if not la_layout_tree_leaf_source(m: m.as_slice(), node: k).final_height: return 36
+	return 0
+
+fn test_la_session_tree_restore() -> u32:
+	facets fuel
+	return la_test_tree_entry(false)
+
+fn test_la_session_tree_discard() -> u32:
+	facets fuel
+	return la_test_tree_entry(true)

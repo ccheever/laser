@@ -42,7 +42,7 @@ impl Lowerer<'_> {
             if let Some(from) = decl.served.as_ref() {
                 let r = p.text(&from.source);
                 p.rows.extend(r);
-                p.rows.push(from.arguments.len() as u32);
+                p.rows.push(crate::pack::count(from.arguments.len()));
                 signatures.push((
                     from.source.clone(),
                     Some((vec![], Ty::List(Box::new(Ty::Record(decl.shape.clone()))))),
@@ -108,7 +108,6 @@ impl Lowerer<'_> {
             &mut dst,
         )
         .unwrap();
-        crate::pack::reached("module_sources");
         if status == 1 {
             let (i, j) = (dst[0] as usize, dst[1] as usize);
             let m = &file.modules[j];

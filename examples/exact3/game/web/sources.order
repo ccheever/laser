@@ -3,6 +3,8 @@ vendor/base/text.lsrk
 vendor/base/radix.lsrk
 vendor/host/placement.lsrk
 vendor/data/text.lsrk
+vendor/data/types.lsrk
+vendor/data/codec.lsrk
 vendor/data/escape.lsrk
 vendor/data/view.lsrk
 vendor/core/wire.lsrk

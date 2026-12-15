@@ -14,7 +14,7 @@ impl<'a> KRead<'a> {
         match self.v[0] {0=>&self.n.deps,_=>&t.anonymous_deps}
     }
     fn hints(&self)->SubtreeHints{
-        SubtreeHints{unproven_natural_height:self.v[6],intrinsic_depends_on_block:self.v[7],node_flags:self.v[8] as u8}
+        SubtreeHints{unproven_natural_height:self.v[6],intrinsic_depends_on_block:self.v[7],node_flags:self.v[8].try_into().unwrap()}
     }
     fn text(&self)->&'a str {&self.n.text()[..self.v[10] as usize]}
     fn children(&self)->&'a [NodeKey] {&self.n.children[..self.v[1] as usize]}
@@ -23,7 +23,7 @@ impl SimpleTree {
     fn k_info(&self)->([u64;3],bool){
         let mut v=[0;3];
         let mutations=tree_k::la_tree_project_info(self.natural_gen,self.leaves.is_some(),
-            self.calc.expressions.len() as u32,&mut v).unwrap();
+            tree_count(self.calc.expressions.len()),&mut v).unwrap();
         (v,mutations)
     }
     fn k_read(&self,k:NodeKey)->KRead<'_>{
@@ -34,11 +34,11 @@ impl SimpleTree {
         r[2]=u64::from(n.parent.is_some());
         r[3]=n.epoch.0;
         r[4]=n.style_epoch.0;
-        r[8]=n.text().len() as u64;
+        r[8]=u64::from(tree_count(n.text().len()));
         r[9]=n.text.as_ref().map_or(0,|t|t.version.0);
         r[11]=n.paragraph_limit.map_or(0,|v|u64::from(v.get()));
         r[12]=u64::from(n.has_leaf);
-        r[18]=n.children.len() as u64;
+        r[18]=u64::from(tree_count(n.children.len()));
         r[25]=u64::from(n.keyword_children.items);
         r[26]=u64::from(n.keyword_children.unread);
         r[27]=n.style.display as u64;

@@ -1,3 +1,8 @@
+def pairs(a,b):
+    if len(a)!=len(b):
+        raise ValueError("unpaired replay columns")
+    return zip(a,b)
+
 def literal(hexadecimal):
     return 'b"'+''.join(f'\\x{b:02x}' for b in bytes.fromhex(hexadecimal.replace('-','')))+'"'
 
@@ -93,7 +98,7 @@ def engine_test(op,v):
     if op=='lookup':
         data,text,ids,names=v
         result=array('rows',data.split(','))+[f'let text={literal(text)}']
-        for i,(id,name) in enumerate(zip(ids.split(','),names.split(','),strict=True)):
+        for i,(id,name) in enumerate(pairs(ids.split(','),names.split(','))):
             result.append(f'let at{i}=gc_schema_name(rows: rows.as_slice(), id: {id})')
             if name=='-':
                 result.append(f'if at{i}!=GC_SCHEMA_NONE: return false')
@@ -213,7 +218,7 @@ def author_test(v):
     fmt,hz,chance,*tables,text,digest,encoded=v
     params=[]
     body=[]
-    for label,table in zip(['lists','columns','tools','nodes','members','names','assets'],tables,strict=True):
+    for label,table in pairs(['lists','columns','tools','nodes','members','names','assets'],tables):
         length=len(table)//16
         body.append(f'var {label}: FixedArray[u64, {max(1,length)}]=fixed_new()')
         if length:

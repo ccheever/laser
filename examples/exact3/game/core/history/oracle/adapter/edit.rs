@@ -53,4 +53,3 @@
         }
         self.world.posed = self.world.store.revision();
     }
-

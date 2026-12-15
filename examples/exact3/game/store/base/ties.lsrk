@@ -13,6 +13,7 @@ fn gs_tie_fits(first, count: u32) -> bool:
 
 fn gs_tie_append(edit ties: Arena[GsTie], edit text: Arena[u8], at: u32, winner, other: u64, key: Slice[u8], limit: u32) -> bool:
 	facets no_gc, fuel
+	if not gd_utf8(key): return false
 	let first=text.len
 	if not gs_tie_fits(first:, count: key.len) or ties.len>=limit: return false
 	let n=key.len

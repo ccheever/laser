@@ -45,16 +45,9 @@ fn plan_adapter_load(data: Slice[u8], edit tables: Arena[PlanTable]) -> bool:
 		r.pos+=width*rows
 	return true
 
-@export_abi
-pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u32:
+fn plan_adapter_header(fields: Slice[u64], text: Slice[u8], edit h: PlanHeader, edit spans: Arena[PlanText]) -> bool:
 	facets no_gc, fuel
-	if fields.len!=6: return 0
-	var tables: Arena[PlanTable]=arena_new(0)
-	var cells: Arena[u64]=arena_new(0)
-	var spans: Arena[PlanText]=arena_new(0)
-	if not plan_adapter_load(data:, edit tables:): return 0
 	var r=plan_sticky_new(plan_reader_new())
-	var h=plan_codec_empty_header()
 	h.kernel_schema_digest=fields[0]
 	h.compiler_identity=fields[1]
 	h.router=as_u32(fields[2])
@@ -66,13 +59,29 @@ pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code: Slice[u8]
 	h.surface=plan_codec_text(edit r:, data: text, field: 0)
 	while r.pos<text.len and not plan_sticky_failed(r):
 		let s=plan_codec_text(edit r:, data: text, field: 0)
-		if not spans.push(s): return 0
-	if plan_sticky_failed(r): return 0
+		if not spans.push(s): return false
+	if plan_sticky_failed(r): return false
+	return true
+
+@export_abi
+pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if fields.len!=6: return 0
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	if not plan_adapter_load(data:, edit tables:): return 0
+	var h=plan_codec_empty_header()
+	if not plan_adapter_header(fields:, text:, edit h:, edit spans:): return 0
 	var image: Arena[u8]=arena_new(0)
 	if structure:
-		if not plan_structure(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, edit values:): return 0
+		if not plan_structure_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, edit values:, present:): return 0
 	else:
-		if not plan_encode(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image): return 0
+		if not plan_encode_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, present:):
+			// A refused row count identifies the first offending table.
+			for id in 0..<tables.len:
+				if tables.at(id).rows>PLAN_MAX_TABLE_ROWS: return as_u64(id+1)<<32
+			return 0
 	let n=image.len
 	if n<=dst.len and not plan_codec_loan(src: image, edit dst:): return 0
-	return n
+	return as_u64(n)

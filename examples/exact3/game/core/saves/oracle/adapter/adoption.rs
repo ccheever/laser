@@ -1,17 +1,24 @@
 impl AdoptOutcome {
-    const fn tag(&self) -> usize {
+    const fn tag(&self) -> u32 {
         match self {
             Self::Continued => 0,
             Self::Restored(_) => 1,
             Self::Restarted(_) => 2,
         }
     }
-    pub const fn as_str(&self) -> &'static str {
-        const LABELS: [&str; 3] = include!(env!("SAVES_LABELS"));
-        LABELS[self.tag()]
+    pub fn as_str(&self) -> &'static str {
+        // K chooses and writes the label on every call. Intern only its storage.
+        static LABELS: [std::sync::OnceLock<String>; 3] = [const { std::sync::OnceLock::new() }; 3];
+        let mut bytes = [0; 32];
+        let tag = self.tag();
+        let n = crate::ks::gc_saves_label(tag, &mut bytes).unwrap();
+        let text = std::str::from_utf8(&bytes[..n as usize]).unwrap();
+        let entry = LABELS[usize::try_from(tag).unwrap()].get_or_init(|| text.to_owned());
+        assert_eq!(text, entry);
+        entry.as_str()
     }
     pub fn refusal(&self) -> Option<&str> {
-        if !crate::ks::gc_saves_payload(self.tag() as u32, 2).unwrap() {
+        if !crate::ks::gc_saves_payload(self.tag(), 2).unwrap() {
             return None;
         }
         let Self::Restarted(s) = self else {
@@ -20,7 +27,7 @@ impl AdoptOutcome {
         Some(s)
     }
     pub fn report(&self) -> Option<&LoadReport> {
-        if !crate::ks::gc_saves_payload(self.tag() as u32, 1).unwrap() {
+        if !crate::ks::gc_saves_payload(self.tag(), 1).unwrap() {
             return None;
         }
         let Self::Restored(report) = self else {

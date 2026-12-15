@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-pack.lsrk	4	1	coll or marker<55	true	refused	4	if coll or marker<55: return true
-pack.lsrk	4	1	or	and	refused	5	if coll or marker<55: return true
-pack.lsrk	4	1	coll or marker<55	false	refused	3	if coll or marker<55: return true
-pack.lsrk	4	1	<	<=	refused	3	if coll or marker<55: return true
-pack.lsrk	5	1	!=	==	refused	3	return ((calendar>>((marker-55)/3))&1)!=0
-pack.lsrk	8	1	or	and	refused	2	if all or locale==0: return true
-pack.lsrk	9	1	or	and	refused	3	if not coll and (marker==3 or marker==44): return true
-pack.lsrk	9	1	true	false	refused	3	if not coll and (marker==3 or marker==44): return true
-pack.lsrk	10	1	!=	==	refused	3	return keep[locale]!=0
-pack.lsrk	13	1	pos>dst.len	false	SURVIVED	3	if pos>dst.len: return 4294967295
-pack.lsrk	15	1	not intl_write(edit dst:, edit w:, v: value)	true	refused	8	if not intl_write(edit dst:, edit w:, v: value): return 4294967295
-pack.lsrk	15	1	not	(removed)	refused	3	if not intl_write(edit dst:, edit w:, v: value): return 4294967295
-pack.lsrk	19	1	pos>dst.len	true	refused	3	if pos>dst.len: return 4294967295
-pack.lsrk	31	1	checksum	false	refused	3	if checksum:
-pack.lsrk	44	1	pos>=dst.len	false	refused	2	if pos>=dst.len: return 0
-pack.lsrk	50	1	or	and	refused	3	if field==0 or field==8:
-pack.lsrk	50	1	==	!=	refused	3	if field==0 or field==8:
+pack.lsrk	4	1	coll or marker<55	true	refused	2	if coll or marker<55: return true
+pack.lsrk	4	1	or	and	refused	2	if coll or marker<55: return true
+pack.lsrk	4	1	coll or marker<55	false	refused	1	if coll or marker<55: return true
+pack.lsrk	4	1	<	<=	refused	1	if coll or marker<55: return true
+pack.lsrk	5	1	!=	==	refused	1	return ((calendar>>((marker-55)/3))&1)!=0
+pack.lsrk	8	1	or	and	refused	1	if all or locale==0: return true
+pack.lsrk	9	1	or	and	refused	1	if not coll and (marker==3 or marker==44): return true
+pack.lsrk	9	1	true	false	refused	2	if not coll and (marker==3 or marker==44): return true
+pack.lsrk	10	1	!=	==	refused	1	return keep[locale]!=0
+pack.lsrk	13	1	pos>dst.len	false	SURVIVED	1	if pos>dst.len: return 4294967295
+pack.lsrk	15	1	not intl_write(edit dst:, edit w:, v: value)	true	refused	2	if not intl_write(edit dst:, edit w:, v: value): return 4294967295
+pack.lsrk	15	1	not	(removed)	refused	1	if not intl_write(edit dst:, edit w:, v: value): return 4294967295
+pack.lsrk	19	1	pos>dst.len	true	refused	2	if pos>dst.len: return 4294967295
+pack.lsrk	31	1	checksum	false	refused	1	if checksum:
+pack.lsrk	44	1	pos>=dst.len	false	refused	1	if pos>=dst.len: return 0
+pack.lsrk	50	1	or	and	refused	1	if field==0 or field==8:
+pack.lsrk	50	1	==	!=	refused	2	if field==0 or field==8:
 pack.lsrk	50	1	field==0 or field==8	true	refused	2	if field==0 or field==8:
-pack.lsrk	56	1	field==1	true	refused	3	if field==1:
+pack.lsrk	56	1	field==1	true	refused	1	if field==1:
 pack.lsrk	56	1	==	!=	refused	3	if field==1:
-pack.lsrk	63	1	field==3	true	refused	2	if field==3:
-pack.lsrk	66	1	p>dst.len	false	refused	3	if p>dst.len: return 0
-pack.lsrk	66	1	>	>=	refused	3	if p>dst.len: return 0
-pack.lsrk	74	1	extra>dst.len-p	false	refused	3	if extra>dst.len-p: return 0
-pack.lsrk	74	1	>	>=	refused	3	if extra>dst.len-p: return 0
-pack.lsrk	75	1	extra>0	false	refused	4	if extra>0:
-pack.lsrk	83	1	keep.len<JP_LOCALES.len/12	false	refused	3	if keep.len<JP_LOCALES.len/12: return 0
-pack.lsrk	87	1	<	<=	refused	6	if ids.len<slots or order.len<slots: return 0
-pack.lsrk	87	1	ids.len<slots or order.len<slots	true	refused	2	if ids.len<slots or order.len<slots: return 0
+pack.lsrk	63	1	field==3	true	refused	1	if field==3:
+pack.lsrk	66	1	p>dst.len	false	refused	2	if p>dst.len: return 0
+pack.lsrk	66	1	>	>=	refused	1	if p>dst.len: return 0
+pack.lsrk	74	1	extra>dst.len-p	false	refused	2	if extra>dst.len-p: return 0
+pack.lsrk	74	1	>	>=	refused	1	if extra>dst.len-p: return 0
+pack.lsrk	75	1	extra>0	false	refused	2	if extra>0:
+pack.lsrk	83	1	keep.len<JP_LOCALES.len/12	false	refused	1	if keep.len<JP_LOCALES.len/12: return 0
+pack.lsrk	87	1	<	<=	refused	2	if ids.len<slots or order.len<slots: return 0
+pack.lsrk	87	1	ids.len<slots or order.len<slots	true	refused	1	if ids.len<slots or order.len<slots: return 0
 pack.lsrk	88	1	<	<=	refused	1	for i in 0..<slots:
 pack.lsrk	93	1	<	<=	refused	1	for m in 0..<markers:
-pack.lsrk	99	1	<	<=	refused	1	for j in 0..<n:
+pack.lsrk	99	1	<	<=	refused	0	for j in 0..<n:
 pack.lsrk	102	1	not	(removed)	refused	2	if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
-pack.lsrk	105	1	ids[slot]==0	false	refused	3	if ids[slot]==0:
-pack.lsrk	112	1	<	<=	refused	1	for i in 0..<total:
-pack.lsrk	129	1	not jp_keep(coll:, all:, marker: m, locale:, keep:)	true	refused	3	if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
-pack.lsrk	129	1	not jp_keep(coll:, all:, marker: m, locale:, keep:)	false	refused	3	if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
+pack.lsrk	105	1	ids[slot]==0	false	refused	1	if ids[slot]==0:
+pack.lsrk	112	1	<	<=	refused	0	for i in 0..<total:
+pack.lsrk	129	1	not jp_keep(coll:, all:, marker: m, locale:, keep:)	true	refused	1	if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
+pack.lsrk	129	1	not jp_keep(coll:, all:, marker: m, locale:, keep:)	false	refused	1	if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
 pack.lsrk	129	1	not	(removed)	refused	2	if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
-pack.lsrk	135	1	>	>=	refused	4	if p>dst.len: return 0
-pack.lsrk	135	1	p>dst.len	false	refused	3	if p>dst.len: return 0
+pack.lsrk	135	1	>	>=	refused	1	if p>dst.len: return 0
+pack.lsrk	135	1	p>dst.len	false	refused	1	if p>dst.len: return 0

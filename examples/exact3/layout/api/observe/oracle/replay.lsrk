@@ -29,6 +29,9 @@ fn la_obs_vectors(data: Slice[u8]) -> u32:
 				if row[k]!=v[k+103]: return ordinal*1000+k
 			if ops[1]!=v[177]: return ordinal*1000+90
 			if (ops[0]==2 or (ops[0]==1 and e[26]==1))!=(v[178]!=0): return ordinal*1000+91
+			if ops[2]!=v[179]: return ordinal*1000+92
+			for op in 0..<16:
+				if ops[3+op]!=v[180+op]: return ordinal*1000+93+op
 		else if v[0]==2:
 			let data2=v.as_slice()
 			let style=data2.tail(1)

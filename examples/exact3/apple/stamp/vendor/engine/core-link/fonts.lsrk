@@ -1,0 +1,168 @@
+@export_abi
+pub fn cl_plan_uses_custom_fonts(faces, families, stacks: u32) -> bool:
+	return faces!=0 or families!=0 or stacks>8
+
+@export_abi
+pub fn cl_plan_uses_font_typography(faces, families, stacks: u32, bindings: Slice[u32]) -> bool:
+	if cl_plan_uses_custom_fonts(faces:, families:, stacks:): return true
+	for i in 0..<bindings.len:
+		let b=bindings[i]
+		if b==65603 or b==65602: return true
+	return false
+
+@export_abi
+pub fn cl_plan_uses_android_typography(faces, families, stacks: u32, bindings: Slice[u32], kinds: Slice[u8], parents: Slice[u32]) -> bool:
+	if cl_plan_uses_font_typography(faces:, families:, stacks:, bindings:): return true
+	if cl_plan_uses_paragraphs(kinds:, parents:): return true
+	for i in 0..<bindings.len:
+		let b=bindings[i]
+		if b==65608 or b==65605: return true
+	return false
+
+// Font JSON spells backspace and form feed as hex escapes, unlike serde.
+fn cl_quote(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return CP_DISPLAY_NONE
+	var p=cp_display_append(edit dst:, pos:, s: b"\"")
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==34 or c==92:
+			p=cp_display_append(edit dst:, pos: p, s: b"\\")
+		else if c==10 or c==13 or c==9:
+			if c==10: p=cp_display_append(edit dst:, pos: p, s: b"\\n")
+			if c==13: p=cp_display_append(edit dst:, pos: p, s: b"\\r")
+			if c==9: p=cp_display_append(edit dst:, pos: p, s: b"\\t")
+			continue
+		else if c<32:
+			p=cp_display_append(edit dst:, pos: p, s: b"\\u")
+			let end=base_padded(x: as_u64(c), hex: true, upper: false, width: 4, at: p, edit dst:)
+			if end<0: return CP_DISPLAY_NONE
+			p=as_u32(end)
+			continue
+		if p>=dst.len: return CP_DISPLAY_NONE
+		dst[p]=c
+		p+=1
+	return cp_display_append(edit dst:, pos: p, s: b"\"")
+
+fn cl_generic(kind, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind==1: return cp_display_append(edit dst:, pos:, s: b"\"system-ui\"")
+	if kind==2: return cp_display_append(edit dst:, pos:, s: b"\"ui-sans-serif\"")
+	if kind==3: return cp_display_append(edit dst:, pos:, s: b"\"sans-serif\"")
+	if kind==4: return cp_display_append(edit dst:, pos:, s: b"\"ui-serif\"")
+	if kind==5: return cp_display_append(edit dst:, pos:, s: b"\"serif\"")
+	if kind==6: return cp_display_append(edit dst:, pos:, s: b"\"ui-monospace\"")
+	if kind==7: return cp_display_append(edit dst:, pos:, s: b"\"monospace\"")
+	if kind==8: return cp_display_append(edit dst:, pos:, s: b"\"ui-rounded\"")
+	return CP_DISPLAY_NONE
+
+fn cl_stack_group(rows: Slice[u32], pool: Slice[u8], start, n, i, pos: u32, wrote_stack: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=pos
+	var cursor=start
+	let families=rows[1]
+	var any_member=false
+	for j in 0..<n:
+		let kind=rows[cursor]
+		let id=rows[cursor+1]
+		cursor+=2
+		if i<8: continue
+		var lo: u32=0
+		var hi: u32=0
+		if kind==0:
+			if id==CP_DISPLAY_NONE: continue
+			if id>=families: return CP_DISPLAY_NONE
+			lo=rows[2+id*2]
+			hi=rows[3+id*2]
+			if lo==hi: continue
+			if lo>hi or hi>pool.len: return CP_DISPLAY_NONE
+		if any_member:
+			p=cp_display_append(edit dst:, pos: p, s: b",")
+		else:
+			if wrote_stack: p=cp_display_append(edit dst:, pos: p, s: b",")
+			p=cp_display_append(edit dst:, pos: p, s: b"\"")
+			p=cp_display_number(edit dst:, pos: p, x: i)
+			p=cp_display_append(edit dst:, pos: p, s: b"\":[")
+		if kind==0: p=cl_quote(s: pool.tail(lo).take(hi-lo), pos: p, edit dst:)
+		else: p=cl_generic(kind:, pos: p, edit dst:)
+		any_member=true
+	if any_member: p=cp_display_append(edit dst:, pos: p, s: b"]")
+	return p
+
+fn cl_face_group(rows: Slice[u32], pool: Slice[u8], start, n, i, pos: u32, wrote_face: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=pos
+	var cursor=start
+	let lo=rows[2+i*2]
+	let hi=rows[3+i*2]
+	var any_face=false
+	for j in 0..<n:
+		let at=cursor
+		cursor+=5
+		let a=rows[at]
+		let b=rows[at+1]
+		if lo==hi or a==b: continue
+		if a>b or b>pool.len: return CP_DISPLAY_NONE
+		if any_face:
+			p=cp_display_append(edit dst:, pos: p, s: b",")
+		else:
+			if wrote_face: p=cp_display_append(edit dst:, pos: p, s: b",")
+			p=cl_quote(s: pool.tail(lo).take(hi-lo), pos: p, edit dst:)
+			p=cp_display_append(edit dst:, pos: p, s: b":[")
+		p=cp_display_append(edit dst:, pos: p, s: b"{\"source\":")
+		p=cl_quote(s: pool.tail(a).take(b-a), pos: p, edit dst:)
+		p=cp_display_append(edit dst:, pos: p, s: b",\"weight\":")
+		p=cp_display_number(edit dst:, pos: p, x: rows[at+2])
+		p=cp_display_append(edit dst:, pos: p, s: b",\"weightMax\":")
+		p=cp_display_number(edit dst:, pos: p, x: rows[at+3])
+		if rows[at+4]==0: p=cp_display_append(edit dst:, pos: p, s: b",\"italic\":false}")
+		else: p=cp_display_append(edit dst:, pos: p, s: b",\"italic\":true}")
+		any_face=true
+	if any_face: p=cp_display_append(edit dst:, pos: p, s: b"]")
+	return p
+
+// Counts, family name spans, counted stack members (kind, optional family)
+// and counted faces (source span, weights, italic). Zero means no file.
+// The caller may retry with a larger loan after a capacity refusal.
+@export_abi
+pub fn cl_serialize_custom_font_stacks(rows: Slice[u32], pool: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len<2: return CP_DISPLAY_NONE
+	let stacks=rows[0]
+	let families=rows[1]
+	if families>(rows.len-2)/2: return CP_DISPLAY_NONE
+	var cursor=2+families*2
+	var p=cp_display_append(edit dst:, pos: 0, s: b"{\"stacks\":{")
+	var wrote_stack=false
+	for i in 0..<stacks:
+		if cursor>=rows.len: return CP_DISPLAY_NONE
+		let n=rows[cursor]
+		cursor+=1
+		if n>(rows.len-cursor)/2: return CP_DISPLAY_NONE
+		let next=cl_stack_group(rows:, pool:, start: cursor, n:, i:, pos: p, wrote_stack:, edit dst:)
+		if next==CP_DISPLAY_NONE: return next
+		if next!=p: wrote_stack=true
+		p=next
+		cursor+=n*2
+	p=cp_display_append(edit dst:, pos: p, s: b"},\"faces\":{")
+	var wrote_face=false
+	for i in 0..<families:
+		let lo=rows[2+i*2]
+		let hi=rows[3+i*2]
+		if cursor>=rows.len or lo>hi or hi>pool.len: return CP_DISPLAY_NONE
+		let n=rows[cursor]
+		cursor+=1
+		if n>(rows.len-cursor)/5: return CP_DISPLAY_NONE
+		let next=cl_face_group(rows:, pool:, start: cursor, n:, i:, pos: p, wrote_face:, edit dst:)
+		if next==CP_DISPLAY_NONE: return next
+		if next!=p: wrote_face=true
+		p=next
+		cursor+=n*5
+	if cursor!=rows.len: return CP_DISPLAY_NONE
+	if not wrote_stack and not wrote_face: return 0
+	return cp_display_append(edit dst:, pos: p, s: b"}}")
+
+@export_abi
+pub fn cl_plan_uses_select(rows: Slice[u32], pool: Slice[u8]) -> bool:
+	facets fuel
+	return cl_tagged(rows:, pool:, typ: 8, prop: 15, word: b"select", include: true)

@@ -9,6 +9,7 @@ auto=auto.replace(".commit(", ".logged(")+"\nuse crate::Logged;\n"
 Path('auto.rs').write_text(auto)
 import re
 frozen=(src/'frozen_snapshot_018.rs').read_text()
+expected=frozen.count(".freeze()")
 frozen,n=re.subn(r'(\w+)\.freeze\(\)',r'crate::capture(&\1)',frozen)
-assert n==6,n
+assert expected>0 and n==expected,(n,expected)
 Path('frozen_cases.rs').write_text(frozen)

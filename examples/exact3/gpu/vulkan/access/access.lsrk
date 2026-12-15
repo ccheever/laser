@@ -1,0 +1,124 @@
+// Access record in submission storage. Words 0..4 are layout, write stage,
+// write access, availability and readers. Words 5..15 hold visibility.
+// Caller supplies the new layout, stage, mask and write flag at 16..19.
+// On a barrier K publishes the old layout and source scope at 20..22.
+fn gv_access_stage(i: u32) -> u64:
+	if i==0: return 137438953472
+	if i==1: return 68719476736
+	if i==2: return 2
+	if i==3: return 8
+	if i==4: return 128
+	if i==5: return 2048
+	if i==6: return 256
+	if i==7: return 512
+	if i==8: return 1024
+	if i==9: return 4096
+	return 16384
+
+@export_abi
+pub fn gv_access_enter(edit q: Slice[u64]) -> u32:
+	if q.len<23: return 2
+	let transition=q[0]!=q[16]
+	let stage=q[17]
+	let access=q[18]
+	let write=q[19]!=0
+	if not write and not transition:
+		var covered=true
+		for i in 0..<11:
+			if (stage & gv_access_stage(i:))!=0 and (q[5+i] & access)!=access:
+				covered=false
+		if covered:
+			q[4]=q[4] | stage
+			return 0
+	let src=q[1] | q[4]
+	var mask=q[2]
+	if q[3]!=0: mask=0
+	let barrier=transition or src!=0 or mask!=0
+	if barrier:
+		q[20]=q[0]
+		q[21]=src
+		q[22]=mask
+	q[0]=q[16]
+	if write or transition:
+		for i in 0..<11:
+			q[5+i]=0
+	if write:
+		q[1]=stage
+		q[2]=access
+		q[3]=0
+		q[4]=0
+	else:
+		if transition: q[3]=1
+		q[4]=q[4] | stage
+		for i in 0..<11:
+			if (stage & gv_access_stage(i:))!=0:
+				q[5+i]=q[5+i] | access
+	if barrier: return 1
+	return 0
+
+// Sync2 -> legacy. Stage zero takes the direction-dependent empty mask.
+// Unlowered high bits are two distinct Rust expect failures.
+@export_abi
+pub fn gv_access_lower(edit q: Slice[u64]) -> u32:
+	if q.len<5: return 3
+	let stage=q[0]
+	let access=q[1]
+	if (stage>>32 & 4294967247)!=0: return 1
+	if (access>>32 & 4294967288)!=0: return 2
+	var stages=stage & 4294967295
+	if stage==0: stages=q[2]
+	if (stage & 206158430208)!=0: stages=stages | 4
+	var mask=access & 4294967295
+	if (access & 12884901888)!=0: mask=mask | 32
+	if (access & 17179869184)!=0: mask=mask | 64
+	q[3]=stages
+	q[4]=mask
+	return 0
+
+// The period arrives as the exact binary32 payload from the physical device.
+// Keep the unit-period fast path integral, including values above 2^53.
+@export_abi
+pub fn gv_access_ticks(edit q: Slice[u64]) -> u32:
+	if q.len<5: return 2
+	let bits=q[2]
+	let period=q[3]
+	if bits==0 or bits>64 or period==0 or period>=2139095040: return 0
+	var delta=q[1]-%q[0]
+	if bits!=64: delta=delta & ((as_u64(1)<<as_u32(bits))-1)
+	if period==1065353216:
+		q[4]=delta
+		return 1
+	var ticks=i64_to_f64(as_i64(delta))
+	if delta>=9223372036854775808:
+		ticks=i64_to_f64(as_i64((delta>>1)|(delta&1)))*2.0
+	let rounded=f64_round(ticks*f32_to_f64(f32_from_bits(as_u32(period))))
+	if rounded>=18446744073709551616.0: return 0
+	if rounded>=9223372036854775808.0:
+		q[4]=9223372036854775808 | as_u64(f64_to_i64_sat(rounded-9223372036854775808.0))
+	else:
+		q[4]=as_u64(f64_to_i64_sat(rounded))
+	return 1
+
+// Last-chunk presence, used, size, length, alignment, device limit.
+// Return tail (0), new class (1), staging limit (2).
+@export_abi
+pub fn gv_access_reserve(edit q: Slice[u64]) -> u32:
+	if q.len<8: return 4
+	let n=q[3]
+	if q[0]!=0 and q[4]!=0:
+		let align=q[4]
+		let pad=(align-q[1]%align)%align
+		if q[1]<=q[2] and pad<=q[2]-q[1]:
+			let offset=q[1]+pad
+			if n<=q[2]-offset:
+				q[6]=offset
+				q[7]=q[2]
+				return 0
+	if n>9223372036854775808: return 2
+	var size: u64=1048576
+	for i in 0..<43:
+		if size<n: size=size<<1
+	if size>q[5]: return 2
+	q[6]=0
+	q[7]=size
+	return 1

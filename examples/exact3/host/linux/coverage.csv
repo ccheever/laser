@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/linux/build.rs,86,build,partial,2,bdf.lsrk glyphs.lsrk,K decodes the supported strike. File I/O and compile-time embedding outside K. General BDF diagnostics and other strikes missing
-host/linux/src/answer.rs,128,src,partial,3,answer.lsrk,K consumes answer and drop tokens. Rust retains mailbox and payloads plus locking and wake
-host/linux/src/font.rs,122,src,partial,3,font.lsrk glyphs.lsrk,K requests workspace and joins measured runs and publishes line spans. Rust projects public strings and glyph borrows. Integration rerun pending
-host/linux/src/frame.rs,384,src,partial,3,frame.lsrk types.lsrk,K controls pixel and PPM allocation requests plus bounds and raster and partial row scaling. Rust lends backing arrays. Integration rerun pending
-host/linux/src/host.rs,971,src,partial,3,host.lsrk,K owns session flags and pending revision and focus and size and pass control and command selection. Rust holds engine and maps and painted frame
-host/linux/src/host/pointer.rs,183,src,partial,3,pointer.lsrk,K initializes contact and selects hit and wheel and tap actions. Rust projects controls and dispatches requests. Integration rerun pending
-host/linux/src/host/typing.rs,163,src,partial,3,typing.lsrk,K retained modifiers and key actions plus tab and editing. Rust owns keyboard table and dispatch
+host/linux/build.rs,86,build,complete,3,bdf.lsrk glyphs.lsrk,K parses and emits fonts and requests host I/O. Rust supplies file handles and host diagnostics
+host/linux/src/answer.rs,128,src,complete,3,answer.lsrk,K owns wire encoding and token and queue and wake sequencing. Rust lends projected plan values and holds Arc and locks and opaque messages and wake callbacks
+host/linux/src/font.rs,122,src,complete,3,font.lsrk glyphs.lsrk,K joins runs and checks metrics and publishes line spans. Rust projects strings and glyph borrows and raises refused overflows
+host/linux/src/frame.rs,384,src,complete,3,frame.lsrk types.lsrk,K controls allocation and checked geometry and row access and scaling. Rust lends pixel storage and turns K refusals into panics
+host/linux/src/host.rs,971,src,partial,3,host.lsrk,K owns session flags and pending revision and focus and size and queue order and image source selection. Rust holds engine and capabilities and maps and painted frame and performs callbacks and event dispatch
+host/linux/src/host/pointer.rs,183,src,complete,3,pointer.lsrk,K initializes contact and selects hit and wheel and tap actions. Rust projects controls and dispatches requests
+host/linux/src/host/typing.rs,163,src,complete,3,typing.lsrk,K owns device mode and modifiers and shortcut and stroke and tab and edit transitions. Rust projects the app table and serves requests
 host/linux/src/keymap.rs,117,src,complete,3,keymap.lsrk,K table and lookup for both shift states. Rust caches immutable pool for static borrows
 host/linux/src/keys.rs,141,src,complete,3,keys.lsrk,K owns modifier mapping and key names and UTF-8 chord matching
 host/linux/src/lib.rs,24,src,untouched,0,,Rust module and public reexport surface
-host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K owns child order and masking and visibility and draw decisions and geometry. Rust retains tree walk and native records and callback
+host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K owns control layout and line positioning and label traversal and postorder focus and child order and masking and visibility and draw decisions and geometry. Rust retains tree walk and native records and callback
 host/linux/src/remote.rs,135,src,complete,3,remote.lsrk types.lsrk,K owns directional candidate selection and stable ties
 host/linux/src/wayland.rs,630,src,untouched,0,,Platform dispatch and buffer ownership
 host/linux/tests/answers.rs,96,test,replayed,3,oracle/adapter,3 unchanged integration cases
