@@ -256,3 +256,33 @@ succeed and preserve the byte. The final targeted replay passed all
 reported one recording, three log and three input survivors. Rerunning
 the changed test sets rejected all 40 recording and all 40 log changes.
 The owner rejected all 24 available changes.
+
+## Final integration
+
+The full command ran in a new scratch directory on compiler 2f0700f0
+with the 1.100.1 Rust toolchain. Core passed 887 cases with 19 ignored.
+Replay passed 142 unit and five integration cases, including the
+confirmed-log law at 1,000 and 16,000 ticks. All seven opt-in held
+cases passed. While the Rust tests ran, the three-arm, targeted mutation
+and Wasm stages were repeated in that directory with the additional
+regression vectors. The receipt reads these latest results. The
+production K, native archive and Rust test sources remained unchanged.
+
+Both implementation rows count the queue logic only. The session lends
+memory and holds history roots, and the game owns its value codec. A
+typed decode, pause lookup or content edit in the scratch adapter calls
+the existing provider on request. The provider cannot select an insertion
+position or change the packed log. K owns the indices, capacity checks,
+cursor state, recording transitions, publication and retirement. The
+earlier need to pass a function pointer into K is resolved by returning
+requests and accepting completions. No other group's logic is claimed.
+
+The revised inputs.lsrk sweep then rejected 39 of 40 changes. Its only
+survivor was the equivalent 13-byte length boundary at line 65. At that
+size the kind tag has no payload. Neither a primary pointer nor a contact
+can be read, so an early return has exactly the same result. Across the
+four final file runs, 143 of 144 changes were refused with no timeouts.
+The separate automatic search returns failure on the equivalent change
+and leaves the diagnostic visible. The previous sweep sampled both
+13-byte comparisons, two unused Content flags and an already performed
+UTF-8 check. Only the current survivor is in mutation-survivors.tsv.
