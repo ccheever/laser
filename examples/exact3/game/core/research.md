@@ -311,3 +311,20 @@ accessors to loaned slices for Wasm. The join checks the projection
 against the vendored original during the group check. Forty production
 sources built with RUST_TREE unset on 378c10b8. Both targets approved
 1,115/1,960 sites and left 845 residual.
+
+## Eleven group manifests at ff3c572c
+
+[observed] Delivery, Motion and Pose now cover all their assigned
+paths at rung 3 in their individual ledgers. Pose reports one ignored
+mid-tick diagnostic that fails on both sides. The aggregate counts
+include ten dc92ac9b group receipts and World on 378c10b8. The 09:27
+run has no receipt. Its last line is `Checking world`.
+
+[observed] On 378c10b8, the 103-source native and Wasm production
+builds approved 4,060/7,566 sites, leaving 3,506 residual. Moving the
+three shared reader dependencies into [base/data.join](base/data.join)
+preserved the joined source byte for byte. Delivery and Events still
+use local manifest entries when built alone. A base/join addition
+would duplicate their declarations in those builds. The new extension
+is shared only by builds that need the additional data operations.
+All 49 shared record probes gave the same results on this pin.

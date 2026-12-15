@@ -13,15 +13,19 @@ The [aggregate ledger](coverage.csv) tracks Rust paths across the
 in progress between successful combined runs. The latest merge includes
 [delivery](delivery/coverage.csv), [schema](schema/coverage.csv),
 [pages](pages/coverage.csv), [events](events/coverage.csv),
-[motion](motion/coverage.csv), [World](world/coverage.csv) and
-[pose](pose/coverage.csv). The [lead receipt](evidence.json) gives
+[motion](motion/coverage.csv), [World](world/coverage.csv),
+[pose](pose/coverage.csv), [tree](tree/coverage.csv),
+[content](content/coverage.csv), [reads](reads/coverage.csv) and
+[looks](looks/coverage.csv). The [lead receipt](evidence.json) gives
 the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The seven checked group ledgers and the base rows
-give six complete files, fourteen partial files, five replayed tests
-and 141 untouched files.
+unported methods. The eleven individual group ledgers and the base rows
+give 13 complete files, 30 partial files, 34 replayed tests
+and 89 untouched files. Only World has an individual receipt on
+378c10b8 at this merge. The other ten use dc92ac9b. The last combined
+receipt covers seven earlier groups and must be read at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The base implementation covers
@@ -882,9 +886,8 @@ rolls independently. The following steps cover the finished base slice.
 The 1,179 lines of oracle/base code and 160 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 88
 lines are Rust forwarding code and 72 prepare and run the overlay.
-Another 148 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
-probe record
-support and assemble the crate. The 102 lines in oracle/ledger.py
+Another 154 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
+probe record support and assemble the crate. The 102 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group
