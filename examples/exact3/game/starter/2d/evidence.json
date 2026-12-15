@@ -102,7 +102,10 @@
         "test_st_trace9",
         "test_st_trace10",
         "test_st_release_subtract",
-        "test_st_release_add"
+        "test_st_release_add",
+        "test_st_release_left",
+        "test_st_left_edge",
+        "test_st_release_idle"
       ]
     },
     {
@@ -113,7 +116,10 @@
         "test_st_trace5",
         "test_st_trace6",
         "test_st_trace8",
-        "test_st_release_add"
+        "test_st_release_add",
+        "test_st_release_left",
+        "test_st_left_edge",
+        "test_st_release_idle"
       ]
     },
     {
@@ -140,7 +146,10 @@
         "test_st_trace9",
         "test_st_saved_overflow",
         "test_st_release_subtract",
-        "test_st_release_add"
+        "test_st_release_add",
+        "test_st_release_left",
+        "test_st_left_edge",
+        "test_st_release_idle"
       ]
     },
     {
@@ -157,7 +166,10 @@
         "test_st_trace9",
         "test_st_trace10",
         "test_st_release_subtract",
-        "test_st_release_add"
+        "test_st_release_add",
+        "test_st_release_left",
+        "test_st_left_edge",
+        "test_st_release_idle"
       ]
     },
     {
@@ -246,7 +258,8 @@
       "command": "$LASER test mutant19.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_st_short"
+        "test_st_short",
+        "test_st_view_eleven"
       ]
     },
     {
@@ -286,7 +299,9 @@
         "test_st_trace8",
         "test_st_trace9",
         "test_st_saved_overflow",
-        "test_st_release_subtract"
+        "test_st_release_subtract",
+        "test_st_left_edge",
+        "test_st_release_idle"
       ]
     },
     {
@@ -314,7 +329,8 @@
       "command": "$LASER test mutant28.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_st_saved_overflow"
+        "test_st_saved_overflow",
+        "test_st_left_edge"
       ]
     },
     {
@@ -328,7 +344,8 @@
       "command": "$LASER test mutant30.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_st_saved_overflow"
+        "test_st_saved_overflow",
+        "test_st_left_edge"
       ]
     },
     {
@@ -342,14 +359,16 @@
       "command": "$LASER test mutant32.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_st_saved_overflow"
+        "test_st_saved_overflow",
+        "test_st_checked_left"
       ]
     },
     {
       "command": "$LASER test mutant33.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_st_saved_overflow"
+        "test_st_saved_overflow",
+        "test_st_release_idle"
       ]
     },
     {
@@ -357,14 +376,18 @@
       "exit": 1,
       "detected_by": [
         "test_st_release_subtract",
-        "test_st_release_add"
+        "test_st_release_add",
+        "test_st_release_left",
+        "test_st_release_idle"
       ]
     },
     {
       "command": "$LASER test mutant35.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_st_saved_overflow"
+        "test_st_saved_overflow",
+        "test_st_checked_left",
+        "test_st_release_idle"
       ]
     },
     {
@@ -376,7 +399,8 @@
         "test_st_trace6",
         "test_st_trace8",
         "test_st_trace9",
-        "test_st_trace10"
+        "test_st_trace10",
+        "test_st_left_edge"
       ]
     },
     {
@@ -392,7 +416,8 @@
         "test_st_trace8",
         "test_st_trace9",
         "test_st_trace10",
-        "test_st_release_add"
+        "test_st_release_add",
+        "test_st_release_left"
       ]
     },
     {
@@ -409,19 +434,36 @@
         "test_st_trace9",
         "test_st_trace10",
         "test_st_release_subtract",
-        "test_st_release_add"
+        "test_st_release_add",
+        "test_st_release_left",
+        "test_st_left_edge",
+        "test_st_release_idle"
+      ]
+    },
+    {
+      "command": "$LASER test mutant39.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_release_left"
+      ]
+    },
+    {
+      "command": "$LASER test mutant40.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_view_eleven"
       ]
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
       "exit": 0,
       "cases": [
-        "a_save_loads_back_to_an_equal_hash",
         "the_first_tick_moves_the_marker_and_tells_its_host",
+        "a_save_loads_back_to_an_equal_hash",
+        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "seeded_missing_message_is_refused",
         "seeded_moved_pin_is_refused",
         "a_press_sends_the_marker_one_stride",
-        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "the_drive_plays_to_its_pins",
         "the_track_frames_the_marker_at_the_start_and_both_stops"
       ],
@@ -453,6 +495,14 @@
       "exit": 0
     },
     {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 20 --input $WORK/keys.script --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 2 --report $WORK/report.json --frames $WORK/frames.bin",
+      "exit": 0
+    },
+    {
       "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
       "exit": 0,
       "passed": 1,
@@ -463,42 +513,60 @@
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles",
       "exit": 0,
       "cases": [
+        "saved_edges",
         "saved_addition",
-        "saved_subtraction"
+        "saved_subtraction",
+        "saved_idle_subtraction",
+        "saved_left_addition"
       ],
-      "passed": 2,
+      "passed": 5,
       "failed": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles --release",
       "exit": 0,
       "cases": [
+        "saved_edges",
+        "saved_subtraction",
         "saved_addition",
-        "saved_subtraction"
+        "saved_idle_subtraction",
+        "saved_left_addition"
       ],
-      "passed": 2,
+      "passed": 5,
       "failed": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles --release --config profile.release.package.exact-game-starter-2d.overflow-checks=false",
       "exit": 0,
       "cases": [
+        "saved_edges",
+        "saved_subtraction",
+        "saved_idle_subtraction",
         "saved_addition",
-        "saved_subtraction"
+        "saved_left_addition"
       ],
-      "passed": 2,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_webgame",
+      "exit": 0,
+      "cases": [
+        "web_identity_is_the_saved_identity"
+      ],
+      "passed": 1,
       "failed": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
       "exit": 0,
       "cases": [
-        "a_save_loads_back_to_an_equal_hash",
-        "the_first_tick_moves_the_marker_and_tells_its_host",
         "seeded_a_far_stride_tells_nothing_in_the_first_tick",
-        "seeded_missing_message_is_refused",
+        "the_first_tick_moves_the_marker_and_tells_its_host",
+        "a_save_loads_back_to_an_equal_hash",
         "a_press_sends_the_marker_one_stride",
         "seeded_moved_pin_is_refused",
+        "seeded_missing_message_is_refused",
         "the_track_frames_the_marker_at_the_start_and_both_stops",
         "the_drive_plays_to_its_pins"
       ],
@@ -530,6 +598,14 @@
       "exit": 0
     },
     {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 20 --input $WORK/keys.script --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 2 --report $WORK/report.json --frames $WORK/frames.bin",
+      "exit": 0
+    },
+    {
       "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
       "exit": 0,
       "passed": 1,
@@ -540,39 +616,57 @@
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles",
       "exit": 0,
       "cases": [
+        "saved_edges",
+        "saved_subtraction",
         "saved_addition",
-        "saved_subtraction"
+        "saved_idle_subtraction",
+        "saved_left_addition"
       ],
-      "passed": 2,
+      "passed": 5,
       "failed": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles --release",
       "exit": 0,
       "cases": [
+        "saved_edges",
+        "saved_addition",
         "saved_subtraction",
-        "saved_addition"
+        "saved_idle_subtraction",
+        "saved_left_addition"
       ],
-      "passed": 2,
+      "passed": 5,
       "failed": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles --release --config profile.release.package.exact-game-starter-2d.overflow-checks=false",
       "exit": 0,
       "cases": [
+        "saved_edges",
+        "saved_addition",
+        "saved_idle_subtraction",
         "saved_subtraction",
-        "saved_addition"
+        "saved_left_addition"
       ],
-      "passed": 2,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_webgame",
+      "exit": 0,
+      "cases": [
+        "web_identity_is_the_saved_identity"
+      ],
+      "passed": 1,
       "failed": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test game",
       "exit": 101,
       "cases": [
+        "seeded_missing_message_is_refused",
         "a_save_loads_back_to_an_equal_hash",
         "seeded_a_far_stride_tells_nothing_in_the_first_tick",
-        "seeded_missing_message_is_refused",
         "seeded_moved_pin_is_refused"
       ],
       "passed": 4,
@@ -583,6 +677,229 @@
         "the_track_frames_the_marker_at_the_start_and_both_stops",
         "a_press_sends_the_marker_one_stride"
       ]
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 101
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 20 --input $WORK/keys.script --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 2 --report $WORK/report.json --frames $WORK/frames.bin",
+      "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 101
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 20 --input $WORK/keys.script --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 2 --report $WORK/report.json --frames $WORK/frames.bin",
+      "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 20 --input $WORK/keys.script --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 2 --report $WORK/report.json --frames $WORK/frames.bin",
+      "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 20 --input $WORK/keys.script --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 2 --report $WORK/report.json --frames $WORK/frames.bin",
+      "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 20 --input $WORK/keys.script --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 2 --report $WORK/report.json --frames $WORK/frames.bin",
+      "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
     },
     {
       "command": "clang -O3 -std=c11 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c native/port.c -o web.o",
@@ -605,47 +922,73 @@
       "exit": 0
     }
   ],
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
+  "compiler_sha256": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
   "k_sha256": "71b4afb19bb24076d10ead52d894ba7961f9db71bd4ed28ee1af827a886b28ac",
   "lean": {
     "approved": 63,
     "residual": 8
   },
-  "vectors_sha256": "3adbfb480a650d3346d725379c71cfe32b2577b20632e63b5e9724b2b883a640",
-  "three_arm_tests": 22,
-  "refused_mutations": 39,
+  "vectors_sha256": "27f616baa035aa62ca20290ea87323cc14bbba5408e73cc5a28971a959da85ac",
+  "three_arm_tests": 27,
+  "refused_mutations": 41,
   "saved_markers": {
     "rust": {
       "debug": [
         "saved_addition",
+        "saved_edges",
+        "saved_idle_subtraction",
+        "saved_left_addition",
         "saved_subtraction"
       ],
       "release": [
         "saved_addition",
+        "saved_edges",
+        "saved_idle_subtraction",
+        "saved_left_addition",
         "saved_subtraction"
       ],
       "wrap": [
         "saved_addition",
+        "saved_edges",
+        "saved_idle_subtraction",
+        "saved_left_addition",
         "saved_subtraction"
       ]
     },
     "k": {
       "debug": [
         "saved_addition",
+        "saved_edges",
+        "saved_idle_subtraction",
+        "saved_left_addition",
         "saved_subtraction"
       ],
       "release": [
         "saved_addition",
+        "saved_edges",
+        "saved_idle_subtraction",
+        "saved_left_addition",
         "saved_subtraction"
       ],
       "wrap": [
         "saved_addition",
+        "saved_edges",
+        "saved_idle_subtraction",
+        "saved_left_addition",
         "saved_subtraction"
       ]
     }
+  },
+  "webgame": {
+    "rust": [
+      "web_identity_is_the_saved_identity"
+    ],
+    "k": [
+      "web_identity_is_the_saved_identity"
+    ]
   },
   "integrated": {
     "dependent": null,
@@ -659,8 +1002,11 @@
       "77 0x95f39fcf72440ada 0x522d47a17c3d196f"
     ],
     "held": "8b209bc286c50245",
+    "keys": "a07b64cd7d8f23d2",
     "schema_sha256": "8d6577cda20bec20a9ec1b22c133ed99a84610b67b0ddc708716d511dc8d0203",
-    "drive_sha256": "5ce292072ad5981a88137c089da8948bffbc05697d9e86b014871ab4de78f1cf"
+    "drive_sha256": "5ce292072ad5981a88137c089da8948bffbc05697d9e86b014871ab4de78f1cf",
+    "report_sha256": "90239ed2a9a82836d322679759508289956f58909d5500fcbf71885b5201f19d",
+    "frames_sha256": "f6796301d40d20524ae2da432b2ce9df93bf9e9e61fcb99095b2cca23303fb77"
   },
   "skip_k": {
     "replaced": "let mut writes = k::st_tick(",
@@ -669,6 +1015,257 @@
       "the_first_tick_moves_the_marker_and_tells_its_host",
       "the_track_frames_the_marker_at_the_start_and_both_stops",
       "a_press_sends_the_marker_one_stride"
+    ]
+  },
+  "k_sites": {
+    "sites": 18,
+    "poisoned": 21,
+    "results": [
+      {
+        "file": "examples/drive.rs",
+        "entry": "st_drive",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@programs",
+        "failed": [
+          "program exited with failure: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+        ]
+      },
+      {
+        "file": "examples/schema.rs",
+        "entry": "st_schema",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@programs",
+        "failed": [
+          "schema_sha256"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_default",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_first_tick_moves_the_marker_and_tells_its_host"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_identity",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@webgame",
+        "failed": [
+          "web_identity_is_the_saved_identity"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_identity",
+        "occurrence": 1,
+        "variant": "ret",
+        "runner": "@webgame",
+        "failed": [
+          "web_identity_is_the_saved_identity"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_register",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "a_press_sends_the_marker_one_stride",
+          "the_drive_plays_to_its_pins",
+          "the_first_tick_moves_the_marker_and_tells_its_host"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_setup",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_first_tick_moves_the_marker_and_tells_its_host",
+          "the_drive_plays_to_its_pins",
+          "a_press_sends_the_marker_one_stride"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_tick",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_drive_plays_to_its_pins",
+          "the_first_tick_moves_the_marker_and_tells_its_host",
+          "the_track_frames_the_marker_at_the_start_and_both_stops",
+          "a_press_sends_the_marker_one_stride"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_tick",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "the_first_tick_moves_the_marker_and_tells_its_host",
+          "the_drive_plays_to_its_pins",
+          "the_track_frames_the_marker_at_the_start_and_both_stops",
+          "a_press_sends_the_marker_one_stride"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_tick_release",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@profiles wrap",
+        "failed": [
+          "saved_idle_subtraction",
+          "saved_left_addition",
+          "saved_addition",
+          "saved_subtraction"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_tick_release",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@profiles wrap",
+        "failed": [
+          "saved_addition",
+          "saved_idle_subtraction",
+          "saved_left_addition",
+          "saved_subtraction"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_camera",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_track_frames_the_marker_at_the_start_and_both_stops"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_view",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_track_frames_the_marker_at_the_start_and_both_stops"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_view",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "the_track_frames_the_marker_at_the_start_and_both_stops",
+          "a_press_sends_the_marker_one_stride",
+          "the_first_tick_moves_the_marker_and_tells_its_host",
+          "seeded_missing_message_is_refused",
+          "seeded_a_far_stride_tells_nothing_in_the_first_tick",
+          "the_drive_plays_to_its_pins",
+          "seeded_moved_pin_is_refused"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_binding",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@programs",
+        "failed": [
+          "program exited with failure: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_producers",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@programs",
+        "failed": [
+          "report_sha256",
+          "frames_sha256"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_list",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_track_frames_the_marker_at_the_start_and_both_stops",
+          "a_press_sends_the_marker_one_stride",
+          "the_drive_plays_to_its_pins",
+          "the_first_tick_moves_the_marker_and_tells_its_host",
+          "seeded_missing_message_is_refused",
+          "seeded_moved_pin_is_refused",
+          "a_save_loads_back_to_an_equal_hash",
+          "seeded_a_far_stride_tells_nothing_in_the_first_tick"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "st_paused",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_first_tick_moves_the_marker_and_tells_its_host",
+          "the_track_frames_the_marker_at_the_start_and_both_stops"
+        ]
+      },
+      {
+        "file": "main.rs",
+        "entry": "st_window",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@programs",
+        "failed": [
+          "report_sha256",
+          "frames_sha256"
+        ]
+      },
+      {
+        "file": "main.rs",
+        "entry": "st_window",
+        "occurrence": 1,
+        "variant": "ret",
+        "runner": "@programs",
+        "failed": [
+          "report_sha256",
+          "frames_sha256"
+        ]
+      },
+      {
+        "file": "main.rs",
+        "entry": "st_schema",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@programs",
+        "failed": [
+          "held",
+          "keys",
+          "report_sha256"
+        ]
+      }
     ]
   },
   "web": [

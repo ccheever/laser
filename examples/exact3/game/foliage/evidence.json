@@ -339,7 +339,8 @@
       "command": "$LASER test mutant35.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_fl_state"
+        "test_fl_state",
+        "test_fl_cascade_edges"
       ]
     },
     {
@@ -425,7 +426,8 @@
       "command": "$LASER test mutant46.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_fl_short_loans"
+        "test_fl_short_loans",
+        "test_fl_cascade_edges"
       ]
     },
     {
@@ -503,6 +505,24 @@
       "failed": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-foliage --test port_frames",
+      "exit": 0,
+      "cases": [
+        "port_frames"
+      ],
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-foliage --test port_frames",
+      "exit": 0,
+      "cases": [
+        "port_frames"
+      ],
+      "passed": 1,
+      "failed": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-foliage --test port_baked",
       "exit": 0,
       "cases": [
@@ -536,6 +556,15 @@
       "failed": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-foliage --test port_frames",
+      "exit": 0,
+      "cases": [
+        "port_frames"
+      ],
+      "passed": 1,
+      "failed": 0
+    },
+    {
       "command": "cargo run --offline --locked -p exact-game-foliage --quiet --example port_inputs",
       "exit": 0
     },
@@ -554,18 +583,28 @@
     "snapshot": "006",
     "files": 1
   },
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
+  "compiler_sha256": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
   "k_sha256": "9b2f34f1584774d8220146e2d42324416cc326e94b70a63e84e1a0a0f5ab0da3",
   "lean": {
-    "approved": 94,
-    "residual": 48
+    "approved": 95,
+    "residual": 47
   },
-  "vectors_sha256": "3b0762f60e2684ddbfc82fe50c1e1784c45b2b7c66102187d4c52966121e6c77",
-  "three_arm_tests": 39,
+  "vectors_sha256": "c0bc1d4171e87f4bac1fdc95b4ed08e69c2079d2e1e19144b14d5970beb03d46",
+  "three_arm_tests": 40,
   "refused_mutations": 54,
+  "frames": {
+    "rust": {
+      "lines": 70,
+      "sha256": "32e32120764da2718f40755669ccb3854af0dbaa71d2ac3e3770fadc335732ba"
+    },
+    "k": {
+      "lines": 70,
+      "sha256": "32e32120764da2718f40755669ccb3854af0dbaa71d2ac3e3770fadc335732ba"
+    }
+  },
   "baked_registration": {
     "rust": [
       "baked_registration"
@@ -595,6 +634,282 @@
     "replaced": "k::fl_validate(&self.words()).unwrap()",
     "failed": [
       "seeded_invalid_foliage_bounds_and_counts_are_refused"
+    ]
+  },
+  "k_sites": {
+    "sites": 21,
+    "poisoned": 26,
+    "results": [
+      {
+        "file": "lib.rs",
+        "entry": "fl_field",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_invalid_foliage_bounds_and_counts_are_refused",
+          "seeded_excess_foliage_cpu_work_is_refused",
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_field",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@frames",
+        "failed": [
+          "port_frames"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_validate",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_invalid_foliage_bounds_and_counts_are_refused"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_validate",
+        "occurrence": 1,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_excess_foliage_cpu_work_is_refused",
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_encode",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_excess_foliage_cpu_work_is_refused",
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_encode",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_new",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat",
+          "seeded_excess_foliage_cpu_work_is_refused"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_register",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat",
+          "seeded_excess_foliage_cpu_work_is_refused"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_version",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@frames",
+        "failed": [
+          "port_frames transcript differs from unmodified Rust"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_size",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat",
+          "seeded_excess_foliage_cpu_work_is_refused"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_phase",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_excess_foliage_cpu_work_is_refused",
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_sync",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_excess_foliage_cpu_work_is_refused",
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_extra",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@frames",
+        "failed": [
+          "port_frames transcript differs from unmodified Rust"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_until",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@frames",
+        "failed": [
+          "port_frames transcript differs from unmodified Rust"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_report",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@frames",
+        "failed": [
+          "port_frames"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_last",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@frames",
+        "failed": [
+          "port_frames transcript differs from unmodified Rust"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_draw",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_vertices",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@frames",
+        "failed": [
+          "port_frames transcript differs from unmodified Rust"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_seed",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_excess_foliage_cpu_work_is_refused"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_seed",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "seeded_excess_foliage_cpu_work_is_refused"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_commit",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_excess_foliage_cpu_work_is_refused",
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_commit",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@frames",
+        "failed": [
+          "port_frames"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_sample",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_source_size",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "foliage_shader_version_pins_source_digest"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_source",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "foliage_shader_version_pins_source_digest"
+        ]
+      },
+      {
+        "file": "lib.rs",
+        "entry": "fl_source",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "foliage_shader_version_pins_source_digest"
+        ]
+      }
     ]
   }
 }

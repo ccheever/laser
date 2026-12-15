@@ -17,3 +17,40 @@ The new entries in oracle/mutations.json independently remove each guard and rep
 - The original three rows retain rung 3. Physics owns sealing and the visitor. K validates typed grid data. The adapter has no text decoder or serde implementation.
 
 The full command is `./check.sh`. The standalone command is `./check.sh k-only`. Both use the active toolchain and can discover its bundled wasm-ld. The reviewer previously confirmed the native Linux integration with Lantern Isle. This revision was run with compiler `9d7587d8ff26367b49c573e7b913cfbdd79e2d64` on macOS arm64.
+
+## Second audit (VERIFIED WITH GAPS, 2026-12-15)
+
+### Finding 2 — the bypass check guarded one location
+
+The auditor replaced the `hf_window` call at `oracle/adapter/field.rs:88–106` with the original partition points and visits. The full check passed because `skip_k` disabled only `hf_read`.
+
+The full check now runs `oracle/sites.py` after `skip_k`. It lists every K call in the installed adapter. That list must equal `oracle/sites.tsv` (6 sites, 9 rows). A call rewritten in Rust drops out of the list and the check stops. Each row then routes that single occurrence through a generated wrapper that still calls K. The wrapper corrupts the result: `ret` flips one bit of the return value, and `out` inverts every bit of every slice K may write. The crate's tests and Lantern Isle's must then fail. All 9 rows fail. For example:
+
+- poisoning `hf_window`'s return fails the missing-cells and largest-grid tests;
+- poisoning its visit list fails `seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound`.
+
+See `k_sites` in `evidence.json`.
+
+### Mutation sweep and new vectors
+
+`kmutate field.lsrk --root . --run 'python3 -B oracle/replay.py' --max 2000 --seed 1` seeded 412 faults, and 26 survived (`oracle/kmutate-field.tsv`). The new vectors refuse most of them:
+
+- **`oracle/harvest.rs`** now builds five shapes from `TriMesh3D::heightfield`: a single cell, a flat single cell, a column, a row and a 2×2 square. For each shape it records:
+  - `hf_read`'s stride, and the refusals of one or two extra floats;
+  - `hf_axes`' kind and every axis bit;
+  - every window over five X and four Z positions per axis, including positions before, inside and beyond the grid. Each window is checked with full, exact and one-short destinations against `Grid::clusters` from unmodified Rust, with untouched destination words checked.
+- **`oracle/boundaries.lsrk`** adds a stride-1 column refusal to `hf_read` and a one-row Z window to `test_hf_index_loans`.
+
+Rechecking every survivor against the new vectors (`oracle/kmutate-field-recheck.tsv`) refused 27 of 34 mutant programs. The 7 survivors are equivalent and recorded in `mutation-survivors.tsv` with their reasons (lines 24, 38, 83, 85, 102, 123 and the reviewer's hf_m2 at 130).
+
+### Rerun on compiler update 6
+
+The full check passed on `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` after merging `origin/port/exact3`:
+
+- 48/48 three-arm vectors;
+- 34/34 targeted mutations refused;
+- 13/13 tests with Lantern Isle in each build;
+- `skip_k` failing two library tests;
+- 9/9 poisoned sites refused.
+
+The three coverage rows are unchanged at rung 3.
