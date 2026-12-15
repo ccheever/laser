@@ -134,6 +134,11 @@ fn main() {
         ] {
             check(tag, 3, false, "a", "b");
         }
+        let tail = "a".repeat(70);
+        check("zh", 0, true, &format!("ı\u{3099}{tail}"), &format!("ä\u{94d}{tail}"));
+        let marks = "\u{301}\u{31c}\u{300}".repeat(7);
+        let ordered = "\u{31c}".repeat(7) + &"\u{301}\u{300}".repeat(7);
+        check("en", 3, false, &format!("e{marks}"), &format!("e{ordered}"));
         check("zh", 3, false, "Ǟ", "Ǟ\u{31c}");
         check(
             "fr-CA",
