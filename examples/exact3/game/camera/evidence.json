@@ -18,15 +18,15 @@
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py",
-    "safe_rect": 77,
-    "rig_calls": 614,
-    "tests": 22,
+    "safe_rect": 78,
+    "rig_calls": 683,
+    "tests": 23,
     "builds": [
       "Native -O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm_rows": 691,
+    "wasm_rows": 761,
     "mutants_refused": 14,
     "faults": [
       "state",
@@ -57,6 +57,27 @@
     "camera": 147,
     "session": 261,
     "typed_command": "rustc --test --cfg exact_camera_delivery_refusals; run refusal::tests:: frame::tests::",
-    "typed": 2
+    "generated_command": "rustc -O oracle/generated.rs with the pinned camera and adapter rlibs",
+    "safe_rect_inputs": 1000000,
+    "safe_rect_refusals": 2929,
+    "look_rotation_inputs": 1000000,
+    "look_rotation_refusals": 2445,
+    "exact_panic_messages": 108,
+    "typed": 2,
+    "skip_entrypoints": [
+      "cam_call",
+      "step-1",
+      "step-2",
+      "step-3",
+      "step-4",
+      "step-5",
+      "step-6",
+      "step-7",
+      "cam_collect",
+      "cam_pose",
+      "cam_rect",
+      "cam_refusal"
+    ],
+    "skips_refused": 12
   }
 }
