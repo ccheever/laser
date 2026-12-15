@@ -35,3 +35,10 @@ The temporary integrated modules add 330 lines of Rust, including
 the 277-line shared bridge and the two private observers. The
 stock examples, generated comparison, reference helpers and math
 counter use 633 more lines. These are excluded from coverage.
+
+To stress values constructed outside the CSS grammar, use
+`python3 -B extra/run.py` from this directory after a group check
+with its CARGO_TARGET_DIR. The additional 147 Rust lines compare
+random dash patterns, transform resolutions and filter argument
+bits. Every 64th case also checks both string writers, including
+nonfinite values.

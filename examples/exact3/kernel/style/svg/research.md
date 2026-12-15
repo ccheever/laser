@@ -53,3 +53,9 @@ with a positive radius on one axis and zero on the other. The
 O3, ASan with UBSan, Pilot and Node Wasm. The separate production
 build without Rust produced a 963,224-byte native archive and
 a 987,516-byte Wasm.
+
+[observed] The separate run at seed 451078 compared a million
+typed arrays, a million typed origins and a million filter strings.
+Rust returned 545,697 nonempty patterns and accepted 535,506
+filters. All coordinates, pattern values and filter arguments
+matched by bits or NaN class, and the CSS comparisons matched.
