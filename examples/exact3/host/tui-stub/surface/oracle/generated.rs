@@ -82,6 +82,14 @@ fn surface_generated() -> usize {
             _ => (),
         }
         let text = std::str::from_utf8(&raw);
+        let n = ffi::tui_wire_emit(2, 0, &raw, &mut dst).unwrap();
+        if let Ok(s) = text {
+            let want = exact_plan::Value::str(s).to_bytes();
+            assert_eq!(n as usize, want.len(), "{i} {raw:?}");
+            assert_eq!(&dst[..n as usize], want, "{i} {raw:?}");
+        } else {
+            assert_eq!(n, u32::MAX, "{i} {raw:?}");
+        }
         let n = ffi::tui_signature(keys.as_bytes(), &rows, &params, &raw, &mut result).unwrap();
         if let Ok(s) = text {
             match exact_tui_stub::wire::source_signature(&plan, s) {

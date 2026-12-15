@@ -109,7 +109,7 @@ def parse_generated():
     total, invalid, refused, surface = map(int, run(target / "debug/examples/generated").split())
     assert surface >= 1_000_000 and total >= 1_000_000 and 0 < invalid < total and 0 < refused < total
     src.unlink()
-    return dict(generated_per_surface_option_and_signature=surface, generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
+    return dict(generated_per_surface_option_and_signature=surface, generated_wire_strings=surface, generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
 
 
 def test_names():

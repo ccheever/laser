@@ -77,6 +77,122 @@ pub fn test_tui_signature_1() -> bool:
 	ans7[0]=4
 	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x71\x75\x69\x74\x41\x70\x70",want: ans7.as_slice().take(1)): return false
 	return true
+pub fn test_tui_conversion_arg_0() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 0,bits: 0,want: 0): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_1() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 1,bits: 0,want: 1): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_2() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 2,bits: 0,want: 2): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 2,bits: 0,want: 2): return false
+	return true
+pub fn test_tui_conversion_arg_3() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 3,bits: 0,want: 3): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_4() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 4,bits: 0,want: 4): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 5,bits: 0,want: 5): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_5() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 6,bits: 0,want: 6): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_6() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 7,bits: 0,want: 7): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_7() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 0,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 1,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 2,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 3,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 4,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 5,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 6,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 7,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 2,bits: 0,want: 12): return false
+	return true
+pub fn test_tui_conversion_scalar() -> bool:
+	if not tui_conversion_scalar(kind: 0,tag: 0,bits: 9223372036854775808,text: b"",want: b"\x00\x00\x00\x00\x00\x00\x00\x00\x80"): return false
+	if not tui_conversion_scalar(kind: 0,tag: 0,bits: 4621396905123905536,text: b"",want: b"\x00\x00\x00\x00\x00\x00\x80\x22\x40"): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 0,bits: 9218868437227405312,want: 17): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 0,bits: 18442240474082181120,want: 17): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 0,bits: 9221120237041090560,want: 17): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 3,bits: 0,want: 16): return false
+	if not tui_conversion_scalar(kind: 1,tag: 1,bits: 1,text: b"",want: b"\x01\x01"): return false
+	if not tui_conversion_scalar(kind: 1,tag: 1,bits: 0,text: b"",want: b"\x01\x00"): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 1,tag: 3,bits: 0,want: 18): return false
+	if not tui_conversion_scalar(kind: 2,tag: 0,bits: 4631107791820423168,text: b"\x34\x32",want: b"\x02\x02\x00\x00\x00\x34\x32"): return false
+	if not tui_conversion_scalar(kind: 2,tag: 3,bits: 0,text: b"\x6e\x75\x6c\x6c",want: b"\x02\x04\x00\x00\x00\x6e\x75\x6c\x6c"): return false
+	if not tui_conversion_scalar(kind: 2,tag: 2,bits: 0,text: b"\x61\xf0\x9f\x9a\x86\x00\xe9\x9b\xaa\x0a\x6c\x6f\x6e\x67\x20\x65\x6e\x6f\x75\x67\x68\x20\x66\x6f\x72\x20\x68\x65\x61\x70",want: b"\x02\x1e\x00\x00\x00\x61\xf0\x9f\x9a\x86\x00\xe9\x9b\xaa\x0a\x6c\x6f\x6e\x67\x20\x65\x6e\x6f\x75\x67\x68\x20\x66\x6f\x72\x20\x68\x65\x61\x70"): return false
+	if not tui_conversion_scalar(kind: 3,tag: 0,bits: 4613937818241073152,text: b"",want: b"\x03"): return false
+	if not tui_conversion_scalar(kind: 4,tag: 3,bits: 0,text: b"",want: b"\x04"): return false
+	if not tui_conversion_scalar(kind: 4,tag: 4,bits: 0,text: b"",want: b"\x04"): return false
+	if not tui_conversion_scalar(kind: 4,tag: 0,bits: 13844628204490326016,text: b"",want: b"\x05\x00\x00\x00\x00\x00\x00\x00\x22\xc0"): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 5,tag: 3,bits: 0,want: 19): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 6,tag: 3,bits: 0,want: 20): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 7,tag: 3,bits: 0,want: 12): return false
+	return true
+pub fn test_tui_conversion_containers() -> bool:
+	if not tui_conversion_pair(kind: 5,count: 0,want: b"\x06\x00\x00\x00\x00"): return false
+	if not tui_conversion_pair(kind: 5,count: 2,want: b"\x06\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28\x40\x00\x00\x00\x00\x00\x00\x00\xf0\xbf"): return false
+	if not tui_conversion_pair(kind: 6,count: 2,want: b"\x07\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28\x40\x01\x01"): return false
+	if not tui_conversion_deep(want: b"\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"): return false
+	if not tui_conversion_gate(reply: true,depth: 65,kind: 0,tag: 0,bits: 0,want: 11): return false
+	return true
 pub fn test_tui_session_events() -> bool:
 	var state: FixedArray[u64, 2]=fixed_new()
 	var keys: FixedArray[u64, 12]=fixed_new()

@@ -13,6 +13,7 @@ MODULES = {
     "labels": ("labels", "diagnostics"),
 }
 SURFACE = {
+    "conversion": ("conversion",),
     "session": ("session",),
     "frames": ("frames",),
     "signature": ("signature",),
@@ -35,15 +36,16 @@ TERMINAL = [
     "vendor/host/terminal/image.lsrk",
     "vendor/host/terminal/surface.lsrk",
 ]
-VENDORS = [
+PLAN = ["vendor/plan/" + f + ".lsrk" for f in ("types", "reader", "writer")]
+LABELS = [
     "vendor/base/text.lsrk",
     "vendor/grants/text.lsrk",
     "vendor/grants/codec.lsrk",
     "vendor/grants/sha256.lsrk",
     "vendor/plan/kernel-helpers/types.lsrk",
     "vendor/plan/kernel-helpers/debug.lsrk",
-    *TERMINAL,
 ]
+VENDORS = [*LABELS, *TERMINAL, *PLAN]
 
 
 def read(*files):
@@ -73,7 +75,9 @@ def focused(name, answers):
     if name == "metrics":
         prior += read("vendor/base/text.lsrk")
     if name == "labels":
-        prior += read(*VENDORS[:-len(TERMINAL)])
+        prior += read(*LABELS)
+    if name == "conversion":
+        prior += read("vendor/base/text.lsrk", *PLAN)
     if name == "frames":
         prior += read("vendor/base/text.lsrk", *TERMINAL)
     prefixes = tuple("pub fn test_tui_" + part for part in MODULES[name])

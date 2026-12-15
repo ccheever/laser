@@ -45,3 +45,12 @@ FAULTS += [
     ("session","if keys[i]==target:", "if keys[i]!=target:"),
     ("session",'b"surface listener requires a function"','b"invalid surface listener"'),
 ]
+
+FAULTS += [
+    ("conversion", "if depth>64:", "if depth>=64:"),
+    ("conversion", "if kind==4 and tag==4:", "if kind==4 and tag==3:"),
+    ("conversion", "if kind==6 and tag==7:", "if kind==5 and tag==7:"),
+    ("conversion", "==0x7ff0000000000000:", "!=0x7ff0000000000000:"),
+    ("conversion", "if not plan_writer_f64(edit dst: buf,v: payload)", "if not plan_writer_f64(edit dst: buf,v: 0)"),
+    ("conversion", "v: as_u32(payload)", "v: as_u32(payload)+1"),
+]

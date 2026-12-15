@@ -470,6 +470,66 @@
       "expected": "test failure"
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/conversion.lsrk",
+        "before": "if depth>64:",
+        "after": "if depth>=64:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/conversion.lsrk",
+        "before": "if kind==4 and tag==4:",
+        "after": "if kind==4 and tag==3:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/conversion.lsrk",
+        "before": "if kind==6 and tag==7:",
+        "after": "if kind==5 and tag==7:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/conversion.lsrk",
+        "before": "==0x7ff0000000000000:",
+        "after": "!=0x7ff0000000000000:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/conversion.lsrk",
+        "before": "if not plan_writer_f64(edit dst: buf,v: payload)",
+        "after": "if not plan_writer_f64(edit dst: buf,v: 0)"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/conversion.lsrk",
+        "before": "v: as_u32(payload)",
+        "after": "v: as_u32(payload)+1"
+      },
+      "expected": "test failure"
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0,
       "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
@@ -512,7 +572,10 @@
       "host/terminal/image.lsrk": "../../host/terminal/image.lsrk",
       "host/terminal/surface.lsrk": "../../host/terminal/surface.lsrk",
       "plan/kernel-helpers/debug.lsrk": "../../plan/kernel-helpers/debug.lsrk",
-      "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk"
+      "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk",
+      "plan/reader.lsrk": "../../plan/reader.lsrk",
+      "plan/types.lsrk": "../../plan/types.lsrk",
+      "plan/writer.lsrk": "../../plan/writer.lsrk"
     },
     "debug_toggles": 1825
   },
@@ -548,8 +611,8 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 833,
-    "residual": 390
+    "approved": 898,
+    "residual": 400
   },
   "groups": {
     "order": [
@@ -568,20 +631,20 @@
     ],
     "additional_sources": [],
     "inventory": 19,
-    "approved": 833,
-    "residual": 390
+    "approved": 898,
+    "residual": 400
   },
   "rung2": {
-    "tests_per_arm": 63,
+    "tests_per_arm": 74,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 63,
-    "vectors": 812,
+    "wasm": 74,
+    "vectors": 908,
     "wake_traces": 26,
-    "mutations_refused": 40,
+    "mutations_refused": 46,
     "by_module": {
       "native": 3,
       "status": 2,
@@ -591,11 +654,13 @@
       "ring": 2,
       "wake": 5,
       "labels": 4,
+      "conversion": 6,
       "session": 5,
       "frames": 4,
       "signature": 3
     },
     "generated_per_surface_option_and_signature": 1000000,
+    "generated_wire_strings": 1000000,
     "generated_per_parser": 1000000,
     "invalid_utf8": 365089,
     "overlay_errors": 604948
@@ -648,7 +713,9 @@
         "tui_surface_label",
         "tui_surface_step",
         "tui_surface_take",
-        "tui_wake"
+        "tui_wake",
+        "tui_wire_action",
+        "tui_wire_emit"
       ],
       "probe_calls": [
         "tui_admit",
@@ -678,14 +745,16 @@
         "tui_surface_step",
         "tui_surface_take",
         "tui_wake",
-        "tui_wake_fd"
+        "tui_wake_fd",
+        "tui_wire_action",
+        "tui_wire_emit"
       ],
       "stock_substitution_refused": true
     },
-    "adapter_vectors": 560,
+    "adapter_vectors": 656,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 28,
+      "refused": 30,
       "results": {
         "tui_admit": "process failure",
         "tui_capacity": "process failure",
@@ -714,7 +783,9 @@
         "tui_surface_step": "process failure",
         "tui_surface_take": "answer mismatch",
         "tui_wake": "process failure",
-        "tui_wake_fd": "missing K call"
+        "tui_wake_fd": "missing K call",
+        "tui_wire_action": "process failure",
+        "tui_wire_emit": "process failure"
       }
     }
   }

@@ -49,6 +49,7 @@ fn rings() {
 }
 fn main() {
     signatures();
+    conversions();
     session_trace();
     frames();
     rings();

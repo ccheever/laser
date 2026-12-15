@@ -1,4 +1,44 @@
 file	line	class	was	became	result
+surface/conversion.lsrk	7	1	depth>64	false	refused
+surface/conversion.lsrk	8	1	reply	true	refused
+surface/conversion.lsrk	11	1	not	(removed)	refused
+surface/conversion.lsrk	13	1	and	or	refused
+surface/conversion.lsrk	14	1	==	!=	refused
+surface/conversion.lsrk	14	1	kind==4 and tag==5	true	refused
+surface/conversion.lsrk	15	1	not	(removed)	refused
+surface/conversion.lsrk	17	1	==	!=	refused
+surface/conversion.lsrk	17	1	==	!=	refused
+surface/conversion.lsrk	20	1	and	or	refused
+surface/conversion.lsrk	20	1	==	!=	refused
+surface/conversion.lsrk	22	1	==	!=	refused
+surface/conversion.lsrk	23	1	!=	==	refused
+surface/conversion.lsrk	23	1	tag!=0	false	refused
+surface/conversion.lsrk	23	1	tag!=0	true	refused
+surface/conversion.lsrk	24	1	==	!=	refused
+surface/conversion.lsrk	26	1	kind==1	false	refused
+surface/conversion.lsrk	27	1	tag!=1	true	refused
+surface/conversion.lsrk	27	1	!=	==	refused
+surface/conversion.lsrk	29	1	kind==2	false	refused
+surface/conversion.lsrk	30	1	kind==3	false	refused
+surface/conversion.lsrk	31	1	==	!=	refused
+surface/conversion.lsrk	31	1	kind==4	false	refused
+surface/conversion.lsrk	31	1	kind==4	true	refused
+surface/conversion.lsrk	32	1	==	!=	refused
+surface/conversion.lsrk	33	1	not	(removed)	refused
+surface/conversion.lsrk	36	1	not elem	true	refused
+surface/conversion.lsrk	37	1	tag!=6	false	refused
+surface/conversion.lsrk	39	1	!=	==	refused
+surface/conversion.lsrk	50	1	not	(removed)	refused
+surface/conversion.lsrk	50	1	not plan_writer_u8(edit dst: buf,v: as_u8(action))	true	refused
+surface/conversion.lsrk	52	1	not plan_writer_f64(edit dst: buf,v: payload)	true	refused
+surface/conversion.lsrk	54	1	payload>1	false	refused
+surface/conversion.lsrk	55	1	not	(removed)	refused
+surface/conversion.lsrk	56	1	==	!=	refused
+surface/conversion.lsrk	56	1	action==2	true	refused
+surface/conversion.lsrk	57	1	not	(removed)	refused
+surface/conversion.lsrk	59	1	payload>0xffffffff	true	refused
+surface/conversion.lsrk	60	1	not plan_writer_u32(edit dst: buf,v: as_u32(payload))	true	refused
+surface/conversion.lsrk	62	1	not plan_writer_into_vec(edit dst: buf,edit result: dst)	false	refused
 surface/frames.lsrk	4	1	>	>=	SURVIVED
 surface/frames.lsrk	4	1	not (n>0.0)	true	refused
 surface/frames.lsrk	5	1	pixels and n>=4294967295.0	false	refused
@@ -239,6 +279,46 @@ reload/ring.lsrk	33	1	action!=3 or count<2	false	refused
 reload/ring.lsrk	33	1	!=	==	refused
 reload/ring.lsrk	33	1	<	<=	refused
 reload/ring.lsrk	33	1	or	and	refused
+surface/session.lsrk	10	1	state.len<2	true	refused
+surface/session.lsrk	10	1	state.len<2	false	refused
+surface/session.lsrk	16	1	op==1	false	refused
+surface/session.lsrk	19	1	==	!=	refused
+surface/session.lsrk	19	1	or	and	refused
+surface/session.lsrk	19	1	op==5 or op==6 or op==7	true	refused
+surface/session.lsrk	20	1	==	!=	refused
+surface/session.lsrk	23	1	==	!=	refused
+surface/session.lsrk	23	1	==	!=	refused
+surface/session.lsrk	23	1	op==3 or op==4 or op==2 or op==8 or op==9	false	refused
+surface/session.lsrk	24	1	x==0	false	refused
+surface/session.lsrk	25	1	op==3	true	refused
+surface/session.lsrk	26	1	==	!=	refused
+surface/session.lsrk	35	1	!=	==	refused
+surface/session.lsrk	35	1	op!=2 and op!=8 and op!=9	false	refused
+surface/session.lsrk	35	1	and	or	refused
+surface/session.lsrk	35	1	!=	==	refused
+surface/session.lsrk	48	1	<	<=	refused
+surface/session.lsrk	49	1	==	!=	refused
+surface/session.lsrk	49	1	keys[i]==target	true	refused
+surface/session.lsrk	53	1	<	<=	refused
+surface/session.lsrk	54	1	!=	==	refused
+surface/session.lsrk	54	1	keys[i]!=target	false	refused
+surface/session.lsrk	62	1	dst.len<s.len	false	refused
+surface/session.lsrk	62	1	<	<=	refused
+surface/session.lsrk	62	1	dst.len<s.len	true	refused
+surface/session.lsrk	63	1	<	<=	refused
+surface/session.lsrk	69	1	code==2	false	refused
+surface/session.lsrk	70	1	code==8	true	refused
+surface/session.lsrk	71	1	code==9	true	refused
+surface/session.lsrk	72	1	==	!=	refused
+surface/session.lsrk	74	1	==	!=	refused
+surface/session.lsrk	75	1	==	!=	refused
+surface/session.lsrk	75	1	==	!=	refused
+surface/session.lsrk	75	1	or	and	refused
+surface/session.lsrk	75	1	code==18 or code==19	false	refused
+surface/session.lsrk	76	1	==	!=	refused
+surface/session.lsrk	77	1	code==21	false	refused
+surface/session.lsrk	78	1	code==22	true	refused
+surface/session.lsrk	78	1	code==22	false	refused
 reload/shape.lsrk	13	1	==	!=	refused
 reload/shape.lsrk	14	1	kind==2	true	refused
 reload/shape.lsrk	31	1	>=	>	refused

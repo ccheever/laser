@@ -21,10 +21,9 @@ fn main() {
 }
 """)
     from runpy import run_path
-    run_path("surface/oracle/adapter/install.py")["install_surface"](src, replace_between)
-    wire = src / "wire.rs"
-    wire.write_text(replace_between(wire.read_text(), "pub fn source_signature(", "/// Decode canonical",
-                                    Path("surface/oracle/adapter/signature.rs").read_text()))
+    surface = run_path("surface/oracle/adapter/install.py")
+    surface["install_surface"](src, replace_between)
+    surface["install_wire"](src, replace_between)
     reload=src/"reload.rs"
     code=reload.read_text()
     code=code.replace('#[cfg(feature = "dev-reload")]\nuse std::collections::VecDeque;', "use crate::tui_abi::ffi;")

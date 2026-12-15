@@ -383,3 +383,184 @@ fn session_trace() {
     println!("\treturn true");
     surface_js::clear_surface_tui_api();
 }
+
+fn binary(v: &[u8]) -> String {
+    let literal: String = v.iter().map(|b| format!("\\x{b:02x}")).collect();
+    format!("b\"{literal}\"")
+}
+
+fn conversions() {
+    use exact_plan::{TypeKind, TypesId, Value as V, builder::PlanBuilder};
+    let mut b = PlanBuilder::new(0, 0);
+    let num = b.primitive(TypeKind::Number);
+    let boolean = b.primitive(TypeKind::Bool);
+    let string = b.primitive(TypeKind::String);
+    let unit = b.primitive(TypeKind::Unit);
+    let opt = b.option(num);
+    let list = b.list(num);
+    let record = b.record("Entry", &[("a", num), ("β", boolean)]);
+    let mut deep = num;
+    for _ in 0..64 {
+        deep = b.option(deep)
+    }
+    let over = b.option(deep);
+    let plan = b.plan();
+    let mut vm = Vm::new(VmConfig {
+        lockdown: false,
+        ..VmConfig::default()
+    })
+    .unwrap();
+    let fields = V::record(vec![V::Number(12.0), V::Bool(true)]);
+    let text = "a🚆\0雪\nlong enough for heap";
+    let args = [
+        V::Number(-0.0),
+        V::Bool(true),
+        V::str(text),
+        V::Unit,
+        V::Option(None),
+        V::Option(Some(std::rc::Rc::new(V::Number(5.5)))),
+        V::list(vec![V::Number(12.0)]),
+        fields,
+        V::str("hi"),
+    ];
+    let ids = [
+        num,
+        boolean,
+        string,
+        unit,
+        opt,
+        list,
+        record,
+        TypesId(u32::MAX),
+    ];
+    for (kind, &ty) in ids.iter().enumerate() {
+        println!("pub fn test_tui_conversion_arg_{kind}() -> bool:");
+        for v in &args {
+            let tag = v.to_bytes()[0];
+            let buf = V::list(vec![v.clone()]).to_bytes();
+            let saved = vm.roots.handles.len();
+            let got = wire::decode_call_args_to_js(&mut vm, plan, &[ty], &buf);
+            assert_eq!(saved, vm.roots.handles.len());
+            let code = match got {
+                Ok(items) => {
+                    assert_eq!(items.len(), 1);
+                    let back =
+                        wire::encode_js_result_to_plan_bytes(&mut vm, plan, items[0], ty).unwrap();
+                    assert_eq!(back, v.to_bytes());
+                    back[0]
+                }
+                Err(e) if e.starts_with("plan arg type mismatch: expected ") => 15,
+                Err(e) if e == "unknown type id 4294967295" => 12,
+                Err(e) => panic!("{e}"),
+            };
+            println!(
+                "\tif not tui_conversion_gate(reply: false,depth: 0,kind: {kind},tag: {tag},bits: 0,want: {code}): return false"
+            );
+        }
+        println!("\treturn true");
+    }
+    use ibex_value::Value as J;
+    let ptr = vm.alloc_str(text).unwrap();
+    let root = vm.push_root(J::from_string(ptr));
+    let samples = [
+        (0, J::from_f64(-0.0), 0, ""),
+        (0, J::from_f64(9.25), 0, ""),
+        (0, J::from_f64(f64::INFINITY), 0, ""),
+        (0, J::from_f64(f64::NEG_INFINITY), 0, ""),
+        (0, J::from_f64(f64::NAN), 0, ""),
+        (0, J::NULL, 3, ""),
+        (1, J::from_bool(true), 1, ""),
+        (1, J::from_bool(false), 1, ""),
+        (1, J::NULL, 3, ""),
+        (2, J::from_f64(42.0), 0, "42"),
+        (2, J::NULL, 3, "null"),
+        (2, vm.root_at(root), 2, text),
+        (3, J::from_f64(3.0), 0, ""),
+        (4, J::NULL, 3, ""),
+        (4, J::UNDEFINED, 4, ""),
+        (4, J::from_f64(-9.0), 0, ""),
+        (5, J::NULL, 3, ""),
+        (6, J::NULL, 3, ""),
+        (7, J::NULL, 3, ""),
+    ];
+    println!("pub fn test_tui_conversion_scalar() -> bool:");
+    for (kind, val, tag, s) in samples {
+        let saved = vm.roots.handles.len();
+        let reply = wire::encode_js_result_to_plan_bytes(&mut vm, plan, val, ids[kind]);
+        assert_eq!(saved, vm.roots.handles.len());
+        let bits = val
+            .as_f64()
+            .map(f64::to_bits)
+            .unwrap_or_else(|| u64::from(val.as_bool().unwrap_or(false)));
+        match reply {
+            Ok(data) => println!(
+                "\tif not tui_conversion_scalar(kind: {kind},tag: {tag},bits: {bits},text: {},want: {}): return false",
+                bytes(s),
+                binary(&data)
+            ),
+            Err(e) => {
+                let status = match e.as_str() {
+                    "unknown type id 4294967295" => 12,
+                    "expected number, got null" => 16,
+                    "non-finite number in reply" => 17,
+                    "expected boolean, got null" => 18,
+                    "expected array, got null" => 19,
+                    "expected object, got null" => 20,
+                    _ => panic!("{e}"),
+                };
+                println!(
+                    "\tif not tui_conversion_gate(reply: true,depth: 0,kind: {kind},tag: {tag},bits: {bits},want: {status}): return false"
+                );
+            }
+        }
+    }
+    vm.pop_roots(root);
+    println!("\treturn true");
+    println!("pub fn test_tui_conversion_containers() -> bool:");
+    for (kind, ty, val) in [
+        (5, list, V::list(vec![])),
+        (5, list, V::list(vec![V::Number(12.0), V::Number(-1.0)])),
+        (6, record, args[7].clone()),
+    ] {
+        let raw = V::list(vec![val]).to_bytes();
+        let values = wire::decode_call_args_to_js(&mut vm, plan, &[ty], &raw).unwrap();
+        let reply = wire::encode_js_result_to_plan_bytes(&mut vm, plan, values[0], ty).unwrap();
+        println!(
+            "\tif not tui_conversion_pair(kind: {kind},count: {},want: {}): return false",
+            if reply.len() == 5 { 0 } else { 2 },
+            binary(&reply)
+        );
+    }
+    let val = J::from_f64(1.0);
+    let reply = wire::encode_js_result_to_plan_bytes(&mut vm, plan, val, deep).unwrap();
+    println!(
+        "\tif not tui_conversion_deep(want: {}): return false",
+        binary(&reply)
+    );
+    assert_eq!(
+        wire::encode_js_result_to_plan_bytes(&mut vm, plan, val, over).unwrap_err(),
+        "reply nesting depth exceeded"
+    );
+    println!(
+        "\tif not tui_conversion_gate(reply: true,depth: 65,kind: 0,tag: 0,bits: 0,want: 11): return false"
+    );
+    for ty in [record, list] {
+        let val = if ty == record {
+            V::record(vec![V::Number(2.0)])
+        } else {
+            V::list(vec![V::Bool(true)])
+        };
+        let saved = vm.roots.handles.len();
+        let bytes = V::list(vec![val]).to_bytes();
+        let result = wire::decode_call_args_to_js(&mut vm, plan, &[ty], &bytes);
+        if ty == record {
+            let e = wire::encode_js_result_to_plan_bytes(&mut vm, plan, result.unwrap()[0], ty)
+                .unwrap_err();
+            assert!(e.starts_with(".β: expected boolean, got "), "{e}");
+        } else {
+            assert!(result.err().unwrap().starts_with("plan arg type mismatch:"));
+        }
+        assert_eq!(saved, vm.roots.handles.len());
+    }
+    println!("\treturn true");
+}
