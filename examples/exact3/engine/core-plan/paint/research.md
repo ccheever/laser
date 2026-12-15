@@ -163,3 +163,17 @@ supports these needles. The new equal-length negative controls detect
 a zero-length comparison for both payload and text interning. The
 silent-findings inventory lists seven false alarms and no affected
 core-plan sites. The reduced nested-loop case is in repro/failure.lsrk.
+
+## Baked integration
+
+The port now treats parser, table lookup, guarded forms, region and
+theme resolution as typed product links. The binding cursor in
+cp_baked_request owns the order and short circuits. The scratch adapter
+supplies only the requested results and lends typed StyleValue and
+BindingsRow handles. K builds both the typed and dynamic tables, keys
+them by their written bits and raw number or string identities and
+selects a parse fallback after a miss. It also selects which mounted
+operands are live. The original Rust Values maps and Mounted
+implementations are no longer in the overlay. The intermediate
+standalone K replay and a Rust metadata build passed. Full results
+are recorded after the paint overlay.

@@ -48,7 +48,7 @@ type Apply=[u32;6];''')
     assert s.count(call)==2
     path.write_text(s.replace(call,"apply_scalar(&mut out,op,size,row)",1).replace(call,"apply_scalar(&mut out,*op,size,row)"))
     path=src/"baked.rs"
-    path.write_text(replace(path.read_text(),"pub fn scalar_clear(","/// The table entry",adapter("baked")))
+    path.write_text(path.read_text().split("/// A plan without")[0].replace("{BTreeMap, BTreeSet}", "BTreeSet")+adapter("baked"))
     # Share the Rust field marshalling between the harness and the adapter.
     codec=Path("oracle/lists.rs").read_text().replace("pub(super) ", "")
     word=codec[codec.index("fn word("):codec.index("fn shadows(")]

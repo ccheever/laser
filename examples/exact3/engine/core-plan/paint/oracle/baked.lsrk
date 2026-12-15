@@ -122,3 +122,39 @@ pub fn test_cp_paint_distinct_strings() -> bool:
 	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
 	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"WORD", insert: true)!=12: return false
 	return cp_paint_text(edit pool: pool.as_mut_slice(), word: b"wOrd", insert: false)==CP_PAINT_MISSING
+
+@export_abi
+pub fn test_cp_paint_baked_links() -> bool:
+	facets no_gc, fuel
+	let flags: u32=4097+2048+6+256
+	if cp_baked_request(dynamic: false, cursor: 0, flags: 0, decl: 10)!=0: return false
+	if cp_baked_request(dynamic: true, cursor: 0, flags: 1, decl: 10)!=0: return false
+	if cp_baked_request(dynamic: false, cursor: 1, flags:, decl: 10)!=2: return false
+	if cp_baked_request(dynamic: true, cursor: 1, flags:, decl: 10)!=3: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags:, decl: 0)!=10: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags: 4097, decl: 0)!=4: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags: 4129, decl: 1)!=0: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags: 4193, decl: 1)!=4: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags:, decl: 10)!=5: return false
+	if cp_baked_request(dynamic: false, cursor: 5, flags: flags+8, decl: 10)!=11: return false
+	if cp_baked_request(dynamic: false, cursor: 5, flags:, decl: 10)!=6: return false
+	if cp_baked_request(dynamic: false, cursor: 6, flags:, decl: 10)!=10: return false
+	if cp_baked_request(dynamic: false, cursor: 6, flags: flags+512, decl: 10)!=7: return false
+	if cp_baked_request(dynamic: false, cursor: 7, flags: flags+128, decl: 10)!=8: return false
+	if cp_baked_request(dynamic: false, cursor: 8, flags: flags+1024, decl: 10)!=10: return false
+	if cp_baked_request(dynamic: true, cursor: 3, flags:, decl: 10)!=7: return false
+	if cp_baked_request(dynamic: true, cursor: 7, flags: flags+128, decl: 10)!=6: return false
+	if cp_baked_request(dynamic: true, cursor: 6, flags: flags+512, decl: 10)!=9: return false
+	if cp_baked_request(dynamic: true, cursor: 6, flags:, decl: 10)!=0: return false
+	if cp_baked_mount_request(styles: true, stateful: false, has_paint: true, has_baked: true)!=1: return false
+	if cp_baked_mount_request(styles: true, stateful: true, has_paint: true, has_baked: true)!=7: return false
+	if cp_baked_mount_request(styles: false, stateful: true, has_paint: true, has_baked: true)!=0: return false
+	if cp_baked_scalar_kind(0) or not cp_baked_scalar_kind(1) or not cp_baked_scalar_kind(2) or cp_baked_scalar_kind(3): return false
+	var pool: FixedArray[u8,12]=fixed_new()
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text_find(pool: pool.as_slice(), word: b"WORD")!=CP_PAINT_MISSING: return false
+	if cp_paint_text_find(pool: pool.as_slice(), word: b"word")!=4: return false
+	var table: FixedArray[u32,8]=fixed_new()
+	if cp_baked_put(edit table: table.as_mut_slice(), prop: 5, written: 1, kind: 4, lo: 0, hi: 0, value: 7)!=0: return false
+	if cp_baked_resolve(hit: true, dynamic: table.as_slice(), prop: 5, written: 1)!=0: return false
+	return cp_baked_resolve(hit: false, dynamic: table.as_slice(), prop: 5, written: 1)==0x100000007
