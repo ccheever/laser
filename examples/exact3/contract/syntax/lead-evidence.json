@@ -1,13 +1,13 @@
 {
-  "scope": "Tenth merge aggregate build and joint tests. Independent group results identify their own snapshots. The combined check is still running.",
-  "upstream": "9a723f226",
+  "scope": "Eleventh merge aggregate build and joint tests. Independent group results identify their own snapshots. The combined check is still running.",
+  "upstream": "aa1a78cb3",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "aggregate": {
-    "revision": "e7886139f",
+    "revision": "aea779b74",
     "command": "./check.sh",
-    "standalone_sha256": "2e64e12d001b733264e2260a1c00e7a510541051c1b413c6ecedb43959acf33d",
+    "standalone_sha256": "83d618ee220e960f6ed46af62d8346b5f57f828ac2b28775cfad6b7cf0c53d12",
     "sources": [
       "vendor/base/fields.lsrk",
       "vendor/base/text.lsrk",
@@ -44,6 +44,7 @@
       "members/payload.lsrk",
       "walk/binds.lsrk",
       "walk/walk.lsrk",
+      "walk/spans.lsrk",
       "cursor/parser.lsrk",
       "cursor/blocks.lsrk",
       "cursor/declarations.lsrk",
@@ -63,6 +64,18 @@
       "expr/store.lsrk",
       "expr/enums.lsrk",
       "expr/vnext.lsrk",
+      "expr/frames.lsrk",
+      "expr/expr.lsrk",
+      "expr/items.lsrk",
+      "expr/match.lsrk",
+      "expr/template.lsrk",
+      "expr/driver.lsrk",
+      "expr/flow.lsrk",
+      "expr/slate.lsrk",
+      "expr/annotations.lsrk",
+      "expr/arguments.lsrk",
+      "expr/nodes.lsrk",
+      "expr/dispatch.lsrk",
       "decl/clause.lsrk",
       "decl/store.lsrk",
       "decl/types.lsrk",
@@ -74,6 +87,12 @@
       "decl/task.lsrk",
       "decl/resource.lsrk",
       "decl/properties.lsrk",
+      "decl/collections.lsrk",
+      "decl/route_path.lsrk",
+      "decl/route_fields.lsrk",
+      "decl/routes.lsrk",
+      "decl/binding.lsrk",
+      "decl/component.lsrk",
       "decl/entry.lsrk",
       "view/extent.lsrk",
       "view/base.lsrk",
@@ -87,13 +106,19 @@
       "view/blocks.lsrk",
       "view/imports.lsrk",
       "view/members.lsrk",
+      "view/view.lsrk",
+      "view/regions.lsrk",
+      "view/function.lsrk",
+      "view/assertions.lsrk",
+      "view/style.lsrk",
+      "view/api.lsrk",
       "view/entry.lsrk",
       "cursor/assembly.lsrk"
     ],
     "graph": {
-      "approved": 4008,
-      "sites": 6471,
-      "residual": 2463,
+      "approved": 6373,
+      "sites": 10191,
+      "residual": 3818,
       "imports": [
         "CsRange",
         "CsSpan",
@@ -108,7 +133,7 @@
         "CsWalk"
       ],
       "sha256": {
-        "graph.lsrk": "27c921556a7e2fcc9fd67866e421a8897c69b1a7fafdc3c6cd9de983d0112deb",
+        "graph.lsrk": "f246198bcec6e45207ac15856845f317bfaaa64e99e1ef6d6530c616d054c3b5",
         "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
       },
       "commands": [
@@ -118,7 +143,7 @@
       ]
     },
     "tests": 3,
-    "assembly_sha256": "e745482926d4bf88876db92861c8c8e4e16edfbc78e827faec6bece1e8d07b68",
+    "assembly_sha256": "76a95eef9ad6f1bed987f2f16d09179ae0d9dbffbed836c589937a3947bf462e",
     "mutations": [
       "fold_span rejected",
       "fold_retry rejected",
@@ -321,6 +346,64 @@
         "file_close": 66,
         "diagnostics": 65
       }
+    }
+  },
+  "statements": {
+    "revision": "58d727fcf",
+    "scope": "Joint assignment, let and match tests only. Same upstream as aggregate.",
+    "commands": [
+      "laser test assembled.lsrk",
+      "python3 -B oracle/assembly.py"
+    ],
+    "assembly_sha256": "620e2b3538dd133dee7edd99049bf9ad59f5ddf0f68954385b4d2e34f042659f",
+    "tests": 6,
+    "mutations": [
+      "fold_span rejected",
+      "fold_retry rejected",
+      "fold_outer rejected",
+      "arm_type rejected",
+      "some_tuple rejected",
+      "match_retry rejected",
+      "value_tag rejected",
+      "value_span rejected",
+      "value_name rejected",
+      "value_extent rejected",
+      "value_retry rejected",
+      "value_failure rejected",
+      "value_write rejected"
+    ]
+  },
+  "conditional": {
+    "revision": "5cec91c27",
+    "scope": "Focused cursor checks, rebuilt ABI and scratch adapter. Only six new mutation seeds here.",
+    "module_sha256": "e761988ac5617f8dada81bd3fceb9753d682aa5bf63201430542a095c1b7041c",
+    "tests": 63,
+    "mutations": [
+      "suffix_pos rejected",
+      "suffix_at rejected",
+      "suffix_depth rejected",
+      "suffix_bytes rejected",
+      "suffix_short rejected",
+      "suffix_limit rejected"
+    ],
+    "integrations": 168,
+    "wasm_intervals": 979,
+    "wasm_suffixes": 12,
+    "approved": 1510,
+    "sites": 2572
+  },
+  "landed": {
+    "expr": {
+      "revision": "415d95b0c",
+      "scope": "Group report in the eleventh merge. Rerun pending.",
+      "report_sha256": "3e6fb0a0bbd006f3e8c59c976ee24c19d502bf7165ac79c4a1347cb6f9e3cd49",
+      "source": "expr/evidence.json"
+    },
+    "walk": {
+      "revision": "37dafc722",
+      "scope": "Group report in the eleventh merge. Rerun pending.",
+      "report_sha256": "32d6f3909db758614a51c31ec2259cbfba29b5b07def97b9b46353a915589d06",
+      "source": "walk/evidence.json"
     }
   }
 }

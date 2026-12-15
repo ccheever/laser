@@ -858,3 +858,13 @@ match subject. Three more tests cover actual let and assignment
 expressions, short extent storage and retry, missing expressions,
 trailing tokens and collection write dispatch. All six passed under
 native, sanitized and Pilot execution.
+
+Both forms of the 105-source join approved 6,373 of 10,191 sites,
+with 3,818 residual checks on native and Wasm at 2f0700f0. The
+imported version used eleven shared records. Three joint tests
+and six mutations passed on that snapshot. The subsequent
+six-test statement suite rejected all 13 mutations. The eleventh
+ledger reports 29 complete files with 9,647 lines. Of these, six
+files were newly reported complete by walk and expr. Their landed
+reports and the independent reruns have distinct scopes in
+lead-evidence.json.

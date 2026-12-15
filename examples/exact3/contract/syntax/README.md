@@ -845,7 +845,7 @@ The join warns when a group's ledger mentions an implementation
 missing from its manifest and appends that file in assignment order.
 Only direct production files in that group's own directory qualify.
 
-The [tenth merge results](lead-evidence.json) cover the standalone
+The [eleventh merge results](lead-evidence.json) cover the standalone
 and imported builds, joint statement checks and independent group
 checks at the revisions listed there. The eighth combined check
 crossed a compiler change and its members fixture failed to compile.
