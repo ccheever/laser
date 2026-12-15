@@ -1567,3 +1567,24 @@ the updated manifest produced identical source. Keep using the
 shared manifest. If Delivery refreshes its shape snapshot to
 include gd_traverse, tell me so I can remove the additional
 provider in the same merge.
+
+## 20:30 UTC integrated results
+
+### Delivery
+
+The 20:18 build at ade0c85b23 approved 6,848/12,452 with
+5,604 residual on both targets and produced 813,209 Wasm bytes.
+The new page owner linked into Core and Drift. Core passed
+887 with 19 ignored. Drift passed 16. The lead controls refused
+all 67 skips. The isolated Delivery audit then failed.
+
+```text
+error: could not find native static library `breaks`, perhaps an -L flag is missing?
+error: could not compile `exact-game-core` (lib) due to 1 previous error
+```
+
+The lead script had linked only libjoined.a in the audit directory.
+It now links the build's native archives there, including the owner
+libraries. The retry with a fresh audit directory and the same
+integrated source passed all probes and refused 69 skipped calls.
+No change to the Delivery script is needed.
