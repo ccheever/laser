@@ -68,3 +68,23 @@ pub fn test_plan_env_decl_bounds() -> bool:
 	if dst.len!=1 or dst.at(0)!=22: return false
 	item.entities=none
 	return plan_env_write_declaration(edit dst:, data: data.as_slice(), sites:, texts:, item:)
+
+pub fn test_plan_env_empty() -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var texts: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	let data=b"\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00q\x00\x00\x00\x00"
+	let span=plan_env_read_texts(edit r:, data:, edit texts:)
+	if plan_sticky_failed(r) or r.pos!=17 or texts.len!=3 or span.len!=3: return false
+	let first=texts.at(0)
+	let middle=texts.at(1)
+	let last=texts.at(2)
+	if first.offset!=8 or first.len!=0 or not first.lent: return false
+	if middle.offset!=12 or middle.len!=1: return false
+	if last.offset!=17 or last.len!=0 or not last.lent: return false
+	if not plan_env_write_texts(edit dst:, data:, texts:, span:): return false
+	if dst.len!=data.len: return false
+	for i in 0..<data.len:
+		if dst.at(i)!=data[i]: return false
+	return true
