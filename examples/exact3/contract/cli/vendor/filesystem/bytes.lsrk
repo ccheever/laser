@@ -66,9 +66,7 @@ fn fs_join(edit io: FsIo, edit b: Slice[u8], left: u32, sep: Slice[u8], right: u
 fn fs_eq(b: Slice[u8], p: u32, s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if p==0 or fs_len(b:, p:)!=s.len: return false
-	for i in 0..<s.len:
-		if b[p+4+i]!=s[i]: return false
-	return true
+	return b.eq_at(p+4,s)
 
 fn fs_cmp(b: Slice[u8], x, y: u32) -> i32:
 	facets no_gc, fuel
@@ -112,27 +110,7 @@ fn fs_hex(b: Slice[u8], p, n: u32) -> bool:
 
 fn fs_utf8(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var need: u32=0
-	var low: u8=128
-	var high: u8=191
-	for i in 0..<s.len:
-		let c=s[i]
-		if need!=0:
-			if c<low or c>high: return false
-			need=need-1
-			low=128
-			high=191
-		else:
-			if c<128: continue
-			if c<194 or c>244: return false
-			need=1
-			if c>=224: need=2
-			if c>=240: need=3
-			if c==224: low=160
-			if c==237: high=159
-			if c==240: low=144
-			if c==244: high=143
-	return need==0
+	return base_validate(s)==as_u64(s.len)
 
 fn fs_valid(b: Slice[u8], p: u32) -> bool:
 	facets no_gc, fuel
@@ -141,4 +119,4 @@ fn fs_valid(b: Slice[u8], p: u32) -> bool:
 	return fs_utf8(s)
 
 fn fs_init(pid: u32) -> FsIo:
-	return FsIo(top: 8, err: 0, op: 0, fd: 0, a: 0, b: 0, c: 0, d: 0, pos: 0, pid:, detail: 0, limit: 0)
+	return FsIo(mac: false, top: 8, err: 0, op: 0, fd: 0, a: 0, b: 0, c: 0, d: 0, pos: 0, pid:, detail: 0, limit: 0)

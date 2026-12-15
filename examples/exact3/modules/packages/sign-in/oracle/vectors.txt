@@ -352,3 +352,98 @@ pub fn test_sheet_keys() -> bool:
 	if si_revocations(op: 0, users: b"", id: b"a", edit dst: buffer.as_mut_slice())!=0: return false
 	if si_label(code: 22, edit dst: buffer.as_mut_slice())!=6: return false
 	return base_compare(a: buffer.as_slice(), b: b"userId")==0
+
+pub fn test_depth() -> bool:
+	var nested: FixedArray[u8,513]=fixed_new()
+	for i in 0..<256:
+		nested[i]=91
+		nested[512-i]=93
+	nested[256]=48
+	if not si_valid(nested.as_slice()): return false
+	nested[512]=125
+	if si_valid(nested.as_slice()): return false
+	nested[512]=255
+	return not si_valid(nested.as_slice())
+
+pub fn test_compact() -> bool:
+	let s=b"{\"z\":[\"\\\"\",{},[3]],\"value\":42}"
+	let i=si_field(s:, start: 0, key: b"value")
+	if i>=s.len or s[i]!=52: return false
+	if si_field(s:, start: s.len, key: b"z")!=s.len: return false
+	if si_field(s:, start: 1, key: b"z")!=s.len: return false
+	if si_field(s:, start: 0, key: b"missing")!=s.len: return false
+	if si_field(s: b"{\"z\"", start: 0, key: b"z")!=4: return false
+	if si_field(s: b"{\"z\"x", start: 0, key: b"z")!=5: return false
+	if si_end(s: b"1,2", at: 0)!=1 or si_end(s: b"1]", at: 0)!=1: return false
+	if si_end(s: b"\"\\\"\"!", at: 0)!=4: return false
+	if si_end(s: b"[1,2]", at: 0)!=5: return false
+	if si_end(s: b"[]!", at: 0)!=2 or si_end(s: b"\"\"!", at: 0)!=2: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if si_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: s.len)!=4: return false
+	if not dst.as_slice().eq_at(0,b"null"): return false
+	if si_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: i)!=2: return false
+	if dst[0]!=52 or dst[1]!=50: return false
+	if si_put(edit dst: dst.as_mut_slice(), at: 4, v: b"x")!=4294967295: return false
+	if si_num(edit dst: dst.as_mut_slice(), at: 0, x: 9999)!=4: return false
+	if si_num(edit dst: dst.as_mut_slice(), at: 0, x: 10000)!=4294967295: return false
+	if si_reply(edit dst: dst.as_mut_slice(), at: 0, id: 13, err: true)!=4294967295: return false
+	var msg: FixedArray[u8,64]=fixed_new()
+	let n=si_reply(edit dst: msg.as_mut_slice(), at: 0, id: 13, err: true)
+	return n<64 and msg.as_slice().eq_at(0,b"{\"Reply\":{\"request_id\":13,\"result\":{\"Err\":")
+
+pub fn test_host_protocol() -> bool:
+	var frame: FixedArray[u32,3]=fixed_new()
+	for op in 0..<5:
+		frame[0]=0
+		let begin=si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")
+		if op<3:
+			if begin!=1: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 1, error: 0, users: b"", arg: b"a")!=5: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=10: return false
+		else:
+			if begin!=5+2*op: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=begin+1: return false
+			if op==4 and si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=15: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=7: return false
+	for code in 0..<5:
+		frame[0]=2
+		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 1, error: code, users: b"", arg: b"a")!=6: return false
+		if frame[2]!=10+code: return false
+		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: b"", arg: b"a")!=9: return false
+	frame[0]=1
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: b"", arg: b"a")!=8: return false
+	frame[0]=1
+	frame[1]=2
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")!=3: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")!=4: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 2, error: 0, users: b"", arg: b"a")!=8: return false
+	frame[0]=1
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"\x01\x00\x00\x00a", arg: b"a")!=4: return false
+	return si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")==7
+
+pub fn test_assertion_quote() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=si_assertion(provider: 1, token: b"a\n", user: b"b\"", edit dst: dst.as_mut_slice())
+	if n>128: return false
+	let want=b"{\"identityToken\":\"a\\n\",\"provider\":\"google\",\"userId\":\"b\\\"\"}"
+	if n!=want.len or base_compare(a: dst.as_slice().take(n), b: want)!=0: return false
+	return si_assertion(provider: 0, token: b"", user: b"", edit dst: dst.as_mut_slice().tail_mut(122))==4294967295
+
+pub fn test_empty_field() -> bool:
+	return si_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_sheet_steps() -> bool:
+	var params: FixedArray[u32,2]=fixed_new()
+	if si_scenario(step: 0, edit params: params.as_mut_slice())!=0 or params[1]!=15: return false
+	if si_scenario(step: 1, edit params: params.as_mut_slice())!=2 or params[1]!=17: return false
+	if si_scenario(step: 2, edit params: params.as_mut_slice())!=1 or params[1]!=16: return false
+	if si_scenario(step: 3, edit params: params.as_mut_slice())!=3: return false
+	for op in 0..<2:
+		if si_next(op:, completed: 0, failed: false)!=1: return false
+		if si_next(op:, completed: 1, failed: false)!=2+op: return false
+		if si_next(op:, completed: 2+op, failed: false)!=4: return false
+		if si_next(op:, completed: 4, failed: false)!=5: return false
+		if si_next(op:, completed: 5, failed: false)!=6: return false
+		for i in 0..<6:
+			if si_next(op:, completed: i, failed: true)!=9: return false
+	return true

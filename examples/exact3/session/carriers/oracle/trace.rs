@@ -131,9 +131,13 @@ fn trace(ops: &[(u8, u64)]) {
             9 => {
                 for _ in 0..key {
                     for k in [1, 999] {
-                        r.inbox.put(gen, Heard::Answered(Answer {
-                            key:k, reply:Reply::Called(Ok(vec![42]))
-                        }));
+                        r.inbox.put(
+                            gen,
+                            Heard::Answered(Answer {
+                                key: k,
+                                reply: Reply::Called(Ok(vec![42])),
+                            }),
+                        );
                     }
                 }
             }
@@ -196,9 +200,9 @@ fn main() {
         ops.extend([(1, 1), (0, n + 1), (4, 0), (6, 0)]);
         trace(&ops);
     }
-    for n in [2,16] {
-        let mut ops:Vec<_>=(1..=n).map(|k|(0,k)).collect();
-        ops.extend([(9,10000),(4,0),(6,0),(6,0)]);
+    for n in [2, 16] {
+        let mut ops: Vec<_> = (1..=n).map(|k| (0, k)).collect();
+        ops.extend([(9, 10000), (4, 0), (6, 0), (6, 0)]);
         trace(&ops);
     }
     let mut seed = 0xc011ab1eu64;

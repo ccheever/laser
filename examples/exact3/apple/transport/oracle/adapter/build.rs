@@ -14,7 +14,24 @@ fn word(id: u32) -> String {
     write(|dst| at_word(id, dst).unwrap())
 }
 pub fn carrier_bindings(prefix: &str) -> (String, String) {
-    let part = |alias| write(|dst| at_binding(prefix.as_bytes(), alias, dst).unwrap());
+    let part = |alias| {
+        if prefix.len() <= 8192 {
+            return write(|dst| at_binding(prefix.as_bytes(), alias, dst).unwrap());
+        }
+        let mut text = String::new();
+        for part in 0.. {
+            match at_piece(alias, part, &mut []).unwrap() {
+                0 => break,
+                1 => text.push_str(prefix),
+                code => {
+                    let mut literal = vec![0; (code - 2) as usize];
+                    assert_eq!(at_piece(alias, part, &mut literal).unwrap(), code);
+                    text.push_str(std::str::from_utf8(&literal).unwrap());
+                }
+            }
+        }
+        text
+    };
     (part(false), part(true))
 }
 pub fn select(
@@ -93,7 +110,8 @@ fn drive(
             )
             .map_err(|e| e.to_string()),
             4 | 5 => {
-                for i in if state == 4 { 0..21 } else { 21..30 } {
+                let span = at_span(state).unwrap();
+                for i in (span & 255)..(span >> 8) {
                     let arg = match at_arg(i, selected.is_some(), dev).unwrap() {
                         99 => continue,
                         101 => sdk.into(),
@@ -105,9 +123,12 @@ fn drive(
                             source_paths(&mut args, out, sdk);
                             continue;
                         }
-                        id @ (20 | 25) => root().join(word(id)).to_str().unwrap().into(),
-                        id @ (24 | 27 | 29) => out.join(word(id)).display().to_string(),
-                        id => word(id),
+                        id => match at_base(id).unwrap() {
+                            0 => word(id),
+                            1 => root().join(word(id)).to_str().unwrap().into(),
+                            2 => out.join(word(id)).display().to_string(),
+                            _ => unreachable!(),
+                        },
                     };
                     args.push(arg)
                 }

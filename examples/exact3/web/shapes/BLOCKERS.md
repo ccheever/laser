@@ -53,7 +53,9 @@ with its binding identity, literal value and update indices. See
 the same indices. A previous skipped binding changes the runtime ID and
 therefore the data bytes. A candidate index alone cannot publish the
 right ID. The joined bindings query surface has no runtime_id entry
-and the derives owner has no leaf_updates::indices adapter here.
+and the linked unit has no plan-to-indices adapter. The derives group
+has web_derives_indices for an already computed selection, sorted reads
+and reached slots. This unit still needs those inputs from the plan.
 
 Rust still walks children and ancestors, obtains the binding and handler
 facts, projects literals through serde_json::Value and stores the
@@ -102,4 +104,4 @@ The brief prohibits installing the missing playwright-core dependency
 and changing other groups or stock fixtures. Preserve full-suite and
 stock outcomes separately. See REPORT.md and oracle/failures for the
 gate status. The aggregate npm check timed out at the 60-second gate
-on the reference step. All four checks passed independently.
+during the caps tests on the latest merge. All four checks passed independently.

@@ -1,11 +1,19 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "checks": {
     "joined": 0,
-    "lead": 1,
-    "compare": 0
+    "generate": 0,
+    "driver": 0,
+    "scripts": 0,
+    "properties": 0,
+    "semantics": 0,
+    "compare": 0,
+    "validation": 0,
+    "verification": 0,
+    "commands": 0,
+    "lead": 1
   },
   "imports": {
     "records": 42,
@@ -26,6 +34,12 @@
     "lead/state_path.lsrk",
     "lead/census.lsrk",
     "lead/mirror.lsrk",
+    "generate/choice.lsrk",
+    "generate/names.lsrk",
+    "driver/printer.lsrk",
+    "scripts/script.lsrk",
+    "properties/steps.lsrk",
+    "semantics/trials.lsrk",
     "compare/compare.lsrk",
     "compare/shrink.lsrk",
     "compare/property_corpus.lsrk",
@@ -33,15 +47,25 @@
     "compare/gate.lsrk",
     "compare/batch.lsrk",
     "compare/corpus.lsrk",
-    "compare/record.lsrk"
+    "compare/record.lsrk",
+    "validation/verdict.lsrk",
+    "vendor/num/records.lsrk",
+    "vendor/num/decimal.lsrk",
+    "vendor/num/writer.lsrk",
+    "vendor/num/digits.lsrk",
+    "vendor/num/text.lsrk",
+    "vendor/num/utf8.lsrk",
+    "vendor/num/js.lsrk",
+    "verification/checks.lsrk",
+    "commands/options.lsrk"
   ],
-  "source_sha256": "382138ea8efcc841f58b39c9bb8963631353309ff423aea4032d6165f8e18879",
+  "source_sha256": "2bf752ed453b549b879396af8618a9369d2faf8ae8517d9d37b2799a1c21646b",
   "native": {
-    "approved": 1336,
-    "residual": 1082
+    "approved": 1958,
+    "residual": 1490
   },
   "wasm32": {
-    "approved": 1336,
-    "residual": 1082
+    "approved": 1958,
+    "residual": 1490
   }
 }

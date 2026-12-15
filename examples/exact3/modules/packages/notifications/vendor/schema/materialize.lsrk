@@ -1,0 +1,175 @@
+// Inverse of the compact publication format. K chooses each field,
+// variant, omitted collection, scalar width and numeric bit pattern.
+// Reuse the schema and predicate field rules of the TOML reader.
+// Tags 41..46 describe tuples, 48 a default literal, 49 a string map.
+fn ms_out_type(tag, v, col: u32) -> u32:
+	facets no_gc, fuel
+	if tag==29: return ms_t_slot(types: b"\x1b\x9c", defaults: b"", col:)
+	if tag==30: return ms_t_slot(types: b"\x01\x01\x01\x01\x81\x01\x01", defaults: b"", col:)
+	if tag==31: return ms_t_slot(types: b"\x6f\x01\x9e\x01", defaults: b"", col:)
+	if tag==32: return ms_t_slot(types: b"\x65\x1f\xb4\x31\x31\x31", defaults: b"", col:)
+	if tag==37: return ms_t_slot(types: b"\xa6\xb4\xb5\xa7\x28\x9f\x01", defaults: b"", col:)
+	if tag==38: return ms_t_slot(types: b"\x01\x01\x01\x01\x01\x81\x01", defaults: b"", col:)
+	if tag==39: return ms_t_slot(types: b"\x01\x15\x03", defaults: b"", col:)
+	if tag==40: return ms_t_slot(types: b"\x01\x01\x03\xae\x81\xab", defaults: b"", col:)
+	if tag==41: return ms_t_slot(types: b"\x1b\xac\xad", defaults: b"", col:)
+	if tag==42: return ms_t_slot(types: b"\x1b\xab\xad", defaults: b"", col:)
+	if tag==43: return ms_t_slot(types: b"\x01\x01", defaults: b"", col:)
+	if tag==44: return ms_t_slot(types: b"\x01\xab", defaults: b"", col:)
+	if tag==45: return ms_t_slot(types: b"\x01\xab", defaults: b"", col:)
+	if tag==46: return ms_t_slot(types: b"\x01\x81", defaults: b"", col:)
+	return ms_t_rule(tag:, v:, col:)&255
+
+fn ms_out_key(tag, variant, index: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if tag==37: return ms_word(words: b"linked_slices grants contributions activations embed artifact_surfaces release_compat_id", index:, edit dst:, edit n:)
+	if tag==38: return ms_word(words: b"package_id provider slice link_unit shared_rust_core host_services target_schema_digest", index:, edit dst:, edit n:)
+	if tag==39: return ms_word(words: b"package_id root deferred_past_prewarm", index:, edit dst:, edit n:)
+	if tag==40: return ms_word(words: b"swift_module_alias modules_xcframework composition_product merged_privacy_entries app_intents_modules extension_targets", index:, edit dst:, edit n:)
+	return ms_key(tag:, variant:, index:, edit dst:, edit n:)
+
+fn ms_out_scalar(s: Slice[u8], p, tag: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let k=s[p+4]
+	if k==0 or (k==1 and (tag==1 or tag==48)) or (k==3 and (tag==3 or tag==48)):
+		if not ms_copy_row(s:, p:, edit dst:, edit n:): return -1
+		return 0
+	let text=s.tail(p+5).take(s.read_u32_le(p)-1)
+	if tag>=100:
+		if k!=1: return -2
+		let v=ms_t_variant(text:, tag:)
+		if v==MS_NONE: return -2
+		if not ms_integer(tag: as_u8(tag), value: v, edit dst:, edit n:): return -1
+		return 0
+	if k!=9 and (k!=1 or tag!=5): return -2
+	var kind=tag
+	var bits: FixedArray[u64,1]=fixed_new()
+	if kind==48:
+		kind=2
+		if text.len>0 and text[0]==45: kind=4
+		if base_integer(s: text, is_signed: kind==4, edit dst: bits.as_mut_slice())!=0: kind=5
+	if kind==5:
+		if base_float(s: text, single: false, edit dst: bits.as_mut_slice())!=0: return -2
+	else:
+		if kind!=2 and kind!=4: return -2
+		if base_integer(s: text, is_signed: kind==4, edit dst: bits.as_mut_slice())!=0: return -2
+		if tag==2 and bits[0]>4294967295: return -2
+	if not ms_integer(tag: as_u8(kind), value: as_u32(bits[0]&4294967295), edit dst:, edit n:): return -1
+	let done=ms_patch32(edit dst:, p: n-4, value: as_u32(bits[0]>>32))
+	return 0
+
+fn ms_out_map(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	if s[p+4]!=8: return -2
+	let start=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	var key=p+5
+	let end=ms_next(s:, p:)
+	while key<end:
+		let value=ms_next(s:, p: key)
+		if value==end or s[value+4]!=1 or s[key+4]!=1: return -2
+		let pair=n
+		if not ms_open(tag: 7, edit dst:, edit n:): return -1
+		if not ms_copy_row(s:, p: key, edit dst:, edit n:): return -1
+		if not ms_copy_row(s:, p: value, edit dst:, edit n:): return -1
+		let done=ms_close(edit dst:, start: pair, n:)
+		key=ms_next(s:, p: value)
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+fn ms_out_rows(s: Slice[u8], root: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	// One frame per active field. A list resumes at the next byte
+	// offset, a product resumes at the next declaration index.
+	var tags: FixedArray[u32,160]=fixed_new()
+	var nodes: FixedArray[u32,160]=fixed_new()
+	var starts: FixedArray[u32,160]=fixed_new()
+	var columns: FixedArray[u32,160]=fixed_new()
+	var variants: FixedArray[u32,160]=fixed_new()
+	var key: FixedArray[u8,64]=fixed_new()
+	var n: u32=0
+	var depth: u32=1
+	tags[0]=root
+	columns[0]=MS_NONE
+	while depth!=0:
+		let i=depth-1
+		let tag=tags[i]
+		let p=nodes[i]
+		let tuple=tag>=41 and tag<=46
+		if columns[i]==MS_NONE:
+			if s[p+4]==0 or tag<=5 or tag==48 or (tag>=100 and tag<128):
+				let result=ms_out_scalar(s:, p:, tag:, edit dst:, edit n:)
+				if result!=0: return result
+				depth-=1
+				continue
+			if tag==49:
+				let result=ms_out_map(s:, p:, edit dst:, edit n:)
+				if result!=0: return result
+				depth-=1
+				continue
+			starts[i]=n
+			columns[i]=0
+			variants[i]=0
+			var kind=tag
+			if tag>=128 or tuple:
+				if s[p+4]!=6: return -2
+				kind=7
+				if tag>=128:
+					kind=6
+					columns[i]=p+5
+			else if s[p+4]!=8: return -2
+			if not ms_open(tag: as_u8(kind), edit dst:, edit n:): return -1
+			if tag>=50 and tag<=54:
+				let k=ms_get(s:, obj: p, key: b"kind")
+				if not ms_tag(s:, p: k, k: 1): return -2
+				let v=ms_t_variant(text: s.tail(k+5).take(s.read_u32_le(k)-1), tag:)
+				if v==MS_NONE: return -2
+				if not ms_integer(tag: 2, value: v, edit dst:, edit n:): return -1
+				variants[i]=v
+				columns[i]=1
+		let col=columns[i]
+		var child=MS_NONE
+		var next: u32=0
+		if tag>=128:
+			if col<ms_next(s:, p:):
+				child=col
+				next=tag-128
+				columns[i]=ms_next(s:, p: col)
+		else:
+			next=ms_out_type(tag:, v: variants[i], col:)
+			if next!=0:
+				columns[i]=col+1
+				if tuple:
+					child=ms_at(s:, p:, i: col)
+				else if tag==29 and col==0:
+					child=p
+				else:
+					var len: u32=0
+					if not ms_out_key(tag:, variant: variants[i], index: col, edit dst: key.as_mut_slice(), edit n: len): return -2
+					child=ms_get(s:, obj: p, key: key.as_slice().take(len))
+					if child==MS_NONE and ((tag==30 and col==4) or (tag==32 and col>=4)):
+						if not ms_defaults(kinds: b"l", edit dst:, edit n:): return -1
+						continue
+		if next==0:
+			let done=ms_close(edit dst:, start: starts[i], n:)
+			depth-=1
+			continue
+		if child==MS_NONE or depth==160: return -2
+		tags[depth]=next
+		nodes[depth]=child
+		columns[depth]=MS_NONE
+		depth+=1
+	return as_i64(n)
+
+// Private transport for K-generated publications, prefixed with the
+// declared root type. External JSON readers still call base_accept.
+@export_abi
+pub fn ms_materialize(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len<2: return -2
+	let root=as_u32(s[0])
+	if root!=27 and root!=29 and root!=32 and root!=37 and root!=41 and root!=42 and root!=48: return -2
+	var n: u32=0
+	let size=ms_index_doc(s: s.tail(1), edit dst: work, edit n:)
+	if size<0: return size
+	return ms_out_rows(s: work.take(n), root:, edit dst:)
