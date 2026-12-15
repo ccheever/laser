@@ -1,4 +1,4 @@
-running 11 tests
+running 13 tests
 test process::tests::blocking_scrub_removes_compiler_documentation_and_runner_overrides ... ok
 test process::tests::caller_cargo_configuration_outside_the_tree_keys_receipts ... ok
 test process::tests::cargo_config_precedence_and_alias_symlinks_key_receipts ... ok
@@ -6,6 +6,8 @@ test process::tests::included_cargo_configuration_keys_receipts_through_every_fo
 test process::tests::leader_matches_reads_wide_ps_output_under_80_columns ... FAILED
 test process::tests::pending_stop_prevents_spawn_and_takes_precedence_over_fast_completion ... ok
 test process::tests::reap_child_groups_verifies_identity_and_propagates_timeout ... ok
+test queue::tests::expired_lease_refuses_landing_and_cannot_be_stolen_while_live ... ok
+test queue::tests::lock_excludes_second_writer_and_releases_on_drop ... ok
 test tests::environment::fixture_environment_work_visits_declared_entries_and_fixture_ancestors ... ok
 test tests::environment::independent_cargo_homes_extract_registry_sources_into_their_own_directories ... ok
 test tests::environment::parent_cargo_build_directory_does_not_reach_nested_builds ... ok
@@ -15,7 +17,7 @@ failures:
 
 ---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----
 
-thread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (803320542) panicked at loop/src/process_tests.rs:314:5:
+thread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:
 assertion `left == right` failed: leader_matches truncated args at 80 columns
   left: Some(false)
  right: Some(true)
@@ -25,6 +27,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     process::tests::leader_matches_reads_wide_ps_output_under_80_columns
 
-test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 495 filtered out; finished in 56.31s
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 94.24s
 
 error: test failed, to rerun pass `-p exact-loop --lib`
