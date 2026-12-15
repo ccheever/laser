@@ -1,0 +1,170 @@
+// A zero command keeps the flight. Otherwise bit 0 returns the credit,
+// bit 1 accepts the revision, bit 2 repairs it and bit 3 supersedes it.
+// The remaining bits request a fresh view, reuse and stationary reading.
+@export_abi
+pub fn col_credit(revision, generation, current, base, prior: u64, repaired, refresh: bool) -> u32:
+	let superseded=generation!=current
+	let accepted=revision==base and not superseded
+	if not accepted and not superseded and (repaired or base==prior): return 0
+	let repair=not accepted and base!=prior
+	var command: u32=1
+	if accepted: command=command|2
+	if repair: command=command|4
+	if superseded: command=command|8
+	if refresh or superseded or repair:
+		command=command|16
+		if superseded and not refresh: command=command|32
+		if not superseded: command=command|64
+	return command
+
+// The outer session keeps the last serial, grant and a live bit. Build
+// each lease in a private loan and publish only after issuing its first
+// frame. Words 0..3 are grant, id, demand generation and revision.
+// 4..6 describe the flight, 7..8 the acknowledged base, 9..10 the
+// refresh and coverage flags, 11..12 the cached head, 13 point bytes,
+// 14 the next receipt base.
+@export_abi
+pub fn col_lease_open(session: Slice[u64],uncertain: bool,grant: u64,edit h: Slice[u64]) -> u32:
+	if session.len<3 or h.len<15: return 4
+	if uncertain: return 1
+	if session[2]!=0: return 2
+	if session[0]==18446744073709551615: return 3
+	for i in 0..<15:
+		h[i]=0
+	h[0]=grant
+	h[1]=session[0]+1
+	h[2]=1
+	return 0
+
+@export_abi
+pub fn col_lease_publish(edit session: Slice[u64],h: Slice[u64]) -> bool:
+	if session.len<3 or h.len<15 or h[4]==0 or session[2]!=0: return false
+	session[0]=h[1]
+	session[1]=h[0]
+	session[2]=1
+	return true
+
+@export_abi
+pub fn col_lease_live(session: Slice[u64],id: u64,uncertain: bool) -> bool:
+	return session.len>=3 and not uncertain and session[2]!=0 and session[0]==id
+
+@export_abi
+pub fn col_lease_close(edit session: Slice[u64],grant: u64,has: bool) -> bool:
+	if session.len<3 or not col_notice_end(has:,grant:,current: session[1]): return false
+	session[2]=0
+	return true
+
+@export_abi
+pub fn col_lease_note(edit h: Slice[u64],kind: u32,head: u64) -> bool:
+	if h.len<15: return false
+	if kind==1:
+		h[11]=head
+		h[12]=1
+	else:
+		h[9]=1
+		if kind==3:
+			h[10]=1
+			h[13]=0
+			return true
+	return false
+
+@export_abi
+pub fn col_lease_anchor(same,point,prior,held: bool) -> u32:
+	if not same: return 0
+	if point: return 1
+	if prior: return 2
+	if held: return 3
+	return 0
+
+// A stationary move observes pending refresh using the current credit.
+// An in-flight move publishes its new generation immediately. Otherwise
+// wait for a successful read before changing the active demand.
+@export_abi
+pub fn col_lease_move(h: Slice[u64],equal: bool) -> u32:
+	if h.len<15: return 0
+	if equal: return 1
+	if h[2]==18446744073709551615: return 0
+	if h[4]!=0: return 2
+	if h[9]==0: return 3
+	return 4
+
+@export_abi
+pub fn col_lease_edge(state: u32,same,reusable,forward,direction: bool) -> u32:
+	if state>1: return state
+	if same and not reusable and forward==direction: return 1
+	return 0
+
+@export_abi
+pub fn col_lease_advance(edit h: Slice[u64]) -> bool:
+	if h.len<15 or h[2]==18446744073709551615: return false
+	h[2]+=1
+	return true
+
+@export_abi
+pub fn col_lease_pending(h: Slice[u64]) -> bool:
+	return h.len>=15 and h[4]==0 and h[9]!=0
+
+// Mask bits select a prior run, a reuse attempt, a cached head and
+// an explicit head read. A successful reuse never reads the store.
+@export_abi
+pub fn col_lease_prepare(h: Slice[u64],id,wanted: u32,prefix,target: Slice[u8],reuse: bool) -> u32:
+	if h.len<15 or id!=wanted or not col_eq(a: prefix,b: target): return 8
+	var plan: u32=1
+	if reuse: plan=plan|2
+	if h[12]!=0: return plan|4
+	return plan|8
+
+@export_abi
+pub fn col_lease_settle(edit h: Slice[u64],explicit,same,selection: bool) -> u32:
+	if h.len<15 or h[3]==18446744073709551615: return 0
+	var changed: u32=1
+	if explicit or h[8]==0 or not same: changed=2
+	if not selection:
+		h[11]=0
+		h[12]=0
+	h[9]=0
+	h[10]=0
+	h[13]=0
+	return changed
+
+@export_abi
+pub fn col_lease_issue(edit h: Slice[u64],repair: bool,base: u64) -> u32:
+	if h.len<15 or h[3]==18446744073709551615: return 0
+	h[14]=h[7]
+	if repair: h[14]=base
+	h[3]+=1
+	h[4]=h[3]
+	h[5]=h[2]
+	h[6]=as_u64(repair)
+	if h[8]!=0: return 2
+	return 1
+
+@export_abi
+pub fn col_lease_credit(h: Slice[u64],base: u64) -> u32:
+	if h.len<15 or h[4]==0: return 0
+	return col_credit(revision: h[4],generation: h[5],current: h[2],base:,prior: h[7],repaired: h[6]!=0,refresh: h[9]!=0)
+
+// Apply the decision after a successful pending read. 1 copies the
+// current view into the presented slot. 2 releases a stale base.
+@export_abi
+pub fn col_lease_accept(edit h: Slice[u64],base: u64) -> u32:
+	let action=col_lease_credit(h:,base:)
+	if action==0: return 0
+	h[4]=0
+	h[5]=0
+	h[6]=0
+	if (action&2)!=0:
+		h[7]=base
+		h[8]=1
+		return 1
+	if (action&4)!=0:
+		h[7]=0
+		h[8]=0
+		return 2
+	return 3
+
+@export_abi
+pub fn col_lease_answer(command: u32,changed: bool) -> u32:
+	if (command&4)!=0: return 2
+	if changed: return 1
+	return 0

@@ -82,14 +82,22 @@ fn doc_wrong(s: Slice[u8],at,kind: u32,edit dst: Slice[u8]) -> u32:
     p=doc_put(edit dst:,p:,s: b"string ")
     p=doc_put(edit dst:,p:,s: token)
   else:
+    var floating=false
     if c==116 or c==102:
       p=doc_put(edit dst:,p:,s: b"boolean \x60")
     else if base_find(s: token,needle: b".",start: 0)>=0 or base_find(s: token,needle: b"e",start: 0)>=0 or base_find(s: token,needle: b"E",start: 0)>=0:
+      floating=true
       p=doc_put(edit dst:,p:,s: b"floating point \x60")
     else:
       if kind<=1: p=doc_put(edit dst:,p: 0,s: b"invalid value: ")
       p=doc_put(edit dst:,p:,s: b"integer \x60")
-    p=doc_put(edit dst:,p:,s: token)
+    var bits: FixedArray[u64,1]=fixed_new()
+    if floating and base_float(s: token,single: false,edit dst: bits.as_mut_slice())==0:
+      var buf: FixedArray[u8,350]=fixed_new()
+      let n=base_display(bits: bits[0],single: false,json: true,edit dst: buf.as_mut_slice())
+      p=doc_put(edit dst:,p:,s: buf.as_slice().take(as_u32(n)))
+    else:
+      p=doc_put(edit dst:,p:,s: token)
     p=doc_put(edit dst:,p:,s: b"\x60")
   p=doc_put(edit dst:,p:,s: b", expected ")
   p=doc_expected(edit dst:,p:,kind:)
@@ -158,7 +166,8 @@ fn doc_schema(s: Slice[u8],edit dst: Slice[u8]) -> u32:
             l=doc_expected(edit dst:,p: l,kind: parent)
             l=doc_put(edit dst:,p: l,s: b" with ")
             l=doc_num(edit dst:,p: l,x: as_u64(width))
-            l=doc_put(edit dst:,p: l,s: b" elements")
+            l=doc_put(edit dst:,p: l,s: b" element")
+            if width!=1: l=doc_put(edit dst:,p: l,s: b"s")
             return doc_location(s:,end: p+1,edit dst:,start: l)
         else:
           for i in 0..<width:

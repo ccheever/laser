@@ -1,0 +1,54 @@
+// Resolve all authored ids before considering any test id. A row carries
+// the node and its two matching bits in snapshot reading order.
+@export_abi
+pub fn term_reload_resolve(matches: Slice[u8]) -> u32:
+	facets fuel
+	var fallback: u32=0
+	for i in 0..<matches.len:
+		if (matches[i]&1)!=0: return i+1
+		if fallback==0 and (matches[i]&2)!=0: fallback=i+1
+	return fallback
+
+@export_abi
+pub fn term_reload_overlay(cols,tone,details,limit: u32,headline: bool,edit colors: Slice[u32]) -> u32:
+	if colors.len<2 or tone>3: return 0xffffffff
+	if cols==0 or limit==0 or (not headline and details==0): return 0
+	colors[0]=0x1e3a5f
+	colors[1]=0xdcecff
+	if tone==1:
+		colors[0]=0x5c4010
+		colors[1]=0xffeab2
+	if tone==2:
+		colors[0]=0x76181e
+		colors[1]=0xffe0e0
+	if tone==3:
+		colors[0]=0x164e2c
+		colors[1]=0xd6ffe0
+	if details>=limit: return limit
+	return 1+details
+
+// Triples are byte start, byte end and width. Zero-width and control
+// clusters are skipped, and a hard break stops the overlay row.
+@export_abi
+pub fn term_reload_line(text: Slice[u8],cols: u32,edit ends: Slice[u32],edit spans: Slice[u32]) -> u32:
+	facets fuel
+	let n=term_measure_boundaries(text:,paragraph: false,edit ends:)
+	if n>ends.len: return 0xffffffff
+	var start: u32=0
+	var used: u32=0
+	var x: u32=0
+	for i in 0..<n:
+		let end=ends[i]
+		if text[start]==13 or text[start]==10: break
+		let g=text.tail(start).take(end-start)
+		let w=term_measure_cluster_cols(g)
+		if w>0 and text[start]!=9:
+			if w>cols-x: break
+			if spans.len-used<3: return 0xffffffff
+			spans[used]=start
+			spans[used+1]=end
+			spans[used+2]=w
+			x+=w
+			used+=3
+		start=end
+	return used

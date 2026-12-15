@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/resolve.rs,872,src,partial,2,workspace_policy.lsrk exports.lsrk glob.lsrk manifest.lsrk resolve.lsrk package.lsrk,"K handles lookup, watcher order, exports, lexical paths, globs and refusal text. Live local schema and missing-file-key dependencies use Rust. Rung 2 for lexical folding pending complete outer audit."
+contract/cli/src/root.rs,62,src,complete,2,root.lsrk,"Unix. Host gets environment and cwd, canonicalizes, stats and supplies publish-once storage at K request."
+contract/cli/src/workspace_policy.rs,520,src,partial,2,workspace_policy.lsrk read.lsrk walk.lsrk,"K validates paths, charges reads, issues Directory requests, orders traversal and scrubs messages. Host supplies Rust Directory dependency, I/O and backing."
+contract/cli/tests/it/asset_paths.rs,421,test,untouched,0,,paths
+contract/cli/tests/it/sdk_root.rs,109,test,untouched,0,,paths

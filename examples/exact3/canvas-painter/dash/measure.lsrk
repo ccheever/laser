@@ -2,10 +2,10 @@ const DASH_ONE: u32=1073741823
 
 fn dash_length(v: gp_P) -> f32:
 	let squares=gp_norm(v)
-	if gp_finite(squares): return f32_sqrt(squares)
+	if gp_finite(squares): return f32_from_bits(base_sqrtf(f32_to_bits(squares)))
 	let x=f32_to_f64(v.x)
 	let y=f32_to_f64(v.y)
-	return f64_to_f32(f64_sqrt(x*x+y*y))
+	return f64_to_f32(f64_from_bits(base_sqrt(f64_to_bits(x*x+y*y))))
 
 fn dash_scale(t: gp_T) -> f32:
 	let x=dash_length(gp_P(x: t.a,y: t.b))
@@ -73,6 +73,12 @@ fn dash_split(edit stack: Arena[DashSplit],node: DashSplit) -> bool:
 
 fn dash_push(edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit c: DashMeasured,p: DashPiece,kept: gp_P,tol: f32,edit m: DashMeter) -> bool:
 	facets no_gc, fuel
+	var stored=p
+	stored.a=kept
+	return dash_push_as(edit pieces:,edit chords:,edit c:,p:,stored:,tol:,edit m:)
+
+fn dash_push_as(edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit c: DashMeasured,p: DashPiece,stored: DashPiece,tol: f32,edit m: DashMeter) -> bool:
+	facets no_gc, fuel
 	var distance=c.length
 	let piece=pieces.len
 	if p.kind==1:
@@ -91,8 +97,6 @@ fn dash_push(edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit c:
 			else:
 				if not dash_chord(edit chords:,edit distance:,piece:,t: node.high,a: q.a,b: q.d,edit m:): return false
 	if distance>c.length:
-		var stored=p
-		stored.a=kept
 		if not dash_pay(edit m:,n: 5): return false
 		if not pieces.push(stored): return false
 		c.past=pieces.len
@@ -105,7 +109,12 @@ fn dash_finish(edit paths: Arena[DashMeasured],c: DashMeasured,edit m: DashMeter
 	if not dash_pay(edit m:,n: 1): return false
 	return paths.push(c)
 
-fn dash_measure(src: Slice[u32],t: gp_T,edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit paths: Arena[DashMeasured],edit m: DashMeter) -> bool:
+fn dash_measure(q: Slice[u64],t: gp_T,edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit paths: Arena[DashMeasured],edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	var staged: Arena[gp_Verb]=arena_new(0)
+	return dash_measure_from(q:,staged:,t:,edit pieces:,edit chords:,edit paths:,edit m:)
+
+fn dash_measure_from(q: Slice[u64],staged: Arena[gp_Verb],t: gp_T,edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit paths: Arena[DashMeasured],edit m: DashMeter) -> bool:
 	facets no_gc, fuel
 	let h: f32=0.5
 	let one: f32=1.0
@@ -116,10 +125,16 @@ fn dash_measure(src: Slice[u32],t: gp_T,edit pieces: Arena[DashPiece],edit chord
 	var at=start
 	var kept=start
 	var pos: u32=0
-	let count=(src.len-6)/7
+	if not dash_extent(q:,staged:):
+		m.error=DASH_INVALID
+		return false
+	let count=as_u32(q[13])
 	while pos<count:
 		if not dash_next(edit m:,edit pos:,end: count,around: false): return false
-		let v=dash_verb(src:,pos:)
+		let v=dash_authored(q:,staged:,pos:)
+		if v.tag>5:
+			m.error=DASH_INVALID
+			return false
 		if v.tag==0:
 			if not dash_finish(edit paths:,c:,edit m:): return false
 			c=dash_empty(first: pieces.len,start: chords.len)
@@ -160,8 +175,8 @@ fn dash_toward(seam,p: gp_P) -> gp_P:
 
 fn dash_corner(edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],path: DashMeasured,edit c: DashMeasured,edit m: DashMeter) -> bool:
 	facets no_gc, fuel
-	let first=pieces.at(path.first)
-	let last=pieces.at(path.past-1)
+	let first=dash_endpoint(pieces:,c: path,first: true)
+	let last=dash_endpoint(pieces:,c: path,first: false)
 	if first.kind!=1 or last.kind!=1: return true
 	let seam=first.a
 	let a=dash_toward(seam:,p: last.a)

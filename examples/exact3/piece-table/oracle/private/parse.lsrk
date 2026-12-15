@@ -1,0 +1,37 @@
+fn pt_table_fault(s: Slice[u8], at, err: u32) -> bool:
+	facets no_gc, fuel
+	var p=pt_state()
+	let root=pt_problem(edit p:, s:, code: -1-as_i64(at))
+	return root==0 and p.err==err and p.width!=0
+
+pub fn test_pt_problem_extent() -> bool:
+	facets no_gc, fuel
+	var p=pt_state()
+	if pt_problem(edit p:, s: b"x", code: -4294967298)!=0 or p.err!=2 or p.at!=0: return false
+	if not pt_table_fault(s: b"x\r", at: 2, err: 8): return false
+	if not pt_table_fault(s: b"x\r\n", at: 2, err: 2): return false
+	if pt_array_limit(s: b"[[ [", at: 3): return false
+	if pt_array_limit(s: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[", at: 80): return false
+	if not pt_table_fault(s: b"=", at: 0, err: 2): return false
+	if not pt_table_fault(s: b"0", at: 0, err: 2): return false
+	if not pt_table_fault(s: b"", at: 0, err: 2): return false
+	return pt_table_fault(s: b"18446744073709551615", at: 0, err: 4)
+
+pub fn test_pt_projection() -> bool:
+	facets no_gc, fuel
+	var p=pt_state()
+	var t: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var events: FixedArray[u32,128]=fixed_new()
+	var raw: FixedArray[u8,64]=fixed_new()
+	let s=b"a=2024-02-29\nb='x'"
+	let root=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s:)
+	if root!=16 or t[22]!=0 or t[19]!=32 or t[46]==0 or t[62]!=0: return false
+	p=pt_state()
+	p.used=16
+	let short_=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s:)
+	if short_!=0 or p.err!=1 or p.free!=32: return false
+	p=pt_state()
+	p.free=64
+	let full=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"")
+	return full==0 and p.err==1

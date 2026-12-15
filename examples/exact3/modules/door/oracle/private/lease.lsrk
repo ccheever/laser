@@ -1,0 +1,51 @@
+// A tombstoned request can never recover a grant during a drain.
+@export_abi
+pub fn test_cancelled_wait() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	let zero=door_put(edit r: rows,v: door_row(t: 0,a: 0,b: 0))
+	// A release without a holder must not clear the response row.
+	rows[0].t=99
+	let absent=door_mark(edit r: rows,key: 1,sid: 1,held: false)
+	let response=rows.at(0)
+	if response.t!=99: return false
+	rows[0].t=0
+	var waiter=door_row(t: 55,a: 1,b: 1)
+	waiter.c=17
+	let queued=door_put(edit r: rows,v: waiter)
+	let cancelled=door_put(edit r: rows,v: door_row(t: 58,a: 17,b: 0))
+	if door_drain(edit r: rows)!=0 or door_count(r: rows,t: 55)!=0: return false
+	var x: FixedArray[u64,12]=fixed_new()
+	x[0]=1
+	x[1]=2
+	let register=door_step(edit r: rows,op: 50,x: x.as_slice())
+	let hold=door_step(edit r: rows,op: 53,x: x.as_slice())
+	let reset=door_step(edit r: rows,op: 57,x: x.as_slice())
+	if door_count(r: rows,t: 50)!=0 or door_count(r: rows,t: 51)!=0: return false
+	var proposal=door_row(t: 60,a: 0,b: 2)
+	proposal.c=3
+	proposal.e=1
+	proposal.g=1
+	let parent=door_put(edit r: rows,v: proposal)
+	let allowed=door_put(edit r: rows,v: door_row(t: 57,a: as_u64(parent),b: 9))
+	if door_lease_admit(edit r: rows,p: parent)!=1: return false
+	let lease=rows.at(parent)
+	proposal.h=lease.a
+	proposal.d=9
+	let child=door_put(edit r: rows,v: proposal)
+	let extra=door_put(edit r: rows,v: door_row(t: 57,a: as_u64(child),b: 10))
+	if door_lease_admit(edit r: rows,p: child)!=2: return false
+	rows[parent].f=4294967294
+	let last=door_put(edit r: rows,v: proposal)
+	if door_lease_admit(edit r: rows,p: last)!=2: return false
+	let overflow=door_put(edit r: rows,v: proposal)
+	if door_lease_admit(edit r: rows,p: overflow)!=9: return false
+	let limit=rows.at(parent)
+	if limit.f!=4294967295: return false
+	proposal.d=11
+	let undeclared=door_put(edit r: rows,v: proposal)
+	if door_lease_admit(edit r: rows,p: undeclared)!=6: return false
+	let restore=door_step(edit r: rows,op: 50,x: x.as_slice())
+	x[0]=2
+	let destroyed=door_step(edit r: rows,op: 67,x: x.as_slice())
+	return door_count(r: rows,t: 50)==1 and door_count(r: rows,t: 54)==0 and door_count(r: rows,t: 57)==2

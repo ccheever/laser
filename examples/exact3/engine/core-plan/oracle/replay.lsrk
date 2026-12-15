@@ -1,0 +1,146 @@
+fn cp_trace_armed(s, saved: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], undo: Arena[CpIndexUndo], key, expect: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst=cp_index_empty()
+	var checkpoint=cp_index_empty()
+	var tree: Arena[CpIndexNode]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var journal: Arena[CpIndexUndo]=arena_new(0)
+	if cp_index_copy_armed(s:, saved:, nodes:, bytes:, undo:, edit dst:, edit checkpoint:, edit tree:, edit text:, edit log: journal)!=0: return false
+	if dst.entries!=expect.read_u64_le(0): return false
+	if f64_to_bits(cp_size_index_total_height(edit s: dst, nodes: tree))!=expect.read_u64_le(8): return false
+	let hash=cp_index_hash(key)
+	if as_u64(cp_index_lookup(s: dst, nodes: tree, bytes: text, key:, hash:))!=expect.read_u64_le(16): return false
+	if cp_index_rollback(edit s: dst, saved: checkpoint, edit nodes: tree, edit bytes: text, edit undo: journal)!=0: return false
+	if dst.armed or journal.len!=0: return false
+	if f64_to_bits(cp_size_index_total_height(edit s: dst, nodes: tree))!=expect.read_u64_le(24): return false
+	if as_u64(cp_index_lookup(s: dst, nodes: tree, bytes: text, key:, hash:))!=expect.read_u64_le(32): return false
+	if as_u64(dst.length)!=expect.read_u64_le(40) or dst.epoch!=expect.read_u64_le(48): return false
+	if dst.generation!=expect.read_u64_le(56): return false
+	var src=s
+	return f64_to_bits(cp_size_index_total_height(edit s: src, nodes:))==expect.read_u64_le(64)
+
+fn cp_trace_copy(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], key: Slice[u8], expect: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst=cp_index_empty()
+	var tree: Arena[CpIndexNode]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=0: return false
+	if dst.entries!=expect.read_u64_le(0): return false
+	let at=cp_index_lookup(s: dst, nodes: tree, bytes: text, key:, hash: cp_index_hash(key))
+	if as_u64(at)!=expect.read_u64_le(8): return false
+	if at!=CP_MISS:
+		let token=cp_index_leaf(edit s: dst, nodes: tree, i: at)
+		if token.generation!=expect.read_u64_le(16): return false
+		msg[0]=as_u64(at)
+		msg[1]=dst.epoch
+		msg[2]=token.generation
+		msg[3]=f64_to_bits(17.25)
+		if cp_index_measure(edit s: dst, edit nodes: tree, edit undo:, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1: return false
+		if tree.at(dst.base+dst.head+at).measured!=dst.epoch: return false
+		let original=nodes.at(s.base+s.head+at)
+		if original.bits!=expect.read_u64_le(24): return false
+	if f64_to_bits(cp_size_index_total_height(edit s: dst, nodes: tree))!=expect.read_u64_le(32): return false
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=8: return false
+	return true
+
+fn cp_trace_private(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], op: u32, key: Slice[u8], limit, code: u32) -> bool:
+	facets no_gc, fuel
+	let text=key.tail(limit)
+	if op==40: return cp_trace_copy(s:, nodes:, bytes:, key: key.take(limit), expect: text)
+	if op!=37: return false
+	var output: FixedArray[u8,128]=fixed_new()
+	let required=cp_index_format_error(code:, key: key.take(limit), edit dst: output.as_mut_slice())
+	if as_u64(text.len)!=required: return false
+	for i in 0..<text.len:
+		if text[i]!=output[i]: return false
+	return true
+
+fn cp_trace_order(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], keys: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var offsets: FixedArray[u32,32]=fixed_new()
+	if not cp_size_index_order(s:, nodes:, bytes:, edit dst: dst.as_mut_slice(), edit ends: offsets.as_mut_slice()): return false
+	for i in 0..<keys.len:
+		if dst[i]!=keys[i]: return false
+	var first: u32=0
+	for i in 0..<ends.len:
+		if offsets[i]!=ends[i]: return false
+		let count=ends[i]-first
+		var copy: FixedArray[u8,256]=fixed_new()
+		if not cp_size_index_key(s:, nodes:, bytes:, i:, edit dst: copy.as_mut_slice()): return false
+		for j in 0..<count:
+			if copy[j]!=keys[first+j]: return false
+		first=ends[i]
+	return true
+
+// Frame header: operation, byte count, end count, argument count,
+// status, answer count. The following three arrays are little endian.
+fn cp_trace(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// owner fields
+	var pos: u32=0
+	var step: u32=0
+	while pos<data.len:
+		step+=1
+		let op=as_u32(data[pos])
+		let size=as_u32(data[pos+1])
+		let count=as_u32(data[pos+2])
+		let args=as_u32(data[pos+3])
+		let status=as_u32(data[pos+4])
+		let expected=as_u32(data[pos+5])
+		pos+=6
+		let key=data.tail(pos).take(size)
+		pos+=size
+		var ends: FixedArray[u32, 32]=fixed_new()
+		for i in 0..<count:
+			ends[i]=data.read_u32_le(pos)
+			pos+=4
+		var msg: FixedArray[u64, 10]=fixed_new()
+		for i in 0..<args:
+			msg[i]=data.read_u64_le(pos)
+			pos+=8
+		if op==41:
+			if not cp_trace_armed(s:, saved:, nodes:, bytes:, undo:, key: key.take(ends[0]), expect: key.tail(ends[0])): return step*100+81
+			continue
+		if op>=37 and op<=41:
+			if not cp_trace_private(s:, nodes:, bytes:, op:, key:, limit: ends[0], code: as_u32(msg[0])): return step*100+80
+			continue
+		if op==36:
+			if not cp_trace_order(s:, nodes:, bytes:, keys: key, ends: ends.as_slice().take(count)): return step*100+82
+		var actual: u32=0
+		if op==51:
+			actual=cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first: key.take(ends[0]), second: key.tail(ends[0]), edit msg: msg.as_mut_slice())
+		else:
+			actual=OWNER_SEND()
+		if actual!=status: return step*100+90+actual
+		if op==51 or op==3 or (op>=5 and op<=8) or op==16 or op==17 or (op>=30 and op<=32) or op==20 or op==22 or op==25 or op==29 or (op>=47 and op<=49):
+			var extra: u32=1
+			if op==31 or op==32: extra=2
+			if expected<extra: return step*100+10
+			for i in 0..<expected-extra:
+				if msg[i]!=data.read_u64_le(pos): return step*100+i+1
+				pos+=8
+			if extra==2:
+				if msg[8]!=data.read_u64_le(pos): return step*100+9
+				pos+=8
+			if msg[9]!=data.read_u64_le(pos): return step*100+10
+			pos+=8
+			continue
+		if op==26 or ((op==9 or op==4 or op==42) and status!=0):
+			if op==4 and expected==7:
+				for i in 0..<6:
+					if msg[i]!=data.read_u64_le(pos): return step*100+i+1
+					pos+=8
+			else:
+				if expected!=1: return step*100+10
+			if msg[9]!=data.read_u64_le(pos): return step*100+10
+			pos+=8
+			continue
+		for i in 0..<expected:
+			let want=data.read_u64_le(pos)
+			if msg[i]!=want: return step*100+i+1
+			pos+=8
+	if step==0: return 1
+	return 0

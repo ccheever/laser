@@ -10,12 +10,12 @@ output, cursor, generation, missed frames, used slots, credit and next
 fetch. The checks written before the replay rule remain as private
 invariants and now also compare captured bytes.
 
-The 15 three-arm tests passed. Ten source mutations had to compile and
+The 16 three-arm tests passed. Eleven source mutations had to compile and
 cause a test failure. Native comparisons matched 100000 intervals, 24
 tracks, 1200 header probes, 7 invalid metadata inputs, 5120 queue
 operations and 2400 scheduler periods with mixes. Four original tests and
 26 audio-player tests passed with the music feature and the K adapter.
-Lean approved 419 of 496 native sites, leaving 77 residual. The portable
+Lean approved 422 of 499 native sites, leaving 77 residual. The portable
 suite passed 14 Wasm checks with 455 of 536 sites approved. A residual
 site still needs a runtime check.
 
@@ -52,3 +52,103 @@ were Rust 2727041, K 2036083, K 2059750, Rust 2709833, Rust 2718917,
 K 2079416. Every sum was 367500000. The paired process reported 1966080
 bytes maximum RSS and 1278384 bytes peak footprint. These are process
 totals. The run predates compiler update 1 and covers the clock only.
+
+## Audit after the workaround list
+
+The original Arena budget could differ between Pilot and native. The
+encoder now checks a caller limit before fill. The one-block case asks
+for 556 bytes with an eight-byte loan and checks the old byte and length.
+The two-block case exercises 1071 and 1072. Both tests passed on all
+three arms. The 770048-sample local uses 3080192 bytes. The Wasm build
+reserves an 8 MiB stack and exercises the session on that instance.
+
+The joined source audit found no unknown calls, duplicate declarations,
+dynamic eq_at calls, signed i64 views or exported arena descriptors.
+The Wasm stack is passed with two linker arguments. The first launcher
+trial used the Xcode toolchain executable directly and printed
+`fatal error: 'string.h' file not found`. Capturing clang from PATH
+before adding the shim fixed SDK discovery. All 30 integrated tests
+passed again. The standalone build passed without the Rust tree variable.
+
+## Compiler update 2
+
+On 378c10b8 and Rust 1.100.1, the clean run from a separate checkout
+again passed 16 parity checks and 14 Wasm checks. It rejected all 11
+mutations. The integrated suites passed 4 music and 26 audio-player
+cases. Native Lean approval stayed at 422 of 499 and Wasm at 455 of
+536. The driver now uses the system archiver. Explicit encoder credit
+and the boundary tests stay in place. No music case was listed in the
+coordinator's silent-findings report.
+
+## Independent mutation sample
+
+The sample covered all ten top-level implementation and declaration
+files, excluding the two pure test files. With seed 1 and a maximum
+of three faults per file, kmutate found 27 candidates to try. The
+record definitions had no applicable change. The full captured replay
+refused 14. Seven additional private tests refused another 11.
+The two remaining changes and equivalence arguments are recorded in
+mutation-survivors.tsv. The sample is separate from the 11 deliberate
+mutations in the main gate.
+
+The added checks distinguish an exact 40-byte destination from 39,
+reject short mono blocks before publication, and verify that a command
+due at the next tick stays queued. Two renders at a fractional frame
+rate must advance the clock. Further cases cover gain limits, a
+truncated feed, a partly valid PCM tag and the last residual below the
+large-angle rounding threshold. The 9-case boundary run repeats two
+owned-encoder checks, giving 23 distinct cases with the main 16.
+
+## Clean archive audit
+
+The rerun used the compiler and Rust versions in evidence.json. The
+standalone native library built with RUST_TREE unset. The full archive
+run passed 17 main cases and 14 boundary cases. Two of the latter also
+appear in the main run, giving 29 distinct cases. All 12 deliberate
+faults failed at runtime. Wasm passed 15 checks. Lean approved 427 of
+505 native sites and 460 of 542 Wasm sites. The remaining sites still
+need runtime checks. The adapter passed the original 4 music tests,
+26 audio-player tests and 4 new cases that also passed on stock Rust.
+The before and after SHA-256 manifests of the archived crate matched.
+
+A zero clock is refused before tick increment overflow. A maximum block
+index cannot advance. Slice lengths, queue capacities and frame counts
+cross the ABI with checked conversions or with the original saturation
+rule. The vectors check truncation before destination length, then left
+and right step indices. Q16 interpolation has distinct failures for
+multiplication, division and addition. Mix comparisons require the same
+NaN class and preserve signed zeros.
+
+I repeated the seed 1 sample after the implementation changed. Of 27
+faults across ten files, 24 were refused. A new readiness test covers
+a missing request, a future request and a request due now. The modified
+conjunction failed on rerun. The three equivalent changes, including
+the redundant head-tag shortcut, are in mutation-survivors.tsv. This
+sample does not exhaust the possible mutations.
+
+The Cargo artifact list now comes from the running build. The launcher
+uses the host clang and only drops the lld option on Darwin. The check
+writes evidence to the target directory. The host was Darwin arm64.
+Linux x86-64 was not available for an independent run.
+
+## Independent audit and compiler update 3
+
+The Linux audit stopped with `undefined symbol: memmove` on Clang 18.
+The bulk-memory build passed the no-import Wasm replay on Darwin. A
+Linux host is still needed to confirm the original toolchain. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and [evidence.json](evidence.json)
+for the clean run and generated refusal counts.
+
+The new seed 2 sample covered eleven implementation and dependency files.
+Two files declare types only. Of 27 edits, 21 failed immediately. Four
+more failed when replayed individually with the new tests for positive
+PCM clipping, an empty refill, the two-limb carry and large-angle
+reduction. The initial synthetic carry input used the wrong cut. A
+direct calculation of the wrapping limb products gives shift 7 and
+high remainder 0x1603. Both execution modes and Pilot now agree.
+
+The other two edits leave the observed state and return value unchanged.
+The ledger explains the fixed owned-buffer assertion and the redundant
+retries on a deterministic corrupt block. A separate regression checks
+the failed block and the refused PCM loan. The sampling count is separate
+from the 17 deliberate changes in the main check.

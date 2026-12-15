@@ -12,26 +12,36 @@
 | OwnerLife, DeliveryVerdictTag, EffectClassTag, StrictStateTag, each decode | wire_variant | Table order supplies ordinal and enum name |
 | Envelope, Message, encode, decode | wire_encode, wire_decode | K allocates field offsets, checks lengths and publishes the result into caller storage |
 | StreamDeltaMsg, GrantCredit, RetireCarrier, Prepare, Ack, StatelessCall, StatelessReply | schema rows by message id, ordered fields | K owns scalar slots and text and byte ranges |
-| PAGE_MODULE, build.rs | wire_generate | K reads the pinned table syntax and emits schema and ES module. Host owns file I/O |
+| PAGE_MODULE, build.rs | wire_generate | K reads actor tables and emits schema and ES module. Host owns file I/O |
 
 The oracle directory contains test scaffolding only. No handler retains borrowed memory.
 
 ## Reproduce
 
-Run from the lane root. The other three crates reuse the test drivers here.
-Use a registry cache containing the pinned crates. This lane has it in scratch
-after one Cargo fetch. For a new scratch directory copy the populated Cargo
-registry cache and index into scratch/cargo-home/registry first.
-The wire run copies the pinned packages into scratch, prunes the
-lock with offline metadata and adds a comparison binary. All builds are
-offline and locked. No Rust harness participates in a K implementation.
+Run `./check.sh k` here to verify and build committed K without a Rust
+tree. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
+to absolute paths. Use clang and Node on PATH. Wasm linking and execution
+require wasm-ld. Both targets undergo Lean verification even if it is absent.
 
-```bash
-source "$PWD/lane-env.sh"
-cd laser/examples/exact3/engine/wire
-./check.sh
-./check.sh bench
-```
+For `./check.sh` also set RUST_TREE to the Exact3 pin and provide Rust
+1.100.1, Cargo with a populated offline cache, Python 3, Git and llvm-ar.
+The driver honors CARGO_HOME or uses Cargo's default. It creates private
+workspaces under CARGO_TARGET_DIR/exact3-check, resolves the package
+subset offline and builds with --offline --locked. It rewrites evidence.json.
+Run `./check.sh bench` for paired samples. Shared drivers live under
+engine/wire/oracle relative to examples/exact3.
+
+Keep the reference and integration target directories separate.
+The reference builds under exact3-check/wire/cargo-reference, the
+adapter under exact3-check/wire/cargo-adapter. Cargo can reuse the
+other workspace's build script if their targets coincide.
+
+The page module check needs Bun. The build passes local actor_v2.toml
+to K, then compares both outputs with schema.lsrk and wire.mjs before
+compiling the runtime. wire_generate provides 16 KiB of workspace.
+For larger tables use wire_generate_with and supply disjoint workspace
+and output large enough for the normalized table, expanded paths and
+final output. Zero signals rejection or exhausted capacity.
 
 The joined source takes the schema first. Message id zero denotes the
 envelope. Use table order for fields. Each variable field stores its
@@ -42,11 +52,14 @@ rejects insufficient space or invalid representation before publication.
 No work survives a trap. The build host passes the original table bytes
 to K and saves its two outputs. It supplies disjoint storage for each call.
 
-The oracle and shared drivers comprise 876 lines, plus 222 lines under
-oracle/adapter. Neither counts toward coverage. The scratch adapter
-retains the generated public Rust declarations, replaces the build script,
-forwards all methods and converts between field slots and Rust storage.
-The preset constructors are runtime calls in this adapter. Rust const
-evaluation of those calls is unavailable. The reference tests and actor
-API do not need const construction. The adapter copies buffers and
-allocates native output storage. It never participates in the K library.
+The adapter derives Rust declarations from the committed K schema,
+replaces build.rs, forwards methods and converts field slots to Rust
+storage. Preset constructors call K at runtime. The adapter therefore
+cannot use Rust const evaluation for those methods.
+
+## Scaffolding
+
+The local oracle has 1,365 lines including vectors, manifests and test
+drivers. A further 242 lines under oracle/adapter provide integration
+scaffolding. Both counts exclude ported code. Shared drivers are counted
+once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

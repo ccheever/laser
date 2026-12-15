@@ -14,7 +14,7 @@ discards its draft and a trap discards the call with unknown charge.
 |---|---|---|
 | as_self | gd_as_self | AlignItems to AlignSelf value |
 | resolve_alignment | gd_resolve_alignment | GdAlignment by value |
-| ContentAlign, From JustifyContent, From AlignContent | GD_CONTENT_* tags, gd_content_align_from_justify_content, gd_content_align_from_align_content | Start through Stretch in plan order |
+| ContentAlign, From JustifyContent, From AlignContent | GD_CONTENT_* tags, gd_justify_content, gd_align_content | Start through Stretch in plan order |
 | sides, logical_sides, logical_edges | gd_sides, gd_logical_sides, gd_logical_edges | LaLayoutSides and a TRBL permutation for any Copy payload |
 | logical_size, physical_size, physical_offset | gd_logical_size, gd_physical_size, gd_physical_offset | Axis pair, LaLayoutSize and LaLayoutPoint |
 | union, border_box | gd_union, gd_border_box | LaLayoutRect by value |
@@ -26,12 +26,15 @@ discards its draft and a trap discards the call with unknown charge.
 | box_edges, resolve_fit_inline_width | gd_box_edges, gd_resolve_fit_inline_width | Resolved units or first diagnostic |
 | apply_container_inline_keywords, clamp_stretch | gd_apply_container_inline_keywords, gd_clamp_stretch | LaMinMaxSizes and a fallible border size |
 | row_dependent_ratio, non_scrolling_overflow | gd_row_dependent_ratio, gd_non_scrolling_overflow | Boolean |
-| natural_grid_item, natural_box, min_h_unbounded, row_track_independent | gd_natural_grid_item, gd_natural_box, gd_min_h_unbounded, gd_row_track_independent | K owns depth, remaining child count and track traversal. Tree retains every node. |
+| natural_grid_item, natural_box, min_h_unbounded, row_track_independent | gd_natural_grid_item, gd_natural_walk, gd_min_h_unbounded, gd_row_track_independent | K owns depth, remaining child count and track traversal. Tree retains every node. |
 
-The initial map is a contract. See coverage.csv for what is implemented.
-Run ./check.sh with the environment in PORTING.md, or ./check.sh bench
-for the physical alignment workload. Compare equal checksum batches on
-alternating sides, retaining raw elapsed times and process peak RSS.
+See [coverage](../coverage.csv) for the live adapter boundary. The six
+files in SOURCES build in both checks. Run ./check.sh for the Rust
+harvest, byte comparison through the native adapter, three test arms,
+Wasm replay and mutation checks.
+Run ./check.sh bench for alignment and a full grid solve.
 
-The alignment checkpoint has 71 lines of Rust adapter and 38 lines of
-Rust capture/fixtures. These and the replay runner are scaffolding.
+The earlier geometry lane captured 449 style inputs in oracle/vectors.bin.
+The current harvest compares those results to pinned Rust before including
+them in the same replay as the rest of geometry. The grid [study](../research.md)
+describes the current implementation and measurements.

@@ -1,0 +1,53 @@
+"""Replay boundary cases with the same three arms as the Rust vectors."""
+from pathlib import Path
+import mutations as m
+import sys, subprocess, tempfile, os
+
+def extra(name):
+    file=Path('oracle/boundaries')/(name+'.lsrk')
+    if not file.exists():
+        return ''
+    tests=file.read_text()
+    # Limit a local arena in an otherwise identical clone to force failures
+    # without changing production budgets or requesting a machine-sized job.
+    if name in ('stroke','raster'):
+        src=m.read(name)
+        if name=='stroke':
+            body=src[src.index('fn gp_expand('):src.index('@export_abi')]
+            for arena,limit in [('dirs',1),('ps',8)]:
+                tests+='\n'+body.replace('gp_expand','gp_fail_'+arena).replace(
+                    f'var {arena}: Arena[gp_P]=arena_new(0)',f'var {arena}: Arena[gp_P]=arena_new({limit})')
+        else:
+            body=src[src.index('fn gp_rasterize('):src.index('fn gp_mask(')]
+            tests+='\n'+body.replace('gp_rasterize','gp_fail_strip').replace(
+                'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(1)')
+            tests+='\n'+body.replace('gp_rasterize','gp_two_edges').replace(
+                'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(40)')
+    if name=='path':
+        src=m.read(name)
+        body=src[src.index('fn gp_subdivide('):src.index('fn gp_arc(')]
+        tests+='\n'+body.replace('gp_subdivide','gp_one_curve').replace(
+            'var pending: Arena[gp_Curve]=arena_new(0)','var pending: Arena[gp_Curve]=arena_new(36)')
+    return '\n'+tests
+
+def library(name):
+    if name=="audit" or name in m.FAMILIES: return m.read(*m.GEOM)
+    if name in m.ENGINE: return m.engine.source()
+    if name=='copies': return m.copies.source()
+    if name=='glyph': return m.read('vendor/base/006/text','glyph')
+    return m.driver.source()+m.read('list')
+
+def cases(name):
+    return m.focus(library(name)+extra(name))
+
+def check(names):
+    for name in names:
+        body,tests=cases(name)
+        with tempfile.TemporaryDirectory() as work:
+            path=Path(work)/(name+'.lsrk')
+            path.write_text(body)
+            p=subprocess.run([os.environ['LASER'],'test',path],text=True,capture_output=True)
+            print(name,p.returncode,(p.stdout+p.stderr)[-700:],flush=True)
+            if p.returncode: raise SystemExit(1)
+if __name__=='__main__':
+    check(sys.argv[1:] or sorted(p.stem for p in Path('oracle/boundaries').glob('*.lsrk')))

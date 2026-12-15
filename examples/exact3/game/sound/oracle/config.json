@@ -1,0 +1,29 @@
+{
+  "name": "sound",
+  "dir": "sound",
+  "dependent": "exact-game-audio-player",
+  "libs": [
+    "exact-game-core",
+    "exact-game-audio",
+    "exact-game-session"
+  ],
+  "control": "snd_open",
+  "calls": [
+    "snd_accept",
+    "snd_batch",
+    "snd_begin",
+    "snd_close",
+    "snd_copy",
+    "snd_entry",
+    "snd_finish",
+    "snd_init",
+    "snd_open",
+    "snd_reader",
+    "snd_record",
+    "snd_room",
+    "snd_take"
+  ],
+  "observers": [
+    "./through"
+  ]
+}

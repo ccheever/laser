@@ -1,0 +1,235 @@
+// One request outstanding. The adapter owns opaque payloads and only writes
+// completion fields. The frame thread owns this block through retirement.
+const GM_PC_F: u32=0
+const GM_SP_F: u32=1
+const GM_FAILED_F: u32=2
+const GM_MODE_F: u32=3
+const GM_ERROR_F: u32=4
+const GM_AUX_F: u32=5
+const GM_ENDED_F: u32=6
+const GM_GEN_F: u32=7
+const GM_SURFACE_F: u32=8
+const GM_DEVICE_F: u32=9
+const GM_WINDOW_F: u32=10
+const GM_ATTACHED_F: u32=11
+const GM_VIEWED_F: u32=12
+const GM_HIDDEN_F: u32=13
+const GM_ACTIVE_F: u32=14
+const GM_SHOWN_F: u32=15
+const GM_ASKING_F: u32=16
+const GM_LOST_F: u32=17
+const GM_NEXT_F: u32=18
+const GM_SLEEP_F: u32=19
+const GM_HZ_F: u32=20
+const GM_ENTRIES_F: u32=21
+const GM_BYTES_F: u32=22
+const GM_SERIAL_F: u32=23
+const GM_INDEXED_F: u32=24
+const GM_LIVE_F: u32=25
+const GM_BOUND_F: u32=26
+const GM_WIDTH_F: u32=27
+const GM_HEIGHT_F: u32=28
+const GM_V_F: u32=29
+const GM_X_F: u32=30
+const GM_Y_F: u32=31
+const GM_Z_F: u32=32
+const GM_ARG4_F: u32=33
+const GM_ARG5_F: u32=34
+const GM_ARG6_F: u32=35
+const GM_ARG7_F: u32=36
+const GM_ARG8_F: u32=37
+const GM_ARG9_F: u32=38
+const GM_ARG10_F: u32=39
+const GM_LEFT_F: u32=40
+const GM_THROUGH_F: u32=41
+const GM_NOTICE_F: u32=42
+const GM_ARG_F: u32=43
+const GM_STAMP_F: u32=44
+const GM_CHARGE_F: u32=45
+const GM_ENDID_F: u32=46
+const GM_ENDAT_F: u32=47
+const GM_AFTER_F: u32=48
+const GM_OWNED_F: u32=49
+const GM_END_LOSS_F: u32=50
+const GM_CLOSED_F: u32=51
+const GM_CLOSE_TIME_F: u32=52
+const GM_BARRIER_F: u32=53
+const GM_CLOSE_LOSS_F: u32=54
+const GM_WHEN_F: u32=55
+const GM_EVENT_F: u32=56
+const GM_VISIBLE_F: u32=57
+const GM_TERMINAL_F: u32=58
+const GM_SAVE_F: u32=59
+const GM_FEEDBACK_F: u32=60
+const GM_NOW_F: u32=61
+const GM_IDLE_F: u32=62
+const GM_TIMED_F: u32=63
+const GM_DEADLINE_F: u32=64
+const GM_WAIT_F: u32=65
+const GM_BEGAN_F: u32=66
+const GM_TARGET_F: u32=67
+const GM_PERIOD_F: u32=68
+const GM_KIND_F: u32=69
+const GM_FITS_F: u32=70
+const GM_COMMAND_F: u32=71
+const GM_PICTURE_F: u32=72
+const GM_RATE_F: u32=73
+const GM_RETIRED_F: u32=74
+const GM_POS_F: u32=75
+const GM_SCAN_F: u32=76
+const GM_LOSS_F: u32=77
+const GM_ROW_F: u32=78
+const GM_SETTLING_F: u32=79
+const GM_STICKY_F: u32=80
+const GM_GOAL_F: u32=81
+const GM_ENABLE_F: u32=82
+const GM_REMAIN_F: u32=83
+const GM_COSTS_F: u32=84
+const GM_ADMITTED_F: u32=85
+const GM_REQUESTED_F: u32=86
+const GM_FUTURE_F: u32=87
+const GM_CATCH_F: u32=88
+const GM_CLOSING_F: u32=89
+const GM_SAVED_PC_F: u32=90
+const GM_ERR_PC_F: u32=91
+const GM_DISCARD_F: u32=92
+const GM_STAGE_F: u32=93
+const GM_SCRATCH_F: u32=94
+
+const GM_WALL_EVENT_OP: u32=1
+const GM_FRAME_OP: u32=2
+const GM_WAIT_OP: u32=3
+const GM_END_OP: u32=4
+const GM_ERROR_OP: u32=5
+const GM_CANCEL_OP: u32=6
+const GM_READY_OP: u32=7
+const GM_BIND_OP: u32=8
+const GM_MAKE_OP: u32=9
+const GM_ASIDE_OP: u32=10
+const GM_SHADERS_OP: u32=11
+const GM_ENDED_OP: u32=12
+const GM_INIT_OP: u32=13
+const GM_FRESH_OP: u32=14
+const GM_ARM_OP: u32=15
+const GM_FEEDBACK_OP: u32=16
+const GM_NOW_OP: u32=17
+const GM_POLL_BY_OP: u32=18
+const GM_UPDATES_OP: u32=19
+const GM_PARK_OP: u32=20
+const GM_INTERRUPT_OP: u32=21
+const GM_RELEASE_OP: u32=22
+const GM_FITS_OP: u32=23
+const GM_DRAW_OP: u32=24
+const GM_PRESENT_OP: u32=25
+const GM_SUBMIT_OP: u32=26
+const GM_CONSUME_OP: u32=27
+const GM_RATE_OP: u32=28
+const GM_RECORD_OP: u32=29
+const GM_RECORD_READY_OP: u32=30
+const GM_REPORT_OP: u32=31
+const GM_RECORD_ERROR_OP: u32=32
+const GM_WALL_OP: u32=33
+const GM_REFUSE_OP: u32=34
+const GM_PENDING_OP: u32=35
+const GM_RECEIVE_OP: u32=36
+const GM_ADMIT_OP: u32=37
+const GM_SIZE_OP: u32=38
+const GM_RESIZE_OP: u32=39
+const GM_PRESSURE_OP: u32=40
+const GM_SAVE_OP: u32=41
+const GM_STORE_OP: u32=42
+const GM_STATE_OP: u32=43
+const GM_VISIBLE_OP: u32=44
+const GM_TAKE_END_OP: u32=45
+const GM_COMPLETE_OP: u32=46
+const GM_TIMEOUT_OP: u32=47
+const GM_DROP_OWNER_OP: u32=48
+const GM_TAKE_ARRIVAL_OP: u32=49
+const GM_VIEW_OP: u32=50
+const GM_HAS_WINDOW_OP: u32=51
+const GM_ATTACH_OP: u32=52
+const GM_INSTALL_OP: u32=53
+const GM_DETACH_OP: u32=54
+const GM_SEAL_OP: u32=55
+const GM_RETIRE_OP: u32=56
+const GM_POLL_OP: u32=57
+const GM_GENERATION_OP: u32=58
+const GM_CLOSE_DEVICE_OP: u32=59
+const GM_RECOVER_OP: u32=60
+const GM_ADOPT_OP: u32=61
+const GM_EXPIRES_OP: u32=62
+const GM_REPLY_OP: u32=63
+const GM_REPLY_ERROR_OP: u32=64
+const GM_EMIT_OP: u32=65
+const GM_TELL_OP: u32=66
+const GM_GROW_OP: u32=67
+const GM_CLEAR_OP: u32=68
+const GM_TAKE_OWNER_OP: u32=69
+const GM_ABORT_OP: u32=70
+const GM_RESET_ERROR_OP: u32=71
+const GM_KEEP_ERROR_OP: u32=72
+const GM_FORMAT_OP: u32=73
+const GM_PANIC_OP: u32=74
+const GM_SERIAL_PANIC_OP: u32=75
+
+fn gm_request(edit s: Slice[u64], op: u32, resume: u64) -> u32:
+	facets no_gc
+	s[GM_PC_F]=resume
+	return op
+
+fn gm_call(edit s: Slice[u64], entry, resume: u64) -> u32:
+	facets no_gc
+	s[96+as_u32(s[GM_SP_F])]=resume
+	s[GM_SP_F]+=1
+	s[GM_PC_F]=entry
+	return 0
+
+fn gm_return(edit s: Slice[u64]) -> u32:
+	facets no_gc
+	s[GM_SP_F]-=1
+	s[GM_PC_F]=s[96+as_u32(s[GM_SP_F])]
+	return 0
+
+fn gm_fail(edit s: Slice[u64], code: u64) -> u32:
+	facets no_gc
+	s[GM_FAILED_F]=code
+	return 0
+
+fn gm_updates(edit s: Slice[u64], enabled: u64, resume: u64) -> u32:
+	facets no_gc
+	if s[GM_ASKING_F]==enabled:
+		s[GM_PC_F]=resume
+		return 0
+	s[GM_ENABLE_F]=enabled
+	return gm_call(edit s:, entry: 87, resume:)
+
+
+// The ABI lengths count words. Reject a count before computing a product
+// or narrowing a slot. An oversized batch must never reach its allocator.
+@export_abi
+pub fn gm_batch_fits(replies: u64) -> bool:
+	facets no_gc
+	return replies<=858993459
+
+// Surface run pairs have two words. The last legal pair ends one word
+// below the u32 length limit. A repeat consumes no additional pair.
+fn gm_runs_fit(pairs: u64, extend: bool) -> bool:
+	facets no_gc
+	if pairs>2147483647: return false
+	return not extend or pairs<2147483647
+
+// The public observations read settled state even after retirement.
+// The ten slots are in submission order, but scan by id as in earliest().
+@export_abi
+pub fn gm_observe(s: Slice[u64], field: u32) -> u64:
+	facets no_gc, fuel
+	if field<4: return s[GM_SHOWN+field]
+	if field==4: return s[GM_LIVE]
+	if field==5: return s[GM_INDEXED_F]
+	if field==6: return s[GM_PICS]
+	if s[GM_PICS]==0: return 0
+	var first=s[GM_FIRST]
+	for i in 0..<as_u32(s[GM_PICS]):
+		let id=s[GM_FIRST+i*GM_WIDTH]
+		if id<first: first=id
+	return first

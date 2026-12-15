@@ -1,0 +1,11 @@
+file	line	was	became	reason
+accept.lsrk	8	>	>=	Only n equal to the widened maximum finite f32 changes branch. Converting that input or the limit back to f32 yields 0x7f7fffff.
+accept.lsrk	9	<	<=	Only n equal to the negated maximum changes branch. Both conversions yield 0xff7fffff.
+walk.lsrk	133	>	>=	Only dash_segment calls dash_add. It first pushes the start point or returns. dash_flat only appends to that buffer, so n is always positive at this assignment.
+dash.lsrk	9	>	>=	At x equal to the positive period, the original subtraction gives zero. The mutant takes a zero remainder and subtracts it from the period, then resets the exact period to positive zero.
+dash.lsrk	13	x>=period	true	In this branch an extra remainder sees only zero or a smaller nonnegative magnitude, returned unchanged by base_fmodf, or a quiet NaN from narrowing, returned with the same bits.
+dash.lsrk	36	false	true	The mutation changes the around argument. The loop requires pos below gaps.len. dash_next wraps only when pos equals gaps.len, so it cannot wrap here.
+dash.lsrk	82	last	true	When last is false, pts is empty. Only the last branch can add points and each preceding run was drained. dash_keep on an empty arena returns true without touching the result or meter.
+dash.lsrk	110	>	>=	Equality means the corner has no pieces. Its zero length skips the loop, closed is false and neither the output nor credit changes.
+unit.lsrk	60	words.len>0	false	After read, ready is zero and size, read and read_part cannot see the words. The next cut clears them before use. Both paths retain the allocation until drop. Only the time of clearing changes.
+unit.lsrk	70	>=	>	Only offset equal to n changes the first check. Empty loans were already refused. The second check rejects any positive length against n minus n.

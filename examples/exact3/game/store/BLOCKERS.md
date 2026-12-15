@@ -1,0 +1,561 @@
+# game-store-lead
+
+## Friction
+
+* Before dc92ac9b a standalone types.lsrk gave `types.lsrk: K: expected a nonempty function or block`. Update 1 accepts a declaration-only provider, tested separately below.
+* One replay of Rust tests/tools.rs used `for i in 0..<data.len/8:` with two little-endian word reads in its body. All three test arms passed, then the Wasm build said `error: wasm32 Lean certify gate failed (0/7 sites Lean-certified)`. Verify reported `replay.function 1 failed Lean cutpoint check` and function 2. Naming `let count=data.len/8` before `for i in 0..<count:` passed. I wanted the original range and a diagnostic at that expression.
+* The stock macOS archiver rejected `ar rcsD` with `illegal option -- D`. The first driver used the installed llvm-ar through a scratch symlink. On 378c10b8 the joined native library builds with the system archiver.
+
+### Reading a directory length inside a loop bound
+
+On 378c10b8, save this as header-index.lsrk and run `"$LASER" verify header-index.lsrk --target=wasm32 --lean --json`. The first word gives the logical slot count of a bounded table.
+
+```
+@export_abi
+pub fn occupied(cells: Slice[u32]) -> u32:
+	facets no_gc
+	certify no_alloc
+	var n: u32=0
+	for i in 0..<cells[0]:
+		if cells[i+1]!=4294967295: n+=1
+	return n
+```
+
+I expected the immutable length expression above to work. The verifier returned `header-index.function 0 failed Lean cutpoint check` and 0 of 4 sites approved. Moving the read to `let used=cells[0]` immediately before `for i in 0..<used:` gave a successful check and 1 of 4 sites approved. The remaining checks stay live. The directory count and export now bind the arena length first, which produces the same scalar in the bounded version.
+
+### Shift distance and a loop cutpoint in table decoding
+
+On 378c10b8, `laser check shift-kind.lsrk` reports `[LSR0105] Error line 3:2 (70..99): binary operands have different integer types: u64 and u32` for the following mask.
+
+```
+pub fn mask(finish: u32) -> u64:
+	let full: u64=18446744073709551615
+	return full>>(63-(finish&63))
+```
+
+I wanted the inner subtraction inferred from finish. The current decoder gives the shift distance its own `let drop: u32=63-(finish&63)` and uses `full>>drop`.
+
+The first inline maximum-index check in gs_replay_windows passed all three arms. The Wasm build reported `wasm32 Lean certify gate failed (59/165 sites Lean-certified)`. Verify named a cutpoint in gs_replay_windows and its generated caller. Calling the identical assertions in gs_window_limits before the loop let all the cases pass the gate and run under Node. A shorter test with just a literal header and a loop also passed, so I have no isolated trigger for that failure.
+
+### Slice header in a precondition
+
+For work.rs diagnostics the bounded queue stores its occupied count in word zero. On dc92ac9b this program failed with a populated header.
+
+```
+fn gs_take(words: Slice[u32], i: u32) -> u32:
+	requires i<words[0]
+	return words[i+1]
+
+pub fn test_gs_slice() -> bool:
+	var words: FixedArray[u32, 2]=fixed_new()
+	words[0]=1
+	words[1]=9
+	return gs_take(words: words.as_slice(), i: 0)==9
+```
+
+`"$LASER" test precondition.lsrk` reported the following.
+
+```
+FAIL test_gs_slice: pilot=Err("Trap(ContractViolation { kind: \"requires\", detail: \"precondition failed on `gs_take`\" })") arm1=`test_gs_slice 4 0` arm2=`test_gs_slice 4 0`
+```
+
+I want to express the logical length condition directly. Passing the header as a scalar to gs_note_index and checking `requires i<n` preserves the condition and passes all three arms and Wasm. The earlier version of test_gs_queue failed on gs_tie_header with status 4 on Wasm too. On 378c10b8 this example instead produces `[LSR0107] contract expression cannot discard a call or checked read`. The scalar version still passes.
+
+### Generic row lifecycle and callbacks
+
+On dc92ac9bdf9c69cb80b57c2959c232341494323a, run `"$LASER" check key.lsrk`.
+
+```
+fn gs_key(row: u32, key: fn(u32) -> u32) -> u32:
+	return key(row)
+```
+
+```
+key.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+A second probe with `"$LASER" check clone.lsrk` gives the following.
+
+```
+fn gs_clone[T](row: T) -> T:
+	return row.clone()
+```
+
+```
+clone.lsrk: K line 1: use fn name(parameters) -> type:
+```
+
+Rust reduce.rs takes an arbitrary Fn over Q::Item and invokes Ord and Debug. page.rs stores type-specific clone, drop, shape and codec functions. The adapter can call Rust closures only on the Rust side. K can consume comparisons and decide the full winner and tie transition. A general store replacement needs checked specialization or a typed request and completion boundary that also represents reentrant and panicking code. No generic callback support is claimed. The same limit affects Bundle, dense slices, page derivation, watches, maps and data-dependent encoding.
+
+### Retained loans
+
+From guard.rs, dense.rs and paged_cursor.rs. With `"$LASER" check loan.lsrk` on the same pin the significant output follows.
+
+```
+record GsLoan:
+	rows: Slice[u8]
+
+fn gs_loan_len(loan: GsLoan) -> u32:
+	return loan.rows.len
+```
+
+```
+check loan.lsrk: FAILED (0.14 ms, 1 diags, 0/0 checks deleted)
+  [LSR1001] Error line 1:1 (0..14): record `GsLoan` field `rows` stores a second-class view type (violates Law 1/2)
+    hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+```
+
+GsRun and GsGuard carry handles. Revalidation suffices for closed K clients. The unmodified Rust surface still requires typed references stable until a guard drops, including unwinding during a callback. An ABI loan tied to a retained page and a checked release would let K expose those without a second backing store.
+
+### Shared calls with a precondition on 2f0700f0
+
+The earlier limits on argument and result records and explicit targets have been lifted for the sixteen eligible declarations. A remaining restriction affects both dense functions. Save these three siblings and run `"$LASER" check app.lsrk`.
+
+```
+// flat.lsrk
+pub record GsSpan:
+	first: u32
+	count: u32
+```
+
+```
+// span.lsrk
+from "flat.lsrk" import GsSpan
+pub fn gs_head(n: u32) -> GsSpan:
+	requires n>0
+	return GsSpan(first: 0, count: n)
+```
+
+```
+// app.lsrk
+from "flat.lsrk" import GsSpan
+from "span.lsrk" import gs_head
+pub fn gs_start(n: u32) -> u32:
+	let s=gs_head(n:)
+	return s.count
+```
+
+The compiler reported LSR0203, `shared records require a contract-free function with read-only inputs, plain integer records and no projections`. A second LSR0102 named gs_head. A control with only the requires line omitted passed. I want to keep the checks and import the record-valued function. The production driver leaves both dense functions and their contracts in the consumer. Public nested and sum fields still fail as described below. The later examples of first-generation target and flat return failures are historical.
+
+### Record arguments after compiler update 1
+
+The flat record import feature leaves some calls local. GsColumn contains a GsTable and GsSpan, and the codec calls take GDReader. A smaller case of the latter on dc92ac9b uses `"$LASER" check record_user.lsrk`.
+
+```
+// record_call.lsrk
+record GsId:
+	id: u32
+
+pub fn gs_id(x: GsId) -> u32:
+	return x.id
+```
+
+```
+// record_user.lsrk
+from "record_call.lsrk" import gs_id
+pub fn gs_start(n: u32) -> u32:
+	return gs_id(n)
+```
+
+```
+check record_user.lsrk (2 modules): FAILED (0.41 ms, 1 diags, 0/0 checks deleted)
+record_user.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol record_call.gs_id cannot be imported into K because argument 1 is neither a scalar nor a slice
+    hint: Keep the call in its defining module or expose a scalar result with scalar or slice arguments.
+```
+
+The import fails before checking the caller. A shared nominal argument and result would allow separate builds. Update 3 allows this for shared public integer records under the restrictions above.
+
+### Public nested records and sums
+
+With dc92ac9b the provider can hold private types. Making the outer record public fails at its first noninteger field. Here are two independent providers.
+
+```
+// nested.lsrk
+record GsSpan:
+	first: u32
+	count: u32
+pub record GsShape:
+	terms: GsSpan
+```
+
+```
+// status.lsrk
+sum GsStatus:
+	Done
+	Absent
+pub record GsProgress:
+	status: GsStatus
+```
+
+```
+// nested_user.lsrk
+from "nested.lsrk" import GsShape
+pub fn gs_header(n: u32) -> u32:
+	return n
+```
+
+```
+// progress.lsrk
+from "status.lsrk" import GsProgress
+pub fn gs_progress(n: u32) -> u32:
+	return n
+```
+
+Both `"$LASER" check nested_user.lsrk` and `"$LASER" check progress.lsrk` report `public record fields require a fixed-width integer`. This stops 23 records with record fields and one with a sum field. A transitive public type graph would permit sharing GsShape and GsProgress. For now their layouts stay with the code that needs them.
+
+### Record results
+
+```
+// flat.lsrk
+pub record GsSpan:
+	first: u32
+	count: u32
+```
+
+```
+// result.lsrk
+from "flat.lsrk" import GsSpan
+pub fn gs_make() -> GsSpan:
+	return GsSpan(first: 2, count: 3)
+```
+
+```
+// client.lsrk
+from "result.lsrk" import gs_make
+pub fn gs_use() -> u32:
+	return gs_make().count
+```
+
+`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. On 378c10b8 the same LSR0203 is accompanied by `[LSR0102] unknown K function gs_make`. The store needs this form for marks and dense spans. Update 3 permits these results on eligible calls.
+
+### Targets with imports
+
+Use flat.lsrk above and this consumer.
+
+```
+// app.lsrk
+from "flat.lsrk" import GsSpan
+pub fn test_gs_import() -> bool:
+	let s=GsSpan(first: 3, count: 5)
+	return s.first+s.count==8
+```
+
+`"$LASER" test app.lsrk` passes all three arms. Both `"$LASER" build app.lsrk --target=wasm32 --release --lean -o x.wasm` and `"$LASER" verify app.lsrk --target=native64 --lean` give `--target requires a standalone K or Beam source file`. Keep the standalone target checks and Wasm suite. A module graph taking the same explicit targets would remove the second build form.
+
+### Owner loan length on native
+
+In src/work.rs, Work::note_tie accepts a Rust String. On 2f0700f0 save this in request.lsrk and run `"$LASER" build request.lsrk --owner Queue --release --lean --emit-abi request --static-lib librequest.a`.
+
+```
+owner Queue:
+	bytes: u64=0
+
+	fn put(key: Slice[u8]) -> u64:
+		facets no_gc
+		bytes=as_u64(key.len)
+		return bytes
+```
+
+The build succeeded. In request/request.rs the generated check is `if arg_key.len() > i32::MAX as usize { return Err(Error::Bounds); }`. GsWork has the same check on gs_note and gs_copy. A standalone `@export_abi` function returning `as_u64(key.len)` instead uses `u32::try_from(key.len())`. I wanted matching checked loan ranges and a way to own a segmented text buffer with a u64 byte total across calls. A key above 2,147,483,647 bytes or a queue crossing the u32 text range can exceed the current representation on a 64-bit host. This is a generated-code observation. I did not allocate a multi-gigabyte string. The work row remains partial. Public list lookup already passes short consecutive loans.
+
+### Wasm checked products
+
+In src/column_stats.rs, written bytes use saturating_mul. Reproduced on dc92ac9b using `"$LASER" build mul.lsrk --target=wasm32 --release --lean -o mul.wasm`.
+
+```
+@export_abi
+pub fn gs_mul(a, b: u64) -> u64:
+	if a==0: return 0
+	if b>18446744073709551615/a: return 18446744073709551615
+	return a*b
+```
+
+```
+wasm32 clang failed (exit status: 1):
+wasm-ld: error: $LANE_ROOT/scratch/--faef5c.o: undefined symbol: __multi3
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+```
+
+A wrapping product after the overflow guard gave the same link failure in the store. I wanted a direct saturating multiply. K now multiplies two pairs of 32-bit limbs after checking the high halves. The first seeded high-product mutation survived because half the test widths never exceeded 64 and the rest were also small. Seven more inputs now include 2^32 times 2^32, a saturating subpage count and a binary32 midpoint plus or minus one. The mutation fails with them.
+
+On 2f0700f0 the same command with just `return a*b` in the body builds a 1,061-byte Wasm module. The guard above still gives `wasm-ld: error: … undefined symbol: __multi3` followed by `clang: error: linker command failed with exit code 1`. Replacing only the last line with `return a*%b` also fails. A second probe using the guarded product in gs_stats_product passed the four statistics entries on optimized native, ASan/UBSan and Pilot and failed the Wasm link with the same symbol. The store keeps its limb implementation for saturation and checked occupancy. The wanted operation is a product and an overflow bit, including a distinct success at u64::MAX.
+
+## Dynamic page pool on Wasm
+
+Rust page.rs uses Vec<u32> for a per-kind slab. The K owner uses an Arena[u64] with links in retired slots. Native Lean and the three-arm smoke case succeeded. The freestanding build on dc92ac9b lacks the arena runtime. A slice loan from an arena also fails (`[LSR0107] Error line 9:2 (191..233): unknown Arena method as_mut_slice`). Need a freestanding allocation contract, with recoverable growth failure. No hand-written C allocator or Rust state machine substituted. The base replay remains independently runnable on Wasm.
+
+```
+@export_abi
+pub fn gs_arena(n: u32) -> bool:
+	var a: Arena[u32]=arena_new(0)
+	return a.push(n)
+```
+
+```
+"$LASER" build arena.lsrk --target=wasm32 --release --lean -o arena.wasm
+wasm32 clang failed (exit status: 1):
+<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |     ^~~~~~~~~~
+<stdin>:1302:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                     ^~~
+      |                     l_0
+<stdin>:1301:34: note: 'l_0' declared here
+ 1301 | uint32_t laser_gs_arena(uint32_t l_0, bool *out_ret) {
+      |                                  ^
+<stdin>:1302:24: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                     ~~~^~~~~
+<stdin>:1302:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                      ^~~
+      |                                      l_0
+<stdin>:1301:34: note: 'l_0' declared here
+ 1301 | uint32_t laser_gs_arena(uint32_t l_0, bool *out_ret) {
+      |                                  ^
+<stdin>:1302:41: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                      ~~~^~~~
+<stdin>:1302:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                    ^~~
+      |                                                    l_0
+<stdin>:1301:34: note: 'l_0' declared here
+ 1301 | uint32_t laser_gs_arena(uint32_t l_0, bool *out_ret) {
+      |                                  ^
+<stdin>:1302:55: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                    ~~~^~~~
+<stdin>:1302:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                                  ^~~
+      |                                                                  l_0
+<stdin>:1301:34: note: 'l_0' declared here
+ 1301 | uint32_t laser_gs_arena(uint32_t l_0, bool *out_ret) {
+      |                                  ^
+<stdin>:1302:69: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                                  ~~~^~~~~
+<stdin>:1304:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
+      |     ^
+<stdin>:1304:23: error: use of undeclared identifier 'l_1'
+ 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
+      |                       ^~~
+<stdin>:1304:29: error: use of undeclared identifier 'LaserLayoutDesc'
+ 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
+      |                             ^~~~~~~~~~~~~~~
+<stdin>:1305:11: error: call to undeclared function 'laser_arena_push_u32'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1305 |     l_2 = laser_arena_push_u32(&l_1, (uint32_t)(l_0));
+      |           ^
+<stdin>:1305:33: error: use of undeclared identifier 'l_1'
+ 1305 |     l_2 = laser_arena_push_u32(&l_1, (uint32_t)(l_0));
+      |                                 ^~~
+<stdin>:1306:5: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1306 |     laser_arena_drop(&l_1);
+      |     ^
+<stdin>:1306:23: error: use of undeclared identifier 'l_1'
+ 1306 |     laser_arena_drop(&l_1);
+      |                       ^~~
+16 errors generated.
+
+
+```
+
+## Arena budget parity, dc92ac9b
+
+The page.rs slab needs atomic allocation refusal. In scratch run `"$LASER" test limit.lsrk` on the file below.
+
+```
+pub fn test_gs_limit() -> bool:
+	var slots: Arena[u64]=arena_new(8)
+	if not slots.push(1): return false
+	return not slots.push(2)
+```
+
+```
+  FAIL test_gs_limit: pilot=Ok(1) arm1=`test_gs_limit 0 0` arm2=`test_gs_limit 0 0`
+3-arm parity test limit.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 479.75 ms
+```
+
+The first page suite passed five of six tests and printed `FAIL test_gs_reserve: pilot=Ok(1) arm1=test_gs_reserve 0 0 arm2=test_gs_reserve 0 0`. The generated native arena starts with inline capacity and checks its budget on growth. I wanted a byte budget consistent for every push. K now checks an explicit logical limit before growing. Keep the original one-slot refusal and reuse assertion and exercise actual growth refusal at 1024 bytes separately.
+
+Update 2 fixed the native budget. At the transition the capacity mutation unexpectedly passed, `"ok":true,"passed":7,"failed":0`. The eight-byte arena already denied a second push, so it could mask a bad logical limit. An extra growable-arena test with a logical limit of one now kills this mutation independently. Both original refusal tests remain.
+
+## Further friction
+
+On dc92ac9b the parameter list `edit pool, spare, pooled: u32` in a slab operation makes only pool mutable. Assigning spare or pooled caused LSR0103/LSR0107 errors. I wanted the modifier to cover the group. K now uses `edit pool: u32, edit spare: u32, edit pooled: u32`.
+
+## Slice header in a loop invariant
+
+In the bounded version of holds.rs the release trims the term suffix. On dc92ac9b the original dynamic arena loop verified. Using the same invariant on the first word of a slice caused `error: wasm32 Lean certify gate failed (120/175 sites Lean-certified)`. A minimal example with `"$LASER" verify invariant.lsrk --target=wasm32 --lean` follows.
+
+```
+fn gs_truncate(edit terms: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	while terms[0]>n:
+		invariant terms[0]>=n
+		terms[0]-=1
+	return true
+
+@export_abi
+pub fn gs_finish(edit terms: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	return gs_truncate(edit terms:, n:)
+```
+
+```
+  K_ALLOC_UNKNOWN  gs_finish → gs_truncate → unknown provider  (invariant line 4:3 (97..118))
+  the provider has no checked allocation bound
+  use a provider with a checked contract
+  invariant.gs_finish (function 1), declared on K line 9: failed certify no_alloc (includes callees)
+  LEAN CERTIFY_FAILED (9.38 ms, 3/6 sites Lean-certified, fail-closed mask applied)
+```
+
+I wanted the invariant on a length field to have no allocation effect. K can truncate a buffer of u32 terms by publishing its new length directly. That change kept the no_alloc contract and passed the replay.
+
+## Workaround update
+
+After WORKAROUNDS.md appeared I tried caller-supplied slice storage for both arenas. The driver now tests the same transitions with K storage helpers for bounded u64 page counts and nine-word hold records. The seven page and six hold tests pass on Wasm. The dynamic owner builds still require a native runtime. Workaround 01 also identifies an eq_at call in the adjacent vendor/data/about.lsrk copy. That file stays unchanged and is outside every compiled join here. The driver checks the joined declarations for duplicates.
+
+## Typed results and drop on the host
+
+Sparse::entry returns a mutable option in its own page. A smaller shared result has no corresponding source type. In scratch on dc92ac9b, run `"$LASER" check typed_return.lsrk`.
+
+```
+fn gs_row(values: Slice[u32], i: u32) -> &u32:
+	return &values[i]
+```
+
+```
+typed_return.lsrk: K line 1: [LSR0005] expected type; found `&`
+```
+
+For the page release callback in page.rs, run `"$LASER" check foreign.lsrk`.
+
+```
+extern fn gs_host_drop(row: u32) -> bool
+pub fn gs_destroy(row: u32) -> bool:
+	return gs_host_drop(row)
+```
+
+```
+foreign.lsrk: K line 1: expected fn or pub fn
+```
+
+The first needs a typed result loan tied to a live storage handle. The second needs checked native dispatch and cancellation if the destructor unwinds or reenters. In this port K requests physical destruction after the final release and waits for a separate completion. The Rust shim still owns every initialized native value. This works for the scalar reference state. A Rust `&mut Option<T>` or an arbitrary row `Deref` can escape that call and be edited without another call into K. A separately maintained array of K copies would cease to be authoritative.
+
+## Remaining ownership by file
+
+These limits concern faithful replacement of the open Rust interface and its state. Closed specializations and additional transitions are possible. The listed partial rows have their specific retained responsibilities in their group ledgers.
+
+| Files relative to game/store | Missing part |
+|---|---|
+| src/component.rs, src/column_stats.rs, src/work.rs, src/reduce.rs | Type registration, static names and debug locations live in the host. Rust retains the Rc work handle and static source locations. GsWork owns counter storage, settings, queued entities and UTF-8 keys. User-defined key extractors, comparisons, Debug and the lifetime of the winning row need typed dispatch. |
+| src/page.rs, src/column.rs, src/lib.rs, src/capture.rs, src/staged.rs | The K directory owns slot ids and snapshot copies. The host still supplies aligned initialized payloads, heterogeneous row construction, Clone, Drop and Bundle callbacks. Restore and staged publication must retain real rows during unwinding and poison the store on a failed cleanup. A slot index alone cannot replace a live Rust value. |
+| src/column/codec.rs, src/column/derive.rs, src/watch.rs, src/column/marks.rs, src/marks.rs | A typed row codec or user-supplied picker may invoke arbitrary code. Stamp storage, fallback iterator loans, encoding before and after a write and the exact caller during unwinding depend on that column lifetime. The game/data snapshot has fixed codecs and hashing, with no general Data or Shape::render implementation for user types. |
+| src/guard.rs, src/holds.rs, src/pages.rs, src/lending.rs, src/query.rs, src/dense.rs | References, other-row readers and possibly mutable slices under live column holds. A safe host callback must neither outlive its hold nor alias a reader over the same row, including an early exit. K has the conflict state but lacks those typed loans. |
+| src/refusal.rs | K selects codes and constructs messages and receipts. Source locations, raising a Rust panic and delivery through the host refusal channel are host effects. The receipt was compared with Refusal::write, with no delivery runtime test. |
+| src/sparse.rs, src/staging.rs, src/prepared.rs, src/indexed.rs, src/indexed/bands.rs | Entries return references into generic storage. Sorting, removal, settle and rollback invoke arbitrary Key, Ord, Clone, Default and Drop, including callbacks on live values. The supplied data index does not transport these Rust keys and references. No u64-only map is counted as their replacement. |
+| src/paged.rs, src/paged_cursor.rs, src/paged_difference.rs | Shared typed leaves, guard writes and retained slices need the row ABI. Canonical differences additionally require rendering arbitrary declared shapes. |
+| examples/limits.rs, examples/paged_bars.rs | The limit entry points use shared typed blobs and the full dynamic Wasm store. The timing example compares typed PagedVec and Vec on the host clock, including slice guards. |
+| Remaining Rust test files | See the one-writer assignment for each in PLAN.md. They exercise the same retained features as their source groups. Selected fixtures and a passing integration run do not establish complete differential input coverage. The two complete input replays are tests/hash.rs and tests/lifecycle.rs. |
+
+## Group reproductions on 2f0700f0
+
+Save each snippet separately and run `"$LASER" check file.lsrk`. These show which parts of the Rust interface cannot be expressed directly. A span or index works for internal state. Returning a borrowed value by projection requires an input loan with the correct lifetime.
+
+### generic
+
+```
+fn copy_value[T](value: T) -> T:
+	return value.clone()
+```
+
+```
+generic.lsrk: K line 1: use fn name(parameters) -> type:
+```
+
+### call
+
+```
+fn choose(key: fn(u32) -> u64, id: u32) -> u64:
+	return key(id)
+```
+
+```
+call.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+### guard
+
+```
+record Guard:
+	rows: Slice[u8]
+
+fn count(g: Guard) -> u32:
+	return g.rows.len
+```
+
+```
+check guard.lsrk: FAILED (0.34 ms, 1 diags, 0/0 checks deleted)
+  [LSR1001] Error line 1:1 (0..13): record `Guard` field `rows` stores a second-class view type (violates Law 1/2)
+    hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+```
+
+### loan
+
+```
+fn lend(rows: Slice[u8]) -> Slice[u8]:
+	return rows
+```
+
+```
+check loan.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
+  [LSR1002] Error line 1:1 (0..38): function `lend` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+    hint: Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.
+```
+
+### Index
+
+The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. These gaps also prevent full replay of the band and arrival tests.
+
+### Holds
+
+The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The shape, fallback and lending suites require those typed contracts for complete replay.
+
+### Store
+
+The generic, call and guard snippets apply to heterogeneous bundle insertion, callbacks, drop and fallback row ownership. See also the retained page and typed drop reproductions above. K chooses whether a binding is legal. Rust still supplies layout, class and reference counts, finds incoming edges, owns allocation and invokes typed code during replacement. Full fallback, soundness, poison and store replay still require these operations.
+
+### Save
+
+The generic and call examples apply to type-specific codecs and staged row moves. An incoming table retains typed pages across the operation, which also needs the drop and retained loan interfaces above. The remaining span and staging tests require execution of arbitrary user codecs. The limits example and tests also require dynamic Wasm allocation. The LaserArena reproducer applies to them.
+
+### Shortening a writable watch loan
+
+```
+fn clear(edit keys: Slice[u32]) -> bool:
+	if keys.len!=0: keys[0]=0
+	return true
+
+fn call_clear() -> bool:
+	var keys: FixedArray[u32, 64]=fixed_new()
+	return clear(edit keys: keys.as_mut_slice().take(4))
+```
+
+In the watch replay this produced LSR0105, expected MutSlice[u32], found Slice[u32]. Passing the used length separately and checking it against the entire mutable loan works. A writable prefix operation would keep that range in the type.
+
+### Marks
+
+The call and guard examples cover arbitrary whole-page predicates, transformations and callbacks that retain rows. The generic example applies to typed before and after encoding in debug watches. A row selected by a presence mask still needs its original layout and validity. The allocation and derivation tests also require these guard and unwind behaviors.
+
+### Query
+
+The call, loan and guard reproducers apply to Fetch, per-term lifetimes, lending callbacks and row slices. A plan can choose a run in K but cannot give out a typed Rust reference and prevent that reference from escaping a later page replacement. Reading a Copy component also needs the concrete layout. These operations remain in Rust for dense, shell and padded-row testing.
+
+### Paged
+
+The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example and the full replay of paged tests depend on these contracts.

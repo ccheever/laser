@@ -1,15 +1,102 @@
-The injected store regression supplies the two mismatch rows. K selects the relevant issues for each report query. AST and VM work remains.
+# Contract validation findings
 
-K now owns the AST and VM traversals, graph interning, joins, diagnostics
-and report. The byte reader and Debug character escaping use the plan and
-syntax snapshots. The local Format 7 roster supplies missing Opcode and
-Stdlib lookups. The syntax snapshot uses an older base_digits signature,
-so it travels with its own unchanged number helper. A generated join
-normalizes indentation. Direct indexed range ends failed the Lean cutpoint
-check. Immutable local bounds worked.
+## Ownership and dependencies
 
-The only dependent fails six tests on stock Rust. Compare the adapter and
-stock logs before attributing changes. The primary baseline is 10,000
-validations of the unmodified injected-store fixture, checking the entire
-report per call. Seven alternating pairs include Rust representation costs
-and K adapter loans. Process peak RSS includes loading and setup.
+The typed host projects the Plan tables and syntax nodes and lends backing
+storage. The K graph uses stable offsets, an insertion log, 257 hash buckets
+and persistent ordered writes. K executes the AST and VM independently,
+accounts for DAG and instruction counts, and selects errors. The host mirrors
+nodes to implement the Rust reference lifetime of node(). This mirror and
+the input copy are real costs. An isolated public arena call copies the
+prior image, while whole-plan validation stays in K across bodies.
+
+The join uses unchanged plan types, reader and the Format 7 layout from
+plan/code. The Rust validator has its own decoder and tests membership
+of the supported subset before reading operands. Using the full plan
+decoder would change the first diagnostic for truncated unsupported
+operations. vm.lsrk keeps that order and calls the shared byte reader.
+roster.lsrk supplies the missing Stdlib name, arity and unsupported
+opcode display tables. The plan schema query operates on a borrowed
+schema token tape. This validator needs the fixed Format 7 mappings
+from names to IDs and from IDs to arities without a schema input.
+No plan source is read during the K build.
+
+The vendored syntax helpers provide text and Debug escaping. Their number
+helper is the matching upstream version because of a signed flag rename.
+Snapshot 002 provides text validation. The word allocator, list operations,
+ordered map, hashing and debug rendering for DAG-specific variants are
+local. The new plain-record import does not carry the nested PlanError,
+booleans or record-valued functions in this join. Joining and normalizing
+indentation in scratch works for both targets. A range ending at h[a]
+failed the Lean cutpoint check. Binding the end before the loop worked.
+
+## Checks and limitations
+
+The original injected-store case runs in both modes. Cases include malformed
+control flow, every truncation of the three-operand send, unknown opcodes,
+AST failures, report filtering and seeded changes to floating point payloads.
+Arena transcripts compare ID, count and every appended node after each
+operation. A shared forward reference exposed a problem with hashing
+by pointer. The hash and equality now use public child IDs. Doubling a
+subtree crosses both unshared weight caps. The expanded corpus includes
+all 63 standard-library names, unsupported opcodes, duplicate
+declarations, shared forward references, string hash collisions and
+differing effect lists. The
+private tests probe failed allocations, ordered comparisons, instruction
+guards, exact-fit loans and the image used for arena resumption.
+
+## Audit on Laser 2f0700f0
+
+Both targets retained 999 sites approved by Lean and 981 residual
+dynamic checks from 378c10b8. The 174 Rust vectors passed on Wasm and
+all three native test arms, with 16 more K tests in the native run. The separate table check
+reconstructed every Unicode escape boundary from Rust 1.100.1. The
+joined library has unique declarations. It uses no eq_at, f32 literal
+arithmetic, Slice[i64] or arena_new. Large work arrays belong to the
+host. The native test harness allocates its own fixed arrays.
+
+kmutate sampled 328 faults across all nine implementation files. The
+initial sample refused 254 without a timeout. We replayed the remaining
+74 using the retained mutated binaries for the full-size Rust vectors
+and rebuilding with the new private tests where needed. The expanded
+vectors detected 38 and the tests detected 32. Four changes are
+equivalent, including one in a test. The TSVs retain each result.
+The full-size vector number is one-based. An early allocation
+failure test missed a write to reserved storage because a subsequent
+child operation overwrote the same word. A zero-child case with a
+nonzero sentinel now isolates that guard. The original samples span
+the compiler rollout. The explicit release gate in [evidence.json](evidence.json)
+was rerun in full on 2f0700f0.
+
+The projection assumes valid Rust table relationships, u32-sized offsets
+and lengths and typed AST children. There is no exhaustive generator for
+arbitrary AST and bytecode pairs. Malformed graphs fabricated outside the
+typed boundary, resource exhaustion of the host and Rust panics from
+out-of-contract table indices are outside this evidence.
+
+## Integration on Rust 1.100.1
+
+The release gate rejected all 36 explicit source mutations and checked
+1,740 smaller native workspaces. The original crate test and all 174
+public transcripts passed through the adapter. The unchanged dependent
+exact-session-verify reported 114 passed, 6 failed and 16 ignored. The
+stock run had identical counts and all six panic excerpts matched after
+removing process IDs and the optional Rust backtrace hint. The raw
+excerpts retain both. This is the only direct dependent at the pin.
+The gate exits nonzero and the three coverage rows remain at rung 2.
+
+## Release baseline
+
+The workload is 10,000 calls to validate_plan on the injected-store
+case. The timing includes projection, validation, conversion and answer
+checks. Setup is outside the clock. The seven alternating pairs in
+[bench.csv](oracle/bench.csv) gave median times of 65.930 ms for Rust
+and 170.849 ms for K. Median process peak RSS including setup was
+3,840 KiB for Rust and 3,072 KiB for K.
+
+K took longer in six pairs. The median paired difference was +112.907 ms
+with an observed range from −21.114 to +161.964 ms. Repeating the same
+Rust executable twice per pair gave a median absolute gap of 39.991 ms
+in [noise.csv](oracle/noise.csv). These are shared-host samples. They
+suggest a slowdown but do not separate the projection, copy, allocation
+and K execution costs or establish a portable memory advantage.

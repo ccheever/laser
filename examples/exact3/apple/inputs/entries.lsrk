@@ -1,0 +1,13 @@
+// An absent deadline leaves both borrowed output cells untouched.
+@export_abi
+pub fn ai_arm(present: bool, at, tolerance, now: f64, edit timing: Slice[u64]) -> bool:
+	if not present or timing.len<2: return false
+	let deadline=EaDeadline(at_ms: at, now_ms: now, tolerance_ms: tolerance)
+	var wait=deadline.at_ms-deadline.now_ms
+	if not (wait>0.0): wait=0.0
+	var late=deadline.tolerance_ms
+	let tenth=wait/10.0
+	if not (late>tenth): late=tenth
+	timing[0]=f64_to_bits(deadline.at_ms)
+	timing[1]=f64_to_bits(late)
+	return true

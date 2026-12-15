@@ -2,10 +2,7 @@
 // u8 plan kind, counted name and a count of permitted UTF-8 spellings.
 // The input plan has already resolved the record and list element IDs.
 fn cd_eq(a, b: Slice[u8]) -> bool:
-	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if a[i]!=b[i]: return false
-	return true
+	return base_compare(a:, b:)==0
 
 fn cd_record(edit dst: Slice[u8], edit w: CeWriter, fields: u32) -> bool:
 	if not ce_byte(edit dst:, edit w:, b: 7): return false
@@ -66,3 +63,8 @@ fn cd_field(schema: Slice[u8], at: u32, edit field: CdField) -> bool:
 
 fn cd_empty_field() -> CdField:
 	return CdField(kind: 0, start: 0, size: 0, choices: 0, end: 0)
+
+// Capacity is retryable. Validation failures never request a larger buffer.
+fn cd_write_failure(w: CeWriter) -> u32:
+	if w.err==CE_SPACE: return CE_SPACE
+	return 0

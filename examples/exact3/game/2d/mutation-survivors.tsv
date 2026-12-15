@@ -1,0 +1,22 @@
+file	line	was	became	equivalence	column
+sort.lsrk	13	>=	>	Only negative zero differs in comparison. The preceding magnitude-zero return handles it.
+sort.lsrk	13	0x80000000	0x7fffffff	Only the positive NaN 0x7fffffff changes branch. The preceding nonfinite check already refused it.
+sort.lsrk	21	low==G2_REJECT	false	G2_REJECT has every bit set. OR with any band, layer and mode returns exactly G2_REJECT.
+report.lsrk	46	status!=0	false	No variable inputs. All three fixed alignments use valid tables, six bytes of UTF-8 and a 79-word window. Layout always returns success.
+atlas.lsrk	15	>	>=	If cell equals floor(u32::MAX / d) with d the column or row count, cell*d is at least 2^31. The later 2^30-1 pixel cap always rejects it with the same status before any writes.
+text.lsrk	28	<	<=	Only the comparison of the RIGHT scalar can use <=. When left equals prev and right equals ch the previous line has already returned. The left comparison is covered by AAV.	40
+pixel.lsrk	35	>>	<<	The input is a boolean word 0 or 1. At shift zero the operations coincide. At shifts 8, 16 and 24 either result has low byte zero.
+layers.lsrk	4	or	and	When only width or height is zero the function now multiplies by zero and returns zero anyway. The count guards are unchanged.	45
+particle_report.lsrk	11	>	>=	The only difference is phase 1.0 which the preceding guard already sends to zero.
+particle_report.lsrk	11	0x3f800000	0x3f7fffff	The added bit pattern is phase 1.0 which returns on the preceding line.
+numbers.lsrk	14	0	1	Only dy is equivalent. Subtracting the minimum f32 subnormal from 7.0 rounds to 7.0 before subtracting glyph height. The x offset and pen y are tested at zero advance.	120
+numbers.lsrk	22	>>	<<	Baseline and glyph height both equal 7. The initial Y is positive zero for every finite scale. Both shifts truncate to zero in the low 32 bits before the optional metrics adjustment.
+sync.lsrk	30	>	>=	At 0xffffff the branch assigns the value already there.
+sync.lsrk	31	<	<=	At 0xff000000 the branch assigns the value already there.
+refusal.lsrk	5	id==0	false	The schema for id zero is empty. All later ids are distinct and the default also returns zero. The code lookup still produces E0217.
+particle_report.lsrk	28	>=	>	When offset equals count minus base, the next guard compares the unsigned frame to zero and rejects every value.	12
+refusal.lsrk	145	<	<=	At exponent 152 either branch runs zero shifts, leaving the same limbs.
+refusal.lsrk	226	>	>=	Only ±2^-126 changes lower margin. Both intervals exclude the seven-digit neighbours 1.175494e-38 and 1.175495e-38 and include the nearest eight-digit value 1.1754944e-38 above the exact magnitude. The sign is applied afterwards.
+hud.lsrk	123	>=	>	The only difference is U+0020. The preceding line continues without writing a visible glyph for space.
+atlas.lsrk	134	y>0xffffffff	false	Admission implies 0 < aw*ah < 2^30 because rgba.len fits u32. Even for cell = u32::MAX, y*aw+x stays below 2^62. If y exceeds u32::MAX the pixel exceeds 0x3fffffff, so the following check gives the identical overflow code before any read.
+hud.lsrk	101	<	<=	Only the second comparison is equivalent. The loop returns immediately when the increment reaches 256 at line 128. The outer condition never observes that count. The first comparison is killed by empty input.	29

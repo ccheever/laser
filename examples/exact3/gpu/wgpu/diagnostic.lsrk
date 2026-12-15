@@ -1,0 +1,163 @@
+// Unicode debug classes come from the reference toolchain. Class 1 is
+// escaped for a standalone scalar and at the start of a source name.
+fn wg_escape_class(x: u32) -> u8:
+	if x<32 or x==127: return 2
+	if x<128: return 0
+	var lo: u32=0
+	var hi=WG_ESCAPE.len/4
+	for i in 0..<21:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		let j=mid*4
+		let key=as_u32(WG_ESCAPE[j])|(as_u32(WG_ESCAPE[j+1])<<8)|(as_u32(WG_ESCAPE[j+2])<<16)
+		if key<=x: lo=mid+1
+		else: hi=mid
+	return WG_ESCAPE[lo*4-1]
+
+fn wg_raw(edit dst: Slice[u8], at: u32, text: Slice[u8], first, end: u32) -> u32:
+	facets fuel
+	let stop=at+(end-first)
+	if stop<=dst.len:
+		for i in first..<end: dst[at+(i-first)]=text[i]
+	return stop
+
+fn wg_quote_one(edit dst: Slice[u8], at: u32, text: Slice[u8], first, end, x: u32, standalone: bool) -> u32:
+	facets fuel
+	if x==0: return wg_append(edit dst:, at:, s: b"\x5c0")
+	if x==9: return wg_append(edit dst:, at:, s: b"\x5ct")
+	if x==10: return wg_append(edit dst:, at:, s: b"\x5cn")
+	if x==13: return wg_append(edit dst:, at:, s: b"\x5cr")
+	if x==34 or x==39 or x==92:
+		let j=wg_append(edit dst:, at:, s: b"\x5c")
+		return wg_raw(edit dst:, at: j, text:, first:, end:)
+	let kind=wg_escape_class(x)
+	if kind==0 or (kind==1 and not standalone): return wg_raw(edit dst:, at:, text:, first:, end:)
+	var i=wg_append(edit dst:, at:, s: b"\x5cu{")
+	let hex=b"0123456789abcdef"
+	var active=false
+	for n in 0..<6:
+		let nibble=(x>>((5-n)*4))&15
+		if nibble!=0 or active:
+			active=true
+			if i<dst.len: dst[i]=hex[nibble]
+			i+=1
+	return wg_append(edit dst:, at: i, s: b"}")
+
+// A standalone scalar uses char::escape_debug. An origin uses str::escape_debug.
+@export_abi
+pub fn wg_quote(text: Slice[u8], standalone: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return 0
+	var at: u32=0
+	for i in 0..<text.len:
+		if (text[i]&192)==128: continue
+		let value=base_scalar(s: text, at: i)
+		let end=as_u32(value>>32)
+		at=wg_quote_one(edit dst:, at:, text:, first: i, end:, x: as_u32(value), standalone: standalone or i==0)
+	return at
+
+// Byte interval after Unicode trim. The empty interval is never a diagnostic.
+@export_abi
+pub fn wg_error_span(message: Slice[u8], error: bool) -> u64:
+	facets fuel
+	if not error or base_validate(message)!=as_u64(message.len): return 0
+	var first: u32=0
+	var end: u32=0
+	for i in 0..<message.len:
+		if (message[i]&192)==128: continue
+		let value=base_scalar(s: message, at: i)
+		if not base_whitespace(as_u32(value)):
+			if end==0: first=i
+			end=as_u32(value>>32)
+	return (as_u64(first)<<32)|as_u64(end)
+
+fn wg_lines(edit dst: Slice[u8], at: u32, message: Slice[u8], start, stop: u32) -> u32:
+	facets fuel
+	var i=start
+	let prefix=b"Shader '' parsing "
+	if stop-i>=prefix.len and message.eq_at(i,b"Shader '' parsing "): i+=prefix.len
+	var pos=at
+	var initial=true
+	while i<stop:
+		var end=i
+		while end<stop and message[end]!=10: end+=1
+		var last=end
+		if end<stop and last>i and message[last-1]==13: last-=1
+		if initial:
+			pos=wg_raw(edit dst:, at: pos, text: message, first: i, end: last)
+			initial=false
+		else:
+			while i<last:
+				let v=base_scalar(s: message, at: i)
+				if not base_whitespace(as_u32(v)): break
+				i=as_u32(v>>32)
+			if last-i>=2 and message.eq_at(i,b"= "):
+				pos=wg_append(edit dst:, at: pos, s: b": ")
+				pos=wg_raw(edit dst:, at: pos, text: message, first: i+2, end: last)
+		i=wg_next_line(end:, stop:)
+	return pos
+
+fn wg_row(edit dst: Slice[u8], at: u32, source: Slice[u8], line, column: u32) -> u32:
+	facets fuel
+	var row: u32=1
+	var i: u32=0
+	while row<line and i<source.len:
+		if source[i]==10: row+=1
+		i+=1
+	var end=i
+	var count: u64=0
+	var empty=true
+	while end<source.len and source[end]!=10:
+		if source[end]==13 and end+1<source.len and source[end+1]==10: break
+		let value=base_scalar(s: source, at: end)
+		if not base_whitespace(as_u32(value)): empty=false
+		count+=1
+		end=as_u32(value>>32)
+	if empty: return at
+	let skip=wg_excerpt(column: as_u64(column), count:)
+	var pos=wg_append(edit dst:, at:, s: b" | \x22")
+	if skip>0: pos=wg_append(edit dst:, at: pos, s: b"\xe2\x80\xa6")
+	var seen: u64=0
+	while i<end and seen<skip+160:
+		let value=base_scalar(s: source, at: i)
+		let next=as_u32(value>>32)
+		if seen>=skip: pos=wg_quote_one(edit dst:, at: pos, text: source, first: i, end: next, x: as_u32(value), standalone: true)
+		i=next
+		seen+=1
+	if i<end: pos=wg_append(edit dst:, at: pos, s: b"\xe2\x80\xa6")
+	return wg_append(edit dst:, at: pos, s: b"\x22")
+
+// Location comes from wg_position. Zero suppresses coordinates and the excerpt.
+@export_abi
+pub fn wg_diagnostic(index: u32, source, message, name: Slice[u8], named: bool, prelude, location: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let span=wg_error_span(message:, error: true)
+	if span==0 or base_validate(source)!=as_u64(source.len) or base_validate(name)!=as_u64(name.len): return 0
+	let line=as_u32(location>>32)
+	let column=as_u32(location)
+	var pos=wg_append(edit dst:, at: 0, s: b"wgpu validation: WGSL ")
+	var shown=line
+	if named and (location==0 or as_u64(line)>prelude):
+		for i in 0..<name.len:
+			if (name[i]&192)==128: continue
+			let v=base_scalar(s: name, at: i)
+			let next=as_u32(v>>32)
+			pos=wg_quote_one(edit dst:, at: pos, text: name, first: i, end: next, x: as_u32(v), standalone: i==0)
+		if location!=0: shown=line-as_u32(prelude)
+	else:
+		pos=wg_append(edit dst:, at: pos, s: b"module ")
+		pos=wg_decimal(edit dst:, at: pos, id: index)
+	if location!=0:
+		pos=wg_append(edit dst:, at: pos, s: b":")
+		pos=wg_decimal(edit dst:, at: pos, id: shown)
+		pos=wg_append(edit dst:, at: pos, s: b":")
+		pos=wg_decimal(edit dst:, at: pos, id: column)
+	pos=wg_append(edit dst:, at: pos, s: b": ")
+	pos=wg_lines(edit dst:, at: pos, message:, start: as_u32(span>>32), stop: as_u32(span))
+	if location!=0: pos=wg_row(edit dst:, at: pos, source:, line:, column:)
+	return wg_append(edit dst:, at: pos, s: b"; fix: correct the WGSL source")
+
+// A line ending at the limit can have the largest representable index.
+fn wg_next_line(end, stop: u32) -> u32:
+	if end==stop: return stop
+	return end+1

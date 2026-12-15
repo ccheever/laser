@@ -24,3 +24,27 @@ fn del_expect_safe(disk,lo,hi: u32,msg: Slice[u8]) -> bool:
   for i in 0..<msg.len:
     if msg[i]!=dst[i]: return false
   return true
+
+@export_abi
+pub fn test_del_surfaces() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  let s: Slice[u8]=b"\x01\x00\x00\x00q"
+  if del_surface(tag: 0,offset: 0,packet: s,edit dst: dst.as_mut_slice())!=10: return false
+  if del_surface(tag: 1,offset: 0,packet: s,edit dst: dst.as_mut_slice())!=9: return false
+  if del_surface(tag: 2,offset: 0,packet: s,edit dst: dst.as_mut_slice())!=18 or dst[13]!=115: return false
+  if del_surface(tag: 3,offset: 0,packet: s,edit dst: dst.as_mut_slice())!=23 or dst[13]!=111: return false
+  return del_surface(tag: 4,offset: 0,packet: s,edit dst: dst.as_mut_slice())==12 and dst[11]==113
+
+@export_abi
+pub fn test_del_missing_reader_ignores_range_payload() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u8,24]=fixed_new()
+  var d: FixedArray[u32,4]=fixed_new()
+  s[4]=1
+  s[8]=3
+  s[12]=1
+  s[16]=1
+  s[20]=2
+  if del_direction(s: s.as_slice(),a: 4,b: 16,optional: true,edit detail: d.as_mut_slice())!=4: return false
+  return d[2]==0 and d[3]==2

@@ -18,6 +18,10 @@ if sys.argv[1]=="parity":
 dst.mkdir(exist_ok=True)
 for name in members:
     shutil.copytree(src / name, dst / name, dirs_exist_ok=True)
+# copytree restores the pin's old mtimes. Invalidate Cargo artifacts left
+# by prior probes, including tests appended to an otherwise stock crate.
+for name in ("layout/api","layout/block"):
+    (dst / name / "src/lib.rs").touch()
 for name in ["layout/parity/tests/suite/effects.rs", "layout/parity/replaced-clamp-contexts.tsv",
              "tools/browser/cargo.rs", "engine/cost/src/counter.rs", "engine/cost/src/resident.rs"]:
     (dst / name).parent.mkdir(exist_ok=True, parents=True)
@@ -71,7 +75,7 @@ if sys.argv[1] in ("integrated", "parity"):
     threshold = next(line for line in rust.splitlines() if line.startswith("const SMALL_LIMIT:"))
     tests = rust[rust.index("#[cfg(test)]"):]
     adapter = Path("oracle/adapter/bands.rs").read_text()
-    for op in ("next_bottom", "edges", "free"):
+    for op in ("add", "next_bottom", "edges", "free"):
         pos = adapter.index("{", adapter.index("pub fn " + op + "(")) + 1
         adapter = adapter[:pos] + f'\n        eprintln!("lb-native {op}");' + adapter[pos:]
     p.write_text(adapter + "\n#[cfg(test)]\n" + threshold + "\n" + tests)
@@ -84,3 +88,24 @@ if sys.argv[1] == "recording":
     body = rust[:offset].replace("struct Bands {", "struct StockBands {")
     body = body.replace("impl Bands {", "impl StockBands {")
     p.write_text(body + Path("oracle/trace.rs").read_text() + rust[offset:])
+
+if sys.argv[1] in ("parity","integrated"):
+    sys.path.insert(0,"geometry/oracle")
+    from overlay import install
+    install(dst, False)
+    from metric_overlay import metrics
+    metrics(dst, False)
+    from trim_overlay import trim
+    trim(dst, False)
+    from value_overlay import values
+    values(dst, False)
+    from vertical_overlay import vertical
+    vertical(dst, False)
+    from frame_overlay import frame
+    frame(dst, False)
+    import csv,runpy
+    with open("GROUPS.tsv") as assignments:
+        for group in csv.DictReader(assignments,delimiter="\t"):
+            overlay=Path(group["group"])/"oracle/overlay.py"
+            if group["group"]!="geometry" and overlay.is_file():
+                runpy.run_path(str(overlay))["install"](dst,False)

@@ -1,0 +1,47 @@
+// Frame directly into SHA blocks. The two lengths fit u32 separately,
+// while a combined length including padding can exceed u32.
+fn oa_hash(a,b: Slice[u8], identity: bool, edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if dst.len<64: return false
+  var h=base_sha256_init_state()
+  var block: FixedArray[u8,64]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  var first: u64=0
+  var sep: u64=1
+  if identity:
+    first=4
+    sep=4
+  let end_a=first+as_u64(a.len)
+  let second=end_a+sep
+  let n=second+as_u64(b.len)
+  let blocks=as_u32((n+72)>>6)
+  var at: u64=0
+  for i in 0..<blocks:
+    for j in 0..<64:
+      var c: u8=0
+      if at<first:
+        c=as_u8(a.len>>((3-j)*8))
+      else if at<end_a:
+        c=a[as_u32(at-first)]
+      else if at<second:
+        c=10
+        if identity: c=as_u8(b.len>>(as_u32(second-at-1)*8))
+      else if at<n:
+        c=b[as_u32(at-second)]
+      else if at==n:
+        c=128
+      block[j]=c
+      at+=1
+    if i+1==blocks:
+      for j in 0..<8:
+        block[63-j]=as_u8((n<<3)>>(j*8))
+    let done=base_sha256_compress(edit h:,block:)
+  for i in 0..<32:
+    digest[i]=as_u8(h[i>>2]>>((3-(i&3))*8))
+  return base_hex(s: digest.as_slice(),edit dst:)==64
+
+@export_abi
+pub fn oa_account_key(issuer,subject: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if base_validate(issuer)!=as_u64(issuer.len) or base_validate(subject)!=as_u64(subject.len): return false
+  return oa_hash(a: issuer,b: subject,identity: true,edit dst:)

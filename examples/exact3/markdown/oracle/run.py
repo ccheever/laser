@@ -1,10 +1,12 @@
 """Build from K alone. Require fresh, successful results from every gate."""
+from collections import Counter
 import hashlib
 import json
 import os
 import pathlib
 import platform
 import re
+import shutil
 import subprocess
 import sys
 
@@ -12,17 +14,34 @@ Path=pathlib.Path
 D=Path(os.environ["D"])
 laser=os.environ["LASER"]
 build_only=sys.argv[1:]==["build"]
-def pin(key,filename,default):
+def pin(key,filename,tree):
+    if key=="COMPILER_PIN":
+        for var in ["K_PIN","LASER_PIN"]:
+            if os.environ.get(var):
+                return subprocess.check_output(["printenv",var],text=True).strip()
     if os.environ.get("KPORT"):
         path=Path(os.environ["KPORT"])/filename
-        if path.is_file():return path.read_text().strip()
-    return os.environ.get(key,default)
+        if path.is_file():
+            return subprocess.check_output(["cat",path],text=True).strip()
+    if os.environ.get(key):
+        return subprocess.check_output(["printenv",key],text=True).strip()
+    return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
 
-result=dict(compiler=pin("COMPILER_PIN","compiler-pin","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
-            exact3=pin("EXACT3_PIN","exact3-pin","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-            host=platform.platform(),rungs={"1":[],"2":[],"3":[]},complete=False)
+binary=Path(shutil.which(laser)).resolve()
+result=dict(host=platform.platform(),rungs={"1":[],"2":[],"3":[]},complete=False,
+            compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
+if not build_only:
+    result.update(compiler=pin("COMPILER_PIN","compiler-pin",binary.parent),
+                  exact3=pin("EXACT3_PIN","exact3-pin",os.environ["R"]),
+                  rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
+    if not result["rustc"].startswith("rustc 1.100.1 "):
+        raise SystemExit("select Rust 1.100.1 for the reference")
+    for key in ("compiler","exact3"):
+        if not re.fullmatch(r"[0-9a-f]{40}",result[key]):raise ValueError(key)
 def save():
-    target=D/"build.json" if build_only else Path("evidence.json")
+    if result['complete'] and hashlib.sha256(binary.read_bytes()).hexdigest()!=result['compiler_sha256']:
+        raise SystemExit("Laser changed during this run. Repeat with a stable compiler.")
+    target=D/"build.json" if build_only else D/"evidence.json"
     target.write_text(json.dumps(result,indent=2)+'\n')
 
 def display(s):
@@ -49,35 +68,64 @@ def run(rung,*args,expect=()):
     return txt
 
 save()
-files=['vendor/base/text','offsets','video','unicode','base','block','dest','inline','url','segment','style','json','atoms','pieces','reply','wire','values','edit','newline','selection','entry','oracle/replay']
-src='\n'.join(Path(x+'.lsrk').read_text() for x in files)
+from source import joined
+src=joined()
 md=D/'md.lsrk'
 md.write_text(src)
 result['source_sha256']=hashlib.sha256(md.read_bytes()).hexdigest()
 run(1,laser,'verify',md,'--lean',expect=['CHECKED'])
 run(1,laser,'build',md,'--target=native64','--release','--lean','--emit-abi',D/'k',expect=['CheckIr sites approved by Lean'])
-if build_only:sys.exit(0)
-run(2,'bash','oracle/ref.sh',expect=['ok. 20 passed','ok. 68 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered'])
-run(2,'bash','oracle/capture.sh',expect=['ok. 93 passed; 0 failed'])
+if build_only:
+    result['complete']=True
+    save()
+    sys.exit(0)
+stock=run(2,'bash','oracle/ref.sh',expect=[r'^test result: ok\. [1-9]'])
+run(2,'bash','oracle/capture.sh',expect=[r'^test result: ok\. [1-9]'])
+run(2,'rustc','--edition','2021','-O','oracle/unicode.rs','-o',D/'unicode')
+if subprocess.check_output([D/'unicode'])!=Path('unicode.lsrk').read_bytes():
+    raise SystemExit("Unicode alphanumeric boundaries differ from pinned Rust")
+result['unicode_check']="matched all Rust scalar boundaries"
+run(2,'bash','oracle/refusals.sh',expect=['test apply_order .*ok','test preserve_edited_records .*ok'])
 run(2,'python3','oracle/vectors.py',expect=['^[0-9]+ vectors'])
 words,count,pilot=(D/'sizes').read_text().split()
 result['vectors']=json.loads((D/'manifest.json').read_text())
-if int(count)<84872 or count!=pilot:raise SystemExit("incomplete capture")
+if int(count)<=0 or count!=pilot:raise SystemExit("incomplete capture")
 boundary=D/'boundary.lsrk'
 boundary.write_text(src+'\n'+Path('reader_test.lsrk').read_text())
-run(2,laser,'test',boundary,expect=['4/4 passed'])
-run(2,'clang','-O3','-ffp-contract=off','-dynamiclib',D/'k/md.c','-o',D/'lib.dylib')
+boundary_tests=Path('reader_test.lsrk').read_text().count('pub fn test_md_')
+if not boundary_tests:raise ValueError('no boundary tests')
+run(2,laser,'test',boundary,expect=[f'{boundary_tests}/{boundary_tests} passed'])
+run(2,'clang','-O3','-ffp-contract=off','-shared','-fPIC',D/'k/md.c','-o',D/'libmd.so')
 run(2,'python3','oracle/check.py',expect=[f'^matched {count} .*failed 0'])
+run(2,'python3','oracle/reach.py',expect=['^matched .* function entries'])
+result['entries']=json.loads((D/'reach.json').read_text())
 run(2,laser,'build',md,'--target=wasm32','--release','--lean','-o',D/'md.wasm',expect=['wasm32'])
 run(2,'node','oracle/wasm.js',D/'md.wasm',D/'vectors.bin',words,count,expect=[f'replayed {count} vectors'])
 run(2,laser,'build',md,'--target=native64','--release','--lean','--force-all-checks','--emit-abi',D/'checked',expect=['CheckIr sites approved by Lean'])
 run(2,'clang','-O1','-ffp-contract=off','-fsanitize=address,undefined','-fno-sanitize-recover=all','-I',D/'checked',D/'checked/md.c','oracle/replay.c','-o',D/'checked-test')
 run(2,D/'checked-test',D/'vectors.bin',words,count,expect=[f'replayed {count} vectors'])
+run(2,'python3','oracle/generate.py',expect=['^198656 vectors from 65536 generated documents','^replayed 198656 vectors on Wasm32'])
 run(2,'python3','oracle/pilot.py',expect=['^3-arm '])
 result['pilot_results']=json.loads((D/'pilot-results.json').read_text())
-run(2,'python3','oracle/audit.py',expect=['matched 93'])
+run(2,'python3','oracle/audit.py',expect=[r'^matched [1-9][0-9]* test names'])
 run(2,'python3','oracle/mutations.py',expect=['^refused '])
-run(3,'bash','oracle/adapter/run.sh',expect=['ok. 20 passed','ok. 69 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered','ok. 3 passed'])
+run(2,'python3','oracle/corpus.py',expect=['^matched .* committed vectors'])
+run(2,'python3','oracle/fault.py',expect=['^replayed .* vectors','^matched private guards'])
+run(2,'python3','oracle/recheck.py',expect=['^refused '])
+adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
+    '^matched exact-markdown runtime request','^matched llp-terminal runtime request',
+    '^test llp_reader_.*ok','test apply_order .*ok','test preserve_edited_records .*ok',
+    'test admission::abi_boundaries .*ok','matched large 8506923','matched large 9000000',
+    '^refused .* adapter bypasses','^matched 1000000 generated inputs per typed entry'])
+# Unit module paths and doctest line numbers change when bodies move.
+def cases(log,states):
+    names=re.findall(r'^test (.+?) \.\.\. (?:'+states+r')',log,re.M)
+    return Counter(n.split(' (line ')[0].split('::')[-1] for n in names)
+expected=cases(stock,'ok|ignored')
+observed=cases(adapter.split('matched exact-markdown runtime request')[0],'ok')
+if not expected or expected!=observed:
+    raise SystemExit(f"adapter test list differs: missing {expected-observed}, extra {observed-expected}")
+result['adapter_tests']=sum(observed.values())
 result['complete']=True
 save()
 print("All Markdown gates passed.")

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/hier/affine.rs,279,src,untouched,0,,pose
-game/core/src/pose.rs,81,src,partial,2,pose.lsrk math.lsrk,Admission and count only
-game/core/src/tests/old_step.rs,355,test,untouched,0,,pose
-game/core/tests/fallback_contract.rs,1166,test,untouched,0,,pose
-game/core/tests/hier/compose.rs,466,test,untouched,0,,pose
+game/core/src/hier/affine.rs,278,src,complete,3,affine.lsrk frame.lsrk bridge.lsrk math.lsrk,Frame selection and composition counts. NaN fold and scale boundary replay. Tree owns traversal and publication.
+game/core/src/pose.rs,80,src,complete,3,pose.lsrk math.lsrk bridge.lsrk data.lsrk,Runtime admission and read requests plus component list and both wrapper codecs. Static traits and migration cursor remain in the Rust integration. World and store own rows and loans.
+game/core/src/tests/old_step.rs,354,test,replayed,3,oracle/replay.lsrk,Four cases. All 1701738 recorded calls compared on native plus a deterministic three-arm sample.
+game/core/tests/fallback_contract.rs,1165,test,replayed,3,oracle/replay.lsrk oracle/world.lsrk,20 default passes. Ignored probes run separately. Timing and refusal pass. Mid-tick finding fails identically in Rust and K.
+game/core/tests/hier/compose.rs,465,test,replayed,3,oracle/replay.lsrk,All 15 cases plus private threshold and singularity vectors including both sides of the far-scale cut.

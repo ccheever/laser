@@ -1,0 +1,382 @@
+{
+  "package": "exact-game-physics-hulls",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 118,
+        "residual": 169
+      },
+      "wasm32": {
+        "approved": 118,
+        "residual": 169
+      }
+    },
+    "2": {
+      "vectors": [
+        "hu_refusal",
+        "plane_edges",
+        "outline_order",
+        "scalar_edges",
+        "extrema",
+        "point_limits",
+        "nonfinite_order",
+        "z_axis_order",
+        "coplanar_work",
+        "dimensions",
+        "prism0",
+        "prism1",
+        "prism2",
+        "prism3",
+        "points0",
+        "points1",
+        "points2",
+        "points3",
+        "points4",
+        "points5",
+        "points6",
+        "points7",
+        "points8",
+        "points9",
+        "points10",
+        "points11"
+      ],
+      "three_arm": 26,
+      "wasm": 26,
+      "rejected": [
+        "radius",
+        "height",
+        "seam",
+        "winding",
+        "canonical",
+        "dedup",
+        "points",
+        "side",
+        "epsilon",
+        "order",
+        "counts",
+        "seal",
+        "signed-zero",
+        "square-root",
+        "z-tie"
+      ],
+      "sha256": "1bd0b735cb36c5563afaae5ac9efc3c76a708f88488b4407639e975a7df0d3cd"
+    },
+    "3": {
+      "exact-game-physics-hulls": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 1
+      },
+      "exact-game-cairn": {
+        "passed": 17,
+        "failed": 0,
+        "ignored": 0
+      },
+      "work": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      }
+    }
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/port.c -o port.o",
+      "code": 0
+    },
+    {
+      "command": "ar rcs libport.a port.o",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "code": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked -p exact-game-physics-hulls -p exact-game-physics-3d -p exact-game-math -p exact-game-data",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name hu_bindings $OUT/abi/port.rs -o $OUT/libm_oracle/libhu_bindings.rlib",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --extern hu_bindings=$OUT/libm_oracle/libhu_bindings.rlib --extern libm=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out/liblibm-be259f7ed97a9291.rlib --crate-type=rlib --crate-name exact_game_physics_hulls $OUT/libm_oracle/lib.rs -o $OUT/libm_oracle/libexact_game_physics_hulls.rlib",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib -Ldependency=$OUT/libm_oracle --extern exact_game_physics_hulls=$OUT/libm_oracle/libexact_game_physics_hulls.rlib -Lnative=$OUT -lstatic=port --cfg hull_libm $HERE/oracle/vectors.rs -o $OUT/libm_answers",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --crate-type=rlib --crate-name exact_game_physics_hulls $HERE/oracle/adapter/lib.rs -o $OUT/libexact_game_physics_hulls.rlib",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --extern exact_game_physics_hulls=$OUT/libexact_game_physics_hulls.rlib -Lnative=$OUT -lstatic=port $HERE/oracle/vectors.rs -o $OUT/through",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_hulls=$CARGO_TARGET_DIR/debug/libexact_game_physics_hulls.rlib --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "code": 0
+    },
+    {
+      "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "./libm_answers",
+      "code": 0
+    },
+    {
+      "command": "./through",
+      "code": 0
+    },
+    {
+      "command": "./through",
+      "code": 0
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "hu_build"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "hu_prism"
+    },
+    {
+      "command": "./through",
+      "code": 0,
+      "skipped": "hu_sealed"
+    },
+    {
+      "command": "laser test suite.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --emit-abi trace",
+      "code": 0
+    },
+    {
+      "command": "clang -O0 -std=c11 -ffp-contract=off trace/count.c -lm -o count",
+      "code": 0
+    },
+    {
+      "command": "./count",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "code": 1
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-physics-hulls",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-physics-hulls",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-cairn",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-physics-hulls --lib -- --ignored",
+      "code": 0
+    }
+  ],
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "unique_declarations": 106,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "73a53b9d1b7e36510593e7a520435ca3981f0d519b1700c40b918c767c442457",
+  "math_ulp_vs_platform": {
+    "sqrt": {
+      "inputs": 60331,
+      "different": 0,
+      "ulp_histogram": {
+        "0": 60331
+      },
+      "k_vs_libm_differences": 0
+    },
+    "fabs": {
+      "inputs": 236265,
+      "different": 0,
+      "ulp_histogram": {
+        "0": 236265
+      },
+      "k_vs_libm_differences": 0
+    }
+  },
+  "adapter_vectors_equal": true,
+  "adapter_controls": {
+    "hu_build": "output",
+    "hu_prism": "output",
+    "hu_sealed": "output"
+  },
+  "unique_suite_declarations": 133,
+  "runtime_entries": [
+    "hu_dimensions",
+    "hu_prism",
+    "hu_sealed",
+    "hu_bit",
+    "hu_sub",
+    "hu_abs",
+    "hu_sqrt",
+    "hu_plane",
+    "hu_outline",
+    "hu_prepare",
+    "hu_compact",
+    "hu_build"
+  ],
+  "stock": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 1
+  }
+}

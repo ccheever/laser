@@ -1,0 +1,241 @@
+# Calling CpSizeIndex
+
+The native owner is the final fragment in [the join](../oracle/trace.py).
+For a caller in the same K source use cp_index_message with the state,
+saved state, node, key byte, undo and segment arenas in that order. The
+owner shows the initializers. The caller holding these stores has the
+same publication and release responsibilities as the standalone owner.
+Keep them private, including the saved checkpoint. Arguments are borrowed
+for one call. Close the generated session to release the hosted store.
+
+Send exactly ten u64 words. Start with zeroes, fill the inputs below, and
+read only the documented result words on success. Numbers describing
+lengths, positions and byte ends must fit u32. Store a height, viewport,
+offset or shift as its f64 bit pattern. Missing means 0xffffffff. A band
+packs two u32 words, start in the high half and exclusive end in the low
+half. Field order starts at zero. Result word 9 counts this call's logical
+work. The owner returns status 0 on success. Codes 1 through 7 match the
+seven IndexError variants in declaration order. Code 8 rejects malformed
+calls. Do not use data from an unsuccessful call as a published change.
+Rollback an armed turn on refusal. A trap invalidates the owner.
+
+| Op | Inputs | Successful result |
+|---|---|---|
+| 0 | Estimated height, once per owner | Empty index |
+| 1 | None | First checkpoint retained, repeated arm is idempotent |
+| 2 | None | Current index published and checkpoint discarded |
+| 3 | None | Restore first checkpoint if present |
+| 4 | Concatenated key bytes, exclusive ends, anchor fields or word 0 missing | Retargeted anchor if supplied. Duplicate reports the second occurrence in word 8 |
+| 5, 6 | One UTF-8 key | Append, prepend respectively |
+| 7, 8 | None | Whether a prior append or prepend was popped from the chosen end |
+| 9 | Start, end. Middle key bytes. Pairs of exclusive byte end and old position or missing | Spliced order. Duplicate reports the offending middle index in word 8 |
+| 10 | None | Length |
+| 11 | Key bytes | Position or missing |
+| 12 | Position | Presence, height, epoch, generation, measured epoch or 0, byte count, internal byte offset, current measurement flag. Only presence is defined if absent |
+| 13 | Exclusive end | Presence and prefix if present |
+| 14 | None | Total height, leading, trailing, scroll extent, item gap, epoch, last generation, tree base and head |
+| 15 | Start, end | Whether every row of a nonempty valid band is measured |
+| 16 | Offset | Position of first bottom strictly past offset or missing |
+| 17 | Viewport | Maximum scroll offset |
+| 18 | Position, proposed size | Noise flag and denoised size |
+| 19 | Maximum leaf or padding | Sufficient padded extent fit flag |
+| 20 | Position, token epoch, generation, new height | Accepted, including idempotent measurement |
+| 21 | None | Advance epoch |
+| 22 | Key bytes | New measurement token epoch and generation |
+| 23, 24 | Extent | Set leading, trailing respectively |
+| 25 | Start, end, delta | Distribute over unmeasured estimates |
+| 26 | Estimate, gap. Sorted retained positions in ends | Updated tree and measurements |
+| 27 | Positions in ends, one little-endian f64 payload per position in the byte slice | Raw total of a preview with the original tree held read-only |
+| 28 | Key bytes | Presence, epoch, generation, current measurement flag if present |
+| 29 | Key bytes. Unused word 0, token epoch, generation, new height | Accepted flag |
+| 30 | Raw offset, viewport, follow flag | Anchor in CpAnchor field order |
+| 31 | Anchor and survivor position or missing | Retargeted anchor |
+| 32 | Anchor, viewport and resolved position or missing | Restored offset and row shift |
+| 33 | Raw offset, viewport, before and after leads, two resolved pin positions or missing | Clamped offset, visible band, overscan band, segment count |
+| 34 | Segment index after 33 | Packed band. Copy segments before issuing another window |
+| 35 | Raw node number | Sum and minimum epoch for testing |
+| 36 | None | Total live key bytes and number of keys |
+| 42 | UTF-8 bytes and pairs of exclusive byte end and target position | Indexed replacement in target order, without retargeting an anchor |
+| 43 | None | Native preview token |
+| 44 | Token, row position, height bits | Replace one preview leaf |
+| 45 | Token | Raw root bits, without gap adjustment |
+| 46 | Token | Release preview and all edited paths |
+| 47 | None | Leading, trailing and item gap, without reading the tree |
+| 48 | Row number | Presence of a shared key, charging one read if present |
+| 49 | Row number and candidate height | Same as 18 with the work of denoised rather than noise_at |
+| 50 | None | Lifetime visits of the current tree, committed or provisional rebuild count |
+
+Use read_key after 12 or order after 36 with caller storage for the
+reported sizes. Order returns concatenated key bytes and exclusive u32
+ends. The copies outlive later changes. Use format_error with an empty
+buffer to size an error message, then repeat with sufficient space.
+Pass the rejected key for statuses 3 and 4. A key can be empty.
+
+See [the private trace harness](../oracle/replay.lsrk) for a caller with
+local arenas. Frame 37 in that harness tests format_error directly and is
+outside the send protocol.
+
+## Preview lifetime and work
+
+For a same-source caller working against an unchanged index, create one
+empty `Arena[CpIndexPreview]` per preview. Pass that arena to
+`cp_preview_set` with a row number and raw height bits. Read the root
+bits from `cp_preview_total`. The owner may interleave several preview
+loans with reads of the original. Drop every preview before modifying
+the index. A refused edit leaves the preview and source unchanged.
+The host batch interface (27) uses a single temporary arena. It never
+overwrites the live tree. Test frames 38 and 39 drive two separate
+previews against the same source.
+
+For a native caller use operations 43–46 via send. The token belongs
+to its owner. Keep its full 64 bits and release it once. Each token
+holds a separate sparse tree in a shared pool. While any token is live
+the owner refuses changes to the source with status 8. Other reads and
+preview operations can interleave. A stale token or missing row also
+returns 8. A path allocation failure returns 6 and leaves the previous
+preview intact. Failure to allocate a new generation returns 7.
+Closing the owner frees the pool. Releasing an individual token makes
+its slots reusable. The Rust wrapper holds a source borrow and sends
+46 when dropped.
+
+Same-source callers wanting these handles can use cp_index_host with
+an additional CpPreviewPool from cp_preview_empty and an initially
+empty Arena[CpIndexPreview] after the segment arena. Keep using that
+entry point for all calls while a handle is live.
+
+Word 8 reports node visits for operations 13, 15, 16 and 33. This
+per-call count includes branches pruned in positive range collection.
+Word 9 separately reports logical entry reads, including eager fallback
+reads of the source tree during a preview.
+
+## Copying a committed index
+
+Same-source K callers may pass an unarmed state and its nodes and
+bytes to `cp_index_copy_committed`, followed by a fresh empty state,
+node arena and byte arena. On success the destination owns its own
+membership and keys. Use an empty journal and segment arena with that
+copy. Read the clone charge from the destination's entries field before
+the next message. A capacity refusal returns 6 and empties the new
+arenas. Status 8 rejects an active checkpoint, uninitialized source or
+nonempty destination. Private frame 40 tests the copy against Rust.
+
+## Copying an armed index
+
+Use `cp_index_copy_armed` to copy the live tree, checkpoint and journal
+together. Inputs are the state and saved state, nodes, key bytes and undo
+arena. Supply two initially empty state records followed by three fresh
+arenas in the same order. The new index has its own edits and the same
+rollback point. Never share either index's mutable stores. Use a fresh
+range arena for each. Status 8 rejects a missing checkpoint or busy
+destination. Status 6 empties all three destination arenas. Frame 41
+compares the clone charge, membership, total, generation and epoch
+before and after rolling back only the copy.
+
+## Indexed replacement and work
+
+For op 42 concatenate the keys in any enumeration order. Supply one
+pair for each key, including empty keys. Positions must be a permutation
+of 0 through the key count minus one. For example, bytes `ba` and
+pairs (1, 1), (2, 0) request the order `a`, `b`. K builds a temporary
+inverse permutation with one u32 per key, compares and assigns new
+generations in target order and takes a private copy of the key pool.
+Ordinary op 4 uses the same membership builder with implicit positions.
+The host can release its input map immediately after either call.
+
+A bad permutation, malformed byte end or invalid UTF-8 returns 8.
+A duplicate key returns 3 and word 8 identifies the repeated key's
+target position. Failure leaves the previous membership live.
+The Rust precondition excludes repeated keys and invalid positions.
+
+Word 9 reports Rust logical work. It includes the root read to check
+the rebuilt total, reads of surviving central rows, slice lengths
+on either side of a splice, and the whole checkpoint copy when armed.
+The end buffers are ordinary vectors outside the Rust observer. K's
+byte compaction is extra physical work outside that observer as well.
+
+On a repeated splice key the observer charges the prefix and any
+middle rows already reused. An overflowing splice does not copy the
+final order. If Rust reused the old capacity, it also refills the old
+tree. K charges these reads even though it can discard its candidate.
+For ordered replacement, duplicate detection precedes the second
+prefix comparison. Extent validation follows anchor retargeting. An
+overflow can therefore change the caller's anchor even when the keys
+and their measurements remain unchanged. Preserve output words 0–5
+on that status. Word 9 is valid on both duplicate and extent refusals.
+
+Splicing flattens both end buffers before checking for duplicate keys.
+Resizing checks estimate and gap first, then flattens before rebuilding.
+A duplicate splice or overflowing resize can therefore leave the keys
+unchanged and make both pops return false. Rollback restores the old
+buffer boundaries. Invalid resize inputs leave the boundaries alone.
+The native Rust adapter passes a map as position pairs, sends both
+elements of each splice move and uses the paired byte offsets to
+recover a rejected key. The adapter probe checks these methods through
+the emitted Rust bindings.
+
+## Logical measurement work
+
+Word 9 covers measurement by position and key, invalidation of one
+key and spreading over estimates. The central rows contribute one
+logical entry per access. The end buffers do not. Updating only
+height or only epoch counts two child reads per ancestor. Updating
+both counts four. A refused estimate spread can leave an earlier
+height visible until rollback.
+
+The native adapter keeps a borrowed key snapshot from order. A shared
+key access charges one entry even when the cache is warm. The cache
+preserves the key contents and the borrow lifetime. Pointer identity
+with an Rc passed in by the caller is outside this projection.
+
+A push can enlarge and recenter the tree before failing with status 5.
+The new tree still holds the old keys, but a capacity-dependent answer
+such as op 19 may change. The original tree is kept for rollback while
+armed. Ops 3 and 5–8 also report logical work in word 9. An undo of a
+row measurement or a push reads one old leaf plus five entries per
+ancestor. Undoing a pop only reads the five entries per ancestor.
+
+Visits follow the sum tree. In-place row edits and a same-capacity
+splice keep its count. A new tree starts at zero. While armed, the
+first whole snapshot or tree replacement freezes the old count for
+rollback. In the absence of such a snapshot, queries after arming
+still count after a row-only rollback. Rebuilds count successful
+ordered or indexed membership changes. Rollback restores the count
+from the first arm.
+
+## Error formatting without a live owner
+
+The exported cp_index_format_error and the owner's format_error call
+the same K implementation. The exported entry also works before
+construction and after drop. The native adapter's Display trait
+uses a 96-byte local buffer and retries at the exact required size
+for a long key. Errors implement core::error::Error. The caller
+supplies only the status and optional rejected key. K validates
+the key and emits all bytes, including embedded zeroes.
+
+## Anchor callbacks
+
+For ops 31 and 32 word 8 reports whether Rust would call the supplied
+resolver. Use cp_index_resolve_row before borrowing the host callback.
+Pass the original row, follow-end bit and the new viewport. For retarget
+use a zero viewport. A missing row, a followed end and a refused viewport
+all suppress the callback. A resolver that actually ran can still return
+a missing position. Send that result or the missing sentinel to the owner.
+
+Word 9 also counts the root reads made by row search, maximum offset,
+capture, retarget and restoration. Rust reads the root to test for a
+nonzero total, then for containment, then as the initial upper bound.
+K can reuse the total and account for each read that would have occurred.
+
+## Named window pins
+
+The native window entry accepts two borrowed UTF-8 pins and a ten-word
+message. Supply offset, viewport and both leads as in op 33. Words 4
+and 5 are presence bits for each loan. An absent pin and an empty key
+differ. The returned words 4 and 5 hold resolved indices or missing.
+Read segments via op 34 before issuing another window request.
+Invalid geometry returns 2 before either lookup. Malformed bits or
+UTF-8 return 8. Both refusals leave the last range loan readable.
+
+The test harness uses private frame 51 with the first string length
+and concatenated bytes. The native entry borrows two slices so the
+host can preserve their separate lifetimes and avoid concatenation.

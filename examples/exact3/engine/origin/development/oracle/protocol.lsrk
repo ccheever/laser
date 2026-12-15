@@ -1,0 +1,120 @@
+// A fixture can produce the same result via several constructors.
+// Check the requested calls and unpublished failure paths separately.
+fn eod_requests(entry: u32, authored, accounts: bool, expected: u32, accepted: bool) -> bool:
+	var request=entry
+	if request==2:
+		request=eod_open_next(request:, ok: true, accounts: false)
+		if request!=3: return false
+		request=eod_open_next(request:, ok: true, accounts: false)
+		if request!=4: return false
+		request=eod_open_next(request:, ok: true, accounts: false)
+	var dir: u32=5
+	if authored: dir=6
+	if request!=dir: return false
+	let opened=eod_open_next(request:, ok: true, accounts: false)
+	if opened!=dir+2: return false
+	let mapped=eod_inner(opened)
+	if mapped!=dir+4: return false
+	let ctor=eod_open_next(request: mapped, ok: true, accounts:)
+	if ctor!=expected: return false
+	var terminal: u32=0
+	if not accepted: terminal=1
+	if eod_open_next(request: ctor, ok: accepted, accounts:)!=terminal: return false
+	return eod_open_next(request: opened, ok: accepted, accounts:)==terminal
+
+@export_abi
+pub fn test_eod_call_order() -> bool:
+	if eod_compiled()!=2 or eod_compiled_selected()!=5: return false
+	if not eod_requests(entry: eod_compiled(), authored: false, accounts: false, expected: 11, accepted: true): return false
+	if not eod_requests(entry: eod_compiled_selected(), authored: false, accounts: true, expected: 12, accepted: true): return false
+	if not eod_requests(entry: eod_compiled_with_application(true), authored: true, accounts: false, expected: 13, accepted: true): return false
+	return eod_requests(entry: eod_compiled_with_application(true), authored: true, accounts: true, expected: 14, accepted: true)
+
+@export_abi
+pub fn test_eod_refused_open() -> bool:
+	for i in 2..<15:
+		if eod_open_next(request: i, ok: false, accounts: true)!=1: return false
+	if eod_open_next(request: 15, ok: true, accounts: false)!=1: return false
+	if eod_open_next(request: 0, ok: true, accounts: false)!=1: return false
+	return eod_inner(6)==1 and eod_inner(9)==1
+
+@export_abi
+pub fn test_eod_refused_trace() -> bool:
+	if eod_style_trace()!=15 or eod_application_style_trace()!=15: return false
+	for i in 15..<21:
+		var failed: u32=1
+		if i==18: failed=21
+		if eod_trace_next(request: i, ok: false)!=failed: return false
+		var next=i+1
+		if i==20: next=0
+		if eod_trace_next(request: i, ok: true)!=next: return false
+	return eod_trace_next(request: 21, ok: true)==1 and eod_trace_next(request: 14, ok: true)==1
+
+fn eod_output(request: u32, value: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 80]=fixed_new()
+	let n=value.len
+	buf[0]=77
+	buf[n]=88
+	if eod_text(request:, edit dst: buf.as_mut_slice().take_mut(n-1))!=0: return false
+	if buf[0]!=77: return false
+	if eod_text(request:, edit dst: buf.as_mut_slice().take_mut(n))!=n: return false
+	if buf[n]!=88: return false
+	return eod_compare(running: buf.as_slice().take(n), again: value)
+
+@export_abi
+pub fn test_eod_loans() -> bool:
+	var buf: FixedArray[u8, 80]=fixed_new()
+	if eod_text(request: 15, edit dst: buf.as_mut_slice())!=0: return false
+	if not eod_output(request: 16, value: b"app.contract"): return false
+	var w: FixedArray[u32, 4]=fixed_new()
+	w[0]=42
+	if eod_viewport(edit words: w.as_mut_slice().take_mut(2)): return false
+	if eod_viewport(edit words: w.as_mut_slice()): return false
+	if w[0]!=42: return false
+	if not eod_viewport(edit words: w.as_mut_slice().take_mut(3)): return false
+	if w[3]!=0: return false
+	return true
+
+@export_abi
+pub fn test_eod_link_priority() -> bool:
+	if eo_for_admitted_plan(48)!=40 or eo_for_admitted_plan(32)!=40: return false
+	if eo_for_admitted_plan(16)!=16 or eo_for_admitted_plan(0)!=0: return false
+	if eo_for_admitted_plan(81)!=81 or eo_for_admitted_plan(4)!=6: return false
+	return eo_for_admitted_plan(15)==8 and eo_for_admitted_plan(3)==3
+
+@export_abi
+pub fn test_eod_session_width() -> bool:
+	return eo_matches(session: 18446744073709551615, built: 18446744073709551615) and not eo_matches(session: 7, built: 4294967303)
+
+fn eod_expected_viewport(width, height, font: u32) -> bool:
+	var w: FixedArray[u32, 3]=fixed_new()
+	if not eod_viewport(edit words: w.as_mut_slice()): return false
+	return w[0]==width and w[1]==height and w[2]==font
+
+fn eod_recompile(running, again: Slice[u8], expected: u32) -> bool:
+	let read=eod_style_trace()
+	let compile=eod_trace_next(request: read, ok: true)
+	let plan=eod_trace_next(request: compile, ok: true)
+	let compare=eod_trace_next(request: plan, ok: true)
+	if compare!=18: return false
+	var decision=eod_compare_next(running: as_u64(running.len), again: as_u64(again.len), equal: true)
+	if decision==18:
+		let same=eod_compare(running:, again:)
+		decision=eod_compare_next(running: 0, again: 0, equal: same)
+	if decision==21: return expected==21
+	if decision!=19: return false
+	let trace=eod_trace_next(request: decision, ok: true)
+	return eod_trace_next(request: trace, ok: true)==expected
+
+@export_abi
+pub fn test_eod_compare_progress() -> bool:
+	if eod_compare_next(running: 0, again: 0, equal: true)!=19: return false
+	if eod_compare_next(running: 0, again: 0, equal: false)!=21: return false
+	if eod_compare_next(running: 1, again: 1, equal: true)!=18: return false
+	if eod_compare_next(running: 1, again: 1, equal: false)!=21: return false
+	if eod_compare_next(running: 0, again: 1, equal: true)!=21: return false
+	if eod_compare_next(running: 1, again: 0, equal: true)!=21: return false
+	if eod_compare_next(running: 4294967295, again: 4294967295, equal: true)!=18: return false
+	if eod_compare_next(running: 4294967296, again: 4294967296, equal: true)!=18: return false
+	if eod_compare_next(running: 4294967296, again: 0, equal: true)!=21: return false
+	return eod_compare_next(running: 18446744073709551615, again: 18446744073709551615, equal: true)==18

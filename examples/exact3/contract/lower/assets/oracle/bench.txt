@@ -1,0 +1,27 @@
+1364917	6452584
+2562750	10044583
+1646833	5319833
+1440958	8803833
+1460500	4242541
+3964834	5503167
+2639625	8434292
+1424250	4178125
+1425375	4181250
+        0.33 real         0.05 user         0.00 sys
+             2031616  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 335  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  46  involuntary context switches
+          1336852793  instructions retired
+           198130188  cycles elapsed
+             1425744  peak memory footprint

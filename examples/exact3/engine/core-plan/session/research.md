@@ -1,0 +1,574 @@
+# Session evidence
+
+The first slice harvests the exact stateful component and the delta
+sequence from tests/state.rs. The other input is apps/hello. The oracle
+boots the real Rust session on both paths and compares launch errors,
+raw clock bits and presence of mounted state. It exercises negative
+and nonfinite deltas, the exact clock limit, 50 seeded increments and
+parent slot generation reuse. The K owner stores its own clock and
+attachment map. Its linear search differs in cost from the Rust map.
+The input needs_session remains admission's responsibility. The K
+selection bit gates that decision. A full graph mount is outstanding.
+
+The first 183 operations across 19 traces passed the three arms. Nine
+initial source mutations were refused. There is no integrated session
+claim. The Rust executable and fixture extraction only collect vectors.
+
+## Ordered effects
+
+The second replay compares all 462 operations from 19 traces, including
+real Session::open_modal, close_modal, push_log, restore_commands and
+drain_command_overloads calls. The input includes a NUL, non-ASCII text
+and several rows wider than one return message. Returning the actual row
+words makes separate comparisons of length, contents, order and negative
+zero possible. The private twentieth test forces partial allocation
+failure on insert and drain, checks both preimages and retries. All
+20 passed on all arms. Lean approved 127 sites and retained 93 checks.
+All 21 manual source changes failed replay.
+
+K prepends a single row by moving the contents after reserving enough
+space. A drain holds the previous result alongside the next until it
+can replace the result and compact the kept queue. This costs more
+temporary memory than transferring a Rust Vec. Rust still owns arbitrary
+Value payloads, arbitrary callback predicates, action hooks and turn
+publication. Matching by name and arity and byte storage run in K.
+The geometry vectors cover the two usage keys without a live hook.
+
+## Sampled clock
+
+A routed session from tests/routes.rs compares accepted, invalid,
+backwards, missing and refused timestamps. A failed set_route must leave
+the old time visible, including to the next call. The oracle now supplies
+484 operations and 20 traces. With the allocation test, 21/21 passed,
+24/24 source mutations failed and Lean retained 93 checks after certifying
+133. Sampling owns its tentative value across two messages. The adapter
+passes the outcome of the unported graph turn back to K.
+
+## Modal benchmark design
+
+Measure 100,000 opens and closes across 53 UTF-8 dialog ids, including
+reopens and misses. Compare each arm's close results and final ordered
+UTF-8 rows with a rolling checksum. Allocate and initialize both owners
+before the timed interval. Include per-operation allocation and the
+final readback in the interval. Extract the unchanged Rust modal methods
+from the pin into a minimal mounted receiver. The omitted graph and core
+are outside this benchmark. K uses the generated native owner through
+its message ABI. Compile both at optimization level 3. Drop a warmup
+pair, alternate first arm and record nine pairs, median paired ratio
+and whole-process peak RSS. This comparison cannot establish parity for
+a complete session.
+
+## Root transactions and modal turns
+
+The session owner now stores pending direct values, committed roots,
+private candidates and last-write program counters. The numeric action
+subset decodes the plan bytes with ce_instruction and CE_WIDTH from the
+vendored core-eval wire module. The join selects that routine and its
+constants without modifying them. K owns the dispatch loop for the
+supported root-number operations. The full evaluator, argument types,
+derived graph, hooks, core turn, reservations, account work, route
+checks and style installation remain outside this slice.
+
+The first synthetic contract failed compilation with
+`analyze-read-after-assign` because it read a after assigning a.
+The working contract copies a into b before assigning a. The test
+combines it with a pending host value. Direct writes survive a failed
+finite check and a refused core turn. The successful retry must fold
+the last write for each slot. Crossing from negative zero to positive
+zero changes raw bits while leaving the report of changed values empty.
+The oracle checks the public last_write_pc values after each invocation.
+
+tests/routes.rs supplies the routed plan for modal tests. A repeated
+request can return true twice. The split writer removes unprojected
+groups in apply_column_styles, so the previous pair is zero on that
+fixture. A private case tests the equal nonzero pair and the actual
+packed output. Constraints::from_points has no matching K function in
+the vendored core yet. The four-line cp_session_length conversion is
+the local stand-in. It widens f32, adds half a grid unit and rejects
+nonpositive or overflowing dimensions before narrowing.
+
+[baseline.json](baseline.json) records the nine pairs. Every digest
+was 1181512714897096723. The median paired K/Rust ratio was 2.20.
+Both peak RSS medians were 3840 KiB. Elapsed time ranged from roughly
+24 to 82 ms in Rust and 57 to 118 ms in K on the busy shared host.
+The ratio includes message dispatch, UTF-8 validation and repacking.
+The process measurements include the input vector and runtime and
+cannot resolve differences in queue allocation. Keep shipping Rust.
+
+The 573 operations in 23 traces and three private tests passed on all
+three arms (26/26). Lean certified 311 sites with 144 residual checks.
+The 61 launch and bounds vectors passed in Node on wasm32 with 355
+certified sites and no residual checks. All 40 source mutations were
+refused. The first two private cases force
+reservation failure, check retry and probe invalid action or bounds
+requests. A further protocol test checks failed launch, missing
+capacity, empty clock loan, invalid UTF-8 and nested sampling. No
+claim for the other graph or renderer cases follows from these tests.
+
+The additional `kmutate` pass sampled four changes in each of eight
+files. Run from the crate root with `kmutate session/clock.lsrk --root . --max 4 --run 'cd session && python3 -B oracle/replay.py'`
+and repeat for the other files. The empty clock loan and the loop
+truncating a partially created root table initially survived. The private
+tests now take a zero-length mutable loan and force failure after one
+slot in a 48-byte arena, then retry with one slot. All eight mutations
+of the two affected files were refused on rerun. The final 32 results
+are in oracle/faults.tsv.
+
+## Retained storage and command effects
+
+The third adapted run failed
+`the_first_revision_holds_what_its_rows_use` at phases.rs:158. The
+one-row cost was 156,072 bytes with a 155,000 limit. A rerun of both
+phase binaries with one thread and --show-output measured 149,600
+bytes on stock and reproduced 156,072 in the overlay. At 10,000 rows
+the figures were 81,677,684 and 81,684,156. Each added row cost 8,153
+in both cases. The difference was constant across sizes.
+
+The generated native size function reserved 6,496 bytes for a single
+slot with six arenas. The previous five-arena slot reserved 5,424.
+Three ordered partitions now occupy one word arena. The separate drain
+arena still preserves an earlier result across a partial allocation
+failure. The size function now requests 4,368 bytes. The adapter
+does not change the Rust counting allocator. It materializes the
+borrowed modal slice from complete K rows after each show or close,
+including command effects. The data group still filters carried ids.
+The host still owns the Rust graph, all nonnumeric payloads and the
+unported journal and command installation paths.
+
+The new trace inserts a journal line and edits modal order while commands
+are queued. After each drain it compares every journal line and modal
+as well as kept and drained commands. Insertion near the beginning of
+the arena can move later rows. The modal-only benchmark does not
+measure that cost. The updated nine pairs matched checksums, median
+K/Rust 2.20 and median peak RSS 3,840 KiB for each. The earlier run is
+in baseline.before-compact.json.
+
+The four-arena run compared 724 operations in 23 traces plus three
+private tests. All 26 passed on three arms. Verification certified 308
+sites with 152 residual checks. The portable projection retained its 61
+matching operations in Node with 355 certified sites and no residuals.
+All 43 mutations failed replay, including each partition boundary.
+
+After correcting the four-argument install signature, the compact
+owner passed the unmodified cost phases test binary, 4 passed and 1
+ignored, using --test-threads=1 --show-output. The one-row cost was
+154,008 bytes. The 10,000-row cost was 81,682,092 bytes. The slope
+remained 8,153 bytes per additional row. This leaves 992 bytes of
+headroom on the development build and 4,408 bytes over stock at one
+row. The Rust counting allocator only sees Rust allocations, including
+the generated owner slot. The figures do not measure every K allocation.
+
+## Numeric action expressions
+
+The one-operand reader could assign a literal or copy one slot. Use
+the upstream core-eval frame, instruction lowering, operand stack,
+local table, branch and expression operations. The vendor projection
+in oracle/source.py selects whole declarations. No arithmetic opcode
+is reimplemented in the session. Limit the scratch arrays to 256
+instructions. The two 256-word partitions store operand and local
+offsets. The evaluator can only jump forward and the numeric subset
+adds at most nine bytes to the value heap per instruction.
+
+The Rust compiler refused my first fixture with analyze-read-after-assign.
+The revised component binds the intended old value before assigning.
+It exercises both branches of two ternaries, nesting, division by both
+signs of zero, remainder, overflow, nonfinite input and successful retry.
+The actual Rust answers distinguish the two phases of rejection.
+An invalid parameter retains the previous write sites. A nonfinite
+store records every site reached in the failed action while keeping
+both committed values. The first implementation stopped at a nonfinite
+store. The revised loop defers that rejection until Return.
+
+The stateful replay now has 761 operations in 24 traces plus four
+private checks. One private call refuses a short output and retries
+with exactly enough room for two ordered writes to the same slot.
+The output is a borrowed projection and only valid on success.
+
+The 761-operation build passed 28/28 with 467 certified and 398
+residual sites. The 61 portable operations passed with 357 certified
+and zero residual. All 51 seeded operations were refused by replay.
+In the first attempt the write-site mutant still used the old local
+`next` and failed to compile with LSR0102. Replacing the byte position
+with the lowered instruction index frame.next made the fault compile
+and fail at run time. The native projection forwards the ordered
+slot, value and site triples back to the real graph for settlement.
+
+The next trace harvests the original component from
+tests/expressions.rs, division_is_ieee_and_a_non_finite_quotient_refuses_the_turn.
+It decodes the plan after encoding, submits both actions, then repeats
+the refusal and retry. The unmodified session supplies the derive
+result or the named failure and both slots after each call. The K
+owner runs the action on committed data and the derive on proposed
+data. It publishes only after both pass.
+The bridge still uses the real Rust graph to schedule derives and propagate text. This trace gives
+no credit for the whole Rust test file.
+
+### Adapted action harvest
+
+At the public boundary the Rust projection borrows a dense numeric root
+snapshot. If the graph has any local or non-numeric root, a hook, more
+than 256 slots or more than 512 parameters and declared writes together,
+the original path remains. The projection also returns control to Rust
+when K rejects the subset, including unsupported opcodes. No such
+fallback earns replacement credit. In the diagnostic run the bridge
+reported 17 K evaluations and 30 stores, including refused turns.
+All 775 operations matched the unmodified Rust harvest byte for byte.
+The SHA-256 was c437e5ff826b7e81758efde615a1fdad2755d1cf3d1a198357e770226fa98b7f.
+The additional unmodified expressions integration suite passed 4/4.
+
+The 29/29 three-arm replay covered 25 public traces and four private
+checks. Lean certified 474 sites and retained 411. The existing core
+loop handles graph dependencies and mounted text in the overlay.
+
+### Checking invalid frames
+
+A four-change sample on each of actions, dispatch and settlement
+found two missing checks in replay. Dropping the single-result guard
+on a derive and allowing a load of slot roots.len both survived.
+The new private trace checks the empty and two-value stacks, wrong
+type, invalid operands and illegal operations in a derive. It verifies
+that the roots retain their previous contents. The 30 tests passed
+on all arms with 492 certified and 413 residual sites. Both new manual
+mutations failed the new case, 29/30. All twelve sampled changes
+were refused on rerun. The session sample now contains 32 refusals.
+
+## A journal set per commit
+
+Session::write_slots with an empty write batch exercises the original
+once function and publication guard. The trace keeps a modal and a
+command queued while committing lines. It includes a refused turn,
+a retry, empty strings, embedded zeros, UTF-8, repetition within and
+across turns, and the same two FNV collisions as the index. The test
+compares every retained line and both neighboring queues. The 902
+operations in 26 traces and six private cases passed 32/32. Lean
+certified 546 of 990 sites and retained 444 checks. The unmodified
+turn with zero credit returned ResourceExhausted and added no lines.
+
+K uses open addressing on a temporary index table. It compares
+length and bytes on every collision. The chosen row indices are
+appended separately, so a nearly full table can slow probing without
+changing the output order. At most one u32 bucket and one selected
+index per input line are live, before arena capacity rounding. The
+owner reserves the entire batch before shifting either neighboring
+queue. An undersized arena rejected a two-line batch and then accepted
+a duplicate batch whose one distinct line exactly filled the arena.
+The projection uses the same selection code. Its adapter copies the
+input bytes and indices, moves the selected original strings and
+leaves reservation and publication to the existing graph. This adds
+temporary allocation at the boundary. The earlier modal timing does
+not measure journal work.
+
+Each of eight journal mutations failed at runtime in the three-arm
+test. These changed collision equality, source order, per-line UTF-8,
+the final byte end, output capacity, credit, the modal boundary and
+reservation failure. Four outstanding derive mutants, the single-value
+guard and the first out-of-range slot mutant also failed on this build.
+
+## Geometry frames
+
+An action with a string parameter reads frame(id), and a second action
+reads measure("box"). Each stores the six record fields in root slots
+which the unmodified session then exposes by name. We replace the map
+five times, varying the prefix length while a journal line, modal and
+command remain queued. The 50 queries include the empty id, a prefix
+pair, multibyte and multiword ids, changing coordinates and removals.
+The oracle reports 11 hits and 39 unavailable records. The public
+trace matched on three arms with 33/33 tests. Two additional private
+tests bring this to 35/35 over 991 operations and eight private cases,
+with 625 of 1,114 sites certified. The native release owner built.
+
+The private geometry test checks strict ordering, malformed offsets,
+UTF-8 cuts, trap priority and capacity refusal. It also checks raw
+payloads independently of Rust floating arithmetic. K stores a sorted
+offset array and packed keys in the shared word arena. Compared with
+the old BTreeMap, this avoids a retained allocation per key. A rebuild
+can move unrelated queue words. The adapter still copies the incoming
+map once. No timing or memory parity claim for these operations.
+
+The journal sample rejected four changes and the dispatch sample
+rejected four. One queue change survived. Forcing the condition
+offset < width to true went undetected because the oracle reads only
+valid chunks. The new private test reads at the end and beyond it,
+requiring an unchanged destination and the original frame width.
+
+Removing UTF-8 validation from frame replacement first passed 35/35.
+The pair of invalid spans also sorted in descending byte order, so
+the ordering check still refused the input. A lone 0xff byte in a
+single-key snapshot isolates the UTF-8 check.
+
+Two of the four sampled frame mutations survived. Calling the gap
+helper on equal sizes is equivalent because a zero-width gap succeeds
+without reading or changing the arena. The other removed the u32
+capacity guard. A private test now exercises its calculation directly
+at the maximum and one word beyond it, both with and without a suffix.
+This avoids allocating a 32 GiB fixture.
+
+## Caller-supplied command predicates
+
+The callback is an arbitrary FnMut. The oracle compares every name
+and arity with the original queue, including two identical overloads
+and one UTF-8 id spanning two words. One pass depends on invocation
+order. Other passes select none, a single overload, every remaining
+row and an empty queue. The original methods supply both sequences
+and all payloads after each call. The replay compares an unrelated
+journal and modal as well. A private test rejects a missing answer
+and a non-boolean answer, exhausts the drain buffer halfway through
+a batch, verifies both old lengths and retries successfully.
+
+The 28 public traces contain 1,059 operations. They and nine private
+tests passed 37/37 on all arms. Lean certified 668 of 1,173 sites.
+The release owner built. The callback projection for mounted commands
+uses the same K partition routine as op 29. Rust calls the closure
+and moves the opaque payloads according to K's result. The standalone
+owner retains rows in K. The callback path uses one position and one
+partition index per row plus both drain buffers until publication.
+The earlier timing samples do not measure this path.
+
+The first overlay build reported E0425 at state/list/feedback.rs:762.
+That caller also deduplicates a journal. The disposable adapter now
+forwards its batch before reserving publication space, propagating
+the same allocation failure as settlement. Cargo renders the build
+diagnostics on stderr alongside the JSON artifact stream.
+
+The additional sampled fault rows preserve two different revisions.
+Journal refused 4/4. The first queue run refused 3/4. The offset
+test brought that to 4/4 in the following run. State, owner and
+dispatch each refused 4/4. The first geometry run refused 2/4.
+The capacity test and equivalent zero-width growth are described above.
+
+The corrected mounted adapter replayed 1,059/1,059 operations. Its
+trace confirmed 17 numeric actions and 30 stores, six nonempty journal
+batches, 50 geometry calls including 39 misses, and nine callback
+partitions. The Rust expressions suite passed 4/4. The cost phases
+suite passed four active tests and ignored one. One row held 153,984
+bytes, 10,000 rows held 81,682,068, and the reported slope was 8,153.
+
+## Sparse host facts
+
+A mounted graph can receive a number, boolean or other Value from
+set_slots_direct before its next settlement. The graph still needs
+the Value borrow and the input order. The existing root arena now
+supports sparse ids and stable opaque loan indices in that mode.
+The table is cleared only at publication. In a separate session the
+dense numeric root operations still use that arena for candidate
+storage. No additional owner arena is needed.
+
+The new Rust trace writes a negative zero and a boolean before
+replacing two numbers, including a duplicate in the second call.
+It reads after every batch, exhausts the outcome budget, reads
+again and finally overwrites all three during successful settlement.
+A private case fills a one-element arena, replaces at full capacity,
+rejects an oversized slot and protects the dense table against a clear.
+At compiler 2f0700f0 the 29 traces and ten private tests passed 39/39
+on all arms. There were 1,081 operations and 704/1,216 certified sites.
+The sparse trace used the existing pinned Rust artifacts. A fresh
+Cargo harvest and a mounted adapter replay remain separate checks.
+
+## Root name inspection
+
+The reference decodes the plan from the division fixture and calls
+slot_by_name and derive_by_name. The harness resolves each returned
+borrow to a declaration id by pointer identity. It exercises both
+hits and misses, including case, prefix, non-ASCII, empty and embedded
+zero queries. The private test checks a shadowing component name, two
+identical root names, invalid UTF-8 before and after the match, bad
+flags, decreasing or incomplete ends and an unmounted lookup.
+
+K compares the borrowed byte spans and returns the first matching
+root declaration. The adapter still owns the graph borrow and builds
+a temporary table per lookup. A future stable plan loan could remove
+those copies. The 30 traces and 11 private tests passed 41/41 on the
+three arms, with 1,098 operations and 734/1,252 certified sites.
+The release session owner built. The new name path still needs its
+mounted overlay comparison.
+
+## Timer inspection
+
+The session standalone build selects the clock group's initial slot,
+gate and interval declarations from its manifest source. The full
+graph already supplies those functions. The lead owns the projection
+of armed finite timers in declaration order. The clock group owns
+timer scheduling. The Rust adapter still lowers code and retains the
+published timer slots and keys.
+
+A six-timer mount exercises an interval, one-shot, gated, slower,
+frame and repeated interval at 1,024.5 ms. The two plans vary the
+initial boolean gate. The original armed_timers result supplies exact
+indices and deadline bits. Each snapshot is read from the beginning,
+the second page, the end and beyond the end. Private snapshots cover
+both infinities, NaN, negative zero, a disabled timer with a finite
+deadline, bad tags, odd input length, a missing session and a full
+seven-row output loan. The adapter can project the full snapshot in
+one pass. Op 34 only previews unkeyed initial rows with gate answers.
+It does not publish to the graph.
+
+The stock Cargo harvest produced 1,108 operations. The 32 traces
+and 12 private tests passed 44/44 on all arms. The first fixed-page
+version certified 804/1,341 sites. Adding the full output loan and
+private test raised this to 812/1,352. The release owner built.
+Mounted replay of this slice remains separate.
+
+## Inherited change time
+
+The mounted two-plan probe matched all 1,108 Rust operations, including
+316 name lookups, five active timers on the first plan and six on the
+second. The next stock trace opens and closes one numeric-keyed timer
+six times. A 0 ms change timer uses the inherited arrival time, even
+for negative zero, a later time or infinity. The armed view excludes
+infinity. Clearing the time reverts to the session clock.
+
+The first verification reported LSR0106 because the op 34 call still
+had three arguments after adding the numeric-key flag. The corrected
+dispatcher passed 45/45, then 46/46 with a private test of the read
+path, malformed flags, key bits, unmounted writes and odd inputs.
+Lean certified 843/1,387 sites. The release owner built.
+
+The adapter now routes reads, writes and restores of the inherited
+change time through the same mounted handle. It matched 1,127/1,127
+stock operations. All fourteen timer snapshots went through K.
+
+## Last action write positions
+
+The Rust oracle decodes the stores in straight-line mixed boolean and
+numeric actions with exact_core_eval::instruction. The first action
+writes the same slot twice at offsets 9 and 30. The second writes
+another slot. An invalid action id leaves the previous sites intact.
+The final clear removes them. Dense numeric reads also check op 41.
+
+The 34 traces cover 1,174 calls. The initial result was 47/47. With a
+private compaction, maximum-bit and independent-clear test, the result
+was 48/48 on all arms and 892/1,448 sites certified. The release
+owner built. The sparse row shares the dense candidate field for a
+host position. The new presence bit fits beside the two existing
+flags without changing the one-row allocation test.
+
+## Committed effects
+
+The first synthetic alertdialog lacked an action. The Contract compiler
+rejected it with lower-alertdialog. Adding the command button matched
+the web-fixture dialog. The missing target then produced the actual
+Core(Refused(Fault(InvalidPlan))) instead of the initially assumed
+Core(InvalidPlan(InvalidPlan)). The harness matches the former exactly.
+
+The observer reads each commit while another session defers the first
+read over a missing dialog and a later successful replacement. With
+the same two-tab plan the initial reset produces visits 2 and 3 from
+an old next counter of 2. A rejected action leaves the previous bit
+set until the first read. A new accepted action replaces it. The
+initial 49 tests passed. Additional malformed inputs, prefix commands
+and retained old visit checks passed 50/50 with Lean approving 926 of
+1,495 sites. The release owner built.
+
+## Restored and committed commands
+
+The new trace restores two multi-command batches and an empty batch.
+An action then appends close(). The seven rows exercise duplicates,
+prefixes, an empty key, a multibyte key and caller predicate order.
+The oracle matches the original positions by the distinct full rows.
+Both retained and drained sequences are compared after each step.
+
+My first negative test used take(1) on an editable slice and got
+LSR0105 and LSR1003. A one-word writable array models the actual
+short output. The 36 traces and 16 private checks then passed 52/52,
+including malformed UTF-8 splits and refused growth before publication.
+Lean approved 972/1,557 sites and the release owner built. The first
+adapter patch looked for the original showModal condition after the
+modal overlay had already replaced it. Matching the install loop
+header alone restored the unique marker.
+
+## Committed journal storage and borrowed views
+
+The earlier adapter moved the K-selected lines into a Rust vector.
+Now the owner keeps the committed bytes. The preparation step lends
+lengths for all surviving lines, reserves the whole batch and drops
+the reservation back to the original length. Reads still see the
+previous journal. Installation sends the lines in order before touching
+the modal and command partitions. An append invalidates the borrowed
+view. The next read copies the K projection once and subsequent borrows
+reuse it. The caller still owns temporary uncommitted strings.
+
+The output loan for the one-word size call has its own fixed array.
+Taking a prefix of a mutable slice returned a shared slice and caused
+LSR0105 and LSR1003. See the lead's friction notes. A four-word arena
+exercises rollback on a partial reservation and the succeeding retry.
+The long, repeated, empty and multibyte log lines also exercise offsets
+that cut through a line. All 53 checks passed over 1,421 operations and
+17 private tests with 1,002/1,598 Lean approvals.
+
+The mounted replay matched all 1,421 stock calls. The binding
+observed 21 journal snapshots at twelve widths from 0 to 38 words.
+The unmodified install_after_commit_allocates_nothing passed 1/1,
+including its allocation detector control. Twelve targeted journal
+mutations were detected. The new reservation restoration seed was
+initially given the existing publication rollback seed's name.
+The table now lists both independently.
+
+## Seeing an earlier result while a refresh is pending
+
+I used the eight resources from the single-source delivery test and
+checked all four name lookups before and after the first response.
+The variants deliver seven, deliver zero and fail. A further six traces
+take a result through a second request. They exercise retained values,
+negative zero, empty and multibyte text with an embedded NUL, a boolean
+and a list. A comparison request from K defers borrowing the stand-in
+until it matters. Numeric comparisons use IEEE equality. A private case
+separates signed zero and NaN from bitwise equality, checks equal-length
+unequal text and refuses a malformed split. The Rust adapter supplies
+structural equality for the list. The Rust trace now has 1,648 calls
+in 43 traces. Including 18 private tests, all 61 passed on all three
+arms, with 1,046/1,667 sites certified.
+
+The mounted adapter matched all 1,648 calls, including the 164 name
+queries and 56 visibility decisions. The original single-reader
+delivery test also passed with the adapter installed.
+
+## Page tail and failure visibility
+
+The oracle extracts FEED from page_tests.rs. The test mounts both
+failure-message readers and a mutation declaration. In seven states
+it delivers a first page, requests another page, fails that request,
+refreshes the head, fails the refresh and initiates a save. Rust's
+snapshot, failure list, resource tail and mutation views supply the
+answers. The tail failure appears in the list and stays out of the
+head snapshot. The private test covers all 32 input combinations,
+no mount and invalid bits. The replay matched 1,774 operations in
+44 traces plus 19 private cases, with 1,065 of 1,696 sites certified.
+
+The isolated focused command confirmed 63/63 cases and all 82
+portable vectors. All six failure-selection seeds and the seven
+visibility seeds were caught. Both journal rollback edits were
+detected separately. The first mounted build reported an unexpected
+closing delimiter at generated hooks.rs:906. The script had stopped
+inside a match arm that contained the same constructor as the result.
+It now matches the complete first line of the returned tuple and
+its pending field.
+
+## Rescheduling live completions
+
+The probe extracts the original phase-changing contract from
+state/timers.rs. Its first timer fires late at 1,950 ms, increments
+phase and rekeys the timer. The deadline must remain 2,950 ms after
+completion. The other four contracts use a fixed period, a virtual
+frame, a one-shot and an inactive gate. Each trace queries completion
+at four sample pairs and tries two nonexistent timer indices and
+three other kinds of due work. The original book still schedules polls.
+The private test covers poll delegation, absent mounts and rejected
+metadata. The clocks source supplies the deadline logic, with
+base_floor from the unchanged integral helper in snapshot 005.
+The 49 traces contain 1,824 calls. Together with 20 private cases
+they passed 69/69 with 1,111 of 1,761 sites approved, plus 87 portable
+vectors. Including the base integral helper made the old overload
+mutation ambiguous. The seed now identifies the original row arity
+branch and was caught again.
+
+## Joint timer and session overlay
+
+Use the clocks group's timer adapter before the original Rust test
+module. The temporary source points to the session FFI and the session
+change-key store. The clocks slot words are authoritative. Completion
+sets word 3 and projects the public timer view from those words.
+All 1,824 mounted operations matched, including 45 logged decisions,
+18 numeric actions and 31 stores. The three original timer tests passed
+unchanged. The full clock source raised the trace count to 1,154
+approved and 668 residual sites. All 69 traces and private tests passed,
+as did all 87 portable vectors.

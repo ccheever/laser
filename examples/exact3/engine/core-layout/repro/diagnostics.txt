@@ -1,0 +1,5 @@
+check jobs.lsrk: OK (10104.12 ms, 0 diags, 1516/8036 checks deleted)
+11 typed job calls check with the published layout join
+check terminal.lsrk: FAILED (1.38 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 915:2 (19532..19608): unknown K function `core_layout_driver_flush_sync`
+    hint: Declare the function or import it from its defining module.

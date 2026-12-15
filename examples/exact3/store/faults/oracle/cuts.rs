@@ -7,14 +7,14 @@ use std::{
 #[derive(Default)]
 pub struct NativeCut(Oracle, Vec<u8>);
 fn bytes(out: &mut Vec<u8>, v: &[u8]) {
-    out.extend((v.len() as u32).to_le_bytes());
+    out.extend((u32::try_from(v.len()).unwrap()).to_le_bytes());
     out.extend(v);
 }
 impl NativeCut {
     fn record(&mut self, op: u8, id: u64, at: usize, key: &Path, data: &[u8]) {
         self.1.push(op);
         self.1.extend(id.to_le_bytes());
-        self.1.extend((at as u32).to_le_bytes());
+        self.1.extend((u32::try_from(at).unwrap()).to_le_bytes());
         bytes(&mut self.1, key.as_os_str().as_encoded_bytes());
         bytes(&mut self.1, data);
     }
@@ -61,7 +61,7 @@ impl NativeCut {
         let before = (self.0.sampled(), self.0.masked());
         let mut output = vec![];
         self.0.images(root, |map| {
-            output.extend((map.len() as u32).to_le_bytes());
+            output.extend((u32::try_from(map.len()).unwrap()).to_le_bytes());
             for (k, v) in &map {
                 bytes(&mut output, k.as_bytes());
                 bytes(&mut output, v);
@@ -72,8 +72,8 @@ impl NativeCut {
         bytes(&mut v, root.as_os_str().as_encoded_bytes());
         bytes(&mut v, &self.1);
         bytes(&mut v, &output);
-        v.extend(((self.0.sampled() - before.0) as u32).to_le_bytes());
-        v.extend(((self.0.masked() - before.1) as u32).to_le_bytes());
+        v.extend((u32::try_from((self.0.sampled() - before.0)).unwrap()).to_le_bytes());
+        v.extend((u32::try_from((self.0.masked() - before.1)).unwrap()).to_le_bytes());
         std::fs::OpenOptions::new()
             .append(true)
             .create(true)
@@ -109,4 +109,32 @@ fn extra_cuts() {
     c.previous_owner(vec![13; 128]);
     c.step(&Write(9, 0, vec![4; 513]));
     c.images(root, |_| {});
+}
+
+#[cfg(unix)]
+#[test]
+fn paths() {
+    use std::os::unix::ffi::OsStrExt;
+    use NativeOp::*;
+    let raw = |b: &[u8]| PathBuf::from(std::ffi::OsStr::from_bytes(b));
+    let root = raw(b"/\xff");
+    let mut c = NativeCut::default();
+    c.existing(root.join("a//b/./x/."), 1, vec![1]);
+    c.existing(root.join("a/b/x"), 2, vec![2]);
+    c.existing(root.join(raw(b"bad\xff")), 3, vec![3]);
+    c.existing(root.join("a/../é"), 4, vec![4]);
+    c.folder(root.join("a"));
+    c.images(&root, |_| {});
+    c.step(&Rename(3, root.join(raw(b"bad\xff")), root.join("good")));
+    c.step(&Directory(root.join(".")));
+    c.step(&Rename(0, root.join("a/."), root.join("other")));
+    c.images(&root, |_| {});
+    let mut c = NativeCut::default();
+    c.existing("/a".into(), 6, vec![6]);
+    c.existing("a".into(), 7, vec![7]);
+    c.existing("./a".into(), 8, vec![8]);
+    c.existing("../a".into(), 9, vec![9]);
+    c.images(Path::new(""), |_| {});
+    c.images(Path::new("."), |_| {});
+    c.images(Path::new("/"), |_| {});
 }

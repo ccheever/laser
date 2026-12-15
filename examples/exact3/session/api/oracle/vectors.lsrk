@@ -1,0 +1,1012 @@
+pub fn test_display80() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22build\x22:{\x22target\x22:\x22web\x22,\x22key\x22:\x22a\x22,\x22previous_key\x22:null,\x22steps\x22:[{\x22name\x22:\x22plan\x22,\x22status\x22:\x22rebuilt\x22,\x22inputs\x22:[{\x22file\x22:\x22hello\x22,\x22range\x22:[1,2,3,4]}],\x22elapsed_ms\x22:20}]}}", edit dst: buf.as_mut_slice())
+	return n==115 and buf.as_slice().eq_at(0, b"target web\x0a  key a\x0a  step plan rebuilt\x0a    input hello:1:2-3:4 changed (source before this edit)\x0a    elapsed 20 ms\x0a")
+
+pub fn test_display81() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22key\x22:\x22k\x22,\x22previous_key\x22:\x22old\x22,\x22steps\x22:[{\x22name\x22:\x22link\x22,\x22status\x22:\x22reused\x22,\x22inputs\x22:[],\x22reason\x22:\x22warm\x22}],\x22publication\x22:{\x22selection\x22:{\x22device\x22:\x22iPad\x22,\x22mode\x22:\x22debug\x22},\x22cache_key\x22:\x22abc\x22,\x22executable_bytes\x22:18446744073709551615,\x22bundle_bytes\x22:4,\x22open_reused\x22:true,\x22reinstalled\x22:true,\x22plan_replaced_in_place\x22:{\x22file\x22:\x22p\x22,\x22range\x22:null},\x22live_plan_revision\x22:7}}}", edit dst: buf.as_mut_slice())
+	return n==336 and buf.as_slice().eq_at(0, b"target ios\x0a  did not rebuild; unchanged key k\x0a  previous key old\x0a  device iPad\x0a  mode debug\x0a  cache key abc\x0a  bundle 4 bytes, executable 18446744073709551615 bytes\x0a  open reused the running publication\x0a  reinstalled the publication\x0a  plan replaced in place\x0a    input p changed\x0a  live plan applied revision 7\x0a  step link reused\x0a    warm\x0a")
+
+pub fn test_display82() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22key\x22:\x22k\x22,\x22previous_key\x22:null,\x22steps\x22:[{\x22name\x22:\x22link\x22,\x22status\x22:\x22rebuilt\x22,\x22inputs\x22:[]}],\x22publication\x22:{\x22selection\x22:{},\x22cache_key\x22:\x22x\x22,\x22executable_bytes\x22:0,\x22bundle_bytes\x22:2,\x22open_reused\x22:false,\x22reinstalled\x22:false}}}", edit dst: buf.as_mut_slice())
+	return n==132 and buf.as_slice().eq_at(0, b"target ios\x0a  key k\x0a  cache key x\x0a  bundle 2 bytes, executable 0 bytes\x0a  opened the publication\x0a  step link rebuilt\x0a    input absent\x0a")
+
+pub fn test_display83() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22nod\x22,\x22node\x22:0,\x22mount\x22:{\x22site\x22:18446744073709551615,\x22keys\x22:[\x22\x22,\x22a,\x5c\x22b\x22,\x22\xc3\x9f\x22]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==99 and buf.as_slice().eq_at(0, b"node nod (node 0, site 18446744073709551615 [, a,\x22b, \xc3\x9f])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_wire65() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 76, s: b"{\x22path\x22:\x22p\x22,\x22written\x22:[{\x22input\x22:\x22back\x22,\x22turn\x22:1,\x22checkpoint\x22:\x22c\x22},{\x22new\x22:\x22a\x22,\x22path\x22:\x22p\x22}],\x22earlier\x22:[]}", edit dst: buf.as_mut_slice())
+	return n==156 and buf.as_slice().eq_at(0, b"{\x22path\x22:\x22p\x22,\x22written\x22:[{\x22turn\x22:1,\x22checkpoint\x22:\x22c\x22,\x22input\x22:\x22back\x22},{\x22path\x22:\x22p\x22,\x22old\x22:null,\x22new\x22:\x22a\x22,\x22at\x22:null}],\x22launched\x22:null,\x22earlier\x22:[],\x22declared\x22:null}")
+
+pub fn test_wire66() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 76, s: b"{\x22path\x22:\x22p\x22,\x22written\x22:[null,0],\x22earlier\x22:[]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire67() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 76, s: b"{\x22path\x22:\x22p\x22,\x22written\x22:[null],\x22earlier\x22:[]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire68() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 77, s: b"{\x22node\x22:42,\x22subject\x22:\x22x\x22,\x22mount\x22:{\x22keys\x22:[\x22x\x22],\x22site\x22:10}}", edit dst: buf.as_mut_slice())
+	return n==104 and buf.as_slice().eq_at(0, b"{\x22subject\x22:\x22x\x22,\x22node\x22:42,\x22mount\x22:{\x22site\x22:10,\x22keys\x22:[\x22x\x22]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}")
+
+pub fn test_wire69() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 77, s: b"{\x22node\x22:42,\x22subject\x22:\x22x\x22,\x22mount\x22:{\x22keys\x22:[1],\x22site\x22:10}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_checkpoint0() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 0, digest: 0, edit dst: buf.as_mut_slice())
+	return n==18 and buf.as_slice().eq_at(0, b"0.0000000000000000")
+
+pub fn test_checkpoint1() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 18446744073709551615, digest: 18446744073709551615, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"18446744073709551615.ffffffffffffffff")
+
+pub fn test_checkpoint2() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 10500449041503658755, digest: 2510932290333340215, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"10500449041503658755.22d89f9d54607237")
+
+pub fn test_checkpoint3() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 16150500443655251080, digest: 4851137778912664580, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"16150500443655251080.4352b41b84911c04")
+
+pub fn test_checkpoint4() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 11426456871716381673, digest: 6755263098333770706, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"11426456871716381673.5dbf83ff3c7d33d2")
+
+pub fn test_checkpoint5() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 2450197059372492534, digest: 1956758183466681408, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"2450197059372492534.1b27cd3354dec440")
+
+pub fn test_checkpoint6() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 13385076524230730559, digest: 3100112368569939768, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"13385076524230730559.2b05cfc62c67f738")
+
+pub fn test_checkpoint7() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 177658054376272660, digest: 16528743701080604750, edit dst: buf.as_mut_slice())
+	return n==35 and buf.as_slice().eq_at(0, b"177658054376272660.e561e4d2b662804e")
+
+pub fn test_checkpoint8() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 2083062837446141573, digest: 1212496177456522141, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"2083062837446141573.10d3a6d96cd0a39d")
+
+pub fn test_checkpoint9() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 2087902232552276066, digest: 3963332739491185567, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"2087902232552276066.37009620c00c439f")
+
+pub fn test_checkpoint10() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 2226456596417392443, digest: 13749293026241897436, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"2226456596417392443.becf4d2915e763dc")
+
+pub fn test_checkpoint11() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 15179930590771941984, digest: 4489598727661296213, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"15179930590771941984.3e4e4241824c1a55")
+
+pub fn test_checkpoint12() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 14909455035122113249, digest: 2363135689410492893, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"14909455035122113249.20cb8b639b5c39dd")
+
+pub fn test_checkpoint13() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 3876884332561635470, digest: 12589901490779440825, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"3876884332561635470.aeb850b3a311c6b9")
+
+pub fn test_checkpoint14() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 8745502473016427255, digest: 14449020736383151915, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"8745502473016427255.c8853bce385eef2b")
+
+pub fn test_checkpoint15() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 6036143160910597740, digest: 10810656638018357880, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"6036143160910597740.96072aef59cd8a78")
+
+pub fn test_checkpoint16() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 13968201459521150205, digest: 2352867176913811515, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"13968201459521150205.20a7103b3b9fb83b")
+
+pub fn test_checkpoint17() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 16944566255215336314, digest: 16584352133368733028, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"16944566255215336314.e6277465cb6f5d64")
+
+pub fn test_checkpoint18() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 16386442923787000435, digest: 783807278700461165, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"16386442923787000435.0ae0a491334e7c6d")
+
+pub fn test_checkpoint19() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 16366847610431877944, digest: 6279696936922979428, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"16366847610431877944.5725f717c6671c64")
+
+pub fn test_checkpoint20() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 5877365508217489625, digest: 1376210935745292850, edit dst: buf.as_mut_slice())
+	return n==36 and buf.as_slice().eq_at(0, b"5877365508217489625.1319488df91b2a32")
+
+pub fn test_checkpoint21() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 14123387760313562406, digest: 813702182395500672, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"14123387760313562406.0b4ad9d2dea4d880")
+
+pub fn test_checkpoint22() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 14840293231786521007, digest: 7638709049234946494, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"14840293231786521007.6a0225689e35f9be")
+
+pub fn test_checkpoint23() -> bool:
+	var buf: FixedArray[u8, 37]=fixed_new()
+	let n=sa_checkpoint(turns: 10172653127868566724, digest: 10431442553253958053, edit dst: buf.as_mut_slice())
+	return n==37 and buf.as_slice().eq_at(0, b"10172653127868566724.90c3edbbe99891a5")
+
+pub fn test_parse0() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse1() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"+", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse2() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b".", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse3() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"3.", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse4() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"0.0.0", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse5() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"-1.0", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse6() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"0001.+fe", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==1 and pair[1]==254
+
+pub fn test_parse7() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"0.00000000000000001", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==0 and pair[1]==1
+
+pub fn test_parse8() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"1.aBcD", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==1 and pair[1]==43981
+
+pub fn test_parse9() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"1.0x12", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse10() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"1.G", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse11() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"3.+", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse12() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"18446744073709551616.1", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse13() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"0.10000000000000000", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse14() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"1. ", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse15() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b".1", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse16() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"0.-1", edit pair: pair.as_mut_slice())
+	return ok==false and pair[0]==0 and pair[1]==0
+
+pub fn test_parse17() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"+3.F", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==3 and pair[1]==15
+
+pub fn test_parse18() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"0.0000000000000000", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==0 and pair[1]==0
+
+pub fn test_parse19() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"18446744073709551615.ffffffffffffffff", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==18446744073709551615 and pair[1]==18446744073709551615
+
+pub fn test_parse20() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"10500449041503658755.22d89f9d54607237", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==10500449041503658755 and pair[1]==2510932290333340215
+
+pub fn test_parse21() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"16150500443655251080.4352b41b84911c04", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==16150500443655251080 and pair[1]==4851137778912664580
+
+pub fn test_parse22() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"11426456871716381673.5dbf83ff3c7d33d2", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==11426456871716381673 and pair[1]==6755263098333770706
+
+pub fn test_parse23() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"2450197059372492534.1b27cd3354dec440", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==2450197059372492534 and pair[1]==1956758183466681408
+
+pub fn test_parse24() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"13385076524230730559.2b05cfc62c67f738", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==13385076524230730559 and pair[1]==3100112368569939768
+
+pub fn test_parse25() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"177658054376272660.e561e4d2b662804e", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==177658054376272660 and pair[1]==16528743701080604750
+
+pub fn test_parse26() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"2083062837446141573.10d3a6d96cd0a39d", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==2083062837446141573 and pair[1]==1212496177456522141
+
+pub fn test_parse27() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"2087902232552276066.37009620c00c439f", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==2087902232552276066 and pair[1]==3963332739491185567
+
+pub fn test_parse28() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"2226456596417392443.becf4d2915e763dc", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==2226456596417392443 and pair[1]==13749293026241897436
+
+pub fn test_parse29() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"15179930590771941984.3e4e4241824c1a55", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==15179930590771941984 and pair[1]==4489598727661296213
+
+pub fn test_parse30() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"14909455035122113249.20cb8b639b5c39dd", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==14909455035122113249 and pair[1]==2363135689410492893
+
+pub fn test_parse31() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"3876884332561635470.aeb850b3a311c6b9", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==3876884332561635470 and pair[1]==12589901490779440825
+
+pub fn test_parse32() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"8745502473016427255.c8853bce385eef2b", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==8745502473016427255 and pair[1]==14449020736383151915
+
+pub fn test_parse33() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"6036143160910597740.96072aef59cd8a78", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==6036143160910597740 and pair[1]==10810656638018357880
+
+pub fn test_parse34() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"13968201459521150205.20a7103b3b9fb83b", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==13968201459521150205 and pair[1]==2352867176913811515
+
+pub fn test_parse35() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"16944566255215336314.e6277465cb6f5d64", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==16944566255215336314 and pair[1]==16584352133368733028
+
+pub fn test_parse36() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"16386442923787000435.0ae0a491334e7c6d", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==16386442923787000435 and pair[1]==783807278700461165
+
+pub fn test_parse37() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"16366847610431877944.5725f717c6671c64", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==16366847610431877944 and pair[1]==6279696936922979428
+
+pub fn test_parse38() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"5877365508217489625.1319488df91b2a32", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==5877365508217489625 and pair[1]==1376210935745292850
+
+pub fn test_parse39() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"14123387760313562406.0b4ad9d2dea4d880", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==14123387760313562406 and pair[1]==813702182395500672
+
+pub fn test_parse40() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"14840293231786521007.6a0225689e35f9be", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==14840293231786521007 and pair[1]==7638709049234946494
+
+pub fn test_parse41() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=sa_parse(id: b"10172653127868566724.90c3edbbe99891a5", edit pair: pair.as_mut_slice())
+	return ok==true and pair[0]==10172653127868566724 and pair[1]==10431442553253958053
+
+pub fn test_display0() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22open\x22:{\x22url\x22:\x22/\x22}}", edit dst: buf.as_mut_slice())
+	return n==6 and buf.as_slice().eq_at(0, b"open /")
+
+pub fn test_display1() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22press\x22:{\x22target\x22:\x22t\x22}}", edit dst: buf.as_mut_slice())
+	return n==7 and buf.as_slice().eq_at(0, b"press t")
+
+pub fn test_display2() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22type\x22:{\x22target\x22:\x22a\x22,\x22text\x22:\x22\x5c\x22\xc3\x9f\x5cn\xf0\x9f\x98\x84\x22}}", edit dst: buf.as_mut_slice())
+	return n==19 and buf.as_slice().eq_at(0, b"type a \x22\x5c\x22\xc3\x9f\x5cn\xf0\x9f\x98\x84\x22")
+
+pub fn test_display3() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"\x22back\x22", edit dst: buf.as_mut_slice())
+	return n==4 and buf.as_slice().eq_at(0, b"back")
+
+pub fn test_display4() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22scroll\x22:{\x22target\x22:\x22t\x22,\x22offset\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==19 and buf.as_slice().eq_at(0, b"scroll t to refused")
+
+pub fn test_display5() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22scroll\x22:{\x22target\x22:\x22t\x22,\x22offset\x22:\x221\x22}}", edit dst: buf.as_mut_slice())
+	return n==13 and buf.as_slice().eq_at(0, b"scroll t to 1")
+
+pub fn test_display6() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22clock\x22:{\x22by_ms\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==13 and buf.as_slice().eq_at(0, b"clock +settle")
+
+pub fn test_display7() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22clock\x22:{\x22by_ms\x22:\x2210\x22}}", edit dst: buf.as_mut_slice())
+	return n==9 and buf.as_slice().eq_at(0, b"clock +10")
+
+pub fn test_display8() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22deliver\x22:{\x22ticket\x22:2,\x22reply\x22:\x22response 200\x22}}", edit dst: buf.as_mut_slice())
+	return n==22 and buf.as_slice().eq_at(0, b"deliver 2 response 200")
+
+pub fn test_display9() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22edit\x22:{\x22token\x22:\x22t\x22}}", edit dst: buf.as_mut_slice())
+	return n==6 and buf.as_slice().eq_at(0, b"edit t")
+
+pub fn test_display10() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22style\x22:{\x22target\x22:\x22t\x22,\x22property\x22:\x22w\x22,\x22value\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==10 and buf.as_slice().eq_at(0, b"remove t w")
+
+pub fn test_display11() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22style\x22:{\x22target\x22:\x22t\x22,\x22property\x22:\x22w\x22,\x22value\x22:\x221\x22}}", edit dst: buf.as_mut_slice())
+	return n==10 and buf.as_slice().eq_at(0, b"edit t w 1")
+
+pub fn test_display12() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 0, s: b"{\x22other\x22:{\x22kind\x22:\x22fixture\x22}}", edit dst: buf.as_mut_slice())
+	return n==7 and buf.as_slice().eq_at(0, b"fixture")
+
+pub fn test_display20() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 1, s: b"{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==14 and buf.as_slice().eq_at(0, b"edit at absent")
+
+pub fn test_display21() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 1, s: b"{\x22lands\x22:{\x22target\x22:\x22id\x22,\x22at\x22:\x22a:1\x22}}", edit dst: buf.as_mut_slice())
+	return n==15 and buf.as_slice().eq_at(0, b"lands id at a:1")
+
+pub fn test_display22() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 1, s: b"\x22router\x22", edit dst: buf.as_mut_slice())
+	return n==6 and buf.as_slice().eq_at(0, b"router")
+
+pub fn test_display23() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 1, s: b"\x22absent\x22", edit dst: buf.as_mut_slice())
+	return n==6 and buf.as_slice().eq_at(0, b"absent")
+
+pub fn test_display30() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 3, s: b"\x22accepted\x22", edit dst: buf.as_mut_slice())
+	return n==15 and buf.as_slice().eq_at(0, b"commit accepted")
+
+pub fn test_display31() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 3, s: b"{\x22refused\x22:{\x22cause\x22:\x22x\x22}}", edit dst: buf.as_mut_slice())
+	return n==34 and buf.as_slice().eq_at(0, b"commit refused: x; nothing changed")
+
+pub fn test_display32() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 3, s: b"{\x22reply_refused\x22:{\x22cause\x22:\x22bad\x22}}", edit dst: buf.as_mut_slice())
+	return n==56 and buf.as_slice().eq_at(0, b"reply refused as invalid: bad. Request settled as failed")
+
+pub fn test_display33() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 3, s: b"{\x22door\x22:{\x22verdict\x22:\x22stale\x22}}", edit dst: buf.as_mut_slice())
+	return n==39 and buf.as_slice().eq_at(0, b"refused at the door: stale; nothing ran")
+
+pub fn test_display40() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 2, s: b"{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}", edit dst: buf.as_mut_slice())
+	return n==22 and buf.as_slice().eq_at(0, b"a absent -> on at line")
+
+pub fn test_display41() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 4, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n==324 and buf.as_slice().eq_at(0, b"turn 2 at at\x0a  input back\x0a  handler edit at absent\x0a  arrival 1 ms\x0a  write a absent -> on at line\x0a  issued 12 GET /a for q\x0a  cancelled 2\x0a  cancelled 3\x0a  completed 4\x0a  mounted site 13 [x, y] use 4; site 13 [x, y] use 4\x0a  unmounted site 13 [x, y] use 4\x0a  commit accepted\x0a  url /\x0a  revisions engine 0 applied absent presented 0\x0a")
+
+pub fn test_wire85() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 37, s: b"{\x22style_set\x22:{\x22Ok\x22:[\x22x\x22]}}", edit dst: buf.as_mut_slice())
+	return n==26 and buf.as_slice().eq_at(0, b"{\x22style_set\x22:{\x22Ok\x22:[\x22x\x22]}}")
+
+pub fn test_wire86() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 37, s: b"{\x22style_set\x22:{\x22Err\x22:{\x22message\x22:\x22no\x22,\x22target\x22:false}}}", edit dst: buf.as_mut_slice())
+	return n==53 and buf.as_slice().eq_at(0, b"{\x22style_set\x22:{\x22Err\x22:{\x22target\x22:false,\x22message\x22:\x22no\x22}}}")
+
+pub fn test_wire87() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 55, s: b"{\x22studio\x22:{\x22tick\x22:{\x22wait_ms\x22:18446744073709551615}}}", edit dst: buf.as_mut_slice())
+	return n==52 and buf.as_slice().eq_at(0, b"{\x22studio\x22:{\x22tick\x22:{\x22wait_ms\x22:18446744073709551615}}}")
+
+pub fn test_wire88() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 55, s: b"{\x22studio\x22:{\x22declare\x22:[{\x22host\x22:\x22web\x22,\x22name\x22:\x22s\x22,\x22url\x22:\x22u\x22,\x22prefix\x22:[],\x22reads\x22:[],\x22fixture\x22:[],\x22cached\x22:{\x22preview\x22:{\x22url\x22:\x22/\x22,\x22seen\x22:[{\x22style\x22:{\x22test_id\x22:\x22a\x22,\x22value\x22:\x22red\x22,\x22property\x22:\x22fg\x22}}]},\x22design\x22:\x22ok\x22}}]}}", edit dst: buf.as_mut_slice())
+	return n==208 and buf.as_slice().eq_at(0, b"{\x22studio\x22:{\x22declare\x22:[{\x22name\x22:\x22s\x22,\x22host\x22:\x22web\x22,\x22url\x22:\x22u\x22,\x22prefix\x22:[],\x22fixture\x22:[],\x22reads\x22:[],\x22cached\x22:{\x22preview\x22:{\x22url\x22:\x22/\x22,\x22seen\x22:[{\x22style\x22:{\x22test_id\x22:\x22a\x22,\x22property\x22:\x22fg\x22,\x22value\x22:\x22red\x22}}]},\x22design\x22:\x22ok\x22}}]}}")
+
+pub fn test_wire89() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:5,\x22op\x22:{\x22studio\x22:{\x22op\x22:\x22read\x22,\x22bounds\x22:{\x22live\x22:8,\x22refreshes\x22:2}}}}", edit dst: buf.as_mut_slice())
+	return n==73 and buf.as_slice().eq_at(0, b"{\x22seq\x22:5,\x22op\x22:{\x22studio\x22:{\x22op\x22:\x22read\x22,\x22bounds\x22:{\x22live\x22:8,\x22refreshes\x22:2}}}}")
+
+pub fn test_wire70() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 54, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n==473 and buf.as_slice().eq_at(0, b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}")
+
+pub fn test_wire71() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 54, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:-1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire72() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 54, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:{\x22observed_ms\x22:2,\x22ingress_ms\x22:1},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n==506 and buf.as_slice().eq_at(0, b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:{\x22ingress_ms\x22:1.0,\x22observed_ms\x22:2.0},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}")
+
+pub fn test_wire73() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 52, s: b"{\x22was\x22:\x22red\x22,\x22file\x22:\x22a\x22,\x22start\x22:0,\x22end\x22:3}", edit dst: buf.as_mut_slice())
+	return n==42 and buf.as_slice().eq_at(0, b"{\x22file\x22:\x22a\x22,\x22start\x22:0,\x22end\x22:3,\x22was\x22:\x22red\x22}")
+
+pub fn test_wire74() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 52, s: b"{\x22file\x22:null,\x22was\x22:\x22red\x22,\x22start\x22:0,\x22end\x22:3}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire75() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 55, s: b"{\x22studio\x22:\x22read\x22}", edit dst: buf.as_mut_slice())
+	return n==17 and buf.as_slice().eq_at(0, b"{\x22studio\x22:\x22read\x22}")
+
+pub fn test_wire76() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 55, s: b"{\x22studio\x22:{\x22input\x22:{\x22input\x22:{\x22type\x22:{\x22text\x22:\x22y\x22,\x22test_id\x22:\x22x\x22}},\x22scenario\x22:\x22s\x22}}}", edit dst: buf.as_mut_slice())
+	return n==81 and buf.as_slice().eq_at(0, b"{\x22studio\x22:{\x22input\x22:{\x22scenario\x22:\x22s\x22,\x22input\x22:{\x22type\x22:{\x22test_id\x22:\x22x\x22,\x22text\x22:\x22y\x22}}}}}")
+
+pub fn test_wire77() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 55, s: b"{\x22studio\x22:{\x22tick\x22:{\x22wait_ms\x22:-1}}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire78() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 55, s: b"{\x22studio\x22:{\x22declare\x22:[{\x22host\x22:\x22web\x22,\x22name\x22:\x22s\x22,\x22url\x22:\x22u\x22,\x22prefix\x22:[\x22back\x22],\x22reads\x22:[{\x22texts\x22:\x22a\x22}],\x22fixture\x22:[{\x22method\x22:\x22g\x22,\x22url\x22:\x22u\x22,\x22reply\x22:{\x22response\x22:{\x22status\x22:65535,\x22body\x22:\x22b\x22}}}]}]}}", edit dst: buf.as_mut_slice())
+	return n==202 and buf.as_slice().eq_at(0, b"{\x22studio\x22:{\x22declare\x22:[{\x22name\x22:\x22s\x22,\x22host\x22:\x22web\x22,\x22url\x22:\x22u\x22,\x22prefix\x22:[\x22back\x22],\x22fixture\x22:[{\x22method\x22:\x22g\x22,\x22url\x22:\x22u\x22,\x22reply\x22:{\x22response\x22:{\x22status\x22:65535,\x22body\x22:\x22b\x22}}}],\x22reads\x22:[{\x22texts\x22:\x22a\x22}],\x22cached\x22:null}]}}")
+
+pub fn test_wire79() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 55, s: b"{\x22studio\x22:{\x22declare\x22:[{\x22host\x22:\x22web\x22,\x22name\x22:\x22s\x22,\x22url\x22:\x22u\x22,\x22prefix\x22:[\x22back\x22],\x22reads\x22:[{\x22texts\x22:\x22a\x22}],\x22fixture\x22:[{\x22method\x22:\x22g\x22,\x22url\x22:\x22u\x22,\x22reply\x22:{\x22response\x22:{\x22status\x22:65536,\x22body\x22:\x22b\x22}}}]}]}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire80() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 74, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22steps\x22:[{\x22status\x22:\x22reused\x22,\x22name\x22:\x22link\x22,\x22inputs\x22:[{\x22file\x22:\x22p\x22,\x22range\x22:[1,2,3,4]}]}],\x22key\x22:\x22k\x22,\x22publication\x22:{\x22bundle_bytes\x22:4,\x22executable_bytes\x22:2,\x22cache_key\x22:\x22c\x22,\x22selection\x22:{\x22b\x22:\x22v\x22,\x22a\x22:\x22x\x22}}}}", edit dst: buf.as_mut_slice())
+	return n==262 and buf.as_slice().eq_at(0, b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22key\x22:\x22k\x22,\x22previous_key\x22:null,\x22steps\x22:[{\x22name\x22:\x22link\x22,\x22status\x22:\x22reused\x22,\x22inputs\x22:[{\x22file\x22:\x22p\x22,\x22range\x22:[1,2,3,4]}]}],\x22publication\x22:{\x22selection\x22:{\x22a\x22:\x22x\x22,\x22b\x22:\x22v\x22},\x22cache_key\x22:\x22c\x22,\x22executable_bytes\x22:2,\x22bundle_bytes\x22:4,\x22reinstalled\x22:false}}}")
+
+pub fn test_wire81() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 74, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22steps\x22:[{\x22status\x22:\x22reused\x22,\x22name\x22:\x22link\x22,\x22inputs\x22:[{\x22file\x22:\x22p\x22,\x22range\x22:[1,2,3]}]}],\x22key\x22:\x22k\x22,\x22publication\x22:{\x22bundle_bytes\x22:4,\x22executable_bytes\x22:2,\x22cache_key\x22:\x22c\x22,\x22selection\x22:{\x22b\x22:\x22v\x22,\x22a\x22:\x22x\x22}}}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire82() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 74, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22steps\x22:[{\x22status\x22:\x22reused\x22,\x22name\x22:\x22link\x22,\x22inputs\x22:[{\x22file\x22:\x22p\x22,\x22range\x22:[1,2,3,4]}]}],\x22key\x22:\x22k\x22,\x22publication\x22:{\x22bundle_bytes\x22:4,\x22executable_bytes\x22:2,\x22cache_key\x22:\x22c\x22,\x22selection\x22:{\x22b\x22:false,\x22a\x22:\x22x\x22}}}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire83() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 74, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22steps\x22:[{\x22status\x22:\x22rebuild\x22,\x22name\x22:\x22link\x22,\x22inputs\x22:[{\x22file\x22:\x22p\x22,\x22range\x22:[1,2,3,4]}]}],\x22key\x22:\x22k\x22,\x22publication\x22:{\x22bundle_bytes\x22:4,\x22executable_bytes\x22:2,\x22cache_key\x22:\x22c\x22,\x22selection\x22:{\x22b\x22:\x22v\x22,\x22a\x22:\x22x\x22}}}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire84() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 74, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22steps\x22:[{\x22status\x22:\x22reused\x22,\x22name\x22:\x22link\x22,\x22inputs\x22:[{\x22file\x22:\x22p\x22,\x22range\x22:[1,2,3,4294967296]}]}],\x22key\x22:\x22k\x22,\x22publication\x22:{\x22bundle_bytes\x22:4,\x22executable_bytes\x22:2,\x22cache_key\x22:\x22c\x22,\x22selection\x22:{\x22b\x22:\x22v\x22,\x22a\x22:\x22x\x22}}}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_display42() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 5, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}", edit dst: buf.as_mut_slice())
+	return n==24 and buf.as_slice().eq_at(0, b"turn 2 at at: input back")
+
+pub fn test_cite() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_cite(s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n==43 and buf.as_slice().eq_at(0, b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}")
+
+pub fn test_display43() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 4, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:{\x22edit\x22:{\x22token\x22:\x22a\x22}},\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n==82 and buf.as_slice().eq_at(0, b"edit at at\x0a  input edit a\x0a  url /\x0a  revisions engine 0 applied absent presented 0\x0a")
+
+pub fn test_display44() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 4, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:{\x22style\x22:{\x22target\x22:\x22x\x22,\x22property\x22:\x22fg\x22,\x22value\x22:null}},\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n==87 and buf.as_slice().eq_at(0, b"edit at at\x0a  input remove x fg\x0a  url /\x0a  revisions engine 0 applied absent presented 0\x0a")
+
+pub fn test_display45() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 4, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:{\x22studio\x22:\x22read\x22},\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}", edit dst: buf.as_mut_slice())
+	return n==89 and buf.as_slice().eq_at(0, b"edit at at\x0a  input studio \x22read\x22\x0a  url /\x0a  revisions engine 0 applied absent presented 0\x0a")
+
+pub fn test_display46() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 4, s: b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:{\x22ingress_ms\x22:1.25,\x22observed_ms\x22:2.5},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[],\x22unmounted\x22:[]}", edit dst: buf.as_mut_slice())
+	return n==241 and buf.as_slice().eq_at(0, b"turn 2 at at\x0a  input back\x0a  handler edit at absent\x0a  arrival 1.25 ms\x0a  write a absent -> on at line\x0a  issued 12 GET /a for q\x0a  cancelled 2\x0a  cancelled 3\x0a  completed 4\x0a  commit accepted\x0a  url /\x0a  revisions engine 0 applied absent presented 0\x0a")
+
+pub fn test_display50() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22request\x22:{\x22ticket\x22:3,\x22issued\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22from\x22:null,\x22settled\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==105 and buf.as_slice().eq_at(0, b"request 3\x0a  issued by turn 2 at at: input back\x0a  handler edit at absent; asked from absent\x0a  outstanding\x0a")
+
+pub fn test_display51() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22request\x22:{\x22ticket\x22:3,\x22issued\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22from\x22:null,\x22settled\x22:{\x22how\x22:\x22completed\x22,\x22by\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22because\x22:\x22ok\x22}}}", edit dst: buf.as_mut_slice())
+	return n==135 and buf.as_slice().eq_at(0, b"request 3\x0a  issued by turn 2 at at: input back\x0a  handler edit at absent; asked from absent\x0a  completed by turn 2 at at: input back; ok\x0a")
+
+pub fn test_display52() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22request\x22:{\x22ticket\x22:3,\x22issued\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22from\x22:null,\x22settled\x22:{\x22how\x22:\x22cancelled\x22,\x22by\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22because\x22:\x22ok\x22}}}", edit dst: buf.as_mut_slice())
+	return n==135 and buf.as_slice().eq_at(0, b"request 3\x0a  issued by turn 2 at at: input back\x0a  handler edit at absent; asked from absent\x0a  cancelled by turn 2 at at: input back; ok\x0a")
+
+pub fn test_display53() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22request\x22:{\x22ticket\x22:3,\x22issued\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22from\x22:null,\x22settled\x22:{\x22how\x22:\x22refused_at_door\x22,\x22by\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22because\x22:\x22ok\x22}}}", edit dst: buf.as_mut_slice())
+	return n==145 and buf.as_slice().eq_at(0, b"request 3\x0a  issued by turn 2 at at: input back\x0a  handler edit at absent; asked from absent\x0a  refused at the door by turn 2 at at: input back; ok\x0a")
+
+pub fn test_display54() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22request\x22:{\x22ticket\x22:3,\x22issued\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22from\x22:null,\x22settled\x22:{\x22how\x22:\x22cancelled\x22,\x22by\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:{\x22other\x22:{\x22kind\x22:\x22restore\x22}}},\x22because\x22:\x22ok\x22}}}", edit dst: buf.as_mut_slice())
+	return n==110 and buf.as_slice().eq_at(0, b"request 3\x0a  issued by turn 2 at at: input back\x0a  handler edit at absent; asked from absent\x0a  restore to at ok\x0a")
+
+pub fn test_display60() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22provenance_expired\x22:{\x22ticket\x22:7,\x22generation\x22:1,\x22cap_bytes\x22:99}}", edit dst: buf.as_mut_slice())
+	return n==140 and buf.as_slice().eq_at(0, b"request 7@1: provenance expired under the 99 byte bounded-retention cap (exceeded segment limit); stale capability refusal remains enforced\x0a")
+
+pub fn test_display61() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22provenance_expired\x22:{\x22ticket\x22:7,\x22cap_bytes\x22:99,\x22uncertain\x22:true}}", edit dst: buf.as_mut_slice())
+	return n==158 and buf.as_slice().eq_at(0, b"request 7: provenance unavailable under the 99 byte bounded-retention cap (may have rotated out, or never existed); stale capability refusal remains enforced\x0a")
+
+pub fn test_display62() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22state\x22:{\x22path\x22:\x22value\x22,\x22written\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22launched\x22:null,\x22earlier\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}],\x22declared\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==129 and buf.as_slice().eq_at(0, b"state value\x0a  written by turn 2 at at: input back\x0a  absent -> on at line\x0a  earlier turn 2 at at: input back\x0a  declared at absent\x0a")
+
+pub fn test_display63() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22state\x22:{\x22path\x22:\x22value\x22,\x22written\x22:null,\x22launched\x22:null,\x22earlier\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}],\x22declared\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==103 and buf.as_slice().eq_at(0, b"state value\x0a  not written since launch: absent\x0a  earlier turn 2 at at: input back\x0a  declared at absent\x0a")
+
+pub fn test_display64() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22absent\x22:{\x22subject\x22:\x22id\x22,\x22declarations\x22:[{\x22declared\x22:null,\x22use_id\x22:1,\x22kind\x22:\x22list\x22,\x22at\x22:null,\x22now\x22:\x22empty\x22,\x22reads\x22:[{\x22path\x22:\x22value\x22,\x22written\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22launched\x22:null,\x22earlier\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}],\x22declared\x22:null},{\x22path\x22:\x22value\x22,\x22written\x22:null,\x22launched\x22:null,\x22earlier\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}],\x22declared\x22:null}]},{\x22declared\x22:null,\x22use_id\x22:1,\x22kind\x22:null,\x22at\x22:null,\x22now\x22:\x22empty\x22,\x22reads\x22:[{\x22path\x22:\x22value\x22,\x22written\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22launched\x22:null,\x22earlier\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}],\x22declared\x22:null},{\x22path\x22:\x22value\x22,\x22written\x22:null,\x22launched\x22:null,\x22earlier\x22:[{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22}],\x22declared\x22:null}]}]}}", edit dst: buf.as_mut_slice())
+	return n==436 and buf.as_slice().eq_at(0, b"absent id\x0a  declared at absent\x0a  use 1\x0a  excluded by the list at absent, empty now\x0a    state value\x0a      written by turn 2 at at: input back\x0a      absent -> on at line\x0a      earlier turn 2 at at: input back\x0a      declared at absent\x0a    state value\x0a      not written since launch: absent\x0a      earlier turn 2 at at: input back\x0a      declared at absent\x0a  declared at absent\x0a  use 1\x0a  excluded by absent: every region on its path is shown\x0a")
+
+pub fn test_display70() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22node 7\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},\x22declared\x22:null,\x22mounted\x22:{\x22turn\x22:0,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22abandoned_request\x22:\x224\x22}}", edit dst: buf.as_mut_slice())
+	return n==152 and buf.as_slice().eq_at(0, b"node 7 (site 13 [x, y] use 4)\x0a  declared at absent\x0a  there since launch: turn 0 at at: input back\x0a  an abandoned request has this spelling. Ask `why 4`\x0a")
+
+pub fn test_display71() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22title\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},\x22declared\x22:null,\x22mounted\x22:{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22},\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22abandoned_request\x22:\x224\x22}}", edit dst: buf.as_mut_slice())
+	return n==179 and buf.as_slice().eq_at(0, b"node title (node 7, site 13 [x, y] use 4)\x0a  declared at absent\x0a  mounted by turn 2 at at: input back; handler edit at absent\x0a  an abandoned request has this spelling. Ask `why 4`\x0a")
+
+pub fn test_display72() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22title\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22abandoned_request\x22:\x224\x22}}", edit dst: buf.as_mut_slice())
+	return n==137 and buf.as_slice().eq_at(0, b"node title (node 7, site 13 [x, y] use 4)\x0a  declared at absent\x0a  mounted by absent\x0a  an abandoned request has this spelling. Ask `why 4`\x0a")
+
+pub fn test_wire0() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22op\x22:\x22url\x22,\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==20 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22op\x22:\x22url\x22}")
+
+pub fn test_wire1() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:42,\x22op\x22:{\x22type\x22:{\x22text\x22:\x22\x5cu0061\x22,\x22test_id\x22:\x22id\x22}}}", edit dst: buf.as_mut_slice())
+	return n==52 and buf.as_slice().eq_at(0, b"{\x22seq\x22:42,\x22op\x22:{\x22type\x22:{\x22test_id\x22:\x22id\x22,\x22text\x22:\x22a\x22}}}")
+
+pub fn test_wire2() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22op\x22:{\x22wait\x22:{\x22until\x22:{\x22presented\x22:null},\x22within_ms\x22:7}}}", edit dst: buf.as_mut_slice())
+	return n==66 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22op\x22:{\x22wait\x22:{\x22until\x22:{\x22presented\x22:null},\x22within_ms\x22:7}}}")
+
+pub fn test_wire3() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:0,\x22op\x22:{\x22start_verify\x22:{}}}", edit dst: buf.as_mut_slice())
+	return n==73 and buf.as_slice().eq_at(0, b"{\x22seq\x22:0,\x22op\x22:{\x22start_verify\x22:{\x22depth\x22:null,\x22states\x22:null,\x22merge\x22:null}}}")
+
+pub fn test_wire4() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22op\x22:{\x22record\x22:{\x22since\x22:null}}}", edit dst: buf.as_mut_slice())
+	return n==40 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22op\x22:{\x22record\x22:{\x22since\x22:null}}}")
+
+pub fn test_wire5() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:7,\x22op\x22:{\x22mounted\x22:[1,2,3]}}", edit dst: buf.as_mut_slice())
+	return n==34 and buf.as_slice().eq_at(0, b"{\x22seq\x22:7,\x22op\x22:{\x22mounted\x22:[1,2,3]}}")
+
+pub fn test_wire6() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:22,\x22op\x22:{\x22start_verify\x22:{\x22depth\x22:4294967296}}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire7() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:22,\x22op\x22: \x22screenn\x22}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire8() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:-1,\x22op\x22:\x22close\x22}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire9() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22seq\x22:1,\x22op\x22:\x22url\x22}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire10() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire11() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22op\x22:\x22url\x22}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire12() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22op\x22:{\x22wait\x22:{\x22until\x22:{\x22settled\x22:1},\x22within_ms\x22:90000000,\x22host\x22:\x22engine\x22}}}", edit dst: buf.as_mut_slice())
+	return n==84 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22op\x22:{\x22wait\x22:{\x22until\x22:{\x22settled\x22:1},\x22within_ms\x22:90000000,\x22host\x22:\x22engine\x22}}}")
+
+pub fn test_wire20() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:0,\x22refused\x22:1,\x22unconfirmed\x22:0,\x22within_ms\x22:99}", edit dst: buf.as_mut_slice())
+	return n==56 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:0,\x22refused\x22:1,\x22unconfirmed\x22:0,\x22within_ms\x22:99}")
+
+pub fn test_wire21() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:0,\x22refused\x22:1,\x22unconfirmed\x22:0,\x22within_ms\x22:99,\x22unstored_replies\x22:0,\x22store_close\x22:null}", edit dst: buf.as_mut_slice())
+	return n==56 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:0,\x22refused\x22:1,\x22unconfirmed\x22:0,\x22within_ms\x22:99}")
+
+pub fn test_wire22() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:0,\x22refused\x22:1,\x22unconfirmed\x22:0,\x22within_ms\x22:99,\x22unstored_replies\x22:2,\x22store_close\x22:\x22no\x22}", edit dst: buf.as_mut_slice())
+	return n==96 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:0,\x22refused\x22:1,\x22unconfirmed\x22:0,\x22within_ms\x22:99,\x22unstored_replies\x22:2,\x22store_close\x22:\x22no\x22}")
+
+pub fn test_wire30() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22closed\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==78 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22closed\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire31() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22out-of-order\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==84 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22out-of-order\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire32() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22malformed\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==81 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22malformed\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire33() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22unknown-checkpoint\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==90 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22unknown-checkpoint\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire34() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22not-reproduced\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==86 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22not-reproduced\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire35() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22missed\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==78 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22missed\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire36() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22no-host\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==79 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22no-host\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire37() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22busy\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==76 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22busy\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire38() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22edit-refused\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n==84 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22code\x22:\x22edit-refused\x22,\x22message\x22:\x22why\x22}}}")
+
+pub fn test_wire39() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22checkpoint\x22:\x22at\x22,\x22result\x22:{\x22Err\x22:{\x22message\x22:\x22why\x22,\x22code\x22:\x22invalid\x22}},\x22seq\x22:1}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire40() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22stage\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551615}", edit dst: buf.as_mut_slice())
+	return n==157 and buf.as_slice().eq_at(0, b"{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:18446744073709551615,\x22verdict\x22:null}")
+
+pub fn test_wire41() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22stage\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551615,\x22verdict\x22:{\x22findings\x22:[],\x22text\x22:\x22\x5cuD834\x5cuDD1E\x22,\x22result\x22:true}}", edit dst: buf.as_mut_slice())
+	return n==196 and buf.as_slice().eq_at(0, b"{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:18446744073709551615,\x22verdict\x22:{\x22result\x22:true,\x22text\x22:\x22\xf0\x9d\x84\x9e\x22,\x22findings\x22:[]}}")
+
+pub fn test_wire42() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22stage\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551616}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire43() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22lost\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551615}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire44() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22stage\x22:\x22read\x22,\x22kind\x22:false,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551615}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire45() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:null,\x22findings\x22:[],\x22text\x22:\x22ok\x22}", edit dst: buf.as_mut_slice())
+	return n==41 and buf.as_slice().eq_at(0, b"{\x22result\x22:null,\x22text\x22:\x22ok\x22,\x22findings\x22:[]}")
+
+pub fn test_wire46() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22text\x22:\x22ok\x22,\x22findings\x22:[]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire47() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 37, s: b"{\x22handles\x22:[{\x22handle\x22:\x221\x22,\x22stage\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551615},{\x22handle\x22:\x221\x22,\x22stage\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551615,\x22verdict\x22:{\x22findings\x22:[],\x22text\x22:\x22\x5cuD834\x5cuDD1E\x22,\x22result\x22:true}}]}", edit dst: buf.as_mut_slice())
+	return n==368 and buf.as_slice().eq_at(0, b"{\x22handles\x22:[{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:18446744073709551615,\x22verdict\x22:null},{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:18446744073709551615,\x22verdict\x22:{\x22result\x22:true,\x22text\x22:\x22\xf0\x9d\x84\x9e\x22,\x22findings\x22:[]}}]}")
+
+pub fn test_wire48() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 37, s: b"{\x22edited\x22:{\x22diff\x22:[\x22x\x22],\x22design\x22:\x22a\x22,\x22host\x22:{},\x22edit\x22:\x22b\x22}}", edit dst: buf.as_mut_slice())
+	return n==59 and buf.as_slice().eq_at(0, b"{\x22edited\x22:{\x22diff\x22:[\x22x\x22],\x22design\x22:\x22a\x22,\x22host\x22:{},\x22edit\x22:\x22b\x22}}")
+
+pub fn test_wire49() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22seq\x22:5,\x22checkpoint\x22:\x22ok\x22,\x22result\x22:{\x22Ok\x22:{\x22typed\x22:false}}}", edit dst: buf.as_mut_slice())
+	return n==59 and buf.as_slice().eq_at(0, b"{\x22seq\x22:5,\x22checkpoint\x22:\x22ok\x22,\x22result\x22:{\x22Ok\x22:{\x22typed\x22:false}}}")
+
+pub fn test_wire50() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 74, s: b"{\x22provenance_expired\x22:{\x22cap_bytes\x22:100,\x22ticket\x22:1,\x22uncertain\x22:false}}", edit dst: buf.as_mut_slice())
+	return n==51 and buf.as_slice().eq_at(0, b"{\x22provenance_expired\x22:{\x22ticket\x22:1,\x22cap_bytes\x22:100}}")
+
+pub fn test_wire51() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 74, s: b"{\x22provenance_expired\x22:{\x22cap_bytes\x22:100,\x22ticket\x22:1,\x22uncertain\x22:true,\x22generation\x22:2}}", edit dst: buf.as_mut_slice())
+	return n==83 and buf.as_slice().eq_at(0, b"{\x22provenance_expired\x22:{\x22ticket\x22:1,\x22generation\x22:2,\x22cap_bytes\x22:100,\x22uncertain\x22:true}}")
+
+pub fn test_wire52() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22: { \x22z\x22: [null, 2.5, false], \x22a\x22: 0, \x22a\x22: \x22x\x22 }, \x22text\x22:\x22ok\x22, \x22findings\x22:[]}", edit dst: buf.as_mut_slice())
+	return n==67 and buf.as_slice().eq_at(0, b"{\x22result\x22:{\x22a\x22:\x22x\x22,\x22z\x22:[null,2.5,false]},\x22text\x22:\x22ok\x22,\x22findings\x22:[]}")
+
+pub fn test_wire53() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:-1,\x22text\x22:\x22blocked\x22,\x22findings\x22:[{\x22message\x22:\x22oops\x22,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22id\x22:\x22abc\x22,\x22related\x22:[],\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[]}]}", edit dst: buf.as_mut_slice())
+	return n==235 and buf.as_slice().eq_at(0, b"{\x22result\x22:-1,\x22text\x22:\x22blocked\x22,\x22findings\x22:[{\x22id\x22:\x22abc\x22,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22oops\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[]}]}")
+
+pub fn test_wire54() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:-1,\x22text\x22:\x22blocked\x22,\x22findings\x22:[{\x22message\x22:\x22oops\x22,\x22class\x22:\x22unknown\x22,\x22severity\x22:\x22error\x22,\x22id\x22:\x22abc\x22,\x22related\x22:[],\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[]}]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire55() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:-1,\x22text\x22:\x22blocked\x22,\x22findings\x22:[{\x22message\x22:\x22oops\x22,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22id\x22:\x22abc\x22,\x22related\x22:[],\x22lost_key\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[]}]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire56() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:-1,\x22text\x22:\x22blocked\x22,\x22findings\x22:[{\x22message\x22:false,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22id\x22:\x22abc\x22,\x22related\x22:[],\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[]}]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire57() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:-1,\x22text\x22:\x22blocked\x22,\x22findings\x22:[{\x22message\x22:\x22oops\x22,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22id\x22:\x22abc\x22,\x22related\x22:[],\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[{\x22message\x22:\x22oops\x22,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22id\x22:\x22abc\x22,\x22related\x22:[],\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[]}]}]}", edit dst: buf.as_mut_slice())
+	return n==426 and buf.as_slice().eq_at(0, b"{\x22result\x22:-1,\x22text\x22:\x22blocked\x22,\x22findings\x22:[{\x22id\x22:\x22abc\x22,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22oops\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[{\x22id\x22:\x22abc\x22,\x22class\x22:\x22usage\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22oops\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22help\x22,\x22consequences\x22:[]}]}]}")
+
+pub fn test_wire58() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"[true,\x22ok\x22,[]]", edit dst: buf.as_mut_slice())
+	return n==41 and buf.as_slice().eq_at(0, b"{\x22result\x22:true,\x22text\x22:\x22ok\x22,\x22findings\x22:[]}")
+
+pub fn test_wire59() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"[true,\x22ok\x22,[],0]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire60() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"[\x22h\x22,\x22k\x22,\x22host\x22,\x22/\x22,0,\x22state\x22,\x22stage\x22,1,null]", edit dst: buf.as_mut_slice())
+	return n==135 and buf.as_slice().eq_at(0, b"{\x22handle\x22:\x22h\x22,\x22kind\x22:\x22k\x22,\x22host\x22:\x22host\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22state\x22,\x22stage\x22:\x22stage\x22,\x22stage_elapsed_ms\x22:1,\x22verdict\x22:null}")
+
+pub fn test_wire61() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"[\x22h\x22,\x22k\x22,\x22host\x22,\x22/\x22,0,\x22state\x22,\x22stage\x22,1]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire62() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:0,\x22text\x22:\x22dup\x22,\x22text\x22:\x22dup\x22,\x22findings\x22:[]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire63() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22stage\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:null,\x22stage_elapsed_ms\x22:18446744073709551615}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire64() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22stage2\x22:\x22read\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage_elapsed_ms\x22:18446744073709551615}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_read0() -> bool:
+	return sa_receive(b"")==0
+
+pub fn test_read1() -> bool:
+	return sa_receive(b"true")==1
+
+pub fn test_read2() -> bool:
+	return sa_receive(b"false\x0a")==1
+
+pub fn test_read3() -> bool:
+	return sa_receive(b"null")==1
+
+pub fn test_read4() -> bool:
+	return sa_receive(b"true false")==-2
+
+pub fn test_read5() -> bool:
+	return sa_receive(b"{}\x0a")==1
+
+pub fn test_read6() -> bool:
+	return sa_receive(b"\x22\xff\x22")==-2
+
+pub fn test_read7() -> bool:
+	return sa_receive(b"not-json")==-2
+
+pub fn test_read8() -> bool:
+	return sa_receive(b"[")==-2
+
+pub fn test_read9() -> bool:
+	return sa_receive(b" \x0a")==-2
+
+pub fn test_send() -> bool:
+	var dst: FixedArray[u8, 5]=fixed_new()
+	return sa_send(value: b"true", edit line: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0, b"true\x0a")
+
+pub fn test_refused() -> bool:
+	var dst: FixedArray[u8, 6]=fixed_new()
+	return sa_refused(code: 8, message: b"reason", edit dst: dst.as_mut_slice())==8 and dst.as_slice().eq_at(0, b"reason") and SA_LONGEST_WAIT_MS==86400000
+
+pub fn test_frame0() -> bool:
+	let n=sa_next(held: 16777212, chunk: b"true\x0afalse\x0a")
+	if n!=-1: return false
+	let expected: i64=-1
+	if n<0: return expected == -1
+	return n+16777212==expected
+
+pub fn test_frame1() -> bool:
+	let n=sa_next(held: 16777211, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=16777216
+	if n<0: return expected == -1
+	return n+16777211==expected
+
+pub fn test_frame2() -> bool:
+	let n=sa_next(held: 16777210, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=16777215
+	if n<0: return expected == -1
+	return n+16777210==expected
+
+pub fn test_frame3() -> bool:
+	let n=sa_next(held: 0, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=5
+	if n<0: return expected == -1
+	return n+0==expected
+
+pub fn test_frame4() -> bool:
+	let n=sa_next(held: 1, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=6
+	if n<0: return expected == -1
+	return n+1==expected

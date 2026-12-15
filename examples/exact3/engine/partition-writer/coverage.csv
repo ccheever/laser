@@ -1,0 +1,30 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/partition-writer/examples/device_worker.rs,70,example,partial,1,device.lsrk,Device schema and requests. Example host validation pending
+engine/partition-writer/src/close_tests.rs,681,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/cost_tests.rs,533,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/law_tests.rs,348,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/lib.rs,967,src,partial,1,writer.lsrk effects.lsrk,Admission step and reconciliation. Host dependency handles
+engine/partition-writer/src/paged.rs,321,src,partial,2,paged.lsrk,Door and page transitions. Launch still mixed
+engine/partition-writer/src/paged/door_tests.rs,171,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/paged/load.rs,82,src,complete,2,load.lsrk,Admission and ack with collection comparison request
+engine/partition-writer/src/paged/reload_tests.rs,256,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/paged/serve.rs,121,src,partial,2,serve.lsrk,Admission and slot handoff. Rust worker bridge
+engine/partition-writer/src/paged_crash_tests.rs,206,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/paged_epoch_tests.rs,780,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/paged_tests.rs,1376,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/repairs_tests.rs,905,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/seeds_tests.rs,406,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/served.rs,444,src,partial,1,served.lsrk effects.lsrk,Retry grant and failure control. Rust performs engine calls
+engine/partition-writer/src/served_faults_tests.rs,700,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/served_lost_tests.rs,559,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/served_outcome_tests.rs,458,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/served_refusals_tests.rs,253,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/served_settles_tests.rs,335,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/served_tests.rs,539,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/session_tests.rs,408,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/tests.rs,1347,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/worker.rs,948,src,partial,2,worker.lsrk lifecycle.lsrk,Queue wait and shutdown decisions. Rust thread host
+engine/partition-writer/src/worker_order_tests.rs,54,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/worker_probe_tests.rs,115,test,untouched,0,,No K behavior claimed
+engine/partition-writer/src/worker_tests.rs,1481,test,untouched,0,,No K behavior claimed
+engine/partition-writer/tests/device_host.rs,696,test,untouched,0,,No K behavior claimed

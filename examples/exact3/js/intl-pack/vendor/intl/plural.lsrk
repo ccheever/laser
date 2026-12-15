@@ -1,0 +1,96 @@
+// Each plural rule is a VarZeroVec16 of relations. Categories are tried
+// in wire order, with "other" (5) when no relation group matches.
+fn intl_relation(rule: Slice[u8], operands: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let flags=as_u32(rule[0])
+	let kind=flags&7
+	let modulo=as_u64(rule.read_u32_le(1))
+	var value=operands[kind]
+	if modulo>0: value=value%modulo
+	var inside=false
+	if kind!=0 or operands[3]==0:
+		let n=(rule.len-5)/8
+		for i in 0..<n:
+			let lo=as_u64(rule.read_u32_le(5+i*8))
+			let hi=as_u64(rule.read_u32_le(9+i*8))
+			if lo<=value and value<=hi:
+				inside=true
+				break
+	return inside==((flags&64)!=0)
+
+fn intl_rule(rule: Slice[u8], operands: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if rule.len==0: return 1
+	if rule.len<2: return 2
+	let n=as_u32(rule.read_u16_le(0))
+	let base=n*2
+	if base>rule.len: return 2
+	var start=base
+	var matched=true
+	var any=false
+	for i in 0..<n:
+		var end=rule.len
+		if i+1<n: end=base+as_u32(rule.read_u16_le(2+i*2))
+		if end>rule.len or end<start or end-start<5 or (end-start-5)%8!=0: return 2
+		if (rule[start]&128)==0:
+			if matched: any=true
+			matched=true
+		if matched: matched=intl_relation(rule: rule.tail(start).take(end-start), operands:)
+		start=end
+	if matched or any: return 1
+	return 0
+
+fn intl_operands(decimal: Slice[u8], edit ops: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var integer: u64=0
+	var fraction: u64=0
+	var point=false
+	var digits: u32=0
+	var places: u64=0
+	for j in 0..<decimal.len:
+		let d=decimal[j]
+		if d==45: continue
+		if d==46:
+			point=true
+			continue
+		if point:
+			if places==18: break
+			fraction=fraction*10+as_u64(d-48)
+			places+=1
+			if d!=48:
+				ops[3]=places
+				ops[5]=fraction
+		else:
+			integer=(integer*10+as_u64(d-48))%1000000000000000000
+			digits+=1
+	if digits>18: integer+=1000000000000000000
+	ops[0]=integer
+	ops[1]=integer
+	ops[2]=places
+	ops[4]=fraction
+	return true
+
+fn intl_category(data: Slice[u8], digits: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ops: FixedArray[u64, 8]=fixed_new()
+	let collected=intl_operands(decimal: digits, edit ops: ops.as_mut_slice())
+	var c=IntlCursor(at: 0, err: 0)
+	var selected: u32=5
+	for i in 0..<5:
+		let has=intl_byte(src: data, edit c:)
+		if c.err!=0 or has>1: return 6
+		if has==1:
+			let p=intl_span(src: data, edit c:, text: false)
+			if c.err!=0: return 6
+			let r=intl_rule(rule: data.tail(p).take(c.at-p), operands: ops.as_slice())
+			if r==2: return 6
+			if r==1 and selected==5: selected=i
+	return selected
+
+@export_abi
+pub fn intl_plural(data: Slice[u8], bits: u64) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8, 660]=fixed_new()
+	let n=intl_scaled(bits:, scale: 0, minimum: 256, maximum: 256, edit dst: digits.as_mut_slice())
+	if n<0: return 5
+	return intl_category(data:, digits: digits.as_slice().take(as_u32(n)))

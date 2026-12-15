@@ -40,7 +40,7 @@ fn radix() {
 fn scalars() {
     for (i, x) in [
         0, 10, 32, 127, 128, 0x85, 0x7ff, 0x800, 0x200a, 0xd7ff, 0xd800, 0xdfff, 0xe000, 0xffff,
-        0x10000, 0x10ffff, 0x110000,
+        0x10000, 0x10ffff, 0x110000, 65, 97, 49, 0xdf, 0xfb03, 0x0130, 0x1c89, 0x2163, 0x3a3, 0x200b, 0x1e9e, 0xAB70, 0x10d50, 0x16ea0,
     ]
     .into_iter()
     .enumerate()
@@ -57,6 +57,24 @@ fn scalars() {
             "\tif base_whitespace({x})!={}: return false",
             ch.is_some_and(char::is_whitespace)
         );
+        for (name,pred) in [
+            ("alphabetic",char::is_alphabetic as fn(char)->bool), ("numeric",char::is_numeric),
+            ("alphanumeric",char::is_alphanumeric), ("control",char::is_control),
+            ("lowercase",char::is_lowercase), ("uppercase",char::is_uppercase)] {
+            println!("\tif base_{name}({x})!={}: return false",ch.is_some_and(pred));
+        }
+        println!("\tvar mapped: FixedArray[u32, 3]=fixed_new()");
+        for upper in [false,true] {
+            let s=ch.map(|c| if upper {c.to_uppercase().collect::<String>()} else {c.to_lowercase().collect()});
+            let n=s.as_ref().map_or(-2,|s|s.chars().count() as i64);
+            if n>0 {
+                println!("\tif base_char_case(x: {x}, upper: {upper}, edit dst: mapped.as_mut_slice().take_mut({}))!=-1: return false",n-1);
+            }
+            println!("\tif base_char_case(x: {x}, upper: {upper}, edit dst: mapped.as_mut_slice())!={n}: return false");
+            for (j,c) in s.unwrap_or_default().chars().enumerate() {
+                println!("\tif mapped[{j}]!={}: return false",c as u32);
+            }
+        }
         end();
     }
 }
@@ -66,6 +84,10 @@ fn tokens() {
         b"\"\"" as &[u8],
         br#""a\u0000\n\"\/""#,
         br#""\ud83d\ude00""#,
+        br#""\u+123""#,
+        br#""\ud800\udfff""#,
+        br#""\udbff\udfff""#,
+        br#""\ud800\ue000""#,
         br#""\ud800""#,
         b"\"\xed\xa0\x80\"",
         b"\"\x01\"",

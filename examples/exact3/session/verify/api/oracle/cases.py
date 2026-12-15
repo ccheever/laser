@@ -82,3 +82,46 @@ for i in (0,1,2**64-1):
         emit(dict(op='replay',inputs=['a'],recorded=['a'],first=i,again=j,checkpoint='ok'))
         emit(replay|dict(op='replay',test=dict(inputs=['open /'],source='assert',checkpoint=str(j))))
 emit(dict(op='invocation',pseudo_locale=True))
+# S1 and S2. Build claims before validating the fact inventory.
+nested=dict(fact='custom',detail='',verdict='false',evidence=dict(kind='checked',walk=dict(validator=names[0])),
+            counterexample=replay|dict(recorded=[],test=dict(source='test',inputs=['open /'],checkpoint='1.00')),
+            assumes=[],assuming=['b','c'])
+for bad in [nested, nested|dict(counterexample=replay|dict(session=2)),
+            nested|dict(counterexample=dict(inputs=[],recorded=[],walk=4294967295,session=1,checkpoint='')),
+            nested|dict(counterexample=dict(inputs=['a'],recorded=['b'],first=True,again=True,checkpoint=''))]:
+    for display in [True,False]:
+        emit(dict(op='claim',value=bad,display=display))
+        emit(receipt(properties=[bad],display=display))
+        r=receipt(display=display)
+        r['claims'][2]=bad|dict(fact='termination')
+        emit(r)
+        emit(r|dict(claims=r['claims'][1:]))
+emit(dict(op='walk',value=walk(roots=['\u2028\u0085'])))
+for field in ('depth','deepest'):
+    for width in (2**32-1,2**32,2**64-1):
+        emit(dict(op='walk',value=walk(**{field:width})))
+        emit(receipt('h',w=walk(**{field:width})))
+for name in names:
+    emit(dict(op='evidence',value=dict(kind='checked',walk=dict(validator=name))))
+for degraded in [[],['fallback']]:
+    emit(dict(op='walk',value=walk('exact-state',exact_degraded=degraded),display=True))
+emit(dict(op='walk',value=walk(roots=['\x01\b\f\r\t\n"\\'])))
+emit(dict(op='claim',value=dict(fact='custom',detail='',verdict='unknown',obligation='x',assuming=['b']),display=True))
+emit(dict(op='game',app='g',pin='d',legs=[dict(arch='a',digest=None,reason=None)]))
+# G4 and G5. Competing replays must report the claim first, even when
+# its two states differ only in the high word.
+high=replay|dict(session=2**32+1)
+emit(high|dict(op='replay'))
+r=receipt('fuuuuuu',properties=[nested])
+r['claims'][0]['counterexample']=high
+emit(r)
+# K5. A bad width anywhere in the request precedes domain errors.
+for field in ('depth','deepest'):
+    for width in (2**32-1,2**32):
+        later=walk(**{field:width})
+        emit(dict(op='claim',value=nested|dict(evidence=dict(kind='of',walk=later))))
+        emit(receipt('h',facts=facts[1:],w=later))
+        prop=dict(fact="custom",detail="",verdict='held',evidence=dict(kind='of',walk=later))
+        emit(r|dict(properties=[prop]))
+# Prechecking a successful replay must not render it twice.
+emit(dict(op='claim',value=nested|dict(counterexample=replay)))

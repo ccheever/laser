@@ -1,0 +1,174 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "$LASER verify p3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify p3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build p3.lsrk --release --lean --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c abi/p3.c -o p3.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libp3.a p3.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name=p3_bridge abi/p3.rs -L. -lstatic=p3 -o libp3_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern p3_bridge=libp3_bridge.rlib $CRATE/oracle/bench.rs -o bench",
+      "exit": 0
+    }
+  ],
+  "sha256": "c3f503fa32be362b57d8e427382f7c4f76a8ca4bdb419acd5ab8cb28dfcb050e",
+  "native64": {
+    "approved": 241,
+    "residual": 0
+  },
+  "wasm32": {
+    "approved": 241,
+    "residual": 0
+  },
+  "bridge_files": {
+    "p3.o": "62b154d2dd3155c673df61180081a9f7b57d2b044f45352b2d91d7df2cfb2d98",
+    "abi/p3.rs": "d70ab325b7c9987e5dc7b1f6ac6bcfb1703ed40835c68ce3341671731717050a",
+    "abi/p3.h": "403095c8841b660c4e66977ea1e31710f5b44958009677e994bd9d0364a2ca5b"
+  },
+  "workload": "friction",
+  "calls": 1000012,
+  "samples": [
+    {
+      "rust": {
+        "ns": 23794034,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "k": {
+        "ns": 4901090,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "k": {
+        "ns": 5897729,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "rust": {
+        "ns": 5283591,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "rust": {
+        "ns": 17373051,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "k": {
+        "ns": 15217942,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "k": {
+        "ns": 9526863,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "rust": {
+        "ns": 24467894,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "rust": {
+        "ns": 5490642,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "k": {
+        "ns": 19527649,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "k": {
+        "ns": 7613790,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "rust": {
+        "ns": 4936648,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "rust": {
+        "ns": 8731726,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "k": {
+        "ns": 18260412,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "k": {
+        "ns": 8632489,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "rust": {
+        "ns": 7232722,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    },
+    {
+      "rust": {
+        "ns": 8710025,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      },
+      "k": {
+        "ns": 8777342,
+        "process_peak_bytes": 20979712,
+        "checksum": 9023018492475661485
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+views.lsrk	16	1	n==CD_NONE	true	refused	2	if n==CD_NONE:
+views.lsrk	20	1	n>CD_NONE-old	false	SURVIVED	1	if n>CD_NONE-old: return 12884901888
+views.lsrk	28	1	>=	>	refused	3	if field>=counts.len: return 4294967296+pc
+views.lsrk	31	1	!=	==	refused	2	if maximum!=0 and n>maximum: return 12884901888+pc
+views.lsrk	40	1	not	(removed)	refused	5	let direct=last.op==40 and r.pos==code.len and not plan_sticky_failed(r)
+views.lsrk	41	1	and	or	refused	2	if direct and first.op==8: return (first.arg0<<32)|as_u64(CD_NONE)
+views.lsrk	60	1	!=	==	refused	2	if plan_value_tag(page)!=7: return plan_values_bad()
+views.lsrk	62	1	field>=fields.len	false	refused	2	if field>=fields.len: return plan_values_bad()
+views.lsrk	64	1	plan_value_tag(list)!=6	false	refused	2	if plan_value_tag(list)!=6: return plan_values_bad()
+views.lsrk	77	1	r.pos!=pages.len or plan_value_tag(source)!=6	false	SURVIVED	3	if r.pos!=pages.len or plan_value_tag(source)!=6: return 0
+views.lsrk	81	1	not plan_value_to_bytes(slots:, cells:, v: flat, edit dst: bytes)	false	refused	2	if not plan_value_to_bytes(slots:, cells:, v: flat, edit dst: bytes): return 0
+views.lsrk	83	1	>	>=	SURVIVED	4	if bytes.len>dst.len: return 0

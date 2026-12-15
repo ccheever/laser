@@ -1,0 +1,159 @@
+fn mg_load(src: Slice[u32], at: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(src[at]), y: f32_from_bits(src[at+1]), z: f32_from_bits(src[at+2]))
+
+fn mg_tint(a,b: u32) -> u32:
+	var value: u32=0
+	for i in 0..<4:
+		let k=i*8
+		let x=(a>>k)&255
+		let y=(b>>k)&255
+		value=value|(((x*y+127)/255)<<k)
+	return value
+
+// Color callbacks are sampled by the host in the order of the 3D grid.
+// Every rebase and color assignment happens in the builder.
+fn mg_grid(src,tri,colours: Slice[u32], edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let n=src.len/7
+	if colours.len!=n: return false
+	for i in 0..<n:
+		let at=7*i
+		for j in 0..<6: v[at+j]=src[at+j]
+		v[at+6]=colours[i]
+	for i in 0..<tri.len: t[i]=cur.base+tri[i]
+	cur.vertices=n
+	cur.indices=tri.len
+	return true
+
+fn mg_shape(s: MgSpec, src,tri: Slice[u32], edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let q=gm_q_normalize(mg_rotation(s))
+	let n=src.len/7
+	for i in 0..<n:
+		let at=i*7
+		let p=mg_world(center: mg_p(s),rot: q,p: mg_load(src:,at:))
+		let normal=gm_v3_unit(gm_q_rotate(q:,v: mg_load(src:,at: at+3)))
+		let colour=mg_tint(a: src[at+6],b: s.colour)
+		let _=mg_vertex(edit cur:,edit v:,p:,n: normal,colour:)
+	for i in 0..<tri.len: t[i]=cur.base+tri[i]
+	cur.indices=tri.len
+	return true
+
+// The caller lends detached tails and publishes only after this returns 0.
+// 28 means malformed or insufficient backing. The same state can retry.
+@export_abi
+pub fn mg_emit(s: MgSpec, edit state: Slice[u32], src,tri,colours: Slice[u32], edit v: Slice[u32], edit t: Slice[u32], narrow: bool) -> u32:
+	let p=mg_plan(s:, edit state:,count: src.len/7,tri:,narrow:)
+	if p.code!=0: return p.code
+	if src.len%7!=0 or v.len/7<p.vertices or t.len<p.indices: return 28
+	var cur=MgCursor(base: state[0],vertices: 0,indices: 0)
+	if s.kind==1:
+		let _=mg_box(s:,edit cur:,edit v:,edit t:)
+	if s.kind==2:
+		let _=mg_gable(s:,edit cur:,edit v:,edit t:)
+	if s.kind==3:
+		let _=mg_arch(s:,edit cur:,edit v:,edit t:)
+	if s.kind==4:
+		let _=mg_cylinder(s:,edit cur:,edit v:,edit t:)
+	if s.kind==5:
+		let _=mg_wire(s:,edit cur:,edit v:,edit t:)
+	if s.kind==6:
+		let _=mg_foliage(s:,edit cur:,edit v:,edit t:)
+	if s.kind==7:
+		let _=mg_shape(s:,src:,tri:,edit cur:,edit v:,edit t:)
+	if s.kind==8:
+		if not mg_grid(src:,tri:,colours:,edit cur:,edit v:,edit t:): return 28
+	if cur.vertices!=p.vertices or cur.indices!=p.indices: return 28
+	state[0]=state[0]+cur.vertices
+	state[1]=state[1]+cur.indices
+	return 0
+
+// A single loan is bounded by the ABI. A logical mesh can occupy many loans.
+// The host supplies the word budget so the same path can run with tiny loans.
+@export_abi
+pub fn mg_windows(vertices,indices: u64, budget: u32) -> bool:
+	return vertices>as_u64(budget/7) or indices>as_u64(budget)
+
+// Validate each run of indices against the entire shape before rebasing.
+// Validate the pose even for an empty index list. A shape with more than
+// u32::MAX vertices has no invalid u32 index, but fails the total below.
+@export_abi
+pub fn mg_part(s: MgSpec, edit state: Slice[u32], vertices: u64, tri: Slice[u32]) -> u32:
+	var count: u32=0
+	var status: u32=0
+	if vertices>4294967295:
+		status=mg_validate(s:,count:,tri: tri.take(0))
+		if status==0 and s.kind==7 and tri.len%3!=0: status=25
+	else:
+		count=as_u32(vertices)
+		status=mg_validate(s:,count:,tri:)
+	if status!=0: return mg_fail(edit state:,code: status,at: 0,detail: 0)
+	return 0
+
+// The caller publishes this plan with the detached buffers after filling.
+// Once the index count exceeds u32, the primitive budget is exhausted.
+// Keep a saturated cursor for those budget checks. Imports and finalization
+// use the full u64 length from the backing store.
+@export_abi
+pub fn mg_total(edit state: Slice[u32], kind: u32, vertices,indices: u64) -> u32:
+	if vertices>4294967295-as_u64(state[0]): return mg_fail(edit state:,code: 60+kind,at: 0,detail: 0)
+	state[0]=state[0]+as_u32(vertices)
+	state[1]=0xffffffff
+	if indices<4294967295: state[1]=as_u32(indices)
+	return 0
+
+@export_abi
+pub fn mg_rebase(base: u32, edit tri: Slice[u32]) -> u32:
+	for i in 0..<tri.len: tri[i]=base+tri[i]
+	return tri.len
+
+@export_abi
+pub fn mg_header(edit state: Slice[u32], m: u64) -> u32:
+	if state[2]!=0: return state[2]
+	let n=state[0]
+	if n==0 or m==0 or m%3!=0: return mg_fail(edit state:,code: 70,at: 0,detail: 0)
+	return 0
+
+@export_abi
+pub fn mg_vertices(edit state: Slice[u32], v: Slice[u32]) -> u32:
+	let n=v.len/7
+	let one: f32=1.0
+	let tolerance: f32=0.01
+	for i in 0..<n:
+		let p=mg_load(src: v,at: i*7)
+		let normal=mg_load(src: v,at: i*7+3)
+		if not mg_finite(p) or not mg_finite(normal): return mg_fail(edit state:,code: 71,at: i,detail: 0)
+		let len=gm_v3_length(normal)
+		if gm_abs(len-one)>tolerance: return mg_fail(edit state:,code: 72,at: i,detail: f32_to_bits(len))
+	return 0
+
+fn mg_area(edit state: Slice[u32], j: u32, origin,b,c: GMV3) -> u32:
+	let tiny: f32=1.0e-10
+	let ab=gm_v3_sub(a: b,b: origin)
+	let ac=gm_v3_sub(a: c,b: origin)
+	let area=gm_v3_length(gm_cross(a: ab,b: ac))
+	if not gm_finite(area) or area<=tiny: return mg_fail(edit state:,code: 74,at: j,detail: f32_to_bits(area))
+	return 0
+
+// Missing vertex loans represent invalid indices, in input triangle order.
+@export_abi
+pub fn mg_face(edit state: Slice[u32], a,b,c: Slice[u32]) -> u32:
+	if a.len<3 or b.len<3 or c.len<3: return mg_fail(edit state:,code: 73,at: 0,detail: 0)
+	return mg_area(edit state:,j: 0,origin: mg_load(src: a,at: 0),b: mg_load(src: b,at: 0),c: mg_load(src: c,at: 0))
+
+@export_abi
+pub fn mg_finish(edit state: Slice[u32], v,t: Slice[u32]) -> u32:
+	let n=state[0]
+	let m=state[1]
+	let first=mg_header(edit state:,m: as_u64(m))
+	if first!=0: return first
+	if v.len/7!=n or t.len!=m: return 28
+	let bad=mg_vertices(edit state:,v:)
+	if bad!=0: return bad
+	let count=m/3
+	for j in 0..<count:
+		let a=t[j*3]
+		let b=t[j*3+1]
+		let c=t[j*3+2]
+		if a>=n or b>=n or c>=n: return mg_fail(edit state:,code: 73,at: j,detail: 0)
+		let code=mg_area(edit state:,j:,origin: mg_load(src: v,at: a*7),b: mg_load(src: v,at: b*7),c: mg_load(src: v,at: c*7))
+		if code!=0: return code
+	return 0

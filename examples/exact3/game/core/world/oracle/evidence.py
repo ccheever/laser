@@ -1,4 +1,4 @@
-"""Write the staging receipt at the end of the clean group check."""
+"""Write the World receipt at the end of the clean group check."""
 from pathlib import Path
 import hashlib
 import json
@@ -16,10 +16,278 @@ def lean(name):
     return dict(approved=approved, total=total, residual=total-approved)
 
 
+def integrated(package):
+    log = Path(package + '.log').read_text()
+    results = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;', log)
+    assert results and sum(int(p) for p, _ in results)
+    return dict(passed=sum(int(p) for p, _ in results),
+                ignored=sum(int(i) for _, i in results), failed=0)
+
+
 def digest(name):
     return hashlib.sha256(Path(name).read_bytes()).hexdigest()
 
 
+assert '1 passed; 0 failed' in Path('transform/rust.log').read_text()
+assert '2/2 passed' in Path('transform/tests.log').read_text()
+assert 'Transform replay result 0' in Path('transform/wasm.log').read_text()
+assert digest('transform/transform.bin') == (root/'oracle/transform/transform.sha256').read_text().split()[0]
+transform_rows = Path('transform/transform.bin').stat().st_size // 100
+assert transform_rows == 360
+transform_edits = [line.split()[1] for line in Path('transform/mutations.log').read_text().splitlines()
+                   if line.startswith('rejected ')]
+assert len(set(transform_edits)) == len(transform_edits) == 14
+assert '3 passed; 0 failed' in Path('fallback/rust.log').read_text()
+assert '4/4 passed' in Path('fallback/fallback-tests.log').read_text()
+assert '1/1 passed' in Path('fallback/cost-tests.log').read_text()
+for suite in ('fallback', 'cost'):
+    assert f'{suite} replay result 0' in Path(f'fallback/{suite}-wasm.log').read_text()
+assert digest('fallback/fallback.bin') == (root/'oracle/fallback/fallback.sha256').read_text().split()[0]
+fallback_rows = Path('fallback/fallback.bin').stat().st_size // 216 * 4
+fallback_costs = len(Path('fallback/cost.bin').read_bytes()) // 64
+assert fallback_rows == 16380 and fallback_costs == 3
+fallback_edits = [line.split()[1] for line in Path('fallback/mutations.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(fallback_edits)) == len(fallback_edits) == 16
+assert '1 passed; 0 failed' in Path('transform_guard/rust.log').read_text()
+assert '3/3 passed' in Path('transform_guard/tests.log').read_text()
+assert 'Transform replay result 0' in Path('transform_guard/wasm.log').read_text()
+assert digest('transform_guard/changes.bin') == (root/'oracle/transform_guard/changes.sha256').read_text().split()[0]
+change_rows = Path('transform_guard/changes.bin').stat().st_size // 96
+assert change_rows == 293
+change_edits = [line.split()[1] for line in Path('transform_guard/mutations.log').read_text().splitlines()
+                if line.startswith('rejected ')]
+assert len(set(change_edits)) == len(change_edits) == 14
+callback_events = len(Path('callbacks/callbacks.txt').read_text().splitlines())
+assert callback_events == 189 and '9 passed; 0 failed; 1 ignored' in Path('callbacks/rust.log').read_text()
+assert 'Wasm matched callbacks.bin' in Path('wasm.log').read_text()
+callback_tests = re.search(r'(\d+)/(\d+) passed', Path('callbacks/tests.log').read_text())
+assert callback_tests and callback_tests[1] == callback_tests[2] == '2'
+callback_edits = [line.split()[1] for line in Path('callbacks/mutations.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(callback_edits)) == len(callback_edits) == 17
+hash_actions = json.loads(Path('hash-counts.json').read_text())
+assert hash_actions == {'1': 4, '2': 92, '3': 19, '4': 79}
+assert Path('hash.log').read_text().count('2 passed; 0 failed') == 2
+assert '1 passed; 0 failed' in Path('hash-seed.log').read_text()
+assert 'Wasm matched hash.bin' in Path('wasm.log').read_text()
+assert '3/3 passed' in Path('hash-tests.log').read_text()
+hash_edits = [line.split()[1] for line in Path('hash-mutants.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(hash_edits)) == len(hash_edits) == 16
+capabilities = json.loads(Path('capabilities/counts.json').read_text())
+assert capabilities == dict(searches=102, refused=62, r=150, w=19)
+assert '4 passed; 0 failed' in Path('capabilities/rust.log').read_text()
+assert 'Wasm matched capabilities/capabilities.bin' in Path('wasm.log').read_text()
+assert '2/2 passed' in Path('capabilities/tests.log').read_text()
+capability_edits = [line.split()[1] for line in Path('capabilities/mutations.log').read_text().splitlines()
+                    if line.startswith('rejected ')]
+assert len(set(capability_edits)) == len(capability_edits) == 10
+assert '1 passed; 0 failed' in Path('difference/rust.log').read_text()
+assert '1 passed; 0 failed' in Path('access/difference.log').read_text()
+assert digest('access/differences.txt') == digest('difference/differences.txt')
+assert 'Wasm matched difference/differences.bin' in Path('wasm.log').read_text()
+assert '2/2 passed' in Path('difference/tests.log').read_text()
+diff_count = len(Path('difference/differences.txt').read_text().splitlines())
+assert diff_count == 13
+diff_edits = [line.split()[1] for line in Path('difference/mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(diff_edits)) == len(diff_edits) == 10
+assert '1 passed; 0 failed' in Path('drift/rust.log').read_text()
+assert '2/2 passed' in Path('drift/tests.log').read_text()
+assert 'Drift replay result 0' in Path('drift/wasm.log').read_text()
+assert digest('drift/drift.bin') == (root/'oracle/drift/drift.sha256').read_text().split()[0]
+drift_rows = Path('drift/drift.bin').stat().st_size // 4816 * 150
+assert drift_rows == 1800
+drift_edits = [line.split()[1] for line in Path('drift/mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(drift_edits)) == len(drift_edits) == 14
+entities = json.loads(Path('entities/counts.json').read_text())
+assert entities == dict(begin=6, spawn=27, despawn=11, put=36, save=6, load=6, prune=6, after=6)
+assert '3 passed; 0 failed' in Path('entities/rust.log').read_text()
+assert '3/3 passed' in Path('entities/wide.log').read_text()
+for case in ('full', 'short', 'callbacks'):
+    assert f'Wasm matched {case}' in Path('entities/wide-wasm.log').read_text()
+wide_edits = [line.split()[1] for line in Path('entities/wide-mutants.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(wide_edits)) == len(wide_edits) == 12
+wide_rows = len(Path('entities/ergonomics.txt').read_text().splitlines())
+assert wide_rows == 29
+assert 'Wasm matched entities/entities.bin' in Path('wasm.log').read_text()
+assert '7/7 passed' in Path('entities/tests.log').read_text()
+entity_edits = [line.split()[1] for line in Path('entities/mutations.log').read_text().splitlines()
+                if line.startswith('rejected ')]
+assert len(set(entity_edits)) == len(entity_edits) == 10
+proof = json.loads(Path('proof-counts.json').read_text())
+assert proof == dict(start=14, done=7, mismatch=7, tick=37, open=37, clear_opened=37, load=37,
+                     clear_loaded=37, step_loaded=37, step_opened=37, step_kept=37, kept=37,
+                     loaded=37, opened=37, drop_loaded=37, drop_opened=37)
+assert '4 passed; 0 failed; 1 ignored' in Path('proof.log').read_text()
+assert 'Wasm matched proof.bin' in Path('wasm.log').read_text()
+assert '2/2 passed' in Path('proof-tests.log').read_text()
+proof_edits = [line.split()[1] for line in Path('proof-mutants.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(proof_edits)) == len(proof_edits) == 21
+owned = json.loads(Path('owned/owned-counts.json').read_text())
+assert owned == dict(start=2, end=2, share=4, read=204, alias=85, count=25, put=21, take=21, push=8)
+assert '2 passed; 0 failed' in Path('owned/rust.log').read_text()
+assert 'Wasm matched the owning row trace' in Path('owned/wasm.log').read_text()
+assert '5/5 passed' in Path('owned/tests.log').read_text()
+owned_edits = [line.split()[1] for line in Path('owned/mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(owned_edits)) == len(owned_edits) == 19
+directory = json.loads(Path('directory-counts.json').read_text())
+assert directory == dict(binding=23, lookup=75, paged=9, content=5)
+for part in ('directory.log', 'directory-content.log'):
+    assert '2 passed; 0 failed' in Path(part).read_text()
+assert '1 passed; 0 failed' in Path('directory-seed.log').read_text()
+assert 'Wasm matched directory.bin' in Path('wasm.log').read_text()
+assert '3/3 passed' in Path('directory-tests.log').read_text()
+directory_edits = [line.split()[1] for line in Path('directory-mutants.log').read_text().splitlines()
+                   if line.startswith('rejected ')]
+assert len(set(directory_edits)) == len(directory_edits) == 13
+writes = json.loads(Path('writes-counts.json').read_text())
+assert writes == dict(marked=44, unique=42, repeat=28, replace=27, clone=9, early=1)
+assert '4 passed; 0 failed' in Path('writes.log').read_text()
+assert '1 passed; 0 failed' in Path('writes-seed.log').read_text()
+assert 'Wasm matched writes.bin' in Path('wasm.log').read_text()
+assert '4/4 passed' in Path('writes-tests.log').read_text()
+write_edits = [line.split()[1] for line in Path('writes-mutants.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(write_edits)) == len(write_edits) == 16
+restores = json.loads(Path('restore-counts.json').read_text())
+assert restores == dict(capture=33, restore=35, slots=66, fault=2, replaced=42)
+assert '4 passed; 0 failed' in Path('restore.log').read_text()
+assert '1 passed; 0 failed' in Path('restore.log').read_text()
+assert '1 passed; 0 failed' in Path('restore-seed.log').read_text()
+assert 'Wasm matched restore.bin' in Path('wasm.log').read_text()
+assert '4/4 passed' in Path('restore-tests.log').read_text()
+restore_edits = [line.split()[1] for line in Path('restore-mutants.log').read_text().splitlines()
+                 if line.startswith('rejected ')]
+assert len(set(restore_edits)) == len(restore_edits) == 20
+column_events = len(Path('columns.txt').read_text().splitlines())
+assert column_events == 92 and '5 passed; 0 failed' in Path('columns.log').read_text()
+assert 'Wasm matched columns.bin' in Path('wasm.log').read_text()
+assert '2/2 passed' in Path('columns-tests.log').read_text()
+column_edits = [line.split()[1] for line in Path('columns-mutants.log').read_text().splitlines()
+                if line.startswith('rejected ')]
+assert len(set(column_edits)) == len(column_edits) == 11
+map_events = len(Path('maps/maps.txt').read_text().splitlines())
+assert map_events == 242 and '2 passed; 0 failed' in Path('maps/rust.log').read_text()
+assert 'Wasm matched the map trace' in Path('maps/map-wasm.log').read_text()
+assert '2/2 passed' in Path('maps/map-tests.log').read_text()
+map_edits = [line.split()[1] for line in Path('maps/map-mutations.log').read_text().splitlines()
+             if line.startswith('rejected ')]
+assert len(set(map_edits)) == len(map_edits) == 12
+guard_events = len(Path('guards/holds.txt').read_text().splitlines())
+assert guard_events == 373 and '8 passed; 0 failed' in Path('guards/rust.log').read_text()
+assert 'Wasm matched the guard trace' in Path('guards/wasm.log').read_text()
+guard_tests = re.search(r'(\d+)/(\d+) passed', Path('guards/tests.log').read_text())
+assert guard_tests and guard_tests[1] == guard_tests[2] == '2'
+guard_edits = [line.split()[1] for line in Path('guards/mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(guard_edits)) == len(guard_edits) == 16
+cow = json.loads(Path('cow/counts.json').read_text())
+cow_tests = re.search(r'(\d+)/(\d+) passed', Path('cow/tests.log').read_text())
+assert cow_tests and cow_tests[1] == cow_tests[2] == '14'
+assert cow == dict(worlds=41, snapshots=150, small_worlds=12, small_snapshots=48)
+assert '3 passed; 0 failed' in Path('cow/rust.log').read_text()
+for log in ('native-replay', 'wasm'):
+    assert 'matched the full copy trace' in Path('cow', log+'.log').read_text()
+cow_edits = [line.split()[1] for line in Path('cow/mutations.log').read_text().splitlines()
+             if line.startswith('rejected ')]
+assert len(set(cow_edits)) == len(cow_edits) == 20
+order = json.loads(Path('order/counts.json').read_text())
+assert order == dict(cases=35, visits=81020, ticks=244)
+assert '3 passed; 0 failed' in Path('order/rust.log').read_text()
+assert 'Wasm matched the order trace' in Path('order/wasm.log').read_text()
+assert '2/2 passed' in Path('order/control.log').read_text()
+emissions = Path('emission/observed.txt').read_text().splitlines()
+assert emissions == (root/'oracle/emission/observed.txt').read_text().splitlines()
+counts = emissions.pop().split()
+assert counts[0] == 'counts'
+emission_size = Path('emission/emission.bin').stat().st_size
+assert f'Wasm matched {emission_size} emission trace bytes' in Path('emission/wasm.log').read_text()
+emission_edits = [line.split()[1] for line in Path('emission/mutations.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(emission_edits)) == len(emission_edits) == 14
+message_trace = Path('diagnostics/message.bin')
+message_size = message_trace.stat().st_size
+assert message_trace.read_bytes() == (root/'oracle/diagnostics/message.bin').read_bytes()
+assert f'Wasm matched {message_size} message trace bytes' in Path('diagnostics/wasm.log').read_text()
+scalar_count = int(re.fullmatch(r'Matched (\d+) Unicode scalars', Path('diagnostics/native.log').read_text().strip())[1])
+assert scalar_count == 0x110000 - 0x800
+message_edits = [line.split()[1] for line in Path('diagnostics/mutations.log').read_text().splitlines()
+                 if line.startswith('rejected ')]
+assert len(set(message_edits)) == len(message_edits) == 14
+order_tests = re.search(r'(\d+)/(\d+) passed', Path('order/tests.log').read_text())
+assert order_tests and order_tests[1] == order_tests[2] == '36'
+order_edits = [line.split()[1] for line in Path('order/mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(order_edits)) == len(order_edits) == 18
+assert '4 passed; 0 failed' in Path('interrupt/rust.log').read_text()
+assert '2/2 passed' in Path('interrupt/tests.log').read_text()
+for log in ('native-replay', 'wasm'):
+    assert 'matched watches, skipped events and poison in two layouts' in Path(f'interrupt/{log}.log').read_text()
+interrupt_edits = [line.split()[1] for line in Path('interrupt/mutations.log').read_text().splitlines()
+                   if line.startswith('rejected ')]
+assert len(set(interrupt_edits)) == len(interrupt_edits) == 14
+assert '3 passed; 0 failed' in Path('readers/rust.log').read_text()
+assert '4/4 passed' in Path('readers/tests.log').read_text()
+for log in ('native-replay', 'wasm'):
+    assert 'matched 160 frames and refused both unmarked runs' in Path(f'readers/{log}.log').read_text()
+reader_edits = [line.split()[1] for line in Path('readers/mutations.log').read_text().splitlines()
+                if line.startswith('rejected ')]
+assert len(set(reader_edits)) == len(reader_edits) == 16
+assert '4 passed; 0 failed' in Path('checkpoints/rust.log').read_text()
+assert '3/3 passed' in Path('checkpoints/tests.log').read_text()
+for log in ('native-replay', 'wasm'):
+    assert 'matched 1959 steps and four first divergences' in Path(f'checkpoints/{log}.log').read_text()
+checkpoint_edits = [line.split()[1] for line in Path('checkpoints/mutations.log').read_text().splitlines()
+                    if line.startswith('rejected ')]
+assert len(set(checkpoint_edits)) == len(checkpoint_edits) == 12
+checkpoint_steps = sum(line.startswith('tick ') for path in Path('checkpoints').glob('trace-*-ordinary.txt')
+                       for line in path.read_text().splitlines())
+assert checkpoint_steps == 1959
+saves = list(Path('checkpoints').glob('save-*'))
+save_bytes = sum(p.stat().st_size for p in saves)
+assert len(saves) == 16 and save_bytes == 332591
+for log in ('native', 'wasm'):
+    assert f'matched {len(saves)} saves and {save_bytes} bytes' in Path(f'checkpoints/{log}-save.log').read_text()
+wire_edits = [line.split()[1] for line in Path('checkpoints/wire-mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(wire_edits)) == len(wire_edits) == 12
+reload_hashes = sum(int(p.name.split('-')[1])-int(p.stem.split('-')[3])+1 for p in saves)
+for log in ('native', 'wasm'):
+    assert f'reloaded {len(saves)} saves and matched {reload_hashes} hashes' in Path(f'checkpoints/{log}-load.log').read_text()
+load_edits = [line.split()[1] for line in Path('checkpoints/load-mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(load_edits)) == len(load_edits) == 12
+generated_loads = json.loads(Path('checkpoints/generated.json').read_text())
+assert generated_loads['accepted'] + generated_loads['refused'] >= 1_000_000
+assert min(generated_loads['accepted'], generated_loads['refused']) > 0
+dense = json.loads(Path('dense/counts.json').read_text())
+dense_tests = re.search(r'(\d+)/(\d+) passed', Path('dense/dense-tests.log').read_text())
+assert dense_tests and dense_tests[1] == dense_tests[2] == '16'
+assert dense['native_and_wasm'] == dict(initial=21, ticks=1912, digests=6)
+assert dense['three_arm'] == dict(initial=15, ticks=108, digests=1)
+for log in ('native-replay', 'wasm'):
+    assert 'matched 21 initial worlds, 1912 steps and 6 dense digests' in Path('dense', log+'.log').read_text()
+dense_edits = [line.split()[1] for line in Path('dense/dense-edits.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(dense_edits)) == len(dense_edits) == 27
+lending = json.loads(Path('lending.json').read_text())
+assert len(lending) == 4 and '4 passed; 0 failed' in Path('lending.log').read_text()
+lend_tests = re.search(r'(\d+)/(\d+) passed', Path('lend-tests.log').read_text())
+assert lend_tests and lend_tests[1] == lend_tests[2]
+resources = json.loads(Path('resources.json').read_text())
+assert len(resources) == 5 and '6 passed; 0 failed' in Path('hooks.log').read_text()
+assert '6 passed; 0 failed' in Path('access/resources.log').read_text()
+assert '4 passed; 0 failed' in Path('access/lookup.log').read_text()
+assert digest('access/resources.bin') == digest('resources.bin')
+assert digest('access/capabilities.txt') == digest('capabilities/capabilities.txt')
+res_tests = re.search(r'(\d+)/(\d+) passed', Path('res-tests.log').read_text())
+assert res_tests and res_tests[1] == res_tests[2]
 traces = json.loads(Path('staging.json').read_text())
 loans = json.loads(Path('loans.json').read_text())
 assert len(loans) == 10
@@ -29,37 +297,207 @@ assert len(traces) == 5 and 'seeded' in traces
 assert '5 passed; 0 failed' in Path('fixtures.log').read_text()
 mutations = [line.split()[1] for line in Path('mutations.log').read_text().splitlines()
              if line.startswith('rejected ')]
-assert len(set(mutations)) == len(mutations) >= 43
+res_mutations = [line.split()[1] for line in Path('res-mutants.log').read_text().splitlines()
+                 if line.startswith('rejected ')]
+assert len(set(mutations)) == len(mutations) >= 47
+assert len(set(res_mutations)) == len(res_mutations) >= 42
+lend_mutations = [line.split()[1] for line in Path('lend-mutants.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(lend_mutations)) == len(lend_mutations) >= 12
+mutations += [f'lending_{name}' for name in lend_mutations]
+mutations += [f'resource_{name}' for name in res_mutations]
+mutations += [f'callback_{name}' for name in callback_edits]
+mutations += [f'hash_{name}' for name in hash_edits]
+mutations += [f'capability_{name}' for name in capability_edits]
+mutations += [f'difference_{name}' for name in diff_edits]
+mutations += [f'transform_{name}' for name in transform_edits]
+mutations += [f'fallback_{name}' for name in fallback_edits]
+mutations += [f'change_{name}' for name in change_edits]
+mutations += [f'drift_{name}' for name in drift_edits]
+mutations += [f'wide_{name}' for name in wide_edits]
+mutations += [f'entity_{name}' for name in entity_edits]
+mutations += [f'proof_{name}' for name in proof_edits]
+mutations += [f'owned_{name}' for name in owned_edits]
+mutations += [f'directory_{name}' for name in directory_edits]
+mutations += [f'write_{name}' for name in write_edits]
+mutations += [f'restore_{name}' for name in restore_edits]
+mutations += [f'column_{name}' for name in column_edits]
+mutations += [f'map_{name}' for name in map_edits]
+mutations += [f'guard_{name}' for name in guard_edits]
+mutations += [f'cow_{name}' for name in cow_edits]
+mutations += [f'emission_{name}' for name in emission_edits]
+mutations += [f'message_{name}' for name in message_edits]
+mutations += [f'order_{name}' for name in order_edits]
+mutations += [f'load_{name}' for name in load_edits]
+mutations += [f'wire_{name}' for name in wire_edits]
+mutations += [f'checkpoints_{name}' for name in checkpoint_edits]
+mutations += [f'readers_{name}' for name in reader_edits]
+mutations += [f'interrupt_{name}' for name in interrupt_edits]
+mutations += [f'dense_{name}' for name in dense_edits]
 tests = re.search(r'(\d+)/(\d+) passed', Path('tests.log').read_text())
 assert tests and tests[1] == tests[2]
+# Include the separate order controls. Keep the per-log counts in the
+# receipt so adding a suite cannot silently change the meaning of the sum.
+native_tests = {}
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'order/tests',
+             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
+             'callbacks/tests', 'capabilities/tests', 'difference/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
+             'writes-tests', 'directory-tests'):
+    (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
+    assert passed == total and int(total) > 0, path
+    native_tests[path] = int(total)
+generated_rows = json.loads(Path('generated/counts.json').read_text())
+assert len(generated_rows['counts']) == 5 and min(generated_rows['counts']) > 0
+assert sum(generated_rows['counts']) >= 1_000_000
+assert generated_rows['committed'] >= generated_rows['transforms'] == generated_rows['counts'][0]
+bypasses = json.loads(Path('bypass/refused.json').read_text())
+assert bypasses and all(v for v in bypasses.values())
+assert 'gc_world_emission' in bypasses
+assert 'gc_scratch_text' in bypasses and 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
 evidence = {
     'crate': 'exact-game-core', 'group': 'world', 'entry': './check.sh',
     'compiler_pin': Path('compiler-pin').read_text().strip(),
     'exact3_pin': os.environ.get('EXACT3_PIN', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
     'host': {'system': platform.system(), 'release': platform.release(),
              'machine': platform.machine(), 'rust': Path('rust-version').read_text().strip()},
-    'library_sha256': digest('library.lsrk'),
+    'library_sha256': digest('joined.lsrk'),
     'rungs': {
+        '3': {'files': ['game/core/src/world.rs', 'game/core/tests/boundary.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs',
+                        'game/core/src/resources.rs', 'game/core/src/scratch.rs', 'game/core/tests/scratch.rs',
+                        'game/core/tests/scratch_boundaries.rs'],
+              'scope': 'tick projections, ordered capability search and boundary hooks, typed resource guard admission and release, saved game column lookup before typed staging, listed resource slots, sealed and paged bindings, resource hash source, cache decisions, digest and byte charges, retained identity comparison and presence labels, capture seals, ordered restore writes, first write and detach decisions, stamp publication and delayed release, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof history scheduling, first mismatch, release order and key order',
+              'host': 'typed probes and downcasts, hook bodies, RefCell backing, registered typed storage and row decoders, paged hash callbacks, encoding, cache cells, reference counts, pinning, clone, destruction and store clock, typed payloads, opaque type tokens, callback code, counter sink, unwinding and execution of the requested simulation operations',
+              'adapter_bypasses_refused': bypasses,
+              'public_replays': {'resources': 6, 'capabilities': 4, 'differences': 1},
+              'commands': ['bash ../oracle/adapter/test.sh $out', 'bash oracle/resources/adapter.sh $out',
+                           'cargo test --offline --locked -p exact-game-core',
+                           'cargo test --offline --locked -p exact-game-drift'],
+              'core': integrated('exact-game-core'), 'dependent': integrated('exact-game-drift')},
         '1': {'native64': lean('native64'), 'wasm32': lean('wasm32'),
-              'commands': ['laser verify library.lsrk --lean --target={native64,wasm32} --json',
-                           'laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a',
-                           'laser build library.lsrk --lean --release --target=wasm32 -o library.wasm']},
-        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/src/scratch.rs'],
-              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs'],
+              'commands': ['laser verify joined.lsrk --lean --target={native64,wasm32} --json',
+                           'laser build joined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libjoined.a',
+                           'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
+        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
+              'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling and comparison, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
+              'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
+              'callback_rust': {'passed': 9, 'ignored': 1},
+              'capabilities': capabilities, 'capabilities_vectors_sha256': digest('capabilities/capabilities.bin'),
+              'retained_comparisons': diff_count, 'difference_vectors_sha256': digest('difference/differences.bin'),
+              'transform_operations': transform_rows, 'transform_sha256': digest('transform/transform.bin'),
+              'fallback_rows': fallback_rows, 'fallback_sha256': digest('fallback/fallback.bin'),
+              'fallback_costs': fallback_costs, 'fallback_costs_sha256': digest('fallback/cost.bin'),
+              'guarded_transforms': change_rows, 'changes_sha256': digest('transform_guard/changes.bin'),
+              'drift_bodies': drift_rows, 'drift_sha256': digest('drift/drift.bin'),
+              'map_snapshots': wide_rows, 'map_traces_sha256': digest('entities/ergonomics.txt'),
+              'entities': entities, 'entities_vectors_sha256': digest('entities/entities.bin'),
+              'proof': proof, 'proof_vectors_sha256': digest('proof.bin'),
+              'owned': owned, 'owned_vectors_sha256': digest('owned/owned.bin'),
+              'directory': directory, 'directory_vectors_sha256': digest('directory.bin'),
+              'writes': writes, 'write_vectors_sha256': digest('writes.bin'),
+              'restore': restores, 'restore_vectors_sha256': digest('restore.bin'),
+              'hash_actions': hash_actions, 'hash_vectors_sha256': digest('hash.bin'),
+              'column_events': column_events, 'column_sha256': digest('columns.bin'),
+              'map_events': map_events, 'map_sha256': digest('maps/maps.bin'),
+              'map_mutations_wasm': len(map_edits), 'guard_events': guard_events, 'guard_sha256': digest('guards/guards.bin'),
+              'copy': cow, 'copy_sha256': digest('cow/cow.bin'),
+              'order': order, 'order_vectors_sha256': digest('order/trace.bin'),
+              'dense': dense, 'dense_sha256': digest('dense/dense.txt'),
+              'dense_mutations_wasm': len(dense_edits),
+              'dense_reloads': {'resumed_hashes': reload_hashes, 'files': len(saves),
+                                'mutations_wasm': len(load_edits), 'generated': generated_loads},
+              'dense_saves': {'files': len(saves), 'bytes': save_bytes, 'mutations_wasm': len(wire_edits)},
+              'dense_checkpoints': {'steps': checkpoint_steps, 'mutations_wasm': len(checkpoint_edits),
+                                    'cases': Path('checkpoints/cases.txt').read_text().splitlines()},
+              'dense_readers': {'layouts': [1, 12, 513, 1600], 'three_arm': [1, 12], 'frames': 160,
+                                'rejections': 2, 'sha256': digest('readers/readers.txt'), 'mutations_wasm': len(reader_edits)},
+              'dense_interrupt': {'layouts': [12, 1600], 'three_arm': [12], 'watch_sha256': digest('interrupt/watch.txt'),
+                                  'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
+              'emission_requests': {'operations': len(emissions), 'messages': int(counts[1]),
+                                    'cues': int(counts[2]), 'mutations': len(emission_edits)},
+              'scratch_diagnostics': {'scalars': scalar_count, 'trace_bytes': message_size,
+                                      'mutations': len(message_edits)},
+              'scratch_type_requests': sum(t['events'].get('take', 0) for t in loans.values()),
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
-              'events_per_arm': loan_events + sum(sum(row.values()) for row in traces.values()),
-              'fixture_cases': len(traces)-1, 'seeded_worlds': traces['seeded']['0'],
+              'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
+              'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
+              'events_per_arm': len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
+              'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
-              'native_tests': int(tests[1]), 'mutations_rejected': len(mutations),
+              'native_tests': sum(native_tests.values()), 'native_tests_by_suite': native_tests,
+              'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
-              'commands': ['bash oracle/record.sh $out', 'bash oracle/scratch/record.sh $out',
-                           'python3 oracle/scratch/vectors.py', 'python3 oracle/assemble.py',
+              'commands': ['bash oracle/record.sh $out', 'bash oracle/generated/check.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out', 'bash oracle/readers/check.sh $out', 'bash oracle/checkpoints/check.sh $out',
+                           'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
+                           'laser test callback_tests.lsrk --target=native64',
+                           'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',
+                           'python3 oracle/mutate.py callbacks', 'bash oracle/guards/check.sh $out', 'laser test guard-tests.lsrk --target=native64',
+                           'node oracle/guards/wasm.mjs', 'python3 oracle/guards/mutate.py',
+                           'bash oracle/columns/check.sh $out', 'laser test columns_test.lsrk --target=native64',
+                           'laser build columns_driver.lsrk --lean --release --target=wasm32 -o columns.wasm',
+                           'python3 oracle/mutate.py columns', 'bash oracle/maps/check.sh $out', 'laser test map_tests.lsrk --target=native64',
+                           'laser build map_driver.lsrk --lean --release --target=wasm32 -o maps.wasm',
+                           'node oracle/maps/wasm.mjs', 'python3 oracle/maps/mutate.py',
+                           'bash oracle/capabilities/check.sh $out', 'laser test capabilities_test.lsrk --target=native64',
+                           'laser build capabilities_driver.lsrk --lean --release --target=wasm32 -o capabilities.wasm',
+                           'python3 oracle/mutate.py capabilities', 'bash oracle/difference/check.sh $out',
+                           'laser test difference_tests.lsrk --target=native64',
+                           'laser build difference_driver.lsrk --lean --release --target=wasm32 -o difference.wasm',
+                           'python3 oracle/mutate.py difference',
+                           'bash oracle/entities/check.sh $out', 'laser test entities_test.lsrk --target=native64',
+                           'laser build entities_driver.lsrk --lean --release --target=wasm32 -o entities.wasm',
+                           'python3 oracle/mutate.py entities', 'bash oracle/ergonomics/check.sh $out',
+                           'laser test wide_tests.lsrk --target=native64',
+                           'laser build wide_driver.lsrk --lean --release --target=wasm32 -o wide.wasm',
+                           'node oracle/ergonomics/wasm.mjs', 'python3 oracle/ergonomics/mutate.py',
+                           'bash oracle/proof/check.sh $out', 'laser test proof_test.lsrk --target=native64',
+                           'laser build proof_driver.lsrk --lean --release --target=wasm32 -o proof.wasm',
+                           'python3 oracle/mutate.py proof',
+                           'bash oracle/transform/check.sh $out', 'laser test transform_tests.lsrk --target=native64',
+                           'laser build transform_driver.lsrk --lean --release --target=wasm32 -o transform.wasm',
+                           'node oracle/transform/wasm.mjs', 'python3 oracle/mutate.py transform',
+                           'bash oracle/fallback/check.sh $out', 'laser test fallback_tests.lsrk --target=native64',
+                           'laser test cost_tests.lsrk --target=native64',
+                           'laser build {fallback,cost}_driver.lsrk --lean --release --target=wasm32',
+                           'node oracle/fallback/wasm.mjs {fallback,cost}', 'python3 oracle/fallback/mutate.py',
+                           'bash oracle/transform_guard/check.sh $out', 'laser test changes_tests.lsrk --target=native64',
+                           'laser build changes_driver.lsrk --lean --release --target=wasm32 -o changes.wasm',
+                           'node oracle/transform_guard/wasm.mjs', 'python3 oracle/mutate.py transform_guard',
+                           'bash oracle/drift/check.sh $out', 'laser test drift_test.lsrk --target=native64',
+                           'laser build drift_driver.lsrk --lean --release --target=wasm32 -o drift.wasm',
+                           'node oracle/drift/wasm.mjs', 'python3 oracle/drift/mutate.py',
+                           'bash oracle/owned/check.sh $out', 'laser test owned_test.lsrk --target=native64',
+                           'laser build owned_driver.lsrk --lean --release --target=wasm32 -o owned.wasm',
+                           'node oracle/owned/wasm.mjs', 'python3 oracle/mutate.py owned',
+                           'bash oracle/directory/check.sh $out', 'laser test directory_test.lsrk --target=native64',
+                           'laser build directory_driver.lsrk --lean --release --target=wasm32 -o directory.wasm',
+                           'python3 oracle/mutate.py directory',
+                           'bash oracle/writes/check.sh $out', 'laser test writes_test.lsrk --target=native64',
+                           'laser build writes_driver.lsrk --lean --release --target=wasm32 -o writes.wasm',
+                           'python3 oracle/mutate.py writes',
+                           'bash oracle/restore/check.sh $out', 'laser test restore_test.lsrk --target=native64',
+                           'laser build restore_driver.lsrk --lean --release --target=wasm32 -o restore.wasm',
+                           'python3 oracle/mutate.py restore', 'bash oracle/hash/check.sh $out', 'laser test hash_test.lsrk --target=native64',
+                           'laser build hash_driver.lsrk --lean --release --target=wasm32 -o hash.wasm',
+                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'bash oracle/emission/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
+                           'node oracle/order/wasm.mjs', 'python3 oracle/order/mutate.py',
+                           'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
+                           './native', 'node oracle/cow/wasm.mjs', 'python3 oracle/cow/mutate.py',
+                           'laser test dense_tests.lsrk --target=native64',
+                           './run-dense', 'node oracle/dense/wasm.mjs', 'python3 oracle/dense/mutate.py', 'bash oracle/scratch/record.sh $out',
+                           'python3 oracle/scratch/vectors.py', 'bash oracle/resources/record.sh $out',
+                           'python3 oracle/resources/assemble.py', 'laser test res_tests.lsrk --target=native64',
+                           'python3 oracle/resources/mutate.py', 'bash oracle/lending/record.sh $out',
+                           'python3 oracle/lending/assemble.py', 'laser test lend_tests.lsrk --target=native64',
+                           'python3 oracle/lending/mutate.py', 'python3 oracle/assemble.py',
                            'laser test tests.lsrk --target=native64', 'python3 oracle/mutate.py',
                            'laser build driver.lsrk --lean --release --target=wasm32 -o driver.wasm',
+                           'laser build res_driver.lsrk --lean --release --target=wasm32 -o res_driver.wasm',
+                           'laser build lend_driver.lsrk --lean --release --target=wasm32 -o lend_driver.wasm',
                            'node oracle/wasm.mjs']},
     },
 }

@@ -1,8 +1,13 @@
 # exact-game-render-core in Laser K
 
 This is an experimental port at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Coverage](coverage.csv) identifies the implemented subset. Rows at zero
-remain Rust. The [plan](PLAN.md) assigns publication and release for each
+Use [the inventory](inventory.csv) to locate each file's sole
+coverage table. Schedule uses [coverage.csv](coverage.csv) and all
+other groups use their own directory. The [report](REPORT.md) and
+[blockers](BLOCKERS.md) distinguish integration coverage from K
+ownership. This remains an experiment. Keep shipping Rust.
+
+The [plan](PLAN.md) assigns publication and release for each
 store. The renderer owns session roots, slots, pose generations and GPU
 resources. Each producer store owns its records, payloads, clips and order.
 The frame owns fit storage, commands and report until publication. Producers
@@ -10,7 +15,35 @@ borrow restricted views. A host owns Sim input and executes device commands.
 Private invariants are checked on admission to the owning table. No borrowed
 slice may outlive the call. A rejected edit leaves the previous root live.
 
-## Implemented slice
+## Ownership by group
+
+| Group | Sources fully in K | Sources partially in K | Test files in scope |
+|---|---:|---:|---:|
+| [schedule](coverage.csv) | 2 | 0 | 2 |
+| [values](values/coverage.csv) | 2 | 2 | 4 |
+| [keys](keys/coverage.csv) | 1 | 4 | 5 |
+| [storage](storage/coverage.csv) | 1 | 2 | 6 |
+| [spatial](spatial/coverage.csv) | 2 | 2 | 6 |
+| [assets](assets/coverage.csv) | 1 | 2 | 3 |
+| [records](records/coverage.csv) | 0 | 4 | 6 |
+| [producer](producer/coverage.csv) | 0 | 6 | 6 |
+| [device](device/coverage.csv) | 0 | 7 | 6 |
+| [arrival](arrival/coverage.csv) | 0 | 1 | 6 |
+| [sync](sync/coverage.csv) | 0 | 4 | 8 |
+| [passes](passes/coverage.csv) | 1 | 4 | 4 |
+| [frame](frame/coverage.csv) | 0 | 5 | 13 |
+
+The counts are by file. For each partial row, read the notes for
+the remaining host state and algorithms. The table below under
+Public interface contract describes the design. The exported K
+entry points actually in this build are the functions marked
+@export_abi in the files listed by each sources.order. Each group
+README describes the boundary exercised in its oracle.
+
+The [values group](values/README.md) builds views and projections.
+K also compares Place poses, checks fault membership and writes typed
+receipt bytes. Its README lists the remaining host work and test sizes.
+NaN output compares by class. Signed zeros and all other values are exact.
 
 The lead owns [schedule](schedule/). K constructs passes, edits raw
 colour words and borrowed ids, selects cameras and targets, validates
@@ -45,46 +78,100 @@ external Rust callers constructing their own constants cannot use them
 in constant expressions. The phases overlay lends storage and groups
 each fitted pass's builder calls into rc_fitted_pass. Rust still orders
 the passes, decides which tiles clear, and handles frame and target
-lifetimes. All other source rows remain Rust. Passing a surrounding
-suite gives no coverage credit to those rows.
+lifetimes.
+
+The lead also owns [storage](storage/README.md). K owns mirror growth
+requests, fill, edits, dirty interval merging, replay, upload and retry.
+The caller supplies backing buffers, transports callbacks and releases
+the backing at drop. The current slice limit is u32::MAX bytes. The
+order cursor asks Rust for individual immutable keys and directory
+bounds. K chooses every probe and returns physical spans and prefixes.
+K also chooses chunk ids, compares owner keys and plans edits, splits,
+joins and rekeys. The Rust adapter moves opaque owners and borrows
+adjacent entries selected by K. K updates sparse pose pages, converts isolated holes
+to runs and manages first-fit allocation in a borrowed word array.
+K also selects both generation destinations, reads pending endpoints
+and sequences settlement. K owns page lookup, held ranges and scoped owner
+buckets using the unchanged game-data AVL. Rust still provides
+physical owner vectors and callback transport. K routes pose reads and writes. Passing
+a surrounding suite gives no coverage credit to those implementations.
 
 ## Verification
 
 Run from this directory. In a lane, source lane-env.sh first. Elsewhere
-set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR, plus
+set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN and LASER_PIN, plus
 RUST_TREE pointing to the Exact3 root for checks involving Rust. Use
 the pins in [evidence.json](evidence.json), the game's Rust toolchain
-with cached dependencies, Python 3, Node, Bun 1.4.5 and LLVM ar. The
+with cached dependencies, Python 3, Node and Bun 1.4.5. The
 script prints the scratch directory containing logs and generated
-bindings. Cargo runs locked and offline.
+bindings. Cargo runs locked and offline. In a coordinator environment
+EXACT3_BASE supplies the default Rust tree. The probes check 98 record
+copies and 196 short loans on each of the native and Wasm ABIs.
+The [Wasm run](oracle/record-loans.json) checks all 484 field values,
+destination guards and unchanged storage on refusal. A host without a
+usable adapter records the named readbacks as skipped with zero replay
+credit. The committed native run required actual device output.
+
+Signed zeros, finite values and copied payloads are compared bitwise.
+A NaN produced by floating arithmetic would be compared by class. No
+current arithmetic output vector is NaN. A signaling NaN in the codec
+and the raw matrices is a byte-preservation test.
 
 | Command | Work |
 |---|---|
 | `./check.sh build` | Independent native modules with shared imports, joined release library and Wasm, no Rust tree needed |
-| `./check.sh` | Regenerate Rust answers, compare committed vectors, verify, replay, seed mutations and run the adapter suites. Write evidence.json on success |
+| `./check.sh` | Check all 98 native imports, build the production join, run every landed group check, replay the schedule vectors, seed mutations and run the joined adapter suites. Write evidence.json on success |
 | `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
-| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames |
+| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames, then mirror and list samples |
 
-The public oracle links the stock crate. The private oracle compiles
-the two unchanged source modules with a minimal Pass and PipelineId
-carrier and a refusal sink. It extracts fixture constants from
-lit_scheduled.rs. The integrated test uses the actual surrounding
-types and checks all four unmodified cases in that file. The other
-test rows belong to their groups. See [research](research.md) for
-the performance gaps, scope of the measurements and proposal.
+The public oracle links the stock crate. Private oracles use
+source excerpts from the pin with small carriers for the inputs.
+The combined check builds the Rust overlay in a new Cargo target.
+It checks the Rust test bytes, runs render-core and exact-game-2d,
+and runs the selected post test. It separately runs the ignored
+baked probe, counted fixtures, shelf laws and frame measurements.
+A trace then records successful calls in unmodified test binaries.
+Fresh processes return early at individual entries and must fail.
+See [the required entry witnesses](oracle/adapter/required.tsv).
+The combined evidence records group cases and the archive identity.
+The [binding probe](oracle/adapter/direct.rs) checks entries without
+an original positive witness and the constant constructor. It runs
+once for the answers and once per suppressed call. These checks
+are counted separately from the original suites.
 
-| Scaffolding excluded from coverage | Physical lines |
-|---|---:|
-| Rust oracle, reference.rs, private.rs and depth.rs | 513 |
-| K replay, excluding generated data | 228 |
-| Runtime Rust adapters | 400 |
-| Python overlay | 126 |
-| Four Rust benchmarks | 412 |
-| Shell, Python driver, profiling script and Wasm runner | 344 |
+Use `python3 oracle/audit.py` from this directory to check the
+committed ledgers, evidence, per-site mutation counts and survivor
+explanations. The root run executes directed faults. The recorded
+kmutate samples are separate. For additional packet comparisons
+run `python3 oracle/adapter/readbacks.py "$WORK"` with WORK set to
+the printed scratch directory. This requires a usable GPU and
+compares four counted packets and two particle packets against Rust.
 
-The 303 implementation lines and frozen 699-line schema are separate
-from these counts. Raw vectors, samples, provider copies and generated
-bindings earn no ported lines.
+## Scaffolding
+
+Physical lines below count the handwritten harnesses, adapters,
+tests, scripts and benchmarks. The adapter column includes Rust
+adapter files and Python overlay generators containing Rust code.
+Root includes schedule and the common drivers. Data files, provider
+copies and generated build outputs earn no ownership credit.
+
+| Group | Rust oracle and bench | Adapter | K replay | Other drivers |
+|---|---:|---:|---:|---:|
+| root | 935 | 1,102 | 247 | 1,263 |
+| values | 234 | 189 | 213 | 10 |
+| keys | 340 | 158 | 197 | 57 |
+| storage | 470 | 1,293 | 1,065 | 468 |
+| spatial | 476 | 206 | 86 | 11 |
+| assets | 417 | 197 | 143 | 96 |
+| records | 225 | 257 | 182 | 50 |
+| producer | 313 | 148 | 123 | 94 |
+| device | 282 | 138 | 148 | 99 |
+| arrival | 138 | 55 | 51 | 46 |
+| sync | 159 | 93 | 88 | 57 |
+| passes | 232 | 154 | 102 | 56 |
+| frame | 201 | 139 | 93 | 53 |
+| Total | 4,422 | 4,129 | 2,738 | 2,360 |
 
 ## Public interface contract
 
@@ -104,7 +191,7 @@ order from zero unless specified by the schema.
 | `refusal` | `rc_refusal` | values / refusal.rs |
 | `BoundId` | `RcBoundId` | spatial / spatial.rs |
 | `Adding` | `RcAdding` | producer / adding.rs |
-| `RetainedDraw` | `RcRetainedDraw` | sync / arrival.rs |
+| `RetainedDraw` | `RcRetainedDraw` | arrival / arrival.rs |
 | `ClipId` | `RcClipId` | records / clip.rs |
 | `MAX_CLIPS` | `RC_MAX_CLIPS` | records / clip.rs |
 | `Fitted` | `RcFitted` | schedule / depth_fit.rs |
@@ -252,11 +339,11 @@ order from zero unless specified by the schema.
 | `Pipeline::new` | `rc_pipeline_new` | producer / producer.rs |
 | `Pipeline::procedural` | `rc_pipeline_procedural` | producer / producer.rs |
 | `Pipeline::samples` | `rc_pipeline_samples` | producer / producer.rs |
-| `Place::CLASS` | `rc_place_CLASS` | values / looks.rs |
-| `Place::ID` | `rc_place_ID` | values / looks.rs |
-| `Place::INDEX` | `rc_place_INDEX` | values / looks.rs |
-| `Place::LIST` | `rc_place_LIST` | values / looks.rs |
-| `Place::LISTED` | `rc_place_LISTED` | values / looks.rs |
+| `Place::CLASS` | `rc_place_class` | values / looks.rs |
+| `Place::ID` | `rc_place_id` | values / looks.rs |
+| `Place::INDEX` | `rc_place_index` | values / looks.rs |
+| `Place::LIST` | `rc_place_list` | values / looks.rs |
+| `Place::LISTED` | `host type witness` | values / looks.rs |
 | `Placed::layer` | `rc_placed_layer` | frame / report.rs |
 | `Placed::new` | `rc_placed_new` | frame / report.rs |
 | `Placed::tint` | `rc_placed_tint` | frame / report.rs |
@@ -282,11 +369,11 @@ order from zero unless specified by the schema.
 | `Records::alloc_clip` | `rc_records_alloc_clip` | records / clip.rs |
 | `Records::bound` | `rc_records_bound` | spatial / spatial.rs |
 | `Records::bound_part` | `rc_records_bound_part` | spatial / spatial.rs |
-| `Records::cancel_wait` | `rc_records_cancel_wait` | sync / arrival.rs |
+| `Records::cancel_wait` | `rc_records_cancel_wait` | arrival / arrival.rs |
 | `Records::free_clip` | `rc_records_free_clip` | records / clip.rs |
 | `Records::free_payload` | `rc_records_free_payload` | producer / producer/sync.rs |
 | `Records::free_poses` | `rc_records_free_poses` | producer / producer/sync.rs |
-| `Records::inspect_picture_records` | `rc_records_inspect_picture_records` | sync / arrival.rs |
+| `Records::inspect_picture_records` | `rc_records_inspect_picture_records` | arrival / arrival.rs |
 | `Records::payload` | `rc_records_payload` | producer / producer/sync.rs |
 | `Records::payload_at` | `rc_records_payload_at` | producer / producer/sync.rs |
 | `Records::payloads` | `rc_records_payloads` | producer / producer/sync.rs |
@@ -301,7 +388,7 @@ order from zero unless specified by the schema.
 | `Records::update_payload` | `rc_records_update_payload` | producer / producer/sync.rs |
 | `Records::vertices` | `rc_records_vertices` | producer / producer/sync.rs |
 | `Records::view` | `rc_records_view` | producer / producer/sync.rs |
-| `Records::wait_for_ready` | `rc_records_wait_for_ready` | sync / arrival.rs |
+| `Records::wait_for_ready` | `rc_records_wait_for_ready` | arrival / arrival.rs |
 | `Registrar::array` | `rc_registrar_array` | producer / producer/registrar.rs |
 | `Registrar::back_to_front` | `rc_registrar_back_to_front` | producer / producer/registrar.rs |
 | `Registrar::bound` | `rc_registrar_bound` | spatial / spatial.rs |
@@ -313,7 +400,7 @@ order from zero unless specified by the schema.
 | `Registrar::displayed_tick` | `rc_registrar_displayed_tick` | producer / time.rs |
 | `Registrar::frame_buffer` | `rc_registrar_frame_buffer` | device / buffers.rs |
 | `Registrar::geometry` | `rc_registrar_geometry` | producer / producer/registrar.rs |
-| `Registrar::geometry_capacity` | `rc_registrar_geometry_capacity` | sync / arrival.rs |
+| `Registrar::geometry_capacity` | `rc_registrar_geometry_capacity` | arrival / arrival.rs |
 | `Registrar::lit` | `rc_registrar_lit` | producer / producer/registrar.rs |
 | `Registrar::look` | `rc_registrar_look` | producer / producer/registrar.rs |
 | `Registrar::mip_array` | `rc_registrar_mip_array` | producer / producer/registrar.rs |
@@ -323,8 +410,8 @@ order from zero unless specified by the schema.
 | `Registrar::named_look` | `rc_registrar_named_look` | producer / producer/registrar.rs |
 | `Registrar::passes` | `rc_registrar_passes` | producer / producer/registrar.rs |
 | `Registrar::payload` | `rc_registrar_payload` | producer / producer/registrar.rs |
-| `Registrar::payload_record` | `rc_registrar_payload_record` | sync / arrival.rs |
-| `Registrar::pending_pictures` | `rc_registrar_pending_pictures` | sync / arrival.rs |
+| `Registrar::payload_record` | `rc_registrar_payload_record` | arrival / arrival.rs |
+| `Registrar::pending_pictures` | `rc_registrar_pending_pictures` | arrival / arrival.rs |
 | `Registrar::pipeline` | `rc_registrar_pipeline` | producer / producer/registrar.rs |
 | `Registrar::pipeline_for` | `rc_registrar_pipeline_for` | producer / producer/registrar.rs |
 | `Registrar::pixel_view` | `rc_registrar_pixel_view` | producer / producer/registrar.rs |
@@ -347,7 +434,7 @@ order from zero unless specified by the schema.
 | `Renderer::add` | `rc_renderer_add` | sync / renderer.rs |
 | `Renderer::advance` | `rc_renderer_advance` | sync / renderer/sync.rs |
 | `Renderer::advance_around` | `rc_renderer_advance_around` | sync / renderer/sync.rs |
-| `Renderer::asset_ready` | `rc_renderer_asset_ready` | sync / arrival.rs |
+| `Renderer::asset_ready` | `rc_renderer_asset_ready` | arrival / arrival.rs |
 | `Renderer::blended_work` | `rc_renderer_blended_work` | sync / renderer.rs |
 | `Renderer::capabilities` | `rc_renderer_capabilities` | sync / renderer.rs |
 | `Renderer::check_view_pixels` | `rc_renderer_check_view_pixels` | passes / pixel.rs |
@@ -374,8 +461,8 @@ order from zero unless specified by the schema.
 | `Renderer::msaa_visits` | `rc_renderer_msaa_visits` | device / gpu/msaa.rs |
 | `Renderer::new` | `rc_renderer_new` | sync / renderer.rs |
 | `Renderer::pass_target_view` | `rc_renderer_pass_target_view` | passes / phases.rs |
-| `Renderer::pending_buffers` | `rc_renderer_pending_buffers` | sync / arrival.rs |
-| `Renderer::pending_scopes` | `rc_renderer_pending_scopes` | sync / arrival.rs |
+| `Renderer::pending_buffers` | `rc_renderer_pending_buffers` | arrival / arrival.rs |
+| `Renderer::pending_scopes` | `rc_renderer_pending_scopes` | arrival / arrival.rs |
 | `Renderer::pipeline_hints` | `rc_renderer_pipeline_hints` | device / gpu/pipelines.rs |
 | `Renderer::pixel_view` | `rc_renderer_pixel_view` | passes / pixel.rs |
 | `Renderer::pixel_view_comparisons` | `rc_renderer_pixel_view_comparisons` | passes / pixel.rs |
@@ -393,7 +480,7 @@ order from zero unless specified by the schema.
 | `Renderer::retire_view_target` | `rc_renderer_retire_view_target` | frame / frame/report.rs |
 | `Renderer::seed_named_target_lookup` | `rc_renderer_seed_named_target_lookup` | device / gpu/named.rs |
 | `Renderer::seed_sampling_group_lookup` | `rc_renderer_seed_sampling_group_lookup` | device / gpu/named.rs |
-| `Renderer::seed_wait_snapshot` | `rc_renderer_seed_wait_snapshot` | sync / arrival.rs |
+| `Renderer::seed_wait_snapshot` | `rc_renderer_seed_wait_snapshot` | arrival / arrival.rs |
 | `Renderer::selections` | `rc_renderer_selections` | sync / renderer.rs |
 | `Renderer::set_bounds` | `rc_renderer_set_bounds` | spatial / spatial.rs |
 | `Renderer::set_target_format` | `rc_renderer_set_target_format` | sync / renderer.rs |
@@ -414,11 +501,11 @@ order from zero unless specified by the schema.
 | `Renderer::view_epoch` | `rc_renderer_view_epoch` | sync / renderer/world.rs |
 | `Renderer::view_matrix` | `rc_renderer_view_matrix` | passes / phases.rs |
 | `Renderer::wants_frame` | `rc_renderer_wants_frame` | frame / frame/report.rs |
-| `Renderer::write_indices` | `rc_renderer_write_indices` | sync / arrival.rs |
+| `Renderer::write_indices` | `rc_renderer_write_indices` | arrival / arrival.rs |
 | `Renderer::write_layer` | `rc_renderer_write_layer` | assets / layers.rs |
 | `Renderer::write_layer_mip` | `rc_renderer_write_layer_mip` | assets / layers.rs |
-| `Renderer::write_payload` | `rc_renderer_write_payload` | sync / arrival.rs |
-| `Renderer::write_vertices` | `rc_renderer_write_vertices` | sync / arrival.rs |
+| `Renderer::write_payload` | `rc_renderer_write_payload` | arrival / arrival.rs |
+| `Renderer::write_vertices` | `rc_renderer_write_vertices` | arrival / arrival.rs |
 | `Renderer::writing` | `rc_renderer_writing` | assets / layers.rs |
 | `Reported::capacity` | `rc_reported_capacity` | frame / report.rs |
 | `Reported::each` | `rc_reported_each` | frame / report.rs |
@@ -466,16 +553,16 @@ order from zero unless specified by the schema.
 | `TableBuilder::insert` | `rc_table_builder_insert` | keys / keys.rs |
 | `TableBuilder::merge` | `rc_table_builder_merge` | keys / keys.rs |
 | `TableBuilder::table` | `rc_table_builder_table` | keys / keys.rs |
-| `ViewMath::camera_translation` | `rc_view_math_camera_translation` | values / view.rs |
-| `ViewMath::matrix` | `rc_view_math_matrix` | values / view.rs |
-| `ViewMath::of` | `rc_view_math_of` | values / view.rs |
-| `ViewMath::phase` | `rc_view_math_phase` | values / view.rs |
-| `ViewMath::project` | `rc_view_math_project` | values / view.rs |
-| `ViewMath::project_2d` | `rc_view_math_project_2d` | values / view.rs |
-| `ViewMath::project_2d_pair` | `rc_view_math_project_2d_pair` | values / view.rs |
-| `ViewMath::size` | `rc_view_math_size` | values / view.rs |
-| `ViewMath::snapping` | `rc_view_math_snapping` | values / view.rs |
-| `ViewMath::viewport` | `rc_view_math_viewport` | values / view.rs |
+| `ViewMath::camera_translation` | `rc_view_build words 22..25` | values / view.rs |
+| `ViewMath::matrix` | `rc_view_build words 0..16` | values / view.rs |
+| `ViewMath::of` | `rc_view_build` | values / view.rs |
+| `ViewMath::phase` | `RcViewMath.phase` | values / view.rs |
+| `ViewMath::project` | `rc_view_project` | values / view.rs |
+| `ViewMath::project_2d` | `rc_view_project` | values / view.rs |
+| `ViewMath::project_2d_pair` | `rc_view_project` | values / view.rs |
+| `ViewMath::size` | `RcViewMath.width / height` | values / view.rs |
+| `ViewMath::snapping` | `rc_view_build word 25` | values / view.rs |
+| `ViewMath::viewport` | `rc_view_build words 16..20` | values / view.rs |
 | `Registrar::shader_baked` | `rc_registrar_shader_baked` | keys / baked.rs |
 
 ### Fields and alternatives
@@ -661,3 +748,58 @@ The complete payload layouts are in types.lsrk.
 | `SnippetField` | `name, blend` | name, blend |
 | `StepPipeline` | `color_only, filter_binding` | color_only, filter_binding |
 | `Totals` | `records, draws, passes, bytes_uploaded` | records, draws, passes, bytes_uploaded |
+
+## Mutation audit
+
+Use the latest successful combined check's scratch folder to replay
+the fault sample. Set WORK to the printed build directory, or for
+storage use the directory printed at the start of WORK/storage.log.
+From the crate directory, pass one implementation file to kmutate.
+For example, the schedule probe uses the following command with the
+absolute WORK directory inherited by child processes.
+
+```sh
+kmutate schedule/projection.lsrk --root . --jobs 1 --run 'python3 oracle/mutate.py schedule "$WORK"'
+```
+
+For other groups pass the group name as the first argument. WORK
+is the first scratch directory from the corresponding group log.
+Keep the same seed and 40 changes per file for comparison. The
+ordinary combined check independently runs the directed mutations
+with the replay backend selected by each oracle. See [the survivor log](mutation-survivors.tsv)
+for every passing change and its equivalent behavior.
+
+## Shader keys
+
+See the [keys ledger](keys/coverage.csv) and [interface notes](keys/README.md).
+The original native tests and the delivery object and golden-selection
+probe use separate K joins. Shipping Rust remains the default.
+
+## Full frame measurement
+
+The bench mode also runs the release fault gate experiment in
+[delivery.py](oracle/schedule/delivery.py) and restores the benchmark
+overlay afterward. It builds a separate Rust query control and checks
+all 128 single-bit inputs, 130 tag values and both switch settings.
+See [the study](research.md#full-frame-timing-and-gate-experiment) for
+the measured scope, raw samples and decision. The experiment never
+changes a renderer used in correctness testing.
+
+For the model-limit negative control run
+`python3 oracle/adapter/model_mutation.py "$WORK"` after a root
+check. The script builds a fresh scratch copy missing only the fault
+switch in the joined K guard. It requires the seeded case to fail
+at its catch_unwind assertion and the positive case to pass with
+device output. The vendor source stays unchanged.
+
+## Early returns
+
+The integrated suite trace and [direct probes](oracle/adapter/direct.rs)
+are separate. The former requires a failing positive test after
+suppressing the successful K call. The latter covers binding entries
+that the traced programs did not reach, including the default constant.
+It uses the same K archive and generated binding with checked-in Rust
+vectors for capabilities, layer bounds, lighting receipts and shader
+origins. It also checks the membership and tile boundaries. After
+the unmodified probe succeeds, each suppressed call must fail in its
+own process. These probes add no original Rust test cases.

@@ -1,6 +1,6 @@
 use crate::{k, schema::SCHEMA, source::error};
 use exact_collection::Engine;
-use exact_collection_api::{decode_structure, encode, Demand, Receipt, Refusal};
+use exact_collection_api::{decode_structure, Demand, Wire};
 use exact_store_api::Store;
 
 #[derive(Default)]
@@ -8,10 +8,12 @@ pub struct ViewPort([u64; 2]);
 type Answer = Result<Option<Vec<u8>>, &'static str>;
 impl ViewPort {
     pub fn lease(&self) -> u64 {
-        self.0[1]
+        k::ch_lease(&self.0).unwrap()
     }
     pub fn take(&mut self, engine: &mut Engine<'_, impl Store>) -> Answer {
-        self.read(engine, 0, 15, &[])
+        let mut h = vec![0; 8];
+        let cmd = k::ch_take(&self.0, &mut h).unwrap();
+        self.execute(engine, 0, 15, &[], cmd, h)
     }
     pub fn read(
         &mut self,
@@ -28,6 +30,17 @@ impl ViewPort {
             }
             h.resize(h.len() * 2, 0);
         };
+        self.execute(engine, grant, op, b, cmd, h)
+    }
+    fn execute(
+        &mut self,
+        engine: &mut Engine<'_, impl Store>,
+        grant: u64,
+        op: u8,
+        b: &[u8],
+        cmd: u32,
+        mut h: Vec<u64>,
+    ) -> Answer {
         let id = h[5];
         let result = match cmd {
             7 => engine
@@ -43,22 +56,31 @@ impl ViewPort {
             23 => return Ok(None),
             _ => return Err(error(cmd)),
         };
-        let (tag, lease) = match &result {
-            Ok(Some(Receipt { lease, .. })) => (1, *lease),
-            Ok(None) => (0, 0),
-            Err(Refusal::OversizeDemand(_)) => (2, 0),
-            Err(_) => (3, 0),
+        let mut body = Vec::new();
+        let kind = match result {
+            Ok(None) => 0,
+            Ok(Some(receipt)) => {
+                receipt.write(&mut body).unwrap();
+                1
+            }
+            Err(refusal) => {
+                refusal.write(&mut body).unwrap();
+                2
+            }
         };
-        match k::ch_packet(&mut self.0, cmd, tag, id, lease).unwrap() {
-            23 => Ok(None),
-            7 => encode(&SCHEMA, &result.unwrap_err())
-                .map(Some)
-                .map_err(|_| "encode the view size refusal"),
-            8 => encode(&SCHEMA, &result.unwrap().unwrap())
-                .map(Some)
-                .map_err(|_| "encode the view receipt"),
-            48 => Err(result.unwrap_err().remedy()),
-            _ => unreachable!(),
+        let mut dst = vec![0; body.len() + 2];
+        h.resize(512 + body.len(), 0);
+        loop {
+            let r = k::ch_view_finish(&mut self.0, cmd, id, kind, &body, &mut dst, &mut h).unwrap();
+            match r as u32 {
+                0 => {
+                    dst.truncate((r >> 32) as usize);
+                    return Ok(Some(dst));
+                }
+                13 => h.resize(h.len() * 2, 0),
+                23 => return Ok(None),
+                code => return Err(error(code)),
+            }
         }
     }
 }

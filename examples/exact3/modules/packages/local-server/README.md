@@ -1,0 +1,142 @@
+# Local server in Laser K
+
+Experimental, partial port of exact-pkg-local-server. The K kernels run
+inside both the original local-server suite and its auth-session dependent.
+[Coverage](coverage.csv) limits each claim to the listed behavior.
+The FFI and wake files meet the host-request rule. Three source files
+remain partial. Keep shipping Rust.
+
+K chooses admission, timing and retry policy, request interpretation,
+nonce consumption, refusal, queue and slot updates, teardown and wire
+bytes. The adapter keeps the Rust ABI and serde types, maps status values
+to public errors, lends physical storage, holds the live door and
+foreign payloads, and performs OS and thread operations. See
+[research.md](research.md) for remaining ownership and misses.
+
+## Interface and ownership
+
+K names below omit the ls_ prefix. The caller lends initialized storage
+and retains foreign objects in slots chosen by K. Each outstanding operation
+belongs to one session or connection. A driver performs a requested effect
+once and resumes that operation with the result. A trap discards unpublished
+output with unknown cost. A reported failure has explicit cleanup steps.
+
+| Public Rust API | K entry or value | Owner |
+|---|---|---|
+| PACKAGE_ID, schema | LS_DESCRIPTOR, schema | K immutable module and target declarations, caller receives ModuleSchema |
+| LocalServerError (NonLoopbackRefused, InvalidPipeName, InvalidSocketPath, Destroyed, InvalidArgument, Io) | status tags in path, read, head, unix and ffi | K selects refusal, caller supplies OS detail and offending input |
+| LoopbackHost (Ipv4, Ipv6, Localhost), parse, from_code, ip, validate_loopback_ip | host, family | K recognizes exact literals and maps codes to address family |
+| loopback_origin, validate_windows_pipe_name, websocket_accept_key | origin, pipe, websocket | K writes origins and handshake, validates pipe names |
+| LoopbackHttpRequest (method, target, headers) | head, header ranges | K parses and normalizes, caller receives owned fields |
+| LocalServerSession (Default), bind_loopback, bind_loopback_at, listener_addr, active_listener_count | session, lookup | K allocates listener ids and address slots, OS owns socket |
+| serve_one_http, serve_one_http_with_timeout | accept, read, head, serve, response | K owns retries, deadlines, validation, one-shot responder request, field order and wire bytes |
+| bind_unix_socket, accept_one_unix_line | unix, line | K orders staging, modes, rename, cleanup and read/reply |
+| close_listener, destroy | session, close | K releases published slots and requests unlink |
+| LocalServerReducer, L1Reducer::initial_state, step | initial, reduce | K owns simulated port, id, listener patch and reply, doubles carry state |
+| callback::MAX_HTTP_REQUEST_BYTES, CONNECTION_DEADLINE, MAX_REDIRECT_URI_BYTES | limits | K read, response and redirect budgets |
+| callback::OAuthCallbackHit (path, code, state, error, params), DuplicateQueryKey, parse_query_params | query, evaluate, capture | K decodes, detects duplicates, compares nonce and selects fields |
+| callback::validate_redirect, validate_callback_path, host_is_loopback | path, authority, callback_text | K checks syntax and byte limits before admission |
+| callback::ReadHeadError (TooLarge, Malformed, TimedOut, Shutdown), read_request_head | read | K tracks head and decides retry, timeout, cancellation |
+| callback::LoopbackOAuthServer::bind, local_addr, redirect_uri, await_callback, accept_wakeups, shutdown, Drop | bind, worker, origin, redirect, stop | K owns capture and teardown sequence, host lends thread, atomics, channel, clock and stream |
+| server reexports LoopbackOAuthServer, OAuthCallbackHit and three callback constants | same as callback | same owners |
+| server::HostReply (Done, Pending), LocalServerNativeHost (Default), new_real, is_destroyed, active_listener_count, queued_call_count | native, lookup | K owns host flags, id tables and publication, door owns leases |
+| bind_loopback, close_listener, bind_oauth_callback, await_oauth_callback | preflight, packet, operation, field, admit, execute, closed, await | K orders validation, admission, delivery and rollback |
+| take_resumed, resume, destroy, run_canonical_scenario | table, resume, destroy, scenario | K consumes woken ids in FIFO order and tears down sessions before door |
+| ffi::ExactLocalServerStatus (Ok, NullHandle, NonLoopbackHost, BindFailed, UnknownListener, NullRecord), ExactListenerRecord (listener_id, port, family), ExactLocalServerHandle | ffi, guard, publish, family, session | K validates, selects poison recovery and publishes the record, ABI owns pointer and mutex |
+| exact_local_server_session_create, exact_local_server_bind_loopback, exact_local_server_close_listener, exact_local_server_session_destroy | ffi, session | K selects effects, host handles raw pointers and nulls slot |
+| Java_exact_modules_exact_1local_1server_JniLocalServerBridge_ nativeCreateSession, nativeBindLoopback, nativeListenerPort, nativeCloseListener, nativeDestroySession | ffi, id_ok, jni | K checks signed ids and host and port narrowing and selects returns, JNI transports primitives |
+| wake::Ready (Listener, Woken), Endpoint, WakeSender, WakeReceiver, pair, tcp_pair | backend, pair, peer, poll, unavailable | K selects the backend, rejects foreign peers and orders setup, host holds descriptors |
+| wake::HalfClose::shutdown_write, WakeSender::wake, half_close, WakeReceiver::wait | signal, wake_arg, poll | K requests write then shutdown even after failure, host performs poll and shutdown |
+
+## Boundary and files
+
+The session and native host have separate two-word state blocks for
+destruction and the last id. A slot table holds a count and u64 ids, with
+opaque Rust values in the same order. The worker has its own phase and
+capture bit. A successful callback send consumes the nonce even if the
+response write subsequently fails. Shutdown interrupts a published stream
+and uses an already-open wake descriptor before join.
+
+Each queued operation uses six u64 words and a disjoint byte slice.
+The words are tag, port, listener id, end of host, end of path and end of
+nonce. K copies only the payload allowed for the tag. The field stream
+specifies the key and source of each typed door argument or reply.
+Only the holder of the live door can perform its admission and delivery
+calls. Rust still constructs its BTreeMap, Json and DoorError values.
+
+For general HTTP the two-word responder state holds the phase and next
+header index. A parse failure never calls the responder. Success produces
+a single callback request followed by status, zero or more headers, the
+final framing and a write. Failure disallows a repeat callback.
+OAuth uses a separate read, evaluate, send and reply sequence.
+
+The Rust driver adapts valid strings to UTF-8 slices. Untrusted socket
+bytes go through K UTF-8 checks. Offsets, slice lengths and table indices
+must fit u32. The ABI requires disjoint initialized buffers sized as in
+the adapter. A query needs one byte of temporary storage per input byte,
+three output bytes per input byte and three u32s per possible pair.
+General HTTP uses one byte per input byte and three words per header.
+These functions are internal kernels with caller capacity requirements.
+
+Build order is the doubles admission predicate, base 006 radix, ASCII,
+text and codec, then local files in lexical order. The full top-level
+door, schema and doubles K snapshots are vendored unchanged. The Rust
+suites own the live dependencies in integration. No local stand-in
+replaces one of their Rust objects. There are no crate record imports.
+All mutable state crossing the ABI travels in slices. The directory and
+layout graph examples informed the explicit slot and cursor model.
+No example source was changed or copied.
+
+## Reproduction
+
+Use the pinned environment with RUST_TREE pointing at the Exact3 reference.
+With no RUST_TREE, the runner uses the disposable rust directory in a
+lane, otherwise EXACT3_BASE. A temporary target is used if none is set. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+RUSTUP_TOOLCHAIN, EXACT3_PIN and K_PIN. The check uses Python 3, Cargo
+offline and locked, Clang, wasm-ld, Node, kmutate and Unix loopback sockets.
+It writes all build products in the configured scratch directories.
+
+* `./check.sh` builds with Lean, compares Rust answers with the committed
+  vectors, runs three-arm parity, Wasm, generated comparisons, both Rust
+  suites, negative controls and the mutation scan. It writes evidence.json.
+  The runner checks each vendored base file against the latest published
+  snapshot before building. The five negative controls in the scratch
+  binding each skip one K entry in a different module. The named Rust
+  tests must fail after that change.
+  On a Mac with xcrun, the gate also invokes the normally ignored Swift
+  test separately against the same integrated auth-session test binary.
+* `./check.sh build` needs no Rust source. `./check.sh replay` checks the
+  committed vectors and private tests. `./check.sh probe` runs them on Wasm.
+* `./check.sh scan` samples each implementation file using only the tests
+  whose call graph reaches that file. For a split run on the same sources,
+  `./check.sh collect` reruns the other checks and reads the scratch scan
+  reports. It checks the compiler pin, sample size, hash of the selected
+  program and each affected line. Every survivor needs an explanation.
+  The sample is 40 faults each for wake and FFI, up to five elsewhere. Use the default command for a clean audit.
+* `./check.sh bench` measures a fixed mixed Host corpus. The rule is
+  alternating elapsed times per call with process peak RSS. See baseline.json.
+
+The adapter replaces all five modules in a scratch mirror. The original
+inline wake tests are appended verbatim. The other five test files are
+byte-compared before running. [Per-case traces](oracle/cases.tsv) list
+completed calls, including direct replays of the two exhaustion children.
+A dash denotes no captured call. The five standalone negative controls
+deliberately use broken implementations. The matching positive cases
+supply the same inputs to the K-backed implementation.
+
+## Physical source lines
+
+The local implementation has 1,056 K lines. Unchanged vendor files add
+10,275 K lines. Scaffolding is excluded from coverage.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust adapter in oracle/adapter | 1,908 |
+| Rust oracle, generator and benchmark | 1,004 |
+| K comparison and private tests | 528 |
+| Python drivers, including integration | 416 |
+| JavaScript Wasm runner | 11 |
+| check.sh | 18 |
+
+These counts exclude generated bindings, evidence, vectors and the
+unchanged test and dependency sources. Keep shipping Rust.

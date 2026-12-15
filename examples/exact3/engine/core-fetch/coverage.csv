@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-fetch/src/lib.rs,439,src,partial,1,select.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/listed.rs,151,src,partial,1,listed.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/listed/tests.rs,170,test,replayed,1,select.lsrk,original tests run in native adapter
-engine/core-fetch/src/select.rs,890,src,partial,1,select.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/select/bound.rs,236,src,partial,1,bound.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/select/bound/fields.rs,242,src,partial,1,fields.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/select/bound/tests.rs,653,test,untouched,0,,interface only
-engine/core-fetch/src/select/paged.rs,227,src,partial,1,paged.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/select/paged/link.rs,190,src,partial,1,link.lsrk url.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/select/paged_tests.rs,452,test,replayed,1,select.lsrk,original tests run in native adapter
-engine/core-fetch/src/select/tests.rs,228,test,replayed,1,select.lsrk,original tests run in native adapter
-engine/core-fetch/tests/hostile.rs,197,test,replayed,1,select.lsrk,original tests run in native adapter
+engine/core-fetch/src/lib.rs,438,src,complete,3,library.lsrk request.lsrk failure.lsrk select.lsrk paged.lsrk,K validates plan shapes and selects hooks and owns requests and envelope and diagnostic decisions. Rust binds const callbacks and transports rows. Arena diagnostics are native only
+engine/core-fetch/src/listed.rs,150,src,complete,3,listed.lsrk select.lsrk,K requests asks after selection and constructs places and remap and the landing. Rust invokes supplied callback
+engine/core-fetch/src/listed/tests.rs,169,test,replayed,3,listed.lsrk select.lsrk,Original landing comparisons and extra traversal seed run in adapter
+engine/core-fetch/src/select.rs,889,src,complete,3,types.lsrk select.lsrk listed.lsrk bound.lsrk,K reader stack and publication and loan identity. ABI preserves aliases by allocation index
+engine/core-fetch/src/select/bound.rs,235,src,complete,3,bound.lsrk select.lsrk types.lsrk,K numeric policies and lexemes and aggregate and list limits. Test-only trait shims select policy flags
+engine/core-fetch/src/select/bound/fields.rs,241,src,complete,3,fields.lsrk select.lsrk,K pointer trie and duplicate subtrees and diagnostic slots
+engine/core-fetch/src/select/bound/tests.rs,652,test,replayed,3,bound.lsrk fields.lsrk select.lsrk paged.lsrk,Original test policies and large mapped lists exercised through adapter
+engine/core-fetch/src/select/paged.rs,226,src,complete,3,paged.lsrk select.lsrk fields.lsrk,K joint traversal and continuation precedence and query encoder. Rust marshals Paging and PageReply
+engine/core-fetch/src/select/paged/link.rs,189,src,complete,3,link.lsrk url.lsrk vendor/grants/origin.lsrk vendor/grants/unicode.lsrk,K parses Link fields and resolves anchors and next references with strict authorities and IDNA and origin checks. Host lends scratch and materializes failure tags
+engine/core-fetch/src/select/paged_tests.rs,451,test,replayed,3,paged.lsrk link.lsrk select.lsrk,Original continuation and header work assertions through adapter
+engine/core-fetch/src/select/tests.rs,227,test,replayed,3,select.lsrk listed.lsrk,Original held and changed projections through adapter
+engine/core-fetch/tests/hostile.rs,196,test,replayed,3,select.lsrk bound.lsrk,Original 256 KiB stack and heap ceiling and duplicate key tests in adapter

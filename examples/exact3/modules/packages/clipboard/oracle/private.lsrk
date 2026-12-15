@@ -1,0 +1,397 @@
+pub fn test_clip_apple_pointers() -> bool:
+	facets fuel
+	if clip_apple(writer: false, result: true, text: true, size: 1): return false
+	if clip_apple(writer: true, result: false, text: true, size: 1): return false
+	if clip_apple(writer: true, result: true, text: false, size: 1): return false
+	if clip_apple(writer: true, result: true, text: false, size: 67108865): return false
+	if clip_apple(writer: true, result: true, text: true, size: 67108865): return false
+	if not clip_apple(writer: true, result: true, text: true, size: 67108864): return false
+	if not clip_apple(writer: true, result: true, text: false, size: 0): return false
+	return clip_apple_target(true)==1 and clip_apple_target(false)==0
+
+pub fn test_clip_writer_discard() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	if not clip_writer_open(session: 91, generation: 42, tv: false, granted: true, edit state: state.as_mut_slice()): return false
+	if state[0]!=91 or state[1]!=42: return false
+	if clip_begin(edit state: state.as_mut_slice(), text: b"\xff", foreground: true)!=0: return false
+	if clip_begin(edit state: state.as_mut_slice(), text: b"a", foreground: true)!=1: return false
+	if not clip_close_writer(edit state: state.as_mut_slice()): return false
+	if clip_finish(edit state: state.as_mut_slice(), request: 1, succeeded: true): return false
+	return clip_begin(edit state: state.as_mut_slice(), text: b"", foreground: true)==0
+
+pub fn test_clip_tracker_short() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 2]=fixed_new()
+	if clip_tracker(edit rows: rows.as_mut_slice(), keys: b"", key: b"a", op: 1, time: 9)!=8589934592: return false
+	if clip_tracker(edit rows: rows.as_mut_slice(), keys: b"\x01\x00\x00\x00a", key: b"b", op: 1, time: 2)!=4294967296: return false
+	if rows[0]!=1 or rows[1]!=9: return false
+	return clip_tracker(edit rows: rows.as_mut_slice(), keys: b"", key: b"", op: 2, time: 0)==21474836480
+
+pub fn test_clip_spill_cleanup() -> bool:
+	facets fuel
+	var edge: FixedArray[u64, 5]=fixed_new()
+	var buf: FixedArray[u8, 40]=fixed_new()
+	if clip_session(pid: 42, entropy: 255, edit dst: buf.as_mut_slice())!=19: return false
+	if not buf.as_slice().eq_at(0, b"42-00000000000000ff"): return false
+	if clip_spill(edit edge: edge.as_mut_slice(), completion: 0)!=1: return false
+	if clip_spill(edit edge: edge.as_mut_slice(), completion: 0)!=2: return false
+	for i in 1..<16:
+		if clip_spill(edit edge: edge.as_mut_slice(), completion: 1)!=2: return false
+	if clip_spill(edit edge: edge.as_mut_slice(), completion: 1)!=14 or edge[2]!=16: return false
+	for phase in 2..<5:
+		if clip_spill(edit edge: edge.as_mut_slice(), completion: 0)!=1: return false
+		let end=phase+1
+		for step in 2..<end:
+			if clip_spill(edit edge: edge.as_mut_slice(), completion: 0)!=step: return false
+		if phase==2:
+			if clip_spill(edit edge: edge.as_mut_slice(), completion: 2)!=12: return false
+		else:
+			if clip_spill(edit edge: edge.as_mut_slice(), completion: 2)!=8: return false
+			if clip_spill(edit edge: edge.as_mut_slice(), completion: 0)!=7: return false
+			if clip_spill(edit edge: edge.as_mut_slice(), completion: 2)!=13: return false
+	return edge[2]==19 and edge[4]==0
+
+pub fn test_clip_queue_misuse() -> bool:
+	facets fuel
+	var ids: FixedArray[u64, 1]=fixed_new()
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: true, request: 12, pending: false, actual: 0, expected: 0, generation: 0, current: 0)!=0x500000000: return false
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: true, request: 12, pending: false, actual: 0, expected: 0, generation: 0, current: 0)!=0x700000000: return false
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: true, request: 13, pending: false, actual: 0, expected: 0, generation: 0, current: 0)!=0x600000000: return false
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: false, request: 12, pending: true, actual: 0, expected: 0, generation: 3, current: 3)!=0: return false
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: false, request: 12, pending: true, actual: 2, expected: 3, generation: 3, current: 3)!=0: return false
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: false, request: 12, pending: false, actual: 0, expected: 3, generation: 3, current: 3)!=0x100000000: return false
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: false, request: 12, pending: false, actual: 0, expected: 3, generation: 3, current: 3)!=0: return false
+	if clip_queue(edit ids: ids.as_mut_slice(), enqueue: false, request: 13, pending: true, actual: 3, expected: 3, generation: 1, current: 3)!=0x200000000: return false
+	var q: FixedArray[u64, 6]=fixed_new()
+	if clip_wake(edit queue: q.as_mut_slice(), append: true, request: 7, lease: 4)!=0: return false
+	if clip_wake(edit queue: q.as_mut_slice(), append: true, request: 8, lease: 5)!=0: return false
+	if clip_wake(edit queue: q.as_mut_slice(), append: true, request: 9, lease: 6)!=1: return false
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 0, lease: 0)!=2 or q[2]!=7 or q[3]!=4: return false
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 0, lease: 0)!=4 or q[4]!=8 or q[5]!=5: return false
+	return clip_wake(edit queue: q.as_mut_slice(), append: false, request: 0, lease: 0)==0
+
+pub fn test_clip_host_boundary() -> bool:
+	facets fuel
+	if clip_admit(op: 1, size: 0, cap: 8, activation: true)!=2: return false
+	if clip_admit(op: 1, size: 0, cap: 8, activation: false)!=1: return false
+	for op in 2..<5:
+		if clip_admit(op:, size: 8, cap: 8, activation: false)!=1: return false
+		if clip_admit(op:, size: 9, cap: 8, activation: false)!=0: return false
+		if clip_host(step: 2, op:, status: 1, size: 0, cap: 8, staged: false)!=op+10: return false
+	for op in 1..<5:
+		if clip_host(step: 0, op:, status: 0, size: 0, cap: 0, staged: false)!=op: return false
+	for step in 0..<5:
+		if clip_destroy(step)!=step+1: return false
+	if clip_destroy(5)!=0: return false
+	if clip_arg(1)!=0 or clip_arg(2)!=2 or clip_arg(3)!=3 or clip_arg(4)!=0: return false
+	if clip_host(step: 1, op: 3, status: 0, size: 0, cap: 0, staged: false)!=5: return false
+	if clip_host(step: 1, op: 4, status: 0, size: 0, cap: 0, staged: false)!=6: return false
+	if clip_host(step: 1, op: 4, status: 1, size: 0, cap: 0, staged: false)!=9: return false
+	if clip_host(step: 1, op: 4, status: 6, size: 0, cap: 0, staged: false)!=10: return false
+	if clip_host(step: 1, op: 3, status: 9, size: 0, cap: 0, staged: false)!=11: return false
+	if clip_host(step: 2, op: 1, status: 0, size: 9, cap: 8, staged: false)!=9: return false
+	if clip_host(step: 2, op: 1, status: 0, size: 8, cap: 8, staged: false)!=0: return false
+	if clip_host(step: 3, op: 4, status: 0, size: 0, cap: 0, staged: true)!=7: return false
+	if clip_host(step: 3, op: 4, status: 1, size: 0, cap: 0, staged: true)!=8: return false
+	if clip_host(step: 3, op: 4, status: 1, size: 0, cap: 0, staged: false)!=0: return false
+	if clip_host(step: 4, op: 2, status: 2, size: 0, cap: 0, staged: false)!=15: return false
+	return clip_host(step: 4, op: 2, status: 1, size: 0, cap: 0, staged: false)==16
+
+pub fn test_clip_tracker_full_removal() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 2]=fixed_new()
+	if clip_tracker(edit rows: rows.as_mut_slice(), keys: b"", key: b"a", op: 1, time: 5)!=0x200000000: return false
+	if clip_tracker(edit rows: rows.as_mut_slice(), keys: b"", key: b"", op: 3, time: 5)!=0x400000000: return false
+	return rows[0]==0 and rows[1]==0
+
+pub fn test_clip_reduce_short() -> bool:
+	facets fuel
+	var nums: FixedArray[u64, 1]=fixed_new()
+	var scratch: FixedArray[u8, 16]=fixed_new()
+	var clean: FixedArray[u8, 16]=fixed_new()
+	var plain: FixedArray[u8, 1]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	if clip_reduce(op: 3, text: b"ab", array: false, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=7: return false
+	if sizes[0]!=0 or sizes[1]!=0: return false
+	if clip_reduce(op: 3, text: b"a", array: false, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=3: return false
+	if sizes[0]!=1 or sizes[1]!=1 or plain[0]!=97: return false
+	nums[0]=256
+	if clip_reduce(op: 4, text: b"", array: true, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=6: return false
+	return scratch[0]==0
+
+pub fn test_clip_publication_storage() -> bool:
+	if clip_grow(0)!=2 or clip_grow(1)!=2 or clip_grow(7)!=14: return false
+	if clip_grow(0x7fffffff)!=0xfffffffe or clip_grow(0x80000000)!=0: return false
+	if clip_reserve(op: 2, bytes: 8, elements: 2)!=0: return false
+	if clip_reserve(op: 3, bytes: 67108864, elements: 7)!=67108864: return false
+	if clip_reserve(op: 3, bytes: 67108865, elements: 7)!=0: return false
+	if clip_reserve(op: 4, bytes: 8, elements: 0xffffffff)!=0xffffffff: return false
+	if clip_reserve(op: 4, bytes: 8, elements: 0x100000000)!=0: return false
+	var counts: FixedArray[u64, 2]=fixed_new()
+	if clip_transfer(edit counts: counts.as_mut_slice(), foreign: true, added: 3, take: false)!=3: return false
+	if clip_transfer(edit counts: counts.as_mut_slice(), foreign: false, added: 5, take: false)!=5: return false
+	if clip_transfer(edit counts: counts.as_mut_slice(), foreign: true, added: 2, take: false)!=5: return false
+	if clip_transfer(edit counts: counts.as_mut_slice(), foreign: false, added: 0, take: true)!=5: return false
+	if counts[0]!=0 or counts[1]!=5: return false
+	return clip_transfer(edit counts: counts.as_mut_slice(), foreign: true, added: 0, take: true)==5 and counts[1]==0
+
+pub fn test_clip_publication_short() -> bool:
+	var short: FixedArray[u64, 4]=fixed_new()
+	if clip_publish(action: 2, request: 91, edit fields: short.as_mut_slice()): return false
+	var fields: FixedArray[u64, 5]=fixed_new()
+	if clip_publish(action: 7, request: 91, edit fields: fields.as_mut_slice()): return false
+	if clip_publish(action: 0, request: 91, edit fields: fields.as_mut_slice()): return false
+	if not clip_publish(action: 5, request: 91, edit fields: fields.as_mut_slice()): return false
+	return fields[0]==91 and fields[1]==0 and fields[4]==3
+
+pub fn test_clip_projection_case() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 8]=fixed_new()
+	if clip_plain(s: b"a<P>b", edit dst: b.as_mut_slice())!=2: return false
+	if not b.as_slice().eq_at(0, b"ab"): return false
+	if clip_plain(s: b"a<p>b", edit dst: b.as_mut_slice())!=3: return false
+	return b.as_slice().eq_at(0, b"a\x0ab")
+
+pub fn test_clip_bridge_transport() -> bool:
+	facets fuel
+	if clip_bridge(phase: 0, java: true, png: false, status: 0)!=0x100000000: return false
+	if clip_bridge(phase: 1, java: true, png: true, status: 1)!=0x800000000: return false
+	if clip_bridge(phase: 1, java: true, png: true, status: 0)!=0x300000000: return false
+	if clip_bridge(phase: 1, java: true, png: false, status: 0)!=0x200000000: return false
+	if clip_bridge(phase: 0, java: false, png: false, status: 0)!=0x200000000: return false
+	if clip_bridge(phase: 0, java: false, png: true, status: 0)!=0x300000000: return false
+	if clip_bridge(phase: 2, java: false, png: true, status: 0)!=0x400000000: return false
+	if clip_bridge(phase: 2, java: true, png: false, status: 0)!=0x500000000: return false
+	for i in 1..<11:
+		if clip_bridge(phase: 2, java: true, png: false, status: i)!=(0x600000000|as_u64(i)): return false
+		if clip_bridge(phase: 2, java: false, png: true, status: i)!=(0x700000000|as_u64(i)): return false
+	for i in 0..<8:
+		if clip_status(i)!=i+1: return false
+	if clip_status(8)!=10: return false
+	var a: FixedArray[u8, 34]=fixed_new()
+	var b: FixedArray[u8, 33]=fixed_new()
+	if clip_exception(edit dst: b.as_mut_slice())!=0: return false
+	if clip_exception(edit dst: a.as_mut_slice())!=34: return false
+	return a.as_slice().eq_at(0, b"java/lang/IllegalArgumentException")
+
+pub fn test_clip_projection_invalid() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 5]=fixed_new()
+	var link: FixedArray[u8, 1]=fixed_new()
+	if clip_plain(s: b"\xff", edit dst: b.as_mut_slice())!=0x900000000: return false
+	if clip_plain(s: b"<>x", edit dst: b.as_mut_slice())!=1 or b[0]!=120: return false
+	// The closing prefix fits but the name does not.
+	if clip_html(s: b"<b>", edit dst: b.as_mut_slice(), edit link: link.as_mut_slice())!=CLIP_SHORT: return false
+	if clip_html(s: b"<a href='http://'>", edit dst: b.as_mut_slice(), edit link: link.as_mut_slice())!=CLIP_SHORT: return false
+	return true
+
+pub fn test_clip_host_descriptors() -> bool:
+	facets fuel
+	var p: FixedArray[u64, 3]=fixed_new()
+	var small: FixedArray[u64, 2]=fixed_new()
+	if clip_packet(op: 0, length: 0, expires: 0, edit words: p.as_mut_slice()): return false
+	if clip_packet(op: 5, length: 0, expires: 0, edit words: p.as_mut_slice()): return false
+	if clip_packet(op: 1, length: 0, expires: 0, edit words: small.as_mut_slice()): return false
+	for i in 1..<5:
+		if not clip_packet(op: i, length: 9, expires: 19, edit words: p.as_mut_slice()): return false
+		if p[0]!=as_u64(i): return false
+		if (p[1]==9)!=(i!=1) or (p[2]==19)!=(i==4): return false
+		if clip_visible(kind: p[0], markup: true)!=(i==3): return false
+		if clip_visible(kind: p[0], markup: false)!=(i==2 or i==3): return false
+	for step in 0..<4:
+		if clip_scenario_result(step:, pending: true)!=3: return false
+		let slot=clip_scenario_result(step:, pending: false)
+		if step==1 or step==2:
+			if step!=slot: return false
+		else:
+			if slot!=0: return false
+	return not clip_visible(kind: 0, markup: false)
+
+pub fn test_clip_host_messages() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	var tiny: FixedArray[u8, 2]=fixed_new()
+	if clip_message(key: 1, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0, b"readText"): return false
+	if clip_message(key: 2, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0, b"writeText"): return false
+	if clip_message(key: 3, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0, b"writeHtml"): return false
+	if clip_message(key: 4, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0, b"writePng"): return false
+	if clip_message(key: 10, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0, b"SESSION_DESTROYED"): return false
+	if clip_message(key: 11, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0, b"spill dir: error"): return false
+	if clip_message(key: 12, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0, b"spill open: error"): return false
+	if clip_message(key: 13, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0, b"spill write: error"): return false
+	if clip_message(key: 14, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=36 or not dst.as_slice().eq_at(0, b"no free spill name after 16 attempts"): return false
+	if clip_message(key: 20, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0, b"PAYLOAD_TOO_LARGE"): return false
+	if clip_message(key: 21, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=35 or not dst.as_slice().eq_at(0, b"clipboard text exceeds 123 byte cap"): return false
+	if clip_message(key: 22, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=35 or not dst.as_slice().eq_at(0, b"clipboard text exceeds 123 byte cap"): return false
+	if clip_message(key: 23, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=35 or not dst.as_slice().eq_at(0, b"clipboard HTML exceeds 123 byte cap"): return false
+	if clip_message(key: 24, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=34 or not dst.as_slice().eq_at(0, b"clipboard PNG exceeds 123 byte cap"): return false
+	if clip_message(key: 30, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0, b"INVALID_PNG"): return false
+	if clip_message(key: 31, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0, b"SANITIZE_FAILED"): return false
+	if clip_message(key: 32, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=26 or not dst.as_slice().eq_at(0, b"clipboard writeText failed"): return false
+	if clip_message(key: 33, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=26 or not dst.as_slice().eq_at(0, b"clipboard writeHtml failed"): return false
+	if clip_message(key: 34, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0, b"SPILL_FAILED"): return false
+	if clip_message(key: 35, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0, b"PENDING"): return false
+	if clip_message(key: 36, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=48 or not dst.as_slice().eq_at(0, b"request 123 is queued in an uncontended scenario"): return false
+	if clip_message(key: 37, x: 0, why: b"", edit dst: dst.as_mut_slice())!=-1: return false
+	if clip_message(key: 21, x: 0, why: b"", edit dst: tiny.as_mut_slice())!=-1: return false
+	return clip_message(key: 11, x: 0, why: b"", edit dst: tiny.as_mut_slice())==-1
+
+pub fn test_clip_tag_boundaries() -> bool:
+	facets fuel
+	for i in 0..<256:
+		let b=as_u8(i)
+		if clip_space(b)!=(i==9 or i==10 or i==12 or i==13 or i==32): return false
+		if clip_alpha(b)!=((i>=65 and i<=90) or (i>=97 and i<=122)): return false
+	if clip_parse(s: b"<p name", at: 0).after!=0: return false
+	if clip_parse(s: b"<p name ", at: 0).after!=0: return false
+	if clip_past(s: b">tail", at: 0, needle: b">")!=1: return false
+	if clip_skip(s: b"", at: 0, name: b"svg")!=0: return false
+	return clip_grow(0x80000001)==0
+
+pub fn test_clip_tracker_order() -> bool:
+	facets fuel
+	var v: FixedArray[u64, 4]=fixed_new()
+	if clip_tracker(edit rows: v.as_mut_slice().take_mut(0), keys: b"", key: b"a", op: 1, time: 10)!=0x100000000: return false
+	if clip_tracker(edit rows: v.as_mut_slice(), keys: b"", key: b"z", op: 1, time: 33)!=0x200000000: return false
+	if clip_tracker(edit rows: v.as_mut_slice(), keys: b"\x01\x00\x00\x00z", key: b"a", op: 1, time: 11)!=0x200000000: return false
+	if clip_tracker(edit rows: v.as_mut_slice(), keys: b"", key: b"", op: 0, time: 0)!=2: return false
+	if v[1]!=11 or v[2]!=33: return false
+	if clip_tracker(edit rows: v.as_mut_slice(), keys: b"", key: b"", op: 3, time: 11)!=0x400000000: return false
+	return v[0]==1 and v[1]==33 and v[2]==0
+
+pub fn test_clip_reduce_limits() -> bool:
+	facets fuel
+	if clip_png_result(CLIP_SHORT)!=7 or clip_png_result(0x100000000)!=5: return false
+	if clip_png_result(0x200000000)!=6 or clip_png_result(42)!=4: return false
+	if clip_text_action(size: 67108865, op: 0)!=0: return false
+	if clip_text_action(size: 67108865, op: 1)!=1: return false
+	for kind in 2..<4:
+		if clip_text_action(size: 67108864, op: kind)!=kind: return false
+		if clip_text_action(size: 67108865, op: kind)!=5: return false
+	var nums: FixedArray[u64, 1]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	var clean: FixedArray[u8, 1]=fixed_new()
+	var plain: FixedArray[u8, 1]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	nums[0]=255
+	if clip_reduce(op: 4, text: b"", array: false, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=6 or scratch[0]!=0: return false
+	if clip_reduce(op: 4, text: b"", array: true, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=6 or scratch[0]!=255: return false
+	nums[0]=256
+	if clip_reduce(op: 4, text: b"", array: true, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=6 or scratch[0]!=255: return false
+	if clip_reduce(op: 4, text: b"", array: true, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice().take_mut(0), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=7: return false
+	if clip_reduce(op: 2, text: b"\xff", array: false, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=8: return false
+	if clip_reduce(op: 3, text: b"\xff", array: false, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=8: return false
+	if clip_reduce(op: 3, text: b"&", array: false, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=7: return false
+	return clip_reduce(op: 3, text: b"x", array: false, numbers: nums.as_slice(), edit scratch: scratch.as_mut_slice(), edit clean: clean.as_mut_slice(), edit plain: plain.as_mut_slice(), edit lengths: sizes.as_mut_slice().take_mut(1))==7
+
+pub fn test_clip_declaration_limits() -> bool:
+	facets fuel
+	var fields: FixedArray[u32, 6]=fixed_new()
+	if clip_declaration(initial: true, edit dst: fields.as_mut_slice())!=6: return false
+	if fields[0]!=7 or fields[3]!=7: return false
+	if clip_tape(s: b"[", edit dst: fields.as_mut_slice())!=0x80000010: return false
+	if clip_tape(s: b"[1,2]", edit dst: fields.as_mut_slice())!=0: return false
+	if clip_tape(s: b"[23]", edit dst: fields.as_mut_slice())!=6: return false
+	return fields[0]==1 and fields[1]==1 and fields[3]==9 and fields[4]==23
+
+pub fn test_clip_writer_state() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var small: FixedArray[u64, 5]=fixed_new()
+	if clip_writer_open(session: 2, generation: 3, tv: false, granted: true, edit state: small.as_mut_slice()): return false
+	if clip_begin(edit state: small.as_mut_slice(), text: b"abc", foreground: true)!=0: return false
+	small[2]=2
+	if clip_begin(edit state: small.as_mut_slice(), text: b"abc", foreground: true)!=0: return false
+	if small[3]!=0 or small[4]!=0: return false
+	if clip_begin(edit state: state.as_mut_slice(), text: b"abc", foreground: true)!=0: return false
+	if state[3]!=0: return false
+	if clip_finish(edit state: small.as_mut_slice(), request: 1, succeeded: true): return false
+	if clip_close_writer(edit state: small.as_mut_slice()): return false
+	if clip_close_writer(edit state: state.as_mut_slice()): return false
+	if not clip_writer_open(session: 2, generation: 3, tv: false, granted: true, edit state: state.as_mut_slice()): return false
+	for i in 0..<2:
+		let id=clip_begin(edit state: state.as_mut_slice(), text: b"abc", foreground: true)
+		if id!=as_u64(i+1): return false
+		if not clip_finish(edit state: state.as_mut_slice(), request: id, succeeded: i==0): return false
+		if state[5]!=as_u64(i+1): return false
+	if not clip_close_writer(edit state: state.as_mut_slice()): return false
+	return not clip_close_writer(edit state: state.as_mut_slice())
+
+pub fn test_clip_bridge_windows() -> bool:
+	facets fuel
+	if clip_utf8_window(s: b"a\xef\xbf", last: false)!=0: return false
+	if clip_utf8_window(s: b"ab\xef\xbf", last: false)!=1: return false
+	if clip_utf8_window(s: b"b\xef\xbf\xbd", last: true)!=4: return false
+	if clip_utf8_window(s: b"b\xef\xbf", last: true)!=-1: return false
+	if clip_utf8_window(s: b"\xffabc", last: false)!=-1: return false
+	if clip_utf8_window(s: b"", last: true)!=0: return false
+	return clip_utf8_window(s: b"\xf0\x90\x80\x80", last: false)==4
+
+pub fn test_clip_declaration_spans() -> bool:
+	facets fuel
+	var f: FixedArray[u32, 12]=fixed_new()
+	if clip_tape(s: b"[\x22hi\x22,2,null]", edit dst: f.as_mut_slice())!=12: return false
+	if f[0]!=1 or f[1]!=3 or f[3]!=6 or f[4]!=2 or f[5]!=4: return false
+	if f[6]!=9 or f[7]!=2 or f[9]!=7: return false
+	var whole: FixedArray[u32, 1024]=fixed_new()
+	let n=clip_declaration(initial: false, edit dst: whole.as_mut_slice())
+	return n>300 and n<=1024 and whole[0]==6 and whole[1]==15 and whole[2]==31
+
+pub fn test_clip_spill_limits() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 5]=fixed_new()
+	if clip_edge(edit edge: s.as_mut_slice(), event: 3)!=3: return false
+	if clip_edge(edit edge: s.as_mut_slice(), event: 0)!=3: return false
+	if clip_edge(edit edge: s.as_mut_slice(), event: 5)!=5: return false
+	if clip_edge(edit edge: s.as_mut_slice(), event: 2)!=0: return false
+	var b: FixedArray[u8, 64]=fixed_new()
+	if clip_filename(tag: b"x", seq: 255, edit dst: b.as_mut_slice())!=25: return false
+	if not b.as_slice().eq_at(0,b"exact-clipboard-x-255.png"): return false
+	if clip_session(pid: 255, entropy: 255, edit dst: b.as_mut_slice())!=20: return false
+	if not b.as_slice().eq_at(0,b"255-00000000000000ff"): return false
+	if clip_session(pid: 42, entropy: 255, edit dst: b.as_mut_slice().take_mut(1))!=0: return false
+	if clip_session(pid: 42, entropy: 255, edit dst: b.as_mut_slice().take_mut(2))!=0: return false
+	if clip_session(pid: 42, entropy: 255, edit dst: b.as_mut_slice().take_mut(18))!=0: return false
+	return clip_session(pid: 42, entropy: 255, edit dst: b.as_mut_slice().take_mut(19))==19
+
+pub fn test_clip_tracker_counts() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 3]=fixed_new()
+	if clip_paths(rows.as_slice().take(0))!=0: return false
+	if clip_tracker(edit rows: rows.as_mut_slice().take_mut(0), keys: b"", key: b"", op: 3, time: 0)!=0x100000000: return false
+	rows[0]=2
+	if clip_paths(rows.as_slice())!=2: return false
+	rows[0]=3
+	if clip_paths(rows.as_slice())!=0x500000000: return false
+	rows[0]=0x100000000
+	return clip_tracker(edit rows: rows.as_mut_slice(), keys: b"", key: b"", op: 0, time: 0)==0x500000000 and rows[0]==0x100000000
+
+pub fn test_clip_queue_counts() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 4]=fixed_new()
+	if clip_wake(edit queue: q.as_mut_slice().take_mut(1), append: true, request: 1, lease: 1)!=1: return false
+	q[1]=0x100000000
+	if clip_wake(edit queue: q.as_mut_slice(), append: true, request: 1, lease: 1)!=1: return false
+	q[1]=1
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)!=1: return false
+	q[1]=2
+	q[0]=1
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)!=1: return false
+	q[0]=4
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)!=1: return false
+	q[0]=2
+	return clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)==0
+
+pub fn test_clip_reduce_number_windows() -> bool:
+	facets fuel
+	var v: FixedArray[u64, 2]=fixed_new()
+	v[1]=255
+	if clip_check_numbers(total: 67108864, numbers: v.as_slice())!=4: return false
+	if clip_check_numbers(total: 67108865, numbers: v.as_slice())!=5: return false
+	if clip_check_numbers(total: 0x100000000, numbers: v.as_slice())!=5: return false
+	v[1]=256
+	if clip_check_numbers(total: 0x100000000, numbers: v.as_slice())!=6: return false
+	v[0]=0xffffffffffffffff
+	v[1]=0
+	return clip_check_numbers(total: 2, numbers: v.as_slice())==6

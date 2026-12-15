@@ -1,0 +1,43 @@
+fn g3_test_text_row(src: Slice[u8], cap: u32, n: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	for j in 0..<96:
+		dst[j]=165
+	let count=g3_keep(src:, edit dst: dst.as_mut_slice().take_mut(cap))
+	if count!=as_u64(n): return false
+	for j in 0..<96:
+		if dst[j]!=expected[j]: return false
+	return true
+
+@export_abi
+pub fn test_g3_text() -> bool:
+	facets fuel
+	let data=G3_TEXT_CASES
+	var pos: u32=0
+	while pos<data.len:
+		let row=data.tail(pos)
+		let size=row.read_u32_le(0)
+		let cap=row.read_u32_le(4)
+		let n=row.read_u32_le(8)
+		let tail=row.tail(12)
+		if not g3_test_text_row(src: tail.take(size), cap:, n:, expected: tail.tail(size)): return false
+		pos=pos+108+size
+	return pos==data.len and pos>0
+
+@export_abi
+pub fn test_g3_shader_modes() -> bool:
+	var dst: FixedArray[u8, 5]=fixed_new()
+	dst[0]=23
+	dst[4]=99
+	if g3_shader(src: b"x", baked: true, edit dst: dst.as_mut_slice())!=0: return false
+	if g3_shader(src: b"x\xff", baked: false, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if dst[0]!=23 or dst[4]!=99: return false
+	if g3_shader(src: b"x", baked: false, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=120 or dst[1]!=10 or dst[4]!=0: return false
+	if g3_kept(src: b"xyz", edit dst: dst.as_mut_slice().take_mut(1))!=4: return false
+	return dst[0]==120 and dst[1]==10
+
+@export_abi
+pub fn test_g3_full_width_cursor() -> bool:
+	if g3_values_next_line(end: 0, size: 1)!=1: return false
+	return g3_values_next_line(end: 0xffffffff, size: 0xffffffff)==0xffffffff

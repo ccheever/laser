@@ -1,1 +1,14 @@
-{"name":"save-check","dir":"save-check","libs":["exact-game-core"],"dependent":"exact-game-belfry","pin":"dc92ac9bdf9c69cb80b57c2959c232341494323a"}
+{
+  "name": "save-check",
+  "dir": "save-check",
+  "libs": [
+    "exact-game-core"
+  ],
+  "dependent": "exact-game-belfry",
+  "dependent_dir": "fixtures/belfry",
+  "entries": [
+    "gc_saves_head",
+    "gsc_check",
+    "gsc_message"
+  ]
+}

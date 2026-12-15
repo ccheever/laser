@@ -37,12 +37,22 @@ pub fn test_pt_owner_short() -> bool:
 	var b: FixedArray[u32,1]=fixed_new()
 	return pt_owners(src: b"bad",edit dst: b.as_mut_slice())==0
 
+fn pt_same_float(a,b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
+fn pt_same_double(a,b: u64) -> bool:
+	return a==b or ((a&0x7fffffffffffffff)>0x7ff0000000000000 and (b&0x7fffffffffffffff)>0x7ff0000000000000)
+
+@export_abi
+pub fn test_pt_numeric_classes() -> bool:
+	return pt_same_float(a: 0xffc00001,b: 0x7fc00000) and not pt_same_float(a: 0,b: 0x80000000) and pt_same_double(a: 0xfff8000000000001,b: 0x7ff8000000000000) and not pt_same_double(a: 0x7ff0000000000000,b: 0xfff8000000000001)
+
 fn pt_check_flick(v: Slice[u8]) -> bool:
 	var dst: FixedArray[u64,3]=fixed_new()
 	let err=pt_flick(flags: v.read_u32_le(0),x: 0x42c80000,y: 0x42c80000,a: 0x44160000,b: 0,steps: 6,ms_bits: v.read_u64_le(12),hz_bits: v.read_u64_le(4),edit dst: dst.as_mut_slice())
 	if err!=as_u32(v[20]): return false
 	if err!=0: return true
-	return dst[0]==v.read_u64_le(21) and dst[1]==as_u64(v.read_u32_le(29)) and dst[2]==as_u64(v.read_u32_le(33))
+	return dst[0]==v.read_u64_le(21) and pt_same_float(a: as_u32(dst[1]),b: v.read_u32_le(29)) and pt_same_float(a: as_u32(dst[2]),b: v.read_u32_le(33))
 
 fn pt_check_gesture(v: Slice[u8]) -> bool:
 	var dst: FixedArray[u64,64]=fixed_new()
@@ -98,3 +108,1018 @@ pub fn test_pt_parse_loans() -> bool:
 	if pt_parse(s: b"12",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=24: return false
 	if pt_parse(s: b"\xff",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=22: return false
 	return pt_quote(s: b"x",edit dst: bytes.as_mut_slice())== -1
+
+fn pt_listed(state,v: Slice[u8], tag: u8, count,at: u32) -> bool:
+	var rows: FixedArray[u32,64]=fixed_new()
+	let n=pt_active(s: state,tag:,player: 256,edit dst: rows.as_mut_slice())
+	if n!=count: return false
+	for i in 0..<n:
+		let p=at+2*i
+		if state[rows[i]+1]!=v[p] or state[rows[i]+6]!=v[p+1]: return false
+	return true
+
+fn pt_transfer(edit dst: Slice[u8], src: Slice[u8], size: u32) -> bool:
+	for i in 0..<size:
+		dst[i]=src[i]
+	return true
+
+fn pt_check_lease(v: Slice[u8]) -> bool:
+	var a: FixedArray[u8,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var id: FixedArray[u8,1]=fixed_new()
+	var data: FixedArray[u8,25]=fixed_new()
+	var used: u32=0
+	var p: u32=0
+	for seq in 0..<v.len:
+		if p==v.len: break
+		let op=as_u32(v[p])
+		let player=v[p+1]
+		let g=v[p+2]
+		id[0]=g
+		var length: u32=1
+		if g==255 or g==0: length=0
+		let key=id.as_slice()
+		let gid=key.take(length)
+		var status: u64=0
+		if op!=4:
+			let saved=a.as_slice()
+			status=pt_lease(s: saved.take(used),player:,id: gid,supplied: g!=255,query: false)
+		if status>5: status=0
+		if status!=as_u64(v[p+4]): return false
+		if status==0:
+			var size: u32=1
+			data[0]=v[p+3]
+			if op>=5: size=25
+			let payload=data.as_slice()
+			var count: i64=0
+			if true:
+				let src=a.as_slice()
+				count=pt_input(s: src.take(used),op:,player:,id: gid,data: payload.take(size),edit dst: b.as_mut_slice())
+			if count<0: return false
+			used=as_u32(count)
+			let _=pt_transfer(edit dst: a.as_mut_slice(),src: b.as_slice(),size: used)
+		let buf=a.as_slice()
+		let state=buf.take(used)
+		let gestures=as_u32(v[p+5])
+		let pointers=as_u32(v[p+6])
+		p+=7
+		if not pt_listed(state:,v:,tag: 1,count: gestures,at: p): return false
+		p=p+2*gestures
+		if not pt_listed(state:,v:,tag: 3,count: pointers,at: p): return false
+		p=p+2*pointers
+	return p==v.len
+
+fn pt_check_clock(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let tail=v.tail(4)
+	let nodes=tail.take(n)
+	let err=pt_validate(nodes:,limit: 6000)&255
+	if err!=as_u64(v[4+n]): return false
+	if err!=0: return true
+	let steps=as_u32(v[5+n])
+	let expected=as_u32(v[6+n])
+	let data=v.tail(7+n)
+	let initial=data.tail(4)
+	let base=initial.take(data.read_u32_le(0))
+	var p: u32=0
+	let count=steps+1
+	for i in 0..<count:
+		let facts=data.tail(p+4)
+		let now=facts.take(data.read_u32_le(p))
+		p=p+4+now.len
+		let names=data.tail(p+4)
+		let events=names.take(data.read_u32_le(p))
+		p=p+4+events.len
+		let code=pt_advance(nodes:,baseline: base,now:,events:,stepped: as_u64(i),limit: 3,paused: false)
+		if i<steps and code!=0: return false
+		if i==steps:
+			if code<4: return code==expected
+			var offset: u32=0
+			let index=code-4
+			for j in 0..<index:
+				offset=offset+16+nodes.read_u32_le(offset+12)
+			return 10+as_u32(nodes[offset])==expected
+	return false
+
+fn pt_check_ring(v: Slice[u8]) -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u32,512]=fixed_new()
+	let n=as_u32(v.read_u64_le(0))
+	for i in 0..<n:
+		let _=pt_session(edit state: state.as_mut_slice(),op: 1,saved: 0)
+		let slot=pt_session(edit state: state.as_mut_slice(),op: 2,saved: 0)
+		slots[slot]=i+1
+	if state[0]!=as_u64(n) or state[3]!=v.read_u64_le(8): return false
+	let count=v.read_u32_le(16)
+	for i in 0..<count:
+		let slot=pt_session(edit state: state.as_mut_slice(),op: 3,saved: 0)
+		if slots[slot]!=v.read_u16_le(20+2*i): return false
+	if pt_session(edit state: state.as_mut_slice(),op: 3,saved: 0)!=0xffffffff: return false
+	return state[2]==0 and state[3]==0
+
+fn pt_check_message(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=v.read_u32_le(18)
+	let data=v.tail(22)
+	let want=data.tail(n)
+	if pt_default_phase(tag: as_u32(v[0]),applied: false)!=as_u32(v[1]): return false
+	let size=pt_message(tag: as_u32(v[0]),msg: data.take(n),a: v.read_u64_le(2),b: v.read_u64_le(10),edit dst: dst.as_mut_slice())
+	if size!=as_i64(want.len): return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn pt_check_envelope(v: Slice[u8]) -> bool:
+	let a=v.tail(5)
+	let code=a.take(v.read_u32_le(1))
+	let b=a.tail(code.len)
+	let c=b.tail(4)
+	let phase=c.take(b.read_u32_le(0))
+	let d=c.tail(phase.len)
+	let e=d.tail(4)
+	let data=e.take(d.read_u32_le(0))
+	let want=e.tail(data.len)
+	let ids=b"42"
+	var step: u64=18446744073709551615
+	if v[0]==1: step=3
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=pt_envelope(ok: false,id: ids.take(as_u32(v[0])*2),tick: 18446744073709551615,data:,code:,phase:,applied: v[0]!=0,failed: step,edit dst: dst.as_mut_slice())
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn pt_check_stream(v: Slice[u8]) -> bool:
+	var saved: FixedArray[u8,65537]=fixed_new()
+	let n=as_u32(v[0])
+	let tail=v.tail(1)
+	let input=tail.take(n)
+	var result=n+1
+	var p: u32=0
+	let limit=n+2
+	for i in 0..<limit:
+		let progress=pt_line(buf: input.tail(p),edit saved: saved.as_mut_slice(),used: 0)
+		let op=as_u32(progress>>56)
+		p+=as_u32(progress)
+		var used=as_u32(progress>>32)&0xffffff
+		if op==0:
+			let fin=pt_line(buf: b"",edit saved: saved.as_mut_slice(),used:)
+			if (fin>>56)!=1: return false
+			used=as_u32(fin>>32)&0xffffff
+		if op==3: return result==v.len
+		if op==2: continue
+		let bytes=saved.as_slice()
+		let line=bytes.take(used)
+		var code: u8=1
+		if pt_bytes_valid(line):
+			code=2
+			if line.len==4 and line.eq_at(0,b"null"): code=3
+			if line.len==2 and line.eq_at(0,b"{}"): code=4
+		if v[result]!=code: return false
+		result+=1
+	return false
+
+fn pt_check_held(v: Slice[u8]) -> bool:
+	let n=v.read_u64_le(0)
+	let req=pt_held(ticks: n,limit: 6000,actions: 0,done: 0,paused: false)
+	if req==3: return v[9]==3
+	let status=pt_reload(adopt: 3*as_u32(v[8]),changed: false)
+	if (status&3)!=as_u32(v[9]): return false
+	if ((status>>4)&1)!=as_u32(v[10]) or ((status>>2)&1)!=as_u32(v[11]): return false
+	if n==0 and req!=0: return false
+	if n>0 and req!=2: return false
+	return n==v.read_u64_le(12)
+
+fn pt_check_capsule(v: Slice[u8]) -> bool:
+	let result=pt_capsule(logic: 7,content: 1,expected_logic: v.read_u64_le(0),expected_content: 1,crashed: false,compare: v[16]!=0,start: 0,end: 2,limit: v.read_u64_le(8))
+	return result==as_u32(v[17])
+
+fn pt_check_render(v: Slice[u8]) -> bool:
+	let bytes=v.tail(5)
+	let n=v.read_u32_le(1)
+	let want=bytes.tail(n)
+	var result: FixedArray[u8,4096]=fixed_new()
+	let count=pt_render(kind: as_u32(v[0]),s: bytes.take(n),edit dst: result.as_mut_slice())
+	if count!=want.len: return false
+	for i in 0..<count:
+		if result[i]!=want[i]: return false
+	return true
+
+fn pt_check_fixed(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	let n=pt_fixed(bits: v.read_u32_le(0),edit dst: dst.as_mut_slice())
+	if n+4!=v.len: return false
+	for i in 0..<n:
+		if dst[i]!=v[4+i]: return false
+	return true
+
+fn pt_check_indices(want: Slice[u8], dst: Slice[u32], n: u32) -> bool:
+	if n*4!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn pt_check_delta(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u64,16]=fixed_new()
+	let a=v.tail(4)
+	let b=a.tail(v.read_u32_le(0))
+	let c=b.tail(4)
+	let want=c.tail(b.read_u32_le(0))
+	let now=c.take(b.read_u32_le(0))
+	var saved: FixedArray[u8,256]=fixed_new()
+	var next: FixedArray[u8,256]=fixed_new()
+	if not pt_retain(tick: 1,data: a.take(v.read_u32_le(0)),edit dst: saved.as_mut_slice()): return false
+	let old=saved.as_slice()
+	let n=pt_observe(prev: old.take(8+v.read_u32_le(0)),now:,tick: 2,edit changes: dst.as_mut_slice(),edit next: next.as_mut_slice())
+	let bytes=next.as_slice()
+	if bytes.read_u64_le(0)!=2: return false
+	let payload=bytes.tail(8)
+	if not pt_equal(a: payload.take(now.len),b: now): return false
+	if n*4!=want.len: return false
+	for i in 0..<n:
+		if as_u32(dst[i])!=want.read_u32_le(4*i): return false
+	return true
+
+fn pt_check_actions(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u32,16]=fixed_new()
+	let a=v.tail(8)
+	let n=pt_actions(s: a.take(v.read_u32_le(4)),player: v.read_u32_le(0),edit dst: dst.as_mut_slice())
+	return pt_check_indices(want: a.tail(v.read_u32_le(4)),dst: dst.as_slice(),n:)
+
+fn pt_check_filter(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u32,16]=fixed_new()
+	let a=v.tail(5)
+	let n=pt_filter(src: a.take(v.read_u32_le(1)),overlay: v[0]!=0,edit dst: dst.as_mut_slice())
+	return pt_check_indices(want: a.tail(v.read_u32_le(1)),dst: dst.as_slice(),n:)
+
+fn pt_check_unhex(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let want=data.tail(n)
+	var dst: FixedArray[u8,32]=fixed_new()
+	let r=pt_unhex(s: data.take(n),edit dst: dst.as_mut_slice())
+	if want[0]!=0: return r==0-as_i64(want[0])
+	let buf=dst.as_slice()
+	return r>=0 and pt_equal(a: buf.take(as_u32(r)),b: want.tail(1))
+
+fn pt_check_read(v: Slice[u8]) -> bool:
+	var t: FixedArray[u64,64]=fixed_new()
+	var s: FixedArray[u8,32]=fixed_new()
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	if pt_parse(s: data.take(n),edit tape: t.as_mut_slice(),edit text: s.as_mut_slice())!=0: return false
+	let want=data.tail(n)
+	var dst: FixedArray[u64,1]=fixed_new()
+	for i in 0..<4:
+		var k=i+1
+		if i==3: k=7
+		let ok=pt_read(t: t.as_slice(),p: 1,want: k,edit dst: dst.as_mut_slice())
+		if ok!=(want[9*i]!=0): return false
+		if ok and dst[0]!=want.read_u64_le(9*i+1): return false
+	return true
+
+fn pt_check_args(v: Slice[u8]) -> bool:
+	var t: FixedArray[u64,256]=fixed_new()
+	var s: FixedArray[u8,128]=fixed_new()
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	if pt_parse(s: data.take(n),edit tape: t.as_mut_slice(),edit text: s.as_mut_slice())!=0: return false
+	let want=data.tail(n)
+	var d: FixedArray[u64,4]=fixed_new()
+	let code=pt_inline(t: t.as_slice(),text: s.as_slice(),obj: 1,edit dst: d.as_mut_slice())
+	if code==2:
+		if as_u32(d[0])!=want.read_u32_le(0): return false
+	else:
+		if code!=want.read_u32_le(0): return false
+	if code==1 and (d[0]!=want.read_u64_le(8) or d[1]!=want.read_u64_le(16)): return false
+	let obj=pt_find(t: t.as_slice(),text: s.as_slice(),obj: 1,key: b"filter")
+	var projected: FixedArray[u64,4]=fixed_new()
+	let err=pt_filter_args(t: t.as_slice(),text: s.as_slice(),obj:,edit dst: projected.as_mut_slice())
+	if err!=0: return err+7==want.read_u32_le(24)
+	for i in 0..<4:
+		if projected[i]!=want.read_u64_le(24+8*i): return false
+	return true
+
+fn pt_check_predicate(v: Slice[u8]) -> bool:
+	var t: FixedArray[u64,256]=fixed_new()
+	var s: FixedArray[u8,128]=fixed_new()
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	if pt_parse(s: data.take(n),edit tape: t.as_mut_slice(),edit text: s.as_mut_slice())!=0: return false
+	let want=data.tail(n)
+	var d: FixedArray[u64,5]=fixed_new()
+	let code=pt_predicate(t: t.as_slice(),text: s.as_slice(),obj: 1,edit dst: d.as_mut_slice())
+	if code!=0: return code+6==want.read_u32_le(0)
+	if d[0]!=want.read_u64_le(0): return false
+	if d[0]==0 or d[0]==2: return d[1]==want.read_u64_le(8)
+	if d[0]==5:
+		var kids: FixedArray[u32,1]=fixed_new()
+		return pt_children(t: t.as_slice(),root: as_u32(d[1]),edit dst: kids.as_mut_slice())==want.read_u32_le(8)
+	for i in 2..<5:
+		if d[i]!=want.read_u64_le(8*i): return false
+	let text=s.as_slice()
+	let key=text.tail(as_u32(d[1]))
+	return pt_equal(a: key.take(as_u32(d[1]>>32)-as_u32(d[1])),b: want.tail(40))
+
+fn pt_match_names(s,v: Slice[u8], pos: u32) -> u32:
+	var names: FixedArray[u64,12]=fixed_new()
+	let n=pt_names(s:,edit dst: names.as_mut_slice())
+	if n!=as_u32(v[pos]): return 0
+	var p=pos+1
+	for j in 0..<n:
+		let start=as_u32(names[j])
+		let actual=s.tail(start)
+		let expected=v.tail(p+4)
+		if not pt_equal(a: actual.take(as_u32(names[j]>>32)-start),b: expected.take(v.read_u32_le(p))): return 0
+		p=pt_after(s: v,p:)
+	return p
+
+fn pt_trial_save(src: Slice[u8], used: u32, key,lease: Slice[u8], clock,limit: u64, edit dst: Slice[u8], edit info: Slice[u64]) -> u32:
+	return pt_save(s: src.take(used),name: key,leases: lease,clock:,limit:,edit dst:,edit info:)
+
+fn pt_check_directory(v: Slice[u8]) -> bool:
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var info: FixedArray[u64,4]=fixed_new()
+	var used: u32=0
+	var p: u32=1
+	for i in 0..<9:
+		let data=v.tail(p+4)
+		let key=data.take(v.read_u32_le(p))
+		p=pt_after(s: v,p:)
+		let id=v.tail(p+4)
+		let lease=id.take(v.read_u32_le(p))
+		p=pt_after(s: v,p:)
+		let r=pt_trial_save(src: a.as_slice(),used:,key:,lease:,clock: v.read_u64_le(p),limit: as_u64(v[0]),edit dst: b.as_mut_slice(),edit info: info.as_mut_slice())
+		if (r==0)!=(v[p+8]!=0): return false
+		if r==0:
+			used=as_u32(info[2])
+			let _=pt_transfer(edit dst: a.as_mut_slice(),src: b.as_slice(),size: used)
+		let saved=a.as_slice()
+		p=pt_match_names(s: saved.take(used),v:,pos: p+9)
+		if p==0: return false
+	return pt_trial_opens(table: a.as_slice(),used:,v:,offset: p)
+
+fn pt_trial_opens(table: Slice[u8], used: u32, v: Slice[u8], offset: u32) -> bool:
+	var p=offset
+	var info: FixedArray[u64,4]=fixed_new()
+	for j in 0..<6:
+		let data=v.tail(p+4)
+		let key=data.take(v.read_u32_le(p))
+		p=pt_after(s: v,p:)
+		let found=pt_open(s: table.take(used),name: key,edit info: info.as_mut_slice())
+		if found!=(v[p]!=0): return false
+		p+=1
+		if found:
+			if info[1]!=v.read_u64_le(p): return false
+			p+=8
+			let id=v.tail(p+4)
+			let got=table.tail(as_u32(info[2]))
+			if not pt_equal(a: id.take(v.read_u32_le(p)),b: got.take(as_u32(info[3]-info[2]))): return false
+			p=pt_after(s: v,p:)
+	return p==v.len
+
+fn pt_check_schedule(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u64,32]=fixed_new()
+	let code=pt_schedule(kind: v.read_u32_le(0),player: 2,at: 1,hold: v.read_u64_le(4),limit: PT_DEFAULT_MAX_STEP_BUDGET,x: v.read_u32_le(12),y: 0x3f800000,pointers: 2,actions: v.read_u32_le(16),edit dst: dst.as_mut_slice())
+	if code!=as_u32(v[20]): return false
+	if code!=0: return true
+	let words=(v.len-21)/8
+	if as_u64(words)!=dst[0]*4: return false
+	for i in 0..<words:
+		if dst[2+i]!=v.read_u64_le(21+8*i): return false
+	return true
+
+fn pt_check_dispatch(v: Slice[u8]) -> bool:
+	return pt_dispatch(domain: as_u32(v[0]),key: v.tail(2))==as_u32(v[1])
+
+fn pt_check_mask(v: Slice[u8]) -> bool:
+	let mask=v.read_u32_le(0)
+	if pt_destructive(mask)!=(v[4]!=0): return false
+	if pt_contains(mask:,part: 2)!=(v[5]!=0): return false
+	if pt_union(a: mask,b: 32)!=v.read_u32_le(6): return false
+	return ((pt_channels(mask)&128)!=0)==(v[10]!=0)
+
+fn pt_check_pixel(v: Slice[u8]) -> bool:
+	var vertices: FixedArray[f32,20]=fixed_new()
+	var matrix: FixedArray[f32,16]=fixed_new()
+	var indices: FixedArray[u32,6]=fixed_new()
+	for i in 0..<20:
+		vertices[i]=f32_from_bits(v.read_u32_le(i*4))
+	for i in 0..<16:
+		matrix[i]=f32_from_bits(v.read_u32_le(80+i*4))
+	for i in 0..<6:
+		indices[i]=v.read_u32_le(144+i*4)
+	var depth: FixedArray[f32,256]=fixed_new()
+	var rgba: FixedArray[u8,1024]=fixed_new()
+	let mask=IdpMask(w: 0,h: 0,cutoff: 0)
+	let err=idp_validate(id: 1,vertices: vertices.as_slice(),mvp: matrix.as_slice(),indices: indices.as_slice(),mask:,bytes: 0,limit: 4294967295,present: false)
+	if err!=0: return false
+	let _=idp_rasterize_geometry_id(width: 16,height: 16,id: 1,vertices: vertices.as_slice(),matrix: matrix.as_slice(),indices: indices.as_slice(),mask:,alpha: b"",edit depth: depth.as_mut_slice(),edit rgba: rgba.as_mut_slice())
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	for i in 0..<289:
+		let x=i%17
+		let y=i/17
+		var value: u64=255
+		if pt_pick(x:,y:,w: 16,h: 16):
+			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 16,height: 16,x:,y:)
+		if value!=as_u64(v[168+i]): return false
+	return true
+
+fn pt_check_frames(v: Slice[u8]) -> bool:
+	let a=v.tail(4)
+	let b=a.tail(v.read_u32_le(0))
+	let c=b.tail(4)
+	let want=c.tail(b.read_u32_le(0))
+	var hit: FixedArray[u64,4]=fixed_new()
+	if not pt_frames(a: a.take(v.read_u32_le(0)),b: c.take(b.read_u32_le(0)),edit dst: hit.as_mut_slice()): return want.len==0
+	if want.len==0: return false
+	return hit[0]==want.read_u64_le(0) and hit[1]==want.read_u64_le(8) and hit[2]==as_u64(want[16])
+
+fn pt_check_search(v: Slice[u8]) -> bool:
+	let end=v.read_u64_le(0)
+	let expected=v.read_u64_le(8)
+	var q=gr_search(start: 0,end:,every: 1,version: 1,other_start: 0,other_end: end,other_every: 1,other_version: 1)
+	for i in 0..<32:
+		if q.request==0: return expected==18446744073709551615
+		if q.request==7: return q.tick==expected
+		var left: u64=0
+		var right: u64=0
+		if q.request>=2 and q.request<=5:
+			let p=16+8*as_u32(q.tick)
+			left=v.read_u64_le(p)
+			right=v.read_u64_le(p+8*as_u32(end))
+		q=gr_answer(s: q,a: left,b: right,steps: 0,folds: 0)
+	return false
+
+fn pt_check_names(v: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=pt_name(domain: 0,tag: as_u32(v[0]),edit dst: buf.as_mut_slice())
+	let s=v.tail(6)
+	if n!=v.read_u32_le(2): return false
+	for i in 0..<n:
+		if buf[i]!=s[i]: return false
+	let m=pt_name(domain: 1,tag: as_u32(v[1]),edit dst: buf.as_mut_slice())
+	if n+m!=s.len: return false
+	for i in 0..<m:
+		if buf[i]!=s[n+i]: return false
+	return true
+
+fn pt_check_reply(v: Slice[u8]) -> bool:
+	return pt_check_render(v)
+
+fn pt_request_line(v: Slice[u8], edit dst: Slice[u64]) -> u32:
+	var t: FixedArray[u64,256]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	if pt_parse(s: v,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return 255
+	return pt_input_request(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst:)
+
+fn pt_check_invalid(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let s=v.tail(5)
+	var dst: FixedArray[u64,64]=fixed_new()
+	if pt_request_line(v: s.take(n),edit dst: dst.as_mut_slice())!=0: return false
+	if as_u8(dst[0])!=v[0]: return false
+	let slot=as_u32(dst[0]>>8)
+	if slot==0: return s.len==n
+	var buf: FixedArray[u8,64]=fixed_new()
+	let size=pt_name(domain: 2,tag: slot-1,edit dst: buf.as_mut_slice())
+	let key=buf.as_slice()
+	return pt_equal(a: key.take(size),b: s.tail(n))
+
+fn pt_check_request(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let s=v.tail(5)
+	let want=s.tail(n)
+	var dst: FixedArray[u64,64]=fixed_new()
+	let kind=pt_request_line(v: s.take(n),edit dst: dst.as_mut_slice())
+	if kind!=as_u32(v[0]): return false
+	let tick=want.read_u64_le(0)
+	if kind==5 or kind==11: return dst[5]==tick
+	if kind>=7 and kind<=10:
+		if as_u32(dst[12])*64!=want.read_u32_le(8): return false
+		if as_u32(dst[13])*64!=want.read_u32_le(12): return false
+		if kind==7: return dst[26]==3
+		if as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(as_u32(dst[16])))*64.0))!=want.read_u32_le(16): return false
+		return dst[17]+dst[5]==tick
+	return true
+
+fn pt_check_diagnostic(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let src=data.take(n)
+	let want=data.tail(n)
+	var text: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u64,257]=fixed_new()
+	let code=pt_parse(s: src,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())
+	if code==0: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	var size: i64=0
+	let pos=as_u32(t[0])
+	if code==19 or code==21:
+		let tail=src.tail(pos)
+		size=pt_bad(code:,msg: tail.take(as_u32(t[0]>>32)-pos),pos: as_u64(pos),edit dst: dst.as_mut_slice())
+	else:
+		size=pt_bad(code:,msg: b"",pos: as_u64(pos),edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	return size>=0 and pt_equal(a: bytes.take(as_u32(size)),b: want)
+
+fn pt_check_protocol(v: Slice[u8]) -> bool:
+	if v[0]==0:
+		let n=v.read_u64_le(1)
+		if pt_accept_line(n)!=(v[9]!=0): return false
+		return pt_limit(n)==(v[10]!=0) and pt_limit(n)==(v[11]!=0)
+	if v[0]==1:
+		var pin: FixedArray[u64,2]=fixed_new()
+		let ok=pt_drive(paused: v[1]!=0,count: v.read_u64_le(10),tick: v.read_u64_le(2),edit pin: pin.as_mut_slice())
+		if ok!=(v[18]!=0): return false
+		if not ok: return true
+		return pin[0]==v.read_u64_le(19) and pin[1]==v.read_u64_le(27)
+	let status=pt_batch(mutated: v[2]!=0,changed: v[3]!=0,ok: false,stop: v[1]!=0,index: as_u32(v[2]))
+	if (status>>32)!=as_u64(v[6]): return false
+	if ((status&1)!=0)!=(v[4]!=0): return false
+	if v[1]!=0: return (status&1)==as_u64(v[5])
+	return ((status&4)>>2)==as_u64(v[5])
+
+// Private request transitions have no observable host result until
+// completion. Exercise the refusal, rollback and retry branches directly.
+@export_abi
+pub fn test_pt_protocol_order() -> bool:
+	if pt_admit(n: 0,done: 0,captured: false,failed: false,unique: false)!=0: return false
+	if pt_admit(n: 2,done: 0,captured: false,failed: false,unique: false)!=1: return false
+	if pt_admit(n: 2,done: 1,captured: true,failed: false,unique: false)!=2: return false
+	if pt_admit(n: 2,done: 1,captured: true,failed: true,unique: true)!=3: return false
+	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: true)!=4: return false
+	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: false)!=5: return false
+	if pt_held(ticks: 1,limit: 5,actions: 1,done: 0,paused: true)!=1: return false
+	if pt_held(ticks: 1,limit: 5,actions: 1,done: 1,paused: true)!=0: return false
+	if pt_record(step: 3,target: 5,pending: true,enqueue: 3,advanced: false)!=1: return false
+	if pt_record(step: 3,target: 5,pending: true,enqueue: 4,advanced: false)!=2: return false
+	if pt_record(step: 3,target: 5,pending: false,enqueue: 0,advanced: true)!=3: return false
+	if pt_record(step: 5,target: 5,pending: true,enqueue: 5,advanced: false)!=4: return false
+	if pt_replay(tick: 3,end: 5,installed: 4,failed: true)!=3: return false
+	if pt_replay(tick: 3,end: 5,installed: 0,failed: true)!=2: return false
+	if pt_look_request(reset: true,dirty: true)!=1: return false
+	if pt_look_request(reset: false,dirty: true)!=2: return false
+	if pt_target(found: false,occluded: false,point: false)!=1: return false
+	if pt_target(found: true,occluded: true,point: false)!=2: return false
+	if pt_target(found: true,occluded: false,point: false)!=3: return false
+	if pt_target(found: true,occluded: false,point: true)!=0: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1799,state_bytes: 1)!=3: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1800,state_bytes: 1)!=1: return false
+	if pt_parity(loaded: true,before: 1,after: 1,identity: true)!=2: return false
+	if pt_parity(loaded: true,before: 1,after: 0,identity: true)!=5: return false
+	if pt_pointer_operation(0)!=5 or pt_pointer_operation(1)!=6: return false
+	return pt_pointer_operation(2)==7 and pt_pointer_operation(3)==7
+
+fn pt_check_round(v: Slice[u8]) -> bool:
+	return pt_same_double(a: f64_to_bits(pt_round(f64_from_bits(v.read_u64_le(0)))),b: v.read_u64_le(8))
+
+fn pt_check_limits(v: Slice[u8]) -> bool:
+	return PT_DEFAULT_MAX_STEP_BUDGET==v.read_u64_le(0) and PT_MAX_STOP_DEPTH==v.read_u32_le(8) and PT_MAX_CHECKPOINTS==v.read_u32_le(16) and PT_MAX_EVENTS_RETAINED==v.read_u32_le(24) and PT_MAX_JSON_LINE_BYTES==v.read_u64_le(32) and PT_MAX_JSON_DEPTH==v.read_u32_le(40) and PT_MAX_GESTURE_ID_BYTES==v.read_u64_le(48) and PT_MAX_RETIRED_GESTURES==v.read_u32_le(56) and PT_MAX_LOOK_OWNERS_REPORTED==v.read_u32_le(64)
+
+fn pt_check_reason(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let rest=v.tail(5)
+	var dst: FixedArray[u8,256]=fixed_new()
+	let size=pt_bad(code: as_u32(v[0]),msg: rest.take(n),pos: 0,edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	return size>=0 and pt_equal(a: bytes.take(as_u32(size)),b: rest.tail(n))
+
+// These capacities and intermediate commit flags are private to the K ABI.
+@export_abi
+pub fn test_pt_loans_short() -> bool:
+	var words: FixedArray[u64,1]=fixed_new()
+	var small: FixedArray[u64,2]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	if pt_gesture(kind: 4,x: 0,y: 0,a: 0,b: 0,w: 3,h: 4,scale: 0x3f800000,now: 2,steps: 3,hold: 0,limit: 5,release: true,edit dst: words.as_mut_slice())!=9: return false
+	if pt_gesture(kind: 4,x: 0,y: 0,a: 0,b: 0,w: 3,h: 4,scale: 0x3f800000,now: 2,steps: 3,hold: 0,limit: 5,release: true,edit dst: small.as_mut_slice())!=8: return false
+	if small[0]!=4 or small[1]!=0: return false
+	if pt_schedule(kind: 3,player: 1,at: 0,hold: 0,limit: 5,x: 0,y: 0,pointers: 2,actions: 1,edit dst: small.as_mut_slice())!=8: return false
+	if small[0]!=3 or small[1]!=4: return false
+	if pt_observe(prev: b"",now: b"",tick: 11,edit changes: words.as_mut_slice(),edit next: bytes.as_mut_slice())!=0xffffffff: return false
+	if pt_decode64(src: b"AAAA",edit dst: bytes.as_mut_slice())!=-1: return false
+	var w=PtWriter(p: 0,n: 0,ok: true)
+	if pt_fields(s: b"",fmt: b"abc",edit w:,edit dst: bytes.as_mut_slice()): return false
+	return not w.ok
+
+@export_abi
+pub fn test_pt_directory_short() -> bool:
+	var index: FixedArray[u64,1]=fixed_new()
+	let two=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return pt_names(s: two,edit dst: index.as_mut_slice())==0xffffffff
+
+@export_abi
+pub fn test_pt_lease_sort() -> bool:
+	var dst: FixedArray[u32,3]=fixed_new()
+	let rows=b"\x03\x02\x04\x00\x00\x00\x01\x00\x00\x00\x03\x01\x04\x00\x00\x00\x03\x00\x00\x00\x03\x02\x04\x00\x00\x00\x02\x00\x00\x00"
+	if pt_active(s: rows,tag: 3,player: 256,edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==10 and dst[1]==0 and dst[2]==20
+
+// A Rust String cannot express this invalid raw caller input.
+@export_abi
+pub fn test_pt_lease_raw() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if pt_input(s: b"",op: 1,player: 0,id: b"a",data: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
+	return pt_input(s: b"",op: 2,player: 0,id: b"a",data: b"\xc2",edit dst: dst.as_mut_slice())==-2
+
+fn pt_check_identity(v: Slice[u8]) -> bool:
+	let different=pt_identity_changed(src: v.tail(17),logic: v.read_u64_le(0),content: v.read_u64_le(8))
+	return different==(v[16]!=0)
+
+fn pt_check_flick_reason(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=pt_flick_detail(status: as_u32(v[0]),edit dst: dst.as_mut_slice())
+	return n>=0 and pt_equal(a: dst.as_slice().take(as_u32(n)),b: v.tail(1))
+
+@export_abi
+pub fn test_pt_gesture_requests() -> bool:
+	for mode in 0..<3:
+		for commit in 0..<2:
+			var prev: u32=0
+			for i in 1..<10:
+				if mode==0 and i>1 and i<6: continue
+				if mode==1 and i==2: continue
+				if i==8 and commit!=0: continue
+				if i==9 and commit==0: continue
+				if pt_timed(previous: prev,owner: mode,ok: false,commit: as_u64(commit))!=10: return false
+				prev=pt_timed(previous: prev,owner: mode,ok: true,commit: as_u64(commit))
+				if prev!=i: return false
+			if pt_timed(previous: prev,owner: mode,ok: true,commit: as_u64(commit))!=0: return false
+	return true
+
+@export_abi
+pub fn test_pt_mask_slots() -> bool:
+	for i in 0..<8:
+		let m=pt_probes(mask: 255,looks: (i&1)!=0,audio: (i&2)!=0,capture: (i&4)!=0)
+		if m!=143+16*i: return false
+		if pt_probes(mask: 1,looks: true,audio: true,capture: true)!=1: return false
+	return true
+
+@export_abi
+pub fn test_pt_clock_provider() -> bool:
+	let initial=pt_sync(state: 0,op: 0)
+	let dirty=pt_sync(state: initial,op: 1)
+	if pt_sync(state: dirty,op: 2)!=1: return false
+	let clean=pt_sync(state: dirty,op: 3)
+	if pt_sync(state: clean,op: 2)!=0: return false
+	let changed=pt_sync(state: clean,op: 1)
+	return pt_sync(state: changed,op: 2)==2 and pt_sync(state: changed,op: 0)==initial
+
+@export_abi
+pub fn test_pt_schedule_admission() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	if pt_input(s: b"",op: 8,player: 0,id: b"",data: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if pt_input(s: b"",op: 5,player: 0,id: b"",data: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	for op in 0..<9:
+		if pt_commit(operation: op,admitted: false)!=9: return false
+		var result=op
+		if op==1: result=17
+		if op==2: result=18
+		if pt_commit(operation: op,admitted: true)!=result: return false
+	return true
+
+@export_abi
+pub fn test_pt_stream_completions() -> bool:
+	var buf: FixedArray[u8,160]=fixed_new()
+	for prev in 0..<4:
+		if pt_io(previous: prev,line: 1,success: false,bytes: b"x",edit dst: buf.as_mut_slice())!=5: return false
+		if pt_io(previous: prev,line: 1,success: true,bytes: b"x",edit dst: buf.as_mut_slice())!=(prev+1)%4: return false
+	if pt_io(previous: 0,line: 0,success: true,bytes: b"",edit dst: buf.as_mut_slice())!=0: return false
+	if pt_io(previous: 0,line: 2,success: true,bytes: b"",edit dst: buf.as_mut_slice())!=0: return false
+	if pt_io(previous: 0,line: 3,success: true,bytes: b"",edit dst: buf.as_mut_slice())!=4: return false
+	let invalid=pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: buf.as_mut_slice())
+	return (invalid&255)==2 and (invalid>>8)>0 and buf[0]==123
+
+@export_abi
+pub fn test_pt_protocol_stack() -> bool:
+	var t: FixedArray[u64,257]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var f: FixedArray[u64,8]=fixed_new()
+	let src=b"{\"steps\":[{},{}],\"stop_on_error\":false,\"observe\":[\"events\"],\"view\":9}"
+	if pt_parse(s: src,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame: f.as_mut_slice())!=0: return false
+	if f[2]!=2 or f[3]!=0 or f[6]!=8 or f[7]!=9: return false
+	if pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame: f.as_mut_slice())!=0x700000001: return false
+	if pt_batch_turn(t: t.as_slice(),completed: true,ok: false,applied: true,edit frame: f.as_mut_slice())!=1044: return false
+	if pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame: f.as_mut_slice())!=0x900000001: return false
+	if pt_batch_turn(t: t.as_slice(),completed: true,ok: true,applied: false,edit frame: f.as_mut_slice())!=19: return false
+	if pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame: f.as_mut_slice())!=2: return false
+	if f[5]!=1: return false
+	if pt_parse(s: b"{\"steps\":[{},0]}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame: f.as_mut_slice())!=31: return false
+	if pt_parse(s: b"{\"steps\":[{},{}]}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame: f.as_mut_slice())!=0: return false
+	if f[3]!=1: return false
+	f[4]=1
+	return pt_batch_turn(t: t.as_slice(),completed: true,ok: false,applied: false,edit frame: f.as_mut_slice())==0x100000004
+
+@export_abi
+pub fn test_pt_diagnostic_optional() -> bool:
+	var t: FixedArray[u64,65]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	if pt_parse(s: b"{\"a\":2,\"b\":-1}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if not pt_uint(t: t.as_slice(),text: text.as_slice(),obj: 1,key: b"a",fallback: 0,edit dst: answer.as_mut_slice()): return false
+	if answer[0]!=2: return false
+	if pt_uint(t: t.as_slice(),text: text.as_slice(),obj: 1,key: b"b",fallback: 0,edit dst: answer.as_mut_slice()): return false
+	if not pt_uint(t: t.as_slice(),text: text.as_slice(),obj: 1,key: b"x",fallback: 3,edit dst: answer.as_mut_slice()): return false
+	return answer[0]==3
+
+fn pt_check_input_detail(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	var t: FixedArray[u64,257]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var d: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if pt_parse(s: data.take(n),edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_input_request(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst: d.as_mut_slice())!=0: return false
+	let size=pt_input_detail(text: text.as_slice(),d: d.as_slice(),edit dst: dst.as_mut_slice())
+	return size>=0 and pt_equal(a: dst.as_slice().take(as_u32(size)),b: data.tail(n))
+
+@export_abi
+pub fn test_pt_protocol_readers() -> bool:
+	if pt_operands(1)!=197121 or pt_operands(2)!=1284: return false
+	if pt_operands(3)!=329478 or pt_operands(4)!=0: return false
+	if pt_operands(5)!=8 or pt_operands(6)!=8: return false
+	if pt_operands(7)!=0 or pt_operands(8)!=0 or pt_operands(9)!=0: return false
+	if pt_operands(10)!=2569 or pt_operands(11)!=235736075: return false
+	return pt_operands(12)==135183
+
+fn pt_trial_batch_open(src: Slice[u8], edit frame: Slice[u64]) -> u32:
+	var t: FixedArray[u64,257]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	if pt_parse(s: src,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return 255
+	let error=pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame:)
+	if error!=0: return error
+	return as_u32(pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame:))
+
+@export_abi
+pub fn test_pt_protocol_batch_precedence() -> bool:
+	var f: FixedArray[u64,8]=fixed_new()
+	if pt_dispatch(domain: 5,key: b"eq")!=0: return false
+	if pt_trial_batch_open(src: b"{}",edit frame: f.as_mut_slice())!=65: return false
+	if pt_trial_batch_open(src: b"{\"steps\":2,\"stop_on_error\":1}",edit frame: f.as_mut_slice())!=64: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[1],\"stop_on_error\":1,\"observe\":2}",edit frame: f.as_mut_slice())!=63: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[1],\"observe\":2,\"view\":-1}",edit frame: f.as_mut_slice())!=128: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[1],\"observe\":[],\"view\":-1}",edit frame: f.as_mut_slice())!=66: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[]}",edit frame: f.as_mut_slice())!=3: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[],\"observe\":[\"state\"]}",edit frame: f.as_mut_slice())!=2 or f[5]!=0: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[],\"observe\":[\"events\"]}",edit frame: f.as_mut_slice())!=2: return false
+	return f[5]==1
+
+@export_abi
+pub fn test_pt_stream_short_loans() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice().tail_mut(3))!=-1: return false
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice().tail_mut(2))!=-1: return false
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice().tail_mut(1))!=-1: return false
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice())!=3: return false
+	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice())!=6: return false
+	return pt_equal(a: dst.as_slice(),b: b"ABC")
+
+@export_abi
+pub fn test_pt_schedule_extent() -> bool:
+	var dst: FixedArray[u64,2]=fixed_new()
+	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 1073741822,edit dst: dst.as_mut_slice())!=8: return false
+	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 1073741823,edit dst: dst.as_mut_slice())!=10: return false
+	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 4294967295,edit dst: dst.as_mut_slice())!=10: return false
+	return dst[0]==4294967296
+
+@export_abi
+pub fn test_pt_owners_capacity() -> bool:
+	var src: FixedArray[u8,49]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	src[8]=1
+	if pt_owners(src: src.as_slice().take(48),edit dst: dst.as_mut_slice())!=0: return false
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(2))!=0: return false
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=10: return false
+	src[45]=1
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	src[16]=1
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	src[12]=34
+	return pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_pt_args_child_capacity() -> bool:
+	var t: FixedArray[u64,13]=fixed_new()
+	var text: FixedArray[u8,6]=fixed_new()
+	var slots: FixedArray[u32,2]=fixed_new()
+	if pt_parse(s: b"[1,2]",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_children(t: t.as_slice(),root: 1,edit dst: slots.as_mut_slice().tail_mut(2))!=2: return false
+	if pt_children(t: t.as_slice(),root: 1,edit dst: slots.as_mut_slice().tail_mut(1))!=2 or slots[1]!=3: return false
+	if pt_children(t: t.as_slice(),root: 1,edit dst: slots.as_mut_slice())!=2: return false
+	return slots[0]==3 and slots[1]==5
+
+fn pt_trial_extent(n: u64, x,a: u32) -> u32:
+	var dst: FixedArray[u64,2]=fixed_new()
+	return pt_gesture(kind: 4,x:,y: 0,a:,b: 0,w: 3,h: 4,scale: 0x3f800000,now: 2,steps: n,hold: 0,limit: 18446744073709551615,release: true,edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_pt_gesture_extent() -> bool:
+	if pt_trial_extent(n: 715827881,x: 0,a: 0)!=8: return false
+	if pt_trial_extent(n: 715827882,x: 0,a: 0)!=10: return false
+	if pt_trial_extent(n: 18446744073709551615,x: 0,a: 0)!=10: return false
+	if pt_trial_extent(n: 18446744073709551615,x: 0,a: 0x7f800000)!=2: return false
+	return pt_trial_extent(n: 18446744073709551615,x: 0x7f7fffff,a: 0x7f800000)==4
+
+@export_abi
+pub fn test_pt_flick_edges() -> bool:
+	var dst: FixedArray[u64,3]=fixed_new()
+	var msg: FixedArray[u8,80]=fixed_new()
+	if pt_flick_detail(status: 6,edit dst: msg.as_mut_slice())!=-1: return false
+	if pt_flick(flags: 2,x: 0,y: 0,a: 0x7f800000,b: 0,steps: 0,ms_bits: 0,hz_bits: 0x3ff0000000000000,edit dst: dst.as_mut_slice())!=6: return false
+	if pt_flick(flags: 2,x: 0,y: 0,a: 0,b: 0x7f800000,steps: 0,ms_bits: 0,hz_bits: 0x3ff0000000000000,edit dst: dst.as_mut_slice())!=6: return false
+	if pt_millis(ms: 1000.0,hz: 9223372036854775808.0)!=9223372036854775808: return false
+	if pt_millis(ms: 1000.0,hz: 18446744073709551616.0)!=18446744073709551615: return false
+	return pt_millis(ms: 1.0,hz: 1.0)==1 and pt_millis(ms: 1.0,hz: 1000.0)==1
+
+@export_abi
+pub fn test_pt_parse_line_limit() -> bool:
+	var bytes: FixedArray[u8,65537]=fixed_new()
+	var small: FixedArray[u8,2]=fixed_new()
+	var t: FixedArray[u64,5]=fixed_new()
+	if pt_parse(s: bytes.as_slice().take(65536),edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())!=24: return false
+	if pt_parse(s: bytes.as_slice(),edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())!=23: return false
+	if pt_parse(s: b"12",edit tape: t.as_mut_slice().tail_mut(1),edit text: small.as_mut_slice())!=24: return false
+	if pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice().tail_mut(1))!=24: return false
+	return pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())==0
+
+@export_abi
+pub fn test_pt_request_reader_edges() -> bool:
+	var args: FixedArray[u64,64]=fixed_new()
+	if pt_request_line(v: b"{\"kind\":\"press\",\"action\":\"a\",\"player\":255}",edit dst: args.as_mut_slice())!=1: return false
+	if args[2]!=255: return false
+	if pt_request_line(v: b"{\"kind\":\"unknown\",\"player\":256,\"gesture_id\":0}",edit dst: args.as_mut_slice())!=0 or args[0]!=15: return false
+	if pt_request_line(v: b"{\"kind\":\"drag\",\"to\":[1,2]}",edit dst: args.as_mut_slice())!=0 or args[0]!=3850: return false
+	var t: FixedArray[u64,65]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	if pt_parse(s: b"{\"to\":[1,2]}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	args[0]=0
+	if not pt_flick_args(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst: args.as_mut_slice()): return false
+	if args[16]!=0x3f800000 or args[48]!=0x40000000: return false
+	if pt_parse(s: b"{}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_flick_args(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst: args.as_mut_slice()): return false
+	if args[0]!=25: return false
+	for op in 1..<14:
+		if pt_changed_command(op)!=(op>1 and op<7): return false
+	return true
+
+@export_abi
+pub fn test_pt_lease_transitions() -> bool:
+	var a: FixedArray[u8,80]=fixed_new()
+	var b: FixedArray[u8,80]=fixed_new()
+	var ptr: FixedArray[u8,25]=fixed_new()
+	var slots: FixedArray[u64,2]=fixed_new()
+	if pt_schedule(kind: 8,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 0,actions: 0,edit dst: slots.as_mut_slice())!=9: return false
+	if pt_schedule(kind: 4,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 0,actions: 0,edit dst: slots.as_mut_slice().tail_mut(1))!=9: return false
+	if not pt_put(edit dst: a.as_mut_slice(),p: 0,x: 5): return false
+	if pt_input(s: b"",op: 5,player: 1,id: b"",data: ptr.as_slice(),edit dst: a.as_mut_slice())!=31 or a[30]!=0: return false
+	if pt_input(s: b"",op: 1,player: 1,id: b"x",data: b"a",edit dst: a.as_mut_slice())!=14: return false
+	if pt_input(s: a.as_slice().take(14),op: 1,player: 1,id: b"x",data: b"a",edit dst: b.as_mut_slice())!=14: return false
+	if pt_input(s: b.as_slice().take(14),op: 2,player: 1,id: b"x",data: b"a",edit dst: a.as_mut_slice())!=7 or a[0]!=4: return false
+	return pt_input(s: a.as_slice().take(7),op: 0,player: 1,id: b"x",data: b"",edit dst: b.as_mut_slice())==7
+
+@export_abi
+pub fn test_pt_predicate_keys() -> bool:
+	var nodes: FixedArray[u8,16]=fixed_new()
+	var now: FixedArray[u8,9]=fixed_new()
+	nodes[0]=3
+	now[4]=1
+	if pt_validate(nodes: nodes.as_slice(),limit: 1)!=256: return false
+	if pt_advance(nodes: nodes.as_slice(),baseline: b"",now: now.as_slice(),events: b"",stepped: 0,limit: 2,paused: false)!=0: return false
+	if pt_advance(nodes: nodes.as_slice(),baseline: b"",now: now.as_slice(),events: b"",stepped: 1,limit: 2,paused: false)!=4: return false
+	nodes[12]=1
+	if pt_validate(nodes: nodes.as_slice(),limit: 1)!=6: return false
+	return pt_elapsed(start: 7,end: 5)==0 and pt_elapsed(start: 5,end: 7)==2
+
+@export_abi
+pub fn test_pt_stream_limits() -> bool:
+	var buf: FixedArray[u8,65538]=fixed_new()
+	if pt_line(buf: b"",edit saved: buf.as_mut_slice().tail_mut(2),used: 0)!=0xffffffffffffffff: return false
+	if pt_line(buf: b"",edit saved: buf.as_mut_slice(),used: 65538)!=0xffffffffffffffff: return false
+	if pt_line(buf: b"x",edit saved: buf.as_mut_slice(),used: 65537)!=((as_u64(65537)<<32)|1): return false
+	if buf[65537]!=0: return false
+	if pt_capsule(logic: 1,content: 1,expected_logic: 1,expected_content: 1,crashed: true,compare: true,start: 0,end: 3,limit: 2)!=2: return false
+	if pt_replay(tick: 1,end: 2,installed: 0,failed: false)!=1: return false
+	if pt_detail(has_input: false,has_state: true,input_bytes: 0,state_bytes: 0)!=2: return false
+	return pt_reload(adopt: 2,changed: true)==22
+
+@export_abi
+pub fn test_pt_directory_size() -> bool:
+	var a: FixedArray[u8,17]=fixed_new()
+	var info: FixedArray[u64,4]=fixed_new()
+	var bad: FixedArray[u8,1]=fixed_new()
+	bad[0]=255
+	if pt_save(s: b"",name: bad.as_slice(),leases: b"",clock: 0,limit: 0,edit dst: a.as_mut_slice(),edit info: info.as_mut_slice())!=3: return false
+	if pt_save(s: b"",name: b"a",leases: b"",clock: 0,limit: 0,edit dst: a.as_mut_slice(),edit info: info.as_mut_slice().tail_mut(1))!=3: return false
+	if pt_save(s: b"",name: b"a",leases: b"",clock: 0,limit: 1,edit dst: a.as_mut_slice().tail_mut(1),edit info: info.as_mut_slice())!=2: return false
+	if info[2]!=17 or a[1]!=0: return false
+	if pt_save(s: b"",name: b"a",leases: b"",clock: 0,limit: 1,edit dst: a.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
+	return info[1]==0 and info[2]==17
+
+@export_abi
+pub fn test_pt_ring_state() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	if pt_session(edit state: a.as_mut_slice(),op: 0,saved: 41)!=0 or a[0]!=41: return false
+	if pt_session(edit state: a.as_mut_slice(),op: 1,saved: 0)!=0 or a[0]!=42: return false
+	var filter: FixedArray[u8,49]=fixed_new()
+	filter[8]=1
+	var dst: FixedArray[u32,1]=fixed_new()
+	if pt_filter(src: filter.as_slice(),overlay: false,edit dst: dst.as_mut_slice().tail_mut(1))!=0xffffffff: return false
+	if pt_filter(src: filter.as_slice(),overlay: false,edit dst: dst.as_mut_slice())!=1: return false
+	var keys: FixedArray[u8,15]=fixed_new()
+	let n=pt_entry(edit dst: keys.as_mut_slice(),at: 0,tag: 1,player: 1,data: b"a")
+	let _=pt_entry(edit dst: keys.as_mut_slice(),at: n,tag: 1,player: 1,data: b"a\x00")
+	if pt_order(s: keys.as_slice(),a: n,b: 0)!=2: return false
+	var buf: FixedArray[u8,9]=fixed_new()
+	if pt_retain(tick: 5,data: b"x",edit dst: buf.as_mut_slice().tail_mut(1)): return false
+	return pt_retain(tick: 5,data: b"x",edit dst: buf.as_mut_slice()) and buf[0]==5 and buf[8]==120
+
+@export_abi
+pub fn test_pt_quote_short() -> bool:
+	var a: FixedArray[u8,7]=fixed_new()
+	var zero: FixedArray[u8,1]=fixed_new()
+	if pt_quote(s: zero.as_slice(),edit dst: a.as_mut_slice())!=-1 or a[6]!=48: return false
+	if pt_quote(s: b"ab",edit dst: a.as_mut_slice().tail_mut(5))!=-1: return false
+	if pt_template(pattern: b"x$",msg: b"",a: 10,b: 0,edit dst: a.as_mut_slice().tail_mut(5))!=-1: return false
+	return pt_template(pattern: b"x$",msg: b"",a: 10,b: 0,edit dst: a.as_mut_slice().tail_mut(4))==3
+
+@export_abi
+pub fn test_pt_render_fields() -> bool:
+	var a: FixedArray[u8,17]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=PtWriter(p: 0,n: 0,ok: true)
+	if pt_fields(s: a.as_slice(),fmt: b"@",edit w:,edit dst: dst.as_mut_slice().tail_mut(49)): return false
+	if w.ok: return false
+	w.ok=true
+	if not pt_fields(s: a.as_slice(),fmt: b"@",edit w:,edit dst: dst.as_mut_slice().tail_mut(48)): return false
+	let n=pt_render(kind: 2,s: a.as_slice(),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(n),b: b"\"entity:0:0\""): return false
+	let m=pt_render(kind: 4,s: a.as_slice().take(8),edit dst: dst.as_mut_slice())
+	return pt_equal(a: dst.as_slice().take(m),b: b"0")
+
+@export_abi
+pub fn test_pt_reply_wire() -> bool:
+	var a: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var w=PtWriter(p: 0,n: 0,ok: false)
+	if pt_optional(s: a.as_slice(),fmt: b"#",edit w:,edit dst: dst.as_mut_slice()) or w.p!=0: return false
+	w.ok=true
+	if pt_reply(kind: 11,s: a.as_slice().take(20),edit w:,edit dst: dst.as_mut_slice().tail_mut(255)): return false
+	let m=pt_render(kind: 11,s: a.as_slice().take(20),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(m),b: b"{\"matched\":false,\"end_tick\":\"0\",\"final_hash\":\"0x0000000000000000\",\"first_divergence_tick\":null,\"detail\":null}"): return false
+	let n=pt_render(kind: 13,s: a.as_slice().take(20),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(n),b: b"{\"x\":0,\"y\":0,\"id\":null,\"owner\":null,\"producer\":null,\"opaque\":null}"): return false
+	let click=pt_render(kind: 18,s: a.as_slice().take(8),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(click),b: b"{\"clicked\":[0.000,0.000]}"): return false
+	let err=pt_render(kind: 20,s: a.as_slice().take(13),edit dst: dst.as_mut_slice())
+	return pt_equal(a: dst.as_slice().take(err),b: b"{\"ok\":false,\"refused\":\"\",\"phase\":\"\",\"may_have_applied\":false,\"message\":\"\"}")
+
+@export_abi
+pub fn test_pt_owners_clip_zero() -> bool:
+	let negative=f32_from_bits(0x80000000)
+	return f32_to_bits(pt_clip(x: negative,limit: 1))==0x80000000
+
+fn pt_trial_coord(x,y: f32, w,h: u32, scale: f32) -> u32:
+	var dst: FixedArray[u64,8]=fixed_new()
+	return pt_pointer(x:,y:,w:,h:,scale:,tick: 0,phase: 0,p: 2,edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_pt_gesture_view_limits() -> bool:
+	if pt_trial_coord(x: -33554432.0,y: 33554430.0,w: 1,h: 1,scale: 1.0)!=0: return false
+	if pt_trial_coord(x: 0.0,y: 33554432.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: 0.0,y: -33554436.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: -33554436.0,y: 0.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: 33554432.0,y: 0.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: 0.0,y: 0.0,w: 4294967295,h: 4294967295,scale: 64.0)!=0: return false
+	if pt_trial_coord(x: 0.0,y: 0.0,w: 67108864,h: 1,scale: 1.0)!=5: return false
+	if pt_trial_coord(x: 0.0,y: 0.0,w: 1,h: 67108864,scale: 1.0)!=5: return false
+	var dst: FixedArray[u64,20]=fixed_new()
+	if pt_gesture(kind: 5,x: 0,y: 0,a: 0x4d000000,b: 0,w: 1,h: 1,scale: 0x3f800000,now: 2,steps: 2,hold: 0,limit: 2,release: true,edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==0x4c800000 and dst[1]==0
+
+@export_abi
+pub fn test_pt_codec_compact() -> bool:
+	var dst: FixedArray[u8,5]=fixed_new()
+	let raw=b" \t\n\x0c\rT\x0bQ== "
+	if pt_compact64(src: raw,edit dst: dst.as_mut_slice().tail_mut(1))!=-1: return false
+	if pt_compact64(src: raw,edit dst: dst.as_mut_slice())!=5: return false
+	if not pt_equal(a: dst.as_slice(),b: b"T\x0bQ=="): return false
+	return pt_compact64(src: b" ",edit dst: dst.as_mut_slice().tail_mut(5))==0
+
+@export_abi
+pub fn test_pt_stream_refusals() -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	if pt_decode64(src: b"AA?=",edit dst: dst.as_mut_slice())!=-3: return false
+	if pt_decode64(src: b"AA/=",edit dst: dst.as_mut_slice())!=2: return false
+	let text=b"{\"ok\":false,\"refused\":\"invalid_json\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"request line is not valid UTF-8\"}"
+	let start=160-text.len
+	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start+1))!=6: return false
+	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start))!=((text.len<<8)|2): return false
+	return pt_equal(a: dst.as_slice().tail(start),b: text)

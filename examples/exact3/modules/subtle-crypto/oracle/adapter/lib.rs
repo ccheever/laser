@@ -1,7 +1,9 @@
 mod k;
 #[cfg(test)]
 mod tests;
-use std::io::Read;
+unsafe extern "C" {
+    fn getentropy(buf: *mut u8, len: usize) -> std::ffi::c_int;
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HashAlg {
     Sha256,
@@ -81,13 +83,7 @@ pub fn aes_gcm_encrypt(
     aad: &[u8],
     plaintext: &[u8],
 ) -> Result<Vec<u8>, CryptoError> {
-    let mut dst = vec![0; plaintext.len() + 16];
-    status(
-        k::sc_gcm(false, key, iv, aad, plaintext, &mut dst).unwrap(),
-        key.len(),
-        iv.len(),
-    )?;
-    Ok(dst)
+    gcm(false, key, iv, aad, plaintext, WINDOW)
 }
 pub fn aes_gcm_decrypt(
     key: &[u8],
@@ -95,9 +91,67 @@ pub fn aes_gcm_decrypt(
     aad: &[u8],
     ciphertext_and_tag: &[u8],
 ) -> Result<Vec<u8>, CryptoError> {
-    let mut dst = vec![0; ciphertext_and_tag.len().saturating_sub(16)];
+    gcm(true, key, iv, aad, ciphertext_and_tag, WINDOW)
+}
+
+// Multiple of all digest widths and the AES block size. Each individual
+// borrow fits the portable ABI, even for a result larger than u32::MAX.
+const WINDOW: usize = 192 * 4096;
+fn gcm(
+    opening: bool,
+    key: &[u8],
+    iv: &[u8],
+    aad: &[u8],
+    data: &[u8],
+    window: usize,
+) -> Result<Vec<u8>, CryptoError> {
+    let size = if opening {
+        data.len().saturating_sub(16)
+    } else {
+        data.len()
+    };
+    let mut dst = vec![0; if opening { size } else { size + 16 }];
+    if size <= window {
+        status(
+            k::sc_gcm(opening, key, iv, aad, data, &mut dst).unwrap(),
+            key.len(),
+            iv.len(),
+        )?;
+        return Ok(dst);
+    }
+    let mut state = [0; 3];
+    let mut at = 0;
+    while size - at > window {
+        let end = at + window;
+        status(
+            k::sc_gcm_part(
+                opening,
+                key,
+                iv,
+                aad,
+                &data[at..end],
+                false,
+                &mut state,
+                &mut dst[at..end],
+            )
+            .unwrap(),
+            key.len(),
+            iv.len(),
+        )?;
+        at = end;
+    }
     status(
-        k::sc_gcm(true, key, iv, aad, ciphertext_and_tag, &mut dst).unwrap(),
+        k::sc_gcm_part(
+            opening,
+            key,
+            iv,
+            aad,
+            &data[at..],
+            true,
+            &mut state,
+            &mut dst[at..],
+        )
+        .unwrap(),
         key.len(),
         iv.len(),
     )?;
@@ -142,14 +196,33 @@ fn derive(
             salt,
             info,
             iterations,
-            n as u64,
+            u64::try_from(n).unwrap(),
             dst,
         )
         .unwrap()
     };
     let mut dst = vec![];
     let mut result = call(&mut dst);
-    if result == 99 && u32::try_from(n).is_ok() {
+    if result == 99 && pbkdf && n > WINDOW && (n as u64) <= k::sc_pb_limit(hash.bits()).unwrap() {
+        dst.resize(n, 0);
+        for (i, chunk) in dst.chunks_mut(WINDOW).enumerate() {
+            result = k::sc_derive_at(
+                true,
+                hash.bits(),
+                key,
+                salt,
+                info,
+                iterations,
+                chunk.len() as u64,
+                (i * WINDOW) as u64,
+                chunk,
+            )
+            .unwrap();
+            if result != 0 {
+                break;
+            }
+        }
+    } else if result == 99 && n <= WINDOW {
         dst.resize(n, 0);
         result = call(&mut dst);
     }
@@ -176,39 +249,40 @@ pub fn pbkdf2_derive_bits(
 }
 #[derive(Clone)]
 pub struct Ed25519SeedKeyPair {
-    seed: [u8; 32],
-    public: [u8; 32],
+    pair: [u8; 64],
 }
 impl std::fmt::Debug for Ed25519SeedKeyPair {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Ed25519SeedKeyPair")
-            .field("public_len", &self.public.len())
-            .finish()
+        let mut dst = [0; 64];
+        let n = k::sc_pair_debug(&self.pair, f.alternate(), &mut dst).unwrap();
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
 }
 impl Ed25519SeedKeyPair {
     fn finish(seed: [u8; 32], ok: bool) -> Result<Self, CryptoError> {
-        let mut public = [0; 32];
-        status(k::sc_seed(ok, &seed, &mut public).unwrap(), 0, 0)?;
-        Ok(Self { seed, public })
+        let mut pair = [0; 64];
+        status(k::sc_pair_new(ok, &seed, &mut pair).unwrap(), 0, 0)?;
+        Ok(Self { pair })
     }
     pub fn generate() -> Result<Self, CryptoError> {
         let mut seed = [0; 32];
-        let ok = std::fs::File::open("/dev/urandom")
-            .and_then(|mut f| f.read_exact(&mut seed))
-            .is_ok();
+        // SAFETY: the OS fills at most the 32 writable bytes in this live array.
+        let ok = unsafe { getentropy(seed.as_mut_ptr(), seed.len()) == 0 };
         Self::finish(seed, ok)
     }
     pub fn from_seed(seed: [u8; 32]) -> Result<Self, CryptoError> {
         Self::finish(seed, true)
     }
     pub fn public_key_bytes(&self) -> &[u8; 32] {
-        &self.public
+        let span = k::sc_pair_public(&self.pair).unwrap();
+        let start = usize::try_from(span >> 32).unwrap();
+        let len = usize::try_from(span & 0xffff_ffff).unwrap();
+        self.pair[start..start + len].try_into().unwrap()
     }
     pub fn sign(&self, message: &[u8]) -> Result<[u8; 64], CryptoError> {
         let mut dst = [0; 64];
         status(
-            k::sc_ed_sign(&self.seed, &self.public, message, &mut dst).unwrap(),
+            k::sc_pair_sign(&self.pair, message, &mut dst).unwrap(),
             0,
             0,
         )?;

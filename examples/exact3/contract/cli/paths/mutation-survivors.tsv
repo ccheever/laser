@@ -1,0 +1,12 @@
+file	line	was	became	reason
+read.lsrk	16	>=	>	At equality the remaining credit is zero. Taking the minimum of the file limit and zero yields the same zero.
+read.lsrk	96	<	<=	Mode zero of cli_policy_path refuses the empty path and any path with no segments. Only strictly positive successful lengths reach this assignment.
+walk.lsrk	9	<	<=	A tie compares byte-identical complete relative names. Changing their order cannot change a returned string or a count.
+walk.lsrk	27	false	true	The private swap always returns true after exchanging both offsets. Failure here cannot be reached.
+walk.lsrk	36	false	true	The private sift returns true after the loop. Its only early return depends on swap returning false, which is unreachable.
+walk.lsrk	38	>	>=	The extra final iteration swaps index zero with itself and sifts a zero-length heap. It runs only if there was at least one entry.
+manifest.lsrk	24	>	>=	Every decoded string is shorter than its source document by at least the two enclosing quotes. The shortest destination has capacity equal to the whole document.
+manifest.lsrk	39	matched<0	false	All pattern strings are validated JSON. The glob cells have at least relative.len + 128 bytes. Negative results require a bad pattern encoding or insufficient cells.
+manifest.lsrk	96	<	<=	A decoded document has at least one seven-word node. Errors are strictly negative.
+manifest.lsrk	105	>=	>	meta[0] starts at zero, so storing a zero-length version and skipping that store publish identical lengths.
+manifest.lsrk	125	chosen<0	false	Mode two always supplies the default entry on absence. Input has a root node and an empty valid query. Capacity exceeds both the JSON length and the default entry.

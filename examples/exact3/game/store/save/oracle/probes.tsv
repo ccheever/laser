@@ -1,0 +1,4 @@
+entry	binary	case
+store.gs_span_header	store_boundaries	-
+store.gs_capture_match	store_boundaries	-
+store.gs_restore_charge	store_boundaries	-

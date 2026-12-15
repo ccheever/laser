@@ -1,0 +1,164 @@
+@export_abi
+pub fn cl_motion_is_row(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"transition") or cl_same(a: name, b: b"animation"): return true
+  if cl_same(a: name, b: b"-exact-exit-animation") or cl_same(a: name, b: b"-exact-layout-transition"): return true
+  var i: u32=0
+  if name.len>=10 and name.eq_at(0, b"transition"): i=10
+  if name.len>=9 and name.eq_at(0, b"animation"): i=9
+  if i==0: return false
+  let suffix=name.tail(i)
+  if cl_same(a: suffix, b: b"-duration") or cl_same(a: suffix, b: b"Duration"): return true
+  if cl_same(a: suffix, b: b"-delay") or cl_same(a: suffix, b: b"Delay"): return true
+  return cl_same(a: suffix, b: b"-timing-function") or cl_same(a: suffix, b: b"TimingFunction")
+
+// Each site keeps the first occurrence of each name, in encounter order.
+// Use the pair's byte offset as its stable identity within the borrowed table.
+@export_abi
+pub fn cl_motion_text(text, tokens: Slice[u8], flags: u32, edit dst: Slice[u8], edit site: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_params_table(tokens) or site.len==0: return 0xffffffffffffffff
+  var q=as_u8(flags>>8)
+  var start: u32=0
+  var i: u32=0
+  var n: u32=0
+  var used: u32=1
+  while i<text.len:
+    let c=text[i]
+    if q!=0:
+      if c==q: q=0
+      i=i+1
+      continue
+    if c==34 or c==39: q=c
+    if not cl_params_word(c):
+      i=i+1
+      continue
+    let at=i
+    var dot=false
+    while i<text.len and cl_params_word(text[i]):
+      if text[i]==46: dot=true
+      i=i+1
+    if not dot or (at==0 and (flags&1)!=0) or (i==text.len and (flags&2)!=0): continue
+    let p=cl_params_lookup(data: tokens, key: text.tail(at).take(i-at), prefix: false)
+    if p.end==0: continue
+    n=cl_put(edit dst:, pos: n, part: text.tail(start).take(at-start))
+    n=cl_put(edit dst:, pos: n, part: tokens.tail(p.value).take(p.end-p.value))
+    start=i
+    var seen=false
+    let size=used
+    for j in 1..<size:
+      if site[j]==p.key-8: seen=true
+    if not seen:
+      if used==site.len: return 0xffffffffffffffff
+      site[used]=p.key-8
+      used=used+1
+  site[0]=as_u32(q)
+  if used==1: return 0
+  n=cl_put(edit dst:, pos: n, part: text.tail(start))
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(used-1)<<32)|as_u64(n)
+
+
+fn cl_params_layout_size(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: s, b: b"width") or cl_same(a: s, b: b"min-width") or cl_same(a: s, b: b"max-width"): return true
+  if cl_same(a: s, b: b"min-height") or cl_same(a: s, b: b"max-height"): return true
+  if cl_same(a: s, b: b"margin") or cl_same(a: s, b: b"padding"): return true
+  return cl_same(a: s, b: b"flex-basis") or cl_same(a: s, b: b"gap")
+
+const CL_PARAMS_LAYOUT_ROW: Slice[u8]=b"border-radius=22 -exact-layout-transition=\x22300ms ease\x22"
+const CL_PARAMS_LAYOUT_INSET: Slice[u8]=b"an inset needs `position=\x22absolute\x22` or `\x22relative\x22`"
+
+@export_abi
+pub fn cl_motion_layout_property_refusal(property, supported: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(property) or not cl_text(supported): return CL_NONE
+  let size=cl_params_layout_size(property)
+  if not size and not cl_params_edge(property): return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: property)
+  n=cl_put(edit dst:, pos: n, part: b"` is a CSS layout property, which `transition` cannot interpolate (that would need layout per frame, which exact3 does not run). Write `-exact-layout-transition` instead, which animates a box's laid-out size and place when a state change moves them (LLP 1063 D6): ")
+  if size:
+    n=cl_put(edit dst:, pos: n, part: b"on each box whose size or place the change moves: `box width=(small ? 88 : 358) height=44 ")
+    n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_ROW)
+    n=cl_put(edit dst:, pos: n, part: b"` contracts a capsule to a pill, its background, border and radius taking the shown size while its children take the final layout at once")
+  else:
+    n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_INSET)
+    if cl_same(a: property, b: b"right") or cl_same(a: property, b: b"left"):
+      n=cl_put(edit dst:, pos: n, part: b"; with the opposite inset fixed and `width` automatic, `box position=\x22absolute\x22 ")
+      if cl_same(a: property, b: b"right"):
+        n=cl_put(edit dst:, pos: n, part: b"left")
+      else:
+        n=cl_put(edit dst:, pos: n, part: b"right")
+      n=cl_put(edit dst:, pos: n, part: b"=16 ")
+      n=cl_put(edit dst:, pos: n, part: property)
+      n=cl_put(edit dst:, pos: n, part: b"=(small ? 286 : 16) height=44 ")
+      n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_ROW)
+      n=cl_put(edit dst:, pos: n, part: b"` narrows a capsule from the ")
+      n=cl_put(edit dst:, pos: n, part: property)
+    else:
+      n=cl_put(edit dst:, pos: n, part: b", and moves the box: `box position=\x22absolute\x22 left=16 ")
+      n=cl_put(edit dst:, pos: n, part: property)
+      n=cl_put(edit dst:, pos: n, part: b"=(small ? 120 : 16) width=88 height=44 ")
+      n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_ROW)
+      n=cl_put(edit dst:, pos: n, part: b"` slides a pill, carrying its children")
+  n=cl_put(edit dst:, pos: n, part: b". `transition` animates ")
+  return cl_put(edit dst:, pos: n, part: supported)
+
+// One triple per template part: 0 unchanged, 1 rewritten literal (byte
+// bounds), 2 visit the hole expression. Defer the template site until all
+// its hole sites have been consumed. Named token offsets are first uses.
+@export_abi
+pub fn cl_motion_template(parts, tokens: Slice[u8], edit rows: Slice[u32], edit site: Slice[u32], edit used: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var at: u32=0
+  var pos: u32=0
+  var n: u32=0
+  var count: u32=0
+  var quote: u32=0
+  var left=false
+  while at<parts.len:
+    let part=cl_params_pair(data: parts, pos: at)
+    if part.end==0 or part.value-part.key!=1 or rows.len-pos<3: return CL_NONE
+    at=part.end
+    rows[pos]=0
+    if parts[part.key]==101:
+      if quote==0: rows[pos]=2
+      left=true
+    else:
+      if parts[part.key]!=116: return CL_NONE
+      var flags=quote<<8
+      if left: flags=flags|1
+      left=false
+      if at<parts.len:
+        let next=cl_params_pair(data: parts, pos: at)
+        if next.end==0 or next.key==next.value: return CL_NONE
+        if parts[next.key]==101: flags=flags|2
+      let code=cl_motion_text(text: parts.tail(part.value).take(part.end-part.value), tokens:, flags:, edit dst: dst.tail_mut(n), edit site:)
+      if code==0xffffffffffffffff: return CL_NONE
+      quote=site[0]
+      if code!=0:
+        rows[pos]=1
+        rows[pos+1]=n
+        n=n+as_u32(code)
+        rows[pos+2]=n
+        let size=as_u32(code>>32)
+        for i in 0..<size:
+          let id=site[i+1]
+          var seen=false
+          let total=count
+          for j in 0..<total:
+            if used[j]==id: seen=true
+          if not seen:
+            if count==used.len: return CL_NONE
+            used[count]=id
+            count=count+1
+    pos=pos+3
+  if pos!=rows.len: return CL_NONE
+  return count
+
+@export_abi
+pub fn cl_motion_folded(name, value, tokens: Slice[u8], edit dst: Slice[u8], edit site: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not cl_motion_is_row(name): return 0
+  return cl_motion_text(text: value, tokens:, flags: 0, edit dst:, edit site:)

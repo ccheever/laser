@@ -25,7 +25,7 @@ pub fn more() {
     }
 }
 
-fn fixture(op: u32) -> Vec<u8> {
+pub(super) fn fixture(op: u32) -> Vec<u8> {
     let data = std::fs::read(concat!(env!("S"), "/vectors")).unwrap();
     let mut s = &data[..];
     while !s.is_empty() {
@@ -62,6 +62,10 @@ fn file(op: u32, packed: &[u8]) {
 
 fn artifacts() {
     let metal: Vec<BakedMetalVariant> = unpack(&fixture(24));
+    edges::namespaces(&metal[0]);
+    listings(&metal[0]);
+    edges::cases(&metal[0], &metal[1], &fixture(8));
+    unicode(&metal[0], unpack(&fixture(18)));
     file(24, &pack(&metal));
     for m in &metal {
         for name in ["test", "bad"] {
@@ -178,6 +182,9 @@ fn artifacts() {
         location: 1,
     });
     vk.manifest_sha256 = vk.digest();
+    audit::more(&metal[0], &vk);
+    audit::boundaries(&metal, &vk, &fixture(8));
+    edges::graphics(&vk);
     file(26, &pack(&vec![vk.clone()]));
     emit(
         16,
@@ -194,6 +201,7 @@ fn artifacts() {
     };
     dx.manifest_sha256 = dx.digest();
     file(28, &pack(&vec![dx.clone()]));
+    values::examples(&metal, &vk, &dx);
     emit(9, 0, &pack(&dx), "dx-digest");
     for i in 0..10 {
         let mut d = dx.clone();
@@ -247,4 +255,102 @@ fn artifacts() {
     }
     emit(26, 0, &pack(&vec![vk.clone(), vk]), "vk-duplicate");
     emit(28, 0, &pack(&vec![dx.clone(), dx]), "dx-duplicate");
+}
+
+pub(super) mod fixture_library {
+    include!(concat!(env!("S"), "/listing.rs"));
+}
+fn unicode(m: &BakedMetalVariant, mut first: BakedMetalVariant) {
+    first.stages[0].entry_wgsl = "a\u{558}".into();
+    emit(18, 0x101f1f00, &pack(&first), "audit-0558");
+    for scalar in [
+        'ࠀ',
+        '\u{800}',
+        '\u{558}',
+        '\u{115f}',
+        '\u{1160}',
+        '\u{3164}',
+        '\u{ffa0}',
+        '\u{3fc3f}',
+        '\u{3fc40}',
+        '\u{10ffff}',
+        '\u{7f}',
+        '\u{80}',
+        '\u{1f}',
+        ' ',
+        '\u{10000}',
+    ] {
+        let mut v = m.clone();
+        let text = scalar.to_string();
+        v.reflection.entries[0].name = text.clone();
+        emit(18, 0x101f1f00, &pack(&v), "escaped-entry");
+        emit(24, 0, &pack(&vec![v]), "escaped-file");
+        let mut v = m.clone();
+        v.libraries[0] = fixture_library::listing(&[(&text, 0)]);
+        v.manifest_sha256 = wire::metal_digest(&v);
+        emit(18, 0x101f1f00, &pack(&v), "escaped-library");
+    }
+}
+
+// Exercise the actual two diagnostics, including Rust Debug's special
+// handling of ASCII escapes. The last batch may be short.
+#[cfg(sweep)]
+pub fn sweep() {
+    mod native {
+        include!(concat!(env!("S"), "/abi/gm.rs"));
+    }
+    fn check(v: &BakedMetalVariant, case: &str, first: u32) {
+        let want = v.verify(MetalTarget::MacOs, 31, 31, 16).unwrap_err();
+        let mut actual = vec![0; want.len()];
+        let got = native::gm_call(18, 0x101f1f00, &pack(v), &mut actual);
+        assert_eq!(
+            got,
+            Ok((1 << 32) | want.len() as u64),
+            "{case} batch {first:X}"
+        );
+        assert_eq!(actual, want.as_bytes(), "{case} batch {first:X}");
+    }
+    let metal: Vec<BakedMetalVariant> = unpack(&fixture(24));
+    let mut count = 0;
+    let mut batches = 0;
+    let mut scalars = (0..=char::MAX as u32).filter_map(char::from_u32);
+    loop {
+        let names: String = scalars.by_ref().take(256).collect();
+        let Some(first) = names.chars().next() else {
+            break;
+        };
+        let mut v = metal[0].clone();
+        v.stages[0].entry_wgsl = names.clone();
+        check(&v, "entry", first as u32);
+        let mut v = metal[0].clone();
+        v.libraries[0] = fixture_library::listing(&[(&names, 0)]);
+        v.manifest_sha256 = wire::metal_digest(&v);
+        check(&v, "library", first as u32);
+        count += names.chars().count();
+        batches += 1;
+    }
+    println!("{count} Unicode scalars in {batches} batches per message matched");
+    super::generated::run();
+}
+
+fn listings(m: &BakedMetalVariant) {
+    let lib = fixture_library::listing(&[("prefix", 2), ("next", 1)]);
+    let mut wrong = m.clone();
+    wrong.libraries[0] = lib.clone();
+    wrong.manifest_sha256 = wire::metal_digest(&wrong);
+    emit(18, 0x101f1f00, &pack(&wrong), "compute-function-list");
+    for n in [4, 24, 32, 39, 40, 44] {
+        emit(21, 0, &lib[..n], "library-short-header");
+    }
+    for tag in [b"TYPE", b"NAME"] {
+        let mut bad = lib.clone();
+        let offset = lib.windows(4).position(|x| x == tag).unwrap();
+        bad[offset] = b'Z';
+        emit(21, 0, &bad, "missing-tag");
+    }
+    for size in [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, u32::MAX] {
+        let mut bad = lib.clone();
+        bad[44..48].copy_from_slice(&size.to_le_bytes());
+        emit(21, 0, &bad, "group-width");
+    }
 }

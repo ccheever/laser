@@ -1,110 +1,67 @@
-#![allow(dead_code)]
-use exact_layout::*;
 use std::hint::black_box;
 use std::time::Instant;
+mod reference {
+    include!(concat!(env!("GRID_REF"), "/src/style.rs"));
+}
+mod adapter {
+    include!("adapter/style.rs");
+}
+include!(concat!(env!("GEOMETRY_WORK"), "/fixture.rs"));
 
-mod style {
-    include!(concat!(env!("GRID_SRC"), "/style.rs"));
-}
-use style::{as_self, resolve_alignment, ContentAlign};
-mod tracks {
-    include!(concat!(env!("GRID_SRC"), "/tracks.rs"));
-}
-mod geometry {
-    include!(concat!(env!("GRID_SRC"), "/geometry.rs"));
-}
-
-const COUNT: usize = 500_000;
-fn sample(k: bool) -> (u128, u64) {
-    use WritingMode::*;
-    let modes = [HorizontalTb, VerticalRl, VerticalLr, SidewaysRl, SidewaysLr];
-    let dirs = [Direction::Ltr, Direction::Rtl];
-    let mut checksum = 0u64;
-    let mut dst = [0; 48];
-    let start = Instant::now();
-    for i in 0..COUNT {
-        let w = black_box(Writing {
-            mode: modes[i % 5],
-            direction: dirs[i % 2],
-        });
-        let child = black_box(Writing {
-            mode: modes[(i / 5) % 5],
-            direction: dirs[(i / 3) % 2],
-        });
-        let axis = black_box((i / 7) % 2);
-        let safe = black_box((i / 13) % 2 == 1);
-        let x = black_box((i as i64) - 14000);
-        let y = black_box(2390 - (i as i64));
-        let (align, flag, px, py) = if k {
-            let input = [
-                2,
-                2,
-                0,
-                safe as u32,
-                1,
-                axis as u32,
-                w.mode as u32,
-                w.direction as u32,
-                child.mode as u32,
-                child.direction as u32,
-            ];
-            assert_eq!(gd_native::gd_geometry_call(&input, &mut dst).unwrap(), 2);
-            let (a, b) = (dst[0], dst[1]);
-            let input = [
-                10,
-                w.mode as u32,
-                w.direction as u32,
-                9821,
-                6328,
-                181,
-                383,
-                x as u32,
-                (x >> 32) as u32,
-                y as u32,
-                (y >> 32) as u32,
-            ];
-            assert_eq!(gd_native::gd_geometry_call(&input, &mut dst).unwrap(), 2);
-            (a, b, dst[0], dst[1])
-        } else {
-            let (a, b) = resolve_alignment(
-                GridAlignment::SelfStart { safe },
-                AlignSelf::Normal,
-                axis,
-                w,
-                child,
-            );
-            let p = geometry::physical_offset(
-                w,
-                [9821, 6328].map(LayoutUnit::from_raw),
-                [181, 383].map(LayoutUnit::from_raw),
-                [x, y],
-            );
-            (a as u32, b as u32, p.x.raw() as u32, p.y.raw() as u32)
-        };
-        let bits = ((px as u64) << 32) | (py as u64);
-        checksum = checksum.rotate_left(11) ^ bits ^ ((align as u64) << 17) ^ ((flag as u64) << 42);
+fn sample(k: bool, integrated: bool, n: usize) -> (u128,u64) {
+    let mut total=0u64;
+    let start=Instant::now();
+    if integrated {
+        for i in 0..n {
+            let mut style=source(vec![length(30.);4],vec![length(10.);4]);
+            style.grid_container.justify_items=GridAlignment::SelfEnd{safe:i%2==0};
+            let (tree,root,_)=fixture(style,16);
+            let mut registry=SolverRegistry::new(|_,kind| Ok(Box::new(Leaf(kind.clone()))));
+            if k { grid_with_geometry::register_grid(&mut registry); }
+            else { exact_layout_grid::register_grid(&mut registry); }
+            let mut job=LayoutReleases::default().into_job(1,1,tree,registry);
+            let (id,credit,_)=run(&mut job,root,16);
+            total+=credit;
+            for (p,s) in geometry(&job,id) {
+                for x in [p.x,p.y,s.width,s.height] {
+                    total=total.wrapping_mul(31).wrapping_add(x.raw() as u64);
+                }
+            }
+        }
+    } else {
+        let choices=[GridAlignment::Safe(AlignSelf::Normal), GridAlignment::SelfEnd{safe:false},
+            GridAlignment::Left{safe:true},GridAlignment::default()];
+        for i in 0..n {
+            let a=black_box(choices[i%4]);
+            let p=black_box(Writing{mode:WritingMode::VerticalRl,direction:Direction::Rtl});
+            let c=black_box(Writing::default());
+            let axis=black_box((i>>2)&1);
+            let (tag,safe)=if k { adapter::resolve_alignment(a,AlignSelf::Center,axis,p,c) }
+                else { reference::resolve_alignment(a,AlignSelf::Center,axis,p,c) };
+            total+=tag as u64 + (safe as u64)*256;
+        }
     }
-    (start.elapsed().as_nanos(), black_box(checksum))
+    (start.elapsed().as_nanos(),total)
 }
 
 fn main() {
-    if let Some(arm) = std::env::args().nth(1) {
-        println!("{}", sample(arm == "k").1);
+    let integrated=matches!(std::env::args().nth(1).unwrap().as_str(),"solve"|"joined-solve");
+    let iterations=if integrated {128} else {524288};
+    let run=|k|sample(k,integrated,iterations);
+    if let Some(arm)=std::env::args().nth(2) {
+        println!("{}",run(arm=="k").1);
         return;
     }
-    assert_eq!(sample(false).1, sample(true).1);
-    println!("pair,rust_ns,k_ns,rust_control_ns,checksum");
-    for i in 0..15 {
-        let first = sample(i % 2 == 1);
-        let second = sample(i % 2 == 0);
-        let control = sample(false);
-        let (r, k) = if i % 2 == 1 {
-            (second, first)
-        } else {
-            (first, second)
-        };
-        assert_eq!(r.1, k.1);
-        assert_eq!(r.1, control.1);
-        println!("{i},{},{},{},{}", r.0, k.0, control.0, r.1);
+    assert_eq!(run(false).1,run(true).1);
+    println!("pair,first,iterations,rust_ns,k_ns,rust_control_ns,checksum");
+    for pair in 1..=15 {
+        let k_first=pair%2==0;
+        let a=run(k_first);
+        let b=run(!k_first);
+        let control=run(false);
+        assert_eq!(a.1,b.1);
+        assert_eq!(a.1,control.1);
+        let (r,k,order)=if k_first {(b,a,"k")} else {(a,b,"rust")};
+        println!("{pair},{order},{iterations},{},{},{},{}",r.0,k.0,control.0,r.1);
     }
 }

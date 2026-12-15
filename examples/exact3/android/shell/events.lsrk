@@ -1,0 +1,101 @@
+@export_abi
+pub fn ash_button(code: i32) -> u32:
+	if code==96: return 0
+	if code==97: return 1
+	if code==99: return 2
+	if code==100: return 3
+	if code==102: return 4
+	if code==103: return 5
+	if code==104: return 6
+	if code==105: return 7
+	if code==109: return 8
+	if code==108: return 9
+	if code==106: return 10
+	if code==107: return 11
+	if code==19: return 12
+	if code==20: return 13
+	if code==21: return 14
+	if code==22: return 15
+	if code==110: return 16
+	return 255
+
+@export_abi
+pub fn ash_controller(source: i32) -> bool:
+	return (as_u32(source)&0x01000600)!=0
+
+// 0 refuse, 1 ask product about initial down, 2 down, 3 up, 4 cancel,
+// 5 acknowledge repeat, 6/7 pad down/up. The host only reads device
+// connectivity for a world controller and never claims a keyboard release.
+@export_abi
+pub fn ash_event_key(controller, connected: bool, action, code, repeats: i32, canceled: bool) -> u32:
+	if controller:
+		if not connected or ash_button(code)==255: return 0
+		if action==1: return 7
+		if action!=0: return 0
+		if repeats>0: return 5
+		return 6
+	if action==0:
+		if repeats>0: return 2
+		return 1
+	if action!=1: return 0
+	if canceled: return 4
+	return 3
+
+@export_abi
+pub fn ash_joystick(source: i32, connected: bool) -> bool:
+	return connected and (as_u32(source)&0x01000000)!=0
+
+@export_abi
+pub fn ash_axis(index: u32) -> i32:
+	if index<2: return as_i32(index)
+	if index==2: return 11
+	if index==3: return 14
+	if index==4: return 17
+	return 18
+
+// -1 skips a nonfinite value, 0 emits, a positive number requests
+// one fallback axis. Raw bits preserve both signed zero encodings.
+@export_abi
+pub fn ash_axis_reply(index, bits: u32, retry: bool) -> i32:
+	let mag=bits&0x7fffffff
+	if mag>=0x7f800000: return -1
+	if mag==0 and not retry:
+		if index==4: return 23
+		if index==5: return 22
+	return 0
+
+// 0 refuse, 1 primary down, 2 secondary down, 3 up, 4 cancel one,
+// 5 move batch, 6 cancel batch.
+@export_abi
+pub fn ash_motion(kind: i32, flags: u32) -> u32:
+	if kind==0: return 1
+	if kind==5: return 2
+	if kind==2: return 5
+	if kind==3: return 6
+	if kind==1 or kind==6:
+		if (flags&32)!=0: return 4
+		return 3
+	return 0
+
+@export_abi
+pub fn ash_motion_index(kind: i32, index: u64) -> u64:
+	if kind==0 or kind==1: return 0
+	return index
+
+// Every historical sample must be submitted, even after acceptance.
+// The last item uses the event action. Actions 3 and 4 finish the call.
+@export_abi
+pub fn ash_moment(current_done, history, accepted: bool) -> u32:
+	if current_done:
+		if accepted: return 4
+		return 3
+	if history: return 1
+	return 2
+
+// A null native event is a JNI error. A null device is a disconnection,
+// not a failure of the Java call.
+@export_abi
+pub fn ash_event_object(device, present: bool) -> u32:
+	if present: return 1
+	if device: return 0
+	return 2

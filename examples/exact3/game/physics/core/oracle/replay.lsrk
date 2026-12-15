@@ -5,6 +5,14 @@ fn pc_charge_test(limit: u32, used, n, width: u64, code: u32, size: u64) -> bool
 	let result=pc_limits_scratch_bytes(limit:, used:, count: n, stride: width, edit total: slot.as_mut_slice())
 	return result==code and slot[0]==size
 
+// Arithmetic NaNs have no portable payload. Signed zero, masks, encoded
+// floats, permutations and integer outputs are still compared bit by bit.
+fn pc_same32(a, b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
+fn pc_same64(a, b: u64) -> bool:
+	return a==b or ((a&0x7fffffffffffffff)>0x7ff0000000000000 and (b&0x7fffffffffffffff)>0x7ff0000000000000)
+
 fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var xs: FixedArray[u32, 64]=fixed_new()
@@ -23,10 +31,14 @@ fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 	if code!=status: return false
 	let ny=expected.len/4
 	for i in 0..<ny:
-		if ys[i]!=expected.read_u32_le(i*4): return false
+		let want=expected.read_u32_le(i*4)
+		if (op>0 and op<20 and op!=8) or (op>=30 and op<=33) or op==46 or op==50:
+			if not pc_same32(a: ys[i], b: want): return false
+		else:
+			if ys[i]!=want: return false
 	return true
 
-fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
+fn pc_batch_test(held: u64, bodies, count: u32, rows, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var src: FixedArray[u32, 768]=fixed_new()
 	var tmp: FixedArray[u32, 512]=fixed_new()
@@ -34,27 +46,38 @@ fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
 	let words=rows.len/4
 	for j in 0..<words: src[j]=rows.read_u32_le(j*4)
 	let end=expected.len/4
+	var state=pc_batches_new()
+	if pc_batch_input(count)!=words: return false
 	for pass in 0..<2:
-		let code=pc_colour(bodies:, count:, rows: src.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		let code=pc_colour(seed: false, bodies:, count:, rows: src.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if code!=0: return false
+		state=pc_batch_publish(prior: state, bodies:, rows: count, words: dst.as_slice())
+		if pc_batch_bytes(b: state, width: 8)!=held: return false
+		if pc_batch_empty(state)!=(count==0): return false
+		if state.work!=expected.read_u64_le(4): return false
+		let batches=state.count
+		for k in 0..<batches:
+			let r=pc_batch_range(b: state, words: dst.as_slice(), index: k)
+			let start=(3+count+k)*4
+			if as_u32(r>>32)!=expected.read_u32_le(start) or as_u32(r)!=expected.read_u32_le(start+4): return false
 		for i in 0..<end:
 			if dst[i]!=expected.read_u32_le(i*4): return false
 	return true
 
 fn pc_wide_scalar(a: f64, bits: u64) -> bool:
-	return f64_to_bits(a)==bits
+	return pc_same64(a: f64_to_bits(a), b: bits)
 
 fn pc_wide_lower(a: f64, bits: u32) -> bool:
-	return f32_to_bits(pc_lower(a))==bits
+	return pc_same32(a: f32_to_bits(pc_lower(a)), b: bits)
 
 fn pc_wide_point(a, b: PcPoint) -> bool:
-	return f64_to_bits(a.x)==f64_to_bits(b.x) and f64_to_bits(a.y)==f64_to_bits(b.y) and f64_to_bits(a.z)==f64_to_bits(b.z)
+	return pc_same64(a: f64_to_bits(a.x), b: f64_to_bits(b.x)) and pc_same64(a: f64_to_bits(a.y), b: f64_to_bits(b.y)) and pc_same64(a: f64_to_bits(a.z), b: f64_to_bits(b.z))
 
 fn pc_wide_vec(a, b: GMV3) -> bool:
-	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z)
+	return pc_same32(a: f32_to_bits(a.x), b: f32_to_bits(b.x)) and pc_same32(a: f32_to_bits(a.y), b: f32_to_bits(b.y)) and pc_same32(a: f32_to_bits(a.z), b: f32_to_bits(b.z))
 
 fn pc_wide_axis(a: PcSupportAxis, dir: PcPoint, offset, length: u64) -> bool:
-	return pc_wide_point(a: a.direction, b: dir) and f64_to_bits(a.offset)==offset and f64_to_bits(a.length)==length
+	return pc_wide_point(a: a.direction, b: dir) and pc_same64(a: f64_to_bits(a.offset), b: offset) and pc_same64(a: f64_to_bits(a.length), b: length)
 
 fn pc_wide_anchor(a, b, c: GMPose, translating: bool, n: PcPoint, pos: GMV3, ori: GMQuat) -> bool:
 	let at: f32=0.125
@@ -116,6 +139,7 @@ fn pc_impact_test(src: Slice[u8], n: u32, valid: bool, expected: Slice[u8]) -> b
 	for i in 0..<words: xs[i]=src.read_u32_le(i*4)
 	let read=pc_impacts(src: xs.as_slice(), count:, decoding: true, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
 	if (read==count)!=valid: return false
+	if valid and count>1 and tmp[4]!=0: return false
 	let result=pc_impacts(src: xs.as_slice(), count:, decoding: false, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
 	if result!=n: return false
 	let m=expected.len/4
@@ -139,3 +163,412 @@ fn pc_contacts_test(a, b, expected: Slice[u8]) -> bool:
 		if result[i*3+1]!=pc_entity_key(index: expected.read_u32_le(j+8), generation: expected.read_u32_le(j+12)): return false
 		if result[i*3+2]!=as_u64(expected.read_u32_le(j+16)): return false
 	return true
+
+fn pc_geo_test(a, b: u32, d: PcPoint, found: bool, t: u64, pos, normal: PcPoint, features: u64) -> bool:
+	facets fuel, no_gc
+	var x: FixedArray[u64, 160]=fixed_new()
+	var y: FixedArray[u64, 160]=fixed_new()
+	var work=pc_query_work()
+	if pc_geo_make(i: a, edit dst: x.as_mut_slice())==0: return false
+	var hit=pc_miss()
+	if b==99:
+		hit=pc_nearest(hull: x.as_slice(), p: d, edit work:)
+	else:
+		if pc_geo_make(i: b, edit dst: y.as_mut_slice())==0: return false
+		hit=pc_sweep(a: x.as_slice(), b: y.as_slice(), delta: d, edit work:)
+	if hit.found!=found or work.feature_tests!=features: return false
+	if f64_to_bits(hit.travel)!=t: return false
+	return pc_wide_point(a: hit.point, b: pos) and pc_wide_point(a: hit.normal, b: normal)
+
+fn pc_request_test(k: u32, a, b: GMV3, d: f32, planar: bool, i, status: u32, lo, hi: GMV3, parts, features: u64, found: bool, dist, fraction: u32, pos, normal: GMV3) -> bool:
+	facets fuel, no_gc
+	var x: FixedArray[u64, 160]=fixed_new()
+	var y: FixedArray[u64, 160]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	var work=pc_query_work()
+	let n=pc_geo_make(i: 3, edit dst: x.as_mut_slice())
+	let shape=x.as_slice()
+	let query=PcQuery(kind: k, a:, b:, max_distance: d, shape: 0, pose: gm_pose_identity())
+	if (pc_query_shape(query)==0)!=(k==1 or k==3): return false
+	let r=pc_request_finish(q: query, planar:, failed: false, shape: shape.take(n), edit dst: h.as_mut_slice())
+	if r.words>pc_request_space(q: query, words: n): return false
+	if status!=r.status: return false
+	if status!=0: return true
+	if not pc_wide_vec(a: r.lo, b: lo) or not pc_wide_vec(a: r.hi, b: hi): return false
+	if pc_geo_make(i:, edit dst: y.as_mut_slice())==0: return false
+	let w=pc_request_against(r:, hull: h.as_slice(), other: y.as_slice(), edit work:)
+	if parts!=work.parts or features!=work.feature_tests or found!=w.found: return false
+	if not found: return true
+	let hit=pc_request_hit(r:, collider: 1, body: 2, hit: w)
+	if f32_to_bits(hit.distance)!=dist or f32_to_bits(hit.fraction)!=fraction: return false
+	return pc_wide_vec(a: hit.point, b: pos) and pc_wide_vec(a: hit.normal, b: normal)
+
+fn pc_retain_test(keys: Slice[u8], d, id, budget: u32, slots: Slice[u8], expected: u64) -> bool:
+	facets fuel, no_gc
+	var x: FixedArray[u64, 12]=fixed_new()
+	let n=keys.len/4
+	for i in 0..<n: x[i]=as_u64(keys.read_u32_le(i*4))
+	let src=x.as_slice()
+	var order: FixedArray[u32, 7]=fixed_new()
+	if pc_hit_order(keys: src.take(n), distance: d, collider: as_u64(id), budget: as_u64(budget), edit order: order.as_mut_slice())!=expected: return false
+	for i in 0..<slots.len:
+		if order[i]!=as_u32(slots[i]): return false
+	return true
+
+fn pc_owed_test(src: Slice[u8], code, at, pos: u32, saved: Slice[u8], header: u32, retained: u64) -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 16]=fixed_new()
+	var buf: FixedArray[u8, 80]=fixed_new()
+	let o=pc_read_saved(src:, edit ids: ids.as_mut_slice())
+	if o.code!=code or o.at!=at or o.pos!=pos: return false
+	if o.code!=0: return true
+	if pc_retained(header:, edited: o.edited, targeted: o.targeted)!=retained: return false
+	let raw=ids.as_slice()
+	let rest=raw.tail(o.edited)
+	let n=pc_save(fresh: o.fresh, edited: raw.take(o.edited), targeted: rest.take(o.targeted), edit dst: buf.as_mut_slice())
+	if n!=saved.len: return false
+	if pc_owed_space(fresh: o.fresh, edited: o.edited, targeted: o.targeted)!=as_u64(n): return false
+	for i in 0..<n:
+		if buf[i]!=saved[i]: return false
+	return true
+
+fn pc_work_test(amount, a, b, reset: u64) -> bool:
+	if not pc_work_request(true): return false
+	var x=pc_work_empty()
+	var y=pc_work_empty()
+	var z=x
+	z.active_gathers+=amount
+	if not pc_work_bump(debug: true, value: z, edit cell: x): return false
+	let first=pc_work_take(debug: true, edit cell: x)
+	let other=pc_work_take(debug: true, edit cell: y)
+	let last=pc_work_take(debug: true, edit cell: x)
+	return first.active_gathers==a and other.active_gathers==b and last.active_gathers==reset
+
+fn pc_unpack64(src: Slice[u8], edit dst: Slice[u64]) -> u32:
+	let n=src.len/8
+	for i in 0..<n:
+		dst[i]=as_u64(src.read_u32_le(i*8))|(as_u64(src.read_u32_le(i*8+4))<<32)
+	return n
+
+fn pc_project_test(src, planes, inv: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var a: FixedArray[u64, 12]=fixed_new()
+	var b: FixedArray[u64, 30]=fixed_new()
+	var c: FixedArray[u64, 4]=fixed_new()
+	var d: FixedArray[u64, 12]=fixed_new()
+	var y: FixedArray[u64, 12]=fixed_new()
+	var s: FixedArray[u64, 144]=fixed_new()
+	let n=pc_unpack64(src:, edit dst: a.as_mut_slice())
+	let m=pc_unpack64(src: planes, edit dst: b.as_mut_slice())
+	let q=pc_unpack64(src: inv, edit dst: c.as_mut_slice())
+	let count=pc_unpack64(src: expected, edit dst: d.as_mut_slice())
+	let origin=a.as_slice()
+	let edges=b.as_slice()
+	let weights=c.as_slice()
+	let status=pc_project(src: origin.take(n), planes: edges.take(m), inv: weights.take(q), edit s: s.as_mut_slice(), edit best: y.as_mut_slice())
+	if not ok: return status==1
+	if status!=0 or count!=n: return false
+	for i in 0..<n:
+		if y[i]!=d[i]: return false
+	return true
+
+fn pc_clock_test(a, b, c: f32, recheck: bool, grant: u32) -> bool:
+	return pc_can_recheck(start: a, clock: b, next: c)==recheck and f32_to_bits(pc_grant(clock: a, elapsed: b, endpoint: c))==grant
+
+fn pc_support_test(gap: f32, initial, old: u32, speed: f32, hit: bool, sleep, threshold: f32, strike, owe: bool, new: u32, responded, unstruck: bool) -> bool:
+	if pc_at_gap(gap:, slop: 0.0)!=initial: return false
+	if pc_strikes(support: old, normal_speed: speed, sleep:, threshold:)!=strike: return false
+	if pc_owes_impact(speed:, moving: hit, restitution: 1.0, threshold:)!=owe: return false
+	let r=pc_respond(support: old, struck: hit)
+	return r==new and pc_responded(r)==responded and pc_unstruck(r)==unstruck
+
+fn pc_transfer_test(k: u32, a, b, c: u64) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 24]=fixed_new()
+	s[0]=f64_to_bits(1.0)
+	s[1]=f64_to_bits(3.0)
+	s[7]=s[0]
+	s[12]=1
+	s[13]=s[0]
+	s[21]=s[0]
+	s[22]=f64_to_bits(2.0)
+	let leave=pc_pivot(enter: 2, used: 2, p: 3, stride: 6, dependent: true, edit s: s.as_mut_slice())
+	return leave==k and s[0]==a and s[1]==b and s[2]==c
+
+fn pc_straight_test(a, b, v, offset, sigma, terminal: f32, expected: u32) -> bool:
+	facets no_gc, fuel
+	let n=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	let x=gm_v3_scale(a: n, k: a)
+	let y=gm_v3_scale(a: n, k: b)
+	let o=gm_v3_scale(a: n, k: offset)
+	let velocity=gm_v3_scale(a: n, k: v)
+	let left=PcStraight(origin: x, p: gm_v3_add(a: x, b: o), offset: o, clamped: false, swept: false, target: false, velocity:, start: x, carried: false, carry: pc_point_zero(), at: 0.0)
+	let right=PcStraight(origin: y, p: y, offset: gm_v3_zero(), clamped: false, swept: false, target: false, velocity:, start: y, carried: false, carry: pc_point_zero(), at: 0.0)
+	let t=pc_straight_advance(a: left, b: right, n:, sigma:, terminal:, clock: 0.0, elapsed: 0.0, end: 1.0)
+	return f32_to_bits(t)==expected
+
+fn pc_face_test(touching, share: bool, tolerance: f32, found: bool, speed: u32, a, b: GMV3) -> bool:
+	var c=pc_closing_new()
+	let one=pc_closing_add(edit face: c, speed: -2.0, a: GMV3(x: 1.0, y: 0.0, z: 0.0), b: GMV3(x: 0.0, y: 1.0, z: 0.0), touching:, share:)
+	let two=pc_closing_add(edit face: c, speed: -1.0, a: GMV3(x: 0.0, y: 1.0, z: 0.0), b: GMV3(x: 0.0, y: 0.0, z: 1.0), touching: false, share:)
+	let h=pc_closing_witness(face: c, tolerance:)
+	return h.found==found and f32_to_bits(h.speed)==speed and pc_wide_vec(a: h.a, b: a) and pc_wide_vec(a: h.b, b: b)
+
+fn pc_schema_test(row: u32, src, expected: Slice[u8], code: u32) -> bool:
+	facets no_gc, fuel
+	var x: FixedArray[u64, 20]=fixed_new()
+	var y: FixedArray[u8, 96]=fixed_new()
+	let r=pc_row_decode(row:, src:, edit fields: x.as_mut_slice())
+	if r.code!=code: return false
+	if code!=0: return true
+	if r.pos!=src.len: return false
+	let n=pc_row_encode(row:, fields: x.as_slice(), edit dst: y.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if expected[i]!=y[i]: return false
+	return true
+
+fn pc_definition_test(motion: u32, sleep: bool, gravity, damping, friction, restitution, density: f32, swept: bool, mode: u32) -> bool:
+	let b=pc_body_new(motion:, pose: gm_pose_identity())
+	if b.swept or b.mass_row!=0 or b.angular_damping!=damping: return false
+	if b.motion!=motion or b.sleep_allowed!=sleep or b.gravity_scale!=gravity or b.linear_damping!=damping: return false
+	if b.friction!=friction or b.restitution!=restitution or b.explicit_mass or b.density!=density: return false
+	return pc_ccd_mode(swept)==mode
+
+fn pc_joint_test(rest, hertz, ratio: f32) -> bool:
+	var j=pc_joint_distance(a: 1, b: 2, rest_length: rest)
+	if rest==0.0: j=pc_joint_pin(a: 1, b: 2)
+	return j.a==1 and j.b==2 and j.rest_length==rest and j.hertz==hertz and j.damping_ratio==ratio
+
+fn pc_shape_test(i: u32, custom: bool, kind: u32, extent: GMV3, layers, touches: u32, sensor: bool, table, ordinal: u32) -> bool:
+	var src=pc_shape_source(terrain: i==1, ordinal: 4)
+	if i>=2:
+		src=pc_shape_from(primitive: true, kind: i-2, extent:, table: 0, ordinal: 0)
+	var s=pc_body_shape_new(src)
+	if custom:
+		s.layers=7
+		s.touches=9
+		s.sensor=true
+	let c=pc_body_shape_rows(s)
+	if c.kind!=kind or not pc_wide_vec(a: c.extent, b: extent): return false
+	if c.sealed!=(i<2) or c.table_kind!=table or c.ordinal!=ordinal: return false
+	return c.layers==layers and c.touches==touches and c.sensor==sensor
+
+fn pc_filter_test(ex, layers: u32, sensors, expected: bool) -> bool:
+	let filter=PcQueryFilter(layers:, include_sensors: sensors, has_except: ex!=0, except: as_u64(ex))
+	return pc_query_visit(filter:, id: 1, body: 2, layers: 1, sensor: true)==expected
+
+fn pc_input_test(root, present: bool, now, raw: GMPose, same, mover: bool) -> bool:
+	let base=gm_pose_identity()
+	if pc_same_pose(root:, present:, read: true, now:, raw:, placed: base)!=same: return false
+	return pc_kinematic_mover(active: 1, current: base, next: now, planar: false)==mover
+
+fn pc_coeff_test(x: f32, valid, material: bool) -> bool:
+	if pc_body_coefficients(gravity: 1.0, linear: x, angular: 0.0)!=valid: return false
+	return pc_body_material(friction: 0.5, restitution: x)==material
+
+fn pc_list_test(group: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64, 11]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	let n=pc_physics_list(group:, edit rows: ids.as_mut_slice())
+	if n!=expected.len/4: return false
+	for i in 0..<n:
+		if ids[i]!=as_u64(expected.read_u32_le(4*i)): return false
+	if group==0: return true
+	let m=pc_register(group:, edit commands: dst.as_mut_slice())
+	if group==3: return m==1 and dst[0]==4
+	if m!=6 or dst[0]!=1 or dst[1]!=35 or dst[2]!=36 or dst[3]!=group+1: return false
+	return dst[4]==(expected.read_u32_le(28)&255) and dst[5]==(expected.read_u32_le(32)&255)
+
+fn pc_profile_test(low, high: u64, solve: bool, normal, count_error, points_error, work_error, n: u32, calls, work, pair, solved, supports, patches, lo, hi: u64) -> bool:
+	facets fuel, no_gc
+	var data: FixedArray[u64, 240]=fixed_new()
+	var text: FixedArray[u8, 144]=fixed_new()
+	var profile=pc_profile_new(edit data: data.as_mut_slice())
+	for i in 0..<4:
+		let sub=3-i
+		if not pc_profile_record(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"velocity", sub:, iter: 0, ns: PcTime(lo: low, hi: high), work: 11): return false
+		var refreshed: u64=11
+		if not solve and low==51: refreshed=10
+		if not pc_profile_relax(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: PcTime(lo: 72, hi: 0), refresh: PcTime(lo: 33, hi: 0), sub:, refreshed:, relaxed: 11, solve:): return false
+	for i in 0..<2:
+		if not pc_profile_record(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"a", sub: 1, iter: 3, ns: PcTime(lo: 100+as_u64(i)*%4, hi: 0), work: 2+as_u64(i)): return false
+	if not pc_profile_narrow(edit data: data.as_mut_slice(), a: 4, b: 2, count: 3, ns: PcTime(lo: 19, hi: 0)): return false
+	if not pc_profile_narrow(edit data: data.as_mut_slice(), a: 2, b: 4, count: 2, ns: PcTime(lo: 29, hi: 0)): return false
+	if not pc_profile_contact(edit data: data.as_mut_slice(), points: 2, supporting: 1): return false
+	if not pc_profile_contact(edit data: data.as_mut_slice(), points: 1, supporting: 1): return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 11)!=normal: return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 1, points: 4, coordinates: 2)!=count_error: return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 4, coordinates: 2)!=points_error: return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 2)!=work_error: return false
+	if profile.stages!=n or data[122]!=calls or data[121]!=work or data[58]!=pair: return false
+	if data[107]!=solved or data[111]!=supports or data[103]!=patches: return false
+	let first=pc_profile_line(p: profile, data: data.as_slice(), cursor: 0)
+	if first.tag!=1 or first.at!=115 or first.b-first.a!=1 or text[first.a]!=97: return false
+	let line=pc_profile_line(p: profile, data: data.as_slice(), cursor: n)
+	if line.tag!=2 or line.at!=56 or line.a!=2 or line.b!=4: return false
+	let hist=pc_profile_line(p: profile, data: data.as_slice(), cursor: line.next)
+	if hist.tag!=3 or hist.at!=100 or hist.a!=105 or hist.b!=110: return false
+	if pc_profile_line(p: profile, data: data.as_slice(), cursor: hist.next).tag!=4: return false
+	let t=pc_accounted(profile:, data: data.as_slice())
+	return t.lo==lo and t.hi==hi
+
+fn pc_check_key(k: PcKey, src: Slice[u8], at: u32) -> bool:
+	if k.low!=(as_u64(src.read_u32_le(at))<<32) or k.high!=(as_u64(src.read_u32_le(at+4))<<32): return false
+	return k.i==src.read_u32_le(at+8) and k.j==src.read_u32_le(at+12)
+
+fn pc_cold_test(pending: bool, quota, low, high, i, j: u32, expected: Slice[u8], more: bool, cursor: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	let key=pc_key(low: as_u64(low)<<32, high: as_u64(high)<<32, i:, j:)
+	var r=pc_cold_begin(pending:, cursor: key, quota:)
+	var at: u32=0
+	for attempt in 0..<50:
+		if r.action==0:
+			if r.more!=more or at!=expected.len: return false
+			return not more or pc_check_key(k: r.cursor, src: cursor, at: 0)
+		let req=r.request
+		var l=req.low>>32
+		var h=req.high>>32
+		var a=req.i
+		var b=req.j
+		var found=true
+		if r.action==1 or r.action==4:
+			if l==0: l=1
+			found=l<=3
+		if r.action==2:
+			found=l!=2 and h<=5
+			if h<=4: h=4
+			a=2
+			b=3
+		if r.action==3: found=h!=5
+		r=pc_cold_step(c: r, found:, low: l<<32, high: h<<32, rows: a, columns: b, following: h==4, index: 5)
+		if r.emit:
+			if at>=expected.len or not pc_check_key(k: r.output, src: expected, at:): return false
+			at+=16
+	return false
+
+fn pc_release_test(axis: GMV3, peer, count: u32) -> bool:
+	var v: FixedArray[u32, 12]=fixed_new()
+	let n=pc_incident(id: 0, peer: 1, partner: 0, used: 0, axis: GMV3(x: 0.0, y: 1.0, z: 0.0), edit planes: v.as_mut_slice())
+	return count==n and v[0]==peer and pc_wide_vec(a: GMV3(x: f32_from_bits(v[1]), y: f32_from_bits(v[2]), z: f32_from_bits(v[3])), b: axis)
+
+fn pc_fast_test(a, b, n: GMV3, x, y: f32, status: u32, first, second: GMV3) -> bool:
+	var v: FixedArray[u32, 6]=fixed_new()
+	if pc_clamp_pair(a:, b:, normal: n, inv_a: x, inv_b: y, edit dst: v.as_mut_slice())!=status: return false
+	let src=v.as_slice()
+	for i in 0..<3:
+		if src[i]!=f32_to_bits(pc_component(p: first, i:)): return false
+		if src[i+3]!=f32_to_bits(pc_component(p: second, i:)): return false
+	return true
+
+fn pc_component_test(flags: Slice[u8], mask: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 5]=fixed_new()
+	var rows: FixedArray[u32, 20]=fixed_new()
+	var work: FixedArray[u32, 25]=fixed_new()
+	var roots: FixedArray[u32, 5]=fixed_new()
+	var planes: FixedArray[u32, 15]=fixed_new()
+	for i in 0..<5:
+		f[i]=flags.read_u32_le(4*i)
+		rows[i*4]=i
+		rows[i*4+1]=i+1
+		rows[i*4+2]=i
+		rows[i*4+3]=(mask>>i)&1
+	rows[16]=1
+	rows[17]=4
+	if not pc_held_init(flags: f.as_slice(), edges: rows.as_slice(), edit work: work.as_mut_slice()): return false
+	var pos: u32=0
+	for i in 0..<5:
+		let n=pc_held_component(start: i, flags: f.as_slice(), edges: rows.as_slice(), edit work: work.as_mut_slice(), edit roots: roots.as_mut_slice(), edit planes: planes.as_mut_slice())
+		if n!=0:
+			let count=as_u32(n>>32)
+			let size=as_u32(n&0xffffffff)
+			if pos>=expected.len or expected.read_u32_le(pos)!=count or expected.read_u32_le(pos+4)!=size: return false
+			pos+=8
+			for j in 0..<count:
+				if expected.read_u32_le(pos)!=roots[j]: return false
+				pos+=4
+			for j in 0..<size:
+				if expected.read_u32_le(pos)!=planes[3*j] or expected.read_u32_le(pos+4)!=planes[3*j+1]: return false
+				pos+=8
+	return pos==expected.len
+
+fn pc_count_test(coordinate, support, speed, h, radius: f32, code: u32, value: u64) -> bool:
+	var bits: FixedArray[u64, 1]=fixed_new()
+	let result=pc_sweep_domain(coordinate:, support:, speed:, h:, radius:, edit value: bits.as_mut_slice())
+	return result==code and bits[0]==value
+
+fn pc_cells_test(limit: f32, room: u64, expected: u32) -> bool:
+	facets no_gc, fuel
+	var c=pc_turn_begin(clock: 0.0, elapsed: 0.0, end: 1.0, depth: 0.01)
+	for i in 0..<100:
+		if c.action==0: return f32_to_bits(c.result)==expected
+		c=pc_turn_step(c:, safe: c.hi<=limit, endpoint: f64_from_bits(room), start: 0.5)
+	return false
+
+fn pc_terminal_test(start, limit: f32, work: u64, ok: bool) -> bool:
+	facets no_gc, fuel
+	var r=pc_end_begin(first: start, end: 1.0, error: 1.0)
+	for i in 0..<40:
+		if r.action==0: return r.ok==ok and r.work==work
+		var t=r.clock
+		if r.action==2: t=r.limit
+		var room: f64=0.5
+		if f32_from_bits(t)<=limit: room=2.0
+		r=pc_end_step(c: r, room:, snap_negative: false)
+	return false
+
+fn pc_all_test(layers: u32, sensors, has_except: bool) -> bool:
+	let a=pc_query_filter_all()
+	return a.layers==layers and a.include_sensors==sensors and a.has_except==has_except
+
+fn pc_input_collider(kind, change: u32, same: bool) -> bool:
+	var s=PcShape(kind:, extent: gm_v3_x(), table_kind: 0, ordinal: 0)
+	var extent=s.extent
+	if kind==1: extent.y=2.0
+	s.extent=extent
+	let old=pc_body_shape_rows(pc_body_shape_new(s))
+	var now=old
+	if change==1: now.sensor=true
+	if change==2: now.layers=2
+	if change==3: now.touches=2
+	if change==4: now.offset=GMV3(x: 0.0, y: 1.0, z: 0.0)
+	if change==5:
+		now.kind=0
+		now.extent=GMV3(x: 2.0, y: 0.0, z: 0.0)
+	if change==6: now.offset=GMV3(x: -0.0, y: 0.0, z: 0.0)
+	if change==7: now.offset=GMV3(x: f32_from_bits(0x7fc00000), y: 0.0, z: 0.0)
+	return pc_same_collider(present: change!=8, stored: true, a: now, b: old)==same
+
+fn pc_heap_test(input, trace, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var data: FixedArray[u32, 14]=fixed_new()
+	let n=input.len/4
+	for i in 0..<n: data[i]=input.read_u32_le(i*4)
+	var h=pc_heap_begin(as_u64(n))
+	var less=false
+	var at: u32=0
+	while true:
+		let op=pc_heap_advance(edit h:, less:)
+		if op==0: break
+		let a=as_u32(h.a)
+		let b=as_u32(h.b)
+		let x=data[a]
+		let y=data[b]
+		if op<=2:
+			if at>=trace.len or x!=trace.read_u32_le(at) or y!=trace.read_u32_le(at+4): return false
+			at+=8
+			less=x<y
+		else:
+			data[a]=y
+			data[b]=x
+	if at!=trace.len: return false
+	var kept: u32=0
+	for i in 0..<n:
+		let next=as_u32(pc_unique_next(kept: as_u64(kept), equal: kept>0 and data[kept-1]==data[i]))
+		if next!=kept:
+			if data[i]!=expected.read_u32_le(kept*4): return false
+			data[kept]=data[i]
+		kept=next
+	return kept*4==expected.len

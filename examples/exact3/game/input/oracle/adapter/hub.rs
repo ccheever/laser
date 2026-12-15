@@ -49,12 +49,18 @@ fn result(w: &[u32], status: u32) -> Result<(), HubError> {
     let x = w[10] as usize + 2;
     match status {
         0 => Ok(()),
+        3 => {
+            // A checked Rust addition panics with a static str. Keep K's
+            // fixed diagnostic alive so catch_unwind sees that same type.
+            static MESSAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+            let msg = MESSAGE.get_or_init(|| rendered(|d| k::gi_overflow_message(d).unwrap()));
+            std::panic::panic_any(msg.as_str())
+        }
         400 | 401 => {
-            let f = errors::fragment(w, 0);
             #[cfg(any(exact_delivery_refusals, exact_input_delivery_refusals))]
-            exact_game_core::data::refusal::raise_refusal(f.data);
+            errors::deliver(w);
             #[cfg(not(any(exact_delivery_refusals, exact_input_delivery_refusals)))]
-            panic!("{f}")
+            panic!("{}", errors::fragment(w, 0))
         }
         410 => Err(HubError::DuplicateConnection(ConnectionId(read64(&w[x..])))),
         411 => Err(HubError::UnknownConnection(ConnectionId(read64(&w[x..])))),

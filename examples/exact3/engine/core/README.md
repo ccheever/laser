@@ -1,7 +1,7 @@
 # exact-core in Laser K
 
-Experimental hostless engine port. [Coverage](coverage.csv) records actual
-behavior by file. [The plan](PLAN.md) assigns the work and specifies who
+Experimental hostless engine port. The [lead ledger](coverage.csv) covers group A. Each other group has
+its own coverage.csv. The root check validates the union by file. [The plan](PLAN.md) assigns the work and specifies who
 can charge, publish and destroy each allocation. Shipping Exact3 remains
 the reference. This checkout uses the supplied Exact3 export at
 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and the lane compiler recorded
@@ -9,26 +9,44 @@ in [evidence.json](evidence.json). The brief counts newline-separated
 segments including the trailing empty segment, 39,628 across 94 files
 (39,534 newline characters).
 
-## Run the lead checks
+## Build and check
 
-From this directory run `./check.sh`. The lane entry point sources
-`lane-env.sh`, creates a scratch directory, builds the unmodified
-`exact-core` with Cargo offline and locked, and generates the vectors.
-It runs K verification, replay, mutations, native and Wasm bindings,
-the adapter suites and stock Rust controls. It writes [evidence.json](evidence.json)
-after each phase. Any failing suite makes the overall command nonzero,
+Run `./check.sh build` from this directory for the native production
+join without a Rust tree. Set `LASER`, `LASER_LEAN_CHECK`,
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` in the environment first.
+Set `RUST_TREE` to the unmodified Exact3 checkout for `./check.sh`.
+The gate snapshots the crate under the Cargo target, builds
+the original crate offline and locked, and generates vectors. It checks
+imports, runs each landed group's check in a scratch copy, builds the
+joined crate and runs replay, mutations, native and Wasm bindings,
+the adapter suites and stock Rust controls. Runs sharing the same
+Cargo target serialize their adapter and stock phases. The check saves
+intermediate reports in the printed scratch directory and replaces
+[evidence.json](evidence.json) after all phases. Any failing suite makes
+the overall command nonzero,
 including a failing stock control. See [research.md](research.md) for
 the observed failures. Run `./check.sh bench` separately to print one
-sticky-window workload, its paired samples and a heap probe.
+sticky-window workload and paired samples. The Linux heap probe uses
+the linker --wrap option. The script reports this probe as skipped on
+Darwin. The measurements in this checkout are from Linux x86-64.
 
-The lead scope is group A and the common definitions. Other groups in
-the public inventory remain assigned to their own writers. Use
-[coverage.csv](coverage.csv) to distinguish implemented bodies from
-declarations. The root check reads the live compiler pin. Native sources
-join `types.lsrk` once, followed by the copied base text file and the
-lead sources in the order recorded in the verification entry. The shared
-file is frozen at commit `c4524635`. It includes private nested records,
-sums and record-valued functions.
+Run `./check.sh mutate` with `kmutate` on PATH for the additional
+fault survey of the 15 implementation files in the lead and storage
+assignments. To rerun one file use `./check.sh mutate lead/slot.lsrk`.
+The driver prints its output directory first. It generates Rust vectors
+once and runs a matching subset of the replay tests on each changed
+copy. Scores count the default sample of up to 40 faults per file.
+Each has a 120-second timeout. A timeout earns no rejection credit.
+The full gate retains its named mutations and longer traces.
+
+[GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
+the integration order. The lead owns the common definitions, group A
+and storage, and is taking the open groups in dependency order. Use the root and group coverage ledgers for actual claims.
+Native sources join `types.lsrk` once, followed by base snapshot 005
+and the production sources in the order recorded by the build. The
+initial shared file at `c4524635` now has additional records for
+style values, token entries, reader marks and their visit cursor. See [PLAN.md](PLAN.md) for
+the importable subset, group manifests and integration procedure.
 
 ### Lead ownership and limits
 
@@ -37,9 +55,13 @@ sums and record-valued functions.
   true for quarantine and false for immediate reuse. The head and row
   preimages belong to that turn. Rewind to the saved length on refusal,
   discard the log on commit and advance acknowledgement independently.
+  The bounded variants count slot preimages and report remaining
+  records. See [the protocol notes](LEAD-NOTES.md#protocol).
   Column payloads are u64 words or indices into typed pools. Directory
   lookups return stable indices for the life of each page. K updates
-  rows through exclusive edits. Rust still provides generic typed
+  rows through exclusive edits. For the debug equivalent of `Pages::rows`,
+  call `core_pages_next` with zero and resume at each returned slot plus
+  one until `CORE_NO_SLOT`. This includes empty cells of a present page. Rust still provides generic typed
   borrows, stable addresses and the connection to the full journal.
 - Debug counter sites edit a private copy and publish once with
   `core_table_work_count`. A release site omits the work field and skips
@@ -52,33 +74,96 @@ sums and record-valued functions.
   NaN canonicalization. The text helper is the unchanged base file at
   the revision in `vendor/base/SNAPSHOT`.
 - `CoreWindow2D` owns the current dense cell map and a staging arena.
-  Delta words are available until the next successful step. A standalone
+  For a dense move it reserves one word per next cell and two words
+  per actual arrival or departure. A range under a sticky prefix can
+  change without requiring a fresh ID. Copy a delta before starting
+  a new step, since a counter exhaustion can also publish changes. A standalone
   K caller can use the same state and arena functions to copy a batch
   or clone the live map. The binding converts copied pairs to the Rust
-  vectors. Native storage grows on demand. The Wasm runner supplies
+  vectors. Near ID exhaustion the owner can retain a partial rectangle
+  as sorted coordinate and id pairs. A failed version increment leaves
+  the new visible ranges and realized cells. Native storage grows on
+  demand within u32 word counts. The Wasm runner supplies
   bounded buffers to the same viewport algorithm. Native byte and slot
   arenas require runtime support absent on this Wasm target.
+
+- Storage owns handles for word payloads, persistent sparse directories,
+  ordered maps, binary records, keyed indices and byte-table rows.
+  The native paged `CoreWordPool` can release all backing blocks when
+  the emptied pool exceeds the 64 KiB retention threshold.
+  See [storage/NOTES.md](storage/NOTES.md) for the loan and release rules.
+  These owners have separate differential checks. The integrated adapter
+  still uses Rust's generic storage. The table aligns byte offsets.
+  Rust provides physical alignment and a borrow of the actual row.
 
 ### Evidence boundaries
 
 The harness harvests both window tests directly, including every explicit
 cell lookup and refused range, and retains their earlier K translations.
-Only the relevant column and lifetime subsequences from slot_identity
+A private oracle additionally compiles the original window module in a
+test scope, seeding exhausted counters for 80 steps across eight traces.
+The debug and release traces agree for 654 allocator operations.
+At 39 checkpoints the K replay compares all six heads and all 3,328
+rows against the public debug slot image, including unoccupied rows.
+A separate debug iterator replay compares 1,344 rows across sparse page
+insertion, stale writes, discard and reuse. Only the relevant column and lifetime subsequences from slot_identity
 are exercised. That multi-topic test file stays with the session group.
 No crate-wide test harvesting or integrated slot replacement is claimed.
 A `replayed` row requires every input in the file.
 
 The adapter builds a separate no_std binding library. On a scratch copy,
 it retains the original public declarations and replaces window, table
-work and VM action implementations. It compares the test and dependent trees before running
-Cargo. The required suites are exact-core and exact-sdui-host. The
+work, VM action, BinaryCodec, RecordView and KeyedIndex implementations. It compares
+the test and dependent trees before running Cargo. Binary records use
+the K codec. A second generated owner holds all cloned roots of a keyed
+index. Rust marshals one borrowed word and publishes it through K before
+the next operation on that root. ByteTable still uses Rust for its row
+allocations and physical borrows, so the codec.rs row keeps its file-wide
+differential rung. The required suites are exact-core and exact-sdui-host. The
 runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,435 lines of harness and measurement
-code outside `oracle/adapter/`, which has 365 lines of adapter scaffolding.
-These counts exclude generated code. Neither is counted as ported source.
+`oracle/` and `check.sh` contain 2,582 lines of harness and measurement
+code outside `oracle/adapter/`, which has 1,072 lines of adapter scaffolding.
+The storage check and its oracle contribute another 1,829 lines.
+These counts exclude generated code. All scaffolding is excluded from ported source.
+
+### Fonts
+
+Run `./fonts/check.sh` for the separate fonts replay and integration,
+or `./fonts/check.sh mutate` for its source survey. See
+[fonts/README.md](fonts/README.md) for the adapter and the limits on
+product callbacks and dynamic state. Its group evidence records the
+portable subset separately. The root adapter runs the lead and storage
+overlays, and the fonts adapter runs its own overlays on clean Rust.
+The production join includes each staffed group with committed K.
+
+### Order
+
+Run `./order/check.sh` or `./order/check.sh mutate`. The [order
+notes](order/NOTES.md) describe the B+ tree, versions and release
+protocol. The driver and oracle have 1,208 lines excluding 59 lines
+of adapter setup. The Rust adapter delegates only admission,
+visibility and splice predicates. The differential harness exercises
+the K trees and ropes, including private allocation and drop tests.
+Rust keeps the original fault-injecting allocator in the integration
+tests. None of these rows claims a full replacement.
+
+### Style
+
+Run `./style/check.sh` for the program, selector, cascade and paint
+checks. See [style ownership and evidence](style/README.md) for the
+draft layout, callback protocol and remaining Rust work. The group
+driver and oracle have 2,134 lines outside the 495 adapter lines.
+
+### Protocol
+
+Run `./protocol/check.sh` for reservation, journal and completion tests.
+The [protocol notes](protocol/README.md) cover status lifetimes and
+the distinction between the differential owner and the live Rust
+session. The group has 358 lines of Rust and Python scaffolding
+plus 79 lines of adapter setup.
 
 ## Interface contract
 
@@ -259,12 +344,12 @@ containers. An alias shares its definition's implementation and ownership.
 | `src/style_ir/named.rs:104` <br> `src/style_ir/named.rs:115` <br> `src/style_ir/named.rs:122` <br> `src/style_ir/named.rs:126` | `NAMED_STYLES` <br> `BODY_READERS` <br> `WITH_LENGTHS` <br> `LENGTHS_ONLY` | `CORE_NAMED_STYLES` <br> `CORE_BODY_READERS` <br> `CORE_WITH_LENGTHS` <br> `CORE_LENGTHS_ONLY` | CoreFonts |
 | `src/style_ir/named.rs:373` | `FontStart.{weight, leading, weight_said, leading_kind}` | `CoreFontStart fields` | CoreFonts |
 | `src/style_ir/named.rs:384` <br> `src/style_ir/named.rs:385` <br> `src/style_ir/named.rs:386` <br> `src/style_ir/named.rs:387` <br> `src/style_ir/named.rs:388` | `LeadingKind::Fallback` <br> `LeadingKind::Shorthand` <br> `LeadingKind::Number` <br> `LeadingKind::Points` <br> `LeadingKind::Normal` | `CoreLeadingKind.Fallback` <br> `CoreLeadingKind.Shorthand` <br> `CoreLeadingKind.Number` <br> `CoreLeadingKind.Points` <br> `CoreLeadingKind.Normal` | CoreFonts |
-| `src/style_ir/named.rs:44` | `size` | `core_size` | CoreFonts |
+| `src/style_ir/named.rs:44` | `size` | `core_named_size` | CoreFonts |
 | `src/style_ir/named.rs:65` <br> `src/style_ir/named.rs:136` <br> `src/style_ir/named.rs:326` <br> `src/style_ir/named.rs:331` <br> `src/style_ir/named.rs:335` <br> `src/style_ir/named.rs:392` | `StyleValue::named_font` <br> `Named::has_length` <br> `FontColumn::index` <br> `FontColumn::from_index` <br> `FontColumn::with_named` <br> `FontStart::line_height` | `core_style_value_named_font` <br> `core_named_has_length` <br> `core_font_column_index` <br> `core_font_column_from_index` <br> `core_font_column_with_named` <br> `core_font_start_line_height` | CoreFonts |
 | `src/style_ir/range.rs:1` | `range` | `core_range_*` | CoreFonts |
-| `src/style_ir/range.rs:26` | `Ranged` | `CoreRanged` | CoreFonts |
+| `src/style_ir/range.rs:26` | `Ranged` | `CoreBodyFont` or packed u64 | CoreFonts |
 | `src/style_ir/range.rs:17` | `FONT_SIZE_END` | `CORE_FONT_SIZE_END` | CoreFonts |
-| `src/style_ir/range.rs:26` | `Ranged.{units, precise}` | `CoreRanged fields` | CoreFonts |
+| `src/style_ir/range.rs:26` | `Ranged.{units, precise}` | `CoreBodyFont fields` | CoreFonts |
 | `src/style_ir/range.rs:39` | `font_size` | `core_range_font_size` | CoreFonts |
 | `src/style_ir/typography.rs:40` | `TypographyRows` | `CoreTypographyRows` | CoreFonts |
 | `src/style_ir/typography.rs:40` | `TypographyRows.{spacing, clamp, whitespace, overflow, decoration, overflow_wrap, hyphens, text_wrap_style, text_box, text_transform}` | `CoreTypographyRows fields` | CoreFonts |
@@ -283,12 +368,12 @@ containers. An alias shares its definition's implementation and ownership.
 | `src/door.rs:12` <br> `src/door.rs:13` <br> `src/door.rs:17` <br> `src/door.rs:18` <br> `src/door.rs:22` <br> `src/door.rs:23` | `ScopeId::UiGeneration` <br> `ScopeId::Durable(session_lineage, op_id)` <br> `OwnerKind::Ui` <br> `OwnerKind::Durable` <br> `CapabilityClass::Timer` <br> `CapabilityClass::Resource` | `CoreScopeId.kind.UiGeneration` <br> `CoreScopeId.kind.Durable` <br> `CoreOwnerKind.Ui` <br> `CoreOwnerKind.Durable` <br> `CoreCapabilityClass.Timer` <br> `CoreCapabilityClass.Resource` | CoreProtocol |
 | `src/door.rs:24` <br> `src/door.rs:44` <br> `src/door.rs:45` <br> `src/door.rs:49` <br> `src/door.rs:50` <br> `src/door.rs:51` | `CapabilityClass::Subscription` <br> `SessionLifecycle::Active` <br> `SessionLifecycle::Suspended` <br> `DoorVerdict::Busy` <br> `DoorVerdict::Suspended` <br> `DoorVerdict::InvalidIdentity` | `CoreCapabilityClass.Subscription` <br> `CoreSessionLifecycle.Active` <br> `CoreSessionLifecycle.Suspended` <br> `CoreDoorVerdict.Busy` <br> `CoreDoorVerdict.Suspended` <br> `CoreDoorVerdict.InvalidIdentity` | CoreProtocol |
 | `src/door.rs:52` <br> `src/door.rs:53` | `DoorVerdict::WrongClass` <br> `DoorVerdict::WrongSequence` | `CoreDoorVerdict.WrongClass` <br> `CoreDoorVerdict.WrongSequence` | CoreProtocol |
-| `src/door.rs:60` <br> `src/door.rs:114` <br> `src/door.rs:117` <br> `src/door.rs:120` <br> `src/door.rs:123` <br> `src/door.rs:138` | `CompletionStatus::refusal` <br> `CompletionDoor::lifecycle` <br> `CompletionDoor::set_lifecycle` <br> `CompletionDoor::ui_scope` <br> `CompletionDoor::durable_scope` <br> `CompletionDoor::issue` | `core_completion_status_refusal` <br> `core_completion_door_lifecycle` <br> `core_completion_door_set_lifecycle` <br> `core_completion_door_ui_scope` <br> `core_completion_door_durable_scope` <br> `core_completion_door_issue` | CoreProtocol |
-| `src/door.rs:174` <br> `src/door.rs:177` <br> `src/door.rs:257` <br> `src/door.rs:262` <br> `src/door.rs:298` | `CompletionDoor::live_timers` <br> `CompletionDoor::admission_record_reads` <br> `CompletionDoor::cancel` <br> `CompletionDoor::retire_scope` <br> `CompletionDoor::status_cell` | `core_completion_door_live_timers` <br> `core_completion_door_admission_record_reads` <br> `core_completion_door_cancel` <br> `core_completion_door_retire_scope` <br> `core_completion_door_status_cell` | CoreProtocol |
+| `src/door.rs:60` <br> `src/door.rs:114` <br> `src/door.rs:117` <br> `src/door.rs:120` <br> `src/door.rs:123` <br> `src/door.rs:138` | `CompletionStatus::refusal` <br> `CompletionDoor::lifecycle` <br> `CompletionDoor::set_lifecycle` <br> `CompletionDoor::ui_scope` <br> `CompletionDoor::durable_scope` <br> `CompletionDoor::issue` | `core_completion_status_refusal` <br> `CoreCompletionDoor.lifecycle` <br> `CoreCompletionDoor.lifecycle assignment` <br> `core_scope_ui` <br> `core_scope_durable` <br> `core_door_issue` | CoreProtocol |
+| `src/door.rs:174` <br> `src/door.rs:177` <br> `src/door.rs:257` <br> `src/door.rs:262` <br> `src/door.rs:298` | `CompletionDoor::live_timers` <br> `CompletionDoor::admission_record_reads` <br> `CompletionDoor::cancel` <br> `CompletionDoor::retire_scope` <br> `CompletionDoor::status_cell` | `CoreCompletionDoor.timers` <br> `core_door_admission_reads` <br> `core_door_cancel` <br> `core_door_retire` <br> `core_door_status` | CoreProtocol |
 | `src/journal.rs:1` | `journal` | `core_journal_*` | CoreProtocol |
 | `src/journal.rs:13` <br> `src/journal.rs:15` <br> `src/journal.rs:51` <br> `src/journal.rs:567` <br> `src/journal.rs:573` <br> `src/journal.rs:592` | `Revision` <br> `DedupStamp` <br> `TxnJournal` <br> `TurnRecord` <br> `Limits` <br> `PreAdmissionReserve` | `CoreRevision` <br> `CoreDedupStamp` <br> `CoreTxnJournal` <br> `CoreTurnRecord` <br> `CoreLimits` <br> `CorePreAdmissionReserve` | CoreProtocol |
 | `src/journal.rs:13` <br> `src/journal.rs:15` <br> `src/journal.rs:567` <br> `src/journal.rs:573` | `Revision.{0}` <br> `DedupStamp.{0}` <br> `TurnRecord.{revision, completion, refusal}` <br> `Limits.{clock_ceiling, query_writes, outcome_records, committed_effects}` | `CoreRevision fields` <br> `CoreDedupStamp fields` <br> `CoreTurnRecord fields` <br> `CoreLimits fields` | CoreProtocol |
-| `src/journal.rs:471` <br> `src/journal.rs:490` <br> `src/journal.rs:527` <br> `src/journal.rs:581` <br> `src/journal.rs:605` <br> `src/journal.rs:608` | `TurnScratch::mark` <br> `TurnScratch::reset_step` <br> `TurnScratch::reset` <br> `Limits as Default::default` <br> `PreAdmissionReserve::clocks` <br> `PreAdmissionReserve::records` | `core_turn_scratch_mark` <br> `core_turn_scratch_reset_step` <br> `core_turn_scratch_reset` <br> `core_limits_default` <br> `core_pre_admission_reserve_clocks` <br> `core_pre_admission_reserve_records` | CoreProtocol |
+| `src/journal.rs:471` <br> `src/journal.rs:490` <br> `src/journal.rs:527` <br> `src/journal.rs:581` <br> `src/journal.rs:605` <br> `src/journal.rs:608` | `TurnScratch::mark` <br> `TurnScratch::reset_step` <br> `TurnScratch::reset` <br> `Limits as Default::default` <br> `PreAdmissionReserve::clocks` <br> `PreAdmissionReserve::records` | `core_scratch_mark` <br> `core_scratch_step` <br> `core_scratch_reset` <br> `core_limits_default` <br> `CorePreAdmissionReserve.revision and stamp` <br> `CoreTurnRecord prefix through completed` | CoreProtocol |
 
 ### G · vm
 

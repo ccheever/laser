@@ -1,0 +1,65 @@
+fn gd_sz_intrinsic(edit s: GdSzState, edit tracks: Arena[GdTrack], slots: Arena[GdSzSlot], items: Arena[GdSzNode], edit plans: Arena[GdSzPlan], edit dirty: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if s.phase==GD_SZ_COMMIT:
+		if dirty.len!=0:
+			let last=dirty.len-1
+			let at=dirty[last]
+			dirty.pop()
+			var planned=plans[at]
+			planned.dirty=false
+			plans[at]=planned
+			return gd_sz_apply(edit tracks:, at:, stage: s.stage, group: s.serial, value: planned.proposal)
+	if s.spreading: return gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:)
+	if s.node==GD_SZ_NIL:
+		if dirty.len>0:
+			s.phase=GD_SZ_COMMIT
+			return true
+		let next=s.stage+1
+		return gd_sz_advance(edit s:, slots:, stage: next)
+	let item=items[s.node]
+	s.node=item.next
+	let span=item.span
+	let flexible=s.key==0
+	let spanning=span.end-span.start>1
+	let target=gd_intrinsic_stage_value(stage: s.stage, c: item.value, constrained: not s.definite, max_content: not s.definite and not s.min_content, spanning:, flexible:)
+	if not spanning and not (flexible and s.has_span):
+		var t=tracks[span.start]
+		if s.stage<4:
+			let _=gd_intrinsic_stage_apply_single_track_base(stage: s.stage, edit track: t, target:, flexible:)
+			tracks[span.start]=t
+			return true
+		let limit=gd_intrinsic_stage_single_track_limit(stage: s.stage, track: t, target:, flexible:)
+		if limit.present==0: return true
+		s.limit_steps=s.limit_steps+1
+		return gd_sz_apply(edit tracks:, at: span.start, stage: s.stage, group: s.serial, value: as_i32(limit.value))
+	if target>0 or (not flexible and s.stage>=4):
+		let a=s.axis
+		s.spread=gd_sz_spread_new(span:, stage: s.stage, target:, gap: a.gap, flexible:, group: s.serial)
+		s.spreading=true
+	return true
+
+// The provider resolves just the requested line. Input and contribution
+// records are copied on this call. No tree reference survives a suspension.
+fn gd_axis_sizing_step(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slots: Arena[GdSzSlot], edit items: Arena[GdSzNode], edit baselines: Arena[GdSzNode], edit flexes: Arena[GdSzFlexItem], edit candidates: Arena[u32], edit plans: Arena[GdSzPlan], edit dirty: Arena[u32], item_count: u32, input: GdSzInput) -> GdProgress:
+	facets no_gc, fuel
+	s.limit_steps=0
+	if s.phase==GD_SZ_INITIALIZE:
+		let progress=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input:)
+		if tracks.len>plans.len:
+			if not plans.push(gd_sz_blank()): return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+		return progress
+	var ok=true
+	let phase=s.phase
+	if phase==GD_SZ_COLLECT:
+		if s.index<item_count:
+			let i=s.index
+			s.index=i+1
+			return gd_sz_progress(tag: 2, payload: i)
+		s.phase=GD_SZ_BASELINES
+	if phase==GD_SZ_BASELINES: ok=gd_sz_baseline(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:)
+	if phase==GD_SZ_BEGIN: ok=gd_sz_begin(edit s:, slots:)
+	if phase==GD_SZ_INTRINSIC or phase==GD_SZ_COMMIT: ok=gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:)
+	if phase>=GD_SZ_SUMMARIZE: ok=gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:)
+	if not ok: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+	if s.phase==GD_SZ_DONE: return gd_sz_progress(tag: 3, payload: 0)
+	return gd_sz_progress(tag: 1, payload: 0)

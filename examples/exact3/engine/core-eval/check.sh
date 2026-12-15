@@ -1,27 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${LANE_ROOT:=$(cd ../../../../.. && pwd)}"
-export LANE_ROOT
-source "$LANE_ROOT/lane-env.sh"
 source oracle/env.sh
-export CE_PIN="$(cat "$KPORT/compiler-pin")"
+python3 oracle/base.py | tee "$S/base.log"
+printf '%s\n' "${K_PIN:-${LASER_PIN:?}}" > "$S/compiler-pin"
+rustc --version > "$S/rust-version"
+source oracle/build.sh
+if [[ ${1:-} == build ]]; then exit; fi
+: "${RUST_TREE:?}"
 if [[ ${1:-} == bench ]]; then
   python3 oracle/harvest.py
-  (cd "$S/ref" && cargo build --tests --release --offline --locked)
   source oracle/run.sh bench
   exit
 fi
+"$LASER" test "$S/redirect.lsrk" --target=native64 2>&1 | tee "$S/redirect-parity.log"
+rustc --edition=2021 -O oracle/debug_table.rs -o "$S/debug_table"
+"$S/debug_table" > "$S/debug_ranges.lsrk"
+cmp debug_ranges.lsrk "$S/debug_ranges.lsrk"
 source oracle/collect.sh
-(cd "$S/ref" && cargo test --offline --locked --tests > "$S/rust-tests.log" && cargo build --tests --release --offline --locked)
+python3 oracle/corpus.py
+(cd "$S/ref" && cargo test --offline --locked --tests > "$S/rust-tests.log")
 source oracle/run.sh
 "$LASER" verify "$S/ce.lsrk" --target=native64 --lean > "$S/verify.log"
-"$LASER" build "$S/ce.lsrk" --target=wasm32 --release --lean -o "$S/ce.wasm" | tee "$S/wasm.log"
-node oracle/wasm.js "$S/ce.wasm" | tee "$S/wasm-tests.log"
 python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"
 "$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
 cp "$S/counts.json" "$S/replayed.json"
 python3 -u oracle/mutate.py | tee "$S/fault.log"
+python3 oracle/guards.py | tee "$S/guards.log"
+source oracle/adapter/control.sh
 source oracle/adapter/run.sh
-test "$CE_PIN" = "$(cat "$KPORT/compiler-pin")"
 python3 oracle/evidence.py

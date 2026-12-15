@@ -14,19 +14,68 @@ fn gc_pose_value(p: GcPoseMathPose) -> GcPose:
 	let rotation=GcQuat(x: q.x, y: q.y, z: q.z, w: q.w)
 	return GcPose(translation: gc_pose_back(p.t), rotation:, scale: gc_pose_back(p.s))
 
+record GcPoseCount:
+	count: u64
+	overflow: bool
+
 record GcPoseAdmission:
 	pose: GcPose
 	count: u64
+	overflow: bool
 
-fn gc_world_pose_admissions(a: GcPoseAdmission) -> u64:
-	return a.count
+@export_abi
+pub fn gc_world_pose_admissions(count: u64) -> u64:
+	return count
 
 // The row can still be stored while a parent change awaits propagation.
 fn gc_world_admit_world_pose(row: GcWorldPose, pages, own, copy_raw, debug: bool, count: u64) -> GcPoseAdmission:
 	certify no_alloc
 	if (debug and copy_raw) or (pages and own):
-		return GcPoseAdmission(pose: row.pose, count:)
+		return GcPoseAdmission(pose: row.pose, count:, overflow: false)
 	var next=count
+	if debug and count==0xffffffffffffffff:
+		return GcPoseAdmission(pose: row.pose, count:, overflow: true)
 	if debug: next=count+1
 	let pose=gc_pose_value(gc_pose_math_admitted(gc_pose_math(row.pose)))
-	return GcPoseAdmission(pose:, count: next)
+	return GcPoseAdmission(pose:, count: next, overflow: false)
+
+// Read issues the observation before asking World about the row's storage.
+@export_abi
+pub fn gc_read_admit_pose_slot() -> u32:
+	return 1
+
+@export_abi
+pub fn gc_read_admit_world_pose() -> u32:
+	return 2
+
+@export_abi
+pub fn gc_pose_needs_slot(pages, copy_raw, debug: bool) -> bool:
+	return pages and not (debug and copy_raw)
+
+// The list order also names the source and destination of the fallback.
+// Class 1 is game saved, 2 engine saved, 3 engine derived. Zero ends the list.
+@export_abi
+pub fn gc_list(index: u32) -> u32:
+	if index==0: return 1
+	if index==1: return 2
+	if index<5: return 3
+	return 0
+
+@export_abi
+pub fn gc_pose_list_id() -> u64:
+	facets fuel
+	return gd_fnv1a(b"exact-game-core::exact_game_core::pose")
+
+@export_abi
+pub fn gc_pose_column_id(index: u32) -> u64:
+	facets fuel
+	if index==0: return gd_fnv1a(b"Transform")
+	if index==1: return gd_fnv1a(b"exact.links")
+	if index==2: return gd_fnv1a(b"WorldPose")
+	if index==3: return gd_fnv1a(b"WorldMatrix")
+	if index==4: return gd_fnv1a(b"InHierarchy")
+	return 0
+
+@export_abi
+pub fn gc_pose_bind_fallback(source, destination: u32) -> bool:
+	return source==0 and destination==2

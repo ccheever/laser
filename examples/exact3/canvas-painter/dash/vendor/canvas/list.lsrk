@@ -1,0 +1,138 @@
+// The fast scan deliberately ignores version, arity and payload validity.
+@export_abi
+fn canvas_draws_text(bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len<8: return false
+	if bytes.read_u32_le(0)!=0x44324345: return false
+	var pos=8
+	while bytes.len-pos>=8:
+		let code=bytes.read_u32_le(pos)
+		if code==61 or code==62: return true
+		let n=bytes.read_u32_le(pos+4)
+		pos+=8
+		if n>(bytes.len-pos)/8: return false
+		pos+=8*n
+	return false
+
+const canvas_MAGIC: u32=0x44324345
+const canvas_VERSION: u32=1
+const canvas_HEADER: u32=8
+const canvas_SEAL_BYTES: u64=1048576
+
+fn canvas_arity(code: u32) -> u32:
+	if code>=canvas_arity_table.len: return 255
+	return as_u32(canvas_arity_table[code])
+
+fn canvas_le(edit dst: Slice[u8],at,v: u32) -> unit:
+	for i in 0..<4:
+		dst[at+i]=as_u8(v>>(8*i))
+	return
+
+fn canvas_bits(s: Slice[u8],at: u32) -> u64:
+	return as_u64(s.read_u32_le(at))|(as_u64(s.read_u32_le(at+4))<<32)
+
+fn canvas_at(s: Slice[u8],at: u32) -> f64:
+	return f64_from_bits(canvas_bits(s:,at:))
+
+fn canvas_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7fffffffffffffff)<0x7ff0000000000000
+
+fn canvas_id(x: f64) -> u32:
+	if x!=x or x<=0.0: return 0
+	if x>=4294967295.0: return 4294967295
+	return as_u32(f64_to_i64_sat(x))
+
+fn canvas_enum(x: f64,limit: u32) -> bool:
+	return x>=0.0 and x<u32_to_f64(limit) and u32_to_f64(canvas_id(x))==x
+
+@export_abi
+fn canvas_writer_new(edit dst: Slice[u8]) -> u32:
+	if dst.len<8: return 0
+	let _=canvas_le(edit dst:,at: 0,v: canvas_MAGIC)
+	let _=canvas_le(edit dst:,at: 4,v: canvas_VERSION)
+	return 8
+
+// A failed append leaves every byte and the publication cursor intact.
+@export_abi
+fn canvas_writer_op(edit dst: Slice[u8],pos,code: u32,values: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let arity=canvas_arity(code)
+	if arity==255 or (arity!=254 and arity!=values.len): return 0
+	if pos<8 or pos>dst.len or dst.len-pos<8 or values.len>(dst.len-pos-8)/8: return 0
+	let _=canvas_le(edit dst:,at: pos,v: code)
+	let _=canvas_le(edit dst:,at: pos+4,v: values.len)
+	for i in 0..<values.len:
+		let p=pos+8+i*8
+		let _=canvas_le(edit dst:,at: p,v: as_u32(values[i]))
+		let _=canvas_le(edit dst:,at: p+4,v: as_u32(values[i]>>32))
+	return pos+8+8*values.len
+
+fn canvas_known(ids: Slice[u32],n,id: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if ids[i]==id: return true
+	return false
+
+fn canvas_operands(s: Slice[u8],code: u32,edit ids: Slice[u32],edit used: u32) -> u32:
+	facets no_gc, fuel
+	let n=s.len/8
+	var x=0.0
+	var y=0.0
+	if n>0: x=canvas_at(s:,at: 0)
+	if n>1: y=canvas_at(s:,at: 8)
+	if code==34:
+		if not canvas_known(ids:,n: used,id: canvas_id(y)): return 9
+		if not canvas_enum(x: canvas_at(s:,at: 16),limit: 4): return 12
+	if code==30 or code==31 or code==33 or code==70 or code==34:
+		if n==0: return 8
+		if used==ids.len: return 13
+		ids[used]=canvas_id(x)
+		used+=1
+	if code==11 or code==13 or code==32 or code==35 or code==36 or code==37 or code==71:
+		if not canvas_known(ids:,n: used,id: canvas_id(x)): return 9
+	if code==25 and (not canvas_enum(x:,limit: 2) or not canvas_enum(x: y,limit: 3)): return 12
+	if code==60 and n<9: return 11
+	if (code==61 or code==62) and n<4: return 11
+	if code==72:
+		if n<4: return 11
+		var w=canvas_at(s:,at: 16)
+		var h=canvas_at(s:,at: 24)
+		if not (w>0.0): w=0.0
+		if not (h>0.0): h=0.0
+		if canvas_id(w*h)!=n-4: return 11
+	if code==21 and not canvas_enum(x:,limit: 26): return 12
+	if (code==15 or code==16) and not canvas_enum(x:,limit: 3): return 12
+	if (code==50 or code==52 or code==85 or code==87) and not canvas_enum(x:,limit: 2): return 12
+	if code==23 and x<0.0: return 12
+	for i in 0..<n:
+		if not canvas_finite(canvas_at(s:,at: i*8)): return 10
+	return 0
+
+// The high word reports the new ID count even when validation fails.
+@export_abi
+fn canvas_check(s: Slice[u8],check_ids: bool,edit ids: Slice[u32],initial: u32) -> u64:
+	facets no_gc, fuel
+	var used=initial
+	var base=(as_u64(used)<<32)|0x80000000
+	if initial>ids.len: return base|13
+	if s.len<8: return base|1
+	if s.read_u32_le(0)!=canvas_MAGIC: return base|2
+	if s.read_u32_le(4)!=canvas_VERSION: return base|3
+	var count=0
+	var pos=8
+	while pos<s.len:
+		if s.len-pos<8: return base|4
+		let op=s.read_u32_le(pos)
+		let n=s.read_u32_le(pos+4)
+		let arity=canvas_arity(op)
+		if arity==255: return base|5
+		if arity!=254 and n!=arity: return base|6
+		pos+=8
+		if n>(s.len-pos)/8: return base|7
+		if check_ids:
+			let status=canvas_operands(s: s.tail(pos).take(n*8),code: op,edit ids:,edit used:)
+			base=(as_u64(used)<<32)|0x80000000
+			if status!=0: return base|as_u64(status)
+		pos+=n*8
+		count+=1
+	return (as_u64(used)<<32)|as_u64(count)

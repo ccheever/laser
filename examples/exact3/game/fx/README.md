@@ -1,7 +1,7 @@
 # exact-game-fx
 
-Experimental hostless particle and trail library. The interface below fixes
-the ownership boundary before implementation. See coverage.csv for what
+Experimental hostless particle and trail library. The interface below records
+the ownership boundary. See coverage.csv for what
 has evidence. The unmodified Rust library supplies answers. Lantern Field
 is the dependent for integration.
 
@@ -12,23 +12,113 @@ is the dependent for integration.
 | definition::TEXT, WGSL, LOCAL_WGSL, CheckedConstants | fx_shader and checked constants, immutable UTF-8. The adapter exposes constants and the compile-fail marker. |
 | minify::{compact,text} | fx_compact and fx_text validate bytes and publish only a successful prefix. Caller owns destination. |
 | Tick, Curve, Picture, Id | u64 tick, u32 curve tag, asset handle and u32 row index borrowed by value. |
-| Shape, Effect::{burst,rate,life_ticks,jitter,spread,gravity,drag,spin,stretch,size_curve,colour_curve,life,speed,size,colour,sphere,cone,box_shape,picture,frames,additive,world,definition} | fx_effect and field edits on a value. Shape kind and extents travel together. |
-| TrailEffect::{points,life,width,colour,curve,picture,additive,spacing,definition} | fx_trail_effect and edits to style, spacing, point count and repeat. |
+| Shape, Effect::{burst,rate,life_ticks,jitter,spread,gravity,drag,spin,stretch,size_curve,colour_curve,life,speed,size,colour,sphere,cone,box_shape,picture,frames,additive,world,definition} | fx_effect, fx_shape, fx_picture and fx_style_edit on a value. Shape kind and extents travel together. |
+| TrailEffect::{points,life,width,colour,curve,picture,additive,spacing,definition} | fx_trail_effect and fx_style_edit for changes to style, spacing, point count and repeat. |
 | Frame::{Cell,Rect,Picture}, FramedEffect::definition, REGION_VERTEX, REGION_PICTURE | Tagged frame run in caller content, immutable region shader bytes. |
 | Definition::{Particle,Trail,Framed}, Named::{new,checked}, effects! | Tagged named rows, fx_compile. The declaration site owns names, stable indices and frame references. |
 | Refusal | Status selects code, field and remedy. Caller supplies row name, declared and installation rates. |
 | Compiled::{reach,payload} | fx_reach, fx_payload. Compiled row owns q, m, slots, period, hz, longest and drawn rate. |
 | Build::default, Table::{build,build_with,rows,effect,trail,ring,trail_points} | fx_compile, fx_lookup and history constructors. Publish the ordered table only after every row succeeds. Restore depth belongs to the table. |
-| Table::pack_regions | fx_region, relative record offset and frame sequence. Renderer supplies resolved records. |
-| Constants::{new,deref}, Content::{regions,compile} for arrays, slices and constants, Prepared::into_parts | fx_compile, fx_install and fx_payload. Validated rows and matching bytes transfer together. Constant declarations need Rust const evaluation. |
+| Table::pack_regions | fx_request, fx_region and fx_complete own the cursor and offsets. Renderer supplies one resolved record per request. |
+| Constants::{new,deref}, Content::{regions,compile} for arrays, slices and constants, Prepared::into_parts | fx_stage, fx_compile, fx_install and fx_payload. Validated rows and matching bytes transfer together. Constant declarations need Rust const evaluation. |
 | Generation::{density_word,seed_word,payload,deadline} | fx_density, fx_seed, fx_look, fx_deadline. Owner address and ring locations are borrowed. |
-| Emit::{stream,burst,at,since,until,seed,earlier,phase,density,extent,scale,tint,layer,key,order_y}, Trail::{of,payload}, list | fx_emit and edits on the current and optional earlier generation, fx_trail. Host registers the two look types with game/core. |
+| Emit::{stream,burst,at,since,until,seed,earlier,phase,density,extent,scale,tint,layer,key,order_y}, Trail::{of,payload}, list | fx_emit, fx_generation_edit, fx_earlier, fx_trail_of and fx_trail. fx_component enumerates the two game/core types. |
 | Entry::payload, Restored::{Retained,Reset} | fx_entry and restore status. Each history controls validity, sample and break flags. |
-| Ring::{new,with_depth,capacity,earliest_restore,base,payload,entry,sample,sample_density,restore,birth,writes,visits,markers,reset_work} | fx_ring, fx_sample, fx_restore, fx_birth, fx_pack and accessors. One history owns entries, markers, anchor, base, horizon, initialization and work counters. |
-| TrailPoints::{new,with_depth,sample,points,payload,earliest_restore,base,restore,deadline} | fx_points, fx_append, fx_restore, fx_pack and views. One bounded queue owns visible and restorable points. |
+| Ring::{new,with_depth,capacity,earliest_restore,base,payload,entry,sample,sample_density,restore,birth,writes,visits,markers,reset_work} | FxStore.create_history, fx_sample, fx_restore, fx_birth, fx_pack and accessors. One history owns entries, markers, anchor, base, horizon, initialization and work counters. |
+| TrailPoints::{new,with_depth,sample,points,payload,earliest_restore,base,restore,deadline} | FxStore.create_history, fx_append, fx_restore, fx_pack and views. One bounded queue owns visible and restorable points. |
 | Candidate, admit | fx_admission orders by owner and part, charges both budgets and refuses the suffix. Caller keeps all rows. |
 | Particle, Time, Particles::at | fx_particle borrows compiled content, look, owner, pose and history. Returns absence, refusal or all sixteen report words. |
-| reading::main, reading_wasm::{fx_digest,fx_frame} | fx_frame_report and digest over derived words. Host owns timer, printing and export names. |
+| reading::main, reading_wasm::{fx_digest,fx_frame} | fx_frame_report and fx_digest over derived words. Host owns timer, printing and export names. |
 
 Portable indices are u32 and byte counts u64. Float payloads travel as raw
 words. A trap discards unpublished work. The boundary never retries a trap.
+
+## Reproduction
+
+Use the pinned compiler, Lean checker, Python 3, Node, Clang and ar.
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE (the Exact3 checkout containing game). Supply LASER_PIN or K_PIN
+with the compiler commit when running outside the pinned environment. Cargo uses the pinned
+toolchain and runs offline with the lockfile. Run from this directory.
+
+| Command | Result |
+|---|---|
+| `./check.sh` | Rebuild, compare with Rust, run the three test arms and Wasm, reject edits, run both Cargo suites including ignored tests, write evidence.json in scratch on success |
+| `./check.sh build` | Build and verify portable K, native owner and shader outputs without reading Rust |
+| `./check.sh reading` | Run the native example and compare the Wasm digest without reading Rust |
+| `./check.sh bench` | Ten paired samples per workload, elapsed nanoseconds and shared process peak KiB on Linux or macOS |
+| `./check.sh dev` | Differential checks without mutations or Cargo integration |
+| `./check.sh integration` | Both Cargo builds and comparison of all FX test verdicts |
+| `FX_JOBS=2 oracle/sweep.sh *.lsrk` | After the default build, join and test each kmutate copy using committed vectors |
+| `python3 oracle/recheck.py` | Reconstruct the surviving edits from oracle/sweeps, verify the source and rerun after adding probes |
+
+The full run takes several minutes. Its scratch directory defaults to
+`$CARGO_TARGET_DIR/fx-work`. Set FX_WORK to isolate another run and
+FX_SERIAL=1 to finish portable checks before starting Cargo integration.
+The full run writes `$FX_WORK/evidence.json` there. Copy that result to
+the crate to update the committed evidence after checking the run.
+No mode of check.sh writes to the checkout. The build and reading modes
+work with RUST_TREE unset.
+
+Run `./check.sh build` before an isolated mutation sweep. The sweep
+reads three math fragments from the same work directory and writes
+the reports under `$CARGO_TARGET_DIR/fx-mutations/reports/`. To recheck
+a fresh report, pass its path to `python3 oracle/recheck.py`.
+
+The default check generates a million shader and prefix inputs per
+entry point. A second Cargo pass replaces runtime K calls with neutral
+results in scratch. It must produce failing test assertions and restores
+the generated files afterwards. Cargo compilation errors cannot satisfy
+that check. Counts come from each test runner's output.
+
+The two example hosts call the scalar ABI
+in reading.lsrk. Import `reading(bytes)` from examples/reading_wasm.mjs
+to get fx_digest and fx_frame, both returning BigInt. The two shader
+scripts drive K using Wasm memory. The join order is in order, including
+four fragments produced by the vendored K shader expander.
+
+## State and failure boundaries
+
+* Each dynamic table has a native FxStore session. append_row validates,
+  reserves and appends 32 content and seven derived words. Failure drops
+  the unpublished session. Lookup checks the stored tag and bounds.
+  The caller keeps names, frame references and a Rust view for rows().
+  Constants keep their static cache. No dynamic compilation runs on
+  constant installation.
+* Each history has a separate FxStore arena. K computes the layout and
+  owns all marker, anchor, horizon, work and restoration transitions.
+  fx_change publishes a read image for shared borrows. The adapter
+  decodes references, imports private fault-injection edits under
+  cfg(test) and forwards clone snapshots. Generated session drop handles
+  cleanup. Wasm and the portable tests lend the same layout as a slice.
+* fx_trail_life computes the full u64 tick count even when the caller
+  constructs a trail outside a validated table. A deadline must pass
+  fx_deadline_valid before the host reads fx_last_tick. The adapter
+  turns an overflow refusal into the checked Rust panic. A frame run
+  must fit u32 before the cursor uses it. K checks the row offset
+  against the byte span before requesting a resolver call.
+* Inputs from the typed API satisfy the word counts in oracle/adapter/fields.rs.
+  The low-level ABI expects well-formed spans and disjoint output loans.
+  Content and look errors select refusals.tsv. Zero means success for
+  compilation, absence for a particle and reset for restore. A particle
+  status of one publishes sixteen words. Status 99 denotes invalid storage.
+  Short outputs and invalid setups fail before publication.
+* The host binds the component tags from K to Rust types, maps Refusal
+  tags to static strings and calls the frame resolver requested by K.
+  Rust owns typed references, permutations returned to the caller, arrays
+  and byte buffers. K controls the sequence of frames and the cursor over
+  static content. Rust cannot call generated FFI during const evaluation.
+  oracle/adapter/const.py translates the K functions for those declaration
+  sites and for const-capable value builders. Compiled::reach and
+  Compiled::payload use native K and lose const qualification in the adapter.
+  The standalone minify inclusion uses K at runtime. The 2D producer
+  also needs the constant expression form.
+* Numeric vectors use exact words, including signed zeros. Invalid
+  nonfinite values are checked by refusal or transported as raw bits.
+  No test depends on the payload of an arithmetic NaN.
+
+The differential harness has 2,281 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,599 lines including
+1,518 Rust lines of declarations, macros, conversions, views and forwarding
+and 81 Python lines of const lowering. Counts exclude data, generated
+bindings and the two example hosts. None of these counts is port credit.

@@ -23,10 +23,8 @@ codec	BASE_HEX[v>>4]	BASE_HEX[v>>5]
 codec	return y-87	return y-88
 codec	dst[at+3]=61	dst[at+3]=60
 codec	(b&15)!=0	(b&14)!=0
-json	if depth==127	if depth==1
 json	if x==10: code=110	if x==10: code=114
-json	tape[prev]=key	tape[prev]=old
-json	if bits>=0x7ff0000000000000	if bits>0x7ff0000000000000
+json	if order==0: a=tape[a]	if order>=0: a=tape[a]
 digest	(size<<3)	(size<<2)
 digest	w[15]=total<<3	w[15]=total<<2
 order	as_i64(keys[p[mid]])<key	as_i64(keys[p[mid]])<=key
@@ -36,16 +34,18 @@ vector	if n==0xffffffff:	if n==0xfffffffe:
 vector	if n>cap-mark:	if n>=cap-mark:
 number	if neg: return 4	if neg: return 3
 codec	if s.len%4!=0: return -2	if s.len%4!=0: return -1
-json	if s[i]!=44: return -2	if s[i]==44: return -2
 digest	if dst.len<32: return 0	if dst.len<32: return 1
-digest	if dst.len<64: return 0	if dst.len<64: return 1
+digest	if dst.len<size: return 0	if dst.len<size: return 1
+digest	0xcbbb9d5dc1059ed8	0xcbbb9d5dc1059ed9
+digest	sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512	sha==CRYPTO_SHA384 and sha==CRYPTO_SHA512
+digest	sha: 384, data: s	sha: 512, data: s
 radix	c<=70	c<70
 radix	n+55	n+54
 radix	x*16+d	x*15+d
 radix	size>dst.len-at	size>=dst.len-at
 radix	v%10	v%9
 text	x>=0xd800	x>0xd800
-text	x<=0x200a	x<0x200a
+text	(base_flags(x)&4)!=0	(base_flags(x)&4)==0
 json	next[0]=at	next[0]=at-1
 json	code-1, at: n	code, at: n
 cursor	n>limit-c.pos	n>=limit-c.pos
@@ -57,3 +57,84 @@ checksum	0x100000001b3	0x100000001b1
 checksum	if castagnoli:	if not castagnoli:
 checksum	var c=~prior	var c=prior
 table	old&(~bit)	old&bit
+pull	value>0x8000000000000000	value>=0x8000000000000000
+pull	tag=10	tag=9
+pull	bits=bits|0x8000000000000000	bits=bits|0
+pull	code: 27, offset: i+1	code: 27, offset: i
+pull	scale-=1	scale-=2
+pull	bits>=0x7ff0000000000000	bits>0x7ff0000000000000
+pull	if depth==127	if depth==126
+pull	if s[i]!=44:	if s[i]==44:
+pull	state[2]=3	state[2]=1
+pull	code: 28, offset: i+1-(size-invalid)	code: 28, offset: i+1
+pull	if y<56320 or y>57343	if y<=56320 or y>57343
+pull	if c<32:	if c<10:
+pull	offset: start+j+1	offset: start+j
+json	dst[n]=32	dst[n]=9
+json	depth*2+1	depth*3+1
+json	if pretty and not empty:	if pretty:
+json	if kind==11:	if kind==12:
+json	if event==5:	if event==4:
+ignore	if depth==stack.len	if depth+1==stack.len
+ignore	if c<32:	if c<10:
+ignore	if end==i: return 0	if end==0: return 0
+ignore	state[2]=1	state[2]=3
+ignore	s[i+3]==108	s[i+3]==109
+ignore	if s[i]!=44:	if s[i]==44:
+pull	n>2147483647: return	n>=2147483647: return
+pull	n < -2147483648	n <= -2147483648
+text	(base_flags(x)&1)!=0	(base_flags(x)&1)==0
+text	(base_flags(x)&2)!=0	(base_flags(x)&2)==0
+text	(base_flags(x)&3)!=0	(base_flags(x)&3)==0
+text	(base_flags(x)&8)!=0	(base_flags(x)&8)==0
+text	(base_flags(x)&16)!=0	(base_flags(x)&16)==0
+text	(base_flags(x)&32)!=0	(base_flags(x)&32)==0
+text	dst[j]=base_word24	dst[j]=1+base_word24
+text	lead==244 and b>=144	lead==244 and b>144
+text	lead==240 and b<144	lead==240 and b<143
+text	lead==224 and b<160	lead==224 and b<159
+text	lead>244	lead>245
+text	lead<194	lead<193
+merge	order>=2	order>2
+merge	(order&1)!=0	(order&1)==0
+merge	(a^sign)<(b^sign)	(a^sign)<=(b^sign)
+merge	p.len<n or work.len<n	p.len<n and work.len<n
+merge	width<n-lo	width+1<n-lo
+merge	lo=mid+1	lo=hi
+merge	return -1-as_i64(lo)	return -2-as_i64(lo)
+ascii	c>=97	c>97
+ascii	c<=90	c<90
+ascii	a.len!=b.len	a.len==b.len
+ascii	if mask.len!=16	if mask.len==16
+ascii	b>=128	b>128
+ascii	dst.len-j<3	dst.len-j<=3
+ascii	set>=13	set>13
+ascii	a<16 and b<16	a<16 or b<16
+ascii	a*16+b	a*15+b
+narrow	n>0xffffffff	n>=0xffffffff
+narrow	n>65535	n>=65535
+narrow	n>255	n>=255
+narrow	n<0 or n>4294967295	n<=0 or n>4294967295
+narrow	n < -2147483648	n <= -2147483648
+narrow	n>2147483647	n>=2147483647
+narrow	count>0xffffffff	count>=0xffffffff
+narrow	+as_u64(prefix)	+as_u64(0)
+sizes	wide>0xffffffff	wide>=0xffffffff
+sizes	n<=as_u64(BASE_USIZE_MAX)	n<as_u64(BASE_USIZE_MAX)
+number	tail: true	tail: false
+number	rest>=half-1 and rest<=half	rest==half
+number	not json or (d&1)!=0	not json
+number	not json or (d&1)!=0	(d&1)!=0
+number	if s.len==at: return base_bad_decimal()	if s.len<at: return base_bad_decimal()
+number	if n>dst.len: return -1	if n>=dst.len: return -1
+number	if size>dst.len: return -1	if size>=dst.len: return -1
+pull	x<=57343	x<57343
+json	y>57343	y>57342
+digest	for j in 0..<8:	for j in 0..<4:
+digest	w[15]=total<<3	w[15]=(total<<3)&0xffffffff
+codec	if s[i*2]==43: a=0	if s[i*2]==43: a=16
+radix	if s[at]==43: first=1	if s[at]==43: first=0
+radix	if at<s.len and s[at]==43	if at<s.len and s[at]==44
+codec	(c&3)!=0	(c&2)!=0	base_decode64	test_base_codec_pad_bits
+json	if tape.len<s.len: return -1	if tape.len<=s.len: return -1	base_json_pretty	test_base_pretty_tape
+json	if dst.len<2: return -1	if dst.len<=2: return -1	base_quote	test_base_quote_empty

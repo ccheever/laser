@@ -1,0 +1,36 @@
+"""One build of independent faults. Each has a distinct witness that
+does not exercise the other changed rules. The per-file kmutate sweep
+in check.sh mutate also runs its faults individually."""
+from pathlib import Path
+import os, subprocess
+source=Path('tests.lsrk').read_text()
+faults=[
+    ('look_0','arrow lookahead','if mode==0: return cs_p_arrow_ahead(p:, tokens:, text:)','if mode==0: return false'),
+    ('ast_3','boolean literal','word: b"true"): flag=1','word: b"true"): flag=0'),
+    ('ast_111','numeric carrier','word: b"number"): carrier=1','word: b"number"): carrier=0'),
+    ('ast_115','duration conversion','f64_from_bits(bits)*1000.0','f64_from_bits(bits)*100.0'),
+    ('ast_49','template text','if t.kind==10:\n      let name=cs_ex_name','if t.kind==9:\n      let name=cs_ex_name'),
+    ('template_capacity','marker limit','if tail.count>=tokens.len/11: return false','if tail.count>=tokens.len/11: return true'),
+    ('ast_134','deferred method','r.start!=r.end and (cs_is_method(name)','r.start==r.end and (cs_is_method(name)'),
+    ('ast_39','match bindings','c: f.second, d: f.third, at: place','c: f.third, d: f.second, at: place'),
+    ('source_limits','source depth','if p.depth>=64:', 'if p.depth>64:'),
+    ('build_limits','tree depth','if p.last<=100:', 'if p.last<100:'),
+    ('surface_15','empty Slate enum','if h.count==0: return cs_ex_word_error','if h.count==1: return cs_ex_word_error'),
+    ('surface_19','tag adjacency','at.col!=h.end_col','at.col==h.end_col'),
+    ('surface_28','optional type','if h.opt==0:', 'if h.opt==1:'),
+    ('surface_32','signed bound','if neg: return t.bits^(as_u64(1)<<63)','if neg: return t.bits'),
+    ('surface_41','vocabulary default','if star:\n      if h.key!=CS_NONE:', 'if not star:\n      if h.key!=CS_NONE:'),
+    ('positional_request','positional slot','if h.first==0 and cs_p_peek_kind', 'if h.first==1 and cs_p_peek_kind'),
+    ('surface_70','slot lowering','and h.opt==0 and h.limit==0: return 42','and h.opt==0 and h.limit!=0: return 42'),
+    ('constructor_capacity','empty loop branches','ops[22]=1\n  ops[23]=0','ops[22]=0\n  ops[23]=1')
+]
+for case,name,a,b in faults:
+    assert source.count(a)==1,(name,source.count(a))
+    source=source.replace(a,b)
+Path('fault.lsrk').write_text(source)
+p=subprocess.run([os.environ['LASER'],'test','fault.lsrk'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+Path('fault.log').write_text(p.stdout)
+assert p.returncode and '3-arm parity' in p.stdout,p.stdout[-1200:]
+for case,name,a,b in faults:
+    assert f'FAIL test_cs_ex_{case}:' in p.stdout,(case,name,p.stdout[-1000:])
+    print(name,'refused by',case)

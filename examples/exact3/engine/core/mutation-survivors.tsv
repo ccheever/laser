@@ -1,0 +1,51 @@
+file	line	was	became	reason
+storage/index.lsrk	209	false	true	Both branches of the head check assign ok before the first read, with the directory operation unchanged.
+storage/index.lsrk	268	head==0	false	A zero head sets id to zero. The probe loop runs zero times and the following id check returns the same absent result without another charge.
+storage/ordered.lsrk	234	changed	true	Only a value replacement sets changed false. Every height stays the same, so balancing recomputes that height, performs no rotation and returns the same parent.
+lead/window2d.lsrk	28	<=	<	When hi equals sticky, a validated lo is at most sticky. The next branch returns hi, the same length.
+lead/window2d.lsrk	29	<=	<	At lo equal to sticky and hi greater than sticky, sticky plus the difference hi minus lo equals hi without overflow.
+lead/window2d.lsrk	34	<=	<	At lo equal to sticky the earlier i test covers smaller offsets. For i at least sticky, lo plus the difference i minus sticky equals i.
+lead/window2d.lsrk	41	<=	<	When lo equals sticky and x reaches this test it is at least sticky. Adding sticky to x minus lo returns x.
+storage/table.lsrk	50	>	>=	On an empty free stack Arena.pop returns false without mutation, and the result is discarded. For every nonempty stack both conditions pop once. See docs/k-page-directory.md.
+lead/column.lsrk	21	>=	>	At equality the following strict slot limit prevents even one iteration and returns CORE_NO_SLOT.
+lead/column.lsrk	21	start>=CORE_SLOT_LIMIT	false	Every out-of-range start fails the loop guard before any directory access and falls through to the same sentinel.
+storage/shared.lsrk	112	>	>=	The byte count is a multiple of 24. Adjacent counts 65,520 and 65,544 straddle 65,536, so equality cannot occur.
+lead/window2d.lsrk	98	<	<=	The preceding equality branch returns the stored id. Only unequal keys reach the comparison.
+fonts/range.lsrk	29	0x7fffffff	0x7ffffffe	Only the bound test sees this magnitude. Clearing the low mantissa bit cannot cross the power of two 2^25. Infinities and NaNs still refuse and accepted results use the original product.
+fonts/range.lsrk	30	<	<=	The adjacent binary32 magnitudes are 33554430 and 33554432. After scaling by 64 and adding 0.5 neither equals 2147483648, and NaN compares false for both.
+fonts/named.lsrk	27	i<last	i<=last	At last the second comparison is false. Extrapolation above or at the last knot already returned.
+fonts/named.lsrk	27	index: i)<body	index: i)<=body	At an interior knot this chooses the following interval at zero instead of the preceding one at one. Both endpoints are exact for the pinned rows. The integer size and pitch rows are small. Each fractional length pair is within a factor of two so subtraction is exact, and the 8 to 2000 jumps use exact integers.
+fonts/typography.lsrk	27	<	<=	A successful base_encode_scalar returns the exclusive end after at least one byte, so zero is impossible. Errors are negative.
+fonts/value.lsrk	287	p<=83	p<83	Property 83 without remapping is still a signed margin, including percent, rem, auto, px and fractional admission. Routing it to padding instead changes negative and auto cases.
+fonts/literal.lsrk	47	>	>=	Even a u32-long fractional part cannot reduce that exponent plus two to a shift below ten. Nonzero mantissas refuse before multiplication and zeros already returned.
+fonts/literal.lsrk	81	as_u32(next)==0xffffffff	false	Every caller of core_literal_trim validates UTF-8 before entry. The substrings are cut on ASCII separators and hence also valid.
+fonts/literal.lsrk	141	false	true	Only the third token start is observed. Both slash modes skip identical ASCII whitespace and stop at the same first byte.
+fonts/value.lsrk	287	p>=80 and p<=83	false	All four logical margins enter core_style_signed exactly as property 49 does. These ids select no other branch of the boolean, string, numeric or fractional readers.
+fonts/start.lsrk	38	<	<=	At equality the same binary32 word is written. Accepted caps and body sizes are strictly positive. NaNs fail both comparisons.
+order/rank.lsrk	63	>=	>	At equality selection falls through all children. Their widths sum to the requested rank. The descent ends at id zero and returns the same bounds error.
+order/rank.lsrk	63	or	and	Disabling the early return leaves the same bounds error after a scan of the root. The root counts equal the sums of entries in a published tree. No counters or state are written.
+order/rank.lsrk	63	(rendered and rank>=t.rendered) or (not rendered and rank>=t.count)	false	As above, the whole block is skipped when residual rank is at least the sum of widths and the same bounds error is returned.
+order/storage.lsrk	41	row.present	true	Absent directory reads return value zero and nothing observes the flag after this helper.
+order/storage.lsrk	95	at>0xffffffff-CORE_ORDER_STRIDE	false	Arena element counts cannot exceed 2147483647 (docs/k-page-directory.md). Even the last possible starting offset plus 34 fits in u32.
+order/storage.lsrk	95	>	>=	The compared value 4294967261 exceeds the arena element limit.
+order/balance.lsrk	70	<	<=	At equality extra is zero. Copying the right entries to the same addresses changes no row.
+order/balance.lsrk	97	middle>n	true	When middle is at most n the half-open adoption range starting at n is empty. The helper only reads the valid header.
+order/balance.lsrk	97	>	>=	At equality the additional adoption range n to n is empty.
+order/balance.lsrk	99	<	<=	At equality the additional adoption range zero to zero is empty.
+style/border.lsrk	17	<	<=	The extra assignment sets the integer one to one.
+style/border.lsrk	26	(presence&16)!=0	false	The only caller filters out role ink before passing the presence word to this private helper.
+style/admission.lsrk	115	>=	>	The only different input is binary32 negative zero. Its rounded absolute fixed value is the integer zero, unchanged by negation.
+style/wire.lsrk	47	flags>15	false	The final rule check rejects flags above 15 as well. The intermediate field reads have independent length checks.
+style/wire.lsrk	130	code>2 and (code<65536 or code>131071)	false	Validation requires exactly one subscription for every set selector bit. All expected keys are distinct and in range. An out-of-range key necessarily displaces a required key.
+style/wire.lsrk	131	(i!=0 and previous>=sub) or as_u32(sub)>=count	false	There are exactly as many keys as distinct required pairs. Finding all of them by binary search implies a sorted index by induction on the two search halves. A duplicate or out-of-range ordinal leaves a required pair absent.
+style/encode.lsrk	33	pos>dst.len	pos>=dst.len	Every rule is at least 12 bytes. At equality the original second guard already refuses the write.
+style/sort.lsrk	31	mid>n	mid>=n	The extra assignment sets mid to its existing value n.
+style/sort.lsrk	33	end>n	end>=n	The extra assignment sets end to its existing value n.
+geometry/driver.lsrk	5	depth<=0	depth<0	At zero the gap is either nonnegative and returns zero immediately or negative and returns the zero depth.
+geometry/driver.lsrk	5	gap>=as_i64(depth)	gap>as_i64(depth)	At equality the later subtraction of two equal positive values returns zero.
+geometry/driver.lsrk	6	gap<=0	gap<0	Subtracting zero still gives the full depth.
+geometry/driver.lsrk	15	w>2147483647	w>=2147483647	The greatest accepted binary32 width below 2^25 points is 2^25 minus 2. That yields 2147483520 units and larger inputs yield the refusal sentinel.
+geometry/driver.lsrk	15	h>2147483647	h>=2147483647	The binary32 grid has spacing of 128 units here and cannot reach this boundary. Inputs at 2^25 points already return the refusal sentinel.
+geometry/driver.lsrk	19	band[i]>2147483647	band[i]>=2147483647	The same point conversion can yield at most 2147483520 before it refuses.
+geometry/driver.lsrk	29	extent<=port	extent<port	At equality the difference of the two exact integers is positive zero and dividing by 64 preserves it.
+geometry/env.lsrk	38	count>4	count>=4	At equality both the clamp and identity return four.

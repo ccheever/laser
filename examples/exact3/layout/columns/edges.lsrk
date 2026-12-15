@@ -16,8 +16,8 @@ fn lc_stacked(boxes: Arena[LcBox], f: LcBox) -> bool:
 	facets no_gc, fuel
 	var top: i32=0
 	var end: i32=0
-	let limit18=f.n
-	for i in 0..<limit18:
+	let children=f.n
+	for i in 0..<children:
 		let child=boxes.at(f.first+i)
 		if i!=0 and (child.y<end or (child.y<=top and end<=top)): return false
 		top=child.y
@@ -26,16 +26,16 @@ fn lc_stacked(boxes: Arena[LcBox], f: LcBox) -> bool:
 
 fn lc_first(boxes: Arena[LcBox], f: LcBox, top,y: i32) -> u32:
 	facets no_gc, fuel
-	let limit27=f.n
-	for i in 0..<limit27:
+	let children=f.n
+	for i in 0..<children:
 		let c=boxes.at(f.first+i)
 		if lu_add(a: lu_add(a: top,b: c.y),b: c.h)>=y: return i
 	return f.n
 
 fn lc_edge(boxes: Arena[LcBox], f: LcBox, last: bool) -> u32:
 	facets no_gc, fuel
-	let limit34=f.n
-	for i in 0..<limit34:
+	let children=f.n
+	for i in 0..<children:
 		var j=f.first+i
 		if last: j=f.first+(f.n-i-1)
 		if not lc_beside(boxes.at(j)): return j
@@ -56,8 +56,8 @@ fn lc_edge_break(boxes: Arena[LcBox], id: u32,last: bool) -> u32:
 		if f.parent==0 and (f.display==2 or f.display==3):
 			let one=f.display==2 and f.direction<2 and not f.wrap
 			let edge=boxes.at(p)
-			let limit55=f.n
-			for i in 0..<limit55:
+			let siblings=f.n
+			for i in 0..<siblings:
 				let c=boxes.at(f.first+i)
 				if lc_beside(c) or (not one and c.y!=edge.y): continue
 				if (last and c.after==2) or (not last and c.before==2): return 2

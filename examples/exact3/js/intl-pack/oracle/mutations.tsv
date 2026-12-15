@@ -3,7 +3,16 @@ i>=3	i>3
 JP_LOCALES[pos])!=n	JP_LOCALES[pos])==n
 if ids[slot]==0	if ids[slot]!=1
 ids[slot]-1	ids[slot]-0
-x=x>>7	x=x>>8
+n=n>>7	n=n>>8
 first+ordinal	first+j
 marker<55	marker<56
 return 256	return 257
+if jp_repeat(	if not jp_repeat(
+if stage==4 and pending	if stage==4 and not pending
+if not jp_alpha(as_u32(tag[begin+1]))	if jp_alpha(as_u32(tag[begin+1]))
+Duplicated extension	Duplicate extension
+return mask|jp_calendar	return mask&jp_calendar
+if field==1:	if field==2:
+if field==3:	if field==4:
+rest=rest>>7	rest=rest>>1
+if extra>dst.len-p:	if extra>=dst.len-p:

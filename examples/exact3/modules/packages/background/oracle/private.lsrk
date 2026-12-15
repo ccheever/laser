@@ -1,0 +1,169 @@
+// A loan too short for the successor must leave a retry possible.
+pub fn test_bg_retry() -> bool:
+	let s=b"[7,1,[100,4],false,{},[],{},[]]"
+	let a=b"[\"schedule\",[\"a\",\"registerSync\",{\"taskId\":\"x\",\"unmetered\":true,\"discretionary\":true}]]"
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var small: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var reply: FixedArray[u8, 64]=fixed_new()
+	let short_result=bg_native(s:, a:, edit tmp: tmp.as_mut_slice(), edit dst: small.as_mut_slice(), edit reply: reply.as_mut_slice())
+	if short_result!=0xffffffffffffffff: return false
+	let ok=bg_native(s:, a:, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: reply.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(as_u32(ok>>32)), b: b"[7,1,[100,4],false,{\"x\":[\"a\",15000,true,false,true]},[],{},[]]")
+
+pub fn test_bg_utf8() -> bool:
+	var tmp: FixedArray[u8, 10]=fixed_new()
+	if bg_validate(task: b"\xff", ms: 15000, edit dst: tmp.as_mut_slice())!=4294967294: return false
+	if bg_validate(task: b"", ms: 1, edit dst: tmp.as_mut_slice())!=4294967295: return false
+	return bg_redirect(g: b"", urls: b"\x01\x00\x00\x00\xff")==1 and bg_redirect(g: b"", urls: b"\x04")==1 and bg_redirect(g: b"", urls: b"\x04\x00\x00\x00")==1
+
+pub fn test_bg_teardown_order() -> bool:
+	let s=b"[1,1,[0,0],false,{},[],{\"10\":[],\"2\":[]},[]]"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let p=bg_cancel(s:, a: b"[\"teardown\",[]]", all: true, edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	return gr_eq(a: r.as_slice().take(as_u32(p)), b: b"[\"cancelLease\",2,[]]")
+
+pub fn test_bg_delivery_failure() -> bool:
+	let s=b"[1,1,[0,0],false,{},[],{},[]]"
+	let c=b"{\"Err\":{\"LeasePending\":{\"request_id\":5}}}"
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let p=bg_delivered(s:, a: b"[\"deliver\",5,{\"Ok\":true},null]", c:, edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	if not gr_eq(a: r.as_slice().take(as_u32(p)), b: b"[\"done\",{\"Err\":{\"LeasePending\":{\"request_id\":5}}}]"): return false
+	let q=bg_delivered(s:, a: b"[\"deliver\",5,{\"Ok\":true},[[[8,1]],[],null]]", c:, edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	if not gr_eq(a: r.as_slice().take(as_u32(q)), b: b"[\"drain\",[[8,1]],[],null]"): return false
+	return gr_eq(a: dst.as_slice().take(as_u32(q>>32)), b: b"[1,1,[0,0],false,{},[],{},[[5,{\"Err\":{\"LeasePending\":{\"request_id\":5}}}]]]")
+
+pub fn test_bg_unsupported() -> bool:
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var r: FixedArray[u8, 256]=fixed_new()
+	let q=bg_run(s: b"[1,1,[0,0],false,{},[],{},[]]", a: b"[\"run\",[\"a\",\"enqueueTransfer\",{}],3,null]", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	return gr_eq(a: r.as_slice().take(as_u32(q)), b: b"[\"deliver\",3,{\"Err\":{\"Custom\":{\"code\":\"UnknownOperation\",\"message\":\"unsupported background operation \x60enqueueTransfer\x60\"}}},null]")
+
+pub fn test_bg_short_grant() -> bool:
+	let g=b"\x09\x00\x00\x00net.fetch\x05\x00\x00\x00https\x01\x00\x00\x00a\xbb\x01\x00\x00"
+	for n in 0..<g.len:
+		if bg_granted(g: g.take(n), scheme: b"https", host: b"a", port: 443): return false
+	return bg_granted(g:, scheme: b"https", host: b"a", port: 443)
+
+pub fn test_bg_bad_transport() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let bad=b"\xff"
+	if bg_ids(s: bad, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if bg_ids(s: b"{\"syncTasks\":{\"a", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if bg_step(s: bad, edit value: r.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=4294967294: return false
+	if bg_settled_reply(s: bad, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if bg_settled_reply(s: b"{\"Err\":{}}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	let s=b"[1,1,[0,0],false,{},[],{},[]]"
+	let a=b"[\"session\"]"
+	if bg_native(s: bad, a:, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())!=0xfffffffffffffffe: return false
+	if bg_native(s:, a: bad, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())!=0xfffffffffffffffe: return false
+	let call=b"[\"teardown\",[]]"
+	if bg_door(s: bad, a: call, c: b"null", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())!=0xfffffffffffffffe: return false
+	if bg_door(s:, a: bad, c: b"null", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())!=0xfffffffffffffffe: return false
+	return bg_door(s:, a: call, c: bad, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())==0xfffffffffffffffe
+
+pub fn test_bg_wire_units() -> bool:
+	if bg_unit(s: b"", i: 0)!=0 or bg_unit(s: b"\\", i: 0)!=0 or bg_unit(s: b"\\u012", i: 0)!=0: return false
+	if bg_order(a: b"\\b", b: b"\\u0008")!=0 or bg_order(a: b"\\f", b: b"\\u000c")!=0: return false
+	if bg_order(a: b"\\t", b: b"\\u0009")!=0 or bg_order(a: b"\\r", b: b"\\u000d")!=0: return false
+	if bg_order(a: b"\\n", b: b"\\u000a")!=0 or bg_order(a: b"a", b: b"ab")!=-1: return false
+	if bg_order(a: b"ab", b: b"a")!=1 or bg_order(a: b"\\", b: b"\\")!=0: return false
+	if bg_nth(s: b"[]", at: 0, n: 1)!=2 or bg_nth(s: b"[]", at: 0, n: 0)!=2: return false
+	return bg_nth(s: b"[1,[]]", at: 0, n: 1)==3
+
+pub fn test_bg_after_final_child() -> bool:
+	let s=b"[[1],2]"
+	return bg_after(s:, at: 2)==s.len and bg_after(s:, at: 1)==5
+
+pub fn test_bg_truncated_key() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var v: FixedArray[u8, 128]=fixed_new()
+	let s=b"[{},{\"DurableResult\":{\"idempotency_key\":\""
+	return bg_step(s:, edit value: v.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==4294967294
+
+pub fn test_bg_missing_tail() -> bool:
+	var r: FixedArray[u8, 32]=fixed_new()
+	let m=bg_concat(edit r: r.as_mut_slice(), p: 0, left: b"[[3,4]]", at: 0, pop: false, right: b"", other: 0)
+	return gr_eq(a: r.as_slice().take(m), b: b"[[3,4]]")
+
+pub fn test_bg_capacity_edges() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	let end=bg_put(edit dst: dst.as_mut_slice(), p: 1, s: b"xy")
+	if end!=3 or dst[1]!=120 or dst[2]!=121: return false
+	if bg_put(edit dst: dst.as_mut_slice(), p: 3, s: b"")!=3: return false
+	if bg_put(edit dst: dst.as_mut_slice(), p: 2, s: b"zz")!=BG_FULL: return false
+	if bg_put(edit dst: dst.as_mut_slice(), p: 4, s: b"")!=BG_FULL: return false
+	if bg_dec(edit dst: dst.as_mut_slice(), p: 2, x: 10)!=BG_FULL: return false
+	if dst[2]!=121: return false
+	return bg_dec(edit dst: dst.as_mut_slice(), p: 2, x: 0)==3 and dst[2]==48
+
+pub fn test_bg_missing_member() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if bg_nth(s: b"{}", at: 0, n: 0)!=2: return false
+	if bg_nth(s: b"[[]]", at: 1, n: 2)!=4: return false
+	if bg_number(s: b"{}", at: 2, neg: false, fallback: 17)!=17: return false
+	if bg_copy(edit dst: dst.as_mut_slice(), p: 1, s: b"{}", at: 2)!=BG_FULL: return false
+	return bg_change(edit dst: dst.as_mut_slice(), p: 0, s: b"{\"abc", at: 0, key: b"x", value: b"0")==BG_FULL
+
+pub fn test_bg_missing_state() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 256]=fixed_new()
+	var v: FixedArray[u8, 128]=fixed_new()
+	let missing=b"[{\"session\":{}},{\"Call\":{\"request_id\":1,\"operation\":\"registerSync\",\"args\":{}}}]"
+	if bg_step(s: missing, edit value: v.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=4294967294: return false
+	let no_session=b"[{\"durable\":{}},{\"Call\":{\"request_id\":1,\"operation\":\"enqueueTransfer\",\"args\":{}}}]"
+	return bg_step(s: no_session, edit value: v.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==4294967294
+
+pub fn test_bg_temporary_capacity() -> bool:
+	let s=b"[1,1,[20,2],false,{},[],{},[]]"
+	let registered=b"[1,1,[20,2],false,{\"x\":[\"a\",15000,false,false,false]},[],{},[]]"
+	let a=b"[\"schedule\",[\"a\",\"registerSync\",{\"taskId\":\"x\"}]]"
+	var tmp28: FixedArray[u8, 28]=fixed_new()
+	var tmp29: FixedArray[u8, 29]=fixed_new()
+	var tmp30: FixedArray[u8, 30]=fixed_new()
+	var tmp: FixedArray[u8, 31]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let short=bg_native(s:, a:, edit tmp: tmp28.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if short!=0xffffffffffffffff: return false
+	let ok=bg_native(s:, a:, edit tmp: tmp29.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(as_u32(ok>>32)), b: registered): return false
+	let wake=b"[\"wake\",\"x\",1,10,null]"
+	let small=bg_native(s: registered, a: wake, edit tmp: tmp30.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if small!=0xffffffffffffffff: return false
+	let result=bg_native(s: registered, a: wake, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if not gr_eq(a: r.as_slice().take(as_u32(result)), b: b"{\"Ok\":{\"Drained\":{\"drained_count\":1}}}"): return false
+	return bg_native(s:, a: b"[\"missing\"]", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())==0xfffffffffffffffe
+
+pub fn test_bg_missing_head() -> bool:
+	var r: FixedArray[u8, 32]=fixed_new()
+	let m=bg_concat(edit r: r.as_mut_slice(), p: 0, left: b"", at: 0, pop: false, right: b"[[5,7]]", other: 0)
+	return gr_eq(a: r.as_slice().take(m), b: b"[[5,7]]")
+
+pub fn test_bg_invalid_tail() -> bool:
+	let g=b"\x09\x00\x00\x00net.fetch\x05\x00\x00\x00https\x0b\x00\x00\x00api.example\xbb\x01\x00\x00"
+	if bg_redirect(g:, urls: b"\x15\x00\x00\x00https://api.example/x")!=0: return false
+	return bg_redirect(g:, urls: b"\x15\x00\x00\x00https://api.example/\xff")==1
+
+pub fn test_bg_multiple_wakes() -> bool:
+	var r: FixedArray[u8, 80]=fixed_new()
+	let n=bg_concat(edit r: r.as_mut_slice(), p: 0, left: b"[[1,2],[3,4]]", at: 0, pop: true, right: b"[[5,6]]", other: 0)
+	if not gr_eq(a: r.as_slice().take(n), b: b"[[3,4],[5,6]]"): return false
+	let m=bg_held(a: b"[\"holds\",[5,6],[[],[[3,4]],null]]", c: b"true", edit r: r.as_mut_slice())
+	return gr_eq(a: r.as_slice().take(m), b: b"[\"drain\",[],[[3,4],[5,6]],null]")
+
+pub fn test_bg_debug_bounds() -> bool:
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var short: FixedArray[u8, 9]=fixed_new()
+	var tiny: FixedArray[u8, 6]=fixed_new()
+	if bg_debug(edit dst: dst.as_mut_slice(), p: 0, s: b"\"\\n", at: 0)!=BG_FULL-1: return false
+	if bg_debug(edit dst: dst.as_mut_slice(), p: 0, s: b"\"", at: 0)!=BG_FULL-1: return false
+	if bg_debug(edit dst: dst.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)!=10: return false
+	if bg_debug(edit dst: short.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)!=BG_FULL: return false
+	return bg_debug(edit dst: tiny.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)==BG_FULL

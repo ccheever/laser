@@ -1,0 +1,334 @@
+// The session supplies the backing loans. Only the initialized prefix
+// belongs to this snapshot. Each slot has a 64-byte display loan and a
+// 256-byte reservation loan. The longest timer model uses 11*22+10 bytes.
+const CP_CLOCKS_BYTES: u32=320
+const CP_CLOCKS_WORDS: u32=13
+
+// Context identity compares epoch and offset by bits, then the original
+// slash-delimited strings. This preserves even ambiguous slash boundaries.
+@export_abi
+pub fn cp_time_context(defaults: bool, epoch, offset: u64, locale, zone: Slice[u8], edit meta: Slice[u64], edit text: Slice[u8]) -> u32:
+	if meta.len!=4: return 1
+	if defaults:
+		if text.len<9: return 1
+		for i in 0..<4: meta[i]=0
+		meta[2]=5
+		meta[3]=9
+		let _=num_bytes(edit dst: text, pos: 0, s: b"en-US/UTC")
+		return 0
+	if as_u64(locale.len)+as_u64(zone.len)+1>as_u64(text.len): return 1
+	if base_validate(locale)!=as_u64(locale.len) or base_validate(zone)!=as_u64(zone.len): return 2
+	let context=CpTimeContext(epoch_bits: epoch, offset_bits: offset, locale: 0, time_zone: locale.len+1)
+	meta[0]=context.epoch_bits
+	meta[1]=context.offset_bits
+	meta[2]=as_u64(locale.len)
+	let p=num_bytes(edit dst: text, pos: 0, s: locale)
+	text[locale.len]=47
+	meta[3]=num_bytes(edit dst: text, pos: p+1, s: zone)
+	return 0
+
+@export_abi
+pub fn cp_clocks_context_changed(a, b: Slice[u64], left, right: Slice[u8]) -> bool:
+	if a.len!=4 or b.len!=4: return true
+	return a[0]!=b[0] or a[1]!=b[1] or left.len!=right.len or not left.eq_at(0, right)
+
+// rows[0] counts slots. A row is id, tag, datetime present, datetime bits,
+// format, dirty, due present, due bits, text length, reserve length,
+// shape, reserved datetime bits, reserved format. Zero format defaults
+// to date-medium. An unknown explicit format has no presentation.
+fn cp_clocks_capacity(rows: Slice[u64]) -> u32:
+	if rows.len==0: return 0
+	return (rows.len-1)/CP_CLOCKS_WORDS
+
+fn cp_clocks_store(rows: Slice[u64], bytes: Slice[u8]) -> bool:
+	if rows.len==0: return false
+	let cap=cp_clocks_capacity(rows)
+	return rows[0]<=as_u64(cap) and cap<=bytes.len/CP_CLOCKS_BYTES
+
+fn cp_clocks_before(a, b: u64) -> bool:
+	if as_u32(a)==as_u32(b): return a<b
+	return as_u32(a)<as_u32(b)
+
+fn cp_clocks_find(rows: Slice[u64], id: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=as_u32(rows[0])
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if cp_clocks_before(a: rows[1+mid*CP_CLOCKS_WORDS], b: id): lo=mid+1
+		else: hi=mid
+	return lo
+
+fn cp_clocks_copy_slot(edit rows: Slice[u64], edit bytes: Slice[u8], src, dst: u32) -> bool:
+	for i in 0..<CP_CLOCKS_WORDS:
+		rows[1+dst*CP_CLOCKS_WORDS+i]=rows[1+src*CP_CLOCKS_WORDS+i]
+	for j in 0..<CP_CLOCKS_BYTES:
+		bytes[dst*CP_CLOCKS_BYTES+j]=bytes[src*CP_CLOCKS_BYTES+j]
+	return true
+
+fn cp_clocks_erase(edit rows: Slice[u64], edit bytes: Slice[u8], index: u32) -> bool:
+	let n=as_u32(rows[0])
+	for j in index+1..<n:
+		let _=cp_clocks_copy_slot(edit rows:, edit bytes:, src: j, dst: j-1)
+	rows[0]=rows[0]-1
+	return true
+
+@export_abi
+pub fn cp_live_times_begin(old: Slice[u64], data: Slice[u8], edit rows: Slice[u64], edit bytes: Slice[u8]) -> u32:
+	if not cp_clocks_store(rows: old, bytes: data) or rows.len==0: return 1
+	if old[0]>as_u64(cp_clocks_capacity(rows)) or cp_clocks_capacity(rows)>bytes.len/CP_CLOCKS_BYTES: return 1
+	let n=as_u32(old[0])
+	let count=1+n*CP_CLOCKS_WORDS
+	let size=n*CP_CLOCKS_BYTES
+	for i in 0..<count: rows[i]=old[i]
+	for j in 0..<size: bytes[j]=data[j]
+	return 0
+
+// TimeWrite in source order. The session also sends Removed for slots
+// no longer live after an ancestor unmount.
+@export_abi
+pub fn cp_live_times_write(edit rows: Slice[u64], edit bytes: Slice[u8], id: u64, op: u32, present: bool, bits: u64, text: Slice[u8]) -> u32:
+	facets fuel
+	if not cp_clocks_store(rows:, bytes:) or op>3 or as_u32(id)>=65536: return 1
+	if base_validate(text)!=as_u64(text.len): return 2
+	let idx=cp_clocks_find(rows:, id:)
+	let n=as_u32(rows[0])
+	let p=1+idx*CP_CLOCKS_WORDS
+	let found=idx<n and rows[p]==id
+	if op==3:
+		if found:
+			let _=cp_clocks_erase(edit rows:, edit bytes:, index: idx)
+		return 0
+	var value: u64=0
+	if present:
+		value=1
+		if op==0 and (text.len!=4 or not text.eq_at(0, b"time")): value=0
+		if op==2:
+			value=as_u64(cp_clocks_format(text))
+			if value==0: value=11
+	if not found:
+		if value==0: return 0
+		if n>=cp_clocks_capacity(rows): return 1
+		var j=n
+		while j>idx:
+			let _=cp_clocks_copy_slot(edit rows:, edit bytes:, src: j-1, dst: j)
+			j=j-1
+		for i in 0..<CP_CLOCKS_WORDS: rows[p+i]=0
+		rows[p]=id
+		rows[0]=rows[0]+1
+	var field=p+1
+	if op==1: field=p+2
+	if op==2: field=p+4
+	if rows[field]!=value or (op==1 and present and rows[p+3]!=bits):
+		rows[field]=value
+		if op==1: rows[p+3]=bits
+		rows[p+5]=1
+	return 0
+
+@export_abi
+pub fn cp_live_times_due(rows: Slice[u64], edit due: Slice[u64]) -> bool:
+	if rows.len==0 or due.len==0 or rows[0]>as_u64(cp_clocks_capacity(rows)): return false
+	let n=as_u32(rows[0])
+	var seen=false
+	for i in 0..<n:
+		let p=1+i*CP_CLOCKS_WORDS
+		if rows[p+6]!=1: continue
+		let t=f64_from_bits(rows[p+7])
+		let best=f64_from_bits(due[0])
+		if not seen or best!=best or t<best: due[0]=rows[p+7]
+		seen=true
+	return seen
+
+@export_abi
+pub fn cp_live_times_has_text(rows: Slice[u64], id: u64) -> bool:
+	if rows.len==0 or rows[0]>as_u64(cp_clocks_capacity(rows)): return false
+	let i=cp_clocks_find(rows:, id:)
+	let p=1+i*CP_CLOCKS_WORDS
+	return as_u64(i)<rows[0] and rows[p]==id and rows[p+8]!=0
+
+// Effects contain a count then (id, operation, row) triples. Lost tags
+// clear first, followed by reservation and text changes in slot order.
+fn cp_clocks_emit(edit effects: Slice[u64], id, op: u64, index: u32) -> bool:
+	let at=1+as_u32(effects[0])*3
+	effects[at]=id
+	effects[at+1]=op
+	effects[at+2]=as_u64(index)
+	effects[0]=effects[0]+1
+	return true
+
+fn cp_clocks_replace(edit bytes: Slice[u8], start: u32, length: u64, fresh: Slice[u8]) -> bool:
+	if length==as_u64(fresh.len):
+		var same=true
+		for i in 0..<fresh.len:
+			if bytes[start+i]!=fresh[i]:
+				same=false
+				break
+		if same: return false
+	for j in 0..<fresh.len: bytes[start+j]=fresh[j]
+	return true
+
+fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], index: u32, at, now, offset: f64, changed: bool) -> u32:
+	let p=1+index*CP_CLOCKS_WORDS
+	let start=index*CP_CLOCKS_BYTES
+	if not changed and rows[p+5]==0 and (rows[p+6]==0 or f64_from_bits(rows[p+7])>at): return 0
+	rows[p+5]=0
+	rows[p+6]=0
+	let dt=f64_from_bits(rows[p+3])
+	var fmt=as_u32(rows[p+4])
+	if fmt==0: fmt=5
+	var shown=now
+	if fmt==1: shown=dt-cp_clocks_ceil((dt-now)/60000.0)*60000.0
+	var text: FixedArray[u8, 64]=fixed_new()
+	var n: u64=0
+	if rows[p+2]==1 and cp_clocks_instant(dt) and fmt<=10:
+		n=cp_clocks_english(edit dst: text.as_mut_slice(), dt:, now: shown, offset:, fmt:)
+	if n==0:
+		rows[p+12]=0
+		if rows[p+9]!=0:
+			rows[p+9]=0
+			let _=cp_clocks_emit(edit effects:, id: rows[p], op: 1, index:)
+	else:
+		let reset=changed or rows[p+11]!=rows[p+3] or rows[p+12]!=as_u64(fmt)
+		let shape=as_u64(cp_clocks_shape(cp_clocks_seconds(delta: dt-shown, fmt:)))
+		if reset or (fmt==2 and shape>rows[p+10]):
+			rows[p+10]=shape
+			rows[p+11]=rows[p+3]
+			rows[p+12]=as_u64(fmt)
+			var model: FixedArray[u8, 256]=fixed_new()
+			let m=cp_clocks_reservation(edit dst: model.as_mut_slice(), dt:, now: shown, offset:, fmt:)
+			if m>256: return 1
+			if cp_clocks_replace(edit bytes:, start: start+64, length: rows[p+9], fresh: model.as_slice().take(as_u32(m))):
+				rows[p+9]=m
+				let _=cp_clocks_emit(edit effects:, id: rows[p], op: 2, index:)
+		if fmt==1:
+			rows[p+6]=1
+			rows[p+7]=f64_to_bits(at+cp_clocks_delay(dt:, now:))
+		if fmt==2 or (fmt==3 and dt>now):
+			rows[p+6]=1
+			rows[p+7]=f64_to_bits(at+1000.0-cp_clocks_mod(x: now-dt, y: 1000.0))
+	if n>64: return 1
+	if cp_clocks_replace(edit bytes:, start:, length: rows[p+8], fresh: text.as_slice().take(as_u32(n))):
+		rows[p+8]=n
+		var op: u64=3
+		if n==0: op=4
+		let _=cp_clocks_emit(edit effects:, id: rows[p], op:, index:)
+	return 0
+
+@export_abi
+pub fn cp_live_times_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed: bool) -> u32:
+	facets fuel
+	if not cp_clocks_store(rows:, bytes:) or effects.len==0: return 1
+	if rows[0]>as_u64((effects.len-1)/6): return 1
+	effects[0]=0
+	let n=as_u32(rows[0])
+	var kept: u32=0
+	for i in 0..<n:
+		let p=1+i*CP_CLOCKS_WORDS
+		if rows[p+1]==0:
+			if rows[p+9]!=0:
+				let _=cp_clocks_emit(edit effects:, id: rows[p], op: 1, index: i)
+			continue
+		if kept!=i:
+			let _=cp_clocks_copy_slot(edit rows:, edit bytes:, src: i, dst: kept)
+		kept+=1
+	rows[0]=as_u64(kept)
+	let now=epoch+at
+	let end=kept
+	for j in 0..<end:
+		let status=cp_clocks_tick(edit rows:, edit bytes:, edit effects:, index: j, at:, now:, offset:, changed:)
+		if status!=0: return status
+	return 0
+
+// Expand one logical effect in core call order. A caller stops on
+// the first refusal. Role rows are optional even for a visible slot.
+@export_abi
+pub fn cp_clocks_effect(op: u64, step: u32, role: bool) -> u32:
+	if op==1 or op==2:
+		if step==0: return as_u32(op)
+		return 0
+	if op==3:
+		if step==0: return 3
+		if step==1: return 4
+		if step==2 and role: return 5
+	if op==4:
+		if step==0: return 6
+		if step==1: return 7
+		if step==2 and role: return 8
+	return 0
+
+// Counts are in u64 words, bytes and u64 effect words. A zero-write
+// request also gives the lengths to keep after compaction.
+@export_abi
+pub fn cp_clocks_layout(rows: Slice[u64], writes: u64, edit sizes: Slice[u32]) -> u32:
+	if sizes.len!=3 or rows.len==0 or rows[0]>as_u64(cp_clocks_capacity(rows)): return 2
+	let limit=as_u64(0xffffffff/CP_CLOCKS_BYTES)
+	if writes>limit or rows[0]>limit-writes: return 1
+	let n=as_u32(rows[0]+writes)
+	sizes[0]=1+CP_CLOCKS_WORDS*n
+	sizes[1]=CP_CLOCKS_BYTES*n
+	sizes[2]=1+6*n
+	return 0
+
+// A reverse walk leaves the unvisited prefix stable on erase. The
+// outstanding id must still be at the requested index on completion.
+@export_abi
+pub fn cp_clocks_prune(edit rows: Slice[u64], edit bytes: Slice[u8], edit cursor: Slice[u64], live: bool) -> u32:
+	if cursor.len!=3 or not cp_clocks_store(rows:, bytes:): return 2
+	var end=rows[0]
+	if cursor[0]!=0:
+		if cursor[0]!=1 or cursor[1]>=end: return 2
+		end=cursor[1]
+		let idx=as_u32(end)
+		if rows[1+CP_CLOCKS_WORDS*idx]!=cursor[2]: return 2
+		if not live:
+			let _=cp_clocks_erase(edit rows:, edit bytes:, index: idx)
+	if end==0:
+		cursor[0]=2
+		return 0
+	cursor[0]=1
+	cursor[1]=end-1
+	cursor[2]=rows[1+CP_CLOCKS_WORDS*as_u32(end-1)]
+	return 1
+
+// Cursor words are effect, substep, slot, text start, text end. Query
+// the optional role only after the core accepts both presentation writes.
+// Return 9 for a role query, 10 for refusal, 11 to publish a changed turn.
+@export_abi
+pub fn cp_clocks_advance(rows, effects: Slice[u64], edit cursor: Slice[u64], role, failed: bool) -> u32:
+	facets fuel
+	if failed or cursor.len!=5 or effects.len==0 or rows.len==0: return 10
+	if effects[0]>as_u64((effects.len-1)/3) or cursor[0]>effects[0] or cursor[1]>3: return 10
+	if rows[0]>as_u64(cp_clocks_capacity(rows)): return 10
+	while cursor[0]<effects[0]:
+		let at=1+3*as_u32(cursor[0])
+		let op=effects[at+1]
+		if op==0 or op>4: return 10
+		cursor[2]=effects[at]
+		if cursor[1]==2 and op>=3:
+			cursor[1]=3
+			return 9
+		var step=as_u32(cursor[1])
+		if step==3: step=2
+		let cmd=cp_clocks_effect(op:, step:, role:)
+		if cmd==2 or cmd==4:
+			let idx=effects[at+2]
+			if idx>=rows[0]: return 10
+			let p=1+CP_CLOCKS_WORDS*as_u32(idx)
+			if rows[p]!=cursor[2]: return 10
+			var start=idx*320
+			var length=rows[p+8]
+			if cmd==2:
+				start=start+64
+				length=rows[p+9]
+				if length>256: return 10
+			else:
+				if length>64: return 10
+			cursor[3]=start
+			cursor[4]=start+length
+		if cmd==0 or step==2 or op<=2:
+			cursor[0]=cursor[0]+1
+			cursor[1]=0
+		else: cursor[1]=cursor[1]+1
+		if cmd!=0: return cmd
+	if effects[0]!=0: return 11
+	return 0

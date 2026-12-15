@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/convert.rs,116,src,complete,2,core/convert.lsrk,All 90 enum cases and 6272 usage masks including sample and presentation axes.
+gpu/vulkan/src/profile.rs,465,src,complete,2,core/profile.lsrk,493 selections. All fields and probe order plus both name lists and complete refusal bytes.
+gpu/vulkan/src/slots.rs,37,src,complete,2,core/slots.lsrk,All four payload words and full u32 key domain. Native owner replays the same stream.
+gpu/vulkan/src/timing.rs,114,src,complete,2,core/timing.lsrk,228 steps plus tag misuse and storage checks. K runs in the presentation sample.
+gpu/vulkan/tests/support/timing_queue.rs,84,test,replayed,2,oracle/timing_tests.lsrk,All four original tests run through the adapter. Both negative controls also have K mutations.

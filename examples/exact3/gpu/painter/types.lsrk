@@ -66,3 +66,7 @@ record gp_Box:
 	y: f64
 	r: f64
 	b: f64
+
+record gp_Turn:
+	sine: f32
+	cosine: f32

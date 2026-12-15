@@ -1,0 +1,209 @@
+"""Build the native graph and run landed checkers in the published writer order."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import records
+import published
+from projections import declarations
+
+ROOT = Path.cwd()
+WORK = Path(os.environ["AT_WORK"]).resolve()
+LASER = os.environ["LASER"]
+IMPORT = re.compile(r'^from "([^"]+)" import (.*)$')
+
+
+def manifest():
+    return list(csv.DictReader(Path("GROUPS.tsv").read_text().splitlines(), delimiter="\t"))
+
+
+def sources(group):
+    folder = ROOT / group
+    order = folder / "order"
+    if order.exists():
+        for row in order.read_text().splitlines():
+            name = row.split("#", 1)[0].strip()
+            if name:
+                path = (folder / name).resolve()
+                if not path.is_relative_to(ROOT) or path.suffix != ".lsrk":
+                    raise ValueError(f"bad production path {group}/{name}")
+                yield path
+    else:
+        yield from sorted(folder.glob("*.lsrk"))
+
+
+def graph(groups):
+    """Flatten private dependencies once. Keep the public layout as a sibling."""
+    frozen = ROOT / "types.lsrk"
+    labels = set(re.findall(r"^pub record (\w+):", frozen.read_text(), re.M))
+    used, seen, pieces, paths = set(), set(), [], []
+    def add(path, group):
+        data = path.read_bytes()
+        digest = hashlib.sha256(data).digest()
+        if digest in seen:
+            return
+        seen.add(digest)
+        if data == frozen.read_bytes():
+            return
+        body = []
+        for line in declarations(path, data.decode()).splitlines():
+            match = IMPORT.fullmatch(line)
+            if not match:
+                body.append(line)
+                continue
+            name, imports = match.groups()
+            names = {v.strip() for v in imports.split(",")}
+            if Path(name).name == "types.lsrk" and names <= labels:
+                used.update(names)
+                continue
+            candidates = [path.parent / name, ROOT / group / name,
+                          ROOT / group / "vendor/base" / name, ROOT / "vendor/base" / name,
+                          ROOT / name]
+            dep = next((p.resolve() for p in candidates if p.is_file()), None)
+            if not dep or not dep.is_relative_to(ROOT):
+                raise ValueError(f"{path.relative_to(ROOT)} cannot resolve {name}")
+            add(dep, group)
+        paths.append(str(path.relative_to(ROOT)))
+        pieces.append("\n".join(body))
+    for group in groups:
+        for path in sources(group):
+            add(path, group)
+    joined = "\n\n".join(pieces) + "\n"
+    # Some consumers normally join the shared type definitions in scratch.
+    code = re.sub(r'//[^\n]*|b"(?:\\.|[^"\\])*"', "", joined)
+    used.update(labels.intersection(re.findall(r"\bAt\w+", code)))
+    head = 'from "types.lsrk" import ' + ", ".join(sorted(used)) + "\n" if used else ""
+    return head + joined, paths
+
+
+def build(groups):
+    folder = WORK / "joined"
+    folder.mkdir(exist_ok=True)
+    shutil.copyfile("types.lsrk", folder / "types.lsrk")
+    source, paths = graph(groups)
+    (folder / "apple_join.lsrk").write_text(source)
+    cmd = [LASER, "build", "apple_join.lsrk", "--release", "--lean", "--static-lib", "libat.a", "--emit-abi", "abi"]
+    run = subprocess.run(cmd, cwd=folder, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    (folder / "lean.log").write_text(run.stdout)
+    if run.returncode:
+        raise RuntimeError(run.stdout[:1800])
+    ok, total = map(int, re.search(r"LEAN (\d+)/(\d+)", run.stdout).groups())
+    print(f"Joined {len(paths)} source files from {groups}, Lean {ok}/{total}", flush=True)
+    return dict(groups=groups, order=paths, command="laser " + " ".join(cmd[1:]),
+                sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
+
+
+def run_group(group, arguments):
+    if group == "controls":
+        return subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
+    if group == "selection":
+        return subprocess.call(["./check.sh", *arguments], cwd=ROOT / group)
+    # A group's own script can refresh that group's evidence. Never write
+    # its checkout from the lead lane. Copy the shared files with it.
+    with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
+        clone = Path(scratch) / "apple/tool"
+        shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        env = os.environ.copy()
+        env.pop("AT_WORK", None)
+        env.update(CARGO_TARGET_DIR=str(WORK / "groups" / group), TMPDIR=scratch)
+        Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
+        return subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
+
+
+def aggregate(rows):
+    reference = Path(os.environ["RUST_TREE"])
+    headers = Path("coverage.csv").read_text().splitlines()[0].split(",")
+    combined = []
+    for item in rows:
+        group = item["group"]
+        path = Path("coverage.csv") if group == "controls" else Path(group) / "coverage.csv"
+        local = {}
+        if path.is_file():
+            for row in csv.DictReader(path.read_text().splitlines()):
+                if group != "controls":
+                    row["k_paths"] = " ".join(f"{group}/{p}" for p in row["k_paths"].split())
+                local[row["rust_path"]] = row
+        for rust in item["paths"].split(","):
+            if rust in local:
+                combined.append(local[rust])
+                continue
+            name = Path(rust).name
+            kind = "test" if "/tests/" in rust or name.endswith("_tests.rs") else "src"
+            if name == "build.rs":
+                kind = "build"
+            count = len((reference / rust).read_bytes().splitlines())
+            combined.append(dict(zip(headers, [rust, count, kind, "untouched", 0, "", group+" pending"])))
+    with open("aggregate.csv", "w", newline="") as output:
+        writer = csv.DictWriter(output, headers, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(sorted(combined, key=lambda r:r["rust_path"]))
+
+
+def main():
+    mode = sys.argv[1:]
+    snapshots = published.verify(ROOT)
+    if mode == ["bench"]:
+        raise SystemExit(run_group("controls", mode))
+    if mode not in ([], ["build"], ["integrate"]):
+        raise SystemExit("usage: ./check.sh [build|bench|integrate]")
+    rows = manifest()
+    groups = [row["group"] for row in rows if list(sources(row["group"]))]
+    results = {"base": snapshots, "compiler_pin": os.environ["K_PIN"], "exact3_pin": os.environ["EXACT3_PIN"]}
+    failures = []
+    try:
+        results["records"] = records.verify(WORK / "records")
+        print("Cross-module record checks", results["records"], flush=True)
+        results["joined"] = build(groups)
+    except Exception as err:
+        print("Joined graph:", err, file=sys.stderr, flush=True)
+        failures.append("joined")
+    checks = {}
+    for row in rows:
+        group = row["group"]
+        launcher = Path(group) / "check.sh"
+        if group != "controls" and not launcher.exists():
+            if group in groups and mode != ["build"]:
+                print("Missing checker for", group, flush=True)
+                failures.append(group)
+            continue
+        if mode == ["build"] and group not in ("controls", "selection"):
+            continue
+        args = mode if group == "controls" or mode == ["build"] else []
+        print("Checking", group, flush=True)
+        try:
+            status = run_group(group, args)
+        except OSError as err:
+            print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
+            status = 1
+        checks[group] = {"command": " ".join(
+            (["python3", "-B", "oracle/check.py"] if group == "controls" else [group+"/check.sh"]) + args),
+            "exit": status}
+        if status:
+            failures.append(group)
+    if mode != ["build"] and "selection" in groups and "joined" not in failures:
+        import linked
+        try:
+            results["linked"] = linked.check()
+            results["selection_probe"] = json.loads((WORK / "joined/field-probe.json").read_text())
+            if any(s["exit"] or not s["passed"] for s in results["linked"]):
+                failures.append("linked")
+        except Exception as err:
+            print(f"Joined adapters failed: {err}", file=sys.stderr, flush=True)
+            failures.append("linked")
+    results.update(checks=checks, failures=failures)
+    if mode != ["build"]:
+        aggregate(rows)
+    dest = WORK / "joined-build.json" if mode else Path("joined.json")
+    dest.write_text(json.dumps(results, indent=2) + "\n")
+    if failures:
+        raise SystemExit("Combined check failed: " + ", ".join(failures))
+
+if __name__ == "__main__":
+    main()

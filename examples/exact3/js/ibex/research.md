@@ -1,7 +1,7 @@
 # Ibex carrier experiment
 
 **Type:** Research
-**Status:** Draft
+**Status:** Findings recorded, full port blocked
 **Systems:** Exact3, Language, Interop
 **Author:** Codex
 **Date:** 2026-12-15
@@ -28,7 +28,7 @@ storage. A failure to get that storage cannot publish a partial string.
 The raw K entry has no heap allocation. Rust's conservative reservation
 can exceed the exact size. That can change allocation failure behavior.
 
-[observed] [Mixed reply baseline](oracle/paired.txt) uses 21 alternating
+[observed] [Mixed reply baseline](oracle/baseline.txt) uses 21 alternating
 rounds of 500 calls following two warmups. Each row holds nanoseconds.
 The 2,176 input bytes produce 1,605 bytes. Both two-pass loops reuse
 4,352 bytes. The shipping and adapted writers retain 3,269 and 1,605
@@ -131,3 +131,256 @@ OS for entropy and publishes VM values. A partial OS read or a VM
 allocation failure has no separate K replay. Copies through slices
 and conversion of each counter row need integrated measurement.
 No change to the language proposed for this section.
+
+## Reservation and dispatch checkpoint
+
+[observed] The original text adapter missed the block-based UTF-16
+reservation. The revised writer computes that upper bound, retries
+exact sizing under pressure, and commits the actual length. A single
+scalar emitter also handles the dense case. The adapter only loans
+initialized space from the surrounding ReplyWriter and commits or
+truncates. The previous gap in requested size is closed. The first
+probe conflated existing capacity with requested space and reported
+`"passed":0,"failed":149`. Starting with a one-byte capacity for the
+one-byte prefix isolates the request. The unmodified integration tests
+retain the original initial capacity. 447 reservations now match.
+
+[observed] The [second run](oracle/paired.txt) checks the adapted result
+as well and uses K growth in the adapter. Both writers now retain 3,269
+bytes. Across 21 pairs the adapted median is +253.5% over shipping Rust
+(middle half +242.2% to +258.8%), raw K +69.4% over two-pass Rust
+(+53.2% to +80.3%), repeat control −0.88% (−4.90% to +0.39%).
+Shared machine load and changed sizing preclude a causal comparison
+between runs. The harness initially hit Rust E0502 from borrowing the
+shipping output across the timed loop. A separate expected frame
+remains live outside timing. No parity claim.
+
+[observed] Source selection uses a local projection of exact_plan's
+host_owned_source in carrier.lsrk because the snapshot lacks this
+predicate. All 15 reserved names and app, module and fetch examples
+replay. The runtime instead tests the exact prefix. Local dispatch
+checks declared operations before argument conversion. The first
+local mutation edited a shared `return 4` and reported
+`"passed":10,"failed":0`. The generator now checks the target component
+and excludes matches in its dependencies.
+
+[observed] K controls the pump with two u64 words. The VM supplies
+completions, guest exceptions and fuel charges. The oracle observes
+termination and pump counts, with intermediate answers scripted for
+five tiny modules. It cannot establish arbitrary VM equivalence.
+Event probes measure actual charges and callback counts. Intl probes
+use actual module options. Lease replay now includes stale epoch,
+unheld and saturated releases. These crossings cost at least one
+ABI call per request. Their individual costs remain unmeasured.
+
+## Dependency refresh
+
+[observed] Merged the local coordinator branch at a4758abd, reread the
+compiler note (dc92ac9b), and refreshed all seven Exact3 dependencies.
+Sources under vendor are unchanged copies of their top-level K files.
+Kept the matching text and digest pair from base 002. Base 003 adds no
+replacement for the local plan source predicate, the streamed type
+cursor or the wire-specific UTF-16 reservation. The updated js/api
+includes a native JaSession dispatcher, with the engine and typed
+storage still in Rust. New Intl support has four caches and an
+incomplete provider. Date and full ICU coverage remain open. No
+dispatcher or formatter implementation is claimed here. No shared
+plain record crosses an Ibex source file. Record imports do not remove
+the joined source for the single ABI archive.
+
+[observed] A supplemental JVM check with `-- --include-ignored` found
+`jni::tests::jvm_reads_the_lent_header_and_rejects_late_or_wrong_handles`
+failed at android/session/src/jni/tests.rs:175 with
+`assertion left == right failed`, left 48 and right 44. Running the
+unchanged Rust copy with `--lib jvm_reads_the_lent_header -- --ignored`
+produced exactly the same failure. This is independent of enabling
+the K bodies. Default Android counts exclude that ignored test.
+
+## Typed wire and read completions
+
+[observed] The typed wire cursor uses 203 u32 words (812 bytes) and
+projects a five-word row per request. The grammar consumes one
+contiguous argument frame with a depth bound of 64. A known tag in
+the wrong position reports a one-based argument index. Unknown tags,
+ill-formed UTF-8, nonfinite numbers, count overflow and trailing bytes
+are framing errors. The cursor requests a name at a time for an enum.
+The fixtures use the actual process plan and all eleven refusals from
+carrier_direct_bytes.rs, the valid frame, a high-bit flip at each byte
+and option chains at depths 63 and 64. K matched all 93 cases. The
+live adapter loans rows directly from the Rust Plan. The compact
+replay row tables exist only in the oracle.
+
+[observed] The response cursor uses four u64 words in addition to the
+8 KiB read scratch and the result. Every read requests a debit including
+EOF, transport error and interruption. Denial wins over the read result.
+The nine probes run the original reader against the policy and module
+graph from capsec_phase_b. They check returned bytes, observed reads,
+terminal error class and retained length. The extra private K test
+refuses storage. No allocator fault was injected into Rust. Per-read
+charges and intermediate requests in the replay are protocol assertions.
+Only the final result and reader observations come from Rust. The Rust
+bridge still owns the Vec, grant lock, backend and lease. As with the
+pump, crossings and initialized storage add cost. No timing for this
+reader or the typed cursor. A direct borrowed plan representation should
+be measured separately once its API supports the complete table graph.
+
+## Reassessment and handoff
+
+[observed] The library uses no retained raw pointer. Bounds checks
+left by Lean stay active. ABI slices have a u32 length. The adapters
+assume sizes representable in this ABI and trusted plan metadata. An
+out-of-range argument or unexpected trap can panic through an adapter
+unwrap. This test configuration does not provide production recovery.
+The control-flow and buffer protocols let K own real decisions, but the
+external bytecode verifier, guest execution, roots and heap remain the
+main prerequisites for an independent carrier. A full port cannot be
+claimed from the successful overlay. Preserve the shipping implementation.
+
+[inferred] One possible scoped language change is a mutable window
+loan for one call. A sub-RFC is outlined below. The larger callback
+and VM lifetime problem is separate. The language cannot supply a VM
+by itself. No compiler edits or external review in this lane.
+
+### Sub-RFC A. A bounded mutable window for one call
+
+The response replay wanted to lend a tail of its output after checking
+the read size. Currently `buf.as_mut_slice().tail(start).take(n)` yields
+a read-only slice, diagnostic LSR0105. A future operation could borrow
+a checked mutable window for a single call, reject overflow and overlap,
+and release the parent on every return. The parent must be unusable
+during that call. A failed bound check must leave the destination
+unchanged. Compare all completion and refusal traces with the current
+one-buffer-per-read harness under sanitizers, Pilot and Wasm. Require
+no extra copies, allocations or saved pointer. This is a proposal for
+evaluation only.
+
+[observed] An audit compared all 87 vendored files with their snapshots.
+Two unchanged vendored Intl files produce `git diff --check` warnings
+for a new blank line at EOF (blob.lsrk:346 and load.lsrk:26). The
+brief requires unchanged copies. The 31 Rust line counts follow the
+brief's convention of counting the final empty line. All 18 original
+Rust test files in the overlay match the pin byte for byte.
+
+## Supplemental dependent comparison
+
+[observed] The clean Rust copy at the pin also failed
+`cargo test --offline --locked -p exact-engine-js-carrier --features exact-js-ibex/intl --test account_ibex a_pump_never_waits`.
+One passed and one failed. At account_ibex.rs:1250 the error was
+`the pump waited 887.75µs for the retired runtime's call to end; the retired runtime woke the host 1 times`.
+The blocked-wake case passed under these features. A failure on stock
+Rust does not establish that every time-dependent failure has the same
+cause. Preserve the separate results.
+
+## Final evidence at the port boundary
+
+[observed] Native64 and wasm32 Lean verification each approved 1,005
+sites and retained 459 checks. The library hash is in evidence.json.
+Twenty-one Rust harvest tests generated inputs. All 499 test functions
+passed on optimized native, ASan/UBSan native, Pilot and Node Wasm.
+Sixteen functions are handwritten K checks. The rest come from the
+harvest harness and include scripted intermediate steps. A test can
+contain many comparisons. The count is not a count of independent
+Rust fixtures. All 122 mutations failed a test. The unmodified active Rust
+suites passed through the adapter (170 Ibex and 41 Android session).
+Each suite ignores one test upstream. See the integration misses and
+JVM probe above for failures outside these suites.
+
+[observed] Rungs count files by their highest demonstrated scope.
+Fourteen rows are at rung 3 (one complete source, twelve partial
+sources, one replayed test), seventeen are at 0. No rows are at 1,
+2 or 4. The remaining tests require VM evaluation, heap and realm
+instrumentation, full bytecode verification, linked guest SDK bundles
+or the independent slab reader in ibex-seam. The per-file gaps are
+listed in the lane's BLOCKERS.md. No full-crate rung or adoption claim.
+
+[observed] Without the extra intl feature the same two stock tests
+again gave one pass and one failure. The retirement case reported
+`the pump waited 380.833µs for the retired runtime's call to end; the retired runtime woke the host 1 times`.
+The blocked-wake failure from the initial default-feature overlay did
+not reproduce on stock in either run. Its cause remains unresolved.
+
+## Audit after the steering update
+
+[observed] The final audit found five literal eq_at needles, no
+missing calls, no duplicate definitions, no f32 arithmetic, no Slice[i64]
+and no arenas in the joined implementation. The largest library function
+used 4,096 bytes of explicit local arrays. The exhaustive text fixture does
+exceed 64 KiB. The test build now requests a 1 MiB Wasm stack at link
+time and checks it at runtime. A new regression writes at offsets 0,
+65536 and 131073, verifies the high-byte expansion, and checks the guards.
+The old Node workaround that moved the stack by hand is gone.
+oracle/audit.py checks every joined module, including replay-only helpers.
+Its six negative examples must fail. K-only builds and replay can run
+without the Rust tree. Full comparisons take RUST_TREE explicitly.
+
+
+[observed] The audit stopped a newly introduced collision with the
+string stride helper before any build. It printed
+`AssertionError: ['ibx_stride']`. Renamed the wire function to
+`ibx_element_width`. All eight shape widths now have Rust vectors.
+The full join contains 188 definitions. The scan uses a closed intrinsic
+list and source patterns. It cannot prove correct lowering for all
+possible inputs. The full build with RUST_TREE unset matched the joined
+source hash from integration.
+
+## Request and completion pass
+
+[observed] Revisited all twelve partial files. An actor stores six u64
+clock and mode words. Key insertion keeps a four-byte length and the
+normalized origin. The vendored grants key builder and grant membership
+now run in the adapter. A local request uses two header words and
+eight bytes per ID slot plus Rust shape storage. The callback uses a
+stage tag and completion record. Only the Rust slot holds a callback
+reference. K sequences the borrow, call and release. A first attempt
+to mutate through a read-only view failed with LSR1003. Separating
+the read helper from the write kept each mutable loan local.
+
+[observed] The session passes three u64 words through epoch transitions
+under its lock. The original Rust trace checks lock release on teardown
+and the maximum epoch. K selects cumulative reset, clear and restore,
+or clear and revoke. The account keys and policy graph still have Rust
+owners. HTTP and entropy now use explicit requests. A failed DNS or
+send must still recheck the lease before returning the transport error.
+Redirect method changes, missing Location and the ten-hop refusal have
+separate assertions. The seven live prelude callback slots and the
+probe behavior share one selector.
+
+[observed] The carrier counts replacements only after lookup and
+validation. The worker processes a new item after a disconnected
+reply receiver. Signature traversal uses two u64 indices. The argument
+root cursor uses one. A bad count before decoding and a failure after
+pushing a root have different cleanup obligations. K also selects
+template capture, fresh evaluation or propagation from actual init
+traces. The Intl tests read JS module properties for notation, currency,
+numeric options and truthiness. Abort runs a second signal check after
+allocation and writes the reason before committing the flag. The tests
+include repeated abort and a scripted reentrant abort.
+
+[observed] A runtime harvest initially failed with E0277
+`can't compare str with &str`. Removed an extra dereference and bound
+the pair of parameter IDs. A focused build also saw E0425
+`cannot find function ibx_truth in module crate::k` after the next
+adapter was edited during that run. Rebuilding the combined archive
+and repeating both focused suites passed. Keep adapters fixed until
+the library check has finished.
+
+[observed] [Twelve probes](repro/README.md) distinguish missing
+implementations from source syntax limits. The pinned Rust URL check
+passed one test. A first attempt reused a cached harvest artifact
+and printed `0 passed`. The separate reference build now selects a
+package-specific test profile and requires exactly one pass. The
+combining-acute example returns a different actual key in K. The
+two probes lock down the divergence to make it visible. They are
+excluded from the 499 parity checks. A regression in grant decisions
+rules out adoption. The other ten probes reach an outstanding operation
+and establish no equivalence beyond it.
+
+[inferred] Fixed records, indexed buffers and explicit completions
+avoided a new language requirement for the control paths. Scalar
+stages add crossings and a missed stage could skip cleanup. Record
+the order as well as the result before fusing calls. The writer
+experiment remains the only measured workload. A future integrated
+comparison needs the same validated plan, live realm, cache state,
+guest work, counters, caller ownership and failure paths on both
+sides. Measure allocations, peak memory and crossings per turn along
+with paired latency. The shipping implementation stays in place.

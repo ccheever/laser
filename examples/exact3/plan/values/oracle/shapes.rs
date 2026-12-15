@@ -4,7 +4,7 @@ mod tx;
 use exact_plan::{builder::PlanBuilder, mismatch, value, Plan, TypeKind, TypesId, Value as V};
 use std::{fs::write, num::NonZeroU32};
 fn part(d: &mut Vec<u8>, b: &[u8]) {
-    d.extend((b.len() as u32).to_le_bytes());
+    d.extend(u32::try_from(b.len()).unwrap().to_le_bytes());
     d.extend(b);
 }
 fn case(d: &mut Vec<u8>, p: &Plan, ty: TypesId, v: &V, name: &str) {
@@ -17,7 +17,7 @@ fn case(d: &mut Vec<u8>, p: &Plan, ty: TypesId, v: &V, name: &str) {
     part(&mut body, name.as_bytes());
     body.extend(
         p.field_index(ty, name)
-            .map_or(u32::MAX, |x| x as u32)
+            .map_or(u32::MAX, |x| u32::try_from(x).unwrap())
             .to_le_bytes(),
     );
     part(&mut body, mismatch(p, v, ty).as_bytes());
@@ -46,6 +46,36 @@ fn main() {
     let unit = b.primitive(TypeKind::Unit);
     let color = b.string_enum(&["red".into(), "蓝".into()]);
     let p = b.plan();
+    assert_eq!(tx::extent(0), Some(0));
+    assert_eq!(tx::extent(u32::MAX as usize), Some(u32::MAX));
+    assert_eq!(tx::extent(u32::MAX as usize + 1), None);
+    // The reference library is compiled with panic=abort. Observe each
+    // bounds panic in a separate process before the abort can run.
+    if let Some(op) = std::env::args().nth(1) {
+        let invalid = TypesId(u32::MAX);
+        std::panic::set_hook(Box::new(|info| {
+            if info.to_string().contains("index out of bounds") {
+                println!("bounds panic");
+                std::process::exit(0);
+            }
+        }));
+        match op.as_str() {
+            "field" => {
+                let _ = p.field_index(invalid, "x");
+            }
+            "typed" => {
+                let _ = V::Unit.typed(p, invalid);
+            }
+            "conforms" => {
+                let _ = V::Unit.conforms(p, invalid);
+            }
+            "mismatch" => {
+                let _ = mismatch(p, &V::Unit, invalid);
+            }
+            _ => unreachable!(),
+        }
+        std::process::exit(1);
+    }
     let mut d = vec![];
     let mut f = vec![];
     let mut values: Vec<V> = [

@@ -1,0 +1,140 @@
+from pathlib import Path
+from site_tests import lit
+import join
+
+names = dict(carried=['keyboard','source','payload','word'], controls=['progress','range'],
+             effects=['glass','points'], projection=['float','ordinal'], markdown=['md'], sides=['side'])
+
+
+def source(group):
+    if group=='sides': return join.join('sides')
+    if group=='markdown': return join.join(join.text)+join.md+join.join('markdown')
+    if group=='carried': return join.words+join.join('video','carried')
+    return join.words+join.numbers+(join.scene if group=='effects' else '')+join.join(group)
+
+
+def differs(call, expected):
+    # NaN payload and sign may differ between K, Wasm and the Rust host.
+    if (int(expected)&0x7fffffffffffffff)>0x7ff0000000000000:
+        return f'({call}&0x7fffffffffffffff)<=0x7ff0000000000000'
+    return f'{call}!={expected}'
+
+
+def test(kind, row):
+    if kind=='side': return side_test(row)
+    if kind=='keyboard':
+        h,*answer=row
+        text=lit(h)
+        n=0 if answer else 2
+        code=f'''	var result: FixedArray[u32,5]=fixed_new()
+	let data={text}
+	if ce_parse_keyboard_event(payload:data,edit result:result.as_mut_slice())!={n}: return false
+'''
+        if answer:
+            k,c,f=answer
+            code+=f'''	if result[1]!={len(k)//2} or result[3]!={len(c)//2} or result[4]!={f}: return false
+	if not data.eq_at(result[0],{lit(k)}) or not data.eq_at(result[2],{lit(c)}): return false
+'''
+        return code
+    if kind=='source':
+        h,flags=row
+        return f'\tif ce_video_props(present:true,tag:b"video",src:{lit(h)},columns:0)!={flags}: return false\n'
+    if kind=='payload':
+        name,present,props,answer=row
+        return f'''	var buf: FixedArray[u8,64]=fixed_new()
+	if ce_native_view_payload(tag:{lit(name)},props:{lit(props)},specified:{present},edit dst:buf.as_mut_slice())!={len(answer)//2}: return false
+	if not buf.as_slice().eq_at(0,{lit(answer)}): return false
+'''
+    if kind=='word':
+        h,shortcut,lazy,md,edges,button=row
+        return f'''	let text={lit(h)}
+	if ce_shortcut_prop(text)!={shortcut} or ce_image_is_lazy(text)!={lazy}: return false
+	if ce_markdown(text)!={md} or ce_image_edges(rtl:false,text:)!={edges}: return false
+	if ce_button_policy(present:true,style:text,disabled:false)!={button}: return false
+'''
+    if kind=='progress':
+        value,high,result=row
+        return f'\tif ce_progress_valued_state(present:true,value:b"{value}",max_text:b"{high}")!={result}: return false\n'
+    if kind=='range':
+        lo,hi,step,v,a,b,c,answer=row
+        sanitize=f'ce_sanitize_range_value(low:bounds[0],high:bounds[1],step:bounds[2],value:{v})'
+        return f'''	var bounds: FixedArray[u64,3]=fixed_new()
+	if ce_range_bounds_from_props(low:b"{lo}",high:b"{hi}",step:b"{step}",kinds:0,a:0,b:0,c:0,edit bounds:bounds.as_mut_slice())!=0: return false
+	if bounds[0]!={a} or bounds[1]!={b} or bounds[2]!={c}: return false
+	if {differs(sanitize,answer)}: return false
+'''
+    if kind=='ordinal':
+        key,n=row
+        return f"""	var row: FixedArray[u64,4]=fixed_new()
+	if ce_windowed_children(node:4,present:31,declaration:0xffffffff,list:8,key:b"{key}",edit result:row.as_mut_slice())!=0: return false
+	if row[2]!=1 or row[3]!={n}: return false
+"""
+    if kind=='points':
+        r,c,v,mode,gap=row
+        return f"""	var empty: FixedArray[u32,1]=fixed_new()
+	var row: FixedArray[u32,9]=fixed_new()
+	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:{v},display:3,direction:0,gap_tags:10,row_gap:{r},column_gap:{c},interactive:0,tint:empty.as_slice(),edit row:row.as_mut_slice())!=0: return false
+	if row[2]!={mode} or row[3]!={gap}: return false
+"""
+    if kind=='glass':
+        display,direction,r,c,v,mode,gap=row
+        return f'''	var row: FixedArray[u32,9]=fixed_new()
+	var tint: FixedArray[u32,2]=fixed_new()
+	if ce_material_row(node:0,material:b"",style:b"",button:false,group_tag:3,group_bits:{v},display:{display},direction:{direction},gap_tags:5,row_gap:{r},column_gap:{c},interactive:0,tint:tint.as_slice(),edit row:row.as_mut_slice())!=0: return false
+	if row[2]!={mode} or row[3]!={gap} or row[5]!=0: return false
+'''
+    if kind=='float':
+        bits,answer=row
+        return f'''	var row: FixedArray[u64,3]=fixed_new()
+	var shown: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	row[1]=3
+	row[2]={bits}
+	if ce_carried(rows:row.as_slice(),text:b"",edit shown:shown.as_mut_slice(),edit dst:dst.as_mut_slice())!={len(answer)}: return false
+	if shown[2]!={len(answer)} or not dst.as_slice().eq_at(0,b"{answer}"): return false
+'''
+    if kind=='md':
+        h,answer=row
+        if answer=='-': answer=''
+        return f'''	var w: FixedArray[u8,65536]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ce_markdown_text(text:{lit(h)},edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!={len(answer)//2}: return false
+	if not dst.as_slice().eq_at(0,{lit(answer)}): return false
+'''
+    raise ValueError(kind)
+
+
+def group_cases(rows, group):
+    include=[r for r in rows if r[0] in names[group]]
+    assert include
+    tests=''
+    for i,(kind,*r) in enumerate(include):
+        tests+=f'\n@export_abi\npub fn test_ce_fields_{kind}_{i}() -> bool:\n'+test(kind,r)+'\treturn true\n'
+    extra=Path("oracle")/(group+"_test.lsrk")
+    if extra.exists(): tests+="\n"+extra.read_text()
+    return tests,len(include)
+
+def side_test(row):
+    table,a,b,key,count,up,removed,merged,after,final=row
+    return f'''	var held: FixedArray[u64,4]=fixed_new()
+	var now: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	var removed: FixedArray[u64,3]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	ids[0]={table}
+	held[0]={int(a!='0')}
+	held[1]={table}
+	held[2]=1
+	held[3]={a}
+	now[0]={int(b!='0')}
+	now[1]={table}
+	now[2]=1
+	now[3]={b}
+	if ce_diff_node_sides(key:{key},by_node:ids.as_slice(),held:held.as_slice(),now:now.as_slice(),edit changes:dst.as_mut_slice(),edit removals:removed.as_mut_slice())!={count}: return false
+	if dst[0]!={int(up!='0')} or (dst[0]>0 and (dst[1]!={table} or dst[2]!={key} or dst[3]!={up})): return false
+	if removed[0]!={removed} or (removed[0]>0 and (removed[1]!={table} or removed[2]!={key})): return false
+	if ce_merge_sides(held:held.as_slice(),src:now.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[0]!={int(merged!='0')} or (dst[0]!=0 and dst[3]!={merged}): return false
+	if ce_remove_table_key(edit rows:dst.as_mut_slice(),table:{table},key:{key})!=0 or dst[0]!={int(after!='0')}: return false
+	if ce_remove_rows(edit rows:dst.as_mut_slice(),by_node:ids.as_slice(),node:1)!=0 or dst[0]!={int(final!='0')}: return false
+'''

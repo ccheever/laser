@@ -1,0 +1,145 @@
+@export_abi
+pub fn test_fetch_loans() -> bool:
+	var w: FixedArray[u32, 32]=fixed_new()
+	let b=b"xx"
+	w[1]=FETCH_OPT
+	w[2]=16
+	w[6]=FETCH_OPT
+	w[7]=16
+	if not fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 1): return false
+	if fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 6): return false
+	w[1]=FETCH_NUM
+	w[6]=FETCH_NUM
+	w[8]=2147483648
+	if fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 6): return false
+	w[1]=FETCH_STR
+	w[6]=FETCH_STR
+	w[2]=0
+	w[7]=1
+	w[3]=1
+	w[8]=1
+	return fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 6)
+
+@export_abi
+pub fn test_fetch_reader_bounds() -> bool:
+	var w: FixedArray[u32, 192]=fixed_new()
+	var b: FixedArray[u8, 24]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=21
+	w[2]=16
+	w[16]=FETCH_NUM
+	w[6]=32
+	let n=fetch_select(s: b"0", edit w: w.as_mut_slice(), edit b: b.as_mut_slice().take_mut(1), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)
+	if n==0 or t[7]!=0 or b[0]!=48: return false
+	w[6]=0
+	if fetch_select(s: b"{x\":0}", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=1 or t[0]!=1: return false
+	w[0]=16
+	if fetch_select(s: b"0", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[0]!=1: return false
+	w[0]=21
+	w[16]=FETCH_NUM
+	w[1]=4
+	w[5]=4
+	b[0]=47
+	b[1]=97
+	b[2]=47
+	b[3]=98
+	if fetch_select(s: b"{\"a\":{\"b\":1},\"a\":{}}", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[18]!=0: return false
+	w[1]=2
+	w[5]=2
+	if fetch_select(s: b"{\"z\":[[],[],[],[]],\"a\":0}", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)==0: return false
+	return t[21]==92
+
+@export_abi
+pub fn test_fetch_frames() -> bool:
+	var w: FixedArray[u32, 100]=fixed_new()
+	var b: FixedArray[u8, 32]=fixed_new()
+	var r=fetch_work(top: 66, end: 0, flags: 1, nodes: 0, bytes: 0)
+	w[16]=FETCH_REC
+	w[18]=1
+	let a=fetch_next(mode: 2, ty: 16, held: 0, path: 0, row: 0)
+	if fetch_open(edit w: w.as_mut_slice(), edit r:, p: 0, kind: FETCH_REC, a:)!=0 or r.err!=2: return false
+	r.top=20
+	r.err=0
+	let frame=fetch_open(edit w: w.as_mut_slice(), edit r:, p: 0, kind: FETCH_LIST, a:)
+	if w[frame+8]!=0: return false
+	if not fetch_save(edit w: w.as_mut_slice(), b: b.as_slice(), edit r:, p: 0, value: 0, kind: FETCH_NUM) or w[4]!=0: return false
+	w[frame+8]=2
+	if not fetch_save(edit w: w.as_mut_slice(), b: b.as_slice(), edit r:, p: frame, value: 0, kind: FETCH_UNIT) or r.inspections!=1: return false
+	w[frame+10]=0
+	w[frame+5]=55
+	w[55]=57
+	w[60]=1
+	r.top=62
+	let result=fetch_list(edit w: w.as_mut_slice(), b: b.as_slice(), edit r:, p: frame)
+	if result==0 or w[result+3]!=1: return false
+	w[11]=70
+	w[2]=16
+	return not fetch_document(s: b"tru", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit r:, root: 70)
+
+@export_abi
+pub fn test_fetch_reader_refusals() -> bool:
+	var w: FixedArray[u32,160]=fixed_new()
+	var b: FixedArray[u8,12]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=16
+	if fetch_select(s: b"0", edit w: w.as_mut_slice().take_mut(16), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=2: return false
+	w[0]=26
+	w[2]=16
+	w[16]=FETCH_LIST
+	w[17]=21
+	w[21]=FETCH_NUM
+	w[6]=1
+	if fetch_select(s: b"{\"x\":0,", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=1: return false
+	if fetch_select(s: b"[false]x", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[10]!=as_u64(FETCH_REC): return false
+	var r=fetch_work(top: 26, end: 0, flags: 1, nodes: 0, bytes: 0)
+	let a=fetch_next(mode: 3, ty: 16, held: 0, path: 0, row: 0)
+	if fetch_open(edit w: w.as_mut_slice(), edit r:, p: 0, kind: FETCH_REC, a:)!=26 or w[34]!=0: return false
+	let cursor=fetch_next(mode: 6, ty: 0, held: 0, path: 0, row: 0)
+	if fetch_open(edit w: w.as_mut_slice(), edit r:, p: 0, kind: FETCH_LIST, a: cursor)!=60 or w[68]!=0: return false
+	return true
+
+@export_abi
+pub fn test_fetch_charge_missing_page() -> bool:
+	var w: FixedArray[u32, 192]=fixed_new()
+	var b: FixedArray[u8, 32]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=21
+	w[2]=16
+	w[16]=FETCH_LIST
+	w[6]=16
+	let path=b"/items"
+	w[1]=path.len
+	w[5]=path.len
+	for i in 0..<path.len:
+		b[i]=path[i]
+	let s=b"{\n\"ignored\":4180347942,\"items\":"
+	if fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=3: return false
+	if fetch_select(s: b"{\"items\":!", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=3: return false
+	return fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 1, bytes: 0)==0 and t[7]==1
+
+@export_abi
+pub fn test_fetch_option_reuse() -> bool:
+	var w: FixedArray[u32, 96]=fixed_new()
+	var b: FixedArray[u8, 48]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=36
+	w[1]=1
+	w[2]=16
+	w[3]=26
+	w[16]=FETCH_OPT
+	w[17]=21
+	w[21]=FETCH_STR
+	w[26]=FETCH_OPT
+	w[27]=31
+	w[28]=1
+	w[31]=FETCH_STR
+	w[33]=1
+	b[0]=97
+	let s=b"\"a\""
+	if fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=26 or t[3]!=0 or t[4]!=0: return false
+	if fetch_select(s: b"\"z\"", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=67 or t[4]!=1: return false
+	var a=fetch_next(mode: 2, ty: 16, held: 26, path: 0, row: 0)
+	var r=fetch_work(top: 96, end: 1, flags: 0, nodes: 0, bytes: 0)
+	if fetch_prepare(edit w: w.as_mut_slice(), edit r:, edit a:, kind: FETCH_STR) or r.err!=2: return false
+	w[6]=512
+	return fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)==0 and t[17]==9

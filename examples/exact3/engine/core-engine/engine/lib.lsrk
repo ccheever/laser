@@ -1,0 +1,55 @@
+// Plan selection depends on the presence of the two links, even for an
+// empty region table or a router with no active visit.
+@export_abi
+fn ce_edits(regions, routes: bool) -> bool:
+	return regions or routes
+
+@export_abi
+fn ce_routes(routes: bool) -> bool:
+	return routes
+
+@export_abi
+fn ce_link_mask(properties, allow, tab_bit, plan_tabs: u32) -> u32:
+	return ((properties&allow)&(tab_bit^4294967295))|plan_tabs
+
+// Retirement is a bounded request loop. Each poll yields after one step.
+// Mark retired (1), detach the session after taking layout retirement (2),
+// poll the combined queue (3), release it (4), finished (5) or yield (6).
+// The next call after a yield begins again at zero with no live session.
+@export_abi
+fn ce_retire_step(previous: u32, session, queue, ready: bool) -> u32:
+	if previous==0: return 1
+	if previous==1 and session: return 2
+	if previous==1 or previous==2:
+		if queue: return 3
+		return 5
+	if previous==3:
+		if ready: return 4
+		return 6
+	if previous==4: return 5
+	return 0
+
+// Synchronize the auth fence (1) before observing the live capture bit.
+// Raw clock admission (2) and the general refusal query (4) are effects.
+// Enqueue once (3) or return app (5), supplied (6) or session (8) refusal.
+@export_abi
+fn ce_post_step(prior: u32, clock, captured, shown, native_submit, submit, nested_submit, answer: bool) -> u32:
+	if prior==0: return 1
+	if prior==1:
+		if captured and shown: return 8
+		if native_submit:
+			if submit: return 8
+			if nested_submit: return 3
+		if clock: return 2
+		return 4
+	if prior==2:
+		if answer: return 5
+		return 4
+	if prior==4:
+		if answer: return 6
+		return 3
+	return 0
+
+@export_abi
+fn ce_back_dropped(blocked, routed, has_visit: bool, want, top: u64, has_top: bool) -> bool:
+	return blocked or (routed and has_visit and (not has_top or want!=top))

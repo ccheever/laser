@@ -1,0 +1,31 @@
+const SC_NONE: u32=4294967295
+fn sc_flag(on: bool, mask: u32) -> u32:
+	if on: return mask
+	return 0
+
+
+// Bits follow the predicates in src/node.rs, skipping the size result.
+@export_abi
+fn sc_node(id: u32) -> u32:
+	if id>=38: return SC_NONE
+	let svg=id>=14
+	let shape=id>=15 and id<=21
+	let container=id==7 or id==14 or (id>=22 and id!=26 and id!=27 and id!=35)
+	let holds=container or id==35 or id<=1 or id==3 or id==4 or id==6 or id==8 or id==10
+	let text=id==1 or id==5
+	let replaced=id==2 or id==7 or (id>=10 and id<=12)
+	let measured=text or replaced or id==8 or id==9
+	let lays=not svg and id!=1 and id!=7 and id!=8
+	var bits=sc_flag(on:holds,mask:1)|sc_flag(on:id==1 or id==2,mask:2)
+	bits=bits|sc_flag(on:text,mask:4)|sc_flag(on:measured,mask:8)|sc_flag(on:replaced,mask:16)
+	bits=bits|sc_flag(on:lays,mask:32)|sc_flag(on:id==3 or id==4,mask:64)|sc_flag(on:id==13,mask:128)
+	bits=bits|sc_flag(on:svg,mask:256)|sc_flag(on:shape,mask:512)
+	return bits|sc_flag(on:id<23 or id==27 or id==30,mask:1024)|sc_flag(on:container,mask:2048)
+
+
+@export_abi
+fn sc_computed(value,other: u32) -> u32:
+	if other!=0 and other!=4:
+		if value==0: return 3
+		if value==4: return 1
+	return value

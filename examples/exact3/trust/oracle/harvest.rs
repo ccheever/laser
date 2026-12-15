@@ -100,17 +100,28 @@ fn emit(
             s.timestamp_sha256.is_some() as u64,
             s.timestamp_floor_keys
                 .as_ref()
-                .map_or(33, |v| v.len() as u64),
+                .map_or(u64::MAX, |v| v.len() as u64),
         ]);
-        r[16] = s.root_bytes.len() as u64;
         bytes = pins(s);
-        bytes.extend(&s.root_bytes);
+        if data[280] != 2 {
+            r[16] = s.root_bytes.len() as u64;
+            bytes.resize(192, 0);
+            bytes.extend(&s.root_bytes);
+        }
+        if let Some(ids) = &s.timestamp_floor_keys {
+            if !ids.is_empty() && ids.len() <= 32 {
+                bytes.resize(8384, 0);
+                for id in ids {
+                    label(&mut bytes, id);
+                }
+            }
+        }
     }
     if let Some(TrustError::DomainMismatch { got, .. } | TrustError::ChannelMismatch { got, .. }) =
         error
     {
-        bytes.resize(9280, 0);
-        bytes.extend(got.as_bytes())
+        bytes.resize(bytes.len().max(64 + got.len()), 0);
+        bytes[64..64 + got.len()].copy_from_slice(got.as_bytes())
     }
     r[12..16].copy_from_slice(&[
         counts.root_steps as u64,
@@ -201,7 +212,7 @@ fn record_release(
     _: &dyn Ed25519Verifier,
     p: VerifierPolicy,
 ) -> Result<VerifiedOutcome, TrustError> {
-    let d = packet(2, &root.next_state, n, &[], ts, g, p, root.counts);
+    let d = release_packet(root, n, ts, g, p);
     let t = Trace::default();
     let r = exact_trust::verify_release(root, n, ts, g, &t, p);
     match &r {
@@ -332,4 +343,95 @@ fn sha256_bytes(data: &[u8]) -> [u8; 32] {
     let value = exact_trust::sha256_bytes(data);
     println!("hash {} {}", hex(&value), hex(data));
     value
+}
+
+fn security_edges() {
+    let v = RingEd25519Verifier;
+    for line in std::fs::read_to_string("edges.txt").unwrap().lines() {
+        let mut fields = line.split(' ');
+        let name = fields.next().unwrap();
+        let key = unhex(fields.next().unwrap());
+        let sig = unhex(fields.next().unwrap());
+        let msg = unhex(fields.next().unwrap());
+        let ok = ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &key)
+            .verify(&msg, &sig)
+            .is_ok();
+        if name.starts_with("rfc") || matches!(name, "t4" | "k:fit_valid" | "k:s_bit" | "k:s_low_bits") {
+            assert!(ok, "{name}");
+        }
+        if matches!(name, "k:fit_r_bit" | "k:s_high_bit") {
+            assert!(!ok, "{name}");
+        }
+        if name == "t1" || name == "t2" {
+            assert!(!ok);
+        }
+        if name.starts_with("rfc") || name.starts_with("k:") || matches!(name, "t1" | "t2" | "t4" | "scalar") {
+            println!("ed {} {}{}{}", ok as u8, hex(&key), hex(&sig), hex(&msg));
+        }
+    }
+    let (a, b) = (kp(31), kp(32));
+    let root = make_root(
+        1,
+        100,
+        2000,
+        FreshnessPolicy::SignedHead { max_age_secs: 300 },
+        &[&a, &b],
+        &[&a],
+        &[],
+        &[&a, &b],
+    );
+    let mut meta = exact_trust::parse_root(&root).unwrap().1;
+    for n in [128, 129] {
+        meta.domain = "a".repeat(n);
+        let doc = sign_payload(&serialize_root(&meta), &[&a, &b]);
+        assert_eq!(record_root(&doc).is_ok(), n == 128);
+    }
+    meta.domain = "exact.toolchain".into();
+    // Two distinct signatures that ring accepts for one public key.
+    let mut identity = [0; 32];
+    identity[0] = 1;
+    let id = key_id(&identity);
+    meta.targets.keys.push(PublicKeyEntry {
+        key_id: id.clone(),
+        public_key: identity,
+    });
+    meta.targets.keys.sort_by_key(|k| k.key_id.clone());
+    meta.targets.threshold = 2;
+    let s = initial_state(sign_payload(&serialize_root(&meta), &[&a, &b]), 100);
+    let g = make_targets(1, 100, 400, "a", &[&a]);
+    let payload = exact_trust::parse_targets(&g).unwrap().0.payload;
+    let mut first = [0; 64];
+    first[0] = 1;
+    let mut second = [0; 64];
+    second[..32].fill(0x66);
+    second[0] = 0x58;
+    second[32] = 1;
+    for sig in [first, second] {
+        assert!(v.verify(&identity, payload.as_bytes(), &sig));
+    }
+    let tg = encode_envelope(
+        payload,
+        &[first, second].map(|signature| SignatureEntry {
+            key_id: id.clone(),
+            signature,
+        }),
+    );
+    let e = record_update(
+        &s,
+        Some(101),
+        &[],
+        None,
+        tg.as_bytes(),
+        &v,
+        VerifierPolicy::default(),
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e.error,
+        TrustError::InsufficientSignatures {
+            valid: 1,
+            required: 2,
+            ..
+        }
+    ));
 }

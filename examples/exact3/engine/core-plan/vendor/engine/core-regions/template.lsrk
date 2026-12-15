@@ -1,0 +1,54 @@
+// Writers return the required length, or all ones for invalid UTF-8.
+// Capacity refusal never writes a partial address.
+@export_abi
+pub fn cr_decimal(n: u64, edit dst: Slice[u8]) -> i64:
+	return base_digits(bits: n, is_signed: false, edit dst:)
+
+@export_abi
+pub fn cr_address(path, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if not plan_utf8(data: path, offset: 0, len: path.len): return 18446744073709551615
+	if not plan_utf8(data: key, offset: 0, len: key.len): return 18446744073709551615
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=as_u32(cr_decimal(n: as_u64(key.len), edit dst: digits.as_mut_slice()))
+	let needed=as_u64(path.len)+as_u64(n)+2+as_u64(key.len)
+	if needed>as_u64(dst.len): return needed
+	for i in 0..<path.len:
+		dst[i]=path[i]
+	dst[path.len]=58
+	for i in 0..<n:
+		dst[path.len+1+i]=digits[i]
+	let end=path.len+1+n
+	dst[end]=58
+	for i in 0..<key.len:
+		dst[end+1+i]=key[i]
+	return needed
+
+// A successful span packs start in the high word and end in the low.
+// Callers advance to end even when the identity is empty.
+@export_abi
+pub fn cr_next(data: Slice[u8], start: u32) -> u64:
+	facets fuel
+	if start>=data.len: return 0
+	if start==0 and not plan_utf8(data:, offset: 0, len: data.len): return 0
+	var pos=start
+	while pos<data.len and data[pos]==47:
+		pos+=1
+		let first=pos
+		while pos<data.len and data[pos]>=48 and data[pos]<=57:
+			pos+=1
+		if pos==first: return 0
+	if pos==data.len or data[pos]!=58: return 0
+	pos+=1
+	if pos<data.len and data[pos]==43: pos+=1
+	let first=pos
+	var n: u64=0
+	while pos<data.len and data[pos]>=48 and data[pos]<=57:
+		n=n*10+as_u64(data[pos])-48
+		if n>as_u64(data.len): return 0
+		pos+=1
+	if pos==first or pos==data.len or data[pos]!=58: return 0
+	pos+=1
+	if n>as_u64(data.len-pos): return 0
+	let end=pos+as_u32(n)
+	if end<data.len and (data[end]&192)==128: return 0
+	return (as_u64(pos)<<32)|as_u64(end)

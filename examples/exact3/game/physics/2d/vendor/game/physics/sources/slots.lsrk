@@ -1,0 +1,255 @@
+// Slot names are two patch words plus zero, or two signed blocks plus ordinal.
+// Every map row has the three name words, slot number and reference count.
+const PS_FACE: u64=2147483648
+const PS_NONE: u64=4294967296
+
+fn ps_block(cell: i32, low: u32) -> i64:
+	let c=as_i64(cell)
+	let offset=(as_i64(low)-c)&8191
+	let n=c+offset+4096
+	// Signed division truncates toward zero. Round down at negative seams.
+	if n<0: return (n-8191)/8192
+	return n/8192
+
+@export_abi
+pub fn ps_feature(x, y: i32, ordinal: u32, edit block: Slice[u64]) -> bool:
+	if as_u64(ordinal)==PS_FACE: return false
+	let a=ps_block(cell: x, low: ordinal>>13)
+	let b=ps_block(cell: y, low: ordinal)
+	if a==0 and b==0: return false
+	block[0]=as_u64(a)
+	block[1]=as_u64(b)
+	return true
+
+@export_abi
+pub fn ps_rows(contacts, assigned, far: u64) -> u64:
+	return contacts+assigned+far
+
+fn ps_same(a: Slice[u64], i: u32, b: Slice[u64], j: u32) -> bool:
+	return a[i]==b[j] and a[i+1]==b[j+1] and a[i+2]==b[j+2]
+
+fn ps_find(rows, key: Slice[u64], pos: u32) -> u64:
+	facets fuel
+	var i: u32=0
+	while i<rows.len:
+		if ps_same(a: rows, i:, b: key, j: pos): return rows[i+3]
+		i=i+5
+	return PS_NONE
+
+@export_abi
+pub fn ps_get(rows, key: Slice[u64]) -> u64:
+	facets fuel
+	return ps_find(rows:, key:, pos: 0)
+
+@export_abi
+pub fn ps_after(rows: Slice[u64], high: u64) -> u64:
+	facets fuel
+	var n=high
+	var i: u32=3
+	while i<rows.len:
+		if rows[i]>=n: n=rows[i]+1
+		i=i+5
+	return n
+
+// State = next, high, append. Candidate ids advance monotonically. Only
+// persistent slots can obstruct the cursor, even after a failed attempt.
+@export_abi
+pub fn ps_assign(rows, added, key: Slice[u64], last: u64, edit state: Slice[u64]) -> u64:
+	facets fuel
+	state[2]=0
+	let old=ps_get(rows:, key:)
+	if old!=PS_NONE: return old
+	let prior=ps_get(rows: added, key:)
+	if prior!=PS_NONE: return prior
+	var next=state[0]
+	while next<=last:
+		var busy=false
+		var i: u32=3
+		while i<rows.len:
+			if rows[i]==next:
+				busy=true
+				break
+			i=i+5
+		if not busy: break
+		next=next+1
+	state[0]=next
+	if next>last: return PS_NONE
+	state[0]=next+1
+	state[1]=ps_after(rows:, high: next+1)
+	state[2]=1
+	return next
+
+@export_abi
+pub fn ps_refs(users: u64, retain: bool) -> u64:
+	if retain: return users+1
+	return users-1
+
+// Preserve the first occurrence of each patch across both pieces.
+@export_abi
+pub fn ps_patches(words: Slice[u64], edit picks: Slice[u32]) -> u32:
+	facets fuel
+	var n: u32=0
+	let count=words.len/2
+	for i in 0..<count:
+		var seen=false
+		let used=n
+		for j in 0..<used:
+			let old=picks[j]*2
+			if words[i*2]==words[old] and words[i*2+1]==words[old+1]: seen=true
+		if not seen:
+			picks[n]=i
+			n=n+1
+	return n
+
+// Resolve the selected end before the caller removes any accepted contact.
+// Each output is an index into the provisional far-name table.
+@export_abi
+pub fn ps_contact(features, named: Slice[u32], side: u32, edit picks: Slice[u32]) -> u32:
+	facets fuel
+	var n: u32=0
+	let count=features.len/2
+	for i in 0..<count:
+		let id=features[i*2+side]
+		if as_u64(id)<=PS_FACE: continue
+		var seen=false
+		let used=n
+		for j in 0..<used:
+			if named[picks[j]]==id: seen=true
+		if seen: continue
+		var at: u32=0
+		while at<named.len and named[at]!=id: at=at+1
+		if at==named.len or n==4: return 5
+		picks[n]=at
+		n=n+1
+	return n
+
+// Contact lanes: low, high, two subshapes, patch triple, then four
+// optional feature triples. An absent ordinal is PS_NONE.
+fn ps_counts(rows, parts: Slice[u64], far: bool) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<rows.len:
+		let id=rows[i+3]
+		if far:
+			if id<=PS_FACE or id>=PS_NONE or rows[i+2]>=PS_FACE: return false
+			if rows[i]==0 and rows[i+1]==0: return false
+		else:
+			if id>4294967293: return false
+		var prev: u32=0
+		while prev<i:
+			if rows[prev+3]==id: return false
+			prev=prev+5
+		var count: u64=0
+		var pos: u32=0
+		while pos<parts.len:
+			if far:
+				for f in 0..<4:
+					if ps_same(a: rows, i:, b: parts, j: pos+7+f*3): count=count+1
+			else:
+				if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1
+			pos=pos+19
+		if count==0 or count!=rows[i+4]: return false
+		i=i+5
+	return true
+
+@export_abi
+pub fn ps_valid(owner: u64, patches, far, parts: Slice[u64]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<parts.len:
+		let a=parts[pos]
+		let b=parts[pos+1]
+		if a>=b or (owner!=a and owner!=b): return false
+		var side: u32=0
+		if owner==b: side=1
+		if ps_find(rows: patches, key: parts, pos: pos+4)!=parts[pos+2+side]: return false
+		var gap=false
+		for f in 0..<4:
+			let k=pos+7+f*3
+			if parts[k+2]==PS_NONE:
+				gap=true
+				continue
+			if gap or ps_find(rows: far, key: parts, pos: k)==PS_NONE: return false
+			for j in 0..<f:
+				if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3): return false
+		pos=pos+19
+	return ps_counts(rows: patches, parts:, far: false) and ps_counts(rows: far, parts:, far: true)
+
+// Each contact has one patch and up to four far features. Issue map edits
+// in dependency order. 0 removes the old contact, 1..5 release its names,
+// 6..10 retain new names, 11 publishes the replacement. No edits on a hit.
+@export_abi
+pub fn ps_replace(old, fresh: Slice[u64], edit ops: Slice[u32]) -> u32:
+	facets fuel
+	var same=old.len==fresh.len
+	if same:
+		for i in 0..<old.len:
+			if old[i]!=fresh[i]: same=false
+	if same: return 0
+	var n: u32=0
+	if old.len!=0:
+		ops[0]=0
+		ops[1]=1
+		n=2
+		for j in 0..<4:
+			if old[5+3*j]!=PS_NONE:
+				ops[n]=2+j
+				n=n+1
+	if fresh.len!=0:
+		ops[n]=6
+		n=n+1
+		for k in 0..<4:
+			if fresh[5+3*k]!=PS_NONE:
+				ops[n]=7+k
+				n=n+1
+		ops[n]=11
+		n=n+1
+	return n
+
+// Maintain the reverse name list in slot order. The length sentinel
+// PS_NONE distinguishes a hit from insertion at the end.
+@export_abi
+pub fn ps_remember(ids: Slice[u32], id: u32) -> u64:
+	facets fuel
+	var lo: u32=0
+	var hi=ids.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		if ids[i]<id: lo=i+1
+		else: hi=i
+	if lo<ids.len and ids[lo]==id: return PS_NONE
+	return as_u64(lo)
+
+// A temporary table owns a cursor, high-water mark, append flag, occupied
+// bit and live word count. The caller lends one spare row on each request.
+@export_abi
+pub fn ps_intern(rows, key: Slice[u64], last: u64, edit added: Slice[u64], edit state: Slice[u64]) -> u64:
+	facets fuel
+	let n=as_u32(state[4])
+	let id=ps_assign(rows:, added: added.take(n), key:, last:, edit state:)
+	if id==PS_NONE: state[3]=1
+	if state[2]!=0:
+		added[n]=key[0]
+		added[n+1]=key[1]
+		added[n+2]=key[2]
+		added[n+3]=id
+		added[n+4]=0
+		state[3]=1
+		state[4]=as_u64(n)+5
+	return id
+
+@export_abi
+pub fn ps_high(rows, state: Slice[u64]) -> u64:
+	facets fuel
+	if state[3]!=0: return state[1]
+	return ps_after(rows:, high: 0)
+
+// Operation 0 erases a live key. Operation 1 replaces the full slot.
+@export_abi
+pub fn ps_update(users: u64, old, index: u32, retain: bool, edit slot: Slice[u64]) -> u32:
+	let refs=ps_refs(users:, retain:)
+	if refs==0: return 0
+	slot[0]=as_u64(old)
+	if retain: slot[0]=as_u64(index)
+	slot[1]=refs
+	return 1

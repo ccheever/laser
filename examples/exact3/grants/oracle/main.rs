@@ -1,4 +1,4 @@
-include!(concat!(env!("LANE_ROOT"), "/scratch/native/grants.rs"));
+include!(concat!(env!("GR_WORK"), "/native/grants.rs"));
 use exact_grants as reference;
 fn bench() {
     use std::hint::black_box;
@@ -29,6 +29,9 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    unicode_domains();
+    arbitrary_bytes();
+    json_diagnostics();
     let mut seed = 0x36451u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -118,8 +121,11 @@ fn main() {
                     assert_eq!(&buf[..result as usize], w.spelling().as_bytes());
                     for j in 0..=w.parts.len() {
                         assert_eq!(
-                            ffi::gr_windows_prefix(&buf[..result as usize], j as u32).unwrap()
-                                as usize,
+                            ffi::gr_windows_prefix(
+                                &buf[..result as usize],
+                                u32::try_from(j).unwrap()
+                            )
+                            .unwrap() as usize,
                             w.prefix(j).len()
                         );
                     }
@@ -199,7 +205,7 @@ fn main() {
         assert_eq!(query(1, 0).is_some(), spawns(&spec));
         for (m, vals) in [(2, login_variables(&spec)), (3, held_secrets(&spec))] {
             for i in 0..=vals.len() {
-                assert_eq!(query(m, i as u32), vals.get(i).copied());
+                assert_eq!(query(m, u32::try_from(i).unwrap()), vals.get(i).copied());
             }
         }
         let conflict = query(4, 0).map(|name| {
@@ -258,7 +264,7 @@ fn main() {
         "https://EXAMPLE.COM:0/",
         "ws://[fe80:0::5]/",
     ] {
-        let v = ffi::gr_origin_of(s.as_bytes(), &mut tmp).unwrap();
+        let v = ffi::gr_origin_of(s.as_bytes(), &mut tmp, &mut [0; 2048]).unwrap();
         match reference::origin_of(s) {
             Ok(o) => {
                 assert_eq!(
@@ -277,5 +283,219 @@ fn main() {
             Err(_) => assert_eq!(v, 0),
         }
     }
-    println!("9 origins matched");
+    for source in [
+        format!("https://%61{}", "a".repeat(4000)),
+        format!("https://%61.{}test", "abc.".repeat(1024)),
+        format!("htt\tps://{}test", "a.".repeat(2400)),
+    ] {
+        let expected = reference::origin_of(&source).unwrap();
+        let mut dst = vec![0; source.len() * 2];
+        let n = ffi::gr_origin_text(
+            source.as_bytes(),
+            &mut vec![0; dst.len()],
+            &mut dst,
+            &mut vec![0; source.len()],
+        )
+        .unwrap();
+        assert_eq!(
+            &dst[..n as usize],
+            format!("{}://{}:{}", expected.scheme, expected.host, expected.port).as_bytes()
+        );
+    }
+    println!("12 origins matched");
+}
+
+// Exercise the compiled implementation, independently of the table extractor.
+// Compare both error text and successful origins, including mapped ACE input.
+fn unicode_domains() {
+    let mut host = [0; 8192];
+    let mut dst = [0; 8192];
+    let mut clean = [0; 8192];
+    let mut bad = 0;
+    let mut scalars = 0;
+    let mut surrogates = 0;
+    let mut labels = 0;
+    let mut compare = |url: &str| {
+        let expected =
+            reference::origin_of(url).map(|o| format!("{}://{}:{}", o.scheme, o.host, o.port));
+        let n = ffi::gr_origin_text(url.as_bytes(), &mut host, &mut dst, &mut clean).unwrap();
+        let got = if n >> 32 == 0 {
+            Ok(&dst[..n as usize])
+        } else {
+            Err(&dst[..(n >> 32) as usize])
+        };
+        if got
+            != expected
+                .as_ref()
+                .map(|s| s.as_bytes())
+                .map_err(|s| s.as_bytes())
+        {
+            bad += 1;
+            if bad <= 30 {
+                eprintln!(
+                    "{url:?} Rust {expected:?} K {:?}",
+                    got.map(String::from_utf8_lossy)
+                        .map_err(String::from_utf8_lossy)
+                );
+            }
+        }
+    };
+    for cp in 0..=0x10ffff {
+        let Some(c) = char::from_u32(cp) else {
+            // Rust str has no surrogate code points. Reject their UTF-8
+            // byte spellings at the K boundary as well.
+            let mut bytes = *b"https://xxx.test";
+            bytes[8..11].copy_from_slice(&[
+                0xed,
+                0x80 | ((cp >> 6) & 63) as u8,
+                0x80 | (cp & 63) as u8,
+            ]);
+            assert_eq!(
+                ffi::gr_origin_text(&bytes, &mut [0; 64], &mut [0; 64], &mut [0; 64]).unwrap(),
+                u64::MAX
+            );
+            surrogates += 1;
+            continue;
+        };
+        compare(&format!("https://{c}.test"));
+        compare(&format!("https://a{c}z.test"));
+        if !c.is_ascii() {
+            let payload = idna::punycode::encode(&[c]).unwrap();
+            compare(&format!("https://xn--{payload}.test"));
+            labels += 1;
+        }
+        scalars += 1;
+    }
+    // Cover bidi across label boundaries, joining, canonical order,
+    // ignored characters, width folding and expansion around ACE markers.
+    let parts = [
+        "",
+        "xn--",
+        "XN--",
+        "x\u{ad}n--",
+        "ＸＮ－－",
+        "a",
+        "9a",
+        "bcher-kva",
+        "a-",
+        "0",
+        "١",
+        "א",
+        "ب",
+        "क्",
+        "Ａ",
+        "é",
+        "ᄀ",
+        "ᅡ",
+        "ᆨ",
+        "ﬁ",
+        "。",
+        ".",
+        "\u{301}",
+        "\u{323}",
+        "\u{ad}",
+        "\u{200b}",
+        "\u{200c}",
+        "\u{200d}",
+        "\u{fffd}",
+    ];
+    for a in parts {
+        for b in parts {
+            for c in parts {
+                compare(&format!("https://{a}{b}{c}.test"));
+                labels += 1;
+            }
+        }
+    }
+    for len in [999, 1000, 1001, 1999, 2000, 2001, 4096] {
+        for prefix in ["\u{ad}", "ﬁ", "Ａ", "é", "\u{ad}xn--", ""] {
+            compare(&format!("https://{prefix}{}.test", "a".repeat(len)));
+            labels += 1;
+        }
+    }
+    assert_eq!(bad, 0, "domain discrepancies");
+    assert_eq!(scalars + surrogates, 0x110000);
+    println!("{scalars} Unicode scalars in initial and medial position matched");
+    println!("{surrogates} non-scalar refusals matched");
+    println!("{labels} generated domain labels matched");
+}
+
+// Replace, insert and truncate around every byte boundary of these ASCII
+// documents. Compare diagnostics verbatim, including the byte column.
+fn json_diagnostics() {
+    let mut dst = [0u8; 2048];
+    let mut count = 0;
+    for doc in [
+        r#"{"version":1,"app":[{"cap":"env.read","name":"X"}]}"#,
+        r#"{"v":[true,false,null,1.1e-5,{},[12],"\u00ad"]}"#,
+        "{\n\"v\":\"a\\n\"\n}",
+    ] {
+        for pos in 0..=doc.len() {
+            for ch in "{}][:,t0efnx\\\"\t\n\r +-.u".chars() {
+                for end in [pos, (pos + 1).min(doc.len()), doc.len()] {
+                    let s = format!("{}{ch}{}", &doc[..pos], &doc[end..]);
+                    let n = ffi::gr_policy_labels(
+                        s.as_bytes(),
+                        &mut [0; 4096],
+                        &mut [0; 2048],
+                        &mut [0; 2048],
+                        &mut [0; 2048],
+                        &mut dst,
+                    )
+                    .unwrap()
+                        >> 32;
+                    let expected = reference::policy::AppGrantPolicy::parse_json(&s).err();
+                    let got = (n != 0).then(|| std::str::from_utf8(&dst[..n as usize]).unwrap());
+                    assert_eq!(got, expected.as_deref(), "{s:?}");
+                    count += 1;
+                }
+            }
+        }
+    }
+    println!("{count} JSON syntax comparisons matched");
+}
+
+// Include arbitrary bytes before the str-only APIs. Compare the position
+// and size of the malformed sequence, including truncated terminal scalars.
+fn arbitrary_bytes() {
+    let mut state = 0x3a801db6_u64;
+    let mut buf = [0u8; 129];
+    let mut count = 0;
+    for i in 0..1_000_000usize {
+        let len = match i % 16 {
+            0..=4 => [0, 1, 55, 56, 64][i % 16],
+            _ => 1 + i % buf.len(),
+        };
+        let bytes = &mut buf[..len];
+        for b in bytes.iter_mut() {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            *b = (state >> 24) as u8;
+        }
+        if !bytes.is_empty() {
+            let pos = (i / 256) % len;
+            bytes[..pos].fill(b'a');
+            bytes[pos] = i as u8;
+        }
+        let valid = std::str::from_utf8(bytes)
+            .map(|_| len as u64)
+            .unwrap_or_else(|e| {
+                e.valid_up_to() as u64 | ((e.error_len().unwrap_or(0) as u64) << 32)
+            });
+        assert_eq!(
+            ffi::base_validate(bytes).unwrap(),
+            valid,
+            "case {i} {bytes:?}"
+        );
+        let mut digest = [0; 32];
+        assert!(ffi::gr_sha256(bytes, &mut digest).unwrap());
+        assert_eq!(
+            digest,
+            reference::sha256::sha256(bytes),
+            "case {i} {bytes:?}"
+        );
+        count += 1;
+    }
+    println!("{count} UTF-8 and SHA byte sequences matched");
 }

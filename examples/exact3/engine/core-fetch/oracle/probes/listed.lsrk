@@ -1,0 +1,139 @@
+@export_abi
+pub fn test_fetch_listing_callback() -> bool:
+	var w: FixedArray[u32, 144]=fixed_new()
+	var id: FixedArray[u32, 1]=fixed_new()
+	var tmp: FixedArray[u32, 6]=fixed_new()
+	w[2]=16
+	w[3]=21
+	w[16]=FETCH_LIST
+	w[21]=FETCH_REC
+	w[22]=26
+	w[23]=2
+	w[26]=30
+	w[28]=35
+	w[30]=FETCH_LIST
+	w[35]=FETCH_NUM
+	w[37]=0x40250000
+	w[40]=FETCH_LIST
+	w[41]=45
+	w[42]=1
+	w[45]=47
+	w[47]=FETCH_UNIT
+	let res=fetch_open_listing(edit w: w.as_mut_slice())
+	if res!=35 or w[3]!=30: return false
+	if fetch_listing_request(w: w.as_slice(), v: 0, resource: res, status: 1, edit id: id.as_mut_slice())!=2: return false
+	if fetch_listing_request(w: w.as_slice(), v: 40, resource: res, status: 0, edit id: id.as_mut_slice())!=1 or id[0]!=10: return false
+	w[37]=0x41f00000
+	if fetch_listing_request(w: w.as_slice(), v: 40, resource: res, status: 0, edit id: id.as_mut_slice())!=1 or id[0]!=FETCH_NONE: return false
+	w[37]=0xc0250000
+	if fetch_listing_request(w: w.as_slice(), v: 40, resource: res, status: 0, edit id: id.as_mut_slice())!=1 or id[0]!=0: return false
+	if fetch_landing(edit w: w.as_mut_slice(), b: b"", v: 40, resource: res, top: 134, shifted: false, asked: true, edit tmp: tmp.as_mut_slice())!=0: return false
+	let landing=fetch_landing(edit w: w.as_mut_slice(), b: b"", v: 40, resource: res, top: 52, shifted: false, asked: true, edit tmp: tmp.as_mut_slice())
+	if w[landing]!=FETCH_REC or w[landing+2]!=5 or w[52]!=40 or w[56]!=30 or w[58]!=35: return false
+	let places=w[54]
+	let index=fetch_item(w: w.as_slice(), v: places, i: 0)
+	return w[places]==FETCH_LIST and w[places+2]==1 and w[index]==FETCH_NUM and w[index+2]==0 and w[w[60]]==FETCH_LIST and w[w[60]+2]==0
+
+@export_abi
+pub fn test_fetch_remap_runs() -> bool:
+	var w: FixedArray[u32, 132]=fixed_new()
+	var dst: FixedArray[u32, 18]=fixed_new()
+	w[16]=FETCH_LIST
+	w[17]=26
+	w[18]=2
+	w[21]=FETCH_LIST
+	w[22]=34
+	w[23]=2
+	w[26]=50
+	w[28]=55
+	w[34]=55
+	w[36]=50
+	w[50]=FETCH_NUM
+	w[55]=FETCH_NUM
+	w[56]=1
+	w[60]=FETCH_NUM
+	w[61]=2
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: true, asked: true, edit dst: dst.as_mut_slice().take_mut(1))!=0: return false
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: true, asked: true, edit dst: dst.as_mut_slice().take_mut(9))!=0: return false
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: true, asked: true, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0 or dst[1]!=6 or dst[4]!=1 or dst[7]!=0 or dst[8]!=1: return false
+	w[34]=60
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: true, asked: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=1 or dst[1]!=3 or dst[4]!=0: return false
+	w[23]=3
+	w[34]=50
+	w[38]=55
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: true, asked: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=1 or dst[2]!=1: return false
+	w[23]=4
+	w[40]=55
+	w[38]=50
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: false, asked: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=2 or dst[2]!=0 or dst[3]!=1 or dst[1]!=3: return false
+	w[23]=1
+	return fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: false, asked: true, edit dst: dst.as_mut_slice())==1 and dst[0]==0 and dst[1]==3
+
+@export_abi
+pub fn test_fetch_resync() -> bool:
+	var w: FixedArray[u32, 128]=fixed_new()
+	var r=fetch_work(top: 0, end: 0, flags: 0, nodes: 0, bytes: 0)
+	let b=b"abcdefghijklmnabcdefghijklmn"
+	w[16]=FETCH_STR
+	w[18]=14
+	w[21]=FETCH_STR
+	w[22]=14
+	w[23]=14
+	if not fetch_identical(w: w.as_slice(), b:, a: 16, z: 21, edit r:): return false
+	if fetch_identical(w: w.as_slice(), b:, a: 0, z: 21, edit r:) or r.compared!=1: return false
+	w[26]=FETCH_LIST
+	w[27]=31
+	w[28]=1
+	w[31]=16
+	w[33]=21
+	if fetch_item(w: w.as_slice(), v: 26, i: 1)!=0: return false
+	w[35]=FETCH_UNIT
+	w[43]=26
+	if fetch_sync(edit w: w.as_mut_slice(), b:, edit r:, p: 40, v: 35)!=35 or w[52]!=1: return false
+	w[44]=1
+	if fetch_sync(edit w: w.as_mut_slice(), b:, edit r:, p: 40, v: 21)!=16 or not r.shifted: return false
+	var tmp: FixedArray[u32, 8]=fixed_new()
+	if fetch_landing(edit w: w.as_mut_slice(), b:, v: 26, resource: 35, top: 100, shifted: false, asked: false, edit tmp: tmp.as_mut_slice())!=FETCH_NONE: return false
+	w[3]=26
+	if fetch_landing(edit w: w.as_mut_slice(), b:, v: 26, resource: 35, top: 120, shifted: false, asked: false, edit tmp: tmp.as_mut_slice())!=0 or w[0]!=0: return false
+	r.top=126
+	w[126]=99
+	if fetch_indices(edit w: w.as_mut_slice(), edit r:, src: tmp.as_slice(), n: 1)!=0 or w[126]!=99: return false
+	return true
+
+@export_abi
+pub fn test_fetch_unit_identity() -> bool:
+	var w: FixedArray[u32, 32]=fixed_new()
+	w[16]=FETCH_UNIT
+	w[21]=FETCH_UNIT
+	var r=fetch_work(top: 0, end: 0, flags: 0, nodes: 0, bytes: 0)
+	return fetch_identical(w: w.as_slice(), b: b"", a: 16, z: 21, edit r:)
+
+// Held [A,B,B] becomes [C,C,C,C,A,B]. Removing A must swap the last
+// real skip into the first slot, so the duplicate B comes from row 2.
+@export_abi
+pub fn test_fetch_duplicate_skips() -> bool:
+	var w: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u32, 26]=fixed_new()
+	w[16]=FETCH_LIST
+	w[17]=26
+	w[18]=3
+	w[21]=FETCH_LIST
+	w[22]=32
+	w[23]=6
+	w[26]=44
+	w[28]=49
+	w[30]=49
+	for i in 0..<4:
+		w[32+2*i]=54
+	w[40]=44
+	w[42]=49
+	w[44]=FETCH_NUM
+	w[49]=FETCH_NUM
+	w[51]=0x3ff00000
+	w[54]=FETCH_NUM
+	w[56]=0x40000000
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: true, asked: true, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=4 or dst[1]!=6 or dst[8]!=0 or dst[9]!=4 or dst[10]!=1: return false
+	return dst[11]==2 and dst[12]==5 and dst[13]==1

@@ -66,17 +66,17 @@ fn dash_locate(chords: Arena[DashChord],c: DashMeasured,edit w: DashWalk,d: f32,
 	var pos=w.chord
 	while pos<c.end:
 		if pos>c.start:
-			let here=chords.at(pos-1)
+			let here=dash_here(chords:,pos:)
 			if here.distance>=d: break
 		if not dash_next(edit m:,edit pos:,end: c.end,around: false): return false
 		w.chord=pos
 		m.visits+=1
 	if pos==c.start: return false
-	let chord=chords.at(pos-1)
+	let chord=dash_here(chords:,pos:)
 	var d0=gp_zero
 	var t0=gp_zero
 	if pos-1>c.start:
-		let prev=chords.at(pos-2)
+		let prev=dash_here(chords:,pos: pos-1)
 		d0=prev.distance
 		if prev.piece==chord.piece: t0=dash_parameter(prev.t)
 	w.index=chord.piece
@@ -87,8 +87,12 @@ fn dash_piece(edit w: DashWalk,index,end: u32,edit m: DashMeter) -> bool:
 	facets no_gc, fuel
 	var pos=w.piece
 	while pos<=index:
+		if pos==end: break
 		if not dash_next(edit m:,edit pos:,end:,around: false): return false
 		w.piece=pos
+	if pos==0:
+		m.error=DASH_NO_PIECE
+		return false
 	return true
 
 // The painter takes a move and a cubic. Its first point also spends
@@ -138,7 +142,7 @@ fn dash_segment(pieces: Arena[DashPiece],chords: Arena[DashChord],c: DashMeasure
 	var i=w.index
 	var t0=w.t
 	if not dash_piece(edit w:,index: i,end: c.past,edit m:): return false
-	var p=pieces.at(i)
+	var p=dash_current(pieces:,w:)
 	if not dash_pay(edit m:,n: 1): return false
 	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
 	if not dash_locate(chords:,c:,edit w:,d: stop,edit m:): return m.error==0
@@ -150,7 +154,7 @@ fn dash_segment(pieces: Arena[DashPiece],chords: Arena[DashChord],c: DashMeasure
 		if i==w.index: break
 		i+=1
 		if not dash_piece(edit w:,index: i,end: c.past,edit m:): return false
-		p=pieces.at(i)
+		p=dash_current(pieces:,w:)
 		t0=gp_zero
 	return true
 

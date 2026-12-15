@@ -1,0 +1,115 @@
+fn cs_verify_tree(v: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 1600]=fixed_new()
+  var leaves: FixedArray[u32, 1600]=fixed_new()
+  var events: FixedArray[u32, 192]=fixed_new()
+  var stack: FixedArray[u32, 320]=fixed_new()
+  var order: FixedArray[u32, 1024]=fixed_new()
+  var nodes: FixedArray[u32, 900]=fixed_new()
+  var address: FixedArray[u8, 160]=fixed_new()
+  let size=v.read_u32_le(0)
+  let n=v.read_u32_le(4)
+  let e=v.read_u32_le(8)
+  let count=v.read_u32_le(12)
+  let body=v.tail(16)
+  let src=body.take(size)
+  let scan=cs_scan_raw(src:, edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if scan.status!=0 or scan.count!=n: return false
+  let lex=cs_lex_cst(src:, edit leaves: leaves.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if lex.status!=0 or lex.count!=n: return false
+  var pos=16+size
+  let words=e*4
+  for i in 0..<words:
+    events[i]=v.read_u32_le(pos)
+    pos+=4
+  let fields=n*5
+  for j in 0..<fields:
+    if leaves[j]!=v.read_u32_le(pos): return false
+    pos+=4
+  let ev=events.as_slice()
+  let result=cs_build_cst(src:, raw: raw.as_slice().take(fields), events: ev.take(words), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+  if result.status!=0 or result.value!=count: return false
+  let parsed=cs_parse_cst(src:, events: ev.take(words), edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+  if parsed.status!=0 or parsed.value!=count: return false
+  let all=nodes.as_slice()
+  let rows=all.take(count*9)
+  for i in 0..<count:
+    if rows[i*9]!=v.read_u32_le(pos) or rows[i*9+5]!=v.read_u32_le(pos+12): return false
+    let range=cs_cst_node_text(src:, nodes: rows, id: i)
+    if range.start!=v.read_u32_le(pos+4) or range.end!=v.read_u32_le(pos+8): return false
+    if cs_cst_node_count(nodes: rows, id: i)!=v.read_u32_le(pos+16): return false
+    if cs_cst_node_token_count(nodes: rows, id: i)!=v.read_u32_le(pos+20): return false
+    if as_u32(cs_cst_node_is_balanced(src:, nodes: rows, id: i))!=v.read_u32_le(pos+24): return false
+    let len=v.read_u32_le(pos+28)
+    pos+=32
+    let rest=v.tail(pos)
+    let written=cs_cst_address(nodes: rows, id: i, edit dst: address.as_mut_slice().take_mut(len))
+    if written!=len or not cs_matches(data: address.as_slice(), pos: 0, word: rest.take(len)): return false
+    pos+=len
+  for i in 0..<4:
+    let offset=v.read_u32_le(pos)
+    let len=v.read_u32_le(pos+4)
+    pos+=8
+    let found=cs_cst_node_node_at(nodes: rows, id: 0, offset:)
+    if found==CS_NONE:
+      if len!=0: return false
+    else:
+      let rest=v.tail(pos)
+      let written=cs_cst_address(nodes: rows, id: found, edit dst: address.as_mut_slice())
+      if written!=len or not cs_matches(data: address.as_slice(), pos: 0, word: rest.take(len)): return false
+    pos+=len
+  let length=v.read_u32_le(pos)
+  let extra=v.tail(pos+4)
+  let wrapped=extra.take(length)
+  pos+=4+length
+  let report=cs_measure_edit_geometry(src:, wrapped:, nodes: rows, slip_ok: v.read_u32_le(pos)!=0)
+  if report.wrap_diff_lines!=v.read_u32_le(pos+4): return false
+  if as_u32(report.silent_reparent_on_slip)!=v.read_u32_le(pos+8): return false
+  if as_u32(report.cst_roundtrip_exact)!=v.read_u32_le(pos+12): return false
+  return pos+16==v.len
+
+fn cs_verify_trees(blob: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var pos: u32=0
+  while pos<blob.len:
+    let width=blob.read_u32_le(pos)
+    let tail=blob.tail(pos+4)
+    if not cs_verify_tree(tail.take(width)): return false
+    pos+=width+4
+  return true
+
+fn cs_verify_edited(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var events: FixedArray[u32, 384]=fixed_new()
+  var stack: FixedArray[u32, 64]=fixed_new()
+  var state: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 256]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    pos+=4
+    if n>384: return false
+    for i in 0..<n:
+      events[i]=data.read_u32_le(pos)
+      pos+=4
+    let size=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let text=rest.take(size)
+    pos+=size+4
+    let offset=as_u64(data.read_u32_le(pos))|(as_u64(data.read_u32_le(pos+4))<<32)
+    pos+=8
+    let width=data.read_u32_le(pos+16)
+    let stream=events.as_slice().take(n)
+    state[0]=42
+    let small=cs_cst_query(events: stream, text:, offset:, edit stack: stack.as_mut_slice().take_mut(0), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if small.status!=CS_STACK_FULL or state[0]!=42: return false
+    if width>0:
+      let short=cs_cst_query(events: stream, text:, offset:, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(width-1))
+      if short.status!=CS_TEXT_FULL or state[0]!=42: return false
+    let got=cs_cst_query(events: stream, text:, offset:, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(width))
+    if got.status!=0 or got.value!=width: return false
+    for field in 0..<4:
+      if state[field]!=data.read_u32_le(pos+field*4): return false
+    if not cs_matches(data:, pos: pos+20, word: dst.as_slice().take(width)): return false
+    pos+=20+width
+  return pos==data.len

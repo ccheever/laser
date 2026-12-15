@@ -1,4 +1,10 @@
+const CD_TICKET_LIMIT: u32=4294967295
+
 owner CdBook:
+	keys: Arena[CdCharge]=arena_new(0)
+	tickets: Arena[CdTicket]=arena_new(0)
+	refused: Arena[CdRefused]=arena_new(0)
+	published: u32=0
 	deadlines: Arena[CdDue]=arena_new(0)
 
 	fn open(rows: u32) -> bool:
@@ -14,3 +20,65 @@ owner CdBook:
 	fn first_kind() -> u64:
 		let best=cd_first(deadlines)
 		return (as_u64(best.tag)<<32)|as_u64(best.id)
+
+	fn issue(record_id, target, work, sequence: u64, http: bool) -> u64:
+		return cd_stage(edit tickets:, record_id:, target:, work:, sequence:, limit: CD_TICKET_LIMIT, http:)
+
+	fn ticket_room() -> u32:
+		return CD_TICKET_LIMIT-tickets.len
+
+	fn cancel(ticket, record_id: u64) -> bool:
+		return cd_retire(edit tickets:, ticket:, record_id:)
+
+	fn discard() -> bool:
+		return cd_discard(edit tickets:, published:)
+
+	fn install() -> u32:
+		published=cd_install_tickets(edit tickets:)
+		return published
+
+	fn state(ticket, record_id: u64) -> u32:
+		return cd_ticket_state(tickets:, published:, ticket:, record_id:)
+
+	fn target(ticket, record_id: u64) -> u64:
+		return cd_target(tickets:, published:, ticket:, record_id:)
+
+	fn spent(ticket, record_id, cause: u64) -> bool:
+		return cd_spent(edit tickets:, edit refused:, published:, ticket:, record_id:, cause:)
+
+	fn take(flag: u32) -> u64:
+		return cd_take_next(edit tickets:, published:, flag:)
+
+	fn work(ticket: u64) -> u64:
+		return cd_ticket_work(tickets:, published:, ticket:)
+
+	fn pending() -> u32:
+		return refused.len
+
+	fn failure(index, part: u32) -> u64:
+		if index>=refused.len: return 0
+		let item=refused.at(index)
+		if part==0: return item.target
+		if part==1: return item.sequence
+		return item.cause
+
+	fn settled() -> bool:
+		refused.clear()
+		return true
+
+	fn key_count() -> u32:
+		return keys.len
+
+	fn find_key(region: u32) -> u32:
+		return cd_charge_get(keys:, region:)
+
+	fn record_key(region: u32, bytes: u64) -> bool:
+		return cd_charge_record(edit keys:, region:, bytes:)
+
+	fn region(index: u32) -> u32:
+		let key=keys.at(index)
+		return key.region
+
+	fn bytes(index: u32) -> u64:
+		let key=keys.at(index)
+		return key.bytes

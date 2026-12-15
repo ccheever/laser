@@ -2,41 +2,102 @@ import json
 import os
 from pathlib import Path
 import platform
-import subprocess
+import hashlib
 import sys
 
 HERE = Path.cwd()
-sys.path.insert(0,str(HERE.parent/"oracle"))
-from run import LASER, RUST, SOURCES, build, join, run, rust, verify
-os.chdir(HERE)
+sys.path.append(str(HERE.parent/"oracle"))
+from join import sources, prod, paths, abi_source, peer_abi, names as check_names
+from run import LASER, RUST, build, run, rust, verify
 OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 os.environ["TMPDIR"] = str(OUT)
-PIN = Path(os.environ["KPORT"])/"compiler-pin" if "KPORT" in os.environ else HERE.parent/"oracle/compiler-pin"
+compiler = os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
 e = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-         laser=PIN.read_text().strip(), host=platform.platform())
-paths = Path("SOURCES").read_text().split()
-prod = "\n".join(p.read_text() for p in [*(HERE.parent/s for s in SOURCES), *map(Path, paths)])
+         laser=compiler, host=platform.platform(),peer_abi=peer_abi)
 src = OUT/"graph.lsrk"
 src.write_text(prod)
+check_names([src])
 for target in ("native64","wasm32"):
     e.setdefault("rung1",{})[target] = verify(src,target)
-e["rung1"]["commands"]=["laser verify graph.lsrk --target={native64,wasm32} --lean --json"]
+e["rung1"].update(sources=sources+["graph/"+p for p in paths],
+    joined_sha256=hashlib.sha256(prod.encode()).hexdigest(),commands=[
+    "laser verify graph.lsrk --target={native64,wasm32} --lean --json",
+    "laser build graph_api.lsrk --target=native64 --release --lean --static-lib libgraph.a --emit-abi . --json",
+    "laser build graph_api.lsrk --target=wasm32 --release --lean -o graph.wasm --json"])
+abi=OUT/"graph_api.lsrk"
+abi.write_text(abi_source)
+check_names([abi])
+build(abi,"native64",["--static-lib",OUT/"libgraph.a","--emit-abi",OUT])
+build(abi,"wasm32",["-o",OUT/"graph.wasm"])
 if sys.argv[1:]==["build"]:
     sys.exit(0)
+if sys.argv[1:]==["bench"]:
+    from bench import benchmark
+    benchmark()
+    sys.exit(0)
+if not os.environ.get("RUST_TREE"):
+    raise RuntimeError("set RUST_TREE to the Exact3 checkout")
+if not compiler:
+    raise RuntimeError("export K_PIN or LASER_PIN for evidence")
+from bypass import bypass
+skips=bypass(OUT)
+e["rustc"]=run("rustc","--version",cwd=RUST,capture=True).strip()
 flags = rust()
+from reuse import observe
+assert observe(flags,OUT)==Path("oracle/reuse.txt").read_text()
 run("rustc",*flags,HERE/"oracle/trace.rs","-o",OUT/"trace",cwd=RUST)
 data = run(OUT/"trace",capture=True)
 assert data == Path("oracle/vectors.txt").read_text()
-tests = prod+"\n"+Path("oracle/replay.lsrk").read_text()
-for i,row in enumerate(data.splitlines()):
-    args = ", ".join(f"{n}: {v}" for n,v in zip("seed want_id spent live present empty".split(),row.split(),strict=True))
-    tests+=f"\npub fn test_la_graph_{i}() -> bool:\n\tfacets fuel\n\treturn la_graph_trace({args})\n"
+from replay import tests as generate_tests
+run("rustc",*flags,HERE/"oracle/cases.rs","-o",OUT/"cases",cwd=RUST)
+cases=run(OUT/"cases",capture=True)
+assert cases==Path("oracle/cases.txt").read_text()
+run("rustc",*flags,HERE/"oracle/extra.rs","-o",OUT/"extra",cwd=RUST)
+assert run(OUT/"extra",capture=True)==Path("oracle/extra.txt").read_text()
+generated,names,counts=generate_tests(data,cases)
+tests=abi.read_text()+"\n"+generated
 test = OUT/"replay.lsrk"
 test.write_text(tests)
+check_names([test])
+from mutant import closure
+import re
+reachable=closure(tests,names)
+untested=[name for path in paths for name in re.findall(r"(?m)^(?:pub )?fn (\w+)\(",Path(path).read_text())
+          if "fn "+name+"(" not in reachable]
+assert not untested,untested
 result = json.loads(run(LASER,"test",test,"--json",capture=True))
-assert result["ok"] and result["passed"]==len(data.splitlines()) and len(result["arms"])==3
+assert result["ok"] and result["passed"]==len(names) and len(result["arms"])==3
 print(result)
 e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-layout",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=<rlib> oracle/trace.rs -o trace",
-    "./trace","laser test replay.lsrk --json"],vectors=len(data.splitlines()),test=result)
-Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+    "repeat compilation for oracle/cases.rs and oracle/extra.rs",
+    "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
+    "./trace, ./cases and ./extra compared to committed text vectors",
+    "laser test replay.lsrk --json",
+    "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576",
+    f"node oracle/wasm.mjs test.wasm {len(names)}",
+    "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
+    "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"],
+    vectors=len(data.splitlines())+sum(counts.values()),groups=counts,test=result)
+build(test,"wasm32",["-o",OUT/"test.wasm","--wasm-ld-arg","-zstack-size=1048576"])
+run("node",HERE/"oracle/wasm.mjs",OUT/"test.wasm",str(len(names)))
+e["rung2"]["wasm_batches"]=len(names)
+from mutations import mutate
+e["rung2"]["mutations"]=mutate(LASER,tests,OUT)
+e["rung2"]["kmutate_archive"] = dict(
+    report="oracle/km.tsv", sha256=hashlib.sha256(Path("oracle/km.tsv").read_bytes()).hexdigest(),
+    seed="./oracle/seed.sh $(cat SOURCES)",
+    follow_up="python3 -B oracle/recheck.py lifetime drain records cache",
+    equivalent="mutation-survivors.tsv")
+from harvest import harvest
+e["rung2"]["fixture_trace"]=harvest()
+from adapter.integrate import integrate
+e["rung2"]["mutations_rejected"]=len(e["rung2"]["mutations"])
+e["rung3"]={"adapter_skips_rejected":skips,"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."}
+report=json.dumps(e,indent=2)+"\n"
+(OUT/"evidence.json").write_text(report)
+# The parent removes this file in its disposable group copy before invoking us.
+# Never touch a reference report shipped with a checkout.
+if not Path("evidence.json").exists():
+    Path("evidence.json").write_text(report)
+print("Evidence",OUT/"evidence.json")

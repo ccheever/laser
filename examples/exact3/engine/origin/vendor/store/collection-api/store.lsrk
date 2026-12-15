@@ -1,0 +1,14 @@
+// Collection constants and mapping from zero-based Rust refusal tags.
+const CA_ORDER_KEY_OVERHEAD: u32=19
+const CA_ORDER_BODY: u32=1005
+const CA_MAX_APART: u32=1
+const CA_DELETE_RECORD_BYTES: u64=4096
+const CA_LOG_RECORD_HEADER: u64=32
+
+fn ca_store_refusal(code: u32) -> u32:
+	if code<SAPI_RESERVED: return 4
+	if code==SAPI_SUPERSEDED-1: return 13
+	if code==SAPI_BUSY-1: return 15
+	if code==SAPI_FULL-1: return 14
+	if code==SAPI_HOST-1 or code==SAPI_DENIED-1: return 20
+	return 16

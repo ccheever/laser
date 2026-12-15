@@ -9,6 +9,23 @@ fn id_token_byte(c: u8) -> bool:
 fn id_ows(c: u8) -> bool:
 	return c==32 or c==9
 
+// Content-Length and the media type use str::trim after HTTP OWS.
+// A valid prefix ends on a codepoint boundary. Return both offsets.
+fn id_trim(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var start: u32=0
+	var end: u32=0
+	var p: u32=0
+	while p<s.len:
+		let unit=base_scalar(s:, at: p)
+		if as_u32(unit)==0xffffffff: return 0
+		let next=as_u32(unit>>32)
+		if not id_space_char(as_u32(unit)):
+			if end==0: start=p
+			end=next
+		p=next
+	return (as_u64(end)<<32)|as_u64(start)
+
 fn id_headers(s: Slice[u8], end: u32, edit spans: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	var p: u32=0
@@ -74,7 +91,9 @@ fn id_headers(s: Slice[u8], end: u32, edit spans: Slice[u32]) -> bool:
 		let value=s.tail(a).take(b-a)
 		if id_ci(s: name, value: b"transfer-encoding"): return false
 		if id_ci(s: name, value: b"content-length"):
-			if length or base_integer(s: value, is_signed: false, edit dst: num.as_mut_slice())!=0: return false
+			let trim=id_trim(s: value)
+			let a0=as_u32(trim)
+			if length or base_integer(s: value.tail(a0).take(as_u32(trim>>32)-a0), is_signed: false, edit dst: num.as_mut_slice())!=0: return false
 			if num[0]>16384: return false
 			length=true
 			spans[7]=end+as_u32(num[0])
@@ -85,10 +104,10 @@ fn id_headers(s: Slice[u8], end: u32, edit spans: Slice[u32]) -> bool:
 				spans[5]=b
 		if not kind and id_ci(s: name, value: b"content-type"):
 			kind=true
-			var stop=id_at(s: value, start: 0, c: 59)
-			while stop>0 and id_ows(value[stop-1]):
-				stop-=1
-			if base_validate(value)==as_u64(value.len) and id_ci(s: value.take(stop), value: b"application/x-www-form-urlencoded"): spans[8]=256
+			let stop=id_at(s: value, start: 0, c: 59)
+			let trim=id_trim(s: value.take(stop))
+			let a0=as_u32(trim)
+			if base_validate(value)==as_u64(value.len) and id_ci(s: value.tail(a0).take(as_u32(trim>>32)-a0), value: b"application/x-www-form-urlencoded"): spans[8]=256
 	return false
 
 pub fn id_read(s: Slice[u8], edit spans: Slice[u32], eof, timeouts: bool) -> i32:

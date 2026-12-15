@@ -1,0 +1,30 @@
+fn term_check_color(depth,rgb: u32,bg: bool,expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,17]=fixed_new()
+	let n=term_color_write(depth:,rgb:,bg:,edit dst: buf.as_mut_slice())
+	return n==expected.len and buf.as_slice().eq_at(0,expected)
+
+pub fn test_term_color_capacity() -> bool:
+	var buf: FixedArray[u8,16]=fixed_new()
+	if term_color_write(depth: 24,rgb: 0xffffff,bg: true,edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	var full: FixedArray[u8,17]=fixed_new()
+	if term_color_write(depth: 24,rgb: 0x1000000,bg: true,edit dst: full.as_mut_slice())!=0xffffffff: return false
+	return buf[0]==0 and full[0]==0
+pub fn test_term_digits() -> bool:
+	var short: FixedArray[u8,2]=fixed_new()
+	var buf: FixedArray[u8,3]=fixed_new()
+	if term_color_digit(value: 100,edit dst: short.as_mut_slice())!=0: return false
+	if term_color_digit(value: 256,edit dst: buf.as_mut_slice())!=0: return false
+	if term_color_digit(value: 255,edit dst: buf.as_mut_slice())!=3: return false
+	return buf.as_slice().eq_at(0,b"255")
+
+pub fn test_term_dynamic_bytes() -> bool:
+	facets fuel
+	var needle: FixedArray[u8,3]=fixed_new()
+	needle[0]=97
+	needle[1]=98
+	needle[2]=99
+	let word=needle.as_slice()
+	if term_equal(a: b"abd",b: word) or term_equal(a: b"ab",b: word): return false
+	if not term_equal(a: b"abc",b: word): return false
+	if term_family(term: b"abd-256",name: word) or term_family(term: b"abc!",name: word): return false
+	return term_family(term: b"abc-256",name: word) and term_family(term: b"abc",name: word)

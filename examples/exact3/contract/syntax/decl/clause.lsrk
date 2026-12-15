@@ -1,0 +1,27 @@
+record CsDeclContinuation:
+  opened: bool
+
+// Look ahead on a copy so a miss leaves both cursors unchanged.
+fn cs_p_clause_ahead(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8], edit cont: CsDeclContinuation) -> bool:
+  if cs_p_at_ident(p:, tokens:, text:, word:): return true
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE: return false
+  var probe=p
+  let nl=cs_p_next(edit p: probe, tokens:)
+  if not cont.opened:
+    if cs_p_peek_kind(p: probe, tokens:)!=CS_T_INDENT: return false
+    let indent=cs_p_next(edit p: probe, tokens:)
+  if not cs_p_at_ident(p: probe, tokens:, text:, word:): return false
+  p.pos=probe.pos
+  cont.opened=true
+  return true
+
+@export_abi
+pub fn cs_decl_clause(tokens: Slice[u32], text, word: Slice[u8], opened: bool) -> u32:
+  if tokens.len<11 or tokens.len%11!=0 or cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(word)!=CS_NONE: return CS_NONE
+  var p=cs_p_init(tokens.len/11)
+  var cont=CsDeclContinuation(opened:)
+  let found=cs_p_clause_ahead(edit p:, tokens:, text:, word:, edit cont:)
+  var flags=p.pos
+  if cont.opened: flags+=4
+  if found: flags+=8
+  return flags

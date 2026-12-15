@@ -1,6 +1,6 @@
 # Unix file host in Laser K
 
-Experimental port of exact-store-file-host at fa6a2bcc. See [coverage](coverage.csv)
+Experimental port of exact-store-file-host at fa6a2bcc. See the group tables under [the inventory](GROUPS.tsv)
 for implemented scope and [the join plan](PLAN.md) for file assignments,
 record tags, failure handling and lifetime rules. The interface below
 includes planned entries. The production implementation remains Rust.
@@ -50,13 +50,176 @@ The powercut and probe binaries expose no library items.
 | Private Rust item | K counterpart | Owner |
 |---|---|---|
 | pool::UNIT, debt constants, native_options | fh_unit, FH_ constants, fh_native_options | Web tear unit and API batch limits feed K policy. Only replay_bytes changes. |
-| Request::measure, record, light, admit | FhRequest, fh_measure, fh_record, fh_light, fh_admit | Borrow deduplicated batch lengths synchronously. Check record, entries and charged extent before looking for room. |
-| Service::default, charge_state, wait_for_extent, extent_wait, committed, refused, sliced, needs_room, serving, jump | FhService, fh_service and accessors | Handle owns one service block. Only a settled reply charges debt. Preserve fractional calls between slices. |
+| Request::measure, record, light, admit | FhRequest, fh_begin, fh_measure, fh_record, fh_light, fh_admit | Borrow deduplicated batch lengths synchronously. Check record, entries and charged extent before looking for room. |
+| Service::default, charge_state, wait_for_extent, extent_wait, committed, refused, sliced, needs_room, serving, jump | FhService, fh_service_default, fh_service ops 1–11 | Handle owns one service block. Only a settled reply charges debt. Preserve fractional calls between slices. |
+
+## Implemented scope
+
+The core pacing slice owns request measurement, admission, the tear unit and worker
+service in K. It uses the API and web constants from the vendored sources.
+The Rust adapter passes key and value lengths in windows, translates
+status codes and projects K state onto fields that callers still access.
+Only Rust constants come from a build-time query. All methods and the
+service initializer call K at run time. These operations require no heap
+or host effect. The crate targets Unix.
+
+K now selects numbered fault positions and refusals, computes the
+torn prefix, classifies names and accounts for observed work. It advances
+seeded identity words, latches the first failure and issues the ordered
+publication requests in [core/NOTES.md](core/NOTES.md). K also derives
+the staging name and parent directory from raw Unix paths. K handles
+interrupted, short and zero-length positioned writes. It decides when
+optional work may start,
+which created names remain after a rename or unlink, and how many bytes
+and operations to charge even on failure.
+
+K issues open, read and close requests for whole metadata files and
+16-byte kernel identities. It owns loan growth, the cursor, retries and
+the EOF decision. The host retains the descriptor and initialized byte
+buffer. The native reader uses a u64 offset and passes only the last
+effect back to K. The bounded history interface for small byte loans
+remains available. It reports status 8 if a full u32 loan cannot
+accommodate an EOF probe.
+
+K requests the name observer before metadata lookup or an observed
+read. It separates missing files from failed callbacks and latches the
+first read failure. Rust retains metadata objects and error text.
+
+K sequences exclusive file creation, resizing, file barriers, directory
+creation, removal and directory sync. The test medium and observer
+supply individual results in the same order as the original operations.
+The kernel holds open descriptors. K decides when creation transfers
+one and when an error or cancellation requires a close.
+
+For numbered faults K rebuilds the file images from a history of calls
+and computes the last reply. The adapter compares every callback with
+an independent Rust model and returns K's answer. Rust owns the trace
+vectors, test schedules, temporary paths, host calls, error text and the
+surrounding store and disk. The native names and fault files are partial.
+
+The 1,059 lines of core K use the frozen 349-line shared schema.
+Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust observer, oracle and benchmark | 1,815 |
+| Rust adapter and constant exporter | 1,098 |
+| K replay decoder and tests | 877 |
+| Python capture, replay, integration, measurement and runner | 1,079 |
+| Darwin compiler driver | 8 |
+| Node wasm32 test runner | 21 |
+| Shell entry points | 24 |
+
+## Joined check
+
+[GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
+and B groups. Start each subsequent group on the shared types and loans
+in PLAN.md. Run checks in the group directory and commit that group's
+own coverage. Core has its own [coverage table](core/coverage.csv). The remaining
+assignments stay in pending.csv until their own ledger arrives. The combined check reads
+the union of these files. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
+The root check validates all paths, compiles the shared schema import
+probe for arguments and returns across modules, verifies and builds
+the joined production source, then runs the available group scripts in dependency order. Other writers' checks run
+in isolated copies in scratch. Group failures and the joined build are
+recorded separately. Missing groups stay pending.
+
+### Additional groups
+
+Run the executable in each group to verify it independently. The
+shared runner in oracle/group.py builds the group's own K with the
+private helpers listed in oracle/imports.txt where present. Each
+oracle/adapter/cases.py records the replacements in scratch and
+specifies the corresponding isolated Rust observations. Only the
+replaced decisions are claimed. Every other body remains Rust for
+that group's run. No serde adapter is involved.
+
+The bridge checks a thread-local marker written after the generated
+binding calls K. Its negative test omits each binding in turn and
+requires the matching assertion. The full integration captures the
+first invocation per entry on each test thread. The checker reruns
+distinct captured inputs against the pinned Rust fragments before
+replaying them on all three arms. Counts can vary with test scheduling
+and the host. No count of integrated cases proves full-file replay on
+its own. See the individual coverage notes.
+
+By default the root check runs every group again. For successive lead
+joins, `FH_RESUME=1 ./check.sh` checks the inventory, imports, Lean and
+native join again and reuses only locally validated group runs with
+unchanged program, harness, reference, compilers and evidence. It
+records every reuse under joined.reused. A clean target has no stamps.
+Run `kmutate identity/ancestor.lsrk --root . --run 'python3 -B oracle/group.py identity mutant'`
+for the separate source mutation sweep, substituting the group and file.
 
 ## Running
 
-Source the lane environment and run `./check.sh` here for correctness and
-`./check.sh bench` for paired timings. The target crate is Unix-only.
-The OS provides file, lease and directory operations. The remaining
-unported Rust bodies, including the store engine, still execute in any
-partial integration. Scaffolding and vendored code earn no coverage.
+In this lane source the lane environment and run these commands here.
+In another checkout set LASER and LASER_LEAN_CHECK to the pinned tools,
+LASER_CACHE_DIR and CARGO_TARGET_DIR to writable scratch directories and
+RUST_TREE to the pinned Exact3 root. LASER_PIN can supply the compiler
+revision when the coordinator’s compiler-pin file is unavailable. The
+driver records the binary digest and checks rustc against rust-toolchain.toml.
+Cargo needs the registry packages in oracle/Cargo.lock cached
+under CARGO_HOME. The driver uses Python 3, rustc, Cargo and a native
+toolchain. On macOS it also uses xcrun for the system linker.
+
+* `./check.sh build` verifies and builds K without using the Rust tree.
+* `./check.sh` rebuilds, checks the captured answers, runs all three K
+  test builds and the mutations, then runs the unmodified file-host and
+  SQLite suites through the adapter. It also runs the normally ignored
+  hourly service and error exploration cases. A separate copy tests
+  observer errors against the 45 Rust answers in core/oracle/lookup.txt
+  and checks 74 file and directory operations against the captured Rust rows.
+  A seeded generator compares one million pairs of Unix paths with
+  Rust. A separate instrumented test binary checks every required
+  adapter entry and suppresses each K call in turn. It requires both
+  the observed result and the underlying call in the positive run.
+  See [evidence.json](evidence.json).
+* `./check.sh wasm` runs an additional freestanding replay with
+  Node.js and the compiler's unoptimized wasm32 target. It reads
+  the committed vectors without a Rust tree and records the exact
+  exclusions in [wasm.json](wasm.json). The numbered file model
+  requires arena support. The optimized wasm build of the remaining
+  code fails to link a guarded product. This check supplies no
+  integrated Unix host evidence.
+* `./check.sh bench` validates each admission, prints paired release
+  samples and records the process high-water marks in
+  [benchmark.json](benchmark.json).
+
+Each run uses a disposable store workspace with a projected lockfile.
+The source tree stays unchanged. The observer, answer oracle and
+integration adapter use separate copies. The adapter bypasses debt.rs,
+pool.rs and selected methods of fault.rs and native/names.rs. See
+[research.md](research.md) for limitations and failed trials.
+
+
+## Additional mutation audit
+
+Run the following once for each local file in core/join.txt from this directory.
+The mutation command replays the committed Rust fixtures and boundary
+vectors and the private-state checks on all three arms in an isolated copy.
+
+```
+kmutate core/fault.lsrk --root . --run 'python3 -B oracle/mutate.py'
+```
+
+The default gate also seeds specific changes listed in oracle/mutations.tsv
+and core/oracle/mutations.tsv. It checks that each mutated program builds
+and fails at least one test.
+
+For the scalar and byte-slice groups, `python3 -B checks/sample.py disk`
+also builds the committed cases with Lean for freestanding wasm32 and
+runs the exported tests in Node. Use the corresponding group name for
+the other groups. This gives kmutate a second replay command. The
+ordinary check always uses the native, sanitizer and Pilot arms.
+
+After running a group beyond core, use `python3 -B checks/trace.py identity`
+with its name to list matched and unmatched test functions. The trace
+checks names, success and dispatch separately. A feature-gated, ignored
+or ambiguous name cannot establish full replay with this tool.
+
+The disk trace also checks core/evidence.json for the held-request
+threshold case. That test calls Request::light directly and never
+constructs a disk. The core omission check records it as the witness
+for fh_light. Its three vectors are in oracle/vectors.txt. Both suites
+must pass for the held_tests.rs row.

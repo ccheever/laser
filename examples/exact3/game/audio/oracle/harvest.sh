@@ -1,7 +1,6 @@
-#!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
+#!/usr/bin/env bash
 set -euo pipefail
-export S="$LANE_ROOT/scratch/audio" R="$LANE_ROOT/rust/game/audio" TMPDIR="$LANE_ROOT/scratch"
+export TMPDIR="$S"
 here=$PWD
 (cd "$R"; cargo build --message-format=json --offline --locked -p exact-game-audio) | python3 oracle/paths.py stock
 (cd "$S/overlay/game"; CARGO_TARGET_DIR="$S/target" RUSTFLAGS="-Ldependency=$S --extern audio_ffi=$S/libaudio_ffi.rlib" cargo build --message-format=json --offline --locked -p exact-game-audio) | python3 oracle/paths.py overlay
@@ -17,6 +16,10 @@ for variant in stock overlay; do
         file=$(cat "$S/$variant-$dep.path")
         if [[ $dep == audio ]]; then audio="$file"; else deps+=(--extern "exact_game_core=$file"); fi
     done
+    cp "$here/oracle/probe.rs" "$S/probe.rs"
+    rustc --edition 2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes "${deps[@]}" \
+        --extern "exact_game_audio=$audio" "$S/probe.rs" -o "$S/probe"
+    "$S/probe" "$S/$variant.pcm" > "$S/$variant.probes"
     mkdir -p "$S/$variant-traces"
     rustc --edition 2021 --crate-name ga_observe --crate-type rlib -O -Cdebug-assertions=yes \
         "${deps[@]}" --extern "reference=$audio" "$here/oracle/harvest.rs" -o "$S/libga_observe.rlib"
@@ -30,3 +33,5 @@ for variant in stock overlay; do
     done
 done
 diff -qr "$S/stock-traces" "$S/overlay-traces"
+cmp "$S/stock.pcm" "$S/overlay.pcm"
+cmp "$S/stock.probes" "$S/overlay.probes"

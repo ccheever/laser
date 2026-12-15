@@ -26,7 +26,7 @@ fn main() {
             expected,
             "{mode} {s:?}"
         );
-        if count < 59 || mode == 6 {
+        if count < 63 || mode == 6 {
             cases += &format!(
                 "{mode} {press} {} {:?} {:?}\n",
                 r >> 32,
@@ -41,6 +41,16 @@ fn main() {
         let raw = format!(
             "exact-durable 2 {header}\n\n\n{}\n",
             hex(b"exact-requests 2\n")
+        );
+        check(4, &hex(raw.as_bytes()), 0);
+    }
+    check(5, "life\u{1680}3\u{2001}Inactive", 0);
+    check(5, "retire\u{2028}3", 0);
+    for held in ["1 0 0", "1 0 1 0 recover 0 independent 0 1 0 1 extra"] {
+        let raw = format!(
+            "exact-durable 2 100 1 2\n\n\n{}\n{}",
+            hex(b"exact-requests 2\n1 0 1 0 1 0  0 pending\n"),
+            hex(held.as_bytes())
         );
         check(4, &hex(raw.as_bytes()), 0);
     }

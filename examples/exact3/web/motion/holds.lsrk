@@ -9,11 +9,9 @@ fn wm_token(s: Slice[u64], serial: u64) -> u32:
 	return 0
 
 fn wm_validate(a: Slice[u64], p: u32) -> u64:
-	for j in 0..<4:
-		if not motion_finite(f64_from_bits(a[4+j])): return 3
-	if p!=0:
-		for j in 1..<4:
-			if f64_from_bits(a[4+j])!=0.0: return 4
+	let v=motion_value_four(x: f64_from_bits(a[4]),y: f64_from_bits(a[5]),z: f64_from_bits(a[6]),w: f64_from_bits(a[7]))
+	let code=motion_engine_check_value(p:,v:)
+	if code!=0: return as_u64(code)+2
 	return 1
 
 fn wm_hold_value(edit s: Slice[u64],q: u32,now: f64) -> bool:
@@ -37,7 +35,7 @@ fn wm_finish(edit s: Slice[u64],q: u32, fallback: bool) -> bool:
 	s[q+10]=0
 	s[q+86]=0
 	return wm_start(edit s:,q:,fallback:)
-	
+
 fn wm_hold(edit s: Slice[u64],node: u32,a: Slice[u64],edit b: Slice[u64]) -> u32:
 	let op=as_u32(a[0])
 	let now=f64_from_bits(a[2])
@@ -72,7 +70,8 @@ fn wm_hold(edit s: Slice[u64],node: u32,a: Slice[u64],edit b: Slice[u64]) -> u32
 			return 3
 		if pair and (s[q+10]==0 or s[q+10]!=s[q+WM_SLOT+9]): return 1
 	if op==14:
-		if not motion_finite(now) or wm_validate(a:,p: 0)!=1: return 1
+		let v=motion_value_four(x: f64_from_bits(a[4]),y: f64_from_bits(a[5]),z: f64_from_bits(a[6]),w: f64_from_bits(a[7]))
+		if not motion_engine_track_hold(live: true,at: now,shown: v): return 1
 		let ok=wm_push(edit s:,at: q+36,time: now,x: f64_from_bits(a[4]),y: f64_from_bits(a[5]))
 		b[0]=1
 		return 1
@@ -92,7 +91,8 @@ fn wm_hold(edit s: Slice[u64],node: u32,a: Slice[u64],edit b: Slice[u64]) -> u32
 		if code!=1:
 			b[0]=code
 			return 1
-	if begin and s[1]>WM_INVALID-1-wm_flag(pair):
+	let reservation=motion_hold_reserve(serial: s[1],count: 1+wm_flag(pair))
+	if begin and reservation.status!=0:
 		b[0]=5
 		return 1
 	let code=wm_seek(edit s:,now:,strict: true)

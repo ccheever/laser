@@ -39,21 +39,58 @@ fn sw_replay(v: SwVector, src, expected: Slice[u8], edit t: Slice[u64], ans: Sli
 		if a.err!=v.err: return false
 		if a.err==0:
 			a=sw_encode(src:, edit t:, sandbox:, checked: false, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+	return sw_answer(a:, v:, buf: buf.as_slice(), expected:)
+
+// Header preflight borrows interpolation words. Check all 64 bits even
+// on rejection, since later readers can ignore a stale high half.
+fn sw_restored(data: Slice[u8], v: SwVector, t: Slice[u64]) -> bool:
+	var c=SwIO(p: v.src+v.n,err: 0)
+	let n=v.t
+	for i in 0..<n:
+		if t[i]!=sw_read(b: data,edit c:,n: 8): return false
+	return c.err==0 and c.p==v.b
+
+fn sw_replay_rows(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64, 4096]=fixed_new()
+	var ans: FixedArray[u64, 1024]=fixed_new()
+	var entries: FixedArray[u32, 65]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:, edit t: t.as_mut_slice(), edit ans: ans.as_mut_slice())
+		let input=data.tail(v.src)
+		let output=data.tail(v.b)
+		if not sw_replay(v:, src: input.take(v.n), expected: output.take(v.m), edit t: t.as_mut_slice(), ans: ans.as_slice(), edit entries: entries.as_mut_slice()): return false
+		if v.op==1 and v.arg>=2 and not sw_restored(data:, v:, t: t.as_slice()): return false
+	return c.err==0 and c.p==data.len
+
+fn sw_format_case(v: SwVector, src, expected: Slice[u8], edit t: Slice[u64], ans: Slice[u64], edit entries: Slice[u32]) -> bool:
+	var buf: FixedArray[u8, 8200]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	let sandbox=(v.arg&1)!=0
+	let op=v.op
+	var a=sw_io()
 	if op==3: return sw_skeleton_id(src)==v.arg
 	if op==4: a.p=sw_print(bits: t[0], fmt: as_u32(v.arg), edit b: buf.as_mut_slice())
-	if op==5:
-		let fields=t.take(v.t)
-		a=sw_event_json(src:, fields:, edit b: buf.as_mut_slice())
-	if op==6:
-		let i=as_u32(v.arg)
-		a=sw_event_encode(action: src.take(i), payload: src.tail(i), edit b: buf.as_mut_slice())
-	if op==7:
-		let e=sw_event_decode(b: src, edit pair: t)
-		if e!=v.err: return false
-		if e!=0: return true
-		for i in 0..<2:
-			if sw_len(t[i])!=sw_len(ans[i]): return false
-			let _=sw_copy(edit b: buf.as_mut_slice(), edit c: a, src:, s: t[i])
+	return sw_answer(a:, v:, buf: buf.as_slice(), expected:)
+
+fn sw_replay_format(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64, 4096]=fixed_new()
+	var ans: FixedArray[u64, 1024]=fixed_new()
+	var entries: FixedArray[u32, 65]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:, edit t: t.as_mut_slice(), edit ans: ans.as_mut_slice())
+		let input=data.tail(v.src)
+		let output=data.tail(v.b)
+		if not sw_format_case(v:, src: input.take(v.n), expected: output.take(v.m), edit t: t.as_mut_slice(), ans: ans.as_slice(), edit entries: entries.as_mut_slice()): return false
+	return c.err==0 and c.p==data.len
+
+fn sw_style_case(v: SwVector, src, expected: Slice[u8], edit t: Slice[u64], ans: Slice[u64], edit entries: Slice[u32]) -> bool:
+	var buf: FixedArray[u8, 8200]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	let sandbox=(v.arg&1)!=0
+	let op=v.op
+	var a=sw_io()
 	if op==25: return as_u64(sw_style_name(field: as_u32(v.arg), name: src))==ans[0]
 	if op==26: return sw_unpack(as_u32(v.arg))==ans[0]
 	if op==8:
@@ -77,13 +114,9 @@ fn sw_replay(v: SwVector, src, expected: Slice[u8], edit t: Slice[u64], ans: Sli
 			entries[i+1]=fresh[i+1]
 		return true
 	if op==11: return as_u64(sw_get_word(entries:, rule: as_u32(v.arg)))==ans[0]
-	if op==12:
-		let count=v.t
-		for i in 0..<count:
-			let _=sw_stream_frame(edit b: buf.as_mut_slice(), edit c: a, src:, s: t[i])
 	return sw_answer(a:, v:, buf: buf.as_slice(), expected:)
 
-fn sw_replay_rows(data: Slice[u8], count: u32) -> bool:
+fn sw_replay_style(data: Slice[u8], count: u32) -> bool:
 	var c=sw_io()
 	var t: FixedArray[u64, 4096]=fixed_new()
 	var ans: FixedArray[u64, 1024]=fixed_new()
@@ -92,12 +125,57 @@ fn sw_replay_rows(data: Slice[u8], count: u32) -> bool:
 		let v=sw_vector(b: data, edit c:, edit t: t.as_mut_slice(), edit ans: ans.as_mut_slice())
 		let input=data.tail(v.src)
 		let output=data.tail(v.b)
-		if not sw_replay(v:, src: input.take(v.n), expected: output.take(v.m), edit t: t.as_mut_slice(), ans: ans.as_slice(), edit entries: entries.as_mut_slice()): return false
+		if not sw_style_case(v:, src: input.take(v.n), expected: output.take(v.m), edit t: t.as_mut_slice(), ans: ans.as_slice(), edit entries: entries.as_mut_slice()): return false
 	return c.err==0 and c.p==data.len
+
+fn sw_event_case(v: SwVector, src, expected: Slice[u8], edit t: Slice[u64], ans: Slice[u64], edit entries: Slice[u32]) -> bool:
+	var buf: FixedArray[u8, 8200]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	let sandbox=(v.arg&1)!=0
+	let op=v.op
+	var a=sw_io()
+	if op==5:
+		let fields=t.take(v.t)
+		a=sw_event_json(src:, fields:, edit b: buf.as_mut_slice())
+	if op==6:
+		let i=as_u32(v.arg)
+		a=sw_event_encode(action: src.take(i), payload: src.tail(i), edit b: buf.as_mut_slice())
+	if op==7:
+		let e=sw_event_decode(b: src, edit pair: t)
+		if e!=v.err: return false
+		if e!=0: return true
+		for i in 0..<2:
+			if sw_len(t[i])!=sw_len(ans[i]): return false
+			let _=sw_copy(edit b: buf.as_mut_slice(), edit c: a, src:, s: t[i])
+	return sw_answer(a:, v:, buf: buf.as_slice(), expected:)
+
+fn sw_replay_event(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64, 4096]=fixed_new()
+	var ans: FixedArray[u64, 1024]=fixed_new()
+	var entries: FixedArray[u32, 65]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:, edit t: t.as_mut_slice(), edit ans: ans.as_mut_slice())
+		let input=data.tail(v.src)
+		let output=data.tail(v.b)
+		if not sw_event_case(v:, src: input.take(v.n), expected: output.take(v.m), edit t: t.as_mut_slice(), ans: ans.as_slice(), edit entries: entries.as_mut_slice()): return false
+	return c.err==0 and c.p==data.len
+
+fn sw_stream_case(v: SwVector, src, expected: Slice[u8], edit t: Slice[u64], ans: Slice[u64], edit entries: Slice[u32]) -> bool:
+	var buf: FixedArray[u8, 8200]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	let sandbox=(v.arg&1)!=0
+	let op=v.op
+	var a=sw_io()
+	if op==12:
+		let count=v.t
+		for i in 0..<count:
+			let _=sw_stream_frame(edit b: buf.as_mut_slice(), edit c: a, src:, s: t[i])
+	return sw_answer(a:, v:, buf: buf.as_slice(), expected:)
 
 fn sw_trace_push(edit s: SwStream, edit buf: Slice[u8], chunk, expected: Slice[u8], v: SwVector, ans: Slice[u64]) -> bool:
 	var words: FixedArray[u64, 1024]=fixed_new()
-	var raw: FixedArray[u8, 1024]=fixed_new()
+	var raw: FixedArray[u8, 2048]=fixed_new()
 	let o=sw_push(edit s:, chunk:, edit buf:, edit raw: raw.as_mut_slice(), edit words: words.as_mut_slice())
 	if o.err!=v.err or s.frames!=ans[0]: return false
 	if s.mode==2:
@@ -117,7 +195,7 @@ fn sw_trace_push(edit s: SwStream, edit buf: Slice[u8], chunk, expected: Slice[u
 		let f=tail.take(size)
 		let a=ans[4+i*2]
 		if size!=sw_len(a) or not sw_eq(b: expected, p: as_u32(a), text: f): return false
-		var tmp: FixedArray[u8, 1024]=fixed_new()
+		var tmp: FixedArray[u8, 2048]=fixed_new()
 		var stack: FixedArray[u32, 18]=fixed_new()
 		let tape=words.as_mut_slice()
 		let enc=sw_encode(src: f, edit t: tape.tail_mut(p+2), sandbox: s.mode==1, checked: false, edit dst: tmp.as_mut_slice(), edit stack: stack.as_mut_slice())
@@ -135,7 +213,7 @@ fn sw_zero_push(edit s: SwStream, edit buf: Slice[u8], expected: Slice[u8], v: S
 fn sw_replay_stream(data: Slice[u8], count: u32) -> bool:
 	var c=sw_io()
 	var s=sw_stream_new(0)
-	var buf: FixedArray[u8, 1024]=fixed_new()
+	var buf: FixedArray[u8, 1048576]=fixed_new()
 	var t: FixedArray[u64, 1024]=fixed_new()
 	var ans: FixedArray[u64, 64]=fixed_new()
 	var entries: FixedArray[u32, 65]=fixed_new()
@@ -146,7 +224,7 @@ fn sw_replay_stream(data: Slice[u8], count: u32) -> bool:
 		let src=input.take(v.n)
 		let expected=output.take(v.m)
 		if v.op==12:
-			if not sw_replay(v:, src:, expected:, edit t: t.as_mut_slice(), ans: ans.as_slice(), edit entries: entries.as_mut_slice()): return false
+			if not sw_stream_case(v:, src:, expected:, edit t: t.as_mut_slice(), ans: ans.as_slice(), edit entries: entries.as_mut_slice()): return false
 		if v.op==13: s=sw_stream_new(as_u32(v.arg))
 		if v.op==14:
 			if v.arg==1048576:
@@ -236,9 +314,25 @@ fn sw_measures(v: SwVector, src, output: Slice[u8], edit t: Slice[u64], ans: Sli
 			metrics[j*3+z]=as_u32(ans[j*5+2+z])
 	return true
 
+// Only geometry can have the recorded NaN word. Counts, flags and
+// offsets are bounded by 1024 and nonempty spans use the high half.
+fn sw_layout_word(actual, expected: u64) -> bool:
+	if actual==expected: return true
+	return expected==0x7fc00000 and actual<=0xffffffff and (actual&0x7fffffff)>0x7f800000
+
+fn sw_layout_match(a,b: Slice[u64], size: u32) -> bool:
+	for i in 0..<size:
+		if not sw_layout_word(actual: a[i], expected: b[i]): return false
+	return true
+
 fn sw_math_step(v: SwVector, src, output: Slice[u8], edit t: Slice[u64], ans: Slice[u64], edit metrics: Slice[u32]) -> bool:
 	var output_words: FixedArray[u64,1024]=fixed_new()
 	var buf: FixedArray[u8,1024]=fixed_new()
+	// A nonempty layout input carries explicit width/ascent/descent triples.
+	if v.op==21:
+		let size=v.t
+		for i in 0..<size:
+			metrics[i]=as_u32(t[i])
 	let diagram=v.op==23
 	let d=sw_math_codec(src:, edit t: t, edit dst: buf.as_mut_slice(), mode: 0, diagram:)
 	if d.err!=v.err: return false
@@ -248,14 +342,15 @@ fn sw_math_step(v: SwVector, src, output: Slice[u8], edit t: Slice[u64], ans: Sl
 	if v.op==24:
 		if not sw_measures(v:, src:, output:, edit t: t, ans: ans, edit metrics: metrics): return false
 	if v.op==21:
-		let a=sw_layout(src:, edit t: t, size: as_u32(v.arg), bold: sw_len(v.arg)!=0, requests: false, metrics: metrics.take(0), edit output_words: output_words.as_mut_slice(), edit text: buf.as_mut_slice())
+		let a=sw_layout(src:, edit t: t, size: as_u32(v.arg), bold: sw_len(v.arg)!=0, requests: false, metrics: metrics.take(v.t), edit output_words: output_words.as_mut_slice(), edit text: buf.as_mut_slice())
 		if a.err!=0 or a.p!=v.w: return false
 		if not sw_eq(b: buf.as_slice(), p: 0, text: output.take(v.m)): return false
 		let n=v.w
-		if not sw_words_match(a: output_words.as_slice(), b: ans, size: n): return false
+		if not sw_layout_match(a: output_words.as_slice(), b: ans, size: n): return false
+		if v.t!=0: return true
 		let again=sw_layout(src:, edit t: t, size: as_u32(v.arg), bold: sw_len(v.arg)!=0, requests: false, metrics:, edit output_words: output_words.as_mut_slice(), edit text: buf.as_mut_slice())
 		if again.err!=0 or again.p!=n: return false
-		if not sw_words_match(a: output_words.as_slice(), b: ans, size: n): return false
+		if not sw_layout_match(a: output_words.as_slice(), b: ans, size: n): return false
 	return true
 
 fn sw_replay_math(data: Slice[u8], count: u32) -> bool:
@@ -269,4 +364,109 @@ fn sw_replay_math(data: Slice[u8], count: u32) -> bool:
 		let output=data.tail(v.b)
 		let src=input.take(v.n)
 		if not sw_math_step(v:, src:, output:, edit t: t.as_mut_slice(), ans: ans.as_slice(), edit metrics: metrics.as_mut_slice()): return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_deep(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,10240]=fixed_new()
+	var compact: FixedArray[u64,240]=fixed_new()
+	var ans: FixedArray[u64,1]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var stack: FixedArray[u32,18]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:, edit t: compact.as_mut_slice(), edit ans: ans.as_mut_slice())
+		let input=data.tail(v.src)
+		let n=v.t
+		for j in 0..<n:
+			if j<10: t[j]=compact[j]
+			else: t[j+10000]=compact[j]
+		for j in 0..<5000:
+			t[10+2*j]=4
+			t[11+2*j]=0
+		let tape=t.as_mut_slice()
+		let a=sw_encode(src: input.take(v.n), edit t: tape.take_mut(n+10000), sandbox: v.arg==1, checked: true, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+		if a.err!=v.err: return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_names(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u64,8]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let input=data.tail(v.src)
+		let s=input.take(v.n)
+		if v.op==29:
+			if as_u64(sw_rendered(s))!=a[0] or sw_reserved_name(s)!=(a[1]!=0): return false
+			if sw_container_name(s)!=(a[2]!=0) or as_u64(sw_chart(s))!=a[3]: return false
+			if as_u64(sw_math_name(s))!=a[4] or as_u64(sw_fmt_name(s))!=a[5]: return false
+		else:
+			let x=as_u32(v.arg)
+			if as_u64(sw_kind_tag(x))!=a[0] or sw_reserved(x)!=(a[1]!=0): return false
+			if sw_first_only(x)!=(a[2]!=0) or sw_container(x)!=(a[3]!=0): return false
+			if as_u64(sw_tag(x:, count: 10))!=a[4]: return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_decimal(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let output=data.tail(v.b)
+		if sw_json(bits: v.arg,edit b: b.as_mut_slice())!=v.m: return false
+		if not sw_eq(b: b.as_slice(),p: 0,text: output.take(v.m)): return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_sir(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let input=data.tail(v.src)
+		if sw_sir(src: input.take(v.n),s: sw_span(p: 0,n: v.n))!=(v.err==0): return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_bound(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,32]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let input=data.tail(v.src)
+		var q=sw_budget(true)
+		q.strings=v.arg
+		let before=q
+		let r=sw_decode(src: input.take(v.n),sandbox: true,edit q:,edit t: t.as_mut_slice())
+		if r.err!=v.err or before.alloc-q.alloc!=a[1] or before.strings-q.strings!=a[2] or as_u64(before.items-q.items)!=a[0]: return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_large(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,32]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	var stack: FixedArray[u32,18]=fixed_new()
+	var src: FixedArray[u8,65558]=fixed_new()
+	var dst: FixedArray[u8,65558]=fixed_new()
+	let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+	if count!=1 or v.arg!=65558 or v.n!=21 or c.err!=0 or c.p!=data.len: return false
+	for i in 0..<21:
+		src[i]=data[v.src+i]
+	var q=sw_budget(false)
+	let before=q
+	let r=sw_decode(src: src.as_slice(),sandbox: false,edit q:,edit t: t.as_mut_slice())
+	if r.err!=0 or before.alloc-q.alloc!=a[1] or before.strings-q.strings!=a[2] or as_u64(before.items-q.items)!=a[0]: return false
+	let e=sw_encode(src: src.as_slice(),edit t: t.as_mut_slice(),sandbox: false,checked: true,edit dst: dst.as_mut_slice(),edit stack: stack.as_mut_slice())
+	return e.err==0 and e.p==65558 and sw_eq(b: dst.as_slice(),p: 0,text: src.as_slice())
+
+fn sw_replay_numeric(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let x=sw_math(op: as_u32(v.arg),x: f64_from_bits(t[0]),y: f64_from_bits(t[1]),z: f64_from_bits(t[2]))
+		if sw_result(x).x!=a[0]: return false
 	return c.err==0 and c.p==data.len

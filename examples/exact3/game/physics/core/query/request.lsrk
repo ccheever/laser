@@ -1,0 +1,187 @@
+fn pc_query_vertex(v: GMV3, planar: bool) -> PcPoint:
+	var p=pc_point_from(v)
+	if planar: p.z=0.0
+	return p
+
+fn pc_bound(x, y, padding: f64, lower: bool) -> f32:
+	let slack=(pc_max64(a: pc_abs64(x), b: pc_abs64(y))+padding)*0.00000095367431640625
+	if lower: return pc_lower(x-slack)
+	return -pc_lower(-(y+slack))
+
+fn pc_envelope(initial: PcRequest, hull: Slice[u64], padding: f64, planar: bool) -> PcRequest:
+	facets no_gc, fuel
+	let inf=f64_from_bits(0x7ff0000000000000)
+	var low=PcPoint(x: inf, y: inf, z: inf)
+	var high=pc_point_neg(low)
+	let n=as_u32(hull[2])
+	for i in 0..<n:
+		var point=pc_vertex(hull:, i:)
+		for side in 0..<2:
+			if side==1: point=pc_point_add(a: point, b: initial.delta)
+			low.x=pc_min64(a: low.x, b: point.x-padding)
+			low.y=pc_min64(a: low.y, b: point.y-padding)
+			low.z=pc_min64(a: low.z, b: point.z-padding)
+			high.x=pc_max64(a: high.x, b: point.x+padding)
+			high.y=pc_max64(a: high.y, b: point.y+padding)
+			high.z=pc_max64(a: high.z, b: point.z+padding)
+	var zmin: f32=0.0
+	var zmax: f32=0.0
+	if not planar:
+		zmin=pc_bound(x: low.z, y: high.z, padding:, lower: true)
+		zmax=pc_bound(x: low.z, y: high.z, padding:, lower: false)
+	var result=initial
+	result.lo=GMV3(x: pc_bound(x: low.x, y: high.x, padding:, lower: true), y: pc_bound(x: low.y, y: high.y, padding:, lower: true), z: zmin)
+	result.hi=GMV3(x: pc_bound(x: low.x, y: high.x, padding:, lower: false), y: pc_bound(x: low.y, y: high.y, padding:, lower: false), z: zmax)
+	if not gm_finite3(result.lo) or not gm_finite3(result.hi): result.status=6
+	return result
+
+// Edges precede the face lengths and their outward windings.
+const PC_RECT: Slice[u8]=b"\x00\x01\x01\x02\x02\x03\x03\x00\x04\x00\x01\x02\x03"
+const PC_BOX: Slice[u8]=b"\x00\x01\x00\x02\x00\x04\x01\x03\x01\x05\x02\x03\x02\x06\x03\x07\x04\x05\x04\x06\x05\x07\x06\x07\x04\x00\x04\x06\x02\x04\x01\x03\x07\x05\x04\x00\x01\x05\x04\x04\x02\x06\x07\x03\x04\x00\x02\x03\x01\x04\x04\x05\x07\x06"
+
+fn pc_region(lo, hi: PcPoint, planar: bool, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var step: u32=1
+	let x=step
+	if lo.x!=hi.x: step=step<<1
+	let y=step
+	if lo.y!=hi.y: step=step<<1
+	let z=step
+	if lo.z!=hi.z: step=step<<1
+	var v: FixedArray[u64, 24]=fixed_new()
+	let n=step
+	for i in 0..<n:
+		var bits=i
+		if n==4 and i>=2: bits=i^1
+		var p=lo
+		if (bits&x)!=0: p.x=hi.x
+		if (bits&y)!=0: p.y=hi.y
+		if (bits&z)!=0: p.z=hi.z
+		v[i*3]=f64_to_bits(p.x)
+		v[i*3+1]=f64_to_bits(p.y)
+		v[i*3+2]=f64_to_bits(p.z)
+	let vs=v.as_slice()
+	let points=vs.take(n*3)
+	var topology: FixedArray[u32, 54]=fixed_new()
+	if n==8:
+		for i in 0..<54: topology[i]=as_u32(PC_BOX[i])
+		return pc_convex(kind: 2, vertices: points, radius: 0.0, edges: 12, topology: topology.as_slice(), solid: true, edit dst:)
+	if n==4 and not planar:
+		for i in 0..<13: topology[i]=as_u32(PC_RECT[i])
+		let ts=topology.as_slice()
+		return pc_convex(kind: 2, vertices: points, radius: 0.0, edges: 4, topology: ts.take(13), solid: false, edit dst:)
+	var kind: u32=0
+	if n==4: kind=1
+	return pc_convex(kind:, vertices: points, radius: 0.0, edges: 0, topology: topology.as_slice(), solid: false, edit dst:)
+
+// 0 ray, 1 sweep, 2 point, 3 overlap hull, 4 region, 5 nearest.
+// The caller resolves a shape only for 1 and 3 before this call.
+pub fn pc_request_new(kind: u32, a, b: GMV3, distance: f32, planar: bool, shape: Slice[u64], edit dst: Slice[u64]) -> PcRequest:
+	facets no_gc, fuel
+	let zero=gm_v3_zero()
+	var r=PcRequest(status: 1, near: kind==5, delta: pc_point_zero(), length: 0.0, distance: 0.0, lo: zero, hi: zero, words: 0)
+	if kind!=3 and not gm_finite3(a): return r
+	if (kind==0 or kind==4) and not gm_finite3(b): return r
+	let p=pc_query_vertex(v: a, planar:)
+	let q=pc_query_vertex(v: b, planar:)
+	let nil: f32=0.0
+	if kind==0 or kind==5:
+		r.status=2
+		if not gm_finite(distance) or distance<nil: return r
+		r.distance=f32_to_f64(distance)
+		if kind==0:
+			r.status=3
+			if pc_point_eq(a: q, b: pc_point_zero()) and distance!=nil: return r
+			r.delta=pc_point_mul(a: pc_point_unit(q), k: r.distance)
+	if kind==1: r.delta=p
+	if kind==4:
+		r.status=4
+		if p.x>q.x or p.y>q.y or p.z>q.z: return r
+		r.words=pc_region(lo: p, hi: q, planar:, edit dst:)
+	else:
+		if kind==1 or kind==3:
+			if shape.len>dst.len or shape.len<5:
+				r.status=7
+				return r
+			for i in 0..<shape.len: dst[i]=shape[i]
+			r.words=shape.len
+		else:
+			r.words=pc_region(lo: p, hi: p, planar:, edit dst:)
+	if r.words==0:
+		r.status=7
+		return r
+	r.length=pc_point_length(r.delta)
+	if r.length>f32_to_f64(f32_from_bits(0x7f7fffff))*1.0000000000000009:
+		r.status=5
+		return r
+	var padding=f64_from_bits(dst[0])
+	if r.near: padding=r.distance
+	r.status=0
+	return pc_envelope(initial: r, hull: dst, padding:, planar:)
+
+pub fn pc_request_against(r: PcRequest, hull, other: Slice[u64], edit work: PcQueryWork) -> PcWitness:
+	facets no_gc, fuel
+	work.parts+=1
+	if not r.near: return pc_sweep(a: hull, b: other, delta: r.delta, edit work:)
+	let hit=pc_nearest(hull: other, p: pc_vertex(hull:, i: 0), edit work:)
+	if hit.travel<=r.distance: return hit
+	return pc_miss()
+
+pub fn pc_request_hit(r: PcRequest, collider, body: u64, hit: PcWitness) -> PcQueryHit:
+	var fraction=hit.travel
+	var distance=r.length*hit.travel
+	if r.near:
+		fraction=0.0
+		distance=hit.travel
+	return PcQueryHit(collider:, body:, distance: pc_norm_zero(f64_to_f32(distance)), fraction: pc_norm_zero(f64_to_f32(fraction)), point: pc_point_to_vec(hit.point), normal: pc_point_to_vec(hit.normal))
+
+// Return the insertion position and retained length, high half first.
+// A rejected candidate returns the unchanged length and position MAX.
+@export_abi
+pub fn pc_retain(keys: Slice[u64], distance: u32, collider: u64, budget: u64) -> u64:
+	facets fuel, no_gc
+	let n=keys.len/2
+	var lo: u32=0
+	var hi=n
+	let target=co_float_key(distance)
+	while lo<hi:
+		let mid=lo+%((hi-%lo)>>1)
+		let old=co_float_key(as_u32(keys[mid*%2]))
+		if old<target or (old==target and keys[mid*%2+%1]<collider):
+			lo=mid+%1
+		else:
+			hi=mid
+	if as_u64(lo)>=budget: return (as_u64(0xffffffff)<<32)|as_u64(n)
+	var count=n
+	if as_u64(n)!=budget: count=n+%1
+	return (as_u64(lo)<<32)|as_u64(count)
+
+// The shape completion precedes validation of the sweep delta. A rejected
+// shape leaves its original StepError in the caller's result slot.
+pub fn pc_request_space(q: PcQuery, words: u32) -> u32:
+	if pc_query_shape(q)!=0xffffffff: return words
+	if q.kind==4: return 245
+	return 30
+
+pub fn pc_request_finish(q: PcQuery, planar, failed: bool, shape: Slice[u64], edit dst: Slice[u64]) -> PcRequest:
+	if failed:
+		let z=gm_v3_zero()
+		return PcRequest(status: 8, near: false, delta: pc_point_zero(), length: 0.0, distance: 0.0, lo: z, hi: z, words: 0)
+	return pc_request_new(kind: q.kind, a: q.a, b: q.b, distance: q.max_distance, planar:, shape:, edit dst:)
+
+// Index n denotes the pending hit. Return an ordered read plan over
+// the old records and that last slot. No loans survive a publication.
+@export_abi
+pub fn pc_hit_order(keys: Slice[u64], distance: u32, collider: u64, budget: u64, edit order: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let plan=pc_retain(keys:, distance:, collider:, budget:)
+	let pos=as_u32(plan>>32)
+	let count=as_u32(plan)
+	let n=keys.len/2
+	if order.len<count: return 0xffffffffffffffff
+	for i in 0..<count:
+		if i<pos: order[i]=i
+		else:
+			if i==pos: order[i]=n
+			else: order[i]=i-1
+	return plan

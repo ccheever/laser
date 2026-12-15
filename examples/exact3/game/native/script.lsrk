@@ -1,0 +1,150 @@
+// Parse a single UTF-8 script line. The last tick stays in slot zero.
+// Tags 1..13 carry a typed event, 0 skips the line, 14 rejects syntax,
+// 15 rejects the order and 16 asks for a larger argument buffer.
+fn gn_step_number(s: Slice[u8], signed: bool, edit dst: Slice[u64]) -> bool:
+	if base_float(s:, single: false, edit dst: dst)!=0: return false
+	let bits=dst[0]
+	if (bits&0x7ff0000000000000)==0x7ff0000000000000: return false
+	return signed or bits<=0x8000000000000000
+
+fn gn_step_word(s, name: Slice[u8]) -> bool:
+	return s.len==name.len and s.eq_at(0,name)
+
+fn gn_step_down(s: Slice[u8], edit dst: Slice[u64]) -> bool:
+	if gn_step_word(s:, name: b"up"):
+		dst[0]=0
+		return true
+	if not gn_step_word(s:, name: b"down"): return false
+	dst[0]=1
+	return true
+
+// Round nonnegative finite products, saturating at the u32 boundary.
+// Read the significand directly to avoid adding 0.5 below a midpoint.
+fn gn_step_pixels(points, scale: u64) -> u64:
+	let bits=f64_to_bits(f64_from_bits(points)*f64_from_bits(scale))
+	let e=as_u32(bits>>52)&2047
+	if e<1022: return 0
+	if e>=1055: return 4294967295
+	let twice=((bits&0xfffffffffffff)|0x10000000000000)>>as_u64(1074-e)
+	let n=(twice+1)>>1
+	if n>4294967295: return 4294967295
+	return n
+
+fn gn_step_pad(index, kind, name, value: Slice[u8], count: u32, edit state: Slice[u64]) -> u32:
+	if base_integer(s: index, is_signed: false, edit dst: state.tail_mut(1))!=0 or state[1]>4294967295: return 14
+	if count==4 and gn_step_word(s: kind, name: b"left"): return 9
+	if count==5 and gn_step_word(s: kind, name: b"joined"):
+		if base_integer(s: name, is_signed: false, edit dst: state.tail_mut(2))!=0 or state[2]>255: return 14
+		return 8
+	if count!=6: return 14
+	let control=gi_parse_control(name)
+	if gn_step_word(s: kind, name: b"button"):
+		if control<GI_BUTTON or control>=GI_POINTER: return 14
+		if not gn_step_down(s: value, edit dst: state.tail_mut(3)): return 14
+		state[2]=as_u64(control-GI_BUTTON)
+		return 10
+	if not gn_step_word(s: kind, name: b"axis"): return 14
+	if control<GI_AXIS or control>=GI_WHEEL: return 14
+	if base_float(s: value, single: true, edit dst: state.tail_mut(3))!=0: return 14
+	if (state[3]&0x7f800000)==0x7f800000: return 14
+	state[2]=as_u64(control-GI_AXIS)
+	return 11
+
+fn gn_step_data(s: Slice[u8], edit data: Slice[u8]) -> u32:
+	if s.len%2!=0: return 14
+	if data.len<s.len/2: return 16
+	if base_unhex(s:, edit dst: data)<0: return 14
+	return 13
+
+fn gn_step(kind, a, b, c, d: Slice[u8], count, pos: u32, edit state: Slice[u64], edit data: Slice[u8]) -> u32:
+	if count==3:
+		if gn_step_word(s: kind, name: b"draw"):
+			if not gn_step_number(s: a, signed: false, edit dst: state.tail_mut(1)): return 14
+			state[1]=as_u64(f32_to_bits(f64_to_f32(f64_from_bits(state[1]))))
+			return 12
+		if gn_step_word(s: kind, name: b"args"):
+			state[1]=as_u64(a.len/2)
+			return gn_step_data(s: a, edit data:)
+		if gn_step_word(s: kind, name: b"lock"):
+			if not gn_step_word(s: a, name: b"lost"):
+				if not gn_step_word(s: a, name: b"granted"): return 14
+				state[1]=1
+			return 2
+		if gn_step_word(s: kind, name: b"focus"):
+			if not gn_step_word(s: a, name: b"lost"):
+				if not gn_step_word(s: a, name: b"gained"): return 14
+				state[1]=1
+			return 7
+	if gn_step_word(s: kind, name: b"pad"):
+		return gn_step_pad(index: a, kind: b, name: c, value: d, count:, edit state:)
+	if count==4:
+		if gn_step_word(s: kind, name: b"key"):
+			if not gn_step_down(s: b, edit dst: state.tail_mut(3)): return 14
+			state[1]=as_u64(pos)
+			state[2]=as_u64(a.len)
+			return 1
+		if gn_step_word(s: kind, name: b"button"):
+			let control=gi_parse_control(a)
+			if control<GI_POINTER or control>=GI_AXIS: return 14
+			if not gn_step_down(s: b, edit dst: state.tail_mut(2)): return 14
+			state[1]=as_u64(control-GI_POINTER)
+			return 5
+		if gn_step_word(s: kind, name: b"size"):
+			let split=base_find(s: a, needle: b"x", start: 0)
+			if split<0: return 14
+			if not gn_step_number(s: a.take(as_u32(split)), signed: false, edit dst: state.tail_mut(1)): return 14
+			if not gn_step_number(s: a.tail(as_u32(split)+1), signed: false, edit dst: state.tail_mut(2)): return 14
+			if not gn_step_number(s: b, signed: false, edit dst: state.tail_mut(3)): return 14
+			state[1]=gn_step_pixels(points: state[1], scale: state[3])
+			state[2]=gn_step_pixels(points: state[2], scale: state[3])
+			return 17
+	if count!=4 and count!=5: return 14
+	if not gn_step_number(s: a, signed: true, edit dst: state.tail_mut(1)): return 14
+	if not gn_step_number(s: b, signed: true, edit dst: state.tail_mut(2)): return 14
+	if count==4:
+		if gn_step_word(s: kind, name: b"motion"): return 3
+		if gn_step_word(s: kind, name: b"wheel"): return 4
+		return 14
+	if not gn_step_word(s: kind, name: b"pointer"): return 14
+	if gn_step_word(s: c, name: b"down"): return 6
+	state[3]=1
+	if gn_step_word(s: c, name: b"move"): return 6
+	state[3]=2
+	if gn_step_word(s: c, name: b"up"): return 6
+	state[3]=3
+	if gn_step_word(s: c, name: b"cancel"): return 6
+	return 14
+
+@export_abi
+pub fn gn_script(line: Slice[u8], edit state: Slice[u64], edit data: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<4: return 16
+	var starts: FixedArray[u32, 6]=fixed_new()
+	var widths: FixedArray[u32, 6]=fixed_new()
+	var count: u32=0
+	var pos: u32=0
+	var gap=true
+	while pos<line.len:
+		if line[pos]==35: break
+		let value=base_scalar(s: line, at: pos)
+		if as_u32(value)==0xffffffff: return 14
+		if base_whitespace(as_u32(value)):
+			gap=true
+		else:
+			if gap:
+				if count>=6: return 14
+				starts[count]=pos
+				count=count+1
+				gap=false
+			widths[count-1]=as_u32(value>>32)-starts[count-1]
+		pos=as_u32(value>>32)
+	if count==0: return 0
+	if count<3: return 14
+	var s: FixedArray[u64, 4]=fixed_new()
+	let tick=line.tail(starts[0]).take(widths[0])
+	if base_integer(s: tick, is_signed: false, edit dst: s.as_mut_slice())!=0: return 14
+	let tag=gn_step(kind: line.tail(starts[1]).take(widths[1]), a: line.tail(starts[2]).take(widths[2]), b: line.tail(starts[3]).take(widths[3]), c: line.tail(starts[4]).take(widths[4]), d: line.tail(starts[5]).take(widths[5]), count:, pos: starts[2], edit state: s.as_mut_slice(), edit data:)
+	if tag==14 or tag==16: return tag
+	if s[0]<state[0]: return 15
+	for i in 0..<4: state[i]=s[i]
+	return tag

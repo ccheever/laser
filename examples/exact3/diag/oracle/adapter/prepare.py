@@ -3,6 +3,10 @@ from pathlib import Path
 import re,sys,os
 d=Path(sys.argv[1])
 src=d/'diag/src'
+# The adapter decodes K's own builder output with transport depth unrestricted.
+# Direct JSON callers still use serde_json's standard depth bound.
+manifest=d/'diag/Cargo.toml'
+manifest.write_text(manifest.read_text().replace('serde_json = "1"', 'serde_json = { version = "1", features = ["unbounded_depth"] }'))
 def prefix(name,marker):
     return (src/name).read_text().split(marker)[0]
 def tests(name):
@@ -27,5 +31,32 @@ pub use revision::revision;
 pub fn render(d:&Diagnostic)->String{crate::string(3,&crate::encode(d),&[])}
 pub fn render_argv(a:&[String])->String{crate::string(2,&crate::encode(a),&[])}
 '''+tests('render.rs'))
-(d/'diag/build.rs').write_text(Path('oracle/adapter/build.rs').read_text())
+build = Path('oracle/adapter/build.rs').read_text().replace('fn main() {', 'fn adapter_build() {')
+(d/'diag/build.rs').write_text(build + '''
+fn main() {
+    adapter_build();
+    let actual = k::take_calls();
+    for op in [21, 24, 25, 26, 27, 28] {
+        assert_ne!(actual & (1u64 << op), 0, "K bypassed in diagnostic build operation {op}");
+    }
+}
+''')
 (src/'abi.rs').write_text(Path('oracle/adapter/abi.rs').read_text())
+(src/'bounds.rs').write_text(Path('oracle/bounds.rs').read_text())
+with (src/'lib.rs').open('a') as lib_out:
+    lib_out.write('''
+#[cfg(test)]
+mod audit {
+    use crate as api;
+    include!("probe.rs");
+    #[test]
+    fn adapter_calls_k() {
+        crate::k::take_calls();
+        let answers = exercise(|expected, name| {
+            assert_eq!(crate::k::take_calls(), expected, "K bypassed in {name}");
+        });
+        assert_eq!(answers.as_bytes(), include_bytes!(env!("PROBE_ANSWERS")).as_slice());
+    }
+}
+''')
+(src/'probe.rs').write_text(Path('oracle/adapter/probe.rs').read_text())

@@ -1,1 +1,16 @@
-{"name":"clips-indexed","dir":"clips/indexed","libs":["exact-game-core","exact-game-clips","exact-game-asset","exact-game-math"],"dependent":"exact-game-clips","pin":"dc92ac9bdf9c69cb80b57c2959c232341494323a"}
+{
+  "name": "clips-indexed",
+  "dir": "clips/indexed",
+  "libs": [
+    "exact-game-core",
+    "exact-game-clips",
+    "exact-game-asset",
+    "exact-game-math"
+  ],
+  "dependent": "exact-game-clips",
+  "dependent_dir": "clips",
+  "entries": [
+    "gci_pair",
+    "gci_sample"
+  ]
+}

@@ -1,0 +1,192 @@
+// Each constraint is [i,j,nx,ny,nz]. The scratch layout is p impulses,
+// p trial multipliers, then up to p rows [index,norm,shift,previous...,axis...].
+pub fn pc_projection_words(n, p: u32) -> u32:
+	let stride=as_u64(p)+%3*%as_u64(n)+%5
+	if p>0 and stride>4294967295/as_u64(p): return 0xffffffff
+	return as_u32(stride*%as_u64(p))
+
+fn pc_get3(x: Slice[u64], at: u32) -> PcPoint:
+	return PcPoint(x: f64_from_bits(x[at]), y: f64_from_bits(x[at+%1]), z: f64_from_bits(x[at+%2]))
+
+fn pc_set3(edit x: Slice[u64], at: u32, v: PcPoint) -> u32:
+	x[at]=f64_to_bits(v.x)
+	x[at+%1]=f64_to_bits(v.y)
+	x[at+%2]=f64_to_bits(v.z)
+	return at+%3
+
+fn pc_bind(index, used: u32, src, planes, inv: Slice[u64], edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let p=planes.len/5
+	let n=inv.len
+	let stride=3+%p+%3*%n
+	let row=p*%2+%used*%stride
+	let first=row+%3+%p
+	let a=as_u32(planes[index*%5])
+	let b=as_u32(planes[index*%5+%1])
+	let normal=pc_get3(x: planes, at: index*%5+%2)
+	s[row]=as_u64(index)
+	for i in 0..<n:
+		var axis=pc_point_zero()
+		if i==a: axis=normal
+		if i==b: axis=pc_point_neg(normal)
+		let end=pc_set3(edit x: s, at: first+%3*%i, v: axis)
+	for j in 0..<used: s[row+%3+%j]=0
+	// Modified Gram-Schmidt with a second pass for near-parallel normals.
+	for pass in 0..<2:
+		for j in 0..<used:
+			let prior=p*%2+%stride*%j+%3+%p
+			var scale: f64=-0.0
+			for i in 0..<n:
+				let v=pc_get3(x: s, at: first+%3*%i)
+				let q=pc_get3(x: s, at: prior+%3*%i)
+				scale+=pc_point_dot(a: v, b: q)*f64_from_bits(inv[i])
+			s[row+%3+%j]=f64_to_bits(f64_from_bits(s[row+%3+%j])+scale)
+			for i in 0..<n:
+				let v=pc_get3(x: s, at: first+%3*%i)
+				let q=pc_get3(x: s, at: prior+%3*%i)
+				let next=pc_point_sub(a: v, b: pc_point_mul(a: q, k: scale))
+				let end=pc_set3(edit x: s, at: first+%3*%i, v: next)
+	var squared: f64=-0.0
+	for i in 0..<n:
+		squared+=pc_point_length_squared(pc_get3(x: s, at: first+%3*%i))*f64_from_bits(inv[i])
+	let norm=f64_sqrt(squared)
+	if norm<=0.000000000000007105427357601002*f64_sqrt((f64_from_bits(inv[a])+f64_from_bits(inv[b]))*pc_point_length_squared(normal)): return false
+	for i in 0..<n:
+		let v=pc_get3(x: s, at: first+%3*%i)
+		let end=pc_set3(edit x: s, at: first+%3*%i, v: pc_point_div(a: v, k: norm))
+	let delta=pc_point_sub(a: pc_get3(x: src, at: 3*%a), b: pc_get3(x: src, at: 3*%b))
+	var projection: f64=-0.0
+	for j in 0..<used:
+		projection+=f64_from_bits(s[row+%3+%j])*f64_from_bits(s[p*%2+%j*%stride+%2])
+	s[row+%1]=f64_to_bits(norm)
+	s[row+%2]=f64_to_bits((pc_point_dot(a: delta, b: normal)-projection)/norm)
+	return true
+
+fn pc_enter(used, stride: u32, planes, best, s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let p=planes.len/5
+	for i in 0..<p:
+		let x=pc_get3(x: best, at: as_u32(planes[5*%i])*%3)
+		let y=pc_get3(x: best, at: as_u32(planes[5*%i+%1])*%3)
+		let n=pc_get3(x: planes, at: 5*%i+%2)
+		let tx=pc_abs64(n.x)*(pc_abs64(x.x)+pc_abs64(y.x))
+		let ty=pc_abs64(n.y)*(pc_abs64(x.y)+pc_abs64(y.y))
+		let tz=pc_abs64(n.z)*(pc_abs64(x.z)+pc_abs64(y.z))
+		let tolerance=0.000000000000014210854715202004*(1.0+(tx+ty+tz))
+		if pc_point_dot(a: pc_point_sub(a: x, b: y), b: n)>tolerance:
+			var active=false
+			for j in 0..<used:
+				if as_u32(s[2*%p+%j*%stride])==i: active=true
+			if not active: return i
+	return p
+
+// A dependent incoming row transfers its impulse. An independent one
+// solves the trial system. Both can release a plane at the first zero.
+fn pc_pivot(enter, used, p, stride: u32, dependent: bool, edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let base=2*%p
+	for j in 0..<used:
+		var src=base+%j*%stride+%2
+		if dependent: src=base+%used*%stride+%3+%j
+		s[p+%j]=s[src]
+	for i in 0..<used:
+		let j=used-%1-%i
+		let row=base+%j*%stride
+		let mult=f64_from_bits(s[p+%j])/f64_from_bits(s[row+%1])
+		s[p+%j]=f64_to_bits(mult)
+		for k in 0..<j:
+			s[p+%k]=f64_to_bits(f64_from_bits(s[p+%k])-f64_from_bits(s[row+%3+%k])*mult)
+	var leave=p
+	var fraction: f64=0.0
+	for i in 0..<used:
+		let old=f64_from_bits(s[as_u32(s[base+%i*%stride])])
+		let c=f64_from_bits(s[p+%i])
+		if (dependent and c>0.0) or (not dependent and c<0.0):
+			var d=c
+			if not dependent: d=old-c
+			let ratio=old/d
+			if leave==p or ratio<fraction:
+				leave=i
+				fraction=ratio
+	if leave==p: return p
+	for i in 0..<used:
+		let index=as_u32(s[base+%i*%stride])
+		let old=f64_from_bits(s[index])
+		let c=f64_from_bits(s[p+%i])
+		var next=old+fraction*(c-old)
+		if dependent: next=old-fraction*c
+		if next<0.0: next=0.0
+		s[index]=f64_to_bits(next)
+	if dependent: s[enter]=f64_to_bits(f64_from_bits(s[enter])+fraction)
+	let leaving=as_u32(s[base+%leave*%stride])
+	s[leaving]=0
+	return leave
+
+// Returns 0 for a projection, 1 for no solution and 2 for invalid storage.
+// Only the successful result publishes best.
+pub fn pc_project(src, planes, inv: Slice[u64], edit s: Slice[u64], edit best: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=inv.len
+	let p=planes.len/5
+	if src.len/3!=n or src.len%3!=0 or planes.len%5!=0 or best.len<src.len: return 2
+	let needed=pc_projection_words(n:, p:)
+	if needed==0xffffffff or s.len<needed: return 2
+	let stride=3+%p+%3*%n
+	for i in 0..<p:
+		if planes[5*%i]>=as_u64(n) or planes[5*%i+%1]>=as_u64(n): return 2
+		s[i]=0
+	for i in 0..<src.len: best[i]=src[i]
+	var remaining=pc_projection_rounds(p)
+	var used: u32=0
+	while pc_projection_pending(remaining):
+		remaining=remaining-%1
+		let enter=pc_enter(used:, stride:, planes:, best:, s:)
+		if enter==p: return 0
+		var dependent=true
+		var done=false
+		while not done:
+			if dependent:
+				if pc_bind(index: enter, used:, src:, planes:, inv:, edit s:):
+					used=used+%1
+					dependent=false
+			let k=pc_pivot(enter:, used:, p:, stride:, dependent:, edit s:)
+			if k==p:
+				if dependent: return 1
+				done=true
+			else:
+				used=used-%1
+				for j in k..<used:
+					let next=as_u32(s[2*%p+%(j+%1)*%stride])
+					if not pc_bind(index: next, used: j, src:, planes:, inv:, edit s:): return 1
+		for i in 0..<src.len: best[i]=src[i]
+		let count=used
+		for j in 0..<count:
+			let row=2*%p+%j*%stride
+			let index=as_u32(s[row])
+			s[index]=s[p+%j]
+			let shift=f64_from_bits(s[row+%2])
+			for i in 0..<n:
+				let axis=pc_get3(x: s, at: row+%3+%p+%3*%i)
+				let v=pc_get3(x: best, at: 3*%i)
+				let delta=pc_point_mul(a: axis, k: shift*f64_from_bits(inv[i]))
+				let end=pc_set3(edit x: best, at: 3*%i, v: pc_point_sub(a: v, b: delta))
+	return 1
+
+pub fn pc_clamp_eligible(prescribed, carried: bool) -> bool:
+	return not prescribed and not carried
+
+pub fn pc_clamp_inverse(dynamic, clamped: bool, inverse: f32) -> f32:
+	if dynamic and not clamped: return inverse
+	return 0.0
+
+pub fn pc_clamp_speed(carried, clamped: bool) -> u32:
+	if carried: return 1
+	if clamped: return 2
+	return 0
+
+fn pc_projection_rounds(p: u32) -> u64:
+	if p<64: return as_u64(1)<<p
+	return ~as_u64(0)
+
+fn pc_projection_pending(remaining: u64) -> bool:
+	return remaining>0

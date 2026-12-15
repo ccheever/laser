@@ -36,7 +36,7 @@ fn gd_row(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[Gd
 		if not dots:
 			let name=s.tail(at).take(p-at)
 			if not gd_valid_name(name): return 0
-			let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"")
+			let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"", key_limit: 2147483647)
 			if id==0: return 0
 			if id>bounds.len:
 				if not bounds.push(GdBounds(offset: at, length: p-at, top: row, bottom: row+1, left: col, right: col+1, count: 1)): return 0
@@ -49,6 +49,11 @@ fn gd_row(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[Gd
 				bounds[id-1]=b
 		col+=1
 	return col
+
+fn gd_valid_bounds(b: GdBounds) -> bool:
+	let area=as_u64(b.bottom-b.top)*as_u64(b.right-b.left)
+	if b.count!=area or b.bottom>=2147483647 or b.right>=2147483647: return false
+	return true
 
 // A name covers a rectangle exactly when the bounding box contains
 // as many cells as its occurrence count. No per-name rescans of the grid.
@@ -71,17 +76,16 @@ fn gd_areas(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[
 	if at!=s.len: return 0
 	for i in 0..<bounds.len:
 		let b=bounds.at(i)
-		let area=as_u64(b.bottom-b.top)*as_u64(b.right-b.left)
-		if b.count!=area or b.bottom>=2147483647 or b.right>=2147483647: return 0
+		if not gd_valid_bounds(b): return 0
 		let name=s.tail(b.offset).take(b.length)
 		var first=b.top
 		var last=b.bottom
 		if columns:
 			first=b.left
 			last=b.right
-		let a=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-start")
+		let a=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-start", key_limit: 2147483647)
 		if not gd_insert(edit entries:, edit lines:, id: a, line: as_i32(first+1)): return 0
-		let z=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-end")
+		let z=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-end", key_limit: 2147483647)
 		if not gd_insert(edit entries:, edit lines:, id: z, line: as_i32(last+1)): return 0
 	if columns: return width
 	return lengths.len

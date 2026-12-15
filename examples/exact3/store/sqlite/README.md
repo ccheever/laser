@@ -1,58 +1,84 @@
 # Native SQLite store
 
-The Rust crate rejects wasm32. These are native interfaces. The table
-describes the implemented split. See coverage.csv for implemented paths.
+The Rust crate rejects wasm32. The K library targets native64. Coverage
+distinguishes the complete marker scanner from the partial native module.
 
 | Rust interface | K counterpart | State and release |
 |---|---|---|
-| lib.rs reexports SqliteDirectory, Sqlite, native target guard | native build only | host module and ABI |
-| SqliteDirectory, StoreDirectory::Handle = Sqlite | host handle plus sq_kind and sq_header | host owns Connection, directory path and lease descriptor, K selects policy |
-| SqliteDirectory::open_exclusive, open_shared, StoreDirectory::open | host open plus sq_wal_limit and sq_payload | host obtains the lease before opening, releases it after database close |
-| open_next_reserved_when, StoreDirectory::open_next, open_next_when | sq_epoch, sq_advance | K checks advancement and overflow. Host invokes admission under lease. |
-| StoreDirectory::close, destroy | sq_kind, sq_format, sq_staged | host closes, unlocks, unlinks and syncs |
+| lib.rs reexports SqliteDirectory, Sqlite, target guard | none | Rust module and build guard |
+| SqliteDirectory, StoreDirectory::Handle = Sqlite | sq_open, sq_connect, sq_lease | K tracks mode, epoch and release obligations. Host holds Connection, directory path and lease descriptor. |
+| SqliteDirectory::open_exclusive, open_shared, StoreDirectory::open | sq_open, sq_create, sq_header, sq_payload, sq_wal_limit | K chooses probes, fallback, staging, publication and sync. Host performs file and SQLite calls. |
+| open_next_reserved_when, StoreDirectory::open_next, open_next_when | sq_open, sq_epoch, sq_advance, sq_transaction | K orders admission, checks the epoch fence and decides whether to advance. Rust invokes the supplied callback under lease. |
+| StoreDirectory::close, destroy | sq_close, sq_destroy, sq_kind, sq_format, sq_staged | K orders close, unlock, sidecar removal and sync and selects errors. Host releases resources. |
 | Sqlite, Store::opened_durable | sa_opened_durable | Rust trait default remains false |
-| Store::get, get_many, range, SqliteRead::read, read_many, visit | sq_key, sq_range, sq_limit | K validates inputs. Host owns SQL cursors, snapshots, nested visitor and result loans. |
-| Store::commit | sq_admit, sq_write, sq_cell, sq_read_epoch, sq_write_epoch | K checks WAL credit, chooses cell transitions and stamps strict writes. Host owns transaction, failure text and rollback. |
+| Store::get, get_many, range, SqliteRead::read, read_many, visit | sq_key, sq_range, sq_limit, sq_bounds, sq_gather, sq_visit, sq_sql | K validates, requests snapshots and chooses cursor actions. Host steps statements and lends transient rows to the caller. |
+| Store::commit | sq_transaction, sq_credit, sq_budget, sq_write, sq_cell, sq_read_epoch, sq_write_epoch | K controls durability, credit, writes, sticky failure, rollback and commit. Host retains the transaction and error payload. |
 | Store::maintain, space | sq_checkpoint, sq_space | K selects checkpoint and counts bytes. Host supplies metadata and executes PRAGMA. |
 | native::kind::before_sqlite (private) | sq_kind | K directs ordered directory probes and validates bytes. Host supplies filesystem completions and drops descriptors. |
 
-Run ./check.sh in the lane. Use ./check.sh bench for paired release samples
-of record placement on the same key and value lengths. Compare output before timing.
+## Reproduction
 
-## Reproduction and limits
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
+Run `./check.sh build` for the verified K library without Rust sources.
+For `./check.sh` and `./check.sh bench`, also set RUST_TREE to the
+pinned Exact3 workspace. Export K_PIN and EXACT3_PIN for the run. Use absolute environment values. The checks
+build a reference workspace, a separate integrated workspace and the
+generated bindings under CARGO_TARGET_DIR. Cargo runs offline and locked.
 
-Source the lane environment and run `./check.sh` here. Scratch holds
-two copies of the reference. The first builds the vectors against the
-unchanged crate. The second replaces kind.rs and the production
-paths listed in oracle/adapter/native.py. Generated bindings are a
-scratch Cargo package. The check runs the native test suites in debug
-and release, the ignored cases including the serial schema matrix,
-the driver and file-host checks. Allow several minutes for the matrix.
-`./check.sh bench` prints and saves nine raw pairs.
+The full check runs debug and release suites, the ignored cases including
+the serial schema matrix, the driver and file-host checks. Allow several
+minutes for the matrix. The benchmark compares placement on the same
+key and value lengths and writes nine raw pairs to `$CARGO_TARGET_DIR/store-sqlite/baseline.csv`.
 
-K owns the marker search, including which paths to examine, when to
-read a later slot and whether to accept the first evidence. Start
-sq_kind with six zero words. Each call consumes one completion.
+## Ownership
+
+Start sq_kind with six zero words. Each call consumes one completion.
 A terminal decision releases both directory iterators and any open
 file. Only Rust holds file descriptors and raw paths.
 
-K also owns header and journal recognition, page payload limits, SQL
-error classification, strict stamp encoding, WAL thresholds, range
-eligibility, space arithmetic and per-entry write transitions. The
-adapter executes one database operation for each write request. SQLite
-owns row storage, transaction durability and cursor snapshots. Rust
-still opens and closes connections, orders admission and publication,
-holds locks, owns the statement cache, invokes callbacks, retains
-failure text, rolls back transactions and releases handles. The native
-module is partial. No WebAssembly database build is possible at this pin.
+The 16 words passed to sq_open hold admission decisions and the pending
+release across calls. sq_destroy uses indices into sidecar names. The
+transaction driver asks for one effect at a time, including the rollback
+path. sq_sql supplies 28 statement texts at runtime. The adapter caches
+their bytes and owns the rusqlite bindings, cursor lifetimes, second step
+of DELETE RETURNING, live column loans, VFS and platform calls. SQLite
+owns the query engine and persistent storage. These foreign objects
+remain substantial enough to keep native.rs partial.
 
-Oracle and benchmark Rust total 405 lines. The filesystem adapter is
-104 lines of Rust. The 138-line Python overlay includes the SQL adapter
-fragments. Generated bindings, test orchestration and vendor files
-are excluded from the implementation counts.
+The integration replaces both production modules and keeps the original
+in-file test tail and test tree. The Rust oracle and benchmark total 661
+lines. Rust adapters total 1,556 lines, including 104 for the scanner
+and 32 for the extra SQLite file-host schedules. Generated bindings,
+orchestration and vendor files are excluded. Other backends and the raw
+SQL controls of the schema suite remain Rust.
 
-Another 32 lines in oracle/adapter/schedules.rs expose the SQLite
-backend to the unchanged shared file-host schedule as an additional
-replay. Test inputs that also involve native or numbered files retain
-those Rust controls. The schema tests run the adapted production store
-and preserve their original independent raw-SQL controls.
+
+## Independent mutation check
+
+Run `./check.sh mutate` with the build environment to compare the
+joined K against the committed vectors. This uses a Lean-checked native
+ABI, compiles the test entry points and checks every returned status
+and boolean. An unchanged copy must pass first. To repeat the seeded
+sample from the crate directory, run
+
+```sh
+for file in *.lsrk
+do
+    kmutate "$file" --root . --max 40 --seed 1 --run './check.sh mutate'
+done
+```
+
+The main `./check.sh` compares freshly generated Rust vectors with
+`oracle/vectors.txt`, runs the three K test arms and checks the explicit
+mutations. It writes the vector copy and `evidence.json` under
+`$CARGO_TARGET_DIR/store-sqlite/`. The checked-in files capture one
+completed run. The scripts leave the checkout unchanged.
+
+The release example generated by `oracle/generated.py` compares one
+million seeded inputs per entry listed in the evidence. On a difference
+it prints the seed, case and input. After the ordinary suites,
+`oracle/skip.py` instruments a temporary copy of the Rust bindings.
+Each direct adapter entry needs a caller in the actual tests or fixtures.
+The runner bypasses one call at a time and requires its caller to fail
+with the injected contract error. The original bindings are restored
+after the probe.

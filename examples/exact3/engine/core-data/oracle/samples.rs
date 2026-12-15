@@ -3,11 +3,11 @@ use exact_plan::{builder::PlanBuilder, Plan, TypeKind};
 
 fn shape(fields: &[(&str, TypeKind)]) -> (Plan, TypesId, String) {
     let mut b = PlanBuilder::new(0, 0);
-    let mut wire = (fields.len() as u32).to_le_bytes().to_vec();
+    let mut wire = (u32::try_from(fields.len()).unwrap()).to_le_bytes().to_vec();
     let mut types = vec![];
     for &(name, kind) in fields {
         wire.push(kind as u8);
-        wire.extend((name.len() as u32).to_le_bytes());
+        wire.extend((u32::try_from(name.len()).unwrap()).to_le_bytes());
         wire.extend(name.as_bytes());
         wire.extend(0u32.to_le_bytes());
         types.push((name, b.primitive(kind)));
@@ -88,5 +88,35 @@ fn samples() {
     .enumerate()
     {
         println!("pub fn test_cd_host_{i}() -> bool:\n\treturn cd_host_is_host_resource(b\"{source}\")=={}",host::is_host_resource(source));
+    }
+}
+
+fn folds(){
+    use exact_core::layout_seam::SegmentRect;
+    let (_,_,shape)=shape(&[("height",TypeKind::Number),("x",TypeKind::Number)]);
+    for (i,max) in [1u32,2,3].into_iter().enumerate() {
+        let mut b=PlanBuilder::new(0,0);
+        let n=b.primitive(TypeKind::Number);
+        let item=b.record("Rect",&[("height",n),("x",n)]);
+        let list=b.list_with_maximum(item,std::num::NonZeroU32::new(max));
+        let ty=b.record("Fold",&[("segments",list)]);
+        let mut sample=vp::Sample::from_points([420.,640.]);
+        sample.fold.segment_count=2;
+        sample.fold.cols=2;
+        sample.fold.segments[0]=SegmentRect::new(0.,0.,210.,640.);
+        sample.fold.segments[1]=SegmentRect::new(210.,0.,210.,640.);
+        let mut wire=1u32.to_le_bytes().to_vec();
+        wire.push(TypeKind::List as u8);
+        wire.extend(8u32.to_le_bytes());
+        wire.extend(b"segments");
+        wire.extend(0u32.to_le_bytes());
+        let init=format!("\tvar v: FixedArray[u32, 34]=fixed_new()\n\tvar meta: FixedArray[u32, 4]=fixed_new()\n\tmeta[0]={max}\n\tmeta[1]=6\n\tmeta[3]=29\n\tv[9]=2\n\tv[12]=2\n\tv[16]={}\n\tv[17]={}\n\tv[20]={}\n",640f32.to_bits(),210f32.to_bits(),640f32.to_bits());
+        answer(&format!("fold_{i}"),&init,&format!("cd_viewport_project(v: v.as_slice(), meta: meta.as_slice(), schema: {}, shape: {shape}, ios: false, edit dst: dst.as_mut_slice())",kbytes(&wire)),vp::project(b.plan(),ty,&sample));
+    }
+    for (i,width) in [320f32,321.].into_iter().enumerate(){
+        let mut a=vp::Sample::from_points([320.,480.]);
+        let b=vp::Sample::from_points([width,480.]);
+        let change=a.resize(b,30.).is_some();
+        println!("pub fn test_cd_resize_{i}() -> bool:\n\tvar a: FixedArray[u32, 34]=fixed_new()\n\tvar b: FixedArray[u32, 34]=fixed_new()\n\tvar old: FixedArray[u32, 34]=fixed_new()\n\tif not cd_viewport_from_points(width: {}, height: {}, edit dst: a.as_mut_slice()): return false\n\tif not cd_viewport_from_points(width: {}, height: {}, edit dst: b.as_mut_slice()): return false\n\tif cd_viewport_resize(edit current: a.as_mut_slice(), next: b.as_slice(), host: {}, edit old: old.as_mut_slice())!={change}: return false\n\treturn a[0]=={}",320f32.to_bits(),480f32.to_bits(),width.to_bits(),480f32.to_bits(),30f32.to_bits(),a.points[0].to_bits());
     }
 }

@@ -1,0 +1,371 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "eef3dee0cb684602c242f54d1f66a2036f690274d570a0a8f4ac9dd7d35c062a",
+  "commands": [
+    {
+      "command": "$LASER verify unit.lsrk --lean --json --target=native64",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify unit.lsrk --lean --json --target=wasm32",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked --release -p exact-game-render-core",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes",
+      "exit": 0
+    },
+    {
+      "command": "./reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test tests.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "verified_fns": 14,
+        "lean_total_sites": 34,
+        "lean_approved_sites": 23,
+        "residual_sites": 11
+      },
+      "wasm32": {
+        "verified_fns": 14,
+        "lean_total_sites": 34,
+        "lean_approved_sites": 23,
+        "residual_sites": 11
+      }
+    },
+    "2": {
+      "cases": {
+        "seat": 256,
+        "subscription": 256,
+        "page": 96
+      },
+      "native_arms": 3,
+      "tests": 7,
+      "wasm": 7,
+      "refused": [
+        "format",
+        "made",
+        "sample",
+        "name",
+        "pipeline",
+        "payload",
+        "shared",
+        "extra",
+        "inline",
+        "remove",
+        "order",
+        "notify",
+        "breaks",
+        "unwind",
+        "serial",
+        "replay",
+        "advance",
+        "marked",
+        "slot",
+        "dense",
+        "trailing",
+        "cross",
+        "range",
+        "whole",
+        "epoch"
+      ]
+    },
+    "3": {
+      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "marked2": [
+          "seeded_span_walk_is_refused",
+          "ten_pose_marks_visit_ten_renderer_rows"
+        ],
+        "pose_filter": [
+          "reused_instance_slots_keep_only_their_current_subscriptions",
+          "seeded_probe_of_every_mover_is_refused",
+          "unrelated_movers_cost_zero_probes_and_visits"
+        ],
+        "pose_remove_order": [
+          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move",
+          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
+        ],
+        "notification_cost": [
+          "seeded_owner_subscription_is_refused",
+          "seeded_unchanged_order_lookup_is_refused",
+          "key_ordered_movers_receive_no_notifications",
+          "x_only_moves_do_no_record_lookup_or_order_upload",
+          "y_moves_reorder_only_subscribed_records"
+        ],
+        "restarts": [
+          "a_view_read_after_the_world_keeps_its_restore_tick",
+          "a_view_receives_its_worlds_restore_tick",
+          "seeded_frontier_tick_is_refused",
+          "seeded_load_reported_as_a_restore_is_refused",
+          "three_restores_report_the_least_then_load_reports_another_history"
+        ],
+        "lifetime_and_unwind": [
+          "refused_read_view_preserves_seat_for_forget_and_resync",
+          "refused_read_world_preserves_known_looks_across_restore",
+          "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
+        ],
+        "render_lens": [
+          "a_break_adds_only_its_pose_when_another_pose_changed",
+          "one_unmarked_break_visits_one_row_at_two_sizes",
+          "restored_overlays_settle_in_every_view_and_new_simulation",
+          "rebuilding_after_removal_uploads_only_live_records_and_order",
+          "same_tick_break_settles_the_previous_move",
+          "seeded_missing_restored_overlay_is_refused",
+          "seeded_second_break_traversal_is_refused",
+          "seeded_whole_world_break_work_is_refused",
+          "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
+        ],
+        "told_pose": [
+          "first_subscribed_record_reads_its_pose",
+          "equal_break_does_no_ordinary_sync_or_order_work",
+          "repeated_first_pose_reaches_each_subscriber",
+          "seeded_equal_break_notifies_every_subscriber_is_refused",
+          "seeded_equal_break_orders_unmoved_subscribers_is_refused",
+          "seeded_missing_break_is_refused",
+          "seeded_producer_wide_notification_is_refused",
+          "seeded_uninitialized_pose_cache_is_refused",
+          "unchanged_teleport_reaches_only_the_subscribed_owner",
+          "only_the_record_that_asks_is_told"
+        ]
+      },
+      "command": "./check.sh at render-core root"
+    }
+  }
+}

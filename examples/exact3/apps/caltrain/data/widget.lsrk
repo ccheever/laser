@@ -1,14 +1,30 @@
+fn ct_today(now: f64) -> f64:
+	let quotient=now/CT_DAY
+	var days=f64_from_bits(base_trunc(f64_to_bits(quotient)))
+	if ct_rem(x: now, unit_size: CT_DAY)<0.0: days=days-1.0
+	return days*CT_DAY
+
+fn ct_pair(edit b: Slice[u8], edit w: CtWriter, codes: Slice[u32], start: u32, s: CtStation, today,date: f64) -> u32:
+	facets no_gc, fuel
+	let n=codes.len
+	var j=start
+	while j<n:
+		if ct_time(code: codes[j], offset: s.offset, today:)>=date: break
+		j+=1
+	for k in j..<j+2:
+		if k>=n: break
+		let _=ct_train(edit b:, edit w:, s:, code: codes[k], today:)
+	return j
+
 fn ct_timeline(edit b: Slice[u8], edit w: CtWriter, now: f64) -> bool:
 	facets no_gc, fuel
-	let quotient=now/CT_DAY
-	var days=quotient-ct_rem(x: quotient, unit_size: 1.0)
-	if ct_rem(x: now, unit_size: CT_DAY)<0.0: days=days-1.0
-	let today=days*CT_DAY
+	let today=ct_today(now:)
 	let s=ct_station(i: 6)
 	var codes: FixedArray[u32, 192]=fixed_new()
 	let n=ct_departures(edit codes:, i: 6, direction: 2, now:, today:)
 	var date=now
 	var j: u32=0
+	var cursor: u32=0
 	let _=ct_tag(edit b:, edit w:, v: 4)
 	for row in 0..<20:
 		let _=ct_tag(edit b:, edit w:, v: 3)
@@ -16,18 +32,20 @@ fn ct_timeline(edit b: Slice[u8], edit w: CtWriter, now: f64) -> bool:
 		let _=ct_tag(edit b:, edit w:, v: 3)
 		let _=ct_str(edit b:, edit w:, s: b"Mountain View")
 		let _=ct_tag(edit b:, edit w:, v: 4)
-		while j<n:
-			if ct_time(code: codes[j], offset: s.offset, today:)>=date: break
-			j+=1
-		for k in j..<j+2:
-			if k>=n: break
-			let _=ct_train(edit b:, edit w:, s:, code: codes[k], today:)
+		j=ct_pair(edit b:,edit w:,codes: codes.as_slice().take(n),start: j,s:,today:,date:)
 		let _=ct_tag(edit b:, edit w:, v: 0)
 		let _=ct_tag(edit b:, edit w:, v: 0)
 		let _=ct_tag(edit b:, edit w:, v: 0)
-		if j>=n: break
-		let next=ct_time(code: codes[j], offset: s.offset, today:)+1.0
-		if next==date: break
-		date=next
+		// At large dates the rounding of at+1 can leave at unchanged.
+		// Deduplicate adjacent dates independently of the visible pair.
+		var changed=false
+		while cursor<n:
+			let next=ct_time(code: codes[cursor], offset: s.offset, today:)+1.0
+			cursor+=1
+			if next!=date:
+				date=next
+				changed=true
+				break
+		if not changed: break
 	let _=ct_tag(edit b:, edit w:, v: 0)
 	return true

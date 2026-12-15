@@ -1,0 +1,245 @@
+fn ab_wav_case(src: Slice[u8], rate, channels: u32, expected: Slice[u8]) -> bool:
+	var info: FixedArray[u32,4]=fixed_new()
+	var pcm: FixedArray[i32,16]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	let status=ab_wav_decode(src:, edit info: info.as_mut_slice(), edit pcm: pcm.as_mut_slice(), edit msg: msg.as_mut_slice())
+	if rate==0:
+		return status==1 and info[3]==expected.len and msg.as_slice().eq_at(0,expected)
+	if status!=0 or info[0]!=rate or info[1]!=channels or info[2]*2!=expected.len: return false
+	for i in 0..<info[2]:
+		var val=as_i32(expected.read_u16_le(i*2))
+		if val>=32768: val-=65536
+		if val!=pcm[i]: return false
+	return true
+
+fn ab_astc_case(kind, w, h: u32, src, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var ok=false
+	if kind==1: ok=ab_encode_void_extent(rgba: src, edit dst: dst.as_mut_slice())
+	if kind==2: ok=ab_encode_block_4x4(px: src, edit dst: dst.as_mut_slice())
+	if kind==3:
+		ok=ab_decode_block_4x4_reference(block: src, edit rgba: dst.as_mut_slice())
+		if not ok: return expected.len==0
+		if expected.len!=64: return false
+	if kind==4:
+		let size=ab_encode_image_4x4(rgba: src, width: w, height: h, edit dst: dst.as_mut_slice())
+		ok=size==as_u64(expected.len)
+	return ok and dst.as_slice().eq_at(0,expected)
+
+fn ab_zlib_case(src: Slice[u8], n: u64, success: bool, expected: Slice[u8]) -> bool:
+	var data: FixedArray[u8,583]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	let code=ab_zlib(src:, expect: n, unchecked: false, edit dst: data.as_mut_slice())
+	if success:
+		return code==0 and n==as_u64(expected.len) and data.as_slice().eq_at(0,expected)
+	let length=ab_zlib_text(code:, edit msg: text.as_mut_slice(), pos: 0)
+	return code!=0 and length==expected.len and text.as_slice().eq_at(0,expected)
+
+fn ab_png_case(src: Slice[u8], seed, w, h: u32, expected: Slice[u8], header: bool) -> bool:
+	var info: FixedArray[u32,5]=fixed_new()
+	var msg: FixedArray[u8,160]=fixed_new()
+	if header:
+		var short_size: FixedArray[u32,1]=fixed_new()
+		var short_msg: FixedArray[u8,159]=fixed_new()
+		if ab_size(src:, seed:, edit size:short_size.as_mut_slice(), edit msg:msg.as_mut_slice())!=4294967295: return false
+		if ab_size(src:, seed:, edit size:info.as_mut_slice(), edit msg:short_msg.as_mut_slice())!=4294967295: return false
+		let size=ab_size(src:, seed:, edit size: info.as_mut_slice(), edit msg: msg.as_mut_slice())
+		if size!=0: return h==0 and w==0 and size==expected.len and msg.as_slice().eq_at(0,expected)
+		return expected.len==0 and info[0]==w and info[1]==h
+	var idat: FixedArray[u8,2048]=fixed_new()
+	var raw: FixedArray[u8,1200]=fixed_new()
+	var rgba: FixedArray[u8,572]=fixed_new()
+	let code=ab_png_decode(src:, seed:, edit info: info.as_mut_slice(), edit idat: idat.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: rgba.as_mut_slice(), edit msg: msg.as_mut_slice())
+	if code!=0: return h==0 and w==0 and code==expected.len and msg.as_slice().eq_at(0,expected)
+	return info[0]==w and info[1]==h and info[4]==expected.len and rgba.as_slice().eq_at(0,expected)
+
+fn ab_words(values: Slice[u32], expected: Slice[u8]) -> bool:
+	if expected.len!=values.len*4: return false
+	for i in 0..<values.len:
+		if values[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn ab_facts_case(src, expected: Slice[u8]) -> bool:
+	var info: FixedArray[u32,8]=fixed_new()
+	var pcm: FixedArray[i32,16]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	let status=ab_wav_facts(src:, edit info: info.as_mut_slice(), edit pcm: pcm.as_mut_slice(), edit msg: msg.as_mut_slice())
+	return status==0 and ab_words(values: info.as_slice(), expected:)
+
+fn ab_near_case(word,names,offsets: Slice[u8], want: i64) -> bool:
+	var row: FixedArray[u32,32]=fixed_new()
+	var ends: FixedArray[u32,16]=fixed_new()
+	let n=offsets.len/4
+	for i in 0..<n:
+		ends[i]=offsets.read_u32_le(4*i)
+	return ab_nearest(word:, names:, offsets: ends.as_slice().take(n), edit row: row.as_mut_slice())==want
+
+fn ab_resolved_case(tags, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	let count=ab_resolved(tags:, edit dst: dst.as_mut_slice())
+	return count==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn ab_place_case(data, coords, counts: Slice[u8], share: bool) -> bool:
+	var items: FixedArray[u64,90]=fixed_new()
+	var places: FixedArray[u32,54]=fixed_new()
+	var used: FixedArray[u32,6]=fixed_new()
+	var order: FixedArray[u32,18]=fixed_new()
+	var work: FixedArray[u32,18]=fixed_new()
+	let n=data.len/8
+	for i in 0..<n:
+		items[i]=as_u64(data.read_u32_le(i*8))|(as_u64(data.read_u32_le(i*8+4))<<32)
+	let ok=ab_place(items: items.as_slice().take(n), layer: 5, share:, edit order: order.as_mut_slice(), edit work: work.as_mut_slice(), edit places: places.as_mut_slice(), edit used: used.as_mut_slice())
+	return ok and ab_words(values: places.as_slice().take(n/5*3), expected: coords) and ab_words(values: used.as_slice(), expected: counts)
+
+fn ab_document_case(src: Slice[u8], json: bool, code: u32, words, text, bytes: Slice[u8]) -> bool:
+	var t: FixedArray[u32, 420]=fixed_new()
+	var chars: FixedArray[u8, 256]=fixed_new()
+	var bin: FixedArray[u8, 32]=fixed_new()
+	var info: FixedArray[u32, 2]=fixed_new()
+	var status: u32=0
+	if json:
+		status=ab_json(s:src, edit t:t.as_mut_slice(), edit text:chars.as_mut_slice())
+	else:
+		status=ab_document(s:src, edit t:t.as_mut_slice(), edit text:chars.as_mut_slice(), edit bin:bin.as_mut_slice(), edit info:info.as_mut_slice())
+	if status!=code: return false
+	if status!=0: return true
+	if t[7]*4!=words.len or info[1]!=bytes.len: return false
+	for i in 0..<words.len/4:
+		if t[i]!=words.read_u32_le(i*4): return false
+	if not chars.as_slice().eq_at(0,text): return false
+	if info[0]!=0: return src.eq_at(info[0],bytes)
+	return bin.as_slice().eq_at(0,bytes)
+
+fn ab_config_case(src, words, strings: Slice[u8], manifest: bool) -> bool:
+	var t: FixedArray[u32,256]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,80]=fixed_new()
+	var errors: FixedArray[u32,60]=fixed_new()
+	var h: FixedArray[u32,19]=fixed_new()
+	let result=ab_settings(src:, manifest:, edit text:text.as_mut_slice(), edit t:t.as_mut_slice(), edit h:h.as_mut_slice(), edit rows:rows.as_mut_slice(), edit errors:errors.as_mut_slice())
+	if result>1 or words.read_u32_le(0)!=h[1]: return false
+	if result==1: return ab_config_errors(words:, strings:, manifest:, h:h.as_slice(), errors:errors.as_slice(), text:text.as_slice())
+	return ab_config_success(words:, strings:, manifest:, edit h:h.as_mut_slice(), edit rows:rows.as_mut_slice(), text:text.as_slice())
+
+fn ab_config_errors(words, strings: Slice[u8], manifest: bool, h, errors: Slice[u32], text: Slice[u8]) -> bool:
+	var p: u32=0
+	if h[1]==0 or words.len!=4+20*h[1]: return false
+	let failures=h[1]
+	for i in 0..<failures:
+		let k=i*6
+		let start=errors[k+2]
+		let word=text.tail(start).take(errors[k+3]-start)
+		let number=as_u64(errors[k+4])|(as_u64(errors[k+5])<<32)
+		var msg: FixedArray[u8,512]=fixed_new()
+		var fix: FixedArray[u8,256]=fixed_new()
+		var near: FixedArray[u8,12]=fixed_new()
+		var sizes: FixedArray[u32,3]=fixed_new()
+		let id=ab_setting_fault(code:errors[k+1], word:, number:, manifest:, edit message:msg.as_mut_slice(), edit fix:fix.as_mut_slice(), edit near:near.as_mut_slice(), edit sizes:sizes.as_mut_slice())
+		let offset=4+20*i
+		if words.read_u32_le(offset)!=errors[k] or words.read_u32_le(offset+4)!=id: return false
+		for j in 0..<3:
+			if sizes[j]!=words.read_u32_le(offset+8+4*j): return false
+		if not strings.eq_at(p,msg.as_slice().take(sizes[0])): return false
+		p+=sizes[0]
+		if not strings.eq_at(p,fix.as_slice().take(sizes[1])): return false
+		p+=sizes[1]
+		if not strings.eq_at(p,near.as_slice().take(sizes[2])): return false
+		p+=sizes[2]
+	return p==strings.len
+
+fn ab_config_success(words, strings: Slice[u8], manifest: bool, edit h: Slice[u32], edit rows: Slice[u32], text: Slice[u8]) -> bool:
+	var p: u32=0
+	if words.len!=80+32*h[0]: return false
+	if not manifest:
+		h[8]=0
+		for j in 0..<3:
+			var k: u32=12
+			if j>0: k=13+2*j
+			let size=h[k+1]-h[k]
+			if not strings.eq_at(p,text.tail(h[k]).take(size)): return false
+			p+=size
+			h[k]=0
+			h[k+1]=size
+	for i in 0..<19:
+		if h[i]!=words.read_u32_le(4+i*4): return false
+	return ab_config_rows(words:, strings:, edit rows:, text:, row_count:h[0], pos:p)
+
+fn ab_config_rows(words, strings: Slice[u8], edit rows: Slice[u32], text: Slice[u8], row_count, pos: u32) -> bool:
+	var p=pos
+	for i in 0..<row_count:
+		let k=i*8
+		let size=rows[k+1]-rows[k]
+		if not strings.eq_at(p,text.tail(rows[k]).take(size)): return false
+		p+=size
+		rows[k]=0
+		rows[k+1]=size
+		for j in 0..<8:
+			if rows[k+j]!=words.read_u32_le(80+i*32+j*4): return false
+	return p==strings.len
+
+fn ab_access_case(src, bin, expected: Slice[u8]) -> bool:
+	var t: FixedArray[u32,256]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	var d: FixedArray[u32,14]=fixed_new()
+	if ab_json(s:src, edit t:t.as_mut_slice(), edit text:text.as_mut_slice())!=0: return false
+	let code=ab_accessor(t:t.as_slice(), text:text.as_slice(), bin:, index:0, edit desc:d.as_mut_slice())
+	if code!=expected.read_u32_le(0): return false
+	if code!=0: return expected.len==4
+	for i in 0..<4:
+		if d[i]!=expected.read_u32_le(i*4+4): return false
+	var p: u32=20
+	var values: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		if i==d[0]: break
+		if ab_row_index(d:d.as_slice(), bin:, index:i)!=expected.read_u32_le(p): return false
+		p+=4
+		let checks=d[1]+2
+		for j in 0..<checks:
+			var k: u32=0
+			if j!=0: k=j-1
+			let status=ab_components(d:d.as_slice(), bin:, index:i, channel:k, vector:j==0, edit bits:values.as_mut_slice())
+			if status!=expected.read_u32_le(p): return false
+			p+=4
+			if status==0:
+				var count: u32=1
+				if j==0: count=4
+				for c in 0..<count:
+					if values[c]!=expected.read_u32_le(p): return false
+					p+=4
+	return p==expected.len
+
+fn ab_budget_case(src: Slice[u8], nodes, base, limit, used, family: u64, code: u32, location: Slice[u8]) -> bool:
+	var t: FixedArray[u32,256]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	var state: FixedArray[u64,7]=fixed_new()
+	var label: FixedArray[u8,96]=fixed_new()
+	state[0]=base
+	state[1]=limit
+	if ab_json(s:src, edit t:t.as_mut_slice(), edit text:text.as_mut_slice())!=0: return false
+	let result=ab_preflight(t:t.as_slice(), text:text.as_slice(), bin:b"", nodes:, edit state:state.as_mut_slice())
+	if result!=code or state[0]!=used or state[6]!=family: return false
+	if result==0: return true
+	let size=ab_budget_location(state:state.as_slice(), edit dst:label.as_mut_slice())
+	return size==location.len and label.as_slice().eq_at(0,location)
+
+fn ab_ktx_case(src: Slice[u8], srgb: bool, code,enc: u32, expected: Slice[u8]) -> bool:
+	var info: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,22528]=fixed_new()
+	let status=ab_ingest_ktx2(src:, srgb:, edit info:info.as_mut_slice(), edit dst:dst.as_mut_slice())
+	if status!=code: return false
+	if code!=0: return true
+	return info[0]==enc and info[1]==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn ab_transcode_case(src: Slice[u8], want: i64) -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	return ab_transcode_record_to_astc4x4(src:, edit dst:dst.as_mut_slice())==want
+
+fn ab_pack_case(px: Slice[u8], enc,w,h: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if not ab_compress_block(px:, enc:, w:, h:, edit dst:dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0,expected)
+
+fn ab_resample_case(src, expected: Slice[u8], w,h,size: u32, srgb: bool) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if not ab_resample(src:, width:w, height:h, size:, srgb:, edit dst:dst.as_mut_slice()): return false
+	return expected.len==size*size*4 and dst.as_slice().eq_at(0,expected)

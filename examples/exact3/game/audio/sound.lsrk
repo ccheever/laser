@@ -103,6 +103,7 @@ fn ga_heard_refusal(a: Slice[u64], p: u32) -> u32:
 pub fn ga_register(edit a: Slice[u64], edit data: Slice[u8], name: Slice[u8], params: Slice[u64], pcm: Slice[i32], op, used, size: u32, edit err: Slice[u64]) -> u32:
 	let ga_nil: f32=0.0
 	let ga_one: f32=1.0
+	if err.len<4 or params.len<GA_ROW or used>a.len or size>data.len or used%GA_ROW!=0: return 8
 	if not gd_utf8(name): return 472
 	let id=gd_fnv1a(name)
 	err[0]=id
@@ -130,6 +131,7 @@ pub fn ga_register(edit a: Slice[u64], edit data: Slice[u8], name: Slice[u8], pa
 		if why!=0:
 			err[1]=as_u64(why)
 			return 475
+		if params[1]==0 and params[5]!=as_u64(pcm.len): return 8
 	if at!=GD_NONE:
 		if op==0: return 476
 		return 477
@@ -252,12 +254,12 @@ fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u
 pub fn ga_bank_decode(src: Slice[u8], edit buses: Slice[u64], edit a: Slice[u64], seed: u32, plain: bool, edit info: Slice[u64]) -> u32:
 	var r=gd_reader()
 	let nb=gd_length(edit r:, src:, count: true)
-	buses[0]=gd_fnv1a(b"master")
+	if info.len<4 or ga_bank_new(edit buses:)!=0: return 8
 	for i in 0..<nb:
 		let n=gd_blob(edit r:, src:, text: true)
 		if r.code!=0: break
 		let p=(i+1)*GA_ROW
-		if p>=buses.len: return 8
+		if i+1>=buses.len/GA_ROW: return 8
 		let bytes=src.tail(r.pos-n)
 		let id=gd_fnv1a(bytes.take(n))
 		if ga_lookup(a: buses.take(p), id:)!=GD_NONE:
@@ -274,7 +276,7 @@ pub fn ga_bank_decode(src: Slice[u8], edit buses: Slice[u64], edit a: Slice[u64]
 		let n=gd_blob(edit r:, src:, text: true)
 		if r.code!=0: break
 		let p=i*GA_ROW
-		if p>=a.len: return 8
+		if i>=a.len/GA_ROW: return 8
 		let bytes=src.tail(r.pos-n)
 		let id=gd_fnv1a(bytes.take(n))
 		for j in 0..<GA_ROW:
@@ -298,3 +300,78 @@ pub fn ga_bank_decode(src: Slice[u8], edit buses: Slice[u64], edit a: Slice[u64]
 	info[2]=as_u64((nb+1)*GA_ROW)
 	info[3]=as_u64(ns*GA_ROW)
 	return 0
+
+// Constructors share the registration layout, even before the name and
+// PCM offsets are bound. Leave raw sample ownership with the provider.
+@export_abi
+pub fn ga_source_defaults(edit a: Slice[u64], rate, channels: u32, low, high: f32) -> u32:
+	for i in 0..<GA_ROW:
+		a[i]=0
+	if channels==2: a[2]=1
+	a[3]=as_u64(rate)
+	a[10]=ga_bits(1.0)
+	a[12]=ga_bits(low)
+	a[13]=ga_bits(high)
+	a[15]=ga_bits(1.0)
+	a[16]=ga_bits(1.0)
+	return GA_ROW
+
+@export_abi
+pub fn ga_bank_room(op, used, size, name, samples: u32, edit request: Slice[u64]) -> bool:
+	request[0]=as_u64(used)
+	request[1]=as_u64(size)
+	if op<2:
+		request[0]=request[0]+as_u64(GA_ROW)
+		request[1]=request[1]+as_u64(name)+2*as_u64(samples)
+	return request[0]<=4294967295 and request[1]<=4294967295
+
+@export_abi
+pub fn ga_bank_capacity(cap: u32) -> u32:
+	if cap==0: return 16*GA_ROW
+	if cap>2147483647: return 0
+	return cap*2
+
+@export_abi
+pub fn ga_bank_bytes(buses, sounds, bytes: u32) -> u64:
+	let size=8+as_u64(bytes)+64*((as_u64(buses)+as_u64(sounds))/as_u64(GA_ROW))
+	if size>4294967295: return GA_MAX
+	return size
+
+@export_abi
+pub fn ga_sound_reason(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==1: return gd_copy(edit dst:, at: 0, src: b"samples have a rate above zero")
+	if code==2: return gd_copy(edit dst:, at: 0, src: b"samples hold one frame or more")
+	if code==3: return gd_copy(edit dst:, at: 0, src: b"stereo samples hold a left and a right for each frame")
+	if code==4: return gd_copy(edit dst:, at: 0, src: b"samples hold fewer than 2^31 frames")
+	if code==5: return gd_copy(edit dst:, at: 0, src: b"an oscillator's frequency is finite and above zero")
+	if code==6: return gd_copy(edit dst:, at: 0, src: b"a sound lasts more than zero seconds and at most 300")
+	if code==7: return gd_copy(edit dst:, at: 0, src: b"an envelope's times are from 0 to 300 seconds and its sustain from 0 to 1")
+	if code==8: return gd_copy(edit dst:, at: 0, src: b"a filter's cutoffs are from 0 to 10^6 Hz")
+	if code==9: return gd_copy(edit dst:, at: 0, src: b"an inverse or exponential model's values are from 0 to 10^9, its reference above 0")
+	if code==10: return gd_copy(edit dst:, at: 0, src: b"a linear model's values are from 0 to 10^9, its max above its reference, its rolloff at most 1")
+	return 0
+
+// The initial bus has a static name. Encoded banks omit this implicit row.
+@export_abi
+pub fn ga_bank_new(edit buses: Slice[u64]) -> u32:
+	if buses.len<GA_ROW: return 8
+	let width=ga_source_defaults(edit a: buses, rate: 0, channels: 1, low: 0.0, high: 0.0)
+	buses[0]=gd_fnv1a(b"master")
+	buses[1]=8
+	buses[19]=GA_MAX
+	buses[20]=6
+	return 0
+
+@export_abi
+pub fn ga_bank_entry(row: Slice[u64], data: Slice[u8], edit span: Slice[u64]) -> bool:
+	if row.len<GA_ROW or span.len<3: return false
+	let start=row[19]
+	let n=row[20]
+	if start==GA_MAX:
+		if row[0]!=gd_fnv1a(b"master") or row[1]!=8 or n!=6: return false
+	else:
+		if start>as_u64(data.len) or n>as_u64(data.len)-start: return false
+	span[0]=row[0]
+	span[1]=start
+	span[2]=n
+	return true

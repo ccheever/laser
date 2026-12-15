@@ -1,34 +1,138 @@
 {
-  "group": "events",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "crate": "exact-game-core",
+  "entry": "./check.sh",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "5f707b59fb664b5ec37c59638cdd33b78cd922af27fa8345321b02b2222de660",
+  "group": "events",
+  "host": {
+    "bun": "1.4.5",
+    "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "node": "v24.13.1",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
   "rungs": {
     "1": {
       "commands": [
         "laser verify events.lsrk --lean --target={native64,wasm32} --json",
-        "laser build events.lsrk --lean --release --target={native64,wasm32}"
+        "laser build events.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libevents.a",
+        "laser build events.lsrk --lean --release --target=wasm32 -o events.wasm"
       ],
       "native64": {
-        "approved": 304,
-        "residual": 120
+        "approved": 854,
+        "residual": 543
       },
       "wasm32": {
-        "approved": 304,
-        "residual": 120
+        "approved": 854,
+        "residual": 543
       }
     },
     "2": {
+      "admissions_per_arm": 967,
+      "arms": [
+        "Native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot"
+      ],
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core",
-        "topics --nocapture --test-threads=1",
+        "topics --include-ignored --nocapture --test-threads=1",
+        "bash oracle/harvest.sh",
+        "bash oracle/queries.sh $TMPDIR/harvest-target",
+        "./trace",
+        "node oracle/wasm.mjs",
+        "bash oracle/private.sh",
+        "laser test pending_checks.lsrk --target=native64",
+        "laser test pending_mutants.lsrk --target=native64",
         "laser test replay.lsrk --target=native64",
         "laser test mutant.lsrk per edit"
       ],
-      "topics": 76,
-      "kinds_and_anchors": 27,
-      "tests": 28,
+      "harvest": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 40
+      },
+      "kinds_and_anchors": 28,
+      "kmutate": {
+        "command": "kmutate FILE.lsrk --root .. --run 'python3 events/oracle/mutate.py FILE'",
+        "files": {
+          "commands": {
+            "refused": 39,
+            "seeded": 40,
+            "survived": 1
+          },
+          "contacts": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "development": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "state": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "wire": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          }
+        },
+        "seed": 1,
+        "source_sha256": {
+          "commands": "cc961dcd9d79e3aefe0fe24f20d645ae56024dbfee694b9b6aef6624340e5980",
+          "contacts": "5936915e8e834d601fe647e3c50676b27a35f1438e3e377d8213514fbc4b9bf6",
+          "development": "db3333d68832bd5aa2729d60bd0cff9cde39e25fed1762a5d9e194cbb697cc73",
+          "state": "f1c573b739dae5d0703cfece5863131d1961bc0cf39f1af4a40ef710c5df42a6",
+          "wire": "c9654ea3137287a87bfac3de91e9423585d5a359f64ab30fa55a31d1b28767b7"
+        },
+        "survivors": [
+          {
+            "became": "1",
+            "file": "commands.lsrk",
+            "line": "52",
+            "reason": "gc_events_blob returns false only with r.error set. gc_events_result then returns the error and zero length before reading written.",
+            "was": "0"
+          }
+        ],
+        "timed_out": 0
+      },
+      "native_admissions": 967,
+      "private_harness": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 1
+      },
+      "private_sha256": "501cf1dfc2372586d78846f21cdbbee38dbdfc27fdd68c546e726211857e649f",
+      "private_vectors": {
+        "refused": [
+          "backwards",
+          "too_many",
+          "stale_move",
+          "wrong_phase",
+          "orphan",
+          "duplicate",
+          "v3",
+          "hash_idle",
+          "move_order",
+          "omit",
+          "action_cap",
+          "repeat",
+          "equal_tick",
+          "arg_rank"
+        ],
+        "tests": 63
+      },
+      "query_cases": 36,
+      "query_harness": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 2
+      },
       "refused": [
         "prefix",
         "phase",
@@ -36,8 +140,89 @@
         "order",
         "phase_check",
         "cancel",
-        "kind"
-      ]
+        "kind",
+        "empty_slots",
+        "tag_write",
+        "tag_read",
+        "capsule",
+        "recording",
+        "command",
+        "topic_suffix",
+        "window",
+        "consumption",
+        "player",
+        "generation",
+        "release",
+        "fold",
+        "arguments",
+        "timing",
+        "message",
+        "stable"
+      ],
+      "replay_sha256": "64f928924322ddc09554cf43a92a4c557f6c4e7f6decc068fc25e47229dca273",
+      "tests": 1052,
+      "topics": 76,
+      "topics_harness": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 8
+      },
+      "total_mutations": 38,
+      "total_tests": 1115,
+      "trace_sha256": "6aa6bb38a07d9a3a28a0e045a499756ceab8401118cff8a26280db351f49630c",
+      "vector_sha256": {
+        "admissions.lsrk": "dc281a6ab603c51657688698055b122cb977edd06f86848e824ec8c23d446ab0",
+        "vectors.lsrk": "b1d5ec405717e07e0ad916a2257d3c2fc11f8a9c978be42ec76ed5f3241ee5cc"
+      },
+      "wasm_admissions": 967
+    },
+    "3": {
+      "assigned_cases": {
+        "development_delivery": 3,
+        "input": 4,
+        "input_fixes": 29,
+        "input_tags": 1
+      },
+      "commands": [
+        "bash oracle/adapter/test.sh",
+        "cargo test --offline --locked -p exact-game-core",
+        "cargo test --offline --locked -p exact-game-input",
+        "cargo test --offline --locked -p exact-game-core --release --test development_delivery -- --include-ignored",
+        "RUSTFLAGS=\"... --cfg exact_game_two_contacts\" cargo test --offline --locked -p exact-game-core --test suite held::"
+      ],
+      "core": {
+        "failed": 0,
+        "ignored": 19,
+        "passed": 887
+      },
+      "delivery": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 3
+      },
+      "dependent": "exact-game-input",
+      "dependent_tests": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 88
+      },
+      "inline_input_tests": 3,
+      "scope": {
+        "game/core/src/development.rs": "K handles topic and capsule policy plus typed field encoding and ordered command selection. Game supplies its Data declaration",
+        "game/core/src/input.rs": "K admits and indexes events and edits packed moves. Rust lends growable Vecs between calls and materializes typed Data",
+        "game/core/src/input/contacts.rs": "K legacy and optional contact storage plus transitions",
+        "game/core/tests/development_delivery.rs": "Reserved prefix and release refusals",
+        "game/core/tests/input.rs": "Tick inputs including order and pause",
+        "game/core/tests/input_fixes.rs": "Stress frames also run through native and wasm ABIs",
+        "game/core/tests/input_tags.rs": "K selects the wire tag and dispatches the five released round trips"
+      },
+      "two_contacts": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 7
+      }
     }
-  }
+  },
+  "shared_sha256": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+  "source_sha256": "096d3632705b46d92c2be3acf4e3d101cf30c80bc32fb8b33ce29aad07105485"
 }

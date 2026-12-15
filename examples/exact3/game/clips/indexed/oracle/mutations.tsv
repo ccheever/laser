@@ -5,9 +5,13 @@ range	count>size-first	count>=size-first
 entry	n>3 or entries	n>2 or entries
 joint	if palette: node=	if not palette: node=
 clamp	pos=last	pos=0
-search	let mid=lo+(hi-lo)/2	let mid=lo
-cubic	3.0*(y-x)-2.0*dx	3.0*(y-x)-1.0*dx
-rotation	best-second>0.001*best	best-second>1.001*best
-step	n==1 or steps	n==1
-mean	acc/total	acc
+search	w.index=w.low+(w.high-w.low)/2	w.index=w.low
+cubic	3.0*(b-a)-2.0*m-n	3.0*(b-a)-1.0*m-n
+rotation	top-second<=0.001*top	top-second<=1.001*top
+step	kind==5 or seed!=12	kind==5 or seed==12
+mean	f64_to_f32(acc/total)	f64_to_f32(acc)
 rest	node*56+16+4*k	node*56+12+4*k
+nodes	len/24!=nodes.len/56	len/24>nodes.len/56
+missing	if count==0: return 0	if count==0: return 3
+short-entry	n>3 or entries.len<n*3	n>3 and entries.len<n*3
+joint-end	node>=nodes.len/56	node>nodes.len/56

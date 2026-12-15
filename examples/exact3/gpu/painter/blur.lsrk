@@ -4,14 +4,14 @@ const gp_d1: f64=1.0
 const gp_dhalf: f64=0.5
 
 fn gp_kernel(sigma: f32) -> u32:
+	let scalar_half=gp_half
+	let scalar_two=gp_two
 	if not (sigma>=gp_zero and sigma<=gp_limit): return 4294967295
 	let pi: f32=3.141592653589793
-	return gp_uint(sigma*gp_float(3)*f32_sqrt(gp_two*pi)/gp_float(4)+gp_half)
+	return gp_uint(sigma*gp_float(3)*f32_sqrt(scalar_two*pi)/gp_float(4)+scalar_half)
 
 fn gp_radius(p: gp_P) -> f32:
-	let x=f32_to_f64(p.x)
-	let y=f32_to_f64(p.y)
-	return f64_to_f32(f64_sqrt(x*x+y*y))
+	return f32_from_bits(base_hypotf(x: f32_to_bits(p.x),y: f32_to_bits(p.y)))
 
 fn gp_grow(edit box: gp_Box,p: gp_P,radius: f32) -> bool:
 	let r=f32_to_f64(radius)
@@ -40,13 +40,13 @@ fn gp_extent(lo,hi: f64,size,reach: u32) -> u64:
 	return as_u64(f64_to_i64_sat(b-a))
 
 @export_abi
-pub fn gp_blur_samples(src: Slice[u32],sigma: f32,w,h: u32) -> u64:
+pub fn gp_blur_samples(src: Slice[u32],sigma: f32,w,h: u32,edit count: u64) -> bool:
 	facets no_gc, fuel
 	let d=gp_kernel(sigma)
-	if d==4294967295: return gp_unavailable
+	if d==4294967295: return false
 	let reach=3*(d/2+1)
 	var verbs: Arena[gp_Verb]=arena_new(0)
-	if not gp_load(src:, edit verbs:): return gp_unavailable
+	if not gp_load(src:, edit verbs:): return false
 	let inf=f64_from_bits(0x7ff0000000000000)
 	var box=gp_Box(x: inf, y: inf, r: -inf, b: -inf)
 	for i in 0..<verbs.len:
@@ -60,11 +60,14 @@ pub fn gp_blur_samples(src: Slice[u32],sigma: f32,w,h: u32) -> u64:
 				let b=gp_grow(edit box:, p: v.b, radius: gp_zero)
 			if v.tag==3:
 				let c=gp_grow(edit box:, p: v.c, radius: gp_zero)
-	if box.x>box.r: return 0
+	if box.x>box.r:
+		count=0
+		return true
 	let width=gp_extent(lo: box.x, hi: box.r, size: w, reach:)
 	let height=gp_extent(lo: box.y, hi: box.b, size: h, reach:)
-	if width>0 and height>gp_unavailable/width: return gp_unavailable
-	return width*height
+	if width>0 and height>gp_unavailable/width: return false
+	count=width*height
+	return true
 
 fn gp_erf(x: f64) -> f64:
 	let a: f64=0.0705230784
@@ -102,7 +105,7 @@ fn gp_taps(sigma: f32,edit taps: Arena[f32]) -> bool:
 		if not taps.push(f64_to_f32(weights[j]/sum)): return false
 	return true
 
-fn gp_pass(edit image: Arena[f32],edit line: Arena[f32],base,stride,n,left,right: u32,taps: Arena[f32]) -> bool:
+fn gp_filter_pass(edit image: Arena[f32],edit line: Arena[f32],base,stride,n,left,right: u32,taps: Arena[f32]) -> bool:
 	facets no_gc, fuel
 	line.clear()
 	for i in 0..<n:
@@ -146,9 +149,9 @@ fn gp_filter(edit image: Arena[f32],w,h,d: u32,sigma: f32) -> u64:
 			if stride==1: base=k*w
 			if taps.len==0:
 				let side=(d-1)/2
-				if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: side, taps:): return gp_unavailable
-				if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: side, right: r, taps:): return gp_unavailable
-			if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: r, taps:): return gp_unavailable
+				if not gp_filter_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: side, taps:): return gp_unavailable
+				if not gp_filter_pass(edit image:, edit line:, base:, stride:, n:, left: side, right: r, taps:): return gp_unavailable
+			if not gp_filter_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: r, taps:): return gp_unavailable
 	var per: u64=6
 	if taps.len>0: per=as_u64(taps.len)*2
 	return as_u64(w)*as_u64(h)*per
@@ -226,3 +229,24 @@ pub fn gp_blur(src: Slice[u32],rule: u32,sigma: f32,w,h: u32,debug: bool,edit ds
 	stats=gp_empty_stats()
 	if not gp_shadow(src: source, bytes:, w: width, h: height, d:, r:, sigma:, edit spans:, edit data:, edit stats:): return gp_unavailable
 	return gp_mask(spans:, data:, stats:, edit dst:, debug:)
+
+// A caller lends one line of scratch. Keep the line contents and counter
+// observable for the direct box_pass API, including debug accounting.
+@export_abi
+pub fn gp_box_pass(edit pixels: Slice[u32],edit line: Slice[u32],base,stride,left,right: u32,debug: bool,edit steps: u64) -> bool:
+	facets no_gc, fuel
+	let n=line.len
+	if n!=0 and (base>=pixels.len or (stride!=0 and n-1>(pixels.len-1-base)/stride)): return false
+	if right>4294967295-n or left>=4294967295-right: return false
+	for i in 0..<n:
+		line[i]=pixels[base+i*stride]
+	let divisor=gp_float(left+right+1)
+	var sum=gp_zero
+	for j in 0..<n+right:
+		if j<n: sum=sum+f32_from_bits(line[j])
+		if j>=right:
+			let i=j-right
+			if i>left: sum=sum-f32_from_bits(line[i-left-1])
+			pixels[base+i*stride]=f32_to_bits(sum/divisor)
+			if debug: steps=steps+1
+	return true

@@ -1,0 +1,345 @@
+// Sorted six-word directory. Rows hold type hash, key hash, storage offset,
+// spelling length, canonical byte length and a stable typed payload slot.
+// Spelling immediately precedes payload. Slot numbers survive insertion.
+record GcLookRows:
+	count: u32
+	used: u32
+	comparisons: u64
+	decodes: u64
+
+record GcContentSearch:
+	at: u32
+	found: u32
+	probes: u32
+
+record GcContentInstall:
+	code: u32
+	count: u32
+	used: u32
+	slot: u32
+
+fn gc_content_same(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+// Match slice::binary_search_by_key, including the final probe.
+@export_abi
+pub fn gc_content_search(rows: Slice[u64], count: u32, row, key: u64) -> GcContentSearch:
+	facets fuel
+	var r=GcContentSearch(at: 0, found: 0, probes: 0)
+	if count==0 or count>rows.len/6: return r
+	var base: u32=0
+	var size=count
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		let j=mid*6
+		if rows[j]<row or (rows[j]==row and rows[j+1]<=key): base=mid
+		size=size-half
+		r.probes=r.probes+1
+	let j=base*6
+	r.probes=r.probes+1
+	r.at=base
+	if rows[j]<row or (rows[j]==row and rows[j+1]<key): r.at=base+1
+	if rows[j]==row and rows[j+1]==key: r.found=1
+	return r
+
+// A source insert uses the same directory with an empty spelling and
+// immutable bytes. Check every refusal before compacting or shifting.
+@export_abi
+pub fn gc_content_install(edit rows: Slice[u64], edit storage: Slice[u8], count, used: u32, row, key: u64, spelling, bytes: Slice[u8], immutable: bool) -> GcContentInstall:
+	facets fuel
+	var r=GcContentInstall(code: 8, count:, used:, slot: count)
+	if used>storage.len or count>rows.len/6: return r
+	let result=gc_content_search(rows:, count:, row:, key:)
+	let j=result.at*6
+	var start=used
+	var end=used
+	if result.found!=0:
+		start=as_u32(rows[j+2])
+		let len=as_u32(rows[j+3])
+		let n=as_u32(rows[j+4])
+		if start>used or len>used-start or n>used-start-len: return r
+		end=start+len+n
+		r.slot=as_u32(rows[j+5])
+		if immutable:
+			r.code=499
+			if bytes.len!=n: return r
+			for i in 0..<n:
+				if storage[start+len+i]!=bytes[i]: return r
+			r.code=0
+			return r
+		r.code=753
+		if spelling.len!=len: return r
+		for i in 0..<len:
+			if storage[start+i]!=spelling[i]: return r
+		r.code=8
+	else:
+		if count>=rows.len/6: return r
+	let keep=used-(end-start)
+	if spelling.len>storage.len-keep or bytes.len>storage.len-keep-spelling.len: return r
+	if result.found==0:
+		var at=count*6
+		while at>j:
+			at=at-1
+			rows[at+6]=rows[at]
+		r.count=count+1
+	else:
+		let tail=end
+		for i in tail..<used: storage[start+(i-tail)]=storage[i]
+		for i in 0..<count:
+			let offset=i*6+2
+			if rows[offset]>as_u64(start): rows[offset]=rows[offset]-as_u64(end-start)
+	for i in 0..<spelling.len: storage[keep+i]=spelling[i]
+	let value=keep+spelling.len
+	for i in 0..<bytes.len: storage[value+i]=bytes[i]
+	rows[j]=row
+	rows[j+1]=key
+	rows[j+2]=as_u64(keep)
+	rows[j+3]=as_u64(spelling.len)
+	rows[j+4]=as_u64(bytes.len)
+	rows[j+5]=as_u64(r.slot)
+	r.used=value+bytes.len
+	r.code=0
+	return r
+
+@export_abi
+pub fn gc_look_rows_set(edit rows: Slice[u64], edit storage: Slice[u8], count, used: u32, name, key, bytes: Slice[u8]) -> GcContentInstall:
+	if not gd_utf8(name) or not gd_utf8(key): return GcContentInstall(code: 753, count:, used:, slot: count)
+	return gc_content_install(edit rows:, edit storage:, count:, used:, row: gd_fnv1a(name), key: gd_fnv1a(key), spelling: key, bytes:, immutable: false)
+
+fn gc_content_row_equal(rows: Slice[u64], data: Slice[u8], i: u32, old: Slice[u64], previous: Slice[u8], j: u32) -> bool:
+	if i>=rows.len/6 or j>=old.len/6: return false
+	let a=i*6
+	let b=j*6
+	if rows[a+4]!=old[b+4]: return false
+	let n=as_u32(rows[a+4])
+	let x=rows[a+2]+rows[a+3]
+	let y=old[b+2]+old[b+3]
+	if x>as_u64(data.len) or y>as_u64(previous.len): return false
+	let src=data.tail(as_u32(x))
+	let dst=previous.tail(as_u32(y))
+	if n>src.len or n>dst.len: return false
+	return gc_content_same(a: src.take(n), b: dst.take(n))
+
+// Pass the bake as "old" on first lend. Use live prefixes only. The scratch
+// output publishes insertions and changes before removals, each in key order.
+@export_abi
+pub fn gc_sim_lend_look_rows(rows: Slice[u64], data: Slice[u8], old: Slice[u64], previous: Slice[u8], edit changes: Slice[u64]) -> u32:
+	facets fuel
+	let count=rows.len/6
+	let before=old.len/6
+	if count+before>changes.len/2: return GC_CONTENT_NONE
+	var written: u32=0
+	for i in 0..<count:
+		let j=i*6
+		let other=gc_content_search(rows: old, count: before, row: rows[j], key: rows[j+1])
+		if other.found==0 or not gc_content_row_equal(rows:, data:, i:, old:, previous:, j: other.at):
+			changes[written]=rows[j]
+			changes[written+1]=rows[j+1]
+			written=written+2
+	for i in 0..<before:
+		let j=i*6
+		let other=gc_content_search(rows:, count:, row: old[j], key: old[j+1])
+		if other.found==0:
+			changes[written]=old[j]
+			changes[written+1]=old[j+1]
+			written=written+2
+	return written/2
+
+record GcLookPart:
+	description: u64
+	checksum: u64
+	row: u64
+	key: u64
+	code: u32
+	at: u32
+	count: u32
+	decoded: u32
+
+// The checksum excludes itself. The encoded list includes its count.
+@export_abi
+pub fn gc_look_part_digest(bytes: Slice[u8]) -> u64:
+	if bytes.len<20: return 0
+	let h=gd_hash_bytes(v: gd_hasher(), data: bytes.take(8), rounds: 1)
+	let v=gd_hash_bytes(v: h, data: bytes.tail(16), rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+// Codes 2 end, 3 count, 4 length, 5 UTF-8, 7 trailing. Keep transport
+// separate from semantic admission so a stale description wins over checksum.
+@export_abi
+pub fn gc_look_part_decode(bytes: Slice[u8]) -> GcLookPart:
+	facets fuel
+	var r=GcLookPart(description: 0, checksum: 0, row: 0, key: 0, code: 2, at: bytes.len, count: 0, decoded: 0)
+	if bytes.len<20: return r
+	r.description=bytes.read_u64_le(0)
+	r.checksum=bytes.read_u64_le(8)
+	let count=bytes.read_u32_le(16)
+	if count>bytes.len-20:
+		r.at=16
+		r.code=3
+		return r
+	var pos: u32=20
+	for i in 0..<count:
+		if bytes.len-pos<20: return r
+		pos=pos+16
+		let n=bytes.read_u32_le(pos)
+		if n>bytes.len-pos-4:
+			r.at=pos
+			r.code=3
+			return r
+		pos=pos+4+n
+		if bytes.len-pos<4: return r
+		let k=bytes.read_u32_le(pos)
+		if k>bytes.len-pos-4:
+			r.at=pos
+			r.code=4
+			return r
+		if not gd_utf8(bytes.tail(pos+4).take(k)):
+			r.at=pos
+			r.code=5
+			return r
+		pos=pos+4+k
+	r.at=pos
+	r.count=count
+	r.code=0
+	if pos!=bytes.len: r.code=7
+	return r
+
+// Keep the first match for each duplicate. As in Readers, the last
+// collision diagnosed during the ordered listing supplies both type paths.
+@export_abi
+pub fn gc_content_readers(ids: Slice[u64]) -> u64:
+	facets fuel
+	var duplicate: u64=0
+	for i in 0..<ids.len:
+		for j in 0..<i:
+			if ids[j]==ids[i]:
+				duplicate=(as_u64(j)<<32)|as_u64(i)
+				break
+	return duplicate
+
+@export_abi
+pub fn gc_content_reader(ids: Slice[u64], row, key, last_row, last_key: u64, spelling: Slice[u8], first: bool) -> u32:
+	facets fuel
+	if not gd_utf8(spelling) or gd_fnv1a(spelling)!=key: return GC_CONTENT_NONE
+	if not first and (last_row>row or (last_row==row and last_key>=key)): return GC_CONTENT_NONE
+	for i in 0..<ids.len:
+		if ids[i]==row: return i
+	return GC_CONTENT_NONE
+
+// Specialized codecs. 0..10 are primitive leaf kinds, 11 a byte vector,
+// 12 the low-bit Normal resource, 13 UTF-8 text. Records with a single
+// field use the field codec. Compare the canonical NaN spelling, keeping -0.
+@export_abi
+pub fn gc_content_codec(kind: u32, bytes: Slice[u8]) -> u32:
+	if kind==12:
+		if bytes.len!=1: return 493
+		if bytes[0]>1: return 494
+		return 0
+	if kind==11 or kind==13:
+		if bytes.len<4 or bytes.read_u32_le(0)!=bytes.len-4: return 493
+		if kind==13 and not gd_utf8(bytes.tail(4)): return 493
+		return 0
+	if kind>10 or bytes.len!=gc_content_width(kind): return 493
+	if kind==0 and bytes[0]>1: return 493
+	if kind==9:
+		let bits=bytes.read_u32_le(0)
+		if (bits&0x7fffffff)>0x7f800000 and bits!=0x7fc00000: return 494
+	if kind==10:
+		let bits=bytes.read_u64_le(0)
+		if (bits&0x7fffffffffffffff)>0x7ff0000000000000 and bits!=0x7ff8000000000000: return 494
+	return 0
+
+@export_abi
+pub fn gc_content_part_header(found, expected, checksum, actual: u64) -> u32:
+	if found!=expected: return 752
+	if checksum!=actual: return 753
+	return 0
+
+// The directory and bytes are unpublished scratch. Discard both on any
+// refusal. The caller adopts count and at (storage size) together on success.
+@export_abi
+pub fn gc_look_part_read(bytes: Slice[u8], expected: u64, ids: Slice[u64], codecs: Slice[u32], edit rows: Slice[u64], edit storage: Slice[u8]) -> GcLookPart:
+	facets fuel
+	var r=gc_look_part_decode(bytes)
+	if r.code!=0: return r
+	r.code=gc_content_part_header(found: r.description, expected:, checksum: r.checksum, actual: gc_look_part_digest(bytes))
+	if r.code!=0: return r
+	if gc_content_readers(ids)!=0:
+		r.code=754
+		return r
+	let count=r.count
+	var pos: u32=20
+	var used: u32=0
+	for i in 0..<count:
+		let row=bytes.read_u64_le(pos)
+		let key=bytes.read_u64_le(pos+8)
+		let n=bytes.read_u32_le(pos+16)
+		let payload=bytes.tail(pos+20).take(n)
+		pos=pos+20+n
+		let k=bytes.read_u32_le(pos)
+		let spelling=bytes.tail(pos+4).take(k)
+		let reader=gc_content_reader(ids:, row:, key:, last_row: r.row, last_key: r.key, spelling:, first: i==0)
+		r.row=row
+		r.key=key
+		r.code=753
+		r.at=i
+		if reader>=codecs.len: return r
+		r.decoded=i+1
+		if gc_content_codec(kind: codecs[reader], bytes: payload)!=0: return r
+		let installed=gc_content_install(edit rows:, edit storage:, count: i, used:, row:, key:, spelling:, bytes: payload, immutable: false)
+		r.code=installed.code
+		if r.code!=0: return r
+		used=installed.used
+		pos=pos+4+k
+	r.at=used
+	return r
+
+// A projection for the external LookPart ABI and the in-module Rust tests.
+// Each row carries type, key, payload span and spelling span in that order.
+@export_abi
+pub fn gc_content_part_unpack(bytes: Slice[u8], edit entries: Slice[u64]) -> GcLookPart:
+	facets fuel
+	var r=gc_look_part_decode(bytes)
+	if r.code!=0: return r
+	if r.count>entries.len/4:
+		r.code=8
+		return r
+	var pos: u32=20
+	for i in 0..<r.count:
+		let j=i*4
+		entries[j]=bytes.read_u64_le(pos)
+		entries[j+1]=bytes.read_u64_le(pos+8)
+		let n=bytes.read_u32_le(pos+16)
+		entries[j+2]=(as_u64(n)<<32)|as_u64(pos+20)
+		pos=pos+20+n
+		let k=bytes.read_u32_le(pos)
+		entries[j+3]=(as_u64(k)<<32)|as_u64(pos+4)
+		pos=pos+4+k
+	return r
+
+@export_abi
+pub fn gc_content_part_pack(description, checksum: u64, entries: Slice[u64], pool: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if entries.len%4!=0: return 0
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	if not gc_content_word(edit w:, edit dst:, x: description, n: 8): return 0
+	if not gc_content_word(edit w:, edit dst:, x: checksum, n: 8): return 0
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(entries.len/4), n: 4): return 0
+	for i in 0..<entries.len/4:
+		let j=i*4
+		if not gc_content_word(edit w:, edit dst:, x: entries[j], n: 8): return 0
+		if not gc_content_word(edit w:, edit dst:, x: entries[j+1], n: 8): return 0
+		if not gc_content_string(edit w:, edit dst:, text: pool, span: entries[j+2], raw: true, name: false): return 0
+		if not gc_content_string(edit w:, edit dst:, text: pool, span: entries[j+3], raw: false, name: false): return 0
+	return w.pos
+
+@export_abi
+pub fn gc_look_rows_work(comparisons, decodes: u64, probes: u32, decode: bool) -> GcLookRows:
+	var work=GcLookRows(count: 0, used: 0, comparisons: comparisons+as_u64(probes), decodes:)
+	if decode: work.decodes=work.decodes+1
+	return work

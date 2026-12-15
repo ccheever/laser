@@ -12,4 +12,4 @@ def benchmark(run,work,env,libs):
               paired_median=statistics.median(cost),quartiles=statistics.quantiles(cost,n=4),
               control_median=statistics.median(c/r-1 for r,k,c in samples))
     print(json.dumps(data,indent=2))
-    Path('baseline.json').write_text(json.dumps(data,indent=2)+'\n')
+    (work/'baseline.json').write_text(json.dumps(data,indent=2)+'\n')

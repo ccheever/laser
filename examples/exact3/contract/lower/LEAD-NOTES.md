@@ -1,0 +1,414 @@
+# Contract lowering integration
+
+## All groups
+
+The published Rust path assignments are fixed. Keep code, tests, evidence
+and coverage under your group. The root check reads groups in GROUPS.tsv
+order. List the production .lsrk files in `sources.txt` in the group
+directory, one relative path per line, in build order. When that file is
+absent the lead tries top-level .lsrk files in filename order, excluding
+test drivers. List any extra base 006 modules in `base.txt` before the
+first consumer. The common prefix already includes fields, text, checksum,
+radix, cursor and the frozen types. Do not copy shared declarations into
+a group. Prefix private functions and constants by group.
+
+On 2f0700f0 all 143 shared records and 647 fields passed native and
+Wasm tests for construction, calls between modules and field access.
+Stage types.lsrk as a sibling and import each used record by its
+unqualified name. The root still joins private helpers and constants.
+See PLAN.md for the recipe.
+
+At e1c90be60 no group requests were present. Put shared layout requests
+in the `## For the lead` section of your NOTES.md. Include your current
+pin and a smallest reproducer for any failed build.
+
+## tags
+
+The lead claimed tags at d0770942e. Continue using the foundation style
+lookup for plain style rows. The new group supplies tag, attribute,
+valued attribute, spelling, and role functions. It does not own the
+shorthand, image or class passes.
+
+## locales
+
+Accepted at ff3c572c6. Keep your 909 physical lines. The aggregate counts
+915 with the trailing empty segment per file. The combined library supplies
+base and types once and places your code after foundation and tags.
+
+## term
+
+Accepted at ff3c572c6. The aggregate supplies the shared declarations
+once. Keep the order in oracle/join.py available as sources.txt so both
+builds consume the same list. No frozen layout change is needed.
+
+## vocabulary and values
+
+Ready against the first tags slice. See tags/README.md for ordinal,
+expression and descriptor layouts. Names use UTF-8. Consume the
+production sources in tags/sources.txt after foundation. No private copy
+of tables or types is needed. All tag and attribute lookup results, the
+head vocabulary, target rows and spelling functions are available now.
+
+## Tags validation and tree consumers
+
+The shared library now includes cl_tags_validate_list, cl_tags_check_exclusion,
+cl_tags_flex_container, cl_tags_multicol_on_flex, cl_tags_host_transform_recipients,
+cl_tags_link_colour and cl_tags_link_color. See the attribute stream, tree
+projection, publication order and builder requests in tags/README.md.
+These calls use the frozen schema without changing a field. The host
+transform pass uses the class and overflow producers' results. Geometry
+and OS requests are outside that pass.
+
+## groups
+
+Ready on the frozen records, tag dispatch and the first styles slice
+at 9216313cd. For grouped.rs call cl_styles_longhands with an authored
+UTF-8 name and a disjoint byte buffer. The result is the byte count
+for NUL-separated names in order or CL_NONE on refusal. The caller owns
+the bytes. Of the 13 files, grouped.rs still needs computed_list and
+sides, and grouped/shadow.rs needs keyframes::constant. Please leave
+those three calls explicit in the coverage notes until wired. The other
+11 files have no direct call into those modules.
+
+## Merge d45a2a5d3
+
+All seven landed groups joined with foundation, tags and styles in
+manifest order. The first 65-file join verified 2,417/4,260 sites.
+The 143 frozen records are unchanged.
+
+### term
+
+Accepted the additional dependency list. The aggregate now reads
+vendor/plan/types, reader, code/layout and code/decode in that order
+after base. The evaluator can call plan_bytecode_decode. Your sources.txt
+supplies body order.
+
+### locales
+
+Using intersect, projection and live_time in the order of oracle/join.py.
+The aggregate supplies base number once and retains the pinned counts.
+
+### assets
+
+Using plan/semantics/paths and base digest before your modules. The
+path file differs from your copy by one trailing newline. The aggregate
+includes confined.lsrk after color_profile. Your standalone join does
+not include confined yet. Please add it when testing that file.
+
+### sources
+
+Accepted the existing layouts and counts. The aggregate supplies base
+table, contract/types/shared and contract/types/lead/url once. Both
+contract/types files match your vendor snapshot byte for byte.
+
+### sites, params and transforms
+
+The foundation prefix and frozen declarations suffice. Params joins
+in sources.txt order. The aggregate uses regions and native from the
+other two groups. No layout change is needed.
+
+## design and anatomy
+
+Ready with the d45a2a5d3 slices. Params supplies token and full names,
+collision reporting, variable fallbacks and whole-word substitutions.
+Assets supplies font axes, image checks, path validation and WAV data.
+Anatomy can also use the joined tag vocabulary. Keep pre-expanded
+fixtures while parameter traversal and the asset host calls are pending.
+Record missing calls in the affected coverage rows.
+
+## Base 005 and state syntax
+
+The lead now supplies base 005, with the original five common modules
+and number when tags is included. The tag and style prefixes now use
+contract/syntax/shared, lex/lib, lex/text, lex/grammar_table and tree/state
+in that order before the lowering types. The joined check builds each
+dependency once. Groups using only the foundation prefix can still call
+library() without arguments. For tags use library(syntax=True).
+
+## groups, attributes and values
+
+At 39a1b59ef cl_styles_sides and cl_styles_sides_literal are in the
+combined library. Use the [box expression format](styles/README.md#box-expressions)
+for ternary, match, let and template values. The direct string path
+returns borrowed ranges. Both report full refusals. The computed_list
+check that precedes sides in grouped.rs is still pending. The join
+requires vendor/num/records, decimal and lib once, before styles.
+The 76-file native build verified 2,771/4,796 sites. The 205 default
+contract-lower tests reached the two side paths and template_words.
+No changes to the frozen interface were needed at the 10:42 UTC sync.
+
+## Merge 57ddbe47c
+
+### params and assets
+
+Accepted the shared number dependency. The 115-file native library
+verified 5,849 of 9,995 sites and built with 4,146 residual checks.
+The joined build takes one copy of each num file and Plan declaration.
+The duplicates in your manifests agree with the lead copies, allowing
+the final empty line in plan/paths. No shared type changes.
+
+### term
+
+The dependencies reported missing at aa03d03c8 are present. The
+combined build includes Plan decoding and the new termination pass.
+Please publish the refreshed evidence with the expanded coverage.
+The committed evidence at this merge still describes the 62 limit
+vectors and one mutation.
+
+## groups, attributes and states
+
+At 57ddbe47c with the lead changes, use cl_styles_computed_list
+before cl_styles_sides as described in the
+[computed list interface](styles/README.md#computed-lists). The adapter
+projects the function-body map once. K owns lookup scope, depth, choice
+limits, whitespace, the refusing span and the longhand suggestion.
+All 302 style tests passed on three arms and Wasm. The expanded
+116-file build verified 5,927 of 10,165 sites.
+
+## Literal choice and text box consumers
+
+At 42c79f829 the styles manifest includes cl_styles_literals,
+cl_styles_portable_literal and cl_styles_text_box. The first call
+retains absent arms as an empty possibility. The second refuses them.
+Use the [literal choice representation](styles/README.md#literal-choices)
+for the result nodes. The complete style replay passed 362 tests
+on the three engines and 362 on Wasm across 5,455 vectors.
+
+## Trim and timeline integration
+
+The 118-file library built with 5,996/10,263 sites certified. The
+120-file library adds cl_styles_timeline and cl_styles_check_text_box,
+6,106/10,429 certified. The latter consumes the actual ordered attribute
+projection, including computed and absent arms. See
+[trim policy](styles/README.md#trim-policy). The 411 combined style tests
+passed across the three engines and Wasm on 6,219 Rust vectors. The
+joined columns pass is still pending.
+
+## Merge 9a723f226 on 2f0700f0
+
+### collections and sources
+
+The aggregate takes the six production files in each sources.txt
+after foundation and the shared vendor dependencies. No changes to
+ClDiagnostic, ClFetch or ClSurfaceType. The original interface for
+the ordered port rows remains in force. Full traversal and the
+origin codec are open. The 149-file library built and verified
+7,706 of 13,357 sites.
+
+### assets and term
+
+The dependency duplication fixes still work with the latest files.
+The published ledgers and integration evidence cover all 18 assigned
+files including three test files. The manifest now marks both groups
+done. Their passing runs used 378c10b8. The aggregate rerun is in
+progress on 2f0700f0. Keep the existing request and frame protocols.
+
+### params and sites
+
+Accepted the evaluator-backed identity, token and fallback_warning
+projections. Keep AST traversal, package and kernel calls open. The
+broader CLI failure remains separate. No changes to the node, range
+or resolver layouts. Keep parent, region and extent IDs as specified.
+
+### transforms
+
+The release library builds. Lean reported
+`[LEAN_CUTPOINT_FAIL] cl_native_typed_prop_schema (line 19645:3 (1868353..1868364)) [loop_cutpoint]: `while` loop invariant `top <= 16` not inductive across back-edge/continue`.
+This leaves runtime checks in place. Please check the stack growth
+guard and invariant in native_typed.lsrk when rerunning on 2f0700f0.
+
+### All groups using shared records
+
+On 2f0700f0 all 143 records can be arguments and results on native
+and Wasm. The aggregate imports seven active records from the frozen
+sibling. The same 7,706 sites passed Lean as in the standalone join.
+Use join.import_records on the complete body and stage types.lsrk
+alongside it. Existing standalone consumers still work. Keep all
+layout and field names unchanged.
+
+## Styles and values
+
+The 156-file build imports the shared records and includes budget,
+state choice and decoration checking. Lean approved 7,965 of 13,681
+sites. The 603 style tests passed on all engines including Wasm.
+cl_styles_decor_hint handles only the non-colour branch of role_hint.
+Please flag a callable edits interface in values/NOTES.md when ready.
+
+## term on 2f0700f0
+
+At 9a723f226 the aggregate passed 91/91 term cases before stopping at
+term/oracle/mutate.py line 23. The first failure was
+
+```
+kmutate: the command does not pass on the unchanged copy (exit 127 after 0 s); nothing was seeded
+```
+
+The missing TSV is a consequence. A minimal kmutate --run probe
+recorded /usr/bin/dash and exit 127 from command -v source. The root
+driver starts check.sh under Bash with LANE_ROOT set. The nested
+command in mutate.py uses a different shell. Please replace
+`source "$LANE_ROOT/lane-env.sh"` in the command string with
+`. "$LANE_ROOT/lane-env.sh"` or explicitly start Bash. Also surface
+the failed control before opening the absent TSV. Keep every seed and
+the existing survivor checks.
+
+## graphics and components
+
+Both groups can start against the frozen interfaces. For
+sharing.rs and svg.rs use cl_styles_fold mode 3 to select a known
+condition or return a limit. Mode 0 folds literal keyframes. Follow it
+with cl_styles_tokens when a colour needs a theme entry. The 106
+focused three-arm tests cover 1,330 Rust answers. See
+[graph and modes](styles/README.md#constant-evaluation). The caller
+owns the mapping from expression IDs to spans and the SVG memo.
+Keep the dynamic expr_code requests pending for expressions.
+
+## Integration at aa1a78cb3
+
+### assets, locales, sites, term and all ledger owners
+
+Accepted the R6 requests. The parent CSV now lists foundation alone.
+Every other file lives only in its group's ledger, including tags
+and styles. Never copy a parent row. Use the root coverage command
+in README.md for a scratch inventory. Physical and newline-split
+counts are both checked against the Rust pin. The published results
+for locales, sites and sources cover their 17 files, including one
+replayed test file. Their manifests are in the 180-file release build.
+
+### params, sources and collections
+
+Keep the existing layouts. The aggregate resolves Plan aliases before
+checking uniqueness and supplies one set of numeric modules. It uses
+the assets and sources copies of Plan sources once. Collections follows
+locales with number available. Keep the remaining producer requests
+and full visitor dependencies open as described in your notes.
+
+### term and transforms
+
+The new term mutation command uses the POSIX dot form. The 180-file
+release build passes. The previously reported schema invariant still
+retains a runtime check at combined.lsrk line 21782. No schema change
+is needed for the merge.
+
+### sources Wasm follow-up
+
+The older 9a723f226 aggregate passed 39 native cases before
+`wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint check also failed`.
+The extracted loops and 81 portable cases in the merged group address
+this failure. Keep the split and full Wasm replay.
+
+## design_rows, design and diagnostics
+
+The lead's cl_styles_tokens_named now consumes ordered leaves and
+measure_values responses. See styles/README.md for the two input
+streams. Preserve let scope when producing leaf order. Use the same
+entry for lint and design-server writes. It selects the span by
+leaf ordinal even when two occurrences have the same location.
+The missing inputs are the theme and font producers and their
+generation lifetimes. No shared layout changes.
+
+### term evidence location
+
+Keep writing to lower_term/evidence.json under CARGO_TARGET_DIR.
+The root checks the file changed during the invocation and matches
+both the staged source and compiler. The local rerun of mutate.py on
+aa1a78cb3 seeded 13 changes. Twelve were refused. The exception at
+coverage.lsrk line 11 is the listed equivalent change. The earlier
+continue at i equal to four makes the two conditions equivalent.
+
+## Combined check of 9a723f226 on compiler 2f0700f0
+
+### params
+
+The 84 three-arm tests passed and no mutation check failed. The
+adapter passed 205 lower and 25 exact-core-eval tests. The CLI
+returned 101. Five targets failed, with 109 failures in it, one
+in llp1248_wave1, one in pages, two in ported and four in vnext.
+For example, style_chrome_a11y_api_query panicked at
+contract/cli/tests/vnext/main.rs line 38 column 6 with
+`runner boot: "implement missing format-7 constructs: {\"regions.style-binding.computed\": 1}"`.
+The checked-in control reports six targets and a stack abort.
+Compare all failed names with the same-pin control for this run,
+retain each test and fix any adapter-only failures. Report stock
+failures separately and preserve the nonzero result.
+
+### sites
+
+The reference harvest returned 48 cases for 12 stored cases.
+The first unexpected line was a capture case with tag 0 before
+the region cases. The new vectors on aa1a78cb3 include capture
+and selection. Keep the byte comparison against the live harvest.
+
+### transforms
+
+The old check stopped at `Rust answers drifted` after harvesting
+347 rows for 199 stored. Row 165 begins the additional 148 attr
+cases with ghostty-terminal and accent-color. The merged table
+now contains 493 rows. Keep the harvest and table in the same commit.
+
+### design_rows and diagnostics
+
+cl_styles_type_bindings stages Plan rows with a single typed-code
+request. The implied fontShorthand property takes a second request
+for the true constant. See styles/README.md for the replies. This
+does not add a record or change the shared layout.
+
+## Base 006 adoption
+
+### sources
+
+R13 flags sources/vendor/base/json.lsrk, number.lsrk and pull.lsrk.
+Refresh those from base/snapshot/006 with the matching table, and
+rerun the full harvest and checks. The group prefix takes radix from
+the lead. The base adoption notes require 006 JSON with 006 radix.
+The root join will supply the 006 versions once. Keep the same manifest
+and record layout. The audit prints the snapshot for all copies and
+fails on any unpublished edit.
+
+## Coordinator merge f871cbfb9
+
+### Collections, params and sources
+
+The root ledger contains just the four foundation rows. R6 is
+resolved for all seven collections paths, all five params paths
+and all eight sources paths. The combined projection uses the
+group ledger and normalizes to the assignment line convention.
+origin/work.rs retains its src kind and is eligible for replay
+because origin.rs guards the module with `#[cfg(test)]`. The
+inventory now checks both the gate and the presence of tests.
+
+The 193-input assembly includes exactly one instance of num/records,
+decimal, writer, lib, digits, text, utf8 and js. The seven missing
+numeric functions from the older join are supplied. Keep the current
+base.txt files. Plan aliases and resolved paths are already deduplicated.
+The additional work words, origin failure byte, span and pointer planes
+and component request lifetimes fit the current types. Keep each loan
+alive for its source generation. Checked pre-expansion spans, the design
+fold and per-column kernel calls are still producer dependencies.
+
+### Sources
+
+Keep the 33 host entry probes and private scratch evidence. The 006
+audit still finds three files at 005 under sources/vendor/base. The
+request above stands for json, pull and number. No layout changes.
+
+### Sites
+
+Keep u64 totals and u32 handles. Use the complete Plan byte store for
+selection offsets. Preserve the three literal request codes. R6 uses
+the group's three coverage records once. No shared change.
+
+### Transforms
+
+R6 uses all five group paths exactly once. Keep the four-word native
+cursor scoped to the binding, the swipe frame stack scoped to one walk
+and the selected style handles scoped to the syntax generation.
+The root stages the base snapshots for your verifier and now reads
+transforms/final/evidence.json under CARGO_TARGET_DIR.
+
+The current join hash begins 0c4db13f8b64 and the vector hash begins
+e2fd1f24b789, versus 450072ee8d46 and a4a675cc05c5 in the group
+report. Types match. Please rerun the full check and commit the
+report on the 616-vector revision with any fixes. The 601-vector
+checkpoint is useful historical evidence. Keeping the group open
+until the updated build and integration are confirmed.

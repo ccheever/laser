@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/src/line_output.rs,890,src,complete,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,"K owns step and shift cursors, chunked hashing, budgets, publication, cell and item placement, overflow, cuts and baselines. The adapter lends typed text and arena payloads."
+layout/block/tests/column_edits.rs,397,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,"Original edit tests and cancellation paths checked with K lines and geometry, including cold and incremental content."
+layout/block/tests/column_fresh.rs,536,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Generated and fixed fresh comparisons passed. Cases without line calls replay the observed metric inputs.
+layout/block/tests/column_work.rs,129,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Both unchanged bounds consume geometry replies. Cold metric recordings replayed on all three arms.
+layout/block/tests/fragmentation.rs,98,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Bounded refusal and unbroken block flow run unchanged on the geometry path.

@@ -4,52 +4,74 @@ This experiment targets Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 [Coverage](coverage.csv) records implemented scope. The interface below includes
 planned entries. An entry alone supplies no evidence.
 
+## Current boundary
+
+**Experimental, partial.** K controls staging, verification, activation,
+explicit rollback, launch inference, leased reads, temporary publication,
+recovery selection, digest indexing and queue order. It uses borrowed
+fixed-width slots, byte packets and caller-lent arrays. The implementation
+does not yet replace the crate. The scratch overlay still uses Rust
+carriers, JSON deserializers, serializers other than the K writers,
+mapping of errors and operation-specific driver loops. It holds the
+files, lease lifetimes, generation pins, embedded asset iterators,
+clock callbacks and shared crash-marker mutex. The directory shim translates K request flags to rustix calls on Unix. Only the Unix paths were exercised.
+
+[Evidence](evidence.json) separates portable module checks from a mixed
+native integration. [Per-test calls](oracle/cases.tsv) show completed
+K calls observed on named test threads. The tests and the dependent's
+source stay unchanged.
+A source row labeled partial means some required Rust code is still live.
+The three rung 3 test rows concern the named admission, evolution and
+fault operations only. See coverage.csv for file-level results. The whole crate remains partial.
+
 ## Interface and ownership
 
-Names in the right column use the `del_` prefix unless qualified. For public
-data carriers the K representation includes the fields of the Rust item,
-including enum payloads. The adapter borrows input until return. It owns Rust
-ABI projections (including Debug, Display, Error and trait conversions).
-K owns decisions on validity, order, refusal and publication. Only the handle
-owner may release a lease. An unexpected trap discards the private working
-copy. Durable renames already completed must be observed by reopening.
+The table gives the target division of responsibilities. Read it alongside
+the current boundary above and the per-file notes in coverage.csv. K names
+omit the `del_` prefix unless qualified. Input packets come from typed Rust
+values and are private. Their offsets and slice lengths must fit in u32.
+The driver converts Debug, Display, Error and trait values at the boundary.
+The original VersionRange predicates have const signatures. The overlay
+uses runtime K calls, so downstream const uses are unsupported.
+An unexpected trap discards the private working copy. A completed rename
+remains visible and must be observed by reopening.
 
 | Rust public item | K counterpart and intended owner |
 | --- | --- |
 | BlobDigest, encode_hex, decode_hex | digest bytes, hex, unhex. K checks lowercase and width, writes the result. |
 | Result, Error (all variants) | status and variant data, K selects first failure and progress |
-| BinaryEnvelope, BundleManifest, Schema, Schema::reads, Blob | envelope and manifest views, schema_reads, blob index. K checks ranges and digest length conflicts. |
+| BinaryEnvelope, BundleManifest, Schema, Schema::reads, Blob | envelope and manifest views, reads, insert. K checks ranges and digest length conflicts. |
 | EmbeddedBundle, EmbeddedAssets::get and entries, BTreeMap implementation | embedded receipt, lazy lookup or enumeration request. Binary owns immutable source. |
 | ReleaseId, ActiveRelease, QuarantinedRelease | sequence and digest, selection, quarantine. Boot record owns the visible epoch and quarantine count. |
-| SignedUpdate, verify_head, verify_blob | signed views, head, transfer. K owns checks, stream offset, SHA state and bounded reads. |
-| VerifiedRoot, VerifiedOutcome, verify_root_chain, verify_release | trust snapshots and trust verification stages. Persist the authenticated root prefix even if a later step fails. |
+| SignedUpdate, verify_head, verify_blob | signed views, envelope, transfer. K owns checks, stream offset, SHA state and bounded reads. |
+| VerifiedRoot, VerifiedOutcome, verify_root_chain, verify_release | vendor/trust/verify.lsrk, trust_dispatch modes 1 and 2. Persist the authenticated root prefix even if a later step fails. |
 | validate_origin_url | trust_valid_origin_url with loopback enabled |
-| DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config. K selects issue time or wall clock, validates origin, root and identity, sets defaults. |
+| DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config (Rust projection). K selects issue time or wall clock and checks origin, root and identity. Rust still builds the config and sets defaults. |
 | PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan, two-word masks, ordered digest entries and first mismatch |
 | VersionRange::new, is_valid, reads | paired u32 fields, range_valid, range_reads |
 | CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered views, chooses recovery and names the first refused surface. |
 | RollbackEvent, RollbackReason, SafeModeRefusal::check_embedded | rollback payload, safe_mode. K checks readability and produces remediation. |
-| ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | fault and sample bytes. Queue owns retained payloads. |
-| FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | ring. K owns capacity, eviction, publication and removal in FIFO order. |
+| ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | fault and sample fields. Rust slots retain the actual payloads. |
+| FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | queue. K owns capacity, eviction, publication and removal in FIFO order. |
 | validate_telemetry_tag_key | tag. K searches borrowed UTF-8 bytes with ASCII case folding. |
-| SymbolLocation, SymbolArchive::ibex_key, SymbolicatedFault, SymbolicationError, symbolicate | ibex_key, symbolicate. K matches digests and resolves ordered locations from an immutable archive. |
-| Delivery::open, open_and_begin_launch, open_and_begin_launch_with_termination, select_launch | open, selection. K checks store identity, binary transition, bootstrap and floors under the transaction lease. |
+| SymbolLocation, SymbolArchive::ibex_key, SymbolicatedFault, SymbolicationError, symbolicate | ibex, identity, sites, summary, unknown. K selects a table with fault_request, matches digests and resolves ordered locations from an immutable archive. |
+| Delivery::open, open_and_begin_launch, open_and_begin_launch_with_termination, select_launch | open, binary, selection. K checks store identity, binary transition, bootstrap and floors under the transaction lease. |
 | Delivery::stage_update, missing_blobs, stage_blob, import_embedded_blob | stage, inspect, stage_blob, import. K owns admission, temporary transfers, rechecks and publication. |
 | Delivery::activate, activate_at, quarantined | activate, quarantine. K pins candidate and fallback, requests clock after verification and advances installed stage and activation. |
-| Delivery::open_generation, Generation::open_asset, Asset::read and seek | generation, asset, cursor. Generation owns a shared pin. Asset owns verified snapshot and independent offset. |
-| Delivery::prune_unreferenced | collect. K owns retained roots, traversal and per-batch revalidation. |
+| Delivery::open_generation, Generation::open_asset, Asset::read and seek | generation, asset_open, asset_lookup, snapshot, asset_window, asset_chunk, seek. Generation owns a shared pin. Asset owns verified snapshot and independent offset. |
+| Delivery::prune_unreferenced | prune, temps, roots, retire, collect. K owns retained roots, traversal and per-batch revalidation. |
 | BootId, Launch, PriorTermination (Default), Delivery::begin_launch, begin_launch_with_termination | begin. K checks attempt owner, acquires lease, classifies prior termination and writes selection before returning. |
-| CrashMarker::mark, Delivery::crash_marker | stamp, marker. Host holds descriptor, K selects time window, bytes and retry. |
-| Delivery::mark_first_pixel, mark_abnormal_exit, mark_clean_exit, mark_backgrounded, mark_healthy, report_unhealthy | boot_change, demote. K owns stage, abnormal streak, recovery and quarantine order. |
+| CrashMarker::mark, Delivery::crash_marker | stamp, marker, arm, mark_write. K selects the window, bytes and EINTR retry. The host holds the descriptor. |
+| Delivery::mark_first_pixel, mark_abnormal_exit, mark_clean_exit, mark_backgrounded, mark_healthy, report_unhealthy | boot_change, report, demote. K owns stage, abnormal streak, recovery and quarantine order. |
 | SuspendedLaunch, SuspendError, Delivery::suspend, abandon_launch, resume | suspend, abandon, resume. Failed suspension returns pinned generation. Resume rechecks owner, epoch, schema and lease. |
 | host::prior_from_boot_id, BootstrapTrust::into_trust_state, HostConfig | prior, bootstrap_state, host_config. Zero means unknown. Session owns configured floors. |
 | host::METADATA_JSON_LIMIT, BUNDLE_JSON_LIMIT, SignedUpdateMetadata, SignedUpdateBundle | metadata_limit, bundle_limit, metadata and bundle views. K enforces size before decode. |
-| host::CrashMarkerSlot (Default, Clone), mark, is_armed | marker_slot. Host shares descriptor and mutex, K controls when to arm and clear. |
-| host::HostSession::launch, launch_json, launch_json_in, launch_bootstrap_assets_json | launch. Session owns launch, pin, marker slot and suspension token. |
+| host::CrashMarkerSlot (Default, Clone), mark, is_armed | slot. K requests try-lock or lock, poison recovery, marking and replacement. The host holds the mutex guard. |
+| host::HostSession::launch, launch_json, launch_json_in, launch_bootstrap_assets_json | launch_host. Session owns launch, pin, marker slot and suspension token. |
 | HostSession::active_release, boot_id, crash_marker_slot, mark_crash_marker, open_asset | session queries, stamp, asset. Caller receives a copy or shared slot. |
-| HostSession::mark_first_pixel, mark_healthy, mark_abnormal_exit, mark_clean_exit, report_unhealthy, suspend, resume, abandon | session_change. K updates session after durable operations and unwinds a refused resume. |
-| HostSession::stage_metadata_json, stage_metadata_reply_json, stage_blob_reader, activate, stage_and_activate, stage_and_activate_json | session_stage. K owns declared and missing sets, embedded reuse and clock ordering. |
-| HostSession::active_release_json, status_json | release_json, status_json. K writes the selected launch projection. |
+| HostSession::mark_first_pixel, mark_healthy, mark_abnormal_exit, mark_clean_exit, report_unhealthy, suspend, resume, abandon | session. K updates session after durable operations and unwinds a refused resume. |
+| HostSession::stage_metadata_json, stage_metadata_reply_json, stage_blob_reader, activate, stage_and_activate, stage_and_activate_json | host_input, missing_json, bundle. K owns declared and missing sets, embedded reuse and clock ordering. |
+| HostSession::active_release_json, status_json | release_json with the status option. K writes the selected launch projection. |
 
 ## Pattern for host crates
 
@@ -63,7 +85,105 @@ need cleanup. A crash drops transient state without running cleanup. Reopen
 from the actual visible files, including changes visible after rename and
 before successful directory sync. Keep tests for these two paths separate.
 
+### Following a request
+
+Start with `del_stage` in store.lsrk and its driver in
+oracle/adapter/stage.rs. The first job word is the outstanding operation.
+Subsequent words track the existing release, repairs, cursor, chosen epoch
+and prior selection. An authenticated prefix can require its own write
+after verification fails. `del_replace` remembers whether rename succeeded
+before the directory sync failed. `del_begin` reconstructs policy from the
+durable boot record. A stale completion must never update a newer epoch.
+
+The pilot exposed three costs. The continuation and the driver must agree
+on every command number. Lease drop order can change the trace even when
+the return value is right. Finally, an operation such as “read trust”
+can conceal more decisions in Rust. Follow such requests through to the
+nested controllers in files.lsrk, handoff.lsrk and startup.lsrk before
+assigning ownership. Some commands still terminate in Rust helpers.
+
+### Directory and collection
+
+The directory driver holds a file or path slot for each handle. K specifies
+the flags, result mapping and whether to read another entry. In a clear
+frame, slot 1 is the entry index and slot 2 is the number of names. A
+parent frame retains its child across the recursive request and removal.
+For pruning, K first canonicalizes the three durable selections. Each
+directory and blob batch is checked under its own lease. A missing root
+invalidates a live checkpoint. K decides when to load a retained manifest,
+set aside a leased release, unlink or sync. The adapter lends space for names,
+indices and packed digest bytes. The cap for one portable list is u32.
+The Linux comparison includes handle close order.
+
+## Size and reproduction
+
+Run `python3 -B oracle/size.py` from this directory. Physical counts exclude
+generated bindings, data and the original source compiled by the overlay.
+The adapter Python count includes inline Rust snippets. The [study](research.md)
+separates remaining stock source from the measured driver.
+
+| Component | Lines |
+| --- | ---: |
+| Local K | 2,431 |
+| Unchanged vendor K | 1,587 |
+| Driver Rust | 3,591 |
+| Driver Python | 642 |
+| Integration and timing helpers | 242 Rust and 254 Python |
+| Remaining oracle and runner | 1,097 Rust, 1,579 K, 457 Python, 11 JavaScript and 8 shell |
+
 ## Running
 
-Source the lane's lane-env.sh and run `./check.sh` here. `./check.sh bench`
-is the timing entry. Build artifacts belong in the lane's scratch directory.
+Run from the delivery directory. Set `RUST_TREE` to the Exact3 checkout.
+Supply `LASER`, `LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN`, `CARGO_TARGET_DIR`,
+`LASER_CACHE_DIR` and the reference toolchain through the port environment.
+Keep the target and cache directories outside the source checkout. Use Python
+3.10 or later for strict paired iteration. The registry must
+be populated for locked offline Cargo. The checks use Node, nm
+and, on Linux, strace with syscall injection. Timing uses the child process resource usage from wait4.
+
+```bash
+./check.sh
+./check.sh bench
+unset RUST_TREE
+./check.sh k
+./check.sh replay
+```
+
+The full run harvests Rust vectors, checks joined libraries with Lean,
+runs native optimized, sanitizer and Pilot tests, seeds mutations, builds
+Wasm and executes its exported tests. It runs both Cargo suites, including
+the Apple dependent, then compares signed journeys. A negative control
+substitutes the stock run for the adapter and must fail the call audit.
+The audit also drops each expected symbol from the observed set in turn
+and requires each omission to fail.
+The seeded native probe compares one million cases per operation with
+Rust. It prints the first mismatch. See oracle/adapter/generated.rs for
+the generators and research.md for their reference boundaries. Linux-only injection
+is marked unrun on other platforms. On macOS the original directory
+filter still sees byte 0xff in memory. The disk round-trip is marked
+unrun because APFS requires UTF-8 filenames.
+
+Generated files stay under `$CARGO_TARGET_DIR/delivery-audit`. The full
+run compares freshly generated vectors byte for byte with the committed
+answers. It writes cases.tsv and, on Linux, journey.jsonl there. A
+successful run writes evidence.json there last. `./check.sh resume` can repeat integration following
+a completed module run after checking input, library and tool fingerprints.
+For a clean audit use the full command.
+
+`./check.sh k` builds native libraries and release Wasm, then exercises
+the committed answers with Node and the three Laser test arms. It needs no
+Exact3 tree. `./check.sh replay` runs the three arms without building
+separate libraries. Supply module names to limit either run.
+
+For mutation sampling, set `LASER_STD` to the checkout's std directory
+before copying the crate. The `sample` command joins files from that copy
+and runs the committed answers and private checks on Lean-checked Wasm
+with the development build profile. Use the filename stem as suite name
+except for `directory.lsrk` (collection) and `wire.lsrk` (host).
+The 12 unchanged K files in vendor belong to their dependency ports.
+The sample inventory covers the 17 delivery implementations in this directory.
+
+```bash
+export LASER_STD="$PWD/../../../std"
+kmutate directory.lsrk --root . --run './check.sh sample collection'
+```

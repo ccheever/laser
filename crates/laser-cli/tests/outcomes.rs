@@ -1,6 +1,19 @@
 //! @ref LLP 0034.010.000#evidence — exercise real callers, including stale objects.
 use std::{fs, path::PathBuf, process::Command};
 
+#[path = "outcomes/edits.rs"]
+mod edits;
+#[path = "outcomes/loops.rs"]
+mod loops;
+#[path = "outcomes/native.rs"]
+mod native;
+#[path = "outcomes/reports.rs"]
+mod reports;
+#[path = "outcomes/targets.rs"]
+mod targets;
+#[path = "outcomes/windows.rs"]
+mod windows;
+
 struct Trial(PathBuf);
 
 impl Trial {
@@ -341,5 +354,7 @@ fn do_not_substitute_scalar_storage_for_a_named_element() {
     }
 }
 
+#[path = "outcomes/record_calls.rs"]
+mod record_calls;
 #[path = "outcomes/records.rs"]
 mod records;

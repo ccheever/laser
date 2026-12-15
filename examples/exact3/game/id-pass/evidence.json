@@ -1,26 +1,41 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
-      "command": "cargo build --offline --locked --release -p exact-game-id-pass -p exact-game-core",
+      "command": "rustc --version",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.lsrk --lean --target=native64 --json",
+      "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.lsrk --lean --target=wasm32 --json",
+      "command": "$LASER verify $S/port.lsrk --lean --target=wasm32 --json",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.lsrk --release --lean --target=native64 --emit-abi /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/abi",
+      "command": "$LASER build $S/port.lsrk --release --lean --target=native64 --emit-abi $S/abi",
       "exit": 0
     },
     {
-      "command": "clang -O3 -std=c11 -ffp-contract=off -c /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/abi/port.c -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.o",
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/abi/port.c -o $S/port.o",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-id-pass -p exact-game-core -p exact-gpu-device",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/generated.rs -o $S/generated -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_id_pass=$CARGO_TARGET_DIR/release/libexact_game_id_pass.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib -Clink-arg=$S/port.o",
+      "exit": 0
+    },
+    {
+      "command": "$S/generated",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-id-pass",
       "exit": 0
     },
     {
@@ -28,19 +43,19 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-kin-id-player/laser/examples/exact3/game/id-pass/oracle/vectors.rs -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/deps -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/vectors -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/ab0e9ab7e86efd08/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/1cd494e18e871a5c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/5f366310a1b03a0b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/77982e4f52efaa00/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/2b60b84eead63e0e/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/1b6a69ad02386021/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-math/9311b495a087c338/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-physics-kinematic/92103dbd4acf012c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/c887f48275524516/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/syn/ff4818cc1a0f3e56/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_id_pass=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_id_pass.rlib --extern exact_game_core=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_core.rlib",
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_id_pass=$CARGO_TARGET_DIR/release/libexact_game_id_pass.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/vectors",
+      "command": "$S/vectors",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --release --lean --target=wasm32 -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.wasm",
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
       "exit": 0
     },
     {
@@ -48,27 +63,107 @@
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
@@ -76,20 +171,135 @@
       "exit": 0
     }
   ],
-  "source_sha256": "69e4389cc40f683f5d5af1fe03e240f12c94f33aaf941aa08bd76ccdc50fd594",
+  "base_snapshots": {
+    "vendor/base/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ]
+  },
+  "audit": {
+    "declarations": 107,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 96,
+    "wasm_stack_bytes": 1048576
+  },
+  "source_sha256": "7587741383bba9d981b76421a4b547b7c399b1cc638a71ed5715bca6c593597a",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 141,
-    "lean_total_sites": 279,
-    "residual": 138
+    "lean_approved_sites": 441,
+    "lean_total_sites": 895,
+    "lean_certify_ok": true,
+    "residual": 454
   },
   "wasm32": {
-    "lean_approved_sites": 141,
-    "lean_total_sites": 279,
-    "residual": 138
+    "lean_approved_sites": 441,
+    "lean_total_sites": 895,
+    "lean_certify_ok": true,
+    "residual": 454
   },
-  "vectors": 82,
-  "three_arm_passed": 82,
-  "wasm_passed": 82,
+  "cargo_artifacts": {
+    "exact_gpu_device": "release/libexact_gpu_device.rlib",
+    "exact_game_core": "release/libexact_game_core.rlib",
+    "exact_game_id_pass": "release/libexact_game_id_pass.rlib"
+  },
+  "differential": {
+    "idp_encode_id": {
+      "inputs": 1000000
+    },
+    "idp_decode_id": {
+      "inputs": 1000000
+    },
+    "idp_build_id_readback_frame": {
+      "inputs": 1000000
+    }
+  },
+  "scan_256x256": [
+    {
+      "ids": 1,
+      "owners": 1,
+      "rust_ns": 1321583,
+      "k_ns": 289250
+    },
+    {
+      "ids": 16,
+      "owners": 16,
+      "rust_ns": 1877917,
+      "k_ns": 260792
+    },
+    {
+      "ids": 256,
+      "owners": 256,
+      "rust_ns": 12180667,
+      "k_ns": 1120333
+    },
+    {
+      "ids": 1000,
+      "owners": 1000,
+      "rust_ns": 5174250,
+      "k_ns": 621417
+    },
+    {
+      "ids": 4096,
+      "owners": 4096,
+      "rust_ns": 6625209,
+      "k_ns": 1566250
+    },
+    {
+      "ids": 1000,
+      "owners": 37,
+      "rust_ns": 3780292,
+      "k_ns": 408500
+    }
+  ],
+  "reference_passed": 8,
+  "vectors": 134,
+  "private_cases": [
+    "audit_report_edges",
+    "audit_payload",
+    "audit_shared_edge",
+    "audit_scene",
+    "audit_pitch_and_clipping",
+    "audit_rejected",
+    "audit_bin_order",
+    "audit_error_variants",
+    "audit_validate",
+    "audit_alpha",
+    "audit_frame_lengths",
+    "audit_frame_commands",
+    "audit_scene_wire",
+    "audit_registration",
+    "audit_strided_rows",
+    "audit_report_limits",
+    "audit_wire_limits",
+    "audit_pick_bounds",
+    "audit_scene_refusals",
+    "audit_unpublished",
+    "audit_packed_length",
+    "audit_sparse_index",
+    "audit_merged_bins",
+    "audit_scan_terminal",
+    "audit_cross_threshold",
+    "audit_last_range_and_prefix"
+  ],
+  "replay_audit": {
+    "declarations": 307,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 33248,
+    "wasm_stack_bytes": 1048576
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "three_arm_passed": 160,
+  "wasm_passed": 160,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -99,7 +309,7 @@
     [
       "!=255",
       "==255",
-      38
+      45
     ],
     [
       "base<ranges.at",
@@ -109,29 +319,238 @@
     [
       "bins.at(at+1)+1",
       "bins.at(at+1)+2",
-      1
+      2
     ],
     [
       "z>=depth.at(at)",
       "z<=depth.at(at)",
-      4
+      7
     ],
     [
       "<mask.cutoff",
       ">mask.cutoff",
       1
+    ],
+    [
+      "dst[at+4]=24",
+      "dst[at+4]=23",
+      4
+    ],
+    [
+      "dst[40]=11",
+      "dst[40]=3",
+      4
+    ],
+    [
+      "dst[93]=1",
+      "dst[93]=0",
+      4
+    ],
+    [
+      "s.offset=15",
+      "s.offset=16",
+      12
+    ],
+    [
+      "if stride<row",
+      "if stride<=row",
+      4
+    ],
+    [
+      "key.len!=bytes.len",
+      "key.len==bytes.len",
+      2
+    ],
+    [
+      "next>=ranges.at",
+      "next>ranges.at",
+      1
+    ],
+    [
+      "if opaque: row[1]=1",
+      "if opaque: row[1]=0",
+      1
+    ],
+    [
+      "if id==0: return 0x100000000",
+      "if id==1: return 0x100000000",
+      7
+    ],
+    [
+      "if pixel!=0",
+      "if pixel==0",
+      3
+    ],
+    [
+      "raw>idp_max_object_id",
+      "raw>=idp_max_object_id",
+      1
+    ],
+    [
+      "e.b=e.a>>24",
+      "e.b=e.a>>23",
+      3
+    ],
+    [
+      "first=previous.slot+1",
+      "first=previous.slot",
+      3
+    ],
+    [
+      "if not accepted: return t",
+      "if accepted: return t",
+      6
+    ],
+    [
+      "if r.total==0: r.tag=1",
+      "if r.total!=0: r.tag=1",
+      6
+    ],
+    [
+      "dst[p+45]=1",
+      "dst[p+45]=0",
+      8
+    ],
+    [
+      "index: d.view, generation:",
+      "index: d.mask, generation:",
+      6
+    ],
+    [
+      "index: c.base+%10, generation:",
+      "index: c.base+%9, generation:",
+      8
+    ],
+    [
+      "if not a.valid or not b.valid or not c.valid:",
+      "if not a.valid or not b.valid or not c.valid or a.inv==v_idp_zero:",
+      1
+    ],
+    [
+      "actual<r.expected or (not padded and actual!=r.expected)",
+      "actual<r.expected",
+      1
     ]
   ],
   "integration": {
     "id-pass": {
-      "command": "cargo test --offline --locked -p exact-game-id-pass",
+      "k_bodies": [
+        "idp_audit",
+        "idp_bin_words",
+        "idp_build_id_readback_frame",
+        "idp_decode_id",
+        "idp_draw",
+        "idp_encode_id",
+        "idp_finish",
+        "idp_frame_begin",
+        "idp_geometry_id_selection",
+        "idp_geometry_id_vertex_layouts",
+        "idp_header",
+        "idp_index",
+        "idp_index_credit",
+        "idp_matches",
+        "idp_order",
+        "idp_pick",
+        "idp_pixels",
+        "idp_prepare",
+        "idp_rasterize_geometry_id",
+        "idp_readback",
+        "idp_readback_size",
+        "idp_rect",
+        "idp_reply_error",
+        "idp_resolve",
+        "idp_result",
+        "idp_scan",
+        "idp_scene_credit",
+        "idp_scene_dimensions",
+        "idp_scene_error",
+        "idp_scene_wire",
+        "idp_size",
+        "idp_size_error",
+        "idp_stage",
+        "idp_table_add",
+        "idp_table_credit",
+        "idp_table_new",
+        "idp_table_reserve",
+        "idp_target",
+        "idp_upload_credit",
+        "idp_validate",
+        "idp_view_error",
+        "idp_wire_credit"
+      ],
+      "k_threads": [
+        "audit_visibility_exact_occlusion_and_multi_record",
+        "id_encoding_picking_and_coverage",
+        "rasterizer_skips_overflowing_tiny_w_triangles_without_full_screen_scan",
+        "seeded_alpha_cutout_exposes_rear_owner",
+        "seeded_concave_hole_pick_hits_rear_object_and_exact_occlusion_ignores_bounding_box",
+        "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "wgpu_end_to_end_rgba8_id_readback_roundtrip"
+      ],
+      "command": "cargo test --offline --locked -p exact-game-id-pass -- --nocapture --test-threads=1",
       "passed": 8,
-      "ignored": 0
+      "ignored": 0,
+      "observed": 8
     },
     "playtest": {
-      "command": "cargo test --offline --locked -p exact-game-playtest",
+      "k_bodies": [
+        "idp_audit",
+        "idp_bin_words",
+        "idp_encode_id",
+        "idp_get",
+        "idp_index",
+        "idp_index_credit",
+        "idp_matches",
+        "idp_pick",
+        "idp_pixels",
+        "idp_rasterize_geometry_id",
+        "idp_rect",
+        "idp_resolve",
+        "idp_result",
+        "idp_scan",
+        "idp_scene_dimensions",
+        "idp_scene_error",
+        "idp_size",
+        "idp_size_error",
+        "idp_table_add",
+        "idp_table_credit",
+        "idp_table_new",
+        "idp_table_reserve",
+        "idp_validate",
+        "idp_view_error"
+      ],
+      "k_threads": [
+        "input_click_owner_and_drive_parity",
+        "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+        "seeded_playtest_refusals"
+      ],
+      "command": "cargo test --offline --locked -p exact-game-playtest -- --nocapture --test-threads=1",
       "passed": 19,
       "ignored": 0
-    }
+    },
+    "not_run": [],
+    "not_run_sections": [],
+    "test_files": {
+      "tests/geometry.rs": {
+        "cases": 4,
+        "unobserved": []
+      },
+      "tests/id_pass.rs": {
+        "cases": 4,
+        "unobserved": []
+      }
+    },
+    "result_controls": {
+      "idp_encode_id": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test id_pass -- id_encoding_picking_and_coverage --exact --nocapture",
+        "exit": 101
+      },
+      "idp_build_id_readback_frame": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- cpu_frame --exact --nocapture",
+        "exit": 101
+      }
+    },
+    "required_calls": 138
   }
 }

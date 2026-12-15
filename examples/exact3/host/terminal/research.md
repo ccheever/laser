@@ -1,0 +1,42 @@
+# Terminal study
+
+The first workload cycles through every u8 sextant mask 4096 times. Compare wall clock nanoseconds for optimized Rust plus its certified C11 mapping against a K ABI call. Alternate order across eleven pairs after warmup and run a second Rust sample as a noise control. Check all sums. Both kernels take scalars, return one scalar and have no heap allocation. Keep shipping Rust. This is a boundary measurement only.
+
+The first differential replays all 256 masks including every high-bit alias, in sixteen batches. Changing the mask from 63 to 62 failed the replay. Lean retained two arithmetic checks. The experiment replaces the mapping only and leaves pixel sampling in C11.
+
+## Runtime and evidence boundaries
+
+The stock tests run before any adapter edits. The Rust example imports private bodies from the disposable reference tree for operations including editing, alignment, scroll position, OSC, image admission, scalar sanitation, raster fitting and SGR. A replay compares outputs, including order and public errors. It cannot by itself prove that the product is using K. The separate integrated run traces successful ABI returns in the original test threads. For each observed function a negative control supplies a default return instead. The check records whether the original assertion fails or the independent call requirement detects the missing return. A trace alone establishes execution and offers weaker evidence than a failed Rust assertion. The two deliberately faulty PNG readers and the independent nonterminal linking check are outside this call set.
+
+The generated differential uses deterministic mixed grammars and values for 26 operations. Each gets at least one million comparisons. The Unicode loops cover 1,112,064 scalars for grapheme context and 1,114,114 candidate values for scalar sanitation. The generator checks the 1 MiB paste boundary and link insertion versus reuse at the u16 limit separately. An overflow panic on reuse is caught in the reference and compared to the K error word. The adapter converts this result back to a panic. Successful results keep signed zero distinct and compare NaNs by class. Full counts and commands are in evidence.json.
+
+## Dependencies and ownership
+
+The unchanged files in vendor/base come from snapshot 006. They supply scalar decoding, classification, table lookup, decimal and Base64 operations. The unchanged Unicode 18 tables in vendor/text/tables come from the text port. The width data in vendor/width/data.lsrk comes from the exact unicode-width 0.2.3 state machine used by the reference. The Rust table generator enumerates transition results and emits compressed classes and 132 states. The gate compares a regenerated table byte for byte. K performs the reverse scan and the extended grapheme rules at run time.
+
+No upstream record type was forked. Local counterparts for the unavailable terminal-specific dependencies include the streaming VTE decoder in keys.lsrk, the grapheme and width machines in measure.lsrk, and the tagged settlement, VM, terminal guard and frame-slot protocols in host.lsrk, ibex.lsrk, unix.lsrk and surface.lsrk. These protocols still rely on the Rust engine, VM, platform or store for effects. Surface slots are lent under a lock. The adapter projects identities, stores Arc payloads and applies host effects. The grid holds strings and links in Rust and lends a serialized plane plus continuation marks. The PNG decoder, VT emulator, persistent scene and session owners, C11 rasterizer and external callbacks remain Rust or host work. Those limits preclude claiming the whole crate.
+
+## Misses and regressions
+
+
+* The zero-column diff originally printed an unwanted clear-screen sequence. A zero-length previous grid and a missing grid have different meanings. A separate presence bit fixed both failing comparisons.
+* A cached Cargo adapter build script survived a reference restore because the original timestamps were older. Touching the restored build.rs as well as lib.rs ensures a fresh reference harvest. The failure was a missing TERM_LIB in the unmodified branch.
+* A running mutation check detected that grid.lsrk had changed since concatenation and stopped with `AssertionError: grid`. The evidence was regenerated from a consistent revision.
+* The inverted soft-break guard in the first wrapping sample stalled on an empty string. Two mutant child processes were stopped by PID. A failing soft-break case now runs first. The rerun refused that change without a timeout. Signed zero, an invalid VM status, a zero-sized view, invalid offsets and capacities, a decreasing scrollback counter, invalid fitting dimensions, an invalid renderer mode and Control-key canonicalization all gained checks after sampling.
+* The first 21-frame screen replay failed `FAIL test_term_screen` on all three builds. The presence fix passed all 21. Invalid UTF-8 followed by an ASCII byte, raw C1 controls, OSC cancellation, DCS termination and CSI ignore transitions were checked against an additional 11 Rust decoder steps.
+
+* A field replay initially failed on CRLF. Paragraph layout treats it differently from field editing. The K caller now selects the matching grapheme mode at each boundary.
+* Converting an entire packed link word to u16 failed two original grid tests with TryFromIntError(PosOverflow). Conversion now applies to the payload after removing the append request. A similar error in the generator involved the tab projection bit in a glyph. Both paths have separate flag and width checks.
+* A semantic fault changing the fallback scalar width threshold escaped the fixed replay. U+00E9 now exercises the ordinary one-column path alongside U+25FD and U+25FE on the special path. The full scalar comparison uses the original sanitizer.
+* The sampled grid early-break and two VT cursor mutations stalled. The renderer and the UTF-8 scan now check forward progress. Reapplying all three changes causes failed tests. The image sample bound now has a shared helper so equal f32 endpoints can be exercised without allocating a huge pixel plane.
+
+## Supplementary fault sample
+
+All 18 implementation files had a passing unchanged copy. The 17 executable modules had 40 sampled changes apiece. The constants-only lib.lsrk had zero candidates and has a separate semantic fault in the main gate. Of 680 initial substitutions, 573 were refused, 104 survived and three timed out. The raw results are in oracle/mutation-results.tsv. This file preserves original line numbers before the progress guards and the shared sample bound were added.
+
+The supplementary replay uses each reported line and operator. Because kmutate omits token columns, it repeats ambiguous substitutions at every matching occurrence. The 107 surviving or timed-out rows thus yield 123 distinct checks after de-duplication. The final tests refused 99 and accepted 24 equivalent substitutions. See oracle/rechecks.tsv for positions and mutation-survivors.tsv for reasons, including equivalent substitutions found before this sample. The sample cannot establish exhaustive fault coverage.
+
+## Timing and memory
+
+
+For 1,048,576 sextant lookups per sample the median over 11 pairs was 6,660,384 ns for Rust and 6,507,847 ns for K. The second Rust median was 6,642,821 ns. Each checksum was 128,092,700,672. Separate Linux processes reported peak resident sizes of 2,576 KiB and 2,636 KiB respectively. This includes the executable, runtime and process overhead. The sample cannot distinguish a speed difference reliably on this shared host. The result does not estimate memory or throughput for a real session.

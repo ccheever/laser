@@ -1,0 +1,180 @@
+// Grant storage is private to the joined module. Bytes [a,b) name a
+// host, path or key. [b,c) holds sorted comma-separated native operations.
+// 128 denotes unrestricted, distinct from the seven-bit mask 127.
+
+fn gr_blank(f,a: u32) -> gr_Grant:
+	facets no_gc
+	return gr_Grant(f:,kind: 0,scheme: 0,port: 0,a:,b: a,c: a,mask: 128)
+
+fn gr_get(rows: Slice[u32],i: u32) -> gr_Grant:
+	facets no_gc
+	let p=i*8
+	return gr_Grant(f: rows[p],kind: rows[p+1],scheme: rows[p+2],port: rows[p+3],a: rows[p+4],b: rows[p+5],c: rows[p+6],mask: rows[p+7])
+
+fn gr_set(edit rows: Slice[u32],i: u32,g: gr_Grant) -> bool:
+	facets no_gc
+	let p=i*8
+	rows[p]=g.f
+	rows[p+1]=g.kind
+	rows[p+2]=g.scheme
+	rows[p+3]=g.port
+	rows[p+4]=g.a
+	rows[p+5]=g.b
+	rows[p+6]=g.c
+	rows[p+7]=g.mask
+	return true
+
+fn gr_rank(g: gr_Grant) -> u32:
+	facets no_gc
+	if g.f>2: return g.f+7
+	if g.mask!=128: return 9
+	if g.kind==4: return 6+g.f
+	return (g.f-1)*3+g.kind
+
+fn gr_path_family(f: u32) -> bool:
+	facets no_gc
+	return f==3 or f==4 or f==6
+
+fn gr_cmp(a,b: Slice[u8],sep: u8) -> u32:
+	facets no_gc, fuel
+	for i in 0..<a.len:
+		if i>=b.len: return 2
+		if a[i]!=b[i]:
+			if sep!=0 and a[i]==sep: return 0
+			if sep!=0 and b[i]==sep: return 2
+			if a[i]<b[i]: return 0
+			return 2
+	if a.len<b.len: return 0
+	return 1
+
+fn gr_mask_less(a,b: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<7:
+		let x=a>>i
+		let y=b>>i
+		if x==0 or y==0: return x==0 and y>0
+		if (x&1)!=(y&1): return (x&1)==1
+	return false
+
+fn gr_order(a,b: gr_Grant,t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let x=gr_rank(a)
+	let y=gr_rank(b)
+	if x<y: return 0
+	if x>y: return 2
+	if a.kind<b.kind: return 0
+	if a.kind>b.kind: return 2
+	if a.scheme<b.scheme: return 0
+	if a.scheme>b.scheme: return 2
+	var sep: u8=0
+	if gr_path_family(a.f):
+		sep=47
+		let ad=gr_drive(t.tail(a.a).take(a.b-a.a))!=0
+		let bd=gr_drive(t.tail(b.a).take(b.b-b.a))!=0
+		if ad and not bd: return 2
+		if bd and not ad: return 0
+	let ord=gr_cmp(a: t.tail(a.a).take(a.b-a.a),b: t.tail(b.a).take(b.b-b.a),sep:)
+	if ord!=1: return ord
+	if a.port<b.port: return 0
+	if a.port>b.port: return 2
+	if a.f==9:
+		if a.mask>b.mask: return 0
+		if a.mask<b.mask: return 2
+		return gr_cmp(a: t.tail(a.b).take(a.c-a.b),b: t.tail(b.b).take(b.c-b.b),sep: 44)
+	if a.mask==b.mask: return 1
+	if gr_mask_less(a: a.mask,b: b.mask): return 0
+	return 2
+
+fn gr_insert(edit rows: Slice[u32],t: Slice[u8],n: u32,g: gr_Grant) -> u32:
+	facets no_gc, fuel
+	var pos=n
+	for i in 0..<n:
+		let prev=gr_get(rows:,i:)
+		let cmp=gr_order(a: g,b: prev,t:)
+		if cmp==1: return n
+		if cmp==0:
+			pos=i
+			break
+	if n>=rows.len/8: return gr_NONE
+	var j=n
+	while j>pos:
+		let prev=gr_get(rows:,i: j-1)
+		let shifted=gr_set(edit rows:,i: j,g: prev)
+		j-=1
+	let saved=gr_set(edit rows:,i: pos,g:)
+	return n+1
+
+fn gr_specifier(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if g.f==1: return gr_put(edit dst:,p: 0,s: b"exact:http")
+	if g.f==2: return gr_put(edit dst:,p: 0,s: b"exact:ws")
+	if g.f==3 or g.f==4: return gr_put(edit dst:,p: 0,s: b"exact:fs")
+	if g.f==5: return gr_put(edit dst:,p: 0,s: b"exact:env")
+	if g.f==6: return gr_put(edit dst:,p: 0,s: b"exact:sqlite")
+	if g.f==7: return gr_put(edit dst:,p: 0,s: b"exact:secret")
+	if g.f==8: return gr_put(edit dst:,p: 0,s: b"exact:kv")
+	let n=gr_put(edit dst:,p: 0,s: b"exact:mod/")
+	return gr_put(edit dst:,p: n,s: t.tail(g.a).take(g.b-g.a))
+
+fn gr_label(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name=t.tail(g.a).take(g.b-g.a)
+	var p=gr_family_word(id: g.f,edit dst:,p: 0)
+	p=gr_put(edit dst:,p:,s: b" ")
+	if p>=dst.len: return gr_NONE
+	if gr_path_family(g.f):
+		let m=gr_display(s: name,edit dst: dst.tail_mut(p))
+		if m==gr_NONE: return gr_NONE
+		return p+m
+	if g.f>2:
+		p=gr_put(edit dst:,p:,s: name)
+		if g.f!=9: return p
+		if g.mask==128: return gr_put(edit dst:,p:,s: b" ops=*")
+		p=gr_put(edit dst:,p:,s: b" ops=[")
+		var at=g.b
+		while at<g.c:
+			if at!=g.b: p=gr_put(edit dst:,p:,s: b",")
+			let item=gr_op_item(g:,t:,p: at)
+			if item==0: return gr_NONE
+			let start=as_u32(item>>32)
+			at=as_u32(item)
+			p=gr_put(edit dst:,p:,s: t.tail(start).take(at-start))
+			if g.mask!=256 and at<g.c: at+=1
+		return gr_put(edit dst:,p:,s: b"]")
+	if g.kind==4:
+		if g.port==1:
+			p=gr_put(edit dst:,p:,s: b"local-network loopback=true")
+		else:
+			p=gr_put(edit dst:,p:,s: b"local-network loopback=false")
+	else:
+		if g.kind==1: p=gr_put(edit dst:,p:,s: b"origin=")
+		if g.kind==2: p=gr_put(edit dst:,p:,s: b"subdomains=")
+		if g.kind==3: p=gr_put(edit dst:,p:,s: b"scheme=")
+		if g.scheme>=6 or g.scheme==0:
+			p=gr_put(edit dst:,p:,s: t.tail(g.b).take(g.c-g.b))
+		else:
+			p=gr_scheme_word(id: g.scheme,edit dst:,p:)
+		p=gr_put(edit dst:,p:,s: b":")
+		if g.kind!=3:
+			p=gr_put(edit dst:,p:,s: b"//")
+			if g.kind==2: p=gr_put(edit dst:,p:,s: b"*.")
+			p=gr_put(edit dst:,p:,s: name)
+			p=gr_put(edit dst:,p:,s: b":")
+			p=gr_number(edit dst:,p:,v: as_u64(g.port),radix: 10)
+	if g.mask==128: return p
+	p=gr_put(edit dst:,p:,s: b" methods=[")
+	var comma=false
+	for i in 0..<7:
+		if ((g.mask>>i)&1)==1:
+			if comma: p=gr_put(edit dst:,p:,s: b",")
+			p=gr_method_word(id: i+1,edit dst:,p:)
+			comma=true
+	return gr_put(edit dst:,p:,s: b"]")
+
+pub fn gr_row_text(rows: Slice[u32],t: Slice[u8],i,mode: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if i>=rows.len/8: return gr_NONE
+	let g=gr_get(rows:,i:)
+	if mode==0: return gr_label(g:,t:,edit dst:)
+	if mode==1: return gr_specifier(g:,t:,edit dst:)
+	return gr_family_word(id: g.f,edit dst:,p: 0)

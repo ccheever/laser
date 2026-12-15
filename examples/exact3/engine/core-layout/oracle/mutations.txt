@@ -1,0 +1,266 @@
+# 1
+rem | f32_from_bits(raw)*rem | f32_from_bits(raw)+rem
+fit | tag>=7 | tag>=8
+percent | tag==5 or tag==9 | tag==5
+fraction | if tag==6: return ClBreadth | if tag==11: return ClBreadth
+minmax | if track.pair | if not track.pair
+first repeat | else if mode==0 | else if mode!=4
+position | first=fixed | first=0
+fixed order | plain+=7 | plain+=0
+repeat order | repeat+=7 | repeat+=0
+short record | if src.len%5!=0 | if src.len%5==3
+short header | if dst.len<3: | if dst.len<2:
+short output | if n>(dst.len-3)/7 | if n>(dst.len-3)/6
+bad form | form>3 | form>4
+low tag | src[p+1]>=10 | src[p+1]>10
+high tag | high>10 | high>11
+size | form==0 and high!=10 | form==4 and high!=10
+missing max | form==1 and high==10 | form==4 and high==10
+# 2 3
+overflow | if span>4294967295-x: return 4294967295 | if span>4294967295-x: return 0
+skip | if at>x | if at>=x
+expiry | +dst[id*2]<=row | +dst[id*2]<row
+whole group | covers==0 or covers>rows-row | covers>rows-row
+height | covers>rows-row | covers>rows
+downward | if covers>1 | if covers>2
+width cap | columns=4096 | columns=4095
+group shape | src.len%3!=1 | src.len%3==0
+group output | dst.len<1+n*2 | dst.len<n*2
+link capacity | links.len<=n | links.len<n
+row bound | row>=rows | row>rows
+row order | row<last | row>last
+line | if row<2147483647 | if row<=2147483647
+hide | dst[4]=1 | dst[4]=0
+end line | grid_cols!=0 | grid_cols==0
+start cap | start=4095 | start=4094
+span cap | dst[3]=4096-start | dst[3]=4095-start
+placement capacity | dst.len<5 | dst.len<4
+# 4 5 6 7
+controls | kind<=34): return 0 | kind<=33): return 0
+measured | kind==8 or kind==9 | kind==8 or kind==10
+natural height | kind!=26 | kind!=27
+custom | if custom: return false | if custom: return true
+generic | generic=3 | generic=2
+custom font | family>=8 | family>8
+italic stack | index=index|65536 | index=index|32768
+italic generic | generic=generic|8 | generic=generic|4
+scroll saturation | bottom=2147483647 | bottom=2147483646
+scroll negative | bottom= -2147483648 | bottom= -2147483647
+padding order | dst[7+i]=src[8+i] | dst[7+i]=src[7+i]
+scroll shape | src.len!=12 | src.len<11
+scroll destination | dst.len<11 | dst.len<10
+point ties | ratio-whole>=0.5 | ratio-whole>0.5
+zero sign | (bits&2147483648) | (bits&0)
+nonfinite | mag>=2139095040 | mag>2147483647
+length ties | mag+cell/2 | mag+cell/3
+length clamp | rounded>2147483647 | rounded>2147483648
+side | (side&1)==0: cell | (side&1)==1: cell
+box | style[29]=1 | style[29]=0
+uniform | if uniform or painted | if painted
+paint | code>=2 | code>=3
+clear border | style[0]=0 | style[0]=1
+border code | if code==0 | if code==1
+style shape | style.len!=30 | style.len<29
+# 8
+font root | value=root*v | value=parent*v
+font parent percent | value=parent*v/100.0 | value=root*v/100.0
+font calc | if tag==5: value | if tag==4: value
+font maximum | return 1275068416 | return 0
+font nan | if a!=a: return a | if a!=a: return b
+font negative | v<=0.0 | v==0.0
+font viewport | if tag!=12: reads | if tag==12: reads
+font axis | if axis==2: | if axis==3:
+font auto | tag==0 or tag==19 | tag==1 or tag==19
+font inset | and a>=4: return 0 | and a>4: return 0
+font region | and b>=4: return 0 | and b>4: return 0
+font local | tag==15 and a>=5 | tag==15 and a>5
+font env plus | tag==6 or tag==18 | tag==6 or tag==17
+font sum | total=total+value | total=total-value
+font times | total=total*value | total=total+value
+font invert | total=1.0/value | total=value
+font negate | total= -value | total=value
+font min max | greater: tag==26 | greater: tag==25
+font floor | a: value, b: total, greater: true | a: value, b: total, greater: false
+font ceiling | a: total, b: value, greater: false | a: total, b: value, greater: true
+font empty | tag>=25 and end==0 | tag==24 and end==0
+font range | a+b<=65535 | a+b<=65536
+font output | if dst.len<3 or stack | if dst.len<2 or stack
+font stack | stack.len/4<n | stack.len/3<n
+# 9 10
+compare width | if n>4096: n=4096 | if n>4096: n=4095
+different | if value[offset+i]!=previous[offset+i] | if value[offset+i]==previous[offset+i]
+equal | if end==value.len: return 4294967296 | if end!=value.len: return 4294967296
+comparison position | if offset>value.len | if offset>=value.len+1+1
+comparison shape | if previous.len!=value.len | if previous.len==value.len
+character boundary | while n>0 and (as_u32(value[start+n])&192)==128 | while n>0 and (as_u32(value[start+n])&192)==127
+utf8 | if as_u32(step)==4294967295: return 3 | if as_u32(step)==4294967295: return 2
+summary size | (lo+1)*2 | lo*2
+copy capacity | if part.len<n | if part.len+1<n
+copy bytes | part[i]=byte | part[i]=0
+line end | if byte==10: | if byte==13:
+sorted counts | if key<length | if key>length
+count | hist[at+1]=hist[at+1]+1 | hist[at+1]=hist[at+1]+2
+line length | else: length+=1 | else: length+=2
+line scalar | if (as_u32(byte)&192)==128 | if (as_u32(byte)&192)==127
+word gaps | if inside==0 and collapsed!=0 | if inside==0
+spaces | byte==13 or byte==32 | byte==13 or byte==33
+last line | if end==value.len: count | if end!=value.len: count
+compaction | state[5]=state[5]+128 | state[5]=state[5]+127
+# 11
+drain credit | if need>remaining: need=remaining | if need>remaining: need=0
+drain partial | if count%32!=0 | if count%32==0
+drain spent | result[2]=budget.spent | result[2]=spent
+drain count | remove=need*32 | remove=need*31
+drain output | if result.len<3: return false | if result.len<2: return false
+# 12
+wait for solver | if not removed: return 0 | if not removed: return 1
+promotion batch | if left>8: return 8 | if left>8: return 7
+# 13
+space | words[1]=height | words[1]=width
+viewport | words[3]=generation | words[3]=slot
+both options | mask=mask|2 | mask=2
+root output | if words.len<4: return 4 | if words.len<2: return 4
+# 14
+chunk growth | if k==64: | if k==63:
+chunk recovery | k=64 | k=63
+chunk length | result[2]=n*64+k | result[2]=n*63+k
+chunk underflow | 			if n==0: return 3 | 			if n==0: return 4
+chunk bounds | last>64 or full | last>65 or full
+cursor saturation | n==67108863 and k==64 | n==67108863 and k==63
+cursor operation | else if op!=0: return 4 | else if op==0: return 4
+# 15
+absolute native | kind==26 and position==2 | kind==26 and position==1
+block text | kind==4 or kind==9 | kind==4 or kind==10
+editor size | kind==5 and content_sized | kind==5 and not content_sized
+intrinsic ratio | if ratio_auto or not has_ratio | if ratio_auto or has_ratio
+auto scroll | if kind==6 and not explicit_y | if kind==6 and explicit_y
+overflow x | if x>4 or vertical>4 | if x>5 or vertical>4
+overflow y | if x>4 or vertical>4 | if x>4 or vertical>5
+# 16
+withdrawal | if not participates: | if participates:
+low clamp | if base<0: frame[4]=0 | if base<0: frame[4]=1
+high clamp | if base>h: frame[4]=frame[3] | if base>h: frame[4]=0
+invalid frame | if h<0: return false | if h>0: return false
+# 17
+shift | if (policy&32)!=0 | if (policy&16)!=0
+keyboard gap | as_i64(height)-as_i64(box_height) | as_i64(height)
+keyboard clamp | if y>=bottom: return units | if y>=bottom: return 0
+# 18
+unmeasured | kind!=1 and kind!=4 | kind!=1 and kind!=5
+unchanged | if equal: return 0 | if equal: return 1
+no key | if not caption and not has_key | if not has_key
+select dirt | if popup or (select_enabled and caption) | if select_enabled and caption
+editor reservation | let editor=content_sized and | let editor=not content_sized and
+refresh | if not caption and not tier2 | if not caption and tier2
+# 19
+select padding | let required=widest+2560 | let required=widest+2559
+select minimum | if required>minimum | if required<minimum
+select saturation | if widest>2147481087: return 2147483647 | if widest>2147481087: return 2147483646
+# 20
+template admission | if not core_driver | if core_driver
+directory sort | plan[p]<=plan[p-2] | plan[p]<plan[p-2]
+directory shape | if next!=plan.len | if next==plan.len
+directory length | next+=5*size | next+=4*size
+directory offset | cursor+=5*size | cursor+=4*size
+directory lower bound | if key<id: lo=mid+1 | if key<=id: lo=mid+1
+unknown key | plan[1+lo*2]!=id | plan[1+lo*2]==id
+directory position | return 2+lo*2 | return 2+lo
+directory output | let required=3+len/5*7 | let required=4+len/5*7
+directory bounds | if start<1+2*plan[0] | if start<=1+2*plan[0]
+directory end | end>plan.len: return 1 | end>=plan.len: return 1
+# 21
+select availability | kind!=29 or not native or not live | kind!=29 or not native
+select role | kind!=29 or not native or not live | not native or not live
+select mode | kind!=29 or not native or not live | kind!=29 or not live
+select matched | if len==current.len and bytes.eq_at(value, current) | if len==current.len
+select alternative | if title==0: size=reserved | if title==0: size=0
+select value | if reserved>0: | if reserved==0:
+select newline | labels[written+size]=10 | labels[written+size]=32
+select label | labels[written+j]=bytes[p+j] | labels[written+j]=65
+select append | labels[written+j]=current[j] | labels[written+j]=66
+select bytes | if p!=bytes.len | if p==bytes.len
+select loans | if used>as_u64(labels.len) | if used>=as_u64(labels.len)
+select stale | if present==0: | if present==1:
+select refresh | if stage==0: return 1 | if stage==0: return 0
+select parent | if stage==2 and has_parent | if stage==2 and not has_parent
+# 19
+select hit | if cache[0]!=0: return 2 | if cache[0]!=0: return 0
+select fault | if reply==3: return 4 | if reply==3: return 0
+select miss | if reply==0: return 1 | if reply==0: return 2
+select cache | cache[0]=1 | cache[0]=0
+# 22
+reservation stale generation | gen==generation: return 4294967296 | gen!=generation: return 4294967296
+reservation length | store.len-pos<12 | store.len-pos<13
+reservation invalid length | n>store.len-pos-12 | n>=store.len-pos-12
+reservation first snapshot | if (flags&96)==32: action= | if (flags&96)==96: action=
+reservation conditional | if op!=0 and (flags&128)==0 | if op!=0 and (flags&128)!=0
+reservation equality | equal=store.eq_at(at+12, text) | equal=true
+reservation copy prefix | dest[i]=store[i] | dest[i]=1
+reservation copy text | dest[at+12+j]=text[j] | dest[at+12+j]=99
+reservation suffix | dest[at+add+i]=store[at+old+i] | dest[at+add+i]=1
+reservation capacity | if dest.len<total | if dest.len<=total
+reservation UTF8 | base_validate(text)!=as_u64(text.len): return 21474836480 | base_validate(text)==as_u64(text.len): return 21474836480
+reservation cleared | if not exists: return 0 | if exists: return 0
+reservation upper bound | add>4294967295-kept | add>=4294967295-kept
+reservation entry bound | if n>4294967283 | if n>=4294967283
+# 23
+undo invalid insert | if tag==0: return bits<=7 | if tag==0: return bits<=8
+undo invalid removal | bits&4294967283 | bits&4294967282
+undo invalid solver | if tag==7: return bits==0 and row[7]<=16 | if tag==7: return bits==0 and row[7]<16
+undo invalid variant | return tag<9 | return tag<=9
+undo chunk size | chunk.len!=512 | chunk.len==512
+undo full chunk | if used==64 or | if used==63 or
+undo empty chunk | if used==0: return 0 | if used==1: return 0
+undo retire limit | if ordinal>=used | if ordinal>used
+undo ordinal | pos=ordinal | pos=0
+undo pop index | pos=used-1 | pos=0
+undo store | chunk[start+i]=row[i] | chunk[start+i]=row[0]
+undo load | row[i]=chunk[start+i] | row[i]=chunk[start]
+undo poisoned slot | chunk[start+i]=4294967295 | chunk[start+i]=0
+undo hold | row[0]==1 or row[0]==2 | row[0]==1
+undo settlement | capacity>64: return 1 | capacity>=64: return 1
+undo settlement refusal | full!=0 or last!=0 | full!=0 and last!=0
+# 24
+edit short bound | not pending and value.len<=4096 | not pending and value.len<4096
+edit short equal | value.eq_at(0, previous) | true
+edit short empty | if value.len==0: return 8589934592 | if value.len==1: return 8589934592
+edit short absent | if has_previous and value.len | if value.len
+edit resumed | if copying: | if not copying:
+edit call identity | not same_call or not same_arguments | not same_call and not same_arguments
+edit allocate and yield | if outcome==2: return 17179869184 | if outcome==2: return 21474836480
+edit invalid cursor | if outcome==3: return 30064771072 | if outcome==3: return 0
+edit retirement | return mode==3 and grid | return mode==3
+edit measurement | return entries!=0 and grid | return entries!=0
+edit owned | return bytes!=0 | return bytes==0
+edit summary | if mode==2: return entries==0 | if mode==2: return entries!=0
+edit charge | if stage==3: return 4 | if stage==3: return 3
+edit caption | live and not caption and eligible | live and eligible
+edit final copy | if done: return 5 | if done: return 3
+edit stale | if key: return 7 | if key: return 6
+edit loop | if left!=0: return 1 | if left==0: return 1
+# 8
+audit M2 signed zero | first=(f64_to_bits(a)>>63)!=0 | first=(f64_to_bits(b)>>63)!=0
+audit M11 font cap | v>33554432.0 | v>33554428.0
+basis right tie | if second_tie: return height | if second_tie: return width
+basis IEEE | greater: axis==3 | greater: axis==2
+# 9
+audit M9 triangular | mid+1)<=as_u64(bytes) | mid+1)<as_u64(bytes)
+empty grid | if start==value.len: | if start==value.len and state[4]!=0:
+# 19
+audit M12 width | widest>2147481087 | widest>2147481085
+# 21
+audit M14 absent | title!=0 or reserved!=0 | title!=0
+# 7
+audit M13 huge | ratio>=4503599627370496.0 | ratio>=18446744073709551616.0
+# 25
+indexed bit | split=63-clz64 | split=62-clz64
+indexed leaf | if bit==64: return id | if bit==64: return 0
+indexed compare | old.eq_at(0,text) | false
+indexed snapshot | if (flags&96)==32: return action | if (flags&96)==96: return action
+indexed capacity | if need>tree.len/3-1-tree[2] | if need>=tree.len/3-1-tree[2]
+indexed free | tree[1]=tree[3*free+1] | tree[1]=0
+indexed sibling | tree[parent_link]=sibling | tree[parent_link]=0
+indexed generation | tree[3*id+2]!=generation | tree[3*id+2]==generation
+# 8
+unknown font tag | if tag>27 or a>65535 or b>65535 | if tag>27 and a>65535 or b>65535
+oversized unary operand | if tag>27 or a>65535 or b>65535 | if tag>27 or a>65535 and b>65535

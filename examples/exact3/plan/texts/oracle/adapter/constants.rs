@@ -2,16 +2,14 @@ mod k {
     include!(env!("PLAN_BINDINGS"));
 }
 fn main() {
-    let mut name = [0; 16];
-    let names: Vec<_> = (0..6)
-        .map(|c| {
-            let n = k::plan_texts_call(12, &[c], &mut name).unwrap();
-            std::str::from_utf8(&name[..n as usize]).unwrap().to_owned()
-        })
-        .collect();
+    let mut data = [0; 64];
     println!(
         "pub const MAX_STRING:usize={};",
         k::plan_texts_max_string().unwrap()
     );
-    println!("const CATEGORY_NAMES: [&str; 6]={names:?};");
+    let n = k::plan_texts_call(24, &[], &mut data).unwrap();
+    let words = std::str::from_utf8(&data[..n as usize]).unwrap();
+    println!("const CATEGORY_WORDS: &str={words:?};");
+    let n = k::plan_texts_call(23, &[], &mut data).unwrap();
+    println!("pub const MARKER: &[u8]=&{:?};", &data[..n as usize]);
 }

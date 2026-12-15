@@ -1,0 +1,160 @@
+"""Run the pinned private helpers in a probe linked to contract-lower."""
+from pathlib import Path
+import os
+import re
+import shutil
+import subprocess
+
+here = Path(__file__).resolve().parent
+tree = Path(os.environ['RUST_TREE']).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+rust = tree/'contract/lower/src'
+
+
+def section(path, first, stop):
+    source = (rust/(path+'.rs')).read_text()
+    start = source.index(first)
+    return source[start:source.index(stop,start)]
+
+
+def prepare(work):
+    for name in ['atoms', 'decorations']:
+        (work/(name+'.rs')).write_text(section(name,'pub(super) fn check_field','impl Lowerer'))
+    (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
+    (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
+    pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),
+              ('fn words(', 'fn border('),
+              ('pub(crate) fn text_box_trim_refusal(', '/// A trim Exact'),
+              ('fn is_symmetric_logical(', '/// Project an authored style')]
+    (work/'shorthands.rs').write_text(''.join(section('shorthands',*pair) for pair in pieces))
+    (work/'class_longhands.rs').write_text(section('class','fn longhands(', "impl Lowerer<'_>"))
+    (work/'projection_input.rs').write_text((here/'adapter/class_projection.rs').read_text().split('pub(crate) fn longhands(')[0])
+    (work/'four_sided.rs').write_text(section('values','pub(crate) fn four_sided(', '/// A literal style value'))
+    (work/'pairs.rs').write_text(section('shorthands','pub(crate) const PAIRS:', 'fn is_symmetric_logical('))
+    source=(rust/'class.rs').read_text()
+    start=source.rindex("impl Lowerer<'_> {")
+    assert 'fn may_hold_absolute(' in source[start:]
+    (work/'absolute_body.rs').write_text(source[start:])
+    (work/'absolute_input.rs').write_text((here/'adapter/absolute.rs').read_text().split('pub(crate) fn absolute(')[0])
+    shutil.copyfile(here/'absolute_ref.rs',work/'absolute_ref.rs')
+    shutil.copyfile(here/'absolute_cases.rs',work/'absolute_cases.rs')
+    shutil.copyfile(here/'projection_cases.rs',work/'projection_cases.rs')
+    (work/'class_mapped.rs').write_text(section('class',"pub(crate) fn rows_mapped<", "/// What `a`'s rows are"))
+    (work/'select_input.rs').write_text((here/'adapter/class_select.rs').read_text().split('pub fn find(')[0])
+    (work/'pair_input.rs').write_text((here/'adapter/class_pairs.rs').read_text().split('pub fn pairs(')[0])
+    shutil.copyfile(here/'pair_cases.rs',work/'pair_cases.rs')
+    (work/'merge_input.rs').write_text((here/'adapter/class_merge.rs').read_text().split('pub fn merge(')[0])
+    shutil.copyfile(here/'merge_cases.rs',work/'merge_cases.rs')
+    declaration=section('class','    pub(crate) fn declare_styles(', "    /// A node's class rows")
+    (work/'declaration_body.rs').write_text('impl Lowerer {\n'+declaration+'}\n')
+    hints=section('fields','pub(crate) fn placeholder_hint(', '/// CSS UI 4')
+    hints+=section('lint','fn logical(', '/// A physical and a logical')
+    hints+=section('lint','pub(crate) fn active_migration_hint(', 'pub(crate) fn unknown_attr(')
+    hints+='pub(crate) fn css_hint('+(rust/'lint.rs').read_text().split('pub(crate) fn css_hint(')[1]
+    (work/'declaration_hints.rs').write_text(hints)
+    projected=(here.parents[1]/'tags/oracle/adapter/valued.rs').read_text()
+    (work/'declaration_project.rs').write_text(projected[projected.index('pub(crate) fn project('):projected.index('pub(crate) fn requires_authored_value(')])
+    shutil.copyfile(rust/'spelling.rs',work/'spelling.rs')
+    (work/'index_input.rs').write_text((here/'adapter/class_index.rs').read_text().split('pub fn index<')[0])
+    shutil.copyfile(here/'index_cases.rs',work/'index_cases.rs')
+    shutil.copyfile(here/'declaration_cases.rs',work/'declaration_cases.rs')
+    shutil.copyfile(here/'select_cases.rs',work/'select_cases.rs')
+    (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
+    (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])
+    (work/'anatomy.rs').write_text(section('anatomy','pub(crate) fn rows_of(', '/// Each refusal of'))
+    shutil.copyfile(here/'class_cases.rs',work/'class_cases.rs')
+    (work/'axes.rs').write_text(section('class','fn default_axes(', 'pub(crate) fn scroll_sheet'))
+    parts = [('const RUNNER_ROWS:', "/// A node's attributes with its state parts folded."),
+             ('fn admitted(', "/// `row`'s value split into its longhands"),
+             ('pub(crate) fn row_name(', '/// The press row an')]
+    (work/'state_rules.rs').write_text(''.join(section('states',*pair) for pair in parts))
+    (work/'entry.rs').write_text(section('theme','pub(crate) struct ThemeEntry', "/// The plan's `theme.kind`"))
+    (work/'leaves.rs').write_text(section('theme',"pub(crate) fn leaves<'e>", '/// Whether every string'))
+    token_source=(rust/'type_tokens.rs').read_text()
+    (work/'binding_helpers.rs').write_text(section('lib','pub(crate) const IMPLIED:', 'pub(crate) struct Lowerer'))
+    bindings=section('type_tokens','    pub(super) fn type_font(', "/// A type token's written")
+    (work/'binding_body.rs').write_text('impl Lowerer {\n'+bindings)
+    shutil.copyfile(here/'binding_cases.rs',work/'binding_cases.rs')
+    stack=section('type_tokens','    pub(super) fn theme_stacks(', '    /// `font=` naming type')
+    (work/'stack_body.rs').write_text('impl Lowerer {\n'+stack+'}\n')
+    shutil.copyfile(here/'stack_cases.rs',work/'stack_cases.rs')
+    shutil.copyfile(here/'adapter/stack_input.rs',work/'stack_input.rs')
+    (work/'named_body.rs').write_text(token_source[token_source.index('pub(crate) fn tokens_named('):])
+    shutil.copyfile(here/'adapter/named.rs',work/'named_stream.rs')
+    shutil.copyfile(here/'named_cases.rs',work/'named_cases.rs')
+    (work/'face_types.rs').write_text(section('lib','#[derive(Debug, Clone, PartialEq)]\nstruct DeclaredFont', '/// At most this many refusals'))
+    (work/'face_body.rs').write_text(section('type_tokens','fn bundled_faces(', '/// The tokens of'))
+    shutil.copyfile(here/'adapter/faces.rs',work/'face_data.rs')
+    shutil.copyfile(here/'face_cases.rs',work/'face_cases.rs')
+    (work/'type_rows.rs').write_text(section('type_tokens','fn longhands(', 'impl Lowerer'))
+    (work/'lengths.rs').write_text(section('atoms/style','fn line_width(', "/// A shorthand's words"))
+    (work/'frame_tokens.rs').write_text(section('keyframes','pub(crate) fn tokens(', '#[cfg(test)]'))
+    shutil.copyfile(here/'tokens.rs',work/'tokens.rs')
+    sides = (rust/'shorthands.rs').read_text()
+    (work/'side_split.rs').write_text(sides[sides.index('pub(crate) fn computed_list<'):])
+    shutil.copyfile(here/'sides.rs',work/'sides.rs')
+    shutil.copyfile(here/'templates.rs',work/'templates.rs')
+    shutil.copyfile(here/'branches.rs',work/'branches.rs')
+    (work/'literal_functions.rs').write_text(
+        section('shorthands','pub(crate) fn portable_literal(', '/// CSS `text-box-trim`')+
+        section('shorthands','pub(super) fn literals(', "/// CSS's two-value"))
+    shutil.copyfile(here/'adapter/choices.rs',work/'choice_input.rs')
+    (work/'text_box.rs').write_text(section('shorthands','fn text_box(', 'fn decoration('))
+    (work/'vertical.rs').write_text(section('shorthands','fn vertical_align(', 'fn words('))
+    shutil.copyfile(here/'vertical_cases.rs',work/'vertical_cases.rs')
+    (work/'timeline.rs').write_text(section('shorthands','fn timeline(', '/// `vertical-align`'))
+    shutil.copyfile(here/'timeline_cases.rs',work/'timeline_cases.rs')
+    (work/'check_text_box.rs').write_text(section('shorthands','pub(crate) fn check_text_box(', '/// Each literal a value'))
+    shutil.copyfile(here/'trim_cases.rs',work/'trim_cases.rs')
+    (work/'columns.rs').write_text(section('shorthands','fn columns(', '/// `font`: a platform'))
+    shutil.copyfile(here/'column_cases.rs',work/'column_cases.rs')
+    (work/'font.rs').write_text(section('shorthands','fn font(', 'const FONT_LONGHANDS'))
+    shutil.copyfile(here/'font_cases.rs',work/'font_cases.rs')
+    (work/'decoration.rs').write_text(section('shorthands','fn decoration(', 'impl Lowerer'))
+    (work/'edits.rs').write_text(section('edits','use contract_syntax::Expr;', '/// The edit that fixes'))
+    shutil.copyfile(here/'decoration_cases.rs',work/'decoration_cases.rs')
+    (work/'state_choices.rs').write_text(section('states','pub(crate) fn metric_in(', '/// `value` as the cases'))
+    shutil.copyfile(here/'state_choice_cases.rs',work/'state_choice_cases.rs')
+    (work/'budget.rs').write_text(section('keyframes','use contract_syntax::{Expr, FnDecl, TemplatePart};', '/// A colour keyframe'))
+    shutil.copyfile(here/'math_cases.rs',work/'math_cases.rs')
+    shutil.copyfile(here/'adapter/fold_graph.rs',work/'fold_graph.rs')
+    shutil.copyfile(here/'fold_cases.rs',work/'fold_cases.rs')
+    shutil.copyfile(rust.parent/'tests/support/fold_cases.rs',work/'family_inputs.rs')
+    shutil.copyfile(here/'budget_cases.rs',work/'budget_cases.rs')
+    shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
+    shutil.copyfile(here/'choices.rs',work/'choices.rs')
+    shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')
+    shutil.copyfile(here/'adapter/computed.rs',work/'computed.rs')
+    shutil.copyfile(here/'states.rs',work/'states.rs')
+    shutil.copyfile(rust/'error.rs',work/'error.rs')
+    shutil.copyfile(here.parents[1]/'tags/oracle/adapter/attrs.rs',work/'attrs.rs')
+    shutil.copyfile(here/'capture.rs',work/'capture.rs')
+    keys = re.findall(r'^        "([^"]+)" =>', section('shorthands','pub(crate) fn rows(', 'pub(crate) fn component('),re.M)
+    assert len(keys)==17
+    (work/'keys.txt').write_text('\n'.join(keys))
+    # Harvest authored literal values as inputs, keeping expected splits in Rust.
+    fixtures=set()
+    for path in sorted((rust.parent/'tests').rglob('*.rs')):
+        text=path.read_text().replace(chr(92)+'"', '"')
+        for left, right in re.findall(r'\("(?:border|border-width|column-rule|padding)", "([^"]*)", "([^"]*)"\)',text):
+            fixtures.update((left, right))
+        fixtures.update(re.findall(r'\b(?:border|outline|text-box(?:-trim)?|column-rule|font|vertical-align|padding|gap|margin)="([^"\n]{0,120})"',text))
+    (work/'fixtures.txt').write_text('\n'.join(sorted(fixtures)))
+    (work/'short_words.rs').write_text(section('shorthands','fn words(', 'fn border('))
+    compile_driver(work,'capture')
+    data=subprocess.check_output([work/'capture'],cwd=work,text=True)
+    (work/'answers.tsv').write_text(data)
+    return data
+
+
+def compile_driver(work,name,*args):
+    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
+    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
+        deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
+    subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/(name+'.rs'),
+                    *deps,*args,'-o',work/name],cwd=tree,check=True)
+
+
+if __name__=='__main__':
+    prepare(Path.cwd())

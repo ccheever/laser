@@ -12,14 +12,10 @@ fn stops(ctx: &FsContext) -> Vec<u64> {
             continue;
         };
         let s = grants::spelling(prefix);
-        let path = match efs_namespace(s.as_bytes()).unwrap() {
-            0 => PathBuf::from(s),
-            3 => {
-                let Some(base) = ctx.roots.and_then(|r| r.home.as_ref()) else {
-                    continue;
-                };
-                base.join(&s[6..])
-            }
+        let home = ctx.roots.and_then(|r| r.home.as_ref());
+        let path = match efs_root_target(s.as_bytes(), home.is_some()).unwrap() {
+            1 => PathBuf::from(s),
+            offset @ 6 => home.unwrap().join(&s[offset as usize..]),
             _ => continue,
         };
         if let Ok(m) = path.metadata() {
@@ -35,7 +31,7 @@ fn stops(ctx: &FsContext) -> Vec<u64> {
     }
     ids
 }
-fn owned(dir: &File, entry: &Path) -> Answer<bool> {
+fn owned(dir: &File, entry: &Path) -> io::Result<bool> {
     let user = unsafe { libc::geteuid() } as u64;
     let mut action = efs_link_owner(1, dir.metadata()?.uid() as u64, user, false).unwrap();
     if action == 2 {
@@ -72,11 +68,13 @@ pub(crate) fn reach(
     line: &Path,
     ids: &[u64],
     protected: Option<&[PathBuf]>,
-) -> Answer<(File, PathBuf, String)> {
+    request: &str,
+    family: u32,
+) -> io::Result<(File, PathBuf, String)> {
     let mut dir = File::open("/")?;
     let mut at = PathBuf::from("/");
     let mut todo = line.as_os_str().as_bytes().to_vec();
-    let mut links = 0;
+    let mut state = [0; 2];
     loop {
         let m = dir.metadata()?;
         let action = efs_reach_action(&todo, ids, m.dev(), m.ino()).unwrap();
@@ -87,7 +85,7 @@ pub(crate) fn reach(
             let mut out = vec![0; todo.len()];
             let n = efs_protected_tail(&todo, &mut out).unwrap();
             if n == u32::MAX {
-                return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
+                return Err(io::Error::from_raw_os_error(libc::ELOOP));
             }
             out.truncate(n as usize);
             return Ok((dir, at, String::from_utf8(out).unwrap()));
@@ -106,39 +104,79 @@ pub(crate) fn reach(
                 todo.drain(..end);
             }
             Err(e) => {
-                let entry = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd())).join(part);
-                let target = match std::fs::read_link(&entry) {
-                    Ok(target) => target,
-                    Err(_)
-                        if e.raw_os_error() == Some(libc::ENOTDIR)
-                            && efs_reach_next(&todo[end..]).unwrap() == 0
-                            && std::fs::symlink_metadata(&entry).is_ok_and(|m| m.is_file()) =>
-                    {
-                        return Err(error(4, "grant names a file"))
-                    }
-                    Err(_) => return Err(e.into()),
-                };
-                let refuse = if let Some(paths) = protected {
+                let entry = directory_path(&dir)?.join(part);
+                let target = std::fs::read_link(&entry);
+                let bytes = target
+                    .as_ref()
+                    .map_or(&[][..], |p| p.as_os_str().as_bytes());
+                let regular =
+                    target.is_err() && std::fs::symlink_metadata(&entry).is_ok_and(|m| m.is_file());
+                let links = state[0];
+                let refuse = if target.is_err() {
+                    false
+                } else if let Some(paths) = protected {
                     let meta = std::fs::symlink_metadata(&entry)?;
                     paths.iter().any(|p| {
-                        at.join(part).starts_with(p)
-                            || std::fs::symlink_metadata(p)
-                                .is_ok_and(|m| m.dev() == meta.dev() && m.ino() == meta.ino())
+                        let id = std::fs::symlink_metadata(p).ok();
+                        efs_replaceable(
+                            at.join(part).as_os_str().as_bytes(),
+                            p.as_os_str().as_bytes(),
+                            id.is_some(),
+                            meta.dev(),
+                            meta.ino(),
+                            id.as_ref().map_or(0, |m| m.dev()),
+                            id.as_ref().map_or(0, |m| m.ino()),
+                        )
+                        .unwrap()
                     })
                 } else {
                     owned(&dir, &entry)?
                 };
-                if refuse {
-                    return Err(error(4, "refused link to grant line"));
+                let step = efs_link_step(
+                    &mut state,
+                    bytes,
+                    &todo[end..],
+                    e.raw_os_error() == Some(libc::ENOTDIR),
+                    regular,
+                    refuse,
+                )
+                .unwrap();
+                match step {
+                    1 | 2 => {}
+                    3 => return Err(e),
+                    4..=6 => {
+                        let file = at.join(part);
+                        let file = file.to_string_lossy();
+                        let line = line.to_string_lossy();
+                        let mut dst =
+                            vec![0; 256 + request.len() + 12 * file.len() + 12 * line.len()];
+                        let n = efs_line_error(
+                            step,
+                            family,
+                            request.as_bytes(),
+                            line.as_bytes(),
+                            file.as_bytes(),
+                            protected.is_some(),
+                            &mut dst,
+                        )
+                        .unwrap();
+                        dst.truncate(n as usize);
+                        let message = String::from_utf8(dst).unwrap();
+                        let kind = if step == 6 {
+                            io::ErrorKind::PermissionDenied
+                        } else {
+                            io::ErrorKind::NotADirectory
+                        };
+                        return Err(io::Error::new(kind, message));
+                    }
+                    _ => return Err(io::Error::from_raw_os_error(libc::ELOOP)),
                 }
-                let bytes = target.as_os_str().as_bytes();
                 let mut next = vec![0; bytes.len() + todo.len() - end];
                 let n = efs_follow(bytes, &todo[end..], links, &mut next).unwrap();
                 if n == u32::MAX {
-                    return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
+                    return Err(io::Error::from_raw_os_error(libc::ELOOP));
                 }
-                links += 1;
-                if target.is_absolute() {
+                if step == 1 {
                     dir = File::open("/")?;
                     at = PathBuf::from("/");
                 }
@@ -157,9 +195,23 @@ pub(crate) fn native_parent(
     if n == 0 {
         return Err(error(if family == 1 { 1 } else { 10 }, ""));
     }
-    let (dir, _, tail) = reach(Path::new(&path[..n]), &stops(ctx), None)?;
-    let relative = format!("{tail}/{}", &path[n..]);
-    Ok(walk(dir, &relative, 0, create)?)
+    let (dir, _, tail) =
+        reach(Path::new(&path[..n]), &stops(ctx), None, path, family).map_err(|e| {
+            // The grant-line diagnostic already contains the path and capability.
+            if e.kind() == io::ErrorKind::NotADirectory && e.raw_os_error().is_none() {
+                error(4, e.to_string())
+            } else {
+                FsError::from_io(path, e)
+            }
+        })?;
+    let mut dst = vec![0; tail.len() + path.len() - n + 1];
+    let end = efs_below(tail.as_bytes(), &path.as_bytes()[n..], &mut dst).unwrap();
+    Ok(walk(
+        dir,
+        std::str::from_utf8(&dst[..end as usize]).unwrap(),
+        0,
+        create,
+    )?)
 }
 pub fn open_read(
     g: &GrantSet,
@@ -173,6 +225,9 @@ pub fn open_read(
         ..FsContext::new(g)
     };
     let ns = efs_namespace(p.as_bytes()).unwrap();
+    if ns == 1 {
+        return dirs.ok_or_else(|| path_error(7, p))?.open_file(g, p);
+    }
     let native;
     let s = if ns == 0 || ns == 2 {
         native = normalize(p)?;
@@ -182,11 +237,14 @@ pub fn open_read(
     };
     let status = efs_open_policy(ns, permissions(g, s), ctx.flags()).unwrap();
     if status != 0 {
+        if status == 4 {
+            return Err(path_error(status, s));
+        }
         return Err(error(status, s));
     }
     let f = parent(&ctx, s, false, 1)?.open()?;
     if efs_step(19, 4, 0, kind(&f.metadata()?)).unwrap() != 26 {
-        return Err(error(9, "not a regular file"));
+        return Err(path_error(9, p));
     }
     Ok(f)
 }

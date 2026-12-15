@@ -1,0 +1,168 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "rustc --version",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=native64 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libfields.a",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=wasm32 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "cargo build --offline --locked -p exact-core-engine --message-format=json",
+    "cargo test --offline --locked -p exact-core-engine --lib -- --show-output"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 2761,
+        "residual": 4884
+      },
+      "wasm32": {
+        "approved": 2761,
+        "residual": 4884
+      }
+    }
+  },
+  "passed": true,
+  "rustflags": "--cfg exact_native --cfg exact_host_appkit",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "base": {
+    "vendor/base/006/codec.lsrk": "006",
+    "vendor/base/006/digest.lsrk": "006",
+    "vendor/base/006/fields.lsrk": "006",
+    "vendor/base/006/number.lsrk": "006",
+    "vendor/base/006/text.lsrk": "006",
+    "vendor/base/libm/integral.lsrk": "006",
+    "vendor/base/libm/libm-LICENSE.txt": "006"
+  },
+  "unique_symbols": 657,
+  "library": {
+    "exit": 0,
+    "passed": 81,
+    "failed": 0,
+    "ignored": 0,
+    "adapters": {
+      "carried.rs": [
+        "box_shadow_row",
+        "button_policy",
+        "carried",
+        "control_type_of",
+        "dialog_command_of",
+        "diff_node_sides",
+        "form_control_row",
+        "image_edges",
+        "image_is_lazy",
+        "journal_lines",
+        "keyboard_hints",
+        "keyframe_anim_row",
+        "markdown",
+        "markdown_text",
+        "material_row",
+        "merge_sides",
+        "native_view_payload",
+        "parse_keyboard_event",
+        "place",
+        "pointer_target",
+        "press_feedback_row",
+        "progress_valued_state",
+        "properties",
+        "publish_refresh",
+        "range_bounds_from_props",
+        "remove_rows",
+        "remove_table_key",
+        "retained_strings",
+        "run_dialog_command_button",
+        "sanitize_range_value",
+        "scroll_edge_row",
+        "separator_role",
+        "shortcut_prop",
+        "target_prop",
+        "transform_row",
+        "uses_pointer",
+        "uses_reorder",
+        "video_flags",
+        "video_props",
+        "windowed_children"
+      ],
+      "publication_helpers.rs": [
+        "editor_flags",
+        "extent",
+        "extent_release",
+        "fault",
+        "fields_apply",
+        "fields_bindings_of",
+        "fields_declared",
+        "fields_section",
+        "header_flags",
+        "holds",
+        "is_split_placeholder",
+        "navigates",
+        "put",
+        "repeated_site",
+        "sort_removals",
+        "walked_with_key"
+      ],
+      "sites.rs": [
+        "node_site",
+        "read",
+        "sha256",
+        "sources"
+      ]
+    },
+    "runtime": {
+      "returned": [
+        "base_sha256",
+        "ce_button_policy",
+        "ce_control_type_of",
+        "ce_editor_flags",
+        "ce_extent",
+        "ce_fault",
+        "ce_fields_bind_step",
+        "ce_fields_binding",
+        "ce_fields_keyed_patch",
+        "ce_fields_keyed_present",
+        "ce_fields_motion_document",
+        "ce_fields_record_equal",
+        "ce_fields_shadow_list",
+        "ce_fields_side_visit",
+        "ce_fields_site_facts",
+        "ce_fields_slot",
+        "ce_fields_video_flags",
+        "ce_form_control_row",
+        "ce_header_flags",
+        "ce_image_edges",
+        "ce_image_is_lazy",
+        "ce_is_split_placeholder",
+        "ce_keyboard_hints",
+        "ce_keyframe_anim_row",
+        "ce_markdown",
+        "ce_markdown_text",
+        "ce_material_row",
+        "ce_navigates",
+        "ce_press_feedback_row",
+        "ce_publish_refresh",
+        "ce_range_bounds_from_props",
+        "ce_repeated_site",
+        "ce_separator_role",
+        "ce_sort_removals",
+        "ce_transform_row",
+        "ce_uses_pointer",
+        "ce_uses_reorder"
+      ],
+      "early_return_failures": [
+        "carried::material_tests::bound_negative_glass_spacing_treats_only_minus_one_as_auto",
+        "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
+        "publication::helpers::fields_probes::fields_adapter_probe",
+        "sites::tests::sha256_matches_standard_vector",
+        "carried::material_tests::auto_glass_spacing_selects_gap_by_display_for_grid_block_and_flex"
+      ],
+      "rust_fallback_missing": [
+        "ce_editor_flags",
+        "ce_fault",
+        "ce_markdown_text",
+        "ce_sort_removals"
+      ]
+    },
+    "probe_passed": 1
+  }
+}

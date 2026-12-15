@@ -1,0 +1,8 @@
+file	line	was	became	reason
+types.lsrk	78	<	<=	At +2^52 the conversion to i64 and back is exact and the floor correction is zero. Both branches return +2^52.
+types.lsrk	78	>	>=	At -2^52 the conversion to i64 and back is exact and the floor correction is zero. Both branches return -2^52.
+store.lsrk	131	<	<=	Held credit equal to cp_POINTS yields zero by subtraction, equal to the initialized allowance.
+store.lsrk	160	<	<=	At equality replacing size with needed stores the same u64. This was line 157 before extracting cp_capacity_for.
+collect.lsrk	79	next!=at	true	An unmoved block copies every word from itself to itself with no change to the graph, cursor or returned status.
+shapes.lsrk	137	<	<=	At equality assigning top to first stores its current value.
+errors.lsrk	187	p==4294967295	false	Once the cursor is u32::MAX every remaining nonempty append or direct write fails its bounds check, including the closing quote. The same prefix and error result remain. The input has already been validated in full, and the mutant may walk more of it.

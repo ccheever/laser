@@ -17,6 +17,7 @@ fn os_merge_stage(edit h:Arena[u32], target,p:u32) -> unit:
 		let sites=h[dst+2]
 		let more=h[p+2]
 		let _=os_append(edit h:,v:sites,src:more)
+		if h[p+5]==2: h[dst+5]=2
 		if h[dst+3]==0: h[dst+3]=h[p+3]
 		if h[p+4]!=0: h[dst+4]=h[p+4]
 
@@ -71,11 +72,15 @@ fn os_prepare(edit h:Arena[u32], p,latest,writes:u32) -> u32:
 	var n=os_shown(h:,v:latest,limit:1)
 	if h[prior]!=0:
 		let last=h[h[prior+1]+h[prior]-1]
+		h[73]+=1
+		if h[last]!=1 and h[last]!=2: return 104
 		let row=h[last+2]
+		let err=os_numeric(h:,row:,field:)
+		if err!=0: return err
 		floor=os_load(h:,p:h[h[row+1]+field])
 		n=0
-		h[73]+=1
 	let why=os_stamp(edit h:,steps:,rows:latest,n:,field:,floor:)
+	if why>=101: return why
 	if why!=0 and h[prior]!=0:
 		let v=h[OS_SHOWN]
 		let list=os_list(edit h:,v:)
@@ -101,6 +106,7 @@ fn os_prepare(edit h:Arena[u32], p,latest,writes:u32) -> u32:
 	return why
 
 fn os_finish(edit h:Arena[u32]) -> u32:
+	h[OS_PANIC]=0
 	let next=os_extra(h:,finish:false)
 	if next!=0:
 		let site=h[next+2]
@@ -123,8 +129,14 @@ fn os_finish(edit h:Arena[u32]) -> u32:
 		if stage!=0 and h[stage+4]!=0: latest=h[stage+4]
 	var why=os_busy(h)
 	if why==0 and h[p+5]!=0: why=os_prepare(edit h:,p:,latest:,writes:)
+	if why>=101:
+		h[OS_PANIC]=why
+		return 0
 	h[p+3]=why
 	let n=h[names]
+	// A refused unnamed flat commit retains its line even if later
+	// commits of this turn have named sites.
+	if why!=0 and h[p+5]==0 and n==0: h[p+5]=2
 	for i in 0..<n:
 		let entry=h[h[names+1]+i]
 		let pending=h[entry]
@@ -229,7 +241,7 @@ fn os_turn(edit h:Arena[u32], accepted,wrote:bool, logs:u32) -> bool:
 		else:
 			let sites=h[p+2]
 			let count=h[sites]
-			if h[p+5]==0 and n==0:
+			if h[p+5]==2:
 				let line=os_log(edit h:,why:,site:0)
 				let _=os_add(edit h:,v:logs,x:line)
 			for i in 0..<count:

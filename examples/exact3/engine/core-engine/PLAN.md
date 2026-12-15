@@ -1,6 +1,6 @@
 # Core engine ownership and parallel work
 
-The lead maintains this directory's shared files and the paint group.
+The lead maintains this directory's shared files and the paint and engine groups.
 [GROUPS.tsv](GROUPS.tsv) gives each Rust path exactly one writer at
 fa6a2bcc. The 20 groups cover 116 files and 61,400 lines using the brief's
 counting convention. A group writes inside its own named directory, including
@@ -8,6 +8,11 @@ its oracle, checks, evidence and coverage rows. Report changes to the common
 interface to the lead. Merge evidence by path. Keep Rust tests verbatim,
 including fixtures in src and tests/support. Group dependencies order the
 integrated build. Independent writers can use the frozen interface now.
+All production groups can start against these declarations. In particular
+the engine lead can check lifecycle decisions independently of input and
+publish. Needs gives integration order. The four test-only groups can now exercise the
+partial engine through oracle/exercise.py. The native library includes
+all landed K owners and the Rust bridge still supplies missing bodies. Published file assignments stay fixed.
 
 ## Frozen interface
 
@@ -24,18 +29,26 @@ The standard dependency names and IDs come from unchanged vendor snapshots.
   test_ce_ for tests. Group-private helpers include the group name.
   Methods live with the Rust file that implements them. For example
   ce_inset_rgba(rgba, shadowed) returns a u32. Use the README names.
-* Each native consumer can import a pub record from a sibling types.lsrk
-  in scratch. Keep that file declaration-only. The dc92ac9b compiler
-  shares these integer layouts. It still restricts imported functions
-  to scalar and slice parameters and scalar results. Pass a borrowed
-  row as fields, a batch as parallel slices, or a retained object as
-  a checked handle. Use the named field order when encoding rows.
-* When a group passes an edit loan of a record or arena, or needs another
-  group's private helpers inside one owner, join sources in scratch.
+* With 2f0700f0 import records directly for native64 and wasm32. In
+  scratch place one unchanged types.lsrk beside the consumers. Use
+  `from "types.lsrk" import CeStackInput` in each file that needs that
+  name and import the provider's public functions by name. Keep the
+  declarations and field order unchanged. The two independent consumers
+  in oracle/records.py pass and return all 68 records and check all 323
+  fields. Use `laser test app.lsrk` and `laser build app.lsrk --lean
+  --release --target=wasm32 -o app.wasm` or the explicit native64 target.
+  The public Rust ABI still uses scalar values, slices and checked handles.
+* Use a scratch join for private helpers and vendored internals shared
+  by several groups. The lead also produces a single archive for the
+  adapter. Whole record arguments and results alone require no join.
   Order is vendored prerequisites once each, types.lsrk once, then the
   transitive groups in TSV order, then the owner and test entry. Drop
   redundant sibling import lines in that scratch join. External record
   and sum definitions are owned exclusively by their dependency.
+  A group can supply join.list, one production source per line in
+  dependency order relative to its directory. Include local vendor
+  prerequisites. Otherwise the lead uses top-level K files, with
+  types first, excluding tests. See LEAD-NOTES.md for the check contract.
 * Text travels as validated UTF-8 byte slices. Persistent strings use
   handles into the writer's pool. Use u32 lengths, offsets and indexes,
   u64 total bytes and tickets, raw u32 or u64 IEEE payloads, and generation

@@ -106,3 +106,672 @@ checks now replay through K. Rust owns the ordered job map and materializes
 cursor values for the caller. The initial extraction failed with E0364 for
 split_version visibility. The scratch re-export now has crate visibility.
 1,717 vectors, 40 rejected mutants and the same 313 + 16 integrated passes.
+
+### Engine and reclaim
+
+2,300 vectors include the stock Engine with FaultStore and scripts for
+the private reclaim branch. The latter use the original commit logic and
+record calls to a deterministic store double. K asks for commits and
+drains, consumes Busy, Full and definitive failures and returns publication
+flags. Rust builds the requested batch. Pressure fallback, durability,
+step rollover and version checks are integrated. The script verifies
+request order and publication but does not compare all failed payloads.
+49 mutations refused, 313 + 16 passing in the integrated suites. Stock
+file-host collection and collection_probe passed 322 + 14, with 44 ignored.
+
+### Window, page and origin decisions
+
+2,748 vectors. 59 mutations failed as expected. To keep the mutation
+run practical, each seed now has a private copy of the changed function
+and every caller up to its named test. Groups of up to eight independent
+mutants share the unchanged definitions. All named tests must fail.
+The oracle extracts the original private predicates with local input
+carriers. The first Rust probe failed E0382 by moving a cut in a loop.
+Borrowing the cut as the original reader does fixed the probe.
+Rust still owns leases, row sets, page staging and store calls. Origin
+edit admission uses encoded full heads, including operation identity.
+
+### Window receipts
+
+K owns matching, descending deletion, insertion points, moves with
+retained old bodies and final updates. The adapter materializes edits
+from row handles. It copies the bounded views through Wire. This costs
+extra allocation and the matcher is quadratic up to the 256-row cap.
+The original diff runs on synthetic held rows built from the message
+fixture. 35 pairs compare the full edit order and row references.
+2,783 vectors, 63 mutations, 313 + 16 integrated passes. The first
+combined build confused two helpers named col_change and reported
+an output mode error on a job decoder call. Renamed the edit writer.
+
+### Ticket history and dependency refresh
+
+The live grant list, retirement journal, capture limit, global nonce,
+binary-searched stamp index, cancellation and publication are K.
+The private history test exercises the K index using test-only snapshots.
+Five Rust traces include maximum stamp retention, cancellation order,
+overlap, grant mismatch, clear, protection boundaries and the 65th ticket.
+The replay uses a fixed identical token for the common ticket payload
+and sends nonce and grant separately. Integrated tests use actual Wire.
+Retirements are scanned per live ticket and pruning may visit all stamps.
+The original tree can prune a short prefix more cheaply. Debug visits
+count logical probes, not key comparisons or scans during compaction.
+
+The combined Wasm harness initially failed with
+`wasm32 Lean certify gate failed (1037/1787 sites Lean-certified)`.
+Verification named col_case_ticket and its caller. A separate one-command
+function passed without a weaker check. 2,788 vectors, 73 rejected mutations,
+313 + 16 integrated passes. All collection-api sources were refreshed from
+the coordinator merge and base moved to 003 text, digest and radix.
+The joined builds now check for duplicate declarations and absent helper
+definitions. Native record imports cannot replace joins containing arena
+functions or the single-file portable build.
+
+### Space requests and file-host probes
+
+Retired-space scans now start with a K request for a job. K validates
+the returned job and cursor, requests a bounded range, packs accepted
+delete keys, charges the batch and streams key offsets to the host.
+The host lends buffers and constructs store operations for these commands.
+Temporary visibility, restoration and logical names also run in K.
+The original space test now exercises the integrated path.
+
+The profile-reads collection suite in exact-store-file-host runs against
+the same engine as exact-collection-host. The probe uses K versions,
+body masks, edit IDs, cursor tokens, counters and worker boundaries.
+For large bodies, vectors compare both ends and the size. The integrated
+probe tests exercise whole bodies. Rust still drives benchmarks and
+backend I/O and formats output. The first grouped probe mutation matched
+a string in both K and its replay. The selector now excludes test helpers.
+A manual replay without SDKROOT repeated the documented TAPI linker error.
+The scripted SDK selection and a repeat on that SDK passed.
+
+### Checkpoint and primary records
+
+Wire, records, types and the two apart codec definitions come directly
+from the refreshed collection-api sources. The build joins only the
+needed contiguous apart section. Typed values arrive in tag and payload
+words plus raw blobs. K builds the collection-api heap, serializes
+records and rows, and reads complete primary values including summaries.
+The adapter projects borrowed handles back to Rust only after success.
+The same row encoder now supplies checkpoint hashes. The differential
+covers malformed records, null slots, text, signed zeros, non-finite
+numbers, summary positions and trailing data. All 3,060 vectors passed.
+The first combined test reported `wasm32 Lean certify gate failed
+(1823/3240 sites Lean-certified)` in col_case_start. Extracting output
+comparison into its own function fixed verification.
+
+The first integrated build failed paged_retention with
+`prior inline bodies were retained: peak 3150934, retained 2240`.
+The adapter held three copies while materializing a row. Releasing
+the owned store reply before translating the verified heap restored
+the two-body maximum. The unmodified positive and seeded tests passed.
+
+### Keys, visits and checked records
+
+The original typed-key adapter eagerly encoded an entire loan. The first
+container_cost run showed `left: 1054632 right: 0` for a 1 MiB key
+and `left: [(9, 2914), (13, 5182)] right: [(0, 0), (13, 3382)]`
+for compound removal. K now takes one borrowed component at a time,
+uses bounded staging, and rewinds each temporary allocation. Only the
+final key is copied out. Both allocation tests passed unchanged.
+The replay includes marked and unmarked escaped width boundaries, mixed
+orders, decoded cuts, raw primary suffixes and range failures. It checks
+the stored identity collection and projected position. The identity key
+is intentionally not compared separately because the oracle does not.
+
+The expanded replay failed with `wasm32 Lean certify gate failed
+(2249/4396 sites Lean-certified)`. Verifying the module joined to the
+replay helpers without generated vector literals isolated col_case_keys.
+I split the streaming comparison from the two batch projections.
+
+### Opening a layout
+
+K builds the entire catalog from borrowed descriptor words. It selects
+a batched read for marked layouts and issues one read per collection
+otherwise. Each store completion advances the access state in the K
+heap. A failure suppresses later requests. The original collection-api
+layout code handles marked changes and probes. The local driver uses
+the same checks for unmarked adoption and adds the batch charge.
+The adapter submits exactly the requested keys and reconstructs the
+final typed batch after admission. A scripted StoreRead records every
+request and response while the pinned layout module executes. The
+60 traces include short reads, ownership changes, paged records, malformed
+layouts, busy reads, failed visits, occupied families and successful
+adoption. The order of the descriptor fixture matches batch key order.
+Extra vectors with a different permutation would improve coverage.
+The compiler rejected a replay variable named `fail` with
+`expected binding name`. Renaming it to refusal resolved this.
+
+### Job index
+
+On the merge to e1c90be60 I checked the new compiler notes. No collection
+entry appeared in the silent findings list. The declaration-only import
+feature still excludes the heap records passed between these functions.
+Snapshot 004 digest failed when joined with `mixed indentation. Use
+one tab or two spaces per level throughout the file`. The build normalizes
+indentation only on the generated compilation unit. Vendor files are
+unchanged. The reference uses Rust 1.100.1.
+
+The flat K job index stores collection and generation in order, followed
+by offset, size and pressure. It reclaims bytes on replacement and removal.
+This makes removal linear. The private abort tests use Rust indexing by
+reference. The first build failed with `E0608 cannot index into a value
+of type Jobs`. The test-only view materializes keys on demand.
+An initial pressure mutation survived. Both staging and publication
+flipped the same flag, cancelling each other. The replay checks the
+staged flag as well as the oldest published job. Job lookup projects
+from immutable key ranges. A mutable borrowed slice was rejected with
+LSR1013, so the nearest-cut scan retains offsets.
+
+### Origin admission and ordered reads
+
+K compares the complete app and collection names, checks catalog and
+layout records, requests a family occupancy probe on creation, and keeps
+the latest blocking refusal and its borrowed or copied name fields.
+The fixture replay includes six admissions, 44 recovery states and six
+interrupted opens. It compares the next head and retry after each stop.
+A second replay projects ordered records through both link modes and
+checks a missing and a corrupted locator. The K journal dictates the
+gather order, the remaining count and the return order. The adapter
+invokes product links supplied by callers. The private harness initially
+failed with E0382 (moved collection) and E0507 (moving a static schema).
+It now borrows the fixture fields for each fresh descriptor.
+
+The integrated catalog tests exercised these paths. The differential
+traces are a subset of the full origin suite and do not justify marking
+all the individual Rust test files replayed. The current fault counts
+cover our explicit seeds. The expanded mutation audit is pending.
+
+### Origin edit staging
+
+A K heap records the changes, unique keys and locators. Two gathers
+read only the requested primaries and positions, in order. Invalid
+changes remain pending until earlier errors have been checked. K applies
+successive edits to the staged version of each row. A batch is published
+only after conflict, width and storage charge checks. The adapter lends
+the backing store and converts ordered requests to Store calls. A
+32-trace replay checks every observed read and the entire batch of
+puts and deletes, matching entries independently of map iteration order.
+There are 24 more range traces, and 16 combinations of generation,
+stamp, and key equality. The harvest initially failed with E0425 and
+E0308 because the original module's PrimaryRecord and the library's
+PrimaryRecord are distinct types. The harness now uses the defining
+module at each boundary.
+
+The check reads both pins from the coordinator's pin commands in the
+lane and captures rustc --version. For an independent checkout set
+RUST_TREE to the Exact3 Git checkout, CARGO_TARGET_DIR to a dedicated
+scratch target, and select the pinned toolchain and Laser tools. Without
+the coordinator environment the check reads the repository commits
+from the tool and Rust checkouts.
+
+### Page admission and mutation audit
+
+Flat source inspection stops on the first error, naming the owning
+collection or the source when there is none. Page admission uses the
+vendored catalog, schema, binding and digest operations. K chooses
+the optional unsigned rank field and projects apart fields. The
+resume driver checks declaration, source and layout before testing
+the state key and saved page. It asks for family 8 and, only on an
+empty checkpoint, an occupancy probe. Open and resume have different
+error mappings. The replay checks read order, bounds, short responses,
+host failures and partial writes across the reload fixture's three
+orders. In the harness an apart order projection unexpectedly returned
+`ApartField(1064280814, 2)` before WrongShape. The vector now records
+that outcome. Reordering two replacements in the scratch adapter fixed
+E0432 and E0425 for PagedCollection.
+
+The first kmutate sample selected two seeded faults per implementation
+file (27 files). Of 54, 39 were rejected and 15 survived. We added
+a 256-row diff, exact-length trim inputs and ABI misuse checks for
+empty buffers, bad booleans, overflows, short keys, invalid digests,
+malformed descriptors, truncated records and stopped scans. The affected
+12 files then refused 24 of 24 on rerun. The served page file grew
+between runs so its random picks changed. The original invalid-digest
+mutation is also an explicit seed. This sample does not exhaust all
+possible mutations. The standalone audit uses a transitive call graph
+to run relevant vector tests in each temporary copy. types.lsrk only
+declares records. No implementation is generated from Rust at build time.
+
+The first full page run stopped before integration with
+`AssertionError: if failure!=0: return ca_store_refusal(code: failure-1)`.
+The new page functions also used the job scan's failure pattern.
+The mutation selector now includes the scan's specific length check.
+The mutator still changes the same refusal. The preflight checks all
+selectors before launching any portable mutant groups.
+
+### Page writer
+
+The K cursor requests the initial mark, chooses ranked or unranked
+point applications and stops after the supplied rows. The supplied
+primary set uses open addressing in a loan with a separate byte area.
+The rank operation preserves a prior unsigned rank or consumes a checked
+offset. Plan and commit decisions use the checkpoint transition and
+check token presence before handling a retry. A failed commit leaves
+debt unchanged. The two-word reclaim protocol selects a batch or a
+delete-only fallback from the last submission result.
+
+The differential adds 108 scripted reclaim outcomes, 96 stage and
+commit cases, 12 rank boundaries, a set trace and 128 session cases.
+The read mock exposes three visible slots. The scripts compile the
+pinned decision bodies with typed host completions. Full payloads,
+reopen, power loss and retention are also checked by unchanged
+integration tests. The protocol cursor has a separate private K test.
+The replay first used a zero-length FixedArray, then take(0), which
+failed with LSR0102 and LSR0105. take_mut(0) supplies an empty loan.
+
+### Points and replacement batches
+
+The first point projection copied all components before checking lengths.
+The memory test road_port_bounds_oversize_put_prefix_allocations reported
+`allocated bytes [local, sourced], short [15321, 15605], long [527075, 529343]`
+and `oversize prefix added at least 4096 bytes`. K now checks the tag and
+length before asking for bytes. Adding a heap loan for the local schema
+still broke compound_remove_refuses_before_allocating_key_components
+with `left [(6, 2192), (4, 2268)] right [(0, 0), (4, 2268)]`. The
+oversize remove test also reported a largest allocation of 1632 instead
+of 0 for a 1048576-byte component. Using 256 stack words for the schema
+and 1088 for scratch restored allocation parity on those tests. Larger
+descriptors use a spill buffer.
+
+The gather table uses open addressing. K returns stable slots for the
+borrowed API rows and requests a read only on a miss. The 40 traces
+from point.rs compare key and value bytes, counts and ordered effects
+including inline and apart moves, hidden rows, repeats and replacements.
+The isolated coverage callback supplies scripted generations. Other
+cases exercise descriptor binding, payload charges, local and source
+edits. The pages oracle includes 32 protection traces, 192 binding
+cases and 72 offers. It records the order of coverage and history
+lookups. The isolated calls do not exercise a physical store failure.
+Integration runs the original tests with the new point and page bodies.
+An additional automated audit of point, point_apply, pages and
+served_page refused all eight sampled faults.
+
+The refreshed store-api combines five files in store.lsrk. The build
+uses that source and retains the native backing and batch tests in
+vendor. The collection-api refresh supplies the apart and equality
+operations used in the write plan. Base snapshot 004 supplies the
+digest, radix and text modules. No libm or TOML code is required.
+
+### Coverage, reclamation and change notices
+
+Coverage uses one ordered slot table for staged points and separate
+tables for the stored scan and effective edits. A retired key can be
+live again. A staged point wins equality with a corrupt stored point.
+The first predecessor tests let a change from inclusive to exclusive
+at the upper limit survive. Adding 64 cases at u64::MAX killed it.
+The initial Wasm check reported `shapes.function 543 failed Lean
+cutpoint check` in col_case_loaded. Separating construction of the
+stored and staged test tables from iteration fixed the gate.
+The oracle compiles the original query, staging and load bodies and
+uses a memory store. Its isolated stage traces project the resulting
+versions, points, runs and hidden ranges. The real tests exercise the
+write charge and the error paths across whole batches.
+
+The slice planner stores a primary cursor, an overflow snapshot and a
+packed delete log. K derives each scan and limit. It regroups an order
+entry, record and field before advancing the position. The adapter
+lends the buffers, projects returned cursors and turns log entries into
+batch operations. The 28 traces compare every range bound, direction,
+limit, callback continuation, visited count, cursor encoding, overflow
+count and deletion with the original planner. Inputs include a malformed
+cut, future cover, occupied order value, bad locator, right-boundary
+retirement, empty segment and partial progress under pressure.
+The first build reported LSR1003 for the family loan. Separate short
+borrows permit the same temporary buffer to serve two range families.
+
+The view key index shares the binary search in coverage.lsrk. K assigns
+stable handles for typed host slots and controls range bounds, duplicate
+keys, erasure, and clear. The notice adapter lends the committed batch
+and materializes selected point projections. K binds the source,
+chooses the overlap action and tracks cached body charge. One field may
+be apart. The body oracle uses the original Lease::record with a real
+primary and prior field, at and adjacent to the 4 MiB limit. The index
+trace compares 160 operations and all intervening sorted traversals
+with the API ordered map. Inputs for the overlap and ticket transitions
+are private K boundary checks plus the unmodified integration tests.
+
+The portable mutant runner now compiles each independent fault with
+the transitive definitions used by its chosen test, including records.
+Every fault must still fail its own test and the complete unmutated
+program still runs first. The initial selectors `if c==0: return 8`
+and `if h[4]!=0:` failed uniqueness or indentation checks. The former
+now includes the binding call, the latter its nested blocked assignment.
+
+Two sampled view faults survived initially. One changed the header
+minimum from two to three words, equivalent for a valid nonempty
+table. The guard now checks for a full first slot of ten words.
+The other accepted malformed order keys. An exact single-slot loan
+and byte-by-byte corruption of the order header now reject both.
+The two sampled mutations in each of coverage, reclaim and window_change
+were all refused on the last runs.
+
+## Windows and shared dependencies
+
+The lease harness compiles the original methods over a scripted view
+provider for 64 histories. Scans compare the actual range boundaries,
+directions, limits, failures, generations and ordering for 220 histories.
+Twelve patch cases exercise marked and unmarked completion with edits,
+unavailable fields and held summaries. For run construction the oracle
+uses the original Held, View and side selection fragments. It compares
+three wire images, 128 reuse decisions (including negative zero), and
+96 side targets, lengths and slot traversals. Whole cache transitions
+also run in the integration suites. Isolated requests alone do not
+establish the cost of a long-lived view.
+
+The reader's first 160 scans missed a change from eight suffix bytes
+to two. Added suffix widths three through eight in ten contexts each.
+Two successive sampled trim audits accepted an OR changed to AND, first
+on the overflow guard and then on the length check. The arithmetic guard
+is now independently callable at the u32 and u64 maxima. Added short
+result and overlong input checks. The last sampled runs for lease,
+reader and run refused two faults each. The mutant builder initially
+reported "not enough values to unpack" for a selector crossing two
+function definitions. The selector now ends inside held_size.
+
+The typed loan first failed E0502 borrowing demand.anchor mutably and
+E0373 borrowing counts in a returned iterator. Ending the immutable
+loan before updating the anchor and moving counts into the iterator
+fixed those errors. Store API renaming initially left unknown identifiers
+SA_ENTRY_HEADER_BYTES and SA_MAX_BATCH_BYTES. The caller now uses SAPI
+names. Base snapshot 005 replaces 004. The C in the point key is a
+binary tag. Packet length casts are bounded by the four MiB view and
+256 row limits, and reclamation by the delete group limit.
+
+The first combined window check ended with
+`assert compiler()==start`, `AssertionError`. The shared pin advanced
+during file-host tests. The previous evidence covers only the earlier
+commit. A fresh integrated check is required at 2f0700f0.
+
+## Engine and probe rows
+
+The engine stores K's descriptor index alongside the caller's schema.
+The adapter reuses the collection API descriptor diagnostics. It holds
+typed slots while K requests the head write, prior-token check, page
+staging, extra writes and publication. A temporary batch iterator
+initially failed E0597. Taking its empty flag before dispatch fixes
+the lifetime. Corrupt records installed before startup gave
+`OpenStore(7, DamagedStore)` even after layout installation. A scripted
+Store now returns the malformed get_many reply only on resume. The
+first engine vectors missed a mutation negating local admission. An
+unowned resident descriptor now distinguishes it. Rust E0599 on
+Collection::clone was resolved with the fixture's struct update form.
+The mutation selectors for visibility and live-page protection now
+include their respective preceding guards.
+
+Probe names use a byte loan because returning a static slice produced
+LSR1002. A missed fallback then returned a slice in a u32 function
+(LSR0105). The first adapter replacement captured the schema projector
+instead of the original method, causing E0424 and E0425. The projector
+has its own name now. The harness also needed the Backend declaration
+(E0433). Both sampled engine and probe row faults were refused.
+
+The new pin completed the entire check. For window, engine and probe
+rows the combined run reached 5,516 vectors, 473 deliberate faults,
+102 native parity cases, two native owner tests, 101 Wasm cases and
+665 enabled Rust tests. These numbers exclude 63 ignored tests across
+the four suites. The portable implementation had 3,097 approved and
+2,930 residual sites on each target. Residual checks remain enabled.
+
+## Probe worker, report and driver
+
+The oracle links a scratch file-host example to the same worker and
+driver as the pinned tests. It uses the original request and count_io
+helpers. The published file-host K has no equivalent of these test
+helpers. The two local implementations in probe_store.lsrk fold the
+entries and counters. They are separate from the backend, which stays
+on the host. The base 005 number slice is base_integer up to base_digits.
+The fault runner originally omitted that definition and failed on the
+unchanged copy. The audit now removes any prior result before each run.
+
+The first Wasm link failed with `undefined symbol: __multi3`.
+Two 32-bit halves preserve exact checked products for an arrival
+deadline. Nanoseconds use a power-of-two scale on the high half.
+The bound for a percentile is 100 times a u32 length. Tests now cover
+u64::MAX, overflow in both halves, addition carry and empty output.
+An initial as_u64(4294967296) failed LSR0105 because its operand must
+fit a u32. The scale has an explicit u64 annotation instead.
+
+## Extra release tests
+
+The first ignored allocation_bounds failed at container_cost.rs:470.
+The map needed 15,872 allocations for 128 edits against 13,696. Reserving
+every schema to its exact length reduced this to 12,800, but the positive
+control failed at line 495 with 12,928 and the window used 51,983
+against 48,200. A short initial schema buffer, row reservation, stack
+storage with heap spill for the point projection and reuse of reader
+descriptors and held-row workspaces passed both unmodified tests.
+Intermediate failures were 13,824 and 13,952 in the point case and
+55,519 in the window case. The passing release run gave 13,696 map
+allocations and 46,051 window allocations at each size. The seeded
+fault was refused at 13,824 at both sizes. This is sensitive to Rust's
+allocator and collection growth rules.
+
+The ignored generated_window_hourly and generated_window_moved_anchor_regression
+both failed window_schedules.rs:641, "settled window anchor", on Credit.
+Stock Rust at the pin gave exactly the same answers on both seeds.
+Seed 106 step 59 returned new-27 at 348.75, expected None.
+Seed 135 step 47 returned new-7 at 0.25, expected 0256 at 256.
+Neither test nor oracle has been adjusted. The failures prevent a green
+all-ignored run. Enabled window cases pass on the previous evidence.
+
+## Integrated gate at 2f0700f0
+
+The complete probe gate passed 5,676 Rust vectors, 113 portable parity
+cases including the vendor self-test, two native owner cases, 112 Wasm
+exports and 570 deliberate faults. The extra kmutate pass rejected 56
+of 56 sampled faults across 28 files. The sampling limit was two per
+file. It does not measure exhaustive mutation coverage. One small
+reproducer isolates the remaining __multi3 error to a guarded variable
+product. An unguarded product by a billion linked successfully.
+
+The integrated result was 313 collection, 16 collection-host, 322
+file-host collection, 14 probe and three native mark cases. The CLI
+help check passed. These 668 results include repeated imports of
+acceptance.rs. The declaration inventory instead counts 351 enabled
+and 40 ignored test functions across 78 test and support files. The
+enabled runs leave 64 ignored instances, including a dependent browser
+fixture. All 78 source files were unchanged in the scratch adapter.
+The two release scratch variants had identical engine sources. Their
+only difference was the probe driver slice counter, outside the
+extended storage workloads.
+
+[Fresh paired samples](oracle/pinned-baseline.txt) for one million
+prefixes gave median Rust 3.623 ms, K 4.177 ms, combined peak RSS
+2,064,384 bytes. Ten pairs agreed on checksum 14936260241543366146.
+The workstation was shared. This is a narrow boundary benchmark.
+
+## Freestanding span and pending-write storage
+
+Update 3 still reports `<stdin>:1322:5: error: use of undeclared
+identifier 'LaserArena'` for a one-byte push on Wasm. A fixed array
+of ColSpan hit LSR0102, "FixedArray requires a scalar element type
+and a length". buffers.lsrk uses scalar loans. It shares the original
+ColPrice, charge removal and visit routines. Unlike native arena
+push and rollback, it preflights capacity after locating a merge or
+replacement. The check uses the exact native owner traces. The first
+two tests passed native parity but the Wasm build failed Lean at
+183/467 sites. Separating the write-directory comparison from the
+trace loop let the checker analyze the nested loops. Four tests now
+pass, including growth refusal and retry without a lost entry. The
+portable library has 171 approved and 218 residual sites per target.
+All 18 explicit buffer mutations and the two sampled faults were
+refused. These buffers have rung 2 evidence. The Rust adapter uses
+the native owners at rung 3. The extra code requires maintaining two
+storage representations until freestanding arenas are available.
+
+## Additional release coverage
+
+The rerun of the unmodified ignored crate tests completed with 16
+passes and the two original failures, including all four container
+cost checks and both reading workloads. The release comparison used
+one collections pass on each of files, native and SQLite. All emitted
+page-1000, window-open, window-200, hole and reclaim records. The native
+mark case also passed. The file-host launch initially placed all sync
+series on one worker. I split long reading series into separate filtered
+invocations of the same release test binary. The original binary was
+stopped with SIGTERM after its first ten successes, as it started the
+already running parts_first_sync_readings. Its Cargo invocation therefore
+reported `error: test failed, to rerun pass -p exact-store-file-host
+--test collection`. Only individually completed cases count.
+
+The combined gate added four native parity tests and four Wasm tests,
+with no increase to the number of Rust vectors. Across builds this
+gives 113 + 4 portable parity tests, two native owner tests, 112 + 4
+Wasm exports and 570 + 18 refused deliberate mutations. The five
+enabled Rust suites again passed 668 cases. The separate automatic
+sample now covers 29 implementations, excluding only types.lsrk.
+That early pass tried two mutations per file. The probe pair was
+sampled again after the arithmetic changes.
+
+## Isolated hourly seeds
+
+The combined ignored schedule stops on the first panic. The independent
+driver in oracle/schedules.py includes the original test sources in a
+separate scratch Cargo test and calls each map and SQLite seed in its
+own test. The ranges and count come from generated_window_hourly.
+Neither the unmodified reference tests nor their adapter copies are
+edited. The temporary test is removed on exit. Every seed compares
+its accepted input and publication counts or its exact anchor failure,
+action and step. Both sides had 190 successes and two failures across
+128 map and 64 SQLite seeds. There were no differences. The result and
+failure text are in [hourly.json](oracle/hourly.json). Neither failing
+seed ran past the failed assertion.
+
+## Shared refresh at aa1a78cb3
+
+The merge supplied base snapshot 006 and a collection API update.
+The vendor files match the snapshot and the sibling API K files byte
+for byte. The collection API now calls base_validate after its ASCII
+fast path and takes store bounds and status tags from the shared store
+API. The joined build includes vendor/api/store.lsrk. Local layout,
+origin and point checks use SAPI_MAX_BATCH_BYTES directly. No collection
+protocol uses the newly permissive base hexadecimal parser. The two
+file-host probe test helpers still have no shared replacement.
+
+The supplemental ignored release tests and the isolated hourly seeds
+were launched with the earlier collection API and base 005. Their
+evidence is distinct from the enabled gate and mutation rerun at 006.
+
+The 006 merge passed the complete enabled gate at 2f0700f0. Lean
+approved 3,449 of 6,497 sites on each main target, leaving 3,048
+runtime checks. The earlier counts for the owners and freestanding
+buffer library are unchanged. Every differential vector and mutation
+result matched the previous gate, as did all 668 enabled Rust cases.
+A fresh audit rejected all 58 sampled changes. Repeating the isolated
+hourly schedules at 006 yielded the same hourly.json byte for byte.
+The 005 release sync_parts suite ran all 15 ignored cases, including
+the 512,000-row first-sync, replacement, ageing and scattered runs.
+The file-host hourly sync and both native replay-edge cases passed.
+
+## Standalone build
+
+A fresh scratch directory and a nonexistent RUST_TREE passed
+`./check.sh build` without creating a Rust workspace. The native
+products are the engine, spans and pending-write static archives.
+Node instantiated both freestanding modules with zero imports.
+col.wasm had 623 function exports and buffers.wasm 47. These include
+compiler helpers. The ABI tests use the separate replay builds.
+
+## Accounting before the portability audit
+
+The initial accounting used the assignment inventory, including a final
+empty field. The portability audit below switches to newline counts.
+The 78 test and helper files compared byte for byte to the pin in
+the oracle, integrated and release workspaces. No fixture is counted
+as a separate test case. All 351 enabled declarations passed. Of 40
+distinct ignored declarations 38 passed, including the three-pass
+first-sync reading. The other two failed against both implementations.
+The file-host comparison adds one harness-free case with three backends.
+The default run leaves duplicate imports and a dependent's isolated
+browser admission fixture ignored.
+
+The 006 release reruns matched the earlier acceptance, cost, reading,
+comparison and native mark results. The 21 supplemental large file-host
+sync cases use the original 005 run. The independent seed replay and
+default gate use 006. Coverage records the native owner integration
+at rung 3 and the alternate freestanding storage at rung 2. The K
+files total 5,765 lines, excluding vendors, drivers and adapter code.
+The adapter is substantial. It preserves typed Rust values, references,
+Store operations and callbacks and translates them to scalar and
+slice commands. The crate has no claim to binary portability of Rust
+handles or to a fully native K host stack.
+
+The 5,676 vectors exercise reusable boundaries and state traces. The
+full Rust scenarios, especially the filesystem workloads, are replayed
+through the integrated adapter. They are not all serialized in the
+portable vector file. The deterministic changes and sampled faults
+cannot establish that every possible injected fault would be detected.
+There is no independent rung 4 review.
+
+## Standalone audit on compiler 2f0700f0
+
+The source inventory now uses newline counts. It covers 8,419 source
+lines (2,354 complete and 6,065 partial) and 30,642 test and helper
+lines. Some previous rows credited an entire module when K only chose
+transitions within a Rust loop. The 15 partial rows describe what
+remains in the adapter. All of these transitions have native integrated
+evidence. The alternate buffer implementation is tested separately.
+
+The caller supplies an Exact3 tree and tool locations. The gate runs in
+a dedicated temporary directory and compares its freshly harvested
+vectors with the committed file. A native and Wasm build can run with
+both Exact3 variables absent. The older macOS linker needs an SDK whose
+TAPI format it can parse. An explicit SDKROOT wins, followed by the
+compatibility package receipt and finally the platform tool lookup.
+The timing helper collects peak RSS from the child and normalizes units.
+
+### What runs in K
+
+The revised record path submits typed words and bytes at runtime. The K
+frame encoder handles both a ticket and a held row. The stock harvester
+exercises both Rust Wire encoders. The 15 additional vectors leave the
+original 5,676 unchanged. All ABI narrowing from host lengths is checked.
+Refusal tests cover small loans, count and byte limits, precedence and
+arithmetic exhaustion. Driver counters return failure before a wrapped
+result can be published. The adapter restores the Rust panic on violated
+internal preconditions.
+
+The debug adapter records its first call per entry and binary. The
+initial file logger changed the allocation counts in container_cost.
+A lock on stderr and a per-entry OnceLock avoid allocating a path and
+opening a file. The gate then repeats one observed case at a time with
+that entry returning an error. Each repeat must fail and report the
+injected skip. A separate stock and adapter test checks confirmation
+of a recovered origin. Cold ABI tests exercise exports absent from
+the ordinary suites. These probes do not change the pinned tests.
+
+### Generated comparisons
+
+The release generators use deterministic streams of valid, malformed
+and boundary inputs. They compile the reference private functions or
+their decision bodies inside the stock workspace and call the joined
+K module through its generated ABI. Arbitrary cuts can decode to NaNs
+and infinities, including values which cannot be written back by Wire.
+The comparison reads the decoded fields directly, compares NaNs by
+class and preserves signed zero. A fixed 128-byte replay buffer also
+proved too short for some generated page headers. Those comparisons
+check the parsed fields directly.
+
+### Fault coverage
+
+The first small review tried six changes per implementation. One
+surviving copy in coverage.lsrk wrote a slot before zeroing it and
+was equivalent. The default sample tries 40 per file. The three
+groups run independently, with one job per group. Each invocation
+of kmutate makes a new local copy for the original test and each
+fault. The joined test uses the copy's own K, Rust vectors and test
+predicates. For the portable engine, the unchanged run includes
+every test that uses the file. When the declaration fingerprint
+changes, a test is kept if its call graph reaches that declaration.
+The two native owners also have a Rust entry test linked to their
+generated session APIs. Their K traces cover failures of header,
+key, value and row allocation using explicit byte budgets.
+
+In the first pass a fault in the coverage mark sequence could
+repeat step 15 forever. The trace now checks for repeated phases
+and stalled iteration. One of the fixed probe mutations had a
+stale selector after guarding the u64 successor. The archive gate
+stopped with `AssertionError: return batch+1==next`. The selector
+now changes the same addition following the guard. The gate insists
+on exactly one site per fixed change and a failed test for each one.

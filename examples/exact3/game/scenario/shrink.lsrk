@@ -21,6 +21,8 @@ pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], 
 	if phase==3: st[10]=st[10]+1
 	let failed=phase==3 and hit
 	if not failed and st[10]<st[7]:
+		// Rust computes base + (step + 1) before subtracting one.
+		if st[10]>=18446744073709551615-base: return 10
 		let index=as_u32(st[11])
 		if st[11]<st[6] and times[trial[index]]<=base+st[10]:
 			st[0]=2
@@ -28,6 +30,7 @@ pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], 
 		st[0]=3
 		return 3
 	if failed:
+		if st[10]>18446744073709551615-base: return 10
 		st[7]=st[10]
 		st[8]=hash
 		st[3]=0
@@ -64,3 +67,47 @@ pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], 
 	st[1]=st[1]+1
 	st[0]=1
 	return 1
+
+// The host lends single-owner indices and the opaque event table. Request
+// 7 releases a child before a subsequent fork, refusal or publication.
+// Request 8 reads its hash only on a positive predicate. Life words retain
+// pending effect, post-release destination and the two original lengths.
+@export_abi
+pub fn sc_minimize(edit life: Slice[u64], edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], edit trial: Slice[u32], base,horizon,limit: u64, ok,hit: bool, hash: u64) -> u32:
+	if life.len!=4 or st.len!=12: return SC_NONE
+	let prev=life[0]
+	if prev==0:
+		life[2]=horizon
+		life[3]=as_u64(times.len)
+	else if prev==7:
+		let after=life[1]
+		life[0]=after
+		if after==0: life[0]=9
+		return as_u32(after)
+	else if prev==3 and hit:
+		life[0]=8
+		return 8
+	else if prev==1 and not ok:
+		life[0]=5
+		return 5
+	else if prev==2 and not ok:
+		life[1]=6
+		life[0]=7
+		return 7
+	else if prev!=1 and prev!=2 and prev!=3 and prev!=8: return SC_NONE
+	let cmd=sc_shrink(edit st:,times:,edit best:,edit trial:,base:,horizon:,limit:,hit: prev==8,hash:)
+	if prev!=0 and (cmd==0 or cmd==1 or cmd==4 or cmd==10):
+		life[1]=as_u64(cmd)
+		life[0]=7
+		return 7
+	life[0]=as_u64(cmd)
+	return cmd
+
+@export_abi
+pub fn sc_shrink_error(code: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(detail): return SC_NONE
+	var n: u32=0
+	if code==5: n=sc_write(edit dst:,pos: 0,src: b"shrink fork refused: ")
+	else if code==6: n=sc_write(edit dst:,pos: 0,src: b"shrink input refused: ")
+	else: return SC_NONE
+	return sc_write(edit dst:,pos: n,src: detail)

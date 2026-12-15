@@ -1,16 +1,17 @@
 # JavaScript carrier for Ibex
 
-This is the interface plan for exact-js-ibex. [Coverage](coverage.csv)
-distinguishes implemented behavior from planned interfaces. Keep shipping Rust.
-Source the lane environment and run `./check.sh` here. Use `./check.sh bench`
-for the paired baseline. Oracle and adapter scaffolding initially have zero lines.
+Experimental port of exact-js-ibex. The reply string encoder is in K.
+The other twelve source files still need Rust. [Coverage](coverage.csv)
+identifies the portions tested through K. The table below is the original
+interface plan. The working entry points follow the table.
+Run `./check.sh` with the environment described below. The [dependency probes](repro/README.md) identify the missing operations and an origin normalization mismatch.
 
 ## Interface and ownership
 
 Each module maps to a K file of the same stem. The table gives K prefixes.
 For each listed method append an underscore and its Rust name to the prefix.
 Reexports at the root and in carrier use the original binding. Data fields
-keep their names. Tags follow declaration order. No mutable global state.
+keep their names. The actor bridge translates modes to its own four local tags. No mutable global state.
 An owner issues requests with IDs, accepting a completion only for a live ID.
 Host tools perform I/O. All slices are synchronous loans, with validated UTF-8
 for text, u32 indices and u64 byte totals. Publish a result only on success.
@@ -52,27 +53,71 @@ Compare complete frame bytes first. Alternate order and keep raw pairs, repeat
 Rust as a noise control, report median paired change and quartiles. A win needs
 repeatable improvement beyond noise, including the integrated cost, before adoption.
 
-## Implemented slice
+## Current ownership
 
-`ibx_measure` computes exact encoded frame bytes or zero on refusal.
-`ibx_string` accepts raw VM bytes, a wide flag, an initialized mutable
-destination, its current end and a byte limit. It returns the new end
-or zero. A trailing odd byte in wide mode is ignored like Rust's
-as_chunks. K owns the conversion, sizing and publication decision.
-The caller owns the loan. The adapter still calls ReplyWriter.make_room
-and handles the Vec. The rest of the engine currently runs in Rust.
+All entries below use the `ibx_` prefix. The native archive receives
+borrowed storage. The component that supplies a buffer releases it.
+Each cursor has a single writer. Start it from the documented initial
+words and keep its backing private between successive calls. Abandon
+the entire in-progress operation after a trap. These interfaces assume
+a trusted caller and validated plan tables.
 
-The full command copies the reference into scratch, adds a second fixture
-module for harvesting, and regenerates `oracle/writer.bin`. Each record is
-three little-endian u32s (wide, raw length, frame length), raw bytes,
-frame with a leading unit, and the three returned ends for short, exact
-and generous limits. `./check.sh replay` checks the stored vectors alone.
-The full command then restores the original source in scratch and replaces
-the ported Rust bodies with calls to the freshly built K archive. The
-original Rust tests stay in place. Evidence counts apply only to the
-listed K behavior, even when the entire upstream suite passes.
+| Rust work | K entries and state | Still in Rust |
+|---|---|---|
+| wire/strings.rs | measure, reservation, string. Choose exact or conservative capacity, check limits, decode scalars, replace unpaired surrogates and commit the UTF-8 frame. | The caller in wire.rs lends a Vec tail and truncates unused capacity. |
+| wire.rs | list, typed, args, reserve, element_width, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
+| actor.rs | open_actor, schedule, cancel, advance, shutdown, can_turn, actor_result, origin, insert_origin, grant. Six-word clock, slot triples and length-prefixed grant keys. | Labels, backing buffers and engine lifetime. Combining marks can change the grant decision. |
+| capsec.rs | admit, apply, turn_reset, release, epoch, live, commit. Five counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
+| capsec_carriers.rs | http_step, follow, receive, redirect, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL processing, grants, transport, Vec and session. |
+| host.rs | seed, fill, draw, refilled, view, prelude, algorithm, digest, entropy, console and vendored crypto_format_uuid. K evolves stream words and checks log capacity. | OS entropy, synchronization, VM callbacks and heap loans. |
+| lib.rs | cache, promise, ibc_end, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
+| carrier.rs and runtime.rs | app_source, invoke, worker, signature, row, answer. K sequences validation, retirement, execution, worker requests and signature traversal. | Plans, shapes, dispatcher, worker thread and engine. |
+| carrier/local.rs | local_allowed, local_op, local_ticket, local_reply, local_wait. K manages pending IDs, slot reuse and reply frames. | JSON conversion, backing storage, result shapes and VM roots. |
+| turn_host.rs | binding, callback, install, pump, pending. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
+| web_events.rs | poll, stored, listener, propagate, abort. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
+| intl.rs | style, option, currency, fraction, digits, truth. Interpret formatter options, defaults and numeric bounds. | Guest coercion, catalogue and caches. |
 
-Scaffolding at this checkpoint includes 58 lines of Rust harvesting,
-117 lines of Rust benchmarking, 33 lines of Rust adapter, 10 lines of K
-replay helpers, plus the Python, Node and shell runners. None counts
-toward coverage.
+## Reproduction
+
+Run in this directory. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR. Set RUST_TREE to the Exact3 checkout for harvest,
+integration and benchmarking. In the lane shell use
+`export RUST_TREE="$LANE_ROOT/rust"` after sourcing lane-env.sh.
+Output goes under CARGO_TARGET_DIR/ibx-check. Use the pinned compiler,
+Node, Cargo with the locked offline dependencies and LLVM ar.
+
+* `./check.sh build` verifies both targets and emits the archive
+  without visiting the Rust tree.
+
+* `./check.sh` builds the joined library, verifies native64 and wasm32
+  with Lean, harvests Rust answers and runs three-arm and Node Wasm
+  comparisons. Each mutant must produce an actual failed test. The
+  script restores the stock sources in scratch before applying the
+  adapters, then runs the original Ibex and Android session suites.
+  Only a successful full run replaces [evidence.json](evidence.json).
+* `./check.sh replay` checks stored vectors and writes replay.json in the output directory.
+* `./check.sh probe runtime intl` reharvests, checks selected modules
+  and runs library tests. It leaves evidence.json alone.
+* `./check.sh bench` builds the optimized mixed-text comparison and
+  writes raw timings to [oracle/paired.txt](oracle/paired.txt).
+
+The crate stays linked to the original VM. Handwritten adapter templates
+in oracle/adapter supply bodies only. oracle/prepare.py keeps the
+original Rust signatures and applies the substitutions in a disposable
+copy. Harvesting uses additional test modules with access to private
+operations. All upstream tests remain unchanged. The ignored SDK matrix
+requires an external bundle set. See [research.md](research.md) for
+additional failed checks and limits of this evidence.
+
+Each oracle/writer.bin record starts with three little-endian u32s
+(wide flag, input length, prefixed frame length), then raw bytes, frame
+including a leading unit, then three (end, reservation) u32 pairs for
+short, exact and generous budgets. Other Rust probes emit K replay text
+into oracle/*_cases.txt. Private K tests cover allocation refusal, stack guards and protocol transitions. Those assertions are distinct from differential observations.
+
+Scaffolding totals are 1,570 lines of Rust oracle, 119 of benchmarking,
+1,307 of Rust adapter templates, 638 of Python including adapter assembly,
+215 of K replay support, 13 of JavaScript, 12 of shell and 106
+mutation manifest rows. Additional mutations are in oracle/run.py.
+Generated replay text adds 2,828 lines. The separate dependency probes
+add 73 K, 41 Python and 10 Rust lines. These counts exclude ported source.

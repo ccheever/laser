@@ -1,0 +1,5 @@
+owner DoorStream:
+	items: Arena[T]=arena_new(0)
+	fn push(item: T) -> bool:
+		facets no_gc
+		return items.push(item)

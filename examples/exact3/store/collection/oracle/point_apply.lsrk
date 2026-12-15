@@ -1,0 +1,110 @@
+fn col_case_point_source(b: Slice[u8]) -> bool:
+	var name: FixedArray[u8,1012]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<1012: name[i]=1
+	let n=col_u32(src: b,at: 0)
+	let size=col_u32(src: b,at: 4)
+	let code=col_point_source(id: 4,name: name.as_slice().take(n),put: size!=0,size: as_u64(size),edit dst: dst.as_mut_slice())
+	return code==col_u32(src: b,at: 8)
+
+fn col_case_point_local(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	var h: FixedArray[u64,512]=fixed_new()
+	let code=col_local_point(spec: spec.as_slice().take(n),id: 7,kind: as_u32(body[0]),edit h: h.as_mut_slice())
+	return code==as_u32(body[1]) and (code>2 or h[5]==0)
+
+fn col_read_words(b: Slice[u8],edit words: Slice[u64]) -> u32:
+	let n=as_u32(b[0])
+	for i in 0..<n: words[i]=col_u64(src: b,at: 1+8*i)
+	return n
+
+fn col_case_point_position(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	var meta: FixedArray[u64,64]=fixed_new()
+	let m=col_read_words(b: body,edit words: meta.as_mut_slice())
+	var h: FixedArray[u64,512]=fixed_new()
+	let code=col_point_position(spec: spec.as_slice().take(n),meta: meta.as_slice().take(m),edit h: h.as_mut_slice())
+	let expected=as_u32(body[1+8*m])
+	if code==0: return expected==0
+	return col_point_error(length: code==2,number: code==5,position: true)==expected
+
+fn col_point_emit(edit h: Slice[u64],pk,old,new: u32,edit dst: Slice[u8],b: Slice[u8]) -> u32:
+	let step=col_point_step(edit h:)
+	if step==0: return 0
+	var key=h[20]
+	var n: u32=0
+	if step==2:
+		let data=as_u32(h[22])
+		n=as_u32(h[data])
+		for i in 0..<n: dst[i]=ca_byte(h:,p: data,i:)
+	if step==3: key=as_u64(old)
+	if step==4: key=as_u64(new)
+	if step>=5: key=as_u64(pk)
+	if step==6:
+		var w=CaWriter(pos: 0,error: 0)
+		if not col_primary_output(h:,root: as_u32(h[5]),only_row: false,marked: ca_marked(h:,c: as_u32(h[8])),edit dst:,edit w:): return 0
+		n=w.pos
+	return col_expected_op(h:,key:,put: step%2==0,data: dst.take(n),b:)
+
+fn col_point_result(edit h: Slice[u64],pk,old,new,b: Slice[u8]) -> bool:
+	let k=ca_bytes(edit h:,s: pk)
+	let a=ca_bytes(edit h:,s: old)
+	let z=ca_bytes(edit h:,s: new)
+	var dst: FixedArray[u8,256]=fixed_new()
+	var seen: u32=0
+	let count=as_u32(b[1])
+	for i in 0..<count:
+		let bit=col_point_emit(edit h:,pk: k,old: a,new: z,edit dst: dst.as_mut_slice(),b:)
+		if bit==0 or (seen&bit)!=0: return false
+		seen=seen|bit
+	return col_point_step(edit h:)==0
+
+fn col_point_answer(edit h: Slice[u64],request: u32,body,tail: Slice[u8]) -> bool:
+	let pk=tail.tail(1).take(as_u32(tail[0])-1)
+	let b=tail.tail(pk.len+1)
+	let old=b.tail(1).take(as_u32(b[0])-1)
+	let c=b.tail(old.len+1)
+	let new=c.tail(1).take(as_u32(c[0])-1)
+	var reads=as_u32(h[9]!=0)
+	var generation=h[13]
+	if request==3:
+		if reads!=0: generation=9
+		reads+=1
+	if reads!=as_u32(body[1]): return false
+	let effect=col_point_apply(edit h:,key: pk,old_order: old,order: new,generation:,seq: 2)
+	var counts: FixedArray[u32,6]=fixed_new()
+	if not col_point_count(edit counts: counts.as_mut_slice(),effect:): return false
+	for i in 0..<6:
+		if counts[i]!=as_u32(body[2+i]): return false
+	return col_point_result(edit h:,pk:,old:,new:,b: c.tail(1+new.len))
+
+fn col_case_point(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	var prior: FixedArray[u64,128]=fixed_new()
+	var meta: FixedArray[u64,128]=fixed_new()
+	let p=col_read_words(b: body.tail(8),edit words: prior.as_mut_slice())
+	let a=body.tail(9+8*p)
+	let held=a.tail(1).take(as_u32(a[0])-1)
+	let change=a.tail(1+held.len)
+	let q=col_read_words(b: change,edit words: meta.as_mut_slice())
+	let c=change.tail(1+8*q)
+	let bytes=c.tail(1).take(as_u32(c[0])-1)
+	var h: FixedArray[u64,1024]=fixed_new()
+	if col_point_open(spec: spec.as_slice().take(n),prior: prior.as_slice().take(0),held: b"",meta: meta.as_slice().take(1),bytes: b"",old_generation: 0,edit h: h.as_mut_slice())!=0 or h[1]!=as_u64(CA_LENGTH) or h[10]!=0: return false
+	let used=as_u32(h[0])
+	if col_point_open(spec: spec.as_slice().take(n),prior: prior.as_slice().take(0),held: b"",meta: meta.as_slice().take(1),bytes: b"",old_generation: 0,edit h: h.as_mut_slice().take_mut(used))!=0 or h[1]!=as_u64(CA_LENGTH) or h[10]!=0: return false
+	let request=col_point_open(spec: spec.as_slice().take(n),prior: prior.as_slice().take(p),held:,meta: meta.as_slice().take(q),bytes:,old_generation: as_u64(body[0]),edit h: h.as_mut_slice())
+	if request==0: return false
+	return col_point_answer(edit h: h.as_mut_slice(),request:,body:,tail: c.tail(1+bytes.len))
+
+
+fn col_case_point_payload(b: Slice[u8]) -> bool:
+	var sizes: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6: sizes[i]=as_u64(b[i])
+	return col_point_payload(sizes: sizes.as_slice())==as_u64(b[6])

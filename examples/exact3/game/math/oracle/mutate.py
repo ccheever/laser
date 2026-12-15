@@ -1,97 +1,147 @@
-"""Independent source mutations. Each test invokes exactly one edited K function.
-All original functions stay in the unit so called helpers remain unmodified."""
-import json, os, re, struct, subprocess
+"""One local source fault per build. Replay the unmodified oracle, stopping
+at the first failed check. Build errors and harness errors never count."""
+import json
+import os
 from pathlib import Path
+import re
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
 
-core = Path('core.lsrk').read_text()
-probe = (Path(__file__).parent/'probe.lsrk').read_text()
-with open('cases.bin','rb') as f:
-    f.seek(3512*692)
-    row=struct.unpack('<173I',f.read(692))
-inputs=probe[probe.index('\tlet a='):probe.index('\tdst[0]')]
-inputs+=probe[probe.index('\tlet u='):probe.index('\tlet written16')]
-inputs=''.join(f'\tlet input{i}: u32={v}\n' for i,v in enumerate(row[2:5]))+inputs
-inputs=re.sub(r'src\[(\d)\]',r'input\1',inputs)
-names=[]
-def definition(name):
-    return re.search(r'^(?:pub )?fn '+name+r'\([^\n]*\n(?:\t[^\n]*\n)+',core,re.M)[0]
+laser = os.environ['LASER']
+runner = Path(__file__).with_name('replay-wasm.mjs')
+source = Path('fixtures.lsrk').read_text()
+edits = []
 
-def suite(bad):
-    src=core
-    for line in probe.splitlines():
-        match=re.search(r'\b(gm_(?!write_)\w+)\(',line)
-        if not match or 'gm_probe' in line: continue
-        name=match[1]
-        if not bad: names.append(name)
-        index=163 if name=='gm_keeps_bits' else int(re.search(r'(?:dst\[|written)(\d+)',line)[1])
-        original=definition(name)
-        header=original.splitlines()[0]
-        ty=header.split('->')[1].strip(' :')
-        start=match.start()
-        stop=line.index(')',start)+1
-        # Nested casts in the channel call are the only nested arguments.
-        if name=='gm_channel': stop=line.rindex(')')
-        invocation=re.sub(r'src\[(\d)\]',r'input\1',line[start:stop])
-        variant=name+'_seed'
-        # Replacing the body with a constant simulates dropping the calculation.
-        values={'f32':'17.0','u8':'17','u32':'17','bool':'false' if row[index+5] else 'true',
-                'GMV2':'GMV2(x: 17.0, y: 0.0)','GMV3':'GMV3(x: 17.0, y: 0.0, z: 0.0)',
-                'GMQuat':'GMQuat(x: 17.0, y: 0.0, z: 0.0, w: 0.0)',
-                'GMPose':'GMPose(t: GMV3(x: 17.0, y: 0.0, z: 0.0), q: gm_identity(), s: gm_v3_zero())'}
-        body=header+'\n\treturn '+values[ty]+'\n' if bad else original
-        src+='\n'+body.replace('fn '+name+'(', 'fn '+variant+'(')
-        src+=f'\npub fn test_{name}() -> bool:\n'+inputs+'\tlet got='+invocation.replace(name,variant)+'\n'
-        access={'GMV2':'got.x','GMV3':'got.x','GMQuat':'got.x','GMPose':'got.t.x','f32':'got'}
-        read='f32_to_bits('+access[ty]+')' if ty in access else 'as_u32(got)'
-        if ty=='bool': read='got'
-        expected=str(bool(row[5+index])).lower() if ty=='bool' else str(row[5+index])
-        src+=f'\treturn {read}=={expected}\n'
-    spans='var spans: FixedArray[u32, 2]=fixed_new()\nspans[1]=1\n'
-    buf='var dst: FixedArray[u8, 128]=fixed_new()\n'
-    words='var words: FixedArray[u32, 2]=fixed_new()\n'
-    variants=[
-        ('gm_f32','u32_to_f64(x)','u32_to_f64(0)','return gm_f32(1)==1.0'),
-        ('gm_u32','return 0xffffffff','return 0','return gm_u32(4294967296.0)==0xffffffff'),
-        ('gm_select','if c:', 'if not c:', 'return gm_select(f: 1.0, t: 2.0, c: true)==2.0'),
-        ('gm_min','b<a','b>a','return gm_min(a: 2.0, b: 1.0)==1.0'),
-        ('gm_max','b>a','b<a','return gm_max(a: 2.0, b: 1.0)==2.0'),
-        ('gm_near_scale','i<4','i<0','return f32_to_bits(gm_near_scale(f32_from_bits(0x3f7ffff8)))==0x3f800002'),
-        ('gm_typed_length','size-%2','size-%1','let r=gm_typed_length(b"1i32")\nreturn r.size==2'),
-        ('gm_typed','dst[pos]=text[i]','dst[pos]=0',buf+'let r=gm_typed(text: b"a=1u32", edit dst: dst.as_mut_slice())\nreturn r.size==4 and dst[0]==97'),
-        ('gm_length','end-%start','end-%end',spans+'let r=gm_length(pool: b"a", spans: spans.as_slice())\nreturn r.size==1'),
-        ('gm_joined','dst[pos]=pool[j]','dst[pos]=0',buf+spans+'let r=gm_joined(pool: b"a", spans: spans.as_slice(), edit dst: dst.as_mut_slice())\nreturn r.size==1 and dst[0]==97'),
-        ('gm_shader_fns','pub fn gm_', 'pub fn xx_',buf+words+'let n=gm_shader_fns(s: b"fn a(x: u32) -> u32 { return x; }", defs: b"", edit stack: words.as_mut_slice(), edit dst: dst.as_mut_slice())\nreturn n>8 and dst[7]==103'),
-        ('gm_shape','fields=3','fields=2','let r=gm_shape(10)\nreturn r.fields==3'),
-        ('gm_field','name: 31','name: 32','let r=gm_field(kind: 10, tag: 1)\nreturn r.name==31'),
-        ('gm_about','tag==1 or tag==2','tag==2','let r=gm_about(kind: 10, tag: 1)\nreturn r.has_default'),
-        ('gm_default_bytes','words[3]=0x3f800000','words[3]=0',buf+'let r=gm_default_bytes(tag: 1, edit dst: dst.as_mut_slice())\nreturn r.at==16 and dst[15]==63'),
-        ('gm_encode','as_u64(words[i])','as_u64(0)',buf+words+'words[0]=1\nlet r=gm_encode(kind: 2, words: words.as_slice(), edit dst: dst.as_mut_slice())\nreturn r.at==8 and dst[0]==1'),
-        ('gm_decode','src.len&0xfffffffc','src.len',words+'let r=gm_decode(kind: 2, src: b"abcde", edit words: words.as_mut_slice())\nreturn r.status==1 and r.at==4'),
-    ]
-    for suffix,ty,count in [('f32','f32',1),('u8','u8',1),('q','f32',4),('pose','f32',10)]:
-        name='gm_array_'+suffix
-        old='return true' if count==1 else 'return gm_rotated_array(edit a:, b:, t:, stride: '+str(count)+')'
-        call=f'var a: FixedArray[{ty}, {count}]=fixed_new()\nvar b: FixedArray[{ty}, {count}]=fixed_new()\nreturn {name}(edit a: a.as_mut_slice(), b: b.as_slice(), t: 0.0)'
-        variants.append((name,old,'return false',call))
-    for name,old,new,call in variants:
-        original=definition(name)
-        assert old in original
-        if not bad: names.append(name)
-        edited=original.replace(old,new) if bad else original
-        variant=name+'_seed'
-        src+='\n'+edited.replace('fn '+name+'(', 'fn '+variant+'(')
-        src+=f'\npub fn test_{name}() -> bool:\n\t'+call.replace(name+'(',variant+'(').replace('\n','\n\t')+'\n'
-    return src
+def fault(fn, before, after, label=None):
+    name='gm_'+fn
+    definition = re.search(r'^(?:pub )?fn '+name+r'\(.*?\n(?:\t[^\n]*\n)+',source,re.M)[0]
+    assert before in definition.split("\n",1)[1] and before != after, (fn,before)
+    start=source.index(definition)+definition.index(before, definition.index("\n"))
+    edits.append((label or name,start,before,after))
 
-def check(src,failures,tag):
-    path=Path('mutation.lsrk')
-    path.write_text(src)
-    p=subprocess.run([os.environ['LASER'],'test',str(path),'--target=native64','--json'],capture_output=True,text=True)
-    print(tag,p.stdout.strip(),p.stderr[:1000],flush=True)
-    result=json.loads(p.stdout)
-    assert result['failed']==failures and result['passed']+failures==len(names)
-    assert p.returncode==(1 if failures else 0)
+# Audit seeds and both sides of the drawn-turn threshold.
+fault('q_unit','square<minimum','square<=minimum','M1')
+fault('drawn','cosine>=half','cosine>half','M2')
+fault('drawn','cosine<=-half','cosine<-half','M2-negative')
+fault('q_rotate','gm_v3_scale(a: t, k: q.w))\n\treturn gm_v3_add(a: u, b: gm_cross(a: axis, b: t))',
+      'gm_cross(a: axis, b: t))\n\treturn gm_v3_add(a: u, b: gm_v3_scale(a: t, k: q.w))','M3')
+fault('literal','if c==95:', 'if c==94:', 'M4a')
+fault('length','end<start or ', '', 'M4b')
+fault('default_bytes','0..<3','0..<2','M5a')
+fault('rotated_array','0..<3','0..<2','M5b')
+fault('atan','0x3f7b985e','0x3f7b985f','M6')
+fault('exact_colour_channel','256)-w','256)-%w','M7')
+fault('near_scale','-%0x3f7ffff8','-0x3f7ffff8','M8')
+fault('keeps_root',' and gm_ordinary(x: q.w)','', 'M9')
+fault('integral','tail>=','tail>', 'M13')
+fault('acos','m<=0x32800000','m<0x32800000','M16')
+fault('literal','at==0 and not hex','at==1 and not hex','F2')
 
-check(suite(False),0,'control')
-check(suite(True),len(names),'mutants')
-Path('mutations.json').write_text(json.dumps(names))
+fault('lerp','a:, b:', 'a: b, b:')
+fault('sin','turn.sine','turn.cosine')
+fault('cos','turn.cosine','turn.sine')
+fault('tan','m<0x39800000','m>0x39800000')
+fault('asin','m>0x3f800000','m>=0x3f800000')
+fault('exp','hi=x-k','hi=x+k')
+fault('ln','binary: false','binary: true')
+fault('log2','binary: true','binary: false')
+fault('floor','x<zero','x>zero')
+fault('ceil','x>zero','x<zero')
+fault('round','nearest: true','nearest: false')
+fault('sqrt','f32_sqrt(x)','f32_sqrt(-x)')
+fault('atan2','ix=gm_mag(x)','ix=gm_mag(y)')
+fault('powf','iy==0 or','iy==0 and')
+for v in ['v2_', 'v3_']:
+    for op,old,new in [('add','+','-'),('sub','-','+'),('mul','*','/'),('scale','*','/'),('div','/','*')]:
+        fault(v+op,'x: a.x'+old,'x: a.x'+new)
+    fault(v+'neg','-a.x','a.x')
+    fault(v+'unit','if gm_valid_length','if not gm_valid_length')
+    fault(v+'lerp','b: b.x','b: b.y')
+    fault(v+'dot','+a.y','-a.y')
+    fault(v+'length','gm_sqrt(x:','gm_sqrt(x: -')
+    fault(v+'length_squared','b: a','b: gm_'+v+'neg(a)')
+fault('v2_rotate','-a.y','+a.y')
+fault('cross','-a.z','+a.z')
+fault('axis','angle*half','angle/half')
+fault('columns','trace>zero','trace<zero')
+fault('q_normalize','one/length','one*length')
+fault('q_inverse','-q.x','q.x')
+fault('q_mul','-a.z*b.y','+a.z*b.y')
+fault('q_lerp','nearer: true','nearer: false')
+fault('q_dot','+a.y','-a.y')
+fault('q_length','gm_sqrt(x:','gm_sqrt(x: -')
+fault('transform','b: p.s','b: p.t')
+fault('admitted','if gm_keeps_root','if not gm_keeps_root')
+fault('compose','point: b.t','point: a.t')
+fault('pose_lerp','b: b.t','b: b.s')
+fault('between','nearer: true','nearer: false')
+fault('between_unsigned','nearer: false','nearer: true')
+fault('between_as_given','if changed','if not changed')
+fault('keeps_bits','gm_keeps_root(p:) and','gm_keeps_root(p:) or')
+fault('weight','weight(t)','weight(-t)')
+fault('colour','a:, b:', 'a: b, b:')
+fault('channel','as_u32(a)','as_u32(b)')
+fault('pose_mix','a:, b:', 'a: b, b:')
+fault('f32','u32_to_f64(x)','u32_to_f64(x+%256)')
+fault('u32','0xffffffff','0xfffffffe')
+fault('select','if c:', 'if not c:')
+fault('min','b<a','b>a')
+fault('max','b>a','b<a')
+fault('near_scale','i<4','i<=4')
+fault('typed_length','size-%2','size-%1')
+fault('typed','i+%2','i+%1')
+fault('length','end>pool.len','end>=pool.len')
+fault('joined','pool[j]','pool[start]')
+fault('shader_fns','b"pub fn gm_"', 'b"pub fn gn_"')
+fault('min',' or a!=a','','N1')
+fault('max',' or a!=a','','N1-max')
+fault('powf','\t\tif ix==0x3f800000: return one\n','','N3')
+fault('joined','\tif result.size>as_u64(dst.len): return GMText(status: 4, size: result.size, at: 0)\n','','N6')
+fault('shape','fields=3','fields=2')
+fault('field','name: 31','name: 32')
+fault('about','tag==1 or tag==2','tag==1 and tag==2')
+fault('encode','dst.len<kind','dst.len<=kind')
+fault('decode','src.len&0xfffffffc','src.len&0xffffffff')
+fault('array_f32','a.len!=b.len','a.len==b.len')
+fault('array_u8','b: b[i]','b: a[i]')
+fault('array_q','stride: 4','stride: 3')
+fault('array_pose','stride: 10','stride: 9')
+fault('typed','result.size>','result.size<','short-typed')
+fault('typed_length','if not gm_utf8','if gm_utf8','utf8')
+fault('length','end>pool.len','end<pool.len','past-end')
+fault('rotated_array','a.len%stride','a.len%1','partial-row')
+
+def run(edit):
+    name, start, before, after = edit
+    path=Path('seed_'+name.replace('-','_')+'.lsrk')
+    wasm=path.with_suffix('.wasm')
+    path.write_text(source[:start]+after+source[start+len(before):])
+    build=subprocess.run([laser,'build',str(path),'--target=wasm32','--lean','--release','-o',str(wasm)],
+                         capture_output=True,text=True)
+    if build.returncode:
+        # A checked subtraction can invalidate a no_trap certificate. Still
+        # require an actual vector failure from all-arm test execution.
+        result=subprocess.run([laser,'test',str(path),'--target=native64','--json'],capture_output=True,text=True)
+        if result.returncode!=1 or not result.stdout.startswith('{'):
+            raise RuntimeError((name,build.stderr,result.stderr))
+        counts=json.loads(result.stdout)
+        assert counts['failed']>0 and counts['passed']+counts['failed']==23
+        detail={'failed':'three-arm fixtures','count':counts['failed']}
+    else:
+        result=subprocess.run(['node',str(runner),str(wasm)],capture_output=True,text=True)
+        if result.returncode not in (0,42):
+            raise RuntimeError((name,result.stderr))
+        detail=json.loads(result.stdout)
+        assert ('failed' in detail)==(result.returncode==42)
+    print(name,json.dumps(detail),flush=True)
+    return name,detail
+
+if __name__=='__main__':
+    control=run(('control',0,'',''))[1]
+    assert control==dict(passed=23,overflow=4,streams=5)
+    with ThreadPoolExecutor(2) as pool:
+        results=dict(pool.map(run,edits))
+    assert len(results)==len(edits)
+    survivors=[name for name,res in results.items() if 'failed' not in res]
+    assert not survivors, survivors
+    Path('mutations.json').write_text(json.dumps(results))

@@ -1,0 +1,291 @@
+"""Check staged native imports and assemble the production graph exactly once."""
+import csv
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+schema = Path('shared.lsrk')
+freeze = '2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c'
+
+# First published group/path columns. Staffing changes leave them intact.
+assignments = 'd84f2a9e7df909232e454522de3334e764fcdbace8de2f6ed3a70b2bda896409'
+
+def coverage_rows():
+    """Count each Rust file once. A delivered group owns its claims."""
+    def read(path):
+        with path.open() as f:
+            rows = list(csv.DictReader(f))
+        index = {r['rust_path']:r for r in rows}
+        assert len(index)==len(rows), path
+        return index
+
+    root = read(Path('coverage.csv'))
+    union = {}
+    with open('GROUPS.tsv') as f:
+        for group in csv.DictReader(f, delimiter='\t'):
+            folder = Path(group['group'])
+            local = folder/'coverage.csv'
+            paths = group['paths'].split(',')
+            if local.exists():
+                rows = read(local)
+                assert sorted(rows)==sorted(paths), local
+            else:
+                rows = {key:root[key] for key in paths}
+            for key,row in rows.items():
+                assert key not in union, key
+                union[key] = row
+                for field in ('rust_lines','kind','status','rung','notes'):
+                    assert row[field]==root[key][field], (key,field)
+                # The root can also name extra joined dependencies. Accept
+                # either a local or a crate-relative implementation path.
+                for item in row['k_paths'].split():
+                    files = {Path(item).resolve(),(folder/item).resolve()}
+                    assert any(Path(p).resolve() in files for p in root[key]['k_paths'].split()), (key,item)
+    assert union.keys()==root.keys()
+    return list(union.values())
+
+def inventory(rust=None):
+    groups = []
+    files = []
+    published = 'group\tpaths\n'
+    with open('GROUPS.tsv') as f:
+        for row in csv.DictReader(f, delimiter='\t'):
+            name = row['group']
+            published += name + '\t' + row['paths'] + '\n'
+            assert re.fullmatch(r'[a-z0-9_]+', name) and name not in groups
+            assert set(row['needs'].split(',')) <= set(groups) | {'-'}, name
+            assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open','staffed')
+            groups.append(name)
+            files.extend(row['paths'].split(','))
+    assert hashlib.sha256(published.encode()).hexdigest() == assignments, 'published grid assignment changed'
+    assert len(files) == len(set(files)) == 22
+    coverage = coverage_rows()
+    assert sorted(files)==sorted(row['rust_path'] for row in coverage)
+    with open('coverage.csv') as f:
+        manifest = list(csv.DictReader(f))
+    for row in manifest:
+        for path in row['k_paths'].split():
+            assert Path(path).is_file(), path
+        if rust:
+            source = rust/row['rust_path']
+            assert int(row['rust_lines'])==source.read_bytes().count(b'\n'), source
+    # oracle and vendor are shared build inputs, not solver groups.
+    extra = sorted(d.name for d in Path('.').iterdir()
+                   if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
+                   and ((d/'check.sh').exists() or (d/'SOURCES').exists() or any(d.glob('*.lsrk'))))
+    assert not extra, 'missing GROUPS.tsv rows: '+', '.join(extra)
+    if rust:
+        assert sorted(files) == sorted(str(p.relative_to(rust)) for p in (rust/'layout/grid').rglob('*.rs'))
+    return [Path(g) for g in groups if g != 'names' and Path(g).is_dir()]
+
+def imports(run, laser, work):
+    assert hashlib.sha256(schema.read_bytes()).hexdigest() == freeze
+    shutil.copy(schema, work)
+    records = re.findall(r'^pub record (\w+):\n((?:\t.*\n)+)', schema.read_text(), re.M)
+    assert len(records) == 30
+    code = ['from "shared.lsrk" import ' + ', '.join(n for n,_ in records)]
+    echoes = code.copy()
+    code.append('from "echo.lsrk" import ' + ', '.join('echo_'+n for n,_ in records))
+    count = 0
+    for name, block in records:
+        echoes.extend([f'pub fn echo_{name}(v: {name}) -> {name}:','\treturn v'])
+        fields = re.findall(r'^\t(\w+): (u8|u32|u64|i32|i64)$', block, re.M)
+        assert len(fields) == len(block.splitlines()), name
+        count += len(fields)
+        args = [(f, -i if t.startswith('i') else i) for i,(f,t) in enumerate(fields,1)]
+        code.append('pub fn test_gd_import_'+name+'() -> bool:')
+        code.append('\tlet x=echo_'+name+'('+name+'('+', '.join(f'{k}: {v}' for k,v in args)+'))')
+        code.extend(f'\tif x.{k}!={v}: return false' for k,v in args)
+        code.append('\treturn true')
+    (work/'echo.lsrk').write_text('\n'.join(echoes)+'\n')
+    code.extend(['@export_abi','pub fn gd_grid_imports() -> u32:'])
+    code.extend('\tif not test_gd_import_'+n+'(): return 0' for n,_ in records)
+    code.append('\treturn '+str(len(records)))
+    src = work/'records.lsrk'
+    src.write_text('\n'.join(code)+'\n')
+    proof = json.loads(run(laser,'test',src,'--json'))
+    assert proof['ok'] and proof['passed'] == len(records)
+    module=work/'records.wasm'
+    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',module)
+    imported=int(run('node','oracle/imports.js',module))
+    assert imported==len(records)
+    print('Imported',len(records),'records and read',count,'fields',flush=True)
+    return dict(records=len(records),fields=count,arms=proof['arms'],wasm=imported,sha256=freeze)
+
+def sources(groups):
+    files = []
+    for group in groups:
+        manifest = group/'SOURCES'
+        if manifest.exists():
+            for line in manifest.read_text().splitlines():
+                path = line.strip()
+                if path and not path.startswith('#'):
+                    file = group/path
+                    assert file.resolve().is_relative_to(group.resolve()) and file.suffix == '.lsrk'
+                    files.append(file)
+        else:
+            files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
+        if group.name in ('geometry','place','tracks','sizing','lanes','support','lane_updates','patch','position'):
+            expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
+            assert expected=={p for p in files if p.parent==group},group
+    assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
+    return files
+
+def audit_join(text):
+    # Keep the early declaration check that caught missing calls on the original pin.
+    # Strip comments and byte strings before collecting grid and dependency calls.
+    code=re.sub(r'//[^\n]*|b?"(?:\\.|[^"\\])*"', '', text)
+    declarations=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",code))
+    duplicates=sorted(name for name,n in declarations.items() if n>1)
+    assert not duplicates, 'duplicate declarations in grid join: '+', '.join(duplicates)
+    calls=set(re.findall(r'\b((?:gd|la|lu|base)_\w+)\s*\(',code))
+    functions=set(re.findall(r'\bfn\s+(\w+)\s*\(',code))
+    missing=sorted(calls-functions)
+    assert not missing, 'unresolved calls in grid join: '+', '.join(missing)
+
+def production(groups, names, distribution=True):
+    files = [Path("vendor/layout/api/shared.lsrk")]
+    files += [Path("vendor/layout/unit", name+".lsrk") for name in ("types","lib")]
+    if distribution:
+        files.append(Path("vendor/layout/unit/distribution.lsrk"))
+    files += [Path("vendor/layout/api/core", name+".lsrk") for name in ("types","ratio","host","budget")]
+    files.extend(Path("vendor/layout/api/lengths",n+".lsrk") for n in
+                 ("core_power","percentage","calculation","resolve","style_forms"))
+    files.append(Path("vendor/layout/api/views/scroll.lsrk"))
+    text = "\n".join(f.read_text() for f in files)+"\n"+names
+    for file in sources(groups):
+        text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
+    audit_join(text)
+    return text
+
+def update_source():
+    code=production([Path('geometry')],schema.read_text(),distribution=False)
+    code+='\n'+Path('lanes/packing.lsrk').read_text()+'\n'+Path('lanes/rules.lsrk').read_text()
+    return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('lane_updates')]))
+
+def patch_source():
+    code='\n'.join(Path(p).read_text() for p in (
+        'vendor/layout/api/shared.lsrk','vendor/layout/unit/types.lsrk','vendor/layout/unit/lib.lsrk',
+        'shared.lsrk','support/columns.lsrk','lane_updates/policy.lsrk'))
+    return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('patch')]))
+
+def position_source():
+    code=production([Path('geometry')],schema.read_text(),distribution=False)
+    return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('position')]))
+
+def joined(run, laser, work, groups, names):
+    src=work/"joined.lsrk"
+    src.write_text(production(groups,names))
+    proof=json.loads(run(laser,"build",src,"--lean","--release","--static-lib",work/"libjoined.a","--json"))
+    assert proof["verification_mode"]=="lean4"
+    assert proof["ok"] and (work/"libjoined.a").stat().st_size > 0
+    stats=dict(sources=list(map(str,sources(groups))),approved=proof["lean_approved"],
+               residual=proof["lean_total"]-proof["lean_approved"],sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    print('Grid join',stats,flush=True)
+    return stats
+
+def group_directory(group, work):
+    # Stage each writer's sources and imports without changing its checkout.
+    if group.name not in ('tracks','sizing'):
+        return group
+    stage=work/('stage_'+group.name)
+    stage.mkdir()
+    shutil.copytree(group,stage/group.name)
+    shutil.copyfile(schema,stage/schema)
+    shutil.copytree('vendor/layout',stage/'vendor/layout')
+    (stage/group.name/'evidence.json').unlink(missing_ok=True)
+    if group.name=='sizing':
+        (stage/'tracks').mkdir()
+        for src in track_inputs():
+            shutil.copyfile(src,stage/src)
+    return stage/group.name
+
+def track_inputs():
+    return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
+
+def summary(group, artifact, staged):
+    data=json.loads(artifact.read_text())
+    fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
+            'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
+            'targets','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
+    info={k:data[k] for k in fields if k in data}
+    info['command']='cd '+str(group)+' && bash ./check.sh'
+    info['staged']=staged
+    return info
+
+def checks(groups,work,details=None):
+    # The production archive already built in dependency order. Independent
+    # replays write to disjoint directories. Collect them in manifest order.
+    def run_group(group):
+        script=group/'check.sh'
+        if not script.exists():
+            print('Awaiting',script,flush=True)
+            return None, None
+        print('Running',script,flush=True)
+        directory=group_directory(group,work)
+        env=os.environ.copy()
+        if directory!=group:
+            target=work/('cargo-'+group.name)
+            env['CARGO_TARGET_DIR']=str(target)
+            if env.get('GRID_COMPILER_COMMIT'):
+                env['LASER_COMMIT']=env['GRID_COMPILER_COMMIT']
+        status=subprocess.run(['bash','./check.sh'],cwd=directory,env=env).returncode
+        if status or details is None:
+            return status, None
+        artifact=directory/'evidence.json'
+        if directory!=group:
+            # Tracks writes beside its sources. Sizing writes under its target.
+            outputs=list(target.glob('*/evidence.json'))
+            if artifact.exists(): outputs.append(artifact)
+            (artifact,)=outputs
+        return status,summary(group,artifact,directory!=group)
+
+    workers=int(os.environ.get('GRID_CHECK_JOBS','1'))
+    assert workers in (1,2)
+    results={}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for group,(status,report) in zip(groups,pool.map(run_group,groups)):
+            if status is not None: results[str(group)]=status
+            if report is not None: details[str(group)]=report
+    return results
+
+def provider_sources():
+    """Return the same three units for the build and evidence audit."""
+    track=production([Path('tracks')],schema.read_text(),distribution=False)
+    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
+    sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
+    sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
+    return {
+        'tracks': (track, None),
+        'session': (owner, 'GdTrackSession'),
+        'sizing': ('\n'.join(p.read_text() for p in sizing), 'GdSizing'),
+    }
+
+def provider_libraries(run, laser, work, abi):
+    """Build the adapter-facing libraries without editing staffed directories."""
+    def library(name, text, owner=None):
+        audit_join(text)
+        src=work/(name+'.lsrk')
+        src.write_text(text)
+        args=['--owner',owner] if owner else []
+        proof=json.loads(run(laser,'build',src,*args,'--release','--lean','--emit-abi',abi,
+                             '--static-lib',abi/('lib'+name+'.a'),'--json'))
+        assert proof['verification_mode']=='lean4'
+        assert (proof['owner']==owner if owner else proof['ok'])
+        assert (abi/(name+'.rs')).exists()
+        if owner:
+            sites=proof['lean_ir']
+            approved,total=sites['approved'],sites['total']
+        else:
+            approved,total=proof['lean_approved'],proof['lean_total']
+        return dict(approved=approved,residual=total-approved,
+                    sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+
+    return {name:library(name, text, owner)
+            for name, (text, owner) in provider_sources().items()}

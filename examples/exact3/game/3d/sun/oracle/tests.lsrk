@@ -1,0 +1,114 @@
+@export_abi
+pub fn test_g3_sun_room() -> bool:
+	facets fuel
+	let data=G3_SUN_CASES
+	for i in 0..<4:
+		if g3_sun_constant(i)!=data.read_u32_le(i*4): return false
+	for i in 0..<16:
+		let p=16+i*12
+		let s=G3Shadows(cascades: 1, size: 128, distance: 0x41000000, quality: data.read_u32_le(p), filter_radius: data.read_u32_le(p+4))
+		if g3_cascade_room(s)!=data.read_u32_le(p+8): return false
+	for i in 0..<7:
+		let p=208+i*12
+		let v=g3_sun_slack_result(f32_from_bits(data.read_u32_le(p)))
+		if as_u32(v>>32)!=data.read_u32_le(p+4) or as_u32(v)!=data.read_u32_le(p+8): return false
+	return g3_sun_constant(4)==0
+
+fn g3_test_sun_fit(row: Slice[u8]) -> bool:
+	facets fuel
+	var cam: FixedArray[u32, 16]=fixed_new()
+	for i in 0..<16:
+		cam[i]=row.read_u32_le(i*4)
+	let s=G3Shadows(cascades: row.read_u32_le(64), size: row.read_u32_le(68), distance: row.read_u32_le(72), quality: row.read_u32_le(76), filter_radius: row.read_u32_le(80))
+	let flags=row.read_u32_le(84)
+	let room=row.read_u32_le(88)
+	var ends: FixedArray[u32, 4]=fixed_new()
+	if not g3_splits(cam: cam.as_slice(), shadows: s, edit dst: ends.as_mut_slice()): return false
+	for i in 0..<4:
+		if ends[i]!=row.read_u32_le(92+i*4): return false
+	var m: FixedArray[u32, 49]=fixed_new()
+	for i in 0..<49:
+		m[i]=123
+	let valid=g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags:, room:, edit dst: m.as_mut_slice().take_mut(48))
+	if valid!=(row.read_u32_le(108)==1) or m[48]!=123: return false
+	for i in 0..<48:
+		if valid:
+			if m[i]!=row.read_u32_le(112+i*4): return false
+		else:
+			if m[i]!=123: return false
+	let slack=g3_cascade_slack(cam: cam.as_slice(), shadows: s, room:)
+	return as_u32(slack>>32)==row.read_u32_le(304) and as_u32(slack)==row.read_u32_le(308)
+
+@export_abi
+pub fn test_g3_sun_limits() -> bool:
+	var cam: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u32, 48]=fixed_new()
+	dst[0]=102
+	var s=g3_shadows_new()
+	let room=g3_cascade_room(s)
+	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice()): return false
+	cam[0]=2
+	if g3_cascade_fit(cam: cam.as_slice().take(15), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice()): return false
+	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice().take_mut(47)): return false
+	if g3_splits(cam: cam.as_slice().take(15), shadows: s, edit dst: dst.as_mut_slice()): return false
+	if g3_splits(cam: cam.as_slice(), shadows: s, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	s.cascades=4
+	// The original CPU fit accepts a fourth split. A short destination
+	// still cannot publish. Registration and WGSL reject a fourth pass.
+	if g3_splits(cam: cam.as_slice(), shadows: s, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice().take_mut(47)): return false
+	return dst[0]==102
+
+@export_abi
+pub fn test_g3_sun_plans() -> bool:
+	facets fuel
+	let data=G3_SUN_PLANS
+	var words: FixedArray[u32, 31]=fixed_new()
+	for i in 0..<12:
+		let row=data.tail(i*140)
+		let n=row.read_u32_le(0)
+		let s=G3Shadows(cascades: n, size: row.read_u32_le(4), distance: 0, quality: 0, filter_radius: 0)
+		let local=row.read_u32_le(8)!=0
+		let unbiased=row.read_u32_le(12)!=0
+		let need=row.read_u32_le(16)
+		for j in 0..<31:
+			words[j]=99
+		if g3_sun_plan(s:, local:, unbiased:, edit dst: words.as_mut_slice().take_mut(need-1))!=0: return false
+		for j in 0..<31:
+			if words[j]!=99: return false
+		if g3_sun_plan(s:, local:, unbiased:, edit dst: words.as_mut_slice().take_mut(need))!=need: return false
+		for j in 0..<30:
+			if words[j]!=row.read_u32_le(20+j*4): return false
+		if words[30]!=99: return false
+		if g3_sun_reads(n:, edit dst: words.as_mut_slice().take_mut(n-1))!=0xffffffff: return false
+		if g3_sun_reads(n:, edit dst: words.as_mut_slice().take_mut(n))!=n: return false
+		for j in 0..<n:
+			if words[j]!=j: return false
+	var config=g3_shadows_new()
+	config.cascades=4
+	if g3_sun_plan(s: config, local: false, unbiased: false, edit dst: words.as_mut_slice())!=0: return false
+	if g3_sun_reads(n: 4, edit dst: words.as_mut_slice())!=0xffffffff: return false
+	return g3_sun_reads(n: 0, edit dst: words.as_mut_slice())==0 and as_u32(g3_sun_bias())==0
+
+@export_abi
+pub fn test_g3_sun_shader_bounds() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	dst[0]=77
+	if g3_shadow_receiver_wgsl(n: 4, baked: true, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g3_shadow_receiver_wgsl(n: 4, baked: false, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g3_shadow_receiver_wgsl(n: 3, baked: true, edit dst: dst.as_mut_slice())!=0: return false
+	if g3_sun_core(baked: true, edit dst: dst.as_mut_slice())!=0: return false
+	if g3_sun_pass(index: 3, edit dst: dst.as_mut_slice())!=0: return false
+	if g3_sun_entry(index: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if g3_sun_text(n: 4, high: true, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g3_sun_fault(src: b"\xff", tag: 3, edit dst: dst.as_mut_slice())!=0xfffffffffffffffe: return false
+	if g3_sun_fault(src: b"abc", tag: 4, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if dst[0]!=77: return false
+	let anchor=b"let angle = (base_ign + temporal) * 6.2831853;"
+	if g3_sun_fault(src: anchor, tag: 0, edit dst: dst.as_mut_slice().take_mut(0))!=16 or dst[0]!=77: return false
+	if g3_sun_fault(src: anchor, tag: 0, edit dst: dst.as_mut_slice().take_mut(1))!=16 or dst[0]!=108: return false
+	if g3_sun_entry(index: 0, edit dst: dst.as_mut_slice())!=14 or dst[4]!=111: return false
+	if g3_sun_entry(index: 1, edit dst: dst.as_mut_slice())!=14 or dst[4]!=99: return false
+	for i in 0..<3:
+		if g3_sun_fault(src: b"no anchor", tag: i, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return true

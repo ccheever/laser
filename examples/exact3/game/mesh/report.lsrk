@@ -1,0 +1,71 @@
+fn gmsh_channel(a, b, c: u32) -> u32:
+	let product=(a&255)*(b&255)*(c&255)
+	return (product*2+65025)/130050
+
+fn gmsh_vec(raw: Slice[u8], i: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(raw.read_u32_le(i)), y: f32_from_bits(raw.read_u32_le(i+4)), z: f32_from_bits(raw.read_u32_le(i+8)))
+
+fn gmsh_pose(words: Slice[f32]) -> GMPose:
+	let t=GMV3(x: words[0], y: words[1], z: words[2])
+	let q=GMQuat(x: words[3], y: words[4], z: words[5], w: words[6])
+	let scale=GMV3(x: words[7], y: words[8], z: words[9])
+	return GMPose(t:, q:, s: scale)
+
+fn gmsh_pick(p: Slice[u32], at, corner, axis: u32) -> f32:
+	let low=f32_from_bits(p[at+2+axis])
+	let high=f32_from_bits(p[at+5+axis])
+	let half: f32=0.5
+	if corner==8: return (low+high)*half
+	if ((corner>>axis)&1)!=0: return high
+	return low
+
+// Consume the shader's actual payload. The ninth projection is the
+// transformed midpoint, which need not equal a screen-space midpoint.
+@export_abi
+pub fn gmsh_report(models, p: Slice[u32], packed, look: u32, payload: Slice[u8], owner, matrix: Slice[f32], viewport: Slice[u32], edit placed: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let at=gmsh_target(models:, model: packed>>16, part: packed&65535)
+	let rot=gmsh_vec(raw: payload, i: 16)
+	let q=GMQuat(x: rot.x, y: rot.y, z: rot.z, w: f32_from_bits(payload.read_u32_le(28)))
+	let local=GMPose(t: gmsh_vec(raw: payload, i: 0), q:, s: gmsh_vec(raw: payload, i: 32))
+	let parent=gmsh_pose(owner)
+	var left=f32_from_bits(0x7f7fffff)
+	var top=left
+	var right=-left
+	var bottom=right
+	var view: FixedArray[u32,26]=fixed_new()
+	var query: FixedArray[u32,9]=fixed_new()
+	var screen: FixedArray[u32,6]=fixed_new()
+	for i in 0..<16:
+		view[i]=f32_to_bits(matrix[i])
+	for i in 0..<4:
+		view[16+i]=viewport[i]
+	for corner in 0..<9:
+		let point=GMV3(x: gmsh_pick(p:, at:, corner:, axis: 0), y: gmsh_pick(p:, at:, corner:, axis: 1), z: gmsh_pick(p:, at:, corner:, axis: 2))
+		let world=gm_transform(p: parent, point: gm_transform(p: local, point:))
+		query[0]=f32_to_bits(world.x)
+		query[1]=f32_to_bits(world.y)
+		query[2]=f32_to_bits(world.z)
+		if rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0: return false
+		if corner==8:
+			placed[4]=screen[2]
+		else:
+			let px=f32_from_bits(screen[0])
+			let py=f32_from_bits(screen[1])
+			left=gm_min(a: left, b: px)
+			top=gm_min(a: top, b: py)
+			right=gm_max(a: right, b: px)
+			bottom=gm_max(a: bottom, b: py)
+	placed[0]=f32_to_bits(left)
+	placed[1]=f32_to_bits(top)
+	placed[2]=f32_to_bits(right)
+	placed[3]=f32_to_bits(bottom)
+	let vertex=p[at+8]
+	let tint=payload.read_u32_le(12)
+	var colour: u32=0
+	for c in 0..<4:
+		let shift=c*8
+		let v=gmsh_channel(a: vertex>>shift, b: tint>>shift, c: look>>shift)
+		colour=colour|(v<<shift)
+	placed[5]=colour
+	return true

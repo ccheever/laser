@@ -1,6 +1,5 @@
 #[cfg(not(adapter))]
-#[path = "../../../../../rust/fs/src/windows_path.rs"]
-mod reference;
+include!(env!("FS_WINDOWS_MODULE"));
 #[cfg(adapter)]
 #[path = "adapter/windows.rs"]
 mod reference;
@@ -42,7 +41,12 @@ pub fn cases() {
     ];
     for (i, s) in names
         .into_iter()
-        .chain([&*"x".repeat(256), &*"📸".repeat(128), &*"x".repeat(255)])
+        .chain([
+            &*"x".repeat(256),
+            &*"📸".repeat(128),
+            &*"x".repeat(255),
+            &*"Ā".repeat(255),
+        ])
         .enumerate()
     {
         let n = match validate_name(s) {
@@ -83,6 +87,9 @@ pub fn cases() {
         "app:/data/f",
         "",
         "d:/写真",
+        "c:/./\u{7f}",
+        "c:/ok/\u{7f}",
+        "c:/CON/\u{7f}",
     ] {
         for normalize in [false, true] {
             let arg = super::bytes(path.as_bytes());

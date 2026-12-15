@@ -8,3 +8,60 @@ pub fn test_base_json() -> bool:
 	if base_quote(s: b"\x0a", edit dst: buf.as_mut_slice())!=4 or buf[2]!=110: return false
 	let n=base_json(s: b"{\x22z\x22:0,\x22a\x22:1,\x22a\x22:2}", edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())
 	return n==13 and buf[2]==97 and buf[5]==50 and buf[8]==122
+
+@export_abi
+pub fn test_base_json_edges() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u32, 64]=fixed_new()
+	if base_quote(s: b"", edit dst: b.as_mut_slice().take_mut(0))!=-1: return false
+	if base_quote(s: b"\x0ax", edit dst: b.as_mut_slice().take_mut(2))!=-1: return false
+	if base_unquote(s: b"x\x22", start: 0, edit next: t.as_mut_slice(), edit dst: b.as_mut_slice())!=-2: return false
+	if base_quote(s: b"\x0a", edit dst: b.as_mut_slice().take_mut(2))!=-1: return false
+	if base_escape(edit dst: b.as_mut_slice().take_mut(2), at: 0, x: 10)!=2: return false
+	if base_quote(s: b"\xe0\xa0\x80\xf0\x90\x80\x80", edit dst: b.as_mut_slice())!=9: return false
+	if base_unquote(s: b"!", start: 0, edit next: t.as_mut_slice(), edit dst: b.as_mut_slice())!=-2: return false
+	if base_unquote(s: b"\x22\x5cudc00\x22", start: 0, edit next: t.as_mut_slice(), edit dst: b.as_mut_slice())!=-2: return false
+	if base_unit(s: b"\x5cudc00", at: 0)!=0: return false
+	if base_unquote(s: b"\x22\x5cb\x5cf\x22", start: 0, edit next: t.as_mut_slice(), edit dst: b.as_mut_slice())!=2: return false
+	if b[0]!=8 or b[1]!=12: return false
+	let msg=b" [ 1 , { \x22k\x22 : 1.25 } ] "
+	if base_json(s: msg, edit tape: t.as_mut_slice(), edit dst: b.as_mut_slice())!=14: return false
+	for i in 0..<14:
+		if base_json(s: msg, edit tape: t.as_mut_slice(), edit dst: b.as_mut_slice().take_mut(i))!=-1: return false
+	for i in 0..<8:
+		if base_json_pretty(s: msg, edit tape: t.as_mut_slice(), edit dst: b.as_mut_slice().take_mut(i))!=-1: return false
+	return true
+
+@export_abi
+pub fn test_base_json_audit() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32, 8]=fixed_new()
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if base_unquote(s: b"\"\\r\"", start: 0, edit next: tape.as_mut_slice(), edit dst: buf.as_mut_slice())!=1 or buf[0]!=13: return false
+	if base_unquote(s: b"\"\\q\"", start: 0, edit next: tape.as_mut_slice(), edit dst: buf.as_mut_slice())!=-2: return false
+	if base_quote(s: b"x", edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
+	if base_quote(s: b"x", edit dst: buf.as_mut_slice().take_mut(3))!=3: return false
+	if base_json(s: b"null", edit tape: tape.as_mut_slice().take_mut(3), edit dst: buf.as_mut_slice())!=-1: return false
+	if base_json_pretty(s: b"null", edit tape: tape.as_mut_slice().take_mut(3), edit dst: buf.as_mut_slice())!=-1: return false
+	return base_json(s: b"null", edit tape: tape.as_mut_slice().take_mut(4), edit dst: buf.as_mut_slice())==4
+
+@export_abi
+pub fn test_base_pretty_tape() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if base_json_pretty(s: b"null", edit tape: tape.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=-1: return false
+	if base_json_pretty(s: b"null", edit tape: tape.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=110 or dst[1]!=117 or dst[2]!=108 or dst[3]!=108: return false
+	return base_json_pretty(s: b"null", edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())==4
+
+@export_abi
+pub fn test_base_quote_empty() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 3]=fixed_new()
+	dst[2]=77
+	if base_quote(s: b"", edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if base_quote(s: b"", edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+	if dst[0]!=34 or dst[1]!=34 or dst[2]!=77: return false
+	return base_quote(s: b"", edit dst: dst.as_mut_slice())==2 and dst[2]==77

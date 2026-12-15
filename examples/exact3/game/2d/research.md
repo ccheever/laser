@@ -1,0 +1,473 @@
+# Draw order and sprite records
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Decision rule
+
+Use 524,288 mixed Y and key calls per optimized sample, 4,096 seeded
+rows, 3 warmups and 21 rotating triples. Compare the shipping algorithm
+at a non-inlined boundary, K through its checked ABI and a second Rust
+control. Check every digest. Require a paired median slowdown interval
+entirely below zero, comparable memory and an integrated win before
+adoption. Keep the shipping implementation on uncertainty. No reviews
+were convened under the lane restriction. Astra, Fable and Neon remain open.
+
+## Sort
+
+[observed] The first 16 replay tests passed natively, with forced checks,
+in Pilot and on Wasm. Twelve mutants failed. The oracle includes the
+pinned private sort module in a scratch crate with unchanged bodies.
+It extracts both orders from tests/fixes.rs and scans test literals.
+It does not trace a whole simulation. The Y branch uses integer bits to
+preserve both subnormals and the zero tie. No persistent state, no heap
+per call. Both arms share 4,096 16-byte input rows and a u64 accumulator.
+Stack and process high-water marks remain unmeasured.
+
+[observed] [First pairs](oracle/order-first.csv) show a frequency or scheduling
+change partway through. K median −1.47%, paired bootstrap 95% interval
+−3.52% to +12.24%, control −0.01%. Rust can inline in production. No
+integrated timing or parity claim. No syntax change proposed for sort.
+
+## Encoding and glyphs
+
+[observed] Encoding uses a twelve-word input and writes exactly 48 bytes,
+including raw NaNs. The reference supplies positive and negative layers,
+all four flip pairs, the quad and the shader option directory. The directory
+and quad are constants in Rust. The adapter reads those constants from K
+when building and dispatches operations at runtime.
+
+[observed] The 95 seven-byte bitmap rows are committed K data. One raster
+loop serves the full and numeric fonts. The formatter uses a 513-byte
+window, large enough for two 255-digit fields, sign, percent and point.
+Treating the signed input as raw u64 avoids overflow on the minimum i64.
+The adapter owns Vec storage, K owns its initialized content and length.
+Check all pixels including transparent ones and every character at the
+edges. A raw payload travels as bits. Use typed local f32 values before
+arithmetic to avoid native double promotion. Keep K unchanged here.
+
+## Layout, geometry and retry
+
+[observed] Base snapshot 003 supplies base_scalar and base_validate.
+The math port supplies gm_abs and gm_sqrt. The build selects functions
+from the vendored K, retaining each file unchanged. The other provider
+snapshots are for interface comparison. The current core and render-core
+integer records cannot carry a leased Changes iterator or producer methods.
+No duplicate type definitions. The check joins sources for the single-file
+Wasm and test drivers. There are no shared record declarations of our own
+to import yet.
+
+[observed] A label uses 128 kerning words and at most 1,543 output words.
+K validates UTF-8 before publication and keeps the original character
+for kerning. The mixed caller flattens prepared glyph tables per label.
+This allocation is avoidable if preparation publishes the wire rows once.
+The architecture probe uses the supplied and built-in table positions.
+It checks a digest separately from all words of the layouts. It does not
+measure general custom atlas preparation.
+
+[observed] One adapter splice accidentally removed the CustomSets trait
+and helpers. Cargo reported E0432, E0405 and E0425. Select the original
+layout_each definition after the inserted adapter instead. A pending
+frame loop passed three-arm tests but failed Lean for Wasm. The bounded
+replay now tests each request and final stop. Initial stock tiles failed
+every_test_file_is_registered with "Bun 1.4.2 is older than the pinned
+Bun 1.4.5". Selecting the existing pinned binary restored that check.
+
+## Particle, layer and record transitions
+
+[observed] The oracle takes the budget list from particle_admission.rs.
+It lifts the admission expression, display time and arrived byte writes
+from the pinned sources. Whole-owner refusal sticks even with a later
+zero debit. Compare both credits after every step. The generation key
+distinguishes a missing seed from zero. The ring probe substitutes a
+capacity value without simulating history. These are bounded transitions
+inside a producer whose host still owns its row collection and release.
+
+[observed] Use a 62-bit pixel limit before multiplying by the layer
+count then shift by two. The equivalent all-ones u64 bound divided by
+stride made Wasm require __multi3. A pixel buffer still must fit a u32
+slice. Layer sample assumes a validated placement, as the original does.
+The original parallax table stores signed layer and float pairs. An
+early adapter stored their bits contiguously. This changed derived debug
+output and signed-zero equality. The final adapter keeps the typed pairs.
+
+[observed] An early sort-fault oracle aborted at 0x7fffffff. The float
+interpretation is NaN. Catch the Rust refusal as the ordinary sort oracle
+does and check the reserved result. Reuse checks distinguish missing
+payload from 48 zero bytes. The adapter keeps full opaque payload ids.
+
+## Shader assembly and shared clips
+
+[observed] The K source commits WGSL literals and emits selected spans
+for the fixed producer registration order. No build step reads Rust to
+construct K. Text and pixel markers are disjoint in their own pass, so
+a single scan can skip inserted spans. The native probe compares all
+bytes of 20 variants. Other engines check lengths and a digest. The first adapter ordered callbacks and grew storage. K now
+orders callbacks and preflights the required capacity. Repeated arbitrary invocations
+of the private parts builders are outside the registration protocol.
+
+[observed] The clip adapter keeps an opaque id vector in the same order
+as K's five-word rows. Acquire and release are separate because a draw
+can still reference the old id before its replacement is published.
+The trace runs the original methods against a recording allocator,
+compares every key and count before and after release, and distinguishes
+signed zero. The initial parallax adapter changed signed-zero equality.
+It now projects the original typed pairs on each call, at allocation cost.
+
+## Provider refresh
+
+At the second local merge (e39cb8471), the machine pin file and
+COMPILER.md update 2 identified 378c10b8. The exported K_PIN still
+named dc92ac9b. The current runner takes the environment pin and includes a binary
+digest and Rust version. The provider join selects functions from base
+004, math and FX. FX supplies the generation density, owner seed,
+payload and saturating deadline. The admission in game/2d charges
+already grouped rows with sticky failure and reports remaining credit.
+It is separate from sorting an FX candidate permutation. The
+render-core storage snapshot adds dirty ranges and mirrors, still no
+producer or allocation token API. Record imports do not remove the
+joined test and Wasm drivers.
+
+[observed] A mutant always publishing replacement index zero survived
+the first custom table test. The successful fixture used '?' as its
+first sorted entry. Keep that case and also select 'V', last in the
+sorted table, so the same mutation must fail.
+
+## Screen reports and examples
+
+[observed] The report probes use the original describe, describe_text
+and local_bounds bodies with borrowed test projections of the private
+Seen and Posed types. K owns whether to request a texture sample, the
+tint math and local bounds. The view still projects through render-core.
+The text example's no_mangle attribute hit the oracle library's forbid
+unsafe_code. Keep its function body and omit the export attribute from
+the private copy. A scalar digest and 19 console bytes carry its output.
+The three measuring pages use a common K length and byte writer. No
+browser scene or memory-lifetime claim. The packet fixture uses bytes
+with lengths around 0, 48 and 256.
+
+[observed] The 8192-wide row mutant survived with a sole full-width
+image. Wrapping an empty row is indistinguishable. Append width 1 to
+8191 and check both placements. Do not remove the original mutation.
+An integration probe now records the first invocation of every binding
+per test thread, and takes one real payload input when the encoder is
+visited. The reference re-encodes that sample. This is additional
+evidence, not exhaustive coverage of every call or every test file.
+
+## Live paths and refusals
+
+[observed] The wait probe extracts the replace body from late.rs. Its
+recording outputs verify that a freed hole is cleared first. A real
+OrderedMap with integer fixture keys supplies 56 combinations of
+readiness, replacement, removal, membership and count. The K result
+requests clearing, insertion and waiting, erasure and last-row
+cancellation. The initial adapter retained the scope map, opaque id, shelf and
+wait callback. Ordered K cursors now replace the map logic. A count without membership cannot distinguish removal of
+an absent id from removal of the last id.
+
+[observed] The pixel probe calls both Rust writers with a projected
+camera and checks all 16 bytes, including nonfinite bit patterns and
+signed zero. A debug build of the original pending_particle function
+checks the placeholder tag in addition to the optimized release tag.
+Shader assembly now emits an ordered byte sequence in K. The adapter
+consumes the two one-shot functions and supplies output windows. The
+independent Rust probe records both callback visits and compares 20
+complete shader outputs. The K tests include a combined cutout and
+depth request. That combination has no separate native whole-source
+comparison.
+
+[observed] Test files are credited at the operation shown in coverage.csv.
+A trace row records the first visit per binding on the named test thread.
+It omits worker threads and does not count repeated visits. The 185
+captured payloads were obtained from the mixed adapter and passed to
+the original encoder. They test encoding, not independent generation
+of all twelve input words. The word and order probes use separate
+reference inputs. A true whole-crate replacement still needs the owners
+in [the blocker log](BLOCKERS.md).
+
+## Ergonomics and cost
+
+[observed] Explicit lengths and short write windows make refusal tests
+straightforward. Parallel slices obscure which data must have the same
+lifetime. [Borrowed views](borrowed-views.rfc.md) sketches a checked ABI
+and an experiment to separate a syntax improvement from storage reuse.
+There is no proposed compiler exception for host capability lifetimes.
+
+[observed] In [the second sort run](oracle/order-second.csv), K relative to
+the optimized Rust call had a paired median of −0.87%, 95% bootstrap
+interval −8.13% to 0.00%. The repeated Rust arm was −0.03%, interval
+−0.55% to +0.46%. There are 5,000 paired resamples of 21 ratios. These
+are noisy machine-local measurements. The non-inlined call suppresses
+an optimization available to the shipping caller. There is no separate
+time for an inlined shipping frame. The shared 65,536-byte input and
+8-byte digest require no per-call heap allocation in either arm.
+
+[observed] The HUD adapter stages 12,288 bytes per label. Each clip
+takes 20 bytes plus one opaque id, with one spare row for acquisition.
+Each custom glyph costs 32 projected bytes and each kerning pair 12.
+A label's output window holds up to 1,543 words. The parallax projection
+costs eight bytes per factor each time. Flat image staging and cloned
+shelf state have no measured integrated peak. Keep Rust in production.
+
+[proposed] Profile an entire view after the upstream renderer interface
+lands. Compare persistent glyph and factor tables with per-call copies,
+then compare a batch of keys against both the same Rust loop and the
+shipping code with inlining enabled. Check output digests, call order,
+peak live bytes and release on a failed update for all three. Include
+both sparse edits and a full rebuild. No integrated speed or memory
+parity follows from the sort measurement.
+
+## Independent mutation tool
+
+[observed] The first [kmutate sample](oracle/sweep-first.tsv) contains
+817 edits in 21 local modules, using seed 1 and at most 40 edits per
+module. The tool reported 757 refusals, 57 survivors and three 30-second
+timeouts. Its definition of refusal includes any nonzero exit, including
+a compile failure or trap. The hand-seeded suite requires a specific
+false result in Pilot. They measure different things.
+
+This was an exploratory sweep during development. The inputs were the
+committed vector tables available for each module at the time of the
+run. Some later checks, including the debug placeholder, the arrival
+cases and the extended kerning table, were absent at the start.
+The shader test now reaches the overflow check by passing the saturated
+cursor to the inner routine. No 4 GiB allocation is needed. The three
+timeouts affected the initial value of more in text.lsrk and the
+continuation comparisons on hud.lsrk line 101. Do not count them as
+normal failures or successes.
+
+[observed] The two identical comparison tokens on the kerning line
+illustrate why a source line is insufficient. Changing the left-hand
+test skips an earlier pair with the same first character. Changing the
+right-hand test only redirects an equal pair after that pair has already
+returned. The new AAV fixture checks the first comparison. The second
+has a column-specific entry in [the equivalence log](mutation-survivors.tsv).
+The extended fixture also offsets A vertically. Assigning the last
+glyph's Y unconditionally can no longer stand in for the minimum.
+
+[observed] The arrival example runs against the patched crate under
+both settings of exact_picture_wait. The same host example performs
+its original tint assertion. The test driver also checks the returned
+count and the trace for g2_wait and g2_arrived. The ordinary cargo
+tests never entered those bindings. There is no claim for browser code
+size, a browser renderer or an independent K implementation of the
+example. The host trace and page packet comparisons answer different
+questions.
+
+
+[observed] The follow-up [position-by-position run](oracle/recheck.tsv)
+tested 57 positions, each refused by a named Wasm check. No compilation
+failure was counted in that follow-up. This number happens to match
+the number of original survivors. It includes extra token positions
+and excludes entries justified by equivalence. In particular, a
+surviving shader mutation removed the check for a saturated output
+cursor. Splitting out the inner routine allows the test to start at
+the saturated value with a one-byte input. All previously accepted
+edits now have an observed failure or an equivalence argument. The
+three original timeouts remain separate.
+
+[observed] A [fresh run on the revised shader](oracle/shader-recheck.tsv)
+with the same seed and 40 edits refused all 40 with zero timeouts.
+All 49 game provider files matched the checkout byte for byte.
+The base text helper matched base/snapshot/004/text.lsrk byte for byte.
+
+[observed] Two successive captures differed at row 132 only. Matching
+the payload-bearing rows of visits.tsv gives the deliberate
+AddressInPayload case in tests/sprites.rs. The producer inserts its
+address truncated to u32 in the last payload word. The Rust test
+requires rejection of unequal frames. Keep the real input and compare
+all its bytes within the run. The SHA of captured.txt is specific to
+that run. The main vectors are not affected.
+
+## Follow-up portability audit
+
+[observed] After merging d45a2a5d3, the compiler environment supplies
+378c10b8 and rustc 1.100.1. The silent-findings list contains no game/2d
+entry. Scanning the joined program and the test driver found no duplicate
+declarations. The compiler now rejects unknown calls. Both eq_at sites
+check length first and use literal needles. No exported arena or signed
+64-bit slice occurs. Binary32 operations use local values. The largest
+implementation local is a 768-word glyph table. The replay uses two
+20,000-byte shader arrays and a 32,768-byte boundary fixture. Relinking
+the exact failing unoptimized driver with a 1 MiB stack ran all 143 of
+its cases. The full gate now repeats the combined corpus unoptimized
+with the larger stack in addition to optimized Wasm and native parity.
+The implementation library retains the default stack. Base snapshot 005
+supplies the UTF-8 helpers. The updated renderer storage includes owner
+and generation data, but the producer and records groups remain open.
+
+## Revised ownership and compiler 2f0700f0
+
+[observed] At 9a723f226 the merged tree includes compiler 2f0700f0.
+The current snapshot contains 195 unchanged K provider files. Base
+005 supplies scalar UTF-8 reading and validation. The game math port
+supplies square root, atan2 and turn reduction. The original calls
+game math, so no platform trigonometry is used as an oracle. The
+FX port supplies density, seeded generation data and deadline arithmetic.
+oracle/providers.py selects definitions from those sources, omitting
+unneeded exports from the joined binary. It leaves vendor files intact.
+The reproducers import the shared integer records directly. The
+integrated test driver still needs a joined call graph for selectively
+copying callers of each mutated function. No alternate types file is
+maintained.
+
+[observed] The port uses a tagged 18-word sprite value, numeric and shape
+builders, and explicit callback plans. The registration path consumes
+one shape extension and one number extension in producer order. The
+text, pixel and particle paths request typed renderer operations. The
+layer and particle shader extensions still assemble strings in the host.
+The text examples and the three frame pages use K to determine the
+request, data size and result. The native harness tests the picture
+sequence against the original example in both waiting modes. It keeps
+the actual viewport, transfer target and shelf. It makes no browser
+or native-pointer narrowing claim.
+
+[observed] K seeks, inserts, replaces and removes by ordered comparison
+requests over host-supplied tokens. A payload index alone loses owner,
+renderer and generation information. An Rc wait registered at one
+address must cancel using the same identity. The [probes](repro/check.py)
+show exactly which field projections the Rust types prevent. Persistent
+tables in the mixed adapter retain full keys. A stale sorted index
+cannot be carried across a pending edit or a new view. Mutable loans
+end before another host callback can act on the detached rows.
+The Rust reference and overlay keep the actual FX rings and renderer
+storage. The reporting search walks to the lowest matching owner and
+only then compares generation payloads. The K projection requests
+four corners and a center in order and stops on a failed projection.
+
+[observed] The refusal path has fixed typed signatures for all 38
+messages. K formats the shortest binary32 diagnostic with bounded
+base-10000 limb arrays, compares candidate intervals and handles
+negative zero. The direct native test compares 19,456 inputs with
+Rust Display, including exponent boundaries and seeded samples.
+Additional native differential loops use seeds 0x5722cc11 and
+0x0f026ed2. They compare inline text, prepared and built-in glyph
+positions, the HUD bytes, both report decoders and local bounds.
+The generated inputs include every byte, invalid UTF-8, varied
+alignment, newlines, extreme lengths, replacements and all metadata
+tags. Invalid UTF-8 is compared against Rust's boundary validator.
+Rust Text::new itself receives only valid str inputs. The K
+implementations and vectors are also exercised on Wasm. These
+million-input loops run on native only.
+
+[observed] The generated ABI observer runs after the raw native call.
+A separate driver exercises every generated 2D binding with empty or
+default arguments, then skips the call at each entry. The complete
+visit-count check rejects the skipped run. This checks the observation
+mechanism. A successful observation alone does not validate semantics.
+The trace and the unmodified Rust tests provide separate evidence of
+the real call paths, while the direct differential probes check values.
+
+[observed] The [previous module samples](oracle/steer-sweep.tsv) contain
+840 edits. The 27 survivors led to [24 named test failures](oracle/steer-recheck.tsv)
+on retest, counting all ambiguous positions and excluding justified
+equivalences. The first-kern fixture distinguishes absence from the NUL
+character and observes signed zero. The new HUD fixture distinguishes
+a short write window, malformed UTF-8 and a bad alignment. The changed
+outer HUD test at line 101 can enter a final iteration with no progress.
+That sample recorded a 45-second timeout. The clean checkout study
+below separates the two comparisons and resolves the timeout.
+
+[observed] The [third paired run](oracle/paired.csv) on the new compiler
+measured −1.61% for the checked K sort call, with a paired bootstrap
+95% interval of −2.05% to −1.03%. The repeated Rust arm measured 0.00%
+with interval −0.19% to +0.18%. Earlier intervals included zero.
+All three use the same material, with inlining suppressed for the
+Rust sort call. This is evidence about one isolated comparison.
+Repeated staging, renderer calls, allocator traffic and code size
+can dominate it. A whole-frame baseline and a separate profile of the
+integrated owners remain necessary before adoption. Keep Rust.
+
+## Clean checkout and runtime evidence
+
+[observed] The initial full check ran on the update 3 compiler before
+changing the gate. It exercised 219 primary tests and 80 captured tests.
+The first full repository archive then ran 238 primary and 81 captured
+tests after adding HUD and pixel cases. An inventory of modes, file
+digests and symbolic link targets before and after that check matched
+across 26,757 entries. The build-only pass explicitly removed RUST_TREE.
+The adapter and command logs live outside the archive. Source generation
+from Exact3 is restricted to the oracle and scratch overlay.
+
+[observed] Merely calling a generated binding in isolation could leave
+a bypass in production code undetected. The new control calls each of
+162 bindings, then runs the driver once per binding with only that
+entry returning early. It checks the exact missing index. A second
+check uses traces of real test threads. For example, removing the
+particle byte call from a scratch trace failed the lantern frame test.
+Removing the column calculation failed the right-aligned number test,
+even though registration, shader and record traffic remained. The
+mixed suites have 39 explicit sets of required calls. The other rows
+use their common operation or the separate delivery configuration.
+The trace describes post-call visits. It cannot prove that an adapter
+uses every returned bit. Rust answer comparisons, negative controls
+and mutation tests supply different evidence.
+
+[observed] The reference distinguishes an empty atlas, division by
+zero, multiplication overflow and a grid that does not divide the
+image. At exactly 2^62 pixels the four-byte product overflows before
+the grid check on a 64-bit host. A pixel read beginning precisely at
+the end of a 16-byte image reports the end index 20. A read beginning
+at 20 reports the start index 20. The new tags let the adapter preserve
+both messages. The million pixel comparisons cover 4,096 seeded images
+and 256 reads per image. Some reads revisit cells in smaller grids.
+The explicit failure vectors exercise invalid cells separately.
+
+[observed] The HUD scanner now requires progress after each line. Its
+previously timing-out mutation on the byte cursor fails on empty text.
+The second comparison on the same line is redundant because reaching
+256 glyphs returns immediately. The audit also distinguished DEL from
+the final printable glyph by replaying tilde, DEL and U+0080 with all
+three alignments. Fixed vectors run on both native and Wasm.
+
+[observed] The [archive sort sample](oracle/order-audit.csv) gave
+−1.26% for K versus optimized Rust, with a 95% paired bootstrap
+interval of −1.69% to −0.99%. The Rust repeat gave −0.06% with
+interval −0.22% to +0.17%. Inlining is suppressed for the Rust call.
+These measurements cannot establish full renderer parity.
+
+## Integrated CPU frame baseline
+
+[observed] The [raw triples](oracle/frames.csv) compare the release
+profile of the original Rust workspace to the same profile using
+the mixed adapter. This uses the same joined K source as the final
+correctness run. The release driver links the compiler-generated
+binding without the visit logger. The original Rust implementation
+is also the optimized reference here. A repeat of that binary gives
+a control for time variation. There is no separate hand-tuned Rust
+rewrite. The mixed binary was 2,846,592 bytes and the Rust binary
+2,712,576 bytes on macOS arm64.
+
+Each process builds the original fixture, warms the renderer, then
+measures 10,000 CPU frames with a fixed simulation and view. The driver
+compares the encoded frames taken before and after the timed region
+byte for byte across all three arms and all rounds. Reusing unchanged
+poses measures warm traversal and draw work. It does not measure the
+full cost of installing a producer, changing a simulation, uploading
+new resources, submitting to the device or running a browser. Peak RSS
+includes setup and encoding. It is the per-process high-water mark from
+wait4, with the median across the 21 recorded processes per arm.
+
+| Workload | Rust ns/frame | Mixed ns/frame | Rust repeat ns/frame | Mixed change, 95% interval | Repeat change, 95% interval | Peak KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty particle frame | 265.12 | 297.91 | 274.83 | +1.42% [−4.14, +14.90] | +1.67% [−13.23, +17.11] | 4,080 / 4,176 / 4,096 |
+| 16,384 particles | 768.08 | 838.05 | 807.83 | +10.03% [+2.90, +26.57] | +3.45% [−9.89, +21.89] | 4,512 / 4,656 / 4,496 |
+| Lantern tick 50 | 1,495.27 | 1,570.53 | 1,621.87 | +10.30% [−3.23, +18.51] | +10.42% [−1.63, +15.11] | 7,120 / 7,104 / 7,136 |
+| Lantern tick 80 | 1,650.49 | 1,639.00 | 1,622.78 | +7.14% [−2.83, +21.29] | −5.36% [−13.10, +3.96] | 7,120 / 7,136 / 7,120 |
+
+The first three rounds warm each workload. The first arm rotates
+through Rust, mixed and Rust repeat. Times in the table are arm
+medians. Changes are medians of paired ratios, so their signs can
+differ from a comparison of arm medians. Intervals use 5,000 paired
+bootstrap resamples with seed 2031. The shared host also ran the
+correctness gate. The repeat intervals show substantial noise.
+
+[decision] Keep shipping Rust. The full particle sample regresses,
+and the remaining three workloads do not establish parity. The
+isolated sort result does not outweigh them. In a separate profile,
+count FFI calls and bytes staged per warm frame, compare batched
+updates with scalar calls and repeat the same pairs with sparse
+edits. Preserve renderer epochs and payload ownership in that work.

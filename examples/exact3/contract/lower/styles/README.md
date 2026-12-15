@@ -1,0 +1,546 @@
+# Contract styles
+
+The lead claimed this group at 2f8543e0b. Build after foundation and
+tags. Use the shared types in the parent and the attribute stream and
+result expression projection described in [tags](../tags/README.md).
+Parameter substitution comes from the params group. Begin with literal
+and pre-expanded rows. The driver must retain declaration order,
+selection arms, omitted spans, calls and budgets.
+
+| Rust operation | K interface and owner |
+|---|---|
+| style_values | cl_style_values selects rows and per-row expressions. K owns split and error order. The job owns the returned expression generation. |
+| PRESS_OPACITY_TO | CL_PRESS_OPACITY_TO is an immutable UTF-8 name. |
+| shorthands::rows, component, longhands, literals, sides, computed_list | cl_styles_rows, cl_styles_component, cl_styles_longhands, cl_styles_literals, cl_styles_sides and cl_styles_computed_list. Share the tag descriptor payloads. The job lends source expressions and side buffers. |
+| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_rows, cl_styles_rows_mapped, cl_styles_scroll_sheet and cl_declare_styles. K owns class lookup, overlap, defaults and survival. |
+| states::admitted, literal_rows, refusal, checked_as, row_name, choose, press_row, Fold | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as, cl_styles_row_name, cl_styles_choose, cl_styles_press_row and ClFold. The pass publishes runner and host rows separately. |
+| decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_declare_decorations. K selects the diagnostic and ordered paint descriptors. |
+| type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
+| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_declare_atoms and ClAtomStyle. The pass owns authoring checks, geometry and paint rows. |
+
+These are target interfaces. See coverage.csv for current scope.
+
+## First slice
+
+Run `./styles/check.sh` or `./styles/check.sh bench` from the crate
+root in the same environment as the aggregate driver. K takes the
+validated UTF-8 tag and the tag attribute stream. The two field checks
+use the tag result convention. cl_styles_default_axes returns 0 or 1.
+cl_styles_words takes a mode (atom or CSS shorthand) and publishes the
+count of pairs of u32 byte offsets into the original input. The
+cl_styles_rows and cl_styles_longhands outputs are style bytes and
+NUL-separated authored identifiers respectively. A bad stream or
+insufficient space returns CL_NONE for u32 and CL_TAGS_BAD for u64.
+Discard private output on failure. The calling job owns all storage.
+
+cl_styles_refusal consumes exactly one tag attribute row and a state
+name without its leading colon. On a diagnostic the high word is 1
+for the row span or 2 for the expression span. The low word counts
+the diagnostic ID, NUL and message. cl_styles_active_target returns a
+style ID or CL_NONE. cl_styles_row_name returns zero for an unmapped
+ID. cl_styles_checked_as publishes the UTF-8 key used during checking.
+The state projection includes runner, host and active admission. It
+leaves the fold, provenance and press scaling to the next slice.
+
+The root overlay installs the [helper adapter](oracle/adapter/).
+It replaces the 19 selected runtime calls in the literal and token modules
+and states, and projects the press constant from the K declaration.
+The adapter preserves Rust expression identity and spans. Only the
+helpers cross this boundary. The rest of each module still runs Rust.
+The independent source audit is `styles/oracle/mutate.sh`, with the
+same pinned inputs as check.sh. It exercises the relevant Rust
+families and boundary cases in Wasm in each mutated copy.
+
+The next helpers take validated UTF-8 and use the additional unchanged
+number module declared in base.txt. cl_styles_px and cl_styles_line_width
+return f64 bits, with all ones for no finite value. cl_styles_px_or_em
+and cl_styles_type_longhands return zero for no match and a byte count
+for a result. The latter publishes style IDs in font order.
+cl_styles_tokens takes paired string and boolean attribute rows as
+specified in [research](research.md). A high word of 1 selects the
+first axis diagnostic. A high word of 0 publishes the substituted
+string. The low word is its length. All ones discards private work.
+
+## Literal box values
+
+Call cl_styles_sides_literal with the authored key, string, a force flag,
+eight u64 result slots and diagnostic space. A nonzero high word selects
+the input span and the low word counts the ID, NUL and message bytes.
+CL_TAGS_BAD means invalid input or short storage. Otherwise zero keeps
+the expression intact and two or four give the number of rows. Each row
+is a tag and payload. Tag 1 borrows the input between the high and low
+u32 offsets. Tag 2 carries exact f64 bits. Set force only for an arm of
+an expression whose other arm needs more than one value. No storage
+outlives its job. The adapter forwards direct strings and retains the
+input span when constructing the selected expressions.
+
+## Template words
+
+cl_styles_template_words borrows length-prefixed parts. The first byte
+is 0 for text, 1 for a string interpolation, 2 for a numeric interpolation
+and 3 for any other interpolation. A little-endian u32 counts UTF-8 bytes
+following the header, zero for the last two tags. Supply scratch as long
+as the input and result space of eight times that length. Zero keeps the
+template unsplit. CL_TAGS_BAD rejects an invalid stream or short buffer.
+On success the high word holds the count plus one and the low word is
+the used byte length. Words start with 1 for a literal or 3 for a template,
+then text (1, length, bytes) and expression (2, ordinal) chunks and a zero
+terminator. Ordinals refer to interpolations in author order. The job
+retains those expressions and the original template span.
+
+## Box expressions
+
+cl_styles_sides consumes a preorder result tree. Each record has a kind
+and little-endian u32 byte count, then that many bytes. Opaque (0),
+two arms (3) and a body (4) have empty payloads. String (1) holds UTF-8
+and template (2) contains the template parts above. Supply twice the
+input length for flat scratch and eight times for normalized words,
+plus private result storage. On failure discard all output except the
+published diagnostic. CL_TAGS_BAD means invalid input or short storage.
+Zero means no distribution. A high word of two or four selects that
+many rows. Other positive high words locate the first error using the
+node's byte offset plus one. The low word counts output bytes.
+
+The result preserves preorder. Byte 5 rebuilds a wrapper around its
+projected operands. Each leaf has one entry per row. Byte 0 retains
+the original expression, 1 carries a length-prefixed string, 2 carries
+a little-endian f64 and 3 carries a terminated sequence of template
+chunks. The overlay reconstructs only those nodes and preserves the
+Rust span, condition, subject, binder and interpolated expressions.
+
+## Computed lists
+
+Use cl_styles_computed_list before distributing a box shorthand. The input
+is a little-endian u32 count, that many 17-byte nodes and a byte pool.
+Each node contains a kind byte followed by u32 A, B, offset and size.
+Node 0 is the root. Offsets are relative to the pool. Omitted payloads
+have size zero. Children follow the parent except for function calls.
+
+| Kind | Fields |
+|---|---|
+| 0 | Other computed expression |
+| 1 | UTF-8 literal |
+| 2 | B parts. The payload holds B u32 child indices, followed by the template encoding above. Text parts have literal children. |
+| 3 | Concatenate A and B |
+| 4 | Choose A or B in a ternary or match |
+| 5 | Bind the UTF-8 name to A in body B |
+| 6 | Reference the UTF-8 name |
+| 7 | Call function with body A or CL_NONE for an unresolved function |
+
+The caller keeps spans by node index and lends disjoint stack, flat,
+word and diagnostic buffers. The adapter reserves 18 u64 stack words
+per node plus one, at least the input byte length or 128 + 4 times
+the name length for flat storage, eight times the input length for
+words and 384 + 6 times the name length for diagnostics. Zero accepts.
+On refusal the high word is the offending index plus one and the low
+word counts the ID, NUL and message bytes. Discard all scratch on
+CL_TAGS_BAD for invalid references, a cyclic binding or short storage.
+No reference survives a call.
+
+## Literal choices
+
+Use cl_styles_literals to enumerate possible literal arms and
+cl_styles_portable_literal to enforce the native keyword requirement.
+The input is one byte per result node in preorder. Kind 0 is opaque,
+1 a string, 2 absent, 3 a ternary or match with two arms and 4 a let
+with one body. Keep spans and values by input ordinal. Conditions,
+subjects and bound values are outside this result projection.
+
+For enumeration supply a u32 slot for each node. A zero return
+means a computed arm, and a positive return is the number of literal
+indices plus one. An absent arm contributes no index. For a portable
+check, zero accepts. A diagnostic uses the first offending ordinal
+plus one in the high word and the ID, NUL and message size in the low
+word. An absent arm offends here. Both functions return CL_TAGS_BAD
+for a malformed tree or short output. Discard provisional indices
+unless enumeration succeeds.
+
+## Text box components
+
+cl_styles_text_box takes the authored property and its UTF-8 literal.
+Lend a u32 offset buffer of text length plus two, a lowercase buffer
+as long as the input and result space of name plus text length plus
+192 bytes. On success the high word is zero and the result holds the
+trim name, NUL and edge name. On error the high word is one, identifying
+the literal span, and the result holds the diagnostic ID, NUL and message.
+The low word is the byte count. Invalid UTF-8 or insufficient storage
+returns CL_TAGS_BAD. The job drops all unpublished data.
+
+## Timeline components
+
+cl_styles_timeline takes the property name and literal, a u32 offset
+buffer of text length plus two and a byte buffer of combined input
+length plus 192. A zero high word publishes the timeline name with
+a little-endian u32 length, axis with a one-byte length and remaining
+inset bytes for a view timeline. A high word of one publishes the
+diagnostic ID, NUL and message at the literal span. The low word counts
+bytes. On CL_TAGS_BAD discard all output. The caller retains all storage.
+
+## Trim policy
+
+cl_styles_check_text_box consumes the tag, parent tag (empty for none)
+and a stream of declarations in source order. Each declaration holds
+the name, literal-choice node kinds, then one UTF-8 string per literal
+node. Each field starts with its little-endian u32 byte count. Keep
+the source span at the first byte of each declaration. Supply two more
+offset slots than the stream length, a lowercase buffer as long as
+the stream and a result buffer 256 bytes larger than the stream.
+
+Zero accepts. A diagnostic uses the effective trim declaration's byte
+offset plus one in the high word and the diagnostic ID, NUL and message
+size in the low word. CL_TAGS_BAD rejects a malformed projection or
+short buffer. All work storage is private until a diagnostic is returned.
+
+## Column components
+
+cl_styles_columns takes a literal, a u32 offset buffer of text length
+plus two and output space of 192 bytes plus the literal length.
+cl_styles_columns_longhand takes a name and literal and needs only the
+output buffer. A zero high word publishes width and count in order
+or one longhand. Each result starts with a tag. Byte 1 precedes a u32
+length and string bytes, and byte 2 precedes the eight bytes of an
+f64. Integers and floats use little endian. High word one selects the
+literal span and publishes the ID, NUL and message instead. The low
+word counts bytes. CL_TAGS_BAD discards the output.
+
+## Font shorthand
+
+cl_styles_font_clear returns 1 for inherit, 2 for unset, 0 otherwise
+and CL_NONE for invalid UTF-8. cl_styles_font needs 512 output bytes
+for the pinned schema. A zero high word publishes style, NUL and size.
+High word one publishes diagnostic ID, NUL and message at the literal
+span. The low word counts bytes. Discard output on CL_TAGS_BAD.
+Both font and timeline use the unchanged schema ROM from kernel/style.
+
+## Text decoration
+
+cl_styles_decoration takes the literal, a u32 offset buffer of text
+length plus two and a byte buffer of three times the length plus 256.
+Zero in the high word publishes the canonical string. One publishes
+the diagnostic ID, NUL and message at the literal span. The low word
+counts bytes. CL_TAGS_BAD discards the private buffers.
+
+## State choices
+
+cl_styles_state_choices takes the literal-choice preorder kinds and
+one u32 little-endian length and UTF-8 string per kind 1 node.
+The low bit marks a style metric anywhere among the results. Bit 1
+marks an absent arm outside a let. CL_NONE rejects malformed input.
+No stack or retained storage is needed.
+
+## Constant fold budget
+
+Start with cl_styles_fold_budget() visits per expression. Keep the low
+word of cl_styles_fold_charge as the new balance. Operation 0 debits
+visits. Operations 1 and 2 check a constructed string size in normal
+and SVG mode. High word 0 permits the work, 1 refuses visits and 3
+refuses bytes. CL_TAGS_BAD indicates a malformed call. On exhaustion
+stop folding. Pass 1, 2 (call depth) or 3 to cl_styles_fold_diagnostic
+with the span's line and column and 192 bytes of storage. CL_NONE
+means invalid input or short storage. Other results count UTF-8 bytes.
+
+## Numeric folding
+
+cl_styles_fold_math takes two binary64 bit patterns and a one-word
+u64 output. Operations 1–12 are negation, add, subtract, multiply,
+divide, remainder, equal, unequal, less, less or equal, greater and
+greater or equal. Kind 1 publishes f64 bits, 2 publishes a boolean,
+0 is unsupported and CL_NONE means insufficient space. For kinds 1
+and 2 cl_styles_fold_text writes JavaScript text into 32 bytes and
+returns the length. CL_NONE rejects invalid inputs or capacity.
+
+## Constant evaluation
+
+cl_styles_fold takes a projected expression graph, mode, editable
+u64 work array and byte storage. The root is at byte zero. See
+[the graph adapter](oracle/adapter/fold_graph.rs) for construction.
+A row is a tag and four little-endian u32 words. Pointers are absolute
+byte offsets. Strings use start and byte length. Lists are arrays of
+u32 row offsets. Each function has one shared body, even in a cycle.
+
+| Tag | Row words in order |
+|---|---|
+| 0, 1, 2 | Unsupported, f64 low and high bits, or boolean word |
+| 3, 4, 9 | Literal string, identifier, or plain template text range |
+| 5 | Name range, value, body |
+| 6 | Definition or CL_NONE, argument list and count |
+| 7 | Parameter list and count, body |
+| 8 | Part list and count |
+| 10 | Condition, yes and no expressions |
+| 11, 12 | Negated or inverted expression |
+| 16–28 | Left and right expressions for add through greater-or-equal in numeric folding order, then and, or |
+
+Modes 0–3 implement constant, constant_template, computed_string and
+condition. Modes 4–6 expose raw values for test instrumentation.
+Mode 5 is reserved for the pinned missing-limit fault injection.
+Always select the mode in the compiler. Never take it from an author.
+
+Start with at least 24 words. On status 6 or 7 discard private work
+and retry from the same immutable graph with a larger word or byte
+loan respectively. Status 5 rejects a broken projection. Status 1
+means no known result. Status 2, 3 or 4 indicates visits, depth or
+bytes exhausted. Only condition reports these as errors. On zero,
+word 6 selects f64 bits, bool or string (1, 2, 3). Word 7 is the
+scalar or offset in the high word and byte length in the low word.
+Copy or consume the range before releasing the storage. The test
+observer also reads remaining visits at 0 and constructed bytes at 8.
+
+## Bundled typefaces
+
+cl_styles_bundled_faces takes a token name, value and borrowed font
+stream. Emit node uses in source order then declarations in BTreeMap
+order. Each record starts with one byte for unknown, normal, italic or
+declared (0 through 3). Follow it with the u32 name length, UTF-8 name
+(empty for uses), u32 face count and pairs of u16 maximum weight and
+u8 italic flag. All integers use little endian. Supply output space for
+both inputs, the longest declaration name and 192 extra bytes. Zero
+accepts the face. A positive size identifies a diagnostic ID, NUL and
+message at the token span. CL_NONE rejects the projection or capacity.
+Release all buffers on return. No family ID allocation happens here.
+
+The style driver and oracle have 2,440 Rust, 642 Python, 509 test K,
+13 JavaScript and 23 shell lines excluding generated data and bindings.
+The adapter adds 1,121 Rust and 198 Python lines.
+
+## Type and family token selection
+
+Call cl_styles_tokens_named with the attribute name, ordered theme leaf
+results, the same font stream as bundled_faces, Forma kind (7 for type
+or 8 for family) and the element children flag. Each response starts
+with one byte for type, family or unrelated (9). Follow with the raw
+spelling, u32 value count and each tuple value. Text fields are UTF-8
+with u32 byte lengths. Use little endian. Supply output space for the
+key, twice the leaf stream, the font stream and 384 more bytes.
+
+The high word is zero for no match or one for ordered style bytes,
+including an empty list for a family token. Two selects a refusal at
+the attribute value. Three plus a zero-based leaf ordinal selects
+that leaf's span. The low word counts output bytes, including the ID
+and NUL before a refusal message. Discard output on CL_TAGS_BAD.
+All buffers and the mapping from leaf ordinals to spans are caller
+loans for this call.
+
+## Theme stack declarations
+
+cl_styles_theme_stacks borrows an immutable stream of entries with
+one Forma kind byte, a u32 count including the default, then that many
+u32-length-prefixed UTF-8 strings. The caller lends nine u32 words plus
+three per value and an output loan of longest value length plus six.
+Start with reply zero. Keep the stream and private state unchanged
+until the next call, passing only the requested completion.
+
+| Operation | Caller action |
+|---|---|
+| 1 | Call replace_family with the input slice bounded by state words 6 and 7, and the span of entry state[1]. Reply 65536 plus the returned stack ID, 1 for no new ID or 2 for error. |
+| 2 | Push the pending error and reply 3. |
+| 3 | Retain state[5] output bytes for the current entry and reply 4. |
+| 0 | All entries are ready. Release the input and state. |
+| CL_NONE | Projection or capacity failure. Discard all staged output. |
+
+The producer owns its Plan stack handles. This pass caches only
+successful IDs and visits the default and every alternate tuple.
+
+### Type and family bindings
+
+Run cl_styles_type_bindings with the selected flag and the ordered
+style row bytes from cl_styles_tokens_named. Type is 7, family is 8.
+A family has no input row bytes. Supply a 25-word output loan and
+reply zero. The low word counts output rows. Each row has five words
+for kind (0 prop or 1 style), wire ID, code offset, code length and
+written flag. Consume those rows before returning a completion.
+
+| High word | Next step |
+|---|---|
+| 0 | Fall through without writing a token. |
+| 1 | Request typed code once for the attribute, scope and locals. Return reply 1 and the code range, or reply 2 on failure. |
+| 2 | Request the true constant. Return reply 3 and the constant's code range. |
+| 3 | Finish this attribute. |
+| 4 | Propagate the pending type error. |
+
+The all-ones result rejects the projection. Discard its output.
+The Plan builder owns code storage. All rows for one selected type
+share the expression range. Only the marker uses the constant range.
+
+### Inline image alignment
+
+Call cl_styles_vertical with reply zero and space for the original
+text plus 256 bytes. The low word counts output bytes. The high word
+indicates how to consume them.
+
+| Code | Output |
+|---|---|
+| 0 | Alignment, NUL and eight bytes of little-endian numeric shift |
+| 1 | Refusal ID, NUL and message at the original span |
+| 2 | Alignment, NUL and text shift |
+| 3 | Trimmed lowercase BaselineShift probe. Repeat with reply 1 for acceptance or 2 for refusal. |
+
+All ones rejects a malformed projection or short loan. The adapter
+passes only requests of kind 3 to the kernel.
+
+### Missing class values and overlapping names
+
+For cl_styles_class_absent, supply the attribute name, its ordered
+style IDs and the IDs of unwritten defaults in source order. Keep
+each default expression available by index. Start with reply 0 and
+lend two words for the row cursor and the first default index.
+The high word gives the following operations.
+
+| Code | Caller action |
+|---|---|
+| 0 | Report mixed defaults. |
+| 1 | Synthesize None at the caller's span. |
+| 2 | Clone the expression indexed by the low word. |
+| 3 | Compare the low word's expression with state[1]. Return reply 1 for equal, 2 for unequal. |
+
+Keep both ID sequences and state unchanged until completion.
+An all-ones value is an invalid loan or reply.
+
+cl_styles_class_split takes that name and ID slice, a mixed flag
+from the previous result and the peer pool for both arms. Prefix
+each name and each array of row bytes independently with a u32
+little-endian length. Result 1 requests longhands. Result 0 keeps
+the attribute. CL_NONE rejects malformed input.
+
+### Longhand projection
+
+cl_styles_class_project takes the full name, wire IDs, a preorder
+expression stream, the tag target, the values pass's four_sided result,
+the previous reply and the completed value count. The expression tags
+are 0 opaque, 1 string, 2 number, 3 none and 4 ternary with both
+result arms. Tag targets match the descriptor bytes. Other or missing
+targets are opaque. Start with reply 0 and count 0.
+
+| High word | Meaning of low word and action |
+|---|---|
+| 0 | Decline expansion. Discard any staged values. |
+| 1 | Call sides. Use reply 1 for no list, 2 for a list, 3 for error. |
+| 2 | Request the shorthand component at the indicated index. |
+| 3 | Request the flex component at the indicated index. |
+| 4 | Repeat the original value the indicated number of times. |
+| 5 | Use the indicated prefix of completed values. |
+
+Reply 2 after appending a component or 3 for refusal. For operations
+4 and 5, call cl_styles_class_longhand once per paired row in order.
+A zero length declines the whole projection. Keep the original attribute
+span and written bit for indexed replacements. All ones on either
+surface rejects the loan or protocol.
+
+### Absolute descendants
+
+cl_styles_absolute takes the syntax events for a single view, a stable
+component name table, and a mutable byte per definition. Begin with the
+root view and zero bytes. Use little-endian u32 byte lengths for every
+UTF-8 field, including each name in the table. Preserve definition order.
+Emit each node before its descendants and include the children of a use.
+For an element emit its own attributes followed by its resolved class
+attributes. Failure to resolve the class contributes no class attributes.
+
+| Event byte | Fields |
+|---|---|
+| 1 | Tag |
+| 2 | Attribute name and literal string |
+| 3 | Attribute name with any other expression |
+| 4 | Component name |
+| 5 | Children slot, no fields |
+
+Results 0 and 1 are final answers. For any other result except CL_NONE,
+subtract two and project the view at that definition index. Reuse the
+same name table and state for the next call. K marks the first definition
+of a name pending with byte 1 and marks a requested definition with 2.
+Discard state after an answer or a malformed input refusal (CL_NONE).
+
+### Resolving a class
+
+cl_styles_class_find returns the one-based index of the first matching
+attribute, 0 for no match or CL_NONE on malformed input. Pack the names
+in source order with u32 little-endian lengths. Look up class first.
+For a single resolved style, inherit every row whose name has index 0,
+including repeated declarations of that name.
+
+cl_styles_class_select takes three kind bytes for the root expression
+and its two result arms. Use 0 for other or absent, 1 for an identifier,
+2 for a ternary. Supply the root identifier or the first arm's name as
+left, and the second arm's name as right. Begin with reply 0. Keep
+the name bytes and the rows returned by successful lookups alive until
+the final response. The high word describes the next action.
+
+| Code | Action |
+|---|---|
+| 1 | Look up left. Reply 1 if missing, 2 if present. |
+| 2 | Look up right. Reply 3 if missing, 4 if present. |
+| 3 | Inherit the single style. Output is its source label. |
+| 4 | Pair the two styles. Output is the combined label. |
+| 5 | Report at the class attribute span. |
+| 6 | Report at the first result arm's span. |
+| 7 | Report at the second result arm's span. |
+
+Codes 5 through 7 write a diagnostic ID, NUL and the message. The low
+word is the number of bytes written. All ones refuses invalid input,
+an impossible reply or an insufficient buffer.
+
+### Pairing class arms
+
+Call cl_styles_class_pairs on the projected rows from by_row. Supply
+own in the same format as class_find. For every row of the first arm
+and then the second, pack one written byte (0 or 1), a u32 little-endian
+length and the UTF-8 name. Pass the first arm's count as split. Set
+grouped when the list or scroll side defaults were applied. Reserve
+five u32 words per input row for picks.
+
+The return value counts words. Discard picks on CL_NONE. Every five
+words describe one output in order. All indices are zero-based across
+the concatenated arms. The first selects the source row. The next two
+select the left and right values. CL_NONE requests absent on that side.
+The last two select the left and right choice origins, with CL_NONE
+requesting an unwritten choice at the source span.
+
+### Combining conditional class values
+
+cl_styles_class_merge takes a row name, both style names and two encoded
+expressions. Byte 0 identifies an opaque expression, 1 an explicit unset,
+2 a string followed by its UTF-8 bytes and 3 a number followed by its
+eight little-endian IEEE 754 bytes. Pass the leading attribute's written
+bit and both metric flags from cl_styles_state_choices.
+
+The high word gives the action. Its low two bits are 1 to clone the
+first expression or 2 to build a ternary using the original condition
+and both expressions. Bit 2 marks the result written. Action 8 refuses
+an unset styleable property. The low word then counts the bytes of
+the diagnostic ID, NUL and message written to dst. Use the leading
+attribute's span. All ones refuses an invalid buffer or input.
+
+### Checking a style declaration
+
+Pass the style and attribute names to cl_styles_class_check along
+with the tag pass's expression text and preorder nodes. Start with
+reply 0 and an empty hint. Preserve the inputs while responding.
+
+| High word | Operation |
+|---|---|
+| 0 | Accept. |
+| 1 | Ask for a placeholder hint. Reply 1 if absent. |
+| 2 | Ask for a CSS hint. Reply 2 if absent. |
+| 3 | Ask for active migration text using the replacement in dst. |
+| 4 | Report the diagnostic at the attribute span. |
+
+Reply 3 and the supplied hint bytes for a successful hint request.
+The low word is the number of bytes written. A diagnostic contains
+an ID, NUL and the message. An all-ones result indicates a bad loan,
+encoding or reply.
+
+### Indexing declarations
+
+Supply existing names as for class_find. Encode the file's declarations
+as a u32 parameter count and a length-prefixed UTF-8 name for each
+style. cl_styles_class_index emits three u32 words per nonparameterized
+style in file order. They are the zero-based file index, a duplicate
+flag and the byte offset of the name length in the declaration loan.
+The result counts words, or CL_NONE on refusal.
+
+After validation and inheritance partition, call cl_styles_class_publish
+with the selected name, duplicate flag and number of omitted attributes.
+The high word is 1 to remove the omitted entry or 2 to install those
+attributes. Install the kept rows either way. When the low word is
+nonzero, report that many bytes of diagnostic ID, NUL and message at
+the declaration span. All ones refuses an invalid argument or buffer.

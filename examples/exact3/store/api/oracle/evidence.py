@@ -1,10 +1,10 @@
 """Called only after every required subprocess in check.sh succeeded."""
-import hashlib, json, os, platform, re, sys
+import hashlib, json, os, platform, re, subprocess, sys
 from pathlib import Path
 
-id, directory = sys.argv[1:]
+id, directory = sys.argv[1:3]
 d = Path(directory)
-pins = Path(os.environ['KPORT'])
+wasm = sys.argv[-1]=='yes'
 def read(suffix):
     return Path(id+'-'+suffix).read_text()
 def count(suffix):
@@ -29,21 +29,23 @@ for line in read('integration.log').splitlines():
         passed,failed,ignored,_,filtered=map(int,re.findall(r'(\d+) (?:passed|failed|ignored|measured|filtered out)',line))
         assert failed==0
         results.append(dict(suite=suite,passed=passed,ignored=ignored,filtered=filtered))
-assert sum(r['passed'] for r in results)>{'gd':8,'sm':3,'sa':3,'sf':1}[id]
+assert sum(r['passed'] for r in results)>{'gdur':8,'sm':3,'sapi':3,'sfl':1}[id]
 diff=dict(commands=[
-    'source store/api/oracle/setup.sh',
+    'bash -eu -o pipefail store/api/oracle/setup.sh',
     'rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz',
     f'laser test {id}_tests.lsrk --target=native64 --json',
     f'python3 store/api/oracle/mutate.py {id} $dir',
     f'./{id}-debug and ./{id}-release, each followed by node store/api/oracle/wasm.js {id}'],
     arms=tests['arms'],tests=tests['passed'],rust_vectors=count('count'),
-    native_and_wasm={arm:count(arm+'.count') for arm in ('debug','release')},
+    native={arm:count(arm+'.count') for arm in ('debug','release')},
+    wasm32={arm:count(arm+'.wasm-count') for arm in ('debug','release')} if wasm else 'skipped (no wasm-ld)',
     refused=len(mutations), mutations=mutations)
-if id=='gd':
-    diff['commands'].append('source game/durable/oracle/names.sh')
+if id=='gdur':
+    diff['commands'].append('bash -eu -o pipefail game/durable/oracle/names.sh')
     diff['extra_name_pairs']=int(re.search(r'(\d+) name comparisons', read('names.log'))[1])
-report=dict(crate='/'.join(d.parts[-2:]),rust_pin=(pins/'exact3-pin').read_text().strip(),
-    compiler_pin=(pins/'compiler-pin').read_text().strip(),
+report=dict(crate='/'.join(d.parts[-2:]),rust_pin=os.environ['EXACT3_PIN'],
+    compiler_pin=os.environ['K_PIN'],
+    rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
     host=platform.system()+' '+platform.release()+' '+platform.machine(),
     joined_sha256=hashlib.sha256(Path(id+'.lsrk').read_bytes()).hexdigest(),
     command='./check.sh',rung=3,rungs={
@@ -52,5 +54,10 @@ report=dict(crate='/'.join(d.parts[-2:]),rust_pin=(pins/'exact3-pin').read_text(
         '2':diff,
         '3':dict(commands=[line for line in (d/'oracle/adapter/run.sh').read_text().splitlines() if line.startswith('cargo ')],
                  passed=sum(r['passed'] for r in results),ignored=sum(r['ignored'] for r in results),suites=results)})
-(d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if id!='sfl':
+    owner = d.parents[1]/'store/api/native/backing.lsrk'
+    report['rungs']['1']['commands'].append('laser build store/api/native/backing.lsrk --release --lean --owner SapiBacking --emit-abi backing')
+    report['owner_sha256']=hashlib.sha256(owner.read_bytes()).hexdigest()
+if wasm: assert diff['native']==diff['wasm32']
+Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report['crate'],'rung 3',tests['passed'],'K tests',len(mutations),'refused',report['rungs']['3']['passed'],'integrated')

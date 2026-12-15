@@ -1,0 +1,176 @@
+// Sorted directory and append-only payload arena. Edits belong to the
+// pending batch. Rejecting the batch releases all versions at once.
+fn col_lower(data: Arena[u8], entries: Arena[ColEntry], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=entries.len
+	while low<high:
+		let mid=low+((high-low)>>1)
+		if col_compare(data:, pos: entries[mid].key, key:)<0:
+			low=mid+1
+		else:
+			high=mid
+	return low
+
+fn col_oversize(edit price: ColPrice, actual, bound: u64) -> u32:
+	price.actual=actual
+	price.bound=bound
+	return 2
+
+fn col_price(limited: bool, limit: u64) -> ColPrice:
+	return ColPrice(packet: 4, submitted: 0, kept: 0, probe: limited, limit:, remaining: limit/8, actual: 0, bound: 0)
+
+fn col_visit(edit price: ColPrice) -> u32:
+	if not price.probe: return 0
+	if price.remaining!=0:
+		price.remaining-=1
+		return 0
+	let limit=price.limit
+	var actual=limit
+	if limit<18446744073709551615: actual+=1
+	return col_oversize(edit price:, actual:, bound: limit)
+
+fn col_uncharge(edit price: ColPrice, old: ColEntry, collapse: bool) -> bool:
+	let bytes=as_u64(old.width)+as_u64(old.size)
+	price.packet-=bytes+8
+	price.kept-=bytes+SAPI_ENTRY_HEADER_BYTES
+	if collapse: price.submitted-=bytes+SAPI_ENTRY_HEADER_BYTES
+	return true
+
+fn col_forget(edit price: ColPrice, data: Arena[u8], edit entries: Arena[ColEntry], key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=col_lower(data:, entries:, key:)
+	if i==entries.len: return false
+	let old=entries[i]
+	if col_compare(data:, pos: old.key, key:)!=0: return false
+	let ok=col_uncharge(edit price:, old:, collapse: true)
+	for j in i+1..<entries.len:
+		let next=entries[j]
+		entries[j-1]=next
+	entries.pop()
+	return true
+
+// 0 accepted, 1 invalid key, 2 price exceeded, 3 storage refused.
+// On oversize the attempted entry and both charges remain until discard.
+fn col_write(edit price: ColPrice, edit data: Arena[u8], edit entries: Arena[ColEntry], key, value: Slice[u8], deleted, collapse: bool) -> u32:
+	facets no_gc, fuel
+	let check=sapi_validate_key(key)
+	if check.status!=0: return 1
+	let i=col_lower(data:, entries:, key:)
+	var insert=true
+	if i<entries.len:
+		insert=col_compare(data:, pos: entries[i].key, key:)!=0
+	let base=data.len
+	var pos=base
+	var ok=true
+	if insert:
+		ok=col_save(edit data:, key:)
+	else:
+		pos=entries[i].key
+	let start=data.len
+	var size: u32=0
+	if not deleted:
+		size=value.len
+		for j in 0..<size:
+			if not ok or not data.push(value[j]):
+				ok=false
+				break
+	let item=ColEntry(key: pos, width: key.len, value: start, size:, deleted:)
+	if ok and insert: ok=entries.push(item)
+	if not ok:
+		while data.len>base:
+			data.pop()
+		return 3
+	if insert:
+		var j=entries.len-1
+		while j>i:
+			let row=entries[j-1]
+			entries[j]=row
+			j-=1
+	else:
+		let prior=entries[i]
+		let done=col_uncharge(edit price:, old: prior, collapse:)
+	entries[i]=item
+	let bytes=as_u64(key.len)+as_u64(size)
+	price.packet+=8+bytes
+	price.submitted+=SAPI_ENTRY_HEADER_BYTES+bytes
+	price.kept+=SAPI_ENTRY_HEADER_BYTES+bytes
+	let limit=price.limit
+	let packet=price.packet
+	let submitted=price.submitted
+	if price.probe and packet>limit: return col_oversize(edit price:, actual: packet, bound: limit)
+	if submitted>SAPI_MAX_BATCH_BYTES: return col_oversize(edit price:, actual: submitted, bound: SAPI_MAX_BATCH_BYTES)
+	return 0
+
+owner ColWrites:
+	data: Arena[u8]=arena_new(0)
+	entries: Arena[ColEntry]=arena_new(0)
+	price: ColPrice=ColPrice(packet: 4, submitted: 0, kept: 0, probe: false, limit: 0, remaining: 0, actual: 0, bound: 0)
+
+	fn begin(limited: bool, limit: u64) -> bool:
+		if entries.len!=0: return false
+		price=col_price(limited:, limit:)
+		return true
+
+	fn visit() -> u32:
+		return col_visit(edit price:)
+
+	fn payload(size: u64) -> u32:
+		let bound=price.limit
+		if price.probe and size>bound: return col_oversize(edit price:, actual: size, bound:)
+		return 0
+
+	fn write(key, value: Slice[u8], deleted, collapse: bool) -> u32:
+		facets no_gc, fuel
+		return col_write(edit price:, edit data:, edit entries:, key:, value:, deleted:, collapse:)
+
+	fn forget(key: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return col_forget(edit price:, data:, edit entries:, key:)
+
+	fn actual() -> u64:
+		return price.actual
+
+	fn bound() -> u64:
+		return price.bound
+
+	fn debt() -> u64:
+		return price.submitted-price.kept
+
+	fn carry(amount: u64) -> bool:
+		if amount>18446744073709551615-price.submitted: return false
+		price.submitted+=amount
+		return true
+
+	fn check(limit: u64, packet: bool) -> u32:
+		var actual=price.submitted
+		if packet: actual=price.packet
+		if actual>limit: return col_oversize(edit price:, actual:, bound: limit)
+		return 0
+
+	fn count() -> u32:
+		return entries.len
+
+	fn lower(key: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		return col_lower(data:, entries:, key:)
+
+	fn lengths(index: u32, edit pair: Slice[u32]) -> u32:
+		if pair.len!=2 or index>=entries.len: return 0
+		let row=entries[index]
+		pair[0]=row.width
+		pair[1]=row.size
+		if row.deleted: return 1
+		return 2
+
+	fn fetch(index: u32, edit key: Slice[u8], edit value: Slice[u8], keys_only: bool) -> bool:
+		if index>=entries.len: return false
+		let row=entries[index]
+		if key.len!=row.width: return false
+		if not keys_only and value.len!=row.size: return false
+		for i in 0..<key.len:
+			key[i]=data[row.key+4+i]
+		if not keys_only:
+			for j in 0..<value.len:
+				value[j]=data[row.value+j]
+		return true

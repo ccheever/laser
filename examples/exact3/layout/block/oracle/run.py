@@ -16,17 +16,29 @@ laser = os.environ["LASER"]
 commands = []
 flags = ["--offline", "--locked"]
 units = ["vendor/layout/unit/types.lsrk", "vendor/layout/unit/lib.lsrk"]
+base_snapshot = Path("vendor/base/SNAPSHOT").read_text().strip()
+length_math = ["vendor/base/"+base_snapshot+"/libm/"+Path(p).name for p in Path("vendor/layout/api/lengths/SOURCES").read_text().splitlines()
+               if p.startswith("vendor/base/")]
 production = units + ["shared.lsrk", "bands/edges.lsrk", "bands/project.lsrk",
                       "bands/tree.lsrk", "bands/index.lsrk"]
+
+
+def compiler_pin():
+    pin = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    assert re.fullmatch("[0-9a-f]{40}",pin)
+    if "KPORT" in os.environ:
+        assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+    return pin
 
 
 def run(*args, cwd=None, env=None, fail=False, log=None):
     args = list(map(str, args))
     label = " ".join(args).replace(laser, "laser").replace(str(tmp), "$TMPDIR")
-    if cwd:
-        label = f"(cd {Path(cwd).name} && {label})"
     if env:
-        label = " ".join(f"{k}='{v}'" for k, v in env.items()).replace(str(tmp), "$TMPDIR")+" "+label
+        label = " ".join(f'{k}="{v}"' for k, v in env.items()).replace(str(tmp), "$TMPDIR")+" "+label
+    if cwd:
+        directory = str(cwd).replace(str(tmp), "$TMPDIR")
+        label = f'(cd "{directory}" && {label})'
     commands.append(label)
     print(label, flush=True)
     res = subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})},
@@ -77,7 +89,15 @@ def modules():
 def portable(library, execute):
     result = {}
     src = tmp / "portable.lsrk"
-    src.write_text(wasm.fixed(library))
+    # Keep the real shared record and read-only producer as sibling modules
+    # on both WebAssembly builds. Only the owner storage is specialized.
+    shutil.copyfile("shared.lsrk",tmp/"shared.lsrk")
+    shutil.copyfile("bands/edges.lsrk",tmp/"edges.lsrk")
+    declarations = join(["shared.lsrk","bands/edges.lsrk"])
+    body = wasm.fixed(library)
+    assert body.count(declarations)==1
+    imports = 'from "shared.lsrk" import LbBandEdges\nfrom "edges.lsrk" import lb_band_pack\n'
+    src.write_text(imports+body.replace(declarations,""))
     for mode in ["release", "forced"]:
         extra = ["--force-all-checks"] if mode=="forced" else []
         path = tmp / (mode + ".wasm")
@@ -87,17 +107,36 @@ def portable(library, execute):
         result[mode] = {k:r[k] for k in ("lean_approved","lean_total","checks_emitted","wasm_bytes")}
         if execute:
             run("node", "oracle/wasm.mjs", path, tmp/"extra.bin", tmp/"stock.bin")
-            result[mode]["matched"] = ["fixture and extended", "block suite", "short store refusal"]
+            result[mode]["matched"] = ["fixture and extended", "block suite", "short small buffer", "short tree buffer"]
+    if execute:
+        # Both exact-fit and one-word-short stores must be distinguished.
+        result["mutations"] = {}
+        for name, old, new in [
+            ("small refused", "p+3>=small.len: return false", "p+3>=small.len: return true"),
+            ("small exact", "p+3>=small.len", "p+4>=small.len"),
+            ("tree exact", "(nodes.len/10)<used+129", "(nodes.len/10)<=used+129"),
+        ]:
+            assert src.read_text().count(old)==1
+            changed = tmp/"changed.lsrk"
+            changed.write_text(src.read_text().replace(old,new))
+            out = tmp/"changed.wasm"
+            run(laser, "build", changed, "--target=wasm32", "--release", "--lean", "-o", out, "--json")
+            log = run("node","oracle/wasm.mjs", out, tmp/"extra.bin", tmp/"stock.bin", fail=True)
+            assert b"AssertionError" in log
+            result["mutations"][name] = dict(before=old,after=new,refused=True)
     return result
 
 
-def binding():
+def binding(combined=False):
     # Give Cargo a new path on every change of the generated owner.
-    key = hashlib.sha256((owner/"libblock.a").read_bytes()+(owner/"library.rs").read_bytes())
+    folder = tmp if combined else owner
+    name = "combined" if combined else "block"
+    rust = tmp/"combined/combined.rs" if combined else owner/"library.rs"
+    key = hashlib.sha256((folder/("lib"+name+".a")).read_bytes()+rust.read_bytes())
     path = owner / key.hexdigest()[:16]
     path.mkdir(exist_ok=True)
     run("rustc","--edition=2021","-O","--crate-type","rlib","--crate-name","lb_native",
-        owner/"library.rs","-L","native="+str(owner),"-l","static=block","--out-dir",path)
+        rust,"-L","native="+str(folder),"-l","static="+name,"--out-dir",path)
     return path
 
 
@@ -108,8 +147,12 @@ def workspace(which):
 
 def reference():
     ref = workspace("reference")
-    run("cargo", "build", *flags, "--release", "-p", "exact-layout-block", "-p", "exact-layout",
-        "--target-dir", tmp/"target-reference", cwd=ref)
+    data = run("cargo", "build", *flags, "--release", "-p", "exact-layout-block", "-p", "exact-layout",
+               "--message-format=json-render-diagnostics","--target-dir", tmp/"target-reference", cwd=ref)
+    directories = {str(Path(f).parent) for line in data.splitlines() if line.startswith(b'{')
+                   for f in json.loads(line).get("filenames",[]) if f.endswith((".rlib",".rmeta"))}
+    assert directories
+    (tmp/"deps.json").write_text(json.dumps(sorted(directories)))
     run("python3", "oracle/harvest.py")
     data = (tmp / "vectors.txt").read_bytes()
     assert data == Path("oracle/vectors.txt").read_bytes()

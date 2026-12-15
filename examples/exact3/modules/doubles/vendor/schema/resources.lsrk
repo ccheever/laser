@@ -1,0 +1,77 @@
+const MS_COORD: Slice[u8]=b"coordinator:"
+
+fn ms_resource_byte(s: Slice[u8], pkg, i: u32, coord: bool) -> u8:
+	if not coord: return s[pkg+5+i]
+	if i<MS_COORD.len: return MS_COORD[i]
+	return s[pkg+5+(i-MS_COORD.len)]
+
+// A coordinate string stands for (coordinator:<package>, name). Compare
+// it directly with normal keys, including deliberate namespace collisions.
+fn ms_resource_cmp(s: Slice[u8], package, left, right: u32) -> i32:
+	facets no_gc, fuel
+	let ca=s[left+4]==1
+	let cb=s[right+4]==1
+	var a=package
+	var b=package
+	var x=left
+	var y=right
+	var na=s.read_u32_le(package)-1+MS_COORD.len
+	var nb=na
+	if not ca:
+		a=left+5
+		x=ms_next(s:, p: a)
+		na=s.read_u32_le(a)-1
+	if not cb:
+		b=right+5
+		y=ms_next(s:, p: b)
+		nb=s.read_u32_le(b)-1
+	for i in 0..<na:
+		if i==nb: return 1
+		let l=ms_resource_byte(s:, pkg: a, i:, coord: ca)
+		let r=ms_resource_byte(s:, pkg: b, i:, coord: cb)
+		if l<r: return -1
+		if l>r: return 1
+	if nb>na: return -1
+	return ms_cmp(s:, a: x, b: y)
+
+fn ms_resource_next(s: Slice[u8], package, op, prev: u32) -> u32:
+	facets no_gc, fuel
+	var best=MS_NONE
+	for i in 7..<9:
+		let list=ms_at(s:, p: op, i:)
+		var p=list+5
+		let end=ms_next(s:, p: list)
+		while p<end:
+			if prev==MS_NONE or ms_resource_cmp(s:, package:, left: p, right: prev)>0:
+				if best==MS_NONE or ms_resource_cmp(s:, package:, left: p, right: best)<0: best=p
+			p=ms_next(s:, p:)
+	return best
+
+fn ms_subset(s: Slice[u8], package, outer, inner: u32) -> bool:
+	facets no_gc, fuel
+	var wanted=ms_resource_next(s:, package:, op: inner, prev: MS_NONE)
+	var available=MS_NONE
+	while wanted!=MS_NONE:
+		available=ms_resource_next(s:, package:, op: outer, prev: available)
+		if available==MS_NONE: return false
+		let cmp=ms_resource_cmp(s:, package:, left: available, right: wanted)
+		if cmp>0: return false
+		if cmp==0: wanted=ms_resource_next(s:, package:, op: inner, prev: wanted)
+	return true
+
+@export_abi
+pub fn ms_effective_resources(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let op=ms_next(s:, p: 5)
+	var p=ms_resource_next(s:, package: 5, op:, prev: MS_NONE)
+	var n: u32=0
+	while p!=MS_NONE:
+		if s[p+4]==1:
+			if not ms_field(s:, fmt: b"coordinator:$0", a: 5, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+			if not ms_field(s:, fmt: b"$0", a: p, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+		else:
+			if not ms_field(s:, fmt: b"$0", a: p+5, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+			if not ms_field(s:, fmt: b"$0", a: ms_next(s:, p: p+5), b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+		p=ms_resource_next(s:, package: 5, op:, prev: p)
+	return as_i64(n)

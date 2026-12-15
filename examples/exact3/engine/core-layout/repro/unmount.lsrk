@@ -1,0 +1,4 @@
+// src/unmount.rs:70 needs live loans for this operation in txn/incremental.lsrk.
+fn cl_probe_unmount(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], crossed: Slice[u64]) -> bool:
+	facets fuel
+	return la_layout_job_txn_remove_step(edit t:, edit m:, edit h:, edit log:, edit dirty:, crossed:)

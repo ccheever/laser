@@ -1,0 +1,57 @@
+// Exercise input's vendored snapshot without modifying the shared sources.
+pub fn test_gi_text_limits() -> bool:
+	if base_find(s: b"ab",needle: b"",start: 2)!=2: return false
+	if base_find(s: b"ab",needle: b"b",start: 1)!=1: return false
+	if base_scalar(s: b"\x80",at: 0)!=0x1ffffffff: return false
+	if base_scalar(s: b"\xe0\xa0\x80",at: 0)!=0x300000800: return false
+	if base_scalar(s: b"\xf0\x90\x80\x80",at: 0)!=0x400010000: return false
+	var b: FixedArray[u8,12]=fixed_new()
+	b[0]=97
+	b[1]=122
+	if base_ascii(edit s: b.as_mut_slice(),upper: true)!=12 or b[0]!=65 or b[1]!=90: return false
+	if base_case(s: b"\xe0\xa0\x80",upper: true,edit dst: b.as_mut_slice().take_mut(2))!=-1: return false
+	if base_case(s: b"\xe0\xa0\x80",upper: true,edit dst: b.as_mut_slice())!=3 or b[0]!=224: return false
+	// Greek sigma after a letter, first medial across an apostrophe, then final.
+	if base_case(s: b"A\xce\xa3'B\xce\xa3",upper: false,edit dst: b.as_mut_slice())!=7: return false
+	return b.as_slice().eq_at(0,b"a\xcf\x83'b\xcf\x82")
+
+pub fn test_gi_decimal_paths() -> bool:
+	var a: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: b"",is_signed: true,edit dst: a.as_mut_slice())!=1: return false
+	if base_float(s: b"?",single: false,edit dst: a.as_mut_slice().take_mut(0))!=5: return false
+	if base_float(s: b"0001e38",single: true,edit dst: a.as_mut_slice())!=0 or a[0]!=0x7e967699: return false
+	if base_float(s: b"001e+1",single: false,edit dst: a.as_mut_slice())!=0 or a[0]!=0x4024000000000000: return false
+	if base_float(s: b"001e-1",single: false,edit dst: a.as_mut_slice())!=0 or a[0]!=0x3fb999999999999a: return false
+	if base_float(s: b"99123456789012345678",single: true,edit dst: a.as_mut_slice())!=0: return false
+	if base_inverse(7)!=0xd6bf94d5e57a42bc or base_inverse(22)!=0xf1c90080baf72cb1: return false
+	if base_inverse(24)!=0x9abe14cd44753b52 or base_inverse(27)!=0x9e74d1b791e07e48: return false
+	if base_medium(d: 539,scale: -4,single: false)!=0: return false
+	if base_medium(d: 1,scale: -1,single: false)!=0x3fb999999999999a: return false
+	if base_medium(d: 16777219,scale: 0,single: true)!=0x4b800002: return false
+	var b: FixedArray[u8,16]=fixed_new()
+	if base_display(bits: 0x4cbebc22,single: true,json: false,edit dst: b.as_mut_slice())!=9: return false
+	return b.as_slice().eq_at(0,b"100000020")
+
+pub fn test_gi_exact_ties() -> bool:
+	let f=base_format_width(true)
+	var a: FixedArray[u32,120]=fixed_new()
+	a[0]=16777217
+	if base_exact(edit a:,used: 1,scale: 0,tail: false,f:)!=0x4b800000: return false
+	a[0]=16777219
+	if base_exact(edit a:,used: 1,scale: 0,tail: false,f:)!=0x4b800002: return false
+	return base_decimal_slow(s: b"700649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625",start: 0,end: 105,k: -45,f:)==0
+
+pub fn test_gi_unicode_limits() -> bool:
+	var b: FixedArray[u8,4]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	if base_split(s: b"abc,",sep: 44,edit ends: a.as_mut_slice().take_mut(0))!=-1: return false
+	if base_row(data: b"ABC",stride: 3,x: 0)!=0: return false
+	b[0]=65
+	if base_ascii(edit s: b.as_mut_slice(),upper: false)!=4 or b[0]!=97: return false
+	if base_encode_scalar(x: 0xdfff,at: 0,edit dst: b.as_mut_slice())!=-2: return false
+	if base_encode_scalar(x: 0x10ffff,at: 0,edit dst: b.as_mut_slice())!=4: return false
+	if not base_lowercase(97) or base_lowercase(65): return false
+	if base_char_case(x: 0xdfff,upper: true,edit dst: a.as_mut_slice())!=-2: return false
+	if base_char_case(x: 0x10ffff,upper: false,edit dst: a.as_mut_slice())!=1 or a[0]!=0x10ffff: return false
+	if base_char_case(x: 97,upper: true,edit dst: a.as_mut_slice())!=1 or a[0]!=65: return false
+	return true

@@ -1,0 +1,401 @@
+file	line	was	became	result	source
+app_fs.lsrk	4	efs_namespace(s)!=1	false	refused	if efs_namespace(s)!=1: return 0
+app_fs.lsrk	4	efs_namespace(s)!=1	true	refused	if efs_namespace(s)!=1: return 0
+app_fs.lsrk	6	p<s.len and s[p]==47	false	refused	while p<s.len and s[p]==47: p+=1
+app_fs.lsrk	6	<	<=	refused	while p<s.len and s[p]==47: p+=1
+app_fs.lsrk	11	gr_eq(a: root,b: b"data")	true	refused	if gr_eq(a: root,b: b"data"): index=1
+app_fs.lsrk	14	index==0 or not efs_parts(s: tail.tail(first),strict: false)	true	refused	if index==0 or not efs_parts(s: tail.tail(first),strict: false): return 0
+app_fs.lsrk	15	win	true	refused	if win:
+app_fs.lsrk	17	<	<=	refused	while p<s.len:
+app_fs.lsrk	18	==	!=	refused	if s[p]==47:
+app_fs.lsrk	18	s[p]==47	false	refused	if s[p]==47:
+app_fs.lsrk	18	s[p]==47	true	refused	if s[p]==47:
+app_fs.lsrk	22	efs_validate_name(s.tail(p).take(n))!=0	true	refused	if efs_validate_name(s.tail(p).take(n))!=0: return 0
+app_fs.lsrk	22	efs_validate_name(s.tail(p).take(n))!=0	false	refused	if efs_validate_name(s.tail(p).take(n))!=0: return 0
+app_fs.lsrk	28	dev!=pinned_dev or ino!=pinned_ino	true	refused	if dev!=pinned_dev or ino!=pinned_ino: return 6
+app_fs.lsrk	29	>	>=	refused	if kind>1: return 9
+app_fs.lsrk	34	not gr_utf8(leaf) or not gr_utf8(suffix)	false	refused	if not gr_utf8(leaf) or not gr_utf8(suffix): return gr_NONE
+app_fs.lsrk	34	not gr_utf8(leaf) or not gr_utf8(suffix)	true	refused	if not gr_utf8(leaf) or not gr_utf8(suffix): return gr_NONE
+app_fs.lsrk	34	not	(removed)	refused	if not gr_utf8(leaf) or not gr_utf8(suffix): return gr_NONE
+app_fs.lsrk	36	>=	>	refused	if n>=dst.len: return gr_NONE
+app_fs.lsrk	42	==	!=	refused	if need==4 and (rights&4)==0: return 11
+app_fs.lsrk	42	and	or	refused	if need==4 and (rights&4)==0: return 11
+app_fs.lsrk	43	==	!=	refused	if efs_app_root(s:,win: false)==0: return 6
+app_fs.lsrk	44	need==1 and (rights&1)==0	false	refused	if need==1 and (rights&1)==0: return 1
+app_fs.lsrk	44	==	!=	refused	if need==1 and (rights&1)==0: return 1
+app_fs.lsrk	44	==	!=	refused	if need==1 and (rights&1)==0: return 1
+app_fs.lsrk	45	need==2 and (rights&2)==0	false	refused	if need==2 and (rights&2)==0: return 10
+app_fs.lsrk	45	and	or	refused	if need==2 and (rights&2)==0: return 10
+app_fs.lsrk	45	==	!=	refused	if need==2 and (rights&2)==0: return 10
+app_fs.lsrk	53	unix	false	refused	if unix: return 1
+app_fs.lsrk	53	unix	true	refused	if unix: return 1
+app_fs.lsrk	54	windows	false	refused	if windows: return 2
+app_fs.lsrk	56	document	true	refused	if document:
+app_fs.lsrk	60	==	!=	refused	if n==gr_NONE: return 12
+app_fs.lsrk	61	document	true	refused	if document: return 5
+app_fs.lsrk	61	document	false	refused	if document: return 5
+app_fs.lsrk	69	item==18	true	refused	if item==18: return 0
+app_fs.lsrk	69	item==18	false	refused	if item==18: return 0
+app_fs.lsrk	69	==	!=	refused	if item==18: return 0
+app_fs.lsrk	70	item>18	false	refused	if item>18: return 8
+app_fs.lsrk	70	>	>=	SURVIVED	if item>18: return 8
+app_fs_create.lsrk	3	random.len!=16 or dst.len<39 or (staged and dst.len<47)	true	refused	if random.len!=16 or dst.len<39 or (staged and dst.len<47): return gr_NONE
+app_fs_create.lsrk	3	random.len!=16 or dst.len<39 or (staged and dst.len<47)	false	refused	if random.len!=16 or dst.len<39 or (staged and dst.len<47): return gr_NONE
+app_fs_create.lsrk	3	!=	==	refused	if random.len!=16 or dst.len<39 or (staged and dst.len<47): return gr_NONE
+app_fs_create.lsrk	8	staged	true	refused	if staged: return gr_put(edit dst:,p: 39,s: b".partial")
+app_fs_create.lsrk	16	!=	==	refused	if state.len!=4: return 16
+app_fs_create.lsrk	24	event==13	false	refused	else if event==13:
+app_fs_create.lsrk	26	event==14	true	refused	else if event==14:
+app_fs_create.lsrk	28	==	!=	refused	else if err!=0 and not (event==1 and err==2):
+app_fs_create.lsrk	28	!=	==	refused	else if err!=0 and not (event==1 and err==2):
+app_fs_create.lsrk	28	err!=0 and not (event==1 and err==2)	false	refused	else if err!=0 and not (event==1 and err==2):
+app_fs_create.lsrk	30	state[2]!=0	false	refused	if state[2]!=0:
+app_fs_create.lsrk	34	==	!=	refused	else if event==0:
+app_fs_create.lsrk	34	event==0	true	refused	else if event==0:
+app_fs_create.lsrk	36	staged	true	refused	if staged: next=1
+app_fs_create.lsrk	39	event==2	true	refused	else if event==2:
+app_fs_create.lsrk	39	==	!=	refused	else if event==2:
+app_fs_create.lsrk	45	==	!=	refused	else if event==4 or event==5:
+app_fs_create.lsrk	51	event==7	false	refused	else if event==7:
+app_fs_create.lsrk	53	==	!=	refused	else if event==8:
+app_fs_create.lsrk	53	event==8	true	refused	else if event==8:
+app_fs_create.lsrk	55	or	and	refused	else if event==9 or event==10:
+app_fs_create.lsrk	55	==	!=	refused	else if event==9 or event==10:
+app_fs_create.lsrk	72	op==5	false	refused	if op==5:
+app_fs_create.lsrk	74	<	<=	refused	if cursor<count: return 1
+app_fs_create.lsrk	77	event==0	true	refused	if event==0:
+app_fs_create.lsrk	78	op==3	false	refused	if op==3: return 7
+app_fs_create.lsrk	78	op==3	true	refused	if op==3: return 7
+app_fs_create.lsrk	79	==	!=	refused	if op==9: return 3
+app_fs_create.lsrk	80	op==1	true	refused	if op==1: return 4
+app_fs_create.lsrk	82	event==3	false	refused	if event==3:
+app_fs_create.lsrk	83	kind!=1	false	refused	if kind!=1: return 109
+app_fs_create.lsrk	85	event==4	false	refused	if event==4:
+app_fs_create.lsrk	95	!=	==	refused	if state.len!=4 or event!=state[0] or event>8: return 199
+app_fs_create.lsrk	95	or	and	refused	if state.len!=4 or event!=state[0] or event>8: return 199
+app_fs_create.lsrk	95	!=	==	refused	if state.len!=4 or event!=state[0] or event>8: return 199
+app_fs_create.lsrk	99	or	and	refused	else if event==0 or event==2 or event==8:
+app_fs_create.lsrk	102	span==efs_MAX	false	refused	if span==efs_MAX: return 106
+app_fs_create.lsrk	107	op!=5	false	refused	if op!=5: next=109
+app_fs_create.lsrk	108	op!=5 and state[3]==0	false	refused	else if op!=5 and state[3]==0:
+app_fs_create.lsrk	108	op!=5 and state[3]==0	true	refused	else if op!=5 and state[3]==0:
+app_fs_publish.lsrk	9	<	<=	refused	if state.len!=4 or state[0]!=event or (event>7 and (event<11 or event>13)): return 10
+app_fs_publish.lsrk	9	>	>=	refused	if state.len!=4 or state[0]!=event or (event>7 and (event<11 or event>13)): return 10
+app_fs_publish.lsrk	9	or	and	refused	if state.len!=4 or state[0]!=event or (event>7 and (event<11 or event>13)): return 10
+app_fs_publish.lsrk	14	and	or	refused	else if event==3 and err==2:
+app_fs_publish.lsrk	20	event==1	true	refused	else if event==1:
+app_fs_publish.lsrk	20	==	!=	refused	else if event==1:
+app_fs_publish.lsrk	22	==	!=	refused	else if event==11:
+app_fs_publish.lsrk	22	event==11	false	refused	else if event==11:
+app_fs_publish.lsrk	27	event==2	false	refused	else if event==2:
+app_fs_publish.lsrk	30	==	!=	refused	else if event==13:
+app_fs_publish.lsrk	32	==	!=	refused	if kind==2: next=17
+app_fs_publish.lsrk	32	kind==2	true	refused	if kind==2: next=17
+app_fs_publish.lsrk	33	event==3	false	refused	else if event==3:
+app_fs_publish.lsrk	37	kind==1	false	refused	if kind==1: next=4
+app_fs_publish.lsrk	37	kind==1	true	refused	if kind==1: next=4
+app_fs_publish.lsrk	38	event==5	true	refused	else if event==5:
+app_fs_publish.lsrk	38	==	!=	refused	else if event==5:
+app_fs_publish.lsrk	40	>=	>	refused	if next>=14: state[3]=9
+app_fs_publish.lsrk	46	action==14	false	refused	if action==14: return efs_publish_message(event: 1,reason: 0,edit dst:)
+app_fs_publish.lsrk	47	==	!=	refused	if action==15: return efs_publish_message(event: 3,reason: 0,edit dst:)
+app_fs_publish.lsrk	47	action==15	true	refused	if action==15: return efs_publish_message(event: 3,reason: 0,edit dst:)
+app_fs_publish.lsrk	48	action==16	false	refused	if action==16: return efs_publish_message(event: 2,reason: 1,edit dst:)
+app_fs_publish.lsrk	56	span.len<3	false	refused	if span.len<3: return 12
+app_fs_publish.lsrk	56	span.len<3	true	refused	if span.len<3: return 12
+app_fs_publish.lsrk	59	>	>=	refused	while end>0 and path[end-1]==47: end-=1
+app_fs_publish.lsrk	59	end>0 and path[end-1]==47	false	refused	while end>0 and path[end-1]==47: end-=1
+app_fs_publish.lsrk	60	end==0	true	refused	if end==0: break
+app_fs_publish.lsrk	62	>	>=	refused	while start>0 and path[start-1]!=47: start-=1
+app_fs_publish.lsrk	62	!=	==	refused	while start>0 and path[start-1]!=47: start-=1
+app_fs_publish.lsrk	64	gr_eq(a: leaf,b: b".")	false	refused	if gr_eq(a: leaf,b: b"."):
+app_fs_publish.lsrk	65	==	!=	refused	if start==0: return 2
+app_fs_publish.lsrk	70	path[parent-1]==47	true	refused	if path[parent-1]==47:
+app_fs_publish.lsrk	72	==	!=	refused	else if parent>=2 and path[parent-1]==46 and path[parent-2]==47:
+app_fs_publish.lsrk	72	==	!=	refused	else if parent>=2 and path[parent-1]==46 and path[parent-2]==47:
+app_fs_publish.lsrk	79	not	(removed)	refused	if not gr_utf8(leaf) or gr_eq(a: leaf,b: b".."): return 2
+app_fs_publish.lsrk	79	not gr_utf8(leaf) or gr_eq(a: leaf,b: b"..")	true	refused	if not gr_utf8(leaf) or gr_eq(a: leaf,b: b".."): return 2
+app_fs_publish.lsrk	85	event==1	true	refused	if event==1: return gr_put(edit dst:,p: 0,s: b"filesystem: write needs a regular file")
+app_fs_publish.lsrk	85	==	!=	refused	if event==1: return gr_put(edit dst:,p: 0,s: b"filesystem: write needs a regular file")
+app_fs_publish.lsrk	86	==	!=	refused	if event==3: return gr_put(edit dst:,p: 0,s: b"filesystem: source needs a regular file")
+app_fs_publish.lsrk	87	reason==1	false	refused	if reason==1: return gr_put(edit dst:,p: 0,s: b"filesystem: missing source parent")
+app_fs_unix.lsrk	21	efs_namespace(s)==1	true	refused	if efs_namespace(s)==1:
+app_fs_unix.lsrk	30	==	!=	refused	if kind==2: return 3
+app_fs_unix.lsrk	74	next==4 or next==5	true	refused	if next==4 or next==5: state[2]=0
+app_fs_unix.lsrk	90	not file	false	refused	if not file: n+=1
+app_fs_unix.lsrk	104	err!=0	false	refused	if err!=0: return 100+err
+app_fs_unix.lsrk	104	!=	==	refused	if err!=0: return 100+err
+app_fs_unix.lsrk	116	op==13	false	refused	if op==13: return 24
+app_fs_unix.lsrk	125	op==16	false	refused	if op==16: return 8
+app_fs_unix.lsrk	132	op==0	false	refused	if op==0: return 7
+app_fs_unix.lsrk	134	op==1	false	refused	if op==1: return 5
+app_fs_unix.lsrk	139	==	!=	refused	if event==14:
+app_fs_unix.lsrk	152	<	<=	refused	if first<194 or first>244 or s.len<2: return 257
+app_fs_unix.lsrk	154	next<128 or next>191	false	refused	if next<128 or next>191: return 257
+app_fs_unix.lsrk	155	(first==224 and next<160) or (first==237 and next>=160)	false	refused	if (first==224 and next<160) or (first==237 and next>=160): return 257
+app_fs_unix.lsrk	155	(first==224 and next<160) or (first==237 and next>=160)	true	refused	if (first==224 and next<160) or (first==237 and next>=160): return 257
+app_fs_unix.lsrk	155	or	and	refused	if (first==224 and next<160) or (first==237 and next>=160): return 257
+app_fs_unix.lsrk	156	==	!=	refused	if (first==240 and next<144) or (first==244 and next>143): return 257
+app_fs_unix.lsrk	156	(first==240 and next<144) or (first==244 and next>143)	true	refused	if (first==240 and next<144) or (first==244 and next>143): return 257
+app_fs_unix.lsrk	156	>	>=	refused	if (first==240 and next<144) or (first==244 and next>143): return 257
+app_fs_unix.lsrk	192	used>0	true	refused	if used>0:
+app_fs_unix.lsrk	209	<	<=	refused	while i<end/2:
+app_fs_unix.lsrk	212	not efs_less(x: order[i],y: order[j],starts:,data:)	false	refused	if not efs_less(x: order[i],y: order[j],starts:,data:): break
+app_fs_unix.lsrk	222	<	<=	invalid range syntax	for i in 0..<order.len:
+app_fs_unix.lsrk	262	doc and (kind==0 or kind==3)	true	refused	if doc and (kind==0 or kind==3): return 4
+app_fs_unix.lsrk	281	err==2	true	refused	if err==2: next=8
+app_fs_unix.lsrk	284	==	!=	refused	else if event==2:
+app_fs_unix.lsrk	295	frame[2]==frame[1]	true	refused	if frame[2]==frame[1]:
+app_fs_unix.lsrk	304	event!=4 and event!=5	true	refused	else if event!=4 and event!=5:
+app_fs_unix.lsrk	315	stack.len<7 or stack[1]!=event or stack[0]>=(stack.len-3)/4	false	refused	if stack.len<7 or stack[1]!=event or stack[0]>=(stack.len-3)/4: return 10
+app_fs_unix.lsrk	318	==	!=	refused	if event==11:
+app_fs_unix.lsrk	318	event==11	false	refused	if event==11:
+app_fs_unix.lsrk	351	!=	==	refused	if err!=0: return 3
+app_fs_unix.lsrk	352	==	!=	refused	if event==1: return 2
+app_fs_unix.lsrk	357	not	(removed)	refused	if not leaf and (op==1 or op==2 or op==3 or op==6 or op==8 or op==11 or op==12 or op==13 or op==14 or op==15 or op==17): return 9
+app_fs_unix.lsrk	357	or	and	refused	if not leaf and (op==1 or op==2 or op==3 or op==6 or op==8 or op==11 or op==12 or op==13 or op==14 or op==15 or op==17): return 9
+app_fs_unix.lsrk	359	and	or	refused	if op==14 and efs_mode(data)==gr_NONE: return 8
+app_fs_unix.lsrk	361	and	or	refused	if doc and op==3: return 1
+app_fs_unix.lsrk	374	op==5	true	refused	if op==5:
+app_fs_unix.lsrk	387	not gr_eq(a: first,b: b"data") and not gr_eq(a: first,b: b"tmp") and not gr_eq(a: first,b: b"cache")	false	refused	if not gr_eq(a: first,b: b"data") and not gr_eq(a: first,b: b"tmp") and not gr_eq(a: first,b: b"cache"):
+app_fs_unix.lsrk	387	not	(removed)	refused	if not gr_eq(a: first,b: b"data") and not gr_eq(a: first,b: b"tmp") and not gr_eq(a: first,b: b"cache"):
+documents.lsrk	7	or	and	refused	if target==1: return relative.len==0 or efs_parts(s: relative,strict: true)
+documents.lsrk	8	not efs_parts(s: relative,strict: true) or gr_find(s: relative,c: 47)!=relative.len	true	refused	if not efs_parts(s: relative,strict: true) or gr_find(s: relative,c: 47)!=relative.len: return false
+documents.lsrk	16	kind==3	true	refused	if kind==3: return 1
+documents.lsrk	32	kind==4	true	refused	if kind==4: n=gr_put(edit dst:,p: n,s: b"EISDIR")
+documents.lsrk	33	==	!=	refused	if kind==5: n=gr_put(edit dst:,p: n,s: b"ENOTDIR")
+documents.lsrk	52	not	(removed)	refused	if not gr_utf8(path) or not efs_lease(target:,relative:,name:): return 102
+documents.lsrk	56	op==4	true	refused	if op==4: return 20
+documents.lsrk	56	op==4	false	refused	if op==4: return 20
+documents.lsrk	57	op==7	true	refused	if op==7: return 21
+documents.lsrk	61	target==2	true	refused	if target==2:
+documents.lsrk	62	first>=parts.len or not gr_eq(a: parts.tail(first+1),b: name) or op==6	false	refused	if first>=parts.len or not gr_eq(a: parts.tail(first+1),b: name) or op==6: return 101
+documents.lsrk	65	target==1 and op==6	false	refused	if target==1 and op==6:
+documents.lsrk	66	relative.len==0 or first>=parts.len	true	refused	if relative.len==0 or first>=parts.len: return 101
+documents.lsrk	68	==	!=	refused	if gr_find(s: tail,c: 47)==tail.len: return 101
+documents.lsrk	69	op==10	true	refused	if op==10: return 22
+documents.lsrk	71	relative.len==0 and op>=1 and op<=3	false	refused	if relative.len==0 and op>=1 and op<=3: return 104
+documents.lsrk	71	>=	>	refused	if relative.len==0 and op>=1 and op<=3: return 104
+documents.lsrk	77	kind==1	false	refused	if kind==1: return 4
+documents.lsrk	80	==	!=	refused	if kind==4: return 3
+documents.lsrk	89	kind==4	false	refused	if kind==4: return gr_put(edit dst:,p: 0,s: b"document IsDirectory")
+documents.lsrk	89	kind==4	true	refused	if kind==4: return gr_put(edit dst:,p: 0,s: b"document IsDirectory")
+documents.lsrk	93	kind==8	true	refused	if kind==8: return gr_put(edit dst:,p: 0,s: b"document ResultLimit")
+documents.lsrk	93	kind==8	false	refused	if kind==8: return gr_put(edit dst:,p: 0,s: b"document ResultLimit")
+documents.lsrk	105	n>=dst.len	false	refused	if n>=dst.len: return gr_NONE
+documents.lsrk	113	false	true	refused	if layout.len!=4 or not efs_lease(target:,relative:,name:): return false
+documents.lsrk	113	not	(removed)	refused	if layout.len!=4 or not efs_lease(target:,relative:,name:): return false
+documents.lsrk	114	name.len>storage.len or relative.len>storage.len-name.len	true	refused	if name.len>storage.len or relative.len>storage.len-name.len: return false
+documents.lsrk	131	>	>=	refused	if layout.len!=4 or layout[1]>layout[2] or layout[2]>storage.len: return 102
+documents.lsrk	132	!=	==	refused	if (layout[0]==0)!=(layout[3]==0): return 102
+documents.lsrk	147	>=	>	refused	if event>=5: return 109
+documents.lsrk	147	event>=5	true	refused	if event>=5: return 109
+documents.lsrk	152	copy or gr_starts(s: detail,p: b"document ") or gr_eq(a: detail,b: efs_RESULT_LIMIT)	true	refused	if copy or gr_starts(s: detail,p: b"document ") or gr_eq(a: detail,b: efs_RESULT_LIMIT): return gr_NONE
+documents.lsrk	155	status==4	true	refused	if status==4: return 1
+documents.lsrk	176	length>=capacity	true	refused	if length>=capacity: return (as_u64(length)+1)<<32
+documents.lsrk	194	n==gr_NONE	false	SURVIVED	if n==gr_NONE: return gr_NONE
+documents.lsrk	201	not gr_utf8(base)	true	refused	if not gr_utf8(base): return gr_NONE
+documents.lsrk	202	gr_starts(s: base,p: b"\\\\?\\UNC\\")	true	refused	if gr_starts(s: base,p: b"\\\\?\\UNC\\"):
+documents.lsrk	205	gr_starts(s: base,p: b"\\\\?\\")	true	refused	if gr_starts(s: base,p: b"\\\\?\\"): return gr_put(edit dst:,p: 0,s: base.tail(4))
+documents.lsrk	210	dev!=held_dev or ino!=held_ino	false	refused	if dev!=held_dev or ino!=held_ino: return 0
+documents.lsrk	216	==	!=	refused	if n==dst.len: return gr_NONE
+fs.lsrk	6	==	!=	refused	if op==0 or op==4 or op==7 or (op>=10 and op<=13) or op==16: return 1
+fs.lsrk	51	efs_second(op)	true	refused	if efs_second(op):
+fs.lsrk	68	>	>=	refused	if op>18 or limit<16 or limit>efs_RESULT_BYTES: return 8
+fs.lsrk	72	a==255 or b==255	true	refused	if a==255 or b==255: return 8
+fs.lsrk	75	route==1	false	refused	if route==1:
+fs.lsrk	81	or	and	refused	if a!=5 or has or not (op==1 or op==3 or op==5 or op==10): return 4
+fs.lsrk	94	false	true	refused	if efs_app_root(s: to,win: false)==0: return 6
+fs.lsrk	94	==	!=	refused	if efs_app_root(s: to,win: false)==0: return 6
+fs.lsrk	103	false	true	refused	if efs_app_root(s: to,win: false)==0: return 6
+fs.lsrk	106	op==17 and (context&16)==0	false	refused	if op==17 and (context&16)==0: return 7
+fs.lsrk	109	route==4	false	refused	if route==4:
+fs.lsrk	119	and	or	refused	if b==4 or (a==4 and ((has and op==8) or (not has and required==2))): return 4
+fs.lsrk	119	==	!=	refused	if b==4 or (a==4 and ((has and op==8) or (not has and required==2))): return 4
+fs.lsrk	141	>	>=	SURVIVED	if tag==family and n>best and gr_covers(a: rows.tail(p).take(n),b: path): best=n
+fs.lsrk	147	target	false	refused	if target: return 2
+fs.lsrk	158	true	false	refused	if ids[2*i]==dev and ids[2*i+1]==ino: return true
+fs.lsrk	158	and	or	refused	if ids[2*i]==dev and ids[2*i+1]==ino: return true
+fs.lsrk	201	gr_eq(a: part,b: b"..")	true	refused	if gr_eq(a: part,b: b".."):
+fs.lsrk	203	!=	==	refused	while n>0 and dst[n-1]!=47: n-=1
+fs.lsrk	206	>	>=	refused	if n>0:
+fs.lsrk	216	next==0	true	refused	if next==0: return 0
+fs.lsrk	232	(op==17 or op==18) and not locks	false	refused	if (op==17 or op==18) and not locks: return 107
+fs.lsrk	262	a==1 or b==1	true	refused	if a==1 or b==1: return 3
+fs.lsrk	264	or	and	refused	if a>=3 or b>=3: return 5
+fs.lsrk	264	>=	>	refused	if a>=3 or b>=3: return 5
+fs.lsrk	271	>=	>	refused	if stack.len==0 or stack[0]>=as_u64(stack.len): return efs_MAX
+fs.lsrk	292	tag==1	true	refused	if tag==1:
+fs.lsrk	311	==	!=	refused	let last=efs_reach_next(rest)==0
+fs.lsrk	326	==	!=	refused	if code==12: return gr_put(edit dst:,p: 0,s: b"storage result limit must be between 16 bytes and 16 MiB")
+fs.lsrk	327	==	!=	refused	if code==9:
+fs.lsrk	340	==	!=	refused	if action==6:
+fs.lsrk	388	status==4	false	refused	if status==4: return efs_path_error(code: 4,path:,edit dst:)
+fs.lsrk	392	op==10 and not has and (context&64)!=0	true	refused	if op==10 and not has and (context&64)!=0: return efs_doc_platform(op:,native: false,path:,edit dst:)
+fs.lsrk	392	and	or	refused	if op==10 and not has and (context&64)!=0: return efs_doc_platform(op:,native: false,path:,edit dst:)
+fs.lsrk	392	op==10 and not has and (context&64)!=0	false	refused	if op==10 and not has and (context&64)!=0: return efs_doc_platform(op:,native: false,path:,edit dst:)
+fs.lsrk	396	status==6	false	refused	if status==6:
+fs.lsrk	397	efs_app_root(s: path,win: false)==0	false	refused	if efs_app_root(s: path,win: false)==0: return efs_app_error(path:,edit dst:)
+fs.lsrk	399	(context&1)==0	false	refused	if (context&1)==0: return efs_path_error(code: 7,path:,edit dst:)
+fs.lsrk	407	<	<=	refused	if a<3 or (has and b<3):
+fs.lsrk	415	or	and	refused	if (first and a==3) or (not first and b==3): return gr_put(edit dst:,p: 0,s: b"unsupported: no home: directory here")
+fs_more.lsrk	7	gr_ci(a: s,b: b"sha256") or gr_ci(a: s,b: b"sha-256")	false	refused	if gr_ci(a: s,b: b"sha256") or gr_ci(a: s,b: b"sha-256"): return 32
+fs_more.lsrk	9	gr_ci(a: s,b: b"sha512") or gr_ci(a: s,b: b"sha-512")	true	refused	if gr_ci(a: s,b: b"sha512") or gr_ci(a: s,b: b"sha-512"): return 64
+fs_more.lsrk	54	!=	==	refused	if small.len!=26 or wide.len!=25 or (size!=32 and size!=48 and size!=64): return false
+fs_more.lsrk	59	(flags&1)!=0	true	refused	if (flags&1)!=0:
+fs_more.lsrk	62	not	(removed)	refused	if not finish: return true
+fs_more.lsrk	67	false	true	refused	if as_u64(s.len)>(efs_MAX-wide[8]): return false
+fs_more.lsrk	67	as_u64(s.len)>(efs_MAX-wide[8])	false	refused	if as_u64(s.len)>(efs_MAX-wide[8]): return false
+fs_more.lsrk	77	not	(removed)	refused	if not finish: return true
+fs_more.lsrk	99	trim	false	refused	if trim:
+fs_more.lsrk	108	not	(removed)	refused	if not efs_number(s:,trim: true,edit dst: dst.as_mut_slice()) or dst[0]>4294967295: return gr_NONE
+fs_more.lsrk	108	or	and	refused	if not efs_number(s:,trim: true,edit dst: dst.as_mut_slice()) or dst[0]>4294967295: return gr_NONE
+fs_more.lsrk	114	not efs_number(s:,trim: true,edit dst: dst.as_mut_slice())	true	refused	if not efs_number(s:,trim: true,edit dst: dst.as_mut_slice()): return 0
+fs_more.lsrk	124	<	<=	refused	if elapsed<timeout: return 20
+fs_more.lsrk	136	slots.len<2 or command>2	true	refused	if slots.len<2 or command>2: return 0
+fs_more.lsrk	137	==	!=	refused	if command==0 and slots[0]==efs_MAX: return 1
+fs_more.lsrk	139	command==1 and not efs_number(s: handle,trim: false,edit dst: dst.as_mut_slice())	false	refused	if command==1 and not efs_number(s: handle,trim: false,edit dst: dst.as_mut_slice()): return 1
+fs_more.lsrk	142	or	and	refused	if slots[3]>as_u64(cap) or slots[1]>slots[3]: return 0
+fs_more.lsrk	156	at==0	false	refused	if at==0:
+fs_more.lsrk	161	>	>=	refused	if at<6 or at>slots.len-3 or slots[at]!=0: return 0
+fs_more.lsrk	171	==	!=	refused	if command==2:
+fs_more.lsrk	172	>	>=	refused	if slots[5]>slots[3]: return 0
+fs_more.lsrk	181	at<6 or at>slots.len-3	true	refused	if at<6 or at>slots.len-3: return 0
+fs_more.lsrk	182	slots[at]==dst[0]	true	refused	if slots[at]==dst[0]:
+fs_more.lsrk	200	==	!=	refused	if span==0 or span==efs_MAX: return efs_MAX
+fs_more.lsrk	204	arg.len<2 or not gr_digit(arg[1])	true	refused	if arg.len<2 or not gr_digit(arg[1]): return efs_MAX
+fs_more.lsrk	205	>	>=	refused	if not efs_number(s: arg.tail(1),trim: false,edit dst: dst.as_mut_slice()) or dst[0]>2147483648: return efs_MAX
+fs_more.lsrk	220	reason==0	true	refused	if reason==0:
+fs_more.lsrk	228	not gr_utf8(alg)	true	refused	if not gr_utf8(alg): return gr_NONE
+fs_more.lsrk	228	not gr_utf8(alg)	false	refused	if not gr_utf8(alg): return gr_NONE
+fs_more.lsrk	246	code==0	true	refused	if code==0: return 0
+fs_more.lsrk	247	code==4 or code==13	true	refused	if code==4 or code==13: return 2
+fs_more.lsrk	249	event==2	false	refused	if event==2: return efs_wait(completion: 1,elapsed:,timeout:)
+fs_more.lsrk	262	slots.len<2	false	refused	if slots.len<2: return gr_NONE
+fs_more.lsrk	263	slots.len<9	true	refused	if slots.len<9:
+fs_more.lsrk	263	<	<=	refused	if slots.len<9:
+fs_more.lsrk	264	slots[1]==0	false	refused	if slots[1]==0: return 0
+fs_more.lsrk	266	slots[1]>as_u64((slots.len-6)/3)	true	refused	if slots[1]>as_u64((slots.len-6)/3): return gr_NONE
+fs_more.lsrk	274	==	!=	refused	if event==0:
+fs_more.lsrk	281	or	and	refused	if next==3 or bytes.len>state[2]:
+fs_more.lsrk	281	>	>=	refused	if next==3 or bytes.len>state[2]:
+fs_roots.lsrk	3	not gr_utf8(s)	false	refused	if not gr_utf8(s): return 0
+fs_roots.lsrk	5	or	and	refused	if end==s.len or s.len-end<2 or s[end+1]!=47: return 0
+fs_roots.lsrk	5	end==s.len or s.len-end<2 or s[end+1]!=47	true	refused	if end==s.len or s.len-end<2 or s[end+1]!=47: return 0
+fs_roots.lsrk	11	not	(removed)	refused	if not gr_utf8(s): return 255
+fs_roots.lsrk	11	not gr_utf8(s)	true	refused	if not gr_utf8(s): return 255
+fs_roots.lsrk	11	not gr_utf8(s)	false	refused	if not gr_utf8(s): return 255
+fs_roots.lsrk	13	gr_starts(s:,p: b"doc:/")	false	refused	if gr_starts(s:,p: b"doc:/"): return 2
+fs_roots.lsrk	16	efs_known(s)!=0	true	refused	if efs_known(s)!=0: return 5
+fs_roots.lsrk	21	==	!=	refused	if strict and (s.len==0 or s[s.len-1]==47): return false
+fs_roots.lsrk	26	false	true	refused	if s[p]==0 or (strict and s[p]==92): return false
+fs_roots.lsrk	29	(strict and p==start) or gr_eq(a: part,b: b".") or gr_eq(a: part,b: b"..")	false	refused	if (strict and p==start) or gr_eq(a: part,b: b".") or gr_eq(a: part,b: b".."): return false
+fs_roots.lsrk	36	ns==4 and (context&4)==0	true	refused	if ns==4 and (context&4)==0: return 7
+fs_roots.lsrk	37	!=	==	refused	if ns!=3 and ns!=4: return 7
+fs_roots.lsrk	37	!=	==	refused	if ns!=3 and ns!=4: return 7
+fs_roots.lsrk	38	not efs_parts(s: s.tail(gr_root(s)),strict: false)	true	refused	if not efs_parts(s: s.tail(gr_root(s)),strict: false): return 6
+fs_roots.lsrk	46	s.len>0 and s[0]==47	true	refused	if s.len>0 and s[0]==47: return 1
+fs_roots.lsrk	47	and	or	refused	if s.len>0 and s[0]==46 and (s.len==1 or s[1]==47): return 2
+fs_roots.lsrk	47	s.len>0 and s[0]==46 and (s.len==1 or s[1]==47)	false	refused	if s.len>0 and s[0]==46 and (s.len==1 or s[1]==47): return 2
+fs_roots.lsrk	52	true	false	refused	if prefix.len==0: return true
+fs_roots.lsrk	53	efs_anchor(prefix)!=efs_anchor(path)	true	refused	if efs_anchor(prefix)!=efs_anchor(path): return false
+fs_roots.lsrk	98	!=	==	refused	if id!=0 and (refused&(1<<id))!=0: return 4
+fs_roots.lsrk	99	held	false	refused	if held: return 0
+fs_roots.lsrk	104	gr_eq(a: s,b: b"desktop")	false	refused	if gr_eq(a: s,b: b"desktop"): return 1
+fs_roots.lsrk	115	==	!=	refused	if not has_errno or code.len==0: return false
+fs_roots.lsrk	122	home and efs_namespace(s)==3	true	refused	if home and efs_namespace(s)==3: return 6
+fs_roots.lsrk	130	==	!=	refused	if node==0: return 0
+fs_roots.lsrk	158	left<=right+1	true	refused	else if left<=right+1:
+fs_roots.lsrk	169	not	(removed)	refused	if rows.len<2 or not gr_utf8(role): return gr_NONE
+fs_roots.lsrk	172	>	>=	refused	if used>text.len: return gr_NONE
+fs_roots.lsrk	174	n!=0	true	refused	if n!=0: return gr_NONE
+fs_roots.lsrk	184	>=	>	refused	if depth>=48 or at<3 or (at-3)%7!=0 or (at-3)/7>=n: return gr_NONE
+fs_roots.lsrk	220	>	>=	SURVIVED	if rows.len<3 or at<3 or at>rows.len or rows.len-at<7 or (at-3)%7!=0: return false
+fs_roots.lsrk	221	(at-3)/7>=rows[0]	true	refused	if (at-3)/7>=rows[0]: return false
+fs_roots.lsrk	227	rows.len<3 or at<3 or at>rows.len or rows.len-at<7 or (at-3)%7!=0	false	refused	if rows.len<3 or at<3 or at>rows.len or rows.len-at<7 or (at-3)%7!=0: return false
+fs_roots.lsrk	238	>	>=	refused	if rows[at]>rows[at+1] or rows[at+1]>text.len: return 4
+fs_roots.lsrk	239	and	or	refused	if rows[at+3]!=0 and gr_eq(a: role,b: text.take(rows[at+1]).tail(rows[at])): return 4
+fs_roots.lsrk	246	has and dev==entry_dev and ino==entry_ino	true	refused	if has and dev==entry_dev and ino==entry_ino: return true
+fs_roots.lsrk	256	refusal!=1	true	refused	if refusal!=1: return 4
+fs_roots.lsrk	264	==	!=	refused	if op==9: return 2
+fs_roots.lsrk	264	op==9	true	refused	if op==9: return 2
+lib.lsrk	7	kind==3	true	refused	if kind==3: return 4
+lib.lsrk	10	kind==6	true	refused	if kind==6: return 8
+lib.lsrk	27	>	>=	refused	if size>rows.len-p: return 0
+lib.lsrk	27	size>rows.len-p	true	refused	if size>rows.len-p: return 0
+lib.lsrk	29	and	or	refused	if not gr_utf8(prefix) or (family!=1 and family!=2 and family!=4): return 0
+lib.lsrk	29	!=	==	refused	if not gr_utf8(prefix) or (family!=1 and family!=2 and family!=4): return 0
+lib.lsrk	29	not gr_utf8(prefix) or (family!=1 and family!=2 and family!=4)	false	refused	if not gr_utf8(prefix) or (family!=1 and family!=2 and family!=4): return 0
+lib.lsrk	29	not	(removed)	refused	if not gr_utf8(prefix) or (family!=1 and family!=2 and family!=4): return 0
+lib.lsrk	30	gr_covers(a: prefix,b: tmp.take(n))	false	refused	if gr_covers(a: prefix,b: tmp.take(n)): mask=mask|family
+lib.lsrk	37	not gr_utf8(s)	false	refused	if not gr_utf8(s): return 0
+lib.lsrk	54	not	(removed)	refused	if not denied:
+lib.lsrk	54	not denied	true	refused	if not denied:
+lib.lsrk	55	not gr_utf8(detail)	true	refused	if not gr_utf8(detail): return gr_NONE
+lib.lsrk	55	not gr_utf8(detail)	false	refused	if not gr_utf8(detail): return gr_NONE
+lib.lsrk	57	not display	false	refused	if not display: return gr_NONE
+lib.lsrk	57	not	(removed)	refused	if not display: return gr_NONE
+lib.lsrk	57	not display	true	refused	if not display: return gr_NONE
+lib.lsrk	60	not	(removed)	refused	if not gr_utf8(detail): return gr_NONE
+lib.lsrk	66	not	(removed)	refused	if not gr_utf8(context) or not gr_utf8(detail): return gr_NONE
+lib.lsrk	76	family==0 or family>9 or rows.len%8!=0	false	refused	if family==0 or family>9 or rows.len%8!=0: return false
+lib.lsrk	76	or	and	refused	if family==0 or family>9 or rows.len%8!=0: return false
+lib.lsrk	76	==	!=	refused	if family==0 or family>9 or rows.len%8!=0: return false
+lib.lsrk	81	row.a>row.b or row.b>row.c or row.c>text.len	true	refused	if row.a>row.b or row.b>row.c or row.c>text.len: return false
+lib.lsrk	82	family==9	true	refused	if family==9:
+lib.lsrk	82	==	!=	refused	if family==9:
+lib.lsrk	85	not	(removed)	refused	if row.f!=9 or not gr_eq(a: name,b: text.take(row.b).tail(row.a)): continue
+lib.lsrk	85	row.f!=9 or not gr_eq(a: name,b: text.take(row.b).tail(row.a))	true	refused	if row.f!=9 or not gr_eq(a: name,b: text.take(row.b).tail(row.a)): continue
+lib.lsrk	86	row.mask==128 or gr_eq(a: op,b: text.take(row.c).tail(row.b))	true	refused	if row.mask==128 or gr_eq(a: op,b: text.take(row.c).tail(row.b)): return true
+lib.lsrk	88	gr_path_family(family)	false	refused	if gr_path_family(family):
+lib.lsrk	88	gr_path_family(family)	true	refused	if gr_path_family(family):
+lib.lsrk	90	n==gr_NONE	true	refused	if n==gr_NONE: return false
+lib.lsrk	90	n==gr_NONE	false	refused	if n==gr_NONE: return false
+lib.lsrk	90	false	true	refused	if n==gr_NONE: return false
+lib.lsrk	108	or	and	refused	if family!=0 or status==1 or status==10 or status==11:
+lib.lsrk	108	family!=0 or status==1 or status==10 or status==11	true	refused	if family!=0 or status==1 or status==10 or status==11:
+lib.lsrk	110	id==0	true	refused	if id==0:
+lib.lsrk	113	==	!=	refused	if status==11: id=6
+lib.lsrk	115	==	!=	refused	if status==12:
+lib.lsrk	134	denied	false	refused	if denied: return gr_NONE
+lib.lsrk	146	not complete	false	refused	if not complete: return length
+windows_path.lsrk	5	or	and	refused	if s.len==0 or not gr_utf8(s): return 1
+windows_path.lsrk	5	s.len==0 or not gr_utf8(s)	true	refused	if s.len==0 or not gr_utf8(s): return 1
+windows_path.lsrk	7	last==46 or last==32 or gr_device(s.take(gr_find(s:,c: 46)))	true	refused	if last==46 or last==32 or gr_device(s.take(gr_find(s:,c: 46))): return 1
+windows_path.lsrk	7	or	and	refused	if last==46 or last==32 or gr_device(s.take(gr_find(s:,c: 46))): return 1
+windows_path.lsrk	9	<	<=	invalid range syntax	for i in 0..<s.len:
+windows_path.lsrk	11	==	!=	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	==	!=	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	==	!=	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	or	and	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	or	and	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	<	<=	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124	false	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	or	and	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	==	!=	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	or	and	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	11	or	and	refused	if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+windows_path.lsrk	12	c<128 or c>=192	true	refused	if c<128 or c>=192: units+=1
+windows_path.lsrk	12	<	<=	refused	if c<128 or c>=192: units+=1
+windows_path.lsrk	12	c<128 or c>=192	false	refused	if c<128 or c>=192: units+=1
+windows_path.lsrk	14	units>255	false	refused	if units>255: return 2
+windows_path.lsrk	21	!=	==	refused	if (attributes&1024)!=0 and (tag&536870912)!=0: return 0
+windows_path.lsrk	22	(attributes&1040)!=0	true	refused	if (attributes&1040)!=0: return 2
+windows_path.lsrk	28	(answer>>32)!=1	true	refused	if (answer>>32)!=1: return answer
+windows_path.lsrk	34	pos<s.len and not gr_sep(c: s[pos],win: true)	false	refused	while pos<s.len and not gr_sep(c: s[pos],win: true): pos+=1
+windows_path.lsrk	34	not	(removed)	refused	while pos<s.len and not gr_sep(c: s[pos],win: true): pos+=1
+windows_path.lsrk	36	pos<s.len	false	refused	if pos<s.len: pos+=1
+windows_path.lsrk	38	or	and	refused	if normalize and (gr_eq(a: part,b: b".") or gr_eq(a: part,b: b"..")): continue
+windows_path.lsrk	38	and	or	refused	if normalize and (gr_eq(a: part,b: b".") or gr_eq(a: part,b: b"..")): continue
+windows_path.lsrk	39	gr_control(part)	false	refused	if gr_control(part): return as_u64(6)<<32
+windows_path.lsrk	40	!=	==	refused	if efs_validate_name(part)!=0: return answer
+windows_path.lsrk	51	>	>=	refused	if gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3): return gr_NONE
+windows_path.lsrk	51	or	and	refused	if gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3): return gr_NONE
+windows_path.lsrk	51	or	and	refused	if gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3): return gr_NONE
+windows_path.lsrk	51	!=	==	refused	if gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3): return gr_NONE
+windows_path.lsrk	51	gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3)	false	refused	if gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3): return gr_NONE
+windows_path.lsrk	51	and	or	refused	if gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3): return gr_NONE
+windows_path.lsrk	54	s.len==3	false	refused	if s.len==3: return 5
+windows_path.lsrk	54	s.len==3	true	refused	if s.len==3: return 5
+windows_path.lsrk	55	<	<=	invalid range syntax	for i in 2..<s.len:
+windows_path.lsrk	57	c==47	false	refused	if c==47: c=0

@@ -1,0 +1,256 @@
+fn ha_model_field(edit b: Slice[u8], edit w: HaWriter,id: u32) -> bool:
+	let p=ha_begin(edit b:, edit w:)
+	let _=ha_model(edit b:, edit w:, id:)
+	return ha_end(edit b:, w:, p:)
+
+fn ha_source(edit b: Slice[u8],edit w: HaWriter,id: u32) -> bool:
+	if id==4:
+		let _=ha_str(edit b:, edit w:, s: b"openai")
+	else if id==3:
+		let _=ha_str(edit b:, edit w:, s: b"anthropic")
+	else:
+		let _=ha_str(edit b:, edit w:, s: b"mock")
+	return true
+
+fn ha_plain(edit b: Slice[u8],edit w: HaWriter,kind,s: Slice[u8]) -> bool:
+	let _=ha_tag(edit b:, edit w:, v: 3)
+	let _=ha_str(edit b:, edit w:, s: b"b0")
+	let _=ha_str(edit b:, edit w:, s: kind)
+	let _=ha_str(edit b:, edit w:, s: b"")
+	let _=ha_str(edit b:, edit w:, s:)
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	return true
+
+fn ha_entry(edit b: Slice[u8],edit w: HaWriter,m: Slice[u32], p: u32,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let id=m[p]
+	let kind=m[p+1]
+	let model=m[p+2]
+	let status=m[p+3]
+	let _=ha_tag(edit b:, edit w:, v: 3)
+	let key=ha_begin(edit b:, edit w:)
+	let _=ha_dec(edit b:, edit w:, n: id)
+	let _=ha_end(edit b:, w:, p: key)
+	let _=ha_kind(edit b:,edit w:,kind:)
+	let _=ha_boolean(edit b:, edit w:, flag: id==m[6])
+	let title=ha_begin(edit b:, edit w:)
+	if kind==3:
+		let _=ha_raw(edit b:, edit w:, s: b"Bash(")
+		let _=ha_raw(edit b:, edit w:, s:)
+		let _=ha_tag(edit b:, edit w:, v: 41)
+	if kind==10:
+		let _=ha_raw(edit b:, edit w:, s: b"image: ")
+		let _=ha_raw(edit b:, edit w:, s:)
+	let _=ha_end(edit b:, w:, p: title)
+	if kind!=3:
+		let _=ha_str(edit b:, edit w:, s: b"")
+	else if status==0:
+		let _=ha_str(edit b:, edit w:, s: b"waiting")
+	else if status==1:
+		let _=ha_str(edit b:, edit w:, s: b"ok")
+	else:
+		let _=ha_str(edit b:, edit w:, s: b"denied")
+	let _=ha_model_field(edit b:, edit w:, id: model)
+	let _=ha_str(edit b:, edit w:, s: b"")
+	if kind==10:
+		let _=ha_str(edit b:, edit w:, s:)
+	else:
+		let _=ha_str(edit b:, edit w:, s: b"")
+	if kind==4 or kind==6:
+		// Deferred Markdown expansion via the vendored K segmenter.
+		let _=ha_tag(edit b:, edit w:, v: 11)
+		let _=ha_str(edit b:, edit w:, s:)
+	else:
+		let _=ha_tag(edit b:, edit w:, v: 4)
+		if kind==7:
+			let _=ha_plain(edit b:, edit w:, kind: b"text", s: b"**diff** `src/main.rs`")
+			let _=ha_tag(edit b:, edit w:, v: 3)
+			let _=ha_str(edit b:, edit w:, s: b"b1")
+			let _=ha_str(edit b:, edit w:, s: b"diff_del")
+			let _=ha_str(edit b:, edit w:, s: b"")
+			let _=ha_str(edit b:, edit w:, s: b"-    let mode = Mode::Fullscreen;")
+			let _=ha_tag(edit b:, edit w:, v: 0)
+			let _=ha_tag(edit b:, edit w:, v: 3)
+			let _=ha_str(edit b:, edit w:, s: b"b2")
+			let _=ha_str(edit b:, edit w:, s: b"diff_add")
+			let _=ha_str(edit b:, edit w:, s: b"")
+			let _=ha_str(edit b:, edit w:, s: b"+    let mode = Mode::Inline;")
+			let _=ha_tag(edit b:, edit w:, v: 0)
+		else if kind==3:
+			if status==0:
+				let _=ha_plain(edit b:, edit w:, kind: b"text", s: b"waiting for approval")
+			else if status==2:
+				let _=ha_plain(edit b:, edit w:, kind: b"text", s: b"denied by user")
+			else:
+				let _=ha_tag(edit b:, edit w:, v: 3)
+				let _=ha_str(edit b:, edit w:, s: b"b0")
+				let _=ha_str(edit b:, edit w:, s: b"text")
+				let _=ha_str(edit b:, edit w:, s: b"")
+				let body=ha_begin(edit b:, edit w:)
+				let _=ha_raw(edit b:, edit w:, s: b"ran `")
+				let _=ha_raw(edit b:, edit w:, s:)
+				let _=ha_raw(edit b:, edit w:, s: b"` (exit 0)")
+				let _=ha_end(edit b:, w:, p: body)
+				let _=ha_tag(edit b:, edit w:, v: 0)
+		else if kind==8:
+			let _=ha_plain(edit b:, edit w:, kind: b"code", s:)
+		else if kind!=10:
+			let _=ha_plain(edit b:, edit w:, kind: b"text", s:)
+		let _=ha_tag(edit b:, edit w:, v: 0)
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	return not w.failed
+
+@export_abi
+pub fn ha_view(m: Slice[u32],log,queue,toast,cwd,mode: Slice[u8],edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=HaWriter(pos: 0,failed: false)
+	let _=ha_tag(edit b:, edit w:, v: 3)
+	let _=ha_model_field(edit b:, edit w:, id: m[5])
+	let _=ha_source(edit b:, edit w:, id: m[5])
+	let _=ha_str(edit b:, edit w:, s: cwd)
+	let _=ha_boolean(edit b:, edit w:, flag: m[6]!=0)
+	if m[6]!=0:
+		let _=ha_str(edit b:, edit w:, s: b"Waiting for approval")
+	else:
+		let _=ha_str(edit b:, edit w:, s: b"idle")
+	let _=ha_num(edit b:, edit w:, n: i64_to_f64(as_i64(m[10])))
+	let _=ha_num(edit b:, edit w:, n: i64_to_f64(as_i64(m[11])))
+	let _=ha_tag(edit b:, edit w:, v: 4)
+	let full=ha_eq(s: mode, t: b"fullscreen")
+	var pending: u32=0
+	let n=m[1]
+	for i in 0..<n:
+		let p=24+6*i
+		if m[p]==m[6]: pending=p
+		if full or i<HA_INLINE:
+			if not ha_entry(edit b:, edit w:, m:, p:, s: log.tail(m[p+4]).take(m[p+5])): return 0
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	let _=ha_tag(edit b:, edit w:, v: 3)
+	if pending==0:
+		let _=ha_str(edit b:, edit w:, s: b"")
+		let _=ha_str(edit b:, edit w:, s: b"")
+		let _=ha_str(edit b:, edit w:, s: b"")
+		let _=ha_str(edit b:, edit w:, s: b"")
+	else:
+		let id=ha_begin(edit b:, edit w:)
+		let _=ha_raw(edit b:, edit w:, s: b"appr-")
+		let _=ha_dec(edit b:, edit w:, n: m[7])
+		let _=ha_end(edit b:, w:, p: id)
+		let _=ha_str(edit b:, edit w:, s: b"Bash")
+		let _=ha_str(edit b:, edit w:, s: b"Allow Bash to run?")
+		let detail=ha_begin(edit b:, edit w:)
+		let _=ha_raw(edit b:, edit w:, s: b"$ ")
+		let _=ha_raw(edit b:, edit w:, s: log.tail(m[pending+4]).take(m[pending+5]))
+		let _=ha_end(edit b:, w:, p: detail)
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	let _=ha_str(edit b:, edit w:, s: toast.take(m[15]))
+	let _=ha_tag(edit b:, edit w:, v: 4)
+	for model in 1..<5:
+		let _=ha_tag(edit b:, edit w:, v: 3)
+		let _=ha_model_field(edit b:, edit w:, id: model)
+		let label=ha_begin(edit b:, edit w:)
+		let _=ha_label(edit b:, edit w:, id: model)
+		let _=ha_end(edit b:, w:, p: label)
+		let _=ha_source(edit b:, edit w:, id: model)
+		let _=ha_boolean(edit b:, edit w:, flag: ha_available(mask: m[13], id: model))
+		let _=ha_tag(edit b:, edit w:, v: 0)
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	let _=ha_num(edit b:, edit w:, n: i64_to_f64(as_i64(m[3])))
+	let _=ha_tag(edit b:, edit w:, v: 4)
+	let _=ha_raw(edit b:, edit w:, s: queue.take(m[18]))
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	let _=ha_num(edit b:, edit w:, n: i64_to_f64(as_i64(m[4])))
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+// Sessions shared by clones. Operations are 1 poll, 2 background,
+// 3 counts, 4 model, 5 model history, 6 session. The driver owns the
+// mutex handle and re-enters with the outcome of each host request.
+// 1 acquire, 2..7 execute, 8 release, 9 done, 10 cancel, 11 poisoned,
+// 12 release without publishing.
+@export_abi
+pub fn ha_access(op,step: u32,ok,cancel: bool) -> u32:
+	if step>=9 and step<=11: return step
+	if step==12: return 10
+	if step==8: return 9
+	if op<1 or op>6: return 10
+	if step==0:
+		if cancel: return 10
+		return 1
+	if step==1:
+		if not ok: return 11
+		if cancel: return 12
+		return op+1
+	if cancel or not ok: return 12
+	return 8
+
+@export_abi
+pub fn ha_select(src: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if ha_eq(s: src,t: b"session"): return 0
+	var w=HaWriter(pos: 0,failed: false)
+	let _=ha_raw(edit b:,edit w:,s: b"unknown harness source `")
+	let _=ha_raw(edit b:,edit w:,s: src)
+	let _=ha_tag(edit b:,edit w:,v: 96)
+	if w.failed: return 0xffffffff
+	return w.pos
+
+@export_abi
+pub fn ha_redact_prompt(kind: Slice[u8],notice: bool) -> bool:
+	facets no_gc, fuel
+	return not notice and ha_eq(s: kind,t: b"submit")
+
+@export_abi
+pub fn ha_image_path(pid,serial: u32,edit b: Slice[u8]) -> u32:
+	var w=HaWriter(pos: 0,failed: false)
+	let _=ha_raw(edit b:,edit w:,s: b"exact3-harness-")
+	let _=ha_dec(edit b:,edit w:,n: pid)
+	let _=ha_tag(edit b:,edit w:,v: 45)
+	let _=ha_dec(edit b:,edit w:,n: serial)
+	let _=ha_raw(edit b:,edit w:,s: b".png")
+	if w.failed: return 0
+	return w.pos
+
+@export_abi
+pub fn ha_mask(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var mask: u32=0
+	var b: FixedArray[u8,32]=fixed_new()
+	for i in 0..<3:
+		let n=ha_name(id: i+1,edit b: b.as_mut_slice())
+		if ha_has(data:,name: b.as_slice().take(n)): mask=mask|(1<<i)
+	return mask
+
+@export_abi
+pub fn ha_models(m: Slice[u32],edit b: Slice[u8]) -> u32:
+	var w=HaWriter(pos: 0,failed: false)
+	let _=ha_tag(edit b:,edit w:,v: 4)
+	let n=m[1]
+	for i in 0..<n:
+		let p=24+6*i
+		if m[p+2]==0: continue
+		let _=ha_tag(edit b:,edit w:,v: 3)
+		let _=ha_kind(edit b:,edit w:,kind: m[p+1])
+		let _=ha_model_field(edit b:,edit w:,id: m[p+2])
+		let _=ha_tag(edit b:,edit w:,v: 0)
+	let _=ha_tag(edit b:,edit w:,v: 0)
+	if w.failed: return 0
+	return w.pos
+
+fn ha_kind(edit b: Slice[u8],edit w: HaWriter,kind: u32) -> bool:
+	if kind==1:
+		let _=ha_str(edit b:, edit w:, s: b"banner")
+	else if kind==2:
+		let _=ha_str(edit b:, edit w:, s: b"user")
+	else if kind==3:
+		let _=ha_str(edit b:, edit w:, s: b"tool")
+	else if kind==4:
+		let _=ha_str(edit b:, edit w:, s: b"assistant")
+	else if kind==9:
+		let _=ha_str(edit b:, edit w:, s: b"error")
+	else if kind==10:
+		let _=ha_str(edit b:, edit w:, s: b"image")
+	else:
+		let _=ha_str(edit b:, edit w:, s: b"notice")
+	return not w.failed

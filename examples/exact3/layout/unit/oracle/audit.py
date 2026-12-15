@@ -5,9 +5,8 @@ import os
 import re
 import difflib
 
-root=Path(os.environ["LANE_ROOT"])
-u=root/"scratch/u"
-src=root/"rust"
+u=Path(os.environ["OUT_DIR"])
+src=Path(os.environ["RUST_TREE"])
 unit=src/"layout/unit"
 solvers=["unit","api","block","flex","grid","columns","shapes"]
 table=(unit/"floats.toml").read_bytes()
@@ -55,6 +54,24 @@ def run(mode, name):
     if mode==0:
         assert not result.refusals,report
         assert feed(mode,payload,1)[0].status==4
+        duplicate=table+b'\n["layout/unit/src/lib.rs"]\nclass = "conversion"\nreason = "r"\n'
+        rejected,body=feed(mode,b"\0".join([duplicate]+parts[1:]))
+        assert (rejected.status,rejected.length,rejected.sites,rejected.refusals,body)==(2,0,0,0,"")
+        print("Duplicate file refused without publication")
+        i=parts.index(b"layout/unit/src/lib.rs")+1
+        source=parts[i]
+        probes=(u/"utf8.txt").read_text().splitlines()
+        assert len(probes)==30
+        for probe in probes:
+            text,valid=probe.split()
+            if text=="00": continue  # NUL is the bundle delimiter.
+            parts[i]=source+b"\n// "+bytes.fromhex(text)
+            r,body=feed(mode,b"\0".join(parts))
+            if valid=="1":
+                assert r.status==0 and body==report,probe
+            else:
+                assert r.status==1 and not body,probe
+        print("UTF-8 bundle probes",len(probes)-1)
     if mode==3: assert "text/engine:" in report
     if mode==2:
         for item,counts in [

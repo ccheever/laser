@@ -57,6 +57,15 @@ fn main() {
     policy::direct();
     grant::custom();
     fixtures::cases(source);
+    paths::publication();
+    more::completions();
+    grant::failures();
+    policy::lease_table();
+    paths::guard_rows();
+    paths::unix_cases();
+    paths::native_cases();
+    paths::routing();
+    regress::cases();
 }
 
 #[cfg(not(bench))]
@@ -78,3 +87,6 @@ mod policy;
 
 #[cfg(not(bench))]
 mod fixtures;
+
+#[cfg(not(bench))]
+mod regress;

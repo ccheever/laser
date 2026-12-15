@@ -1,8 +1,8 @@
 # Contract lowering
 
 Experimental port of contract-lower at Exact3 fa6a2bcc. The interface
-below includes planned K APIs. [Coverage](coverage.csv) is authoritative
-for implementation status. Rust still owns the pipeline, integration
+below includes planned K APIs. The [foundation ledger](coverage.csv) and
+each group's own ledger record implementation status. Rust still owns the pipeline, integration
 and host calls. [PLAN.md](PLAN.md) specifies publication, release, storage
 layout and the group split. Only the lead updates the aggregate files.
 
@@ -10,10 +10,19 @@ layout and the group split. Only the lead updates the aggregate files.
 
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing to the chosen tools, scratch
-locations and pinned Exact3 root. `./check.sh bench` measures repeated
-compiler identity calls. Alternate the order of optimized Rust and K,
-verify both checksums every pair, and retain all timings. Count process
-peak RSS and report allocation scope. No claim of production parity.
+locations and pinned Exact3 root. Use Python 3, Node, Clang, GNU time and
+the Rust toolchain of the pin with dependencies cached. The driver audits
+coverage against the tree, rebuilds native and Wasm targets, regenerates
+the vectors, checks refusal of seeded mutations and runs Cargo in a
+private copy. Scratch logs stay in the directory printed on startup.
+`./check.sh bench` measures identity and style lookup with alternating
+first arms, a Rust control and process peak RSS. See [measurements](research.md).
+
+For a K-only build run `python3 -B oracle/join.py > "$work/lower.lsrk"`
+with a scratch directory in `work`. From there run
+`"$LASER" build lower.lsrk --release --lean --static-lib liblower.a`.
+[Joining foundation](PLAN.md#joining-foundation) gives the function
+contracts and subset join for other groups.
 
 ## Ownership
 
@@ -355,5 +364,72 @@ Trait implementations with custom behavior appear separately.
 K owns the pinned version hash, unsigned operand narrowing, local advance,
 diagnostic rows and ordering, warning summaries, style and rename tables,
 lookup and press checks. The caller supplies operand-specific text.
-The differential and timing harness has 478 Rust lines, 191 Python
-lines, 156 K lines and 12 JavaScript lines. The integrated check is pending.
+The indexed LowerError becomes a flattened ClDiagnostic on the synchronous
+ABI. Expression identity travels with the opaque Rust span, recovered
+by the returned source ordinal. Rust owns the exchange buffers, converts
+the argument and result types, calls the overflow message closure when
+requested and projects the two K constant tables into static references.
+The integrated adapter also removes the tag, valued attribute, role and
+spelling implementations. Other lowerer modules, expression assembly,
+class resolution, overflow analysis and plan storage still run in Rust.
+
+The oracle links the reference and compiles the three modules with
+private helpers verbatim beside the driver. It reads the inline operand
+and warning fixtures, every style declaration and the missing-name test.
+Vectors include full output bytes, target IDs and ordered diagnostic
+indices. The integrated suites exercise the rest of the crate in context.
+The adapter records successful K calls in each suite. The stock tests
+do not request spelling suggestions on this pin. A separate scratch
+probe calls both spelling entry points after all stock tests finish. The dependent is exact-engine-origin, whose
+tests call lower_with_collection_port. See [evidence](evidence.json)
+for commands and counts, and [research](research.md) for two additional
+dependent suites with failures at the pin.
+
+## Joined build
+
+The check discovers group drivers in [manifest order](GROUPS.tsv),
+runs each one, tests imported record calls on native and Wasm,
+and builds a single library for the adapter. The four foundation modules
+and four modules in [tags](tags/README.md) use that library. The original
+tag match patterns remain input data for the unported Rust build script.
+A copy named patterns.txt in the scratch overlay keeps them outside the
+Rust module graph. K builds without the Rust tree. A projection of
+constant storage supplies static slices to Rust. K selects descriptors,
+checks the tree, decides roles and publishes recipient keys at runtime.
+
+Run `./check.sh joined` for the group drivers, import probes and joined
+build alone. A group failure fails both commands. When the library
+still builds, the default check continues through foundation and the
+adapter. It saves results in scratch as partial.json if a group failed,
+leaving published evidence unchanged.
+
+Run `python3 -B oracle/coverage.py > "$work/aggregate.csv"`
+with a scratch directory in work to read all ledgers in one table.
+The command checks each path against the pinned tree and [partition](GROUPS.tsv).
+It counts unpublished groups as untouched and follows the brief's newline
+split when a group uses physical lines. Each checked-in row has one writer.
+
+Excluded scaffolding at f871cbfb9 plus the lead changes below is
+counted by physical lines in directly held source and driver files.
+Data, generated bindings and constant projections are excluded.
+
+| Directory | Rust | Python | K | JavaScript | Shell including check.sh |
+|---|---:|---:|---:|---:|---:|
+| oracle | 824 | 784 | 220 | 36 | 23 |
+| oracle/adapter | 212 | 118 | 0 | 0 | 0 |
+| tags/oracle | 1,230 | 350 | 267 | 13 | 28 |
+| tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
+| styles/oracle | 4,132 | 979 | 907 | 13 | 27 |
+| styles/oracle/adapter | 1,841 | 320 | 0 | 0 | 0 |
+
+For mixed Rust modules, exercising a subset of the behavior through K
+does not establish replay of the entire test file. The inventory
+accepts origin/work.rs as a test-only source module after checking
+the parent declaration in origin.rs and the tests in the module.
+
+The foundation run also compiles [generated comparisons](oracle/generate.rs)
+against the unmodified private Rust sources and the forwarding modules.
+The scratch bindings record each K call. The control must visit every
+adapter export and each independent early return must fail the comparison.
+The malformed UTF-8 check uses the raw ABI since Rust strings exclude
+those inputs. Other groups have separate test and audit scopes.

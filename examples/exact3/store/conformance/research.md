@@ -43,12 +43,24 @@ is checked on the actual handle.
 The reference lookup borrows offsets until the next registry edit. It
 runs on a private immutable reference view during nested reads. It cannot
 replace an unrestricted Store with arbitrarily many keys. The driver
-always drops the private registry at exit. Rust holds opaque caller
-handles, performs generic calls, gathers nested results and uses Eq
-and Debug. The release integration retains Rust code in lib.rs, including
-the Check glue and the specific callback sequence inside a script phase.
-For that reason lib.rs remains partial. The interleaved callback can move
-the writer into another closure, an ownership path absent from K.
+always drops the private registry at exit. The integrated workspace
+replaces generate.rs and lib.rs in full. A tagged request table
+covers each closed set of operations. K chooses the next call for
+stale reads, interleaved snapshots, invalid probes, reverse lookups,
+reopen and destroy. The host moves a writer through the caller's
+FnOnce and invokes arbitrary implementations while the Rust loans are
+valid. The compiler cannot express the callback type directly. The
+request interface keeps this an external effect.
+
+K records offsets and bytes in caller-supplied buffers for the nested
+keys, stale projection and visitor results. The host can grow a loan
+between calls. Equality compares complete typed packets in K before
+the adapter renders a failed pair with Rust Debug. The diagnostic
+includes a UTF-8 preview of each side. A mutation capitalizing the
+delimiter was initially accepted by the length and ellipsis check.
+The updated test compares the suffix through the final byte.
+The tests also cover refusal variants, zero-length values versus
+absence, invalid spans, capacity exhaustion and competing errors.
 
 The private harness runs the defects in src/tests.rs and records the
 seed, first failing step, operation and complete rendered detail. A
@@ -65,3 +77,81 @@ against the stock dependencies. The subsidiary SQLite check exercises
 the same Rust test modules with the adapted native store, including the
 five file-host schedules and crash cuts. The driver, file-host and
 supplementary counts overlap. They are separate executions.
+
+## Audit on the second compiler update
+
+The joined sources contain no dynamic eq_at needles, duplicate names,
+f32 arithmetic, i64 slices or exported arenas. The compiler checks
+unresolved calls. At this pin, record-valued helpers required a fixed source join.
+The Wasm test build used two separate linker arguments for a 2 MiB
+stack. The 112,000-byte output scratch array is confined to the replay.
+
+The kmutate sample uses seed 1 and 12 faults per implementation file.
+It exposed missing cases for a short interleave loan, exact preview
+length, disk equality, missing takeover and invalid output widths.
+The drive cases were added to the main replay. A smaller three-arm
+guard test also runs on every full check. It requires valid commit,
+lookup and space result shapes and a two-word cursor. Each of the four
+corresponding guard mutations was rejected. The independent native
+mutation runner includes both groups.
+
+One changed comparison in sc_commit produces the same result. If a
+key fills the rest of the packet, the next four-byte value length is
+missing. Either check refuses before any state can be published.
+The exact edit is in mutation-survivors.tsv. Nine malformed prefixes
+exercise both length fields and the missing value. The original loop
+over these prefixes failed the Lean cutpoint check. Using nine constant
+prefixes avoids that failure without dropping an input.
+
+Repeating the generator sample on a stable copy after the new tests
+compiled found one additional fault. Combining the short pool and
+invalid state checks with AND allowed the maintenance step to succeed
+without a key pool. The guard test now supplies an empty pool with a
+valid state and enough output space. The exact mutation is retained.
+
+
+The expanded sample and the separate replay of each survivor are in
+oracle/kmutate.tsv. The replay edits one line in a fresh source copy
+and runs `./check.sh mutate`. A dash means the initial check already
+refused the edit. The recheck refused every behavior-changing survivor.
+
+## Third compiler update
+
+The shared compiler changed while the earlier checks were running.
+The replacement runs use a byte-identical scratch copy of the binary
+named by the environment so that every invocation uses the same pin.
+The update accepts more record imports and checks edits of fields and
+elements. The crate already uses local variables or writable slices.
+The existing source join preserves the original vendored files, their
+private helper names and the single ABI used by the adapter.
+The Wasm replay now uses a single linker argument for the 2 MiB stack.
+
+The full run on 2f0700f0 passed 329 replays on the three native arms
+and Wasm, a separate native guard case, 66 explicit mutation checks,
+14 integrated defect and model traces, 32 crate cases, 8 memory fixture
+cases and 1,007 enabled file-host tests. Nine additional paired samples
+are in oracle/paired-2f0700f0.csv. The generation medians were 22.735 ms
+Rust and 15.395 ms K. The allocation counts matched the first samples.
+
+## Archive audit
+
+The default sample now covers 40 faults per production file. Of 160
+changes, 144 failed initially and 13 more failed in the expanded replay.
+Three equivalent edits are explained in mutation-survivors.tsv. The
+new cases include invalid UTF-8 on either side of a comparison, exact
+and short message buffers, a key crossing 1,024 bytes, malformed registry
+and visitor loans, non-durable opens, refusal before publication and
+the first nested failure taking priority.
+
+The reference schedule generator and preview formatter come from the
+pinned source. The release comparison uses 1,000 seeds with 1,000 steps
+each, including the initial large commit and repeated takeovers. It
+compares complete step bytes. The formatting cases vary UTF-8 and
+lengths around byte 512. The private visitor tape has no stock Rust
+decoder, so a separate checked Rust cursor reads its three lengths.
+Valid commit packets go through stock Batch::new and the truncated
+packets must fail before publication. The runner also compares reply
+bytes, refusal text and Difference display. The adapter passes the
+visited row count at full width. For the private reference, even the
+unbounded range fits the offset loan. The generator has 277 initial
+keys and only the first takeover publishes two extra keys.

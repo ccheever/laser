@@ -1,0 +1,44 @@
+// Distinguish declaration checks (stop on a malformed tab) from
+// history scans (skip it), and first-tab from secondary-tab return.
+pub fn test_cr_selected_records() -> bool:
+  var plan: FixedArray[u32,320]=fixed_new()
+  var h: FixedArray[u32,4096]=fixed_new()
+  let _=cr_sample(edit p: plan.as_mut_slice())
+  plan[133]=1
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let _=cr_table(p: plan.as_slice(), edit h: h.as_mut_slice())
+  let home=rtStr(s: b"home", edit h: h.as_mut_slice())
+  let name=rtStr(s: b"products", edit h: h.as_mut_slice())
+  let id=rtN(n: 19, edit h: h.as_mut_slice())
+  let entry=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+  let _=rtPair(a: entry, k: id, v: name, edit h: h.as_mut_slice())
+  let _=rtPair(a: entry, k: name, v: name, edit h: h.as_mut_slice())
+  let stack=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+  let _=rtAdd(a: stack, v: entry, edit h: h.as_mut_slice())
+  if cr_over(stack:, before: 4, order: 3, edit h: h.as_mut_slice())!=0: return false
+  if cr_over(stack:, before: 4, order: 4, edit h: h.as_mut_slice())==0: return false
+  if cr_over(stack:, before: 4, order: 5, edit h: h.as_mut_slice())!=0: return false
+  let row=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+  let _=rtPair(a: row, k: name, v: stack, edit h: h.as_mut_slice())
+  let tabs=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+  let _=rtAdd(a: tabs, v: row, edit h: h.as_mut_slice())
+  let v=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+  let _=rtPair(a: v, k: name, v: tabs, edit h: h.as_mut_slice())
+  let _=rtAdd(a: v, v: id, edit h: h.as_mut_slice())
+  if cr_run(op: 5, v:, arg: 0, id: 0, edit h: h.as_mut_slice())!=id or h[15]!=3: return false
+  if cr_return(stack:, rooted: true, edit h: h.as_mut_slice())!=0: return false
+  let _=rtSet(a: entry, i: 1, v: home, edit h: h.as_mut_slice())
+  let _=rtSet(a: entry, i: 3, v: home, edit h: h.as_mut_slice())
+  if cr_return(stack:, rooted: false, edit h: h.as_mut_slice())!=0: return false
+  let _=rtAdd(a: stack, v: entry, edit h: h.as_mut_slice())
+  if cr_back(stack:, group: true, root: 18, edit h: h.as_mut_slice())!=0: return false
+  let bad=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+  let _=rtPair(a: bad, k: name, v: id, edit h: h.as_mut_slice())
+  let _=rtSet(a: tabs, i: 0, v: bad, edit h: h.as_mut_slice())
+  let _=rtAdd(a: tabs, v: row, edit h: h.as_mut_slice())
+  if cr_selected(v:, declared: true, edit h: h.as_mut_slice())!=0: return false
+  if cr_selected(v:, declared: false, edit h: h.as_mut_slice())!=stack: return false
+  let _=rtSet(a: v, i: 1, v: name, edit h: h.as_mut_slice())
+  h[15]=0
+  let result=cr_selected(v:, declared: true, edit h: h.as_mut_slice())
+  return result==0 and h[15]==0 and h[5]==0

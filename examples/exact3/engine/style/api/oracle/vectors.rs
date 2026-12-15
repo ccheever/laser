@@ -74,6 +74,86 @@ fn cases(mut emit: impl FnMut(u32, String)) {
     ] {
         emit(k, s.into());
     }
+    let range = json!(["f", 1, 2, 3, 4, 5, 6]);
+    let origin = json!({"kind":"default","owner":"css"});
+    for (k, v) in [
+        (2, json!(["default", "css"])),
+        (2, json!(["authored", range])),
+        (6, json!(["mode", "a", "b"])),
+        (6, json!(["condition", true, []])),
+        (3, json!({"css":null})),
+        (3, json!({"platform":null})),
+        (2, json!({"kind":"default","owner":{"css":null}})),
+        (1, json!([0, "w", "v", origin])),
+        (0, json!([[0, "w", "v", origin]])),
+        (6, json!(["condition", null, []])),
+        (4, json!([null, 1, 2, 3, 4, 5, 6])),
+        (3, json!({"css":1})),
+        (3, json!({"css":null,"x":0})),
+    ] {
+        emit(k, v.to_string())
+    }
+    let fields = r#""file":"f","start":1,"end":2,"line":3,"col":4,"end_line":5,"end_col":6"#;
+    for depth in [126, 127, 128, 129] {
+        let x = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        emit(4, format!(r#"{{"x":{x},{fields}}}"#));
+        emit(2, format!(r#"{{"kind":"default","owner":"css","x":{x}}}"#));
+    }
+    for x in [
+        r#"\ud800"#,
+        r#"\udc00"#,
+        r#"\ud83dx"#,
+        r#"\udbff"#,
+        r#"\ud800\uE000"#,
+        r#"\ud800\nDC00"#,
+        r#"\u006g"#,
+        "\x1f",
+    ] {
+        emit(4, format!(r#"{{"x":"{x}",{fields}}}"#));
+        emit(4, format!(r#"["{x}",1,2,3,4,5,6]"#));
+    }
+    for x in [
+        "1e999",
+        "-1e999",
+        "1.8e308",
+        "1.7976931348623157e308",
+        "0e999",
+        "01",
+        "1e1",
+        "1.0",
+        "-0",
+        "0.1",
+    ] {
+        emit(2, format!(r#"{{"kind":"default","owner":"css","x":{x}}}"#));
+        emit(4, format!(r#"["f",{x},2,3,4,5,6]"#));
+    }
+    for s in [
+        r#"["\ud800\udc00",1,2,3,4,5,6]"#,
+        r#"["\uffff\b\f\r",1,2,3,4,5,6]"#,
+        r#"["\ud800\uE000",1,2,3,4,5,6]"#,
+        r#"["\ud800\nDC00",1,2,3,4,5,6]"#,
+        r#" ["f", 1,2,3,4,5,6] "#,
+        r#"[null,1,2,3,4,5,6]"#,
+    ] {
+        emit(4, s.into());
+    }
+    for val in ["1e+3", "1e-3", "1e", "1e+", "1e-", "[1,]", "{1:0}", "[0]"] {
+        emit(4, format!(r#"{{"extra":{val},{fields}}}"#));
+    }
+    for depth in [125, 126, 127] {
+        let prefix = r#"["token","t","#.repeat(depth);
+        let suffix = ",[]]".repeat(depth);
+        emit(2, format!(r#"{prefix}["default","css"]{suffix}"#));
+    }
+    for depth in [123, 124, 125, 126, 127] {
+        for (open, close) in [("[", "]"), (r#"{"x":"#, "}")] {
+            let extra = format!("{}0{}", open.repeat(depth), close.repeat(depth));
+            emit(
+                0,
+                format!(r#"[[0,"w","v",{{"kind":"default","owner":"css","extra":{extra}}}]]"#),
+            );
+        }
+    }
     let mut omitted = row(3)["origin"]["record"].clone();
     emit(7, omitted.to_string());
     omitted["unknown"] = json!(1);
@@ -94,6 +174,19 @@ fn literal(s: &str) -> String {
     )
 }
 fn main() {
+    // Pass the original escapes to the vendored reader before normalization.
+    println!("pub fn test_style_surrogate_bounds() -> bool:");
+    for low in [0xdbffu16, 0xdc00, 0xdfff, 0xe000] {
+        let raw = format!(r#""\ud83d\u{low:04x}""#);
+        let decoded = serde_json::from_str::<String>(&raw);
+        println!(
+            "\tif not style_escape_vector(s: {}, ok: {}, expected: {}): return false",
+            literal(&raw),
+            decoded.is_ok(),
+            literal(&decoded.unwrap_or_default())
+        );
+    }
+    println!("\treturn true");
     println!("pub fn test_style_vectors() -> bool:");
     cases(|k, s| {
         let r = rust(k, &s);

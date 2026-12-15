@@ -1,0 +1,181 @@
+"""Install forwarding bodies only in an isolated copy of the reference."""
+from pathlib import Path
+import collections, json, os, re, shutil, subprocess
+work=Path.cwd()
+tree=Path(os.environ['RUST_TREE']).resolve()
+adapter=Path(__file__).resolve().parent
+overlay=work/'adapter-tree'
+if overlay.exists():
+    shutil.rmtree(overlay)
+shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+lower=overlay/'contract/lower/src'
+replaced=[]
+def replace(module,bindings):
+    path=lower/(module+'.rs')
+    original=path.read_text()
+    content=original
+    src=(adapter/(bindings+'.rs')).read_text()
+    for part in re.finditer(r'(?ms)^(?:pub(?:\(crate\))? )?fn (\w+)\b.*?^}',src):
+        name=part[1]
+        pattern=r'(?ms)^(?:pub(?:\(crate\))? )?fn '+name+r'\b.*?^}'
+        mark=f'{module}::{name}'
+        traced=part[0].replace('{','{\n    cl_ffi::trace_once!("'+mark+'");',1)
+        content,n=re.subn(pattern,lambda _:traced,content)
+        assert n==1,name
+        replaced.append(module+'::'+name)
+    if '#[cfg(test)]' in original:
+        assert content.endswith(original[original.index('#[cfg(test)]'):])
+    path.write_text(content)
+replace('params','names')
+path=lower/'params.rs'
+replace('params','entries')
+shown=(adapter/'shown.rs').read_text()
+text,n=re.subn(r"(?ms)^pub struct Shown .*?^impl Shown .*?^}",lambda _:shown,path.read_text())
+assert n==1
+path.write_text(text)
+replaced.extend(['params::Shown::new','params::Shown::local','params::Shown::text'])
+method=(adapter/'resolve.rs').read_text()
+text,n=re.subn(r"(?ms)^pub struct Resolver<'a> .*?^impl<'a> Resolver<'a> .*?^}",lambda _:method,path.read_text())
+assert n==1
+path.write_text(text)
+replaced.extend("params::Resolver::"+name for name in ["new","resolve","names_a_param","lines"])
+replace('params/rewrite','word')
+replace('params/rewrite','owner')
+# Keep the Rust AST visitor and replace only the reachability computation.
+path=lower/'params/rewrite.rs'
+s=path.read_text()
+start=s.index('    let mut out: Vec<(String, Vec<usize>)>',s.index('fn owners('))
+end=s.index('\n}',start)
+s=s[:start]+'''
+    let (mut names,mut indices)=(Vec::new(),Vec::new());
+    for (i,c) in file.components.iter().enumerate(){
+        classes(&c.view,&mut names);
+        indices.resize(names.len(),u32::try_from(i).unwrap());
+    }
+    grouped(&names,&indices)
+''' + s[end:]
+s=s.replace('#[cfg(test)]',(adapter/'groups.rs').read_text()+'\n#[cfg(test)]',1)
+replaced.append('params/rewrite::owners grouping')
+begin=s.index('        let words = |text:',s.index('pub fn unused('))
+end=s.index('                errors.push(',begin)
+s=s[:begin]+"""
+        let keys: Vec<_> = c.params.list.iter().map(|p|token_name(&identity,&p.name)).collect();
+        let pairs = cl_ffi::pairs(keys.iter().zip(&c.params.list).map(|(k,p)|(k.as_str(),p.default.as_str())));
+        let mut marks=vec![0;keys.len()];
+        let mut missing=vec![0;keys.len()];
+        let n=cl_ffi::cl_params_unused(&pairs,reached.join(" ").as_bytes(),&mut marks,&mut missing).unwrap();
+        cl_ffi::trace_once!("params/rewrite::unused marks");
+        for &index in &missing[..n as usize] {
+            let p=&c.params.list[index as usize];
+            {
+""" + s[end:]
+path.write_text(s)
+replaced.append("params/rewrite::unused marks")
+replace('motion','motion')
+replace('var_tokens','vars')
+replace('var_tokens','refusal')
+replace('scale','scale')
+with (lower/'scale.rs').open('a') as f:
+    f.write((adapter/'columns.rs').read_text())
+# Fold and parse stay with Forma. Only the fold choice and the ordered
+# selections cross this adapter.
+path=lower/'motion.rs'
+s=path.read_text()
+a=s.index('        Expr::Template',s.index('fn rewrite('))
+b=s.index('        Expr::Ternary',a)
+s=s[:a]+'        Expr::Template(parts,span)=>template(parts,*span,tokens,sites),\n'+s[b:]
+s=s.replace('#[cfg(test)]',(adapter/'template.rs').read_text()+'\n#[cfg(test)]',1)
+replaced.append('motion::rewrite template')
+begin=s.index('    let mut folded_for_motion:')
+end=s.index('    let var_tokens =',begin)
+s=s[:begin]+"""
+    let policy=cl_ffi::cl_motion_tokens_and_var_tokens(design.is_some(),design_parsed,
+        !packages.is_empty(),merged.is_some(),!params.is_empty(),theme.is_some()).unwrap();
+    cl_ffi::trace_once!("motion::tokens_and_var_tokens policy");
+    let folding=if policy&1!=0 {
+        let mut d=merged.unwrap_or_default();
+        crate::params::add_to(&mut d,params,components);
+        crate::theme::stand_in_profiles(&mut d);
+        forma::check_design(d,crate::theme::vocab_ref()).ok()
+    } else {None};
+    let motion_tokens=folding.as_ref().map(motion_projection).unwrap_or_default();
+    let reusable=folding.as_ref().filter(|_|policy&2!=0);
+""" + s[end:]
+path.write_text(s.replace('#[cfg(test)]',(adapter/'fold.rs').read_text()+'\n#[cfg(test)]',1))
+replaced.extend(["motion::tokens selection","motion::tokens_and_var_tokens policy"])
+path=lower/'var_tokens.rs'
+s=path.read_text()
+begin=s.index('            let names = folding')
+end=s.index('            return Tokens',begin)
+s=s[:begin]+"""
+            let decls=folding.design.tokens.iter().map(|d|d.name.value.clone()).collect::<Vec<_>>();
+            let kinds=folding.tokens.iter().map(|t|t.kind).collect::<Vec<_>>();
+            let names=variable_projection(&decls,Some(&kinds),true);
+""" + s[end:]
+begin=s.index('            .filter(|kinds| kinds.len()')
+end=s.index('        Tokens {',begin)
+s=s[:begin]+""";
+        let names=variable_projection(&names,kinds.as_deref(),false);
+""" + s[end:]
+path.write_text(s.replace('#[cfg(test)]',(adapter/'declarations.rs').read_text()+'\n#[cfg(test)]',1))
+replaced.append("var_tokens::Tokens::from_parsed selection")
+for name in ['motion','params','params/rewrite','scale','var_tokens']:
+    src=Path('contract/lower/src')/(name+'.rs')
+    original=(tree/src).read_text()
+    if '#[cfg(test)]' in original:
+        assert (overlay/src).read_text().endswith(original[original.index('#[cfg(test)]'):])
+
+# Emit receipts only after the generated unsafe call returns success.
+# The earlier wrapper traces identify callers and cannot prove execution.
+abi=(work/'abi/params.rs').read_text()
+abi,count=re.subn(r'(?m)(    let st = unsafe \{ laser_(cl_(?:params|var_tokens|scale|motion)_\w+)\(.*\n    LaserError::from_status\(st\)\?;)',
+                  lambda m:m[1]+'\n    crate::trace_once!("ffi::'+m[2]+'");',abi)
+assert count>0
+(work/'forward.rs').write_text(abi+'\n'+(adapter/'abi.rs').read_text())
+ffi=work/'libcl_ffi.rlib'
+subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
+                work/'forward.rs','-O','-L',work,'-l','static=params','-o',ffi],
+               cwd=overlay,check=True)
+flags=f'-L dependency={work} --extern cl_ffi={ffi}'
+env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
+# The CLI explicitly distinguishes source directories from paths with
+# a "target" component. Use the same fixture root as the Rust control.
+if 'LANE_ROOT' in env:
+    env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
+suites={}
+for name in ['contract-lower','exact-core-eval','contract']:
+    cmd=['cargo','test','--offline','--locked','-p',name]
+    log=work/(name+'.log')
+    trace=work/(name+'.trace')
+    trace.unlink(missing_ok=True)
+    env['CL_PARAMS_TRACE']=str(trace)
+    if name=='contract': cmd.append('--no-fail-fast')
+    with log.open('w') as stream:
+        result=subprocess.run(cmd,cwd=overlay,env=env,stdout=stream,stderr=subprocess.STDOUT)
+    text=log.read_text()
+    if result.returncode:
+        broken=dict(command=' '.join(cmd),exit=result.returncode,
+                    test_failures=re.findall(r'(?m)^test (.*?) \.\.\. FAILED$', text),
+                    targets=re.findall(r'(?m)^error: test failed, to rerun pass (.*)$', text),
+                    aborted='fatal runtime error: stack overflow' in text,
+                    counts_complete=False,
+                    observed=collections.Counter(trace.read_text().splitlines()) if trace.exists() else {})
+        (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced,failed_suite=broken)))
+        print(text[-4000:],flush=True)
+        raise SystemExit(result.returncode)
+    totals=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+    passed,failed,ignored=[sum(map(int,col)) for col in zip(*totals)]
+    assert passed>0 and failed==0
+    receipts=set(trace.read_text().splitlines())
+    if name=='contract-lower':
+        for group in ['params','var_tokens','motion','scale']:
+            assert any(t.startswith('ffi::cl_'+group+'_') for t in receipts),group
+        assert 'ffi::cl_params_found' in receipts
+    if name=='exact-core-eval':
+        for key in ['params_identities','params_tokens','var_tokens_fallback_warning']:
+            assert 'ffi::cl_'+key in receipts,key
+    suites[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
+                      traced_processes=collections.Counter(trace.read_text().splitlines()))
+    print(name,suites[name],flush=True)
+    (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced)))
+(work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced)))

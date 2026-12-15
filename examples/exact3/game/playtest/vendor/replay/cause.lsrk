@@ -1,0 +1,86 @@
+// Core enum ordinal in the order of its declaration in the frozen types.
+// Zero forwards a content fragment or an already typed nested cause.
+@export_abi
+pub fn gr_load_cause(kind: u32, saved_content: bool) -> u32:
+	if kind==1: return 150
+	if kind==2: return 151
+	if kind==3: return 152
+	if kind==4: return 153
+	if kind==5: return 154
+	if kind==6: return 167
+	if kind==7: return 168
+	if kind==8: return 155
+	if kind==9: return 176
+	if kind==10: return 156
+	if kind==11:
+		if saved_content: return 169
+		return 170
+	if kind==12: return 157
+	if kind==13: return 159
+	if kind==16: return 158
+	return 0
+
+@export_abi
+pub fn gr_refused_cause(kind: u32) -> u32:
+	if kind==0 or kind>8: return 0
+	if kind==5: return 175
+	if kind>5: return 158+kind
+	return 159+kind
+
+@export_abi
+pub fn gr_int_cause(kind: u32) -> u32:
+	if kind==0: return 500
+	if kind==1: return 953
+	if kind==2: return 501
+	if kind==3: return 502
+	if kind==4: return 503
+	return 504
+
+@export_abi
+pub fn gr_utf8_cause(incomplete: bool) -> u32:
+	if incomplete: return 955
+	return 954
+
+// Family 0 codec, 1 registration, 2 link, 3 load, 4 call refusal.
+// Child 1 forwards existing content, 2 converts registration, 3 converts
+// a codec failure, 4 converts a link. Code zero returns the child itself.
+@export_abi
+pub fn gr_cause(family, kind: u32, saved: bool) -> GrCause:
+	var d=GrCause(code: GD_NONE, slots: 0, child: 0, version: 5)
+	if family==0 and kind<=6:
+		d.code=120+kind
+		d.slots=0x21
+		if kind==0 or kind==6: d.slots=1
+	if family==2:
+		d.code=145
+		if kind<5: d.code=140+kind
+		if kind==0: d.slots=0x21
+	if family==1 or family==3 or family==4:
+		if kind==0:
+			d.code=0
+			d.child=1
+			return d
+		if family==1 and kind<=8:
+			d.code=129+kind
+			d.slots=0x21
+			if kind==2 or kind==3 or kind==5: d.slots=1
+			if kind==7: d.slots=0x321
+		if family==3 and kind<=16:
+			d.code=gr_load_cause(kind:, saved_content: saved)
+			if kind==2: d.slots=0x51
+			if kind==3 or kind==10 or kind==11: d.slots=0x21
+			if kind>=4 and kind<=9: d.slots=1
+			if kind==12: d.slots=0x321
+			if kind==13: d.slots=0x4321
+			if kind==14: d.child=2
+			if kind==15: d.child=3
+			if kind==16:
+				d.child=4
+				d.slots=0x621
+		if family==4 and kind<=8:
+			d.code=gr_refused_cause(kind)
+			if kind<=3 or kind==6: d.slots=0x21
+			if kind==8:
+				d.child=3
+				d.slots=6
+	return d

@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/fragment.rs,1474,src,partial,1,lifetime.lsrk values.lsrk payload.lsrk drain.lsrk,Fragment slots and release protocol. Service bindings and caches pending.
-layout/api/tests/publication.rs,243,test,untouched,0,,graph group. Rust owns the file.
-layout/api/tests/reuse.rs,263,test,untouched,0,,graph group. Rust owns the file.
+layout/api/src/fragment.rs,1473,src,complete,3,lifetime.lsrk values.lsrk payload.lsrk drain.lsrk cache.lsrk records.lsrk services.lsrk,K owns slot and FIFO allocation / fragment rows / holds / cache / columns / flags / service requests and progress. Core pages and lists and text supply K services. The adapter lends buffers and dispatches foreign calls.
+layout/api/tests/publication.rs,242,test,replayed,3,oracle/replay.lsrk oracle/extra.lsrk oracle/adapter/peers.py tests/reservations.lsrk,All six unchanged cases pass with K graph and child list operations including shared chunks and cross-arena installs.
+layout/api/tests/reuse.rs,262,test,replayed,3,oracle/cases.lsrk oracle/extra.lsrk oracle/reuse.lsrk oracle/adapter/reuse_abi.lsrk,All six unchanged cases pass with K graph and interning. The additional fixture binding calls K for tree edits and dependency projections.

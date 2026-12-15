@@ -1,0 +1,22 @@
+{
+  "name": "physics-hulls",
+  "dir": "physics/hulls",
+  "dependent": "exact-game-cairn",
+  "libs": [
+    "exact-game-physics-3d",
+    "exact-game-math",
+    "exact-game-data"
+  ],
+  "unit_tests": {
+    "hulls.rs": "#[cfg(test)]\nmod tests {"
+  },
+  "control": "hu_build",
+  "calls": [
+    "hu_build",
+    "hu_prism",
+    "hu_sealed"
+  ],
+  "observers": [
+    "./through"
+  ]
+}

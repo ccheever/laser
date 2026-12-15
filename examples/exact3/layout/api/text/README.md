@@ -3,7 +3,8 @@
 This group owns the shaping boundary and immutable lines in exact-layout.
 The shared declarations in ../shared.lsrk and the layout unit and core
 sources precede SOURCES. Use ./check.sh with LASER, LASER_LEAN_CHECK,
-RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR. Use ./check.sh bench
+RUST_TREE, CARGO_TARGET_DIR, EXACT3_PIN and LASER_CACHE_DIR. Select
+Rust 1.100.1 with RUSTUP_TOOLCHAIN. Use ./check.sh bench
 for paired optimized samples of paragraph hashing over mixed UTF-8.
 Alternate order and check each answer. Report elapsed ns and backing bytes.
 
@@ -65,7 +66,7 @@ record denotes the corresponding shared field. Numeric IDs are values.
 | `ShapeParagraph<From String>::from` | `la_shape_paragraph_from_string` |
 | `ShapeParagraph<Debug>::fmt` | `la_shape_paragraph_debug_fmt` |
 | `ShapeParagraph<AsRef>::as_ref` | `la_shape_paragraph_as_ref` |
-| `ShapeParagraph<Deref>::Target` | `LaShapeParagraphTarget` |
+| `ShapeParagraph<Deref>::Target` | `LaSpan into validated UTF-8` |
 | `ShapeParagraph<Deref>::deref` | `la_shape_paragraph_deref` |
 | `ShapeParagraph<PartialEq>::eq` | `la_shape_paragraph_partial_eq` |
 | `ShapeParagraph<PartialEq ref_str>::eq` | `la_shape_paragraph_partial_eq_ref_str_eq` |
@@ -142,3 +143,75 @@ record denotes the corresponding shared field. Numeric IDs are values.
 | `InlineCacheSlot::with_if_present` | `la_inline_cache_slot_with_if_present` |
 | `InlineCacheSlot::with_or_init` | `la_inline_cache_slot_with_or_init` |
 
+## Checks and boundaries
+
+Run `./check.sh build` without a Rust tree for Lean verification and
+release libraries on native64 and wasm32. The default `./check.sh` also
+rebuilds the reference vectors, rejects changes against the checked-in
+answers, runs Pilot, optimized native, sanitizer and Node Wasm checks,
+tests the joined graph and runs the original Rust suites in a scratch
+workspace. See [evidence.json](evidence.json) and [research.md](research.md).
+The [consumer notes](NOTES.md) explain the slot and storage protocols.
+
+The gate writes its report to `$CARGO_TARGET_DIR/text/evidence.json`.
+It leaves the checked-in snapshot intact. When the lead deletes the
+snapshot in a temporary group, the gate supplies a fresh report there
+too. The compiler commit comes from the checkout containing `LASER`, or
+the environment's compiler-pin file when the executable is installed.
+For the ignored paid-by-use test on macOS, the gate exposes llvm-nm as
+nm on a scratch PATH so the Rust test can use GNU-style options.
+
+To repeat the mutation search, run the following from the group directory.
+Each invocation works in a copy of the API, uses the committed vectors
+and tests private state. Inspect each TSV even when kmutate exits 1.
+
+```bash
+cd ..
+for file in index debug paragraph shaper lines intern
+do
+  kmutate "text/$file.lsrk" --root . --run 'cd text && python3 -B oracle/fault.py' \
+    --out "$CARGO_TARGET_DIR/text/$file.tsv"
+done
+```
+
+The normal gate replays the changed call paths in
+[oracle/witnesses.tsv](oracle/witnesses.tsv). Each original test must
+pass before the changed one can count as refused. Equivalent mutations
+are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+The unchanged UTF-8 snapshot and shared core are dependencies. The
+search covers the six local implementations listed in SOURCES.
+
+K accepts UTF-8 through paragraph construction. Requests borrow validated
+bytes. Line glyph storage and equality preserve raw u32 float payloads.
+Indices and slice lengths must fit u32. The bridge checks wide inputs
+before converting. Rust's usize part budget can exceed u32. The bridge
+lends up to one packed record's word count and returns all unused credit.
+A byte range is relative to the paragraph, while line storage uses offsets
+in u32 words. Exact3's native hash has 64-bit length and discriminant
+fields. K uses that same stream on both targets. A hash hit is only a
+candidate. The table compares all fields before retaining an ID.
+
+The Rust overlay is for tests only. It passes Rust values to generated
+bindings and reconstructs Rust views for callers. It keeps graph-owned
+release callbacks, Rust-specific Rc and Weak identities, trait objects,
+formatter output, external providers and the existing scene encoder.
+It converts the const font constructors to runtime functions in scratch.
+K supplies the public font constants and constructors. This experiment
+does not support using the overlay in a Rust const expression.
+No other group's Rust bodies are substituted.
+
+### Scaffolding line counts
+
+| Scope | Lines |
+|---|---:|
+| Rust reference, refusal probes, fixture capture, packer, Debug table reproducer and benchmark | 728 |
+| Rust adapter bodies | 469 |
+| Adapter installer and suite runner | 166 |
+| Python gate, replay generator and mutations | 394 |
+| K ABI bridges | 373 |
+| K differential helpers and graph tests | 734 |
+| Node Wasm replay and mutation checks and mutation checks and mutation checks and mutation checks | 98 |
+
+The counts exclude generated bindings, vectors, the shell entry point,
+and the unchanged snapshot 002 base text helper. Scaffolding earns
+no source credit. The six local production K files total 1,073 lines.

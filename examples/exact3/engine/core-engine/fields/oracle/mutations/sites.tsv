@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sites.lsrk	6	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len): return false
+sites.lsrk	6	1	false	true	refused	16	if base_validate(s)!=as_u64(s.len): return false
+sites.lsrk	9	1	s[i]==92	false	refused	10	if s[i]==92: return false
+sites.lsrk	11	1	i==start or (i-start==2 and s.eq_at(start,b".."))	true	refused	11	if i==start or (i-start==2 and s.eq_at(start,b"..")): return false
+sites.lsrk	16	1	or	and	refused	12	if s.len<37 or s[0]>8: return 0
+sites.lsrk	16	1	s.len<37 or s[0]>8	true	refused	14	if s.len<37 or s[0]>8: return 0
+sites.lsrk	21	1	>	>=	refused	13	if r.read_u32_le(0)>r.read_u32_le(4): return 0
+sites.lsrk	26	1	or	and	refused	9	if l==0 or c==0 or last==0 or col==0: return 0
+sites.lsrk	27	1	==	!=	refused	10	if l>last or (l==last and c>col): return 0
+sites.lsrk	31	1	expected.len<32	false	refused	14	if expected.len<32: return false
+sites.lsrk	31	1	<	<=	refused	9	if expected.len<32: return false
+sites.lsrk	48	1	<	<=	refused	15	if child<count and ce_fields_before(data:,a:index[child],b:index[child+1]): child+=1
+sites.lsrk	49	1	not ce_fields_before(data:,a:root,b:index[child])	false	SURVIVED	4	if not ce_fields_before(data:,a:root,b:index[child]): break
+sites.lsrk	62	1	>	>=	refused	7	while n>1:
+sites.lsrk	68	1	not	(removed)	refused	5	if not ce_fields_before(data:,a:index[1],b:largest): return 2
+sites.lsrk	68	1	not ce_fields_before(data:,a:index[1],b:largest)	false	refused	13	if not ce_fields_before(data:,a:index[1],b:largest): return 2
+sites.lsrk	77	1	<	<=	refused	8	if data.len<68 or not data.eq_at(0,b"XST\x01"): return 2
+sites.lsrk	77	1	or	and	refused	6	if data.len<68 or not data.eq_at(0,b"XST\x01"): return 2
+sites.lsrk	78	1	not ce_fields_digest(data:plan,expected:data.tail(4))	true	refused	5	if not ce_fields_digest(data:plan,expected:data.tail(4)): return 3
+sites.lsrk	81	1	not	(removed)	refused	14	if not ce_fields_digest(data:body,expected:data.tail(end)): return 2
+sites.lsrk	82	1	==	!=	refused	4	if index.len==0: return 1
+sites.lsrk	85	1	<	<=	refused	10	while pos<end:
+sites.lsrk	86	1	==	!=	refused	10	if body[pos]==9:
+sites.lsrk	93	1	count>=index.len	false	refused	10	if count>=index.len: return 1
+sites.lsrk	103	1	<	<=	refused	13	if files.len==0 or result.len<4: return 1
+sites.lsrk	104	1	>=	>	refused	13	if index.len==0 or index[0]>=index.len or files[0]>=files.len: return 2
+sites.lsrk	104	1	or	and	refused	10	if index.len==0 or index[0]>=index.len or files[0]>=files.len: return 2
+sites.lsrk	107	1	lo<hi	false	refused	9	while lo<hi:
+sites.lsrk	112	1	row.len<70	true	refused	9	if row.len<70: return 2
+sites.lsrk	112	1	row.len<70	false	SURVIVED	14	if row.len<70: return 2
+sites.lsrk	121	1	==	!=	refused	13	if n==0 or n>row.len-69: return 2
+sites.lsrk	129	1	old.len<70	false	refused	12	if old.len<70: return 2
+sites.lsrk	129	1	old.len<70	true	refused	8	if old.len<70: return 2
+sites.lsrk	130	1	old.read_u32_le(9)==n and n<=old.len-13 and old.eq_at(13,path)	false	refused	13	if old.read_u32_le(9)==n and n<=old.len-13 and old.eq_at(13,path):
+sites.lsrk	130	1	==	!=	refused	10	if old.read_u32_le(9)==n and n<=old.len-13 and old.eq_at(13,path):
+sites.lsrk	148	1	==	!=	refused	6	if files.len==0 or files[0]>=files.len or file>=files[0]: return 0
+sites.lsrk	148	1	>=	>	SURVIVED	12	if files.len==0 or files[0]>=files.len or file>=files[0]: return 0
+sites.lsrk	148	1	files.len==0 or files[0]>=files.len or file>=files[0]	true	refused	12	if files.len==0 or files[0]>=files.len or file>=files[0]: return 0
+sites.lsrk	152	1	row.len<13	false	refused	12	if row.len<13: return 0
+sites.lsrk	164	1	==	!=	refused	7	if status==3: return ce_fields_copy(text:b"development sites: plan digest mismatch; rebuild the development bundle",edit dst:)

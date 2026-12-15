@@ -1,3 +1,4 @@
+vendor/base/006/text
 types
 sha256
 text
@@ -7,6 +8,8 @@ process
 presence
 vocabulary
 codec
+ucd
+unicode
 origin
 sets
 subsumes
@@ -17,3 +20,5 @@ resolve
 digest
 ota
 diff
+typed
+executor

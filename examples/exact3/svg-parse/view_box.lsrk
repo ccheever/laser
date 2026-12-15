@@ -22,6 +22,11 @@ fn svg_contains(s,word: Slice[u8]) -> bool:
 		if svg_equal(s:,i:,word:): return true
 	return false
 
+fn svg_tied_scale(x,y: f32,slice,right: bool) -> f32:
+	if right: return y
+	if slice: return f32_from_bits(f32_to_bits(x)&f32_to_bits(y))
+	return f32_from_bits(f32_to_bits(x)|f32_to_bits(y))
+
 @export_abi
 fn svg_view_box_transform(v: SvgBox,s: Slice[u8],width,height: f32) -> SvgAffine:
 	certify no_alloc
@@ -37,6 +42,7 @@ fn svg_view_box_transform(v: SvgBox,s: Slice[u8],width,height: f32) -> SvgAffine
 	var y=height/v.height
 	if align.len!=4 or not svg_equal(s: align,i: 0,word: b"none"):
 		if (slice and x<y) or (not slice and x>y) or x!=x: x=y
+		else if x==y: x=svg_tied_scale(x:,y:,slice:,right: COLOR_RIGHT_TIE)
 		y=x
 	var m=svg_scale(x:,y:)
 	m.e= -v.x*x

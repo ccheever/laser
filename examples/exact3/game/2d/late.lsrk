@@ -1,0 +1,58 @@
+// Replace pivot, UV and sample together, keeping the remaining bytes.
+@export_abi
+pub fn g2_arrived(edit bytes: Slice[u8], placement: Slice[u32]) -> bool:
+	if bytes.len!=48 or placement.len!=7: return false
+	for i in 0..<7:
+		var at=8+i*4
+		if i==6: at=40
+		for j in 0..<4: bytes[at+j]=as_u8(placement[i]>>(j*8))
+	return true
+
+// A renderer owns the opaque keys. Bit 0 clears freed storage before
+// any edits, then bit 1 upserts and waits, 2 erases, 3 cancels the scope.
+@export_abi
+pub fn g2_wait(ready, next, removed, present: bool, count: u32) -> u32:
+	var actions: u32=0
+	if removed: actions=1
+	if next and not ready: return actions|2
+	if not present: return actions
+	if count==1: return actions|12
+	return actions|4
+
+// A clear only detaches the view. A ready sync detaches the list,
+// optionally requests the diagnostic scan, drains, then cancels the wait.
+@export_abi
+pub fn g2_drain(clear, ready, found, scan: bool) -> u32:
+	if not found: return 0
+	if clear: return 1
+	if not ready: return 0
+	if scan: return 15
+	return 13
+
+@export_abi
+pub fn g2_pivot(bytes: Slice[u8]) -> u64:
+	if bytes.len!=48: return 0
+	return as_u64(bytes.read_u32_le(8))|(as_u64(bytes.read_u32_le(12))<<32)
+
+@export_abi
+pub fn g2_wait_edit(action: u32, scope, payload: bool) -> u32:
+	if (action&2)!=0:
+		if not scope: return 3
+		if payload: return 4
+		return 2
+	return 0
+
+// Only the renderer can perform inspect_picture_records. Count callbacks
+// separately from pending payloads, including failed placements.
+@export_abi
+pub fn g2_picture_visit(previous: u64) -> u64:
+	return previous+1
+
+// A missing layer or wait table makes ordinary synchronization a no-op.
+// Debug queries require an installed wait and return a distinct refusal.
+@export_abi
+pub fn g2_picture_service(pending: bool, command: u32) -> u32:
+	if command>2: return 0
+	if pending: return command+1
+	if command==0: return 0
+	return 4

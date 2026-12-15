@@ -1,0 +1,102 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "laser verify $TMPDIR/lead_fields.lsrk --lean --target=native64 --json",
+    "laser verify $TMPDIR/lead_fields.lsrk --lean --target=wasm32 --json",
+    "laser test $TMPDIR/lead_fields_tests.lsrk",
+    "laser build $TMPDIR/lead_fields_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/lead_fields_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/lead_fields_tests.wasm"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 6474,
+        "residual": 6044
+      },
+      "wasm32": {
+        "approved": 6474,
+        "residual": 6044
+      }
+    },
+    "2": {
+      "lead_fields": {
+        "tests": 265,
+        "wasm_tests": 265,
+        "vectors": 396,
+        "refused": []
+      }
+    }
+  },
+  "passed": true,
+  "base": {
+    "vendor/base/006/codec.lsrk": "006",
+    "vendor/base/006/digest.lsrk": "006",
+    "vendor/base/006/fields.lsrk": "006",
+    "vendor/base/006/number.lsrk": "006",
+    "vendor/base/006/text.lsrk": "006",
+    "vendor/base/libm/integral.lsrk": "006",
+    "vendor/base/libm/libm-LICENSE.txt": "006"
+  },
+  "order": [
+    "vendor/kernel/schema/types.lsrk",
+    "vendor/base/006/text.lsrk",
+    "vendor/kernel/schema/common.lsrk",
+    "vendor/base/006/fields.lsrk",
+    "vendor/base/006/radix.lsrk",
+    "vendor/base/006/number.lsrk",
+    "vendor/base/006/pull.lsrk",
+    "vendor/kernel/schema/numbers.lsrk",
+    "vendor/kernel/schema/build/json.lsrk",
+    "vendor/kernel/schema/node.lsrk",
+    "vendor/kernel/schema/paint_order.lsrk",
+    "state/support/prerequisites.lsrk",
+    "state/support/escapes.lsrk",
+    "vendor/base/006/digest.lsrk",
+    "fields/vendor/engine/core-plan/sites/clock.lsrk",
+    "fields/vendor/engine/core-plan/native/words.lsrk",
+    "native/vendor/schema/rom.lsrk",
+    "native/vendor/schema/rows.lsrk",
+    "fields/oracle/join.py (shared providers)",
+    "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
+    "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
+    "types.lsrk",
+    "windows/bounds.lsrk",
+    "paint/catalogue.lsrk",
+    "paint/build_errors.lsrk",
+    "paint/sides.lsrk",
+    "paint/packing.lsrk",
+    "paint/index.lsrk",
+    "paint/stacking.lsrk",
+    "paint/stacking_absent.lsrk",
+    "paint/linear.lsrk",
+    "paint/inset.lsrk",
+    "paint/border.lsrk",
+    "paint/diagnostics.lsrk",
+    "state/refusal.lsrk",
+    "state/journal.lsrk",
+    "state/state.lsrk",
+    "state/clock_arm.lsrk",
+    "fields/video.lsrk",
+    "fields/sites.lsrk",
+    "fields/publication_helpers.lsrk",
+    "fields/carried.lsrk",
+    "fields/controls.lsrk",
+    "fields/effects.lsrk",
+    "fields/projection.lsrk",
+    "fields/markdown.lsrk",
+    "fields/sides.lsrk",
+    "engine/product.lsrk",
+    "engine/lib.lsrk",
+    "engine/lifecycle.lsrk",
+    "engine/session.lsrk",
+    "engine/queue.lsrk",
+    "engine/launch.lsrk",
+    "engine/run.lsrk",
+    "engine/revision.lsrk",
+    "engine/measure.lsrk",
+    "vendor/engine/core-route/declarations.lsrk (with location)"
+  ],
+  "sha256": "95b89358f387b188f88fe92161b61776fca96a5591674a49035cc9bd0929bfff",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "binary_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa"
+}

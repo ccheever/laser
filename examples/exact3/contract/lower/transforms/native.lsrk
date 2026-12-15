@@ -1,0 +1,483 @@
+// The only hyphenated built-in tags at the pin are the two surfaces.
+@export_abi
+pub fn cl_is_module_tag(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var initial=true
+  var joined=false
+  for i in 0..<name.len:
+    let c=name[i]
+    if c>=97 and c<=122:
+      initial=false
+    else:
+      if initial: return false
+      if c==45:
+        initial=true
+        joined=true
+      else:
+        if c!=95 and (c<48 or c>57): return false
+  if initial or not joined: return false
+  if name.len==9 and name.eq_at(0,b"font-face"): return false
+  if name.len==13:
+    if name.eq_at(0,b"color-profile") or name.eq_at(0,b"missing-glyph"): return false
+    if name.eq_at(0,b"font-face-src") or name.eq_at(0,b"font-face-uri"): return false
+  if name.len==14:
+    if name.eq_at(0,b"annotation-xml") or name.eq_at(0,b"font-face-name"): return false
+    if name.eq_at(0,b"remote-surface") or name.eq_at(0,b"widget-surface"): return false
+  return name.len!=16 or not name.eq_at(0,b"font-face-format")
+
+// Word tables here have no empty key. A temporary projection of svg.rs
+// supplies the owners and length props until graphics joins.
+fn cl_tx_in(name, keys: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  for i in 0..<keys.len:
+    if keys[i]==32:
+      if i-start==name.len and cl_same(a: keys.tail(start).take(name.len), b: name): return true
+      start=i+1
+  return keys.len-start==name.len and cl_same(a: keys.tail(start).take(name.len), b: name)
+
+const CL_TX_SVG: Slice[u8]=b"viewBox preserveAspectRatio markerWidth markerHeight refX refY orient markerUnits points d pathLength x y filterUnits primitiveUnits rx ry x1 y1 x2 y2 cx cy r fx fy fr gradientUnits gradientTransform spreadMethod stop-color stop-opacity offset clipPathUnits maskUnits maskContentUnits mask-type patternUnits patternContentUnits patternTransform textX textY textDx textDy text-anchor dominant-baseline vector-effect in in2 result stdDeviation feDx feDy operator k1 k2 k3 k4 mode values edgeMode feRadius tableValues slope intercept amplitude exponent baseFrequency numOctaves seed stitchTiles feScale xChannelSelector yChannelSelector feOrder kernelMatrix divisor bias targetX targetY preserveAlpha surfaceScale diffuseConstant specularConstant specularExponent azimuth elevation lightX lightY lightZ pointsAtX pointsAtY pointsAtZ limitingConeAngle"
+const CL_TX_CONTROL: Slice[u8]=b"value placeholder autofocus type min max step accept multiple readonly inputmode enterkeyhint autocomplete autocapitalize autocorrect spellcheck -exact-smart-quotes -exact-smart-dashes -exact-text-replacement markup emojiPicker checked name"
+const CL_TX_HOST: Slice[u8]=b"exactDelivery exactViewport exactPage exactSurface exactCanvasPerformance exactTime exactTransport exactMIDI exactActivities startActivity updateActivity endActivity exactAccount exactSignIn exactSignOut"
+
+@export_abi
+pub fn cl_native_tag(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_is_module_tag(name): return 0
+  return cl_put(edit dst:, pos: 0, part: b"\x09\xff\xff\x01\x00\x1f\x05block")
+
+fn cl_tx_box_name(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_tx_in(name:, keys: b"class gesture") or (name.len>=5 and name.eq_at(0,b"data-"))
+
+@export_abi
+pub fn cl_native_leftover(tag, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_is_module_tag(tag) or not cl_text(name) or cl_tx_box_name(name): return false
+  let kind=cl_tags_kind(cl_tags_attr(name))
+  return (kind==CL_NONE or (kind==1 and cl_tx_in(name:, keys: CL_TX_SVG))) and cl_tags_renamed(name)==CL_NONE
+
+@export_abi
+pub fn cl_native_declared(data: Slice[u8], rows: Slice[u32], tag, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_is_module_tag(tag) and not cl_tx_box_name(name) and cl_native_typed_declares_prop(data:, rows:, tag:, name:)
+
+// Each attribute projects name ID and literal-string status. Output
+// contains prop and rest ordinals, then the optional mount ordinal.
+@export_abi
+pub fn cl_native_split_declared(data: Slice[u8], rows: Slice[u32], tag: Slice[u8], attrs: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let view=cl_native_typed_declared(data:, rows:, tag:)
+  if view==CL_NONE: return 0
+  let local=cl_tx_local(data:, id: rows[view*6+1])
+  let n=attrs.len/2
+  if attrs.len%2!=0 or dst.len<=n: return CL_NONE
+  var mount=CL_NONE
+  var props: u32=0
+  var back=n
+  for i in 0..<n:
+    let id=attrs[i*2]
+    let size=cl_tx_size(data:, id:)
+    if size==CL_NONE: return CL_NONE
+    let name=data.tail(id+4).take(size)
+    if local and mount==CL_NONE and attrs[i*2+1]==1 and cl_same(a: name, b: b"id"): mount=i
+    if cl_native_declared(data:, rows:, tag:, name:):
+      dst[props]=i
+      props=props+1
+    else:
+      back=back-1
+      dst[back]=i
+  if props==0 and mount==CL_NONE: return 0
+  dst[n]=mount
+  return props+1
+
+fn cl_tx_what(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let ordinal=cl_tags_attr(name)
+  let kind=cl_tags_kind(ordinal)
+  if kind==CL_NONE or kind==4: return 0
+  if kind==0:
+    var descriptor: FixedArray[u8,512]=fixed_new()
+    let n=cl_tags_entry(ordinal:, edit dst: descriptor.as_mut_slice())
+    if n==CL_NONE: return CL_NONE
+    var what: u32=0
+    for i in 1..<n:
+      let r=descriptor[i]
+      if r==58 or r==145 or r==146: return 1
+      if r==42 or (r>=64 and r<=75) or r==77 or r==80 or r==87 or r==140 or r==177 or r==178: what=2
+      if (r>=200 and r<=202) or r==204 or (r>=216 and r<=218) or r==220 or r==221 or r==224 or r==233: what=2
+    return what
+  if kind==3:
+    if cl_tx_in(name:, keys: b"press change hover focus blur keydown submit load message"): return 0
+    return 3
+  if cl_tx_in(name:, keys: b"hatch testId id role disabled inert tabindex"): return 0
+  if name.len>=5 and name.eq_at(0,b"aria-"): return 0
+  if cl_tx_in(name:, keys: CL_TX_CONTROL): return 4
+  return 5
+
+@export_abi
+pub fn cl_native_refused(data: Slice[u8], rows: Slice[u32], tag, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_is_module_tag(tag) or cl_native_leftover(tag:, name:) or cl_native_declared(data:, rows:, tag:, name:): return 0
+  let what=cl_tx_what(name)
+  if what==0 or what==CL_NONE: return what
+  var pos=cl_put(edit dst:, pos: 0, part: b"\x60")
+  pos=cl_put(edit dst:, pos:, part: name)
+  pos=cl_put(edit dst:, pos:, part: b"\x60 on \x60")
+  pos=cl_put(edit dst:, pos:, part: tag)
+  pos=cl_put(edit dst:, pos:, part: b"\x60 is ")
+  if what==1: pos=cl_put(edit dst:, pos:, part: b"a form control's row")
+  if what==2: pos=cl_put(edit dst:, pos:, part: b"a text row")
+  if what==3: pos=cl_put(edit dst:, pos:, part: b"an event the box hears and a module never sends (a module sends press, change, hover, focus, blur, key, submit, load and message)")
+  if what==4: pos=cl_put(edit dst:, pos:, part: b"a form control's prop")
+  if what==5: pos=cl_put(edit dst:, pos:, part: b"another element's attribute")
+  return cl_put(edit dst:, pos:, part: b", which a native module's box never uses; a known attribute binds to the box, not the module (LLP 1024 D1), so give the module prop another name")
+
+@export_abi
+pub fn cl_native_name_the_fix(tag, id: Slice[u8], span: u32, attrs: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_is_module_tag(tag) or not cl_tx_in(name: id, keys: b"lower-unknown-attr lower-attr-tag"): return 0
+  for i in 0..<attrs.len:
+    if attrs[i]==span:
+      var n=cl_put(edit dst:, pos: 0, part: b"; on \x60")
+      n=cl_put(edit dst:, pos: n, part: tag)
+      return cl_put(edit dst:, pos: n, part: b"\x60 a name Contract knows binds to the box, not the module (LLP 1024 D1), so give the module prop another name")
+  return 0
+
+@export_abi
+pub fn cl_module_tags_in(data: Slice[u8], tags: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  for i in 0..<tags.len:
+    let id=tags[i]
+    let size=cl_tx_size(data:, id:)
+    if size==CL_NONE: return CL_NONE
+    let tag=data.tail(id+4).take(size)
+    if not cl_text(tag): return CL_NONE
+    if cl_is_module_tag(tag):
+      if n>=dst.len: return CL_NONE
+      dst[n]=i
+      n=n+1
+  return n
+
+@export_abi
+pub fn cl_module_tags(data: Slice[u8], tags: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_module_tags_in(data:, tags:, edit dst:)
+
+@export_abi
+pub fn cl_names_tokens_outside_views(data: Slice[u8], designs: Slice[u8], sources, tags: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<designs.len:
+    if designs[i]!=0: return true
+  for i in 0..<sources.len:
+    let id=sources[i]
+    let n=cl_tx_size(data:, id:)
+    if n==CL_NONE: return false
+    if not cl_tx_in(name: data.tail(id+4).take(n), keys: CL_TX_HOST): return true
+  for j in 0..<tags.len:
+    let id=tags[j]
+    let n=cl_tx_size(data:, id:)
+    if n==CL_NONE: return false
+    if cl_is_module_tag(data.tail(id+4).take(n)): return true
+  return false
+
+// JSON pull events retain the last duplicate key. An invalid suffix
+// invalidates the entire substitute, even after a successful lookup.
+fn cl_tx_command_tag(json: Slice[u8], edit scratch: Slice[u8], edit tag: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var state: FixedArray[u32,135]=fixed_new()
+  var next: FixedArray[u32,1]=fixed_new()
+  var root=false
+  var command=false
+  var key=false
+  var target=false
+  var size=CL_NONE
+  while true:
+    let before=state[1]
+    let token=base_pull(s: json, edit state: state.as_mut_slice())
+    if token==0: return size
+    if token>=16: return CL_NONE
+    if before==0: root=token==3
+    if not root: return CL_NONE
+    if token==5:
+      let decoded=base_unquote(s: json, start: state[3], edit next: next.as_mut_slice(), edit dst: scratch)
+      if decoded<0: return CL_NONE
+      let n=as_u32(decoded)
+      if before==1:
+        key=n==11 and scratch.eq_at(0,b"viewCommand")
+        if key: size=CL_NONE
+      if before==2 and command:
+        target=n==3 and scratch.eq_at(0,b"tag")
+        if target: size=CL_NONE
+      continue
+    if before==1:
+      command=key and token==3
+      key=false
+    if before==2 and command and target:
+      target=false
+      if token==6:
+        let count=base_unquote(s: json, start: state[3], edit next: next.as_mut_slice(), edit dst: tag)
+        if count<0: return CL_NONE
+        size=as_u32(count)
+  return CL_NONE
+
+// Fields are pairs (name, literal or absent), elements are triples
+// (tag, parent ordinal, first attribute). An absent tag and parent link
+// still participate in the walk. Each is represented by CL_NONE-1.
+@export_abi
+pub fn cl_native_check_command(data, json: Slice[u8], fields, nodes, attrs: Slice[u32], declared, call: bool, edit scratch: Slice[u8], edit tag: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not declared: return cl_put(edit dst:, pos: 0, part: b"Missing view command declaration")
+  if scratch.len<json.len or tag.len<json.len or fields.len%2!=0 or nodes.len%3!=0 or attrs.len%2!=0: return CL_NONE
+  let size=cl_tx_command_tag(json:, edit scratch:, edit tag:)
+  if size==CL_NONE: return cl_put(edit dst:, pos: 0, part: b"Missing view command target")
+  var target=CL_NONE
+  if call:
+    let count=fields.len/2
+    for i in 0..<count:
+      let value=fields[i*2+1]
+      if value!=CL_NONE and cl_tx_match(data:, id: fields[i*2], name: b"target") and cl_tx_size(data:, id: value)!=0:
+        target=value
+        break
+  if target==CL_NONE: return cl_put(edit dst:, pos: 0, part: b"Give the view command a literal target id")
+  let count=nodes.len/3
+  var found=false
+  for i in 0..<count:
+    let p=i*3
+    var end=attrs.len
+    if i+1<count: end=nodes[p+5]
+    var j=nodes[p+2]
+    if j>end or end>attrs.len or j%2!=0 or end%2!=0: return CL_NONE
+    var matches=false
+    while j<end:
+      if cl_tx_match(data:, id: attrs[j], name: b"id") and cl_tx_equal(data:, left: target, right: attrs[j+1]):
+        matches=true
+        break
+      j=j+2
+    if matches:
+      var parent=nodes[p+1]
+      var child=i
+      var repeated=false
+      while parent!=CL_NONE:
+        if parent>=child: return CL_NONE
+        if nodes[parent*3]==4294967294: repeated=true
+        child=parent
+        parent=nodes[parent*3+1]
+      if found or repeated or not cl_tx_match(data:, id: nodes[p], name: tag.take(size)):
+        var pos=cl_put(edit dst:, pos: 0, part: b"\x60")
+        pos=cl_tx_copy(data:, id: target, edit dst:, pos:)
+        pos=cl_put(edit dst:, pos:, part: b"\x60 must identify exactly one \x60")
+        pos=cl_put(edit dst:, pos:, part: tag.take(size))
+        return cl_put(edit dst:, pos:, part: b"\x60")
+      found=true
+  if found: return 0
+  var pos=cl_put(edit dst:, pos: 0, part: b"No \x60")
+  pos=cl_put(edit dst:, pos:, part: tag.take(size))
+  pos=cl_put(edit dst:, pos:, part: b"\x60 has id \x60")
+  pos=cl_tx_copy(data:, id: target, edit dst:, pos:)
+  return cl_put(edit dst:, pos:, part: b"\x60")
+
+// Inputs in source order. The first supplied entries are authored
+// (name ID, written), followed by JSON defaults (name ID, value tag).
+// Default tags 0..5 denote null, string, number, bool, array, object.
+// Event calls occupy the front of the output. Publish their prefix even
+// on refusal so the caller can observe an earlier event failure first.
+// Header [events, props, written, offending ordinal] precedes the IDs.
+@export_abi
+pub fn cl_native_bindings(data: Slice[u8], rows: Slice[u32], tag: Slice[u8], attrs: Slice[u32], supplied: u32, required: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=attrs.len/2
+  if supplied>n or attrs.len%2!=0: return 5
+  if dst.len<4 or n>dst.len-4: return 2
+  let view=cl_native_typed_declared(data:, rows:, tag:)
+  var events: u32=0
+  var props: u32=0
+  var written: u32=0
+  dst[0]=0
+  dst[1]=0
+  dst[2]=0
+  dst[3]=CL_NONE
+  var i: u32=0
+  while true:
+    if i==supplied:
+      for r in 0..<required.len:
+        var seen=false
+        var k: u32=0
+        while k<props:
+          let a=dst[4+events+k]
+          if cl_tx_equal(data:, left: attrs[a*2], right: required[r]): seen=true
+          k=k+1
+        if not seen:
+          dst[3]=r
+          return 11
+    if i==n: break
+    let id=attrs[i*2]
+    let size=cl_tx_size(data:, id:)
+    if size==CL_NONE: return 5
+    let name=data.tail(id+4).take(size)
+    let kind=attrs[i*2+1]
+    if i<supplied:
+      if kind!=0: written=1
+      if view!=CL_NONE:
+        let v=cl_tx_view(rows:, at: view*6)
+        if cl_tx_list_has(data:, list: v.events, name:):
+          var back=props
+          while back>0:
+            dst[4+events+back]=dst[3+events+back]
+            back=back-1
+          dst[4+events]=i
+          events=events+1
+          dst[0]=events
+          i=i+1
+          continue
+        if not cl_same(a: name, b: b"@exact:id") and not cl_tx_list_has(data:, list: v.props, name:):
+          dst[3]=i
+          return 10
+    else:
+      if kind==0:
+        i=i+1
+        continue
+      if kind>3:
+        dst[3]=i
+        return 12
+    var pos: u32=0
+    var exists=false
+    while pos<props:
+      let old=dst[4+events+pos]
+      let key=attrs[old*2]
+      let len=cl_tx_size(data:, id: key)
+      let order=base_compare(a: name, b: data.tail(key+4).take(len))
+      if order==0: exists=true
+      if order<=0: break
+      pos=pos+1
+    if not exists:
+      var back=props
+      while back>pos:
+        dst[4+events+back]=dst[3+events+back]
+        back=back-1
+      props=props+1
+    if not exists or i<supplied: dst[4+events+pos]=i
+    i=i+1
+  dst[1]=props
+  dst[2]=written
+  return 0
+
+fn cl_tx_scalar(ty: Slice[u8]) -> bool:
+  if ty.len==0: return false
+  var at: u32=0
+  if ty[0]==7: at=1
+  if at>=ty.len: return false
+  let t=ty[at]
+  return t==0 or t==3 or t==4 or t==5 or t==12
+
+// Return 1 to reject an incompatible type, 2 to ask for a schema,
+// 3 to refuse the compiled prop, or 0 to emit a scalar or schema pair.
+@export_abi
+pub fn cl_native_prop_step(decl, ty, literal: Slice[u8], declared, string, compiled, schema: bool) -> u32:
+  facets no_gc, fuel
+  if compiled:
+    if schema or cl_tx_scalar(ty): return 0
+    return 3
+  if declared:
+    if not cl_native_typed_fits(decl:, ty:) and not (string and cl_native_typed_names_case(decl:, value: literal)): return 1
+    if not cl_tx_scalar(ty): return 2
+  return 0
+
+@export_abi
+pub fn cl_native_binding_error(code: u32, tag, key, decl, ty: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var pos: u32=0
+  if code==11 or code==12:
+    if code==12: pos=cl_put(edit dst:, pos:, part: b"Invalid default for ")
+    pos=cl_put(edit dst:, pos:, part: b"\x60")
+    pos=cl_put(edit dst:, pos:, part: tag)
+    if code==11:
+      pos=cl_put(edit dst:, pos:, part: b"\x60 requires the prop \x60")
+    else:
+      pos=cl_put(edit dst:, pos:, part: b"\x60 prop \x60")
+    pos=cl_put(edit dst:, pos:, part: key)
+    return cl_put(edit dst:, pos:, part: b"\x60")
+  pos=cl_put(edit dst:, pos:, part: b"\x60")
+  pos=cl_put(edit dst:, pos:, part: key)
+  pos=cl_put(edit dst:, pos:, part: b"\x60 on \x60")
+  pos=cl_put(edit dst:, pos:, part: tag)
+  pos=cl_put(edit dst:, pos:, part: b"\x60 is ")
+  if code==10: return cl_put(edit dst:, pos:, part: b"not declared by its package as a prop or event")
+  if code==3: return cl_put(edit dst:, pos:, part: b"a module prop: a string, number or bool, or an option of one, or a record or list its package declares")
+  if code!=1: return CL_NONE
+  pos=cl_put(edit dst:, pos:, part: b"\x60")
+  pos=cl_put(edit dst:, pos:, part: decl)
+  pos=cl_put(edit dst:, pos:, part: b"\x60, as its package declares it, not \x60")
+  pos=cl_put(edit dst:, pos:, part: ty)
+  return cl_put(edit dst:, pos:, part: b"\x60")
+
+// A binding publication cursor is (last request, next ordered index,
+// selected attribute, schema present). It lives in one builder generation.
+// Successful completions advance exactly once. Failure of an external
+// operation abandons the cursor with the builder's existing error.
+@export_abi
+pub fn cl_native_program(order, attrs: Slice[u32], supplied, status, result: u32, edit cursor: Slice[u32]) -> u64:
+  facets no_gc
+  if order.len<4 or cursor.len<4 or attrs.len%2!=0 or supplied>attrs.len/2: return 0
+  let events=order[0]
+  let props=order[1]
+  if events>order.len-4 or props>order.len-4-events: return 0
+  let phase=cursor[0]
+  let next=cursor[1]
+  var op: u32=0
+  var arg=cursor[2]
+  if phase==0:
+    op=1
+    arg=0
+  else if phase==1 or phase==2 or phase==8:
+    if next<events:
+      op=2
+      arg=order[4+next]
+      cursor[1]=next+1
+    else if status!=0:
+      op=status
+      arg=order[3]
+    else if next-events<props:
+      arg=order[4+next]
+      if arg>=attrs.len/2: return 0
+      cursor[1]=next+1
+      cursor[3]=0
+      op=3
+      if arg>=supplied:
+        let kind=attrs[arg*2+1]
+        if kind==0 or kind>3: return 0
+        op=13+kind
+    else:
+      op=9
+      arg=props
+  else if phase>=14 and phase<=16:
+    op=3
+  else if phase==3:
+    // Result is the type admission code from cl_native_prop_step.
+    if result==1: op=17
+    else if result==2: op=4
+    else if result==0: op=5
+  else if phase==4:
+    if result>1: return 0
+    cursor[3]=result
+    op=5
+  else if phase==5:
+    if cursor[3]!=0: op=6
+    else: op=8
+  else if phase==6:
+    op=7
+    arg=2
+  else if phase==7:
+    op=8
+    arg=cursor[2]
+  else if phase==9:
+    op=13
+    arg=order[2]
+  if phase==8 and result!=0:
+    op=18
+    arg=cursor[2]
+  if op==0: return 0
+  if op==2 or op==3 or (op>=14 and op<=16): cursor[2]=arg
+  cursor[0]=op
+  return (as_u64(op)<<32)|as_u64(arg)

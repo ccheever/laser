@@ -1,2 +1,17 @@
 if held==63:@if held==62:
 if kind==2 and (x>4294967295@if kind==2 and (x>4294967296
+if cost[0]==0: return false@if cost[0]==0: return true
+if sorted: return 0@if not sorted: return 0
+if hashes[id]!=hash: continue@if hashes[id]==hash: continue
+if state[3]<state[4]:@if state[3]>state[4]:
+if phase!=0 and reply!=1:@if phase==0 and reply!=1:
+if stack[1]==0 and base+stack[0]>=64:@if stack[1]==0 and base+stack[0]>=63:
+if not present or (ids.len!=1 and i>=ids.len)@if (ids.len!=1 and i>=ids.len)
+if phase!=3 and c==93: return 17@if c==93: return 17
+if c!=wanted: return 10@if c!=wanted: return 2
+if result==0: st[1]=1@if result==0: st[1]=0
+if a[i]!=b[i]: return false@if a[i]!=b[i]: return true
+receipt[1]=0@receipt[1]=1
+counts[4]=cost[5]+(keys-prior)@counts[4]=cost[5]+keys
+var limit=as_u64(width)*6+2@var limit=as_u64(width)*6+1
+s[11]=i+1@s[11]=i

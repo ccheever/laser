@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-set -eo pipefail
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/layout-columns}/lane-env.sh"
+set -euo pipefail
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch" CARGO_NET_OFFLINE=true
-mkdir -p "$TMPDIR"
-exec python3 -B oracle/check.py "$@"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+if [[ ${1:-} != build ]]; then : "${RUST_TREE:?}"; fi
+export TMPDIR="$CARGO_TARGET_DIR/columns-check" CARGO_NET_OFFLINE=true
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+ulimit -c 0
+exec python3 -Bu oracle/check.py "$@"

@@ -1,0 +1,154 @@
+fn ls_check_ws(key, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,28]=fixed_new()
+	let n=ls_websocket(s: key, edit dst: dst.as_mut_slice())
+	return n==28 and base_compare(a: dst.as_slice(), b: want)==0
+
+fn ls_check_origin(ip: Slice[u8], port: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=ls_origin(ip:, port:, edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n), b: want)==0
+
+fn ls_check_schema(want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let n=ls_schema(edit dst: dst.as_mut_slice())
+	return n==ls_schema_size() and base_compare(a: dst.as_slice().take(n), b: want)==0
+
+fn ls_check_map(buf: Slice[u8], rows: Slice[u32], count: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	for i in 0..<count:
+		for j in 0..<2:
+			let a=rows[i*3+j]
+			let b=rows[i*3+j+1]
+			if want.len-pos<4 or want.read_u32_le(pos)!=b-a: return false
+			pos+=4
+			if b-a>want.len-pos or base_compare(a: want.tail(pos).take(b-a), b: buf.tail(a).take(b-a))!=0: return false
+			pos+=b-a
+	return pos==want.len
+
+fn ls_check_query(q: Slice[u8], dup: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,768]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	let n=ls_query(s: q, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if n<0:
+		let p=as_u32(-1-n)*3
+		let a=rows[p]
+		return dup and base_compare(a: dst.as_slice().tail(a).take(rows[p+1]-a), b: want)==0
+	return not dup and ls_check_map(buf: dst.as_slice(), rows: rows.as_slice(), count: as_u32(n), want:)
+
+fn ls_check_head(head: Slice[u8], status: u32, method, target, headers: Slice[u8]) -> bool:
+	facets fuel
+	var m: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,256]=fixed_new()
+	let result=ls_head(s: head, port: 8123, oauth: false, captured: false, path: b"", edit meta: m.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if result!=status: return false
+	if result!=0: return true
+	if base_compare(a: head.take(m[0]), b: method)!=0: return false
+	if base_compare(a: head.tail(m[0]+1).take(m[1]-m[0]-1), b: target)!=0: return false
+	return ls_check_map(buf: buf.as_slice(), rows: rows.as_slice(), count: m[2], want: headers)
+
+fn ls_check_hit(head, path, nonce: Slice[u8], captured: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var m: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,768]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var code=ls_head(s: head, port: 8123, oauth: true, captured:, path:, edit meta: m.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if code==0:
+		var tmp: FixedArray[u8,256]=fixed_new()
+		let n=ls_query(s: head.take(m[1]).tail(m[3]), edit tmp: tmp.as_mut_slice(), edit dst: buf.as_mut_slice(), edit rows: rows.as_mut_slice())
+		var fields: FixedArray[u32,3]=fixed_new()
+		code=ls_evaluate(buf: buf.as_slice(), rows: rows.as_slice(), count: n, nonce:, edit fields: fields.as_mut_slice())
+	let outcome=ls_outcome(read: 3, decision: code, sent: true)
+	var response: FixedArray[u8,512]=fixed_new()
+	let size=ls_reply(code: outcome, edit dst: response.as_mut_slice())
+	return base_compare(a: response.as_slice().take(size), b: want)==0
+
+fn ls_check_initial(want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=ls_initial(edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n), b: want)==0
+
+fn ls_check_reducer(host: Slice[u8], id, port: u64, tag, family, assigned, next: u32) -> bool:
+	var r: FixedArray[u64,3]=fixed_new()
+	if ls_reduce(operation: b"bindLoopback", host:, id:, port:, edit result: r.as_mut_slice())!=tag: return false
+	if tag==3: return as_u64(next)==id
+	return r[0]==as_u64(family) and r[1]==as_u64(assigned) and r[2]==as_u64(next)
+
+fn ls_check_session(want: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u64,2]=fixed_new()
+	var ids: FixedArray[u64,4]=fixed_new()
+	for i in 0..<3:
+		let id=ls_session(edit session: s.as_mut_slice(), op: 1, tcp: ids[0], unix_count: 0)
+		let _=ls_table(edit ids: ids.as_mut_slice(), op: 1, id:)
+		if as_u64(want[2*i])!=id or as_u64(want[2*i+1])!=ids[0]: return false
+	let closes=b"\x02\x02\x2a\x01"
+	for i in 0..<4:
+		let at=ls_table(edit ids: ids.as_mut_slice(), op: 2, id: as_u64(closes[i]))
+		if (at!=0)!=(want[6+i*2]!=0) or as_u64(want[7+i*2])!=ids[0]: return false
+	let action=ls_session(edit session: s.as_mut_slice(), op: 2, tcp: ids[0], unix_count: 0)
+	if action!=1: return false
+	let last=ids[1]
+	let _=ls_table(edit ids: ids.as_mut_slice(), op: 2, id: last)
+	let id=ls_session(edit session: s.as_mut_slice(), op: 1, tcp: ids[0], unix_count: 0)
+	return as_u64(want[14])==ids[0] and (want[15]!=0)==(id==0)
+
+fn ls_trace_word(s: Slice[u8], at: u32, value: u64) -> bool:
+	for i in 0..<8:
+		if s[at+i]!=as_u8((value>>as_u64(8*i))&255): return false
+	return true
+
+fn ls_check_flow(oauth, refuse, cancel: bool, bind, close, queued, live, left, active: u64, trace: Slice[u8]) -> bool:
+	facets fuel
+	var ids: FixedArray[u64,3]=fixed_new()
+	var host: FixedArray[u64,2]=fixed_new()
+	var session: FixedArray[u64,2]=fixed_new()
+	var listeners: FixedArray[u64,2]=fixed_new()
+	if ls_admit(3): return false
+	let _=ls_table(edit ids: ids.as_mut_slice(), op: 1, id: bind)
+	let _=ls_table(edit ids: ids.as_mut_slice(), op: 1, id: close)
+	if ids[0]!=queued or listeners[0]!=live: return false
+	if cancel:
+		for i in 0..<2:
+			if ls_destroy(edit state: host.as_mut_slice(), phase: 1, queued: ids[0], servers: 0)!=1: return false
+			let id=ids[1]
+			let _=ls_table(edit ids: ids.as_mut_slice(), op: 2, id:)
+		return ids[0]==left and listeners[0]==active and trace.len==0
+	var ready: FixedArray[u64,2]=fixed_new()
+	ready[0]=bind
+	ready[1]=close
+	var cursor: FixedArray[u32,1]=fixed_new()
+	var id: u64=0
+	for i in 0..<2:
+		let slot=ls_resume(edit ids: ids.as_mut_slice(), ready: ready.as_slice(), edit cursor: cursor.as_mut_slice())
+		if slot!=1 or not ls_trace_word(s: trace, at: i*16, value: ready[cursor[0]-1]): return false
+		var op: u32=1
+		if oauth: op=3
+		if i==1: op=2
+		var step: u32=0
+		var reply: u64=0
+		for j in 0..<8:
+			step=ls_execute(op:, phase: step, ok: not (refuse and i==0 and step==5))
+			if step==1:
+				id=ls_session(edit session: session.as_mut_slice(), op: 1, tcp: 0, unix_count: 0)
+				let _=ls_table(edit ids: listeners.as_mut_slice(), op: 1, id:)
+				reply=id
+			if step==3:
+				id=ls_native(edit state: host.as_mut_slice(), op: 2, regular: 0, oauth: 0)
+				reply=id
+			if step==9:
+				let _=ls_native(edit state: host.as_mut_slice(), op: 3, regular: 0, oauth: 0)
+				let _=ls_table(edit ids: listeners.as_mut_slice(), op: 1, id:)
+			if step==7 or (step==2 and not oauth) or (step==4 and oauth):
+				reply=as_u64(ls_table(edit ids: listeners.as_mut_slice(), op: 2, id:))
+			if step==10: reply=0xffffffffffffffff
+			if step==10 or step==11: break
+		if not ls_trace_word(s: trace, at: i*16+8, value: reply): return false
+	return ids[0]==left and listeners[0]==active and trace.len==32

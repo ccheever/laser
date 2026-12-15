@@ -2,3 +2,6 @@ lifetime.lsrk
 values.lsrk
 payload.lsrk
 drain.lsrk
+cache.lsrk
+records.lsrk
+services.lsrk

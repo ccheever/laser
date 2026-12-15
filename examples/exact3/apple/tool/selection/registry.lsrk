@@ -1,0 +1,144 @@
+// The input contains borrowed UTF-8 keys and their exclusive ends.
+// Roles distinguish prefix, ordering and publisher decisions. Never
+// sort the names or deduplicate entries supplied by the caller.
+fn at_registry_role(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: name, b: b"requests")==0 or base_compare(a: name, b: b"requests_account")==0: return 1
+	if base_compare(a: name, b: b"transport")==0: return 2
+	if base_compare(a: name, b: b"router")==0: return 4
+	if base_compare(a: name, b: b"lists")==0: return 5
+	if base_compare(a: name, b: b"list_seek")==0: return 6
+	if base_compare(a: name, b: b"settings")==0 or base_compare(a: name, b: b"canvas")==0: return 3
+	if base_compare(a: name, b: b"format")==0 or base_compare(a: name, b: b"geometry")==0: return 3
+	if base_compare(a: name, b: b"surface")==0 or base_compare(a: name, b: b"keyframes")==0: return 3
+	if base_compare(a: name, b: b"components")==0: return 3
+	return 0
+
+const AT_GRID_HEADER: Slice[u8]=b"void exact_links_border_grid(void *, float);\n"
+const AT_GRID_SWIFT: Slice[u8]=b"    exact_links_border_grid(links, Float(UITraitCollection.current.displayScale))\n"
+
+// The dry run uses a private one-byte buffer. Even the first fragment
+// starts after the four-byte header length. Both passes count in i64.
+fn at_registry_add(at: i64, part: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let end=at+as_i64(part.len)
+	if end<=as_i64(dst.len):
+		for i in 0..<part.len:
+			dst[as_u32(at)+i]=part[i]
+	return end
+
+fn at_registry_call(at: i64, name: Slice[u8], header, origin, publisher: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=at
+	if header:
+		pos=at_registry_add(at: pos, part: b"void ", edit dst:)
+	else:
+		pos=at_registry_add(at: pos, part: b"    ", edit dst:)
+	if origin:
+		pos=at_registry_add(at: pos, part: b"exact_origin_links_", edit dst:)
+	else:
+		pos=at_registry_add(at: pos, part: b"exact_links_", edit dst:)
+	if publisher: pos=at_registry_add(at: pos, part: b"accessibility_", edit dst:)
+	pos=at_registry_add(at: pos, part: name, edit dst:)
+	if header: return at_registry_add(at: pos, part: b"(void *);\n", edit dst:)
+	return at_registry_add(at: pos, part: b"(links)\n", edit dst:)
+
+// Kind 0 is the ordinary product. Kinds 1, 2 and 3 are the three
+// AtOriginCollection tags plus one.
+fn at_registry_begin(at: i64, header: bool, kind: u32, clock: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==0:
+		if header: return at_registry_add(at:, part: b"void *exact_links_create(void);\nvoid *exact_links_create_deferred(void);\n", edit dst:)
+		return at_registry_add(at:, part: b"import UIKit\nfunc appLinks(_ openAtCreation: Bool = true) -> UnsafeMutableRawPointer {\n    let links = (openAtCreation ? exact_links_create() : exact_links_create_deferred())!\n", edit dst:)
+	var pos=at
+	if header:
+		pos=at_registry_add(at: pos, part: b"void *", edit dst:)
+	else:
+		pos=at_registry_add(at: pos, part: b"import UIKit\n@_cdecl(\"exact_apple_origin_product_links\")\nfunc appOriginLinks() -> UnsafeMutableRawPointer {\n    let links = ", edit dst:)
+	if kind==1:
+		pos=at_registry_add(at: pos, part: b"exact_origin_links_create_flat", edit dst:)
+	else:
+		if kind==2:
+			pos=at_registry_add(at: pos, part: b"exact_origin_links_create_projected", edit dst:)
+		else:
+			pos=at_registry_add(at: pos, part: b"exact_origin_links_create_notebook", edit dst:)
+	if header: return at_registry_add(at: pos, part: b"(uint8_t);\n", edit dst:)
+	pos=at_registry_add(at: pos, part: b"(", edit dst:)
+	var buf: FixedArray[u8, 3]=fixed_new()
+	let n=base_padded(x: as_u64(clock), hex: false, upper: false, width: 0, at: 0, edit dst: buf.as_mut_slice())
+	pos=at_registry_add(at: pos, part: buf.as_slice().take(as_u32(n)), edit dst:)
+	return at_registry_add(at: pos, part: b")!\n", edit dst:)
+
+fn at_registry_section(at: i64, header: bool, ends: Slice[u32], keys: Slice[u8], accessible: bool, kind: u32, clock: u8, account, borders: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=at_registry_begin(at:, header:, kind:, clock:, edit dst:)
+	if borders:
+		if header:
+			pos=at_registry_add(at: pos, part: AT_GRID_HEADER, edit dst:)
+		else:
+			pos=at_registry_add(at: pos, part: AT_GRID_SWIFT, edit dst:)
+	if kind==2:
+		pos=at_registry_call(at: pos, name: b"projected", header:, origin: true, publisher: false, edit dst:)
+	if account and kind!=0:
+		if kind==1:
+			pos=at_registry_call(at: pos, name: b"account", header:, origin: true, publisher: false, edit dst:)
+		else:
+			pos=at_registry_call(at: pos, name: b"account_projected", header:, origin: true, publisher: false, edit dst:)
+	var lists=false
+	var receipts=false
+	var router=false
+	for stage in 0..<2:
+		var start: u32=0
+		for i in 0..<ends.len:
+			let rest=keys.tail(start)
+			let name=rest.take(ends[i]-start)
+			start=ends[i]
+			let role=at_registry_role(name:)
+			if (role>=5)!=(stage==1): continue
+			if role>=3: receipts=true
+			if role==4: router=true
+			if role==5: lists=true
+			let origin=kind!=0 and (role==1 or role>=5)
+			pos=at_registry_call(at: pos, name:, header:, origin:, publisher: false, edit dst:)
+	if accessible:
+		if lists:
+			pos=at_registry_call(at: pos, name: b"row_pairs", header:, origin: false, publisher: true, edit dst:)
+		else:
+			if receipts:
+				pos=at_registry_call(at: pos, name: b"receipts", header:, origin: false, publisher: true, edit dst:)
+			else:
+				pos=at_registry_call(at: pos, name: b"walk", header:, origin: false, publisher: true, edit dst:)
+	if not header:
+		pos=at_registry_add(at: pos, part: b"    return links\n}\n", edit dst:)
+		if not router: pos=at_registry_add(at: pos, part: b"extension SessionView { func presentEntries() throws {} }\n", edit dst:)
+	return pos
+
+// Frame is little-endian header length, then header and Swift. Zero
+// header length means the entire payload is an error. A short loan
+// receives no writes and the negated total. Input spans are validated
+// by the owner that supplied the list of strings.
+@export_abi
+pub fn at_selection_emit_registry(ends: Slice[u32], keys: Slice[u8], accessible: bool, kind: u32, clock: u8, account, borders: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let rest=keys.tail(start)
+		let name=rest.take(ends[i]-start)
+		start=ends[i]
+		if at_registry_role(name:)==0:
+			let prefix=b"unknown link "
+			let suffix=b"; extend apple/link_table.rs"
+			let need=as_i64(prefix.len+suffix.len+4)+as_i64(name.len)
+			if need>as_i64(dst.len): return -need
+			let a=at_registry_add(at: 4, part: prefix, edit dst:)
+			for j in 0..<4: dst[j]=0
+			let b=at_registry_add(at: a, part: name, edit dst:)
+			return at_registry_add(at: b, part: suffix, edit dst:)
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	let split=at_registry_section(at: 4, header: true, ends:, keys:, accessible:, kind:, clock:, account:, borders:, edit dst: scratch.as_mut_slice())
+	let total=at_registry_section(at: split, header: false, ends:, keys:, accessible:, kind:, clock:, account:, borders:, edit dst: scratch.as_mut_slice())
+	if total>as_i64(dst.len): return -total
+	let length=as_u32(split-4)
+	let end=at_registry_section(at: 4, header: true, ends:, keys:, accessible:, kind:, clock:, account:, borders:, edit dst:)
+	for j in 0..<4: dst[j]=as_u8(as_u64(length)>>(j*8))
+	return at_registry_section(at: end, header: false, ends:, keys:, accessible:, kind:, clock:, account:, borders:, edit dst:)

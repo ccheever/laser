@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+viewport.lsrk	32	1	!=	==	refused	2	var changed=access!=current[11]
+viewport.lsrk	36	1	f32_from_bits(current[i])!=f32_from_bits(next[i])	false	refused	2	if f32_from_bits(current[i])!=f32_from_bits(next[i]): changed=true
+viewport.lsrk	44	1	true	false	refused	2	return true
+viewport.lsrk	50	1	and	or	refused	2	if meta[0]!=0 and count>meta[0]: return false
+viewport.lsrk	50	1	meta[0]!=0 and count>meta[0]	true	refused	4	if meta[0]!=0 and count>meta[0]: return false
+viewport.lsrk	68	1	cd_eq(a: name, b: b"height")	false	refused	2	if cd_eq(a: name, b: b"height"): k=3
+viewport.lsrk	79	1	cd_eq(a: name, b: b"height")	false	refused	2	if cd_eq(a: name, b: b"height"): k=1
+viewport.lsrk	86	1	cd_eq(a: name, b: b"devicePixelRatio")	true	refused	4	if cd_eq(a: name, b: b"devicePixelRatio"):
+viewport.lsrk	117	1	ios	false	SURVIVED	3	if ios: return cd_label(schema:, field:, edit dst:, edit w:, value: b"standalone")
+viewport.lsrk	145	1	field.kind==5 and meta.len!=2	false	refused	1	if field.kind==5 and meta.len!=2:
+viewport.lsrk	154	1	not cd_view_field(v:, meta: constraints, schema:, shape: record_shape, name:, field:, ios:, edit dst:, edit w:)	false	refused	2	if not cd_view_field(v:, meta: constraints, schema:, shape: record_shape, name:, field:, ios:, edit dst:, edit w:): return 0
+viewport.lsrk	157	1	field.end!=schema.len	true	refused	2	if field.end!=schema.len: return 0

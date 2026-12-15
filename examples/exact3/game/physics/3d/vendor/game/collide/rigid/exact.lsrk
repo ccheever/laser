@@ -1,0 +1,202 @@
+// Signed magnitude with two limbs. sign=2 propagates a failed checked
+// operation. Normalization keeps the low limb odd for every nonzero value.
+fn rg_none() -> RgDy:
+	return RgDy(hi: 0,lo: 0,e: 0,sign: 2)
+
+fn rg_norm(h,l: u64, power,s: i32) -> RgDy:
+	facets fuel
+	if (h|l)==0: return RgDy(hi: 0,lo: 0,e: 0,sign: 0)
+	var hi=h
+	var lo=l
+	var e=power
+	while (lo&1)==0:
+		lo=(lo>>1)|(hi<<63)
+		hi=hi>>1
+		e=e+1
+	return RgDy(hi:,lo:,e:,sign: s)
+
+fn rg_of(bits: u64) -> RgDy:
+	facets fuel
+	var s: i32=1
+	if (bits>>31)!=0: s=-1
+	let exp=as_i32((bits>>23)&255)
+	let frac=bits&0x7fffff
+	if exp==0: return rg_norm(h: 0,l: frac,power: -149,s:)
+	return rg_norm(h: 0,l: frac|0x800000,power: exp-150,s:)
+
+fn rg_cmp(a,b: RgDy) -> i32:
+	if a.hi<b.hi or (a.hi==b.hi and a.lo<b.lo): return -1
+	if a.hi==b.hi and a.lo==b.lo: return 0
+	return 1
+
+fn rg_shift(a: RgDy, n: u32) -> RgDy:
+	if n==0: return a
+	if n>=128: return rg_none()
+	if n>=64:
+		if a.hi!=0 or (n>64 and (a.lo>>(as_u32(128)-n))!=0): return rg_none()
+		return RgDy(hi: a.lo<<(n-64),lo: 0,e: a.e,sign: a.sign)
+	if (a.hi>>(as_u32(64)-n))!=0: return rg_none()
+	return RgDy(hi: (a.hi<<n)|(a.lo>>(as_u32(64)-n)),lo: a.lo<<n,e: a.e,sign: a.sign)
+
+fn rg_fits(a: RgDy) -> bool:
+	if a.sign==2: return false
+	if a.hi<0x8000000000000000: return true
+	return a.sign<0 and a.hi==0x8000000000000000 and a.lo==0
+
+fn rg_add_mag(a,b: RgDy) -> RgDy:
+	let low=a.lo+%b.lo
+	let carry=rg_bit(low<a.lo)
+	let high=a.hi+%b.hi
+	if high<a.hi or (high+%carry)<high: return rg_none()
+	return RgDy(hi: high+%carry,lo: low,e: a.e,sign: a.sign)
+
+fn rg_sub_mag(a,b: RgDy) -> RgDy:
+	let borrow=rg_bit(a.lo<b.lo)
+	return RgDy(hi: a.hi-%b.hi-%borrow,lo: a.lo-%b.lo,e: a.e,sign: a.sign)
+
+fn rg_minus(a,b: RgDy) -> RgDy:
+	facets fuel
+	if a.sign==2 or b.sign==2: return rg_none()
+	if b.sign==0: return a
+	if a.sign==0: return RgDy(hi: b.hi,lo: b.lo,e: b.e,sign: -b.sign)
+	var e=a.e
+	if b.e<e: e=b.e
+	if a.e-e>=127 or b.e-e>=127: return rg_none()
+	let left=rg_shift(a:,n: as_u32(a.e-e))
+	let right=rg_shift(a: b,n: as_u32(b.e-e))
+	if not rg_fits(left) or not rg_fits(right): return rg_none()
+	var d=left
+	if a.sign!=b.sign:
+		d=rg_add_mag(a: left,b: right)
+	else:
+		if rg_cmp(a: left,b: right)<0:
+			d=rg_sub_mag(a: right,b: left)
+			d.sign=-b.sign
+		else:
+			d=rg_sub_mag(a: left,b: right)
+	if not rg_fits(d): return rg_none()
+	return rg_norm(h: d.hi,l: d.lo,power: e,s: d.sign)
+
+fn rg_times(a,b: RgDy) -> RgDy:
+	facets fuel
+	if a.sign==2 or b.sign==2: return rg_none()
+	if a.sign==0 or b.sign==0: return rg_of(0)
+	var result=RgDy(hi: 0,lo: 0,e: a.e+b.e,sign: a.sign*b.sign)
+	var h=b.hi
+	var l=b.lo
+	var k: u32=0
+	while (h|l)!=0:
+		if (l&1)!=0:
+			let next=rg_shift(a:,n: k)
+			if next.sign==2: return rg_none()
+			result=rg_add_mag(a: result,b: next)
+			if not rg_fits(result): return rg_none()
+		l=(l>>1)|(h<<63)
+		h=h>>1
+		k=k+1
+	return result
+
+fn rg_width(a: RgDy) -> i32:
+	facets fuel
+	var x=a.lo
+	var n: i32=0
+	if a.hi!=0:
+		x=a.hi
+		n=64
+	while x!=0:
+		x=x>>1
+		n=n+1
+	return n
+
+fn rg_over(a,b: RgDy) -> RgDy:
+	facets fuel
+	if a.sign==2 or b.sign==2 or b.sign==0: return rg_none()
+	if a.sign==0: return a
+	var rem=a
+	var q=RgDy(hi: 0,lo: 0,e: a.e-b.e,sign: a.sign*b.sign)
+	if (a.hi|b.hi)==0:
+		if a.lo%b.lo!=0: return rg_none()
+		q.lo=a.lo/b.lo
+		return q
+	var k=rg_width(a)-rg_width(b)
+	while k>=0:
+		let v=rg_shift(a: b,n: as_u32(k))
+		if rg_cmp(a: rem,b: v)>=0:
+			rem=rg_sub_mag(a: rem,b: v)
+			if k>=64: q.hi=q.hi|(as_u64(1)<<as_u32(k-64))
+			else: q.lo=q.lo|(as_u64(1)<<as_u32(k))
+		k=k-1
+	if (rem.hi|rem.lo)!=0: return rg_none()
+	return q
+
+fn rg_order(a,b: RgDy) -> i32:
+	facets fuel
+	if a.sign<b.sign: return -1
+	if a.sign>b.sign: return 1
+	if a.sign==0: return 0
+	// Widen before either addition. Only equal tops need alignment,
+	// in which case the exponent gap is at most 127.
+	let diff=as_i64(a.e)+as_i64(rg_width(a))-as_i64(b.e)-as_i64(rg_width(b))
+	if diff<0: return -a.sign
+	if diff>0: return a.sign
+	if a.e>b.e: return a.sign*rg_cmp(a: rg_shift(a:,n: as_u32(a.e-b.e)),b:)
+	return a.sign*rg_cmp(a:,b: rg_shift(a: b,n: as_u32(b.e-a.e)))
+
+fn rg_narrow(a: RgDy) -> u64:
+	facets fuel
+	if a.sign==0: return 0
+	if a.sign==2 or a.hi!=0 or a.lo>=16777216 or a.e< -149 or as_i64(a.e)+as_i64(rg_width(a))>128: return RG_MAX
+	let scale=f64_from_bits(as_u64(a.e+1023)<<52)
+	return rg_bits(i64_to_f64(as_i64(a.lo)*%as_i64(a.sign))*scale)
+
+fn rg_step(a,b: u64) -> RgDy:
+	facets fuel
+	return rg_minus(a: rg_of(b),b: rg_of(a))
+
+fn rg_less(a,b,c,d: RgDy) -> u32:
+	facets fuel
+	let l=rg_times(a:,b:)
+	let r=rg_times(a: c,b: d)
+	if l.sign==2 or r.sign==2: return 2
+	if rg_order(a: l,b: r)<0: return 1
+	return 0
+
+// A scalar view for differential tests and the private Rust test surface.
+// Operation codes select conversion, difference, product, quotient or order.
+@export_abi
+pub fn rg_exact(op: u32, a,b: u64) -> u64:
+	facets fuel
+	let l=rg_of(a)
+	let r=rg_of(b)
+	if op==0: return rg_narrow(l)
+	if op==1: return rg_narrow(rg_minus(a: l,b: r))
+	if op==2: return rg_narrow(rg_times(a: l,b: r))
+	if op==3: return rg_narrow(rg_over(a: l,b: r))
+	return as_u64(rg_order(a: l,b: r)+1)
+
+@export_abi
+pub fn rg_compare(a: Slice[u64]) -> u32:
+	facets fuel
+	return rg_less(a: rg_step(a: a[0],b: a[1]),b: rg_step(a: a[2],b: a[3]),c: rg_step(a: a[4],b: a[5]),d: rg_step(a: a[6],b: a[7]))
+
+@export_abi
+pub fn rg_dyadic(op: u32,a,b: Slice[u64],edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let x=RgDy(hi: a[0],lo: a[1],e: as_i32(a[2]),sign: as_i32(a[3]))
+	let y=RgDy(hi: b[0],lo: b[1],e: as_i32(b[2]),sign: as_i32(b[3]))
+	var v=x
+	if op==0: v=rg_of(a[0])
+	if op==1: v=rg_minus(a: x,b: y)
+	if op==2: v=rg_times(a: x,b: y)
+	if op==3: v=rg_over(a: x,b: y)
+	if op==4:
+		dst[0]=as_u64(rg_order(a: x,b: y)+1)
+		return true
+	if op==5:
+		dst[0]=rg_narrow(x)
+		return dst[0]!=RG_MAX
+	dst[0]=v.hi
+	dst[1]=v.lo
+	dst[2]=as_u64(v.e)
+	dst[3]=as_u64(v.sign)
+	return v.sign!=2

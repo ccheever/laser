@@ -14,8 +14,46 @@ def lean(name):
     v=json.loads(read(name+'.json'))
     assert v['ok']
     return dict(approved=v['lean_approved_sites'],residual=len(v['lean_residuals']),total=v['lean_total_sites'],functions=v['total_fns'])
+def compiler_pin():
+    revision=os.environ['K_PIN']
+    if not re.fullmatch('[0-9a-f]{40}',revision):
+        raise SystemExit('Expected a full compiler revision')
+    if os.getenv('LASER_PIN',revision)!=revision:
+        raise SystemExit('Compiler pins disagree')
+    return revision
+def suites():
+    passed={}
+    ignored={}
+    package=None
+    for line in read('primary.log').splitlines():
+        if 'Running ' in line:
+            match=re.search(r'/build/exact-game-([a-z0-9-]+)/',line)
+            package=match[1].replace('-','_') if match else None
+        if 'Doc-tests exact_game_' in line:
+            package=line.split('Doc-tests exact_game_')[-1].strip()
+        match=re.search(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',line)
+        if match:
+            assert package
+            passed[package]=passed.get(package,0)+int(match[1])
+            ignored[package]=ignored.get(package,0)+int(match[2])
+    assert sum(passed.values())==counts('primary.log') and all(passed.values())
+    return passed,ignored
+primary,ignored=suites()
+def math_and_generator(checks):
+    checks['commands']+=['bash oracle/turn.sh '+crate,'bash oracle/generated.sh']
+    checks['libm']=read('libm-version').strip()
+    checks['trig']=read('turn.log').splitlines()
+    for fn in ('sinf','cosf'):
+        assert int(re.search(fn+r', (\d+) exact libm matches',read('turn.log'))[1])>=1_000_000
+    checks['generated']=read('generated.log').splitlines()
+    for entry in (['parse_exm1_header','decode_exm1_block'] if crate=='music' else ['utf8','find','readout']):
+        assert int(re.search('^'+entry+r' (\d+) inputs',read('generated.log'),re.M)[1])>=1_000_000
+    skip=read('skip.log')
+    assert 'test result: FAILED' in skip
+    return sorted(set(re.findall(r'skipped (game_\w+)',skip)))
 e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-   'compiler_pin':(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+   'rustc':read('rustc-version').strip(),
+   'compiler_pin':compiler_pin(),
    'host':platform.system()+' '+platform.release()+' '+platform.machine(),'crate':'exact-game-'+crate,
    'command':'bash check.sh',
    'rungs':{'1':{'commands':['laser verify --lean','laser build --release --target=native64 --lean','laser build --release --target=wasm32 --lean','node oracle/wasm.mjs'],
@@ -39,32 +77,102 @@ e['rungs']['2']['extra_cases']=counts('extra-harvest.log')
 e['rungs']['2']['extra_checks']=parity('extra.log')
 e['rungs']['1']['example_lean']=lean('examples')
 e['rungs']['2']['example_checks']=parity('example.log')
+assert parity('example.log')==read('examples.lsrk').count('pub fn test_') and 'formatted lines matched' in read('integration.log')
+for mutant in ['ties','slower']:
+    assert 'FAIL test_space_terminal_' in read(mutant+'_mutant.log')
+e['rungs']['2']['format_mutants']=2
 e['native_only']={'commands':['source oracle/large.sh'],'rust_tests':counts('large-harvest.log'),'answers':read('large-native.log').splitlines()[0]}
-assert counts('fallback-harvest.log')==1 and read('fallback-native.log').startswith('10420 requests across 4 snapshots matched')
+assert 'test fallback::oversize_batches_share_one_held_cell_walk ... ok' in read('fallback-harvest.log') and read('fallback-native.log').startswith('10420 requests across 4 snapshots matched')
 e['native_only'].update(fallback_tests=counts('fallback-harvest.log'),fallback_answers=read('fallback-native.log').splitlines()[0])
 e['native_only']['commands'].append('bash oracle/fallback.sh')
 e['rungs']['1']['members_lean']=lean('run-lean')
-assert counts('run-harvest.log')==parity('runs.log')==4
+assert counts('run-harvest.log')==len(re.findall(r'^#\[test\]',read('member/members_tests.rs'),re.M))>0 and parity('runs.log')==read('runs.lsrk').count('pub fn test_')
+for name in ['move','find']:
+    assert 'FAIL test_space_member_callbacks' in read(name+'_mutant.log')
 assert 'FAIL test_space_edits_name_only_run_occupancy_changes' in read('run-mutant.log')
 assert 'FAIL test_space_seeded_linear_growth_is_refused' in read('growth-mutant.log')
 e['rungs']['2']['commands']+=['bash oracle/runs.sh','bash oracle/run_native.sh','bash oracle/run_mutate.sh']
-e['rungs']['2']['members']=dict(harvest=counts('run-harvest.log'),grouped=parity('runs.log'),individual=read('run-native.log').splitlines(),controls=parity('run-sample.log'),mutations_rejected=3)
+e['rungs']['2']['members']=dict(harvest=counts('run-harvest.log'),grouped=parity('runs.log'),individual=read('run-native.log').splitlines(),controls=parity('run-sample.log'),mutations_rejected=5)
 assert 'FAIL test_space_masks_grow_and_recycle' in read('spare-mutant.log')
-assert parity('narrow.log')==17 and 'FAIL test_space_extremes_a_nearest' in read('narrow-mutant.log')
+assert parity('narrow.log')==read('narrow.lsrk').count('pub fn test_') and 'FAIL test_space_extremes_a_nearest' in read('narrow-mutant.log')
 e['rungs']['2']['narrowing']=dict(three_arm_tests=parity('narrow.log'),mutations_rejected=1)
 checks=e['rungs']['2']
-checks['total_three_arm_tests_excluding_controls']=sum([
+assert parity('persistent.log')==read('persistent.lsrk').count('pub fn test_')
+assert 'FAIL test_space_persist' in read('erase_mutant.log') and 'FAIL test_space_graph_loans' in read('credit_mutant.log')
+assert parity('table.log')==read('table_check.lsrk').count('pub fn test_') and 'FAIL test_space_table' in read('table_mutant.log')
+checks['commands']+=['bash oracle/graph_store.sh','bash oracle/table.sh']
+checks['cell_table']=dict(three_arm_tests=parity('table.log'),mutations_rejected=1)
+checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=2)
+assert parity('rounds.log')==read('rounds_check.lsrk').count('pub fn test_')
+for mutant,name in [('budget','job_bounds'),('speed','rounds_true'),('shell','rounds_false')]:
+    assert 'FAIL test_space_'+name in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/rounds.sh')
+checks['search']=dict(three_arm_tests=parity('rounds.log'),mutations_rejected=3,ring_traces=96,ray_traces=48)
+assert parity('front.log')==read('front_check.lsrk').count('pub fn test_')
+for mutant in ['priority','farthest','room','credit_pick']:
+    assert 'FAIL test_space_front_' in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/front.sh')
+checks['front']=dict(three_arm_tests=parity('front.log'),offers=768,mutations_rejected=4)
+assert parity('meter.log')==read('meter_check.lsrk').count('pub fn test_')
+for mutant in ['meter']:
+    assert 'FAIL test_space_meter' in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/meter.sh')
+checks['meter']=dict(three_arm_tests=parity('meter.log'),mutations_rejected=1)
+assert parity('exact.log')==read('exact_check.lsrk').count('pub fn test_')
+for mutant in ['carry', 'subnormal', 'root_bound']:
+    assert 'FAIL test_space_exact' in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/exact.sh')
+checks['exact']=dict(three_arm_tests=parity('exact.log'),mutations_rejected=3)
+assert parity('swarm.log')==read('swarm_check.lsrk').count('pub fn test_')
+for mutant in ['size_roll', 'chase_rate', 'surveyed', 'hex']:
+    assert 'FAIL test_space_swarm' in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/swarm.sh')
+checks['swarm']=dict(three_arm_tests=parity('swarm.log'),mutations_rejected=4)
+assert parity('policy.log')==read('policy_check.lsrk').count('pub fn test_')
+for mutant in ['unique','revise','late']:
+    assert 'FAIL test_space_policy_' in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/policy.sh')
+checks['policy']=dict(three_arm_tests=parity('policy.log'),mutations_rejected=3)
+assert parity('law.log')==read('law_check.lsrk').count('pub fn test_')
+assert counts('law-reference.log')==counts('law-integrated.log')>0
+for mutant in ['layer','charge','hit_order','fallback_edge']:
+    assert 'FAIL test_space_law_' in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/layer_cases.sh')
+checks['laws']=dict(three_arm_tests=parity('law.log'),mutations_rejected=4,debug_cases=counts('law-integrated.log'))
+law=json.loads(read('law-build.json'))
+assert law['ok']
+e['rungs']['1']['comparisons_lean']=dict(approved=law['lean_approved'],total=law['lean_total'],residual=law['lean_total']-law['lean_approved'])
+assert parity('boundaries.log')==read('boundaries.lsrk').count('pub fn test_')
+assert 'FAIL test_space_root_schedule' in read('cycle_mutant.log')
+assert read('sqrt.log').startswith('sqrt, 400000 exact libm matches, ')
+checks['commands']+=['bash oracle/sqrt.sh','laser test boundaries.lsrk --target=native64']
+checks['sqrt']=read('sqrt.log').strip()
+checks['additional_boundary_tests']=parity('boundaries.log')
+checks['cycle_mutant_rejected']=1
+checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_boundary_tests'],
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
-    checks['members']['grouped'],checks['narrowing']['three_arm_tests']])
-checks['total_mutations_rejected']=sum([checks['runtime_mutations_rejected'],
-    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected']])
-assert checks['total_three_arm_tests_excluding_controls']==500
-assert checks['total_mutations_rejected']==22
-assert counts('integration.log')==188
-e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
-                 'scope':'shape and grid arithmetic only. Rust maintains the ECS, index and traversal in this adapter.',
-                 'passed':188,'spatial':123,'steer':65,'ignored_in_steer':2,
+    checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests'],checks['swarm']['three_arm_tests'],checks['policy']['three_arm_tests'],checks['laws']['three_arm_tests']])
+checks['total_mutations_rejected']=sum([checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
+    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
+assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
+assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
+assert checks['total_mutations_rejected']==52
+assert 'test capture::graph ... ok' in read('graph-integration.log')
+assert 'test work::a_refresh_reads_what_moved_and_a_query_what_it_reaches ... ok' in read('meter-work.log')
+for name,prefix in [('exact','extremes'),('swarm','digest')]:
+    def ok_tests(log):
+        return set(re.findall(r'^test ('+prefix+r'::\S+) \.\.\. ok$',read(log),re.M))
+    primary_cases=ok_tests('primary.log')
+    assert primary_cases and primary_cases==ok_tests(name+'-integration.log')
+assert read('digest-abi.txt')==read('digest-stock.txt')=='0xb69420f927aa4289\n'
+assert read('swarm-hash.log').strip()=='script 0xb69420f927aa4289, AxisBox 0x6ee0e6856dc113b2'
+checks['swarm'].update(spawns=830,chases=1200,moves=2400,hashes=read('swarm-hash.log').strip())
+secondary=sum(counts(n+'.log') for n in ('graph-integration','meter-work','exact-integration','swarm-integration'))
+assert counts('integration.log')==sum(primary.values())+secondary+(counts('physics.log') if os.getenv('CHECK_PHYSICS')=='1' else 0)
+e['rungs']['3']={'commands':['PORT_SKIP_K=1 capture::graph (expected failure)','bash oracle/integrate.sh','bash oracle/graph_integrate.sh','cargo run --release --offline --locked -p exact-game-spatial --example digest_abi','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
+                 'scope':'Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.',
+                 'comparison_driver_repeat':counts('law-integrated.log'),'printed_digest':read('digest-abi.txt').strip(),'formatted_lines':int(re.search(r'(\d+) formatted lines matched',read('integration.log'))[1]),'graph_trace':counts('graph-integration.log'),'meter_adapter_cases':counts('meter-work.log'),'exact_adapter_cases':counts('exact-integration.log'),'swarm_adapter_cases':counts('swarm-integration.log'),'passed':sum(primary.values())+secondary,'spatial':primary['spatial'],'steer':primary['steer'],'ignored_in_steer':ignored['steer'],'bypass_rejected':math_and_generator(checks),
                  'geometry':read('integration.log').strip().splitlines()[-1],
-                 'adapter':'oracle/adapter/spatial.patch'}
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs','oracle/adapter/search.rs','oracle/adapter/readings.rs','oracle/adapter/meter.rs','oracle/adapter/exact.rs','oracle/adapter/script.rs','oracle/adapter/spatial_digest.rs','oracle/adapter/near.rs','oracle/adapter/live.patch']}
+(root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

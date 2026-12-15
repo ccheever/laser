@@ -2,11 +2,29 @@
 import csv
 import hashlib
 import json
+import lzma
 import os
 from pathlib import Path
 import re
 import subprocess
-from run import API, OUT, SOURCES, build, verify
+import shutil
+import sys
+import tempfile
+from run import API, OUT, SOURCES, build, check_pin, provenance, source as read_source, verify
+
+
+SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk","journal.lsrk","roots.lsrk","shaping.lsrk")
+
+
+def inventory():
+    # Only the assigned writer publishes a coverage row. This manifest
+    # also supplies line counts when building without a Rust source tree.
+    with open("oracle/scope.tsv") as f:
+        rows=list(csv.DictReader(f,delimiter="\t"))
+    files={row["rust_path"]:row for row in rows}
+    assert len(files)==len(rows)==61
+    assert sum(int(row["rust_lines"]) for row in rows)==26366
+    return files
 
 
 def assignments():
@@ -24,8 +42,7 @@ def assignments():
             for path in row["paths"].split(","):
                 assert path not in files and path == path.strip()
                 files.add(path)
-    with open("coverage.csv") as f:
-        assert files == {row["rust_path"] for row in csv.DictReader(f)}
+    assert files == set(inventory())
     return groups
 
 
@@ -47,12 +64,11 @@ def production(group):
 
 
 def names(sources):
-    # The current compiler accepts a duplicate constant or an unknown call.
-    # Reject both before passing source to the backends.
+    # Diagnose duplicate constants and unresolved calls before compilation.
     declarations={}
     calls=set()
     for path in sources:
-        src=re.sub(r"//[^\n]*","",Path(path).read_text())
+        src=re.sub(r"//[^\n]*","",read_source(path))
         for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
             if symbol in declarations:
                 raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
@@ -64,11 +80,110 @@ def names(sources):
     return len(declarations)
 
 
-def combined(evidence, check_groups=True):
+def coverage_summary():
+    """Report one claim per assigned path, counting absent groups as untouched."""
+    rows=inventory()
+    for row in rows.values():
+        row.update(status="untouched",rung="0")
+    with open("GROUPS.tsv") as f:
+        groups=list(csv.DictReader(f, delimiter="\t"))
+    inputs=[]
+    for group in groups:
+        path=(Path(".") if group["group"]=="core" else Path(group["group"]))/"coverage.csv"
+        if not path.is_file() and group["group"]!="core":
+            continue
+        inputs.append(str(path))
+        owned=set(group["paths"].split(","))
+        seen=set()
+        with path.open() as f:
+            for claim in csv.DictReader(f):
+                name=claim["rust_path"]
+                assert name in owned and name not in seen,(path,name)
+                # Some ledgers use wc -l, others include the trailing
+                # empty segment. Keep the brief's count for totals.
+                lines=int(rows[name]["rust_lines"])
+                assert int(claim["rust_lines"]) in (lines,lines-1),(path,name)
+                assert claim["kind"]==rows[name]["kind"],(path,name)
+                assert claim["rung"] in ("0","1","2","3","4"),(path,name)
+                seen.add(name)
+                rows[name].update(status=claim["status"],rung=claim["rung"])
+        if group["group"]=="core":
+            assert seen==owned
+    counts={}
+    for claim in rows.values():
+        level=counts.setdefault(claim["rung"],{})
+        entry=level.setdefault(claim["status"],{"files":0,"lines":0})
+        entry["files"]+=1
+        entry["lines"]+=int(claim["rust_lines"])
+    return {"inputs":inputs,"by_rung":dict(sorted(counts.items())),
+            "by_path":{p:[r["status"],int(r["rung"])] for p,r in rows.items()}}
+
+
+def group_counts(report):
+    """Keep the counts from each writer's own evidence format."""
+    second=report.get("rung2",{})
+    third=report.get("rung3",{})
+    result={}
+    for label in ("test","tests","laser_test","graph"):
+        check=second.get(label)
+        if isinstance(check,dict) and "passed" in check:
+            result[label]={k:check[k] for k in ("passed","failed","arms") if k in check}
+    if "passed" in second and "arms" in second:
+        result["test"]={k:second[k] for k in ("passed","failed","arms") if k in second}
+    for key in ("batches","private","vectors","mutations_rejected","mutations_refused"):
+        count=second.get(key,report.get(key))
+        if isinstance(count,int):
+            result[key]=count
+    if isinstance(third,list):
+        result["suites"]=third
+    elif "suites" in third:
+        result["suites"]=third["suites"]
+    if isinstance(second.get("mutations"),(list,dict)) and "mutations_rejected" not in result:
+        result["mutations"]=len(second["mutations"])
+    if "mutants_refused" in second:
+        result["mutants_refused"]=second["mutants_refused"]
+    return result
+
+
+# Some group checks write their report only under CARGO_TARGET_DIR.
+# Keep the previous report intact and never count it as a new result.
+TARGET_REPORTS={"lengths":"layout-lengths","text":"text","tree":"layout-tree","leaf":"leaf","txn":"txn"}
+
+
+def file_version(path):
+    if path is None or not path.is_file():
+        return None
+    info=path.stat()
+    return info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns
+
+
+def check_group(tree,group,entry):
+    report=tree/group/"evidence.json"
+    report.unlink(missing_ok=True)
+    target=OUT.parent/TARGET_REPORTS[group]/"evidence.json" if group in TARGET_REPORTS else None
+    before=file_version(target)
+    proc=subprocess.run(["bash","./check.sh"],cwd=tree/group)
+    entry["status"]=proc.returncode
+    if not report.is_file() and target and file_version(target)!=before:
+        report=target
+    if report.is_file():
+        shutil.copyfile(report,OUT/(group+"-evidence.json"))
+        data=json.loads(report.read_text())
+        entry["counts"]=group_counts(data)
+        entry["evidence_sha256"]=hashlib.sha256(report.read_bytes()).hexdigest()
+    else:
+        entry["evidence"]="no fresh report"
+    return proc.returncode
+
+
+def combined(evidence, check_groups=True, checkpoint=None):
+    from vendor import check as vendor_check
     groups = assignments()
     sources = list(SOURCES)
     result = evidence["combined"] = {"groups":{}, "sources":sources, "targets":{}}
-    failures = []
+    result["base"]=vendor_check()
+    result["reported_coverage"]=coverage_summary()
+    failures = result["failed_groups"] = []
     for group in groups:
         if group == "core":
             continue
@@ -82,16 +197,29 @@ def combined(evidence, check_groups=True):
             if command.exists():
                 print("checking",group,flush=True)
                 entry["command"] = str(command)
-                p = subprocess.run(["bash","./check.sh"],cwd=API/group)
-                entry["status"] = p.returncode
-                if p.returncode:
-                    failures.append(group)
+                # A group writes its own evidence.json. Run unchanged
+                # from a scratch copy to preserve each writer's checkout.
+                with tempfile.TemporaryDirectory(prefix="group-", dir=OUT) as tmp:
+                    tree=Path(tmp)/"api"
+                    def skip(directory, files):
+                        return [name for name in files
+                                if name in (".git","__pycache__") or
+                                (Path(directory)/name).resolve()==OUT]
+                    shutil.copytree(API,tree,ignore=skip,symlinks=True)
+                    if check_group(tree,group,entry):
+                        failures.append(group)
             else:
                 entry["status"]="no group check yet"
+            if checkpoint:
+                checkpoint(evidence)
+                check_pin(evidence)
+    # Session operations consume the four service interfaces after
+    # every group's production definitions have been joined.
+    sources.extend(SESSION)
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"
-    joined.write_text("\n".join(Path(src).read_text() for src in sources))
+    joined.write_text("\n".join(read_source(src) for src in sources))
     result["sha256"]=hashlib.sha256(joined.read_bytes()).hexdigest()
     result["commands"]=[
         "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
@@ -100,11 +228,32 @@ def combined(evidence, check_groups=True):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
-    if failures:
-        raise RuntimeError(f"group checks failed {failures}")
+    # Load the linked module with no runtime and exercise its wide multiply.
+    module=OUT/"combined.wasm"
+    probe=json.loads(subprocess.check_output(["node","oracle/product.mjs",module],text=True))
+    print("joined wasm32 products",probe["products"],"imports",probe["imports"],flush=True)
+    result["commands"].append("node oracle/product.mjs combined.wasm")
+    result["unit_product"]="core/product.lsrk"
+    result["wasm"]={**probe,"bytes":module.stat().st_size,
+                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
+    if checkpoint:
+        checkpoint(evidence)
 
 
 if __name__=="__main__":
-    report={}
+    replay=sys.argv[1:]==["--replay"]
+    assert replay or len(sys.argv)==1
+    report={**provenance(),"groups_checked":False,"replay":replay}
+    check_pin(report)
     combined(report,check_groups=False)
+    if replay:
+        from peers import check
+        # The fast join works without the Rust checkout. The full
+        # gate separately regenerates and compares this exact stream.
+        wire=OUT/"combined-cases.bin"
+        with lzma.open("oracle/vectors.xz","rb") as source,wire.open("wb") as target:
+            shutil.copyfileobj(source,target)
+        check(wire,report["combined"])
+    check_pin(report)
+    report["joined_passed"]=True
     (OUT/"combined.json").write_text(json.dumps(report,indent=2)+"\n")

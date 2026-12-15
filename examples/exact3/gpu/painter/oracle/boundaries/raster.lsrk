@@ -1,0 +1,93 @@
+pub fn test_gp_raster_storage() -> bool:
+	facets no_gc, fuel
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var tiny: Arena[gp_P]=arena_new(1)
+	var short: Arena[gp_Contour]=arena_new(1)
+	var src: FixedArray[u32,4]=fixed_new()
+	src[0]=1
+	if gp_unpack(src: src.as_slice().take(1),edit pts:,edit cs:): return false
+	if gp_unpack(src: src.as_slice().take(3),edit pts:,edit cs:): return false
+	if gp_unpack(src: src.as_slice(),edit pts: tiny,edit cs:): return false
+	if gp_unpack(src: src.as_slice(),edit pts:,edit cs: short): return false
+	var events: Arena[gp_Event]=arena_new(0)
+	for i in 0..<4:
+		if not events.push(gp_Event(x: 0,delta: gp_float(i),partial: gp_zero)): return false
+	if not gp_sort_events(edit events:) or events.at(0).delta!=gp_zero: return false
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not spans.push(gp_Span(x: 0,y: 0,width: 1,offset: gp_solid)): return false
+	if gp_coverage(spans:,data:,x: 0,y: 0)!=255: return false
+	if gp_ramp(a: gp_two,b: gp_two,pixel: 0)!=gp_one: return false
+	if gp_ramp(a: -gp_one,b: -gp_one,pixel: 0)!=gp_zero: return false
+	if gp_ramp(a: gp_one,b: f32_from_bits(0x7f800000),pixel: 0)!=gp_one: return false
+	var strip: Arena[gp_Edge]=arena_new(0)
+	var edges: Arena[gp_Edge]=arena_new(0)
+	var small: Arena[gp_Edge]=arena_new(1)
+	var cuts: Arena[f32]=arena_new(24)
+	var stats=gp_empty_stats()
+	if not pts.push(gp_P(x: gp_one,y: gp_one)): return false
+	if not cs.push(gp_Contour(start: 0,end: 2,closed: true)): return false
+	if gp_fail_strip(pts:,cs:,rule: 0,w: 4,h: 4,edit spans:,edit data:,edit stats:): return false
+	var limited: Arena[gp_Span]=arena_new(1)
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_one)
+	if not strip.push(gp_Edge(a:,b:,dir: 1)): return false
+	if gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges: small): return false
+	cuts.clear()
+	if gp_row(strip:,dy: 0,y: 0,left: 0,width: 1,rule: 0,edit spans: limited,edit data:,edit stats:): return false
+	if not strip.push(gp_Edge(a: gp_P(x: gp_one,y: gp_zero),b: gp_P(x: gp_zero,y: gp_one),dir: -1)): return false
+	if gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:): return false
+	strip.clear()
+	if not strip.push(gp_Edge(a: gp_P(x: gp_one,y: gp_zero),b:,dir: 1)): return false
+	return gp_row(strip:,dy: 0,y: 0,left: 0,width: 1,rule: 0,edit spans: limited,edit data:,edit stats:)
+
+pub fn test_gp_row_lookup() -> bool:
+	facets no_gc, fuel
+	if gp_row_at(start: 4,x: 5,bytes: b"ab")!=98 or gp_row_at(start: 4,x: 4,bytes: b"")!=255: return false
+	if gp_lookup_step(lo: 0,hi: 2,x: 6,y: 2,sx: 4,sy: 2,width: 2)!=8589934594: return false
+	if gp_lookup_step(lo: 0,hi: 2,x: 5,y: 2,sx: 4,sy: 2,width: 2)!=1: return false
+	if gp_lookup_byte(x: 3,y: 2,sx: 4,sy: 2,bytes: b"")!=0: return false
+	return gp_lookup_byte(x: 5,y: 2,sx: 4,sy: 2,bytes: b"ab")==98
+
+pub fn test_gp_strip_boundary() -> bool:
+	facets no_gc, fuel
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	for i in 0..<2:
+		if not pts.push(gp_P(x: gp_one,y: gp_float(i*4))): return false
+		if not pts.push(gp_P(x: gp_one,y: gp_float(4+i*4))): return false
+		if not cs.push(gp_Contour(start: i*2,end: i*2+2,closed: true)): return false
+	if not gp_two_edges(pts:,cs:,rule: 0,w: 3,h: 8,edit spans:,edit data:,edit stats:): return false
+	if not gp_run(edit spans:,edit data:,edit stats:,x: 2,y: 9,width: 1,byte: 255): return false
+	if gp_coverage(spans:,data:,x: 1,y: 9)!=0: return false
+	var dst: FixedArray[u32,14]=fixed_new()
+	if gp_mask(spans:,data:,stats:,edit dst: dst.as_mut_slice(),debug: true)!=14 or dst[4]!=1: return false
+	var strip: Arena[gp_Edge]=arena_new(0)
+	var cuts: Arena[f32]=arena_new(24)
+	var edges: Arena[gp_Edge]=arena_new(0)
+	let z=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_one)
+	if not strip.push(gp_Edge(a: z,b:,dir: 1)): return false
+	if not strip.push(gp_Edge(a: gp_P(x: gp_one,y: gp_zero),b:,dir: -1)): return false
+	return gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:)
+
+pub fn test_gp_touching_edges() -> bool:
+	facets no_gc, fuel
+	let z=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_one)
+	var strip: Arena[gp_Edge]=arena_new(0)
+	var cuts: Arena[f32]=arena_new(24)
+	var edges: Arena[gp_Edge]=arena_new(0)
+	for i in 0..<2:
+		cuts.clear()
+		edges.clear()
+		strip.clear()
+		if not strip.push(gp_Edge(a: z,b:,dir: 1)): return false
+		let vertical=gp_float(i)
+		if not strip.push(gp_Edge(a: gp_P(x: vertical,y: gp_zero),b: gp_P(x: vertical,y: gp_one),dir: -1)): return false
+		if not gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:): return false
+	return true

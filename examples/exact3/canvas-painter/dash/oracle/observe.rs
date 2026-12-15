@@ -26,6 +26,14 @@ pub fn encode(v: &[PathVerb], t: Transform) -> Vec<u32> {
     data
 }
 
+fn coordinate(x: f32) -> u32 {
+    if x.is_nan() {
+        f32::NAN.to_bits()
+    } else {
+        x.to_bits()
+    }
+}
+
 pub fn answer(r: Result<(&[Contour], &[Point]), &Refusal>) -> (u32, Vec<u32>) {
     let (runs, dots) = match r {
         Ok(v) => v,
@@ -35,13 +43,13 @@ pub fn answer(r: Result<(&[Contour], &[Point]), &Refusal>) -> (u32, Vec<u32>) {
     let mut words = vec![0];
     for run in runs {
         assert!(!run.closed);
-        words.push(run.points.len() as u32);
-        words.extend(run.points.iter().flatten().map(|x| x.to_bits()));
+        words.push(u32::try_from(run.points.len()).unwrap());
+        words.extend(run.points.iter().flatten().copied().map(coordinate));
     }
-    words[0] = words.len() as u32;
+    words[0] = u32::try_from(words.len()).unwrap();
     for p in dots {
         words.push(1);
-        words.extend(p.map(f32::to_bits));
+        words.extend(p.map(coordinate));
     }
     (0, words)
 }
@@ -70,9 +78,9 @@ pub fn save(
     for w in [
         op,
         caps as u32 + 2 * rect as u32,
-        input.len() as u32,
-        src.len() as u32,
-        dst.len() as u32,
+        u32::try_from(input.len()).unwrap(),
+        u32::try_from(src.len()).unwrap(),
+        u32::try_from(dst.len()).unwrap(),
         status,
     ] {
         data.extend(w.to_le_bytes());
@@ -99,7 +107,8 @@ pub fn save(
         .append(true)
         .open("vectors.bin")
         .unwrap();
-    file.write_all(&(data.len() as u32).to_le_bytes()).unwrap();
+    file.write_all(&(u32::try_from(data.len()).unwrap()).to_le_bytes())
+        .unwrap();
     file.write_all(&data).unwrap();
     writeln!(
         std::fs::OpenOptions::new()
@@ -220,5 +229,57 @@ fn boundaries() {
             false,
             i % 3 == 0,
         );
+    }
+}
+
+// Compare both refusal reasons at the last paid path arrival. The same
+// lengths and credits are used in test_dash_limit_priority.
+#[test]
+fn refusal_priority() {
+    use exact_gpu_painter::Path;
+    let mut cases = 0;
+    for (length, left, expected) in [(262149., 12, 1), (262149., 13, 2), (262148., 13, 1)] {
+        let mut path = Path::new();
+        path.move_to(0., 0.).line_to(length, 0.);
+        let stroke = Stroke {
+            path: &path,
+            shift: [0.; 2],
+            rectangle: false,
+            caps: false,
+            matrix: Transform::identity(),
+            offset: 0.,
+        };
+        let (remaining, (status, words)) = stock(&[1., 1.], &stroke, left);
+        assert_eq!((remaining, status, words.len()), (0, expected, 0));
+        cases += 1;
+    }
+    std::fs::write("precedence", cases.to_string()).unwrap();
+}
+
+// Repeatedly adding 1.5 rounds the period up to 16_777_226.
+// Probe the last ordinary interval, fallthrough and exact period.
+pub fn rounding() {
+    use exact_gpu_painter::Path;
+    let input = [16_777_216., 1.5, 1.5, 1.5, 1.5, 1.5];
+    let d = crate::dash::Dash::new(input.into_iter()).unwrap();
+    let mut line = Path::new();
+    line.move_to(0., 0.).line_to(10., 0.);
+    for value in [16_777_222., 16_777_224., 16_777_226.] {
+        let side = value / 4.;
+        let rect = Path::rect(0., 0., side, side);
+        for (path, rectangle, offset, left) in [
+            (&line, false, f64::from(value), 1000),
+            (&rect, true, 0., 10000),
+        ] {
+            let stroke = Stroke {
+                path,
+                shift: [0.; 2],
+                rectangle,
+                caps: true,
+                matrix: Transform::identity(),
+                offset,
+            };
+            crate::dash::observe_cut(&d, &stroke, left).unwrap();
+        }
     }
 }

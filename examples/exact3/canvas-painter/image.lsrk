@@ -19,6 +19,7 @@ fn cp_source(h: Slice[u64],key: u32) -> u32:
 pub fn cp_add_image(edit h: Slice[u64],source: Slice[u8],width,height: u32,count: u64,handle: u32) -> u32:
 	facets no_gc, fuel
 	if count==0 or count!=as_u64(width)*as_u64(height): return 31
+	if source.len>4294967290: return 90
 	if base_validate(source)!=as_u64(source.len): return 33
 	let mark=h[0]
 	let p=cp_alloc(edit h:,n: 5+source.len,refs: 1)
@@ -117,8 +118,9 @@ fn cp_tex_index(x: f64,n: u32,repeat,clamp: bool) -> u32:
 	let size=u32_to_f64(n)
 	var v=x
 	if repeat:
-		v=f64_fmod(x,size)
-		if v<0.0: v=v+size
+		v=f64_from_bits(base_rem_euclid(x: f64_to_bits(x),y: f64_to_bits(size)))
+		// Rust min returns its finite argument for an unordered remainder.
+		if v!=v: return n-1
 	if not repeat and not clamp and not (v>=0.0 and v<size): return n
 	if v>=size: return n-1
 	return canvas_id(v)
@@ -164,7 +166,4 @@ pub fn cp_sample_image(q: Slice[u64],data: Slice[u32],x,y: u32,edit dst: Slice[u
 				c=(a*ix+b*fx)*iy+(d*ix+e*fx)*fy
 			c=c*cp_f(h: q,i: 4)
 		dst[k]=f32_to_bits(c)
-		// Invalid interpolation weights produce the negative quiet NaN of
-		// the pinned x86 painter. Float bit conversion canonicalizes its sign.
-		if c!=c: dst[k]=0xffc00000
 	return

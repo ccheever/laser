@@ -1,0 +1,409 @@
+// The caller lends UTF-8 Debug leaves for foreign types and the tree dump.
+// Count past a short output so the caller can reserve exactly once on retry.
+fn la_obs_text(edit dst: Slice[u8], edit pos: u64, s: Slice[u8]) -> void:
+	facets fuel
+	if pos<as_u64(dst.len):
+		let start=as_u32(pos)
+		let n=la_obs_min(a: s.len, b: dst.len-start)
+		for i in 0..<n: dst[start+i]=s[i]
+	pos=pos+as_u64(s.len)
+
+fn la_obs_leaf(edit dst: Slice[u8], edit pos: u64, data: Slice[u8], span: u64) -> void:
+	facets fuel
+	let bytes=data.tail(as_u32(span>>32))
+	let _=la_obs_text(edit dst:, edit pos:, s: bytes.take(as_u32(span)))
+
+fn la_obs_number(edit dst: Slice[u8], edit pos: u64, x: u64) -> void:
+	facets fuel
+	var v=x
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var i: u32=20
+	while true:
+		i=i-1
+		digits[i]=as_u8(v%10)+48
+		v=v/10
+		if v==0: break
+	let bytes=digits.as_slice()
+	let _=la_obs_text(edit dst:, edit pos:, s: bytes.tail(i))
+
+fn la_obs_boolean(edit dst: Slice[u8], edit pos: u64, flag: u64) -> void:
+	facets fuel
+	if flag!=0:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"true")
+	else:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"false")
+
+fn la_obs_node_text(edit dst: Slice[u8], edit pos: u64, node: u64) -> void:
+	facets fuel
+	let _=la_obs_text(edit dst:, edit pos:, s: b"NodeKey { index: ")
+	let _=la_obs_number(edit dst:, edit pos:, x: node&4294967295)
+	let _=la_obs_text(edit dst:, edit pos:, s: b", generation: ")
+	let _=la_obs_number(edit dst:, edit pos:, x: node>>32)
+	let _=la_obs_text(edit dst:, edit pos:, s: b" }")
+
+fn la_obs_id_text(edit dst: Slice[u8], edit pos: u64, id: u64) -> void:
+	facets fuel
+	let _=la_obs_text(edit dst:, edit pos:, s: b"FragmentId(")
+	let _=la_obs_number(edit dst:, edit pos:, x: id&4294967295)
+	let _=la_obs_text(edit dst:, edit pos:, s: b")")
+
+fn la_obs_optional_text(edit dst: Slice[u8], edit pos: u64, id: u64) -> void:
+	facets fuel
+	if id==0:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"None")
+		return
+	let _=la_obs_text(edit dst:, edit pos:, s: b"Some(")
+	let _=la_obs_id_text(edit dst:, edit pos:, id:)
+	let _=la_obs_text(edit dst:, edit pos:, s: b")")
+
+// Sort table handles, never the borrowed tables. Reversing the key halves
+// restores NodeKey's derived order (index first, then generation).
+fn la_obs_rank(key: u64) -> u64:
+	return (key<<32)|(key>>32)
+
+fn la_obs_before(rows: Slice[u64], other, p: u32) -> bool:
+	if rows[other]!=rows[p]: return rows[other]<rows[p]
+	let a=la_obs_rank(rows[other+1])
+	let b=la_obs_rank(rows[p+1])
+	if a!=b: return a<b
+	return other<p
+
+fn la_obs_sift(rows: Slice[u64], edit order: Slice[u32], start, n: u32) -> void:
+	facets fuel
+	var i=start
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and la_obs_before(rows:, other: order[j], p: order[j+1]): j=j+1
+		if not la_obs_before(rows:, other: order[i], p: order[j]): break
+		let tmp=order[i]
+		order[i]=order[j]
+		order[j]=tmp
+		i=j
+
+// Heap-sort handles in place. The original row offset breaks exact ties.
+fn la_obs_order(rows: Slice[u64], edit order: Slice[u32]) -> void:
+	facets fuel
+	let n=rows.len/14
+	for i in 0..<n: order[i]=i*14
+	var root=n/2
+	while root>0:
+		root=root-1
+		let _=la_obs_sift(rows:, edit order:, start: root, n:)
+	var end=n
+	while end>1:
+		end=end-1
+		let top=order[0]
+		order[0]=order[end]
+		order[end]=top
+		let _=la_obs_sift(rows:, edit order:, start: 0, n: end)
+
+fn la_obs_owner(edit owners: Slice[u32], edit count: u32, id: u64) -> void:
+	if id==0: return
+	owners[count]=as_u32(id)
+	count=count+1
+
+// In-place binary radix sort. Each pass partitions equal high prefixes
+// by the next bit. This takes at most 32 passes regardless of input order.
+fn la_obs_radix(edit owners: Slice[u32], n: u32) -> void:
+	facets fuel
+	if n<2: return
+	var mask: u32=2147483648
+	var prefix: u32=0
+	while mask!=0:
+		var first: u32=0
+		while first<n:
+			let group=owners[first]&prefix
+			var end=first+1
+			while end<n and (owners[end]&prefix)==group: end=end+1
+			var lo=first
+			var hi=end
+			while lo<hi:
+				if (owners[lo]&mask)==0: lo=lo+1
+				else:
+					hi=hi-1
+					let tmp=owners[hi]
+					owners[hi]=owners[lo]
+					owners[lo]=tmp
+			first=end
+		prefix=prefix|mask
+		mask=mask>>1
+
+// counts is the sorted (id, count) result of arena.references. Consume
+// each owner's occurrence once. Two passes preserve the two diagnostics.
+fn la_obs_audit(edit dst: Slice[u8], edit pos: u64, counts: Slice[u64], owners: Slice[u32], queued: u64) -> void:
+	facets fuel
+	let _=la_obs_text(edit dst:, edit pos:, s: b"references without their owners [")
+	for pass in 0..<2:
+		var p: u32=0
+		var q: u32=0
+		var comma=false
+		if pass==1:
+			let _=la_obs_text(edit dst:, edit pos:, s: b"]; owners of no fragment [")
+		while p<counts.len or q<owners.len:
+			var id=LA_OBS_SOME
+			if p<counts.len: id=counts[p]
+			if q<owners.len and as_u64(owners[q])<id: id=as_u64(owners[q])
+			let present=p<counts.len and counts[p]==id
+			var expected: u64=0
+			if present:
+				expected=counts[p+1]
+				p=p+2
+			let begin=q
+			while q<owners.len and as_u64(owners[q])==id:
+				q=q+1
+			let held=as_u64(q-begin)
+			if (pass==0)!=present or expected==held: continue
+			if comma:
+				let _=la_obs_text(edit dst:, edit pos:, s: b", ")
+			comma=true
+			let _=la_obs_text(edit dst:, edit pos:, s: b"(")
+			let _=la_obs_id_text(edit dst:, edit pos:, id:)
+			let _=la_obs_text(edit dst:, edit pos:, s: b", ")
+			if present:
+				let _=la_obs_number(edit dst:, edit pos:, x: expected)
+				let _=la_obs_text(edit dst:, edit pos:, s: b", ")
+			let _=la_obs_number(edit dst:, edit pos:, x: held)
+			let _=la_obs_text(edit dst:, edit pos:, s: b")")
+	let _=la_obs_text(edit dst:, edit pos:, s: b"]; releases queued ")
+	let _=la_obs_number(edit dst:, edit pos:, x: queued)
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+
+fn la_obs_txn_text(edit dst: Slice[u8], edit pos: u64, m: Slice[u64], data: Slice[u8], pending: u64) -> void:
+	facets fuel
+	let _=la_obs_text(edit dst:, edit pos:, s: b"turn active ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[5])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" begun ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[6])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" dirty ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[7])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[8])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" undo ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[9])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" suspended repair ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[10])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" recycled ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[11])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" saved ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[12])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[13])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[14])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[15])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" removed ")
+	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[16])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" retired ")
+	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[17])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" scratch ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[18])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[19])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[20])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\nwork ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[21])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" retired ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[22])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" reclaim ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[23])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" writes ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[24])
+	if m[25]!=0:
+		let _=la_obs_text(edit dst:, edit pos:, s: b" part applied")
+	let _=la_obs_text(edit dst:, edit pos:, s: b" shaping ")
+	let _=la_obs_number(edit dst:, edit pos:, x: pending)
+	let _=la_obs_text(edit dst:, edit pos:, s: b" shaped ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[26])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[27])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+
+fn la_obs_dump_header(edit dst: Slice[u8], edit pos: u64, r: Slice[u64], data: Slice[u8]) -> void:
+	facets fuel
+	let _=la_obs_text(edit dst:, edit pos:, s: b"observed ")
+	let _=la_obs_node_text(edit dst:, edit pos:, node: r[1])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" parent ")
+	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[2])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" at Epoch(")
+	let _=la_obs_number(edit dst:, edit pos:, x: r[3])
+	let _=la_obs_text(edit dst:, edit pos:, s: b") run ")
+	let _=la_obs_number(edit dst:, edit pos:, x: r[4])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" serial ")
+	let _=la_obs_number(edit dst:, edit pos:, x: r[5])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" ineligible ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: r[6])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" patched below ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: r[7])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" standing ")
+	let _=la_obs_number(edit dst:, edit pos:, x: r[8])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" lost ")
+	let _=la_obs_boolean(edit dst:, edit pos:, flag: r[9])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" accepted ")
+	let _=la_obs_optional_text(edit dst:, edit pos:, id: r[10])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+
+fn la_obs_dump_fragment(edit dst: Slice[u8], edit pos: u64, id, span: u64, data: Slice[u8]) -> void:
+	facets fuel
+	let _=la_obs_text(edit dst:, edit pos:, s: b"  ")
+	let _=la_obs_id_text(edit dst:, edit pos:, id: id)
+	let _=la_obs_text(edit dst:, edit pos:, s: b" = ")
+	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: span)
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+
+// m: session/generation, tree and calc spans, accepted, sixteen txn fields,
+// seven work fields, queue length. Rows are tagged observed/root/held/above.
+// Questions are triples (solver text, answer text, optional fragment).
+// The scratch buffers hold row indices and a sorted multiset of owners.
+@export_abi
+pub fn la_layout_job_state_text(m, rows, questions, counts, checks: Slice[u64], pending, held: Slice[u32], data: Slice[u8], edit order: Slice[u32], edit owners: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let n=rows.len/14
+	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
+	let needed=as_u64(held.len)+as_u64(n)+as_u64(questions.len/3)+1
+	if order.len<n or as_u64(owners.len)<needed: return 0
+	if not la_obs_dump_valid(m:, rows:, questions:, counts:, checks:, bytes: data.len): return 0
+	let _=la_obs_order(rows:, edit order:)
+	var pos: u64=0
+	var count: u32=0
+	for i in 0..<held.len:
+		let _=la_obs_owner(edit owners:, edit count:, id: LA_OBS_SOME|as_u64(held[i]))
+	let _=la_obs_owner(edit owners:, edit count:, id: m[4])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"session ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[0])
+	let _=la_obs_text(edit dst:, edit pos:, s: b" generation ")
+	let _=la_obs_number(edit dst:, edit pos:, x: m[1])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[2])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"calculations ")
+	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[3])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+	var above=false
+	for i in 0..<n:
+		let r=rows.tail(order[i])
+		if r[0]==1:
+			let _=la_obs_dump_header(edit dst:, edit pos:, r:, data:)
+			if r[10]!=0:
+				let _=la_obs_owner(edit owners:, edit count:, id: r[10])
+				let _=la_obs_dump_fragment(edit dst:, edit pos:, id: r[10], span: r[11], data:)
+			let size=as_u32(r[13])
+			for j in 0..<size:
+				let q=as_u32(r[12])+j*3
+				let _=la_obs_text(edit dst:, edit pos:, s: b"  asked ")
+				let _=la_obs_leaf(edit dst:, edit pos:, data:, span: questions[q])
+				let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+				let _=la_obs_leaf(edit dst:, edit pos:, data:, span: questions[q+1])
+				let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+				let _=la_obs_owner(edit owners:, edit count:, id: questions[q+2])
+		else if r[0]==2:
+			let _=la_obs_text(edit dst:, edit pos:, s: b"root ")
+			let _=la_obs_node_text(edit dst:, edit pos:, node: r[1])
+			let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+			let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[2])
+			let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+			let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[3])
+			let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+			let _=la_obs_owner(edit owners:, edit count:, id: r[4])
+			let _=la_obs_dump_fragment(edit dst:, edit pos:, id: r[4], span: r[5], data:)
+		else if r[0]==3:
+			let _=la_obs_text(edit dst:, edit pos:, s: b"held ")
+			let _=la_obs_node_text(edit dst:, edit pos:, node: r[1])
+			let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+			let _=la_obs_id_text(edit dst:, edit pos:, id: r[2])
+			let _=la_obs_text(edit dst:, edit pos:, s: b" below ")
+			let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[3])
+			let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+			let _=la_obs_owner(edit owners:, edit count:, id: r[2])
+		else if r[0]==4:
+			if not above:
+				let _=la_obs_text(edit dst:, edit pos:, s: b"held below [")
+			else:
+				let _=la_obs_text(edit dst:, edit pos:, s: b", ")
+			above=true
+			let _=la_obs_text(edit dst:, edit pos:, s: b"(")
+			let _=la_obs_node_text(edit dst:, edit pos:, node: r[1])
+			let _=la_obs_text(edit dst:, edit pos:, s: b", ")
+			let _=la_obs_number(edit dst:, edit pos:, x: r[2])
+			let _=la_obs_text(edit dst:, edit pos:, s: b")")
+		else: return 0
+	if not above:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"held below [")
+	let _=la_obs_text(edit dst:, edit pos:, s: b"]\naccepted ")
+	let _=la_obs_optional_text(edit dst:, edit pos:, id: m[4])
+	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+	var tickets: u64=0
+	for i in 0..<pending.len: tickets=tickets+as_u64(pending[i])
+	let _=la_obs_txn_text(edit dst:, edit pos:, m:, data:, pending: tickets)
+	for i in 0..<checks.len:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"checking ")
+		let _=la_obs_leaf(edit dst:, edit pos:, data:, span: checks[i])
+		let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+	let _=la_obs_radix(edit owners:, n: count)
+	let _=la_obs_audit(edit dst:, edit pos:, counts:, owners: owners.take(count), queued: m[28])
+	return pos
+
+// The owner encodes each UTF-8 leaf as (offset, byte count). Validate
+// before the first write, including the question ranges used to size owners.
+fn la_obs_span_ok(span: u64, bytes: u32) -> bool:
+	return (span>>32)+(span&4294967295)<=as_u64(bytes)
+
+fn la_obs_dump_valid(m, rows, questions, counts, checks: Slice[u64], bytes: u32) -> bool:
+	facets fuel
+	if not la_obs_span_ok(span: m[2], bytes:) or not la_obs_span_ok(span: m[3], bytes:): return false
+	if not la_obs_span_ok(span: m[16], bytes:) or not la_obs_span_ok(span: m[17], bytes:): return false
+	for check in 0..<checks.len:
+		if not la_obs_span_ok(span: checks[check], bytes:): return false
+	let pairs=counts.len/2
+	for item in 0..<pairs:
+		if counts[item*2]>4294967295: return false
+		if item>0 and counts[item*2-2]>=counts[item*2]: return false
+	let triples=questions.len/3
+	for question in 0..<triples:
+		if not la_obs_span_ok(span: questions[question*3], bytes:) or not la_obs_span_ok(span: questions[question*3+1], bytes:): return false
+	var remaining=as_u64(triples)
+	let records=rows.len/14
+	for i in 0..<records:
+		let r=rows.tail(i*14)
+		if r[0]==1:
+			if r[12]>as_u64(questions.len) or r[12]%3!=0: return false
+			if r[13]>6 or r[13]>remaining or r[12]+3*r[13]>as_u64(questions.len): return false
+			remaining=remaining-r[13]
+			if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[11], bytes:): return false
+		else if r[0]==2:
+			if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[3], bytes:) or not la_obs_span_ok(span: r[5], bytes:): return false
+		else if r[0]==3:
+			if not la_obs_span_ok(span: r[3], bytes:): return false
+		else if r[0]!=4: return false
+	return true
+
+// Format owned values here. IntrinsicInput and MinMaxSizes are foreign
+// Debug leaves. Tags 3 and 4 represent absent and present parents.
+@export_abi
+pub fn la_obs_debug(tag, a, b: u64, input, sizes: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var pos: u64=0
+	if tag==3:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"None")
+	else if tag==4:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"Some(")
+		let _=la_obs_node_text(edit dst:, edit pos:, node: a)
+		let _=la_obs_text(edit dst:, edit pos:, s: b")")
+	else if tag==2:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"Intrinsic(IntrinsicAnswer { input: ")
+		let _=la_obs_text(edit dst:, edit pos:, s: input)
+		let _=la_obs_text(edit dst:, edit pos:, s: b", sizes: ")
+		let _=la_obs_text(edit dst:, edit pos:, s: sizes)
+		let _=la_obs_text(edit dst:, edit pos:, s: b" })")
+	else:
+		if tag>1 or a>4294967295 or b>4294967295: return 0
+		if tag==0:
+			let _=la_obs_text(edit dst:, edit pos:, s: b"Layout")
+		else:
+			let _=la_obs_text(edit dst:, edit pos:, s: b"Measure")
+		let _=la_obs_text(edit dst:, edit pos:, s: b" { space: SpaceId(")
+		let _=la_obs_number(edit dst:, edit pos:, x: a)
+		let _=la_obs_text(edit dst:, edit pos:, s: b"), fragment: ")
+		let _=la_obs_id_text(edit dst:, edit pos:, id: b)
+		let _=la_obs_text(edit dst:, edit pos:, s: b" }")
+	return pos

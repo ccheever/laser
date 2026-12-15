@@ -12,13 +12,19 @@ def mutants(src, cases):
     funcs={m[1]:src[m.start():m.end()+1+re.search(r'\n(?=\S)|\Z',src[m.end()+1:]).start()] for m in re.finditer(fn,src)}
     for index,line in enumerate(cases):
         a,b,test=line.split('\t')
+        scope=None
+        if '::' in a:
+            scope,a=a.split('::',1)
         prefix=f'fx_mut{index}_'
-        hits=[k for k,v in funcs.items() if a in v and k.startswith('fx_')]
+        needed={test}
+        for k,v in reversed(list(funcs.items())):
+            if k in needed: needed.update(re.findall(r'\b(\w+)\(',v))
+        hits=[k for k,v in funcs.items() if (scope is None or k==scope) and a in v and k.startswith('fx_') and k in needed]
         assert len(hits)==1,(a,hits)
         names=set(hits)
         result=[]
         for k,v in funcs.items():
-            if k.startswith('test_') and k!=test: continue
+            if k not in needed: continue
             if k==hits[0]:
                 v=v.replace(a,b,1)
             elif not names.intersection(re.findall(r'\b(\w+)\(',v)): continue

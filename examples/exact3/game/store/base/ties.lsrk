@@ -1,0 +1,67 @@
+// Development diagnostics are a FIFO. The host interns static locations
+// for this drain only. No address or input text is retained.
+fn gs_tie_trim(edit text: Arena[u8], end: u32) -> bool:
+	facets no_gc, fuel
+	let removed=text.len-end
+	for i in 0..<removed:
+		text.pop()
+	return true
+
+fn gs_tie_fits(first, count: u32) -> bool:
+	facets no_gc
+	return count<=GS_NONE-first
+
+fn gs_tie_append(edit ties: Arena[GsTie], edit text: Arena[u8], at: u32, winner, other: u64, key: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
+	if not gd_utf8(key): return false
+	let first=text.len
+	if not gs_tie_fits(first:, count: key.len) or ties.len>=limit: return false
+	let n=key.len
+	for i in 0..<n:
+		if not text.push(key[i]):
+			let cancel=gs_tie_trim(edit text:, end: first)
+			return false
+	let a=GsEntity(index: as_u32(winner>>32), generation: as_u32(winner))
+	let b=GsEntity(index: as_u32(other>>32), generation: as_u32(other))
+	let tie=GsTie(at:, winner: a, other: b, key: GsSpan(first:, count: n))
+	if ties.push(tie): return true
+	let rollback=gs_tie_trim(edit text:, end: first)
+	return false
+
+// Keep the precondition scalar. Slice element reads inside a requires
+// clause fail even for a populated header on the bounded target.
+fn gs_note_index(i, n: u32) -> u32:
+	facets no_gc
+	requires i<n
+	return i
+
+fn gs_tie_header(ties: Arena[GsTie], i: u32) -> u64:
+	facets no_gc
+	let slot=gs_note_index(i:, n: ties.len)
+	let item=ties.at(slot)
+	return (as_u64(item.at)<<32)|as_u64(item.key.count)
+
+fn gs_tie_entity(ties: Arena[GsTie], i: u32, second: bool) -> u64:
+	facets no_gc
+	let slot=gs_note_index(i:, n: ties.len)
+	let item=ties.at(slot)
+	var entity=item.winner
+	if second: entity=item.other
+	return (as_u64(entity.index)<<32)|as_u64(entity.generation)
+
+fn gs_tie_key(ties: Arena[GsTie], text: Arena[u8], i: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if i>=ties.len: return false
+	let key=ties.at(i).key
+	let n=key.count
+	if dst.len<n: return false
+	for j in 0..<n:
+		dst[j]=text.at(key.first+j)
+	return true
+
+fn gs_ties_clear(edit ties: Arena[GsTie], edit text: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let pending=ties.len
+	for i in 0..<pending:
+		ties.pop()
+	return gs_tie_trim(edit text:, end: 0)

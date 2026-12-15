@@ -1,0 +1,75 @@
+# Apple tool integration
+
+The lead claimed selection after checking the coordinator branch. Its
+20 downstream groups may use the public names in PLAN.md. Group paths
+and the 97 layouts are frozen. The native and Wasm import probe passed
+for all 646 fields. Import the shared declarations by name. Do not fork
+the file. A local order file may list the K sources needed for a joined
+build, one relative path per line. Keep top-level names distinct.
+
+Run each group's check.sh with an already sourced lane environment.
+Take the Rust reference from RUST_TREE. Write generated products under
+CARGO_TARGET_DIR. Put requests under a heading named “For the lead”
+in the group's NOTES.md. The coordinator has published base
+006. Copy its files unchanged. The root checker verifies every file
+under vendor/base against the published snapshots, including copies
+in group directories.
+
+## controls
+
+Both hook implementations have a differential replay and a native
+adapter. The typed table scanner consumes the unchanged plan reader.
+The public slice scanner also runs in Wasm. No shared layout change.
+
+## selection
+
+The field and linked-input queries are available in selection/order.
+The joined archive passed the original filtered library tests. No
+shared layout requests were present at the 05:55 Pacific refresh.
+The archive includes image symbol selection and the view catalogue.
+Use at_selection_image_roots for ordered image constructor and loader IDs.
+The at_selection_scan_required_links request and completion protocol
+is in selection/README.md. The result follows AtRequiredLinks exactly.
+An origin passes its extra declaration code ranges after the plan units.
+Pass the result to at_selection_required_rows for catalogue ordinals.
+Use at_selection_opener for the wall and elapsed clock choice.
+The at_selection_emit_registry frame contains the two strings or the
+first unknown-name diagnostic. Its layout is in selection/README.md.
+Role and state checks, text styling, paint, appearance and grid flags
+are now in the same archive. Style refusals remain separate. The
+parent and field queries borrow the same site tables as image hits.
+Use at_selection_style_reads for ordered style callbacks and
+at_selection_fold_env for the combined fold query. The three-word
+cursor and viewport loans are documented in selection/README.md.
+Clock, app source IDs and press cues use the unchanged core-plan
+bytecode projection. Byte decoding stays with the plan provider.
+
+## canvas
+
+The K scanner exports at_selection_field_handles, at_selection_field_submit
+and at_selection_secure_field_text. Start against the validated node,
+binding and event columns described in selection/README.md. Keep the
+Swift registry request separate. The drawer probe at_selection_app_drawers_requested returns the
+manifest path on demand. The at_selection_check_canvas_colour writer
+returns the complete refusal or a negative capacity requirement.
+The current native catalogue includes
+Canvas and the other 23 kinds, with exact spelling.
+
+## sources
+
+The K scanner exports at_selection_required_inputs. It accepts the
+validated nodes and timer count and returns a Boolean. This is enough
+to start the input and link cases. at_selection_native accepts a canonical
+name, nodes, bindings, derives, code and strings. Style refusals still
+need a separate provider.
+
+## capture
+
+The initial editor API includes at_selection_field_completion,
+at_selection_field_handles, at_selection_field_policy and
+at_selection_secure_field_text. The controls emitters are available.
+The four control flags at_selection_select_control, at_selection_slider,
+at_selection_switch_control and at_selection_date_picker accept the
+canvas and all-controls bits. See selection/README.md for their inputs.
+The second case of pan_tests.rs still needs the selection group's
+style refusal implementation.

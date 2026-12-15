@@ -1,8 +1,8 @@
 # Porting exact-color
 
-The [interface](README.md) covers 1,721 Rust source lines. K owns all
+The [interface](README.md) covers 1,718 Rust source lines. K owns all
 three modules. The [coverage ledger](coverage.csv) separately records
-950 lines of Rust tests. The only state that survives a call belongs to
+949 lines of Rust tests. The only state that survives a call belongs to
 the caller. There is no host protocol or cancellation path.
 
 ## From a hue arc to the conversion pipeline
@@ -44,11 +44,11 @@ products matter. The native C build disables contraction.
 
 See [evidence.json](evidence.json) for the compiler pin, source hashes,
 commands, counts for each test group and the mutation witnesses. The
-native and Wasm32 library builds each report 1,076 of 1,336 sites approved
-by Lean, 260 residual. The native object including test probes reports
-1,089 of 1,349. The Wasm replay reports 1,349 of 1,685, 336 residual.
-The separate verify JSON reports ok and certify_ok, with 151 of 203
-functions verified and 279 entries labeled errors in its static analysis.
+native and Wasm32 library builds each report 1,099 of 1,369 sites approved
+by Lean, 270 residual. The native object including test probes reports
+1,117 of 1,387. The Wasm replay reports 1,532 of 1,900, 368 residual.
+The separate verify JSON reports ok and certify_ok, with 156 of 215
+functions verified and 287 entries labeled errors in its static analysis.
 These diagnostics include potential arithmetic overflow. The build's
 site counts above are the Lean approval and residual counts.
 Approval is conditional on entry assumptions. Dynamic guards remain
@@ -62,12 +62,13 @@ operations. It reads the four private matrices and private number and
 PQ functions from the pin. A named end marker separates each test's
 calls. Each vector has a little-endian length, operation, inputs and
 answer. The stream retains duplicates, order, tags, lengths, missing
-masks, bytes and binary64 bits. NaNs compare canonically. The matrix
+masks, bytes and binary64 bits. All comparisons check NaNs by
+class, including the 29 triples read through the ABI. The matrix
 replay additionally checks the private primary coordinates.
 
-Of 3,400 vectors, 831 come from the 22 Rust tests. The remainder use
+Of 4,701 vectors, 831 come from the 22 Rust tests. The remainder use
 boundary cases, a literal corpus, profiles, pixel sweeps and seeded
-draws. All 119 vector blocks plus the K-only storage test passed under
+draws. All 159 vector blocks plus 12 K-only tests passed under
 native -O3, ASan/UBSan with checks, Pilot and Node's WebAssembly engine.
 The standalone native [comparison](oracle/compare.rs) additionally
 matched 30,000 libm probes, 2,048 triples across 18 spaces and 15 mixing
@@ -80,12 +81,14 @@ survivor printed `Unconfirmed P3 to sRGB` and `112/112 passed`, followed
 by `AssertionError`. The earlier byte cases masked a bypassed matrix
 after quantization and clipping. I kept that change in the seed set
 and added 128 pixels in each direction. I also separated one missing
-component from two missing components. A mutation counts only when all
+component from two missing components. A replay mutation counts only when all
 three arms execute and return false for the same test.
 
 Integration removes the Rust color functions and direct dependencies.
 The [adapter](oracle/adapter/lib.rs) retains type layouts and allocates
-the requested Rust return values. Its static metadata comes from K.
+the requested Rust return values. Only Rust constants use generated K
+results. The constructor and metadata calls run through K. The adapter
+loses const construction and its buffers must fit the u32 ABI.
 The original test file is byte-compared and the motion tree checked
 recursively. Motion exercises actual CSS parsing and conversion calls
 through the public API. Its other tests also run, so the total includes
@@ -120,7 +123,7 @@ cases which do not exercise color.
   `undefined symbol: __multi3`. The reducer takes its 24-bit digits as
   u32 and widens for multiplication.
 * The compiler changed during a check. I stopped that run after 13
-  mutations and restarted at dc92ac9b. The new integer-only record
+  mutations and restarted on the then-current build. The new integer-only record
   imports cannot carry the floating components or record parameters.
   A module probe gave `--target requires a standalone K or Beam source file`
   and then `public record fields require a fixed-width integer` without
@@ -128,9 +131,71 @@ cases which do not exercise color.
   capability could eliminate. Minimal examples are in the lane's
   BLOCKERS.md.
 
+## Audit reruns
+
+The first audit prompted a strict NaN comparison. Before the first
+repair 28 raw triples differed. A scalar transfer lost the payload of
+7ff8000000000001 and cbrt left 7ff0000000000002 signaling. The first
+Linux comparison, under Rosetta, disagreed on the saturation sign for
+HSL [f64::MAX, inf, -inf]. Matching that build's instruction choices
+did not generalize. On x86-64 hardware, the second auditor saw
+`compare.rs:389` fail for DisplayP3 [inf, -inf, NaN]. Both outputs
+contained three NaNs. We now compare NaNs by class everywhere and
+have removed the packed-lane overrides. The original guest log is
+historical in cb3660c5. The second audit confirmed the 12 signed-zero
+differences separately. Those remain exact.
+
+Before that comparison the second audit hit
+`ValueError: unexpected compiler pin 378c10b8` and then
+`error[E0463]: can't find crate for exact_color`. The previous
+check assumed the old Cargo layout. The new runner consumes rlib and
+metadata paths from Cargo JSON and checks both tool versions against
+the hashed reference toolchain file. See [pins.json](oracle/pins.json).
+
+An added libm probe failed block 128 for log of the smallest positive
+subnormal. HLG only supplies positive normal arguments. The private
+helper now scales subnormals by 2^54 and subtracts 54 from the exponent.
+The first private angle-tail check failed test_color_moderate_reduction.
+The original test input took the direct path. The corrected high word
+0x3ff921fb takes the intended second reduction and detects an unnecessary
+third refinement.
+
+Adding a hue guard inside the certified blend path gave
+`color_blend_endpoints failed certify no_trap`. The public entry now
+checks the method and the blend calls the private arithmetic after
+checking its own inputs. [guards.py](oracle/guards.py) exposes the
+actual preconditions as test-only predicates so Pilot can inspect
+negative cases without aborting. Native and Wasm calls separately check
+the ABI statuses.
+
+## Mutation sampling
+
+I ran kmutate once per joined file and once on the alternative data
+constant. The checked native build used the copied K and committed
+vectors. Of 786 changes, 494 were refused initially. This includes
+build refusals under kmutate's definition. Additional observations
+rejected 137 of the remaining 292. The [ledger](mutation-survivors.tsv)
+lists the other 155 by file, line and one-based character position on
+the line. 127 affect vendored files. The equivalence scope is observable
+color behavior. Other exports in the number snapshot can have different
+behavior if called independently. The separate 53-seed regression run
+requires actual false results on all three arms.
+
+One comparison in color_pow changes only at an exact tie between the
+low correction plus 8.008566259537294e-17 and z-high, with z equal to
+1024. I instrumented that equality in a scratch K build. Of the twelve
+curve exponents, six are above one and can reach overflow. For each I
+tested 65,536 adjacent binary64 values on each side of the nearest
+double to 2^(1024/p), plus the center. The outer values bracketed
+overflow in all six cases. Of 786,438 inputs, 1,795 gave z equal to
+1024 and none tied on the correction. This is bounded evidence for the
+curve exponents, with no claim for arbitrary powers.
+
 ## Consolidated results
 
-The expanded suite rejected 41 of 41 seeded changes. Vector block 94
+The [audit response](AUDIT-RESPONSE.md) identifies the new witnesses.
+All 53 regression seeds failed three-arm replay. Block 38 caught all seven of the
+reviewer's survivors, including ProPhoto exactly at 2^-9. Block 97
 caught the original P3 bypass. Blocks 34 and 18 caught the two different
 missing-channel errors. Each witness is recorded by name in the evidence.
 
@@ -154,7 +219,10 @@ per-call allocation. The K time includes the Rust boundary and the
 shipping Rust build may inline across crates. Keep the shipping Rust
 implementation in place regardless of this single baseline.
 
-## One baseline run on macOS arm64
+## Pre-audit baseline on macOS arm64
+
+These are the original three pairs, before the audit changes to the
+matrix calculations and adapter. They do not measure the current build.
 
 ```text
 css-oklab-pixel 10000 iterations

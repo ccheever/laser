@@ -45,7 +45,7 @@ fn cp_gradient_record(edit h: Slice[u64],op: u32,s: Slice[u8]) -> u32:
 pub fn cp_stops(h: Slice[u64],id: u32) -> u32:
 	facets no_gc, fuel
 	let p=cp_find(h:,root: 5,id:)
-	if p==0: return 0
+	if p==0: return 4294967295
 	return as_u32(h[p+10])
 
 // Three words hold an offset and four channels.
@@ -121,19 +121,14 @@ pub fn cp_angle(x,y: f32) -> f32:
 	if phi!=phi: return gp_zero
 	return phi
 
-// Product of two binary32 operands is exact at binary64 precision.
-// Resolve double-rounding ties with the addition residual.
 fn cp_fma(x,y,z: f32) -> f32:
-	let p=f32_to_f64(x)*f32_to_f64(y)
-	let c=f32_to_f64(z)
-	let v=p+c
-	let d=v-p
-	let err=(p-(v-d))+(c-d)
-	if err==0.0 or not canvas_finite(v): return f64_to_f32(v)
-	let raw=f64_to_bits(v)
-	if (raw&1)!=0: return f64_to_f32(v)
-	if (err>0.0)==(v>0.0): return f64_to_f32(f64_from_bits(raw+%1))
-	return f64_to_f32(f64_from_bits(raw-%1))
+	return f32_from_bits(base_fmaf(x: f32_to_bits(x),y: f32_to_bits(y),z: f32_to_bits(z)))
+
+@export_abi
+pub fn cp_turn(bits: u32) -> u64:
+	facets no_gc, fuel
+	let turn=base_m_f_sin_cos(f32_from_bits(bits))
+	return cp_pair(cp_p(x: turn.sine,y: turn.cosine))
 
 fn cp_line(q: Slice[u64],m: canvas_Matrix,px,py: f32) -> f64:
 	let x= f64_to_f32(cp_d(h: q,i: 1))
@@ -147,7 +142,7 @@ fn cp_line(q: Slice[u64],m: canvas_Matrix,px,py: f32) -> f64:
 	var kx=0.0
 	var tx=0.0
 	if gp_finite(sq):
-		let mag=f32_sqrt(sq)
+		let mag=f32_from_bits(base_sqrtf(f32_to_bits(sq)))
 		var scale=gp_zero
 		if mag!=gp_zero: scale=gp_one/mag
 		let co=dx*scale
@@ -161,7 +156,7 @@ fn cp_line(q: Slice[u64],m: canvas_Matrix,px,py: f32) -> f64:
 		let b=f32_to_f64(y)
 		let du=f32_to_f64(u)-a
 		let dv=f32_to_f64(v)-b
-		let inv=1.0/f64_sqrt(du*du+dv*dv)
+		let inv=1.0/f64_from_bits(base_hypot(x: f64_to_bits(du),y: f64_to_bits(dv)))
 		let cos=du*inv
 		let sin=-(dv*inv)
 		sx=cos*inv
@@ -190,7 +185,7 @@ fn cp_radial(q: Slice[u64],p: canvas_Point) -> cp_Offset:
 		t=-c/b
 		u=t
 	else:
-		let d=f64_sqrt(b*b-4.0*a*c)
+		let d=f64_from_bits(base_sqrt(f64_to_bits(b*b-4.0*a*c)))
 		let s=f64_from_bits((f64_to_bits(d)&0x7fffffffffffffff)|(f64_to_bits(b)&0x8000000000000000))
 		let z=-0.5*(b+s)
 		if z!=0.0:
@@ -211,9 +206,9 @@ fn cp_parameter(q: Slice[u64],x,y: u32) -> cp_Offset:
 		if cp_d(h: q,i: 1)==cp_d(h: q,i: 3) and cp_d(h: q,i: 2)==cp_d(h: q,i: 4): return cp_Offset(ok: false,t:)
 		t=cp_line(q:,m:,px:,py:)
 	else:
-		let turn=game_turn(f64_to_f32(cp_d(h: q,i: 1)))
-		let co=turn.cosine
-		let si=turn.sine
+		let turn=cp_point(cp_turn(f32_to_bits(f64_to_f32(cp_d(h: q,i: 1)))))
+		let co=turn.y
+		let si=turn.x
 		let a=f64_to_f32(p.x)
 		let b=f64_to_f32(p.y)
 		let cx=f64_to_f32(cp_d(h: q,i: 2))

@@ -1,0 +1,26 @@
+file	line	was	became	occurrence	reason
+vendor/base/number.lsrk	121	n!=1 or a[0]!=0	true	1	The extra shift doubles a one-limb zero remainder. Its size and value stay one limb and zero.
+vendor/base/number.lsrk	324	<=	<	1	At min_k the magnitude is below 1e-324 or 1e-46, below half of the least subnormal. The slow conversion also rounds to signed zero.
+vendor/base/number.lsrk	327	<=	<	1	At scale equal to power the fast path multiplies exact operands by 10^22 or 10^10. The medium path with slow fallback rounds the same exact product to nearest even.
+vendor/base/radix.lsrk	18	>	>=	1	At the end of the slice zero bytes remain. The second guard already rejects fewer than four bytes.
+vendor/base/radix.lsrk	51	<	<=	1	When the values are equal this assigns size to itself.
+vendor/base/radix.lsrk	52	>	>=	1	At the end there is no room for even one digit. Size is positive even for zero.
+vendor/base/pull.lsrk	167	<	<=	1	The preceding low surrogate rejection already excludes 56320.
+vendor/base/ignore.lsrk	61	start>s.len	false	1	For a start beyond the end, base_skip_ws does no iterations and returns s.len. The next check returns -2 before reading a byte.
+vendor/base/ignore.lsrk	61	>	>=	1	Starting at the end leaves the cursor there after whitespace. The next check already returns -2.
+arrival.lsrk	33	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	33	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	33	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	35	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	35	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	35	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+drawing.lsrk	115	<	<=	1	A successful field emits a nonempty number or null. Failure is negative and zero is impossible.
+scene.lsrk	21	701	702	1	Two fields of at most 350 bytes plus a separator fit 701. The extra byte never contributes to the output slice.
+images.lsrk	135	false	true	1	The u32 generation widens to u64 with bit 63 clear. Signed and unsigned base_digits take identical paths.
+vendor/location/store.lsrk	63	<=	<	1	When end equals i the following allocation has length zero and the copy loop has no iterations.
+dependencies.lsrk	10	arena[1]!=0	false	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
+dependencies.lsrk	10	1	2	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
+wire.lsrk	137	not seq and s[at]!=123	false	1	Only valid scalar documents reach the removed branch. Their tails contain no quoted schema key (internal quotes in a string are escaped), so no fields are seen and all schemas reject.
+wire.lsrk	141	<	<=	1	A validated container starts at its opener. Each continuation is at a comma strictly before the end. A closing delimiter exits the loop.
+wire.lsrk	152	>=	>	1	An empty key matches no field name. Its lookup returns the initial value 255.
+wire.lsrk	164	or	and	1	After a value in a validated container the next nonspace byte is a comma or closer. For the closer the extra iteration skips trailing whitespace and breaks at end without recording a field.

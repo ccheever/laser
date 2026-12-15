@@ -6,7 +6,14 @@ fn hash(marker: DataMarkerInfo) -> u32 {
     u32::from_be_bytes(marker.id.hashed().to_bytes())
 }
 
-pub struct BlobBuilder(Vec<u8>);
+pub(crate) fn extent(used: usize, additional: usize) -> Result<usize, String> {
+    let n = intl_extent(used.try_into().unwrap(), additional.try_into().unwrap()).unwrap();
+    n.try_into()
+        .map_err(|_| "Intl slice limit exceeded".to_owned())
+}
+
+// The Rust insertion API is infallible. Preserve a refusal until finish.
+pub struct BlobBuilder(Result<Vec<u8>, String>);
 impl Default for BlobBuilder {
     fn default() -> Self {
         Self::new()
@@ -16,7 +23,7 @@ impl BlobBuilder {
     pub fn new() -> Self {
         let mut dst = vec![0; 10];
         assert_eq!(intl_init(&mut dst).unwrap(), 10);
-        Self(dst)
+        Self(Ok(dst))
     }
 
     fn submit(
@@ -28,22 +35,38 @@ impl BlobBuilder {
         attr: &str,
         bytes: &[u8],
     ) {
-        let mut next = vec![0; self.0.len() + locale.len() + attr.len() + bytes.len() + 64];
-        let n = intl_insert(
-            &self.0,
-            hash(m),
-            m.is_singleton,
-            insert,
-            sum.is_some(),
-            sum.unwrap_or_default(),
-            locale.as_bytes(),
-            attr.as_bytes(),
-            bytes,
-            &mut next,
-        )
-        .unwrap();
-        next.truncate(n.try_into().expect("rejected builder operation"));
-        self.0 = next;
+        let Ok(frame) = &self.0 else { return };
+        self.0 = (|| {
+            let mut capacity = frame.len();
+            for size in [locale.len(), attr.len(), bytes.len(), 64] {
+                extent(0, size)?;
+                capacity = capacity
+                    .saturating_add(size)
+                    .min(u32::MAX.try_into().unwrap());
+            }
+            let mut next = Vec::new();
+            next.try_reserve_exact(capacity)
+                .map_err(|_| "Intl allocation failed".to_owned())?;
+            next.resize(capacity, 0);
+            let n = intl_insert(
+                frame,
+                hash(m),
+                m.is_singleton,
+                insert,
+                sum.is_some(),
+                sum.unwrap_or_default(),
+                locale.as_bytes(),
+                attr.as_bytes(),
+                bytes,
+                &mut next,
+            )
+            .unwrap();
+            next.truncate(
+                n.try_into()
+                    .map_err(|_| "rejected builder operation".to_owned())?,
+            );
+            Ok(next)
+        })();
     }
 
     pub fn register_marker(&mut self, marker: DataMarkerInfo) {
@@ -62,7 +85,7 @@ impl BlobBuilder {
     }
 
     pub fn finish(self) -> Result<Vec<u8>, String> {
-        Ok(self.0)
+        self.0
     }
 }
 
@@ -80,11 +103,12 @@ impl PostcardBlobProvider {
             "decode icu.postcard: Tried to parse invalid utf-8",
             "decode icu.postcard: Found an Option discriminant that wasn't 0 or 1",
         ];
+        extent(0, bytes.len())?;
         let n = intl_decode(bytes, &mut []).unwrap();
         if n < 0 {
-            return Err(ERRORS[(-n - 1) as usize].into());
+            return Err(ERRORS[usize::try_from(-n - 1).unwrap()].into());
         }
-        let mut index = vec![0; n as usize];
+        let mut index = vec![0; usize::try_from(n).unwrap()];
         assert_eq!(intl_decode(bytes, &mut index).unwrap(), n);
         Ok(Self {
             bytes: bytes.to_vec(),
@@ -93,10 +117,10 @@ impl PostcardBlobProvider {
     }
 
     pub fn marker_count(&self) -> usize {
-        self.index[1] as usize
+        self.index[1].try_into().unwrap()
     }
     pub fn unique_payload_count(&self) -> usize {
-        self.index[0] as usize
+        self.index[0].try_into().unwrap()
     }
 
     pub fn marker_byte_breakdown(&self) -> Vec<(String, usize, usize)> {
@@ -105,10 +129,15 @@ impl PostcardBlobProvider {
         assert!(intl_breakdown(&self.bytes, &self.index, &mut seen, &mut rows).unwrap());
         rows.chunks_exact(2)
             .map(|r| {
+                let mut hex = [0; 8];
+                assert_eq!(
+                    intl_hash_text((r[0] >> 32).try_into().unwrap(), &mut hex).unwrap(),
+                    8
+                );
                 (
-                    format!("{:08x}", r[0] >> 32),
-                    r[0] as u32 as usize,
-                    r[1] as usize,
+                    String::from_utf8(hex.into()).unwrap(),
+                    (r[0] & u64::from(u32::MAX)).try_into().unwrap(),
+                    r[1].try_into().unwrap(),
                 )
             })
             .collect()
@@ -147,7 +176,9 @@ impl DynamicDataProvider<BufferMarker> for PostcardBlobProvider {
         }
         metadata.buffer_format = Some(BufferFormat::Postcard1);
         metadata.checksum = (m[2] & 1 != 0).then_some(m[3]);
-        let bytes = &self.bytes[m[0] as usize..(m[0] + m[1]) as usize];
+        let start = usize::try_from(m[0]).unwrap();
+        let end = usize::try_from(m[0] + m[1]).unwrap();
+        let bytes = &self.bytes[start..end];
         Ok(DataResponse {
             payload: DataPayload::from_owned_buffer(bytes.into()),
             metadata,

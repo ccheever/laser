@@ -1,0 +1,228 @@
+// Freestanding backing store. Each instance owns two header words
+// (used bytes, used slots), a sorted slot array and its byte log.
+// On capacity refusal, grow the indicated loans without discarding
+// their live prefixes. No references to caller storage escape a call.
+fn col_buf_save(edit data: Slice[u8],at: u32,key: Slice[u8]) -> u32:
+	for i in 0..<4: data[at+i]=as_u8(key.len>>(8*i))
+	for i in 0..<key.len: data[at+4+i]=key[i]
+	return at+4+key.len
+
+fn col_buf_cmp(data: Slice[u8],pos: u32,key: Slice[u8]) -> i32:
+	var n: u32=0
+	for i in 0..<4:
+		n=n|(as_u32(data[pos+i])<<(8*i))
+	for i in 0..<n:
+		if i>=key.len: return 1
+		let byte=data[pos+4+i]
+		if byte<key[i]: return -1
+		if byte>key[i]: return 1
+	if n<key.len: return -1
+	return 0
+
+fn col_buf_valid(h: Slice[u32],data: Slice[u8],stride: u32) -> bool:
+	if h.len<2: return false
+	return h[0]<=data.len and h[1]<=(h.len-2)/stride
+
+fn col_buf_seek(h: Slice[u32],data,prefix,cut: Slice[u8],adjacent: bool) -> u32:
+	var l: u32=0
+	var r=h[1]
+	while l<r:
+		let m=l+((r-l)>>1)
+		let at=2+m*3
+		let p=col_buf_cmp(data:,pos: h[at],key: prefix)
+		var skip=p<0
+		if p==0:
+			let end=col_buf_cmp(data:,pos: h[at+2],key: cut)
+			skip=end<0 or (not adjacent and end==0)
+		if skip: l=m+1
+		else: r=m
+	return l
+
+@export_abi
+pub fn col_buf_query(h: Slice[u32],data,prefix,lo,hi: Slice[u8],point: bool) -> bool:
+	if not col_buf_valid(h:,data:,stride: 3): return false
+	let i=col_buf_seek(h:,data:,prefix:,cut: lo,adjacent: false)
+	if i==h[1]: return false
+	let at=2+3*i
+	if col_buf_cmp(data:,pos: h[at],key: prefix)!=0: return false
+	if point: return col_buf_cmp(data:,pos: h[at+1],key: lo)<=0
+	return col_buf_cmp(data:,pos: h[at+1],key: hi)<0
+
+// 0 success, 1 grow index, 2 grow log. A merged span can reuse both
+// endpoints. Test capacity only after finding which ones are new.
+@export_abi
+pub fn col_buf_add(edit h: Slice[u32],edit data: Slice[u8],prefix,lo,hi: Slice[u8]) -> u32:
+	if h.len<2 or h[1]>(h.len-2)/3: return 1
+	if h[0]>data.len: return 2
+	let first=col_buf_seek(h:,data:,prefix:,cut: lo,adjacent: true)
+	var end=first
+	while end<h[1]:
+		let at=2+3*end
+		if col_buf_cmp(data:,pos: h[at],key: prefix)!=0: break
+		if col_buf_cmp(data:,pos: h[at+1],key: hi)>0: break
+		end+=1
+	let at=2+3*first
+	var need=as_u64(h[0])
+	var p=h[0]
+	var lower: u32=4294967295
+	var upper: u32=4294967295
+	if end==first:
+		if h[1]==(h.len-2)/3: return 1
+		need+=4+as_u64(prefix.len)
+	else:
+		p=h[at]
+		let a=h[at+1]
+		let b=h[3*end+1]
+		if col_buf_cmp(data:,pos: a,key: lo)<=0: lower=a
+		if col_buf_cmp(data:,pos: b,key: hi)>=0: upper=b
+	if lower==4294967295: need+=4+as_u64(lo.len)
+	if upper==4294967295: need+=4+as_u64(hi.len)
+	if need>as_u64(data.len): return 2
+	var cursor=h[0]
+	if end==first:
+		cursor=col_buf_save(edit data:,at: cursor,key: prefix)
+	if lower==4294967295:
+		lower=cursor
+		cursor=col_buf_save(edit data:,at: cursor,key: lo)
+	if upper==4294967295:
+		upper=cursor
+		cursor=col_buf_save(edit data:,at: cursor,key: hi)
+	let old=2+3*h[1]
+	if end==first:
+		var i=old
+		while i>at:
+			i-=1
+			h[i+3]=h[i]
+	else:
+		let tail=2+3*end
+		for i in 0..<old-tail: h[at+3+i]=h[tail+i]
+	h[at]=p
+	h[at+1]=lower
+	h[at+2]=upper
+	h[1]=h[1]-(end-first)+1
+	h[0]=cursor
+	return 0
+
+// Entries consist of key offset, key width, value offset, size and tombstone.
+fn col_buf_entry(h: Slice[u32],index: u32) -> ColEntry:
+	let at=2+index*5
+	return ColEntry(key: h[at],width: h[at+1],value: h[at+2],size: h[at+3],deleted: h[at+4]!=0)
+
+@export_abi
+pub fn col_buf_lower(h: Slice[u32],data,key: Slice[u8]) -> u32:
+	if not col_buf_valid(h:,data:,stride: 5): return 4294967295
+	var lo: u32=0
+	var hi=h[1]
+	while lo<hi:
+		let m=lo+((hi-lo)>>1)
+		if col_buf_cmp(data:,pos: h[2+5*m],key:)<0: lo=m+1
+		else: hi=m
+	return lo
+
+fn col_buf_put(edit price: ColPrice,edit h: Slice[u32],edit data: Slice[u8],key,value: Slice[u8],deleted,collapse: bool) -> u32:
+	let check=sapi_validate_key(key)
+	if check.status!=0: return 1
+	let i=col_buf_lower(h:,data:,key:)
+	if i==4294967295: return 3
+	let at=2+5*i
+	let insert=i==h[1] or col_buf_cmp(data:,pos: h[at],key:)!=0
+	var size=value.len
+	if deleted: size=0
+	var need=as_u64(h[0])+as_u64(size)
+	if insert:
+		if h[1]==(h.len-2)/5: return 3
+		need+=4+as_u64(key.len)
+	if need>as_u64(data.len): return 3
+	var pos=h[0]
+	var start=pos
+	if insert:
+		start=col_buf_save(edit data:,at: pos,key:)
+		var j=2+h[1]*5
+		while j>at:
+			j-=1
+			h[j+5]=h[j]
+		h[1]+=1
+	else:
+		let old=col_buf_entry(h:,index: i)
+		pos=old.key
+		let charged=col_uncharge(edit price:,old:,collapse:)
+	for j in 0..<size: data[start+j]=value[j]
+	h[0]=start+size
+	h[at]=pos
+	h[at+1]=key.len
+	h[at+2]=start
+	h[at+3]=size
+	h[at+4]=as_u32(deleted)
+	let bytes=as_u64(key.len)+as_u64(size)
+	price.packet+=8+bytes
+	price.submitted+=SAPI_ENTRY_HEADER_BYTES+bytes
+	price.kept+=SAPI_ENTRY_HEADER_BYTES+bytes
+	let limit=price.limit
+	let packet=price.packet
+	let submitted=price.submitted
+	if price.probe and packet>limit: return col_oversize(edit price:,actual: packet,bound: limit)
+	if submitted>SAPI_MAX_BATCH_BYTES: return col_oversize(edit price:,actual: submitted,bound: SAPI_MAX_BATCH_BYTES)
+	return 0
+
+fn col_buf_forget(edit price: ColPrice,edit h: Slice[u32],data,key: Slice[u8]) -> bool:
+	let i=col_buf_lower(h:,data:,key:)
+	if i==4294967295 or i==h[1]: return false
+	let old=col_buf_entry(h:,index: i)
+	if col_buf_cmp(data:,pos: old.key,key:)!=0: return false
+	let charged=col_uncharge(edit price:,old:,collapse: true)
+	h[1]-=1
+	for j in 2+5*i..<2+5*h[1]: h[j]=h[j+5]
+	return true
+
+// Commands share ColPrice with native writes. 0 begin, 1 visit,
+// 2..5 write, delete, collapsed write, collapsed delete, 6 forget,
+// 7 payload, 8 carry debt, 9 check submission, 10 check packet.
+// 1 invalid key, 2 price exceeded, 3 capacity, 4 bad request or miss.
+@export_abi
+pub fn col_buf_command(edit h: Slice[u32],edit data: Slice[u8],edit state: Slice[u64],op: u32,arg: u64,limited: bool,key,value: Slice[u8]) -> u32:
+	if state.len<8 or not col_buf_valid(h:,data:,stride: 5): return 3
+	var price=ColPrice(packet: state[0],submitted: state[1],kept: state[2],probe: state[3]!=0,limit: state[4],remaining: state[5],actual: state[6],bound: state[7])
+	var status: u32=0
+	if op==0:
+		if h[1]!=0: return 4
+		h[0]=0
+		price=col_price(limited:,limit: arg)
+	else if op==1:
+		status=col_visit(edit price:)
+	else if op<=5:
+		status=col_buf_put(edit price:,edit h:,edit data:,key:,value:,deleted: op==3 or op==5,collapse: op>=4)
+	else if op==6:
+		if not col_buf_forget(edit price:,edit h:,data:,key:): return 4
+	else if op==7:
+		let limit=price.limit
+		if price.probe and arg>limit: status=col_oversize(edit price:,actual: arg,bound: limit)
+	else if op==8:
+		if arg>18446744073709551615-price.submitted: return 4
+		price.submitted+=arg
+	else if op==9 or op==10:
+		var actual=price.submitted
+		if op==10: actual=price.packet
+		if actual>arg: status=col_oversize(edit price:,actual:,bound: arg)
+	else: return 4
+	state[0]=price.packet
+	state[1]=price.submitted
+	state[2]=price.kept
+	state[3]=as_u64(price.probe)
+	state[4]=price.limit
+	state[5]=price.remaining
+	state[6]=price.actual
+	state[7]=price.bound
+	return status
+
+// An entry descriptor is an offset into the same byte loan. A caller
+// can copy keys alone or both slices without another K memory owner.
+@export_abi
+pub fn col_buf_fetch(h: Slice[u32],data: Slice[u8],index: u32,edit pair: Slice[u32]) -> u32:
+	if not col_buf_valid(h:,data:,stride: 5) or index>=h[1] or pair.len<4: return 0
+	let item=col_buf_entry(h:,index:)
+	pair[0]=item.key+4
+	pair[1]=item.width
+	pair[2]=item.value
+	pair[3]=item.size
+	if item.deleted: return 1
+	return 2

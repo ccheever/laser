@@ -1,4 +1,4 @@
-"""Reproduce the evidence for the bands group. No Rust tree needed in build mode."""
+"""Reproduce block evidence and run landed groups. Build mode needs no Rust tree."""
 import hashlib
 import json
 import lzma
@@ -9,13 +9,35 @@ import re
 import sys
 
 import bench
+from bypass import check_bypass
+import groups
+import snapshots
 from mutations import changes
 import vectors
-from run import binding, commands, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
+from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
 
-pins = Path(os.environ.get("KPORT", "oracle"))
 evidence = Path("evidence.json")
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
+
+
+def inputs():
+    # A coordinator merge can land during a long check. Discard mixed runs.
+    digest = hashlib.sha256()
+    sources = []
+    skip = {tmp.parent/("layout-block"+part) for part in ("","-geometry","-bench","-corpus")}
+    for root, dirs, files in os.walk("."):
+        dirs[:] = [name for name in dirs if name not in (".git","__pycache__") and
+                   (Path(root)/name).resolve() not in skip]
+        sources.extend(Path(root)/name for name in files)
+    for path in sorted(sources):
+        if path.name not in ("SOURCES","GROUPS.tsv","coverage.csv","PLAN.md") and path.suffix not in (
+                ".lsrk",".rs",".py",".mjs",".sh",".txt",".xz"):
+            continue
+        if not path.is_file():
+            continue
+        digest.update(str(path).encode()+b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
 
 
 def verify(target):
@@ -35,8 +57,10 @@ def test(name, source, expected, mutation=False):
 
 
 def differential(library, fixture):
+    stock_counts, _ = suite("reference","block")
     workspace("recording")
     counts, log = suite("recording","block")
+    assert stock_counts == counts
     data = vectors.harvest(log)
     stock = vectors.batch(data)
     assert stock == lzma.decompress(Path("oracle/stock.bin.xz").read_bytes())
@@ -44,7 +68,9 @@ def differential(library, fixture):
     (tmp/"extra.bin").write_bytes(vectors.batch(extra))
     (tmp/"stock.bin").write_bytes(stock)
     replay = library+Path("bands/tests.lsrk").read_text()+vectors.tests(extra)
+    expected = len(extra) + len(re.findall(r"^pub fn test_lb_", Path("bands/tests.lsrk").read_text(), re.M))
     report = {
+        "stock_block_tests": stock_counts,
         "block_tests_with_recorder": counts,
         "operation_counts": {k:len(re.findall(rb"(?:lb-trace |\|)"+k.encode()+rb" ",log))
                              for k in ["add","free","edge","next"]},
@@ -54,7 +80,7 @@ def differential(library, fixture):
         "extended_adds": fixture.count(b"add "),
         "extended_queries": fixture.count(b"query "),
         "extended_sessions":len(extra),
-        "fixture_and_private":test("extra", replay, len(extra)+3),
+        "fixture_and_private":test("extra", replay, expected),
         "suite":test("stock", library+vectors.tests(data,400), (len(data)+399)//400),
         "mutations":{},
     }
@@ -62,7 +88,7 @@ def differential(library, fixture):
     for name,(old,new) in changes.items():
         assert replay.count(old)==1, name
         changed = replay.replace(old,new)
-        failures = test("mutant", changed, len(extra)+3, True)["failed"]
+        failures = test("mutant", changed, expected, True)["failed"]
         report["mutations"][name] = dict(before=old,after=new,failed=failures)
     return report
 
@@ -73,7 +99,7 @@ def integration(link):
     for package in ("block", "columns", "flex", "parity"):
         counts, _ = suite("parity", package, link)
         if package in ("block", "parity"):
-            assert all(counts["calls"].get(op,0)>0 for op in ("edges","next_bottom","free"))
+            assert all(counts["calls"].get(op,0)>0 for op in ("add","edges","next_bottom","free"))
         out[package] = counts
     return out
 
@@ -101,15 +127,19 @@ def main():
         raise SystemExit("Usage: check.sh [build|bench|corpus|paragraph]")
     if mode=="check":
         evidence.unlink(missing_ok=True)
-    pin = (pins/"compiler-pin").read_text().strip()
+        started = inputs()
+    pin = compiler_pin()
+    shared_inputs = snapshots.audit()
     library, built = native()
     if mode=="bench":
         reference()
         bench.bench(run, binding(), tmp/"target-reference/release")
         return
     if mode in ("corpus","paragraph"):
-        corpus(binding(), mode=="corpus")
-    builds = {"native_owner":built, "native_modules":modules(),
+        groups.combined()
+        corpus(binding(combined=True), mode=="corpus")
+    builds = {"base":shared_inputs,"native_owner":built, "native_modules":modules(),
+              "schema":groups.schema(), "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
     if mode=="build":
         builds["wasm32_fixed"]=portable(library, False)
@@ -117,16 +147,31 @@ def main():
         return
     replay = differential(library, reference())
     builds["wasm32_fixed"] = portable(library, True)
-    integrated = integration(binding())
+    link = binding(combined=True)
+    integrated = integration(link)
+    sys.path.insert(0,"geometry/oracle")
+    from vertical_integrate import integrated_driver
+    vertical_extra = integrated_driver(link)
+    assert {k:integrated["block"][k] for k in ("passed","failed","ignored")} == {
+        k:replay["stock_block_tests"][k] for k in ("passed","failed","ignored")}
+    calls = integrated["block"]["calls"]
+    for tag, key in (("next","next_bottom"),("edge","edges"),("add","add"),("free","free")):
+        assert replay["operation_counts"][tag] == calls[key]
     report = {
         "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-        "compiler_pin":pin, "host":platform.platform(),
-        "scope":"layout/block/src/bands.rs only",
+        "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
+        "inputs_sha256":started,
+        "scope":builds["combined"]["production"],
+        "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
+        "supplemental_vertical":vertical_extra,
+        "adapter_bypasses":check_bypass(link),
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
         "limitations":["Wasm uses bounded u64 tables instead of native arenas.",
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],
     }
-    assert (pins/"compiler-pin").read_text().strip()==pin
+    assert compiler_pin()==pin
+    assert inputs()==started, "Block sources changed during check. Rerun in a stable checkout."
+    Path("aggregate.csv").write_bytes((tmp/"aggregate.csv").read_bytes())
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     print("Wrote",evidence)
 

@@ -1,0 +1,201 @@
+file	line	was	became	initial	recheck
+kind.lsrk	24	b.len!=64 or sq_version(b)!=2	true	refused	-
+kind.lsrk	25	!=	==	refused	-
+kind.lsrk	30	not	(removed)	refused	-
+kind.lsrk	33	not	(removed)	refused	-
+kind.lsrk	33	and	or	refused	-
+kind.lsrk	33	>=	>	SURVIVED	refused
+kind.lsrk	38	<	<=	refused	-
+kind.lsrk	44	<=	<	refused	-
+kind.lsrk	52	sq_log(name)	true	refused	-
+kind.lsrk	52	sq_log(name)	false	refused	-
+kind.lsrk	56	"sa_compare(a: name, b: b""selector.stage"")==0"	false	refused	-
+kind.lsrk	56	"sa_compare(a: name, b: b""selector.stage"")==0"	true	refused	-
+kind.lsrk	62	s[3]==0	false	refused	-
+kind.lsrk	82	==	!=	refused	-
+kind.lsrk	82	op==11 and absent	true	refused	-
+kind.lsrk	82	op==11 and absent	false	SURVIVED	refused
+kind.lsrk	84	==	!=	refused	-
+kind.lsrk	85	==	!=	refused	-
+kind.lsrk	85	status==5	true	refused	-
+kind.lsrk	86	op==12	false	refused	-
+kind.lsrk	86	==	!=	refused	-
+kind.lsrk	91	s[4]==0	false	refused	-
+kind.lsrk	91	s[4]==0	true	refused	-
+kind.lsrk	92	s[4]==1	true	refused	-
+kind.lsrk	96	op==13 and absent	false	refused	-
+kind.lsrk	98	marker==1	false	SURVIVED	refused
+kind.lsrk	102	status!=6	false	SURVIVED	refused
+kind.lsrk	102	status!=6	true	refused	-
+kind.lsrk	110	op==17	false	refused	-
+kind.lsrk	118	op==21	true	refused	-
+kind.lsrk	119	status==5	false	refused	-
+kind.lsrk	124	op==20	false	refused	-
+kind.lsrk	124	==	!=	refused	-
+kind.lsrk	125	sq_selector(data)	true	refused	-
+kind.lsrk	127	!=	==	refused	-
+kind.lsrk	132	s[2]==0	false	refused	-
+kind.lsrk	134	==	!=	refused	-
+kind.lsrk	134	<	<=	refused	-
+kind.lsrk	155	s[0]==3 and s[1]==1 and (status==1 or status==2)	true	refused	-
+kind.lsrk	155	and	or	refused	-
+native.lsrk	18	reserve<0 or usable<=0	true	refused	-
+native.lsrk	20	n<=0	false	refused	-
+native.lsrk	26	reserved	true	refused	-
+native.lsrk	31	true	false	refused	-
+native.lsrk	36	<=	<	refused	-
+native.lsrk	37	>	>=	refused	-
+native.lsrk	46	<	<=	refused	-
+native.lsrk	67	requested<recorded	true	refused	-
+native.lsrk	67	<	<=	refused	-
+native.lsrk	68	>	>=	refused	-
+native.lsrk	74	bytes.len!=9 or epoch.len!=1 or bytes[8]>1	false	refused	-
+native.lsrk	76	<	<=	refused	-
+native.lsrk	98	>=	>	refused	-
+native.lsrk	103	"version.len!=1 or b.len!=100 or not b.eq_at(0,b""SQLite format 3\x00"")"	true	refused	-
+native.lsrk	109	b.len==0 or sq_identified(b)	false	refused	-
+native.lsrk	110	not	(removed)	refused	-
+native.lsrk	110	<	<=	refused	-
+native.lsrk	111	"b.read_u64_le(0)!=0 and not b.eq_at(0,b""\xd9\xd5\x05\xf9\x20\xa1\x63\xd7"")"	false	refused	-
+native.lsrk	111	!=	==	refused	-
+native.lsrk	111	and	or	refused	-
+native.lsrk	124	primary==13	false	refused	-
+native.lsrk	125	or	and	refused	-
+native.lsrk	125	primary==5 or primary==6 or primary==9	true	refused	-
+native.lsrk	126	primary==10 or primary==14 or primary==3 or primary==8	false	refused	-
+native.lsrk	126	==	!=	refused	-
+native.lsrk	126	==	!=	refused	-
+native.lsrk	144	positive	true	SURVIVED	refused
+native.lsrk	147	r.detail==0	false	refused	-
+native.lsrk	156	action==0	true	refused	-
+native.lsrk	157	==	!=	refused	-
+native.lsrk	158	sq_cell(key:, value:, local:)	true	refused	-
+native.lsrk	158	sq_cell(key:, value:, local:)	false	refused	-
+native.lsrk	160	action==1 and not answer	true	refused	-
+native.lsrk	165	==	!=	refused	-
+native.lsrk	166	answer	true	SURVIVED	refused
+native.lsrk	166	answer	false	refused	-
+native.lsrk	168	==	!=	refused	-
+native.lsrk	169	(action==6 or action==7) and not answer	false	refused	-
+native.lsrk	170	action==8	true	refused	-
+native.lsrk	170	action==8	false	refused	-
+open.lsrk	9	s[10]==0	true	refused	-
+open.lsrk	25	==	!=	refused	-
+open.lsrk	25	and	or	refused	-
+open.lsrk	28	op==0	false	refused	-
+open.lsrk	35	answer==0	true	refused	-
+open.lsrk	37	op==13	true	refused	-
+open.lsrk	44	op==16	true	refused	-
+open.lsrk	45	op==17	false	refused	-
+open.lsrk	48	==	!=	refused	-
+open.lsrk	48	op==18	false	refused	-
+open.lsrk	61	s[7]<4	true	refused	-
+open.lsrk	62	s[3]==0	false	refused	-
+open.lsrk	63	!=	==	refused	-
+open.lsrk	65	saved!=0	false	refused	-
+open.lsrk	69	s[1]==0 and sq_epoch(answer)==0	true	refused	-
+open.lsrk	71	op==23 or op==24	false	refused	-
+open.lsrk	71	op==23 or op==24	true	refused	-
+open.lsrk	72	==	!=	refused	-
+open.lsrk	73	s[7]>0	true	refused	-
+open.lsrk	80	==	!=	refused	-
+open.lsrk	81	==	!=	refused	-
+open.lsrk	81	answer==1	false	refused	-
+open.lsrk	86	op==29	false	refused	-
+open.lsrk	95	answer==0	true	refused	-
+open.lsrk	100	op==36	false	refused	-
+open.lsrk	104	s[0]==2	true	refused	-
+open.lsrk	106	op==38	true	refused	-
+open.lsrk	115	s[2]==0	false	refused	-
+open.lsrk	127	==	!=	refused	-
+open.lsrk	132	op==44	false	refused	-
+open.lsrk	139	op==7 and not layout	false	refused	-
+open.lsrk	140	==	!=	refused	-
+open.lsrk	157	op<13	true	refused	-
+open.lsrk	157	<	<=	refused	-
+open.lsrk	162	op==11	false	refused	-
+open.lsrk	166	op==13	true	refused	-
+open.lsrk	170	op==14	false	refused	-
+open.lsrk	178	op==16	false	refused	-
+open.lsrk	179	s[0]==0	false	refused	-
+open.lsrk	182	op==17	false	refused	-
+queries.lsrk	6	dst.len<256	false	refused	-
+queries.lsrk	9	id==2	false	refused	-
+queries.lsrk	10	id==3	true	refused	-
+queries.lsrk	10	id==3	false	refused	-
+queries.lsrk	11	==	!=	refused	-
+queries.lsrk	11	id==4	true	refused	-
+queries.lsrk	12	id==5	false	refused	-
+queries.lsrk	12	==	!=	refused	-
+queries.lsrk	13	==	!=	refused	-
+queries.lsrk	14	id==7	true	refused	-
+queries.lsrk	14	==	!=	refused	-
+queries.lsrk	15	id==8	true	refused	-
+queries.lsrk	16	id==9	false	refused	-
+queries.lsrk	16	==	!=	refused	-
+queries.lsrk	17	==	!=	refused	-
+queries.lsrk	17	id==10	false	refused	-
+queries.lsrk	18	==	!=	refused	-
+queries.lsrk	18	id==11	true	refused	-
+queries.lsrk	20	id==13	false	refused	-
+queries.lsrk	21	id==14	true	refused	-
+queries.lsrk	22	id==15	true	refused	-
+queries.lsrk	23	id==16	false	refused	-
+queries.lsrk	23	==	!=	refused	-
+queries.lsrk	24	id==17	false	refused	-
+queries.lsrk	26	==	!=	refused	-
+queries.lsrk	27	==	!=	refused	-
+queries.lsrk	28	id==21	true	refused	-
+queries.lsrk	28	==	!=	refused	-
+queries.lsrk	29	id==22	false	refused	-
+queries.lsrk	29	id==22	true	refused	-
+queries.lsrk	30	==	!=	refused	-
+queries.lsrk	30	id==23	true	refused	-
+queries.lsrk	31	id==24	true	refused	-
+queries.lsrk	32	id==25	true	refused	-
+queries.lsrk	32	==	!=	refused	-
+queries.lsrk	32	id==25	false	refused	-
+queries.lsrk	33	id==26	false	refused	-
+queries.lsrk	33	id==26	true	refused	-
+queries.lsrk	34	id==27	false	refused	-
+queries.lsrk	34	id==27	true	refused	-
+transactions.lsrk	6	!=	==	refused	-
+transactions.lsrk	7	op>=5 and op<=7	true	refused	-
+transactions.lsrk	7	and	or	refused	-
+transactions.lsrk	11	sticky	true	refused	-
+transactions.lsrk	18	or	and	refused	-
+transactions.lsrk	19	op==5	true	refused	-
+transactions.lsrk	20	advance	false	refused	-
+transactions.lsrk	27	and	or	refused	-
+transactions.lsrk	34	advance and not layout and edit>wal	true	refused	-
+transactions.lsrk	41	!=	==	refused	-
+transactions.lsrk	48	not sq_admit(wal:, limit:, reserve:, count: as_u32(state[0]), bytes: state[1])	false	refused	-
+transactions.lsrk	49	end	false	refused	-
+transactions.lsrk	56	failed	false	refused	-
+transactions.lsrk	58	index<length	true	refused	-
+transactions.lsrk	60	==	!=	refused	-
+transactions.lsrk	63	op==3	false	refused	-
+transactions.lsrk	63	==	!=	refused	-
+transactions.lsrk	64	==	!=	refused	-
+transactions.lsrk	75	op==0	false	refused	-
+transactions.lsrk	76	op==1	true	refused	-
+transactions.lsrk	76	op==1	false	refused	-
+transactions.lsrk	77	==	!=	refused	-
+transactions.lsrk	77	0==reply	false	refused	-
+transactions.lsrk	78	==	!=	refused	-
+transactions.lsrk	82	op==3	false	refused	-
+transactions.lsrk	82	op==3	true	refused	-
+transactions.lsrk	83	reply==0	true	refused	-
+transactions.lsrk	93	upper	false	SURVIVED	refused
+transactions.lsrk	93	upper	true	SURVIVED	refused
+transactions.lsrk	98	kind==1 or kind==2	true	refused	-
+transactions.lsrk	99	kind==3	true	refused	-
+transactions.lsrk	100	==	!=	refused	-
+transactions.lsrk	114	failed	true	refused	-
+transactions.lsrk	120	==	!=	refused	-
+transactions.lsrk	120	op==3	false	refused	-
+transactions.lsrk	130	not	(removed)	refused	-
+transactions.lsrk	136	==	!=	refused	-
+transactions.lsrk	137	==	!=	refused	-
+transactions.lsrk	143	==	!=	refused	-
+transactions.lsrk	148	false	true	refused	-

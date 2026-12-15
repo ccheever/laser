@@ -1,0 +1,12 @@
+file	line	was	became	reason
+compare.lsrk	32	<	<=	When width equals n minus mid the assignment sets end to n which was its initial value
+accounting.lsrk	29	<	<=	The only changed branch returns instructions in place of best exactly when both u64 values are equal
+grid.lsrk	5	0x7fffffffffffffff	0x7ffffffffffffffe	Clearing bit zero leaves the strict comparison to the even infinity bit pattern unchanged
+grid.lsrk	7	<	<=	At 2^52 units integer truncation is exact and the next guard returns Differs
+grid.lsrk	7	>	>=	At negative 2^52 units integer truncation is exact and the next guard returns Differs
+grid.lsrk	11	<	<=	The preceding whole equality guard returns before this branch when equal
+sources.lsrk	17	>=	>	A second occurrence starts after the nonempty first anchor. The absolute index cannot be zero
+build.lsrk	35	name==EC_SHORT	false	All requested stems are valid. A failed stem means capacity below six bytes so writing at masked offset 255 also returns EC_SHORT
+launch.lsrk	21	step==0	false	For zero the final step plus one is exactly one and neither other guard applies
+rows.lsrk	79	pos==EC_SHORT	false	Short writes are sticky through ec_put and ec_uint. Remaining rows and the closing bracket keep EC_SHORT without writing bytes
+calibrate.lsrk	21	false	true	Only later readings floored between 1 and 4 change. The base is at least 4 so both ratios are positive and at most 1 for finite bases. With an infinite base both are zero. The exported result is only the law code

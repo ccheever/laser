@@ -53,20 +53,77 @@ fn gp_less(a,b: f32) -> bool:
 	if a==b: return f32_to_bits(a)>f32_to_bits(b)
 	return a<b
 
-// Stable insertion keeps tied edges in contour order, including signed zero.
-fn gp_insert_edge(edit edges: Arena[gp_Edge],e: gp_Edge,mid: f32,sweep: bool) -> bool:
+// Stable bottom-up merges preserve contour order on ties. Sort once
+// after collecting each set of starts, crossings or slab boundaries.
+fn gp_sort_edges(edit edges: Arena[gp_Edge],y: f32,sweep: bool) -> bool:
 	facets no_gc, fuel
-	var i=edges.len
-	if not edges.push(e): return false
-	while i>0:
-		let prev=edges.at(i-1)
-		if sweep:
-			if not gp_less(a: gp_x(e:, y: mid), b: gp_x(e: prev, y: mid)): break
-		else:
-			if not gp_less(a: e.a.y, b: prev.a.y): break
-		edges[i]=prev
-		i-=1
-	edges[i]=e
+	let n=edges.len
+	var step: u32=1
+	var buf: Arena[gp_Edge]=arena_new(0)
+	while step<n:
+		buf.clear()
+		var base: u32=0
+		while base<n:
+			let mid=base+gp_min(a: step, b: n-base)
+			let end=mid+gp_min(a: step, b: n-mid)
+			var i=base
+			var j=mid
+			while i<mid or j<end:
+				var take_left=j==end
+				if not take_left and i<mid:
+					let l=edges.at(i)
+					let r=edges.at(j)
+					take_left=not gp_less(a: r.a.y,b: l.a.y)
+					if sweep: take_left=not gp_less(a: gp_x(e: r,y:),b: gp_x(e: l,y:))
+				if take_left:
+					if not buf.push(edges.at(i)): return false
+					i+=1
+				else:
+					if not buf.push(edges.at(j)): return false
+					j+=1
+			base=end
+		for k in 0..<n:
+			edges[k]=buf.at(k)
+		step=step+gp_min(a: step, b: n-step)
+	return true
+
+fn gp_sort_cuts(edit cuts: Arena[f32]) -> bool:
+	facets no_gc, fuel
+	let n=cuts.len
+	var step: u32=1
+	var buf: Arena[f32]=arena_new(0)
+	while step<n:
+		buf.clear()
+		var base: u32=0
+		while base<n:
+			let mid=base+gp_min(a: step, b: n-base)
+			let end=mid+gp_min(a: step, b: n-mid)
+			var i=base
+			var j=mid
+			while i<mid or j<end:
+				var take_left=j==end
+				if not take_left and i<mid:
+					let l=cuts.at(i)
+					let r=cuts.at(j)
+					take_left=not gp_less(a: r,b: l)
+				if take_left:
+					if not buf.push(cuts.at(i)): return false
+					i+=1
+				else:
+					if not buf.push(cuts.at(j)): return false
+					j+=1
+			base=end
+		for k in 0..<n:
+			cuts[k]=buf.at(k)
+		step=step+gp_min(a: step, b: n-step)
+	var used: u32=0
+	for k in 0..<n:
+		let v=cuts.at(k)
+		if used==0 or cuts.at(used-1)!=v:
+			cuts[used]=v
+			used+=1
+	while cuts.len>used:
+		cuts.pop()
 	return true
 
 fn gp_edges(pts: Arena[gp_P],cs: Arena[gp_Contour],edit edges: Arena[gp_Edge]) -> bool:
@@ -81,37 +138,29 @@ fn gp_edges(pts: Arena[gp_P],cs: Arena[gp_Contour],edit edges: Arena[gp_Edge]) -
 			if next==end: next=start
 			let b=pts.at(next)
 			if a.y<b.y:
-				if not gp_insert_edge(edit edges:, e: gp_Edge(a:, b:, dir: 1), mid: gp_zero, sweep: false): return false
+				if not edges.push(gp_Edge(a:, b:, dir: 1)): return false
 			if a.y>b.y:
-				if not gp_insert_edge(edit edges:, e: gp_Edge(a: b, b: a, dir: -1), mid: gp_zero, sweep: false): return false
-	return true
+				if not edges.push(gp_Edge(a: b, b: a, dir: -1)): return false
+	return gp_sort_edges(edit edges:,y: gp_zero,sweep: false)
 
 fn gp_ramp(a,b: f32,pixel: u32) -> f32:
+	let scalar_one: f32=gp_one
+	let scalar_half: f32=gp_half
 	let lo=gp_lo(a:, b:)-gp_float(pixel)
 	let hi=gp_hi(a:, b:)-gp_float(pixel)
-	if lo>=gp_one: return gp_one
+	if lo>=scalar_one: return scalar_one
 	if hi<=gp_zero: return gp_zero
-	if lo>=gp_zero and hi<=gp_one: return (lo+hi)*gp_half
+	if lo>=gp_zero and hi<=scalar_one: return (lo+hi)*scalar_half
 	let l=gp_hi(a: lo, b: gp_zero)
-	let r=gp_lo(a: hi, b: gp_one)
-	return ((r-l)*(r+l)*gp_half+gp_hi(a: hi-gp_one, b: gp_zero))/(hi-lo)
+	let r=gp_lo(a: hi, b: scalar_one)
+	let area: f32=(r-l)*(r+l)*scalar_half
+	let total: f32=area+gp_hi(a: hi-scalar_one, b: gp_zero)
+	return total/(hi-lo)
 
-fn gp_cut(edit cuts: Arena[f32],v: f32) -> bool:
-	facets no_gc, fuel
-	var i=cuts.len
-	while i>0:
-		let a=cuts.at(i-1)
-		if v==a: return true
-		if a<v: break
-		i-=1
-	var j=cuts.len
-	if not cuts.push(v): return false
-	while j>i:
-		let prior=cuts.at(j-1)
-		cuts[j]=prior
-		j-=1
-	cuts[i]=v
-	return true
+fn gp_partial(sign,u,v: f32,x: u32) -> f32:
+	let one: f32=gp_one
+	let rest: f32=one-gp_ramp(a: u,b: v,pixel: x)
+	return sign*rest
 
 fn gp_intersections(strip: Arena[gp_Edge],top,bottom: f32,edit cuts: Arena[f32],edit edges: Arena[gp_Edge]) -> bool:
 	facets no_gc, fuel
@@ -122,8 +171,8 @@ fn gp_intersections(strip: Arena[gp_Edge],top,bottom: f32,edit cuts: Arena[f32],
 		if e.a.y>=bottom or e.b.y<=top: continue
 		let low=gp_hi(a: top, b: e.a.y)
 		let high=gp_lo(a: bottom, b: e.b.y)
-		if not gp_cut(edit cuts:, v: low): return false
-		if not gp_cut(edit cuts:, v: high): return false
+		if not cuts.push(low): return false
+		if not cuts.push(high): return false
 		for j in 0..<edges.len:
 			let f=edges.at(j)
 			let a=gp_hi(a: low, b: f.a.y)
@@ -132,22 +181,24 @@ fn gp_intersections(strip: Arena[gp_Edge],top,bottom: f32,edit cuts: Arena[f32],
 			let u=gp_x(e:, y: a)-gp_x(e: f, y: a)
 			let v=gp_x(e:, y: b)-gp_x(e: f, y: b)
 			if (u<gp_zero and v>gp_zero) or (u>gp_zero and v<gp_zero):
-				if not gp_cut(edit cuts:, v: a+(b-a)*(u/(u-v))): return false
+				if not cuts.push(a+(b-a)*(u/(u-v))): return false
 		if not edges.push(e): return false
-	return true
+	return gp_sort_cuts(edit cuts:)
 
 fn gp_events(edges: Arena[gp_Edge],cuts: Arena[f32],width,rule: u32,edit events: Arena[gp_Event]) -> bool:
 	facets no_gc, fuel
+	let scalar_half: f32=gp_half
 	var sweep: Arena[gp_Edge]=arena_new(0)
 	for i in 1..<cuts.len:
 		let a=cuts.at(i-1)
 		let b=cuts.at(i)
-		let mid=(a+b)*gp_half
+		let mid=(a+b)*scalar_half
 		sweep.clear()
 		for j in 0..<edges.len:
 			let e=edges.at(j)
 			if e.a.y<=a and e.b.y>=b:
-				if not gp_insert_edge(edit edges: sweep, e:, mid:, sweep: true): return false
+				if not sweep.push(e): return false
+		if not gp_sort_edges(edit edges: sweep,y: mid,sweep: true): return false
 		var winding: i32=0
 		var inside=false
 		for j in 0..<sweep.len:
@@ -166,7 +217,7 @@ fn gp_events(edges: Arena[gp_Edge],cuts: Arena[f32],width,rule: u32,edit events:
 			var end=gp_min(a: gp_uint(high), b: width)
 			if end<width and gp_float(end)<high: end+=1
 			for x in start..<end:
-				if not events.push(gp_Event(x:, delta: gp_zero, partial: sign*(gp_one-gp_ramp(a: u, b: v, pixel: x)))): return false
+				if not events.push(gp_Event(x:, delta: gp_zero, partial: gp_partial(sign:,u:,v:,x:))): return false
 			if not events.push(gp_Event(x: end, delta: sign, partial: gp_zero)): return false
 	return true
 
@@ -208,11 +259,12 @@ fn gp_quant(a: f32) -> u8:
 
 fn gp_row(strip: Arena[gp_Edge],dy,y,left,width,rule: u32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
 	facets no_gc, fuel
+	let scalar_one: f32=gp_one
 	var edges: Arena[gp_Edge]=arena_new(0)
 	var cuts: Arena[f32]=arena_new(0)
 	var events: Arena[gp_Event]=arena_new(0)
 	let top=gp_float(dy)
-	if not gp_intersections(strip:, top:, bottom: top+gp_one, edit cuts:, edit edges:): return false
+	if not gp_intersections(strip:, top:, bottom: top+scalar_one, edit cuts:, edit edges:): return false
 	if not gp_events(edges:, cuts:, width:, rule:, edit events:): return false
 	stats.visits=stats.visits+as_u64(events.len)
 	if not gp_sort_events(edit events:): return false
@@ -340,3 +392,22 @@ pub fn gp_raster(src: Slice[u32],rule,w,h: u32,debug: bool,edit dst: Slice[u32])
 	if not gp_unpack(src:, edit pts:, edit cs:): return 18446744073709551615
 	if not gp_rasterize(pts:, cs:, rule:, w:, h:, edit spans:, edit data:, edit stats:): return 18446744073709551615
 	return gp_mask(spans:, data:, stats:, edit dst:, debug:)
+
+@export_abi
+pub fn gp_row_at(start,x: u32,bytes: Slice[u8]) -> u8:
+	if bytes.len==0: return 255
+	return bytes[x-start]
+
+// Binary search over the caller's discontiguous span loans. The caller
+// supplies the requested descriptor, never a flattened copy of the mask.
+// The packed result carries the next [lo,hi) interval.
+@export_abi
+pub fn gp_lookup_step(lo,hi,x,y,sx,sy,width: u32) -> u64:
+	let mid=lo+(hi-lo)/2
+	if sy<y or (sy==y and sx+width<=x): return (as_u64(mid+1)<<32)|as_u64(hi)
+	return (as_u64(lo)<<32)|as_u64(mid)
+
+@export_abi
+pub fn gp_lookup_byte(x,y,sx,sy: u32,bytes: Slice[u8]) -> u8:
+	if sy!=y or sx>x: return 0
+	return gp_row_at(start: sx,x:,bytes:)

@@ -21,7 +21,7 @@ struct Guard {
 }
 
 struct Group<'a> {
-    guard: usize,
+    site: usize,
     checked_use: bool,
     direct: Option<usize>,
     priority: Option<usize>,
@@ -30,7 +30,8 @@ struct Group<'a> {
 
 struct Plan<'a> {
     groups: Vec<Group<'a>>,
-    guards: usize,
+    sites: usize,
+    bounds: Vec<Group<'a>>,
     comparisons: Vec<(usize, usize)>,
 }
 
@@ -87,7 +88,7 @@ impl<'a> Plan<'a> {
                 } else if let Some(guard) = guard {
                     live.insert(key, self.groups.len());
                     self.groups.push(Group {
-                        guard: guard.index,
+                        site: guard.index,
                         checked_use: false,
                         direct,
                         priority: None,
@@ -158,10 +159,10 @@ impl<'a> Plan<'a> {
                     ..
                 } => {
                     let guard = Guard {
-                        index: self.guards,
+                        index: self.sites,
                         peer: false,
                     };
-                    self.guards += 1;
+                    self.sites += 1;
                     self.read(cond, live, Some(guard), false);
                     let mut yes = live.clone();
                     let mut no = live.clone();
@@ -214,7 +215,23 @@ impl<'a> Plan<'a> {
                     start, end, body, ..
                 } => {
                     self.read(start, live, None, true);
-                    self.read(end, live, None, true);
+                    // @ref LLP 0041#counted-field-bounds — the checker requires
+                    // an exact linear end expression. Reuse an existing guard,
+                    // otherwise capture the direct, non-trapping read at entry.
+                    if end.ty() == Ty::Scalar(ScalarTy::U32)
+                        && projection(end).is_some_and(|key| !live.contains_key(&key))
+                    {
+                        self.bounds.push(Group {
+                            site: self.sites,
+                            checked_use: true,
+                            direct: None,
+                            priority: None,
+                            reads: vec![end],
+                        });
+                    } else {
+                        self.read(end, live, None, true);
+                    }
+                    self.sites += 1;
                     live.clear();
                     self.block(body, &mut Live::new());
                 }
@@ -240,7 +257,8 @@ pub(crate) fn lower(module: &mut IrModule) {
         }
         let mut plan = Plan {
             groups: Vec::new(),
-            guards: 0,
+            sites: 0,
+            bounds: Vec::new(),
             comparisons: Vec::new(),
         };
         plan.block(&mut f.body, &mut Live::new());
@@ -261,7 +279,8 @@ pub(crate) fn lower(module: &mut IrModule) {
         // An early right-hand read can also become an independent guard
         // later. Preserve the old guard order even when both are checked.
         selected.sort_by_key(|g| (g.priority.unwrap_or(usize::MAX), !g.checked_use));
-        for group in selected {
+        // Preserve the existing guard allocation when the proof pack is full.
+        for group in selected.into_iter().chain(plan.bounds) {
             let first = &*group.reads[0];
             let PureExpr::FieldGet {
                 base,
@@ -294,6 +313,7 @@ pub(crate) fn lower(module: &mut IrModule) {
                 id: dst,
                 name,
                 ty,
+                is_temp: true,
                 field_snapshot: true,
                 is_mut: false,
                 is_param: false,
@@ -301,7 +321,7 @@ pub(crate) fn lower(module: &mut IrModule) {
                 mode: ParamMode::In,
                 span,
             });
-            before.entry(group.guard).or_default().push(IrStmt::Let {
+            before.entry(group.site).or_default().push(IrStmt::Let {
                 dst,
                 value: first.clone(),
                 span,
@@ -317,28 +337,44 @@ pub(crate) fn lower(module: &mut IrModule) {
     }
 }
 
-fn insert(body: &mut Vec<IrStmt>, guard: &mut usize, before: &mut BTreeMap<usize, Vec<IrStmt>>) {
+fn insert(body: &mut Vec<IrStmt>, site: &mut usize, before: &mut BTreeMap<usize, Vec<IrStmt>>) {
+    insert_with_guard(body, site, before, &mut 0);
+}
+
+fn insert_with_guard(
+    body: &mut Vec<IrStmt>,
+    site: &mut usize,
+    before: &mut BTreeMap<usize, Vec<IrStmt>>,
+    guard_len: &mut usize,
+) {
     let mut out = Vec::with_capacity(body.len());
-    for mut stmt in std::mem::take(body) {
+    let boundary = *guard_len;
+    for (index, mut stmt) in std::mem::take(body).into_iter().enumerate() {
+        if matches!(stmt, IrStmt::If { .. } | IrStmt::ForCounted { .. }) {
+            if let Some(lets) = before.remove(site) {
+                out.extend(lets);
+            }
+            *site += 1;
+        }
         match &mut stmt {
             IrStmt::If {
                 then_body,
                 else_body,
                 ..
             } => {
-                if let Some(lets) = before.remove(guard) {
-                    out.extend(lets);
-                }
-                *guard += 1;
-                insert(then_body, guard, before);
-                insert(else_body, guard, before);
+                insert(then_body, site, before);
+                insert(else_body, site, before);
             }
-            IrStmt::ForCounted { body, .. } | IrStmt::While { body, .. } => {
-                insert(body, guard, before)
-            }
+            IrStmt::ForCounted { body, .. } => insert(body, site, before),
+            IrStmt::While {
+                body, guard_len, ..
+            } => insert_with_guard(body, site, before, guard_len),
             _ => {}
         }
         out.push(stmt);
+        if index + 1 == boundary {
+            *guard_len = out.len();
+        }
     }
     *body = out;
 }
@@ -484,13 +520,24 @@ pub fn adjust(edit w: Limits) -> u32:
                     _ => None,
                 })
                 .unwrap();
-            for bound in [start, end] {
-                assert_eq!(matches!(bound, PureExpr::FieldGet { .. }), edit);
-                if !edit {
-                    assert!(
-                        matches!(bound,PureExpr::Local(id,..) if f.locals[id.0 as usize].field_snapshot)
-                    );
-                }
+            assert_eq!(matches!(start, PureExpr::FieldGet { .. }), edit);
+            if !edit {
+                assert!(
+                    matches!(start, PureExpr::Local(id,..) if f.locals[id.0 as usize].field_snapshot)
+                );
+            }
+            let PureExpr::Local(id, ..) = end else {
+                panic!("missing end snapshot")
+            };
+            assert!(f.locals[id.0 as usize].field_snapshot);
+            if edit {
+                // The earlier guard constrained the old value. Capture the
+                // new value only after the write, before entering the loop.
+                assert!(f.body.windows(3).any(|stmts| matches!(stmts, [
+                    IrStmt::FieldAssign { .. },
+                    IrStmt::Let { dst, value: PureExpr::FieldGet { .. }, .. },
+                    IrStmt::ForCounted { .. }
+                ] if dst == id)));
             }
             let cond = f
                 .body

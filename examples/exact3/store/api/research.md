@@ -15,29 +15,37 @@ saved Busy. The test now inspects both. See lane BLOCKERS.md.
 The compressed zero runs check logical charge and outcomes in Pilot.
 The separate native and Wasm replays and the unmodified Rust tests
 exercise complete 4 MiB buffers. The packed rows are also used in
-store/memory. game/durable has a prefixed copy. sa_utf8 is a local copy
+store/memory. game/durable has a prefixed copy. sapi_utf8 is a local copy
 of the numbered-file validator.
+
+## Audit rerun
+
+[Audit response](AUDIT-RESPONSE.md) lists the new failure cases and
+ownership boundaries. The portable Lean counts below exclude the
+separate native owner build. The timings measure the portable replay,
+including observation. They do not measure the integrated Rust adapter
+or establish performance for large stores.
 
 ## Checks
 
-[observed] [Evidence](evidence.json) records 5 K tests with
-2,140 commands in the frozen Rust trace. Optimized native,
+[observed] [Evidence](evidence.json) records 11 K tests with
+2,146 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
-and Wasm runs each matched 2,140 debug and
-2,140 release commands. Tests rejected 11 source mutations.
-The Rust adapter runs passed 6 tests with 0 ignored.
+and Wasm runs each matched 2,146 debug and
+2,146 release commands. Tests rejected 21 source mutations.
+The Rust adapter runs passed 7 tests with 0 ignored.
 These counts include dependent tests.
 
-On compiler dc92ac9b Lean approved 121/229 sites on
-each target, leaving 108 checked. The joined module includes the
+On compiler 378c10b8 Lean approved 168/323 sites on
+each target, leaving 155 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
 Update 1 supports public integer record declarations. The functions
 here exchange records by value and some records have boolean fields.
 The update removes no join or duplicated type. See the LSR0203 probe
-in lane BLOCKERS.md. Shared declarations live in types.lsrk. The base
+in lane BLOCKERS.md. Shared declarations live in store.lsrk. The base
 directory at the merge had no numbered snapshot for vendoring.
 
-## One bench run
+## One bench run before round 2
 
 100 replays of 128 variable-size batches with replacement and deletion.
 Three alternating pairs follow one warmup. Each process runs the same
@@ -48,11 +56,11 @@ machine. Use ./check.sh bench to repeat after ./check.sh.
 
 Pair | Rust ms | K ms | Rust peak B | K peak B
 ---|---:|---:|---:|---:
-1 | 11.4466 | 10.4980 | 2555904 | 2392064
-2 | 11.4638 | 8.9005 | 2572288 | 2392064
-3 | 12.9370 | 6.1233 | 2572288 | 2392064
+1 | 12.0596 | 5.3994 | 2572288 | 2392064
+2 | 9.3902 | 5.8625 | 2588672 | 2392064
+3 | 11.8553 | 6.0428 | 2588672 | 2392064
 
-1664 frames per replay. K/Rust median 0.776, range 0.473 to 0.917.
+1664 frames per replay. K/Rust median 0.510, range 0.448 to 0.624.
 
 [inferred] Rust builds owned operations before insertion. K borrows the operands
 and copies the winning rows. Small batches do not predict the cost of

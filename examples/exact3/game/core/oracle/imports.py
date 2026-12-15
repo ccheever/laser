@@ -40,7 +40,7 @@ if __name__ == '__main__':
     dest = Path(sys.argv[1])
     with tempfile.TemporaryDirectory(dir=dest) as work:
         result = probe(Path(work))
-    names = sys.argv[2:] or ['GcTick', 'GcClock', 'GcDraw', 'GcEntity', 'GcRollKey']
+    names = sys.argv[2:] or ['GcTick', 'GcClock', 'GcDraw', 'GcEntity', 'GcRollKey', 'GcBlockResult']
     assert set(names) <= set(result['accepted'])
     # GcPhase carries a checked 16-bit invariant. Keep its constructor private.
     assert 'GcPhase' not in names

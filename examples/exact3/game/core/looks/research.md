@@ -1,0 +1,420 @@
+# Looks port observations
+
+The first join includes the lead's base and motion sampling. Private
+declarations, sums, and calls returning records still require a join at
+dc92ac9b. Borrowed word slices also work on wasm32. The restart observer
+uses 16 u64 words including one output word. Each operation inspects at
+most three entries. Rust's lazy observer uses an optional box. No storage
+address crosses a call. Rust supplies Tick and the unmodified private
+module for the oracle. The first replay covers eight traces with 500
+records, four of which precede activation.
+
+The baseline workload will alternate optimized Rust and K restore
+sequences with the same ticks, start and query serials. Time each batch
+including ABI calls, compare every checksum and retain raw times and
+state sizes. This measures a hot observer on a shared machine.
+
+The publication index owns sorted descriptors and packs names in a byte
+loan. The UTF-8 check comes from the lead's vendored game/data/text.lsrk.
+The byte moves cost more than moving Rust static pointers. Counters
+measure descriptor shifts and comparisons, as in Rust. Seeded linear
+search and withdrawal rebuild exercise both costs. The publication
+limit walker uses a local preorder view of the build declaration. The
+game-data save schema omits capacity, so it alone cannot drive this
+check. Field names remain in the declaration, with K reporting the
+failed node. Canonical encoding, decoder calls and formatting in the
+adapter remain Rust.
+
+The first observer benchmark (pair 0 cold, other pairs alternating order)
+returned checksum 1250025000 in both paths. Rust used a 16-byte observer
+and 112-byte payload, K a 128-byte loan. No allocator overhead or
+transient stack space was measured. Times in nanoseconds follow.
+
+```csv
+pair,rust_ns,k_ns
+0,1980989,2245006
+1,1711874,2048320
+2,1866827,1882471
+3,1926347,2128841
+4,1488247,2003312
+5,1811464,1743121
+6,1860027,1828940
+7,1667948,1704403
+```
+
+The row port uses a local sorted slot index because game/store's
+indexed.rs and bands.rs are untouched at the join. It scans staged
+claims for duplicates and shifts the sorted order on membership edits.
+Neither the large spare-index cost law nor the generic Rust LookValue
+trait is covered by this representation. In the Rust bridge each
+generic Lerp implementation still mixes its own fields. K owns phase,
+deadline, fraction selection and scalar interpolation in the replay.
+The adapter forwards sampling fractions, deadlines, easing, ordinal
+decoding, hint validation, removal and log decisions. It does not install
+the K row store into Rust Frames. The self-contained K row replay reads
+the original Hinted game's edits, not captured row locations.
+
+The publication replay harvests the original Hud game, declaration
+changes, shape mismatches and score debug output. Hinted supplies the
+two original entities, three instance names and removal/reuse sequence.
+A mutation relaxing the ordered ordinal tail length passed five initial
+vectors. A one-byte-short and an exact-length vector now catch it.
+The private proof fixture originally failed the Wasm Lean cutpoint
+gate in test_gc_looks_proof. Splitting the swap loop from each seed
+cleared the gate. The production library and the replay both build
+with Lean. The check compares failure and value data separately.
+
+## Integration on 378c10b8
+
+The group check includes base, motion, content and looks once each.
+The content directory resolves typed bake slots. Its slot number is
+local to a bake and cannot identify an arbitrary value or shape in the
+live projection. Nested records and sums still require the ordered join.
+There were no duplicated plain declarations to replace by imports.
+
+The production join passed both Lean gates. The combined core build
+approved 3,935 of 7,202 sites per target, with 3,267 runtime checks.
+The looks check including dependencies approved 1,260 of 2,406 per
+target with 1,146 remaining. The shared compiler pin changed during an
+earlier adapter run. The check now records the executable digest and
+pin before building and compares them again before writing evidence.
+The reference used Rust 1.100.1.
+
+The adapter builds a scratch overlay. The original tests are retained,
+including the inline restart tests. Native K owns all observer transitions
+and all name index operations. Rust lends growable storage, performs
+trait dispatch, translates status codes and holds the observer box.
+The 887 passing core tests and 261 passing session tests exercise this
+mixed implementation. Core had 19 ignored tests. The optional render
+consumer on the earlier pin had 17 failures. Every failure reported
+"No suitable graphics adapter found". The suite containing those tests
+reported 398 passes and five ignored. No tests were removed to give
+these results.
+
+The original private tests produce 18 console records from 20 cases.
+Frame counters are retained in the oracle only. The clone test needs
+an immediate index edit without a new present. Its first fixture used
+extra commits. It now applies each storage edit before advancing the
+serial once, copies the previous value while hidden, then compares hole
+reuse against a second store. The Counted fixture specializes the two
+field spans to u32 arrays and records copies in the diagnostic seed.
+The Rust retirement subprocess observes destructor unwinding, weak
+references and a seeded bulk release. The K retry loop only observes
+claim order, progress and absence of duplicate releases.
+
+## Timing and memory interpretation
+
+For pairs 1 through 7 in the first observer run, the median elapsed
+time was 1,811,464 ns in Rust and 1,882,471 ns in K. The median of
+the paired K minus Rust differences was 36,455 ns. The range of
+paired differences includes both signs. The workload includes five
+calls across the K ABI per iteration, while the optimized Rust harness
+calls the original observer module directly. Both use the same public
+Tick and checksum. The K library was built in release mode and Rust
+with -O and overflow checks. Timing excludes the builds. This small
+sample has no independent noise control and does not establish parity.
+It also excludes frame and rendering costs. Rust remains in place.
+
+## Updated join
+
+At 57ddbe47c, adding Content alone left unresolved calls. Its standalone
+build now includes Delivery, Schema and World. The group production
+build uses that order with Motion before World. Delivery includes the
+three paths in base/data.join already. Both targets approved 2,491 of
+4,712 sites, with 2,221 residual per target. To bound replay cost the
+differential uses the same looks files together with base and Motion's
+sampling implementation. The integrated Rust adapter uses the full
+production archive. No platform math library functions are called by
+the added looks sources.
+
+## Private cleanup and the mutation audit
+
+The final cleanup specialization uses little-endian u32 instance keys,
+one allocation per key per declaration, two values of N (2 and 16)
+and both removal paths. Interrupted staging transfers a separate loan
+and cursor. Old rows depart before the first retry. A failed destructor
+consumes one claim, including the last claim, and the next cleanup call
+finishes the run. The bulk release seed loses the tail. The differential
+tests compare the 2, 16, 4 and 32 failure counts from the Rust children
+and require the bulk seed to fail. The Rust children still supply the
+actual panic, process exit and Weak semantics. K models each failed
+destructor by a status and tracks exactly one release per allocation.
+This tests the inputs of the private cases without claiming that the
+generic frame or the Rust unwind runtime has been replaced.
+
+The added fixture passed three-arm execution but the first Wasm build
+reported `LEAN_CUTPOINT_FAIL` for gc_looks_test_cleanup. Giving each
+loop its own helper resolved this. The additional fixture verifies
+948 of 1,519 sites and the main replay 2,175 of 2,717. All 38 additional
+and 93 main results passed on Wasm.
+
+The independent kmutate run tried 40 changes in each of the nine K
+files. The first runner omitted a private helper in four isolated joins.
+After fixing their unchanged builds, the scan exposed missing tests for
+tied restore serials, spare name storage, nested limits, stale instance
+keys, busy clones, extra replacements and log flags. The extra tests
+exercise short storage, malformed declarations, before visibility,
+slot epochs, release order, counters and the seeded faults. See
+[mutation-survivors.tsv](mutation-survivors.tsv) for changes that do
+not affect reachable results. The sample is bounded and cannot establish
+exhaustive branch coverage.
+
+## Compiler 2f0700f0 and merge 9a723f226
+
+The earlier combined build on 57ddbe47c stopped at tree/batch.lsrk:114
+with `LSR0105 type mismatch: expected u64, found GcPoseCount`. Tree now
+handles the record. The 140-source core production join built native64
+and Wasm with 4,870 of 8,962 sites approved per target. The remaining
+4,092 checks stay in the generated code. The group join including
+updated Motion and World passed with 2,528 of 4,768 approved on each
+target, leaving 2,240. The replay still uses exactly the Motion sampling
+body in the checkout. The reference vectors agreed on every track word.
+The new compiler allows cross-module calls with plain integer records.
+Nested GcOwner and floating-point GcTrack still use the ordered join.
+
+The independent 40-per-file scan was run with 378c10b8. Its survivors
+were exercised again with focused tests after extending the suite.
+The nine documented equivalent edits include comparing equal ticks,
+checking an empty range, and expiring zero log entries. The separate
+seeded changes in the normal group check must each fail a K test.
+The check runs one mutation at a time alongside the Rust overlay with
+separate test programs. Only the scratch directory and immutable K
+library are shared.
+
+The observer benchmark was repeated against this production archive
+with the same benchmark driver. Each checksum matched. Both paths had
+samples above 9 ms on the shared machine, compared with about 1.5 ms
+in the faster samples. These timing outliers rule out a useful speed
+claim. Storage stayed at 128 bytes for the K loan and 16 bytes plus
+112 active bytes for Rust. Raw nanoseconds follow.
+
+```csv
+pair,rust_ns,k_ns
+0,13764502,1601484
+1,11029125,1623918
+2,1393562,14757123
+3,10829246,1642906
+4,1514954,10214694
+5,9860382,1617809
+6,1611158,11807244
+7,1516566,1627533
+```
+
+Repeating the Track scan after the floating-point compiler update gave
+39 refusals, one equivalent mutation and no timeout. The survivor is
+the before-start branch on line 76, as recorded in the ledger.
+
+## Steering audit on 2f0700f0
+
+No production source in the group uses eq_at, Slice[i64] or a large local
+array. The only production FixedArray is the 20-byte decimal scratch.
+The joined declaration and reference checks passed. The two typed phase
+scales and literal endpoints in tracks.lsrk ran on all targets. The
+sample request preserves both endpoints exactly, calling the appropriate
+field operation only on interior samples. The K specialization supports
+float words and packed colour words. The 35 new reference records cover
+seven positions on each of five curves. K also decides the duration
+and finite-value refusals for the runtime adapter. The game still owns
+the finite predicate and generic Lerp implementation.
+
+The packed and host-backed projection tables share one K edit transition.
+The host supplies separate birth storage and the last row's static name.
+K searches, inserts, replaces, withdraws, repairs a moved slot and
+chooses birth and action. The host applies that action to the corresponding
+Rust handles. A failed operation on a detached K projection abandons that
+candidate. The adapter does not replace arbitrary Data implementations.
+
+A million generated cases per byte entry exposed an empty field name
+inside two nested enum fields. Case 497 returned a malformed refusal
+with path `item.item` where the Rust oracle returned `item.item.`.
+The K node was correct. The Rust bridge had conflated anonymous sequence
+children and named fields of length zero. It now uses the parent kind
+to append a path component, including an empty field. The expanded run
+passed, with 433,341 accepted and 566,659 refused payloads. No platform
+math or generated Unicode property table was needed. Names compare raw
+validated UTF-8 bytes.
+
+The ProbeScene replay visits the first two Seen entities and a Fragile
+third entity, injecting the clone failure before its instance is
+installed. A stale birth collides with the next scope only under the
+publication-serial seed. All four incremental counters are exercised
+with both saturation and checked overflow using the original clean
+deltas. The replay compares values, previous values, changes, slots
+and pending break publication. Rust exercises the full read graph.
+The first Wasm proof failed on the two-declaration retry loop. Listing
+the two declarations separately yielded 2,316 of 2,886 approved sites
+for the main tests and 1,083 of 1,712 for the fixtures. Both ran in Wasm.
+
+Held uses a local specialization of game/store Indexed, Bands and
+PreparedMap and the frame scope users in oracle/spare.lsrk. Only the
+fixture's key ranges are represented. Each band retains current size,
+high water mark, spare size and pending work. An individual row index
+contracts at each removal, while a group's users contract once per
+batch. The strict one-quarter threshold makes the last partial band's
+extra spawn observable in the later contraction. The seed postpones
+settling and charges 1,232 entries on the next spawn. All 84 records
+include adds, removals and replay counts at 1,000, 8,000 and 64,000
+held entities. The ignored timing case supplies three warmups and nine
+spawn/despawn pairs per size. Only work and results are compared.
+This specialization does not implement a general ordered map.
+
+The renewed kmutate run on both complete sources rejected all 40 name
+faults and 38 of 40 restart faults. Both survivors have explanations
+in the ledger. The independent sampling of the other files described
+above predates the new track and projection work.
+
+The production group verified 2,536 of 4,788 sites on each target.
+The 2,252 residual checks remain active. The observer benchmark on this
+archive agreed on all eight checksums at 50,000 restores. The K loan
+was 128 bytes and the Rust observer plus state occupied 16 + 112 bytes.
+Shared-machine variability prevents a speed conclusion. Times in ns follow.
+
+```csv
+pair,rust_ns,k_ns
+0,13988929,1500282
+1,14500727,1647483
+2,13642469,1515996
+3,11720754,1489285
+4,5820086,1659070
+5,10925099,13646835
+6,1579291,10585099
+7,10577558,1663086
+```
+
+## Frames handoff at aa1a78cb3
+
+The newer World and Content sources raised the Looks join to 2,598
+approved out of 4,887 sites on native64 and wasm32. The 2,289 residual
+checks remain. Frames now owns the immutable token pool and the active
+and candidate dependency banks. The Looks test join uses the Reads
+recorder and Frames, omitting only the unrelated key encoder. The
+counter replay calls gc_frames_charge. A separate refusal test exhausts
+the publication log after interning the replacement. The old row and
+dependency bank survive, and the extra claim is released. Retrying
+installs the pending break, dependencies and before value together.
+The main replay now verifies 2,544 of 3,268 sites. This supersedes the
+earlier partial fixture integration.
+
+The first run of the bypass harness failed to compile because the
+generated ABI wrappers live in the child module ffi. A qualified
+reference to the parent selector fixes the missing symbol. While that
+failed run drained, its old mutation driver also reported
+`assert old in scene` after the source moved to gc_frames_charge.
+The new guard mutation targets the checked comparison directly.
+
+The 170-source combined library passed on both targets at aa1a78cb3,
+with 5,943 of 10,804 sites approved and 4,861 residual. The group
+fixture replay including the Frames handoff verified 1,335 of 2,125
+sites. Its 49 cases and the 138 main cases also passed on Wasm.
+The merged observer benchmark preserved the checksum and state sizes
+in all eight pairs. The timings still vary in both directions.
+
+```csv
+pair,rust_ns,k_ns
+0,1478680,1524128
+1,1391519,8303475
+2,11462246,3411632
+3,7390093,3063399
+4,1418920,4821558
+5,7440729,1588164
+6,5731935,5983963
+7,8281421,1559301
+```
+
+The name directory uses three words per live descriptor and six
+when the withdrawal-rebuild seed needs spare space. The additional
+arithmetic checks request exactly 1,431,655,763 or 715,827,881
+descriptors, then one more, without allocating that many. The counter
+checks charge one comparison and shift at u64::MAX minus one, then
+reject another charge without losing either entry. These assertions
+extend the same two fixture cases and run in the focused mutation join.
+
+## Integrated controls
+
+The pinned run passed 887 core cases with 19 ignored and 261 session
+cases with none ignored. All 56 targeted faults failed the K checks.
+The check also ran the original assertions with each of 18 generated
+bindings skipped in isolation. All 16 core and both session controls
+failed as required. Skipping hint validation charged 2,016 lookup steps
+at 1,000 entities. Skipping birth selection charged 1,016. Both violate
+the stock one-step-per-entity bound. This establishes reliance on each
+forwarding entry within the mixed implementation. It does not establish
+a general type producer for either partial source.
+
+The final name-work scan rejected 40 of 40 mutations including the
+new threshold assertions. The generated group ledger accepted the
+receipt and contained exactly one row for each of the eleven paths.
+The lead remains responsible for publishing the combined receipt.
+
+## Independent rerun from an archive
+
+I extracted e789a238e with git archive and ran the group driver from the
+root of that checkout. Its output directory is outside the archive. I
+also ran the production build without RUST_TREE, EXACT3_BASE, EXACT3_PIN
+or KPORT. The two builds gave byte-identical K joins, native archives
+and Wasm modules. Both targets approved 2,601 of 4,895 sites, retaining
+2,294 checks each. Linux x86-64 was the available host. No macOS run
+is claimed. The group ledger now uses newline counts and the driver
+compares every one of them with the current Rust input.
+
+The former observer adapter asserted a zero status for both absent
+restore history and a full pending log. These now reconstruct the two
+distinct Rust panics. The name projection passes an empty slice to K
+for absent work. A seed into absent work returns a refusal. Earlier work
+accounting preflighted the combined shift and rebuild charge. The Rust
+table increments each comparison as it happens, then charges shifts,
+removes the entry and charges a diagnostic rebuild last. A rebuild
+overflow therefore leaves the removal visible. The K table now preserves
+that order. The new comparison catches both Rust and adapter panics and
+reads the surviving counters and entries. It also checks the absent
+projection and both restart failures.
+
+A slot above u32::MAX in the name directory could alias a low projection
+slot. The projection now compares against live before narrowing for both
+statement and withdrawal. The new vectors use slot 1 with live 1, the
+sentinel and 2^32. Additional cases exercise owner reconstruction, change
+and publication accessors, exact track endpoint requests, the inactive
+interpolation weight, printable names, short debug buffers, stale spans
+and storage at the rebuild threshold.
+
+The full check from e789a238e passed 138 main cases, 54 fixture cases,
+56 targeted fault controls, 887 core tests with 19 ignored, 261 session
+tests and all 18 individual adapter bypass controls. The additional
+fixture run used `./check.sh test` from a second git archive at
+97dd5be15 with LANE, LANE_ROOT, KPORT and EXACT3_BASE unset. It passed
+138 main and 58 fixture cases including Wasm, reran the six fixture
+mutations, the generator and all seven panic comparisons. I used the
+second replay.json fixture object in the full evidence after comparing
+the compiler pin and binary hash, the complete production join, native
+archive, Wasm library, main K tests and Rust recordings. All were
+identical. Hashes of the extracted files and their modes were unchanged
+across each invocation. The committed coverage.csv uses wc -l, giving
+339 lines at rung 3 and 2,804 at rung 2. PLAN adds eleven final empty
+strings when generating the aggregate.
+
+## Mutation follow-up
+
+I ran kmutate on each production file in join with the default seed
+and 40 faults per file. Each command tested a copied implementation
+joined with its dependencies and the relevant committed vectors through
+laser test. The first run reported unresolved changes in tracks.lsrk
+at 116, 117 and 127 and in publish.lsrk at 125, 166 and 196. Endpoint
+dispatch needed direct assertions even when an interpolator gave the
+same result. The packed publication birth and the absent withdrawal
+needed checks on the returned action and storage. The new cases refused
+those five faults. Returning the u32 sentinel at equality in the slot
+check is equivalent, as documented in mutation-survivors.tsv.
+
+The final scans rejected 38 restart, 40 name, 38 limit, 39 track,
+39 decision, 38 row, 39 transaction, 39 publication and 40 proof
+mutations. This is 350 of 360 with ten equivalent survivors and no
+timeouts. Counts use the replacement 40-fault passes for tracks and
+publish. I checked the scanned source and boundary inputs against the
+checkout and matched every surviving edit with the TSV. The two final
+publication assertions extend an existing case. The 58-case fixture
+rerun passed native, ASan/UBSan, Pilot, Wasm and all six fixture fault
+controls. Its serialized receipt matches the archived replay.
+
+The combined 170-source join passed on both targets with 5,946 of
+10,812 sites approved and 4,866 remaining. The group ledger generator
+accepted the current evidence and all eleven owned paths exactly once.

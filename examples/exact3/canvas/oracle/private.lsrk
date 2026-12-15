@@ -1,0 +1,291 @@
+
+@export_abi
+fn test_canvas_private_attribute() -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8,32]=fixed_new()
+	var terms: FixedArray[f64,2]=fixed_new()
+	var attrs: FixedArray[f64,11]=fixed_new()
+	var first: FixedArray[f64,10]=fixed_new()
+	var prev: FixedArray[f64,11]=fixed_new()
+	if canvas_text_name(field: 7,index: 0,edit dst: name.as_mut_slice())!=5: return false
+	if base_compare(a: name.as_slice().take(5),b: b"serif")!=0: return false
+	if canvas_text_name(field: 8,index: 0,edit dst: name.as_mut_slice())!=0: return false
+	if canvas_spacing(s: b"1px",edit coeff: terms.as_mut_slice(),edit dst: name.as_mut_slice().take_mut(3))!=3: return false
+	if canvas_spacing(s: b"1px",edit coeff: terms.as_mut_slice(),edit dst: name.as_mut_slice().take_mut(2))!=0: return false
+	if canvas_text_drawable(x: 0.0,y: 0.0,max_width: 0.0,limited: false,paints: false): return false
+	if canvas_text_drawable(x: f64_from_bits(0x7ff0000000000000),y: 0.0,max_width: 0.0,limited: false,paints: true): return false
+	if canvas_text_drawable(x: 0.0,y: f64_from_bits(0x7ff0000000000000),max_width: 0.0,limited: false,paints: true): return false
+	prev[9]=65.0
+	prev[10]=66.0
+	return canvas_font_command(attrs: attrs.as_slice(),families: b"A",previous: prev.as_slice(),edit dst: first.as_mut_slice())==10
+
+@export_abi
+fn test_canvas_private_font() -> bool:
+	facets no_gc, fuel
+	var font: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if canvas_parse_font(s: b"10px \xff",edit dst: font.as_mut_slice())!=0: return false
+	if canvas_parse_font(s: b"10px/\x22",edit dst: font.as_mut_slice())!=0: return false
+	if canvas_parse_font(s: b"10px a",edit dst: font.as_mut_slice().take_mut(27))!=0: return false
+	if canvas_parse_font(s: b"italic 10px a",edit dst: font.as_mut_slice().take_mut(19))!=0: return false
+	if canvas_length_px(s: b"1e2in",percent: false)!=9600.0: return false
+	if not canvas_finite(canvas_length_px(s: b"1e2q",percent: false)): return false
+	if canvas_serialize_font(s: b"",families: true,edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_size_string(size: 1.0,edit dst: dst.as_mut_slice().take_mut(31))!=0: return false
+	if canvas_size_string(size: -1.0,edit dst: dst.as_mut_slice())!=2: return false
+	if canvas_size_string(size: f64_from_bits(0x7ff0000000000000),edit dst: dst.as_mut_slice())!=8: return false
+	let n=canvas_parse_font(s: b"1px/120% SANS-SERIF,MONOSPACE,CURSIVE,UI-ROUNDED",edit dst: font.as_mut_slice())
+	if n==0: return false
+	let names=canvas_serialize_font(s: font.as_slice().take(n),families: true,edit dst: dst.as_mut_slice())
+	if base_compare(a: dst.as_slice().take(names),b: b"sans-serif,monospace,cursive,ui-rounded")!=0: return false
+	if not canvas_private_truncate(s: font.as_slice().take(n),edit dst: dst.as_mut_slice()): return false
+	if not canvas_private_short(s: font.as_slice().take(n),names:,edit dst: dst.as_mut_slice()): return false
+	if canvas_serialize_font(s: font.as_slice().take(n),families: true,edit dst: dst.as_mut_slice().take_mut(names))!=names: return false
+	if canvas_serialize_font(s: font.as_slice().take(n),families: false,edit dst: dst.as_mut_slice().take_mut(69))!=0: return false
+	font[28]=255
+	return canvas_serialize_font(s: font.as_slice().take(n),families: false,edit dst: dst.as_mut_slice())==0
+
+fn canvas_private_truncate(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if canvas_serialize_font(s: s.take(i),families: true,edit dst:)!=0: return false
+	return true
+
+fn canvas_private_short(s: Slice[u8],names: u32,edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<names:
+		if canvas_serialize_font(s:,families: true,edit dst: dst.take_mut(i))!=0: return false
+	return true
+
+@export_abi
+fn test_canvas_private_font_exponents() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	let a=canvas_size_string(size: f64_from_bits(0x0010000000000000),edit dst: dst.as_mut_slice())
+	if base_compare(a: dst.as_slice().take(a),b: b"2.2250738585072014e-308")!=0: return false
+	let b=canvas_size_string(size: 1.5e21,edit dst: dst.as_mut_slice())
+	if base_compare(a: dst.as_slice().take(b),b: b"1.5e+21")!=0: return false
+	if canvas_plain(b"9") or not canvas_plain(b"Z9"): return false
+	return true
+
+@export_abi
+fn test_canvas_private_font_quotes() -> bool:
+	facets no_gc, fuel
+	var font: FixedArray[u8,96]=fixed_new()
+	var dst: FixedArray[u8,70]=fixed_new()
+	// 4 bytes of size, 62 of family and a two-byte separator.
+	if canvas_parse_font(s: b"1px abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",edit dst: font.as_mut_slice())!=90: return false
+	font[20]=2
+	if canvas_serialize_font(s: font.as_slice().take(94),families: false,edit dst: dst.as_mut_slice())!=70: return false
+	if dst[68]!=34 or dst[69]!=34: return false
+	font[90]=2
+	font[94]=32
+	font[95]=34
+	if canvas_serialize_font(s: font.as_slice(),families: false,edit dst: dst.as_mut_slice())!=0: return false
+	font[95]=32
+	return canvas_serialize_font(s: font.as_slice(),families: false,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_canvas_private_curve_zero() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[f64,7]=fixed_new()
+	var dst: FixedArray[f64,30]=fixed_new()
+	a[6]=1.0
+	a[0]=f64_from_bits(0x7ff0000000000000)
+	if canvas_arc_to(a: a.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	a[4]=a[0]
+	a[0]=0.0
+	return canvas_arc_to(a: a.as_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_canvas_private_angle_equal() -> bool:
+	facets no_gc, fuel
+	// One ULP toward zero from 6 - tau. The sweep still rounds to tau.
+	var dst: FixedArray[f64,2]=fixed_new()
+	let e=f64_from_bits(0xbfd21fb54442d17f)
+	if not canvas_angles(start: 6.0,end: e,anticlockwise: true,edit dst: dst.as_mut_slice()): return false
+	if f64_to_bits(dst[1])!=0xbfd21fb54442d180: return false
+	// Both the sum and difference round to the even value at tau.
+	let start=f64_from_bits(0x3cc0000000000000)
+	let end=f64_from_bits(0x401921fb54442d19)
+	if not canvas_angles(start:,end:,anticlockwise: false,edit dst: dst.as_mut_slice()): return false
+	return f64_to_bits(dst[1])==0x401921fb54442d18
+
+@export_abi
+fn test_canvas_private_write_iterator() -> bool:
+	facets no_gc, fuel
+	// Preserve the payload and sign at the given index, even for NaNs.
+	let raw=b"\x00\x00\x00\x00\x00\x00\x00\x80\x42\x00\x00\x00\x00\x00\xf8\x7f"
+	var word: FixedArray[u64,1]=fixed_new()
+	if canvas_operand_next(raw:,index: 0,edit dst: word.as_mut_slice())!=1 or word[0]!=0x8000000000000000: return false
+	if canvas_operand_next(raw:,index: 1,edit dst: word.as_mut_slice())!=2 or word[0]!=0x7ff8000000000042: return false
+	if canvas_operand_next(raw:,index: 2,edit dst: word.as_mut_slice())!=0: return false
+	if word[0]!=0x7ff8000000000042: return false
+	return canvas_operand_next(raw:,index: 0,edit dst: word.as_mut_slice().take_mut(0))==0
+
+@export_abi
+fn test_canvas_private_image_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,5]=fixed_new()
+	if canvas_image_size(sw: -2147483648.0,sh: 1.0,context: true,limit: 4)!=7: return false
+	if canvas_image_size(sw: -2147483649.0,sh: 1.0,context: true,limit: 4)!=2: return false
+	if canvas_image_size(sw: 2147483647.0,sh: 1.0,context: true,limit: 4)!=7: return false
+	if canvas_image_size(sw: 2147483648.0,sh: 1.0,context: true,limit: 4)!=2: return false
+	if canvas_image_size(sw: 1073741823.0,sh: 1.0,context: false,limit: 4294967295)!=0xfffffffc00000000: return false
+	if canvas_image_size(sw: 1073741824.0,sh: 1.0,context: false,limit: 4294967295)!=6: return false
+	if canvas_image_size(sw: 1.0,sh: 1.0,context: false,limit: 3)!=6: return false
+	if canvas_image_new(sw: 1.0,sh: 1.0,context: false,limit: 4,edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
+	return canvas_image_new(sw: 1.0,sh: 1.0,context: false,limit: 4,edit dst: dst.as_mut_slice())==5
+
+@export_abi
+fn test_canvas_private_error_length() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	if canvas_error(dom: true,name: b"ab",message: b"",edit dst: dst.as_mut_slice())!=4: return false
+	if canvas_error(dom: true,name: b"abc",message: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	if canvas_error(dom: false,name: b"",message: b"1234",edit dst: dst.as_mut_slice())!=4: return false
+	if canvas_error(dom: false,name: b"",message: b"12345",edit dst: dst.as_mut_slice())!= -1: return false
+	return canvas_error(dom: true,name: b"abcd",message: b"\xff",edit dst: dst.as_mut_slice())== -2
+
+@export_abi
+fn test_canvas_private_color_storage() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,28]=fixed_new()
+	var rgba: FixedArray[f64,4]=fixed_new()
+	if canvas_parse_color(s: b"color(display-p3 1 0 0)",linked: true,exact: false,edit rgba: rgba.as_mut_slice(),edit css: dst.as_mut_slice().take_mut(1))!=4: return false
+	if canvas_alpha(alpha: 0.5,edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
+	if canvas_alpha(alpha: f64_from_bits(0x7ff8000000000000),edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_alpha(alpha: 1.00000001,edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_serialize_color(rgb: 0,alpha: 1.0,edit dst: dst.as_mut_slice())!=7: return false
+	if canvas_serialize_color(rgb: 0,alpha: 1.0,edit dst: dst.as_mut_slice().take_mut(27))!=0: return false
+	return canvas_pixel_convert(pixel: 0xff0000ff,mode: 2)==0xff0000ff
+
+@export_abi
+fn test_canvas_private_pattern_invalid() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[f64,6]=fixed_new()
+	var dst: FixedArray[f64,7]=fixed_new()
+	if canvas_paint_code(fill: true,tag: 1)!=11 or canvas_paint_code(fill: false,tag: 1)!=13: return false
+	if canvas_gradient_check(op: 41,a: m.as_slice().take(1))!=1: return false
+	if canvas_rotation(angle: 0.0,edit dst: dst.as_mut_slice().take_mut(1)): return false
+	m[5]=f64_from_bits(0x7ff0000000000000)
+	if canvas_rotation(angle: m[5],edit dst: dst.as_mut_slice()): return false
+	return not canvas_pattern_matrix(id: 1,m: m.as_slice(),edit dst: dst.as_mut_slice())
+
+@export_abi
+fn test_canvas_private_images_invalid() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var pool: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	var prev: FixedArray[u32,3]=fixed_new()
+	var next: FixedArray[u32,2]=fixed_new()
+	if canvas_image_payload(s: b"\x00\x00\x00\x00",at: 0,tag: 4)!=4: return false
+	if canvas_image_payload(s: b"\x00\x00\x00",at: 0,tag: 4)!=0xffffffff: return false
+	if canvas_images(s: b"\x04\x00\x00\x00\x01\x00\x00\x00\x00",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_images(s: b"\x06\x00\x00\x00\x01\x00\x00\x00\x00",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_images(s: b"\x0e\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	let events=b"\x0d\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0d\x00\x00\x00\x03\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00"
+	if canvas_images(s: events,edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(8))!=0: return false
+	if canvas_images(s: events,edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(16))!=16: return false
+	let old=b"\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00"
+	if canvas_image_resume(s: old,start: 4,previous: prev.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice(),edit next: next.as_mut_slice())!=0: return false
+	prev[0]=7
+	if canvas_image_resume(s: old,start: 4,previous: prev.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice(),edit next: next.as_mut_slice())!=0: return false
+	prev[0]=3
+	prev[1]=5
+	if canvas_image_resume(s: old,start: 4,previous: prev.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice(),edit next: next.as_mut_slice())!=0: return false
+	prev[1]=0
+	prev[2]=5
+	return canvas_image_resume(s: old,start: 4,previous: prev.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice(),edit next: next.as_mut_slice())==0
+
+@export_abi
+fn test_canvas_private_images_header() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,6]=fixed_new()
+	if canvas_broken(s: b"\x00\x00\x00\x00",src: 0,why: 0,tag: 6,edit dst: dst.as_mut_slice(),pos: 0)!=0: return false
+	return dst.as_slice().read_u32_le(0)==0
+
+@export_abi
+fn test_canvas_private_trig_clamp() -> bool:
+	facets no_gc, fuel
+	if canvas_unit_acos(f64_from_bits(0x3ff0000000000001))!=0.0: return false
+	if canvas_unit_acos(f64_from_bits(0xbff0000000000001))!=BASE_M_PI: return false
+	if canvas_unit_acos(1.0)!=0.0 or canvas_unit_acos(-1.0)!=BASE_M_PI: return false
+	return canvas_unit_acos(0.0)==BASE_M_PI/2.0
+
+@export_abi
+fn test_canvas_private_context_reset() -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[f64,24]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var seg: FixedArray[u8,256]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	var a: FixedArray[f64,6]=fixed_new()
+	state[0]=1
+	state[2]=0x40000000
+	a[0]=2.0
+	a[3]=2.0
+	if not canvas_change(op: 4,a: a.as_slice(),was: canvas_identity(),edit frame: stack.as_mut_slice(),edit outline: state.as_mut_slice()): return false
+	if state[2]!=0x3f800000: return false
+	let dash=b"\x00\x12\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if canvas_record(s: dash,edit stack: stack.as_mut_slice(),edit segments: seg.as_mut_slice(),edit dst: dst.as_mut_slice())==0: return false
+	let reset=b"\x00\x0e\x01\x00\x00\x00\x00\x00\x00\x00\x40\x03\x00"
+	if canvas_record(s: reset,edit stack: stack.as_mut_slice(),edit segments: seg.as_mut_slice(),edit dst: dst.as_mut_slice())==0: return false
+	return stack[6]==1.0
+
+@export_abi
+fn test_canvas_private_detached_cursor() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[f64,6]=fixed_new()
+	var dst: FixedArray[u8,520]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	var added: FixedArray[u32,12]=fixed_new()
+	var cursor: FixedArray[f64,4]=fixed_new()
+	a[0]=1.0
+	a[1]=2.0
+	a[2]=3.0
+	a[3]=4.0
+	let n=canvas_path_step(edit dst: dst.as_mut_slice(),pos: 8,op: 96,a: a.as_slice().take(5),edit cursor: cursor.as_mut_slice(),edit outline: state.as_mut_slice())
+	if n==0 or (n>>32)!=0 or cursor[2]!=1.0 or cursor[3]!=2.0: return false
+	let source=b"EC2D\x01\x00\x00\x00"
+	if canvas_path_append(edit dst: dst.as_mut_slice().take_mut(8),pos: 7,m: a.as_slice().take(6),source: source.take(8),added: added.as_slice().take(12),edit cursor: cursor.as_mut_slice().take_mut(4),edit outline: state.as_mut_slice().take_mut(12))!=0: return false
+	if canvas_path_append(edit dst: dst.as_mut_slice().take_mut(8),pos: 8,m: a.as_slice().take(5),source: source.take(8),added: added.as_slice().take(12),edit cursor: cursor.as_mut_slice().take_mut(4),edit outline: state.as_mut_slice().take_mut(12))!=0: return false
+	if canvas_path_append(edit dst: dst.as_mut_slice().take_mut(8),pos: 8,m: a.as_slice().take(6),source: source.take(7),added: added.as_slice().take(12),edit cursor: cursor.as_mut_slice().take_mut(4),edit outline: state.as_mut_slice().take_mut(12))!=0: return false
+	if canvas_path_append(edit dst: dst.as_mut_slice().take_mut(8),pos: 8,m: a.as_slice().take(6),source: source.take(8),added: added.as_slice().take(11),edit cursor: cursor.as_mut_slice().take_mut(4),edit outline: state.as_mut_slice().take_mut(12))!=0: return false
+	if canvas_path_append(edit dst: dst.as_mut_slice().take_mut(8),pos: 8,m: a.as_slice().take(6),source: source.take(8),added: added.as_slice().take(12),edit cursor: cursor.as_mut_slice().take_mut(3),edit outline: state.as_mut_slice().take_mut(12))!=0: return false
+	if canvas_path_append(edit dst: dst.as_mut_slice().take_mut(8),pos: 8,m: a.as_slice().take(6),source: source.take(8),added: added.as_slice().take(12),edit cursor: cursor.as_mut_slice().take_mut(4),edit outline: state.as_mut_slice().take_mut(11))!=0: return false
+	if canvas_path_append(edit dst: dst.as_mut_slice().take_mut(8),pos: 8,m: a.as_slice().take(6),source: source.take(8),added: added.as_slice().take(12),edit cursor: cursor.as_mut_slice().take_mut(4),edit outline: state.as_mut_slice().take_mut(12))!=8: return false
+	return state[0]==6
+
+@export_abi
+fn test_canvas_private_svg_limits() -> bool:
+	facets no_gc, fuel
+	var at=0
+	if canvas_scan_num(s: b"1e",edit at:,flag: false)!=1.0 or at!=1: return false
+	var dst: FixedArray[u8,56]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	var cursor: FixedArray[f64,4]=fixed_new()
+	if canvas_path_string(s: b"",edit dst: dst.as_mut_slice().take_mut(8),edit outline: state.as_mut_slice(),edit cursor: cursor.as_mut_slice())!=8: return false
+	if canvas_path_string(s: b"",edit dst: dst.as_mut_slice(),edit outline: state.as_mut_slice(),edit cursor: cursor.as_mut_slice().take_mut(3))!=0: return false
+	if canvas_path_string(s: b"M0 0,1 2",edit dst: dst.as_mut_slice(),edit outline: state.as_mut_slice(),edit cursor: cursor.as_mut_slice())!=56: return false
+	return cursor[2]==1.0 and cursor[3]==2.0
+
+@export_abi
+fn test_canvas_private_curve_quarters() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[f64,8]=fixed_new()
+	var dst: FixedArray[f64,58]=fixed_new()
+	a[2]=1.0
+	a[3]=1.0
+	// Exactly two quarters after subtracting the Rust tolerance.
+	a[6]=f64_from_bits(0x400921fb547a25f7)
+	if canvas_ellipse(a: a.as_slice(),edit dst: dst.as_mut_slice())!=16: return false
+	a[6]=f64_from_bits(0x400921fb547a25f9)
+	return canvas_ellipse(a: a.as_slice(),edit dst: dst.as_mut_slice())==23
+
+@export_abi
+fn test_canvas_private_pattern_id() -> bool:
+	facets no_gc, fuel
+	if canvas_next_id(0xfffffffe)!=0xffffffff: return false
+	return canvas_next_id(0xffffffff)==0x100000000

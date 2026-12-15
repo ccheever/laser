@@ -1,7 +1,8 @@
 {
   "crate": "vector",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
@@ -12,40 +13,53 @@
       ],
       "sites": {
         "native64": {
-          "approved": 1824,
-          "residual": 367
+          "approved": 4561,
+          "residual": 854
         },
         "wasm32": {
-          "approved": 1824,
-          "residual": 367
+          "approved": 4561,
+          "residual": 854
         }
       }
     },
     "2": {
       "commands": [
+        "python3 oracle/workspace.py reference vector",
         "cargo build --offline --locked --release -p exact-vector",
         "rustc oracle/vectors.rs and run harvest",
         "cargo test --locked --offline --release -p exact-vector --test lowering --no-run",
         "rustc oracle/plans.rs and run plans",
+        "rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)",
         "laser test --target=native64",
         "node (Wasm test exports)",
         "rustc oracle/check.rs and run check",
-        "laser test mutant.lsrk --target=native64"
+        "laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)"
       ],
       "vectors": {
+        "swift": 84,
         "seed": 162,
         "wire": 79,
+        "shape": 142,
+        "transform": 12,
+        "arc": 12,
+        "geometry": 183,
+        "template": 27,
         "lower": 602,
         "numeric": 8,
         "overflow": 6,
+        "constant": 1287,
+        "plan": 8,
         "encode": 89,
-        "geometry": 182,
         "bake": 6,
-        "refusal": 2
+        "refusal": 2,
+        "edges": 5,
+        "graph": 11,
+        "retirement": 7,
+        "forbidden": 3
       },
-      "vectors_sha256": "c4c0171f9af396b8e5e77785d9f58060b8205d7667ad50b0f85ae2658d918967",
-      "three_arm_tests": 105,
-      "wasm_tests": 105,
+      "vectors_sha256": "977e74c57525480e8a7ee4a2ce8e90d485b141a95c3c4851437347e72e2398a2",
+      "three_arm_tests": 254,
+      "wasm_tests": 254,
       "native_differential": [
         "7168 dash checks",
         "20000 wire cases, 12278 canonical reencodings, Swift guards"
@@ -72,7 +86,27 @@
         "px",
         "box",
         "repeat",
-        "numeric"
+        "numeric",
+        "normal-reach",
+        "retired",
+        "isolation",
+        "kernel",
+        "presence",
+        "swift",
+        "template",
+        "template-error",
+        "shape-radius",
+        "circle",
+        "line",
+        "points",
+        "transform",
+        "matrix",
+        "short-points",
+        "short-transform",
+        "constant-return",
+        "child-order",
+        "root-type",
+        "row-reuse"
       ]
     },
     "3": {
@@ -91,8 +125,56 @@
       "bypassed": [
         "record.rs (wire, geometry, dash budget)",
         "lib.rs (catalogue after lowering)",
-        "lower.rs (view box, aspect, length, dashes)"
+        "lower.rs (plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)"
       ]
+    }
+  },
+  "platform_comparison": {
+    "reference": "libm 0.2.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "operations": {
+      "hypotf": {
+        "inputs": 592,
+        "differing": 13,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sincos.sin": {
+        "inputs": 762,
+        "differing": 8,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sincos.cos": {
+        "inputs": 762,
+        "differing": 4,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "tan": {
+        "inputs": 106,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "sqrt": {
+        "inputs": 454,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "acos": {
+        "inputs": 180,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "hypot": {
+        "inputs": 4,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      }
     }
   }
 }

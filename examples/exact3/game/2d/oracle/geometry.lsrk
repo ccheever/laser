@@ -1,0 +1,171 @@
+fn g2_check_shape(s: Slice[u8]) -> bool:
+	var dst: FixedArray[u32, 8]=fixed_new()
+	let status=g2_geometry(kind: g2_w(s:, i: 0), a: g2_w(s:, i: 1), b: g2_w(s:, i: 2), c: g2_w(s:, i: 3), d: g2_w(s:, i: 4), edit words: dst.as_mut_slice())
+	if status!=g2_w(s:, i: 5): return false
+	var row: FixedArray[u32, 13]=fixed_new()
+	var plan: FixedArray[u32, 12]=fixed_new()
+	for j in 0..<5: row[j]=g2_w(s:, i: j)
+	row[5]=0xffffffff
+	row[10]=1
+	let result=g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: plan.as_mut_slice())
+	if status==0:
+		if result!=2 or plan[11]!=row[0]: return false
+		for j in 0..<8:
+			if not g2_same_float(a: plan[j], b: dst[j]): return false
+	else if status!=result: return false
+	if status!=0: return dst[0]==0 and dst[7]==0
+	for i in 0..<8:
+		if not g2_same_float(a: dst[i], b: g2_w(s:, i: i+6)): return false
+	return true
+
+fn g2_check_admit(s: Slice[u8]) -> bool:
+	return g2_atlas_new(w: g2_w(s:, i: 0), h: g2_w(s:, i: 1), cols: g2_w(s:, i: 2), rows: g2_w(s:, i: 3), bytes: as_u64(g2_w(s:, i: 4)))==g2_w(s:, i: 5)
+
+fn g2_check_flat(s: Slice[u8]) -> bool:
+	facets fuel
+	var size: FixedArray[u32, 3]=fixed_new()
+	let count=g2_w(s:, i: 0)
+	if g2_flat_size(cell: 2, columns: 3, count:, edit size: size.as_mut_slice())!=0: return false
+	if size[0]!=g2_w(s:, i: 1) or size[1]!=g2_w(s:, i: 2): return false
+	if g2_cells(cols: 3, rows: size[2])!=g2_w(s:, i: 3): return false
+	let input=s.tail(16)
+	let expected=input.tail(count*4)
+	var rgba: FixedArray[u8, 96]=fixed_new()
+	if not g2_flat(cell: 2, columns: 3, colours: input.take(count*4), edit rgba: rgba.as_mut_slice().take_mut(expected.len)): return false
+	for i in 0..<expected.len:
+		if rgba[i]!=expected[i]: return false
+	return true
+
+fn g2_check_region(s: Slice[u8]) -> bool:
+	var rgba: FixedArray[u8, 140]=fixed_new()
+	for i in 0..<140: rgba[i]=as_u8(i)
+	var dst: FixedArray[u32, 5]=fixed_new()
+	let status=g2_atlas_region(aw: 7, ah: 5, cols: 7, rows: 5, kind: g2_w(s:, i: 0), cell: g2_w(s:, i: 1), x: g2_w(s:, i: 2), y: g2_w(s:, i: 3), w: g2_w(s:, i: 4), h: g2_w(s:, i: 5), flip: g2_w(s:, i: 6), rgba: rgba.as_slice(), edit dst: dst.as_mut_slice())
+	if status!=g2_w(s:, i: 7): return false
+	if status!=0: return dst[4]==0
+	for i in 0..<5:
+		if dst[i]!=g2_w(s:, i: i+8): return false
+	return true
+
+@export_abi
+pub fn test_g2_shape_plan() -> bool:
+	var value: FixedArray[u32, 6]=fixed_new()
+	var row: FixedArray[u32, 13]=fixed_new()
+	var v: FixedArray[u32, 12]=fixed_new()
+	value[0]=2
+	value[1]=0x3f800000
+	value[5]=0xff123456
+	if g2_shape_edit(op: 0, value: value.as_slice().take(5), edit row: row.as_mut_slice()): return false
+	if not g2_shape_edit(op: 0, value: value.as_slice(), edit row: row.as_mut_slice()): return false
+	if g2_shape_plan(row: row.as_slice().take(0), skip: false, box_seed: false, depth: false, edit info: v.as_mut_slice())!=0: return false
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: v.as_mut_slice())!=2: return false
+	if v[11]!=2 or v[10]!=0xff123456 or row[10]!=1: return false
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: true, depth: true, edit info: v.as_mut_slice())!=1 or v[11]!=8: return false
+	value[0]=1
+	value[1]=0x80000000
+	value[2]=0xffedcba9
+	if not g2_shape_edit(op: 3, value: value.as_slice().take(3), edit row: row.as_mut_slice()): return false
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: v.as_mut_slice())!=2: return false
+	if v[8]!=0x80000000 or v[9]!=0xffedcba9: return false
+	row[7]=0x80000001
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: v.as_mut_slice())!=211: return false
+	row[8]=1
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: v.as_mut_slice())!=304: return false
+	row[5]=1
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: v.as_mut_slice())!=204: return false
+	row[7]=0x7f800000
+	if g2_shape_plan(row: row.as_slice(), skip: true, box_seed: false, depth: false, edit info: v.as_mut_slice())!=211: return false
+	row[0]=5
+	row[2]=0x3f000000
+	row[3]=0x40000000
+	row[6]=0
+	row[12]=1
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: v.as_mut_slice())!=208: return false
+	if g2_shape_plan(row: row.as_slice(), skip: true, box_seed: false, depth: false, edit info: v.as_mut_slice())!=1 or v[6]!=0x3f000000: return false
+	row[0]=6
+	row[1]=0x80000000
+	row[2]=0
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: true, depth: false, edit info: v.as_mut_slice())!=1: return false
+	return v[11]==24 and v[4]==v[6]
+
+@export_abi
+pub fn test_g2_shape_fields() -> bool:
+	var value: FixedArray[u32, 6]=fixed_new()
+	var row: FixedArray[u32, 13]=fixed_new()
+	var info: FixedArray[u32, 12]=fixed_new()
+	if g2_shape_edit(op: 7, value: value.as_slice(), edit row: row.as_mut_slice()): return false
+	if g2_set_look(field: 0, offsets: b"", value: value.as_slice(), edit row: row.as_mut_slice()): return false
+	if g2_shape_edit(op: 6, value: value.as_slice().take(2), edit row: row.as_mut_slice()): return false
+	if g2_shape_edit(op: 6, value: value.as_slice().take(1), edit row: row.as_mut_slice().take_mut(12)): return false
+	if g2_shape_edit(op: 0, value: value.as_slice(), edit row: row.as_mut_slice().take_mut(12)): return false
+	value[0]=1
+	value[1]=2
+	value[2]=3
+	value[3]=4
+	value[4]=5
+	if not g2_shape_edit(op: 1, value: value.as_slice().take(5), edit row: row.as_mut_slice()): return false
+	value[0]=6
+	if not g2_shape_edit(op: 2, value: value.as_slice().take(1), edit row: row.as_mut_slice()): return false
+	value[0]=7
+	value[1]=8
+	value[2]=9
+	if not g2_shape_edit(op: 3, value: value.as_slice().take(3), edit row: row.as_mut_slice()): return false
+	value[0]=10
+	if not g2_shape_edit(op: 4, value: value.as_slice().take(1), edit row: row.as_mut_slice()): return false
+	value[0]=11
+	value[1]=12
+	if not g2_shape_edit(op: 5, value: value.as_slice().take(2), edit row: row.as_mut_slice()): return false
+	value[0]=13
+	if not g2_shape_edit(op: 6, value: value.as_slice().take(1), edit row: row.as_mut_slice()): return false
+	for i in 0..<13:
+		if row[i]!=i+1: return false
+	return true
+
+@export_abi
+pub fn test_g2_shape_faults() -> bool:
+	var row: FixedArray[u32, 13]=fixed_new()
+	var info: FixedArray[u32, 12]=fixed_new()
+	if g2_smaller(a: 0xff800000, b: 0)!=0xff800000 or g2_smaller(a: 0x7fc00000, b: 1)!=1: return false
+	for i in 0..<13: row[i]=0
+	row[0]=6
+	row[3]=0x3f800000
+	row[5]=0xffffffff
+	for i in 0..<2:
+		row[i+1]=0x3f800000
+		if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: true, depth: false, edit info: info.as_mut_slice())!=2 or (info[11]&15)!=6: return false
+		row[i+1]=0
+	if g2_shape_plan(row: row.as_slice().take(12), skip: false, box_seed: true, depth: false, edit info: info.as_mut_slice())!=255: return false
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: true, depth: false, edit info: info.as_mut_slice().take_mut(11))!=255: return false
+	row[0]=1
+	row[10]=0
+	row[12]=0
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: info.as_mut_slice())!=255: return false
+	row[0]=8
+	row[10]=0
+	row[12]=0
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: info.as_mut_slice())!=255: return false
+	row[0]=6
+	row[10]=2
+	row[12]=0
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: info.as_mut_slice())!=255: return false
+	row[0]=6
+	row[10]=0
+	row[12]=3
+	if g2_shape_plan(row: row.as_slice(), skip: false, box_seed: false, depth: false, edit info: info.as_mut_slice())!=255: return false
+	return true
+
+fn g2_check_flatplan(s: Slice[u8]) -> bool:
+	var d: FixedArray[u32, 3]=fixed_new()
+	return g2_flat_plan(cell: g2_w(s:, i: 0), columns: g2_w(s:, i: 1), count: 2, edit dims: d.as_mut_slice())==g2_w(s:, i: 2)
+
+fn g2_check_colour(s: Slice[u8]) -> bool:
+	let p=b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f"
+	return g2_colour(aw: 2, ah: 2, cols: 2, rows: 2, cell: g2_w(s:, i: 0), rgba: p)==g2_wide(s:, i: 1)
+
+@export_abi
+pub fn test_g2_flat_counts() -> bool:
+	var d: FixedArray[u32, 3]=fixed_new()
+	if g2_flat_plan(cell: 1, columns: 1, count: 0x100000000, edit dims: d.as_mut_slice())!=2: return false
+	if g2_flat_plan(cell: 1, columns: 1, count: 0x3fffffff, edit dims: d.as_mut_slice())!=0: return false
+	if g2_colour(aw: 1, ah: 1, cols: 1, rows: 1, cell: 0, rgba: b"")!=0xffffffffffffffff: return false
+	return g2_colour(aw: 1, ah: 2, cols: 1, rows: 1, cell: 0xffffffff, rgba: b"12345678")==0xffffffffffffffff

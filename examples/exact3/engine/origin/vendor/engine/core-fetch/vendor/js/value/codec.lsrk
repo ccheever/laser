@@ -1,0 +1,27 @@
+// Fixed-width payloads shared with the plan value and IBSL writers.
+fn jv_read(s: Slice[u8], at, width: u32) -> u64:
+	var x: u64=0
+	for i in 0..<width:
+		x=x|(as_u64(s[at+i])<<(i*8))
+	return x
+
+fn jv_word(s: Slice[u8], at: u32) -> u32:
+	return as_u32(jv_read(s:, at:, width: 4))
+
+fn jv_le(edit buf: Arena[u8], x: u64, width: u32) -> bool:
+	for i in 0..<width:
+		if not buf.push(as_u8(x>>(i*8))): return false
+	return true
+
+fn jv_put(edit buf: Arena[u8], x: u32) -> bool:
+	return jv_le(edit buf:, x: as_u64(x), width: 4)
+
+fn jv_bit(edit buf: Arena[u8], flag: bool) -> bool:
+	if flag: return buf.push(1)
+	return buf.push(0)
+
+fn jv_part(edit buf: Arena[u8], s: Slice[u8], at, n: u32) -> bool:
+	if at>s.len or n>s.len-at: return false
+	for i in 0..<n:
+		if not buf.push(s[at+i]): return false
+	return true

@@ -1,12 +1,24 @@
+use super::narrow;
 use super::{dec, k, seq, val, Value, BAD};
 fn list(op: u32, a: &[Value], b: &[Value], x: u64) -> Option<Vec<Value>> {
     let (s, t) = (seq(a), seq(b));
     let mut bytes = vec![0; s.len() + t.len()];
-    let n = k::ce_list(op, &s, &t, x, 0, &mut vec![0; 4 * a.len()], &mut bytes).unwrap();
+    let mut idx = vec![0; 4 * a.len()];
+    let n = k::ce_list(op, &s, &t, x, 0, &mut idx, &mut bytes).unwrap();
     if n == BAD {
         return None;
     }
-    let Value::List(xs) = dec(&mut &bytes[..n as usize]) else {
+    let mut mem = vec![0; 10 + 3 * a.len()];
+    let mut state = [0; 21];
+    let handles = super::Handles::default();
+    handles.lend(0, &Value::list(a.to_vec()));
+    handles.lend(narrow(s.len()), &Value::list(b.to_vec()));
+    let mut h = s;
+    h.extend(t);
+    let start = narrow(h.len());
+    assert!(k::ce_list_handles(op, &h, &bytes[..n as usize], &idx, &mut mem, &mut state).unwrap());
+    h.extend_from_slice(&bytes[..n as usize]);
+    let Value::List(xs) = handles.read(start, &h, &mem, &state) else {
         unreachable!()
     };
     Some(xs.to_vec())
@@ -18,7 +30,7 @@ pub fn concat(a: &[Value], b: &[Value]) -> Vec<Value> {
     list(12, a, b, 0).unwrap()
 }
 pub fn slice(xs: &[Value], x: f64, y: f64) -> &[Value] {
-    let r = k::ce_range(xs.len() as u32, x, y).unwrap();
+    let r = k::ce_range(narrow(xs.len()), x, y).unwrap();
     &xs[(r >> 32) as usize..r as u32 as usize]
 }
 fn find(a: &[Value], b: &Value, strict: bool) -> Option<usize> {
@@ -51,7 +63,7 @@ pub fn join_into(
         let e = k::ce_join(
             &input,
             separator.as_bytes(),
-            start as u32,
+            narrow(start),
             limit as u64,
             &mut bytes,
             &mut progress,

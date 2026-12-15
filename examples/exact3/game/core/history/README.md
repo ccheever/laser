@@ -1,0 +1,168 @@
+# exact-game-core history
+
+The complete example runs its closed Scene in K. The three source
+modules have partial ports. The public mapping lists both implemented
+operations and intended integration points. See [coverage.csv](coverage.csv)
+for the scope of each claim.
+
+## What runs today
+
+| Path | K implementation | Remaining integration |
+|---|---|---|
+| physics | Complete clock and canonical hash for unit arguments and empty registration. | None for this example. |
+| checkpoints | Generation and reference table, capture, open, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
+| sim | Construction over an admitted state, loan and poison transitions, empty steps, pause folding, advance phases, edit and rebuild boundaries, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
+| types | Portable fields, finding and audit layouts, Identity bytes, unique stamps and typed diagnostics. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
+| tests | Signed, Uneven, Brittle and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
+
+The native adapter substitutes the complete example and 18 entries
+in the three source modules. K selects the next request during open,
+restore, setup, tick, edit and rebuild. It decides confirmation, pause
+backlog, tick publication, frame selection, delivery policy, poison
+precedence, restore admission, view equivalence, input filtering and
+budget charges. It also issues and compares lifetime stamps and formats
+refusals including all seven argument errors. The host lends the serial
+cell and the content provider supplies its fragment text.
+
+The general game still runs Rust callbacks with real world, input and
+display providers. The K root table, private simulation owner, outbox
+and Identity codec run in the differential suite. The table below
+documents the K owner contract. The Game hooks, registered_name,
+describe, input_work and the functions from counters onward remain
+integration targets. Schema supplies gc_schema_name and
+gc_schema_description. It needs the closed game's names, accepted
+layouts and immutable argument and event shape handles.
+
+## State ownership
+
+| State | Publication and lifetime |
+|---|---|
+| Session | K issues unique history and presentation stamps from one exclusive session clock. Handles belong to that session. |
+| Sim | K controls the next tick, first unconfirmed tick, hold, pause, edit serial, presentation lineage, poison and remaining fork ticks. A failed tick spends its credit. |
+| Checkpoint | History retains a complete set of generation-checked roots. Open gives a new history. Restore replaces state before releasing old pages, resources, arguments, queued arguments and content. Quarantine stops further drops. |
+| Providers | World owns pages, scratch, capabilities and resources. Tree owns hierarchy, queue owns pending inputs and trace, delivery owns bytes, frames and views own their committed displays. Only the owning provider can dereference a payload. |
+| Game | Statically specialized K supplies setup, tick and read-only presentation code. Schema owns description tables. Hosts lend storage and observe committed results. |
+| Diagnostics | History owns reason and tick payloads. The provider owns referenced strings and detail rows. The caller owns transferred messages and cues. |
+
+## Public mapping
+
+| Rust | K target | Group | Reference |
+|---|---|---|---|
+| struct `Checkpoint` | `GcCheckpoint` | history | src/checkpoints.rs#32 |
+| function `Checkpoint::release_inputs` | `gc_checkpoint_release_inputs` | history | src/checkpoints.rs#46 |
+| function `Checkpoint::input_log_usage` | `gc_checkpoint_input_log_usage` | history | src/checkpoints.rs#51 |
+| function `Checkpoint::tick` | `gc_checkpoint_tick` | history | src/checkpoints.rs#55 |
+| function `Checkpoint::open` | `gc_checkpoint_open` | history | src/checkpoints.rs#61 |
+| function `Sim::checkpoint` | `gc_sim_checkpoint` | history | src/checkpoints.rs#217 |
+| function `Sim::restore` | `gc_sim_restore` | history | src/checkpoints.rs#234 |
+| function `Sim::fork` | `gc_sim_fork` | history | src/checkpoints.rs#272 |
+| trait `Game` | `GcGame (specialize)` | history | src/sim.rs#29 |
+| assoc type `Game::Args` | `gc_game_Args` | history | src/sim.rs#31 |
+| function `Game::registration` | `gc_game_registration` | history | src/sim.rs#33 |
+| function `Game::finalize_description` | `gc_game_finalize_description` | history | src/sim.rs#36 |
+| function `Game::look_bake` | `gc_game_look_bake` | history | src/sim.rs#38 |
+| function `Game::setup` | `gc_game_setup` | history | src/sim.rs#42 |
+| function `Game::tick` | `gc_game_tick` | history | src/sim.rs#44 |
+| function `Game::present` | `gc_game_present` | history | src/sim.rs#47 |
+| function `Game::view` | `gc_game_view` | history | src/sim.rs#49 |
+| struct `Sim` | `GcSim` | history | src/sim.rs#140 |
+| function `Sim::registered_name` | `gc_sim_registered_name` | history | src/sim.rs#208 |
+| function `Sim::describe` | `gc_sim_describe` | history | src/sim.rs#213 |
+| function `Sim::new` | `gc_sim_new` | history | src/sim.rs#257 |
+| function `Sim::new_with` | `gc_sim_new_with` | history | src/sim.rs#263 |
+| function `Sim::input_work` | `gc_sim_input_work` | history | src/sim.rs#394 |
+| function `Sim::step` | `gc_sim_step` | history | src/sim.rs#473 |
+| function `Sim::advance` | `gc_sim_advance` | history | src/sim.rs#535 |
+| function `Sim::advance_with` | `gc_sim_advance_with` | history | src/sim.rs#546 |
+| function `Sim::advance_views` | `gc_sim_advance_views` | history | src/sim.rs#557 |
+| function `Sim::tick` | `gc_sim_tick` | history | src/sim.rs#634 |
+| function `Sim::lifetime` | `gc_sim_lifetime` | history | src/sim.rs#639 |
+| function `Sim::world` | `gc_sim_world` | history | src/sim.rs#647 |
+| function `Sim::edit` | `gc_sim_edit` | history | src/sim.rs#654 |
+| function `Sim::rebuild_derived` | `gc_sim_rebuild_derived` | history | src/sim.rs#668 |
+| function `Sim::confirmed_through` | `gc_sim_confirmed_through` | history | src/sim.rs#689 |
+| function `Sim::hold_confirmation` | `gc_sim_hold_confirmation` | history | src/sim.rs#696 |
+| function `Sim::confirm` | `gc_sim_confirm` | history | src/sim.rs#701 |
+| function `Sim::deliver` | `gc_sim_deliver` | history | src/sim.rs#715 |
+| function `Sim::discard_confirmed` | `gc_sim_discard_confirmed` | history | src/sim.rs#767 |
+| function `Sim::emitted_digest` | `gc_sim_emitted_digest` | history | src/sim.rs#775 |
+| function `Sim::pending_cues` | `gc_sim_pending_cues` | history | src/sim.rs#782 |
+| function `Sim::counters` | `gc_sim_counters` | history | src/sim.rs#788 |
+| function `Sim::pages_copied` | `gc_sim_pages_copied` | history | src/sim.rs#793 |
+| function `Sim::reset_counters` | `gc_sim_reset_counters` | history | src/sim.rs#797 |
+| function `Sim::column_stats` | `gc_sim_column_stats` | history | src/sim.rs#805 |
+| function `Sim::present_work` | `gc_sim_present_work` | history | src/sim.rs#811 |
+| function `Sim::inject_present` | `gc_sim_inject_present` | history | src/sim.rs#818 |
+| function `Sim::hier_work` | `gc_sim_hier_work` | history | src/sim.rs#825 |
+| function `Sim::inject` | `gc_sim_inject` | history | src/sim.rs#832 |
+| function `Sim::inject_hier` | `gc_sim_inject_hier` | history | src/sim.rs#839 |
+| function `Sim::inject_unsound` | `gc_sim_inject_unsound` | history | src/sim.rs#852 |
+| struct `CopyAudit` (columns, findings) · impl Clone, Debug, PartialEq, StructuralPartialEq | `GcCopyAudit` | history | src/sim/types.rs#9 |
+| enum `CopyFinding` &nbsp; HighCopyAmplification (component, bytes_copied, projected_64_row_bytes, amplification), SparseColumn (component, live_rows, allocated_pages, occupancy, row_bytes) · impl Clone, Debug, PartialEq, StructuralPartialEq | `GcCopyFinding` | history | src/sim/types.rs#16 |
+| struct `Identity` (logic, content) · impl Clone, Copy, Data, Debug, Default, Eq, Named, PartialEq, SavedField, StructuralPartialEq, TrivialClone | `GcIdentity` | history | src/sim/types.rs#41 |
+| struct `Description` (arguments, columns, resources, content, input_shapes, chance, tick_rate) · impl Clone, Debug, PartialEq, StructuralPartialEq | `GcDescription` | history | src/sim/types.rs#48 |
+| struct `Lifetime` · impl Clone, Debug, PartialEq | `GcLifetime` | history | src/sim/types.rs#62 |
+| struct `ForkBudget` (ticks, bytes) · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcForkBudget` | history | src/sim/types.rs#84 |
+| struct `ForkRefused` (capability, bytes, budget) · impl Clone, Debug, Display, Eq, PartialEq, StructuralPartialEq | `GcForkRefused` | history | src/sim/types.rs#94 |
+| enum `Refused` &nbsp; Content (0), PressLimit (player, action), InputBeforeNow (at, now), RestoreConfirmed (checkpoint, confirmed), RestoreOtherHistory, RestoreOtherRecording, ConfirmAhead (through, now), DeliveryOtherHistory, Arguments (0) · impl Clone, Debug, Display, Eq, Error, PartialEq, StructuralPartialEq | `GcRefused` | history | src/sim/types.rs#114 |
+| `physics_baseline::run` | `gc_physics_baseline` | history | examples/physics_baseline.rs |
+
+## Reproduction
+
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Provide the compiler
+commit via K_PIN and the Exact3 commit via EXACT3_PIN or the coordinator
+pin files under KPORT. Use the pinned Rust toolchain, Node, Python 3,
+Bash and the Bun version from the reference packageManager. The
+adapter uses the installed versioned Bun directory if present.
+For a fresh checkout the driver can use EXACT3_BASE as the reference,
+a temporary Cargo output directory and a cache beneath it. Explicit
+RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR take precedence.
+
+The Signed observations check the canonical argument's emitted sign
+and digest. NaN inputs use the data codec's NaN class, with no
+comparison of platform NaN payloads. Signed zeros stay distinct.
+Other results, including refusal text, must match exactly.
+
+- `./check.sh` verifies and builds release code with Lean for native64
+  and wasm32. It reharvests against the unmodified release crate,
+  compares committed vectors byte for byte, runs laser test, calls
+  the production Wasm ABI and the Wasm replay, compares a million
+  generated inputs per codec or formatting entry, refuses the fixed
+  mutations and runs both Cargo suites. A separate scenario compares
+  the native adapter with the original Rust fixture. The scratch ABI
+  records each completed call. Skipping any binding must change the
+  observed output or fail the scenario. The two Cargo suites use the
+  production ABI without instrumentation. A separate executable check
+  rejects a compiled bypass of the example. Only success writes the group
+  evidence. The first output line locates logs under CARGO_TARGET_DIR.
+- `./check.sh build` needs no Rust tree. `./check.sh replay` uses
+  frozen cases. `./check.sh record` refreshes the vectors deliberately.
+  `./check.sh differential` stops before the adapter and writes a
+  separate receipt in its build directory. Use `./check.sh edges` for
+  the supplemental signed and bool fixtures, or `./check.sh record-edges`
+  to refresh only those vectors. The default check verifies both sets.
+- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk physics.lsrk`
+  samples each implementation with kmutate seed 1. Inspect the TSV
+  files in CARGO_TARGET_DIR. The regular check also runs targeted
+  regressions including faults found through this sampling.
+- Run the full mutation pass on the complete example with
+  `HISTORY_CORE="$(cd .. && pwd -P)" kmutate physics.lsrk --root . --max 1000 --seed 1 --out "$CARGO_TARGET_DIR/physics.tsv" --run 'python3 oracle/physics_mutation.py'`.
+- `./check.sh bench` prints raw paired samples for 128 fresh Scenes.
+
+The local manifest order is the unchanged game/data/wire.lsrk,
+physics, control, types, checkpoints, sim and delivery. The root join supplies the shared prelude and providers
+once. Standalone replay selects whole declarations from the base,
+Delivery, Events and Queue manifests. See [NOTES.md](NOTES.md) for the
+session and release protocol.
+
+## Scaffolding
+
+The Rust recorder has 153 lines plus 76 for the interruption probe,
+39 for edge fixtures and 89 for seeded comparisons. The timing harness
+has 54 lines. The adapter has 279 lines of Rust including the shared
+scenario, 256 of Python and 50 of shell. The remaining oracle drivers
+and tests have 592 lines of K, 361 of Python, 30 of JavaScript and
+29 of shell including check.sh. These counts exclude generated code,
+the unchanged Rust fixtures and the negative probes under repro.
+None of the scaffolding contributes to the port total.

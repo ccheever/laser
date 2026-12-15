@@ -146,3 +146,118 @@ pub fn seam_request_reply(mode,event: u32) -> u32:
 	if event==2: return 2
 	if mode==2 and event==0: return 513
 	return 1
+
+@export_abi
+pub fn seam_request_body_written(s: Slice[u8],edit result: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if result.len==0: return false
+	var offset: u32=0
+	if s.len>0 and s[0]==43: offset=1
+	var n: u64=0
+	if not seam_uint(s: s.tail(offset),edit v: n): return false
+	result[0]=n
+	return true
+
+@export_abi
+pub fn seam_request_failure_name(kind: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==0: return gr_put(edit dst:,p: 0,s: b"network")
+	if kind==1: return gr_put(edit dst:,p: 0,s: b"refused")
+	if kind==2: return gr_put(edit dst:,p: 0,s: b"unsupported")
+	if kind==3: return gr_put(edit dst:,p: 0,s: b"aborted")
+	if kind==4: return gr_put(edit dst:,p: 0,s: b"timeout")
+	if kind==5: return gr_put(edit dst:,p: 0,s: b"notfound")
+	return SEAM_NONE
+
+// kind follows Outcome with separate captured/restored tags. n is the
+// payload size, a holds status, coalesced count, message count or code.
+@export_abi
+pub fn seam_request_summary(kind: u32,a,n: u64,text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(text): return SEAM_NONE
+	var p: u32=0
+	if kind==0: p=gr_put(edit dst:,p:,s: b"storage, ")
+	if kind==1: p=gr_put(edit dst:,p:,s: b"surface captured, ")
+	if kind==2: return gr_put(edit dst:,p:,s: b"surface restored")
+	if kind==3:
+		p=gr_put(edit dst:,p:,s: b"HTTP ")
+		p=seam_decimal(edit dst:,p:,n: a)
+		p=gr_put(edit dst:,p:,s: b", ")
+	if kind==4: p=gr_put(edit dst:,p:,s: b"message, ")
+	if kind==5:
+		p=seam_decimal(edit dst:,p:,n: a)
+		p=gr_put(edit dst:,p:,s: b" messages, ")
+	if kind==6:
+		p=gr_put(edit dst:,p:,s: b"socket closed (")
+		p=seam_decimal(edit dst:,p:,n: a)
+		if text.len!=0:
+			p=gr_put(edit dst:,p:,s: b": ")
+			p=gr_put(edit dst:,p:,s: text)
+		return gr_put(edit dst:,p:,s: b")")
+	if kind==7:
+		p=seam_request_failure_name(kind: as_u32(a),edit dst:)
+		p=gr_put(edit dst:,p:,s: b": ")
+		var chars: u32=0
+		for i in 0..<text.len:
+			if (text[i]&192)==128: continue
+			if chars==200:
+				p=gr_put(edit dst:,p:,s: text.take(i))
+				return gr_put(edit dst:,p:,s: b"\xe2\x80\xa6")
+			chars+=1
+		return gr_put(edit dst:,p:,s: text)
+	if kind>7: return SEAM_NONE
+	p=seam_decimal(edit dst:,p:,n:)
+	p=gr_put(edit dst:,p:,s: b" bytes")
+	if kind==4 and a!=0:
+		p=gr_put(edit dst:,p:,s: b", ")
+		p=seam_decimal(edit dst:,p:,n: a)
+		p=gr_put(edit dst:,p:,s: b" coalesced")
+	return p
+
+// Constructor tags: GET, native, auth, socket, JSON, storage, capture,
+// restore, listen, continuation. The tape carries cumulative ends for
+// method, URL, header key, value and surface name, then the binary payload.
+// Flags distinguish empty storage and zero continuation from absence.
+@export_abi
+pub fn seam_request_new(tag: u32,url,data: Slice[u8],token: u64,edit fields: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fields.len<9 or tag>9: return SEAM_NONE
+	var f: u32=0
+	var limit: u64=0
+	var n: u32=0
+	if tag==1 or tag==2 or tag==4:
+		n=gr_put(edit dst:,p: 0,s: b"POST")
+		if data.len!=0: f=SEAM_BODY
+	else: n=gr_put(edit dst:,p: 0,s: b"GET")
+	fields[0]=as_u64(n)
+	if tag==1: n=gr_put(edit dst:,p: n,s: SEAM_NATIVE_URL)
+	if tag==2: n=gr_put(edit dst:,p: n,s: SEAM_AUTH_URL)
+	if tag==0 or tag==3 or tag==4 or tag==8: n=gr_put(edit dst:,p: n,s: url)
+	fields[1]=as_u64(n)
+	if tag>=1 and tag<=3:
+		f=f|SEAM_INDEPENDENT
+		limit=1048576
+		if tag==2: limit=65536
+		if tag==3: f=f|SEAM_SOCKET|SEAM_STREAM
+	if tag==4:
+		f=f|SEAM_HEADERS
+		n=gr_put(edit dst:,p: n,s: b"content-type")
+	fields[2]=as_u64(n)
+	if tag==4: n=gr_put(edit dst:,p: n,s: b"application/json")
+	fields[3]=as_u64(n)
+	fields[7]=0
+	fields[8]=0
+	if tag==5: f=SEAM_STORAGE
+	if tag==6 or tag==7:
+		f=SEAM_SURFACE
+		fields[7]=as_u64(tag-5)
+		n=gr_put(edit dst:,p: n,s: url)
+	if tag==8: f=SEAM_LISTEN|SEAM_SOCKET
+	if tag==9:
+		f=SEAM_CONT
+		fields[8]=token
+	fields[4]=as_u64(n)
+	if tag==1 or tag==2 or tag==4 or tag==5 or tag==7: n=gr_put(edit dst:,p: n,s: data)
+	fields[5]=as_u64(f)
+	fields[6]=limit
+	return n

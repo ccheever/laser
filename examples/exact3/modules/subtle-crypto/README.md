@@ -9,17 +9,46 @@ Experimental arithmetic for comparison only. No side-channel or production secur
 | aes_gcm_encrypt, aes_gcm_decrypt | sc_gcm | K owns key expansion, counter mode, GHASH, authentication and release of plaintext |
 | hmac_sign, hmac_verify | sc_hmac, sc_verify | K owns SHA-2 state, padding, tag and comparison |
 | hkdf_derive_bits, pbkdf2_derive_bits | sc_derive | K checks lengths and iteration counts, derives and copies blocks |
-| Ed25519SeedKeyPair, generate, from_seed, public_key_bytes, sign | sc_seed, sc_ed_sign | OS supplies random bytes. K derives and signs. Caller retains the opaque seed and public bytes. |
+| Ed25519SeedKeyPair, generate, from_seed, public_key_bytes, sign, Debug | sc_seed, sc_ed_sign, sc_pair_new, sc_pair_public, sc_pair_sign, sc_pair_debug | OS supplies random bytes. K derives and signs. Caller retains the opaque seed and public bytes. |
 | ed25519_verify | sc_ed_verify | K checks lengths and the Edwards equation |
 | ecdsa_p256_sign, ecdsa_p256_verify | sc_p_sign, sc_p_verify | K owns deterministic signing, SEC1 decoding, point and scalar arithmetic |
 | RsaVerifyScheme, rsa_verify_der | sc_rsa | K decodes DER and verifies SHA-256 PSS or PKCS1 v1.5 |
 
-Run ./check.sh or ./check.sh bench after sourcing lane-env.sh. The baseline is AES-256-GCM sealing of the registry payload, alternating release runs with byte equality required.
+K implements all listed arithmetic. Never use these variable-time routines with production secrets. The Unix host adapter gets 32 random bytes through getentropy, transports fixed-size keys and errors, and lends result storage. No ring or p256 call is made by the adapter. The original test still uses p256 to supply its independent public key. Failed authentication leaves the output unchanged. Other statuses authorize publication only on zero. A short loan (99) can be retried with larger storage. Drop local work on a trap. K uses fixed local scratch and never keeps a view after return.
 
-K implements all listed arithmetic. Never use these variable-time routines with production secrets. The Unix host adapter gets 32 random bytes from /dev/urandom, transports fixed-size keys and errors, and lends result storage. No ring or p256 call is made by the adapter. The original test still uses p256 to supply its independent public key. Failed authentication leaves the output unchanged. Other statuses authorize publication only on zero. A short loan (99) can be retried with larger storage. Drop local work on a trap. K uses fixed local scratch and never keeps a view after return.
+The paired API owns the layout of the opaque 64-byte key loan. The Rust wrapper returns the borrowed span selected by K. Public-key formatting exposes only the length. A KDF length is passed as u64 and checked against the algorithm limits and output loan before any conversion to u32. A single-loan call refuses requests beyond its loan.
 
-The oracle is 340 Rust lines plus 14 benchmark lines and the adapter is 251 Rust lines. Python orchestrates the build and Node runs the Wasm checks. Generated bindings stay in scratch. Run from this directory with the lane environment. The original crate remains the production implementation.
+The full check compares all tag bytes and lengths 0 through 67 against the Rust SEC1 transcript in oracle/sec1.txt. For longer GCM messages, start sc_gcm_part with three zero words, repeat the key, IV and AAD, and pass nonempty block-aligned chunks followed by one final call. The last input for opening includes the tag. Keep all resulting bytes private until final success. On any error discard the state and all chunks. For PBKDF2 use sc_derive_at with digest-aligned byte offsets up to sc_pb_limit. The adapter uses 786432-byte windows and allocates the result once. Other individual inputs must fit one u32-length slice.
 
-The driver prepares the actual registry dependency closure under lane scratch. It prunes unrelated workspace members and transitive dev dependencies with offline cargo tree, checks remaining registry pins against the reference lock, then builds and tests with --offline --locked. It overlays only the selected crate for integration and restores it on exit. The registry uses the crate as a dev dependency. The reported 10 registry tests are the same suite for each crate.
+## Reproduction
 
-The build joins files in oracle/order and normalizes indentation only in scratch. See evidence.json for command lists, test names, counts and verification sites. The benchmark warms each release executable, checks equal results, alternates order for seven pairs and reports elapsed nanoseconds and process peak RSS in bytes.
+Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler commit. The full run records this value, the SHA-256 of the executable and the output of rustc --version. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
+
+From this directory run the following commands.
+
+```sh
+./check.sh
+env -u RUST_TREE ./check.sh k
+./check.sh bench
+```
+
+The first command regenerates the Rust vectors and compares their bytes to oracle/vectors.txt. It joins K files in oracle/order, runs the three test builds with oracle/limits.lsrk, verifies native64 and wasm32 with Lean, builds the static library, executes Wasm and runs the Rust integrations. The K-only command uses committed inputs and skips Cargo, Rust and fault seeding. The bench command warms both arms, checks their outputs and alternates seven pairs of release runs. The workload is AES-256-GCM sealing of the registry payload.
+
+All outputs, including vectors.txt, evidence.json and baseline.json, go under `$CARGO_TARGET_DIR/module-audit/subtle-crypto/`. Committed evidence and oracle/baseline.json are snapshots. Rust tests run in a private workspace. Its Cargo.lock is pruned with offline cargo tree and checked against the source lock before offline locked builds. Only the selected package is overlaid. The registry uses all three as dev dependencies. Supplemental adapter tests run separately after the unmodified suites.
+
+For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. See mutation-survivors.tsv for equivalent changes.
+
+```sh
+for file in *.lsrk vendor/*/*.lsrk
+do
+  count=40
+  case "$file" in vendor/*) count=10 ;; esac
+  kmutate "$file" --root . --max "$count" --run 'python3 -B oracle/mutate.py'
+done
+```
+
+The crypto mutation driver splits the joined declarations by algorithm, compiles each group with its transitive dependencies and reuses byte-identical builds. Every invocation executes all test exports. The main check builds the entire joined program.
+
+## Scaffolding
+
+The Rust vector and comparison harnesses use 659 lines, the benchmark 14, the adapter 325 and its supplemental tests 88. The three Python drivers use 350 lines, the Node runner 15 and the supplemental K tests 422. Generated ABI bindings stay in the build directory.

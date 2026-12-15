@@ -202,3 +202,101 @@ per-language peak estimate.
 K was slower in all five pairs. The K boundary checks two borrowed
 slices and the scalar SHA-256 implementation feeds bytes individually.
 The measurements do not separate those costs. Other lanes were active.
+
+## Reproducibility and process
+
+The inventory counts fields split on LF, including the final empty field
+in each file. The evidence writer checks all 22 paths, all 7,283 inventory
+lines and all referenced K paths against the lane. The private lease suite
+tests exhaustion, retry and first-error retention. One mutation overwrote
+the first error. A second published the primary map before reserving space
+for the projected map. All three builds rejected both.
+
+An earlier repository check ran npm without disabling its update notifier.
+It made one metadata request outside the permitted network scope. The log
+records `http fetch GET 200 https://registry.npmjs.org/npm 105ms`.
+The crate check uses offline Cargo and does not invoke npm. Further
+repository checks used explicit npm offline mode with updates disabled.
+
+## Compiler update 2
+
+The coordinator changed the pin to
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe while Pilot was still running
+the source pages. I stopped the old run after 60 CPU minutes. Its log
+was empty. The new compiler resolves calls strictly. It accepted the
+joined program. The corrected variable-needle eq_at is now used after
+length checks for packet and source answers. The K byte copy, comparison,
+key hash and writer access packed words directly to avoid passing the
+whole lease through a call for every byte in Pilot.
+
+Cargo output directories for the previous Rust toolchain were set aside.
+Fresh stock tests and harvesting with rustc 1.100.1 produced the same
+vector file byte for byte. The single baseline was recorded before this
+toolchain update, on the previous Rust nightly and dc92ac9b. Keep it as
+historical timing only, outside the new correctness evidence. The timing
+instruction permits one run.
+
+## Compiler update 3 and shared code
+
+The pin moved to 2f0700f0 while Pilot was still running the previous
+source page test after 99 CPU minutes. The test log was empty when
+stopped. The previous toolchain's hash stamps cannot be reused. The new
+generated suites test the forward and counted entry points separately.
+They keep every row live. The comparison serializes into a small reusable
+buffer with the same K row writer and compares the count and every byte
+against the complete Rust wire reply. Both full ABI runs still serialize
+all rows to one output. Only the test process requests that glibc reuse
+large heap allocations for Pilot.
+
+The update fixes link failures for checked u64 products in Wasm.
+Source text charges now multiply the lengths directly. The new record
+imports do not provide a complete module boundary for these mutually
+dependent files. The wire dispatcher calls the record decoders and those
+decoders call the wire primitives. Shared nested and private state remains
+in one join, including the two mutable cursors. No duplicate record
+declarations are needed.
+
+The merged checkout has a store API and numbered base snapshot 005.
+The port now takes the store limits and refusal numbers from the former
+and multibyte validation from the latter. The ASCII prefix avoids making
+a Pilot call for each byte. The collection SHA-256 state is incremental
+over separate length headers and borrowed parts. Base's digest takes a
+single contiguous message, which would require materializing the stream.
+The strict exact decimal grammar and integer precision checks also differ
+from a general FromStr parser. Both local implementations remain K.
+
+[observed] The first kmutate baseline on update 3 stopped at the Wasm
+stack check. Clang reported `stack frame size (135232) exceeds limit
+(65536) in 'laser_ca_wide_test'`. The suggested 131072 bytes would not
+fit the frame. The build and audit now request 524288. The unchanged
+module then passed 18 Wasm tests and 19,589 reference comparisons.
+The K-only check also passed without RUST_TREE on both targets.
+
+## Per-file mutation audit
+
+[observed] The first seed-1 sample used one mutation for each of the
+20 implementation files with candidates. types.lsrk declares records
+only. Seven changes survived. The following lines identify the changed
+expression and replacement in the initial kmutate output.
+
+```
+boundary.lsrk	16	d==0	true	SURVIVED
+descriptor.lsrk	74	h[v]==0 and h[f+2]!=0	true	SURVIVED
+records.lsrk	702	true	false	SURVIVED
+remedy.lsrk	17	tag==22	true	SURVIVED
+source.lsrk	144	!=	==	SURVIVED
+store.lsrk	10	code==SAPI_SUPERSEDED-1	false	SURVIVED
+validate.lsrk	77	!=	==	SURVIVED
+```
+
+[observed] The audit command bypassed the exported adapter entry for
+record status. It also missed a private null key, the nested edit
+writer's success flag and retired remedy tags. The added K-only checks
+exercise those interfaces. The Rust harvester now records valid and
+invalid served windows, a same-collection and a foreign deletion, and
+six store refusals in oracle/witness.lsrk. The ordinary check compares
+those 11 fresh answers and the compressed corpus byte for byte with the
+checked-in versions before replay. The 35-test private and supplemental
+suite passed under laser test. Per-file audit refusals can include
+invalid K produced by the tool. They are reported separately from the
+handwritten mutants that must reach a failed assertion.

@@ -1,0 +1,86 @@
+pub fn test_gc_looks_names_header() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	var short: FixedArray[u64, 5]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	if not gc_looks_seed_publication_name_work(edit s: a.as_mut_slice(), comparisons: 8, shifted: 9): return false
+	if gc_looks_publication_name_work(s: a.as_slice(), index: 0)!=8 or gc_publish_names_work(s: a.as_slice(), index: 1)!=9: return false
+	if not gc_publish_names_seed_withdrawal_rebuild(edit s: a.as_mut_slice()): return false
+	if gc_publish_names_work(s: a.as_slice(), index: 2)!=0: return false
+	if gc_publish_names_seed_withdrawal_rebuild(edit s: short.as_mut_slice()): return false
+	if gc_looks_seed_publication_name_work(edit s: short.as_mut_slice(), comparisons: 8, shifted: 9): return false
+	if gc_looks_name_op(edit s: short.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"", op: 3, value: 0)!=2: return false
+	if gc_looks_name_op(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"", op: 3, value: 0)!=0: return false
+	if gc_publish_names_reserve(n: 4, additional: 1, rebuild: true)!=36: return false
+	if gc_publish_names_reserve(n: 4, additional: 1, rebuild: false)!=21: return false
+	if gc_publish_names_reserve(n: 1431655763, additional: 0, rebuild: false)!=4294967295: return false
+	if gc_publish_names_reserve(n: 1431655764, additional: 0, rebuild: false)!=0: return false
+	if gc_publish_names_reserve(n: 1431655762, additional: 1, rebuild: false)!=4294967295: return false
+	if gc_publish_names_reserve(n: 1431655762, additional: 2, rebuild: false)!=0: return false
+	if gc_publish_names_reserve(n: 715827881, additional: 0, rebuild: true)!=4294967292: return false
+	if gc_publish_names_reserve(n: 715827882, additional: 0, rebuild: true)!=0: return false
+	if gc_publish_names_reserve(n: 715827880, additional: 1, rebuild: true)!=4294967292: return false
+	if gc_publish_names_reserve(n: 715827880, additional: 2, rebuild: true)!=0: return false
+	if gc_looks_name_op(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"", op: 6, value: 0)!=3: return false
+	a[1]=2
+	if gc_publish_names_get(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"")!=3: return false
+	a[1]=0
+	a[0]=1
+	return gc_publish_names_get(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"")==3
+
+pub fn test_gc_looks_names_spare() -> bool:
+	var a: FixedArray[u64, 12]=fixed_new()
+	var b: FixedArray[u8, 2]=fixed_new()
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a", value: 11)!=1: return false
+	for i in 0..<2:
+		if i==1:
+			if not gc_publish_names_seed_withdrawal_rebuild(edit s: a.as_mut_slice()): return false
+		if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"b", value: 22)!=1: return false
+		if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"b")!=1: return false
+		if i==0 and a[11]!=22: return false
+		if i==1 and a[11]!=11: return false
+	a[3]=18446744073709551615
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 3)!=4 or a[8]!=11: return false
+	if not gc_looks_seed_publication_name_work(edit s: a.as_mut_slice(), comparisons: 18446744073709551614, shifted: 18446744073709551614): return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 3)!=1: return false
+	if a[2]!=18446744073709551615 or a[3]!=18446744073709551615 or a[11]!=11: return false
+	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0")!=4: return false
+	return a[0]==2 and a[8]==3 and a[11]==11
+
+pub fn test_gc_looks_names_panic_order() -> bool:
+	var a: FixedArray[u64, 18]=fixed_new()
+	var b: FixedArray[u8, 3]=fixed_new()
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a", value: 7)!=1: return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"b", value: 8)!=1: return false
+	let top: u64=18446744073709551615
+	a[2]=top-1
+	a[3]=top
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 6)!=4: return false
+	if a[2]!=top or a[3]!=top or a[0]!=2: return false
+	a[2]=0
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 6)!=4: return false
+	if a[2]!=2 or a[3]!=top or a[0]!=2: return false
+	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a")!=4: return false
+	if a[2]!=4 or a[3]!=top or a[0]!=2: return false
+	if not gc_publish_names_seed_withdrawal_rebuild(edit s: a.as_mut_slice()): return false
+	a[3]=top-1
+	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a")!=4: return false
+	return a[2]==6 and a[3]==top and a[0]==1 and a[1]==1 and a[8]==8 and b[0]==98
+
+pub fn test_gc_looks_names_rebuild_limits() -> bool:
+	var words: FixedArray[u64, 15]=fixed_new()
+	var short: FixedArray[u64, 5]=fixed_new()
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	if gc_publish_names_seed_linear_search(edit s: short.as_mut_slice()): return false
+	if gc_publish_names_work(s: short.as_slice(), index: 0)!=0: return false
+	if gc_publish_names_insert(edit s: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"a", value: 1)!=1: return false
+	if gc_publish_names_insert(edit s: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"b", value: 2)!=1: return false
+	if gc_publish_names_insert(edit s: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"c", value: 3)!=1: return false
+	if not gc_publish_names_seed_withdrawal_rebuild(edit s: words.as_mut_slice()): return false
+	if gc_publish_names_remove(edit s: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"c")!=2: return false
+	if words[0]!=3 or words[14]!=3: return false
+	if not gc_publish_names_seed_linear_search(edit s: words.as_mut_slice()): return false
+	if gc_publish_names_remove(edit s: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"c")!=1: return false
+	if not gc_publish_names_seed_withdrawal_rebuild(edit s: words.as_mut_slice()): return false
+	words[3]=18446744073709551614
+	if gc_publish_names_remove(edit s: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"b")!=1: return false
+	return words[3]==18446744073709551615 and words[0]==1 and words[8]==1

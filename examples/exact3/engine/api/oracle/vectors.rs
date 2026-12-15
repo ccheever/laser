@@ -64,10 +64,10 @@ fn viewport(v:&[u64]) {
     s.regions.present=v[4]!=0;
     for edge in s.regions.edges.iter_mut().flatten(){*edge=it.next().unwrap()}
     let f=&mut s.fold;
-    f.posture=v[0] as u8;
-    f.cols=v[1] as u8;
-    f.rows=v[2] as u8;
-    f.segment_count=v[3] as u8;
+    f.posture=v[0].try_into().unwrap();
+    f.cols=v[1].try_into().unwrap();
+    f.rows=v[2].try_into().unwrap();
+    f.segment_count=v[3].try_into().unwrap();
     f.separating=v[5]!=0;
     [f.hinge_x,f.hinge_w,f.hinge_y,f.hinge_h]=std::array::from_fn(|_|it.next().unwrap());
     for rect in &mut f.segments {
@@ -93,6 +93,8 @@ fn viewport(v:&[u64]) {
 }
 
 include!("collection.rs");
+include!("images.rs");
+include!("draw.rs");
 
 fn main() {
     for line in io::stdin().lock().lines() {
@@ -100,7 +102,7 @@ fn main() {
         let (_,call)=line.split_once('|').unwrap();
         let mut words=call.split_whitespace();
         let op=words.next().unwrap();
-        if op=="batch" {println!("{call}");continue}
+        if op=="batch" || op=="request" {println!("{call}");continue}
         if op=="text" {
             text(words.next().unwrap().parse().unwrap(),words.next().unwrap().parse().unwrap(),
                  &unhex(words.next().unwrap_or("")));
@@ -132,6 +134,8 @@ fn main() {
     }
 
     collection();
+    image_reads();
+    draw_wires();
     wire();
     protocol::vectors();
     for n in [1,2,4294967294,4294967295,u64::MAX] {
@@ -149,7 +153,7 @@ fn main() {
         scroll(&[7,11,1,33,9,bits,0x4024000000000000,bits&1]);
     }
     for data in [b"".as_slice(),b"abc",b"\xff",b"\xc0\x80",b"\xed\xa0\x80","🦊".as_bytes(),b"\xffabc\xff"] {
-        for (offset,count) in [(0,data.len() as u32),(1,3),(u32::MAX,0),(0,u32::MAX)] {
+        for (offset,count) in [(0,u32::try_from(data.len()).unwrap()),(1,3),(u32::MAX,0),(0,u32::MAX)] {
             text(offset,count,data)
         }
     }
@@ -179,6 +183,15 @@ fn shown(input: ShownInput) {
 }
 
 fn wire() {
+    for text in ["", "true", "null", " -0.0 ", "01", "-0.1", "1e309", " [1,2] ",
+        r#" { "observed_ms": 4, "ignored":[{}], "ingress_ms":1.5 } "#,
+        r#"{"ingress_ms":0,"observed_ms":-1}"#,r#"{"ingress_ms":1}"#,
+        r#"{"ingress_ms":0,"observed_ms":2,"ingress_ms":1}"#,
+        r#"{"ingress_ms":0,"observed_ms":null}"#] {
+        let a=serde_json::from_str::<Arrival>(text).ok();
+        println!("time_read {} {} x{}",a.map_or(0,|t|!t.ms().to_bits()),
+            a.and_then(|t|t.observed_ms()).map_or(0,|v|!v.to_bits()),hex(text.as_bytes()));
+    }
     for ms in [0., -0., f64::MAX, 3., 4., 0.01] {
         let a=Arrival::try_from(ms).unwrap();
         for value in [a,a.with_observation(ms).unwrap()] {

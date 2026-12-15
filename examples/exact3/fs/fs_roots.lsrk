@@ -38,11 +38,38 @@ fn efs_root_check(s: Slice[u8],ns,context: u32) -> u32:
 	if not efs_parts(s: s.tail(gr_root(s)),strict: false): return 6
 	return 0
 
+// Unix Path::components retains a leading relative dot and a root.
+// Subsequent dots and repeated separators disappear. Parent components
+// remain literal, and arbitrary non-UTF-8 bytes participate in equality.
+fn efs_anchor(s: Slice[u8]) -> u32:
+	facets no_gc
+	if s.len>0 and s[0]==47: return 1
+	if s.len>0 and s[0]==46 and (s.len==1 or s[1]==47): return 2
+	return 0
+
+pub fn efs_native_prefix(prefix,path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if prefix.len==0: return true
+	if efs_anchor(prefix)!=efs_anchor(path): return false
+	var a: u32=0
+	var b: u32=0
+	while a<prefix.len:
+		let left=efs_reach_next(prefix.tail(a))
+		if left==0: return true
+		let right=efs_reach_next(path.tail(b))
+		if right==0: return false
+		let x=prefix.tail(a).take(as_u32(left>>32)).tail(as_u32(left))
+		let y=path.tail(b).take(as_u32(right>>32)).tail(as_u32(right))
+		if not gr_eq(a: x,b: y): return false
+		a+=as_u32(left>>32)
+		b+=as_u32(right>>32)
+	return true
+
 // Once refused a role stays refused for this guard, including on refresh.
 pub fn efs_protect(refused,role: u32,links: u64,spelt,real,prefix,actual: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if role<1 or role>7: return refused
-	if links>1 or gr_covers(a: prefix,b: spelt) or gr_covers(a: actual,b: real):
+	if links>1 or efs_native_prefix(prefix:,path: spelt) or efs_native_prefix(prefix: actual,path: real):
 		return refused|(1<<role)
 	return refused
 
@@ -94,3 +121,145 @@ pub fn efs_root_target(s: Slice[u8],home: bool) -> u32:
 	if s.len>0 and s[0]==47: return 1
 	if home and efs_namespace(s)==3: return 6
 	return 0
+
+// Append-only AVL set. The root and links are word offsets, zero is nil.
+// Header [count, used, root], node [start, path, end, refused, L, R, height].
+// Rotations preserve the row index held across a host metadata request.
+fn efs_height(rows: Slice[u32],node: u32) -> u32:
+	facets no_gc
+	if node==0: return 0
+	return rows[node+6]
+
+fn efs_reheight(edit rows: Slice[u32],node: u32) -> u32:
+	facets no_gc
+	let left=efs_height(rows:,node: rows[node+4])
+	let right=efs_height(rows:,node: rows[node+5])
+	var height=left
+	if right>left: height=right
+	rows[node+6]=height+1
+	return node
+
+fn efs_rotate(edit rows: Slice[u32],node,side: u32) -> u32:
+	facets no_gc
+	let child=rows[node+side]
+	let other=9-side
+	rows[node+side]=rows[child+other]
+	rows[child+other]=node
+	let _=efs_reheight(edit rows:,node:)
+	return efs_reheight(edit rows:,node: child)
+
+fn efs_balance(edit rows: Slice[u32],node: u32) -> u32:
+	facets no_gc
+	let left=efs_height(rows:,node: rows[node+4])
+	let right=efs_height(rows:,node: rows[node+5])
+	var side: u32=4
+	if right>left+1:
+		side=5
+	else if left<=right+1:
+		return efs_reheight(edit rows:,node:)
+	let child=rows[node+side]
+	let other=9-side
+	if efs_height(rows:,node: rows[child+other])>efs_height(rows:,node: rows[child+side]):
+		let pivot=efs_rotate(edit rows:,node: child,side: other)
+		rows[node+side]=pivot
+	return efs_rotate(edit rows:,node:,side:)
+
+pub fn efs_guard_insert(edit rows: Slice[u32],edit text: Slice[u8],role,path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len<2 or not gr_utf8(role): return gr_NONE
+	let n=rows[0]
+	let used=rows[1]
+	if used>text.len: return gr_NONE
+	if rows.len==2:
+		if n!=0: return gr_NONE
+		return 0
+	if n>(rows.len-3)/7: return gr_NONE
+	// An AVL tree of height 48 needs over 12 billion nodes. A u32
+	// slice can contain fewer than 614 million seven-word nodes.
+	var trail: FixedArray[u32,48]=fixed_new()
+	var depth: u32=0
+	var link: u32=2
+	while rows[link]!=0:
+		let at=rows[link]
+		if depth>=48 or at<3 or (at-3)%7!=0 or (at-3)/7>=n: return gr_NONE
+		let a=rows[at]
+		let b=rows[at+1]
+		let end=rows[at+2]
+		if a>b or b>end or end>used: return gr_NONE
+		var cmp=base_compare(a: role,b: text.take(b).tail(a))
+		if cmp==0: cmp=base_compare(a: path,b: text.take(end).tail(b))
+		if cmp==0: return at
+		trail[depth]=link
+		depth+=1
+		link=at+4
+		if cmp>0: link+=1
+	if n==(rows.len-3)/7 or role.len>text.len-used or path.len>text.len-used-role.len: return 0
+	let at=3+n*7
+	let b=gr_put(edit dst: text,p: used,s: role)
+	let end=gr_put(edit dst: text,p: b,s: path)
+	rows[at]=used
+	rows[at+1]=b
+	rows[at+2]=end
+	rows[at+3]=0
+	rows[at+4]=0
+	rows[at+5]=0
+	rows[at+6]=1
+	rows[0]=n+1
+	rows[1]=end
+	rows[link]=at
+	while depth>0:
+		depth-=1
+		let edge=trail[depth]
+		let node=rows[edge]
+		let top=efs_balance(edit rows:,node:)
+		rows[edge]=top
+	return at
+
+pub fn efs_guard_refresh(edit rows: Slice[u32],at: u32,links: u64) -> bool:
+	facets no_gc
+	if rows.len<3 or at<3 or at>rows.len or rows.len-at<7 or (at-3)%7!=0: return false
+	if (at-3)/7>=rows[0]: return false
+	if links>1: rows[at+3]=1
+	return true
+
+pub fn efs_guard_check(edit rows: Slice[u32],at: u32,links: u64,spelt,real,prefix,actual: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rows.len<3 or at<3 or at>rows.len or rows.len-at<7 or (at-3)%7!=0: return false
+	if (at-3)/7>=rows[0]: return false
+	if efs_protect(refused: 0,role: 1,links:,spelt:,real:,prefix:,actual:)!=0: rows[at+3]=1
+	return true
+
+pub fn efs_guard_lookup(rows: Slice[u32],text,role: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len<3 or rows[0]>(rows.len-3)/7 or not gr_utf8(role): return 4
+	let count=rows[0]
+	for i in 0..<count:
+		let at=3+i*7
+		if rows[at]>rows[at+1] or rows[at+1]>text.len: return 4
+		if rows[at+3]!=0 and gr_eq(a: role,b: text.take(rows[at+1]).tail(rows[at])): return 4
+	return 1
+
+// Lookup direction and identity are independent. Path bytes here are
+// native Unix names and can contain bytes outside UTF-8.
+pub fn efs_replaceable(link,prefix: Slice[u8],has: bool,dev,ino,entry_dev,entry_ino: u64) -> bool:
+	facets no_gc, fuel
+	if has and dev==entry_dev and ino==entry_ino: return true
+	return efs_native_prefix(prefix:,path: link)
+
+pub fn efs_guard_alias(parent,leaf: bool) -> bool:
+	facets no_gc
+	return parent and leaf
+
+pub fn efs_guard_route(has,already_open: bool,refusal: u32) -> u32:
+	facets no_gc
+	if not has: return 7
+	if refusal!=1: return 4
+	if already_open: return 0
+	return 1
+
+// Called only after efs_dispatch grants the known-folder request.
+pub fn efs_known_effect(op: u32) -> u32:
+	facets no_gc
+	if op==10: return 1
+	if op==9: return 2
+	return 3

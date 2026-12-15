@@ -1,0 +1,389 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rung1": {
+    "commands": [
+      "$LASER verify hosted.lsrk --lean --json",
+      "$LASER build hosted.lsrk --release --lean --emit-abi abi --static-lib libhosted.a"
+    ],
+    "mode": "lean4",
+    "ok": true,
+    "approved": 1158,
+    "total": 2100,
+    "residual": 942
+  },
+  "rung2": {
+    "parity": {
+      "command": "$LASER test suite.lsrk",
+      "passed": 236,
+      "arms": [
+        "-O3",
+        "ASan/UBSan",
+        "Pilot"
+      ]
+    },
+    "vectors": {
+      "vectors": {
+        "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example vectors",
+        "rows": 25
+      },
+      "answers": {
+        "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example answers",
+        "rows": 101
+      },
+      "plain": {
+        "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example plain",
+        "rows": 110
+      }
+    },
+    "mutations": {
+      "envelope.lsrk": {
+        "command": "kmutate envelope.lsrk --root . --run ./oracle/fault.sh envelope.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/envelope.tsv",
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": [
+          "When at equals total the remaining byte count is zero. The following total-at<4 guard already rejects the section."
+        ]
+      },
+      "frame.lsrk": {
+        "command": "kmutate frame.lsrk --root . --run ./oracle/fault.sh frame.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/frame.tsv",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": []
+      },
+      "observer.lsrk": {
+        "command": "kmutate observer.lsrk --root . --run ./oracle/fault.sh observer.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/observer.tsv",
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": [
+          "The binary-search arm starts only on a strictly stale tick and changes at only to another strictly stale tick. Equality cannot occur at this last comparison."
+        ]
+      },
+      "plain.lsrk": {
+        "command": "kmutate plain.lsrk --root . --run ./oracle/fault.sh plain.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/plain.tsv",
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": [
+          "The numeric writer returns a negative error or emits at least one digit, including zero. It cannot return zero bytes."
+        ]
+      },
+      "publications.lsrk": {
+        "command": "kmutate publications.lsrk --root . --run ./oracle/fault.sh publications.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/publications.tsv",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": []
+      },
+      "types.lsrk": {
+        "command": "kmutate types.lsrk --root . --run ./oracle/fault.sh types.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/types.tsv",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": []
+      },
+      "world.lsrk": {
+        "command": "kmutate world.lsrk --root . --run ./oracle/fault.sh world.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/world.tsv",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": []
+      }
+    },
+    "targeted_command": "./oracle/fault.sh --file $WORK/<case>/focused.lsrk",
+    "targeted": {
+      "hw_timing": [
+        "log[0]>=HW_MAX_TIMING_SAMPLES",
+        "log[0]>HW_MAX_TIMING_SAMPLES",
+        "test_hw_ring"
+      ],
+      "hw_names": [
+        "dst[n-1]!=v",
+        "dst[n-1]==v",
+        "test_hw_names"
+      ],
+      "hw_observe": [
+        "named[at]<tick:",
+        "named[at]<=tick:",
+        "test_hw_names"
+      ],
+      "hw_tape": [
+        "if ok: return 4",
+        "if ok: return 8",
+        "test_hw_tape"
+      ],
+      "hw_report": [
+        "saved[0]=0",
+        "saved[0]=1",
+        "test_hw_occupancy"
+      ],
+      "hw_write": [
+        "pos: 17, n: 8",
+        "pos: 18, n: 8",
+        "test_hw_save_87"
+      ],
+      "hw_capture": [
+        "if done<6:",
+        "if done<5:",
+        "test_hw_large_save"
+      ],
+      "hw_load": [
+        "if step==3: return 10",
+        "if step==3: return 4",
+        "test_hw_save_85"
+      ],
+      "hw_pressure": [
+        "ceiling: 120",
+        "ceiling: 119",
+        "test_hw_pressure_0"
+      ],
+      "hw_push": [
+        "n>=GH_MAX_PENDING_HAPTICS",
+        "n+1>=GH_MAX_PENDING_HAPTICS",
+        "test_hw_haptic_93"
+      ],
+      "hw_custom": [
+        "length>65536:",
+        "length>=65536:",
+        "test_hw_custom_99"
+      ],
+      "hw_reply": [
+        "if skipped: w[HW_SKIPPED]=1",
+        "if skipped: w[HW_SKIPPED]=0",
+        "test_hw_draw_order"
+      ],
+      "hw_state": [
+        "effects=effects|4",
+        "effects=effects|8",
+        "test_hw_transitions"
+      ],
+      "hw_bind": [
+        "if not bundle: return 13",
+        "if not bundle: return 12",
+        "test_hw_shader_order"
+      ],
+      "hw_view": [
+        "if same: return 3",
+        "if same: return 2",
+        "test_hw_draw_order"
+      ],
+      "hw_admit": [
+        "length>65536-used",
+        "length>=65536-used",
+        "test_hw_admission"
+      ],
+      "hw_tick": [
+        "w[HW_HAS_LAST]=1",
+        "w[HW_HAS_LAST]=0",
+        "test_hw_tick"
+      ],
+      "hw_draw": [
+        "if not picture: return 5",
+        "if not picture: return 7",
+        "test_hw_draw_order"
+      ],
+      "hw_schedule": [
+        "w[HW_WAIT]>period",
+        "w[HW_WAIT]>=period",
+        "test_hw_schedule"
+      ],
+      "hw_formed": [
+        "if not named: return false",
+        "if not named: return true",
+        "test_hw_shapes"
+      ],
+      "hw_poll": [
+        "if next<65536:",
+        "if next<=65536:",
+        "test_hw_retry"
+      ],
+      "hw_publish": [
+        "if state[1]==HW_MAX: return 2",
+        "if state[1]==HW_MAX: return 0",
+        "test_hw_retry"
+      ],
+      "hw_compact": [
+        "rows[i]=n",
+        "rows[i]=0",
+        "test_hw_retry"
+      ],
+      "hw_snapshot": [
+        "if src.len>HW_LIMIT or not gh_utf8(src):",
+        "if src.len>HW_LIMIT:",
+        "test_hw_malformed_utf8"
+      ]
+    }
+  },
+  "rung3": {
+    "trace_command": "cargo test --offline --locked --features dev-observer -p exact-game-hosted --test trace_contract --test trace_mounted --test trace_render_scale --test trace_state --test trace_tape_and_timing -- --test-threads=1",
+    "trace_cases": 46,
+    "trace_lines": 2528,
+    "trace_sha256": "314778cde3bd5dc83908098f568f89083d51aa18397fc7b7abc1deeb72149e47",
+    "debug_observer": {
+      "command": "cargo test --offline --locked -p exact-game-hosted --features dev-observer",
+      "passed": 46,
+      "groups": [
+        0,
+        13,
+        9,
+        3,
+        19,
+        2,
+        0
+      ]
+    },
+    "release": {
+      "command": "cargo test --offline --locked -p exact-game-hosted --release",
+      "passed": 38,
+      "groups": [
+        0,
+        13,
+        3,
+        3,
+        19,
+        0,
+        0
+      ]
+    },
+    "release_observer": {
+      "command": "cargo test --offline --locked -p exact-game-hosted --release --features dev-observer",
+      "passed": 44,
+      "groups": [
+        0,
+        13,
+        7,
+        3,
+        19,
+        2,
+        0
+      ]
+    },
+    "drift": {
+      "command": "cargo test --offline --locked -p exact-game-drift",
+      "passed": 16,
+      "groups": [
+        0,
+        4,
+        12,
+        0
+      ]
+    },
+    "greybox_gamepad": {
+      "command": "cargo test --offline --locked -p exact-game-greybox --test gamepad",
+      "passed": 3,
+      "groups": [
+        3
+      ]
+    },
+    "reference_trace_command": "cargo test --offline --locked --features dev-observer -p exact-game-hosted --test trace_contract --test trace_mounted --test trace_render_scale --test trace_state --test trace_tape_and_timing -- --test-threads=1",
+    "unique_tests_by_file": {
+      "contract.rs": 14,
+      "mounted.rs": 9,
+      "render_scale.rs": 3,
+      "state.rs": 19,
+      "tape_and_timing.rs": 2
+    },
+    "skip_controls": {
+      "command": "cargo test --offline --locked -p exact-game-hosted --features dev-observer --tests -- --test-threads=1",
+      "observed": 51,
+      "refused": 51,
+      "negative": "HOSTED_SKIP=<entry> <test binary> --exact <case> --nocapture",
+      "cases": {
+        "hw_admit": "hosted_drift_matches_window_drift_after_keyboard_and_pointer_inputs",
+        "hw_attached": "absence_pressure_and_skipped_present",
+        "hw_bind": "absence_pressure_and_skipped_present",
+        "hw_capture": "resumed_queue_reports_restored_capacity_and_live_stamps",
+        "hw_change": "a_shrink_makes_room_for_a_growth_in_the_same_poll",
+        "hw_command": "queue_bounds_refuse_unsupported_inputs_without_charging",
+        "hw_compact": "mount_runs_sixty_frames_and_restores_through_the_durable_store",
+        "hw_count": "observed::observer_work_is_bounded_after_restores_at_sixteen_and_one_hundred_twenty_eight",
+        "hw_custom": "boundary_answers",
+        "hw_declare": "a_shrink_makes_room_for_a_growth_in_the_same_poll",
+        "hw_delivery": "absence_pressure_and_skipped_present",
+        "hw_drain": "absence_pressure_and_skipped_present",
+        "hw_draw": "absence_pressure_and_skipped_present",
+        "hw_enabled": "absence_pressure_and_skipped_present",
+        "hw_find": "a_shrink_makes_room_for_a_growth_in_the_same_poll",
+        "hw_formed": "a_shrink_makes_room_for_a_growth_in_the_same_poll",
+        "hw_frame": "absence_pressure_and_skipped_present",
+        "hw_health": "absence_pressure_and_skipped_present",
+        "hw_init": "absence_pressure_and_skipped_present",
+        "hw_install": "seeded_swapped_shader_key_table_with_intact_manifest_is_refused_by_bundle_pin",
+        "hw_lifecycle": "absence_pressure_and_skipped_present",
+        "hw_live_bytes": "absence_pressure_and_skipped_present",
+        "hw_load": "resumed_queue_reports_restored_capacity_and_live_stamps",
+        "hw_made": "resumed_queue_reports_restored_capacity_and_live_stamps",
+        "hw_names": "observed::hosted_with_bundle_installs_observer_before_into_made",
+        "hw_object": "absence_pressure_and_skipped_present",
+        "hw_observe": "observed::hosted_with_bundle_installs_observer_before_into_made",
+        "hw_pin": "seeded_swapped_shader_key_table_with_intact_manifest_is_refused_by_bundle_pin",
+        "hw_plain": "a_shrink_makes_room_for_a_growth_in_the_same_poll",
+        "hw_poll": "absence_pressure_and_skipped_present",
+        "hw_pressure": "absence_pressure_and_skipped_present",
+        "hw_publish": "absence_pressure_and_skipped_present",
+        "hw_push": "boundary_answers",
+        "hw_release": "absence_pressure_and_skipped_present",
+        "hw_reply": "absence_pressure_and_skipped_present",
+        "hw_report": "absence_pressure_and_skipped_present",
+        "hw_retain": "cold_record_omits_a_field_withdrawn_since_the_last_poll",
+        "hw_retained": "cold_record_omits_a_field_withdrawn_since_the_last_poll",
+        "hw_room": "queue_bounds_refuse_unsupported_inputs_without_charging",
+        "hw_sample": "absence_pressure_and_skipped_present",
+        "hw_scale": "hosted_internal_render_scale_keeps_surface_extent_and_updates_without_size_notice",
+        "hw_schedule": "absence_pressure_and_skipped_present",
+        "hw_snapshot": "resumed_queue_reports_restored_capacity_and_live_stamps",
+        "hw_state": "absence_pressure_and_skipped_present",
+        "hw_sync": "absence_pressure_and_skipped_present",
+        "hw_tape": "hosted_tape_recorder_exports_replayable_capsule_and_separates_frame_timing_log",
+        "hw_tick": "absence_pressure_and_skipped_present",
+        "hw_timing": "absence_pressure_and_skipped_present",
+        "hw_unhex": "seeded_swapped_shader_key_table_with_intact_manifest_is_refused_by_bundle_pin",
+        "hw_view": "absence_pressure_and_skipped_present",
+        "hw_write": "resumed_queue_reports_restored_capacity_and_live_stamps"
+      }
+    },
+    "parser_comparisons": {
+      "command": "cargo run --offline --locked --release --quiet -p exact-game-hosted --example grammar",
+      "generated": {
+        "snapshot": {
+          "seed": "729427207985",
+          "compared": 1000000,
+          "refused": 737392
+        },
+        "plain": {
+          "seed": "729427207985",
+          "compared": 1000000,
+          "refused": 349146
+        },
+        "unhex": {
+          "seed": "729427207985",
+          "compared": 1000000,
+          "refused": 689719
+        },
+        "origin": {
+          "seed": "729427207985",
+          "compared": 1000000,
+          "refused": 0
+        },
+        "envelope": {
+          "seed": "729427207985",
+          "compared": 1000000,
+          "refused": 998046
+        },
+        "pin": {
+          "seed": "729427207985",
+          "compared": 1000000,
+          "refused": 500000
+        },
+        "refusals": {
+          "seed": "729427207985",
+          "compared": 305,
+          "refused": 215
+        },
+        "overflow": {
+          "seed": "729427207985",
+          "compared": 2,
+          "refused": 2
+        }
+      }
+    }
+  }
+}

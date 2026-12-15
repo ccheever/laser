@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/around.rs,24,src,complete,3,views/around.lsrk,Effect cursor owns advance order and hook stops using History frame decisions
+game/core/src/sim/presentation.rs,157,src,partial,3,views/audit.lsrk views/presentation.lsrk,K orders findings and schedules presentation and view callbacks and formats proof names. Rust owns live scopes and frame effects. gc_sim_presented is build-only at rung 1
+game/core/src/tests/present_reset.rs,46,test,replayed,3,views/presentation.lsrk,Reset and fault cases through integrated K scheduler. Epoch dependencies remain in Rust
+game/core/src/tests/present_transaction.rs,473,test,replayed,3,views/presentation.lsrk,All cases through integrated K present and proof order. Rust executes frame effects
+game/core/src/tests/rig.rs,261,test,replayed,3,views/policy.lsrk views/lens.lsrk views/around.lsrk,Private injection cases through integrated K decisions with original Rust hooks
+game/core/src/view.rs,1217,src,partial,3,views/pixels.lsrk views/lens.lsrk views/view.lsrk views/rig.lsrk views/policy.lsrk views/overlay.lsrk,K owns lens and geometry calculations and anchor storage and lookup and save comparisons and rig decisions. Inline rigs and immutable overlays at rung 2. Rust stores live game objects
+game/core/tests/lens_validation.rs,137,test,replayed,3,views/lens.lsrk views/oracle/replay.lsrk views/oracle/rig.lsrk,All invalid fields through constructor and shift and both publication routes
+game/core/tests/render.rs,687,test,replayed,3,views/pixels.lsrk views/presentation.lsrk views/view.lsrk tree/hier.lsrk,All render cases call K. Three world-only cases use Tree propagation. Rust owns live frame storage and mark readers
+game/core/tests/rig.rs,8,test,replayed,3,views/around.lsrk views/oracle/batches.lsrk,Both module inclusions
+game/core/tests/rig/rig.rs,169,test,replayed,3,views/policy.lsrk views/oracle/batches.lsrk,Cold and warm batches and hand precedence and fallback and sidecar restore
+game/core/tests/rig/rig_fixes.rs,465,test,replayed,3,views/policy.lsrk views/oracle/batches.lsrk,Pause and installation and refusal and both restore branches on both routes
+game/core/tests/rig_fixes.rs,8,test,replayed,3,views/around.lsrk views/oracle/batches.lsrk,Both module inclusions
+game/core/tests/view_machine.rs,192,test,replayed,3,views/policy.lsrk views/oracle/rig.lsrk,Hand and attachment and overlay retry. Actual comparison panic exercised in integration
+game/core/tests/view_resize.rs,77,test,replayed,3,views/pixels.lsrk views/oracle/overlay.lsrk,Resize and reconstruction with anchors and retained row. Integrated checks include pixel conversion

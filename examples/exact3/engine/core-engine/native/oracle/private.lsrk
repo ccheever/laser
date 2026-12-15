@@ -1,0 +1,188 @@
+// Capacity refusal must leave the published scene alone. These calls use
+// distinct result loans with poison in every non-published header.
+@export_abi
+fn test_ce_native_retry() -> bool:
+	var r: FixedArray[u32,64]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,64]=fixed_new()
+	r[32]=7
+	r[35]=7
+	r[36]=1
+	r[39]=2
+	dst[0]=100
+	let shortfall=ce_native_dialog_publish(r:r.as_slice(),e:edges.as_slice().take(0),pool:b"",mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(63))
+	if shortfall!=1 or dst[0]!=100: return false
+	let ok=ce_native_dialog_publish(r:r.as_slice(),e:edges.as_slice().take(0),pool:b"",mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return ok==0 and dst[38]==2 and dst[0]==0
+
+@export_abi
+fn test_ce_native_descriptors() -> bool:
+	var r: FixedArray[u32,64]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	edges[0]=32
+	r[33]=33
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	r[33]=0
+	r[38]=2
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	r[38]=1
+	if not ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	return not ce_native_valid(pool:b"xx\x01\x00\x00\x00\xff",h:2) and not ce_native_valid(pool:b"xx",h:2) and not ce_native_valid(pool:b"xx\x02\x00\x00\x00a",h:2)
+
+@export_abi
+fn test_ce_native_misaligned() -> bool:
+	var r: FixedArray[u32,65]=fixed_new()
+	return not ce_native_validate(r:r.as_slice(),e:r.as_slice().take(0)) and not ce_native_validate(r:r.as_slice().take(31),e:r.as_slice().take(0))
+
+@export_abi
+fn test_ce_native_appkit() -> bool:
+	var r: FixedArray[u32,96]=fixed_new()
+	var dst: FixedArray[u32,96]=fixed_new()
+	var stack: FixedArray[u32,6]=fixed_new()
+	let pool=b"xx\x01\x00\x00\x00a\x04\x00\x00\x00ShOw"
+	r[32]=1
+	r[35]=1
+	r[36]=1
+	r[39]=4
+	r[41]=1
+	r[56]=2
+	r[64]=2
+	r[76]=1
+	r[82]=2
+	r[83]=7
+	let code=ce_native_dialog_publish(r:r.as_slice(),e:r.as_slice().take(0),pool:,mode:0,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if code!=0 or dst[65]!=1 or dst[66]!=4: return false
+	r[83]=0
+	let retry=ce_native_dialog_publish(r:r.as_slice(),e:r.as_slice().take(0),pool:,mode:0,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return retry==0 and dst[66]==6
+
+@export_abi
+fn test_ce_native_pool_comparison() -> bool:
+	let pool=b"xx\x03\x00\x00\x00bar\x03\x00\x00\x00bat"
+	let needle=pool.tail(13)
+	if not ce_native_word(pool:,h:9,s:needle): return false
+	if ce_native_word(pool:,h:2,s:needle): return false
+	if ce_native_word(pool:pool.take(15),h:9,s:needle): return false
+	if ce_native_word(pool:pool.take(12),h:9,s:needle): return false
+	if ce_native_word(pool:,h:17,s:needle): return false
+	return not ce_native_same(pool:,a:9,b:2) and ce_native_same(pool:,a:9,b:9)
+
+@export_abi
+fn test_ce_native_alert_part() -> bool:
+	var r: FixedArray[u32,96]=fixed_new()
+	var dst: FixedArray[u32,96]=fixed_new()
+	var stack: FixedArray[u32,6]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	let pool=b"xx\x05\x00\x00\x00title\x05\x00\x00\x00Title"
+	r[32]=10
+	r[35]=10
+	r[36]=1
+	r[38]=1
+	r[39]=1
+	r[64]=20
+	r[67]=20
+	r[68]=2
+	r[85]=2
+	e[0]=64
+	if ce_native_dialog_publish(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[67]!=10 or dst[68]!=1: return false
+	r[85]=11
+	return ce_native_dialog_publish(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())==0xb00000009
+
+@export_abi
+fn test_ce_native_menu_guards() -> bool:
+	var r: FixedArray[u32,128]=fixed_new()
+	var dst: FixedArray[u32,128]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	let pool=b"xx\x01\x00\x00\x00a\x01\x00\x00\x00b\x04\x00\x00\x00menu\x04\x00\x00\x00auto"
+	r[32]=1
+	r[34]=1
+	r[35]=1
+	r[36]=1
+	r[39]=4
+	r[40]=2
+	r[41]=1
+	r[44]=1
+	r[45]=12
+	r[46]=20
+	if ce_native_bar_openers(r:r.as_slice(),e:e.as_slice(),pool:,i:32,edit dst:dst.as_mut_slice())!=5: return false
+	r[38]=2
+	e[0]=64
+	e[1]=96
+	r[64]=2
+	r[71]=4
+	r[72]=7
+	r[96]=3
+	r[99]=3
+	r[100]=4
+	r[108]=1
+	r[114]=7
+	if ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:2,edit dst:dst.as_mut_slice())!=5: return false
+	r[44]=0
+	if ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit dst:dst.as_mut_slice())!=5: return false
+	r[44]=1
+	r[108]=3
+	if ce_native_menu_children(r:r.as_slice(),e:e.as_slice(),pool:,i:32,edit dst:dst.as_mut_slice())!=5: return false
+	dst[45]=0
+	r[108]=1
+	return ce_native_menu_children(r:r.as_slice(),e:e.as_slice(),pool:,i:32,edit dst:dst.as_mut_slice())==0 and dst[110]==64
+
+@export_abi
+fn test_ce_native_dialog_guards() -> bool:
+	let pool=b"xx\x01\x00\x00\x00a\x05\x00\x00\x00close"
+	var r: FixedArray[u32,96]=fixed_new()
+	var dst: FixedArray[u32,96]=fixed_new()
+	var stack: FixedArray[u32,6]=fixed_new()
+	var e: FixedArray[u32,4]=fixed_new()
+	r[32]=1
+	r[35]=1
+	r[36]=1
+	r[39]=1
+	r[40]=2
+	r[64]=2
+	r[67]=2
+	r[68]=4
+	r[81]=2
+	r[84]=7
+	if ce_native_style(r:r.as_slice(),pool:,root:32,i:64,mode:1)!=1: return false
+	r[76]=2
+	if ce_native_style(r:r.as_slice(),pool:,root:32,i:64,mode:1)!=0: return false
+	r[76]=6
+	if ce_native_style(r:r.as_slice(),pool:,root:32,i:64,mode:1)!=2: return false
+	for j in 0..<4: e[j]=64
+	r[38]=3
+	if ce_native_dialog_tree(r:r.as_slice(),e:e.as_slice(),pool:,root:32,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	r[38]=4
+	return ce_native_dialog_tree(r:r.as_slice(),e:e.as_slice(),pool:,root:32,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())==2
+
+@export_abi
+fn test_ce_native_flat_menu_presence() -> bool:
+	// A valid mounted opener makes each refusal depend only on the
+	// property under test. No nested root can cause a second refusal.
+	var r: FixedArray[u32,128]=fixed_new()
+	var dst: FixedArray[u32,128]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	let pool=b"xx\x01\x00\x00\x00a\x04\x00\x00\x00menu\x04\x00\x00\x00auto"
+	r[32]=1
+	r[35]=1
+	r[36]=1
+	r[39]=4
+	r[40]=2
+	r[41]=1
+	r[45]=7
+	r[46]=15
+	e[0]=32
+	r[64]=2
+	r[67]=2
+	r[68]=1
+	r[70]=1
+	r[96]=3
+	r[108]=1
+	r[114]=2
+	r[118]=64
+	if ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit dst:dst.as_mut_slice())!=5: return false
+	r[44]=1
+	if ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:2,edit dst:dst.as_mut_slice())!=5: return false
+	return ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit dst:dst.as_mut_slice())==0 and dst[110]==32

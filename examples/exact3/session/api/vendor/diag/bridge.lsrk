@@ -1,0 +1,115 @@
+// Callers encode borrowed arguments to the Rust-shaped builders separately.
+// K creates and links the new node before serializing the resulting tree.
+fn dg_attach(edit t: Slice[u64], parent, child: u32) -> bool:
+	facets no_gc, fuel
+	let last=as_u32(t[parent+4])
+	if last!=0: t[last+5]=as_u64(child)
+	else: t[parent+3]=as_u64(child)
+	t[parent+4]=as_u64(child)
+	t[child+6]=as_u64(parent)
+	return true
+
+fn dg_update(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key: Slice[u8], code: u64, append: bool, value: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let j=dg_parse(edit p:, edit t:, edit b:, s: value, code:)
+	if j==0: return false
+	if append:
+		let array=dg_get(t:, b:, n:, key:)
+		let ok738=dg_attach(edit t:, parent: array, child: j)
+	else:
+		let kind=t[j]
+		let val=t[j+2]
+		let target=dg_set(edit p:, edit t:, edit b:, n:, key:, kind:, val:)
+		if target==0: return false
+		t[target+3]=t[j+3]
+		t[target+4]=t[j+4]
+		var c=dg_first(t:, n: j)
+		while c!=0:
+			t[c+6]=as_u64(target)
+			c=dg_next(t:, n: c)
+	return dg_json(t:, b:, root: n, edit w:, edit dst:)
+
+fn dg_fix(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s, aux: Slice[u8], command: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let arg=dg_parse(edit p:, edit t:, edit b:, s:, code: 29)
+	if arg==0 or dg_count(t:, n: arg)!=2: return false
+	let a=dg_first(t:, n: arg)
+	let title=t[a+2]
+	let level=t[dg_next(t:, n: a)+2]
+	var code: u64=26
+	if command: code=29
+	let payload=dg_parse(edit p:, edit t:, edit b:, s: aux, code:)
+	if payload==0: return false
+	let n=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
+	let fixes=dg_append(edit p:, edit t:, edit b:, n:, key: b"fixes", kind: 3, val: 0)
+	if fixes==0: return false
+	let item=dg_append(edit p:, edit t:, edit b:, n: fixes, key: b"", kind: 4, val: 0)
+	if item==0: return false
+	let ok1893=dg_append(edit p:, edit t:, edit b:, n: item, key: b"title", kind: 1, val: title)
+	let ok1976=dg_append(edit p:, edit t:, edit b:, n: item, key: b"applicability", kind: 1, val: level)
+	if dg_level(b:, a: level)==0: return false
+	let action=dg_append(edit p:, edit t:, edit b:, n: item, key: b"action", kind: 4, val: 0)
+	var field: u64=0
+	var tag: u64=0
+	if command:
+		tag=dg_copy(edit p:, edit b:, v: b"command")
+		field=dg_copy(edit p:, edit b:, v: b"argv")
+	else:
+		tag=dg_copy(edit p:, edit b:, v: b"edit")
+		field=dg_copy(edit p:, edit b:, v: b"files")
+	let ok2440=dg_append(edit p:, edit t:, edit b:, n: action, key: b"kind", kind: 1, val: tag)
+	if p.err!=0: return false
+	t[payload+1]=field
+	let ok2569=dg_attach(edit t:, parent: action, child: payload)
+	return dg_json(t:, b:, root: item, edit w:, edit dst:)
+
+fn dg_builder(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, s, aux: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==38 or op==39: return dg_fix(edit p:, edit t:, edit b:, s:, aux:, command: op==38, edit w:, edit dst:)
+	let n=dg_parse(edit p:, edit t:, edit b:, s:, code: 10)
+	if n==0: return false
+	if op==30: return dg_update(edit p:, edit t:, edit b:, n:, key: b"range", code: 11, append: false, value: aux, edit w:, edit dst:)
+	if op==31: return dg_update(edit p:, edit t:, edit b:, n:, key: b"lost", code: 1, append: false, value: aux, edit w:, edit dst:)
+	if op==32: return dg_update(edit p:, edit t:, edit b:, n:, key: b"expected", code: 1, append: false, value: aux, edit w:, edit dst:)
+	if op==33: return dg_update(edit p:, edit t:, edit b:, n:, key: b"actual", code: 1, append: false, value: aux, edit w:, edit dst:)
+	if op==34: return dg_update(edit p:, edit t:, edit b:, n:, key: b"host_fact", code: 13, append: false, value: aux, edit w:, edit dst:)
+	if op==35: return dg_update(edit p:, edit t:, edit b:, n:, key: b"related", code: 12, append: true, value: aux, edit w:, edit dst:)
+	if op==36: return dg_update(edit p:, edit t:, edit b:, n:, key: b"fixes", code: 14, append: true, value: aux, edit w:, edit dst:)
+	if op==37: return dg_update(edit p:, edit t:, edit b:, n:, key: b"consequences", code: 10, append: true, value: aux, edit w:, edit dst:)
+	return false
+
+fn dg_single(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s, aux: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let files=dg_parse(edit p:, edit t:, edit b:, s:, code: 26)
+	if files==0: return false
+	var r=dg_reader()
+	let part=dg_part(s: aux, edit r:)
+	if r.bad: return false
+	let tail=aux.tail(as_u32(part))
+	let file=tail.take(dg_len(part))
+	if not dg_utf(file): return false
+	let name=dg_copy(edit p:, edit b:, v: file)
+	let bytes=aux.tail(r.i)
+	var first=dg_first(t:, n: files)
+	if first==0:
+		first=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
+		if first==0: return false
+		t[first+10]=name
+	else:
+		var i=first
+		while i!=0:
+			t[i+10]=name
+			t[i+8]=t[i+5]
+			i=dg_next(t:, n: i)
+		if not dg_plan_file(edit t:, b:, first:, bytes:, edit w:, edit dst:): return true
+	return dg_publish(t:, b:, first:, bytes:, edit w:, edit dst:)
+
+fn dg_metadata(t: Slice[u64], b: Slice[u8], list: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok5140=dg_decimal(edit w:, edit dst:, n: t[list+7])
+	var n=dg_first(t:, n: list)
+	while n!=0:
+		for i in 7..<13:
+			let ok5247=dg_frame(edit w:, edit dst:, b:, a: t[n+i])
+		n=dg_next(t:, n:)
+	return not w.full

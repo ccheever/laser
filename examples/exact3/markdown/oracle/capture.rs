@@ -1,7 +1,7 @@
 // Test-side observers. The reference still runs the original assertions.
 use exact_markdown as stock;
 use std::io::Write;
-type Config = (String, String, bool);
+type Config = (String, String, u32);
 thread_local! {static CFG:std::cell::RefCell<Vec<(Atoms,Config)>>=Default::default();}
 fn log_case(op: u32, s: &str, r: Range, arg: &str, a: &Atoms, out: &str) {
     let (k, f, spoken) = CFG.with(|v| {
@@ -14,11 +14,11 @@ fn log_case(op: u32, s: &str, r: Range, arg: &str, a: &Atoms, out: &str) {
     });
     let mut buf = Vec::new();
     let t = std::thread::current();
-    for x in [op, r.start, r.end, spoken as u32] {
+    for x in [op, r.start, r.end, spoken] {
         buf.extend(x.to_le_bytes());
     }
     for x in [t.name().unwrap_or("documents"), s, arg, &k, &f, out] {
-        buf.extend((x.len() as u32).to_le_bytes());
+        buf.extend((u32::try_from(x.len()).unwrap()).to_le_bytes());
         buf.extend(x.as_bytes());
     }
     if SMALL.with(|slot| {
@@ -37,7 +37,7 @@ fn log_case(op: u32, s: &str, r: Range, arg: &str, a: &Atoms, out: &str) {
     } else {
         vec![]
     };
-    buf.extend((alt.len() as u32).to_le_bytes());
+    buf.extend((u32::try_from(alt.len()).unwrap()).to_le_bytes());
     buf.extend(alt);
     std::fs::OpenOptions::new()
         .create(true)
@@ -62,9 +62,13 @@ fn parse(k: &str, f: &str) -> Atoms {
     let a = Atoms::parse(k, f);
     CFG.with(|v| {
         let mut t = v.borrow_mut();
-        t.push((a.spoken(), (k.into(), f.into(), true)));
-        t.push((a.clone(), (k.into(), f.into(), false)));
+        t.push((a.spoken(), (k.into(), f.into(), 1)));
+        t.push((a.clone(), (k.into(), f.into(), 0)));
     });
+    log_config(&a);
+    a
+}
+fn log_config(a: &Atoms) {
     let mut o = String::new();
     for row in &a.kinds {
         txt(&mut o, &row.name);
@@ -99,8 +103,7 @@ fn parse(k: &str, f: &str) -> Atoms {
             txt(&mut o, x)
         }
     }
-    log_case(12, "", Range::default(), "", &a, &o);
-    a
+    log_case(12, "", Range::default(), "", a, &o);
 }
 fn style(s: &str, r: Option<Range>) -> Styled {
     style_with(s, r, &Atoms::default())
@@ -122,7 +125,11 @@ fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
             pair(&mut o, *x)
         }
         o.push(';');
-        pair(&mut o, n.definition.unwrap_or_default());
+        if let Some(r) = n.definition {
+            pair(&mut o, r);
+        } else {
+            o.push('-');
+        }
     }
     o.push(';');
     for l in &v.links {
@@ -250,7 +257,7 @@ fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
     log_case(
         5 + split as u32,
         s,
-        Range::caret(n as u32),
+        Range::caret(u32::try_from(n).unwrap()),
         "",
         &Atoms::default(),
         &o,
@@ -278,7 +285,11 @@ fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
             val(&mut o, n)
         }
         txt(&mut o, &p.href);
-        pair(&mut o, p.source.unwrap_or_default());
+        if let Some(r) = p.source {
+            pair(&mut o, r);
+        } else {
+            o.push('-');
+        }
         if let Some(t) = &p.atom {
             val(&mut o, t.role as u32);
             for x in [
@@ -614,7 +625,7 @@ fn value_projections() {
         log_case(
             42,
             "",
-            Range::caret(a.kinds.len() as u32),
+            Range::caret(u32::try_from(a.kinds.len()).unwrap()),
             "",
             &empty,
             &(a.is_empty() as u8).to_string(),

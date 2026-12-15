@@ -5,7 +5,7 @@ use exact_text::linebreak::{boundaries, mandatory, opportunities, BreakState};
 use exact_text_tables::line_break_class;
 use std::{collections::HashMap, fs};
 
-struct Names {
+pub(super) struct Names {
     chars: HashMap<String, u32>,
     classes: HashMap<String, u32>,
 }
@@ -19,7 +19,7 @@ fn field<'a>(s: &'a str, name: &str) -> &'a str {
         .0
 }
 impl Names {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let mut classes = HashMap::new();
         for cp in 0..=0x10ffff {
             if let Some(ch) = char::from_u32(cp) {
@@ -78,7 +78,7 @@ impl Names {
         }
     }
 
-    fn record(&mut self, text: &str, state: BreakState, data: &mut Vec<u8>) {
+    pub(super) fn record(&mut self, text: &str, state: BreakState, data: &mut Vec<u8>) {
         for ch in text.chars().chain(['A']) {
             self.chars.insert(format!("{ch:?}"), ch as u32);
         }
@@ -122,6 +122,7 @@ pub fn harvest(corpus: &[&str]) {
             "— —",
             "a .1",
             "“ hello",
+            "x ”", "x ”\n", "x ” ", "x ”\u{a0}", "x ”\u{2060}", "x ”)", "x ”“", "x ”.", "x ”\u{200b}",
             "。‘字’漢",
             "「漢」",
             "a\u{a0}b",

@@ -18,6 +18,10 @@ fn sample(k_run: bool) -> (u128, u64) {
     (start.elapsed().as_nanos(), sum)
 }
 fn main() {
+    if let Some(side) = std::env::args().nth(1) {
+        println!("{:?}", sample(side == "k"));
+        return;
+    }
     println!("pair,rust_ns,k_ns,checksum");
     for i in 0..9 {
         let (a, b) = (sample(i % 2 == 1), sample(i % 2 == 0));

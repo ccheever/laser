@@ -1,0 +1,4 @@
+// src/flush.rs:103 needs live loans for this operation in txn/revalidate.lsrk.
+fn cl_probe_flush(key: LaNodeKey, root: bool, questions: u32, inside: bool) -> LaTxnBoundary:
+	facets fuel
+	return la_layout_job_txn_revalidate_roots(key:, root:, questions:, inside:)

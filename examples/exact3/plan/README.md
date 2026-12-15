@@ -1,17 +1,22 @@
 # exact-plan in Laser K
 
 This is an experimental interface for the pinned Format-7 implementation.
-[Coverage](coverage.csv) records executable behavior. A name in this map
+The [aggregate](aggregate.csv) lists every assignment using the line
+counts in the brief. The [lead ledger](coverage.csv) and each group's
+coverage.csv list disjoint paths using the audit's LF counts. A name in this map
 reserves an interface for a writer. Only implemented groups have runnable
 entry points. The pinned Rust crate remains the reference for every row.
 See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
 
-The lead port covers entry, bytes and pool. The four group slices
-cover schema hashing, bytecode flags, page state and hour cycles. The shared file also has
-the ID, span, error and row layouts. The [envelopes](envelopes/README.md) group generates the three collection files.
-Remaining Rust behavior includes the other build generators, plan codec and validation, builders, values,
-messages, launch sets and collections. No separate test file has full
-vector coverage. Run [check.sh](check.sh) for [evidence](evidence.json)
+The lead covers entry, bytes, pool and the [envelopes](envelopes/README.md)
+generators and field codecs. The join includes schema and row operations,
+instruction assembly and decoding, values and page state, strings, messages
+and surface arguments, plus semantic validation and component traversal.
+The shared file has ID, span, error and row layouts. Schema supplies
+the generated constants and 60 typed accessors. The digest suite has
+a replay. The [codec](codec/README.md) admits and re-encodes owned
+and static plans. Redecode, builders, launches, collections
+and their test files still need work. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
 ## Public interface
@@ -618,7 +623,7 @@ as format.json. A schema writer validates this projection against the pin.
 | Plan.strings, code, data, each table field | PlanStrings with text stores, two byte stores, PlanTable directory and cells | plan |
 | TId, TRange with start and len, iter, is_empty, TRow | checked u32 scoped to T, PlanRange and plan_range_iter / plan_range_is_empty, PlanTRow projection | plan |
 | Rows, RowsIter, Row::WIDTH and read, len, is_empty, get, iter, to_mut, is_lent, next, next_back, size_hint | PlanTable, PlanRowsIter, plan_rows_* for each operation. Use wire width for lent tables | plan |
-| table_id::COUNT, each upper-case table name, BASE_MASK, PAGINATED_MASK, COMPONENT_MASK, FRAMES_MASK, CORE_MASK, OPTIONAL_MASK, ALL_MASK, name, table_digest | PLAN_TABLE_ followed by constant name, plan_table_name, plan_table_digest | schema |
+| table_id::COUNT, each upper-case table name, BASE_MASK, PAGINATED_MASK, COMPONENT_MASK, FRAMES_MASK, CORE_MASK, OPTIONAL_MASK, ALL_MASK, name, table_digest | PLAN_TABLE_ followed by constant name, plan_table_name, plan_codec_table_digest, plan_schema_*_mask | schema and [codec](codec/README.md) |
 | FORMAT_DIGEST, FORMAT_VERSION, MAX_TABLE_ROWS, HEADER_EXT_FEATURES, HEADER_COMPILER_IDENTITY, MAGIC | PLAN_ followed by constant name | schema |
 | StdlibDefault (Number, Str), Operand (U8, U16, U32, F64, Str, Enum, Idx) | PlanStdlibDefault, PlanOperand | schema |
 | Stdlib arity, localized, params, min_arity, defaults, omitted, returns and Opcode operands | plan_stdlib_ followed by method, plan_opcode_operands | schema |
@@ -638,13 +643,13 @@ as format.json. A schema writer validates this projection against the pin.
 | `optional_table_digests` | `plan_optional_table_digests` | plan |
 | `encode` | `plan_encode` | plan |
 | `structure` | `plan_structure` | plan |
-| `decode_snapshot` | `plan_decode_snapshot` | plan |
-| `decode_terminal` | `plan_decode_terminal` | plan |
+| `decode_snapshot` | `plan_decode` with PLAN_CODEC_SNAPSHOT and an entry | plan |
+| `decode_terminal` | `plan_decode` with PLAN_CODEC_TERMINAL | plan |
 | `decode` | `plan_decode` | plan |
 | `decode_static` | `plan_decode_static` | plan |
-| `decode_admitted` | `plan_decode_admitted` | plan |
-| `decode_admitted_static` | `plan_decode_admitted_static` | plan |
-| `decode_terminal_admitted` | `plan_decode_terminal_admitted` | plan |
+| `decode_admitted` | `plan_decode` with an admission mask | plan |
+| `decode_admitted_static` | `plan_decode_static` with an admission mask | plan |
+| `decode_terminal_admitted` | `plan_decode` with PLAN_CODEC_TERMINAL and an admission mask | plan |
 | `validate` | `plan_validate` | plan |
 | `validate_admitted` | `plan_validate_admitted` | plan |
 | `check_code` | `plan_check_code` | plan |
@@ -735,13 +740,14 @@ expose plan_e_from_name. The schema owns the ordered variants.
 
 ## Reference run
 
-The release oracle uses the untouched workspace. All example commands
-assume this lane's environment. Keep temporary output under scratch.
+The release oracle uses an untouched checkout at the Exact3 pin.
+Set RUST_TREE to its root. Set LASER and LASER_LEAN_CHECK to the K
+tools and CARGO_TARGET_DIR and LASER_CACHE_DIR to private build and
+cache directories. The parent of CARGO_TARGET_DIR holds scratch runs.
+The harness reads the pins in oracle/pins when KPORT is unset.
 
 ```bash
-source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch"
-cd "$LANE_ROOT/rust"
+cd "$RUST_TREE"
 cargo test --release --offline --locked -p exact-plan
 ```
 
@@ -759,10 +765,16 @@ cases, and the differential covers every byte in both positions plus
 a fixed-seed corpus. Invalid UTF-8 is refused before a Rust str exists.
 
 ```bash
-source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/plan"
+cd examples/exact3/plan
+./check.sh build
 ./check.sh
 ```
+
+The writer uses the arena length as its committed prefix. The private
+plan_writer_bytes_within and plan_writer_word_within also accept an
+exclusive end offset for writes that have to leave space for a suffix.
+Ordinary appends use the entire u32 address range subject to the arena
+budget. A failed append restores the old prefix.
 
 The reader takes the same immutable data loan at every call. Read
 `r.error.tag` before using its answer. Zero means success, one gives the
@@ -780,9 +792,9 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 1,620 lines of oracle and gate code outside
-the adapter, plus 7 in check.sh. oracle/adapter/ has 464 Rust, 220 K
-and 40 Python lines. Counts exclude raw samples and generated bindings.
+timings. Scaffolding totals 3,449 lines of oracle and gate code outside
+the adapter, plus 10 in check.sh. oracle/adapter/ has 640 Rust, 220 K
+and 105 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
 
 Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
@@ -843,19 +855,232 @@ reads and the pool have native evidence only.
 
 ## Combined check
 
+Run `./check.sh build` with the K tools and output directories to produce
+both native libraries and their ABI bindings without a Rust checkout.
+The printed directory also contains the ordered source list, merged
+module and import diagnostics. The code/layout.lsrk snapshot comes
+from the K instruction generator. The full gate compares its SHA-256
+with fresh generator output.
+
 The root check builds both the standalone join and the native import
 projection from [PLAN.md](PLAN.md). It runs every landed group check
 in its own copy under scratch, records its receipt in evidence.json
-and updates the 41-row view from the checks that ran. A nested crate
+and updates the 41-row view from the checks that ran. Between merges
+`python3 oracle/ledger.py` combines the checked-in writer receipts
+for the same pins with the lead receipt. During a rerun the root
+evidence still describes its last run. See each writer's evidence.json
+for newer individual rows. A nested crate
 such as plan/observe has its own ledger. See [LEAD-NOTES.md](LEAD-NOTES.md)
 for dependency status, reader imports and shared type decisions.
+Run `./check.sh lead` to repeat the two builds, lead and envelopes
+checks, original fixtures and lead integration separately. Its receipt
+identifies this scope and lists only those five files. It leaves the
+aggregate untouched. The default still runs all landed groups.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 
-The envelope group has 474 additional oracle lines and a 39-line
+The envelope group has 1,021 additional oracle lines, four launcher lines and a 39-line
 Rust build-script I/O adapter. Its K generator runs in the root gate
 before compiling exact-plan. The check compares all three emitted
 files with the stock build and verifies that the crate and dependent
 suites pass. Its standalone check records differential evidence.
 The root gate supplies the integrated evidence. The checked-in schema,
 code, values and texts launchers keep their own test counts.
+
+## Decoder inputs for the next groups
+
+Run `./check.sh fixtures` from this directory. The command builds the
+pinned release oracle, then runs the ordinary assertions from query,
+list_maxima and format with calls to Plan::decode and its variants
+recorded in scratch. The three invalid check_code ranges are included.
+The full gate also runs the unmodified stock and adapter suites.
+The gate checks report.json and the declaration block digest against
+[the pinned fixture hashes](oracle/fixture_hashes.json). It also runs
+the two originally ignored symbol assertions in unstripped Rust test
+executables before and after the lead substitutions. The upstream
+damaged-tail allocation assertion fails independently on stock Rust.
+See [research.md](research.md) for its output.
+
+Each per-test .bin concatenates records until EOF. Read one mode byte,
+a little-endian u128, then three byte strings each preceded by a
+little-endian u32 length. Modes 0, 1, 2 and 3 select owned, static,
+admitted and terminal decoding. The u128 is the admitted table mask.
+Mode 4 checks code on a plan with the offset and length in bits 0 to
+31 and 32 to 63. The strings are original input, canonical re-encoding
+on successful decode and the Rust Debug error on refusal. A successful
+code check has empty output and error. An empty file means the test
+made no captured calls. The link inspection runs separately.
+The harvest gives no test-file credit until all cases run against K.
+
+The same command captures 116 launch sets and eight GraphQL predicates
+from all 20 tests in launch_set.rs. In mode 5 the input is a plan and
+the output begins with eight little-endian u32 visit counters, followed
+by Rust Debug text for the row and refusal vectors. Mode 6 carries a
+GraphQL string and a single result byte. Both modes use a zero mask.
+Inside held(), capture runs after sampling the live and peak counters.
+Seeded counter corruption and lookup substitutions stay Rust assertions.
+
+Collection fixtures include all 64 ordinary cases across collection,
+collection/projected_order, served_extended, collection_add_id and
+collection_allocation. Both projected_order tests share the collection
+directory. Modes 7, 8 and 9 are selected, extended and flat decode.
+Admission 0 is Open, 1 is NoPort and 2 is InPlace. On successful decode
+the output begins with a length-prefixed normalized plan followed by
+Rust Debug text for the declaration, projection, account and paging.
+Mode 10 records encode with a length-prefixed plan and Debug text for
+the declaration slice, and returns the actual envelope. Mode 11 is the
+ordinary plan snapshot decoder with the name "snapshot". All lengths
+are little-endian u32. Debug projections are diagnostic data. They
+cannot preserve every NaN payload or directly initialize typed K rows.
+
+The block replay uses the original successful envelope bytes from
+modes 7 through 10. It checks every name, declaration and optional
+served suffix as a unit. The driver takes digest classification from
+the pinned Rust output. Equal blocks share one test literal with a
+repeat count. Admission, magic, body validation, linkage of the K
+decoder and the damaged-tail case remain separate work.
+
+Additional format modes record 3,430 calls. All 32 ordinary format
+tests now contribute observations.
+
+| Mode | Input and expected result |
+|---|---|
+| 12 | Encoded plan and validation error, empty on success |
+| 13 | Encoded plan and structure bytes |
+| 14 | Builder plan before finish and normalized output or error |
+| 15 | Length-prefixed plan followed by value bytes, type ID in the mask and one result byte |
+| 16 | Value bytes and their canonical encoding or error |
+| 17 | Remaining bytes of a value reader, final position in the mask and value bytes or error |
+| 18 | Four-byte count, full zero-padded input length in the mask and u64 count or error |
+| 19 | The assembler fixture's final instruction stream |
+| 20 | The pinned format digest in little-endian order |
+
+The assembler and digest modes give expected outputs only. Preserve
+their source fixture steps when implementing the K replay.
+
+## Typed launch and collection observations
+
+Use the sibling `.rows` file with each fixture's `.bin` file. Walk
+the original calls in order. Only modes 5 and 7 through 10 have a
+matching record, consisting of the same mode byte, a u32 byte count
+and that many payload bytes. A refused decode has an empty payload
+and keeps its original diagnostic in the main file. A refused encode
+still has all input declarations. The reference writer is
+[projections.rs](oracle/projections.rs). The independent reader in
+[projections.py](oracle/projections.py) checks boundaries and recovers
+the whole declaration block of every successful call.
+
+All integers are little endian. Counts and IDs are u32. A list has
+a count followed by its elements. Text is a byte list in UTF-8.
+Each optional element starts with one presence byte, followed by its
+value if present. Every boolean, tag and operation takes one byte.
+This is a test interchange format. It preserves the presence of a
+sentinel-valued ID and all 64 bits of a pitch.
+
+- Mode 5 starts with eight u32 visit counters and a list of launch
+  rows. A row holds resource, source, method, URL, origin, a list of
+  header text pairs, body, gate term and a list of named terms.
+  Body 0 is empty, 1 is JSON and 2 carries GraphQL text. The rows are
+  followed by a list of refusal names, reason strings and optional gates.
+- Terms have a tag followed by their arguments in source order. Tag 0
+  takes a byte list from Value::to_bytes, 1 is RouteName, 2 takes a
+  u32 parameter, 3 takes query text, 4 takes two terms, 5 takes one,
+  6 takes three, 7 takes a list of named terms and 8 takes one term.
+  Each named term has its text key first.
+- Mode 10 carries a list of declarations. Each has name, shape, key,
+  authority byte, order bytes as a list, region, raw pitch bits,
+  pending, current, failure, a list of write sites, a list of entity
+  strings and an optional served part. Site fields are action, statement
+  offset, operation, argument offset and length, optional result and
+  optional pending. Served fields are source, optional second key and
+  a list of pointer strings.
+- Successful modes 7 through 9 carry a single declaration, optional
+  projected order (field and descending flag), a keep-sealed flag
+  and optional paging (u32 maximum pages and an optional pair of
+  cursor pointer and query name).
+
+## Additional mutation sweeps
+
+Set PLAN_VECTORS to the root check's printed scratch directory and
+PLAN_ENVELOPES to the directory on the first line of its envelopes.log.
+Set TMPDIR to the scratch parent. From this directory use
+`kmutate writer.lsrk --root . --run 'python3 oracle/fault.py writer.lsrk'`.
+Replace both occurrences of the path for each lead source, including
+envelopes/fields.lsrk and each generator module. Run against matching
+successful evidence. The helper verifies the pinned vector hashes in
+the scratch inputs before embedding them. It uses a native release
+entry point for the larger reader and generator inputs. The ordinary
+check runs those same tests on all three arms.
+
+### Cost and allocation observations for launch
+
+In format-inputs/launch_set/costs.dat each entry has one mode byte,
+a u32-length-prefixed encoded plan, eight visit counts, eight bounds
+(all u32) and two u64 values. All integers are little endian. Mode 0
+contains the 26 law checks and mode 1 the 14 linearity checks. Both
+store scale (1 or 8) and zero. Mode 2 stores constructed and charged
+node counts. Mode 3 stores extra peak and retained bytes. Capture
+happens after reading the counters. Host allocation sizes stay outside
+the portable digest. The original tests still check their bounds.
+The stream includes deliberate violations, so a replay of ordinary
+derivation should use the indexed cases as its reference. See
+oracle/launch_work.py for ordering and the exact expected violations.
+
+The root checker keeps the detailed receipt in its printed scratch
+directory on failure. It checks the compiler digest, input tree and
+all 41 staged rows before publishing results into the checkout. When
+checking across a merge, run from an archive of the revision so the
+writer sources, launchers and coverage claims stay together.
+
+### Ignored damaged-tail allocation test
+
+Run `./check.sh damaged` to capture the original envelope and the
+damaged one in whole.bin and damaged.bin in the printed directory.
+The probe copies the fixture into scratch and observes it only after
+the allocation counter stops. It checks the four-byte body length,
+the missing final byte and the exact truncation diagnostic. Cargo's
+test status propagates unchanged. The stock ignored case exits 101
+on the reference host because it allocates one body-sized buffer.
+The ordinary gate leaves this upstream case ignored.
+
+### Builder observations
+
+Run `./check.sh builder` to produce a .builder file per ordinary query,
+list_maxima and format test. The 39 tests retain all original assertions.
+Thirty-two of them make 648 calls to the selected methods. The check
+compares both the original decoder streams and these additional records
+against their pinned hashes. Empty files indicate no selected calls.
+
+Each record contains a one-byte operation, a length-prefixed argument
+block, a u32 result, a u32 length and the length-prefixed encoded plans
+immediately before and after the call. Integers and u32 length prefixes
+are little endian. Text is UTF-8. Repeat sequences to the end of the
+argument block. The result is an ID with length zero except for code
+and constant, which return offset and length, and query_param, which
+has two zero words.
+
+| Tag | Call | Argument block |
+|---|---|---|
+| 0 | str | Raw text |
+| 1 | primitive | One type kind byte |
+| 2 | list | u32 element ID |
+| 3 | list_with_maximum | u32 element ID and u32 maximum, zero for absent |
+| 4 | option | u32 element ID |
+| 5 | record | Length-prefixed name, then pairs of length-prefixed name and u32 type ID |
+| 6 | string_enum | Length-prefixed strings |
+| 7 | code | Assembled body from the returned code range |
+| 8 | constant | Encoded Value |
+| 9 | query_param | Raw text |
+| 10 | theme_entry | Zero byte followed by length-prefixed name, role and value |
+| 11 | theme_token | Kind byte followed by length-prefixed name, role, value and slices |
+
+These are observations at selected calls. The encoded plan omits the
+builder's private indices, pending theme strings and body cache. Preserve
+the original construction and resume sequence when replaying the tests.
+Tag 7 captures the assembled pool input after label resolution.
+
+The full gate normally checks one group at a time. With capacity for
+two independent group checks, use `PLAN_GROUP_JOBS=2 ./check.sh`.
+Each may run Cargo with the environment's job count. The joined builds
+finish first. The lead replays and combined ledger follow both workers.
+Each writer has its own log in the root scratch directory.

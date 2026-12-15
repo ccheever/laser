@@ -1,4 +1,3 @@
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/store-reader}/lane-env.sh"
 here="$PWD"
 source oracle/workspace.sh harvest
 export VECTORS="$W/reader.bin"
@@ -8,6 +7,9 @@ cat "$here/oracle/chain.rs" "$here/oracle/images.rs" >>reader/src/native_chain_t
 cat "$here/oracle/parts.rs" >>reader/src/native_part_tests.rs
 cp "$here/oracle/harvest.rs" reader/src/kcheck.rs
 printf '\n#[cfg(test)]\nmod kcheck;\n' >>reader/src/lib.rs
-sed -i 's/{read, read_seeded,/{kcheck::read, read_seeded,/' reader/src/compare_tests.rs reader/src/tests.rs
+for file in reader/src/compare_tests.rs reader/src/tests.rs; do
+    sed 's/{read, read_seeded,/{kcheck::read, read_seeded,/' "$file" >"$file.new"
+    mv "$file.new" "$file"
+done
 cargo build --offline --locked --release -p exact-store-reader
 cargo test --offline --locked --release -p exact-store-reader -- --test-threads=1

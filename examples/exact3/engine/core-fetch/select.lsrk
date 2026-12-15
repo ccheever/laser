@@ -39,6 +39,7 @@ fn fetch_child(edit w: Slice[u32], edit b: Slice[u8], edit r: FetchWork, s: Slic
 			if (w[q+5]&1)!=0:
 				w[10]=0
 				r.want=0
+				r.failed_row=false
 				r.found=false
 			if (w[q+5]&2)!=0:
 				r.cursor=0
@@ -79,6 +80,9 @@ fn fetch_prepare(edit w: Slice[u32], edit r: FetchWork, edit a: FetchNext, kind:
 				if (r.flags&2)!=0:
 					a.mode=3
 					r.want=0
+				r.failed_row=false
+	// A page charges the reached leaf even if its value is missing or malformed.
+	if kind==0: return false
 	if a.mode==2:
 		while w[a.ty]==FETCH_OPT and kind!=FETCH_UNIT:
 			let slot=fetch_alloc(edit r:, cap: w.len, n: 2)
@@ -196,7 +200,7 @@ fn fetch_record(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, p: u32) -> 
 	r.built=r.built+1
 	return fetch_node(edit r:, edit w:, tag: FETCH_REC, a: slots, b: n, invalid:)
 
-fn fetch_list(edit w: Slice[u32], edit r: FetchWork, p: u32) -> u32:
+fn fetch_list(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, p: u32) -> u32:
 	let ty=w[p+2]
 	let n=w[p+4]
 	let held=w[p+3]
@@ -213,7 +217,11 @@ fn fetch_list(edit w: Slice[u32], edit r: FetchWork, p: u32) -> u32:
 	for i in 0..<n:
 		let v=w[edge]
 		if w[v+3]!=0: invalid=1
-		w[slots+2*(n-1-i)]=v
+		let j=n-1-i
+		w[slots+2*j]=v
+		w[slots+2*j+1]=0
+		if held!=0 and fetch_identical(w:, b:, a: v, z: fetch_item(w:, v: held, i: j), edit r:):
+			w[slots+2*j+1]=1
 		edge=w[edge+1]
 	r.built=r.built+1
 	return fetch_node(edit r:, edit w:, tag: FETCH_LIST, a: slots, b: n, invalid:)
@@ -273,6 +281,7 @@ fn fetch_save(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, p, value, kin
 			if (r.flags&1)!=0:
 				if mode!=3: r.inspections=r.inspections+1
 				r.row=i
+				r.failed_row=true
 				if r.want==0:
 					r.want=FETCH_REC
 					r.got=kind
@@ -310,12 +319,13 @@ fn fetch_document(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: F
 	while true:
 		r.at=base_space(s:, start: r.at)
 		if complete and p==0: return r.at==s.len
-		if r.at==s.len: return false
 		var value: u32=0
-		var kind=fetch_kind(s[r.at])
+		var kind: u32=0
+		if r.at<s.len: kind=fetch_kind(s[r.at])
 		var wrap: u32=0
 		var projected=false
 		if complete:
+			if r.at==s.len: return false
 			var end: u8=93
 			if w[p+1]==FETCH_REC: end=125
 			if s[r.at]!=end:
@@ -336,11 +346,11 @@ fn fetch_document(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: F
 			if mode==4 or (projected and kind==FETCH_REC):
 				value=fetch_record(edit w:, b:, edit r:, p:)
 			if mode==3 or (projected and kind==FETCH_LIST):
-				value=fetch_list(edit w:, edit r:, p:)
+				value=fetch_list(edit w:, b:, edit r:, p:)
 			if mode==0 or mode==7: r.top=p
 			p=w[p]
 		else:
-			if kind==0 or not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
+			if not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
 			if kind==FETCH_LIST or kind==FETCH_REC:
 				if depth>=127: return false
 				depth+=1
@@ -389,6 +399,8 @@ fn fetch_run(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: FetchW
 	t[0]=as_u64(r.at)
 	if r.err==2: return 0
 	if twice:
+		let projected_error=r.err
+		r.err=0
 		w[14]=3
 		r.at=0
 		r.errors=false
@@ -396,6 +408,7 @@ fn fetch_run(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: FetchW
 		if not fetch_document(s:, edit w:, edit b:, edit r:, root: root+16) or r.errors: result=0
 		t[0]=t[0]+as_u64(r.at)
 		if r.err==2: return 0
+		if projected_error!=0: r.err=projected_error
 	if (flags&8)!=0:
 		w[14]=0
 		r.at=0
@@ -406,7 +419,9 @@ fn fetch_run(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: FetchW
 		if (flags&2)!=0: r.want=0
 		if not good and r.err==0: r.err=1
 		return 0
-	if result!=0 and (flags&256)==0 and w[result+3]!=0: return 0
+	if result!=0 and (flags&256)==0 and w[result+3]!=0:
+		r.err=5
+		return 0
 	return result
 
 @export_abi
@@ -426,7 +441,7 @@ pub fn fetch_select(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit t:
 	t[7]=as_u64(r.err)
 	t[8]=as_u64(r.row)
 	t[9]=as_u64(r.slot)
-	t[10]=as_u64(r.want)
+	if r.failed_row: t[10]=as_u64(r.want)
 	t[11]=as_u64(r.got)
 	t[12]=as_u64(r.maximum)
 	t[13]=r.nodes
@@ -442,3 +457,9 @@ pub fn fetch_select(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit t:
 	t[23]=as_u64(r.end)
 	if r.err!=0: return 0
 	return v
+
+// Both handles refer to the same arena, including aliased host loans.
+@export_abi
+pub fn fetch_loan_identity(w: Slice[u32], b: Slice[u8], x, y: u32) -> bool:
+	var r=fetch_work(top: 0, end: 0, flags: 0, nodes: 0, bytes: 0)
+	return fetch_identical(w:, b:, a: x, z: y, edit r:)

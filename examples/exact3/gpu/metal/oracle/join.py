@@ -1,0 +1,145 @@
+"""Compile the landed Metal groups as a single import graph in manifest order."""
+from collections import Counter
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+
+from schema import generate
+
+
+def groups():
+    table = Path("GROUPS.tsv").read_text().splitlines()
+    assert table[0] == "group\tpaths\tneeds\tready\tstate"
+    seen = set()
+    for row in csv.DictReader(table, delimiter="\t"):
+        key = row["group"]
+        assert re.fullmatch("[a-z0-9_]+", key) and key not in seen, key
+        assert row["ready"] in ("yes", "no") and row["state"] in ("lead", "open", "done")
+        assert set(row["needs"].split(",")) - {"-"} <= seen, key
+        seen.add(key)
+        yield row, Path(key)
+
+
+def run_groups(work, run):
+    # A check can refresh its own evidence. Preserve the group writer's
+    # checkout and give the copy the same siblings as the original.
+    root = work / "groups"
+    if root.exists():
+        shutil.rmtree(root)
+    shutil.copytree(".", root, ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
+    result = {}
+    for row, folder in groups():
+        key = folder.name
+        if key == "reports":
+            continue  # The root driver owns these checks.
+        if not (folder / "check.sh").is_file():
+            if (folder / "join.txt").exists() or row["state"] == "done":
+                raise RuntimeError(f"{key}: landed group missing check.sh")
+            continue
+        target = work / ("group_" + key)
+        target.mkdir(exist_ok=True)
+        env = dict(os.environ, CARGO_TARGET_DIR=str(target), TMPDIR=str(target))
+        env.pop("GM_WORK", None)
+        print(f"Checking Metal group {key}", flush=True)
+        dest = root / key
+        run(["bash", "./check.sh"], key+"-check.log", cwd=dest, env=env)
+        entry = {"exit":0}
+        if key=="native" or (folder/"oracle/spec.py").exists():
+            native = json.loads((dest/"evidence.json").read_text())
+            assert native["compiler"]==env["K_PIN"] and native["exact3"]==env["EXACT3_PIN"]
+            entry.update(rung1=native["rung1"], rung2=native["rung2"])
+            result2 = native["rung2"]
+            print(f"{key} passed {result2['passed']} tests on {len(result2['arms'])} builds "
+                  f"against {sum(result2['vectors'].values())} observations", flush=True)
+        evidence = dest / "evidence.json"
+        if evidence.is_file():
+            entry["evidence_sha256"] = hashlib.sha256(evidence.read_bytes()).hexdigest()
+        result[key] = entry
+    return result
+
+
+def three_arm(laser, path, run, name):
+    result = json.loads(run([laser, "test", path, "--json"], name+".log"))
+    assert result["ok"] and set(result["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    return dict(tests=result["passed"], arms=result["arms"])
+
+
+def check_exports(bindings, symbols):
+    # Check the actual linked archive too. A generated declaration alone
+    # cannot detect a stale cached object that lacks the exported entry.
+    required = set()
+    for path in bindings.glob("*.rs"):
+        required.update(re.findall(r"\bpub fn (laser_\w+)\(", path.read_text()))
+    definitions = Counter(re.findall(r"\bT _?(laser_\w+)\b", symbols))
+    invalid = sorted(k for k in required if definitions[k]!=1)
+    if not required or invalid:
+        raise RuntimeError(f"Missing or duplicate archive definitions: {invalid}")
+    return len(required)
+
+
+def joined(work, run, test):
+    laser = os.environ["LASER"]
+    path = work / "graph"
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir()
+    info = generate(path)
+    run([laser, "check", path/"shared.lsrk"], "shared.log")
+    if test:
+        info.update(three_arm(laser, path/"schema_test.lsrk", run, "schema"))
+        assert info["tests"] == info["records"]
+    run([laser, "build", path/"schema_test.lsrk", "--release", "--lean",
+         "--static-lib", path/"libschema.a"], "schema-lean.log")
+    shutil.copyfile("vendor/base/006/libm/integral.lsrk", path/"integral.lsrk")
+    shutil.copyfile("vendor/base/006/digest.lsrk", path/"digest.lsrk")
+    expected, imports, calls, order = [], [], [], []
+    for row, folder in groups():
+        manifest = folder / "join.txt"
+        if not manifest.exists():
+            if any(folder.glob("*.lsrk")) or row["state"] == "done":
+                raise RuntimeError(f"{folder}: missing production join.txt")
+            continue
+        order.append(folder.name)
+        for file in manifest.read_text().splitlines():
+            if not file.strip() or file.startswith("#"):
+                continue
+            source = folder / file
+            assert source.resolve().is_relative_to(folder.resolve()) and source.suffix == ".lsrk", source
+            dest = path / source.name
+            assert not dest.exists(), f"{source} duplicates a staged module"
+            shutil.copyfile(source, dest)
+            expected.append(source.stem)
+        hook = folder / "link.lsrk"
+        if not hook.is_file():
+            hook = Path("oracle", "links", folder.name+".lsrk")
+        module = "gm_link_" + folder.name
+        shutil.copyfile(hook, path / (module+".lsrk"))
+        fn = f"gm_{folder.name}_link"
+        imports.append(f'from "{module}.lsrk" import {fn}')
+        calls.append(f"\tif not {fn}(): return false")
+    entry = path / "metal_joined.lsrk"
+    entry.write_text("\n".join(imports + ["", "pub fn test_gm_landed() -> bool:",
+                      "\tfacets fuel"] + calls + ["\treturn true", ""]))
+    target = path / "abi"
+    output = run([laser, "build", entry, "--release", "--lean", "--emit-abi", target,
+                  "--static-lib", work/"libgm_joined.a"], "joined-lean.log")
+    approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", output).groups())
+    missing = [m for m in expected if not (target/(m+".rs")).is_file()]
+    if missing:
+        raise RuntimeError("Unreachable production modules: "+", ".join(missing))
+    symbols = run(["nm", "-g", work/"libgm_joined.a"], "joined-nm.log")
+    exports = check_exports(target, symbols)
+    # Use only bindings emitted by this graph for the native overlay.
+    if (work/"abi").exists():
+        shutil.rmtree(work/"abi")
+    shutil.copytree(target, work/"abi")
+    result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
+    if test:
+        result.update(three_arm(laser, entry, run, "joined-test"))
+        assert result["tests"] > 0
+    print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records", flush=True)
+    return result

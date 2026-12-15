@@ -1,0 +1,73 @@
+use crate::native_result::Error;
+use ash::vk;
+use std::cell::Cell;
+use exact_gpu_device::{Size,Format};
+type Turned=(vk::SurfaceTransformFlagsKHR,vk::Extent2D);
+struct Surface {raw:vk::SurfaceKHR,suboptimal:Cell<Option<Turned>>}
+struct Chain {turned:Option<Turned>,_surface:Surface}
+struct Context;
+impl Context{
+    fn format_features(&self,_:vk::Format)->vk::FormatProperties{
+        vk::FormatProperties{optimal_tiling_features:vk::FormatFeatureFlags::BLIT_SRC|vk::FormatFeatureFlags::BLIT_DST,..Default::default()}
+    }
+}
+impl Surface {
+    fn query(&self,core:vk::SurfaceCapabilitiesKHR,size:Size,format:Format,formats:Vec<vk::SurfaceFormatKHR>,convert:bool)->Result<Configuration,Error>{
+        let of_mode=None;
+        let cx=Context;
+        // CONFIG
+}
+#[test]
+fn configurations(){
+    let surface=Surface{raw:vk::SurfaceKHR::null(),suboptimal:Cell::new(None)};
+    let base=[1,1,19,13,7,13,7,1,1,13,13,37,37,0,1,2,0,0,0,0,0,0,0,0];
+    let mut cases=vec![base];
+    for t in [0,1,2,4,8,16,32,64,128,256,3]{
+        for support in [0,t,511]{
+            for usage in [2,18,19]{
+                let mut q=base;q[0]=t;q[1]=support;q[2]=usage;cases.push(q);
+            }
+        }
+    }
+    for (i,values) in [(2,vec![0,1,2,3,16,17,18,31]),(5,vec![12,13,14,u32::MAX as u64]),(6,vec![6,7,8]),
+        (7,vec![12,13,14]),(8,vec![6,7,8]),(9,vec![12,13,14]),(10,vec![6,7,8]),(12,vec![0,37,44,45]),
+        (14,(0..16).collect()),(15,vec![1,2,3,4]),(16,vec![0,1,2,3,4])]{
+        for v in values{let mut q=base;q[i]=v;cases.push(q);}
+    }
+    for f in [0,37,44,45] {let mut q=base;q[12]=f;q[13]=1;cases.push(q);}
+    for q in cases{
+        let extent=|i:usize|vk::Extent2D{width:q[i] as u32,height:q[i+1] as u32};
+        let caps=vk::SurfaceCapabilitiesKHR{current_transform:vk::SurfaceTransformFlagsKHR::from_raw(q[0] as u32),
+            supported_transforms:vk::SurfaceTransformFlagsKHR::from_raw(q[1] as u32),supported_usage_flags:vk::ImageUsageFlags::from_raw(q[2] as u32),
+            current_extent:extent(5),min_image_extent:extent(7),max_image_extent:extent(9),
+            supported_composite_alpha:vk::CompositeAlphaFlagsKHR::from_raw(q[14] as u32),min_image_count:q[15] as u32,max_image_count:q[16] as u32,..Default::default()};
+        let size=Size{width:q[3] as u32,height:q[4] as u32};
+        let advertised=vk::SurfaceFormatKHR{format:vk::Format::from_raw(q[12] as i32),..Default::default()};
+        let mut out=q;
+        let status=match surface.query(caps,size,Format::Rgba8Unorm,vec![advertised],q[13]!=0){
+            Ok(c)=>{
+                let a=c.info;
+                out[17..].copy_from_slice(&[PresentRotation::from_transform(a.pre_transform).unwrap().first_vertex() as u64,
+                    a.image_extent.width as u64,a.image_extent.height as u64,a.image_format.as_raw() as u64,
+                    a.composite_alpha.as_raw() as u64,a.min_image_count as u64,a.image_usage.as_raw() as u64]);0
+            }
+            Err(Error::Transform(_))=>1,Err(Error::Extent(_))=>2,
+            Err(Error::Refused(s))=>3+["unsupported surface format","Vulkan surface cannot","no supported surface alpha"].iter().position(|x|s.starts_with(x)).unwrap() as u32,
+            Err(e)=>panic!("{e:?}")
+        };
+        compare!(gv_windows_config,q,out,status);
+    }
+}
+#[test]
+fn sticky_turn(){
+    let turn=|n| (vk::SurfaceTransformFlagsKHR::from_raw(n),vk::Extent2D::default());
+    for previous in [0,1,4]{for current in [0,2,8]{for sub in [false,true]{
+        let c=Chain{turned:(current!=0).then(||turn(current)),_surface:Surface{raw:vk::SurfaceKHR::null(),
+            suboptimal:Cell::new((previous!=0).then(||turn(previous)))}};
+        let q=[sub as u64,(current!=0) as u64,previous as u64,current as u64];
+        let mut out=q;
+        let answer=c.answered(sub);
+        out[2]=c._surface.suboptimal.get().map_or(0,|t|t.0.as_raw() as u64);
+        compare!(gv_windows_answer,q,out,answer as u32);
+    }}}
+}

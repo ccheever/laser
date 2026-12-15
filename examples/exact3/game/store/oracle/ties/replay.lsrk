@@ -1,0 +1,87 @@
+fn gs_compare_tie(ties: Arena[GsTie], text: Arena[u8], i, at: u32, a, b: u64, key: Slice[u8]) -> bool:
+	if i>=ties.len: return false
+	let meta=gs_tie_header(ties:, i:)
+	if as_u32(meta)!=key.len or as_u32(meta>>32)!=at: return false
+	if gs_tie_entity(ties:, i:, second: false)!=a: return false
+	if gs_tie_entity(ties:, i:, second: true)!=b: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=key.len
+	if not gs_tie_key(ties:, text:, i:, edit dst: dst.as_mut_slice()): return false
+	for j in 0..<n:
+		if dst.at(j)!=key[j]: return false
+	return true
+
+fn gs_test_ties(data: Slice[u8]) -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var pos: u32=0
+	var i: u32=0
+	while pos<data.len:
+		let op=data.read_u32_le(pos)
+		pos+=4
+		if op==2:
+			if i!=ties.len: return false
+			if not gs_ties_clear(edit ties:, edit text:): return false
+			if ties.len!=0 or text.len!=0: return false
+			i=0
+			continue
+		let at=data.read_u32_le(pos)
+		let a=data.read_u64_le(pos+4)
+		let b=data.read_u64_le(pos+12)
+		let n=data.read_u32_le(pos+20)
+		pos+=24
+		let key=data.tail(pos).take(n)
+		if op==0:
+			if not gs_tie_append(edit ties:, edit text:, at:, winner: a, other: b, key:, limit: GS_NONE): return false
+		else:
+			if not gs_compare_tie(ties:, text:, i:, at:, a:, b:, key:): return false
+			i+=1
+		pos+=n
+	return ties.len==0
+
+pub fn test_gs_tie_limit() -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	let first=gs_tie_append(edit ties:, edit text:, at: 2, winner: 3, other: 4, key: b"ok", limit: 1)
+	if not first: return false
+	if gs_tie_append(edit ties:, edit text:, at: 5, winner: 6, other: 7, key: b"extra", limit: 1): return false
+	return ties.len==1 and text.len==2
+
+pub fn test_gs_key_capacity() -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(2)
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if not gs_tie_fits(first: 4294967293, count: 2): return false
+	if gs_tie_fits(first: 4294967293, count: 3): return false
+	if gs_tie_key(ties:, text:, i: 0, edit dst: dst.as_mut_slice()): return false
+	if gs_tie_append(edit ties:, edit text:, at: 2, winner: 3, other: 4, key: b"xyz", limit: 2): return false
+	if ties.len!=0 or text.len!=0: return false
+	if not gs_tie_append(edit ties:, edit text:, at: 2, winner: 3, other: 4, key: b"ok", limit: 2): return false
+	if gs_tie_key(ties:, text:, i: 0, edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if not gs_tie_key(ties:, text:, i: 0, edit dst: dst.as_mut_slice()): return false
+	return dst.at(0)==111 and dst.at(1)==107
+
+pub fn test_gs_tie_storage() -> bool:
+	var ties: Arena[GsTie]=arena_new(8)
+	var text: Arena[u8]=arena_new(0)
+	if gs_tie_append(edit ties:, edit text:, at: 5, winner: 6, other: 7, key: b"xy", limit: 1): return false
+	return ties.len==0 and text.len==0
+
+pub fn test_gs_keep_first_tie() -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(3)
+	if not gs_tie_append(edit ties:, edit text:, at: 1, winner: 2, other: 3, key: b"a", limit: 2): return false
+	if gs_tie_append(edit ties:, edit text:, at: 5, winner: 6, other: 7, key: b"xyz", limit: 2): return false
+	if ties.len!=1 or text.len!=1: return false
+	return gs_compare_tie(ties:, text:, i: 0, at: 1, a: 2, b: 3, key: b"a")
+
+pub fn test_gs_tie_utf8() -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	if not gs_tie_append(edit ties:, edit text:, at: 1, winner: 2, other: 3, key: b"ok", limit: 2): return false
+	if gs_tie_append(edit ties:, edit text:, at: 4, winner: 5, other: 6, key: b"\xed\xa0\x80", limit: 2): return false
+	if gs_tie_append(edit ties:, edit text:, at: 4, winner: 5, other: 6, key: b"\xf0\x90", limit: 2): return false
+	if ties.len!=1 or text.len!=2: return false
+	if not gs_tie_append(edit ties:, edit text:, at: 4, winner: 5, other: 6, key: b"\xf4\x8f\xbf\xbf", limit: 2): return false
+	if not gs_compare_tie(ties:, text:, i: 0, at: 1, a: 2, b: 3, key: b"ok"): return false
+	return gs_compare_tie(ties:, text:, i: 1, at: 4, a: 5, b: 6, key: b"\xf4\x8f\xbf\xbf")

@@ -101,6 +101,7 @@ fn sw_revoke(old: SwTurn, err: u32) -> SwTurn:
 // before publication. No failed turn can write either committed prefix.
 @export_abi
 pub fn sw_turn(op, index: u32, defs: Slice[u8], d: Slice[u64], input: Slice[u8], t: Slice[u64], old: SwTurn, edit state: Slice[u64], edit live, edit mem: Slice[u8]) -> SwTurn:
+	if base_validate(defs)!=as_u64(defs.len) or base_validate(input)!=as_u64(input.len): return sw_revoke(old:, err: 13)
 	var g=sw_graph()
 	let build=sw_build(d:, edit g:)
 	if build!=0: return sw_revoke(old:, err: build)

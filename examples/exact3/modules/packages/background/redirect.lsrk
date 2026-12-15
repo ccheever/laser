@@ -1,0 +1,87 @@
+// UTF-8 strings have a little-endian length. Each grant contains capability,
+// scheme, host and u32 port. Do not canonicalize an already constructed Origin.
+fn bg_granted(g, scheme, host: Slice[u8], port: u32) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<g.len:
+		if g.len-i<4: return false
+		let n=g.read_u32_le(i)
+		i+=4
+		if n>g.len-i: return false
+		let fetch=gr_eq(a: g.tail(i).take(n), b: b"net.fetch")
+		i+=n
+		if g.len-i<4: return false
+		let m=g.read_u32_le(i)
+		i+=4
+		if m>g.len-i: return false
+		let exact=gr_eq(a: g.tail(i).take(m), b: scheme)
+		i+=m
+		if g.len-i<4: return false
+		let h=g.read_u32_le(i)
+		i+=4
+		if h>g.len-i: return false
+		var same=h==host.len
+		if same:
+			for j in 0..<h:
+				if gr_lower(host[j])!=g[i+j]: same=false
+		i+=h
+		if g.len-i<4: return false
+		if fetch and exact and same and port==g.read_u32_le(i): return true
+		i+=4
+	return false
+
+fn bg_hop(g, url: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(url)!=as_u64(url.len): return 1
+	let colon=gr_find(s: url, c: 58)
+	if url.len-colon<3 or not url.eq_at(colon, b"://"): return 1
+	let scheme=url.take(colon)
+	let tls=gr_ci(a: scheme, b: b"https")
+	if not tls and not gr_ci(a: scheme, b: b"http"): return 1
+	let rest=url.tail(colon+3)
+	var end=rest.len
+	for i in 0..<rest.len:
+		let c=rest[i]
+		if c==47 or c==63 or c==35:
+			end=i
+			break
+		if c<=32 or c==127 or c==92 or c==64: return 1
+	if end==0: return 1
+	let a=rest.take(end)
+	var h=gr_find(s: a, c: 58)
+	if a[0]==91:
+		let close=gr_find(s: a, c: 93)
+		if close==a.len or close==1: return 1
+		h=close+1
+	if h==0: return 1
+	var port: u32=80
+	if tls: port=443
+	if h<a.len:
+		if a[h]!=58 or a.len-h==1: return 1
+		port=0
+		for k in h+1..<a.len:
+			if not gr_digit(a[k]): return 1
+			port=port*10+(as_u32(a[k])-48)
+			if port>65535: return 1
+	if tls:
+		if bg_granted(g:, scheme: b"https", host: a.take(h), port:): return 0
+	else:
+		if bg_granted(g:, scheme: b"http", host: a.take(h), port:): return 0
+	return 2
+
+// Low word 1 malformed, 2 denied. High word indexes the original borrowed URL.
+@export_abi
+pub fn bg_redirect(g, urls: Slice[u8]) -> u64:
+	facets fuel
+	var i: u32=0
+	var hop: u64=0
+	while i<urls.len:
+		if urls.len-i<4: return (hop<<32)|1
+		let n=urls.read_u32_le(i)
+		i+=4
+		if n>urls.len-i: return (hop<<32)|1
+		let code=bg_hop(g:, url: urls.tail(i).take(n))
+		if code!=0: return (hop<<32)|code
+		i+=n
+		hop+=1
+	return 0

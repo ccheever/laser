@@ -1,0 +1,198 @@
+// A block has a header and room for one overflowing entry. The header
+// stores the parent id, entry count and leaf flag. Keys with the top
+// bit set address row locators. Values with that bit set own blocks.
+const CORE_ORDER_FLAG: u64=0x8000000000000000
+const CORE_ORDER_FANOUT: u32=32
+const CORE_ORDER_STRIDE: u32=34
+
+record CoreOrderEntry:
+	target: u64
+	logical: u32
+	rendered: u32
+
+record CoreOrderStore:
+	pool: CoreDirectoryStore
+	free: u32
+	live: u32
+	copies: u64
+	copy_bytes: u64
+
+record CoreCountedOrderTree:
+	directory: CoreDirectory
+	root: u64
+	next: u64
+	count: u32
+	rendered: u32
+	changes: u64
+
+fn core_order_default() -> CoreCountedOrderTree:
+	return CoreCountedOrderTree(directory: core_directory_default(), root: 0, next: 1, count: 0, rendered: 0, changes: 0)
+
+fn core_order_store() -> CoreOrderStore:
+	return CoreOrderStore(pool: CoreDirectoryStore(free: 0, available: 0), free: CORE_NO_SLOT, live: 0, copies: 0, copy_bytes: 0)
+
+fn core_order_clone(t: CoreCountedOrderTree, edit nodes: Arena[CoreDirNode]) -> CoreCountedOrderTree:
+	let held=core_directory_clone(tree: t.directory, edit nodes:)
+	return t
+
+fn core_order_lookup(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], key: u64) -> u64:
+	facets no_gc, fuel
+	let row=core_directory_get(tree: t.directory, nodes:, links:, key:)
+	if row.present: return row.value
+	return 0
+
+fn core_order_block(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], id: u64) -> u32:
+	facets no_gc, fuel
+	let word=core_order_lookup(t:, nodes:, links:, key: id)
+	if word==0: return CORE_NO_SLOT
+	return as_u32(word)
+
+// A shared ancestor also shares every subtree below it, even where
+// the leaf itself has only one incoming link.
+fn core_order_exclusive(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], key: u64) -> bool:
+	facets no_gc, fuel
+	var id=t.directory.root
+	while id!=0:
+		let row=nodes.at(id-1)
+		if row.refs!=1: return false
+		if row.shift==64: return row.key==key
+		id=links.at((id-1)*16+core_dir_nibble(key:, shift: row.shift))
+	return false
+
+fn core_order_put(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], key, value: u64) -> bool:
+	facets no_gc, fuel
+	var dir=t.directory
+	var pool=store.pool
+	let ok=core_directory_put(edit tree: dir, edit store: pool, edit nodes:, edit links:, key:, value:)
+	t.directory=dir
+	store.pool=pool
+	return ok
+
+fn core_order_vacate(edit store: CoreOrderStore, edit rows: Arena[CoreOrderEntry], offset: u32) -> unit:
+	rows[offset]=CoreOrderEntry(target: 0, logical: store.free, rendered: 0)
+	store.free=offset
+	store.live-=1
+
+fn core_order_delete(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], key: u64) -> bool:
+	facets no_gc, fuel
+	var offset=CORE_NO_SLOT
+	if key<CORE_ORDER_FLAG and core_order_exclusive(t:, nodes:, links:, key:):
+		offset=core_order_block(t:, nodes:, links:, id: key)
+	var dir=t.directory
+	var pool=store.pool
+	let ok=core_directory_remove(edit tree: dir, edit store: pool, edit nodes:, edit links:, key:)
+	t.directory=dir
+	store.pool=pool
+	if ok and offset!=CORE_NO_SLOT:
+		let released=core_order_vacate(edit store:, edit rows:, offset:)
+	return ok
+
+fn core_order_alloc(edit store: CoreOrderStore, edit rows: Arena[CoreOrderEntry]) -> u32:
+	facets no_gc, fuel
+	var at=store.free
+	if at==CORE_NO_SLOT:
+		at=rows.len
+		if at>0xffffffff-CORE_ORDER_STRIDE: return CORE_NO_SLOT
+		let blank=CoreOrderEntry(target: 0, logical: 0, rendered: 0)
+		for i in 0..<CORE_ORDER_STRIDE:
+			if not rows.push(blank):
+				while rows.len>at:
+					rows.pop()
+				return CORE_NO_SLOT
+	else:
+		store.free=rows.at(at).logical
+	store.live+=1
+	return at
+
+// Page contents are private until the directory entry is installed.
+// Return a failed installation to the free list before propagating it.
+fn core_order_writable(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], id: u64) -> u32:
+	facets no_gc, fuel
+	let old=core_order_block(t:, nodes:, links:, id:)
+	if old!=CORE_NO_SLOT and core_order_exclusive(t:, nodes:, links:, key: id): return old
+	let at=core_order_alloc(edit store:, edit rows:)
+	if at==CORE_NO_SLOT: return at
+	if old!=CORE_NO_SLOT:
+		let n=rows.at(old).logical+1
+		for i in 0..<n:
+			rows[at+i]=rows.at(old+i)
+		store.copies+=1
+		store.copy_bytes+=as_u64(n)*16
+	else:
+		rows[at]=CoreOrderEntry(target: 0, logical: 0, rendered: 1)
+	if not core_order_put(edit t:, edit store:, edit nodes:, edit links:, key: id, value: CORE_ORDER_FLAG|as_u64(at)):
+		let gone=core_order_vacate(edit store:, edit rows:, offset: at)
+		return CORE_NO_SLOT
+	return at
+
+fn core_order_release_start(edit t: CoreCountedOrderTree, edit stack: Slice[u32]) -> CoreDirWalk:
+	facets no_gc, fuel
+	var dir=t.directory
+	t=core_order_default()
+	return core_directory_drop_start(edit tree: dir, edit stack:)
+
+fn core_order_release_step(edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], links: Arena[u32], edit rows: Arena[CoreOrderEntry], edit stack: Slice[u32], edit walk: CoreDirWalk) -> bool:
+	facets no_gc, fuel
+	var pool=store.pool
+	let before=walk.released
+	while walk.top!=0 and walk.released-before<64:
+		let row=core_directory_drop_next(edit store: pool, edit nodes:, links:, edit stack:, edit walk:)
+		if row.present and (row.value&CORE_ORDER_FLAG)!=0:
+			let gone=core_order_vacate(edit store:, edit rows:, offset: as_u32(row.value))
+	store.pool=pool
+	return walk.top==0
+
+fn core_order_drop(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], links: Arena[u32], edit rows: Arena[CoreOrderEntry]) -> unit:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var walk=core_order_release_start(edit t:, edit stack: stack.as_mut_slice())
+	while walk.top>0:
+		let done=core_order_release_step(edit store:, edit nodes:, links:, edit rows:, edit stack: stack.as_mut_slice(), edit walk:)
+
+// Capture before preparing a candidate. Once its release walk has
+// finished, only free slots may lie beyond these two high water marks.
+record CoreOrderReservation:
+	nodes: u32
+	rows: u32
+
+fn core_order_reserved(nodes: Arena[CoreDirNode], rows: Arena[CoreOrderEntry]) -> CoreOrderReservation:
+	return CoreOrderReservation(nodes: nodes.len, rows: rows.len)
+
+// Refuse without changes if another published version is still using
+// the suffix. Filter the two free lists before returning the pages.
+fn core_order_rewind(mark: CoreOrderReservation, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry]) -> bool:
+	facets no_gc, fuel
+	if mark.nodes>nodes.len or mark.rows>rows.len or mark.rows%CORE_ORDER_STRIDE!=0: return false
+	if mark.nodes==nodes.len and mark.rows==rows.len: return true
+	let n=nodes.len
+	for i in mark.nodes..<n:
+		if nodes.at(i).refs!=0: return false
+	var offset=store.free
+	var returned: u32=0
+	while offset!=CORE_NO_SLOT:
+		if offset>=mark.rows: returned+=CORE_ORDER_STRIDE
+		offset=rows.at(offset).logical
+	if returned!=rows.len-mark.rows: return false
+	offset=store.free
+	store.free=CORE_NO_SLOT
+	while offset!=CORE_NO_SLOT:
+		let next=rows.at(offset).logical
+		if offset<mark.rows:
+			rows[offset]=CoreOrderEntry(target: 0, logical: store.free, rendered: 0)
+			store.free=offset
+		offset=next
+	var id=store.pool.free
+	var pool=CoreDirectoryStore(free: 0, available: 0)
+	while id!=0:
+		let next=nodes.at(id-1).next
+		if id<=mark.nodes:
+			let put=core_dir_recycle(edit store: pool, edit nodes:, id:)
+		id=next
+	store.pool=pool
+	while rows.len>mark.rows:
+		rows.pop()
+	while links.len>mark.nodes*16:
+		links.pop()
+	while nodes.len>mark.nodes:
+		nodes.pop()
+	return true

@@ -1,1 +1,30 @@
-{"name":"os-text","dir":"os-text","libs":["exact-gpu-painter","exact-game-host"],"dependent":"chronobounce","pin":"dc92ac9bdf9c69cb80b57c2959c232341494323a"}
+{
+  "name": "os-text",
+  "dir": "os-text",
+  "libs": [
+    "exact-gpu-painter",
+    "exact-game-host"
+  ],
+  "dependent": "chronobounce",
+  "dependent_dir": "fixtures/chronobounce",
+  "entries": [
+    "got_bitmap_len",
+    "got_decode_bitmap",
+    "got_decode_line",
+    "got_doc_finish",
+    "got_doc_next",
+    "got_encode_bitmap",
+    "got_encode_line",
+    "got_inspect",
+    "got_install",
+    "got_line_words",
+    "got_lookup",
+    "got_raster",
+    "got_scratch",
+    "got_shape",
+    "got_shape_request",
+    "got_shape_space",
+    "got_store",
+    "got_web"
+  ]
+}

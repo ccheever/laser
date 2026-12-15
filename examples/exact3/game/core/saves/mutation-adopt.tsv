@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+adopt.lsrk	10	1	not inspected	false	refused	7	if not inspected: return GcSavesAdoption(action: 0, known: false, changed: false)
+adopt.lsrk	11	1	not accepted	false	refused	9	if not accepted: return GcSavesAdoption(action: 1, known: true, changed: true)
+adopt.lsrk	11	1	not	(removed)	refused	7	if not accepted: return GcSavesAdoption(action: 1, known: true, changed: true)
+adopt.lsrk	11	1	true	false	refused	7	if not accepted: return GcSavesAdoption(action: 1, known: true, changed: true)
+adopt.lsrk	13	1	not	(removed)	refused	5	return GcSavesAdoption(action: 2, known: true, changed: not same)
+adopt.lsrk	21	1	not saved.eq_at(0, current)	true	refused	5	if not saved.eq_at(0, current): return 1
+adopt.lsrk	22	1	<	<=	refused	0	for i in 0..<counters.len:
+adopt.lsrk	23	1	counters[i]!=0	false	refused	6	if counters[i]!=0: return 1
+adopt.lsrk	23	1	!=	==	refused	7	if counters[i]!=0: return 1
+adopt.lsrk	29	1	kind==1	false	refused	6	if kind==1: return gd_copy(edit dst:, at: 0, src: b"restored")
+adopt.lsrk	30	1	kind==2	true	refused	6	if kind==2: return gd_copy(edit dst:, at: 0, src: b"restarted")
+adopt.lsrk	39	1	n>dst.len	true	refused	8	if n>dst.len: return GD_NONE
+adopt.lsrk	39	1	n>dst.len	false	refused	6	if n>dst.len: return GD_NONE
+adopt.lsrk	41	1	==	!=	refused	8	if b==0: return GD_NONE
+adopt.lsrk	41	1	b==0	false	refused	4	if b==0: return GD_NONE
+adopt.lsrk	58	1	action==0	false	refused	5	if action==0: return GcSavesAdoption(action: 1, known: false, changed: false)
+adopt.lsrk	58	1	==	!=	refused	9	if action==0: return GcSavesAdoption(action: 1, known: false, changed: false)
+adopt.lsrk	58	1	false	true	refused	9	if action==0: return GcSavesAdoption(action: 1, known: false, changed: false)
+adopt.lsrk	59	1	action==1	true	refused	6	if action==1:
+adopt.lsrk	60	1	ok	false	refused	10	if ok: return GcSavesAdoption(action: 2, known: true, changed: false)
+adopt.lsrk	60	1	ok	true	refused	7	if ok: return GcSavesAdoption(action: 2, known: true, changed: false)
+adopt.lsrk	62	1	or	and	refused	7	let decision=gc_saves_adopt(inspected: true, accepted: action!=2 or ok, logic:, content:, candidate_logic:, candidate_content:)
+adopt.lsrk	64	1	action==2	false	refused	8	if action==2:
+adopt.lsrk	67	1	==	!=	refused	6	if action==3:
+adopt.lsrk	68	1	not ok	true	refused	5	if not ok: return GcSavesAdoption(action: 7, known: true, changed:)
+adopt.lsrk	69	1	true	false	refused	9	if changed: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	71	1	!=	==	refused	7	if action!=4 or records.len%6!=0 or fields.len%5!=0:
+adopt.lsrk	71	1	action!=4 or records.len%6!=0 or fields.len%5!=0	true	refused	6	if action!=4 or records.len%6!=0 or fields.len%5!=0:
+adopt.lsrk	73	1	gc_saves_outcome(changed:, saved:, current:, counters: records.take(0))!=0	true	refused	5	if gc_saves_outcome(changed:, saved:, current:, counters: records.take(0))!=0:
+adopt.lsrk	74	1	true	false	refused	9	return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	75	1	<	<=	refused	0	for i in 0..<records.len:
+adopt.lsrk	76	1	!=	==	refused	3	if i%6>=2 and records[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	76	1	>=	>	refused	4	if i%6>=2 and records[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	>=	>	refused	8	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	i%5>=2 and fields[i]!=0	false	refused	7	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	i%5>=2 and fields[i]!=0	true	refused	6	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	and	or	refused	7	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	84	1	==	!=	refused	10	return (kind==1 or kind==2) and kind==requested
+adopt.lsrk	84	1	or	and	refused	3	return (kind==1 or kind==2) and kind==requested
+adopt.lsrk	84	1	and	or	refused	8	return (kind==1 or kind==2) and kind==requested

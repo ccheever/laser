@@ -1,3 +1,13 @@
+vendor/base/text
+vendor/seam/vendor/grants/types
+vendor/seam/vendor/grants/sha256
+vendor/seam/vendor/grants/text
+vendor/seam/vendor/grants/codec
+vendor/seam/types
+vendor/seam/text
+vendor/seam/request
+vendor/seam/request_http
+vendor/seam/request_socket
 vendor/plan/types
 vendor/plan/reader
 types
@@ -8,4 +18,5 @@ dispatch
 draw
 decode
 write
+snapshot
 encode

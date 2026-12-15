@@ -1,27 +1,46 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-gpu-web-fixture",
-  "source_sha256": "fb1cb283f677bb85f990cc717824d205d5168ef76bd4baafec16dbc8958c3014",
+  "tools": {
+    "commands": [
+      "rustc --version",
+      "clang -dumpversion",
+      "rustc -vV",
+      "rustc --print sysroot"
+    ]
+  },
+  "source_sha256": "5eea84a165dea9312457e232fe0a34768492b874d8fd0fdacc8f87596d9e970e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
-      "cargo build --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked --example vectors_gpu",
-      "$LANE_ROOT/scratch/target/debug/examples/vectors_gpu",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/test.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json"
+      "cargo build --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example vectors_gpu",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_gpu",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json"
     ],
-    "vectors_sha256": "a949d9db3a65b8dd693b7469f14f1e81409dc72893e0c25a8953d8465120b702",
-    "vectors": 20,
-    "tests": 20,
+    "oracle_cases": 20,
+    "private_cases": 4,
+    "oracle_sha256": "a949d9db3a65b8dd693b7469f14f1e81409dc72893e0c25a8953d8465120b702",
+    "vectors_sha256": "45b9356c5583dc7a3b737bb183e20952f7aa37c6fb8157fe854a74c6e85627ed",
+    "vectors": 24,
+    "tests": 24,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -41,12 +60,12 @@
       [
         "ordinal: i, start: 0, end: 0, web: true)",
         "ordinal: 0, start: 0, end: 0, web: true)",
-        1
+        2
       ],
       [
         "slot*%100",
         "slot*%101",
-        2
+        3
       ],
       [
         "24+row*48",
@@ -72,31 +91,71 @@
         "1048576",
         "1048575",
         1
+      ],
+      [
+        "len=3200",
+        "len=3100",
+        6
+      ],
+      [
+        "at+=3248",
+        "at+=3244",
+        6
+      ],
+      [
+        "usage=18",
+        "usage=19",
+        6
+      ],
+      [
+        "let vertices=vs+4",
+        "let vertices=vs+3",
+        6
+      ],
+      [
+        "let half_extent: f64=128.0",
+        "let half_extent: f64=127.0",
+        7
+      ],
+      [
+        "if checked and slot>42949672",
+        "if checked or slot>42949672",
+        16
       ]
     ]
   },
   "rung1": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/gpu-checks/gpu.lsrk --target=native64 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/gpu-checks/gpu.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/gpu-checks/abi --static-lib $LANE_ROOT/scratch/gpu-checks/abi/libport.a"
+      "$LASER verify $CARGO_TARGET_DIR/kport-gpu/gpu.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/kport-gpu/gpu.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-gpu/abi --static-lib $CARGO_TARGET_DIR/kport-gpu/abi/libport.a"
     ],
-    "approved": 431,
-    "residual": 290
+    "approved": 432,
+    "residual": 292
   },
   "wasm32": {
     "commands": [
-      "$LASER build $LANE_ROOT/scratch/gpu-checks/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/gpu-checks/port.wasm",
-      "node oracle/wasm.js $LANE_ROOT/scratch/gpu-checks/port.wasm"
+      "$LASER build $CARGO_TARGET_DIR/kport-gpu/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/kport-gpu/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/kport-gpu/port.wasm"
     ],
-    "passed": 20
+    "passed": 24
   },
   "rung3": {
     "commands": [
-      "cargo run --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked --bin replies",
-      "cargo test --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked -p exact-gpu-web-fixture --no-fail-fast -- --test-threads=1",
-      "cargo test --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked -p exact-gpu-wgpu --no-fail-fast -- --test-threads=1"
+      "cargo run --quiet --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example profiles",
+      "cargo run --quiet --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example profiles --release",
+      "cargo run --quiet --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example profiles",
+      "cargo run --quiet --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example profiles --release",
+      "cargo run --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --bin replies",
+      "cargo run --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example fixture_client",
+      "cargo test --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked -p exact-gpu-web-fixture --no-fail-fast -- --test-threads=1",
+      "cargo test --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked -p exact-gpu-wgpu --no-fail-fast -- --test-threads=1"
     ],
+    "profile_cases": {
+      "debug": 11,
+      "release": 11
+    },
     "byte_identical_files": 2,
+    "client_cases": 12,
     "exact-gpu-web-fixture": {
       "passed": 2,
       "ignored": 0

@@ -3,8 +3,33 @@ use exact_markdown::*;
 include!("capture.rs");
 include!("small.rs");
 
+mod refusals;
+include!("audit_cases.rs");
+include!("generated.rs");
+include!("boundaries.rs");
 #[test]
 fn edges() {
+    audit_cases();
+    compose(48);
+    boundaries();
+    let a = refusals::edited_records();
+    let k = r#"[{"name":"","scheme":"UP:","role":"button"},{"name":"empty","prefix":"","role":"link"}]"#;
+    let f = r#"[{"source":"","ariaLabel":"accessible","direction":"custom"}]"#;
+    CFG.with(|v| {
+        v.borrow_mut().push((a.clone(), (k.into(), f.into(), 2)));
+        v.borrow_mut().push((a.spoken(), (k.into(), f.into(), 3)));
+    });
+    log_config(&a);
+    log_config(&a.spoken());
+    style_with("[x](up:1)", None, &a);
+    log_case(
+        38,
+        "",
+        Range::default(),
+        "",
+        &a,
+        &u32::from(a.face("").is_some()).to_string(),
+    );
     for prefix in [
         r#"\u0000"#,
         r#"\u007f"#,

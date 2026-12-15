@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+abi.lsrk	23	1	or	and	refused	6	if op==10 or op==11:
+abi.lsrk	34	1	or	and	refused	6	if op==15 or op==21:
+abi.lsrk	38	1	and	or	refused	5	if op==16 and b[0]>1: return 2
+abi.lsrk	44	1	not	(removed)	refused	6	if not ok: return 0
+abi.lsrk	47	1	==	!=	refused	3	if op==30 or op==31:
+abi.lsrk	47	1	==	!=	refused	6	if op==30 or op==31:
+abi.lsrk	48	1	or	and	refused	8	if not ok or n<2: return 0
+abi.lsrk	50	1	op>=33 and op<=37	true	refused	7	if op>=33 and op<=37:
+abi.lsrk	50	1	and	or	refused	4	if op>=33 and op<=37:
+abi.lsrk	55	1	==	!=	refused	5	if size==MOTION_NONE: return 0
+abi.lsrk	66	1	id>as_u64(text.len)	false	refused	6	if id>as_u64(text.len): return wm_grow(edit m:,slot: 1,old: text.len,need: as_u32(id))
+abi.lsrk	75	1	<	<=	refused	1	for j in 0..<count:
+abi.lsrk	81	1	==	!=	refused	4	if op==44: return wm_constant(id)
+abi.lsrk	81	1	op==44	true	refused	7	if op==44: return wm_constant(id)
+abi.lsrk	83	1	s[1]==0	false	refused	6	if s[1]==0: s[1]=1
+abi.lsrk	87	1	(op>=1 and op<=7) or (op>=10 and op<=17)	true	refused	7	if (op>=1 and op<=7) or (op>=10 and op<=17): a[1]=wm_cast(id)
+abi.lsrk	88	1	op==30 or op==31 or op==32 or op==37	true	refused	6	if op==30 or op==31 or op==32 or op==37:
+abi.lsrk	90	1	node==WM_INVALID	false	refused	5	if node==WM_INVALID:
+abi.lsrk	91	1	op==32	false	refused	7	if op==32: return 63
+abi.lsrk	92	1	op==37	true	refused	7	if op==37: m[5]=0
+abi.lsrk	95	1	==	!=	refused	5	if op==30:
+abi.lsrk	95	1	op==30	false	refused	3	if op==30:
+abi.lsrk	97	1	or	and	refused	5	if wm_property(as_u32(a[4]))==MOTION_NONE or a[6]==0 or a[6]>m[4]: return 0
+abi.lsrk	97	1	==	!=	refused	4	if wm_property(as_u32(a[4]))==MOTION_NONE or a[6]==0 or a[6]>m[4]: return 0
+abi.lsrk	102	1	op==33	true	refused	5	if op==33:
+abi.lsrk	104	1	==	!=	refused	6	if wm_phase(as_u32(a[3]))==MOTION_NONE: return 0
+abi.lsrk	105	1	a[3]==0	false	refused	7	if a[3]==0:
+abi.lsrk	105	1	a[3]==0	true	refused	4	if a[3]==0:
+abi.lsrk	105	1	==	!=	refused	5	if a[3]==0:
+abi.lsrk	106	1	a[8]>m[4]	true	refused	5	if a[8]>m[4]: return 0
+abi.lsrk	110	1	==	!=	refused	5	if op==38:
+abi.lsrk	110	1	op==38	false	refused	5	if op==38:
+abi.lsrk	116	1	==	!=	refused	5	if op==36 and id==0: return 0
+abi.lsrk	116	1	and	or	refused	5	if op==36 and id==0: return 0
+abi.lsrk	118	1	==	!=	refused	3	if op==1 or op==31:
+abi.lsrk	123	1	ops.len<2	true	refused	6	if ops.len<2: return wm_grow(edit m:,slot: 2,old: ops.len,need: 256)
+abi.lsrk	123	1	<	<=	refused	5	if ops.len<2: return wm_grow(edit m:,slot: 2,old: ops.len,need: 256)
+abi.lsrk	125	1	n==MOTION_NONE	false	refused	5	if n==MOTION_NONE: return 0
+abi.lsrk	132	1	>	>=	refused	5	if need>events.len: return wm_grow(edit m:,slot: 5,old: events.len,need:)
+abi.lsrk	136	1	n==0	true	refused	5	if n==0:

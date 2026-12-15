@@ -1,82 +1,80 @@
-// exact-motion stand-in. Preserve libm expression order and the independent
-// first resting sample of each component at 240 Hz.
-fn wm_axis(k,d,m,x,v,t: f64, retry: bool) -> MotionPoint:
-	if x==0.0 and v==0.0: return MotionPoint(x: 0.0,y: 0.0)
-	let alpha=d/(2.0*m)
-	let square=k/m
-	let disc=alpha*alpha-square
-	let eps=square*1.0e-12
-	let decay=motion_math_exp( -alpha*t)
-	if disc< -eps:
-		let omega=motion_math_sqrt( -disc)
-		let b=(v+alpha*x)/omega
-		let trig=color_sincos(omega*t)
-		let c=trig.x
-		let sn=trig.y
-		if retry and not motion_finite(b):
-			let q=sn/omega
-			return MotionPoint(x: decay*(x*c+v*q+alpha*x*q),y: decay*(v*c-alpha*v*q-square*x*q))
-		return MotionPoint(x: decay*(x*c+b*sn),y: decay*(( -alpha*x+b*omega)*c+( -alpha*b-x*omega)*sn))
-	if color_magnitude(disc)<=eps:
-		let b=v+alpha*x
-		return MotionPoint(x: decay*(x+b*t),y: decay*(b-alpha*(x+b*t)))
-	let root=motion_math_sqrt(disc)
-	var r1= -alpha+root
-	if retry: r1= -square/(alpha+root)
-	let r2= -alpha-root
-	let e1=motion_math_exp(r1*t)
-	let e2=motion_math_exp(r2*t)
-	if retry:
-		let phi= -e1*motion_math_expm1((r2-r1)*t)/(r1-r2)
-		let moving=v-r1*x
-		return MotionPoint(x: x*e1+moving*phi,y: r1*x*e1+moving*(r1*phi+e2))
-	let a=(v-r2*x)/(r1-r2)
-	let b=x-a
-	return MotionPoint(x: a*e1+b*e2,y: a*r1*e1+b*r2*e2)
+// Adapt the slot to the shared Engine transaction. Running and declared
+// curves have independent 141-cell rows including their linear stops.
+// The current declaration can change while the earlier curve still runs.
+fn wm_load_curve(s: Slice[u64],at: u32,edit curve: Slice[f64],edit stops: Slice[f64]) -> unit:
+	for i in 0..<8:
+		curve[i]=wm_f(s:,i: at+3+i)
+	let n=2*as_u32(f64_to_i32_sat(curve[7]))
+	for i in 0..<n:
+		stops[i]=wm_f(s:,i: at+11+i)
 
-fn wm_restore(x: f64) -> f64:
-	if color_magnitude(x)==f64_from_bits(0x7ff0000000000000):
-		return f64_from_bits(f64_to_bits(x)-1)
-	return x
+fn wm_read_run(s: Slice[u64],q: u32,edit tx: Slice[f64],edit stops: Slice[f64]) -> unit:
+	for c in 0..<4:
+		tx[c]=wm_f(s:,i: q+1+c)
+		tx[5+c]=wm_f(s:,i: q+5+c)
+		tx[20+c]=wm_f(s:,i: q+17+c)
+		tx[25+c]=tx[c]
+		tx[30+c]=wm_f(s:,i: q+394+c)
+		tx[35+c]=wm_f(s:,i: q+21+c)
+	tx[40]=wm_f(s:,i: q+12)
+	tx[41]=wm_f(s:,i: q+13)
+	tx[42]=wm_f(s:,i: q+398)
+	tx[43]=f64_from_bits(0x7ff8000000000000)
+	let _=wm_load_curve(s:,at: q+253,edit curve: tx.tail_mut(45),edit stops:)
+	tx[44]=tx[45]
 
-fn wm_sample(k,d,m,x,v,t: f64) -> MotionPoint:
-	let pair=wm_axis(k:,d:,m:,x:,v:,t:,retry: false)
-	if motion_finite(pair.x) and motion_finite(pair.y): return pair
-	if t==0.0: return MotionPoint(x:,y: v)
-	let scale=color_larger(a: color_magnitude(x),b: color_magnitude(v))
-	if scale>3.4028234663852886e38:
-		let u=wm_axis(k:,d:,m:,x: x/scale,v: v/scale,t:,retry: true)
-		return MotionPoint(x: wm_restore(u.x*scale),y: wm_restore(u.y*scale))
-	return wm_axis(k:,d:,m:,x:,v:,t:,retry: true)
-
-fn wm_valid_config(k,d,m: f64) -> bool:
-	if not (k>0.0 and d>=0.0 and m>0.0): return false
-	if not motion_finite(k) or not motion_finite(d) or not motion_finite(m): return false
-	let alpha=d/(2.0*m)
-	if not motion_finite(alpha*alpha-k/m): return false
-	let x=3.4028234663852886e38
-	for i in 0..<6:
-		var t=0.0
-		if i>=2: t=1.0/240.0
-		if i>=4: t=10.0
-		var v=x
-		if (i&1)!=0: v= -x
-		let pair=wm_sample(k:,d:,m:,x:,v:,t:)
-		if not motion_finite(pair.x) or not motion_finite(pair.y): return false
+fn wm_read_decl(s: Slice[u64],q: u32,fallback: bool,edit tx: Slice[f64],edit stops: Slice[f64]) -> bool:
+	if s[q+31]>=2:
+		if s[q+31]==2:
+			tx[55]=wm_f(s:,i: q+35)
+			tx[56]=8.0
+			for c in 0..<3:
+				tx[59+c]=wm_f(s:,i: q+32+c)
+		else:
+			for i in 0..<3:
+				tx[53+i]=wm_f(s:,i: q+112+i)
+			let _=wm_load_curve(s:,at: q+112,edit curve: tx.tail_mut(56),edit stops:)
+		let decl=MotionTransition(property: motion_anim_index(tx[53]),duration: tx[54],delay: tx[55],timing: motion_anim_index(tx[56]))
+		if motion_transition_starts(decl): return true
+	if not fallback: return false
+	let config=motion_spring_config_default()
+	tx[55]=0.0
+	tx[56]=8.0
+	tx[59]=config.stiffness
+	tx[60]=config.damping
+	tx[61]=config.mass
+	tx[63]=0.0
 	return true
 
-fn wm_curve(s: Slice[u64], q,c: u32, t: f64) -> MotionPoint:
-	let x=wm_f(s:,i: q+17+c)-wm_f(s:,i: q+1+c)
-	let v=wm_f(s:,i: q+21+c)
-	return wm_sample(k: wm_f(s:,i: q+14),d: wm_f(s:,i: q+15),m: wm_f(s:,i: q+16),x:,v:,t:)
-
-fn wm_duration(s: Slice[u64], q: u32) -> f64:
-	var end=0.0
-	for c in 0..<4:
-		for j in 0..<2401:
-			let t=u32_to_f64(j)/240.0
-			let pair=wm_curve(s:,q:,c:,t:)
-			if (color_magnitude(pair.x)<0.001 and color_magnitude(pair.y)<0.001) or j==2400:
-				if t>end: end=t
-				break
-	return end
+fn wm_publish(edit s: Slice[u64],q,mask: u32,tx,dst,stops: Slice[f64]) -> bool:
+	if (mask&MOTION_ENGINE_NEW)!=0:
+		s[q]=1
+		for i in 0..<4:
+			s[q+1+i]=f64_to_bits(tx[10+i])
+			s[q+5+i]=s[q+1+i]
+		return false
+	if (mask&MOTION_ENGINE_TARGET)!=0:
+		for i in 0..<4:
+			s[q+1+i]=f64_to_bits(tx[10+i])
+	if (mask&MOTION_ENGINE_PRESENT)!=0:
+		for i in 0..<4:
+			s[q+5+i]=f64_to_bits(dst[i])
+	if (mask&MOTION_ENGINE_STOP)!=0: s[q+11]=0
+	if (mask&MOTION_ENGINE_RUN)==0: return false
+	s[q+11]=2
+	if dst[29]==8.0: s[q+11]=1
+	s[q+12]=f64_to_bits(dst[25])
+	s[q+13]=f64_to_bits(dst[26])
+	s[q+398]=f64_to_bits(dst[27])
+	for i in 0..<4:
+		s[q+17+i]=f64_to_bits(dst[5+i])
+		s[q+394+i]=f64_to_bits(dst[15+i])
+		s[q+21+i]=f64_to_bits(dst[20+i])
+	for i in 0..<3:
+		s[q+14+i]=f64_to_bits(tx[59+i])
+	for i in 0..<11:
+		s[q+253+i]=f64_to_bits(tx[53+i])
+	let n=2*motion_anim_index(tx[63])
+	for i in 0..<n:
+		s[q+264+i]=f64_to_bits(stops[i])
+	return true

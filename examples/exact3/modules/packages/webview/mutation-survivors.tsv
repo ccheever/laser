@@ -1,0 +1,8 @@
+file	line	was	became	reason	source
+native.lsrk	80	<	<=	At the end of the argument buffer ms_text fails its four-byte header check. The extra iteration returns the same missing-field zero.	kmutate
+session.lsrk	125	>	>=	At equality the new assignment sets the zoom from 500 to 500.	kmutate
+store.lsrk	7	>	>=	The loop reaches this condition only for a dot. A leading dot has already been rejected, so i is positive.	kmutate
+text.lsrk	20	<	<=	Byte 128 cannot start a scalar. The fast path rejects it as whitespace just as the scalar decoder returns a non-whitespace error marker.	kmutate
+text.lsrk	20	s[p]<128	false	For ASCII the scalar decoder consumes one byte and base_whitespace tests exactly 9 through 13 and 32. Other bytes use the same decoder either way.	kmutate
+text.lsrk	66	>	>=	At equality the remaining capacity is zero. The following comparison already refuses fewer than four bytes.	kmutate
+artifact_jail.lsrk	233	not (view>=WV_MIN_VIEW)	not (view>WV_MIN_VIEW)	Only equality changes the branch. At 100.0 both paths store the identical f32 bits. Both comparisons are false for NaN.	audit

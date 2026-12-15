@@ -1,0 +1,10 @@
+file	line	was	became
+keys.lsrk	6	end>=4294967295 or end>as_u64(capacity)	true
+keys.lsrk	18	==	!=
+keys.lsrk	12	text: true	text: false
+scopes.lsrk	12	<=	<
+present.lsrk	42	word	0
+scopes.lsrk	77	==	!=
+publish.lsrk	39	not trim	trim
+publish.lsrk	71	not trim	true
+publish.lsrk	83	not trim	true

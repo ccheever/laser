@@ -1,0 +1,134 @@
+"""Replace only the supported cursor operations in the scratch crate."""
+import os
+from pathlib import Path
+import shutil
+
+here = Path.cwd()
+assert here.is_relative_to(Path(os.environ["TMPDIR"]).resolve())
+src = here / "work/contract/syntax/src"
+adapter = Path(__file__).parent
+shutil.copyfile(adapter / "cst_build.rs", src / "cst_build.rs")
+
+def replace(path, start, stop, replacement):
+    file = src / path
+    text = file.read_text()
+    assert text.count(start) == 1 and text.count(stop) == 1
+    a = text.index(start)
+    b = text.index(stop, a)
+    file.write_text(text[:a] + replacement + text[b:])
+
+replace("parser.rs", "                    errors.sort_by_key(", "                    let kept =",
+        "                    let errors = ordered_errors(None, errors);\n")
+with (src / "parser.rs").open("a") as file:
+    file.write((adapter / "file.rs").read_text())
+replace("parser/migration.rs", "    let bad: Vec<u32>", "    let partial = Partial {", """    let n = lexed.len();
+    let mut rows: Vec<_> = lexed.into_iter().map(SyntaxError::from).collect();
+    let hidden = match parsed {
+        Ok(_) => Vec::new(),
+        Err(partial) => {
+            rows.extend(partial.errors);
+            partial.hidden
+        }
+    };
+    let all = ordered_errors(Some(n), rows);
+""")
+replace("parser.rs", "                    if !file.components.is_empty() {\n                        errors.extend(file.properties", "                    file.deferred = deferred;", """                    let mut message = [0; 80];
+                    let property = syntax_ffi::cs_p_property_errors(
+                        file.components.len().try_into().unwrap(),
+                        file.properties.len().try_into().unwrap(),
+                        &mut message,
+                    ).unwrap();
+                    assert_eq!(property.status, 0);
+                    if property.value != 0 {
+                        let text = std::str::from_utf8(&message[..property.value as usize]).unwrap();
+                        errors.extend(file.properties.iter().map(|p| SyntaxError {
+                            id: "syntax-property-component",
+                            message: text.into(),
+                            span: p.span,
+                        }));
+                    }
+""")
+replace("cst.rs", "pub fn lex_cst(src:", "/// Physical units admitted", """pub fn lex_cst(src: &str) -> Vec<CstToken> {
+    let mut leaves = vec![0; src.len() * 5];
+    let mut stack = vec![0; src.len() + 1];
+    let r = syntax_ffi::cs_lex_cst(src.as_bytes(), &mut leaves, &mut stack).unwrap();
+    assert_eq!(r.status, 0);
+    leaves[..r.count as usize * 5]
+        .chunks_exact(5)
+        .map(|row| CstToken {
+            kind: crate::cst_build::kind(row[0]),
+            text: src[row[1] as usize..row[2] as usize].to_string(),
+            start: row[1] as usize,
+            end: row[2] as usize,
+            line: row[3],
+            col: row[4],
+        })
+        .collect()
+}
+
+""")
+file = src / "cst.rs"
+code = file.read_text()
+start = code.index("    let before: Vec<&str> = src.lines()")
+assert code[start:].count("pub fn") == 0
+file.write_text(code[:start] + """    let (raw, events) = crate::parser::parse_cst_events(src);
+    let rows = crate::cst_build::build_rows(src, &raw, events);
+    let report = syntax_ffi::cs_measure_edit_geometry(
+        src.as_bytes(), wrapped.as_bytes(), &rows, crate::parse(slipped).is_ok(),
+    ).unwrap();
+    EditGeometryReport {
+        wrap_diff_lines: report.wrap_diff_lines as usize,
+        silent_reparent_on_slip: report.silent_reparent_on_slip,
+        cst_roundtrip_exact: report.cst_roundtrip_exact,
+    }
+}
+""")
+
+replace("parser.rs", "    fn node(&mut self, out: &mut Vec<Node>)",
+        "    /// Whether the line begins", (adapter / "nodes.rs").read_text())
+replace("parser.rs", "    pub(super) fn stmt(&mut self, action: Span)",
+        "    // ---- view ", (adapter / "statements.rs").read_text() + "\n")
+replace("parser/blocks.rs", "pub(crate) struct CstSink {",
+        "    /// Deterministic sequential binder", (adapter / "intervals.rs").read_text() + "\n")
+replace("parser.rs", "    p.cst = Some(blocks::CstSink::default());",
+        "    let _ = p.file_all();", "    p.cst = Some(blocks::CstSink::with_tokens(&p.tokens));\n")
+
+replace("parser/blocks.rs", "    /// Deterministic sequential binder", "    /// Execute ",
+        (adapter / "lines.rs").read_text() + "\n")
+replace("parser/blocks.rs", "    /// Consume an optional line terminator:", "    /// Parse action `if`", "")
+replace("parser.rs", "    fn newline(&mut self)", "    /// Consume `Indent`",
+        "    fn newline(&mut self) -> R<()> { self.consume_line(2).map(|_| ()) }\n\n")
+replace("parser.rs", "    fn block_more(&mut self)", "    fn required_block<T>",
+        "    fn block_more(&mut self) -> bool { self.consume_line(1).unwrap() }\n\n")
+replace("parser/blocks.rs", "    /// Parse action `if`",
+        "    /// Parse action `match`", (adapter / "branches.rs").read_text() + "\n")
+replace("parser.rs", "    opt_seq: u32,", "    /// Optional parser-driven lossless",
+        "    opt_seq: u32,\n    loan: std::cell::OnceCell<(Vec<u32>, Vec<u8>)>,\n")
+replace("parser/migration.rs", "            opt_seq: 0,", "            cst: None,",
+        "            opt_seq: 0,\n            loan: Default::default(),\n")
+
+replace("parser.rs", "    fn expect_punct(&mut self,", "    fn newline(&mut self)",
+        (adapter / "consume.rs").read_text() + "\n")
+shutil.copyfile(adapter / "names.rs", src / "parser/names.rs")
+replace("parser.rs", "    lines: Vec<&'src str>,", "    #[cfg(test)]\n    spelling_work:",
+        "    lines: Vec<u32>,\n    line_count: u32,\n")
+replace("parser/migration.rs", "            lines: Vec::new(),", "            #[cfg(test)]\n            spelling_work:",
+        "            lines: Vec::new(),\n            line_count: 0,\n")
+replace("parser/migration.rs", "    /// Read the original digits", "pub(crate) fn parsed_with_edits(",
+        (adapter / "repair_adapter.rs").read_text() + "\n")
+replace("parser/migration.rs", "        let lines: Vec<_> = src.lines().collect();", "    if lexed.is_empty()",
+        (adapter / "margins.rs").read_text())
+replace("cst.rs", "impl CstNode {", "/// Tokenize `src` into a byte-exact stream",
+        (adapter / "public_tree.rs").read_text() + "\n")
+replace("parser/blocks.rs", "    /// Parse an indented Slate block", "    // Keep an immutable row loan per parser",
+        (adapter / "body.rs").read_text() + "\n")
+
+file = src / "parser/blocks.rs"
+code = file.read_text()
+a = code.index("    /// Parse action `match`")
+assert code[a:].count("fn ") == 1
+file.write_text(code[:a] + (adapter / "matches.rs").read_text())
+replace("parser/blocks.rs", "    /// Execute ", "    pub(super) fn block_or_brace<T>(",
+        (adapter / "discard.rs").read_text() + "\n")
+replace("parser.rs", "    fn peek(&self) -> &Token", "    fn err<T>(",
+        (adapter / "position.rs").read_text() + "\n")

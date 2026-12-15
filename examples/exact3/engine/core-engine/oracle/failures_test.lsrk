@@ -1,0 +1,66 @@
+fn ce_test_failure(src, expected: Slice[u8]) -> bool:
+	facets fuel
+	var db: FixedArray[u8,2048]=fixed_new()
+	var refs: FixedArray[u32,160]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var msg: FixedArray[u8,256]=fixed_new()
+	let n=ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if n>=0: return false
+	let failed=ce_build_next(cursor:8,success:false)
+	let used=ce_build_failure(cursor:failed,io:b"",report:dst.as_slice(),edit msg:msg.as_mut_slice())
+	if used!=expected.len: return false
+	return sc_eq(a:msg.as_slice().take(used),b:expected)
+
+@export_abi
+fn test_ce_failure_host() -> bool:
+	facets fuel
+	var msg: FixedArray[u8,128]=fixed_new()
+	if ce_build_failure(cursor:8,io:b"",report:b"",edit msg:msg.as_mut_slice())!=0: return false
+	let a=ce_build_failure(cursor:2054,io:b"",report:b"",edit msg:msg.as_mut_slice())
+	if not sc_eq(a:msg.as_slice().take(a),b:b"Cargo output directory"): return false
+	let b=ce_build_failure(cursor:2057,io:b"fixture",report:b"",edit msg:msg.as_mut_slice())
+	if not sc_eq(a:msg.as_slice().take(b),b:b"called `Result::unwrap()` on an `Err` value: fixture"): return false
+	let c=ce_build_failure(cursor:2056,io:b"",report:b"\x05\x00\x00\x00",edit msg:msg.as_mut_slice())
+	if not sc_eq(a:msg.as_slice().take(c),b:b"engine build workspace exhausted"): return false
+	if ce_error_seal(edit dst:msg.as_mut_slice().take_mut(3),stop:4): return false
+	if ce_feature_error(edit dst:msg.as_mut_slice().take_mut(8),name:b"a",sparse:true): return false
+	if ce_error_label(edit dst:msg.as_mut_slice(),pos:0,tag:36)!=SC_SHORT: return false
+	let n=ce_error_number(edit dst:msg.as_mut_slice(),pos:0,number:4294967295)
+	return sc_eq(a:msg.as_slice().take(n),b:b"4294967295")
+
+@export_abi
+fn test_ce_loan_sizes() -> bool:
+	facets fuel
+	if ce_build_grow(room:0,kind:2)!=8589934848: return false
+	if ce_build_grow(room:127,kind:1)!=4294967552: return false
+	if ce_build_grow(room:256,kind:1)!=4294967808: return false
+	if ce_build_grow(room:2147483646,kind:1)!=8589934588: return false
+	if ce_build_grow(room:2147483647,kind:1)!=8589934589: return false
+	if ce_build_grow(room:4294967293,kind:1)!=17179869184: return false
+	if ce_build_grow(room:4294967295,kind:1)!=17179869184: return false
+	var msg: FixedArray[u8,100]=fixed_new()
+	msg[0]=96
+	if ce_build_message_room(io:b"",report:msg.as_slice())!=96: return false
+	if ce_build_message_room(io:b"abc",report:msg.as_slice())!=67: return false
+	msg[0]=97
+	return ce_build_message_room(io:b"",report:msg.as_slice())==64
+
+@export_abi
+fn test_ce_build_retries() -> bool:
+	facets fuel
+	let src=b"{\"tables\":[]}"
+	var db: FixedArray[u8,256]=fixed_new()
+	var refs: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	dst[0]=40
+	if ce_sides(src:,edit db:db.as_mut_slice().take_mut(1),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice())!=0-1: return false
+	if dst[0]!=0: return false
+	if ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice().take_mut(0),edit dst:dst.as_mut_slice())!=0-1: return false
+	if ce_build_render(src:,edit db:db.as_mut_slice().take_mut(0),edit refs:refs.as_mut_slice().take_mut(0),edit dst:dst.as_mut_slice().take_mut(0))!=8589934848: return false
+	if ce_build_render(src:,edit db:db.as_mut_slice().take_mut(0),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(0))!=4294967552: return false
+	if ce_build_render(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(0))!=12884902144: return false
+	let n=ce_build_render(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice())
+	let expected=b"{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+	if n!=as_u64(expected.len) or not sc_eq(a:dst.as_slice().take(expected.len),b:expected): return false
+	if ce_build_render(src:b"[",edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice())!=17179869184: return false
+	return dst.as_slice().read_u32_le(0)>0

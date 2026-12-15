@@ -1,0 +1,135 @@
+// Refusal publishes only complete commands. A retry reuses both loans.
+@export_abi
+fn test_svg_retry() -> bool:
+	var rows: FixedArray[u32,28]=fixed_new()
+	var cmds: FixedArray[u32,27]=fixed_new()
+	let s=b"M0 0 Z L1 2"
+	rows[14]=12345
+	let a=svg_parse_d(s:,edit rows: rows.as_mut_slice().take_mut(21),edit cmds: cmds.as_mut_slice())
+	if not a.full or a.whole or a.commands!=2 or a.segments!=2 or rows[14]!=12345: return false
+	let b=svg_parse_d(s:,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())
+	return b.whole and not b.full and b.segments==4 and b.commands==3 and rows[14]==1 and rows[21]==2
+
+@export_abi
+fn test_svg_bad_utf8() -> bool:
+	let p=svg_parse_paint(b"url(#\xed\xa0\x80)")
+	return p.kind==0 and svg_top_level_comma(b",\xff")==SVG_BAD
+
+@export_abi
+fn test_svg_loan_edges() -> bool:
+	var rows: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u32,14]=fixed_new()
+	var points: FixedArray[u32,2]=fixed_new()
+	if svg_parse_points(s: b"1 2",edit points: points.as_mut_slice().take_mut(1))!=SVG_FULL: return false
+	if svg_parse_points(s: b"1 2",edit points: points.as_mut_slice())!=1: return false
+	if svg_polyline(points: points.as_slice(),n: 2,close: false,edit dst: rows.as_mut_slice())!=SVG_BAD: return false
+	if svg_polyline(points: points.as_slice(),n: 1,close: false,edit dst: rows.as_mut_slice().take_mut(6))!=SVG_FULL: return false
+	if svg_polyline(points: points.as_slice(),n: 1,close: false,edit dst: rows.as_mut_slice().take_mut(7))!=1: return false
+	if svg_polyline(points: points.as_slice(),n: 1,close: true,edit dst: rows.as_mut_slice())!=2: return false
+	if svg_bounds(rows: rows.as_slice(),n: 3).ok: return false
+	if not svg_bounds(rows: rows.as_slice(),n: 2).ok: return false
+	if svg_transformed(rows: rows.as_slice(),n: 3,m: svg_identity(),edit dst: dst.as_mut_slice())!=SVG_BAD: return false
+	if svg_transformed(rows: rows.as_slice(),n: 2,m: svg_identity(),edit dst: dst.as_mut_slice().take_mut(13))!=SVG_FULL: return false
+	if svg_transformed(rows: rows.as_slice(),n: 2,m: svg_identity(),edit dst: dst.as_mut_slice())!=2: return false
+	return svg_lookup(table: b"1",id: 1)==SVG_BAD and svg_lookup(table: b"1",id: 0)==0
+
+@export_abi
+fn test_svg_format_limits() -> bool:
+	var rows: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if svg_parse_transforms(s: b"scale(2)",edit rows: rows.as_mut_slice().take_mut(6))!=SVG_FULL: return false
+	if svg_parse_transforms(s: b"scale(2)",edit rows: rows.as_mut_slice())!=1: return false
+	if svg_matrix(rows: rows.as_slice(),n: 2).ok: return false
+	if not svg_matrix(rows: rows.as_slice(),n: 1).ok: return false
+	if svg_css(rows: rows.as_slice(),n: 2,edit dst: dst.as_mut_slice())!=SVG_BAD: return false
+	if svg_css(rows: rows.as_slice(),n: 1,edit dst: dst.as_mut_slice().take_mut(11))!=11: return false
+	for n in 0..<11:
+		if svg_css(rows: rows.as_slice(),n: 1,edit dst: dst.as_mut_slice().take_mut(n))!=SVG_BAD: return false
+	rows[0]=6
+	if svg_matrix(rows: rows.as_slice(),n: 1).ok: return false
+	if svg_css(rows: rows.as_slice(),n: 1,edit dst: dst.as_mut_slice())!=SVG_BAD: return false
+	return svg_print(v: 1.0,edit dst: dst.as_mut_slice(),pos: 15)==16 and svg_print(v: 1.0,edit dst: dst.as_mut_slice(),pos: 16)==SVG_BAD
+
+@export_abi
+fn test_svg_utf8_boundaries() -> bool:
+	var rows: FixedArray[u32,14]=fixed_new()
+	var cmds: FixedArray[u32,18]=fixed_new()
+	let p=svg_parse_d(s: b"M1 2\xff",edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())
+	if p.whole or p.full or p.segments!=0 or p.commands!=0: return false
+	if svg_parse_points(s: b"1 2\xff",edit points: rows.as_mut_slice())!=SVG_BAD: return false
+	if svg_parse_transforms(s: b"scale(2)\xff",edit rows: rows.as_mut_slice())!=SVG_BAD: return false
+	let v=svg_parse_view_box(b"0 0 24 24")
+	let m=svg_view_box_transform(v:,s: b"\xff",width: 1.0,height: 1.0)
+	let b=svg_parse_view_box(b"0 0 1 1\xff")
+	let l=svg_parse_length(b"1px\xff")
+	let paint=svg_parse_color_value(b"#abc\xff")
+	return not m.ok and not b.ok and not l.ok and paint.kind==0 and svg_parse_srgb(b"red\xff")==0
+
+// sqrt(26)^2 rounds just below 26. The ratios cross both domain edges.
+@export_abi
+fn test_svg_angle_clamp() -> bool:
+	if svg_angle(ux: 1.0,uy: 5.0,vx: 1.0,vy: 5.0)!=0.0: return false
+	if svg_angle(ux: 1.0,uy: 5.0,vx: -1.0,vy: -5.0)!=SVG_PI: return false
+	return svg_angle(ux: 1.0,uy: 0.0,vx: 0.0,vy: 1.0)==SVG_PI/2.0
+
+@export_abi
+fn test_svg_max_cursor() -> bool:
+	return svg_missing_open(open: 0xffffffff,hi: 0xffffffff) and not svg_missing_open(open: 0xfffffffe,hi: 0xffffffff)
+
+@export_abi
+fn test_svg_extrema_boundaries() -> bool:
+	let r= -5.0e-13
+	let quad=svg_extrema(p: 0.0,q: 0.0,r:,s: 1.0e-12+3.0*r)
+	if quad.a!=1.0: return false
+	let line=svg_extrema(p: 0.0,q: -2.5e-13,r: 0.0,s: 7.5e-13)
+	if line.a!=0.25: return false
+	let p=SvgCurve(x0: 0.0,y0: 0.0,x1: 5.0e-7,y1: 0.0,x2: 0.0,y2: 0.0,x3: 0.0,y3: 0.0)
+	var b=SvgExtent(left: 0.0,top: 0.0,right: 0.0,bottom: 0.0,ok: false)
+	if svg_include(edit b:,p:,t: 0.0) or svg_include(edit b:,p:,t: 1.0): return false
+	if not svg_include(edit b:,p:,t: 0.5): return false
+	if svg_cubic_length(p)!=5.0e-7: return false
+	var rows: FixedArray[u32,7]=fixed_new()
+	let bad=svg_length(rows: rows.as_slice(),n: 2)
+	return bad!=bad and svg_length(rows: rows.as_slice(),n: 1)==0.0
+
+@export_abi
+fn test_svg_scale_profiles() -> bool:
+	let nz=f32_from_bits(0x80000000)
+	if f32_to_bits(svg_tied_scale(x: nz,y: 0.0,slice: false,right: true))!=0: return false
+	if f32_to_bits(svg_tied_scale(x: 0.0,y: nz,slice: true,right: true))!=0x80000000: return false
+	if f32_to_bits(svg_tied_scale(x: nz,y: 0.0,slice: false,right: false))!=0x80000000: return false
+	return f32_to_bits(svg_tied_scale(x: 0.0,y: nz,slice: true,right: false))==0
+
+@export_abi
+fn test_svg_repeated_root() -> bool:
+	let repeated=svg_extrema(p: 0.0,q: 1.0,r: 0.0,s: 1.0)
+	let constant=svg_extrema(p: 1.0,q: 1.0,r: 1.0,s: 1.0)
+	return repeated.a==0.5 and repeated.b==0.5 and constant.a==0.0 and constant.b==0.0
+
+@export_abi
+fn test_svg_text_limits() -> bool:
+	let empty=svg_trim(s: b" ",lo: 0,hi: 0)
+	if empty.lo!=0 or empty.hi!=0: return false
+	if svg_ws(s: b"\xc2\x86",i: 0)!=0: return false
+	if svg_ws(s: b"\xe1\x80\x9f",i: 0)!=0 or svg_ws(s: b"\xe1\x80\x80",i: 0)!=0: return false
+	if svg_ws(s: b" ",i: 1)!=0 or svg_ws(s: b"\xc2\x85",i: 0)!=2: return false
+	if svg_ws(s: b"\xc2",i: 0)!=0 or svg_ws(s: b"\xe2\x80",i: 0)!=0: return false
+	if svg_ws(s: b"\xe2\x80\x80",i: 0)!=3 or svg_ws(s: b"\xe2\x80\x8a",i: 0)!=3: return false
+	if svg_ws(s: b"\xe2\x80\x8b",i: 0)!=0 or svg_ws(s: b"\xe2\x81\xa0",i: 0)!=0: return false
+	if svg_ws(s: b"\xe1\x9a\x81",i: 0)!=0 or svg_ws(s: b"\xe3\x80\x81",i: 0)!=0: return false
+	if svg_equal(s: b"ab",i: 3,word: b"") or not svg_equal(s: b"ab",i: 2,word: b""): return false
+	if svg_equal(s: b"ab",i: 1,word: b"ba") or not svg_equal(s: b"ab",i: 1,word: b"b"): return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	if svg_put(edit dst: dst.as_mut_slice(),pos: 1,text: b"")!=1: return false
+	if svg_put(edit dst: dst.as_mut_slice(),pos: 2,text: b"")!=SVG_BAD: return false
+	return svg_put(edit dst: dst.as_mut_slice(),pos: 0,text: b"x")==1 and dst[0]==120
+
+@export_abi
+fn test_svg_coordinate_limit() -> bool:
+	var rows: FixedArray[u32,14]=fixed_new()
+	rows[1]=0x7f800000
+	rows[13]=0xcb800000
+	if not svg_within(rows: rows.as_slice(),start: 1,n: 2,limit: 0x4b800000): return false
+	if svg_within(rows: rows.as_slice(),start: 0,n: 2,limit: 0x7f7fffff): return false
+	rows[13]=0xcb800001
+	return not svg_within(rows: rows.as_slice(),start: 1,n: 2,limit: 0x4b800000)

@@ -2,13 +2,37 @@
 use exact_gpu_device::*;
 use exact_gpu_manifest::{dxil::*, vulkan::*, *};
 use std::io::{Read as _, Write as _};
+mod audit;
 #[path = "adapter/common.rs"]
 mod common;
+mod edges;
+#[cfg(sweep)]
+mod generated;
 #[path = "extra.rs"]
 mod extra;
-mod audit;
+mod values {
+    macro_rules! lend_object {
+        ($($unused:tt)*) => {};
+    }
+    include!("adapter/values.rs");
+    include!("value_vectors.rs");
+}
 mod wire {
     include!(concat!(env!("S"), "/transport.rs"));
+    pub fn trace(m: &[BakedMetalVariant]) -> Vec<u8> {
+        let mut w = Writer::default();
+        w.elements(m);
+        let mut v = vec![];
+        for span in w.spans {
+            let min = w
+                .counts
+                .iter()
+                .find(|x| x.0 == span.start)
+                .map_or(0, |x| x.1);
+            v.extend(common::words(&[span.len() as u32, min as u32]));
+        }
+        v
+    }
     pub fn take<T: Field>(s: &mut &[u8]) -> T {
         let mut r = Reader(s);
         let v = T::get(&mut r).unwrap();
@@ -154,6 +178,9 @@ fn emit(op: u32, cfg: u32, s: &[u8], case: &str) -> Vec<u8> {
         Ok(b) => (0, b),
         Err(e) => (1, e.into_bytes()),
     };
+    store(op, cfg, s, case, flag, b)
+}
+fn store(op: u32, cfg: u32, s: &[u8], case: &str, flag: u32, b: Vec<u8>) -> Vec<u8> {
     let mut frame = common::words(&[
         op,
         cfg,
@@ -174,6 +201,11 @@ fn emit(op: u32, cfg: u32, s: &[u8], case: &str) -> Vec<u8> {
     [&[flag as u8][..], &b].concat()
 }
 fn main() {
+    #[cfg(sweep)]
+    if std::env::args().nth(1).as_deref() == Some("sweep") {
+        extra::sweep();
+        return;
+    }
     let a: Vec<_> = std::env::args().collect();
     if a.len() == 1 {
         extra::more();

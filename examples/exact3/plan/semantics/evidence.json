@@ -1,0 +1,1129 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify narrow.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 95,
+        "residual": 47
+      },
+      {
+        "command": "$LASER build narrow.lsrk --release --lean --emit-abi narrowabi --static-lib libnarrow.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build narrow.lsrk --release --lean --target=wasm32 -o narrow.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify sem.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 2867,
+        "residual": 892
+      },
+      {
+        "command": "$LASER build sem.lsrk --release --lean --emit-abi semabi --static-lib libsem.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $PLAN/oracle/records.py $WORK/sem.lsrk",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build imported.lsrk --release --lean --static-lib libimported.a",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "python3 $SRC/oracle/mutate.py $WORK/mutations",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --version",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --offline --locked --release -p exact-plan --message-format=json",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $PLAN/oracle/debug_table.rs -o debugtable",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./debugtable",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/paths.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/paths",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./paths",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test pathstest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 91
+      },
+      {
+        "command": "$LASER test pathsmut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_path_25: pilot=Ok(0) arm1=`test_plan_path_25 0 0` arm2=`test_plan_path_25 0 0`",
+        "edit": [
+          "b<32",
+          "b<31"
+        ]
+      },
+      {
+        "command": "$LASER test pathsmut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_path_12: pilot=Ok(0) arm1=`test_plan_path_12 0 0` arm2=`test_plan_path_12 0 0`",
+        "edit": [
+          "b==37",
+          "b==1"
+        ]
+      },
+      {
+        "command": "$LASER test pathsmut2.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_path_6: pilot=Ok(0) arm1=`test_plan_path_6 0 0` arm2=`test_plan_path_6 0 0`",
+        "edit": [
+          "source.len!=2",
+          "source.len!=1"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/sources.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/sources",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./sources",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test wordstest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 76
+      },
+      {
+        "command": "$LASER test wordsmut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_words_29: pilot=Ok(0) arm1=`test_plan_words_29 0 0` arm2=`test_plan_words_29 0 0`",
+        "edit": [
+          "for j in 0..<6:",
+          "for j in 0..<5:"
+        ]
+      },
+      {
+        "command": "$LASER test wordsmut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_words_16: pilot=Ok(0) arm1=`test_plan_words_16 0 0` arm2=`test_plan_words_16 0 0`",
+        "edit": [
+          "revert-layer",
+          "revert_layer"
+        ]
+      },
+      {
+        "command": "$LASER test wordsmut2.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_words_48: pilot=Ok(0) arm1=`test_plan_words_48 0 0` arm2=`test_plan_words_48 0 0`",
+        "edit": [
+          "exactAccount",
+          "exactAccounts"
+        ]
+      },
+      {
+        "command": "$LASER test wordsmut3.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_words_69: pilot=Ok(0) arm1=`test_plan_words_69 0 0` arm2=`test_plan_words_69 0 0`",
+        "edit": [
+          "exactMIDI",
+          "exactMidi"
+        ]
+      },
+      {
+        "command": "$LASER test wordsmut4.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_words_55: pilot=Ok(0) arm1=`test_plan_words_55 0 0` arm2=`test_plan_words_55 0 0`",
+        "edit": [
+          "1<<i",
+          "2<<i"
+        ]
+      },
+      {
+        "command": "$LASER test wordsmut5.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_words_53: pilot=Ok(0) arm1=`test_plan_words_53 0 0` arm2=`test_plan_words_53 0 0`",
+        "edit": [
+          "state subject error",
+          "state wrong error"
+        ]
+      },
+      {
+        "command": "node $SRC/oracle/wasm.js",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/diagnostics.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/diagnostics",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./diagnostics",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test diagnosticstest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 47
+      },
+      {
+        "command": "$LASER test diagnosticsmut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_diagnostic_0: pilot=Ok(0) arm1=`test_plan_diagnostic_0 0 0` arm2=`test_plan_diagnostic_0 0 0`",
+        "edit": [
+          "Truncated { needed: 2",
+          "Truncated { needed: 3"
+        ]
+      },
+      {
+        "command": "$LASER test diagnosticsmut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_diagnostic_44: pilot=Ok(0) arm1=`test_plan_diagnostic_44 0 0` arm2=`test_plan_diagnostic_44 0 0`",
+        "edit": [
+          "BadJump { pc: 6, target: 7",
+          "BadJump { pc: 6, target: 6"
+        ]
+      },
+      {
+        "command": "$LASER test diagnosticsmut2.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_diagnostic_0: pilot=Ok(0) arm1=`test_plan_diagnostic_0 0 0` arm2=`test_plan_diagnostic_0 0 0`",
+        "edit": [
+          "if n>output.len: return n",
+          "if n>=output.len: return n"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/redecode.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/redecode",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./redecode",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test redecodetest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 6
+      },
+      {
+        "command": "$LASER test redecodemut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_redecode_2: pilot=Ok(0) arm1=`test_plan_redecode_2 0 0` arm2=`test_plan_redecode_2 0 0`",
+        "edit": [
+          "if plan_semantics_terminal(surface):",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test redecodemut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_redecode_0: pilot=Ok(0) arm1=`test_plan_redecode_0 0 0` arm2=`test_plan_redecode_0 0 0`",
+        "edit": [
+          "if plan_semantics_terminal(surface):",
+          "if true:"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/edits.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/edits",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./edits",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test editstest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 19
+      },
+      {
+        "command": "$LASER test editsmut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_edits_0: pilot=Ok(0) arm1=`test_plan_edits_0 0 0` arm2=`test_plan_edits_0 0 0`",
+        "edit": [
+          "b\"terminal\"",
+          "b\"terminaL\""
+        ]
+      },
+      {
+        "command": "$LASER test editsmut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_edits_3: pilot=Ok(0) arm1=`test_plan_edits_3 0 0` arm2=`test_plan_edits_3 0 0`",
+        "edit": [
+          "slot=(i%n)*3+i/n",
+          "slot=i"
+        ]
+      },
+      {
+        "command": "$LASER test editsmut2.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_edits_7: pilot=Ok(0) arm1=`test_plan_edits_7 0 0` arm2=`test_plan_edits_7 0 0`",
+        "edit": [
+          "if borrow: return 1",
+          "if borrow: return 0"
+        ]
+      },
+      {
+        "command": "$LASER test editsmut3.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_edits_4: pilot=Ok(0) arm1=`test_plan_edits_4 0 0` arm2=`test_plan_edits_4 0 0`",
+        "edit": [
+          "sources[i%n]>=2",
+          "sources[i%n]>2"
+        ]
+      },
+      {
+        "command": "$LASER test editsmut4.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_edits_3: pilot=Ok(0) arm1=`test_plan_edits_3 0 0` arm2=`test_plan_edits_3 0 0`",
+        "edit": [
+          "if seen.at(j)==range:",
+          "if seen.at(j)!=range:"
+        ]
+      },
+      {
+        "command": "$LASER test editsmut5.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_semantics_design_shared: pilot=Ok(0) arm1=`test_plan_semantics_design_shared 0 0` arm2=`test_plan_semantics_design_shared 0 0`",
+        "edit": [
+          "else if previous!=PLAN_NONE: id=previous",
+          "else if previous!=PLAN_NONE: id=0"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/validate.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/validate",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./validate",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test validationtest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 269
+      },
+      {
+        "command": "$LASER test validationmut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_132: pilot=Ok(0) arm1=`test_plan_validation_132 0 0` arm2=`test_plan_validation_132 0 0`",
+        "edit": [
+          "stack.members.len>64",
+          "stack.members.len>=64"
+        ]
+      },
+      {
+        "command": "$LASER test validationmut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_112: pilot=Ok(0) arm1=`test_plan_validation_112 0 0` arm2=`test_plan_validation_112 0 0`",
+        "edit": [
+          " and f.stretch_max==g.stretch_max",
+          ""
+        ]
+      },
+      {
+        "command": "$LASER test validationmut2.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_stack_count_order: pilot=Ok(0) arm1=`test_plan_stack_count_order 0 0` arm2=`test_plan_stack_count_order 0 0`",
+        "edit": [
+          "stacks>65536",
+          "stacks>65537"
+        ]
+      },
+      {
+        "command": "$LASER test validationmut3.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_150: pilot=Ok(0) arm1=`test_plan_validation_150 0 0` arm2=`test_plan_validation_150 0 0`",
+        "edit": [
+          "t.max_ms!=0 and t.wait<3",
+          "t.max_ms!=0 and t.wait<=3"
+        ]
+      },
+      {
+        "command": "$LASER test validationmut4.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_156: pilot=Ok(0) arm1=`test_plan_validation_156 0 0` arm2=`test_plan_validation_156 0 0`",
+        "edit": [
+          "t.wait>4",
+          "t.wait>5"
+        ]
+      },
+      {
+        "command": "$LASER test validationmut5.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_178: pilot=Ok(0) arm1=`test_plan_validation_178 0 0` arm2=`test_plan_validation_178 0 0`",
+        "edit": [
+          "color==1: return plan_semantics_issue",
+          "color==3: return plan_semantics_issue"
+        ]
+      },
+      {
+        "command": "$LASER test validationmut6.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_38: pilot=Ok(0) arm1=`test_plan_validation_38 0 0` arm2=`test_plan_validation_38 0 0`",
+        "edit": [
+          "if below==PLAN_NONE:",
+          "if below!=PLAN_NONE:"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/components.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/components",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./components",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test componentstest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 178
+      },
+      {
+        "command": "$LASER test componentsmut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_87: pilot=Ok(0) arm1=`test_plan_components_87 0 0` arm2=`test_plan_components_87 0 0`",
+        "edit": [
+          "walk: uses+i",
+          "walk: i"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_51: pilot=Ok(0) arm1=`test_plan_components_51 0 0` arm2=`test_plan_components_51 0 0`",
+        "edit": [
+          "top>=16",
+          "top>=15"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut2.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_7: pilot=Ok(0) arm1=`test_plan_components_7 0 0` arm2=`test_plan_components_7 0 0`",
+        "edit": [
+          "u.args.len!=d.props.len",
+          "u.args.len<d.props.len"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut3.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_68: pilot=Ok(0) arm1=`test_plan_components_68 0 0` arm2=`test_plan_components_68 0 0`",
+        "edit": [
+          "entry.visited==walk",
+          "entry.visited!=walk"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut4.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_31: pilot=Ok(0) arm1=`test_plan_components_31 0 0` arm2=`test_plan_components_31 0 0`",
+        "edit": [
+          "action>=r.start",
+          "action>r.start"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut5.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_29: pilot=Ok(0) arm1=`test_plan_components_29 0 0` arm2=`test_plan_components_29 0 0`",
+        "edit": [
+          "derive>=r.start",
+          "derive>r.start"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut6.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_73: pilot=Ok(0) arm1=`test_plan_components_73 0 0` arm2=`test_plan_components_73 0 0`",
+        "edit": [
+          "if child.best>=16:",
+          "if child.best>16:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut7.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_78: pilot=Ok(0) arm1=`test_plan_components_78 0 0` arm2=`test_plan_components_78 0 0`",
+        "edit": [
+          "if slot.owner!=d.arm:",
+          "if slot.owner==d.arm:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut8.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_76: pilot=Ok(0) arm1=`test_plan_components_76 0 0` arm2=`test_plan_components_76 0 0`",
+        "edit": [
+          "if not p.unsettled or p.owner!=d.arm:",
+          "if not p.unsettled:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut9.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_1: pilot=Ok(0) arm1=`test_plan_components_1 0 0` arm2=`test_plan_components_1 0 0`",
+        "edit": [
+          "if f.action_args.len!=expected:",
+          "if f.action_args.len==expected:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut10.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_1: pilot=Ok(0) arm1=`test_plan_components_1 0 0` arm2=`test_plan_components_1 0 0`",
+        "edit": [
+          "if found!=a.region:",
+          "if found==a.region:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut11.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_71: pilot=Ok(0) arm1=`test_plan_components_71 0 0` arm2=`test_plan_components_71 0 0`",
+        "edit": [
+          "if r.parent!=PLAN_NONE or r.arm!=PLAN_NONE:",
+          "if r.arm!=PLAN_NONE:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut12.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_4: pilot=Ok(0) arm1=`test_plan_components_4 0 0` arm2=`test_plan_components_4 0 0`",
+        "edit": [
+          "or not framed: return plan_semantics_bad",
+          "or framed: return plan_semantics_bad"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut13.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_9: pilot=Ok(0) arm1=`test_plan_components_9 0 0` arm2=`test_plan_components_9 0 0`",
+        "edit": [
+          "if f.def==def:",
+          "if f.def!=def:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut14.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_13: pilot=Ok(0) arm1=`test_plan_components_13 0 0` arm2=`test_plan_components_13 0 0`",
+        "edit": [
+          "if f.use_id==use_id:",
+          "if f.use_id!=use_id:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut15.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_20: pilot=Ok(0) arm1=`test_plan_components_20 0 0` arm2=`test_plan_components_20 0 0`",
+        "edit": [
+          "if a.region==region: return true",
+          "if a.region!=region: return true"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut16.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_82: pilot=Ok(0) arm1=`test_plan_components_82 0 0` arm2=`test_plan_components_82 0 0`",
+        "edit": [
+          "let limit=PLAN_MAX_SITE_DEPTH+1",
+          "let limit=PLAN_MAX_SITE_DEPTH"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut17.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_83: pilot=Ok(0) arm1=`test_plan_components_83 0 0` arm2=`test_plan_components_83 0 0`",
+        "edit": [
+          "let limit=PLAN_MAX_SITE_DEPTH+1",
+          "let limit=PLAN_MAX_SITE_DEPTH+2"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut18.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_85: pilot=Ok(0) arm1=`test_plan_components_85 0 0` arm2=`test_plan_components_85 0 0`",
+        "edit": [
+          "edges[last].following=next",
+          "edges[last].following=PLAN_NONE"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut19.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_86: pilot=Ok(0) arm1=`test_plan_components_86 0 0` arm2=`test_plan_components_86 0 0`",
+        "edit": [
+          "if child.color==1:",
+          "if child.color==3:"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut20.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_70: pilot=Ok(0) arm1=`test_plan_components_70 0 0` arm2=`test_plan_components_70 0 0`",
+        "edit": [
+          "row: i, field: 2)\n\t\tlet rid=a.region",
+          "row: i, field: 1)\n\t\tlet rid=a.region"
+        ]
+      },
+      {
+        "command": "$LASER test componentsmut21.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_components_74: pilot=Ok(0) arm1=`test_plan_components_74 0 0` arm2=`test_plan_components_74 0 0`",
+        "edit": [
+          "not p.unsettled or p.owner!=d.arm",
+          "p.owner!=d.arm"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/chain.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -L$WORK -lstatic=sem -o $WORK/chain",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./chain",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/generated.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -L$WORK -lstatic=sem -o $WORK/generated",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/probes.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/probes",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./probes",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./sources",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./validate",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./edits",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./paths",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked -p exact-plan",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan-analysis",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 28,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan-analysis",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 28,
+        "ignored": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example probes",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example refusals",
+        "cwd": "$WORK/stock",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example ids",
+        "cwd": "$WORK/stock",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example refusals",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example ids",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example replay_sources",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example replay_validate",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example replay_edits",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --quiet -p exact-plan --example replay_paths",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --offline --locked --message-format=json -p exact-plan --example probes --example ids --example replay_sources --example replay_edits --example replay_validate --example replay_paths",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      }
+    ]
+  },
+  "ok": true,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rlibs": 26,
+  "unicode_scalars": 1112064,
+  "paths": 90,
+  "paths_sha256": "dd1eda4eb124391b104de91ce9e5eaf929e4e1f48a1e56e0e1a239a9b19bbf7d",
+  "words": 74,
+  "words_sha256": "2f18a60d265fa55a51e58d9f83341aed8e8650e319f906869fbfab9b9e04a0d6",
+  "wasm": 534,
+  "diagnostics": 45,
+  "diagnostics_sha256": "12953f14c2eaea58b004534972775d18537a7df8ce6e048eebba95e4af95acdf",
+  "redecode": 6,
+  "redecode_sha256": "93ff0479c107a7f68996191b37044c3744e28e2a95ba7d4c0b5b68f9fb048438",
+  "edits": 8,
+  "edits_sha256": "9b25fbd6d0a06c842a2ef0f2085f9032c7ed5db32a4abf2c4b279237c3db2dcf",
+  "validation": 264,
+  "validation_sha256": "d8dd60ed9f559804124265e125a7e77e104b0e5e7aa4069b710a61ec23f51f02",
+  "components": 178,
+  "private_component_checks": 2,
+  "component_sha256": "a848b8457c50cdcc54b86f05ba5345d311a6c03c47f89577786e859cc3fd3c46",
+  "native_chain": 20000,
+  "generated": {
+    "seed": 5883703208324301091,
+    "cases": [
+      1000000,
+      1000000,
+      1000000,
+      1000000
+    ],
+    "positive": [
+      173732,
+      303889,
+      712744,
+      315473
+    ],
+    "additional_invalid_utf8_each": 62500,
+    "order": [
+      "asset_path",
+      "css_family",
+      "guard_resources",
+      "static_pages"
+    ]
+  },
+  "panic_cases": 12,
+  "id_cases": [
+    "owner 0 Ok(Some(RegionsId(0)))",
+    "owner 4294967293 Ok(Some(RegionsId(4294967293)))",
+    "owner 4294967294 Ok(Some(RegionsId(4294967294)))",
+    "owner 4294967295 Ok(Some(RegionsId(4294967295)))",
+    "hold 0 Some(SlotsId(0))",
+    "hold 4294967293 Some(SlotsId(4294967293))",
+    "hold 4294967294 Some(SlotsId(4294967294))",
+    "hold 4294967295 Some(SlotsId(4294967295))"
+  ],
+  "runtime_replays": {
+    "sources": "2dd3e04755e5780af0cf6d6a03c7afde68f1967afea1533b110738703a0ac81e",
+    "validate": "1f54b18f5153be280f75d49b59c14a47e6163c24a1f2f03fc178c5b802b10f7d",
+    "edits": "9a31d4bd14ebf9a24c87fe80f9505de39e00f7cdffb20bed57bbdf19befbcd8a",
+    "paths": "dd1eda4eb124391b104de91ce9e5eaf929e4e1f48a1e56e0e1a239a9b19bbf7d"
+  },
+  "bypass_rejected": {
+    "plan_account_field": {
+      "driver": "replay_sources",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_fetch_parts": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_hatch_platform_bit": {
+      "driver": "replay_sources",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_host_owned_source": {
+      "driver": "replay_sources",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_is_account_source": {
+      "driver": "replay_sources",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_is_css_family_name": {
+      "driver": "replay_sources",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_is_portable_asset_path": {
+      "driver": "replay_paths",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_owner_region": {
+      "driver": "ids",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_route_hold_slot": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_runner_owned_source": {
+      "driver": "replay_sources",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_at": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_semantics_call": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_component_call": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_data": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_display": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_edit": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_icon": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_semantics_icon_debug": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_image": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_semantics_lookup": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_redecode": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_semantics_source": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_static": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_with_design": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "validate_components": {
+      "command": "cargo test --offline --locked -p exact-plan component_slot_cycles_and_deep_def_chains_fail_closed_without_hang_or_overflow",
+      "exit": 101,
+      "failed": "component_slot_cycles_and_deep_def_chains_fail_closed_without_hang_or_overflow"
+    },
+    "is_portable_asset_path": {
+      "command": "cargo test --offline --locked -p exact-plan font_sources_are_portable_local_relative_paths",
+      "exit": 101,
+      "failed": "font_sources_are_portable_local_relative_paths"
+    }
+  },
+  "extra_output_lines": 101,
+  "extra_sha256": "8f45b1c98a23e91b54c57757e1a886dd8679f1e47e01cc447e959d7c7053663b",
+  "kmutate_receipt": {
+    "files": {
+      "paths.lsrk": {
+        "sha256": "ec5b6f61e0078e248ba77ac827c80312901d0780227d042ad6966d941a82a5ae",
+        "sampled": 40,
+        "refused": 40
+      },
+      "sources.lsrk": {
+        "sha256": "b3320780616e9f380d168f05257a031e073cfe8d7fe735c9947d4293c15c7779",
+        "sampled": 40,
+        "refused": 40
+      },
+      "components.lsrk": {
+        "sha256": "29a94da6022fba68faf89571cb71061ef012e23cbf47cdd38dc1c38c572fdf7c",
+        "sampled": 40,
+        "refused": 38
+      },
+      "topology.lsrk": {
+        "sha256": "a921c990efcc6e997fff6717b30a309deb0717fd4787695d6694c622272e6ddd",
+        "sampled": 40,
+        "refused": 39
+      },
+      "base.lsrk": {
+        "sha256": "8ec42b5b8eb1f496204e0479c5183247ba8e27f7e4f9ff0c5a7344fa648507b3",
+        "sampled": 40,
+        "refused": 38
+      },
+      "validate.lsrk": {
+        "sha256": "30decca2ad14b96098b649c61aa1c134c6236673913947326faf60fbef64cc83",
+        "sampled": 40,
+        "refused": 40
+      },
+      "lookups.lsrk": {
+        "sha256": "21ce925d11126b69fb9a54570ecc0c558f17e68915a1a7e7311102763ede4ca7",
+        "sampled": 40,
+        "refused": 40
+      },
+      "edits.lsrk": {
+        "sha256": "bf0ea1d1fc1d1103b9b46edeb686a6c7322bf14e8feab84af087add36f985e62",
+        "sampled": 40,
+        "refused": 39
+      },
+      "design.lsrk": {
+        "sha256": "99923353744597a3a300abdc5392c0347b365122bd8fc49b876d14beb44075b6",
+        "sampled": 40,
+        "refused": 40
+      },
+      "diagnostics.lsrk": {
+        "sha256": "4f9f394306955cbe111762a8816b46f7349a4199cc59ee7e0aa4420580e91842",
+        "sampled": 40,
+        "refused": 40
+      },
+      "redecode.lsrk": {
+        "sha256": "4095f40cf63293b05e8a11e131762da64d22cd91d778292dd103d867f6b3f780",
+        "sampled": 2,
+        "refused": 2
+      }
+    },
+    "sampled": 402,
+    "refused": 396,
+    "equivalent": 6
+  },
+  "files": {
+    "plan/src/components.rs": 3,
+    "plan/src/lib.rs": 3
+  },
+  "coverage": [
+    {
+      "rust_path": "plan/src/components.rs",
+      "rust_lines": "244",
+      "kind": "src",
+      "status": "complete",
+      "rung": "3",
+      "k_paths": "components.lsrk",
+      "notes": "Runtime typed lookups and framed DAG validation in native K"
+    },
+    {
+      "rust_path": "plan/src/lib.rs",
+      "rust_lines": "1499",
+      "kind": "src",
+      "status": "partial",
+      "rung": "3",
+      "k_paths": "paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk lookups.lsrk edits.lsrk design.lsrk diagnostics.lsrk redecode.lsrk",
+      "notes": "Native K semantics and edits. Shared K codec handles encode and both design images. K selects and owns decode. Rust still stages ABI calls and publishes Plan and Cow carriers and trait glue."
+    }
+  ],
+  "mutations_rejected": 49
+}

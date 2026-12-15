@@ -1,0 +1,87 @@
+// Rust walks maps in key order. Resolve keys through the public interface,
+// but consume array elements strictly in order.
+fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8], sorted: bool) -> u32:
+	facets fuel
+	var nodes: FixedArray[u32, 1024]=fixed_new()
+	var children: FixedArray[u32, 1024]=fixed_new()
+	var i=start
+	let count=used/16
+	for ordinal in 1..<count:
+		let parent=data.read_u32_le(i)
+		let tag=data.read_u32_le(i+4)
+		let n=nodes[parent]
+		let keylen=data.read_u32_le(i+36)
+		let key=data.tail(i+40).take(keylen)
+		var at: u32=0
+		if sorted or e[n]==5 or e[n]==6:
+			at=e[n+10]
+			if children[parent]!=0: at=e[children[parent]+11]
+		if e[n]<=4:
+			let found=base_toml_get(events: e, text:, parent: n, key:)
+			if sorted and at!=found: return 1
+			at=found
+		if at==0 or at>=used or e[at+1]!=n: return 1
+		nodes[ordinal]=at
+		children[parent]=at
+		let kind=e[at]
+		if tag==1:
+			if kind<1 or kind>4: return 2
+		else if tag==5:
+			if kind!=5 and kind!=6: return 3
+		else if tag!=kind: return 4
+		if e[at+2]!=data.read_u32_le(i+8) or e[at+3]!=data.read_u32_le(i+12): return 5
+		if e[at+4]!=keylen: return 6
+		if e[at+5]!=data.read_u32_le(i+16) or e[at+6]!=data.read_u32_le(i+20): return 7
+		if e[at+7]!=data.read_u32_le(i+24): return 8
+		if tag==1 or tag==5:
+			if (e[at+8]==0)!=(e[at+10]==0): return 9
+		else if tag==8 and data.read_u64_le(i+28)==0x7ff8000000000000:
+			let magnitude=e[at+9]&0x7fffffff
+			if magnitude<0x7ff00000 or (magnitude==0x7ff00000 and e[at+8]==0): return 9
+		else if e[at+8]!=data.read_u32_le(i+28) or e[at+9]!=data.read_u32_le(i+32): return 9
+		i=i+40+keylen
+		let length=data.read_u32_le(i)
+		i+=4
+		for j in 0..<length:
+			if data[i+j]!=text[e[at+5]+j]: return 10
+		i+=length
+	return i
+
+@export_abi
+pub fn bt_replay(data: Slice[u8]) -> u32:
+	facets fuel
+	var events: FixedArray[u32, 2560]=fixed_new()
+	var text: FixedArray[u8, 1280]=fixed_new()
+	var i: u32=0
+	var sample: u32=0
+	var report: FixedArray[u8, 4096]=fixed_new()
+	while i<data.len:
+		sample+=1
+		let size=data.read_u32_le(i)
+		let doc=data.tail(i+4).take(size)
+		i=i+4+size
+		let want=as_i64(data.read_u64_le(i))
+		i+=8
+		let got=base_toml(s: doc, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+		if got!=want: return sample*100+11
+		if got>0:
+			let end=bt_compare(data:, start: i, used: as_u32(got), e: events.as_slice(), text: text.as_slice(), sorted: false)
+			if end<=10: return sample*100+end
+			let ordered=base_toml_sorted(s: doc, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+			if ordered!=want: return sample*100+12
+			let checked=bt_compare(data:, start: i, used: as_u32(ordered), e: events.as_slice(), text: text.as_slice(), sorted: true)
+			if checked!=end: return sample*100+13
+			i=end
+		else:
+			let width=data.read_u32_le(i)
+			i+=4
+			if width!=4294967295:
+				let n=data.read_u32_le(i)
+				i+=4
+				if events[2]!=width: return sample*100+14
+				let actual=base_toml_diagnostic(s: doc, events: events.as_slice(), full: true, edit dst: report.as_mut_slice())
+				if actual!=n or actual>4096: return sample*100+15
+				for j in 0..<n:
+					if data[i+j]!=report[j]: return sample*100+16
+				i+=n
+	return 0

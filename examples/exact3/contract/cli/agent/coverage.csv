@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/agent_manifest.rs,849,src,partial,1,manifest_value.lsrk projection.lsrk mcp.lsrk web.lsrk,"K value and projection work in progress. Rust still builds the manifest and schemas."
+contract/cli/src/faces.rs,86,src,partial,1,faces.lsrk values.lsrk,"Types, signatures and face hashes are in K. The adapter lends plan rows and materializes Value. Full mutation run pending."
+contract/cli/tests/it/agent_manifest.rs,281,test,untouched,0,,agent

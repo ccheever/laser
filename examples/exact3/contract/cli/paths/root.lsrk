@@ -1,0 +1,166 @@
+from "text.lsrk" import base_scalar
+
+// Index the two immutable process loans (compiled fallback, published root).
+@export_abi
+pub fn cli_sdk_root(published: bool) -> u32:
+	if published: return 1
+	return 0
+
+const CLI_NO_PARENT: u32=4294967295
+
+// The first probe uses the exact original spelling. Rust parent() removes
+// internal dots and extra separators only at the new end of the slice.
+fn cli_end(path: Slice[u8], stop: u32) -> u32:
+	facets no_gc, fuel
+	var i=stop
+	while i>0:
+		if path[i-1]==47:
+			i-=1
+			continue
+		if i>=2 and path[i-1]==46 and path[i-2]==47:
+			i-=1
+			continue
+		break
+	return i
+
+pub fn cli_parent(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=cli_end(path:, stop: path.len)
+	if i==0: return CLI_NO_PARENT
+	while i>0 and path[i-1]!=47:
+		i-=1
+	let n=cli_end(path:, stop: i)
+	if n==0 and path[0]==47: return 1
+	return n
+
+fn cli_root_copy(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn cli_root_slash(pos: u32, edit dst: Slice[u8]) -> u32:
+	if pos==0 or dst[pos-1]==47: return pos
+	dst[pos]=47
+	return pos+1
+
+// std::path::absolute on Unix preserves .., a trailing slash and an
+// initial double slash. Empty input and failed getcwd keep the input.
+fn cli_absolute(named, cwd: Slice[u8], ok: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if named.len==0: return 0
+	var n: u32=0
+	if named[0]==47:
+		dst[0]=47
+		n=1
+		if named.len>=2 and named[1]==47 and (named.len==2 or named[2]!=47):
+			dst[1]=47
+			n=2
+	else:
+		if not ok: return cli_root_copy(s: named, pos: 0, edit dst:)
+		n=cli_root_copy(s: cwd, pos: 0, edit dst:)
+	var i: u32=0
+	for turn in 0..<named.len:
+		if i>=named.len: break
+		if named[i]==47:
+			i+=1
+			continue
+		let lo=i
+		while i<named.len and named[i]!=47:
+			i+=1
+		if i-lo==1 and named[lo]==46: continue
+		n=cli_root_slash(pos: n, edit dst:)
+		n=cli_root_copy(s: named.tail(lo).take(i-lo), pos: n, edit dst:)
+	if named[named.len-1]==47: n=cli_root_slash(pos: n, edit dst:)
+	return n
+
+fn cli_root_refusal(path: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=cli_root_copy(s: b"EXACT_ROOT is ", pos: 0, edit dst:)
+	var i: u32=0
+	for turn in 0..<path.len:
+		if i>=path.len: break
+		let pair=base_scalar(s: path, at: i)
+		let high=as_u32(pair>>32)
+		if as_u32(pair)==4294967295:
+			n=cli_root_copy(s: b"\xef\xbf\xbd", pos: n, edit dst:)
+			if high==0: break
+			i+=high
+		else:
+			n=cli_root_copy(s: path.tail(i).take(high-i), pos: n, edit dst:)
+			i=high
+	return cli_root_copy(s: b", which is no exact3 checkout (it has no contract/cli/Cargo.toml)", pos: n, edit dst:)
+
+// state = [pending request, candidate length, reply length, manifest present,
+// executable parent length]. Preserve state, path and the immutable replies
+// across steps. A short loan (-1) is retried before any transition.
+// 1 EXACT_ROOT, 2 getcwd, 3/7/8 is_file, 4 CARGO_MANIFEST_DIR, 5 current_exe,
+// 6 canonicalize, 9 publish once, 10 refusal. Discard on -2 or a trap.
+@export_abi
+pub fn cli_find_for_executable(ok: bool, named, cwd, manifest, exe: Slice[u8], edit state: Slice[u32], edit path: Slice[u8], edit dst: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if state.len<5: return -2
+	let phase=state[0]
+	if phase>=9: return -2
+	if phase==0:
+		state[0]=1
+		return 1
+	if phase==1:
+		if not ok:
+			state[0]=4
+			return 4
+		if named.len>0 and named[0]!=47:
+			state[0]=2
+			return 2
+	if phase==4:
+		state[3]=0
+		if ok: state[3]=1
+		state[0]=5
+		return 5
+	if phase==5 and ok:
+		state[0]=6
+		return 6
+	var limit=as_u64(named.len)+as_u64(cwd.len)+2
+	if as_u64(manifest.len)>limit: limit=as_u64(manifest.len)
+	if as_u64(exe.len)>limit: limit=as_u64(exe.len)
+	if limit>as_u64(path.len) or limit*3+128>as_u64(dst.len): return -1
+	var n=state[1]
+	var request: u32=3
+	if phase<=2:
+		n=cli_absolute(named:, cwd:, ok:, edit dst: path)
+	else:
+		if phase==3 or phase>=7:
+			if as_u64(n)>limit: return -2
+			if ok:
+				state[0]=9
+				state[2]=cli_root_copy(s: path.take(n), pos: 0, edit dst:)
+				return 9
+			if phase==3:
+				state[0]=10
+				state[2]=cli_root_refusal(path: path.take(n), edit dst:)
+				return 10
+			n=cli_parent(path: path.take(n))
+			request=phase
+		else:
+			state[4]=CLI_NO_PARENT
+			if phase==6 and ok: state[4]=cli_parent(path: exe)
+			request=7
+			n=CLI_NO_PARENT
+			if state[3]!=0:
+				n=cli_root_copy(s: manifest, pos: 0, edit dst: path)
+		if n==CLI_NO_PARENT and request==7:
+			request=8
+			n=state[4]
+			if n!=CLI_NO_PARENT:
+				if n>exe.len: return -2
+				n=cli_root_copy(s: exe.take(n), pos: 0, edit dst: path)
+		if n==CLI_NO_PARENT:
+			state[0]=10
+			state[2]=cli_root_copy(s: b"this binary is outside an exact3 checkout: set EXACT_ROOT to the checkout whose files it reads (exact3's scripts set it)", pos: 0, edit dst:)
+			return 10
+	state[0]=request
+	state[1]=n
+	var pos=cli_root_copy(s: path.take(n), pos: 0, edit dst:)
+	pos=cli_root_slash(pos:, edit dst:)
+	state[2]=cli_root_copy(s: b"contract/cli/Cargo.toml", pos:, edit dst:)
+	return as_i32(request)

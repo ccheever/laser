@@ -1,21 +1,31 @@
 {
+  "cargo_version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin_source": "K_PIN",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "lean_checker_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33",
+  "reference_manifest_sha256": "bd0e679bf7f615fa867cf494c388335d50f79ef3637a06725d1a9d61de2d26ab",
+  "rust_files_checked": 27,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "source_sha256": "96fc893725b197899b88cd5ca53fbb46435829e6566137f8730c6b2c61b7f27b",
-  "vectors_sha256": "711f24ed29c4ad570162c1df0be77872a3a2ea1e44eaa0da04e1bdd534290691",
+  "source_sha256": "9c3045666966ada3b071bc7526041607b2d41546492c83f1919ac5e82a95325a",
+  "vectors_sha256": "ee1ce683e46fcf494b2918fafbb3942e342659c05fb5b254e58591b0362cf9b0",
   "entry": "bash check.sh",
   "rungs": {
     "1": {
       "commands": [
+        "python3 oracle/identity.py",
         "bash oracle/join.sh",
         "laser verify model.lsrk --lean --target=native64 --json",
-        "bash oracle/native.sh vectors codec loans search",
+        "bash oracle/native.sh vectors codec loans search cap",
         "laser build model.lsrk --release --lean --target=wasm32 -o model.wasm"
       ],
-      "lean_approved": 1024,
-      "lean_residual": 1197,
+      "lean_approved": 1127,
+      "lean_residual": 1325,
       "verified": true,
+      "verified_fns": 24,
+      "total_fns": 141,
       "targets": [
         "native64",
         "wasm32"
@@ -27,6 +37,7 @@
         "python3 oracle/harvest.py",
         "bash oracle/json.sh",
         "bash oracle/slice.sh",
+        "bash oracle/echo.sh",
         "vectors",
         "codec",
         "loans",
@@ -41,33 +52,40 @@
       "reference_tests": 58,
       "prefixes": 1950,
       "three_arm_vectors": {
-        "turns": 219,
-        "json": 308,
-        "codec": 69
+        "turns": 239,
+        "json": 395,
+        "codec": 77
       },
       "three_arm_groups": [
-        199,
-        199,
-        198
+        237,
+        237,
+        237
       ],
-      "three_arm_total": 599,
-      "wasm_vectors": 596,
-      "native_codec_cases": 6689,
+      "echo_app_vectors": 8,
+      "three_arm_total": 729,
+      "wasm_vectors": 719,
+      "incremental_sessions": 223,
+      "incremental_steps": 2492,
+      "native_codec_cases": 6697,
       "native_verdicts": 22,
-      "loan_checks": "35994 refusals and 16 exact-capacity retries matched",
+      "loan_checks": "33598 refusals and 16 exact-capacity retries matched",
       "explorer": "matched 7589 states 45652 transitions and 10 seeded 80-step walks twice",
       "refused_mutations": {
-        "wasm": 18,
+        "wasm": 37,
         "verdict": 1,
         "explorer": 48
       }
     },
     "3": {
       "commands": [
+        "cap",
         "bash oracle/adapter/run.sh",
+        "diff -u reference-cap.log integrated-cap.log",
         "cargo test --release --offline --locked -p exact-model -- --test-threads=1 --nocapture",
         "cargo test --release --offline --locked -p exact-explore"
       ],
+      "carrier_comparisons": 52,
+      "model_object_sha256": "3e6d0b1739ca30579206d46ad4dc923acdf267c25a44623ad4a07aedfa3cf792",
       "model_tests": 58,
       "exact_explore_tests": 2,
       "states": 7589,

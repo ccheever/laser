@@ -1,0 +1,286 @@
+fn au_port(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	if s.len>0 and s[0]==43: start=1
+	if start>=s.len: return false
+	var port: u32=0
+	for i in start..<s.len:
+		if s[i]<48 or s[i]>57: return false
+		port=port*10+(as_u32(s[i])-48)
+		if port>65535: return false
+	return true
+
+fn au_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	var diff: u8=0
+	for i in 0..<a.len:
+		diff=diff|(a[i]^b[i])
+	return diff==0
+
+@export_abi
+pub fn au_grant(callback, grant: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(callback)!=as_u64(callback.len) or base_validate(grant)!=as_u64(grant.len): return false
+	if au_equal(a: callback,b: grant): return true
+	var n: u32=0
+	if grant.len>=16 and (grant.eq_at(0,b"http://127.0.0.1") or grant.eq_at(0,b"http://localhost")): n=16
+	if grant.len>=12 and grant.eq_at(0,b"http://[::1]"): n=12
+	if n==0 or callback.len<=n: return false
+	if grant.len>n and grant[n]!=47: return false
+	if callback[n]!=58 or not au_equal(a: callback.take(n),b: grant.take(n)): return false
+	let rest=callback.tail(n+1)
+	for i in 0..<rest.len:
+		if rest[i]==47:
+			if not au_port(rest.take(i)): return false
+			if grant.len==n: return rest.len-i==1
+			return au_equal(a: rest.tail(i),b: grant.tail(n))
+	return false
+
+fn au_lower(s, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=word.len: return false
+	for i in 0..<s.len:
+		var c=s[i]
+		if c>=65 and c<=90: c=c+32
+		if c!=word[i]: return false
+	return true
+
+fn au_loop_host(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>=5 and s.eq_at(0,b"[::1]"):
+		if s.len==5: return true
+		return s[5]==58 and au_port(s.tail(6))
+	var end=s.len
+	for i in 0..<s.len:
+		if s[i]==58:
+			if not au_port(s.tail(i+1)): return false
+			end=i
+			break
+	let host=s.take(end)
+	return au_lower(s: host,word: b"localhost") or au_equal(a: host,b: b"127.0.0.1")
+
+fn au_blank(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let c=base_scalar(s:,at: i)
+		if not base_whitespace(as_u32(c)): return false
+		i=as_u32(c>>32)
+	return true
+
+@export_abi
+pub fn au_url(url: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(url)!=as_u64(url.len): return 12
+	let delim=base_find(s: url,needle: b"://",start: 0)
+	if delim<0: return 11
+	let start=as_u32(delim)+3
+	var end=start
+	while end<url.len:
+		let c=base_scalar(s: url,at: end)
+		let x=as_u32(c)
+		if x==47 or x==63 or x==35: break
+		if x==64 or x<32 or (x>=127 and x<=159) or base_whitespace(x): return 12
+		end=as_u32(c>>32)
+	if end==start: return 12
+	let scheme=url.take(as_u32(delim))
+	if au_lower(s: scheme,word: b"https"): return 0
+	if not au_lower(s: scheme,word: b"http"): return 14
+	let rest=url.tail(start)
+	if not au_loop_host(rest.take(end-start)): return 13
+	return 0
+
+// Grants are one UTF-8 loan and cumulative end offsets. A callback may
+// contain any byte, including NUL, so separators cannot encode the set.
+@export_abi
+pub fn au_request(url, callback, state, grants: Slice[u8], ends: Slice[u32], activated, gesture: bool) -> u32:
+	facets no_gc, fuel
+	if not activated and not gesture: return 5
+	if state.len>512 or base_validate(state)!=as_u64(state.len) or au_blank(state): return 15
+	let err=au_url(url)
+	if err!=0: return err
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<pos or end>grants.len: return 16
+		let tail=grants.tail(pos)
+		if au_grant(callback:,grant: tail.take(end-pos)): return 0
+		pos=end
+	return 16
+
+fn au_decode(s: Slice[u8], edit raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		var c=s[i]
+		i+=1
+		if c==43: c=32
+		if c==37 and s.len-i>=2:
+			var hi=base_nibble(as_u32(s[i]))
+			// from_str_radix with two bytes also accepts a leading plus.
+			if s[i]==43: hi=0
+			let lo=base_nibble(as_u32(s[i+1]))
+			if hi<16 and lo<16:
+				c=as_u8(hi*16+lo)
+				i+=2
+		raw[n]=c
+		n+=1
+	return n
+
+// Replace each malformed sequence once, matching String::from_utf8_lossy.
+fn au_lossy(raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<raw.len:
+		let step=base_scalar(s: raw,at: i)
+		let next=as_u32(step>>32)
+		if as_u32(step)==0xffffffff:
+			dst[n]=239
+			dst[n+1]=191
+			dst[n+2]=189
+			n+=3
+			if next==0: return n
+			i+=next
+		else:
+			while i<next:
+				dst[n]=raw[i]
+				n+=1
+				i+=1
+	return n
+
+fn au_key(s: Slice[u8]) -> u32:
+	if s.len==5 and s.eq_at(0,b"state"): return 1
+	if s.len==4 and s.eq_at(0,b"code"): return 2
+	if s.len==5 and s.eq_at(0,b"error"): return 3
+	return 0
+
+// Pairs of offsets for state, code, error. End+1 distinguishes an empty
+// supplied value from an absent one. r[6] holds the actual base length.
+// Refuse inadequate backing before modifying caller storage.
+@export_abi
+pub fn au_redirect(callback, state, url: Slice[u8], edit raw: Slice[u8], edit dst: Slice[u8], edit r: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if r.len<7 or raw.len<url.len or dst.len/3<url.len: return 21
+	if base_validate(state)!=as_u64(state.len) or base_validate(url)!=as_u64(url.len): return 21
+	for i in 0..<7: r[i]=0
+	var end=url.len
+	var pos=url.len
+	for i in 0..<url.len:
+		if url[i]==63 or url[i]==35:
+			if end==url.len: end=i
+			if url[i]==63:
+				pos=i+1
+				break
+	r[6]=end
+	if not au_grant(callback: url.take(end),grant: callback): return 7
+	var written: u32=0
+	while pos<url.len and url[pos]!=35:
+		let start=pos
+		while pos<url.len and url[pos]!=35 and url[pos]!=38 and url[pos]!=61:
+			pos+=1
+		let pair=url.tail(start)
+		let keylen=au_decode(s: pair.take(pos-start),edit raw:)
+		let tag=au_key(raw.take(keylen))
+		if pos<url.len and url[pos]==61: pos+=1
+		let val=pos
+		while pos<url.len and url[pos]!=35 and url[pos]!=38:
+			pos+=1
+		if tag!=0:
+			let slot=(tag-1)*2
+			if r[slot+1]!=0: return 16+tag
+			let tail=url.tail(val)
+			let n=au_decode(s: tail.take(pos-val),edit raw:)
+			r[slot]=written
+			let count=au_lossy(raw: raw.take(n),edit dst: dst.tail_mut(written))
+			written+=count
+			r[slot+1]=written+1
+		if pos<url.len and url[pos]==38: pos+=1
+	if r[1]==0 or au_blank(state): return 6
+	let values=dst.tail(r[0])
+	let actual=values.take(r[1]-1-r[0])
+	if au_blank(actual) or not au_equal(a: actual,b: state): return 6
+	return 0
+
+// Core state: destroyed, active, request, ephemeral, listener, attempts.
+// A mismatched id never consumes the grant. 31 binds, 32 closes,
+// 33 serves, 34 verifies and 35 publishes.
+@export_abi
+pub fn au_core(edit s: Slice[u64], op: u32, id: u64, loopback, ephemeral: bool, outcome: u32) -> u32:
+	if op==0:
+		if s[0]!=0: return 1
+		if s[1]!=0: return 2
+		if loopback: return 31
+		return 34
+	if op==1:
+		if outcome!=0:
+			if loopback: return 32
+			return outcome
+		s[1]=1
+		s[2]=id
+		s[3]=0
+		if ephemeral: s[3]=1
+		s[4]=0
+		if loopback: s[4]=1
+		s[5]=0
+		return 35
+	if op==2:
+		if s[1]==0: return 0
+		if s[3]==1: return 2
+		return 1
+	if op==6: s[0]=1
+	if s[1]==0: return 8
+	if op!=6 and op!=3 and s[2]!=id: return 8
+	s[1]=0
+	if op==3:
+		if s[4]==0: return 20
+		return 33
+	if s[4]!=0: return 32
+	return 0
+
+@export_abi
+pub fn au_retry(edit s: Slice[u64], io, fatal, success: bool) -> u32:
+	s[5]=s[5]+1
+	if fatal or (success and not io) or s[5]>=16: return 32
+	return 33
+
+@export_abi
+pub fn au_http(status: u32) -> u32:
+	if status==0: return 200
+	if status==7: return 404
+	return 400
+
+@export_abi
+pub fn au_loopback(port: u32, path: Slice[u8], normalize: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if port>65535 or dst.len<24 or path.len>dst.len-24 or base_validate(path)!=as_u64(path.len): return 0
+	var i=au_copy(src: b"http://127.0.0.1:",edit dst:)
+	var power: u32=10000
+	while power>port and power>1:
+		power=power/10
+	while power>0:
+		dst[i]=as_u8(48+((port/power)%10))
+		i+=1
+		power=power/10
+	if normalize and (path.len==0 or path[0]!=47):
+		dst[i]=47
+		i+=1
+	return i+au_copy(src: path,edit dst: dst.tail_mut(i))
+
+@export_abi
+pub fn au_reduce(kind: u32, name: Slice[u8], busy: bool) -> u32:
+	if kind==2: return 3
+	if kind!=1 or name.len!=15 or not name.eq_at(0,b"openAuthSession"): return 0
+	if busy: return 2
+	return 1
+
+@export_abi
+pub fn au_double(callback, state: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if callback.len>dst.len or state.len>dst.len-callback.len or dst.len-callback.len-state.len<32: return 0
+	if base_validate(callback)!=as_u64(callback.len) or base_validate(state)!=as_u64(state.len): return 0
+	var i=au_copy(src: callback,edit dst:)
+	i+=au_copy(src: b"?code=double-auth-code&state=",edit dst: dst.tail_mut(i))
+	return i+au_copy(src: state,edit dst: dst.tail_mut(i))

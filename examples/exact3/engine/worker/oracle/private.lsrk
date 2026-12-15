@@ -1,0 +1,376 @@
+// Exhaust the private mapping, including platform-only commands.
+pub fn test_ew_reservation_classes() -> bool:
+	facets no_gc, fuel
+	let wanted=b"001110011110000001"
+	for i in 1..<wanted.len:
+		if ew_reserves(i)!=(wanted[i]==49): return false
+	return true
+
+pub fn test_ew_actionable() -> bool:
+	facets no_gc, fuel
+	let wanted=b"0001011111111111111111"
+	for i in 0..<wanted.len:
+		if ew_actionable(i)!=(wanted[i]==49): return false
+	return true
+
+pub fn test_ew_host_completions() -> bool:
+	facets no_gc, fuel
+	if ew_dispatch(stage: 0, answer: 0)!=44 or ew_dispatch(stage: 0, answer: 1)!=43: return false
+	for i in 0..<22:
+		let code=ew_dispatch(stage: 1, answer: i)
+		if i==1:
+			if code!=42: return false
+		else:
+			if code!=45: return false
+	if ew_dispatch(stage: 2, answer: 0)!=16 or ew_dispatch(stage: 2, answer: 1)!=45: return false
+	if ew_dispatch(stage: 3, answer: 0)!=41 or ew_dispatch(stage: 3, answer: 1)!=45: return false
+	return ew_dispatch(stage: 4, answer: 0)==17 and ew_dispatch(stage: 4, answer: 1)==45
+
+pub fn test_ew_loan_refusal() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	x[1]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=1
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=34: return false
+	if y[0]!=0 or y[1]!=0 or s[1]!=0 or s[3]!=0 or s[19]!=0: return false
+	x[0]=17
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=20: return false
+	s[6]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=17: return false
+	x[0]=31
+	return ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())==16
+
+pub fn test_ew_wait_conditions() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	for bits in 0..<4:
+		s[8]=as_u64(bits&1)
+		s[10]=as_u64(bits>>1)
+		let next=ew_next(edit s: s.as_mut_slice(), edit y: y.as_mut_slice())
+		if bits==1:
+			if next!=38 or s[8]!=0: return false
+		else:
+			if next!=32: return false
+	if ew_settled(s.as_slice()): return false
+	s[5]=0
+	s[8]=0
+	s[10]=0
+	if not ew_settled(s.as_slice()): return false
+	let fields=b"\x06\x05\x01\x08\x09\x0a\x0c\x0d"
+	for i in 0..<fields.len:
+		let index=as_u32(fields[i])
+		s[index]=1
+		if ew_settled(s.as_slice()): return false
+		s[index]=0
+	return true
+
+pub fn test_ew_mailbox_transfers() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	s[0]=2
+	s[22]=9
+	x[0]=20
+	x[1]=2
+	x[2]=8
+	x[3]=4
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	if y[0]!=1 or y[3]!=9 or y[4]!=2 or y[5]!=8 or y[6]!=4: return false
+	s[8]=1
+	x[0]=24
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	if y[0]!=1 or y[1]!=2 or s[7]!=1 or s[11]!=9: return false
+	for mode in 25..<28:
+		s[12]=8
+		s[13]=4
+		let ok=ew_read(edit s: s.as_mut_slice(), op: mode, edit y: y.as_mut_slice())
+		if ok!=0 or s[7]!=1: return false
+		if (s[12]!=0)!=(mode==27) or (s[13]!=0)!=(mode==26): return false
+		if y[3]!=8 or y[4]!=4: return false
+	return true
+
+pub fn test_ew_stop_contract() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	x[0]=29
+	for flags in 0..<4:
+		x[1]=as_u64(flags&1)
+		x[2]=as_u64(flags>>1)
+		let ok=ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())
+		if ok!=0 or s[6]!=1 or (y[0]!=0)!=(flags==1): return false
+	x[0]=21
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	if s[8]!=0 or y[0]!=0: return false
+	x[0]=30
+	x[1]=1
+	s[4]=18446744073709551615
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=40: return false
+	if s[4]!=0 or y[1]!=18446744073709551615 or y[0]!=0: return false
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	return y[0]==1 and y[2]==3 and y[3]==1
+
+pub fn test_ew_partial_reads() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	for op in 23..<29:
+		s[7]=1
+		s[8]=1
+		s[10]=2
+		s[11]=15
+		s[12]=8
+		s[13]=4
+		s[14]=7
+		s[15]=1
+		x[0]=as_u64(op)
+		if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+		if (y[0]==1)!=(op==23 or op==24 or op==28): return false
+		if (s[10]==0)!=(op<=24) or (y[1]==2)!=(op<=24): return false
+		if (s[12]==0)!=(op==23 or op==25 or op==26): return false
+		if (s[13]==0)!=(op==23 or op==25 or op==27): return false
+		if (s[7]==0)!=(op==23) or (s[14]==0)!=(op==23): return false
+	return true
+
+pub fn test_ew_effect_order() -> bool:
+	facets no_gc, fuel
+	for take in 0..<2:
+		var prev: u32=0
+		for i in 0..<6:
+			let code=ew_effect(previous: prev, take:)
+			if i==4+take:
+				if code!=0: return false
+				break
+			if code!=i+2-take: return false
+			prev=code
+	return true
+
+pub fn test_ew_deferred_take_rearm() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	for op in 23..<25:
+		x[0]=as_u64(op)
+		for flags in 0..<8:
+			s[10]=as_u64(flags&1)
+			s[8]=as_u64((flags>>1)&1)
+			s[1]=as_u64(flags>>2)
+			let status=ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())
+			if status!=0 or (y[0]!=0)!=(flags==3): return false
+	return true
+
+pub fn test_ew_empty_publication() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6:
+		p[i]=18446744073709551615
+	if ew_empty(edit fields: p.as_mut_slice())!=0: return false
+	for i in 0..<5:
+		if p[i]!=0: return false
+	return p[5]==18446744073709551615
+
+pub fn test_ew_batch_signal() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,76]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	s[0]=3
+	x[0]=17
+	x[1]=3
+	for i in 0..<2:
+		if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+		x[1]-=1
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	if y[0]!=1 or s[9]!=1: return false
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	return y[0]==0
+
+pub fn test_ew_terminal_sender_does_not_issue_sequence() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,65]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	s[0]=1
+	x[0]=15
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+	if y[1]!=0: return false
+	x[0]=30
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=40: return false
+	return y[0]==1 and y[1]==0 and y[4]==0 and s[1]==0
+
+pub fn test_ew_abi_bounds() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	var fields: FixedArray[u64,5]=fixed_new()
+	fields[0]=8
+	if ew_empty(edit fields: fields.as_mut_slice().take_mut(4))!=46 or fields[0]!=8: return false
+	if ew_empty(edit fields: fields.as_mut_slice())!=0 or fields[0]!=0: return false
+	x[1]=2
+	if ew_step(edit s: s.as_mut_slice().take_mut(31), x: x.as_slice(), edit y: y.as_mut_slice())!=46: return false
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice().take(9), edit y: y.as_mut_slice())!=46: return false
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice().take_mut(6))!=46: return false
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=4294967296
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=16: return false
+	x[0]=1
+	if ew_step(edit s: s.as_mut_slice().take_mut(53), x: x.as_slice(), edit y: y.as_mut_slice())!=46: return false
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+	return ew_effect(previous: 4294967295, take: 0)==0
+
+pub fn test_ew_wide_slots() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	s[0]=18446744073709551615
+	s[19]=4294967295
+	x[0]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+	if y[0]!=4294967296 or s[16]!=y[0] or s[17]!=y[0]: return false
+	for i in 0..<11:
+		s[32+i]=s[43+i]
+	x[0]=18
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=34: return false
+	if y[0]!=4294967296 or y[1]!=0: return false
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=39: return false
+	if y[0]!=4294967296 or y[1]!=1 or y[2]!=1 or s[18]!=y[0]: return false
+	x[0]=17
+	x[1]=18446744073709551615
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=34: return false
+	if y[0]!=0 or y[1]!=4294967296: return false
+	s[43]=s[32]
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+	// A batch count is not a motion kind, even when reusing a post slot.
+	for i in 47..<54:
+		if s[i]!=0: return false
+	return s[18]==0 and y[0]==4294967296 and y[1]==2 and s[45]==5
+
+pub fn test_ew_refusal_order() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	s[0]=1
+	s[1]=1
+	s[3]=18446744073709551615
+	s[6]=1
+	s[20]=1
+	x[0]=1
+	x[9]=0x7ff8000000000001
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=17: return false
+	s[6]=0
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=20: return false
+	s[1]=0
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=33: return false
+	x[8]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=16: return false
+	x[9]=0x8000000000000000
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=47: return false
+	if s[1]!=0 or s[19]!=0 or s[3]!=18446744073709551615: return false
+	x[0]=15
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35 or y[1]!=0: return false
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=32: return false
+	s[6]=1
+	return ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())==17
+
+pub fn test_ew_last_sequence_and_replacement() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,76]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	s[0]=2
+	s[3]=18446744073709551614
+	s[20]=1
+	x[0]=3
+	x[1]=3
+	x[2]=1
+	x[8]=1
+	x[9]=0x7fefffffffffffff
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+	if y[1]!=18446744073709551615 or y[2]!=0x8010000000000000: return false
+	x[7]=1
+	x[9]=0x7ff0000000000000
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=16: return false
+	if s[64]!=0: return false
+	x[9]=0x8000000000000000
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=36: return false
+	if y[1]!=18446744073709551615 or y[2]!=0x7fffffffffffffff or s[64]!=1: return false
+	x[0]=17
+	x[1]=1
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0 or s[9]!=1: return false
+	s[0]=3
+	return ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())==47
+
+pub fn test_ew_unchecked_sequence() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,65]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	x[1]=1
+	x[4]=1
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	s[3]=18446744073709551615
+	x[0]=1
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+	if y[1]!=0 or s[3]!=0: return false
+	x[0]=18
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=39: return false
+	x[0]=20
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	return y[1]==0 and y[2]==1 and s[14]==1
+
+pub fn test_ew_count_limits() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,54]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	s[0]=18446744073709551615
+	s[19]=18446744073709551615
+	x[0]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=48: return false
+	s[19]-=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35 or y[0]!=18446744073709551615: return false
+	s[1]=18446744073709551615
+	s[2]=1
+	s[18]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=48: return false
+	s[1]-=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35: return false
+	x[0]=20
+	s[4]=1
+	s[23]=1
+	for i in 12..<15:
+		s[i]=18446744073709551614
+	x[2]=2
+	x[3]=2
+	x[5]=22
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=46: return false
+	x[5]=21
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=48: return false
+	x[2]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=48: return false
+	x[3]=1
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	for i in 12..<15:
+		if s[i]!=18446744073709551615: return false
+	s[23]=14
+	s[4]=2
+	x[2]=0
+	x[3]=0
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=48: return false
+	s[1]=0
+	x[0]=30
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=40: return false
+	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=48: return false
+	s[14]-=1
+	return ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())==0

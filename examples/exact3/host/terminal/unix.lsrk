@@ -1,0 +1,104 @@
+// Preserve byte offsets, including the reply terminator, for startup input.
+fn term_channel(s: Slice[u8]) -> f32:
+	facets fuel
+	let bad: f32=-1.0
+	if s.len==0: return bad
+	var pos: u32=0
+	if s[0]==43: pos=1
+	if pos==s.len: return bad
+	var value: u32=0
+	for i in pos..<s.len:
+		let d=base_nibble(as_u32(s[i]))
+		if d==16 or value>0xfffffff: return bad
+		value=(value<<4)|d
+	var digits=s.len
+	if digits>4: digits=4
+	let max=(as_u32(1)<<(digits*4))-1
+	let v=f64_to_f32(u32_to_f64(value))
+	let denom=f64_to_f32(u32_to_f64(max))
+	return v/denom
+
+@export_abi
+pub fn term_unix_osc11(buf: Slice[u8],edit span: Slice[u32]) -> u32:
+	facets fuel
+	if span.len<2 or base_validate(buf)!=as_u64(buf.len): return 0
+	let pos=base_find(s: buf,needle: b"\x1b]11;rgb:",start: 0)
+	if pos<0: return 0
+	let start=as_u32(pos)+9
+	var end=base_find(s: buf,needle: b"\x07",start:)
+	var tail: u32=1
+	if end<0:
+		end=base_find(s: buf,needle: b"\x1b\x5c",start:)
+		if end<0: return 0
+		tail=2
+	let body=buf.tail(start).take(as_u32(end)-start)
+	var parts: FixedArray[u32,3]=fixed_new()
+	if base_split(s: body,sep: 47,edit ends: parts.as_mut_slice())!=3: return 0
+	let r=term_channel(body.take(parts[0]))
+	let g=term_channel(body.tail(parts[0]+1).take(parts[1]-parts[0]-1))
+	let b=term_channel(body.tail(parts[1]+1))
+	let zero: f32=0.0
+	if r<zero or g<zero or b<zero: return 0
+	let red: f32=0.2126
+	let green: f32=0.7152
+	let blue: f32=0.0722
+	let threshold: f32=0.5
+	let luma=red*r+green*g+blue*b
+	span[0]=as_u32(pos)
+	span[1]=as_u32(end)+tail
+	if luma<threshold: return 1
+	return 2
+
+// Poll masks come from the platform. A closed wake descriptor must be
+// removed even when its final readable bytes have yet to be drained.
+@export_abi
+pub fn term_unix_ready(input,wake,extra,rd,wr,hup,err: u32) -> u32:
+	let closed=hup|err
+	let readable=rd|closed
+	var result: u32=0
+	if (input&readable)!=0: result=1
+	if (wake&rd)!=0: result=result|2
+	if (wake&closed)!=0: result=result|4
+	if (extra&readable)!=0: result=result|8
+	if (extra&wr)!=0: result=result|16
+	return result
+
+@export_abi
+pub fn term_unix_size(ok: bool,cols,rows,x,y: u32,edit dims: Slice[u32]) -> bool:
+	if dims.len<4: return false
+	dims[0]=80
+	dims[1]=24
+	dims[2]=8
+	dims[3]=16
+	if not ok: return true
+	dims[0]=cols
+	dims[1]=rows
+	if x>0 and y>0 and cols>0 and rows>0:
+		dims[2]=x/cols
+		dims[3]=y/rows
+	for i in 0..<4:
+		if dims[i]==0: dims[i]=1
+	return true
+
+// Sequence state is one word. 0 starts entry, 4 starts best-effort
+// restoration. Request 1..64 bytes, 65 flush, 66 restore, 0 done.
+// Failures on entry propagate. Cleanup attempts all remaining actions.
+@export_abi
+pub fn term_unix_guard(edit step: Slice[u32],alt,ok: bool,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if step.len==0 or dst.len<64: return 0xffffffff
+	var p=step[0]
+	if p<4 and not ok: return 0xffffffff
+	if p==0 and not alt: p=1
+	if p==5 and not alt: p=6
+	if p>7: return 0
+	step[0]=p+1
+	if p==0: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049h\x1b[2J\x1b[H")
+	if p==1:
+		if alt: return term_copy(edit dst:,p: 0,s: b"\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b[>1u")
+		return term_copy(edit dst:,p: 0,s: b"\x1b[?2004h\x1b[>1u")
+	if p==2 or p==6: return 65
+	if p==3: return 0
+	if p==4: return term_copy(edit dst:,p: 0,s: b"\x1b[<u\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[0 q\x1b[?25h\x1b[0m")
+	if p==5: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049l")
+	return 66

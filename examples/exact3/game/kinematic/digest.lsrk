@@ -1,0 +1,17 @@
+@export_abi
+pub fn kin_script(phase: u32, script, world: u64) -> KinScript:
+	if phase==0: return KinScript(request: 1, argument: 7)
+	if phase==1: return KinScript(request: 2, argument: 600)
+	return KinScript(request: 3, argument: kin_digest(script:, world:))
+
+@export_abi
+pub fn kin_print(value: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<19: return 0
+	dst[0]=48
+	dst[1]=120
+	for i in 0..<16:
+		let digit=as_u32((value>>as_u64((15-i)*4))&15)
+		if digit<10: dst[i+2]=as_u8(48+digit)
+		else: dst[i+2]=as_u8(87+digit)
+	dst[18]=10
+	return 19

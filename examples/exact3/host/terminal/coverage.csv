@@ -1,0 +1,26 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/terminal/build.rs,41,build,untouched,0,,Host runs Ibex certification and C11 compiler
+host/terminal/src/color.rs,194,src,complete,3,color.lsrk,K depth and palette and digits. Parameter writing exercised from K SGR. Rust samples environment
+host/terminal/src/grid.rs,839,src,partial,3,grid.lsrk,K link indices and continuation repair and screen diff and SGR. Rust owns cells and link payloads and writes
+host/terminal/src/handlers.rs,163,src,partial,3,handlers.lsrk,K fixture lookup and normalization and default refusals. Rust owns route and request storage and external callbacks
+host/terminal/src/host.rs,1096,src,partial,3,host.lsrk,K settlement ordering and revision decision and first-show and scrolling. Rust owns engine calls and session and revision application
+host/terminal/src/ibex.rs,93,src,partial,1,ibex.lsrk,K requests calls and decoding and handles faults. Feature builds but original tests do not call VM. Rust owns VM and plan codec
+host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sample and half blocks and eviction. Protocol has differential tests only. Rust PNG codec and cache
+host/terminal/src/image_tests.rs,393,test,untouched,0,,Six of eight call K. Two use deliberate Rust-only faulty implementations
+host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K prefix and visible slice and cursor and query credit. Rust owns transcript and grid composition and queue
+host/terminal/src/input.rs,442,src,partial,3,input.lsrk,K grapheme editing and caret repair and shortcuts and traversal and paste. Rust routes events and stores fields
+host/terminal/src/keys.rs,560,src,complete,3,keys.lsrk,K key and modifier chords and stream decoder with bounded paste. Parse covered by generated inputs. Rust lends storage and projects events
+host/terminal/src/lib.rs,60,src,partial,3,lib.lsrk,Only COLUMN and ROW constants supplied by K. Rust owns namespace and reexports
+host/terminal/src/measure.rs,278,src,complete,3,measure.lsrk,K Unicode boundaries and terminal widths and wrapping and glyph choices and metrics. Rust lends storage and projects results
+host/terminal/src/paint.rs,1147,src,partial,3,paint.lsrk,K snapping and border insets and color selection and field layout and vertical caret stops. Rust scene traversal and cell drawing
+host/terminal/src/pointer.rs,63,src,complete,3,pointer.lsrk,K modal isolation and reverse selection. Adapter projects index to borrowed payload
+host/terminal/src/raster.rs,659,src,partial,3,raster.lsrk,K scalar sanitization and fitting and sextant selection. Rust blitters and C11 pixel kernel
+host/terminal/src/reload.rs,432,src,partial,3,reload.lsrk,K identity order and overlay glyph clipping and sizing and palette. Rust engine transfer and composition
+host/terminal/src/surface.rs,587,src,partial,3,surface.lsrk,K frame checks and slot transitions. Format parsers and error messages have differential coverage. Rust locks and holds Arc frames
+host/terminal/src/term.rs,8,src,untouched,0,,Unix namespace gate and reexports
+host/terminal/src/term/unix.rs,706,src,partial,3,unix.lsrk,K poll readiness integrated. Size and guard sequencing and OSC have separate tests. Rust event loop and signals and syscalls
+host/terminal/src/vt.rs,238,src,partial,3,vt.lsrk,K feed progress and text trimming and scrollback window and queries. Rust vt100 emulator and retained history
+host/terminal/tests/notes.rs,112,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
+host/terminal/tests/regressions.rs,710,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
+host/terminal/tests/reload.rs,525,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
+host/terminal/tests/zero_cost.rs,109,test,untouched,0,,One of two calls K. Other checks nonterminal link isolation outside this crate

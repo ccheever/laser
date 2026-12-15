@@ -1,0 +1,14 @@
+const GT_SOLID: i32=1
+const GT_ONE_WAY: i32=2
+const GT_FLIP_X: i32=4
+const GT_FLIP_Y: i32=8
+const GT_CHUNK: i32=8
+const GT_EMPTY: i32=0
+const GT_HALF_DEPTH: f32=1024.0
+const GT_ROW: u32=66
+const GT_NONE: u32=0xffffffff
+
+record GtLine:
+	end: u32
+	after: u32
+	width: u32

@@ -33,7 +33,7 @@ pub fn ga_search(b: Slice[u8], handle: u64, seed: u32, edit cost: Slice[u64]) ->
 // An entry supplied independently can belong to a different catalogue.
 @export_abi
 pub fn ga_rect(b: Slice[u8], base, available: u32, e: Slice[u64], mode: u32, key: u64, seed: u32, edit r: Slice[u32]) -> u32:
-	if e[4]==2: return 0
+	// Callers can supply an Entry independently. Only its cells decide the cut.
 	let a=as_u32(e[15])
 	let n=as_u32(e[16])
 	let i=as_u32(key)
@@ -149,8 +149,8 @@ pub fn ga_catalogue(b: Slice[u8], seed: u32, tail: bool, edit info: Slice[u32]) 
 	let base=28+as_u64(count)*64
 	let size=base+as_u64(rects)*32
 	if size>as_u64(b.len) or (not tail and size!=as_u64(b.len)):
-		if seed==4: return 838
-		return 827
+		if seed!=4: return 827
+		if size>as_u64(b.len): return 840
 	var last: u64=0
 	var next: u32=0
 	for i in 0..<count:
@@ -323,3 +323,18 @@ pub fn ga_variants(b: Slice[u8], supported: u32, digest: bool, edit dst: Slice[u
 				dst[p+33]=as_u8(choice)
 			v+=24
 	return 0
+
+@export_abi
+pub fn ga_entry_count(b: Slice[u8]) -> u32:
+	return b.read_u32_le(8)
+
+@export_abi
+pub fn ga_catalogue_empty(b: Slice[u8]) -> bool:
+	return ga_entry_count(b)==0
+
+@export_abi
+pub fn ga_arrays(b: Slice[u8], edit dims: Slice[u32]) -> bool:
+	if b.len<28: return false
+	for i in 0..<3:
+		dims[i]=b.read_u32_le(16+i*4)
+	return true

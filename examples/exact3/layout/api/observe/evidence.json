@@ -1,0 +1,213 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_sha256": "7ff02d44a8b0b5928abf4b962bf3af9b4590a4358d795a468731b01a4b53f8dc",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "abc8c64d02fa2092f9f90a8743e7292f03c6f178fd7f12586a052aaf320c95b4",
+  "rung1": {
+    "commands": [
+      "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
+      "laser build observe.lsrk --target={native64,wasm32} --release --lean --json"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 556,
+        "total": 971,
+        "residual": 415
+      },
+      "wasm32": {
+        "approved": 556,
+        "total": 971,
+        "residual": 415
+      }
+    }
+  },
+  "rung2": {
+    "stock": {
+      "command": "cargo build --offline --locked -p exact-layout --message-format=json",
+      "public_state_bytes": 380,
+      "absent_child": true,
+      "suites": [
+        {
+          "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+          "passed": 115,
+          "ignored": 0,
+          "failed": 0
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored --test-threads=1",
+          "passed": 65,
+          "ignored": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "harvest": {
+      "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+      "passed": 121,
+      "ignored": 0,
+      "failed": 0,
+      "state_vectors": 3,
+      "transition_vectors": 387,
+      "effect_sequences": 155,
+      "arena_actions": 186,
+      "distinct_entries": 6,
+      "fixtures": 53
+    },
+    "entry_vectors": 192,
+    "command": "laser test replay.lsrk --json",
+    "tests": {
+      "ok": true,
+      "passed": 52,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 13157.576
+    },
+    "exercised": {
+      "command": "python3 oracle/exercised.py",
+      "functions": 94,
+      "by_file": {
+        "unfinished.lsrk": 3,
+        "observe.lsrk": 23,
+        "summary.lsrk": 1,
+        "index.lsrk": 12,
+        "children.lsrk": 31,
+        "compare.lsrk": 3,
+        "state.lsrk": 21
+      }
+    },
+    "wasm_passed": 52,
+    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -zstack-size=1048576 && node oracle/wasm.mjs replay.wasm 52",
+    "mutation_command": "laser test fault.lsrk --json",
+    "mutants_refused": [
+      "radix prefix",
+      "parent wrapper",
+      "intrinsic wrapper",
+      "wide suffix",
+      "owner sort",
+      "overlay chunk width",
+      "reference order",
+      "overlapping retained ranges",
+      "wide endpoint",
+      "missing frame",
+      "dirty range successor",
+      "question span",
+      "UTF-8 span",
+      "resume range",
+      "mismatch message",
+      "refusal message",
+      "transaction eligibility",
+      "clone or prefix",
+      "button sizing",
+      "reference diagnosis",
+      "queued releases",
+      "transaction flags",
+      "table ordering",
+      "duplicate holds",
+      "short write",
+      "saved child serial",
+      "fresh question epoch",
+      "fresh refusal",
+      "fresh release",
+      "overlay charge",
+      "yield resume",
+      "mark mismatch",
+      "ancestry checkpoint",
+      "previous child",
+      "abandon suspended frame",
+      "leaf membership",
+      "set insertion",
+      "standing prefix",
+      "pending match",
+      "question ceiling",
+      "clone serial",
+      "release space",
+      "edge visibility",
+      "overflow axis",
+      "commit precedence",
+      "applying writes",
+      "allowed set",
+      "turn guard"
+    ],
+    "mutations_refused": 48
+  },
+  "producers": {
+    "command": "python3 oracle/join.py",
+    "tests": {
+      "ok": true,
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 28020.714
+    }
+  },
+  "rung3": {
+    "bypasses_rejected": [
+      "la_active_frame_finished_children",
+      "la_bookmarks_clear",
+      "la_bookmarks_is_empty",
+      "la_finished",
+      "la_in_turn",
+      "la_job_state_abandoned",
+      "la_job_state_enter",
+      "la_layout_job_accepted_child_layout",
+      "la_layout_job_asked_by_accepted_layout",
+      "la_layout_job_changed_leaf_membership",
+      "la_layout_job_child_changed",
+      "la_layout_job_compare_observations",
+      "la_layout_job_forget_parent_run",
+      "la_layout_job_isolates",
+      "la_layout_job_record_observation",
+      "la_layout_job_record_observation_inner",
+      "la_layout_job_state_text",
+      "la_layout_job_unfinished",
+      "la_obs_begin",
+      "la_obs_child_range",
+      "la_obs_clone_list",
+      "la_obs_comparison_message",
+      "la_obs_debug",
+      "la_obs_erase",
+      "la_obs_find",
+      "la_obs_frame_refusal",
+      "la_obs_lifetime",
+      "la_obs_lower_leaf",
+      "la_obs_poll",
+      "la_obs_put",
+      "la_obs_range",
+      "la_parent_summary_eq",
+      "la_saved_children_resolve",
+      "la_step_context_previous_child"
+    ],
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+        "passed": 115,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored --test-threads=1",
+        "passed": 65,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout --lib vectors -- --include-ignored --test-threads=1",
+        "passed": 6,
+        "ignored": 0,
+        "failed": 0,
+        "matched_vectors": 387
+      }
+    ]
+  }
+}

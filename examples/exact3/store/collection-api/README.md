@@ -63,18 +63,34 @@ Cargo registry, run
 
 ```bash
 source "$PWD/lane-env.sh"
+export RUST_TREE="$PWD/rust"
 cd laser/examples/exact3/store/collection-api
 ./check.sh
 ./check.sh bench
 ```
+
+From another checkout, set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN.
+Run the same check.sh from any working directory. Use `./check.sh k`
+for Lean verification with no Rust source tree. Build output goes in
+`$CARGO_TARGET_DIR/collection-api`. The two dependencies under vendor/
+are the unchanged text module from base 005 and the synchronous store
+API at the commit in vendor/store-api/REVISION.
+
+The standard check includes a mutation audit. Run it separately with `./check.sh audit`. It
+uses kmutate on each first-party implementation file with seed 1 and
+one fault per file where a candidate exists. This is a sample. Each copy builds K for
+Wasm with Lean and checks the committed oracle/vectors.gz as well as
+K-only tests. To repeat a file, append its name after audit. A standard
+check regenerates the same vectors from Rust and compares all bytes.
 
 oracle/stock.sh links unmodified Rust sources into a scratch workspace
 and prunes unrelated workspace dependencies from the copied lockfile.
 oracle/main.rs is test scaffolding linked against that crate and generated
 bindings. The port itself requires neither. Build artifacts live in scratch.
 
-A full check builds both profiles, runs the nine generated three-arm
-suites, verifies both targets with Lean, compares all recorded native
+A full check builds both profiles, runs the ten generated three-arm
+suites and a private lease suite, verifies both targets with Lean, compares all recorded native
 and Wasm answers, kills seeded faults, and runs unmodified Rust tests
 against the integration adapter. It writes evidence.json only after the
 checks succeed. Allow time for Pilot. `./check.sh --resume` can reuse
@@ -83,14 +99,14 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 2,914 lines, including
+The scripts in oracle/ outside adapter/ contain 3,273 lines, including
 the order file, K test drivers and the bench. oracle/adapter/ contains
-258 lines. Neither count includes generated bindings, the reference
+257 lines. Neither count includes the compressed vectors, generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.
 The private origin work observer instruments a scratch copy of origin.rs
 to expose private visits and malformed state. The public oracle uses
 the original library. Rust drivers save inputs and answers in
-scratch/vectors. Each entry has an operation byte, three little-endian
+`$CARGO_TARGET_DIR/collection-api/vectors`. Each entry has an operation byte, three little-endian
 u32s for input length, result code and answer length, then both byte
 strings. The answer can include status details, counts and wire bytes.
 
@@ -122,7 +138,7 @@ the wire blob reader. This permits replay of the 4 MiB refusal in Pilot.
 The sources are a fixed K join. oracle/order lists the modules shared by
 the core suites. oracle/replay.py adds the forward protocol, messages,
 ABI and replay drivers for complete builds. types.lsrk is the only file
-declaring records. Generated raw handles are local to the current
+declaring collection records. Generated raw handles are local to the current
 session and require the right constructor. Do not retain references
 across a reset. The first eight words are reserved, with next offset,
 failure code and up to three details in the first five. Capacity refusal

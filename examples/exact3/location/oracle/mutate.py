@@ -7,6 +7,33 @@ from three import vectors
 s=Path(os.environ['S'])
 source=(s/'location.lsrk').read_text()
 changes=[
+ ('r2-fallback',25,'if legacy:', 'if false:'),
+ ('n1-stored-limit',16,'return loc_error(edit a: a, code: 11, detail: b"stored destinations", fix: b"store at most 64 destinations")','return loc_limit(edit a: a)'),
+ ('n2-modal',19,'p: v, i: 11, v: modal','p: v, i: 11, v: 0'),
+ ('n3-restore-insert',17,'loc_put(edit a: a, xs: loc_outlets(a: a, v: parent), k: loc_edge(a: a, v: v), v: v, tag: 0)','loc_push(edit a: a, xs: loc_outlets(a: a, v: parent), k: loc_edge(a: a, v: v), v: v)'),
+ ('n4-inheritance',19,' and loc_tag(a: a, e: d)==loc_tag(a: a, e: p)',''),
+ ('m01-scalar',8,'c==244 and d>=144','c==244 and d>144'),
+ ('m02-surrogate',8,'c==237 and d>=160','c==237 and d>160'),
+ ('m03-protocol-first',4,'for i in 0..<k:', 'for i in 1..<k:'),
+ ('m04-bare-key',10,'if k>j: k=j','if false: k=j'),
+ ('m05a-duplicate-target',23,' or loc_has(a: a, xs: mapping, k: dst)',''),
+ ('m05b-capture',23,'if not loc_path_text(a: a, s: loc_key(a: a, e: s)): return 0','if false: return 0'),
+ ('m15-overlap',23,'if loc_intersects(a: a, x: loc_val(a: a, e: prev), y: rule, typed: false):','if false:'),
+ ('m14-leading-slash',23,'if checked and loc_byte(a: a, s: from, i: 0)!=47:', 'if false:'),
+ ('m12-empty-pages',23,'if loc_count(a: a, xs: pages)==0: return false','if loc_count(a: a, xs: pages)==0: return true'),
+ ('m13-prefix',12,'if i>=loc_len(a: a, s: t): return false','if i>=loc_len(a: a, s: t): return true'),
+ ('m08-nodes',13,'const LOC_NODES: u32=64','const LOC_NODES: u32=65'),
+ ('m22-pipe',0,' or c==124',''),
+ ('m23-quote',2,' or c==34 or c==60',' or c==60'),
+ ('m24-star',5,' and c!=42 and c!=39',' and c!=39'),
+ ('m26-greater',0,' or c==62: return true',': return true'),
+ ('m27-backtick',2,'if mode==2: return c==96','if mode==2: return false'),
+ ('m06a-del',2,'c>126 or c==34','c>127 or c==34'),
+ ('m06b-cr',0,'c!=10 and c!=13','c!=10'),
+ ('m07-overflow',13,'if n>(18446744073709551615-d)/10: return false\n    n=n*10+d','n=n*%10+%d'),
+ ('m09-dot-fold',0,'b"%2e", fold: true','b"%2e", fold: false'),
+ ('m10-http-fold',3,'b"http", fold: true','b"http", fold: false'),
+ ('m25-required-map',23,'if checked and loc_count(a: a, xs: mapping)!=loc_capture_count(a: a, row: target):','if false:'),
  ('lossy',8,'s: fixed, c: 189','s: fixed, c: 188'),
  ('hash',1,'let i=loc_find(a: a, s: t, start: 0, c: 35)','let i=loc_find(a: a, s: t, start: 0, c: 36)'),
  ('policy-number',31,'if value<=3:', 'if value<=1:'),
@@ -41,15 +68,19 @@ changes=[
  ('grouped',42,'a[17]==42: return loc_grouped_read','a[17]==43: return loc_grouped_read'),
 ]
 def subset(op):
-    path=s/f'seed-{op}.bin'
-    with open(path,'wb') as f:
-        for v in vectors():
-            if v[0]!=op: continue
-            f.write(struct.pack('<III',*v[:3]))
-            for field in v[3:]:
-                f.write(struct.pack('<I',len(field)))
-                f.write(field)
-    return path
+    return s/f'seed-{op}.bin'
+
+# Write all operation subsets in one streaming pass, always replacing prior data.
+from contextlib import ExitStack
+with ExitStack() as stack:
+    files={op:stack.enter_context(open(subset(op),'wb')) for _,op,_,_ in changes}
+    for v in vectors():
+        if v[0] not in files: continue
+        f=files[v[0]]
+        f.write(struct.pack('<III',*v[:3]))
+        for field in v[3:]:
+            f.write(struct.pack('<I',len(field)))
+            f.write(field)
 failures=[]
 for name,op,old,new in changes:
     if old not in source:

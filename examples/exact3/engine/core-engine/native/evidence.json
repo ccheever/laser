@@ -1,0 +1,766 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify NAME.lsrk --target=ARCH --lean --json",
+        "laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)"
+      ],
+      "specs": {
+        "native64": {
+          "approved": 94,
+          "residual": 56
+        },
+        "wasm32": {
+          "approved": 94,
+          "residual": 56
+        }
+      },
+      "ce_native": {
+        "native64": {
+          "approved": 1838,
+          "residual": 1261
+        },
+        "wasm32": {
+          "approved": 1838,
+          "residual": 1261
+        }
+      },
+      "lead_join": {
+        "groups": [
+          "paint",
+          "engine",
+          "native"
+        ],
+        "files": 52,
+        "approved": 2223,
+        "residual": 1581,
+        "commands": [
+          "laser verify combined_native.lsrk --target=native64 --lean --json",
+          "laser build combined_native.lsrk --target=native64 --lean --release --emit-abi abiall --static-lib abiall/libcombined_native.a",
+          "laser test combined_test.lsrk"
+        ],
+        "tests": 33
+      }
+    },
+    "2": {
+      "commands": [
+        "rustc -O spec.rs && ./spec",
+        "laser test NAME_test.lsrk (original and mutations)",
+        "laser build NAME_test.lsrk --target=wasm32 --lean --release",
+        "node oracle/wasm.js NAME_test.wasm",
+        "cargo test --offline --locked -p exact-core-engine --lib -- native:: ce_tab_inputs",
+        "bash oracle/mutations.sh FILES (--seed 1 --max 5 per file)"
+      ],
+      "inventory": {
+        "unique_paths": 5,
+        "base_text": "006",
+        "unicode_tables": 4,
+        "command": "rustc --edition=2021 -O ../../../base/oracle/unicode.rs -o unicode && ./unicode"
+      },
+      "specs": {
+        "tests": 33,
+        "wasm": 33,
+        "refused": [
+          "delimiter",
+          "short"
+        ]
+      },
+      "ce_native": {
+        "tests": 139,
+        "wasm": 139,
+        "refused": []
+      },
+      "fields_join": {
+        "command": "python3 -B oracle/effects_join.py",
+        "tests": 12
+      },
+      "audit_mutations": [
+        {
+          "id": "M1",
+          "file": "transfer.lsrk",
+          "was": "radius>=0.0",
+          "became": "radius>0.0",
+          "refused_by": "lift_limits"
+        },
+        {
+          "id": "M3",
+          "file": "dialogs.lsrk",
+          "was": "if part==5: return ce_native_error(tag:9,detail:r[i+21])",
+          "became": "if part==5: part=0",
+          "refused_by": "alert_part"
+        },
+        {
+          "id": "M7",
+          "file": "presentation.lsrk",
+          "was": "f32_from_bits(style[6])<0.0",
+          "became": "f32_from_bits(style[6])<=0.0",
+          "refused_by": "axis_sign"
+        }
+      ],
+      "harvest": {
+        "nav": {
+          "calls": 23,
+          "unique": 8,
+          "sha256": "6b975a9c0155fafa7925011361526b9bb4f26348d40844f278ff792fc9f88175"
+        },
+        "tabs": {
+          "calls": 23,
+          "unique": 9,
+          "sha256": "95df450123526b9732736992c2ac215fdb7d2d7cecfb23f59584ee1df63f6369"
+        },
+        "dialogs": {
+          "calls": 17,
+          "unique": 9,
+          "sha256": "e8642129ea5ed817aeceaee1245db9662e28d5067b4e281cc9e34ccce86a292d"
+        },
+        "side": {
+          "calls": 65,
+          "unique": 65,
+          "sha256": "bdd252e1fd0e6d589c1b86344f4df7a34a95abb97440087d8f4047883adc2c7a"
+        },
+        "cases": [
+          "native::ce_native_side_inputs",
+          "native::dialog_tests::dialog_rows_follow_published_positions",
+          "native::menu_tests::bar_menu_projects_checked_rows_and_routes_the_selected_press",
+          "native::menu_tests::context_menu_aims_before_reading_nested_checks",
+          "tab_bar::ce_tab_inputs"
+        ]
+      },
+      "generated": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib -- native::ce_generated:: --nocapture",
+        "cases_per_entry": 1000000,
+        "entries": [
+          "local_drop",
+          "gesture_spec",
+          "field",
+          "navigation_extract",
+          "dialog_entry",
+          "dialog_publish"
+        ]
+      },
+      "skip_negative": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib -- native::",
+        "entries_skipped": 25,
+        "exit": 101,
+        "failed": [
+          "native::dialog_tests::dialog_rows_follow_published_positions",
+          "native::menu_tests::bar_menu_projects_checked_rows_and_routes_the_selected_press",
+          "native::menu_tests::context_menu_aims_before_reading_nested_checks"
+        ]
+      },
+      "removed_child": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib -- native::ce_removed_child",
+        "exit": 0
+      },
+      "kmutate": [
+        {
+          "file": "packet.lsrk",
+          "line": "17",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "source": "return h>=2 and pool.read_u32_le(h)!=0"
+        },
+        {
+          "file": "packet.lsrk",
+          "line": "23",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if pool[h+4+k]!=s[k]: return false"
+        },
+        {
+          "file": "packet.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "h<2",
+          "became": "false",
+          "result": "refused",
+          "source": "if h<2: return false"
+        },
+        {
+          "file": "packet.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "h<2",
+          "became": "true",
+          "result": "refused",
+          "source": "if h<2: return false"
+        },
+        {
+          "file": "packet.lsrk",
+          "line": "31",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "source": "if b<2 or a<2: return false"
+        },
+        {
+          "file": "navigation.lsrk",
+          "line": "18",
+          "class": "1",
+          "was": ">=",
+          "became": ">",
+          "result": "refused",
+          "source": "var flags=sc_flag(on:a[2]>=2,mask:1)|sc_flag(on:a[6]>=2,mask:8)|sc_flag(on:a[7]!=0,mask:16)"
+        },
+        {
+          "file": "navigation.lsrk",
+          "line": "59",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if not replace and (j==5 or j==6): continue"
+        },
+        {
+          "file": "navigation.lsrk",
+          "line": "148",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "return c==32 or c==9 or c==10 or c==13"
+        },
+        {
+          "file": "navigation.lsrk",
+          "line": "176",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if cp==10 or cp==13: newline=true"
+        },
+        {
+          "file": "navigation.lsrk",
+          "line": "278",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "source": "for ordinal in 0..<count:"
+        },
+        {
+          "file": "payload.lsrk",
+          "line": "10",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "return j==3 or j==4 or (j>=7 and j<=16)"
+        },
+        {
+          "file": "payload.lsrk",
+          "line": "19",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "let dialog=op==2"
+        },
+        {
+          "file": "payload.lsrk",
+          "line": "32",
+          "class": "1",
+          "was": "not ce_native_text_column(dialog:,j:) or h<2",
+          "became": "false",
+          "result": "refused",
+          "source": "if not ce_native_text_column(dialog:,j:) or h<2:"
+        },
+        {
+          "file": "payload.lsrk",
+          "line": "57",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if dst.len<32 or bytes.len<pool.len or edges.len<children.len: return 1"
+        },
+        {
+          "file": "payload.lsrk",
+          "line": "104",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if row.len!=32 or row[0]!=node or row[29]>1: return 2"
+        },
+        {
+          "file": "spec.lsrk",
+          "line": "5",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "source": "let end=base_padded(x:as_u64(s.len),hex:false,upper:false,width:0,at:pos,edit dst:)"
+        },
+        {
+          "file": "spec.lsrk",
+          "line": "6",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "source": "if end<0: return ~0",
+          "equivalent": "base_padded emits at least one digit even for zero and returns at + size or -1 on refusal. The only changed branch needs an impossible end of zero."
+        },
+        {
+          "file": "spec.lsrk",
+          "line": "8",
+          "class": "1",
+          "was": "at>=dst.len or s.len>=dst.len-at",
+          "became": "true",
+          "result": "refused",
+          "source": "if at>=dst.len or s.len>=dst.len-at: return ~0"
+        },
+        {
+          "file": "spec.lsrk",
+          "line": "15",
+          "class": "1",
+          "was": "base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len)",
+          "became": "false",
+          "result": "refused",
+          "source": "if base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len): return 4294967294"
+        },
+        {
+          "file": "spec.lsrk",
+          "line": "15",
+          "class": "1",
+          "was": "base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len)",
+          "became": "true",
+          "result": "refused",
+          "source": "if base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len): return 4294967294"
+        },
+        {
+          "file": "native_menus.lsrk",
+          "line": "57",
+          "class": "1",
+          "was": "sub==0 or opened or (flags&2)!=0 or action!=0",
+          "became": "false",
+          "result": "refused",
+          "source": "if sub==0 or opened or (flags&2)!=0 or action!=0: return CE_NATIVE_POPOVER_ERR"
+        },
+        {
+          "file": "native_menus.lsrk",
+          "line": "58",
+          "class": "1",
+          "was": "not ce_native_points(r:,pool:,i:child,name:r[sub+8])",
+          "became": "true",
+          "result": "refused",
+          "source": "if not ce_native_points(r:,pool:,i:child,name:r[sub+8]): return CE_NATIVE_POPOVER_ERR"
+        },
+        {
+          "file": "native_menus.lsrk",
+          "line": "71",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "source": "var found=false"
+        },
+        {
+          "file": "native_menus.lsrk",
+          "line": "95",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if mode!=1 or (r[i+12]&1)==0 or not ce_native_full(pool:,h:r[i+8]): return CE_NATIVE_POPOVER_ERR"
+        },
+        {
+          "file": "native_menus.lsrk",
+          "line": "106",
+          "class": "1",
+          "was": "dst[i+12]!=0 or dst[i+16]!=0 or not ce_native_menu_root(r:,i:)",
+          "became": "false",
+          "result": "refused",
+          "source": "if dst[i+12]!=0 or dst[i+16]!=0 or not ce_native_menu_root(r:,i:): continue"
+        },
+        {
+          "file": "dialogs.lsrk",
+          "line": "53",
+          "class": "1",
+          "was": "mode==0 and pop!=0",
+          "became": "false",
+          "result": "refused",
+          "source": "else if mode==0 and pop!=0:"
+        },
+        {
+          "file": "dialogs.lsrk",
+          "line": "54",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if r[i+17]!=0: return 0"
+        },
+        {
+          "file": "dialogs.lsrk",
+          "line": "79",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if (r[i+12]&2)!=0: return 0"
+        },
+        {
+          "file": "dialogs.lsrk",
+          "line": "99",
+          "class": "1",
+          "was": "left==0",
+          "became": "false",
+          "result": "refused",
+          "source": "if left==0: return 2"
+        },
+        {
+          "file": "dialogs.lsrk",
+          "line": "160",
+          "class": "1",
+          "was": "r[i+7]!=0",
+          "became": "false",
+          "result": "refused",
+          "source": "if r[i+7]!=0:"
+        },
+        {
+          "file": "tab_bar.lsrk",
+          "line": "39",
+          "class": "1",
+          "was": "r[i+2]!=0 and r[i+3]!=0",
+          "became": "true",
+          "result": "refused",
+          "source": "if r[i+2]!=0 and r[i+3]!=0: continue"
+        },
+        {
+          "file": "tab_bar.lsrk",
+          "line": "78",
+          "class": "1",
+          "was": "r[c+2]!=0 and (r[c+3]!=0 or r[c+13]>=2)",
+          "became": "false",
+          "result": "refused",
+          "source": "if r[c+2]!=0 and (r[c+3]!=0 or r[c+13]>=2): continue"
+        },
+        {
+          "file": "tab_bar.lsrk",
+          "line": "84",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if title.a==title.b: title=ce_native_trim(pool:,h:r[i+15])"
+        },
+        {
+          "file": "tab_bar.lsrk",
+          "line": "114",
+          "class": "1",
+          "was": "next==0 or next>=SC_SHORT",
+          "became": "false",
+          "result": "refused",
+          "source": "if next==0 or next>=SC_SHORT: return next"
+        },
+        {
+          "file": "tab_bar.lsrk",
+          "line": "159",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if r[i+2]!=0 and r[i+3]!=0: hidden=1"
+        },
+        {
+          "file": "transfer.lsrk",
+          "line": "32",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if id.len-at<3 or id[at]!=37 or as_u32(id[at+1])!=loc_nibble(c>>4) or as_u32(id[at+2])!=loc_nibble(c&15): return false"
+        },
+        {
+          "file": "transfer.lsrk",
+          "line": "55",
+          "class": "1",
+          "was": "<=",
+          "became": "<",
+          "result": "refused",
+          "source": "if end<=8 or end==wire.len or not wire.eq_at(0,b\"x-exact/\"): return 5"
+        },
+        {
+          "file": "transfer.lsrk",
+          "line": "55",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if end<=8 or end==wire.len or not wire.eq_at(0,b\"x-exact/\"): return 5"
+        },
+        {
+          "file": "transfer.lsrk",
+          "line": "62",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if v.status!=0 or ((v.bits>>52)&2047)==2047: return 5"
+        },
+        {
+          "file": "transfer.lsrk",
+          "line": "85",
+          "class": "1",
+          "was": "data[i]==10",
+          "became": "false",
+          "result": "refused",
+          "source": "if data[i]==10: n+=1"
+        },
+        {
+          "file": "entries.lsrk",
+          "line": "42",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if alert or commanded:"
+        },
+        {
+          "file": "entries.lsrk",
+          "line": "67",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if (links&2)!=0 or pop or a[15]!=0:"
+        },
+        {
+          "file": "entries.lsrk",
+          "line": "77",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if entry.len!=32 or slot==0 or not ce_native_slot(r:,i:slot) or r.len-slot<32 or r[slot]!=entry[0]: return false"
+        },
+        {
+          "file": "entries.lsrk",
+          "line": "96",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "source": "if menus and ce_native_context_id(pool:,value:next[15])!=0 and not ce_native_same(pool:,a:r[i+15],b:next[15]): return false"
+        },
+        {
+          "file": "entries.lsrk",
+          "line": "127",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "source": "if next.len!=32 or r.len<64 or r.len%32!=0: return 2"
+        },
+        {
+          "file": "presentation.lsrk",
+          "line": "25",
+          "class": "1",
+          "was": ">=",
+          "became": ">",
+          "result": "SURVIVED",
+          "source": "if n>=dst.len: n=SC_SHORT",
+          "equivalent": "At n == dst.len the alternate branch calls sc_byte at the end of the slice. Both schema copies refuse with SC_SHORT and write nothing. Other inputs take the same branch."
+        },
+        {
+          "file": "presentation.lsrk",
+          "line": "65",
+          "class": "1",
+          "was": "(present&4)!=0 and f32_from_bits(style[4])==0.0 and f32_from_bits(style[5])==0.0",
+          "became": "true",
+          "result": "refused",
+          "source": "if (present&4)!=0 and f32_from_bits(style[4])==0.0 and f32_from_bits(style[5])==0.0:"
+        },
+        {
+          "file": "presentation.lsrk",
+          "line": "65",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if (present&4)!=0 and f32_from_bits(style[4])==0.0 and f32_from_bits(style[5])==0.0:"
+        },
+        {
+          "file": "presentation.lsrk",
+          "line": "91",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "source": "if dst.len<94: return 1"
+        },
+        {
+          "file": "presentation.lsrk",
+          "line": "111",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "source": "if effects[3]!=0 and w>0.0 and h>0.0:"
+        },
+        {
+          "file": "field.lsrk",
+          "line": "46",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "source": "if not sc_ci(a:content,b:b\"on\"):"
+        },
+        {
+          "file": "field.lsrk",
+          "line": "48",
+          "class": "1",
+          "was": "trait_id==SC_NONE",
+          "became": "false",
+          "result": "refused",
+          "source": "if trait_id==SC_NONE:"
+        },
+        {
+          "file": "field.lsrk",
+          "line": "66",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if a[1]!=4: return 0"
+        },
+        {
+          "file": "field.lsrk",
+          "line": "96",
+          "class": "1",
+          "was": "not special and a[11]>=2",
+          "became": "false",
+          "result": "refused",
+          "source": "if not special and a[11]>=2:"
+        },
+        {
+          "file": "field.lsrk",
+          "line": "104",
+          "class": "1",
+          "was": "a[13]>=2",
+          "became": "false",
+          "result": "refused",
+          "source": "if a[13]>=2:"
+        },
+        {
+          "file": "retained.lsrk",
+          "line": "12",
+          "class": "1",
+          "was": "k<t[0]",
+          "became": "true",
+          "result": "refused",
+          "source": "if k<t[0]:"
+        },
+        {
+          "file": "retained.lsrk",
+          "line": "13",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "source": "if slot==0 or (k!=0 and t[i-3]>=t[i]): return false"
+        },
+        {
+          "file": "retained.lsrk",
+          "line": "13",
+          "class": "1",
+          "was": ">=",
+          "became": ">",
+          "result": "refused",
+          "source": "if slot==0 or (k!=0 and t[i-3]>=t[i]): return false"
+        },
+        {
+          "file": "retained.lsrk",
+          "line": "43",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "source": "if pos<n and t[at]==node:"
+        },
+        {
+          "file": "retained.lsrk",
+          "line": "43",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if pos<n and t[at]==node:"
+        }
+      ]
+    },
+    "3": {
+      "RUSTFLAGS": "--cfg exact_native --cfg exact_typography",
+      "results": {
+        "reference": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 101,
+          "output": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error"
+        },
+        "reference_oracle": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test oracle",
+          "passed": 10,
+          "failed": 5,
+          "ignored": 0,
+          "exit": 101,
+          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s"
+        },
+        "unit": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib",
+          "passed": 81,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 0
+        },
+        "worker": {
+          "command": "cargo test --offline --locked -p exact-engine-worker",
+          "passed": 40,
+          "failed": 1,
+          "ignored": 0,
+          "exit": 101,
+          "output": "failures:\n\n---- tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable stdout ----\n\nthread 'tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable' panicked at engine/worker/src/tests/shutdown.rs:96:41:\nmailbox read waits for a queued destructor: Timeout\n\n\nfailures:\n    tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable\n\ntest result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.26s"
+        },
+        "views": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test native_views",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 0
+        },
+        "engine": {
+          "command": "cargo test --offline --locked -p exact-core-engine",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 101,
+          "output": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish..."
+        },
+        "diagnostic": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test * --no-fail-fast",
+          "passed": 277,
+          "failed": 5,
+          "ignored": 2,
+          "exit": 101,
+          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.40s",
+          "external_fixture_only": "cargo run --offline --locked -p exact-core-engine --example ce_regen"
+        }
+      }
+    }
+  }
+}

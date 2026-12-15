@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/termination.rs,1106,src,complete,3,limit.lsrk tables.lsrk analysis.lsrk render.lsrk pass.lsrk,live pass and direct constructor and bound projections
+contract/lower/src/termination/code.rs,813,src,complete,3,code.lsrk calls.lsrk,live bytecode and scoped evaluation plus signed zero and slice tests
+contract/lower/src/termination/coverage.rs,94,src,complete,3,coverage.lsrk tables.lsrk,body counts and schema rows
+contract/lower/src/termination/coverage_tests.rs,56,test,replayed,3,oracle/adapter/bridge.rs,live schema and seeded missing column
+contract/lower/src/termination/inputs.rs,100,src,complete,3,inputs.lsrk,panel and navigation walks with direct node tests
+contract/lower/src/termination/tests.rs,508,test,replayed,3,oracle/adapter/bridge.rs,unchanged tests including work and fault seeds
+contract/lower/src/termination/values.rs,493,src,complete,3,values.lsrk graph.lsrk,graph estimates and shapes with ordered causes
+contract/lower/src/termination/warnings.rs,439,src,complete,3,warnings.lsrk names.lsrk,all warning entry points and mapped step and row findings
+contract/lower/tests/llp1254_termination_remedy.rs,80,test,replayed,3,oracle/adapter/bridge.rs,two mapped remedy inputs

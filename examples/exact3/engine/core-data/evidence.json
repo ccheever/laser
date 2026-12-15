@@ -1,45 +1,125 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "source_sha256": "79ba35d8fc63d2ba31a5ce1e149b65c6179e3dd62d0d805aaaf4a81ea3d380e0",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "source_sha256": "78faa389df20e82c986ae45d2efe26f49e17af27b796978298a9fe2dbd893840",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "owner": {
+    "source_sha256": "453a46fe900e10e44b2ca8f2f36b02aa1a04ccf2908528e18edc000c2a811e33",
+    "approved": 40,
+    "residual": 31
+  },
   "rung1": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/data.lsrk --lean --json",
-      "$LASER build $LANE_ROOT/scratch/data.lsrk --release --lean --static-lib $LANE_ROOT/scratch/libcd.a --emit-abi $LANE_ROOT/scratch/bindings",
-      "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a"
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --version",
+      "$LASER verify $CARGO_TARGET_DIR/core-data-oracle/data.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/core-data-oracle/data.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/core-data-oracle/libcd.a --emit-abi $CARGO_TARGET_DIR/core-data-oracle/bindings",
+      "$LASER verify $CARGO_TARGET_DIR/core-data-oracle/owner.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/core-data-oracle/owner.lsrk --owner CdBook --release --lean --emit-abi $CARGO_TARGET_DIR/core-data-oracle/ownerabi --static-lib $CARGO_TARGET_DIR/core-data-oracle/libowner.a",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 $ROOT/oracle/session.rs -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=owner -o $CARGO_TARGET_DIR/core-data-oracle/session",
+      "$CARGO_TARGET_DIR/core-data-oracle/session"
     ],
-    "approved": 652,
-    "residual": 266
+    "owner_sessions": 2,
+    "approved": 2529,
+    "residual": 1452
+  },
+  "bench": {
+    "commands": [
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo rustc --release --offline --locked -p exact-core-data --example core_clocks -- -L $CARGO_TARGET_DIR/core-data-oracle -l static=cd",
+      "$CARGO_TARGET_DIR/release/examples/core_clocks",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo rustc --release --offline --locked -p exact-core-data --example core_tree -- -L $CARGO_TARGET_DIR/core-data-oracle -l static=owner",
+      "$CARGO_TARGET_DIR/release/examples/core_tree"
+    ],
+    "files": [
+      "bench.csv",
+      "tree.csv"
+    ]
+  },
+  "platform": {
+    "commands": [
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo rustc --offline --locked -p exact-motion --example core_data_platform -- -L $CARGO_TARGET_DIR/core-data-oracle -l static=cd",
+      "$CARGO_TARGET_DIR/debug/examples/core_data_platform"
+    ],
+    "whitespace_scalars": 1112064,
+    "floor_libm_cases": 8206,
+    "floor_native_differences": 0,
+    "max_ulp": 0
   },
   "rung2": {
     "commands": [
-      "cd $LANE_ROOT/scratch/work && cargo run --quiet --offline --locked -p exact-core-data --example core_vectors",
-      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked --quiet -p exact-core-data --lib -- --nocapture --test-threads=1",
-      "$LASER test $LANE_ROOT/scratch/replay.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo run --quiet --offline --locked -p exact-core-data --example core_vectors",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --quiet -p exact-core-data --lib -- --nocapture --test-threads=1",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json"
     ],
-    "vectors_sha256": "25bf8ddd8790f418d70c85ac1fdabdd0963ff90e1cfb0c0e3f6823442eefe2dd",
-    "passed": 127,
+    "vectors_sha256": "1aa158e82a54b6dbb6e3704136ec6840c9fcfd5f9099a3c6774920707f26501a",
+    "passed": 318,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -47,123 +127,803 @@
     ],
     "mutations": [
       [
-        "next<=limit",
-        "next<limit",
-        1
+        "if maximum!=0 and n>maximum: return 0",
+        "if maximum!=0 and n>=maximum: return 0",
+        2,
+        "cd_project_delivery"
       ],
       [
-        "a.tag<b.tag",
-        "a.tag>b.tag",
-        1
+        "for i in 0..<34:",
+        "for i in 0..<33:",
+        1,
+        "cd_viewport_resize"
       ],
       [
-        "ended and (landed or n==0)",
-        "ended and landed",
-        4
+        "return size<=CD_MAX_SURFACE_BYTES",
+        "return true",
+        1,
+        "cd_surface_fits"
       ],
       [
-        "nd=repeats-1",
-        "nd=repeats",
-        1
+        "if tag<2: return true",
+        "if tag<1: return true",
+        1,
+        "cd_current"
       ],
       [
-        "state.touched+=1",
-        "state.touched+=2",
-        8
+        "if has_field: return as_u64(field)+1",
+        "if has_field: return as_u64(field)",
+        8,
+        "cd_length_index"
       ],
       [
-        "count>=maximum",
-        "count>maximum",
-        1
+        "if action==1 and words[2]==18446744073709551615",
+        "if action==0 and words[2]==18446744073709551615",
+        1,
+        "cd_poll_event"
       ],
       [
-        "pages)<<1",
-        "pages)<<0",
-        1
+        "if view.pc==PLAN_NONE: return none-1",
+        "if view.pc==PLAN_NONE: return none",
+        1,
+        "cd_landing"
       ],
       [
-        "if reset: return 0",
-        "if reset: return 2",
-        1
+        "f64_from_bits(bits)!=f64_from_bits(value.read_u64_le(p))",
+        "bits!=value.read_u64_le(p)",
+        1,
+        "cd_same_wire_value"
       ],
       [
-        "if reason.len==0:",
-        "if reason.len!=0:",
-        3
+        "pending.seq!=seq",
+        "pending.seq==seq",
+        1,
+        "cd_work_complete"
       ],
       [
-        "&CD_INF)==CD_INF",
-        "&CD_INF)!=CD_INF",
-        6
+        "if not linked or argc!=params",
+        "if not linked or argc==params",
+        1,
+        "cd_work_kind"
       ],
       [
-        "return tag==6 or tag==8",
-        "return tag==8",
-        1
+        "if slot.linked or projector==0",
+        "if not slot.linked or projector==0",
+        2,
+        "cd_link_sample"
       ],
       [
-        "n>>1)|(n&1)",
-        "n>>2)|(n&1)",
-        1
+        "if index>=count: return CD_NONE",
+        "if index>count: return CD_NONE",
+        2,
+        "cd_parameter"
       ],
       [
-        ">=28.0",
-        ">28.0",
-        1
+        "if run.paged and tag!=1",
+        "if run.paged and tag==1",
+        2,
+        "cd_complete_eval"
       ],
       [
-        "b\"exactPage\"",
-        "b\"exactMissing\"",
-        1
+        "if run.stage!=stage",
+        "if run.stage==stage",
+        4,
+        "cd_complete_eval"
       ],
       [
-        "if prior.join<next.join",
-        "if prior.join>next.join",
-        1
+        "words[2]=row.seq",
+        "words[2]=row.seq+1",
+        3,
+        "cd_poll_event"
       ],
       [
-        "(rows[p]&63)!=32",
-        "(rows[p]&63)!=33",
-        1
+        "if projector==2: return 0",
+        "if projector==1: return 0",
+        1,
+        "cd_host_route"
       ],
       [
-        "z-a)>CD_KEPT_VALIDATOR_BYTES",
-        "z-a)>=CD_KEPT_VALIDATOR_BYTES",
-        1
+        "if field>=fields.len: return plan_values_bad()",
+        "if field==0: return plan_values_bad()",
+        1,
+        "cd_flatten"
       ],
       [
-        "b\"no-store\"",
-        "b\"no-storex\"",
-        3
+        "if account.len!=0: size=12",
+        "if account.len!=0: size=11",
+        2,
+        "cd_request_key"
       ],
       [
-        "count: u32=11",
-        "count: u32=10",
-        2
+        "if not terminal or not linked: return current_id",
+        "if not terminal and not linked: return current_id",
+        1,
+        "cd_set_initial_terminal_surface"
+      ],
+      [
+        "if projector!=1: return 0",
+        "if projector==1: return 0",
+        1,
+        "cd_terminal_dispatch"
+      ],
+      [
+        "if header.len-i>=8 and header.eq_at",
+        "if header.len-i>8 and header.eq_at",
+        2,
+        "cd_fetch_uses_secret"
+      ],
+      [
+        "if cd_name_order(names:, a: row.name, b: name)<0:",
+        "if cd_name_order(names:, a: row.name, b: name)>0:",
+        1,
+        "cd_store_find"
+      ],
+      [
+        "if bytes.len==mark: return false",
+        "if bytes.len==mark: return true",
+        1,
+        "cd_update_validators"
+      ],
+      [
+        "if selectors[p+1]!=0:",
+        "if selectors[p+1]==0:",
+        3,
+        "cd_matches_surface"
+      ],
+      [
+        "if not changed: return false",
+        "if not changed: return true",
+        4,
+        "cd_viewport_resize"
+      ],
+      [
+        "if count>4: count=4",
+        "if count>1: count=1",
+        3,
+        "cd_segments"
+      ],
+      [
+        "row.occupied and row.key==key",
+        "row.occupied and row.key!=key",
+        2,
+        "cd_family_index"
+      ],
+      [
+        "if action==3: return 2",
+        "if action==3: return 1",
+        4,
+        "cd_send"
+      ],
+      [
+        "as_u64(staged)>=64",
+        "as_u64(staged)>64",
+        2,
+        "cd_send_mode"
+      ],
+      [
+        "waiting>=64",
+        "waiting>64",
+        2,
+        "cd_send_mode"
+      ],
+      [
+        "if previous!=0 and i+1<prefix.len",
+        "if previous==0 and i+1<prefix.len",
+        4,
+        "cd_cache_project"
+      ],
+      [
+        "keys[at]=value",
+        "keys[at]=old",
+        3,
+        "cd_charge_record"
+      ],
+      [
+        "derive: true, index:, rows:",
+        "derive: true, index: index+1, rows:",
+        2,
+        "cd_derive"
+      ],
+      [
+        "0.0-cd_unsigned(as_u64(place))",
+        "0.0+cd_unsigned(as_u64(place))",
+        1,
+        "cd_type_step"
+      ],
+      [
+        "if not cd_conforms(s:",
+        "if cd_conforms(s:",
+        5,
+        "cd_decode_for_account"
+      ],
+      [
+        "if linked: bits=1",
+        "if not linked: bits=1",
+        2,
+        "cd_activity_object"
+      ],
+      [
+        "b\"embeddedSeq\"",
+        "b\"embeddedSeqX\"",
+        1,
+        "cd_project_delivery"
+      ],
+      [
+        "if format.len==0:",
+        "if format.len!=0:",
+        2,
+        "cd_project_time"
+      ],
+      [
+        "(diff&16)!=0",
+        "(diff&8)!=0",
+        1,
+        "cd_host_reads_window"
+      ],
+      [
+        "item.flags=item.flags|24",
+        "item.flags=item.flags|8",
+        1,
+        "cd_install_tickets"
+      ],
+      [
+        "item.status=2",
+        "item.status=3",
+        1,
+        "cd_spent"
+      ],
+      [
+        "period)<=0.0",
+        "period)<0.0",
+        1,
+        "cd_from_module"
+      ],
+      [
+        "best.tag==0 or a<b",
+        "best.tag==0 and a<b",
+        4,
+        "cd_book_due"
+      ],
+      [
+        "row.timestamp=now",
+        "row.timestamp=nominal",
+        4,
+        "cd_step_poll"
+      ],
+      [
+        "if cd_duplicate(s:",
+        "if not cd_duplicate(s:",
+        4,
+        "cd_json_tree"
+      ],
+      [
+        "result.depth<=CD_TYPE_DEPTH",
+        "result.depth<CD_TYPE_DEPTH",
+        1,
+        "cd_stand_in_fits"
       ],
       [
         "n>s.len-p: return CD_NONE",
         "n>=s.len-p: return CD_NONE",
-        2
+        6,
+        "cd_kept_decode"
+      ],
+      [
+        "count: u32=11",
+        "count: u32=10",
+        2,
+        "cd_request_key_scoped"
+      ],
+      [
+        "b\"no-store\"",
+        "b\"no-storex\"",
+        4,
+        "cd_forbids_keep"
+      ],
+      [
+        "z-a)>CD_KEPT_VALIDATOR_BYTES",
+        "z-a)>=CD_KEPT_VALIDATOR_BYTES",
+        1,
+        "cd_valid_validator"
+      ],
+      [
+        "(rows[p]&63)!=32",
+        "(rows[p]&63)!=33",
+        2,
+        "cd_extract_settled_resources"
+      ],
+      [
+        "if prior.join<next.join",
+        "if prior.join>next.join",
+        5,
+        "cd_sweep_order"
+      ],
+      [
+        "return cd_eq(a: source, b: b\"exactPage\")",
+        "return cd_eq(a: source, b: b\"exactMissing\")",
+        1,
+        "cd_host_is_host_resource"
+      ],
+      [
+        ">=28.0",
+        ">28.0",
+        2,
+        "cd_viewport_with_host_body"
+      ],
+      [
+        "n>>1)|(n&1)",
+        "n>>2)|(n&1)",
+        1,
+        "cd_unsigned"
+      ],
+      [
+        "return tag==6 or tag==8",
+        "return tag==8",
+        1,
+        "cd_question_pending"
+      ],
+      [
+        "&CD_INF)==CD_INF",
+        "&CD_INF)!=CD_INF",
+        7,
+        "cd_finite"
+      ],
+      [
+        "if reason.len==0:",
+        "if reason.len!=0:",
+        4,
+        "cd_failure_new"
+      ],
+      [
+        "if reset: return 0",
+        "if reset: return 2",
+        2,
+        "cd_defer_view"
+      ],
+      [
+        "pages)<<1",
+        "pages)<<0",
+        2,
+        "cd_within_steps"
+      ],
+      [
+        "count>=maximum",
+        "count>maximum",
+        2,
+        "cd_page_decide"
+      ],
+      [
+        "state.touched+=1",
+        "state.touched+=2",
+        8,
+        "cd_land"
+      ],
+      [
+        "nd=repeats-1",
+        "nd=repeats",
+        2,
+        "cd_prepare_batch"
+      ],
+      [
+        "ended and (landed or n==0)",
+        "ended and landed",
+        5,
+        "cd_adjust"
+      ],
+      [
+        "a.tag<b.tag",
+        "a.tag>b.tag",
+        2,
+        "cd_earlier"
+      ],
+      [
+        "next<=limit",
+        "next<limit",
+        2,
+        "cd_beat_after"
       ]
-    ]
+    ],
+    "dependency_tests": 2
   },
   "wasm32": {
     "commands": [
-      "$LASER build $LANE_ROOT/scratch/portable.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/cd.wasm",
-      "node oracle/wasm.js $LANE_ROOT/scratch/cd.wasm"
+      "$LASER build $CARGO_TARGET_DIR/core-data-oracle/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/core-data-oracle/cd.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/core-data-oracle/cd.wasm"
     ],
-    "passed": 90
+    "passed": 117
+  },
+  "differential": {
+    "generated": {
+      "object": {
+        "inputs": 1000000,
+        "accepted": 431918
+      },
+      "validate": {
+        "inputs": 1000000,
+        "accepted": 223117
+      },
+      "surface": {
+        "inputs": 1000000,
+        "accepted": 223117
+      },
+      "activities": {
+        "inputs": 1000000,
+        "accepted": 142067
+      },
+      "conforms": {
+        "inputs": 1000000,
+        "accepted": 675537
+      },
+      "image": {
+        "inputs": 1000000,
+        "accepted": 511891
+      },
+      "validator": {
+        "inputs": 1000000,
+        "accepted": 702687
+      },
+      "extract": {
+        "inputs": 1000000,
+        "accepted": 279869
+      },
+      "policy": {
+        "inputs": 1000000,
+        "accepted": 42464
+      },
+      "modules": {
+        "inputs": 1000000,
+        "accepted": 569069
+      },
+      "delivery": {
+        "inputs": 1000000,
+        "accepted": 570762
+      },
+      "literal": {
+        "inputs": 1000000,
+        "accepted": 601564
+      },
+      "selector": {
+        "inputs": 1000000,
+        "accepted": 400465
+      },
+      "derive": {
+        "inputs": 1000000,
+        "accepted": 167298
+      },
+      "landing": {
+        "inputs": 1000000,
+        "accepted": 167298
+      },
+      "finite": {
+        "inputs": 1000000,
+        "accepted": 956318
+      },
+      "arguments": {
+        "inputs": 1000000,
+        "accepted": 956318
+      },
+      "collect": {
+        "inputs": 1000000,
+        "accepted": 717241
+      }
+    },
+    "audit_edges": 23,
+    "commands": [
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_trace_charge_clone",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_audit_ -- --nocapture --test-threads=1",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $ROOT/oracle/adapter/bridge.rs -O -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=cd -lstatic=owner -o $CARGO_TARGET_DIR/core-data-oracle/libcd_bridge.rlib",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --release -p exact-core-data --lib cd_generated_ -- --nocapture --test-threads=1"
+    ]
   },
   "rung3": {
     "commands": [
-      "cd $LANE_ROOT/scratch/work && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $LANE_ROOT/laser/examples/exact3/engine/core-data/oracle/adapter/bridge.rs -O -L $LANE_ROOT/scratch -lstatic=cd -lstatic=owner -o $LANE_ROOT/scratch/libcd_bridge.rlib",
-      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked -p exact-core-data",
-      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked -p exact-core-fetch"
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $ROOT/oracle/adapter/bridge.rs -O -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=cd -lstatic=owner -o $CARGO_TARGET_DIR/core-data-oracle/libcd_bridge.rlib",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data -- --show-output",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --no-run --lib -p exact-core-data --message-format=json",
+      "env CD_SKIP_ENTRY=cd_adjust $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_beat_after $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_cache_project $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_collect_projection $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_derive $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_failure_new $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_finite $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_first_invalid $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_member_update $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_need_roots $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_page_decide $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_page_flags $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_page_valid $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_parameter $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_release_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_same_type $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_stand_in_fits $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_key_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_open $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-fetch -- --show-output",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --no-run --lib -p exact-core-fetch --message-format=json",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo run --quiet --offline --locked -p exact-core-data --example core_vectors",
+      "env CD_SKIP_ENTRY=cd_forbids_keep $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_host_default_text $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_host_is_host_resource $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_host_reads_window $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_host_route $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_host_shape $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_host_surface_name $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_kept_declared $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_length_index $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_plan_reads_surface $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_poll_event $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_project_activities $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_project_delivery $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_project_page $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_project_surface $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_project_time $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_request_key $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_resource_at $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_surface_slot $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_terminal_default $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_terminal_dispatch $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_valid_validator $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_validate_surface_status $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_viewport_dispatch $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_viewport_resize $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_viewport_with_host_body $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_trace_ -- --nocapture --test-threads=1",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --no-run --lib -p exact-core-data --message-format=json",
+      "env CD_SKIP_ENTRY=cd_drain_live_tickets $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_extract_settled_resources $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_order $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_poll_find $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_poll_next $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_queued_work_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_reload_flags $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_reload_snapshot $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_set_initial_terminal_surface $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_viewport_from_env $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_viewport_from_points $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_bytes $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_find_key $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_first_at $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_first_kind $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_record_key $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_region $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_set $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
+      "$CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_ --nocapture --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_account_cache $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "env CD_SKIP_ENTRY=cd_account_seal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "env CD_SKIP_ENTRY=cd_cell $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "env CD_SKIP_ENTRY=cd_conclude $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "env CD_SKIP_ENTRY=cd_fetch_uses_secret $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "env CD_SKIP_ENTRY=cd_landing $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "env CD_SKIP_ENTRY=cd_within_steps $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "env CD_SKIP_ENTRY=cd_work_kind $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_audit_ -- --nocapture --test-threads=1"
     ],
     "partial_overlay_passes": {
       "exact-core-data": 10,
       "exact-core-fetch": 32
+    },
+    "skip_faults_rejected": [
+      "cd_adjust",
+      "cd_beat_after",
+      "cd_cache_project",
+      "cd_collect_projection",
+      "cd_derive",
+      "cd_failure_new",
+      "cd_finite",
+      "cd_first_invalid",
+      "cd_member_update",
+      "cd_need_roots",
+      "cd_page_decide",
+      "cd_page_flags",
+      "cd_page_valid",
+      "cd_parameter",
+      "cd_release_count",
+      "cd_same_type",
+      "cd_stand_in_fits",
+      "owner_key_count",
+      "owner_open",
+      "cd_forbids_keep",
+      "cd_host_default_text",
+      "cd_host_is_host_resource",
+      "cd_host_reads_window",
+      "cd_host_route",
+      "cd_host_shape",
+      "cd_host_surface_name",
+      "cd_kept_declared",
+      "cd_length_index",
+      "cd_plan_reads_surface",
+      "cd_poll_event",
+      "cd_project_activities",
+      "cd_project_delivery",
+      "cd_project_page",
+      "cd_project_surface",
+      "cd_project_time",
+      "cd_request_key",
+      "cd_resource_at",
+      "cd_surface_slot",
+      "cd_terminal_default",
+      "cd_terminal_dispatch",
+      "cd_valid_validator",
+      "cd_validate_surface_status",
+      "cd_viewport_dispatch",
+      "cd_viewport_resize",
+      "cd_viewport_with_host_body",
+      "cd_drain_live_tickets",
+      "cd_extract_settled_resources",
+      "cd_order",
+      "cd_poll_find",
+      "cd_poll_next",
+      "cd_queued_work_count",
+      "cd_reload_flags",
+      "cd_reload_snapshot",
+      "cd_set_initial_terminal_surface",
+      "cd_viewport_from_env",
+      "cd_viewport_from_points",
+      "owner_bytes",
+      "owner_find_key",
+      "owner_first_at",
+      "owner_first_kind",
+      "owner_record_key",
+      "owner_region",
+      "owner_set",
+      "cd_account_cache",
+      "cd_account_seal",
+      "cd_cell",
+      "cd_conclude",
+      "cd_fetch_uses_secret",
+      "cd_landing",
+      "cd_within_steps",
+      "cd_work_kind"
+    ],
+    "audit_edges": 23,
+    "bindings_exercised": {
+      "exact-core-data": [
+        "cd_adjust",
+        "cd_beat_after",
+        "cd_cache_project",
+        "cd_collect_projection",
+        "cd_derive",
+        "cd_failure_new",
+        "cd_finite",
+        "cd_first_invalid",
+        "cd_member_update",
+        "cd_need_roots",
+        "cd_page_decide",
+        "cd_page_flags",
+        "cd_page_valid",
+        "cd_parameter",
+        "cd_release_count",
+        "cd_same_type",
+        "cd_stand_in_fits",
+        "owner_key_count",
+        "owner_open"
+      ],
+      "exact-core-fetch": [
+        "cd_failure_new"
+      ],
+      "public_examples": [
+        "cd_failure_new",
+        "cd_finite",
+        "cd_forbids_keep",
+        "cd_host_default_text",
+        "cd_host_is_host_resource",
+        "cd_host_reads_window",
+        "cd_host_route",
+        "cd_host_shape",
+        "cd_host_surface_name",
+        "cd_kept_declared",
+        "cd_length_index",
+        "cd_plan_reads_surface",
+        "cd_poll_event",
+        "cd_project_activities",
+        "cd_project_delivery",
+        "cd_project_page",
+        "cd_project_surface",
+        "cd_project_time",
+        "cd_request_key",
+        "cd_resource_at",
+        "cd_same_type",
+        "cd_stand_in_fits",
+        "cd_surface_slot",
+        "cd_terminal_default",
+        "cd_terminal_dispatch",
+        "cd_valid_validator",
+        "cd_validate_surface_status",
+        "cd_viewport_dispatch",
+        "cd_viewport_resize",
+        "cd_viewport_with_host_body"
+      ],
+      "additional_probes": [
+        "cd_drain_live_tickets",
+        "cd_extract_settled_resources",
+        "cd_need_roots",
+        "cd_order",
+        "cd_poll_event",
+        "cd_poll_find",
+        "cd_poll_next",
+        "cd_queued_work_count",
+        "cd_reload_flags",
+        "cd_reload_snapshot",
+        "cd_set_initial_terminal_surface",
+        "cd_terminal_default",
+        "cd_viewport_from_env",
+        "cd_viewport_from_points",
+        "owner_bytes",
+        "owner_find_key",
+        "owner_first_at",
+        "owner_first_kind",
+        "owner_key_count",
+        "owner_open",
+        "owner_record_key",
+        "owner_region",
+        "owner_set"
+      ],
+      "binding_controls": [
+        "cd_account_cache",
+        "cd_account_seal",
+        "cd_cell",
+        "cd_conclude",
+        "cd_fetch_uses_secret",
+        "cd_landing",
+        "cd_poll_event",
+        "cd_project_page",
+        "cd_within_steps",
+        "cd_work_kind"
+      ]
+    },
+    "required_by_file": {
+      "mutations/due.rs": [
+        "owner_open",
+        "owner_set",
+        "owner_first_at",
+        "owner_first_kind"
+      ],
+      "members/sweeps.rs": [
+        "cd_order",
+        "cd_need_roots"
+      ],
+      "polls.rs": [
+        "cd_beat_after",
+        "cd_poll_event",
+        "cd_poll_next",
+        "cd_poll_find"
+      ],
+      "terminal_reload.rs": [
+        "cd_reload_flags",
+        "cd_reload_snapshot",
+        "cd_extract_settled_resources",
+        "cd_drain_live_tickets",
+        "cd_set_initial_terminal_surface",
+        "cd_queued_work_count"
+      ],
+      "terminal_surface.rs": [
+        "cd_terminal_dispatch",
+        "cd_terminal_default"
+      ],
+      "viewport.rs": [
+        "cd_viewport_dispatch",
+        "cd_viewport_from_points",
+        "cd_viewport_from_env",
+        "cd_viewport_resize",
+        "cd_viewport_with_host_body"
+      ],
+      "host_facts.rs": [
+        "cd_host_default_text",
+        "cd_host_route",
+        "cd_host_is_host_resource",
+        "cd_host_surface_name",
+        "cd_host_reads_window",
+        "cd_project_time",
+        "cd_project_delivery",
+        "cd_project_activities",
+        "cd_project_surface",
+        "cd_project_page",
+        "cd_surface_slot",
+        "cd_plan_reads_surface",
+        "cd_validate_surface_status",
+        "cd_host_shape"
+      ]
     },
     "complete": false
   }

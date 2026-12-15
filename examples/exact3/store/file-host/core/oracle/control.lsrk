@@ -1,0 +1,150 @@
+fn fh_control_cmd(op, flags, index: u32) -> FhIo:
+	var r=fh_read_command(op:, flags:, index:)
+	if op==16 or op==17: r.handle=61
+	if op==16: r.b=513
+	return r
+
+fn fh_probe_control(v: FixedArray[u64, 38]) -> bool:
+	facets no_gc, fuel
+	let cmd=as_u32(v[0])
+	let req=fh_control_cmd(op: cmd, flags: 6, index: 0)
+	var h: FixedArray[u64, 36]=fixed_new()
+	var effects: u64=0
+	var made: u64=0
+	var syncs: u64=0
+	var refused: u64=0
+	var resized: u64=0
+	var fd=req.handle
+	var closed=false
+	var issue=false
+	for i in 0..<6:
+		let r=fh_control_step(request: req, completions: h.as_slice().take(i*6))
+		if r.index!=i: return false
+		if r.op==0:
+			if r.flags!=as_u32(v[6]) or effects!=v[7] or made!=v[8]: return false
+			if syncs!=v[9] or refused!=v[10] or resized!=v[13]: return false
+			if (cmd==2 and r.flags==0)!=(r.a==73): return false
+			if (fd==73 and (cmd!=2 or r.flags!=0))!=closed: return false
+			if (cmd==17 or cmd==22) and v[4]==0 and not issue: return false
+			var n=fh_probe_names()
+			n.armed=as_u32(v[1])
+			var error=r.flags
+			if error==1: error=4
+			let changed=fh_names_state(edit s: n, op: 3, error:, exhausted: false)
+			return (n.failed!=0)==(v[11]!=0) and as_u64(n.stopped)==v[12]
+		if r.handle!=fd or closed: return false
+		let k=6*i
+		if r.op==19:
+			if r.a!=v[0] or r.b!=req.b: return false
+			if cmd==2 and fd!=73: return false
+			effects+=1
+			h[k+1]=fh_metadata_errno(v[2])
+		else:
+			if r.op==2:
+				if cmd!=2 and cmd!=22: return false
+				if cmd==2 and r.flags!=384: return false
+				if cmd==22 and r.flags!=0: return false
+				h[k+1]=v[3]
+				if v[3]==0:
+					fd=73
+					h[k]=73
+					if cmd==2: made+=1
+			else:
+				if r.op==3:
+					if fd!=73: return false
+					closed=true
+				else:
+					if r.op==25:
+						if cmd!=16 or r.b!=513: return false
+						if v[5]!=0:
+							refused=1
+							h[k+1]=28
+					else:
+						if r.op==24:
+							syncs+=v[4]
+							h[k]=v[4]
+						else:
+							issue=true
+							if r.op==16: resized=r.b
+							if r.op==17 and (cmd==22)!=(r.flags==1): return false
+							if r.op==9 and r.flags!=512: return false
+							if cmd==108:
+								if r.op!=9: return false
+							else:
+								if cmd==22:
+									if r.op!=17: return false
+								else:
+									if r.op!=cmd: return false
+							h[k+1]=v[3]
+	return false
+
+@export_abi
+pub fn test_fh_control_plain() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 18]=fixed_new()
+	let a=fh_control_step(request: fh_control_cmd(op: 6, flags: 0, index: 0), completions: h.as_slice().take(0))
+	if a.op!=6: return false
+	let b=fh_control_step(request: fh_control_cmd(op: 108, flags: 0, index: 0), completions: h.as_slice().take(0))
+	if b.op!=9 or b.flags!=512: return false
+	let c=fh_control_step(request: fh_control_cmd(op: 16, flags: 0, index: 0), completions: h.as_slice().take(0))
+	if c.op!=16 or c.handle!=61 or c.b!=513: return false
+	let d=fh_control_step(request: fh_control_cmd(op: 17, flags: 0, index: 0), completions: h.as_slice().take(0))
+	if d.op!=17 or d.handle!=61 or d.flags!=0: return false
+	let plain=fh_control_cmd(op: 22, flags: 0, index: 0)
+	let e=fh_control_step(request: plain, completions: h.as_slice().take(0))
+	if e.op!=2 or e.flags!=0: return false
+	h[0]=42
+	let sync=fh_control_step(request: plain, completions: h.as_slice().take(6))
+	if sync.op!=17 or sync.flags!=1 or sync.handle!=42: return false
+	h[7]=28
+	let close=fh_control_step(request: plain, completions: h.as_slice().take(12))
+	if close.op!=3 or close.handle!=42: return false
+	h[13]=13
+	let result=fh_control_step(request: plain, completions: h.as_slice())
+	if result.flags!=3 or result.op!=0 or result.a!=0: return false
+	let created=fh_control_step(request: fh_control_cmd(op: 2, flags: 0, index: 0), completions: h.as_slice().take(6))
+	return created.op==0 and created.flags==0 and created.a==42
+
+@export_abi
+pub fn test_fh_control_cancel() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 18]=fixed_new()
+	h[0]=82
+	let log=h.as_slice()
+	let stage=fh_control_cmd(op: 2, flags: 3, index: 1)
+	let close=fh_control_step(request: stage, completions: log.take(6))
+	if close.op!=3 or close.handle!=82: return false
+	let end=fh_control_step(request: stage, completions: log.take(12))
+	if end.op!=0 or end.flags!=7 or end.a!=0 or end.index!=2: return false
+	let more=fh_control_step(request: stage, completions: log)
+	if more.flags!=6 or more.index!=2: return false
+	let borrowed=fh_control_cmd(op: 17, flags: 3, index: 1)
+	let cancel=fh_control_step(request: borrowed, completions: log.take(6))
+	if cancel.op!=0 or cancel.flags!=7: return false
+	let invalid=fh_control_step(request: borrowed, completions: log.take(12))
+	if invalid.flags!=6: return false
+	let bad=fh_control_step(request: stage, completions: log.take(5))
+	if bad.flags!=6: return false
+	let other=fh_control_step(request: fh_control_cmd(op: 13, flags: 0, index: 0), completions: h.as_slice().take(0))
+	return other.flags==6
+
+@export_abi
+pub fn test_fh_control_independent_flags() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 12]=fixed_new()
+	let log=h.as_slice()
+	let grow=fh_control_cmd(op: 16, flags: 4, index: 0)
+	let check=fh_control_step(request: grow, completions: log.take(0))
+	if check.op!=25 or check.b!=513 or check.handle!=61: return false
+	let resize=fh_control_step(request: grow, completions: log.take(6))
+	if resize.op!=16 or resize.b!=513 or resize.handle!=61: return false
+	let end=fh_control_step(request: grow, completions: log)
+	if end.op!=0 or end.flags!=0 or end.a!=0: return false
+	let observed=fh_control_cmd(op: 17, flags: 2, index: 0)
+	let event=fh_control_step(request: observed, completions: log.take(0))
+	if event.op!=19 or event.a!=17 or event.handle!=61: return false
+	let sync=fh_control_step(request: observed, completions: log.take(6))
+	if sync.op!=17 or sync.flags!=0 or sync.handle!=61: return false
+	let counted=fh_control_cmd(op: 17, flags: 4, index: 0)
+	let count=fh_control_step(request: counted, completions: log.take(0))
+	return count.op==24 and count.handle==61

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/plan-analysis}/lane-env.sh"
 set -euo pipefail
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
-cd "$LANE_ROOT/laser/examples/exact3/plan/analysis"
-export PA_RUSTC="$(cd "$LANE_ROOT/rust" && rustup which rustc)"
-exec python3 oracle/run.py "$@"
+export PYTHONDONTWRITEBYTECODE=1
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}" "${RUST_TREE:?}"
+export PA_RUSTC="${RUSTC:-rustc}"
+exec python3 "$(dirname "$0")/oracle/run.py" "$@"

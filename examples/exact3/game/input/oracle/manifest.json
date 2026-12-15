@@ -1245,7 +1245,7 @@
   ],
   "validation-0033-overflow": [
     201,
-    4
+    6
   ],
   "validation-0034-overflow": [
     202,
@@ -1253,7 +1253,7 @@
   ],
   "validation-0035-overflow": [
     203,
-    4
+    6
   ],
   "validation-0036-overflow": [
     204,
@@ -1294,5 +1294,237 @@
   "validation-0045-unlisted": [
     211,
     2
+  ],
+  "validation-0046-z_mixed_holding": [
+    212,
+    2
+  ],
+  "validation-0047-z_mixed_holding": [
+    213,
+    8
+  ],
+  "validation-0048-z_mixed_holding": [
+    145,
+    2
+  ],
+  "validation-0049-z_mixed_vertical": [
+    212,
+    2
+  ],
+  "validation-0050-z_mixed_vertical": [
+    214,
+    10
+  ],
+  "validation-0051-z_mixed_vertical": [
+    215,
+    2
+  ],
+  "validation-0052-z_one_target": [
+    216,
+    2
+  ],
+  "validation-0053-z_one_target": [
+    217,
+    7
+  ],
+  "validation-0054-z_prompt_device": [
+    218,
+    2
+  ],
+  "validation-0055-z_prompt_device": [
+    219,
+    6
+  ],
+  "validation-0056-z_rebind_held": [
+    145,
+    2
+  ],
+  "validation-0057-z_rebind_held": [
+    220,
+    2
+  ],
+  "validation-0058-z_rebind_held": [
+    221,
+    6
+  ],
+  "validation-0059-z_rebind_held": [
+    222,
+    2
+  ],
+  "validation-0060-z_rebind_held": [
+    223,
+    6
+  ],
+  "validation-0061-z_rebind_held": [
+    222,
+    2
+  ],
+  "validation-0062-z_stale": [
+    224,
+    2
+  ],
+  "validation-0063-z_stale": [
+    225,
+    4
+  ],
+  "validation-0064-z_unassigned": [
+    200,
+    2
+  ],
+  "validation-0065-z_unassigned": [
+    226,
+    6
+  ],
+  "validation-0066-zz_contact_handoff": [
+    145,
+    2
+  ],
+  "validation-0067-zz_contact_handoff": [
+    227,
+    10
+  ],
+  "validation-0068-zz_identical_rebind": [
+    215,
+    2
+  ],
+  "validation-0069-zz_identical_rebind": [
+    228,
+    2
+  ],
+  "validation-0070-zz_identical_rebind": [
+    229,
+    6
+  ],
+  "validation-0071-zz_identical_rebind": [
+    197,
+    2
+  ],
+  "validation-0072-zz_same_dead_zone": [
+    230,
+    8
+  ],
+  "validation-0073-zz_same_dead_zone": [
+    231,
+    3
+  ],
+  "validation-0074-zz_same_dead_zone": [
+    232,
+    8
+  ],
+  "validation-0075-zz_same_dead_zone": [
+    233,
+    3
+  ],
+  "validation-0076-zz_wheel_signed_zero": [
+    234,
+    2
+  ],
+  "validation-0077-zz_wheel_signed_zero": [
+    235,
+    13
+  ],
+  "validation-0078-zz_wheel_signed_zero": [
+    234,
+    2
+  ],
+  "validation-0079-zz_wheel_signed_zero": [
+    236,
+    14
+  ],
+  "validation-0080-zz_wheel_signed_zero": [
+    234,
+    2
+  ],
+  "validation-0081-zz_wheel_signed_zero": [
+    237,
+    14
+  ],
+  "validation-0082-zz_wheel_signed_zero": [
+    238,
+    2
+  ],
+  "validation-0083-zz_wheel_signed_zero": [
+    235,
+    13
+  ],
+  "validation-0084-zz_wheel_signed_zero": [
+    238,
+    2
+  ],
+  "validation-0085-zz_wheel_signed_zero": [
+    236,
+    14
+  ],
+  "validation-0086-zz_wheel_signed_zero": [
+    238,
+    2
+  ],
+  "validation-0087-zz_wheel_signed_zero": [
+    237,
+    14
+  ],
+  "validation-0088-zz_wheel_signed_zero": [
+    239,
+    2
+  ],
+  "validation-0089-zz_wheel_signed_zero": [
+    240,
+    13
+  ],
+  "validation-0090-zz_wheel_signed_zero": [
+    239,
+    2
+  ],
+  "validation-0091-zz_wheel_signed_zero": [
+    241,
+    14
+  ],
+  "validation-0092-zz_wheel_signed_zero": [
+    239,
+    2
+  ],
+  "validation-0093-zz_wheel_signed_zero": [
+    242,
+    14
+  ],
+  "validation-0094-zz_wheel_signed_zero": [
+    243,
+    2
+  ],
+  "validation-0095-zz_wheel_signed_zero": [
+    240,
+    13
+  ],
+  "validation-0096-zz_wheel_signed_zero": [
+    243,
+    2
+  ],
+  "validation-0097-zz_wheel_signed_zero": [
+    241,
+    14
+  ],
+  "validation-0098-zz_wheel_signed_zero": [
+    243,
+    2
+  ],
+  "validation-0099-zz_wheel_signed_zero": [
+    242,
+    14
+  ],
+  "validation-0100-zzz_line_boundaries": [
+    244,
+    1
+  ],
+  "validation-0101-zzz_line_boundaries": [
+    245,
+    1
+  ],
+  "validation-0102-zzz_line_boundaries": [
+    246,
+    1
+  ],
+  "validation-0103-zzz_line_boundaries": [
+    247,
+    1
   ]
 }

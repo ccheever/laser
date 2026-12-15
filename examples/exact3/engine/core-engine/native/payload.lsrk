@@ -1,0 +1,108 @@
+// Retained payloads use offsets into one compact byte loan per slot.
+// Tags 0 and 1 update navigation with inherited and replaced child order.
+// Tag 2 replaces a dialog entry. Empty child order differs from absent.
+fn ce_native_text_column(dialog: bool,j: u32) -> bool:
+	if dialog: return j==8 or j==10 or j==11 or (j>=13 and j<=21) or j==24
+	return j==7 or j==9 or j==15 or j==16
+
+fn ce_native_held_column(dialog: bool,j: u32) -> bool:
+	if dialog: return (j>=7 and j<=21) or (j>=24 and j<=27)
+	return j==3 or j==4 or (j>=7 and j<=16)
+
+// A failed pack leaves only a private candidate. The prior payload
+// remains live until the index grants its replacement.
+@export_abi
+pub fn ce_native_pack(op,node: u32,row: Slice[u32],pool: Slice[u8],old,children: Slice[u32],edit dst: Slice[u32],edit bytes: Slice[u8],edit edges: Slice[u32]) -> u32:
+	if op>2 or row.len!=32 or row[0]!=node: return 2
+	if op!=1 and children.len!=0: return 2
+	if dst.len<32 or bytes.len<2: return 1
+	let dialog=op==2
+	var count: u32=0
+	if op==0: count=old.len
+	if op==1: count=children.len
+	if count>edges.len: return 1
+	for j in 0..<32: dst[j]=0
+	dst[0]=node
+	bytes[0]=0
+	bytes[1]=0
+	var top: u32=2
+	for j in 3..<28:
+		if not ce_native_held_column(dialog:,j:): continue
+		let h=row[j]
+		if not ce_native_text_column(dialog:,j:) or h<2:
+			dst[j]=h
+			continue
+		if not ce_native_valid(pool:,h:): return 2
+		let n=pool.read_u32_le(h)+4
+		if n>bytes.len-top: return 1
+		dst[j]=top
+		for k in 0..<n: bytes[top+k]=pool[h+k]
+		top+=n
+	for k in 0..<count:
+		if op==0: edges[k]=old[k]
+		else: edges[k]=children[k]
+	dst[29]=sc_flag(on:dialog,mask:1)
+	dst[30]=top
+	dst[31]=count
+	return 0
+
+// Relocate a slot into the borrowed reader packet. The pool and edge
+// cursors belong to the unpublished scene. Reader columns stay untouched.
+@export_abi
+pub fn ce_native_attach(node,base,first: u32,parts: bool,row: Slice[u32],pool: Slice[u8],children: Slice[u32],edit dst: Slice[u32],edit bytes: Slice[u8],edit edges: Slice[u32]) -> u32:
+	if row.len!=32 or row[0]!=node or row[29]>1 or base<2: return 2
+	if row[30]!=pool.len or row[31]!=children.len or pool.len<2: return 2
+	let dialog=row[29]!=0
+	if dialog and children.len!=0: return 2
+	if dst.len<32 or bytes.len<pool.len or edges.len<children.len: return 1
+	if pool.len>4294967295-base or children.len>4294967295-first: return 1
+	dst[0]=node
+	for j in 3..<28:
+		if not ce_native_held_column(dialog:,j:): continue
+		let h=row[j]
+		if ce_native_text_column(dialog:,j:) and h>=2:
+			if not ce_native_valid(pool:,h:): return 2
+			dst[j]=base+h
+		else: dst[j]=h
+	if not dialog:
+		dst[5]=first
+		dst[6]=children.len
+	else if not parts:
+		dst[12]=dst[12]&3
+		dst[21]=0
+	for k in 0..<pool.len: bytes[k]=pool[k]
+	for k in 0..<children.len: edges[k]=children[k]
+	return 0
+
+// Child slots are resolved only at publication, after all edits. A child
+// can be installed after its parent. Never retain a borrowed row offset.
+@export_abi
+pub fn ce_native_resolve_edges(r: Slice[u32],edit edges: Slice[u32]) -> u32:
+	if r.len<32 or r.len%32!=0: return 2
+	let count=r.len/32
+	for k in 2..<count:
+		if r[k*32]<=r[k*32-32]: return 2
+	for k in 0..<edges.len:
+		let node=edges[k]
+		var lo: u32=1
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if r[mid*32]<node: lo=mid+1
+			else: hi=mid
+		// Removing a node can precede replacing its parent's child list.
+		// A zero offset is a hole, distinct from a live node numbered zero.
+		if lo==count or r[lo*32]!=node: edges[k]=0
+		else: edges[k]=lo*32
+	return 0
+
+// An empty slice erases a slot. A dialog with no part, authored ID or
+// root needs no retained storage even when the reader still has the node.
+@export_abi
+pub fn ce_native_commit(edit index: Slice[u32],node: u32,row: Slice[u32]) -> u64:
+	if row.len==0: return ce_native_retain(edit t:index,node:,keep:false)
+	if row.len!=32 or row[0]!=node or row[29]>1: return 2
+	let live=row[29]==0 or row[7]!=0 or (row[12]&1)!=0 or row[24]!=0
+	let status=ce_native_retain(edit t:index,node:,keep:live)
+	if live and (status&4294967295)==0: return status|0x80000000
+	return status

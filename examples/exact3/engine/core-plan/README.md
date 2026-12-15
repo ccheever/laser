@@ -1,7 +1,7 @@
 # exact-core-plan in Laser K
 
 This is an experimental interface inventory for Exact3 fa6a2bcc. See
-[coverage.csv](coverage.csv) for what actually runs, [PLAN.md](PLAN.md)
+[the report](REPORT.md) for what runs, [PLAN.md](PLAN.md)
 for store lifetimes and [GROUPS.tsv](GROUPS.tsv) for writer assignments.
 The table specifies destinations, including unported items. The definition
 row also covers unchanged re-exports. Aliases name the defining item.
@@ -18,12 +18,146 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
+The lead owns index and session. The [root ledger](coverage.csv) covers
+index. Each other landed group has its own ledger. With RUST_TREE set,
+run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
+each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
+including a final empty split in each of 115 files. The ledger uses
+57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
+
+The combined check includes [catalogue](catalogue/README.md),
+[bytecode](bytecode/README.md), [clocks](clocks/README.md),
+[links](links/README.md), [sites](sites/README.md) and
+[native](native/README.md). It also includes [paint](paint/README.md)
+and [display](display/README.md). All other group directories are pending.
+The pinned census fails in both stock and adapted plan suites.
+See [the report](REPORT.md) for counts, [evidence](evidence.json)
+for commands and [blockers](BLOCKERS.md) for reproductions.
+
 ## Reproduction
 
-Set RUST_TREE to the pinned workspace, LASER and LASER_LEAN_CHECK to the
-compiler and verifier, and CARGO_TARGET_DIR and LASER_CACHE_DIR to scratch.
+Set LASER and LASER_LEAN_CHECK to the compiler and verifier, and
+CARGO_TARGET_DIR and LASER_CACHE_DIR to scratch. Use absolute environment
+paths. Run `./build.sh` for the native CpSizeIndex library, C header and
+bindings under `$CARGO_TARGET_DIR/core_plan_index/abi`. This build reads
+only the local K sources and the Python join. For differential checks
+and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
+
+Use `./check.sh replay` for a fresh Rust harvest and comparison on
+both lead owners. The index and session runs write replay-evidence.json
+in the root and session directories. Each includes the portable subset.
+This focused command excludes mutations, collaborator checks and the
+Rust integration runs. The default check still runs them all.
+
+Use `./check.sh joined` for the shared record experiment and the
+combined library alone. The default `./check.sh` runs the lead index,
+then landed group checks in manifest order on scratch copies, then the
+combined library even when an earlier suite fails. See combined-evidence.json
+for the individual exits, and joined-evidence.json after a joined-only run.
+Each group runs with a separate Cargo target under the combined work
+directory. This isolates build script outputs across adapted source
+trees. The caller's stock Cargo target stays available for single-group
+work. For binary installs outside the coordinated environment set LASER_COMMIT
+and EXACT3_PIN to the full revisions.
+
+The index check first verifies fresh Rust answers byte for byte,
+replays them with K and builds the persistent library. It tests mutated
+source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
+failure, including the stock census discrepancy documented in research.
+Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
+evidence.json. The command prints the scratch directory at startup and streams each
+step to a log there. Failures retain that directory.
+
+## Running session interface
+
+See [session/README.md](session/README.md) for the CpSession protocol,
+numeric root action subset and staged turn operations. Run
+`session/check.sh` for fresh Rust session vectors, three-arm replay,
+the native owner, the wasm32 scalar projection and manual mutations.
+Use `session/check.sh bench` for the paired modal workload. The
+[session evidence](session/evidence.json) is generated separately so
+the combined run leaves group files alone. The root default also
+installs selected session calls beside the index adapter. It replays
+the full public session harvest against that overlay, including modal
+readback across multiple calls. For a dense numeric snapshot the
+adapter asks K for ordered action stores and their program counters.
+It handles up to 256 root slots and 512 parameter and declared-write
+words. Hooks, unsupported actions, mixed values and graph settlement
+still use Rust. The reharvest counts K evaluations and stores. The adapter
+selects journal lines at mount, settlement and list feedback through
+cp_session_once. The owner reserves and publishes the selected
+UTF-8 lines and exposes the stored bytes to Rust for borrowed journal
+views. K stores host geometry and answers frame and measure
+during action evaluation. For overload drains it orders the commands
+using the answers from the host callback. Pending direct writes
+use K indices over Rust value loans. Only an accepted publication
+clears the pending table. The owner resolves resource names and
+checks settled value visibility, including retained results during
+a refresh. The graph supplies cells and complex value equality.
+
+## Running index interface
+
+`index/owner.lsrk` exports CpSizeIndex. One host session slot creates,
+owns and releases all nodes, key bytes, generations, journal preimages and
+segment storage, plus a pool of sparse preview trees. Send operation 0 once before use. The joined implementation
+uses cp_index_message for K callers with private storage and
+cp_index_host for callers sharing a preview pool. See oracle/trace.py for source order. The names in the public
+inventory are the logical operations. Use the entries below to invoke them.
+The owner dispatches `send(op, key, ends, edit msg)`. The first nine u64
+words of msg transport arguments and results, with raw f64 bits, 0xffffffff
+for missing indices and ranges packed as start << 32 | end. The tenth
+word counts logical work. Status 0 means success, 1–7 follow IndexError
+in declaration order, 8 means malformed input. Keys are UTF-8. Replacement
+takes concatenated keys and exclusive byte ends. Other operations borrow
+their inputs synchronously. An arm retains the first checkpoint until
+disarm or rollback. The caller rolls back an armed turn on refusal.
+
+| Operation | Rust meaning |
+|---|---|
+| 0–3 | new, arm, disarm, rollback |
+| 4–8 | replace_keys, push_back, push_front, pop_back, pop_front |
+| 9 | splice_keys with start and end, plus pairs of key byte end and old position or missing |
+| 10–12 | len, position, row with height, token, key bounds and is_measured_at |
+| read_key | copy key bytes for a row into a caller buffer |
+| 13–17 | prefix, totals with padding and gap, range_measured, row_at, max_offset |
+| 18–19 | noise_at with denoised, padded_extent_definitely_fits |
+| 20–22 | set_measured_height_at, invalidate_all, invalidate_row |
+| 23–26 | set_leading, set_trailing, spread_estimates, resize |
+| 27 | preview_heights with row indices and little-endian f64 payloads, returns preview total |
+| 28–29 | keyed token and measured status, set_measured_height by key |
+| 30–32 | capture_anchor, retarget_anchor, restore_anchor |
+| window | window_led with two borrowed pin names and presence bits |
+| 33–35 | window_led, indexed segment of last window, raw tree projection |
+| 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
+| 42 | replace_keys_indexed with key bytes and explicit position pairs |
+| 43–46 | open a preview, set a row height, read its raw total, release it |
+| 47–49 | padding and gap fields, shared key presence, denoised height |
+| 50 | current sum-tree visits and successful membership rebuilds |
+| format_error | required byte count, write IndexError text only when space suffices |
+
+The window shorthand supplies the viewport as both leads to operation
+33. The index stores a canonical position map, rebuilt internally on
+replace. The window entry accepts pin names directly. For pre-resolved pins use op 33. An anchor uses
+the six CpAnchor fields in declaration order. Pass the caller's survivor
+index in word 6 for retarget, or the viewport and resolved position in
+words 6 and 7 for restore. Use cp_index_resolve_row before invoking
+the resolver. Missing positions use the sentinel. For full
+wire examples see [traces.rs](oracle/traces.rs). The [index call table](index/README.md)
+lists the exact arguments and answers.
+
+The Rust adapter retains a cache for borrowed key strings,
+converts statuses, invokes caller-supplied resolvers and aggregates
+test-only counters per thread. Fingerprints format K projections in Rust.
+It exposes the subset used by this workspace's tests. The stock crate
+continues to supply the remaining plan and session behavior.
+
+Scaffolding counts exclude TSV vectors and generated bindings. The
+root oracle has 3,445 lines and the index Rust adapter has 598. The
+session oracle has 3,000 lines and its adapter has 715 lines of Rust
+and 323 lines of Python. Shell launchers are separate. These counts
+earn no source coverage.
 
 ## Public interface by defining file
 
@@ -365,7 +499,7 @@ Oracle scaffolding and adapter are excluded from coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `IndexError (InvalidHeight, InvalidGeometry, DuplicateKey, UnknownKey, ExtentOverflow, CapacityOverflow, GenerationExhausted)` | `CpIndexError` | index |
+| `IndexError (InvalidHeight, InvalidGeometry, DuplicateKey, UnknownKey, ExtentOverflow, CapacityOverflow, GenerationExhausted)` | `CpIndexError` and `cp_index_format_error` | index |
 | `MeasurementToken` | `CpMeasurementToken` | index |
 | `Anchor` | `CpAnchor` | index |
 | `Window` | `CpWindow` | index |
@@ -375,29 +509,29 @@ Oracle scaffolding and adapter are excluded from coverage.
 | `SizeIndex` | `CpSizeIndex` | index |
 | `SizeIndex::new` | `cp_size_index_new` | index |
 | `SizeIndex::replace_keys` | `cp_size_index_replace_keys` | index |
-| `SizeIndex::push_back` | `cp_size_index_push_back` | index |
-| `SizeIndex::push_front` | `cp_size_index_push_front` | index |
-| `SizeIndex::pop_back` | `cp_size_index_pop_back` | index |
-| `SizeIndex::pop_front` | `cp_size_index_pop_front` | index |
-| `SizeIndex::len` | `cp_size_index_len` | index |
+| `SizeIndex::push_back` | `CpSizeIndex.send` 5 | index |
+| `SizeIndex::push_front` | `CpSizeIndex.send` 6 | index |
+| `SizeIndex::pop_back` | `CpSizeIndex.send` 7 | index |
+| `SizeIndex::pop_front` | `CpSizeIndex.send` 8 | index |
+| `SizeIndex::len` | `CpSizeIndex.send` 10 | index |
 | `SizeIndex::key` | `cp_size_index_key` | index |
-| `SizeIndex::position` | `cp_size_index_position` | index |
-| `SizeIndex::height` | `cp_size_index_height` | index |
+| `SizeIndex::position` | `CpSizeIndex.send` 11 | index |
+| `SizeIndex::height` | `CpSizeIndex.send` 12 | index |
 | `SizeIndex::prefix` | `cp_size_index_prefix` | index |
 | `SizeIndex::total_height` | `cp_size_index_total_height` | index |
-| `SizeIndex::measurement_token_at` | `cp_size_index_measurement_token_at` | index |
-| `SizeIndex::is_measured_at` | `cp_size_index_is_measured_at` | index |
-| `SizeIndex::range_measured` | `cp_size_index_range_measured` | index |
-| `SizeIndex::invalidate_all` | `cp_size_index_invalidate_all` | index |
+| `SizeIndex::measurement_token_at` | `CpSizeIndex.send` 12 | index |
+| `SizeIndex::is_measured_at` | `CpSizeIndex.send` 12 | index |
+| `SizeIndex::range_measured` | `CpSizeIndex.send` 15 | index |
+| `SizeIndex::invalidate_all` | `CpSizeIndex.send` 21 | index |
 | `SizeIndex::invalidate_row` | `cp_size_index_invalidate_row` | index |
-| `SizeIndex::set_measured_height_at` | `cp_size_index_set_measured_height_at` | index |
-| `SizeIndex::window` | `cp_size_index_window` | index |
+| `SizeIndex::set_measured_height_at` | `CpSizeIndex.send` 20 | index |
+| `SizeIndex::window` | `CpSizeIndex.send` 33 with viewport leads | index |
 | `SizeIndex::window_led` | `cp_size_index_window_led` | index |
 | `SizeIndex::capture_anchor` | `cp_size_index_capture_anchor` | index |
 | `SizeIndex::restore_anchor` | `cp_size_index_restore_anchor` | index |
-| `SizeIndex::arm` | `cp_size_index_arm` | index |
-| `SizeIndex::disarm` | `cp_size_index_disarm` | index |
-| `SizeIndex::rollback` | `cp_size_index_rollback` | index |
+| `SizeIndex::arm` | `CpSizeIndex.send` 1 | index |
+| `SizeIndex::disarm` | `CpSizeIndex.send` 2 | index |
+| `SizeIndex::rollback` | `CpSizeIndex.send` 3 | index |
 
 ### `src/lists/index/sum_tree.rs`
 
@@ -728,30 +862,30 @@ Oracle scaffolding and adapter are excluded from coverage.
 | `Session::style_reader` | `cp_session_style_reader` | session |
 | `Session::route` | `cp_session_route` | session |
 | `Session::keeps_rows` | `cp_session_keeps_rows` | session |
-| `Session::anchor_sub_arena` | `cp_session_anchor_sub_arena` | session |
-| `Session::anchored_sub_arena` | `cp_session_anchored_sub_arena` | session |
-| `Session::unanchor_sub_arena` | `cp_session_unanchor_sub_arena` | session |
+| `Session::anchor_sub_arena` | `CpSession.send` 3 | session |
+| `Session::anchored_sub_arena` | `CpSession.send` 4 | session |
+| `Session::unanchor_sub_arena` | `CpSession.send` 5 | session |
 | `Session::row_fields` | `cp_session_row_fields` | session |
-| `Session::slot` | `cp_session_slot` | session |
+| `Session::slot` | `CpSession.send` 23 for numbers, 31 for pending graph values | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
-| `Session::journal` | `cp_session_journal` | session |
-| `Session::open_modals` | `cp_session_open_modals` | session |
-| `Session::commands` | `cp_session_commands` | session |
-| `Session::drain_commands` | `cp_session_drain_commands` | session |
-| `Session::drain_matching_commands` | `cp_session_drain_matching_commands` | session |
-| `Session::drain_command_overloads` | `cp_session_drain_command_overloads` | session |
-| `Session::restore_commands` | `cp_session_restore_commands` | session |
-| `Session::drain_named_commands` | `cp_session_drain_named_commands` | session |
-| `Session::set_validate_dialog_commands` | `cp_session_set_validate_dialog_commands` | session |
-| `Session::take_did_reset` | `cp_session_take_did_reset` | session |
+| `Session::journal` | `CpSession.send` 10 or 50 | session |
+| `Session::open_modals` | `CpSession.send` 8 | session |
+| `Session::commands` | `CpSession.send` 13 | session |
+| `Session::drain_commands` | `CpSession.send` 12 or 48 mode 0, then 14 | session |
+| `Session::drain_matching_commands` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
+| `Session::drain_command_overloads` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
+| `Session::restore_commands` | `CpSession.send` 47 mode 0, or 11 per command in reverse order | session |
+| `Session::drain_named_commands` | `CpSession.send` 12 or 48 mode 1, then 14 | session |
+| `Session::set_validate_dialog_commands` | `CpSession.send` 42 | session |
+| `Session::take_did_reset` | `CpSession.send` 46 | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
 | `Session::guards_allow_all_tabs` | `cp_session_guards_allow_all_tabs` | session |
 | `Session::set_intrinsic_size` | `cp_session_set_intrinsic_size` | session |
 | `Session::set_intrinsic_sizes` | `cp_session_set_intrinsic_sizes` | session |
 | `Session::set_split_geometry` | `cp_session_set_split_geometry` | session |
 | `Session::set_covered_headers` | `cp_session_set_covered_headers` | session |
-| `Session::close_modal` | `cp_session_close_modal` | session |
+| `Session::close_modal` | `CpSession.send` 7 | session |
 | `Session::observed_views` | `cp_session_observed_views` | session |
 | `Session::target` | `cp_session_target` | session |
 | `Session::for_each_test_identifier` | `cp_session_for_each_test_identifier` | session |
@@ -763,17 +897,17 @@ Oracle scaffolding and adapter are excluded from coverage.
 | `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
 | `Session::dispatch_control_event` | `cp_session_dispatch_control_event` | session |
 | `Session::dispatch_reorder_drop` | `cp_session_dispatch_reorder_drop` | session |
-| `Session::now` | `cp_session_now` | session |
-| `Session::set_change_key` | `cp_session_set_change_key` | session |
-| `Session::reschedule_live_due` | `cp_session_reschedule_live_due` | session |
-| `Session::advance` | `cp_session_advance` | session |
+| `Session::now` | `CpSession.send` 1 | session |
+| `Session::set_change_key` | `CpSession.send` 36 | session |
+| `Session::reschedule_live_due` | `CpSession.send` 53 and `cp_reschedule_live` | session |
+| `Session::advance` | `CpSession.send` 2 | session |
 | `Session::set_route` | `cp_session_set_route` | session |
 
 ### `src/state/actions.rs`
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `cp_session_action` | session |
+| `Session::action` | `CpSession.send` 24 for supported numeric bodies | session |
 
 ### `src/state/boot.rs`
 
@@ -872,30 +1006,30 @@ Oracle scaffolding and adapter are excluded from coverage.
 | `ActionHook::markers` | `cp_action_hook_markers` | session |
 | `ActionHook::eval_marked` | `cp_action_hook_eval_marked` | session |
 | `ActionHook::commit_concluded` | `cp_action_hook_commit_concluded` | session |
-| `Session::open_modal` | `cp_session_open_modal` | session |
+| `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |
-| `Session::needs_geometry` | `cp_session_needs_geometry` | session |
-| `Session::set_geometry_frames` | `cp_session_set_geometry_frames` | session |
+| `Session::needs_geometry` | `CpSession.send` 15 | session |
+| `Session::set_geometry_frames` | `CpSession.send` 27, read with 28 | session |
 | `Session::enable_accounts` | `cp_session_enable_accounts` | session |
 | `Session::account_seal` | `cp_session_account_seal` | session |
-| `Session::write_slots` | `cp_session_write_slots` | session |
-| `Session::set_slots_direct` | `cp_session_set_slots_direct` | session |
-| `Session::push_log` | `cp_session_push_log` | session |
-| `Session::journal_lines` | `cp_session_journal_lines` | session |
+| `Session::write_slots` | `CpSession.send` 22 for numbers | session |
+| `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
+| `Session::push_log` | `CpSession.send` 9 | session |
+| `Session::journal_lines` | `CpSession.send` 10 or 50 | session |
 | `Session::site_of` | `cp_session_site_of` | session |
-| `Session::armed_timers` | `cp_session_armed_timers` | session |
+| `Session::armed_timers` | `cp_session_armed` | session |
 | `Session::is_live_slot` | `cp_session_is_live_slot` | session |
-| `Session::slot_by_name` | `cp_session_slot_by_name` | session |
-| `Session::derive_by_name` | `cp_session_derive_by_name` | session |
-| `Session::resource_asked_by_name` | `cp_session_resource_asked_by_name` | session |
-| `Session::resource_by_name` | `cp_session_resource_by_name` | session |
-| `Session::resource_settled_value` | `cp_session_resource_settled_value` | session |
-| `Session::resource_tail` | `cp_session_resource_tail` | session |
-| `Session::resource_snapshot` | `cp_session_resource_snapshot` | session |
-| `Session::mutation_snapshot` | `cp_session_mutation_snapshot` | session |
-| `Session::last_write_pc` | `cp_session_last_write_pc` | session |
-| `Session::clear_last_write_pcs` | `cp_session_clear_last_write_pcs` | session |
-| `Session::failed_resources` | `cp_session_failed_resources` | session |
+| `Session::slot_by_name` | `CpSession.send op 33 on slots` | session |
+| `Session::derive_by_name` | `CpSession.send op 33 on derives` | session |
+| `Session::resource_asked_by_name` | `cp_session_named` (partial) | session |
+| `Session::resource_by_name` | `cp_session_named` (partial) | session |
+| `Session::resource_settled_value` | `cp_session_named` and `cp_session_resource_visible` (partial) | session |
+| `Session::resource_tail` | `cp_session_named` (partial) | session |
+| `Session::resource_snapshot` | `cp_session_named` and `cp_session_failure_target` (partial) | session |
+| `Session::mutation_snapshot` | `cp_session_named` (partial) | session |
+| `Session::last_write_pc` | `CpSession.send` 23 on numeric roots or 40 on mounted graphs | session |
+| `Session::clear_last_write_pcs` | `CpSession.send` 41 | session |
+| `Session::failed_resources` | `cp_session_failure_target` (partial) | session |
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
 | `Session::replace_design_plan` | `cp_session_replace_design_plan` | session |
 | `Session::failure_read_target` | `cp_session_failure_read_target` | session |
@@ -1058,7 +1192,7 @@ Oracle scaffolding and adapter are excluded from coverage.
 | `Session::set_native_button_sizing` | `cp_session_set_native_button_sizing` | session |
 | `Session::set_layout_env_revision` | `cp_session_set_layout_env_revision` | session |
 | `Session::resize_roots` | `cp_session_resize_roots` | session |
-| `Session::set_modal_container_bounds` | `cp_session_set_modal_container_bounds` | session |
+| `Session::set_modal_container_bounds` | `CpSession.send` 18 for the decision and proposed pair | session |
 | `Session::resize_session` | `cp_session_resize_session` | session |
 | `Session::resize_sample` | `cp_session_resize_sample` | session |
 | `Session::resize_sample_using` | `cp_session_resize_sample_using` | session |

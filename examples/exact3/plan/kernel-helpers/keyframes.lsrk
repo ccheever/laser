@@ -1,0 +1,39 @@
+// Lookup returns the first unresolved or successful rule. An unsuccessful
+// parse is remembered even if a later definition succeeds.
+@export_abi
+pub fn kh_keyframes(p: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=kh_count(p:,t:17)
+	var pos: u32=0
+	for i in 0..<n:
+		pos=kh_append_str(p:,id:kh_get(p:,t:17,i:i*2),edit dst:,pos:)
+		pos=kh_append_str(p:,id:kh_get(p:,t:17,i:i*2+1),edit dst:,pos:)
+	return pos
+
+@export_abi
+pub fn kh_resolve(rules,name: Slice[u8], edit state: Slice[u8], done,parsed: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if done!=KH_NO:
+		if done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2): return 0xffffffffffffffff
+		state[done]=as_u8(parsed)
+	if not gr_utf8(name): return 0xffffffffffffffff
+	var a: u32=0
+	for i in 0..<state.len:
+		let css=kh_after(p:rules,a:)
+		if state[i]!=2 and kh_is(p:rules,a:,text:name):
+			if state[i]==1: return 0x100000000|as_u64(i)
+			let n=rules.read_u32_le(css)
+			if gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO: return 0xffffffffffffffff
+			return (as_u64(n)<<32)|as_u64(i)|0x8000000000000000
+		a=kh_after(p:rules,a:css)
+	var pos=gr_put(edit dst:,p:0,s:b"animation-name `")
+	pos=gr_put(edit dst:,p:pos,s:name)
+	pos=gr_put(edit dst:,p:pos,s:b"` matches no keyframes: no animation")
+	return as_u64(pos)
+
+// Native Motion links its grammar at startup. The kernel uses the
+// default sRGB parser unless the host supplies wide link flags.
+@export_abi
+pub fn kh_parse_frames(s: Slice[u8], links: u32, edit frames: Slice[f64], edit values: Slice[f64], edit curves: Slice[f64], edit meta: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return motion_keyframes_parse(s:,linked:true,links:,edit frames:,edit values:,edit curves:,edit meta:)

@@ -1,0 +1,317 @@
+// A syntax triple carries its discriminant, exclusive subtree end and
+// optional pool key. Projected calls and members retain their spelling.
+@export_abi
+pub fn cl_chrome_loop(data: Slice[u8], expr: Slice[u32], slot: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if expr.len<3 or expr[1]!=expr.len: return 0
+  let stack=cl_tx_match(data:, id: expr[2], name: b"stack")
+  if expr[0]==3 and stack: return 1
+  if expr.len!=6 or expr[3]!=6 or not cl_tx_match(data:, id: expr[5], name: slot): return 0
+  if expr[0]==5 and stack: return 1
+  if expr[0]==3 and cl_tx_match(data:, id: expr[2], name: b"tabs"): return 2
+  return 0
+
+// An axis is visible, clip, hidden or any scrolling value. The four
+// bits encode x outside visible/clip, y visible, y scrolling, and a
+// correlated pair where visible y computes to auto. Choice is union.
+fn cl_tx_axis(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: s, b: b"visible"): return 0
+  if cl_same(a: s, b: b"clip"): return 1
+  if cl_same(a: s, b: b"hidden"): return 2
+  return 3
+
+fn cl_tx_axes(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let r=cl_tx_trim(s)
+  if as_u32(r)==as_u32(r>>32) or cl_same(a: s.take(as_u32(r)).tail(as_u32(r>>32)), b: b"unset"): return 4
+  var x=CL_NONE
+  var y=CL_NONE
+  var depth: u32=0
+  var start=CL_NONE
+  for i in 0..<s.len:
+    let b=s[i]
+    if b==40: depth=depth+1
+    if b==41 and depth>0: depth=depth-1
+    if depth==0 and (b==32 or b==9 or b==10 or b==13 or b==12):
+      if start!=CL_NONE:
+        let a=cl_tx_axis(s.take(i).tail(start))
+        if x!=CL_NONE:
+          y=a
+          start=CL_NONE
+          break
+        x=a
+        start=CL_NONE
+    else:
+      if start==CL_NONE: start=i
+  if start!=CL_NONE:
+    y=cl_tx_axis(s.tail(start))
+    if x==CL_NONE: x=y
+  if y==CL_NONE: y=x
+  var flags: u32=0
+  if x>=2: flags=1
+  if y==3: flags=flags|4
+  if y==0:
+    flags=flags|2
+    if x>=2: flags=flags|8
+  return flags
+
+fn cl_tx_choices(data: Slice[u8], expr: Slice[u32], start, end: u32) -> u32:
+  facets no_gc, fuel
+  var i=start
+  var mask: u32=0
+  while i<end:
+    if end-i<3: return CL_NONE
+    let kind=expr[i]
+    let next=expr[i+1]
+    if next<i+3 or next>end: return CL_NONE
+    if kind==7 or kind==8 or kind==9:
+      // Ignore condition, subject or bound value. Read all value arms.
+      if next-i<9 or expr[i+4]<=i+3 or expr[i+4]>=next: return CL_NONE
+      i=expr[i+4]
+      continue
+    if kind==11:
+      mask=mask|4
+    else:
+      if kind!=4: return 5
+      let id=expr[i+2]
+      let n=cl_tx_size(data:, id:)
+      if n==CL_NONE: return CL_NONE
+      let s=data.tail(id+4).take(n)
+      if not cl_text(s): return CL_NONE
+      mask=mask|cl_tx_axes(s)
+    i=next
+  return mask
+
+// Overflow::of(attrs, "scroll").scrolls_y() != Some(false).
+// When only one axis changes, it combines with every prior other axis.
+@export_abi
+pub fn cl_chrome_vertical(data: Slice[u8], expr: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var mask: u32=4
+  var i: u32=0
+  while i<expr.len:
+    if expr.len-i<6 or expr[i]!=10: return CL_NONE
+    let end=expr[i+1]
+    if end<i+6 or end>expr.len: return CL_NONE
+    let key=expr[i+2]
+    let both=cl_tx_match(data:, id: key, name: b"overflow")
+    let x=cl_tx_match(data:, id: key, name: b"overflowX") or cl_tx_match(data:, id: key, name: b"overflow-x")
+    let y=cl_tx_match(data:, id: key, name: b"overflowY") or cl_tx_match(data:, id: key, name: b"overflow-y")
+    if both or x or y:
+      let arms=cl_tx_choices(data:, expr:, start: i+3, end:)
+      if arms==CL_NONE: return CL_NONE
+      if both:
+        mask=arms
+      else:
+        if x:
+          mask=(mask&6)|(arms&1)
+        else:
+          mask=(mask&1)|(arms&6)
+        if (mask&3)==3: mask=mask|8
+    i=end
+  if (mask&12)!=0: return 1
+  return 0
+
+// K emits a postfix expression, with the first declaration's span on
+// every term. The host only materializes the specified constructors.
+fn cl_tx_hide(edit dst: Slice[u32], first, route, previous: u32) -> u32:
+  facets no_gc
+  let slot=cl_tx_op(edit dst:, op: 50, node: 0, a: first, b: 0, c: 0)
+  let top=cl_tx_op(edit dst:, op: 51, node: 0, a: first, b: slot, c: 0)
+  let name=cl_tx_op(edit dst:, op: 52, node: 0, a: first, b: top, c: 0)
+  let value=cl_tx_op(edit dst:, op: 53, node: 0, a: first, b: route, c: 0)
+  let eq=cl_tx_op(edit dst:, op: 54, node: 0, a: first, b: name, c: value)
+  if previous==0: return eq
+  return cl_tx_op(edit dst:, op: 55, node: 0, a: first, b: previous, c: eq)
+
+// Each declaration uses five words in component order. Title and bar
+// are expression IDs or absent. Tab values 0..3 mean absent, true,
+// false and nonliteral. Route pairs preserve the routes table order.
+@export_abi
+pub fn cl_chrome_needs_pass(decls: Slice[u32]) -> bool:
+  return decls.len!=0
+
+// Each condition is a prefix tree. Tags 0..3 are other, and, equal,
+// member named "name". Tag 4 carries a string. Each triple includes
+// the exclusive end word of its subtree.
+@export_abi
+pub fn cl_chrome_route_arm(data: Slice[u8], cond: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<cond.len:
+    if cond.len-i<3: return CL_NONE
+    let end=cond[i+1]
+    if end<=i or end>cond.len: return CL_NONE
+    if cond[i]==1:
+      i=i+3
+      continue
+    if cond[i]==2 and end-i>=9:
+      let l=i+3
+      let r=cond[l+1]
+      if r>l and r<=end-3:
+        if cond[l]==3 and cond[r]==4 and cl_tx_match(data:, id: cond[l+2], name: b"name"): return cond[r+2]
+        if cond[l]==4 and cond[r]==3 and cl_tx_match(data:, id: cond[r+2], name: b"name"): return cond[l+2]
+    i=end
+  return CL_NONE
+
+fn cl_tx_route_root(tree: Slice[u32], start: u32) -> u32:
+  facets no_gc, fuel
+  var at=start
+  while at<tree.len/12:
+    let p=at*12
+    if tree[p]==0: return at
+    if tree[p]!=13 and tree[p]!=9 and tree[p]!=10: break
+    if tree[p+1]==at+1: break
+    at=at+1
+  return CL_NONE
+
+fn cl_tx_route_attach(data: Slice[u8], tree, attrs, decls: Slice[u32], entry, arm, decl: u32, edit seen: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let root=cl_tx_route_root(tree:, start: arm+1)
+  if root==CL_NONE:
+    let _=cl_tx_op(edit dst:, op: 39, node: arm, a: 4, b: decl, c: 0)
+    return 1
+  let end=tree[root*12+1]
+  var errors: u32=0
+  var head=false
+  var scroll=CL_NONE
+  for i in root..<end:
+    let p=i*12
+    if tree[p]!=0: continue
+    if tree[p+2]==root+1 and cl_tx_match(data:, id: tree[p+4], name: b"head"): head=true
+    if scroll==CL_NONE:
+      if cl_tx_match(data:, id: tree[p+4], name: b"list") or (cl_tx_match(data:, id: tree[p+4], name: b"scroll") and tree[p+11]!=0):
+        scroll=i
+  let flags=seen[root]
+  if decls[decl+1]!=0:
+    if scroll==CL_NONE:
+      let _=cl_tx_op(edit dst:, op: 39, node: arm, a: 5, b: decl, c: 0)
+      errors=1
+    else:
+      let id=cl_tx_attr(data:, tree:, attrs:, node: scroll, name: b"id", last: false)
+      if id==CL_NONE and (seen[scroll]&1)==0:
+        let _=cl_tx_op(edit dst:, op: 30, node: scroll, a: entry, b: 0, c: 0)
+        seen[scroll]=seen[scroll]|1
+      if (flags&2)==0 and cl_tx_attr(data:, tree:, attrs:, node: root, name: b"navigationScroll", last: false)==CL_NONE:
+        let _=cl_tx_op(edit dst:, op: 31, node: root, a: decl, b: scroll, c: id)
+        seen[root]=seen[root]|2
+  if not head and decls[decl+2]!=CL_NONE and (flags&4)==0:
+    let _=cl_tx_op(edit dst:, op: 32, node: root, a: decl, b: 0, c: 0)
+    seen[root]=seen[root]|4
+  if decls[decl+3]!=CL_NONE and (flags&8)==0 and cl_tx_attr(data:, tree:, attrs:, node: root, name: b"navigationBar", last: false)==CL_NONE:
+    let _=cl_tx_op(edit dst:, op: 33, node: root, a: decl, b: 0, c: 0)
+    seen[root]=seen[root]|8
+  return errors
+
+fn cl_tx_tablist(data: Slice[u8], tree, attrs: Slice[u32], hide: u32, edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var wired=false
+  var i: u32=0
+  let n=tree.len/12
+  while i<n:
+    let p=i*12
+    let kind=tree[p]
+    if kind==4 and tree[p+10]!=0:
+      i=tree[p+1]
+      continue
+    if kind==0:
+      if cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tabpanel"):
+        i=tree[p+1]
+        continue
+      if tree[p+5]==0 and cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tablist"):
+        let display=cl_tx_attr(data:, tree:, attrs:, node: i, name: b"display", last: false)
+        if display!=CL_NONE and attrs[display+1]!=1:
+          let _=cl_tx_op(edit dst:, op: 39, node: i, a: 6, b: display, c: 0)
+        else:
+          var base: u32=0
+          if cl_tx_node_in(data:, tree:, node: i, keys: b"row column nav view"): base=1
+          let _=cl_tx_op(edit dst:, op: 35, node: i, a: hide, b: display, c: base)
+        wired=true
+        i=tree[p+1]
+        continue
+    i=i+1
+  return wired
+
+@export_abi
+pub fn cl_lower_chrome(data: Slice[u8], tree, attrs, decls, routes: Slice[u32], present: bool, edit scratch: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_tx_check_tree(data:, tree:, attrs:) or decls.len%5!=0 or routes.len%2!=0: return 5
+  let n=tree.len/12
+  let count=decls.len/5
+  let rcount=routes.len/2
+  if scratch.len<n or scratch.len-n<rcount or dst.len<2: return 2
+  dst[0]=2
+  dst[1]=0
+  for i in 0..<n:
+    scratch[i]=0
+  for j in 0..<rcount:
+    scratch[n+j]=CL_NONE
+  var hide: u32=0
+  var first=CL_NONE
+  var errors: u32=0
+  for k in 0..<count:
+    let d=k*5
+    var bound=false
+    for j in 0..<rcount:
+      if present and cl_tx_equal(data:, left: decls[d], right: routes[j*2]):
+        bound=true
+        if decls[d+1]!=0 or decls[d+2]!=CL_NONE or decls[d+3]!=CL_NONE: scratch[n+j]=d
+        if decls[d+4]==2:
+          if first==CL_NONE: first=d
+          hide=cl_tx_hide(edit dst:, first:, route: j, previous: hide)
+    var error: u32=0
+    if not present: error=1
+    if present and not bound: error=2
+    if bound and decls[d+4]==3: error=3
+    if error!=0:
+      let _=cl_tx_op(edit dst:, op: 39, node: 0, a: error, b: d, c: 0)
+      errors=errors+1
+  if dst[0]==CL_NONE: return 2
+  if errors!=0: return 0
+  var entry=CL_NONE
+  for i in 0..<n:
+    let p=i*12
+    while entry!=CL_NONE:
+      if tree[entry*12+1]>i: break
+      let parent=tree[entry*12+2]
+      entry=CL_NONE
+      var up=parent
+      while up!=CL_NONE:
+        if tree[up*12]==4 and tree[up*12+10]==1:
+          entry=up
+          break
+        up=tree[up*12+2]
+    if tree[p]==4 and tree[p+10]==1: entry=i
+    if tree[p]==3 and entry!=CL_NONE and tree[p+10]!=CL_NONE:
+      var selected=CL_NONE
+      for j in 0..<rcount:
+        let d=scratch[n+j]
+        if d!=CL_NONE and cl_tx_equal(data:, left: routes[j*2+1], right: tree[p+10]):
+          if selected==CL_NONE or d>selected: selected=d
+      if selected!=CL_NONE:
+        errors=errors+cl_tx_route_attach(data:, tree:, attrs:, decls:, entry:, arm: i, decl: selected, edit seen: scratch, edit dst:)
+  if hide!=0 and not cl_tx_tablist(data:, tree:, attrs:, hide:, edit dst:) and errors==0:
+    let _=cl_tx_op(edit dst:, op: 39, node: 0, a: 7, b: first, c: 0)
+  if dst[0]==CL_NONE: return 2
+  return 0
+
+@export_abi
+pub fn cl_chrome_message(code: u32, comp: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code==1:
+    var n=cl_put(edit dst:, pos: 0, part: b"\x60chrome\x60 on \x60")
+    n=cl_put(edit dst:, pos: n, part: comp)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 requires a \x60routes\x60 declaration binding \x60")
+    n=cl_put(edit dst:, pos: n, part: comp)
+    return cl_put(edit dst:, pos: n, part: b"\x60 to a route")
+  if code==2:
+    var n=cl_put(edit dst:, pos: 0, part: b"\x60chrome\x60 is only valid on a route component; \x60")
+    n=cl_put(edit dst:, pos: n, part: comp)
+    return cl_put(edit dst:, pos: n, part: b"\x60 is not bound to any route in \x60routes\x60")
+  if code==3: return cl_put(edit dst:, pos: 0, part: b"\x60chrome\x60 \x60tab-bar\x60 requires a compile-time boolean literal (\x60true\x60 or \x60false\x60)")
+  if code==4: return cl_put(edit dst:, pos: 0, part: b"\x60chrome\x60 requires the route component's expanded root to be an element")
+  if code==5: return cl_put(edit dst:, pos: 0, part: b"\x60chrome\x60 sets \x60scroll-edge = primary\x60, but this route contains no vertical \x60scroll\x60 or \x60list\x60 element")
+  if code==6: return cl_put(edit dst:, pos: 0, part: b"\x60chrome\x60 sets \x60tab-bar = false\x60, which conflicts with a dynamic \x60display=\x60 expression on the root \x60role=\x22tablist\x22\x60")
+  if code==7: return cl_put(edit dst:, pos: 0, part: b"\x60chrome\x60 sets \x60tab-bar = false\x60, but the root component's view contains no \x60role=\x22tablist\x22\x60 element to hide")
+  return CL_NONE

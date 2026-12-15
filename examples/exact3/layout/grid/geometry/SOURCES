@@ -1,7 +1,6 @@
 style.lsrk
-coordinates.lsrk
-lengths.lsrk
-edges.lsrk
+axes.lsrk
+limits.lsrk
 box.lsrk
 item.lsrk
 natural.lsrk

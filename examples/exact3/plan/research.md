@@ -182,3 +182,605 @@ after the K size query. All three K outputs match Cargo's stock files
 passed with both build modules bypassed and the K runtime adapter in
 place. The combined scanner rejects repeated definitions and unresolved
 plan_ or base_ calls before passing the sources to the compiler.
+
+## Joining the expanded groups at 4c2a6677
+
+An initial build failed with eight LSR0102 diagnostics for
+PLAN_CODE_LAYOUT in the decoding and assembler paths. The code check
+generated the constant in its private directory. The lead snapshot
+contains the 854 bytes emitted by plan_write_check_code. The full gate
+compares its size and digest to the code check receipt. Drop the lead
+copy when code publishes its own production layout.
+
+The two K builds succeeded with RUST_TREE, KPORT and LANE_ROOT unset.
+Both approved 2,380 of 3,408 sites. Thirty of the 48 eligible records
+are used here. The page now uses values/scalar.lsrk and PlanValue.
+The initial isolated import omitted PLAN_NONE and PLAN_INLINE_CAP and
+reported LSR0102. Taking those constants from types.lsrk along with the
+two record imports restored the separate build (80 of 99 approved).
+
+Envelopes now use plan_schema_read for canonicalization and the index,
+plan_schema_is and plan_schema_count for lookup, plan_schema_codec and
+plan_schema_width for known field sizes and plan_digest before hashing.
+The large outer format and kernel loans only need a validated read
+cursor. The pinned collection input has its own 8192-slot job buffer.
+The six field families keep variable-length ranges on the caller's
+input and publish new arena entries only after the group is complete.
+
+## Envelope boundaries
+
+The shared reader discards underscore-prefixed prose for hashing. The
+Rust Envelope, however, denies unknown fields before generation. A fresh
+Rust case with a root _note refused publication. The envelope job now
+counts the original validated root members as well as the compact ones.
+The expanded corpus has 24 accepted and 64 refused schemas. It includes
+each missing root member, operation counts 0, 1, 256 and 257, the region
+boundary, malformed JSON, unknown fields, wrong types and byte overflow.
+All 89 tests passed on three arms. A separate run covered short and exact
+output loans and unchanged end offsets on refusal. The earlier 426 runtime
+field traces and all seven field mutations passed against the real schema.
+
+## Expanded join at a4758abd
+
+The code writer now publishes the complete 61-opcode layout. Its
+854 bytes differ from the earlier projection. The lead removed the
+old copy and compares both byte count and hash with the writer's
+fresh output. The code check still omits base_validate from its
+isolated generator source. A check of types, entry, reader and
+code/generate reported zero diagnostics. The combined checker scans
+for unresolved names before compiling and supplies the source in the
+private copy. The code and lead copies of base number are identical.
+
+Both native builds approved 3,056 of 4,371 sites with 1,315 residuals.
+The imported build uses 32 names. Page field queries moved into
+values/fields.lsrk and the separate import trial covers them. The
+group order also includes the K number and shape operations. Each
+group has its own integration adapter and suite. Coverage combines
+their successful receipts by path. It does not imply a run with all
+the Rust adapters linked simultaneously.
+
+## Kernel and loan probes
+
+The build script consumes only the List node and two kernel properties
+for the body guard. The Rust projection produces the same file as the
+original full input. Across 26 variants the K kernel function matched
+seven successful suffixes and 19 refusals on all three arms. Four
+mutations of the ordinal, kind and output choice were refused. Three
+private loan tests and six mutations exercise rollback and invalid
+borrowed descriptors beyond what the Rust types allow.
+
+In an isolated missing-callee probe the compiler checked and built the
+function that called an absent base_validate. The test then failed with
+a Pilot binary operand type mismatch and both native results false.
+After prepending snapshot 002 text the test passed on all three arms.
+See BLOCKERS.md for the two-function reproducer.
+
+## Keeping coverage attached to the right merge
+
+The 4c2a6677 run took longer than a merge interval. The five individual
+checks passed and the adapted suites passed 164, 32 and three tests.
+The final aggregate failed when it saw build/check_code.rs at rung 3
+in the next merge and rung 2 in the running check. The captured
+manifests and receipts verified all 41 paths when paired. Subsequent
+cycles take a git archive of the plan directory from the checkout
+root before running the full check. This leaves every coverage claim
+attached to the sources that the check saw.
+
+## Whole declaration blocks
+
+The collection harvest exercised 940 calls in 64 ordinary test cases.
+The 251 successful collection calls supplied 32 distinct declaration
+blocks including 235 ordinary, three projected, nine flat served and
+four extended served occurrences. The largest holds 65,536 field names
+and occupies 262,272 bytes. The native K replay matched all 251 with
+the name, declaration and optional served suffix in a single loan.
+The group gate also exercises every field separately on three arms.
+The initial whole-block diagnostic was stopped after 16 minutes.
+The largest block consists of a 128-byte prefix and 65,536 empty
+names, each encoded in four bytes. Passing the full slice through each
+helper costs a copy per call in Pilot. On a 4,096-name subcase the
+three-arm test took 25.65 seconds. Handling empty spans directly inside
+the loop reduced that run to 1.21 seconds. The K code retains the
+original offset after each length word and validates lent spans before
+writing. A scratch trial routing those writes back through a helper was
+stopped after the direct loop succeeded. A hyphenated scratch module
+name also failed in generated C. An underscore fixed it. BLOCKERS.md
+includes the minimized compiler probe.
+
+The full fixture command passed the same 251 occurrences over 32
+distinct blocks on all three arms in 5.69 seconds. Lean approved 218 of
+270 sites in the isolated native build. Across the 123 non-ignored
+fixture tests, the combined harvest recorded 6,446 observations. All
+eight driver reports reproduced the earlier hashes. A successful
+declaration replay alone earns no claim for checking the body.
+
+## Envelope boundaries and linkage
+
+The independent envelope gate passed four loan tests, 26 kernel
+projections and 89 generator tests. It also checked 426 field traces in
+one test. All 35 targeted mutations failed on the expected assertions.
+Lean approved 1,182 of 1,688 sites. The loan tests include the empty
+name at the cursor boundary, length prefix cuts, invalid descriptors,
+order width, insufficient capacity and rollback.
+
+Two symbol tests use nm on their own binary. They passed with an
+unstripped test profile and debug info disabled, first against Exact3
+and again against the lead adapter. The ordinary suites retain their
+three upstream ignores. An explicit stock run of the third ignored test
+damaged_tail_allocates_no_full_body_copy exited 101. It got through the
+Truncated assertion and failed at collection_allocation.rs line 199.
+
+```
+assertion `left == right` failed: 8906-byte body-sized allocations
+  left: 1
+ right: 0
+```
+
+The ordinary decoder copies a contiguous body. The collection writer
+needs a loan that restores the region kind without that copy. The
+test remains an open target even though it fails on the upstream pin.
+Link checks on the two Rust binaries do not establish which functions
+will survive linkage with the future K collection decoder.
+
+## Paired typed fixtures
+
+An independent parser walked 116 launch sets including 159 rows,
+4,221 refusals and 5,945 terms. The typed collection stream covers
+all 365 encode calls and 472 selected decode variants, 41 successfully
+decoded. The declaration inputs include 3,548 write sites. Reconstructing
+the wire fields from those observations matched the original 251 blocks,
+even when the optional fields or order bytes were empty. The pinned
+digest repeated on a second run with Rust 1.100.1. The eight original
+fixture hashes stayed unchanged. The typed streams do not replace the
+work and allocation assertions in the source tests.
+
+## Compiler 378c10b8
+
+Rechecked all 131 import candidates. The same 48 flat public layouts
+work. Thirty-two names participate in the current production join.
+The isolated page client passes with 80/99 Lean sites and both native
+forms at a4758abd approve 3,059/4,378. The missing base_validate
+reproducer now gets LSR0102 and the direct reader span.len bound
+verifies. Wasm Arena, a.as_slice(), noninteger record imports, cross-file
+record signatures and hyphenated ROM names still fail. The scanner
+reported ten false alarms in schema and no value errors in these
+groups. The full standalone envelope rerun on Rust 1.100.1 passed
+the same 120 tests and rejected all 35 mutations.
+
+## Capacity and first-error tests
+
+The original 40-fault writer sample missed four edits. Two changed
+the overflow branch on a buffer close to 4 GiB. A checked K append
+now accepts a caller's exclusive end offset, with the ordinary Writer
+passing PLAN_NONE. This exercises the same subtraction with a small
+buffer. Tests also supply an exact-size output loan and a destination
+too short for even the string length. Both private writer tests pass
+on optimized native, sanitizers and Pilot.
+
+The initial field sweep left ten changes undetected. A new bounded
+store test checks the prefix at each byte of a declaration, projected
+order, page, served part, site and pointer list. The retry test lends
+an undersized descriptor arena, checks rollback to a nonzero offset
+and tries again. An invalid operation followed by another complete
+site must leave the first error in place. All seven loan tests pass
+on the three arms. These tests concern private storage and cursor
+state that the public Rust result cannot express.
+
+## Launch work
+
+The Rust fixture reader checks 62 additional observations. Unindexed
+source, header and token lookup go over their own bounds at both scales.
+Repeated instruction and text reads break linearity on separate counters.
+The copied gates at three and 256 nodes exceed their charges. All four
+overlong inputs have the same peak at 4,097 and 65,536 bytes. The eager
+copy exceeds the limit. These are Rust observations for the launch
+writer. They add no K coverage. The eight per-suite digests, typed
+projection and 251-block digests are unchanged.
+
+## Semantic join and coverage
+
+On ff3c572c6 the 378c10b8 builds with and without native imports each
+approved 4,623 sites of 6,240. There were 1,617 residual checks. The two
+files in generated/ match the newly produced schema constants and typed
+functions. The semantics snapshot of the latter is identical. The root
+build uses 41 flat records from the sibling declaration module.
+
+The intermediate 41-file view combines the individual successful writer
+receipts carrying dc92ac9b. It includes all five digest tests, the two
+semantics rows and the value and text writers' integrated claims. It
+does not establish that those adapters work together or certify them
+on the new pin. The two envelope rows use the lead receipt's own
+differential and integration evidence together. A separate envelope
+rerun alone cannot promote a build script to integrated.
+
+## Fixed-width limits
+
+The field rerun rejected 38 of 40 edits. The two equivalent cases
+are explained in mutation-survivors.tsv. The account sample left seven
+edits alive. Test the private emitter with a missing frame before the
+first write and with short stores ending at the digest, policy, order
+and codec boundaries. A budget of 485 bytes must suffice. This test
+passes all three arms. A second writer sample moved the three remaining
+edits to the word overflow path. Both byte and word writes now use
+the same checked end test, with direct u32 cases immediately below
+and across the maximum. Pool tests exercise one invalid store component
+at a time and check ID and generation exhaustion. The first test with
+fresh per-iteration arenas failed LSR1005. Scoping each destination
+in a helper passed all four pool tests.
+
+## Quoting
+
+The second pool sweep rejected 38 of 40 edits. Its two survivors changed
+the leading E0 threshold and reported success halfway through a quoted
+scalar. A private three-byte destination stops after the opening quote
+and two bytes of U+0800. A five-byte destination succeeds exactly.
+All five private tests passed. Both survivors now fail the added test
+and are part of the ordinary mutation gate.
+
+## Repeating the entry workload on 378c10b8
+
+The [15 pairs](oracle/entry_378c10b8.csv) used the same five inputs,
+200,000 calls, acceptance check and alternating order. Median times
+were 9,100,701 ns Rust, 2,005,560 ns K and 9,132,679 ns Rust control.
+Median paired change was −32.8% with inclusive quartiles −77.7% and
+−13.6%. One pair was 31.5% slower in K. The repeated Rust control
+ranged from −14.8% to +250.6% relative to its paired Rust sample.
+This shared-machine run is too noisy for a speed claim. Both predicates
+still borrow the input with zero heap allocations by inspection.
+
+## Schema output boundaries
+
+The 40-fault generator sample missed the short end array on the inner
+publication and the check after stripping prose. The outer ABI had a
+short-output check of its own. The private entry now receives just two
+end slots with initialized sentinels and a valid full declaration. A
+separate compact root check rejects an object that loses its twentieth
+member and a twenty-element array. These cases, the account limits and
+the full generator pass on all three arms. A zero-length successful
+JSON document is impossible at this interface.
+
+## Span limits and failed string reads
+
+Compare byte, code and iterator limits with a u64 sum for 192 triples,
+including empty ranges and u32 overflow. All four shared tests passed
+on the three arms. The tests cover all 38 internal status tags and
+the unused code error fields. The writer has an explicit end offset
+for private word writes, matching byte writes. A trial that skipped
+the check wrote across a reserved end. Ignoring the reader error at
+a past-end cursor tried to create an invalid tail. The writer tests
+refused both changes. The ordinary mutation gate includes both.
+
+The base 004 cursor uses two u32s of sticky state and writes into
+a fixed slice. The plan reader preserves full-width needed and
+available payloads and permits ordinary recovery. The plan writer
+owns append and rollback over an arena. Retain those operations in
+K. Base 002 still supplies UTF-8, decimal, JSON and digest work across
+the current joined writers.
+
+## Capturing the ignored tail input
+
+The new optional damaged command writes in scratch after WATCH stops.
+It retains every original assertion. It verified that the second byte
+string changes only the body size and loses one final byte. The
+instrumented run, like the original test, exited 101 after checking
+Truncated with four needed and three available. It reported one
+8,906-byte allocation where the ignored test requires zero. This
+is a pinned Rust failure. No K allocation claim follows.
+
+## Schema link test on 378c10b8
+
+The production join has one text module. In the writer integration
+test the generator and rows archives both exported the same seven
+base text symbols when the lead supplied the reader's dependency.
+The first error was `rust-lld: error: duplicate symbol: laser_base_compare`.
+The scratch row reader now has private text helpers. The generator
+keeps its exports. The targeted integration check passed 164 tests
+in exact-plan with three ignored and three in exact-plan-observe.
+
+## Mutation probes on 378c10b8
+
+The Unicode boundary search in debug.lsrk had 23 possible mutations.
+Seventeen were refused and four failed to terminate within 15 seconds.
+These changed the loop condition, pivot expression or low-bound update.
+The two equivalent changes are documented in mutation-survivors.tsv.
+The low bound may skip the first boundary because the only caller
+handles U+0000 first. The ternary pivot still computes the upper bound.
+The account generator refused all 40 sampled changes after the partial
+output tests were added. A sampled projection sweep originally let
+eight changes through. The new direct tests check the return values
+even when a later generator would independently refuse the input.
+
+## Intermediate builder results
+
+The format probes already recorded both sides of 92 finish calls,
+but a final wire image loses which operation returned an existing
+index. The separate builder command runs the same query, list_maxima
+and format tests with 12 method probes. Two passes reproduced 648
+operations and all original output hashes. Three primitive calls,
+three string interning calls, two bounded list calls and a record call
+left the plan unchanged. The typed arguments and returned IDs distinguish
+them. Private pending values and cache state still require a construction
+sequence. The snapshots alone cannot resume arbitrary builder calls.
+This is test input for builder and gives no additional coverage.
+
+## Writer refresh at d45a2a5d3
+
+All writer checks now include their own dependencies. Schema keeps
+the two text definitions from colliding by suppressing the row export.
+The scratch tree uses the original launchers and sources without any
+injection. The Exact3 tree exported to this lane has no Git directory.
+Pass its companion pin to each writer. The combined gate compares it
+with the root pin and compares each reported compiler revision with
+the current pin. It also measures the compiler binary on both sides
+of each check.
+
+The writer receipts moved to 378c10b8. Several ledgers now use the LF
+count. The lead keeps the assignment's 19,080 fields and reconciles
+a one-line difference only after counting the LF bytes in the pinned
+file and checking the final byte. These changes add several value
+and semantic paths to existing rows without raising their status.
+
+## Mutation results by source
+
+[The sweep table](mutation-results.tsv) records 543 seeded changes
+across 14 implementation files. It selects one sweep per file, using
+the later pool, writer, account, generator and layout runs. The source
+hashes name the implementation files. The harness evolved between
+runs. The selected runs refused 472, timed out on five and accepted 66.
+Direct replays after expanding the tests refused another 52. The
+[remaining fourteen](mutation-survivors.tsv) have equivalence arguments.
+The five timeouts are four binary search edits in debug.lsrk (15 seconds)
+and the search for an absent table in envelopes/body.lsrk (90 seconds).
+They are excluded from the refusal count.
+
+Direct replays used the changed line from the sweep and the private
+test that covers it, with an unchanged control on all three arms. If
+the changed literal occurred more than once on that line, each position
+was tried independently. Returning true on malformed magic initially
+escaped the missing-key case. Without the type guard, a final number
+with five digits takes six bytes to the end sentinel, just like a quoted
+four-byte name. The numeric case caught the error. The shared tests
+also check every public tag and limit numerically to catch accidental
+renumbering. None of these test changes alters the shared declarations.
+
+## Envelope rerun at 378c10b8
+
+The first full rerun stopped because the check still expected four
+loan cases after that suite grew to seven. The receipt showed seven
+passing on each arm. Requiring all seven and all 24 private generator
+checks passed. The five suites now contribute 7, 26, 24, 90 and 1
+tests respectively. The last suite compares 426 runtime field traces.
+Of the 88 schema inputs 24 are accepted. Of the 26 kernel inputs seven
+are accepted. All 35 targeted changes were refused in the intended
+test. Lean approved 1,194 of 1,702 sites. The standalone evidence is
+rung 2. The root gate separately tests publication by the Cargo build.
+
+## Table ID generation and lookup
+
+The schema compiler supplies validated names, widths, typed rows and
+digests. The codec's K generator packs the 60 directory entries and
+259 fields in 1,796 bytes. It runs in Wasm without a Rust tree. A
+short buffer refuses publication. Retrying with exactly 1,796 bytes
+reproduced the output and left a following sentinel intact. The test
+compared the widths' codec tags, targets and enum sizes with format.json.
+The generator's Wasm build had 755 Lean approvals of 1,311 sites.
+The lookup builds each had 32 of 54. On all three test arms the 256
+Rust ID cases and constants case passed. The three planted mistakes
+in name start, unknown label and digest position failed 60, 196 and
+60 cases respectively. This tests schema dispatch at the pin. It
+does not by itself exercise Plan loading, generation for other schema
+versions or integrated calls from an adapter.
+
+## Format-7 admission
+
+The codec checks extensions before surface selection, then reads pools,
+the whole directory, the row payloads and references in order. A paired
+field must use two primitive reads to preserve the Truncated payload.
+The passed-in scratch carries code and page projections. The K reader
+publishes the borrowed view only after semantics succeeds. Header and
+pool loans still limit its lifetime. Both row modes together match 1,949
+real decoder calls on native and 1,948 on three arms, including the
+paired owned and static calls at all 913 cut positions. The remaining
+1,620,256-byte graph was run through the optimized ABI. All 40 accepted
+images re-encoded byte for byte. Five runtime faults and three ID faults
+failed their replays. The native codec probe approved 1,151 of 1,623
+sites. These are differential checks, without a Rust adapter for codec.
+
+## Structure images
+
+K marks design-only values, cancels marks on table and instruction
+references, checks body starts, sorts retained IDs and patches the
+new code copy. The original tie-breaker failed at 33 IDs in three
+repeating classes. The first ID was 0 in K and 30 in Rust. Each
+instruction stores the rank, so stable ordering changes the result.
+The revised ID permutation mirrors ipnsort for three-word items.
+The local Rust 1.99.1 standard library documentation provided the
+partition and pivot algorithms. All comparisons use 1.100.1.
+K uses iterative ternary sampling, a bounded stack of partitions,
+stable insertion on short runs and heap fallback. A u32 input takes
+at most 62 partition levels and ten levels of octant sampling.
+All 5,190 native permutations matched through length 65,536. All 16
+captured images and ten generated images passed on three arms.
+Restoring the original tie-breaker failed five of the ten new cases.
+The Rust sort is unspecified, so retest this when changing toolchains.
+
+## Generated entry and primitive reads
+
+The first Update 3 trial streamed one million generated inputs per
+operation through the native library. It compared 16 million calls,
+including six sticky operations, with the original Rust trace. Every
+primitive had both successful and failing reads. The string reader
+accepted 360,248 inputs. An entry containing invalid UTF-8 is outside
+the Rust str domain and expects refusal before the predicate. The
+committed generator prints the first difference including all input
+bytes. Fixed three-arm and Wasm replays remain separate.
+
+## Negative adapter checks and generated strings
+
+On 2f0700f0 the unmodified lead adapters matched the Rust checks in
+the positive control. A scratch binding then returned the result
+type's default before calling each of 23 K functions in turn. Every
+run reached the selected binding and then failed the comparison or
+a result assertion. The envelope control compares all three emitted
+sources with the Cargo outputs. The ordinary build uses a fresh
+unmodified binding and unchanged tests. The check compares the list
+of test names and ignore statuses with that host's stock run.
+
+The second generated comparison built the pinned pool file unchanged
+with the stock Reader, then built the same driver against the adapter.
+It compared results, every returned string in order and the reader
+position on one million cases per mode. Both owned and borrowed modes
+accepted 262,483 pools with empty pools permitted and 158,334 under
+the nonempty policy. The owned string reader accepted 652,742 cases.
+The remaining calls returned the same error and cursor as Rust.
+
+## Codec integration and invalid typed IDs
+
+The scratch Cargo adapter using K encoding, decoding and validation
+passed all 164 active tests with three ignored. There were seven
+processes reporting image results, six reporting decoded carriers
+and nine reporting validation status. The 18 contract-lower attr_cuts
+tests passed with both image and validation markers. This trial still
+used Rust to generate the table_id module. A separate control forced
+the generated bindings for masks, images, decoding and validation to
+return before entering K. Each comparison failed as expected.
+
+The standard projection of an optional reference as a u32 loses
+information before validation. Some(u32::MAX) has the same row bytes
+as None, but Rust still checks it against the referenced table. In
+a header the corresponding mask bit is set and the four bytes appear
+in the encoded plan. The distinction matters for the first reported
+field when several references are invalid. The K options entries take
+a presence column from typed callers. Normal decoded plans omit this
+column. No shared type or wire layout changes.
+
+The Rust structure generator directly writes table counts while the
+regular encoder checks the 24-bit row bound. The K writer now applies
+that refusal only in the latter path. Oversize structures can include
+high count bits in a table ID, exactly as with the original operation.
+The first small-input suite did not allocate an over-limit table.
+
+## Codec mutation follow-up on 2f0700f0
+
+The ten codec rows added to [the sweep table](mutation-results.tsv)
+record six seeds per file except layout, which had only two. The initial
+run refused 36 of 56 with no timeout. The private command used
+`kmutate codec/FILE.lsrk --root . --run "python3 -B codec/oracle/fault.py codec/FILE.lsrk" --max 6`
+with the stock and generated input streams. Replaying the same edits
+after adding tests caught 18 more. Four were in the mask suite.
+Two of the other fourteen terminated the native entry on an invalid
+index. Their unchanged controls passed. The first validation replay
+stopped at the missing DeriveOrder diagnostic in the projection.
+After mapping both indices the unchanged control passed and the
+forced unsettled bit failed test_plan_validate_44. The two remaining
+changes have [equivalence arguments](mutation-survivors.tsv).
+Together with the previous sweeps this accounts for 599 seeds,
+508 initial refusals, 70 more after replay, five timeouts and 16
+equivalent changes.
+
+The [new entry baseline](oracle/entry_2f0700f0.csv) ran the same
+15 pairs of 200,000 calls. The medians were 6,172,293 ns for Rust,
+3,297,233 ns for K and 6,299,614 ns for the Rust control. The wide
+spread persists. Neither predicate allocates.
+
+## Builder pools
+
+The first slice uses separate ID chains for borrowed input strings
+copied into the pool and for completed assembler bodies. A duplicate
+reuses its earlier range. A resumed builder indexes old strings from
+the beginning so the last equal one shadows earlier IDs. The body
+index starts empty. A value appended to data never shares a range.
+
+The first native build certified 195 of 283 sites with 88 residual
+checks. Against the unmodified Rust builder, 4,096 generated batches
+made 1,050,624 calls each to string, code, no_data and data. K matched
+the IDs, offsets, lengths and final bytes. Removing the last byte
+failed every comparison. The two three-arm tests cover one Rust
+batch and the resume boundary. Edits to string deduplication, code
+sharing and data lengths each failed the tests.
+
+The next builder comparison replayed 648 independently captured
+operations in 32 of 39 stock tests. All output IDs, lengths and images
+matched. The inputs include repeated primitive, record, bounded list
+and string calls. The body operations all append in this sample. K
+rebuilds the indices on each independent replay. The pool comparison
+above checks repeated bodies without a reset. The seventeen tests
+per arm include twelve observations and the separate finish boundary.
+Changing a generic member or erasing an explicit maximum was detected.
+
+## The 24-bit table limit
+
+A native test allocated 16,777,215 list_maxima rows. Rust and K
+produced identical 67,109,041-byte images. With one additional row,
+both encoders refused and the two structure results still matched
+at 67,109,045 bytes. The first adapter lost the name of the table
+on refusal. Its assertion printed only "n > 0". The adapter now
+returns the offending table ID plus one in the high word on this
+failure. The rerun checks the panic payload in separate processes.
+
+The combined builder scenario covers declarations and edits from
+font faces to component slots. Its 2,406-byte pre-validation image
+agreed on all arms. Changes to stable look ordering, the empty initial
+argument list and the second timer gate failed the comparison. The
+first version's final loop was beyond the Lean tracker's local limit.
+Moving image projection and comparison into a separate helper passed
+with 848 of 1,224 sites approved and 376 residual checks. The production
+candidate never had this loop.
+
+## Builder and codec substitution on 2f0700f0
+
+In the [builder run](builder/evidence.json), the K owner held the
+mutable candidate through all calls. Both versions ran the same 164
+exact-plan tests with the same three ignored. The K version also
+passed all 18 attr_cuts tests in contract-lower. The snapshot exposed
+a way to test invalid intermediate states. We compared its 2,423
+bytes even for an unpublished plan and disabled each of 94 session
+bindings in a separate process. Every omission caused a mismatch or
+a failed assertion. The session verification approved 2,256 of 3,569
+sites. K initializes the blank plan as well as the generic stacks. The
+scratch view loses the presence bit on invalid all-ones optional IDs
+and its Debug output omits the private indices.
+
+The [codec run](codec/evidence.json) replaced all three build functions.
+Seven separate omissions were detected. Every nonconstant lookup now
+executes K including table names and digests. The Rust test interface
+uses std and makes those two functions ordinary runtime calls. The
+unmodified tests passed with the same counts as for builder. This is
+a separate substitution. It does not show both adapters active in the
+same process. Of the 2,062 native cases 64 succeeded and 1,998 were
+refusals. The three arms covered 2,061 cases and 710 tests apiece over
+all suites. Thirty seeded edits were rejected. A further seven million
+generated decoder calls covered the seven variants equally. The largest
+legal row count produced identical 67,109,041-byte images. At one row
+over the limit the two panics identified list_maxima with the same text.
+
+## Builder and collection mutation replay
+
+Run the corresponding group check once and export its printed scratch
+path as PLAN_PRODUCER_VECTORS. Set TMPDIR to a scratch directory.
+The mutation replay compares the SHA-256 of each stock vector with
+the committed receipt before compiling the altered K source. For each
+builder file and for collection/write_sites.lsrk and
+collection/pointers.lsrk run the following from the plan root.
+
+```bash
+f=builder/types.lsrk
+kmutate "$f" --root . --run "python3 -B oracle/producer_fault.py $f" --max 6 --timeout 150
+```
+
+## Joining snapshot 006
+
+Schema moved to Base 006 while the common source list still contained
+002. The join stopped on digest.lsrk. The lead snapshot now copies
+fields, text, number, radix, pull, ignore, json and digest from 006.
+The production join uses these files once. Generator and mutation
+launchers share the same order. Only the scratch source normalizes
+the digest indentation. Both native builds succeeded with 5,923 of
+8,374 sites and 5,927 of 8,378 approved. Both page targets built.
+The EXCL guard additionally uses the unchanged 006 table.lsrk map.
+
+The first framing sweep allowed a change from count zero to count two.
+Truncating a block before the count never reaches that comparison.
+Three additional complete blocks with counts 0, 2 and 255 caught the
+edit. The 454-case probe passed on each of the three arms. Lean
+approved 260 of 314 sites. This oracle stops before ordinary decoding.

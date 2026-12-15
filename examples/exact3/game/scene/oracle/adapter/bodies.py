@@ -14,7 +14,7 @@ replace_body("resolve","fn node_of_rows(","""
 let mut rows=vec![0;part.rows.len()];
 let parents:Vec<_>=part.nodes.iter().map(|v|v.parent).collect();
 let first:Vec<_>=part.nodes.iter().map(|v|v.first).collect();
-let count:Vec<_>=part.nodes.iter().map(|v|v.count as u32).collect();
+let count:Vec<_>=part.nodes.iter().map(|v|u32::from(v.count)).collect();
 let paths:Vec<_>=part.paths.iter().map(|v|v.node).collect();
 match crate::laser_lane::gs_node_rows(&parents,&first,&count,&paths,part.prefab,&mut rows).unwrap(){
 0=>Ok(rows),
@@ -24,10 +24,11 @@ _=>Err(no::malformed("a prefab of one root at node zero, unkeyed")),
 }""")
 path=src/"resolve.rs"
 s=path.read_text()
+s=s.replace("table.rows.len() as u32",'u32::try_from(table.rows.len()).expect("table exceeds u32")')
 a=s.index("        let ordered = table.at")
 b=s.index("            return Err(no::malformed",a)
 s=s[:a]+"""        let mut seen=vec![0;n];
-        if !crate::laser_lane::gs_table_order(&table.keys,&table.at,&table.order,table.rows.len() as u32,&mut seen).unwrap() {
+        if !crate::laser_lane::gs_table_order(&table.keys,&table.at,&table.order,u32::try_from(table.rows.len()).expect("length exceeds the target format"),&mut seen).unwrap() {
 """+s[b:]
 a=s.index("    if bundle.format !=")
 b=s.index("    let mut types",a)
@@ -70,7 +71,8 @@ if rebuild {
     marked.extend(marks.marked::<Key>(since));
     for e in marks.changed::<Key>(since){push(e,w.require::<Key>(e).0);}
 }
-let capacity=6*(self.state.count as usize+ids.len());
+let capacity=(self.state.count as usize).checked_add(ids.len()).and_then(|n| n.checked_mul(6)).expect("directory capacity overflow");
+u32::try_from(capacity).expect("directory exceeds the K slice limit");
 if capacity>self.forward.len(){
     self.forward.resize(capacity,0);
     self.reverse.resize(capacity,0);
@@ -84,4 +86,74 @@ self.count(|work|{
 });
 self.state=next;
 self.since=Some(now);
+""")
+replace_body("resolve","fn sorted(","""
+if crate::laser_lane::gs_sorted(&ids.collect::<Vec<_>>()).unwrap(){Ok(())}
+else {Err(no::malformed(what))}""")
+replace_body("lib","pub fn assemble(","""
+let literal=self.literal(part,row);
+let holes=self.resolved.parts[part].holes.as_flattened();
+let (mut cursor,mut last)=(u32::MAX,0);
+loop {
+    let step=crate::laser_lane::gs_fill(holes,u32::try_from(row).expect("row exceeds u32"),u32::try_from(literal.len()).expect("length exceeds the target format"),cursor,last).unwrap();
+    assert_eq!(step.status,0);
+    to.raw(&literal[step.begin as usize..step.end as usize]);
+    if step.hole==u32::MAX {break;}
+    fill(self.bundle.parts[part].holes[step.hole as usize].source,to);
+    cursor=step.next; last=step.end;
+}""")
+replace_body("tables","fn nearest(","""
+let (t,texts)=(self.scenes.table(row)?,self.scenes.resolved.texts.get()?);
+let mut labels=vec![];
+let mut ends=vec![];
+for text in texts {labels.extend_from_slice(text.as_bytes());ends.push(u32::try_from(labels.len()).expect("length exceeds the target format"));}
+let mut scratch=vec![0;key.len()+1];
+let i=crate::laser_lane::gs_nearest(&self.scenes.bundle().tables[t].keys,&labels,&ends,key.as_bytes(),&mut scratch).unwrap();
+texts.get(i as usize).map(String::as_str)""")
+p=src/"keys.rs"
+s=p.read_text().replace("    state: crate::laser_lane::GsIndex","    pub(crate) state: crate::laser_lane::GsIndex").replace("    forward: Vec<u64>","    pub(crate) forward: Vec<u64>")
+p.write_text(s)
+p=src/"spawn.rs"
+s=p.read_text()
+a=s.index("    let mut ids: Vec<u64>")
+b=s.index("    // The parameters, encoded",a)
+p.write_text(s[:a]+"""
+    let mut pairs:Vec<_>=keys.iter().flat_map(|&(i,k)|[k,i as u64]).collect();
+    let mut work=vec![0;pairs.len()];
+    let conflict=crate::laser_lane::gs_conflict(&index.state,&index.forward,&mut pairs,&mut work).unwrap();
+    if conflict.status==713 {return refused(no::spawn_key_used(id,conflict.key));}
+    assert_eq!(conflict.status,0);
+    let n=crate::laser_lane::gs_spawn_count(u32::try_from(part.nodes.len()).expect("length exceeds the target format"),seeded(SpawnSeed::HalfSpawned)).unwrap();
+    let reversed=seeded(SpawnSeed::NodesReversed);
+    let ordinal=|node:usize|crate::laser_lane::gs_ordinal(u32::try_from(node).expect("node exceeds u32"),n,reversed).unwrap();
+"""+s[b:])
+# Preserve the original typed Fragment at the boundary, replacing format!.
+p=src/"refusal.rs"
+s=p.read_text()
+line='Fragment::new(format!($message), $code, vec![$($arg.into()),*])'
+assert s.count(line)==1
+p.write_text(s.replace(line,'render($code,vec![$($arg.into()),*])')+"""
+fn render(code:&'static str,args:Vec<exact_game_core::data::refusal::Argument>)->Fragment {
+    use exact_game_core::data::refusal::Argument;
+    let mut payload=Vec::new();
+    let mut fields=Vec::with_capacity(args.len());
+    for arg in &args {
+        let mut span=|value:&str|{
+            let at=u64::from(u32::try_from(payload.len()).expect("payload offset exceeds u32"));
+            payload.extend_from_slice(value.as_bytes());
+            at|((u64::from(u32::try_from(value.len()).expect("text exceeds u32")))<<32)
+        };
+        fields.push(match arg{
+            Argument::Unsigned(v)=>*v,
+            Argument::Text(v)=>span(v),
+            Argument::Owned(v)=>span(v),
+            _=>unreachable!(),
+        });
+    }
+    let mut out=vec![0;payload.len()+512];
+    let n=crate::laser_lane::gs_sentence(code[1..].parse().unwrap(),&fields,&payload,&mut out).unwrap();
+    assert!(n as usize<=out.len());
+    out.truncate(n as usize);
+    Fragment::new(String::from_utf8(out).unwrap(),code,args)
+}
 """)

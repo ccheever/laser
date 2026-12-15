@@ -1,3 +1,13 @@
+preview delimiter	b", found "	b", Found "
+full reason	b"store is full; make space before retrying"	b"store is full"
+refusal epoch	r.recorded)	r.detail)
+row capacity	need>as_u64(dst.len)	need>=as_u64(dst.len)
+row offsets	span[i]=pos	span[i]=start
+first visitor failure	state[1]=count	state[1]=count+1
+range error precedence	if not success: return 1	if success: return 1
+reopen missing key	if op==15: return 11	if op==15: return 10
+stale absent	if not present: return true	if present: return true
+takeover boundary	return steps/64	return steps/63
 stream	>>30	>>29
 initial long value	n=99987	n=99986
 many order	276-i	i
@@ -7,11 +17,11 @@ range limit	width: 10	width: 9
 duplicate	index: first	index: 0
 durability	width: 32	width: 31
 opening epoch	state[1]=42	state[1]=41
-visit progress	as_u64(rows)	as_u64(rows)+1
+visit progress	state[2]+rows	state[2]+rows+1
 handover accounting	state[3]+1	state[3]+2
 first stale probe	if count==0:	if count==9:
 view	if before: return 1	if before: return 2
-maintenance	slices>=10	slices>=11
+maintenance limit	slices>=10	slices>=11
 reclaimable	after>before	after<before
 space	reclaimable<=disk	reclaimable>=disk
 visitor	seen<limit	seen<=limit
@@ -20,3 +30,32 @@ writer	data[6]=42	data[6]=41
 difference	b" step "	b" Step "
 stale reference	if leases[s+2]!=current	if leases[s+2]==current
 reference values	value: values.take(n)	value: values.take(0)
+opening sequence	first: 1, last: 2	first: 1, last: 1
+commit sequence	first: 3, last: 5	first: 4, last: 5
+get sequence	first: 6, last: 7	first: 7, last: 7
+many sequence	first: 8, last: 9	first: 9, last: 9
+range sequence	first: 10, last: 11	first: 11, last: 11
+interleaved read	first: 16, last: 21	first: 16, last: 20
+stale keys	if index<length: return 29	if index<=length: return 29
+stale log	previous==30 and seed!=0	previous==30 and seed==0
+failure precedence	if not model: return 1	if model: return 1
+actual refusal	if not actual: return 2	if actual: return 2
+reply bytes	sa_compare(a: expected, b: found)!=0	sa_compare(a: expected, b: found)==0
+reopen order	s[2]=rows-1-s[1]	s[2]=s[1]
+extra key	if s[1]==rows:	if s[1]>rows:
+maximal open	if op>=19: index=8	if op>=20: index=8
+destroy offset	if op>=23: index=9	if op>=24: index=9
+key too large	as_u32(SA_MAX_KEY_BYTES)+1	as_u32(SA_MAX_KEY_BYTES)+2
+reserved probe	p[2]=SA_RESERVED	p[2]=SA_BATCH
+oversize batch	SA_MAX_BATCH_BYTES-SA_ENTRY_HEADER_BYTES	SA_MAX_BATCH_BYTES-SA_ENTRY_HEADER_BYTES-1
+lower open	if command==3: return epoch-1	if command==3: return epoch
+nested lookup	nested and not completed	nested and completed
+owed state	if owed: p[2]=1	if owed: p[2]=0
+interleaved snapshot	if after: start=5	if after: start=4
+projection bytes	key.len>keys.len-pos	key.len>=keys.len-pos
+prefix offset	spans[n*2]=pos	spans[n*2]=0
+utf8 boundary	(text[n]&192)!=128	(text[n]&192)==128
+missing handover	state[3]!=sc_takeovers(steps:)	false
+space equality	reclaimable<=disk	reclaimable<disk
+short snapshot	if data.len!=7: return false	if data.len!=7: return true
+preview exact	text.len<=512	text.len<512

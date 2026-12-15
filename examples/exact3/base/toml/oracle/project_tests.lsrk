@@ -1,0 +1,81 @@
+// Rust serializes the derived value with defaults. Resolve K output by
+// decoded name or array ordinal, independent of the Rust serializer's order.
+fn bp_verify(schema: u32, doc: Slice[u8], valid: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var e: FixedArray[u32, 1536]=fixed_new()
+	var t: FixedArray[u8, 2048]=fixed_new()
+	var rows: FixedArray[u32, 1024]=fixed_new()
+	var scratch: FixedArray[u8, 2048]=fixed_new()
+	let used=base_toml_sorted(s: doc, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())
+	var result: i64=0
+	if used<0:
+		result=0-as_i64(base_toml_diagnostic(s: doc, events: e.as_slice(), full: true, edit dst: scratch.as_mut_slice()))
+	else:
+		result=base_toml_project(s: doc, events: e.as_slice(), text: t.as_slice(), schema:, edit rows: rows.as_mut_slice(), edit dst: scratch.as_mut_slice())
+	if not valid:
+		if used>0:
+			let exact=base_toml_project(s: doc, events: e.as_slice(), text: t.as_slice(), schema:, edit rows: rows.as_mut_slice(), edit dst: scratch.as_mut_slice().take_mut(want.len))
+			if exact!=result: return false
+		if result!=0-as_i64(want.len): return false
+		for i in 0..<want.len:
+			if scratch[i]!=want[i]: return false
+		return true
+	if result<=0: return false
+	let expected=base_toml_sorted(s: want, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())
+	if expected<=0 or as_u32(expected)/16!=as_u32(result)/10: return false
+	return bp_match(e: e.as_slice(), t: t.as_slice(), edit rows: rows.as_mut_slice(), scratch: scratch.as_slice(), result:)
+
+fn bp_match(e: Slice[u32], t: Slice[u8], edit rows: Slice[u32], scratch: Slice[u8], result: i64) -> bool:
+	facets fuel
+	var r: u32=0
+	while r<as_u32(result):
+		var n: u32=0
+		if r!=0:
+			let parent=rows[r]
+			let p=rows[parent+6]
+			if rows[parent+3]==1:
+				n=base_toml_get(events: e, text: t, parent: p, key: scratch.tail(rows[r+1]).take(rows[r+2]))
+			else:
+				n=rows[parent+8]
+				rows[parent+8]=e[n+11]
+			if n==0: return false
+		rows[r+6]=n
+		rows[r+8]=e[n+10]
+		let kind=rows[r+3]
+		if kind==1:
+			if e[n]>4 or rows[r+4]!=e[n+8]: return false
+		else if kind==5:
+			if (e[n]!=5 and e[n]!=6) or rows[r+4]!=e[n+8]: return false
+		else if kind!=e[n]: return false
+		else if kind==14:
+			if rows[r+5]!=e[n+7]: return false
+			for i in 0..<rows[r+5]:
+				if scratch[rows[r+4]+i]!=t[e[n+5]+i]: return false
+		else if rows[r+4]!=e[n+8] or rows[r+5]!=e[n+9]: return false
+		r+=10
+	return true
+
+pub fn test_projection_capacity() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 64]=fixed_new()
+	var t: FixedArray[u8, 32]=fixed_new()
+	var rows: FixedArray[u32, 64]=fixed_new()
+	var buffer: FixedArray[u8, 64]=fixed_new()
+	let doc=b"check='a'"
+	if base_toml_sorted(s: doc, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())<=0: return false
+	if base_toml_project(s: doc, events: e.as_slice(), text: t.as_slice(), schema: 4, edit rows: rows.as_mut_slice().take_mut(19), edit dst: buffer.as_mut_slice())!=0: return false
+	if base_toml_sorted(s: b"", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())<=0: return false
+	return base_toml_project(s: b"", events: e.as_slice(), text: t.as_slice(), schema: 5, edit rows: rows.as_mut_slice().take_mut(20), edit dst: buffer.as_mut_slice())==0
+
+pub fn test_projection_span() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 64]=fixed_new()
+	var t: FixedArray[u8, 32]=fixed_new()
+	var rows: FixedArray[u32, 512]=fixed_new()
+	var msg: FixedArray[u8, 512]=fixed_new()
+	let s=b"check=12"
+	if base_toml_sorted(s:, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())<=0: return false
+	if base_toml_project(s:, events: e.as_slice(), text: t.as_slice(), schema: 4, edit rows: rows.as_mut_slice(), edit dst: msg.as_mut_slice())>=0: return false
+	if rows[0]!=6 or rows[1]!=8 or rows[2]!=1: return false
+	if base_toml_project(s:, events: e.as_slice(), text: t.as_slice(), schema: 11, edit rows: rows.as_mut_slice(), edit dst: msg.as_mut_slice())>=0: return false
+	return rows[2]==0

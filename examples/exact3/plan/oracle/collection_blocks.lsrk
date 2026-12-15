@@ -1,0 +1,34 @@
+// Exercise the generated field codecs on original successful envelopes.
+// Caller supplies the Rust digest classification and the bounded block.
+fn plan_env_block(data: Slice[u8], kind: u32) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	if plan_reader_u8(edit r:, data:)!=1: return false
+	let name=plan_env_take(edit r:, data:)
+	if plan_sticky_failed(r): return false
+	var served=PLAN_NONE
+	if kind>=2: served=0
+	let item=plan_env_read_declaration(edit r:, data:, name:, served:, edit sites:, edit texts:)
+	if plan_sticky_failed(r) or item.served!=served: return false
+	if not plan_writer_u8(edit dst:, v: 1): return false
+	if not plan_env_write_text(edit dst:, data:, text: item.name): return false
+	if not plan_env_write_declaration(edit dst:, data:, sites:, texts:, item:): return false
+	if kind>=2:
+		let ext=kind==3
+		let part=plan_env_read_served(edit r:, data:, edit texts:, extended: ext)
+		if plan_sticky_failed(r): return false
+		if not plan_env_write_served(edit dst:, data:, texts:, item: part, extended: ext): return false
+	if r.pos!=data.len or dst.len!=data.len: return false
+	for i in 0..<data.len:
+		if dst.at(i)!=data[i]: return false
+	return true
+
+@export_abi
+pub fn plan_env_blocks(data: Slice[u8], kind, count: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		if not plan_env_block(data:, kind:): return false
+	return count>0

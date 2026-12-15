@@ -1,0 +1,309 @@
+// Commit plan words: complete, strict, drained, fallback, count, next step.
+// A returned command requests a commit (1), a drain followed by the same
+// commit (2), publication (3), or propagation of the last refusal (4).
+@export_abi
+pub fn col_reclaim_begin(complete: bool, steps: u32, deletes: u32, edit plan: Slice[u32]) -> u32:
+	if plan.len<6 or steps>9: return 0
+	plan[0]=0
+	plan[1]=0
+	if complete: plan[0]=1
+	if complete or steps==9: plan[1]=1
+	plan[2]=0
+	plan[3]=0
+	plan[4]=deletes
+	plan[5]=steps
+	return 1
+
+// Reply codes: 0 stored, 1 busy, 2 full, 3 definitive failure.
+// A drain failure on the fallback path is terminal.
+@export_abi
+pub fn col_reclaim_reply(edit plan: Slice[u32], reply: u32, pressured, overflow: bool, prefix: u32) -> u32:
+	if plan.len<6 or plan[5]>9: return 0
+	if reply==0:
+		if plan[1]==1:
+			plan[5]=0
+		else:
+			plan[5]=plan[5]+1
+		return 3
+	if reply>2: return 4
+	if plan[3]==1:
+		if plan[2]!=0: return 4
+		plan[2]=1
+		return 2
+	if reply==1 and not pressured:
+		if plan[2]!=0: return 4
+		plan[2]=1
+		return 2
+	plan[3]=1
+	if overflow:
+		if prefix>plan[4]: return 0
+		plan[0]=0
+		plan[4]=prefix
+	plan[1]=0
+	if plan[0]!=0 or plan[5]==9 or plan[4]==0: plan[1]=1
+	return 1
+
+@export_abi
+pub fn col_find_cut(key,value: Slice[u8], generation: u64, edit found: Slice[u64]) -> u32:
+	if key.len<=8 or found.len==0: return 0
+	let version=col_u64(src: key, at: key.len-8)
+	if version>=generation: return 1
+	if col_cover_read(src: value, edit dst: found)==0: return 0
+	if found[0]>version: return 0
+	return 2
+
+// A slice owns a packed deletion log, a cursor and a fallback cursor.
+// Words 0..7 count visits, log bytes, keys, record bytes, pressure,
+// overflow (one plus the key count), completion and blockage.
+// 8..13 are search tag, point length and generation, optional row
+// length plus one, search length and generation. 14..16 name the job.
+// 17..23 hold the request, prefix and bound sizes, limit, error and
+// emit cursor. 24 is cursor stride. 25..30 save words 8..13 on spill.
+@export_abi
+pub fn col_reap_gate(uncertain,origin: bool,ids: Slice[u32],id: u32) -> u32:
+	if uncertain: return 1
+	if origin: return 2
+	for i in 0..<ids.len:
+		if ids[i]==id: return 4+i
+	return 3
+
+@export_abi
+pub fn col_reap_init(edit h: Slice[u64],edit cur: Slice[u8],id: u32,generation: u64,pressured: bool,raw: Slice[u8]) -> bool:
+	if h.len<31 or cur.len/6<1024: return false
+	var i: FixedArray[u32,13]=fixed_new()
+	var w: FixedArray[u64,3]=fixed_new()
+	if not col_job_read(src: raw,generation:,edit index: i.as_mut_slice(),edit words: w.as_mut_slice()): return false
+	let stride=cur.len/6
+	for j in 0..<31:
+		h[j]=0
+	h[3]=32
+	h[4]=as_u64(pressured)
+	h[8]=as_u64(i[12])
+	h[9]=as_u64(i[7])
+	h[10]=w[1]
+	if i[8]!=0: h[11]=1+as_u64(i[9])
+	h[12]=as_u64(i[11])
+	h[13]=w[2]
+	h[14]=w[0]
+	h[15]=generation
+	h[16]=as_u64(id)
+	h[24]=as_u64(stride)
+	for j in 0..<3:
+		let p=6+j*2
+		if i[p+1]>stride: return false
+		if not col_copy(edit dst: cur,at: stride*j,src: raw.tail(i[p]).take(i[p+1])): return false
+	return true
+
+@export_abi
+pub fn col_reap_save(h: Slice[u64],cur,prefix,lo,hi: Slice[u8],fallback: bool,edit dst: Slice[u8]) -> u32:
+	if h.len<31 or (fallback and h[5]==0): return 0
+	let stride=as_u32(h[24])
+	var p: u32=8
+	var at: u32=0
+	if fallback:
+		p=25
+		at=3*stride
+	var n: u32=0
+	if h[p+3]>0: n=as_u32(h[p+3]-1)
+	return col_job_write(prefix:,lo:,hi:,displaced: h[14],point: cur.tail(at).take(as_u32(h[p+1])),point_gen: h[p+2],has_point: h[p+1]!=0,position: cur.tail(at+stride).take(n),has_position: h[p+3]!=0,tag: as_u32(h[p]),search: cur.tail(at+2*stride).take(as_u32(h[p+4])),found_gen: h[p+5],edit dst:)
+
+// A group is a single cut, a job, or an order entry and its primary
+// and optional field. Pressure never allows a partial group. Capacity
+// requests (7) make no changes and retry with the same borrowed keys.
+fn col_reap_group(edit h: Slice[u64],edit cur: Slice[u8],edit log: Slice[u8],first,second,field: Slice[u8]) -> u32:
+	var count: u64=1
+	if second.len!=0: count+=1
+	if field.len!=0: count+=1
+	let size=as_u64(first.len)+as_u64(second.len)+as_u64(field.len)
+	if h[1]+4*count+size>as_u64(log.len): return 7
+	if h[5]==0:
+		let next=h[3]+6*count+size
+		if next>4096:
+			if h[4]!=0:
+				h[7]=1
+				return 6
+			h[5]=1+h[2]
+			for i in 0..<6:
+				h[25+i]=h[8+i]
+			let width=as_u32(h[24])*3
+			for i in 0..<width:
+				cur[width+i]=cur[i]
+		h[3]=next
+	var at=col_vector(src: first,at: as_u32(h[1]),edit dst: log)
+	if second.len!=0: at=col_vector(src: second,at:,edit dst: log)
+	if field.len!=0: at=col_vector(src: field,at:,edit dst: log)
+	h[1]=as_u64(at)
+	h[2]+=count
+	return 0
+
+// Complete the preceding row scan. Publish the next point only after
+// the previous point's deletion fits, even for an empty segment.
+fn col_reap_advance(edit h: Slice[u64],edit cur: Slice[u8],edit log: Slice[u8],prefix: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	let stride=as_u32(h[24])
+	if h[9]>0:
+		let n=col_mark_key(prefix:,cut: cur.take(as_u32(h[9])),version: 0,numbered: false,edit dst: tmp)
+		if n==0: return 8
+		let result=col_reap_group(edit h:,edit cur:,edit log:,first: tmp.take(n),second: b"",field: b"")
+		if result!=0: return result
+	h[11]=0
+	if h[8]==2:
+		h[8]=1
+		h[9]=h[12]
+		h[10]=h[13]
+		let n=as_u32(h[9])
+		for i in 0..<n:
+			cur[i]=cur[2*stride+i]
+	else:
+		h[8]=5
+		h[9]=0
+		h[12]=0
+	return 0
+
+fn col_reap_rows(edit h: Slice[u64],prefix,cur,low,high: Slice[u8],edit family: Slice[u8],edit a: Slice[u8],edit b: Slice[u8]) -> u32:
+	if base_compare(a: low,b: high)>=0: return 0
+	var generation=h[14]
+	if h[9]!=0: generation=h[10]
+	let n=col_order_prefix(id: as_u32(h[16]),prefix:,generation:,edit dst: family)
+	if n==0: return 8
+	h[18]=as_u64(n)
+	let key=family.take(n)
+	h[20]=as_u64(col_mark_key(prefix: key,cut: high,version: 0,numbered: false,edit dst: b))
+	if h[20]==0: return 8
+	if h[11]!=0:
+		let after=cur.tail(as_u32(h[24])).take(as_u32(h[11]-1))
+		h[19]=as_u64(col_mark_key(prefix: key,cut: after,version: 0,numbered: false,edit dst: a))
+		if h[19]==0: return 8
+		return 4
+	h[19]=as_u64(col_mark_key(prefix: key,cut: low,version: 0,numbered: false,edit dst: a))
+	if h[19]==0: return 8
+	return 3
+
+fn col_reap_segment(edit h: Slice[u64],prefix,cur,low,hi: Slice[u8],edit family: Slice[u8],edit a: Slice[u8],edit b: Slice[u8]) -> u32:
+	if h[8]==2:
+		let upper=cur.tail(2*as_u32(h[24])).take(as_u32(h[12]-8))
+		return col_reap_rows(edit h:,prefix:,cur:,low:,high: upper,edit family:,edit a:,edit b:)
+	return col_reap_rows(edit h:,prefix:,cur:,low:,high: hi,edit family:,edit a:,edit b:)
+
+// Result 1/2 locates a cut, 3/4 scans rows, 5 retires right versions.
+// The even scan codes exclude the lower bound. All exclude the upper.
+// 6 returns a plan, 7 asks for log space, 8 reports damaged data.
+@export_abi
+pub fn col_reap_next(edit h: Slice[u64],edit cur: Slice[u8],edit log: Slice[u8],prefix,lo,hi: Slice[u8],edit family: Slice[u8],edit a: Slice[u8],edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h.len<31 or h[22]!=0: return 8
+	if h[7]!=0: return 6
+	if h[17]==1 or h[17]==2:
+		h[8]=3
+		h[12]=0
+		h[17]=0
+	if h[0]>=1000: return 6
+	if h[17]==5:
+		h[8]=4
+		h[17]=0
+	let id=as_u32(h[16])
+	while true:
+		let n=col_cut_prefix(id:,prefix:,edit dst: family)
+		if n==0: return 8
+		h[18]=as_u64(n)
+		h[21]=1000-h[0]
+		if h[17]==3 or h[17]==4:
+			let result=col_reap_advance(edit h:,edit cur:,edit log:,prefix: family.take(n),edit tmp: a)
+			if result!=0: return result
+			h[17]=0
+		if h[8]==4:
+			if not col_job_key(id:,generation: h[15],edit dst: a): return 8
+			let result=col_reap_group(edit h:,edit cur:,edit log:,first: a.take(15),second: b"",field: b"")
+			if result!=0: return result
+			h[6]=1
+			return 6
+		if h[8]==5:
+			h[19]=as_u64(col_mark_key(prefix: family.take(n),cut: hi,version: 0,numbered: false,edit dst: a))
+			h[20]=as_u64(col_mark_key(prefix: family.take(n),cut: hi,version: h[15],numbered: true,edit dst: b))
+			h[17]=5
+		else if h[8]<2:
+			h[21]=1
+			h[20]=as_u64(col_mark_key(prefix: family.take(n),cut: hi,version: 0,numbered: false,edit dst: b))
+			if h[8]==0:
+				h[19]=as_u64(col_mark_key(prefix: family.take(n),cut: lo,version: 0,numbered: false,edit dst: a))
+				h[17]=1
+			else:
+				let after=cur.tail(2*as_u32(h[24])).take(as_u32(h[12]))
+				h[19]=as_u64(col_mark_key(prefix: family.take(n),cut: after,version: 0,numbered: false,edit dst: a))
+				h[17]=2
+		else:
+			var result: u32=0
+			if h[9]==0:
+				result=col_reap_segment(edit h:,prefix:,cur:,low: lo,hi:,edit family:,edit a:,edit b:)
+			else:
+				let lower=cur.take(as_u32(h[9]-8))
+				result=col_reap_segment(edit h:,prefix:,cur:,low: lower,hi:,edit family:,edit a:,edit b:)
+			if result==0:
+				h[17]=3
+				continue
+			h[17]=as_u64(result)
+		if h[19]==0 or h[20]==0: return 8
+		return as_u32(h[17])
+	return 8
+
+// A cut scan stops after one reply. Rows use the same position decoder
+// as storage reads. The catalog supplies the field numbers to delete.
+fn col_reap_cut(edit h: Slice[u64],edit cur: Slice[u8],key,value: Slice[u8]) -> u32:
+	var found: FixedArray[u64,1]=fixed_new()
+	let tag=col_find_cut(key:,value:,generation: h[15],edit found: found.as_mut_slice())
+	if tag==0 or as_u64(key.len)>h[24]: return 8
+	let copied=col_copy(edit dst: cur,at: 2*as_u32(h[24]),src: key)
+	h[8]=as_u64(tag)
+	h[12]=as_u64(key.len)
+	h[13]=found[0]
+	h[17]=0
+	return 6
+
+fn col_reap_row(edit h: Slice[u64],edit cur: Slice[u8],edit log: Slice[u8],spec: Slice[u32],order,pos: Slice[u8],edit heap: Slice[u64]) -> u32:
+	var key: FixedArray[u8,1031]=fixed_new()
+	let n=col_position_parts(spec:,src: pos,locator: true,edit h: heap,edit plain: key.as_mut_slice())
+	if n==0 or as_u64(pos.len)>h[24]: return 8
+	if not ca_init(edit h: heap): return 8
+	let c=col_one_collection(edit h: heap,spec:)
+	if c==0: return 8
+	let pk=key.as_slice().take(n)
+	let record=ca_bytes(edit h: heap,s: pk)
+	if record==0: return 8
+	let fields=ca_apart_keys(edit h: heap,c:,record:)
+	if fields==0 or heap[fields]>1: return 8
+	var field: FixedArray[u8,1035]=fixed_new()
+	var size: u32=0
+	if heap[fields]!=0:
+		let p=as_u32(heap[fields+1])
+		size=as_u32(heap[p])
+		for i in 0..<size:
+			field[i]=ca_byte(h: heap,p:,i:)
+	let code=col_reap_group(edit h:,edit cur:,edit log:,first: order,second: pk,field: field.as_slice().take(size))
+	if code==0:
+		let saved=col_copy(edit dst: cur,at: as_u32(h[24]),src: pos)
+		h[11]=1+as_u64(pos.len)
+	return code
+
+@export_abi
+pub fn col_reap_visit(edit h: Slice[u64],edit cur: Slice[u8],edit log: Slice[u8],spec: Slice[u32],family,key,value: Slice[u8],edit heap: Slice[u64]) -> u32:
+	if h.len<31 or h[17]==0 or h[0]>=1000: return 8
+	var code: u32=8
+	if h[17]==5:
+		code=col_reap_group(edit h:,edit cur:,edit log:,first: key,second: b"",field: b"")
+	else if key.len>=family.len and col_eq(a: key.take(family.len),b: family):
+		let suffix=key.tail(family.len)
+		if h[17]<=2:
+			code=col_reap_cut(edit h:,edit cur:,key: suffix,value:)
+		else if value.len==0:
+			code=col_reap_row(edit h:,edit cur:,edit log:,spec:,order: key,pos: suffix,edit heap:)
+	if code==7: return code
+	h[0]+=1
+	if code==8: h[22]=1
+	return code
+
+@export_abi
+pub fn col_reap_emit(edit h: Slice[u64],log: Slice[u8],edit pair: Slice[u32]) -> bool:
+	if h.len<31 or pair.len<2 or h[23]>=h[1] or h[1]>as_u64(log.len): return false
+	let next=col_segment(src: log,at: as_u32(h[23]),field: 0,edit index: pair)
+	if next==0: return false
+	h[23]=as_u64(next)
+	return true

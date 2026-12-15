@@ -1,0 +1,263 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
+  },
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_sha256": "404432e7faacf120d616e229dc48df666dfeab276720d0680d8fa6ad622be20c",
+  "suite_sha256": "fa1ba5bc9823621b58ab34c1da4891a5f763799d797a0fca822e34ef7a6d434d",
+  "vectors_sha256": "64b6866976197d8aa3aecda68dc9e932a322186a2562ffc4ef101fcf3aa89edb",
+  "rung1": {
+    "commands": [
+      "laser verify assets.lsrk --lean",
+      "laser build assets.lsrk --lean --release --emit-abi abi --static-lib libassets.a"
+    ],
+    "approved": 2908,
+    "residual": 1625
+  },
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked -p contract-lower",
+      "passed": 205,
+      "ignored": 3,
+      "entries": [
+        "cl_assets_bundled_arm",
+        "cl_assets_default_intent",
+        "cl_assets_file_begin",
+        "cl_assets_find",
+        "cl_assets_generic",
+        "cl_assets_icon_commit",
+        "cl_assets_manifest",
+        "cl_assets_request",
+        "cl_assets_root",
+        "cl_assets_sound_step",
+        "cl_assets_stack_step",
+        "cl_bundled_outside",
+        "cl_family_stacks",
+        "cl_font_axes_read",
+        "cl_font_use",
+        "cl_font_uses",
+        "cl_icon_svg_read",
+        "cl_icons_clear",
+        "cl_icons_named",
+        "cl_icons_non_apple_targets",
+        "cl_icons_read_confined",
+        "cl_icons_shipped",
+        "cl_images_check_tag",
+        "cl_images_check_value",
+        "cl_images_hint",
+        "cl_literal_arms",
+        "cl_literal_family_arms",
+        "cl_replace_family",
+        "cl_sounds_parse"
+      ]
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked -p exact-core-eval",
+      "passed": 25,
+      "ignored": 0,
+      "entries": [
+        "cl_assets_default_intent",
+        "cl_assets_find",
+        "cl_assets_generic",
+        "cl_assets_manifest",
+        "cl_assets_root",
+        "cl_assets_sound_step",
+        "cl_icons_clear",
+        "cl_images_check_tag"
+      ]
+    },
+    "supplement": {
+      "command": "rustc --edition=2024 runtime.rs with each Cargo artifact set",
+      "observations": 23,
+      "entries": [
+        "cl_assets_bundled_arm",
+        "cl_assets_default_intent",
+        "cl_assets_dir",
+        "cl_assets_file_begin",
+        "cl_assets_find",
+        "cl_assets_font_error",
+        "cl_assets_font_step",
+        "cl_assets_generic",
+        "cl_assets_home_action",
+        "cl_assets_manifest",
+        "cl_assets_origin",
+        "cl_assets_request",
+        "cl_assets_root",
+        "cl_assets_sound_step",
+        "cl_assets_sources",
+        "cl_assets_stack_step",
+        "cl_assets_svg_message",
+        "cl_assets_svg_phase",
+        "cl_assets_visit",
+        "cl_bundled_check",
+        "cl_bundled_raster",
+        "cl_color_profile_error",
+        "cl_declare_color_profiles",
+        "cl_declare_fonts",
+        "cl_family_stacks",
+        "cl_font_use",
+        "cl_font_uses",
+        "cl_icon_svg_read",
+        "cl_icons_clear",
+        "cl_icons_draws",
+        "cl_icons_home_leaves",
+        "cl_icons_home_of",
+        "cl_icons_home_read",
+        "cl_icons_home_svg",
+        "cl_icons_read_confined",
+        "cl_icons_shipped",
+        "cl_icons_shipped_targets",
+        "cl_image_svg_paths",
+        "cl_images_check_tag",
+        "cl_images_hint",
+        "cl_literal_arms",
+        "cl_literal_family_arms",
+        "cl_replace_family"
+      ]
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc -O --edition=2024 axes.rs && ./axes",
+      "cargo build --offline --locked --message-format=json -p contract-lower",
+      "rustc --edition=2024 harvest.rs with Cargo artifacts && ./harvest <requests.tsv",
+      "rustc --edition=2024 --test svg.rs with Cargo artifacts && ./svg --nocapture --test-threads=1",
+      "rustc --edition=2024 --test confined.rs && ./confined --nocapture",
+      "laser test suite.lsrk",
+      "laser build suite.lsrk --target=wasm32 --release --lean with each test exported",
+      "node wasm.js 250",
+      "laser test mut.lsrk with independent copies of each changed function and its callers"
+    ],
+    "vectors": {
+      "axes": 61,
+      "colorerr": 11,
+      "color": 9,
+      "fontdecl": 10,
+      "sounddecl": 6,
+      "hint": 326,
+      "value": 17,
+      "tag": 12,
+      "missing_case": 18,
+      "role": 235,
+      "draw": 60,
+      "targets": 8,
+      "form": 2,
+      "family": 21,
+      "faces": 12,
+      "wav": 93,
+      "raster": 21,
+      "path": 48,
+      "svg": 101,
+      "confined": 5
+    },
+    "total": 1076,
+    "three_arm": 250,
+    "wasm": 250,
+    "refused": [
+      [
+        "publication",
+        "if total==0: return 0",
+        "if total==0: return 1",
+        "test_cl_assets_commit_fault_0"
+      ],
+      [
+        "font_axes",
+        "low>high",
+        "low>=high",
+        "test_cl_assets_axes_24_fault_1"
+      ],
+      [
+        "font_axes",
+        "if pairs.len<4",
+        "if pairs.len<3",
+        "test_cl_assets_short_axes_fault_2"
+      ],
+      [
+        "font_axes",
+        "size<=s.len-start",
+        "size<s.len-start",
+        "test_cl_assets_axes_0_fault_3"
+      ],
+      [
+        "images",
+        "b\"loading\"",
+        "b\"loadinG\"",
+        "test_cl_assets_hint_16_fault_4"
+      ],
+      [
+        "color_profile",
+        "b\"saturation\"",
+        "b\"Saturation\"",
+        "test_cl_assets_color_0_fault_5"
+      ],
+      [
+        "bundled",
+        "b\"GIF89a\"",
+        "b\"GIF89b\"",
+        "test_cl_assets_raster_0_fault_6"
+      ],
+      [
+        "sounds",
+        "rate>96000",
+        "rate>=96000",
+        "test_cl_assets_wav_72_fault_7"
+      ],
+      [
+        "icon_svg",
+        "if mixed:",
+        "if not mixed:",
+        "test_cl_assets_svg_1_fault_8"
+      ],
+      [
+        "svg_notes",
+        "if id==12:",
+        "if id==22:",
+        "test_cl_assets_svg_25_fault_9"
+      ],
+      [
+        "svg_property",
+        "if rule: return svg_ci",
+        "if not rule: return svg_ci",
+        "test_cl_assets_svg_13_fault_10"
+      ],
+      [
+        "confined",
+        "suffix.len<6",
+        "suffix.len<16",
+        "test_cl_assets_cleanup_fault_11"
+      ],
+      [
+        "fonts",
+        "if overlaps: continue",
+        "if not overlaps: continue",
+        "test_cl_assets_faces_0_fault_12"
+      ],
+      [
+        "families",
+        "b\"-apple-system\"",
+        "b\"Xapple-system\"",
+        "test_cl_assets_family_0_fault_13"
+      ],
+      [
+        "targets",
+        "if svg!=0 and not svg_eq(s: name,t: b\"watchos\")",
+        "if svg!=0",
+        "test_cl_assets_draw_8_fault_14"
+      ],
+      [
+        "roles",
+        "c==46 or c==95",
+        "c==46",
+        "test_cl_assets_role_224_fault_15"
+      ],
+      [
+        "icons",
+        "b\"icon|\"",
+        "b\"icon!\"",
+        "test_cl_assets_form_0_fault_16"
+      ]
+    ]
+  }
+}

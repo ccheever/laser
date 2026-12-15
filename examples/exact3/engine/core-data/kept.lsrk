@@ -3,9 +3,7 @@ const CD_KEPT_IMAGE_BYTES: u64=524288
 const CD_KEPT_VALIDATOR_BYTES: u64=512
 
 fn cd_white(c: u32) -> bool:
-	if c>=9 and c<=13: return true
-	if c>=8192 and c<=8202: return true
-	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+	return base_whitespace(c)
 
 // Trim Unicode White_Space and return the borrowed start and end.
 fn cd_trim(s: Slice[u8], start, end: u32) -> u64:
@@ -86,7 +84,7 @@ pub fn cd_kept_declared(keep, transient, fetch: bool, each: u32) -> bool:
 @export_abi
 pub fn cd_fetch_uses_secret(header: Slice[u8]) -> bool:
 	for i in 0..<header.len:
-		if header.eq_at(i, b"{secret:"): return true
+		if header.len-i>=8 and header.eq_at(i, b"{secret:"): return true
 	return false
 
 // declaration contains the eleven plan wire Values without their outer

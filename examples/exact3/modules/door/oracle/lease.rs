@@ -6,6 +6,7 @@ fn leases() {
     start("coordinator");
     let mut reg = HostCoordinatorRegistry::default();
     let a = ResourceKey::new("coordinator:@exact/demo", "audio-session");
+    step(51, &[1], reg.policy(&a).map_or(0, |p| p as u64 + 1));
     for policy in [
         CoordinatorPolicy::Share,
         CoordinatorPolicy::ExclusiveLease,
@@ -25,6 +26,15 @@ fn leases() {
         }
         reg.mark_released(&a, 1);
         step(54, &[1, 1], 0);
+    }
+    for id in [1, 2] {
+        reg.mark_acquired(&a, id);
+        step(53, &[1, id], 0);
+    }
+    for id in [1, 1, 2] {
+        reg.destroy_session(id);
+        step(55, &[id], 0);
+        step(56, &[1], reg.active_holders(&a) as u64);
     }
     start("leases");
     let mut mgr = LeaseManager::default();
@@ -113,13 +123,28 @@ fn leases() {
             }
             step(69, &[id], mgr.is_active(LeaseId(id)) as u64);
         };
+    admit(&mut mgr, &mut reg, 100, 2, &[3], false, false, 0);
+    release(&mut mgr, &mut reg, 1, false);
+    start("nested");
+    let mut mgr = LeaseManager::default();
+    step(50, &[1, 2], 0);
     admit(&mut mgr, &mut reg, 1, 1, &[1, 2], true, false, 0);
+    admit(&mut mgr, &mut reg, 90, 4, &[3], false, true, 1);
+    step(1, &[61], 1);
+    admit(&mut mgr, &mut reg, 91, 2, &[1], false, false, 1);
+    release(&mut mgr, &mut reg, 1, false);
+    step(1, &[62], 0);
     admit(&mut mgr, &mut reg, 2, 2, &[1], false, false, 1);
     release(&mut mgr, &mut reg, 1, true);
     admit(&mut mgr, &mut reg, 3, 3, &[1], false, false, 1);
     admit(&mut mgr, &mut reg, 4, 4, &[3], false, true, 1);
     admit(&mut mgr, &mut reg, 5, 2, &[1], false, false, 0);
+    step(70, &[5], u64::from(mgr.is_cancelled(5)));
     step(66, &[5], mgr.cancel_without_lease(5) as u64);
+    step(70, &[5], u64::from(mgr.is_cancelled(5)));
+    step(70, &[6], u64::from(mgr.is_cancelled(6)));
+    // A cancelled request wins even when its parent is stale.
+    admit(&mut mgr, &mut reg, 5, 3, &[3], false, true, 999);
     admit(&mut mgr, &mut reg, 5, 2, &[1], false, false, 0);
     admit(&mut mgr, &mut reg, 6, 2, &[1], false, true, 0);
     for (req, key) in [(7, 1), (8, 1), (9, 2)] {
@@ -142,12 +167,33 @@ fn leases() {
     let (token, _) = mgr.suspend_non_reentrant(&mut reg, LeaseId(1)).unwrap();
     step(65, &[1], 1);
     field(0, 2, token.request_id);
+    step(56, &[1], reg.active_holders(&a) as u64);
+    step(1, &[62], token.epochs.len() as u64);
+    step(5, &[62, 0, 0], 1);
     step(5, &[62, 0, 1], token.epochs[&a]);
     step(68, &[1, 0], 1);
     admit(&mut mgr, &mut reg, 2, 2, &[1], false, false, 0);
     release(&mut mgr, &mut reg, 2, true);
     let res = mgr.resume_non_reentrant(&mut reg, 1, "op1", &token, ContentionPolicy::Queue);
     step(68, &[1, token.epochs[&a]], res.is_ok() as u64);
+    for epoch in [0, 1] {
+        let mut token = token.clone();
+        token.epochs.insert(a.clone(), epoch);
+        let result = mgr.resume_non_reentrant(&mut reg, 1, "op1", &token, ContentionPolicy::Queue);
+        step(123, &[1, token.request_id, 1, 0], 0);
+        step(61, &[1], 0);
+        step(124, &[1, epoch], 0);
+        step(
+            125,
+            &[],
+            match result {
+                Err(DoorError::StaleLease { lease_id: 0 }) => 5,
+                Ok(Admission::Acquired(_)) => 1,
+                other => panic!("{other:?}"),
+            },
+        );
+        step(56, &[1], reg.active_holders(&a) as u64);
+    }
     step(
         65,
         &[1],

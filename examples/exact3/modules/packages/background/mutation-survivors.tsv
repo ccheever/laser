@@ -1,0 +1,14 @@
+file	line	was	became	reason
+lib.lsrk	11	upper: false	upper: true	base_padded reads upper only in the hexadecimal branch. This call uses decimal. The independent hex flag change was refused.
+lib.lsrk	11	width: 0	width: 1	Every decimal representation includes at least one digit even for zero. Neither width adds padding.
+lib.lsrk	12	n<0	false	The only negative result from base_padded is -1. Its low u32 is BG_FULL, the same value as the explicit branch returns.
+lib.lsrk	12	n<0	n<=0	base_padded returns -1 or the end of at least one digit. Zero is unreachable.
+lib.lsrk	12	n<0	n<1	base_padded returns -1 or an end offset of at least one. Zero is unreachable.
+wire.lsrk	40	i>=s.len or s[i]==93	false	The final identical guard still returns s.len. At either end or a closing bracket bg_after returns s.len and remains there for any remaining iterations. Indices are bounded constants in this package.
+wire.lsrk	75	at>=s.len	at>s.len	At equality bg_end returns s.len and base_integer returns 1 for the empty slice. The same fallback is returned.
+redirect.lsrk	7	<	<=	Four bytes can only encode the capability length. Even an empty capability leaves no scheme length and cannot grant access.
+redirect.lsrk	13	<	<=	Four bytes can only encode the scheme length. Even an empty scheme leaves no host length and cannot grant access.
+redirect.lsrk	19	<	<=	Four bytes can only encode the host length. Even an empty host leaves no port and cannot grant access.
+redirect.lsrk	22	>	>=	When the host consumes all remaining input, the port is absent. Line 28 denies that record either way.
+native.lsrk	204	limit/cost<count	limit/cost<=count	At equality the assignment writes the existing count. The other less-than on this line is covered separately by the saturated elapsed-time vector.
+wire.lsrk	133	cmp<=0	cmp<0	On equal keys the old entry is skipped. Inserting before the next greater key or at the end produces the same sorted object.

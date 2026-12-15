@@ -1,0 +1,408 @@
+// Comparison oracle. This region is disjoint from the subject. Words 0..11
+// store the cursor, app, policy, mounted owner, ended, occupied, armed,
+// changed slots, calls and three work list links. A work row moves from
+// the waiting FIFO to the ticket list on release. Reserve for two issues
+// before consuming any input. No pointers escape the region.
+const EE_PRIMARY: u32=5
+const EE_SECONDARY: u32=6
+const EE_AGAIN: u32=7
+const EE_TIMER: u32=8
+const EE_ARMED: u32=9
+
+fn ee_bit(i: u32) -> u64:
+	let one: u64=1
+	return one<<i
+
+fn ee_target(app, action: u32, occupied: u64) -> u32:
+	if app==5: return EE_TIMER
+	if action==0:
+		if app==1 and (occupied&32)!=0: return EE_AGAIN
+		return EE_PRIMARY
+	if app==2 and (occupied&64)!=0: return EE_AGAIN
+	return EE_SECONDARY
+
+fn ee_under(obs: Slice[u64], who, ancestor: u64) -> bool:
+	facets no_gc, fuel
+	var id=who
+	let n=as_u32(obs[as_u32(obs[6])])
+	for i in 0..<n:
+		if ancestor==id: return true
+		let p=ee_owner(obs:, id:)
+		if p==0 or obs[p+1]==0: return false
+		id=obs[p+2]
+	return false
+
+// Preview contains verdicts for waited turns followed by the final turn.
+// A colliding accepted action wins over the generic synchronous refusal.
+@export_abi
+pub fn ee_reference_gate(m, obs, cmd, preview: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let app=as_u32(m[1])
+	let op=cmd[0]
+	let owner=cmd[1]
+	var occupied=m[5]
+	if m[4]==0 and (op==1 or (op==0 and cmd[2]!=0)):
+		let q=as_u32(obs[12])
+		for i in 0..<preview.len:
+			var action=as_u32(cmd[3])
+			if i+1<preview.len or op==1:
+				action=2
+				var j=i
+				if op==1: j=0
+				if as_u64(j)<obs[q]: action=as_u32(obs[q+2+j*2])
+			if app==0 or action>1 or preview[i]!=0: continue
+			var wanted=ee_bit(ee_target(app:, action:, occupied:))
+			if app==3 and action==0: wanted=96
+			if (occupied&wanted)!=0: return 1
+			occupied=occupied|wanted
+	if op==9 or op==10: return 2
+	if op==7 and cmd[2]==2: return 3
+	if op==0 and cmd[2]==5: return 4
+	if op==11: return 5
+	if op==15: return 6
+	if m[3]!=0:
+		if op==6 or (op==7 and cmd[2]>=3):
+			if app!=0 and app!=5 and app!=4 and ee_under(obs:, who: m[3], ancestor: owner): return 7
+		if op==0 and cmd[3]==0 and m[3]!=owner and ee_live(obs:, id: owner, hide: false, hidden: 0): return 8
+	return 0
+
+// Four words per slot. Tags are absent, integer, boolean, null, reply.
+// Each accepted turn can change any one concrete slot at most once.
+fn ee_write(edit m: Slice[u64], key: u32, tag, value, seq, failed: u64) -> bool:
+	let p=32+4*key
+	if m[p]==tag and m[p+1]==value and m[p+2]==seq and m[p+3]==failed: return false
+	m[p]=tag
+	m[p+1]=value
+	m[p+2]=seq
+	m[p+3]=failed
+	m[7]=m[7]|ee_bit(key)
+	return true
+
+fn ee_set(edit m: Slice[u64], key: u32, value: u64) -> bool:
+	var tag: u64=1
+	if key==3 or key==9 or key==11 or key==12: tag=2
+	if key>=5 and key<=7: tag=3
+	return ee_write(edit m:, key:, tag:, value:, seq: 0, failed: 0)
+
+fn ee_reset(edit m: Slice[u64]) -> bool:
+	let app=m[1]
+	m[5]=0
+	m[6]=0
+	m[7]=0
+	for i in 32..<84:
+		m[i]=0
+	for i in 0..<13:
+		if i>=5 and i<=7:
+			if app==0 or app==5: continue
+			if i==7 and app!=1 and app!=2: continue
+		if i>=8 and app!=5: continue
+		var v: u64=0
+		if i==3 or i==4 or i==10: v=1
+		let set=ee_set(edit m:, key: i, value: v)
+	return true
+
+@export_abi
+pub fn ee_expect_new(edit m: Slice[u64], app, policy: u32) -> bool:
+	if app>=10 or policy>1 or m.len<96: return false
+	for i in 0..<96:
+		m[i]=0
+	m[0]=96
+	m[1]=as_u64(app)
+	m[2]=as_u64(policy)
+	return ee_reset(edit m:)
+
+fn ee_issue(edit m: Slice[u64], target: u32) -> bool:
+	let p=as_u32(m[0])
+	m[0]+=5
+	m[p]=0
+	m[p+1]=as_u64(target)
+	m[p+2]=m[65]
+	m[5]=m[5]|ee_bit(target)
+	if m[9]==0:
+		m[9]=as_u64(p)
+	else:
+		let tail=as_u32(m[10])
+		m[tail]=as_u64(p)
+	m[10]=as_u64(p)
+	if target!=EE_TIMER:
+		let at=as_u32(m[8])
+		m[16+at]=as_u64(target)
+		m[8]+=1
+	return true
+
+fn ee_action_taken(edit m: Slice[u64], action: u32) -> bool:
+	let app=as_u32(m[1])
+	if app==0:
+		if action==0: return ee_set(edit m:, key: 0, value: m[33]+%1)
+		if action==4: return ee_set(edit m:, key: 0, value: m[33]*%10+%2)
+		return false
+	if app==1 and action==3: return ee_issue(edit m:, target: EE_PRIMARY)
+	if action>1: return false
+	if app==5:
+		let serial=ee_set(edit m:, key: 8, value: m[65]+%1)
+		let armed=ee_set(edit m:, key: EE_ARMED, value: 1)
+		m[6]=1
+		return ee_issue(edit m:, target: EE_TIMER)
+	if action==0:
+		if app==2:
+			let change=ee_set(edit m:, key: 1, value: m[37]+%1)
+		if app==7:
+			let change=ee_set(edit m:, key: 0, value: m[33]+%1)
+		if app==3:
+			let both=ee_issue(edit m:, target: EE_PRIMARY)
+			return ee_issue(edit m:, target: EE_SECONDARY)
+	let target=ee_target(app:, action:, occupied: m[5])
+	return ee_issue(edit m:, target:)
+
+fn ee_binding(m: Slice[u64], ticket: u64) -> u32:
+	facets no_gc, fuel
+	var p=as_u32(m[11])
+	while p!=0:
+		if m[p+3]==ticket: return p
+		p=as_u32(m[p])
+	return 0
+
+fn ee_disarm(edit m: Slice[u64], publish: bool) -> bool:
+	m[6]=0
+	m[5]=m[5]&(~ee_bit(EE_TIMER))
+	if publish: return ee_set(edit m:, key: EE_ARMED, value: 0)
+	return false
+
+fn ee_delivery(edit m: Slice[u64], cmd: Slice[u64], session, refuse: u64, verdict: u32) -> u32:
+	facets no_gc, fuel
+	let p=ee_binding(m:, ticket: cmd[1])
+	if p==0: return verdict
+	if m[p+4]!=session: return 5
+	let target=as_u32(m[p+1])
+	let failed=cmd[3]
+	var value=cmd[4]
+	if failed!=0: value=0
+	if target==EE_TIMER:
+		if m[6]==0 or m[45]==0 or m[65]!=m[p+2]: return verdict
+		let v=ee_set(edit m:, key: 10, value:)
+		let f=ee_set(edit m:, key: 11, value: failed)
+		let r=ee_set(edit m:, key: 12, value: refuse)
+		let done=ee_disarm(edit m:, publish: refuse==0)
+		if refuse!=0: return 15
+	else:
+		if (m[5]&ee_bit(target))==0: return verdict
+		if refuse!=0:
+			let done=ee_disarm(edit m:, publish: false)
+			return 15
+		m[5]=m[5]&(~ee_bit(target))
+		let sent=ee_write(edit m:, key: target, tag: 4, value:, seq: cmd[2], failed:)
+	if failed!=0:
+		let err=ee_set(edit m:, key: 2, value: m[41]+%1)
+	else:
+		let add=ee_set(edit m:, key: 0, value: m[33]+%value)
+		if m[1]==4:
+			let digit=ee_set(edit m:, key: 1, value: m[37]*%10+%cmd[2]+%1)
+		if m[1]==2 and target==EE_PRIMARY:
+			let next=ee_target(app: 2, action: 1, occupied: m[5])
+			let send=ee_issue(edit m:, target: next)
+	return 0
+
+fn ee_retire(edit m: Slice[u64], ticket, session: u64) -> bool:
+	facets no_gc, fuel
+	let p=ee_binding(m:, ticket:)
+	if p==0: return false
+	m[p+3]=0
+	if m[p+4]!=session: return false
+	let target=as_u32(m[p+1])
+	if target==EE_TIMER:
+		if m[6]!=0 and m[65]==m[p+2]: return ee_disarm(edit m:, publish: true)
+		return false
+	if (m[5]&ee_bit(target))==0: return false
+	m[5]=m[5]&(~ee_bit(target))
+	return ee_set(edit m:, key: target, value: 0)
+
+fn ee_visibility_taken(edit m: Slice[u64], before, after: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if m[3]==0: return false
+	let shown=ee_live(obs: after, id: m[3], hide: false, hidden: 0)
+	if shown==ee_live(obs: before, id: m[3], hide: false, hidden: 0): return false
+	if shown: return ee_set(edit m:, key: 3, value: 1)
+	let changed=ee_set(edit m:, key: 3, value: 0)
+	if m[1]==5 and m[6]!=0: return ee_disarm(edit m:, publish: true)
+	if m[1]==4:
+		m[5]=m[5]&(~ee_bit(EE_PRIMARY))
+		return ee_set(edit m:, key: EE_PRIMARY, value: 0)
+	return changed
+
+fn ee_transition(edit m: Slice[u64], before, after, cmd: Slice[u64], verdict, released: u32) -> u32:
+	facets no_gc, fuel
+	let op=cmd[0]
+	if op==2 and m[4]==0:
+		return ee_delivery(edit m:, cmd:, session: before[0], refuse: before[5], verdict:)
+	if op==5 and verdict==4 and m[4]==0:
+		let removed=ee_retire(edit m:, ticket: cmd[1], session: before[0])
+	if verdict!=0: return verdict
+	if op==8 and cmd[2]==3 and m[3]==0:
+		let start=as_u32(after[6])
+		m[3]=after[start+1+6*(as_u32(after[start])-1)]
+	if op==13:
+		m[3]=0
+		m[4]=1
+		m[5]=0
+		m[9]=0
+		m[10]=0
+		if m[2]==0: m[11]=0
+		m[14]=0
+		m[15]=0
+		if m[1]==6 or m[1]==8 or m[1]==9:
+			m[14]=m[33]
+			m[15]=m[41]
+	if op==14:
+		m[4]=0
+		let reset=ee_reset(edit m:)
+		if released!=0: return 16
+	if op==1:
+		let q=as_u32(before[12])
+		if before[q]!=0:
+			let changed=ee_action_taken(edit m:, action: as_u32(before[q+2]))
+	if (op==6 or op==7) and m[4]==0:
+		let changed=ee_visibility_taken(edit m:, before:, after:)
+	return verdict
+
+@export_abi
+pub fn ee_expect(edit m: Slice[u64], before, after, cmd, released: Slice[u64], verdict: u32) -> u32:
+	facets no_gc, fuel
+	if m.len<96 or m[0]+10>as_u64(m.len): return 4294967295
+	m[7]=0
+	m[8]=0
+	let result=ee_transition(edit m:, before:, after:, cmd:, verdict:, released: released.len)
+	for i in 0..<released.len:
+		let p=as_u32(m[9])
+		if p==0: break
+		m[9]=m[p]
+		m[p]=m[11]
+		m[p+3]=released[i]
+		m[p+4]=after[0]
+		m[11]=as_u64(p)
+	m[12]=0
+	if m[1]==5 and m[4]==0 and m[45]!=0 and m[6]!=0: m[12]=4607182418800017408
+	return result
+
+@export_abi
+pub fn ee_call(m: Slice[u64], index: u32) -> u32:
+	if as_u64(index)>=m[8]: return 0
+	let target=as_u32(m[16+index])
+	if (m[1]==2 or m[1]==9) and target==EE_PRIMARY: return target+16
+	if m[1]==4 and target==EE_SECONDARY: return target+16
+	return target
+
+fn ee_decimal(edit dst: Slice[u8], pos: u32, value: u64, signed: bool) -> u32:
+	facets no_gc, fuel
+	let n=base_digits(bits: value, is_signed: signed, edit dst: dst.tail_mut(pos))
+	return pos+as_u32(n)
+
+fn ee_bool(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	if value!=0: return ee_append(edit dst:, pos:, s: b"true")
+	return ee_append(edit dst:, pos:, s: b"false")
+
+@export_abi
+pub fn ee_expected_text(m: Slice[u64], key: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<96: return 4294967295
+	if key==13:
+		if m[4]!=0: return 0
+		var pos: u32=0
+		for i in 0..<3:
+			pos=ee_decimal(edit dst:, pos:, value: m[33+4*i], signed: true)
+			dst[pos]=47
+			pos+=1
+		var valid: u8=51
+		if m[1]==0 or m[1]==5: valid=49
+		if m[1]==1 or m[1]==2: valid=52
+		dst[pos]=valid
+		return pos+1
+	if key>=13 or (m[7]&ee_bit(key))==0: return 0
+	let p=32+4*key
+	if m[p]==1: return ee_decimal(edit dst:, pos: 0, value: m[p+1], signed: true)
+	if m[p]==2: return ee_bool(edit dst:, pos: 0, value: m[p+1])
+	if m[p]==3: return ee_copy(edit dst:, text: b"null")
+	dst[0]=91
+	var n=ee_decimal(edit dst:, pos: 1, value: m[p+1], signed: true)
+	dst[n]=44
+	n=ee_decimal(edit dst:, pos: n+1, value: m[p+2], signed: false)
+	dst[n]=44
+	n=ee_bool(edit dst:, pos: n+1, value: m[p+3])
+	return ee_append(edit dst:, pos: n, s: b",false]")
+
+// Select the live sides, normalize cancellation, and accumulate report
+// counters before the host copies out any difference rows.
+@export_abi
+pub fn ee_compare(edit report: Slice[u64], blocked, witness, dropped: bool, expected, actual: u32) -> u32:
+	if blocked:
+		report[0]+=1
+		return 0
+	if witness:
+		report[1]+=1
+		return 1
+	report[2]+=1
+	var v=expected
+	if dropped and v==4: v=0
+	if actual==v: return 2
+	return 3+v
+
+@export_abi
+pub fn ee_difference(expected, actual: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a: expected, b: actual)!=0
+
+// Counts, live sides and first-failure step numbers live in the loan.
+// A side that refused is never advanced again. Other sides keep running.
+@export_abi
+pub fn ee_sides(report: Slice[u64]) -> u32:
+	var mask: u32=0
+	if report[3]==0: mask=1
+	if report[4]==0: mask+=2
+	return mask
+
+@export_abi
+pub fn ee_finish_step(edit report: Slice[u64], step: u32, reference, engine, witness, dropped: bool, expected, actual: u32) -> u32:
+	if not reference and report[3]==0: report[3]=as_u64(step)+1
+	if not engine and report[4]==0: report[4]=as_u64(step)+1
+	let blocked=ee_sides(report:)!=3
+	return ee_compare(edit report:, blocked:, witness:, dropped:, expected:, actual:)
+
+fn ee_channel(channel: u32, edit dst: Slice[u8]) -> u32:
+	if channel==1: return ee_copy(edit dst:, text: b"calls")
+	if channel==2: return ee_copy(edit dst:, text: b"writes")
+	if channel==3: return ee_copy(edit dst:, text: b"deadlines")
+	if channel==4: return ee_copy(edit dst:, text: b"content")
+	return 0
+
+// Header words are difference count and byte cursor. Rows carry the
+// step and three offsets delimiting kind and detail. Status 0 requests
+// larger loans, 1 is equality, 2 publishes a row, 3 rejects bad input.
+@export_abi
+pub fn ee_report(edit rows: Slice[u32], edit text: Slice[u8], step, channel: u32, expected, actual: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if channel>4 or base_validate(expected)!=as_u64(expected.len) or base_validate(actual)!=as_u64(actual.len): return 3
+	if not ee_difference(expected:, actual:): return 1
+	if rows.len<2 or rows[0]>=(rows.len-2)/4: return 0
+	let i=2+4*rows[0]
+	let start=rows[1]
+	if start>text.len: return 0
+	var pos=start
+	if channel==0:
+		pos=ee_append(edit dst: text, pos:, s: b"verdict/")
+		pos=ee_append(edit dst: text, pos:, s: expected)
+		pos=ee_append(edit dst: text, pos:, s: b"/")
+		pos=ee_append(edit dst: text, pos:, s: actual)
+	else:
+		pos+=ee_channel(channel:, edit dst: text.tail_mut(start))
+	let mid=pos
+	pos=ee_append(edit dst: text, pos:, s: b"oracle ")
+	pos=ee_append(edit dst: text, pos:, s: expected)
+	pos=ee_append(edit dst: text, pos:, s: b", engine ")
+	pos=ee_append(edit dst: text, pos:, s: actual)
+	if pos>text.len: return 0
+	rows[i]=step
+	rows[i+1]=start
+	rows[i+2]=mid
+	rows[i+3]=pos
+	rows[1]=pos
+	rows[0]+=1
+	return 2

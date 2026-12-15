@@ -60,18 +60,11 @@ pub fn del_queue(edit q: Slice[u64],action: u32,limit: u64) -> u64:
   if q[1]==q[0]: q[1]=0
   return slot
 
-fn del_text_equal(a,b: Slice[u8]) -> bool:
-  facets no_gc, fuel
-  if a.len!=b.len: return false
-  for i in 0..<a.len:
-    if a[i]!=b[i]: return false
-  return true
-
 @export_abi
 pub fn del_identity(bundle,binary,want_bundle,want_binary: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if not del_text_equal(a: bundle,b: want_bundle): return 1
-  if not del_text_equal(a: binary,b: want_binary): return 2
+  if base_compare(a: bundle,b: want_bundle)!=0: return 1
+  if base_compare(a: binary,b: want_binary)!=0: return 2
   return 0
 
 @export_abi
@@ -148,3 +141,34 @@ pub fn del_summary(kind: u32,code: Slice[u8],number: u64,reason,exits: u32,edit 
     p=del_decimal(edit dst:,pos: p,v: as_u64(exits))
     return del_copy(edit dst:,pos: p,data: b" exits)")
   return del_copy(edit dst:,pos: p,data: code)
+
+// Closed fault variants choose the lookup table independently of the
+// host representation. Location rows are opaque indices in that table.
+sum DelFaultClass:
+  Plan
+  Ibex
+  Panic
+  Fatal
+  Rollback
+record DelFault:
+  kind: DelFaultClass
+  sites: u32
+fn del_fault_class(tag,count: u32) -> DelFault:
+  facets no_gc
+  if tag==0: return DelFault(kind: DelFaultClass.Plan,sites: 1)
+  if tag==1: return DelFault(kind: DelFaultClass.Ibex,sites: count)
+  if tag==2: return DelFault(kind: DelFaultClass.Panic,sites: 1)
+  if tag==3: return DelFault(kind: DelFaultClass.Fatal,sites: 1)
+  return DelFault(kind: DelFaultClass.Rollback,sites: 0)
+
+@export_abi
+pub fn del_fault_request(tag,count: u32,edit detail: Slice[u32]) -> u32:
+  facets no_gc
+  let fault=del_fault_class(tag:,count:)
+  detail[0]=fault.sites
+  match fault.kind:
+    DelFaultClass.Plan: return 1
+    DelFaultClass.Ibex: return 2
+    DelFaultClass.Panic: return 3
+    DelFaultClass.Fatal: return 4
+    DelFaultClass.Rollback: return 0

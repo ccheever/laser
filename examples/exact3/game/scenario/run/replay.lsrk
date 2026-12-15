@@ -1,0 +1,42 @@
+// A shorter replay names the last replayed tick if there was one.
+// An empty replay uses the final journal tick. This is not a zip cutoff.
+@export_abi
+pub fn sc_replay(left,right: Slice[u64], equal: Slice[u8], edit tick: Slice[u64]) -> u32:
+	var n=left.len
+	if right.len<n: n=right.len
+	if equal.len!=n or tick.len==0: return SC_NONE
+	for i in 0..<n:
+		if equal[i]==0:
+			var t=left[i]
+			if right[i]<t: t=right[i]
+			tick[0]=t
+			return 1
+	if left.len==right.len: return 0
+	if left.len>0:
+		tick[0]=left[left.len-1]
+	else:
+		tick[0]=right[right.len-1]
+	return 1
+
+// Collect outstanding output before consuming the recorder. A recorder
+// is single-use. A divergent replay must never request a second delivery.
+@export_abi
+pub fn sc_recording(phase: u32, admitted,prepared,diverged: bool) -> u32:
+	if not admitted: return 9
+	if phase==0: return 1
+	if phase==1 and not prepared: return 10
+	if phase==4 and diverged: return 11
+	if phase==8 and diverged: return 12
+	if phase==8: return 0
+	if phase<8: return phase+1
+	return SC_NONE
+
+@export_abi
+pub fn sc_replay_message(code: u32, tick: u64, left,right: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(left) or not gd_utf8(right): return SC_NONE
+	if code==9: return sc_expand(pattern: b"\x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==10: return sc_expand(pattern: b"record/replay was not prepared at the scenario start",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==11: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: \x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==12: return sc_expand(pattern: b"replay messages or cues differ at tick \x01; reproduce from the capsule",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==13: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: recorded input frames differ",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	return SC_NONE

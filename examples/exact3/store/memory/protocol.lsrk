@@ -1,0 +1,90 @@
+// One command borrows the registry. The Rust shim releases its borrow
+// before invoking a visitor or admission callback.
+fn sm_publish(edit words: Slice[u64], h: SmHandle) -> u32:
+	words[0]=h.token
+	words[1]=h.epoch
+	words[2]=h.recorded
+	words[3]=as_u64(h.phase)
+	return h.status
+
+fn sm_request(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], edit words: Slice[u64], req: SapiRequest, x, y: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let op=req.op
+	let token=req.token
+	let epoch=req.argument
+	if op==0:
+		reg=sm_with_opened_durable(reg:, durable: token!=0)
+		return 0
+	if op==SAPI_OPEN:
+		let h=sm_open(edit reg:, edit db:, edit leases:, path: x, epoch:)
+		return sm_publish(edit words:, h:)
+	if op==SAPI_NEXT_WRITER:
+		let h=sm_open_next(edit reg:, edit db:, edit leases:, path: x)
+		return sm_publish(edit words:, h:)
+	if op==SAPI_BEGIN:
+		let h=sm_begin(edit reg:, edit db:, edit leases:, path: x)
+		return sm_publish(edit words:, h:)
+	if op==SAPI_DESTROY: return sm_destroy(edit reg:, edit db:, leases:, path: x)
+	if op==SAPI_CLOSE: return sm_close(edit leases:, token:)
+	if op==SAPI_FINISH or op==SAPI_WRITE:
+		// Only rows marshalled from an already validated Batch enter here.
+		var batch=sapi_batch()
+		batch.used=y.len
+		if op==SAPI_FINISH:
+			let pending=SmHandle(status: 0, token:, epoch:, recorded: 0, phase: as_u32(words[3]))
+			let decision=as_u32(words[4])
+			if not sapi_admit(edit words:, decision:): return SAPI_BUSY
+			let h=sm_finish(edit reg:, edit db:, edit leases:, path: x, pending:, decision:, batch:, changes: y, edit stage: dst)
+			return sm_publish(edit words:, h:)
+		let r=sm_commit(edit reg:, edit db:, leases:, token:, batch:, changes: y, durability: as_u32(epoch), edit stage: dst)
+		words[1]=r.detail
+		words[2]=r.recorded
+		return r.status
+	if sapi_reader(req) and (op==SAPI_GET or op==SAPI_MANY):
+		let answer=sm_read(reg:, db:, leases:, token:, keys: x, single: op==SAPI_GET, edit dst:)
+		words[1]=answer.detail
+		return answer.status
+	if op==SAPI_VISIT:
+		let r=SapiRange(lo: as_u32(words[1]), hi: as_u32(words[2]), limit: as_u32(words[3]), reverse: words[4]!=0)
+		let c=sm_range(reg:, db:, edit leases:, token:, r:, lo: x, hi: y)
+		words[0]=c.token
+		words[1]=c.detail
+		words[2]=as_u64(c.begin)
+		words[3]=as_u64(c.end)
+		words[5]=as_u64(c.left)
+		return c.status
+	if op==SAPI_ADVANCE or op==SAPI_END:
+		var c=SmCursor(status: 0, detail: 0, token:, begin: as_u32(words[2]), end: as_u32(words[3]), left: as_u32(words[5]), reverse: words[4]!=0)
+		if op==SAPI_END:
+			if not sm_end(edit leases:, edit c:): return SAPI_BUSY
+			return 0
+		let pos=sm_next(reg:, db:, leases:, edit c:)
+		words[1]=0
+		if pos!=reg.used:
+			let row=sapi_entry(data: db, pos:)
+			if row.next-row.start>dst.len:
+				words[1]=as_u64(row.next-row.start)
+				return SAPI_FULL
+			let t=db.tail(pos)
+			let n=sapi_copy(edit dst:, pos: 0, src: t.take(row.next-pos))
+			words[1]=as_u64(n)
+			words[2]=as_u64(c.begin)
+			words[3]=as_u64(c.end)
+			words[5]=as_u64(c.left)
+		return 0
+	if op==14:
+		words[1]=0
+		if sm_find(reg:, db:, path: x)!=reg.used: words[1]=1
+		return 0
+	if op!=SAPI_INFO: return SAPI_BUSY
+	let space=sm_space()
+	words[1]=space.disk
+	words[2]=space.reclaimable
+	words[3]=space.allowance
+	words[4]=0
+	words[5]=0
+	words[6]=0
+	if space.limited: words[4]=1
+	if sm_maintain(): words[5]=1
+	if sm_opened_durable(leases:, token:): words[6]=1
+	return 0

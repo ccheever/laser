@@ -1,0 +1,189 @@
+// Extra controls for specific kmutate survivors, run with check.sh sweep.
+@export_abi
+pub fn test_sc_limits_feedback() -> bool:
+	var log: FixedArray[u64,3]=fixed_new()
+	return sc_record(edit log: log.as_mut_slice(),n: 0,cause: 1,tick: 0,value: 4,event: false)==SC_NONE
+
+@export_abi
+pub fn test_sc_limits_start() -> bool:
+	var st: FixedArray[u32,2]=fixed_new()
+	st[0]=12
+	if sc_origin(edit st: st.as_mut_slice(),tag: 1,sources: 0,ok: true)!=SC_NONE: return false
+	if sc_has_action(data: b"",name: b"\xff"): return false
+	if sc_has_action(data: b"x",name: b"x"): return false
+	if sc_settings(motion: false,contrast: false,dark: false)!=8: return false
+	if sc_view_request(phase: 2,count: 0)!=0: return false
+	var meta: FixedArray[u64,6]=fixed_new()
+	if sc_freeze(edit meta: meta.as_mut_slice(),tag: 4,stamp: 1,logic: 0,content: 0,sources: 0,ok: true)!=SC_NONE: return false
+	var bytes: FixedArray[u8,3]=fixed_new()
+	if sc_blob(n: 2,src: b"abcd",edit ends: st.as_mut_slice(),edit store: bytes.as_mut_slice())!=SC_NONE: return false
+	var fields: FixedArray[u32,8]=fixed_new()
+	return not sc_view_data(edit fields: fields.as_mut_slice(),id: 1,width: 2,height: 3,scale: 4,safe: st.as_slice())
+
+@export_abi
+pub fn test_sc_limits_execution() -> bool:
+	var st: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	let r=rows.as_slice()
+	if sc_execute(edit st: st.as_mut_slice(),rows: r,valid: true,refusals: 0,status: 0)!=SC_NONE: return false
+	st[0]=11
+	if sc_execute(edit st: st.as_mut_slice(),rows: r.take(2),valid: true,refusals: 0,status: 0)!=SC_NONE: return false
+	st[0]=7
+	return sc_execute(edit st: st.as_mut_slice(),rows: r.take(2),valid: true,refusals: 0,status: 3)==9 and st[2]==0
+
+@export_abi
+pub fn test_sc_limits_payload() -> bool:
+	var bytes: FixedArray[u8,12]=fixed_new()
+	if sc_step(11)!=11 or sc_step(12)!=SC_NONE: return false
+	if sc_target(tag: 0,first: 0,second: 0,offset: 0,length: 1,data: b"\xff",edit dst: bytes.as_mut_slice())!=SC_NONE: return false
+	var st: FixedArray[u32,4]=fixed_new()
+	st[0]=1
+	st[1]=1
+	var rows: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u32,2]=fixed_new()
+	rows[0]=19
+	if sc_line_at(state: st.as_slice(),rows: rows.as_slice(),at: 0,edit result: result.as_mut_slice()): return false
+	rows[0]=0
+	rows[1]=1
+	if sc_line_at(state: st.as_slice(),rows: rows.as_slice(),at: 0,edit result: result.as_mut_slice()): return false
+	var spec: FixedArray[u32,3]=fixed_new()
+	spec[0]=7
+	spec[1]=8
+	spec[2]=9
+	if not sc_look_edit(edit spec: spec.as_mut_slice(),op: 0,x: 1,y: 2): return false
+	if spec[0]!=0 or spec[1]!=0 or spec[2]!=0: return false
+	var cond: FixedArray[u32,2]=fixed_new()
+	cond[0]=1
+	return sc_condition(edit state: cond.as_mut_slice(),holds: false,seen: b"n",edit dst: bytes.as_mut_slice())==3
+
+@export_abi
+pub fn test_sc_limits_reports() -> bool:
+	var counts: FixedArray[u64,3]=fixed_new()
+	if sc_count(edit counts: counts.as_mut_slice(),status: 1): return false
+	var bytes: FixedArray[u8,32]=fixed_new()
+	var truncated: FixedArray[u8,68]=fixed_new()
+	if sc_format(data: truncated.as_slice(),edit dst: bytes.as_mut_slice())!=SC_NONE: return false
+	if sc_triple(arch: b"\xff",os: b"wasi",flags: 8,edit dst: bytes.as_mut_slice())!=SC_NONE: return false
+	if sc_triple(arch: b"wasm32",os: b"wasi",flags: 0,edit dst: bytes.as_mut_slice())!=11: return false
+	if sc_slots(pattern: b"abcdefghijklmnopqrstuvwxyz0123456789",fields: b"",edit dst: bytes.as_mut_slice())!=36: return false
+	var store: FixedArray[u8,86]=fixed_new()
+	var index: FixedArray[u32,2]=fixed_new()
+	index[0]=69
+	index[1]=1
+	if sc_publish(status: 5,position: 3,text: b"",seen: b"",edit store: store.as_mut_slice(),edit index: index.as_mut_slice())!=SC_NONE: return false
+	if sc_publish(status: 3,position: 3,text: b"",seen: b"",edit store: store.as_mut_slice(),edit index: index.as_mut_slice())!=86: return false
+	return index[0]==86 and index[1]==0 and store[69]==3 and store[70]==3
+
+@export_abi
+pub fn test_sc_seed_shrink_limits() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	var times: FixedArray[u64,1]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	var room: FixedArray[u32,2]=fixed_new()
+	var best: FixedArray[u32,1]=fixed_new()
+	var trial: FixedArray[u32,1]=fixed_new()
+	let max: u64=18446744073709551615
+	if sc_shrink(edit st: st.as_mut_slice(),times: pair.as_slice(),edit best: best.as_mut_slice(),edit trial: room.as_mut_slice(),base: 0,horizon: 1,limit: 1,hit: false,hash: 0)!=SC_NONE: return false
+	if st[0]!=0: return false
+	let path=b"\x01\x02\x03\x04"
+	for i in 0..<path.len:
+		let op=sc_shrink(edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max-1,horizon: 1,limit: 1,hit: true,hash: 77)
+		if op!=as_u32(path[i]): return false
+	if st[7]!=1 or st[8]!=77: return false
+	st[0]=3
+	st[10]=0
+	return sc_shrink(edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max,horizon: 1,limit: 1,hit: true,hash: 0)==10
+
+@export_abi
+pub fn test_sc_seed_sweep_limits() -> bool:
+	var ids: FixedArray[u32,1]=fixed_new()
+	var keys: FixedArray[u64,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	let indices=ids.as_slice()
+	if sc_rank(errors: indices.take(0),indices:,edit keys: keys.as_mut_slice(),edit order: order.as_mut_slice()): return false
+	if sc_sweep_message(code: 8,tick: 0,left: b"\xff",right: b"",edit dst: text.as_mut_slice())!=SC_NONE: return false
+	if sc_sweep_message(code: 9,tick: 0,left: b"x",right: b"\xff",edit dst: text.as_mut_slice())!=SC_NONE: return false
+	return sc_sweep_message(code: 10,tick: 0,left: b"ok",right: b"",edit dst: text.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_extra_merge() -> bool:
+	if sc_workers(n: 0,threads: 0)!=0: return false
+	var st: FixedArray[u64,8]=fixed_new()
+	var short: FixedArray[u64,7]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	let pair=values.as_slice()
+	if sc_merge_rank(edit st: short.as_mut_slice(),n: 1,pair:)!=SC_NONE: return false
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 1,pair: pair.take(3))!=SC_NONE: return false
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 9223372036854775808,pair:)!=SC_NONE: return false
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 9223372036854775807,pair:)!=1: return false
+	// One exhausted run must not read the next run or emit an extra copy.
+	st[0]=0
+	st[3]=1
+	st[4]=1
+	st[5]=1
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 4,pair:)!=2 or st[7]!=1: return false
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 4,pair:)!=1: return false
+	return st[2]==2 and st[3]==2 and st[4]==3
+
+@export_abi
+pub fn test_sc_extra_observe() -> bool:
+	var facts: FixedArray[u32,18]=fixed_new()
+	var result: FixedArray[u32,12]=fixed_new()
+	facts[0]=100
+	facts[1]=100
+	facts[2]=0x3f800000
+	facts[10]=0x40000000
+	facts[11]=0x40000000
+	facts[12]=0x40400000
+	facts[13]=0x40400000
+	facts[14]=0x3f800000
+	facts[15]=0x3f800000
+	let f=facts.as_slice()
+	if sc_look(facts: f.take(10),edit result: result.as_mut_slice())!=2: return false
+	if sc_look(facts: f,edit result: result.as_mut_slice())!=0: return false
+	if result[0]!=0x3f800000 or result[1]!=0x3f800000 or result[11]!=1: return false
+	let bad=b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return sc_matches(data: bad,name: b"",source: false,index: 0,generation: 0)==SC_NONE
+
+@export_abi
+pub fn test_sc_seed_drive_columns() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	var ticks: FixedArray[u64,1]=fixed_new()
+	let pins=ticks.as_slice()
+	let empty=pins.take(0)
+	if sc_drive_rows(edit state: state.as_mut_slice(),pins:,cursors: empty,packed: false,inputs: empty,tick: 0,paused: false,loaded: false)!=15: return false
+	state[0]=5
+	if sc_drive_rows(edit state: state.as_mut_slice(),pins:,cursors: pins,packed: false,inputs: empty,tick: 0,paused: false,loaded: false)!=15: return false
+	state[0]=1
+	state[2]=2
+	return sc_drive_rows(edit state: state.as_mut_slice(),pins:,cursors: pins,packed: false,inputs: empty,tick: 0,paused: false,loaded: false)==15
+
+@export_abi
+pub fn test_sc_seed_drive_windows() -> bool:
+	var wide: FixedArray[u64,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	var header: FixedArray[u8,28]=fixed_new()
+	let src=header.as_slice()
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src: src.take(3),size: 4,end: 0,ok: true)!=SC_NONE: return false
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src: src.take(4),size: 32,end: 0,ok: true)!=6: return false
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src: src.take(27),size: 31,end: 0,ok: true)!=2: return false
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src:,size: 32,end: 0,ok: true)!=6: return false
+	if wide[1]!=32 or wide[0]!=7: return false
+	var small: FixedArray[u32,5]=fixed_new()
+	small[1]=29
+	return sc_decode(edit state: small.as_mut_slice(),edit values: values.as_mut_slice(),src:,end: 0,ok: true)==SC_NONE
+
+@export_abi
+pub fn test_sc_seed_drive_packets() -> bool:
+	var st: FixedArray[u64,3]=fixed_new()
+	var sizes: FixedArray[u64,3]=fixed_new()
+	var data: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,28]=fixed_new()
+	var short: FixedArray[u8,27]=fixed_new()
+	let counts=sizes.as_slice()
+	let values=data.as_slice()
+	if sc_emit(edit st: st.as_mut_slice(),counts:,values:,edit dst: short.as_mut_slice())!=SC_NONE: return false
+	if sc_emit(edit st: st.as_mut_slice(),counts:,values:,edit dst: dst.as_mut_slice())!=1: return false
+	st[0]=4
+	return sc_emit(edit st: st.as_mut_slice(),counts:,values:,edit dst: dst.as_mut_slice())==SC_NONE

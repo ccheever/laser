@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/incremental/children.rs,500,src,partial,3,observe/index.lsrk observe/children.lsrk,K indexes wide keys and schedules placements. Rust lends storage and materializes the borrowed ColdContext BTreeSet on demand. The lead session still uses the compact linear directory and shifted overlay loan.
+layout/api/src/incremental/observe.rs,476,src,complete,3,observe/observe.lsrk observe/summary.lsrk,Runtime record and lifetime calls stage cache changes and ordered graph effects.
+layout/api/src/incremental/state.rs,210,src,complete,3,observe/state.lsrk,K formats optional parents and recorded answers. Heap order and radix owner counts validate sorted arena keys. Foreign Debug leaves come from their owners.
+layout/api/src/incremental/state/compare.rs,99,src,complete,3,observe/compare.lsrk observe/state.lsrk,K performs serial checks and comparison and formats recorded answers and exact messages. The job owner polls fresh solves.
+layout/api/src/incremental/unfinished.rs,51,src,complete,3,observe/unfinished.lsrk,All 192 valid flag combinations plus debug guards at runtime.

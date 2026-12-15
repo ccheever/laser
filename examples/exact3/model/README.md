@@ -1,14 +1,14 @@
 # exact-model in Laser K
 
 Experimental port of Exact3 fa6a2bcc. K owns the executable model and
-version 2 formats. The library has two public functions, `model_run` and
+version 2 formats. The library has three public functions, `model_session`, `model_run` and
 `model_delivered`. The table maps Rust types, fields, variants and methods
-to private K rows, tags and functions. Row offsets are internal to one call.
+to private K rows, tags and functions. Row offsets are private to the session or batch.
 See [coverage.csv](coverage.csv) for the evidence by file.
 
 | Rust item | K counterpart | Owner |
 |---|---|---|
-| lib.rs exports and fixtures module | fixed source join, model_run | K compilation unit |
+| lib.rs exports and fixtures module | fixed source join, model_run and model_session | K compilation unit |
 | State, Reads::new/get/finish | sorted key/value lists, model_read and turn ledger | session owns committed map, turn owns snapshot reads |
 | OwnerId, Ticket | u64 | session allocators |
 | OwnerKind, Life, Owner | numeric tags and owner rows with id, parent, kind, key, life | session |
@@ -18,7 +18,7 @@ See [coverage.csv](coverage.csv) for the evidence by file.
 | Capability, CapabilityInfo, both ticket/session/generation/owner/kind/class and Capability::info | model_capability lookup, identity columns and model_durable, copied observation fields | only the session issues authority |
 | Source, Write, Ordering, Intent, Proposal | source triples, write and intent rows, two ordered lists | turn until commit, then session history |
 | Answer, Completion, Input | command payloads and accepted completion rows | caller input copied at admission |
-| App::initial/durable_keys/propose/laws | model_initial, model_kept, model_propose, model_laws | K app selected at construction, reads only via ledger |
+| App::initial/durable_keys/propose/laws | model_initial, model_keys, model_propose, model_laws | K app selected at construction, reads only via ledger |
 | SyncCall and ALL, PressMode, Call | closed mode table (post then Boot, PlanSwap, Resize, Agent, Press), session press flag | command and session |
 | Command::from_text/to_text | command rows, model_command, model_command_text | K decoder and writer |
 | Verdict and ALL, delivered, fix | declaration-order tags, model_delivered, model_fix | immutable K tables |
@@ -27,25 +27,62 @@ See [coverage.csv](coverage.csv) for the evidence by file.
 | Observation, Response | model_observe, per-step observations including waited drains, record and verdict | K publishes owned bytes to caller |
 | DoorSubject::step/observe/records/state_key | model_step, model_observe, model_trace_text, model_state_key | K session owns history and future state |
 | Model::new/capability/deliver | model_new, model_capability, model_deliver | K session owns counters, queue and barriers |
-| Model::into_durable/from_durable | model_end and model_checkpoint_text, restore-from in model_step | K filters world, caller retains checkpoint bytes across destruction |
+| Model::into_durable/from_durable | model_end and model_checkpoint_text, restore-from in model_step | K filters the saved world. The typed adapter reads its rows directly on consumption |
 | DurableState::to_text/from_text | model_checkpoint_text, model_checkpoint | K checked durable world |
 | fixtures::SOURCE, Fixture::ALL/from_id/setup/model and App | source 1 0 1, scenario tags 0..9, model_fixture, model_setup, model_new and app functions above | K fixture provider |
 | Record, Schedule::to_text/from_text | turn rows, model_schedule_text and model_schedule | K replay history and input store |
 | trace_text, parse_trace, request_text, parse_requests | model_trace_text, model_parse_trace, model_request_text, model_parse_requests | K version 2 codec |
-| serde derives on InstanceKey, Kind, Recovery, CapabilityInfo, Source and Verdict | model_serde field and variant codec | K validates and encodes protocol values |
+| serde derives on InstanceKey, Kind, Recovery, CapabilityInfo, Source and Verdict | model_serde field and variant codec | K handles JSON only. The integrated crate omits both serde traits for all six types |
 
-## Ownership contract
+## Session ownership
 
-The host loans disjoint backing slices for one replay. K allocates rows,
-constructs and owns every session, gates commits, controls publication and
-reclaims the region at the end of the call. A rejected command is an ordinary
-record. Storage failure discards the unpublished replay. Retry with a larger
-loan and the same schedule. No clock, transport, filesystem or global state is
-part of a model. Direct carrier delivery must use the issuing session's
-identity. A caller must provide disjoint session namespaces and leave space in
-identity counters. The oracle directory is test scaffolding only.
+`model_session` takes disjoint loans for live u64 words, transaction
+scratch words, UTF-8 input and output bytes. K alone initializes the
+session, allocates its linked rows, evaluates a single command, checks
+capacity and publishes a new live region. The caller keeps the opaque
+live buffer intact between calls. Initialize it to zero before opening.
+Never accept a live buffer or a capability from untrusted bytes. The
+marker detects misuse of closed storage. It cannot authenticate a forged
+graph. Storage may relocate because links are offsets. Discard scratch
+on return and release the backing buffers on close or consumption.
 
-## Calling the library
+The high half of the return is status and the low half is output length.
+A refused command still produces an ordinary response. Status 1 leaves
+the session and output unchanged. Grow the loans, preserving the live
+words, and retry the same operation. Other nonzero statuses reject the
+call. Discard the affected session on a trap. The charge is then unknown.
+
+| Mode | Inputs and result |
+|---|---|
+| 1 | Open with app id, press mode (0 posted or 1 synchronous) and session namespace |
+| 2 | One command to waited observations in order followed by the current observation |
+| 3 | One deliver command plus the presented session, generation, owner and kind tags. K checks the identity and chooses the local or foreign record |
+| 4 | Ticket in the session argument to issued work text, empty if absent |
+| 0, 9, 11 | Full trace, canonical search key or current observation |
+| 8 | Consume into a durable image. To adopt one, open and step a restore-from command |
+| 12, 13 | Check the app laws or close without a checkpoint |
+
+The last record, including its verdict, is the final entry of mode 0.
+The typed test bridge also unpacks that record directly from K's current
+row. Supply disjoint namespaces with room for identity allocation. Within
+the release oracle's exhaustion cases K wraps session, ticket and operation
+increments. Ticket and operation maps enumerate by unsigned key. Release
+records and the outbox retain issue order. On successful consumption the
+adapter unpacks the saved world from scratch before dropping the loan.
+External checkpoint decoding still rejects invalid counters. The adapter
+uses this checked text path for restore-from, so an exhausted image should
+not be used to start another session. Query keys
+are for equality within one build and differ from Rust Debug formatting.
+
+The Rust test adapter retains only the opaque session loan and a test
+fault selector. It copies a loan for read-only queries. Rust packs typed
+inputs into temporary rows for K's text writers and unpacks published
+fields. It never reconstructs a session by running its command history.
+K copies the active words into scratch for each call, including history.
+Long sessions can still incur quadratic total copying. The integration
+harness bounds session retries at 8,388,608 words.
+
+## Batch interface
 
 Pass writable scratch words (`m`), UTF-8 input (`data`), writable output
 bytes (`dst`), operation (`mode`), initial session namespace (`session`)
@@ -54,7 +91,7 @@ for posted and 1 for synchronous presses. Fixtures use namespace 100.
 The high half of the u64 return is the status, the low half is the
 published byte count. Status 0 succeeds. Status 1 leaves the output
 unchanged and means to retry from the beginning with larger slices.
-Other statuses carry UTF-8 diagnostics. Discard all scratch on return.
+Codec errors carry UTF-8 diagnostics. Invalid press selectors return status 48. Discard all scratch on return.
 A trap discards the call with unknown charge. Calls retain no pointers.
 
 | Mode | Input and result |
@@ -72,52 +109,121 @@ A trap discards the call with unknown charge. Calls retain no pointers.
 | 16–21 | Read and emit InstanceKey, CapabilityInfo, Source, Kind, Recovery or Verdict JSON respectively |
 | 29 | Diagnostic index in `press` to text |
 
-The K engine binds the four app operations in the joined source. This
-build selects among all ten supplied apps. A new app requires K dispatch
-code and rebuilding. The Rust adapter supports `Model<Fixture>` and the
-tested door interface. Arbitrary Rust app callbacks, const evaluation of
-the verdict helper and a Rust no_std adapter are outside this experiment.
-K handles the six concrete serde schemas. Input objects must have the
-declared fields. There is no general Serializer plug-in API. The search
-key is for equality inside a build. Its bytes differ from Rust Debug.
+## Binding another K app
+
+The app interface is a set of named K functions linked at build time.
+Supply a file in place of the default provider when joining. The engine,
+storage and interface files are unchanged. [Echo](oracle/echo.lsrk) is
+a complete example with one state and durable key, two ordering keys
+and a different source span. The corresponding Rust oracle implements
+`App` in [echo.rs](oracle/echo.rs).
+
+```bash
+export S="$CARGO_TARGET_DIR/echo"
+bash oracle/join.sh oracle/echo.lsrk
+"$LASER" build "$S/model.lsrk" --target=wasm32 --release --lean -o "$S/echo.wasm"
+```
+
+Implement all six functions below with the parameter names, fixed widths
+and `no_gc, fuel` facets shown in Echo. The first two adapt the schedule
+surface. The remaining four are the app contract.
+
+| Function | Provider obligation |
+|---|---|
+| model_fixture(edit m, id) | Validate the id, set MODEL_APP and return 1. Reject unknown ids through model_error |
+| model_setup(edit m, app) | Emit the initial sequence of version 2 command lines, possibly empty |
+| model_initial(edit m) | Reset MODEL_STATE and initialize the app's ordered slots through model_set. Called at open and restore |
+| model_keys(edit m, head) | Append each durable u16 key once using model_append. K uses this list for both checkpoints and state keys |
+| model_propose(edit m, r, owner, action, c) | For c equal to zero evaluate an action. Otherwise action is the handler and m[c+5..c+8] holds sequence, answer tag (0 value, 1 failed) and payload. Return a verdict tag |
+| model_laws(edit m) | Check the current slots and return zero on success or record a diagnostic with model_error |
+
+A provider uses `model_read` for committed reads, `model_app_write` for
+proposed writes and `model_app_effect` for proposed intents. Pass the
+turn offset r through to these helpers. Keep signed values in u64 bits.
+Supply file, start and end offsets for every source. Effect kind tags
+0–3 mean one shot, subscription, durable idempotent and durable unknown.
+Ordering 0–2 means independent, read and send, with a u16 key. A durable
+intent belongs to owner zero. The engine alone commits proposals and
+issues capabilities. A provider is trusted K in the same compilation
+unit. K does not type-enforce these private row conventions.
+
+The Rust test adapter binds `Model<Fixture>`. It cannot accept an
+arbitrary Rust app callback. The new app path is a K provider. The six
+concrete JSON codecs support named records with ignored extra fields,
+positional records and both unit-variant forms. Generic Rust serde traits,
+other serialization formats and Rust trait dispatch remain outside K.
+The integrated crate omits serde entirely, including its derives. The
+protocol row is partial. There is no Rust no_std or const-evaluation
+claim for the adapter.
 
 ## Reproduce
 
-Use the lane checkout, the installed macOS 26.5 SDK, Python 3, Node,
-Clang, the pinned Laser and Lean tools, and Cargo with the pinned
-registry entries cached. The scripts use offline locked Cargo builds.
+From this directory set `LASER`, `LASER_LEAN_CHECK`, `RUST_TREE`
+(the pinned Exact3 root), `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`
+to absolute paths. Use a private output directory per run. The check
+reads the compiler commit from `K_PIN` or `LASER_PIN`. It records
+`rustc --version` and `cargo --version`, hashes both K tools and validates
+the 27 reference files against a manifest. All four probe builds locate
+dependencies through the matching Cargo artifact messages.
+The compiler does not report a revision. The pin is a declaration from
+the tool provider. Executable hashes identify what actually ran.
+
+The last clean run used K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`,
+`rustc 1.100.1 (20ddd0171 2026-11-25)` and
+`cargo 1.100.1 (3acc79c0c 2026-11-05)`.
+
+Use Bash, Python 3, Node, Clang, rustc and Cargo with the lockfile entries
+cached. The harness uses locked offline builds. Set SDKROOT if the default
+SDK is incompatible. On macOS the scripts also look for the installed
+26.5 command line SDK using the package receipt.
 
 ```bash
-source /Users/ccheever/k-port/lanes/model/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/model"
 bash check.sh
 bash check.sh bench
 ```
 
-The first command after changing directory generates vectors, checks
-both targets, runs all three Laser test arms, mutations and integration,
-and writes [evidence.json](evidence.json). The separate benchmark prints
-raw paired times and peak process RSS. Generated bindings, inputs,
-binaries and disposable Rust workspaces stay in lane scratch. The
-original Rust tests and explorer stay unchanged. An instrumented copy
-collects inputs only. Rust answers come from the unmodified reference.
-The adapter retains Rust transport types, typed field conversion,
-serde_json for the test bridge, an input log and the last returned
-observation. K replays that log to reconstruct the session on each call.
+The default command writes [evidence.json](evidence.json) beside the
+script. Builds, vectors and disposable workspaces go under the configured
+target and cache directories. The separate benchmark uses BSD time with
+the -l flag and prints raw paired times and peak process RSS. Set TIME_BIN
+to select its executable. The original benchmark predates this audit.
+
+For a library-only build, no Rust checkout or generator is needed.
+
+```bash
+export S="$CARGO_TARGET_DIR/k-only"
+bash oracle/join.sh
+"$LASER" build "$S/model.lsrk" --target=native64 --release --lean --emit-abi "$S/abi"
+"$LASER" build "$S/model.lsrk" --target=wasm32 --release --lean -o "$S/model.wasm"
+```
+
+The check rebuilds the reference corpus, compares it with the committed
+compressed vectors and checks the direct-delivery verdicts against the
+committed text. For a mutation run from this directory, use a disposable
+copy with the compiler and cache environment set.
+
+```bash
+kmutate serde.lsrk --root . --jobs 3 --max 40 --timeout 60 --run 'bash oracle/mutation.sh'
+```
+
+The mutation command joins the sources in each copy, appends the private
+tests, builds Wasm with Lean and runs the committed comparisons.
+[The mutation log](mutation-survivors.tsv) maps the original survivors
+to their witnesses. See [the response](AUDIT-RESPONSE.md) for sampling.
 
 ## Accounting
 
-The library contains 2,167 lines of K. Scaffolding is excluded from the
-port totals. Physical line counts include blank lines and comments.
+The library contains 2,432 lines of K. The CSV uses the assigned Rust
+counts including the empty line after each final newline. Scaffolding
+is excluded from port totals. Physical counts include blanks and comments.
 
-| Scaffolding | Source lines | Manifest and lock lines |
+| Scaffolding | Source lines | Manifest, data and lock lines |
 |---|---:|---:|
-| check.sh | 44 | 0 |
-| oracle/ excluding adapter | 1,129 | 196 |
-| oracle/adapter/ | 973 | 119 |
+| check.sh | 45 | 0 |
+| oracle/ excluding adapter | 1,864 | 239 |
+| oracle/adapter/ | 1,093 | 21 |
 
-The shared observation decoder in oracle/subject.rs is counted once
-under oracle/. The adapter includes 733 Rust lines for typed bridging,
-44 K lines for a test-only row interface and 196 script lines including
-fault injection. The CSV uses the assigned Rust counts, including the
-empty line after each final newline.
+The shared observation decoder in oracle/subject.rs is counted once.
+The adapter includes 838 Rust lines, 44 K lines for typed marshalling
+and 211 script lines including test fault injection.
+The compressed vectors are binary and excluded from physical line counts.

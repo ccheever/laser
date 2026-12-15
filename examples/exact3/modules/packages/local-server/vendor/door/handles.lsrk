@@ -1,0 +1,48 @@
+// 10 handle (id, kind, package, provider, binding, session, generation,
+// references), 11 release order, 12 high water mark.
+fn door_handle(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==15:
+		let released=r.at(door_nth(r:,t: 11,n: as_u32(x[0])))
+		return released.a
+	if op==10:
+		var counter=door_nth(r:,t: 12,n: 0)
+		if counter==0: counter=door_put(edit r:,v: door_row(t: 12,a: 0,b: 0))
+		let prev=r.at(counter)
+		let id=prev.a+1
+		var v=door_input(t: 10,x:)
+		v.a=id
+		v.h=1
+		let slot=door_put(edit r:,v:)
+		r[counter].a=id
+		return id
+	if op==14:
+		let start=door_count(r:,t: 11)
+		let end=r.len
+		for i in 1..<end:
+			let h=r.at(i)
+			if h.t==10 and h.f==x[0]:
+				let saved=door_put(edit r:,v: door_row(t: 11,a: h.a,b: 0))
+				r[i].t=0
+		return start
+	let p=door_first(r:,t: 10,a: x[0])
+	if p==0: return 0
+	var h=r.at(p)
+	if op==13:
+		if h.h>1:
+			h.h-=1
+			r[p]=h
+			return 0
+		let saved=door_put(edit r:,v: door_row(t: 11,a: h.a,b: 0))
+		r[p].t=0
+		return 1
+	if h.f!=x[1] or h.g!=x[2]: return 1
+	if op==11:
+		if h.h==4294967295: return 4294967296
+		h.h+=1
+		r[p]=h
+		return h.h
+	r[0]=h
+	if h.b!=x[3]: return 2
+	if x[4]==2 and h.e!=2 and x[5]==0: return 3
+	return 4

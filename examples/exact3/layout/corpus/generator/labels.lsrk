@@ -1,0 +1,139 @@
+// The labels are part of the public corpus vocabulary.
+@export_abi
+pub fn lc_generate_family(seed: u64) -> u32:
+	if seed>=19000: return 0xffffffff
+	if seed<6000: return as_u32(seed%6)
+	return as_u32(seed/1000)
+
+@export_abi
+pub fn lc_generate_minimum(f: u32) -> u32:
+	if f==14: return 200
+	if f==15: return 437
+	if f>=16 and f<=18: return 500
+	if f>18: return 0
+	return 400
+
+@export_abi
+pub fn lc_generate_strata(f: u32) -> u32:
+	if f==6: return 6
+	if f==7: return 5
+	if f==8: return 6
+	if f==9: return 6
+	if f==10: return 8
+	if f==11: return 7
+	if f==12: return 8
+	if f==13: return 3
+	if f==14: return 5
+	if f==15: return 8
+	if f==16: return 4
+	if f==17: return 6
+	if f==18: return 3
+	return 0
+
+@export_abi
+pub fn lc_generate_scenario(seed: u64) -> u32:
+	let n=lc_generate_strata(lc_generate_family(seed))
+	if n==0: return 0xffffffff
+	return as_u32(seed%500)%n
+
+fn lcg_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn lc_generate_stratum(seed: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let f=lc_generate_family(seed)
+	let i=lc_generate_scenario(seed)
+	if f==6:
+		if i==0: return lcg_copy(s: b"two to six lines", edit dst:)
+		if i==1: return lcg_copy(s: b"right-to-left alignment", edit dst:)
+		if i==2: return lcg_copy(s: b"preserved or collapsed white space", edit dst:)
+		if i==3: return lcg_copy(s: b"word wider than the line", edit dst:)
+		if i==4: return lcg_copy(s: b"flex item cross size", edit dst:)
+		if i==5: return lcg_copy(s: b"grid item cross size", edit dst:)
+	if f==7:
+		if i==0: return lcg_copy(s: b"decorated span beside text", edit dst:)
+		if i==1: return lcg_copy(s: b"sized inline-block beside text", edit dst:)
+		if i==2: return lcg_copy(s: b"span split across lines", edit dst:)
+		if i==3: return lcg_copy(s: b"mixed fonts on one line", edit dst:)
+		if i==4: return lcg_copy(s: b"vertical alignment", edit dst:)
+	if f==8:
+		if i==0: return lcg_copy(s: b"left float and text", edit dst:)
+		if i==1: return lcg_copy(s: b"right float and a normal block", edit dst:)
+		if i==2: return lcg_copy(s: b"clearance", edit dst:)
+		if i==3: return lcg_copy(s: b"float taller than its container", edit dst:)
+		if i==4: return lcg_copy(s: b"right-to-left float", edit dst:)
+		if i==5: return lcg_copy(s: b"independent formatting context", edit dst:)
+	if f==9:
+		if i==0: return lcg_copy(s: b"block-axis threshold", edit dst:)
+		if i==1: return lcg_copy(s: b"inline-axis threshold", edit dst:)
+		if i==2: return lcg_copy(s: b"a bar only because the other bar took space", edit dst:)
+		if i==3: return lcg_copy(s: b"right-to-left gutter at a threshold", edit dst:)
+		if i==4: return lcg_copy(s: b"nested scrollers at their thresholds", edit dst:)
+		if i==5: return lcg_copy(s: b"flex and grid items, scroll and hidden", edit dst:)
+	if f==10:
+		if i==0: return lcg_copy(s: b"adjoining siblings", edit dst:)
+		if i==1: return lcg_copy(s: b"first and last child's margins", edit dst:)
+		if i==2: return lcg_copy(s: b"collapse through empty blocks", edit dst:)
+		if i==3: return lcg_copy(s: b"negative adjoining margins", edit dst:)
+		if i==4: return lcg_copy(s: b"padding or border separates margins", edit dst:)
+		if i==5: return lcg_copy(s: b"formatting context separates margins", edit dst:)
+		if i==6: return lcg_copy(s: b"clearance separates margins", edit dst:)
+		if i==7: return lcg_copy(s: b"a minimum height ends a collapse", edit dst:)
+	if f==11:
+		if i==0: return lcg_copy(s: b"intrinsic column", edit dst:)
+		if i==1: return lcg_copy(s: b"content-sized row in a definite grid", edit dst:)
+		if i==2: return lcg_copy(s: b"ratio alone", edit dst:)
+		if i==3: return lcg_copy(s: b"ratio with content", edit dst:)
+		if i==4: return lcg_copy(s: b"ratio with conflicting limits", edit dst:)
+		if i==5: return lcg_copy(s: b"definite percentage heights", edit dst:)
+		if i==6: return lcg_copy(s: b"indefinite percentage heights", edit dst:)
+	if f==12:
+		if i==0: return lcg_copy(s: b"both dimensions automatic", edit dst:)
+		if i==1: return lcg_copy(s: b"specified width", edit dst:)
+		if i==2: return lcg_copy(s: b"specified height", edit dst:)
+		if i==3: return lcg_copy(s: b"both dimensions specified", edit dst:)
+		if i==4: return lcg_copy(s: b"authored preferred ratio", edit dst:)
+		if i==5: return lcg_copy(s: b"minimum and maximum sizes", edit dst:)
+		if i==6: return lcg_copy(s: b"flex item under space pressure", edit dst:)
+		if i==7: return lcg_copy(s: b"grid item under space pressure", edit dst:)
+	if f==13:
+		if i==0: return lcg_copy(s: b"a block root over a flex column and a grid", edit dst:)
+		if i==1: return lcg_copy(s: b"a grid inside flex, one level deeper", edit dst:)
+		if i==2: return lcg_copy(s: b"alternating grid and flex, two levels deeper", edit dst:)
+	if f==14:
+		if i==0: return lcg_copy(s: b"fixed-blocks", edit dst:)
+		if i==1: return lcg_copy(s: b"balanced-blocks", edit dst:)
+		if i==2: return lcg_copy(s: b"text-and-breaks", edit dst:)
+		if i==3: return lcg_copy(s: b"mixed-content", edit dst:)
+		if i==4: return lcg_copy(s: b"nested-contexts", edit dst:)
+	if f==15:
+		if i==0: return lcg_copy(s: b"standard", edit dst:)
+		if i==1: return lcg_copy(s: b"legacy", edit dst:)
+		if i==2: return lcg_copy(s: b"flex item", edit dst:)
+		if i==3: return lcg_copy(s: b"nested block", edit dst:)
+		if i==4: return lcg_copy(s: b"grid item", edit dst:)
+		if i==5: return lcg_copy(s: b"float beside", edit dst:)
+		if i==6: return lcg_copy(s: b"atomic inline", edit dst:)
+		if i==7: return lcg_copy(s: b"edges", edit dst:)
+	if f==16:
+		if i==0: return lcg_copy(s: b"default", edit dst:)
+		if i==1: return lcg_copy(s: b"block", edit dst:)
+		if i==2: return lcg_copy(s: b"flex", edit dst:)
+		if i==3: return lcg_copy(s: b"grid", edit dst:)
+	if f==17:
+		if i==0: return lcg_copy(s: b"named start", edit dst:)
+		if i==1: return lcg_copy(s: b"named start with span", edit dst:)
+		if i==2: return lcg_copy(s: b"named area", edit dst:)
+		if i==3: return lcg_copy(s: b"implicit area lines", edit dst:)
+		if i==4: return lcg_copy(s: b"block justify", edit dst:)
+		if i==5: return lcg_copy(s: b"positioned justify", edit dst:)
+	if f==18:
+		if i==0: return lcg_copy(s: b"block", edit dst:)
+		if i==1: return lcg_copy(s: b"flex item", edit dst:)
+		if i==2: return lcg_copy(s: b"grid item", edit dst:)
+	if f>18: return -2
+	return 0

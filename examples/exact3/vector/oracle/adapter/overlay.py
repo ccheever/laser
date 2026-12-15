@@ -21,3 +21,50 @@ s=s.replace("match svg::parse_d_whole(&d) {","let (parsed,good)=path_data(&d); m
 s=s.replace("path.0.len()", "path.len()").replace("path.0.iter().map(seg).collect()", "path")
 s=s.replace("let good = svg::parse_d(&d).0.len();","")
 p.write_text(s)
+a=s.index("match TransformList::parse(t)")
+b=s.index("_ => self.refuse(",a)
+s=s[:a]+"match transform_words(t) { Some(m) => transform=m,\n"+s[b:]
+a=s.index("        let len = |s: StyleId|")
+s=s[:a]+s[s.index("        match ty {",a):]
+a=s.index("            NodeType::SvgPolyline | NodeType::SvgPolygon =>")
+b=s.index("                if segs.len() >",a)
+c=s.index("                Some(Geometry::Path(segs.iter()",b)
+end=s.index("            _ => None,",c)
+s=s[:a]+"""            _ => {
+                let g=shape(ty,text,lengths)?;
+                if let Geometry::Path(segs)=&g {
+"""+s[b:c]+"""
+                }
+                Some(g)
+            }
+"""+s[s.index("        }",end):]
+s=s[:s.index("fn seg(s: &KSeg)")]+s[s.index("use port_vector::ffi;"):]
+s=s.replace("Seg as KSeg, ","").replace("    TransformList,","")
+p.write_text(s)
+a=s.index("fn value<'a>")
+s=s[:a]+(here/"plan.rs").read_text()+s[s.index("/// Name the unresolved",a):]
+s=s.replace("children: &'a BTreeMap<u32, Vec<u32>>", "children: &'a Children")
+a=s.index("    let mut children:")
+s=s[:a]+"    let (children,roots)=Children::index(plan);\n"+s[s.index("    let mut regions",a):]
+a=s.index("    for i in 0..plan.nodes.len() as u32")
+s=s[:a]+"    for i in roots {\n"+s[s.index("        let mut l = Lowering",a):]
+s=s.replace("for child in self.children.get(&site).cloned().unwrap_or_default()", "for &child in self.children.at(site)")
+s=s.replace("rows: BTreeMap<(u32, u8), u16>", "rows: Vec<u32>").replace("rows: BTreeMap::new()", "rows: vec![0;3*plan.nodes.len()]")
+a=s.index("        if let Some(&i) = self.rows.get")
+b=s.index("    fn color(",a)
+s=s[:a]+"""        let result=ffi::vector_dynamic_row(site,what as u32,u32::try_from(self.record.rows.len()).expect("row count exceeds u32"),self.row_limit_refused,&mut self.rows).unwrap();
+        match result >> 16 {
+            0 => Paint::Row(u16::try_from(result & 65535).unwrap()),
+            1 => { self.record.rows.push(Row{site,what}); Paint::Row(u16::try_from(result & 65535).unwrap()) }
+            2 => {
+                self.row_limit_refused=true;
+                self.refuse(site, "svg has more than 65535 dynamic paint rows", "Reduce state-bound fill, stroke or color bindings to at most 65,535");
+                Paint::None
+            }
+            3 => Paint::None,
+            _ => unreachable!()
+        }
+    }
+
+"""+s[b:]
+p.write_text(s)

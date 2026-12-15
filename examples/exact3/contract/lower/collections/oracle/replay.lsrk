@@ -1,0 +1,860 @@
+fn cl_col_unpack(encoded: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=encoded.len/4
+  if n>dst.len or encoded.len%4!=0: return CL_NONE
+  for i in 0..<n:
+    dst[i]=encoded.read_u32_le(i*4)
+  return n
+
+fn cl_col_test_port(ds, a, b, text, expect: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,12]=fixed_new()
+  let count=cl_col_unpack(encoded: ds, edit dst: words.as_mut_slice())
+  let decls=words.as_slice()
+  var data: FixedArray[u8,256]=fixed_new()
+  var row: FixedArray[u32,9]=fixed_new()
+  let status=cl_check_collection_port(decls: decls.take(count), first: a, second: b, edit data: data.as_mut_slice(), edit row: row.as_mut_slice())
+  if text.len==0: return status==0
+  if status!=1 or expect.len!=36 or row[3]!=text.len: return false
+  for i in 0..<9:
+    if row[i]!=expect.read_u32_le(i*4): return false
+  let result=data.as_slice()
+  return cl_same(a: result.take(row[3]), b: text)
+
+fn cl_col_short_buffers(d: Slice[u32], edit data: Slice[u8], edit row: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if data.len<72: return false
+  for i in 0..<72:
+    if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.take_mut(i), edit row:)!=2: return false
+  return true
+
+pub fn test_cl_col_port_capacity() -> bool:
+  facets no_gc, fuel
+  var ds: FixedArray[u32,12]=fixed_new()
+  var data: FixedArray[u8,128]=fixed_new()
+  var row: FixedArray[u32,9]=fixed_new()
+  row[0]=42
+  ds[6]=2
+  if cl_origin_new(ds.as_slice())!=5: return false
+  ds[6]=0
+  ds[0]=2
+  if cl_origin_new(ds.as_slice())!=5: return false
+  ds[0]=0
+  let d=ds.as_slice()
+  if cl_origin_new(d.take(7))!=5: return false
+  if cl_check_collection_port(decls: d.take(7), first: b"x", second: b"", edit data: data.as_mut_slice(), edit row: row.as_mut_slice())!=5: return false
+  if cl_check_collection_port(decls: d, first: b"x", second: b"\xff", edit data: data.as_mut_slice(), edit row: row.as_mut_slice())!=5: return false
+  if cl_check_collection_port(decls: d, first: b"x", second: b"\xff", edit data: data.as_mut_slice(), edit row: row.as_mut_slice().take_mut(0))!=5: return false
+  if cl_check_collection_port(decls: d, first: b"\xff", second: b"b", edit data: data.as_mut_slice(), edit row: row.as_mut_slice())!=5: return false
+  var short: FixedArray[u32,8]=fixed_new()
+  if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice(), edit row: short.as_mut_slice())!=2: return false
+  if not cl_col_short_buffers(d:, edit data: data.as_mut_slice(), edit row: row.as_mut_slice()): return false
+  if row[0]!=42: return false
+  if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice(), edit row: row.as_mut_slice())!=1: return false
+  let size=row[3]
+  if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice().take_mut(size-1), edit row: row.as_mut_slice())!=2: return false
+  return cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice().take_mut(size), edit row: row.as_mut_slice())==1
+
+fn cl_col_test_actions(events, coords, table, error, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var e: FixedArray[u32,96]=fixed_new()
+  var s: FixedArray[u32,128]=fixed_new()
+  var w: FixedArray[u32,128]=fixed_new()
+  var slots: FixedArray[u32,64]=fixed_new()
+  var stack: FixedArray[u32,32]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  let ne=cl_col_unpack(encoded: events, edit dst: e.as_mut_slice())
+  let ns=cl_col_unpack(encoded: coords, edit dst: s.as_mut_slice())
+  let nw=cl_col_unpack(encoded: table, edit dst: w.as_mut_slice())
+  let status=cl_declare_origin(events: e.as_slice().take(ne), spans: s.as_slice().take(ns), writes: w.as_slice().take(nw), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice())
+  if work[0]!=1: return false
+  if error.len!=0:
+    if status!=1 or slots[0]>=ns/4: return false
+    for i in 0..<4:
+      if s[(slots[0]*4)+i]!=error.read_u32_le(i*4): return false
+    return true
+  if status!=0 or slots[2]!=expected.len/4: return false
+  let size=nw/6
+  var add: u32=0
+  for i in 0..<size:
+    if w[(6*i)+4]==0: add=1
+  if slots[1]!=add: return false
+  let count=slots[2]
+  for i in 0..<count:
+    let at=expected.read_u32_le(i*4)
+    if slots[3+size+i]!=at or slots[3+at]!=i: return false
+  return true
+
+fn cl_col_test_slot(subject: Slice[u8], i: u32, name, init: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var work: FixedArray[u64,9]=fixed_new()
+  var text: FixedArray[u8,80]=fixed_new()
+  let result=cl_col_slot(subject:, i:, edit name: text.as_mut_slice(), edit work: work.as_mut_slice())
+  if work[4]!=1 or as_u32(result)!=name.len or not cl_same(a: text.as_slice().take(as_u32(result)), b: name): return false
+  let kind=result>>32
+  if kind==2: return cl_same(a: init, b: b"\x03\x28")
+  if kind==1: return cl_same(a: init, b: b"\x01\x00\x28")
+  return kind==0 and cl_same(a: init, b: b"\x01\x01\x28")
+
+fn cl_col_test_status(name, slots, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var work: FixedArray[u64,9]=fixed_new()
+  var s: FixedArray[u32,3]=fixed_new()
+  let count=cl_col_unpack(encoded: slots, edit dst: s.as_mut_slice())
+  var code: FixedArray[u8,8]=fixed_new()
+  let n=cl_origin_status(name:, slots: s.as_slice().take(count), edit code: code.as_mut_slice(), edit work: work.as_mut_slice())
+  if n+1!=expected.len or work[5]!=1: return false
+  if (code[7]==1)!=cl_same(a: name, b: b"failure"): return false
+  code[n]=40
+  return cl_same(a: code.as_slice().take(n+1), b: expected)
+
+fn cl_col_test_subject(reads, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u32,16]=fixed_new()
+  let count=cl_col_unpack(encoded: reads, edit dst: s.as_mut_slice())
+  var code: FixedArray[u8,6]=fixed_new()
+  if cl_origin_subject(reads: s.as_slice().take(count), at: s.as_slice().take(4), edit code: code.as_mut_slice())!=1: return false
+  code[5]=40
+  return cl_same(a: code.as_slice(), b: expected)
+
+fn cl_col_test_write(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var work: FixedArray[u64,9]=fixed_new()
+  var s: FixedArray[u32,8]=fixed_new()
+  if cl_col_unpack(encoded: input, edit dst: s.as_mut_slice())!=8: return false
+  var site: FixedArray[u32,9]=fixed_new()
+  var state: FixedArray[u32,6]=fixed_new()
+  if not cl_origin_set_action(edit state: state.as_mut_slice(), action: s[0]): return false
+  if cl_origin_write(state: state.as_slice(), op: s[1], offset: s[2], arg_start: s[3], arg_length: s[4], pending: s[5], failure: s[6], bind_id: s[7]==1, edit site: site.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  if site[0]!=s[0] or site[1]!=s[2] or site[2]!=as_u32(expected[0]): return false
+  if site[3]!=s[3] or site[4]!=s[4] or site[5]!=s[6] or site[6]!=s[5]: return false
+  return work[7]==1 and site[7]==as_u32(expected[1]) and site[8]==as_u32(expected[2])
+
+fn cl_col_test_set(fields, key: u32, args, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var work: FixedArray[u64,9]=fixed_new()
+  var s: FixedArray[u32,8]=fixed_new()
+  let size=cl_col_unpack(encoded: args, edit dst: s.as_mut_slice())
+  var dst: FixedArray[u32,40]=fixed_new()
+  if cl_col_arguments(op: 2, fields:, key:, args: s.as_slice().take(size), edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  if dst[0]!=size or work[3]!=as_u64(fields+size-1): return false
+  for i in 0..<size:
+    if dst[3+(fields*3)+i]!=expected.read_u32_le(i*4): return false
+    let field=dst[3+fields+i]
+    let arg=dst[3+(fields*2)+i]
+    if field!=key and s[arg]!=field: return false
+    if field==key and (arg!=0 or dst[1]!=i): return false
+  return (dst[2]==1)==(key==0 and size==fields)
+
+fn cl_col_test_graphql(path: Slice[u8], ok: bool) -> bool:
+  facets no_gc, fuel
+  return cl_col_graphql(path)==ok
+
+fn cl_col_test_paths(text, fields: Slice[u8], expected: u32) -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u32,32]=fixed_new()
+  var keys: FixedArray[u32,64]=fixed_new()
+  var idx: FixedArray[u32,10]=fixed_new()
+  var order: FixedArray[u32,16]=fixed_new()
+  let size=cl_col_unpack(encoded: fields, edit dst: s.as_mut_slice())
+  return cl_col_paths(text:, fields: s.as_slice().take(size), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())==expected
+
+fn cl_col_test_order(key, field: u32, served, ordered, descending, account, paged: bool, result: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  var state: FixedArray[u32,6]=fixed_new()
+  var buf: FixedArray[u8,8]=fixed_new()
+  state[0]=CL_NONE
+  state[1]=1
+  state[5]=CL_NONE
+  if paged and not cl_origin_set_paging(edit state: state.as_mut_slice(), paging: 0): return false
+  if not cl_origin_set_region(edit state: state.as_mut_slice(), window: true, region: 21, edit work: w.as_mut_slice()): return false
+  if cl_origin_encode(state: state.as_slice(), key:, field:, served:, ordered:, descending:, account:, edit dst: buf.as_mut_slice(), edit work: w.as_mut_slice())!=0: return false
+  if state[0]!=21 or w[6]!=1 or w[8]!=1: return false
+  return cl_same(a: buf.as_slice().take(3+as_u32(buf[2])), b: result)
+
+fn cl_col_test_bound(n: u32, words: Slice[u8], visits: u32, bound, admission: bool) -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  for i in 0..<9:
+    w[i]=as_u64(words.read_u32_le(i*4))
+  let d=cl_col_descriptor_bound(work: w.as_slice(), controls: n)
+  let a=cl_col_admission_bound(visits:, controls: n)
+  return d<=1 and a<=1 and (d==1)==bound and (a==1)==admission
+
+fn cl_col_test_overflow(n, descriptor, admission: u32) -> bool:
+  var w: FixedArray[u64,9]=fixed_new()
+  return cl_col_descriptor_bound(work: w.as_slice(), controls: n)==descriptor and cl_col_admission_bound(visits: CL_NONE, controls: n)==admission
+
+pub fn test_cl_col_cancel() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u64,3]=fixed_new()
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: true, cancel: false, completion: CL_NONE)!=3: return false
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 2, serial: 7, account: true, installed: false, cancel: false, completion: 0)!=5: return false
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 8, account: true, installed: false, cancel: false, completion: 0)!=5: return false
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: false, cancel: true, completion: CL_NONE)!=3: return false
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: false, cancel: false, completion: 0)!=4: return false
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: false, cancel: false, completion: 0)!=5: return false
+  for i in 0..<2:
+    a[0]=0
+    if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: true, cancel: false, completion: CL_NONE)!=3: return false
+    if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: false, cancel: false, completion: i)!=i: return false
+  a[0]=0
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: false, installed: true, cancel: false, completion: CL_NONE)!=0: return false
+  a[0]=0
+  return cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: true, cancel: true, completion: CL_NONE)==4
+
+pub fn test_cl_col_cache() -> bool:
+  facets no_gc, fuel
+  var cache: FixedArray[u32,9]=fixed_new()
+  var numbers: FixedArray[u32,2]=fixed_new()
+  numbers[1]=2
+  if cl_col_draft(numbers: numbers.as_slice().take(0), next: 7, edit cache: cache.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_col_draft(numbers: numbers.as_slice(), next: 7, edit cache: cache.as_mut_slice())!=4294967303: return false
+  if cl_col_draft(numbers: numbers.as_slice(), next: 8, edit cache: cache.as_mut_slice())!=7: return false
+  numbers[1]=1
+  if cl_col_draft(numbers: numbers.as_slice(), next: 8, edit cache: cache.as_mut_slice())!=4294967304: return false
+  numbers[1]=3
+  if cl_col_draft(numbers: numbers.as_slice(), next: 9, edit cache: cache.as_mut_slice())!=0xffffffffffffffff: return false
+  numbers[1]=1
+  if cl_col_draft(numbers: numbers.as_slice(), next: 9, edit cache: cache.as_mut_slice())!=8: return false
+  cache[0]=1
+  if cl_col_draft(numbers: numbers.as_slice(), next: 9, edit cache: cache.as_mut_slice())!=0xffffffffffffffff: return false
+  var dst: FixedArray[u32,2]=fixed_new()
+  if cl_col_locals(at: 0, ahead: 2, count: 4, base: 1, current: 1, edit dst: dst.as_mut_slice().take_mut(1))!=1: return false
+  if cl_col_locals(at: 0, ahead: 2, count: 4, base: 1, current: 1, edit dst: dst.as_mut_slice())!=1 or dst[0]!=37: return false
+  if cl_col_locals(at: 2, ahead: 2, count: 4, base: 1, current: 3, edit dst: dst.as_mut_slice())!=2 or dst[0]!=294 or dst[1]!=550: return false
+  if cl_col_locals(at: 3, ahead: 2, count: 4, base: 1, current: 3, edit dst: dst.as_mut_slice())!=0: return false
+  return cl_col_locals(at: 4, ahead: 2, count: 4, base: 1, current: 3, edit dst: dst.as_mut_slice())==2 and dst[0]==39 and dst[1]==39
+
+pub fn test_cl_col_source() -> bool:
+  facets no_gc, fuel
+  var field: FixedArray[u32,4]=fixed_new()
+  var keys: FixedArray[u32,2]=fixed_new()
+  var idx: FixedArray[u32,2]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  field[1]=1
+  field[2]=1
+  if cl_col_paths(text: b"/", fields: field.as_slice(), edit keys: keys.as_mut_slice().take_mut(1), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=CL_NONE: return false
+  if cl_col_paths(text: b"/", fields: field.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  var rows: FixedArray[u32,14]=fixed_new()
+  rows[7]=30
+  rows[10]=5
+  rows[11]=9
+  if not cl_origin_serves(source: b"one", name: b"one") or cl_origin_serves(source: b"one", name: b"two"): return false
+  if cl_col_served(source: 30, shape: 9, argc: 0, rows: rows.as_slice(), text: b"")!=4294967296: return false
+  if cl_col_served(source: 40, shape: 9, argc: 0, rows: rows.as_slice(), text: b"")!=2: return false
+  if cl_col_served(source: 30, shape: 10, argc: 0, rows: rows.as_slice(), text: b"")!=5: return false
+  rows[9]=1
+  if cl_col_served(source: 30, shape: 9, argc: 0, rows: rows.as_slice(), text: b"")!=4: return false
+  rows[8]=1
+  if cl_col_served(source: 30, shape: 9, argc: 0, rows: rows.as_slice(), text: b"")!=3: return false
+  return cl_col_served(source: 30, shape: 9, argc: 1, rows: rows.as_slice(), text: b"")==1
+
+pub fn test_cl_col_schema_failure() -> bool:
+  facets no_gc, fuel
+  if cl_col_input(op: 0, constructor: true)!=0x100000001: return false
+  if cl_col_input(op: 1, constructor: true)!=0x200000001: return false
+  if cl_col_input(op: 1, constructor: false)!=4: return false
+  if cl_col_input(op: 2, constructor: false)!=0x300000002: return false
+  if cl_col_input(op: 3, constructor: false)!=3: return false
+  if cl_col_input(op: 4, constructor: true)!=0xffffffffffffffff: return false
+  var work: FixedArray[u64,9]=fixed_new()
+  var f: FixedArray[u32,2]=fixed_new()
+  var e: FixedArray[u32,2]=fixed_new()
+  f[0]=15
+  f[1]=12
+  e[0]=50
+  var d: FixedArray[u32,12]=fixed_new()
+  if cl_col_schema(fields: f.as_slice(), entities: e.as_slice(), key: 12, add: true, edit dst: d.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  if d[0]!=1 or d[1]!=1 or d[2]!=50 or d[4]!=0 or work[1]!=2: return false
+  if cl_col_mapping(fields: f.as_slice(), paths: e.as_slice(), second: 12, edit map: d.as_mut_slice())!=1: return false
+  e[0]=15
+  if cl_col_mapping(fields: f.as_slice(), paths: e.as_slice(), second: 12, edit map: d.as_mut_slice())!=2: return false
+  e[1]=2
+  if cl_col_mapping(fields: f.as_slice(), paths: e.as_slice(), second: 12, edit map: d.as_mut_slice())!=0: return false
+  if d[0]!=1 or d[1]!=0 or d[2]!=CL_NONE: return false
+  f[0]=0
+  f[1]=1
+  var dup: FixedArray[u32,4]=fixed_new()
+  dup[1]=1
+  dup[3]=3
+  if cl_col_mapping(fields: f.as_slice(), paths: dup.as_slice(), second: CL_NONE, edit map: d.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_col_mapping(fields: f.as_slice(), paths: dup.as_slice(), second: CL_NONE, edit map: d.as_mut_slice().take_mut(5))!=0: return false
+  if d[0]!=CL_NONE or d[1]!=1 or d[3]!=0: return false
+  if cl_col_arguments(op: 1, fields: 2, key: 1, args: e.as_slice(), edit dst: d.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
+  if d[0]!=0 or work[3]!=1: return false
+  e[1]=0
+  if cl_col_arguments(op: 0, fields: 2, key: 1, args: e.as_slice(), edit dst: d.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  return d[0]==1 and d[7]==1 and work[3]==2
+
+fn cl_col_test_axis(name, value: Slice[u8], horizontal: bool, id: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var attrs: FixedArray[u32,16]=fixed_new()
+  attrs[0]=1
+  attrs[2]=1
+  attrs[4]=12
+  attrs[6]=3
+  attrs[7]=cl_col_points(kind: 3, bits: f64_to_bits(384.0))
+  if horizontal:
+    attrs[8]=2
+    attrs[9]=2
+    attrs[10]=4
+  attrs[12]=cl_col_attr(name)
+  attrs[13]=cl_col_string(value)
+  attrs[14]=4
+  if cl_row_list(attrs.as_slice())!=horizontal: return false
+  var result=cl_check_collection(list: true, attrs: attrs.as_slice(), reach: 0, keep: 0, key: 0, complete: false)
+  if result==0: result=cl_col_flow(attrs: attrs.as_slice(), container: true, horizontal:)
+  if result==0: return id.len==0
+  if (result>>32)!=3: return false
+  if as_u32(result)==5 or as_u32(result)==6: return cl_same(a: id, b: b"lower-attr-value")
+  return cl_same(a: id, b: b"lower-collection-flow")
+
+fn cl_col_test_reach(text: Slice[u8], status: u32) -> bool:
+  facets no_gc, fuel
+  var lower: FixedArray[u8,48]=fixed_new()
+  return cl_col_reach(s: text, literal: true, virtualized: true, edit lower: lower.as_mut_slice())==status
+
+pub fn test_cl_col_flow_boundaries() -> bool:
+  facets no_gc, fuel
+  var attrs: FixedArray[u32,12]=fixed_new()
+  attrs[0]=1
+  attrs[2]=1
+  attrs[4]=12
+  attrs[7]=22
+  attrs[8]=9
+  if cl_col_axis(attrs: attrs.as_slice(), row: false)!=0x200000008: return false
+  attrs[11]=1
+  if cl_col_axis(attrs: attrs.as_slice(), row: false)!=0: return false
+  attrs[8]=11
+  if cl_col_axis(attrs: attrs.as_slice(), row: true)!=0x200000009: return false
+  attrs[11]=4
+  if cl_col_axis(attrs: attrs.as_slice(), row: true)!=0: return false
+  attrs[11]=0
+  attrs[8]=12
+  if cl_col_nested(attrs: attrs.as_slice(), inner: false)!=3: return false
+  if cl_col_nested(attrs: attrs.as_slice(), inner: true)!=1: return false
+  attrs[8]=22
+  if cl_col_flow(attrs: attrs.as_slice(), container: true, horizontal: false)==0: return false
+  if cl_col_nested(attrs: attrs.as_slice(), inner: false)!=0: return false
+  if cl_col_margin_claim(name: b"margin", side: 3, claimed: 15)!=15: return false
+  attrs[8]=8
+  if cl_col_nested(attrs: attrs.as_slice(), inner: false)!=2: return false
+  if cl_check_collection(list: true, attrs: attrs.as_slice(), reach: 0, keep: 0, key: 2, complete: true)!=25: return false
+  attrs[8]=24
+  if as_u32(cl_check_collection(list: true, attrs: attrs.as_slice(), reach: 0, keep: 1, key: 2, complete: true))!=21: return false
+  attrs[8]=28
+  if as_u32(cl_check_collection(list: true, attrs: attrs.as_slice(), reach: 0, keep: 1, key: 2, complete: true))!=23: return false
+  if not cl_bind_keep_mounted(list: true, item: 4) or cl_bind_keep_mounted(list: true, item: 5): return false
+  if cl_col_margin_claim(name: b"margin-left", side: 3, claimed: 0)!=8: return false
+  if cl_col_margin_claim(name: b"margin", side: 3, claimed: 8)!=8: return false
+  if cl_col_margin_claim(name: b"margin", side: 1, claimed: 8)!=26: return false
+  if cl_col_margin(kind: 0, bits: f64_to_bits(-1.0))!=1 or cl_col_margin(kind: 0, bits: 0x7ff0000000000000)!=2: return false
+  if cl_col_inset(name: b"scroll-padding-left", horizontal: true)!=8: return false
+  if cl_col_inset_value(kind: 4, text: b"50%")!=1: return false
+  if cl_col_template(single_each: true, single_element: true, dialog: true)!=3: return false
+  var state: FixedArray[u32,3]=fixed_new()
+  if cl_col_mode(edit state: state.as_mut_slice(), first: false, hairline: true, points: 0)!=5: return false
+  if cl_col_mode(edit state: state.as_mut_slice(), first: true, hairline: false, points: 0x80000000)!=0: return false
+  if cl_col_mode(edit state: state.as_mut_slice(), first: false, hairline: false, points: 0)!=0: return false
+  if cl_col_mode(edit state: state.as_mut_slice(), first: false, hairline: true, points: 0)!=1: return false
+  if cl_col_mode(edit state: state.as_mut_slice(), first: true, hairline: false, points: 0)!=1: return false
+  var nodes: FixedArray[u32,4]=fixed_new()
+  nodes[1]=2
+  nodes[2]=1
+  nodes[3]=28
+  if cl_check_reveal(nodes: nodes.as_slice(), needs_row: true)!=0: return false
+  nodes[2]=0
+  if cl_check_reveal(nodes: nodes.as_slice(), needs_row: true)!=1: return false
+  return cl_check_reveal(nodes: nodes.as_slice(), needs_row: false)==0
+
+pub fn test_cl_col_stack() -> bool:
+  facets no_gc, fuel
+  var events: FixedArray[u32,4]=fixed_new()
+  events[0]=1
+  events[2]=3
+  var stack: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[u32,6]=fixed_new()
+  var slots: FixedArray[u32,3]=fixed_new()
+  var code: FixedArray[u8,5]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  let empty=events.as_slice().take(0)
+  if cl_declare_origin(events: events.as_slice(), spans: empty, writes: empty, edit stack: stack.as_mut_slice().take_mut(2), edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
+  if cl_declare_origin(events: events.as_slice(), spans: empty, writes: empty, edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  var call: FixedArray[u32,4]=fixed_new()
+  call[0]=4
+  call[2]=3
+  if cl_declare_origin(events: call.as_slice(), spans: events.as_slice(), writes: empty, edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice())!=5: return false
+  if cl_origin_subject(reads: empty, at: empty, edit code: code.as_mut_slice())!=5: return false
+  if cl_origin_subject(reads: events.as_slice(), at: events.as_slice(), edit code: code.as_mut_slice().take_mut(4))!=2: return false
+  if not cl_origin_set_region(edit state: rows.as_mut_slice(), window: true, region: 12, edit work: work.as_mut_slice()): return false
+  if not cl_origin_set_region(edit state: rows.as_mut_slice(), window: false, region: 8, edit work: work.as_mut_slice()): return false
+  if not cl_origin_set_action(edit state: rows.as_mut_slice(), action: 2): return false
+  if not cl_origin_set_paging(edit state: rows.as_mut_slice(), paging: 3): return false
+  if not cl_origin_list_pitch(edit state: rows.as_mut_slice(), window: true, estimates: events.as_slice().take(3)): return false
+  return rows[0]==12 and rows[1]==1 and rows[3]==3 and rows[4]==2 and rows[5]==3 and work[6]==1
+
+fn cl_col_test_held(tag: u32, served: bool, kind, inner, expected: u32) -> bool:
+  if cl_col_held(tag:, served:)!=expected: return false
+  return cl_col_row_field(kind:, inner:, served:)==(expected&511)
+
+pub fn test_cl_col_held_invalid() -> bool:
+  if cl_col_held(tag: 9, served: false)!=CL_NONE: return false
+  if cl_col_held(tag: 7, served: true)!=CL_NONE: return false
+  if cl_col_row_field(kind: 4, inner: 1, served: false)!=CL_NONE: return false
+  return cl_col_row_field(kind: 4, inner: 4, served: true)==CL_NONE
+
+pub fn test_cl_col_comparison_faults() -> bool:
+  facets no_gc, fuel
+  if cl_col_test_order(key: 0, field: 0, served: false, ordered: false, descending: false, account: false, paged: false, result: b"\x00\x00\x01\x01"): return false
+  if cl_col_test_order(key: 0, field: 0, served: false, ordered: false, descending: false, account: false, paged: false, result: b"\x00\x00\x01"): return false
+  if cl_col_test_slot(subject: b"x", i: 0, name: b"#collection:pending:y", init: b"\x01\x01\x28"): return false
+  if cl_col_test_slot(subject: b"x", i: 0, name: b"#collection:pending:x", init: b"\x01\x01\x28z"): return false
+  let slot=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_col_test_status(name: b"pending", slots: slot, expected: b"\x06\x00\x00\x00\x01\x28"): return false
+  return not cl_col_test_subject(reads: b"0123456789abcdef", expected: b"\x0e\x00\x00\x00\x00\x29")
+
+fn cl_col_test_fixture(n: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,2304]=fixed_new()
+  if cl_col_fixture(controls: n, edit dst: buf.as_mut_slice().take_mut(expected.len-1))!=CL_NONE: return false
+  let size=cl_col_fixture(controls: n, edit dst: buf.as_mut_slice().take_mut(expected.len))
+  return size==expected.len and cl_same(a: buf.as_slice().take(size), b: expected)
+
+fn cl_col_test_filter(offsets: Slice[u8], count: u32) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,16]=fixed_new()
+  let n=cl_col_unpack(encoded: offsets, edit dst: words.as_mut_slice())
+  var table: FixedArray[u32,16]=fixed_new()
+  if n>0 and cl_col_filter_visits(offsets: words.as_slice().take(n), edit table: table.as_mut_slice().take_mut(n-1))!=0xffffffffffffffff: return false
+  return cl_col_filter_visits(offsets: words.as_slice().take(n), edit table: table.as_mut_slice().take_mut(n))==as_u64(count)
+
+pub fn test_cl_col_trial() -> bool:
+  facets no_gc, fuel
+  var job: FixedArray[u32,5]=fixed_new()
+  for mode in 0..<3:
+    job[0]=mode
+    job[1]=7
+    job[2]=2
+    job[3]=0
+    job[4]=0
+    for i in 0..<4:
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: i, sites: 0, ok: true)!=i+1: return false
+    var expect: u32=6+mode
+    if cl_col_trial(edit job: job.as_mut_slice(), finished: 4, sites: 7, ok: true)!=expect: return false
+    if mode==0:
+      job[4]=1
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: 6, sites: 0, ok: true)!=5: return false
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: 5, sites: 7, ok: true)!=6: return false
+    if mode!=2:
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: expect, sites: 0, ok: true)!=8: return false
+    if cl_col_trial(edit job: job.as_mut_slice(), finished: 8, sites: 0, ok: true)!=CL_NONE: return false
+  job[0]=0
+  job[3]=4
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 4, sites: 6, ok: true)!=9: return false
+  job[3]=1
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 1, sites: 7, ok: false)!=9: return false
+  job[3]=3
+  job[2]=0
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 3, sites: 0, ok: true)!=8: return false
+  return cl_col_trial(edit job: job.as_mut_slice(), finished: 0, sites: 0, ok: true)==CL_NONE
+
+pub fn test_cl_col_rescan() -> bool:
+  facets no_gc, fuel
+  var names: FixedArray[u32,3]=fixed_new()
+  names[0]=CL_NONE
+  names[1]=3
+  names[2]=1
+  var dst: FixedArray[u32,7]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  if cl_col_rescan(fields: 4, names: names.as_slice(), edit dst: dst.as_mut_slice().take_mut(6), edit work: work.as_mut_slice())!=2: return false
+  if cl_col_rescan(fields: 4, names: names.as_slice(), edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  if work[3]!=7 or dst[3]!=CL_NONE or dst[4]!=2 or dst[5]!=CL_NONE or dst[6]!=1: return false
+  work[8]=0xfffffffffffffffe
+  if not cl_col_work(edit work: work.as_mut_slice(), slot: 8, amount: 1): return false
+  if cl_col_work(edit work: work.as_mut_slice(), slot: 8, amount: 1): return false
+  return not cl_col_work(edit work: work.as_mut_slice(), slot: 9, amount: 1)
+
+pub fn test_cl_col_work_edges() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  if cl_col_work(edit work: w.as_mut_slice().take_mut(8), slot: 1, amount: 0): return false
+  if cl_col_descriptor_bound(work: w.as_slice().take(8), controls: 0)!=5: return false
+  var wide: FixedArray[u64,10]=fixed_new()
+  wide[0]=1
+  wide[1]=4
+  wide[4]=3
+  wide[6]=1
+  wide[8]=1
+  if cl_col_descriptor_bound(work: wide.as_slice().take(9), controls: 0)!=1: return false
+  if cl_col_descriptor_bound(work: wide.as_slice(), controls: 0)!=5: return false
+  var offsets: FixedArray[u32,4]=fixed_new()
+  offsets[0]=3
+  offsets[1]=7
+  offsets[2]=CL_NONE
+  offsets[3]=3
+  var table: FixedArray[u32,4]=fixed_new()
+  if cl_col_filter_visits(offsets: offsets.as_slice(), edit table: table.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+  if cl_col_filter_visits(offsets: offsets.as_slice(), edit table: table.as_mut_slice())!=16: return false
+  var dst: FixedArray[u32,7]=fixed_new()
+  if cl_col_rescan(fields: 0, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_rescan(fields: 65537, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_rescan(fields: 65536, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=2: return false
+  if cl_col_rescan(fields: 1, names: offsets.as_slice().take(0), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  w[3]=0xffffffffffffffff
+  if cl_col_rescan(fields: 1, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  var job: FixedArray[u32,5]=fixed_new()
+  if cl_col_trial(edit job: job.as_mut_slice().take_mut(4), finished: 0, sites: 0, ok: true)!=CL_NONE: return false
+  job[0]=3
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 0, sites: 0, ok: true)!=CL_NONE: return false
+  job[0]=0
+  job[4]=2
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 0, sites: 0, ok: true)!=CL_NONE: return false
+  job[4]=0
+  job[3]=4
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 4, sites: 0, ok: true)!=9: return false
+  var data: FixedArray[u8,196]=fixed_new()
+  if cl_col_digits(edit dst: data.as_mut_slice(), pos: 195, i: 9)!=196: return false
+  if cl_col_digits(edit dst: data.as_mut_slice(), pos: 196, i: 1)!=CL_NONE: return false
+  if cl_col_fixture(controls: 3, edit dst: data.as_mut_slice())!=CL_NONE: return false
+  return cl_col_fixture(controls: 1, edit dst: data.as_mut_slice().take_mut(0))==CL_NONE
+
+fn cl_col_test_dimension(bits: u64, expected: u32) -> bool:
+  let want=0x100000000|as_u64(expected)
+  if cl_col_normalize(compact: false, left: 1, right: 2, first: bits, second: 0)!=want: return false
+  return cl_col_normalize(compact: false, left: 2, right: 1, first: 0x8000000000000000, second: bits)==want
+
+pub fn test_cl_col_theme() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,6]=fixed_new()
+  rows[0]=1
+  rows[2]=2
+  rows[3]=1
+  rows[4]=3
+  rows[5]=1
+  let r=rows.as_slice()
+  if cl_col_measure(text: b"x", names: b"xxx", rows: r, depth: 7, math_done: false, base: true)!=1: return false
+  if cl_col_measure(text: b"x", names: b"xxx", rows: r, depth: 8, math_done: false, base: true)!=0x100000003: return false
+  if cl_col_measure(text: b"x", names: b"x", rows: r.take(2), depth: 0, math_done: true, base: true)!=0: return false
+  if cl_col_measure(text: b"y", names: b"xxx", rows: r, depth: 0, math_done: true, base: true)!=2: return false
+  if cl_col_measure(text: b"y", names: b"xxx", rows: r, depth: 0, math_done: true, base: false)!=0: return false
+  if cl_col_measure(text: b"x#", names: b"xxx", rows: r, depth: 0, math_done: true, base: true)!=0: return false
+  if cl_col_measure(text: b"x", names: b"xx", rows: r, depth: 0, math_done: true, base: false)!=0xffffffffffffffff: return false
+  if cl_col_alias(alias: b"x", name: b"y", base: true, depth: 7)!=1: return false
+  if cl_col_alias(alias: b"x", name: b"x", base: true, depth: 7)!=2: return false
+  if cl_col_alias(alias: b"x", name: b"x", base: true, depth: 8)!=0: return false
+  if cl_col_alias(alias: b"calc(x)", name: b"x", base: false, depth: 7)!=3: return false
+  if cl_col_alias(alias: b"x", name: b"x", base: false, depth: 7)!=0: return false
+  if cl_col_normalize(compact: true, left: 2, right: 1, first: 0, second: 0x8000000000000000)!=0x180000000: return false
+  if cl_col_normalize(compact: false, left: 1, right: 2, first: 0, second: 1)!=0: return false
+  return cl_col_normalize(compact: false, left: 2, right: 2, first: 0, second: 0)==0
+
+pub fn test_cl_col_nesting() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,9]=fixed_new()
+  var attrs: FixedArray[u32,8]=fixed_new()
+  rows[1]=4
+  rows[2]=1
+  rows[3]=1
+  rows[4]=4
+  rows[6]=2
+  rows[7]=8
+  rows[8]=1
+  attrs[0]=12
+  attrs[3]=16
+  attrs[4]=2
+  attrs[5]=2
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0x200000001: return false
+  rows[6]=0
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0: return false
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: true)!=1: return false
+  attrs[4]=8
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0x200000002: return false
+  attrs[4]=0
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0x200000003: return false
+  rows[6]=3
+  return cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)==0xffffffffffffffff
+
+fn cl_col_test_encode_edge(state: Slice[u32], edit buf: Slice[u8], edit w: Slice[u64]) -> u32:
+  return cl_origin_encode(state:, key: 1, field: 0, served: true, ordered: false, descending: true, account: true, edit dst: buf, edit work: w)
+
+pub fn test_cl_col_encode_edges() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,6]=fixed_new()
+  var buf: FixedArray[u8,8]=fixed_new()
+  var w: FixedArray[u64,9]=fixed_new()
+  if cl_col_window(state.as_slice()): return false
+  if cl_col_test_encode_edge(state: state.as_slice(), edit buf: buf.as_mut_slice().take_mut(0), edit w: w.as_mut_slice())!=1: return false
+  state[1]=2
+  if cl_col_test_encode_edge(state: state.as_slice(), edit buf: buf.as_mut_slice(), edit w: w.as_mut_slice())!=5: return false
+  state[1]=1
+  if cl_col_window(state.as_slice().take(5)): return false
+  if cl_col_test_encode_edge(state: state.as_slice().take(5), edit buf: buf.as_mut_slice(), edit w: w.as_mut_slice())!=5: return false
+  state[0]=CL_NONE
+  if cl_col_window(state.as_slice()): return false
+  if cl_col_test_encode_edge(state: state.as_slice(), edit buf: buf.as_mut_slice(), edit w: w.as_mut_slice())!=1: return false
+  state[0]=7
+  if not cl_col_window(state.as_slice()): return false
+  if cl_col_test_encode_edge(state: state.as_slice(), edit buf: buf.as_mut_slice().take_mut(7), edit w: w.as_mut_slice())!=2: return false
+  if cl_col_test_encode_edge(state: state.as_slice(), edit buf: buf.as_mut_slice(), edit w: w.as_mut_slice().take_mut(8))!=5: return false
+  if cl_col_test_encode_edge(state: state.as_slice(), edit buf: buf.as_mut_slice(), edit w: w.as_mut_slice())!=0: return false
+  if w[8]!=1 or buf[0]!=2 or buf[1]!=2 or buf[2]!=5 or buf[7]!=1: return false
+  w[8]=0xffffffffffffffff
+  if cl_col_test_encode_edge(state: state.as_slice(), edit buf: buf.as_mut_slice(), edit w: w.as_mut_slice())!=5: return false
+  if cl_col_word(edit dst: buf.as_mut_slice(), pos: 8, x: 0, size: 0)!=8: return false
+  if cl_col_word(edit dst: buf.as_mut_slice(), pos: 9, x: 0, size: 0)!=CL_NONE: return false
+  if cl_col_word(edit dst: buf.as_mut_slice(), pos: 4, x: 0, size: 5)!=CL_NONE: return false
+  return cl_col_word(edit dst: buf.as_mut_slice(), pos: 4, x: 0x12345678, size: 4)==8 and buf[7]==18
+
+pub fn test_cl_col_action_edges() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  var rows: FixedArray[u32,6]=fixed_new()
+  var stream: FixedArray[u32,6]=fixed_new()
+  var table: FixedArray[u32,6]=fixed_new()
+  var stack: FixedArray[u32,3]=fixed_new()
+  var slots: FixedArray[u32,5]=fixed_new()
+  let at=rows.as_slice().take(4)
+  var code: FixedArray[u8,8]=fixed_new()
+  if cl_declare_origin(events: stream.as_slice().take(1), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(4), edit work: w.as_mut_slice())!=5: return false
+  if cl_declare_origin(events: stream.as_slice(), spans: at.take(3), writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice().take(5), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice().take_mut(8))!=5: return false
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(4), edit work: w.as_mut_slice())!=2: return false
+  stream[0]=1
+  stream[4]=3
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  stream[0]=0
+  stream[2]=6
+  stream[3]=1
+  stream[4]=0
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  stream[3]=0
+  table[4]=4
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  table[4]=3
+  table[5]=2
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  table[5]=1
+  if cl_declare_origin(events: stream.as_slice(), spans: at, writes: table.as_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())!=0: return false
+  if slots[2]!=1 or slots[3]!=0 or slots[4]!=0: return false
+  if cl_origin_status(name: b"bad", slots: at.take(2), edit code: code.as_mut_slice(), edit work: w.as_mut_slice())!=0: return false
+  if cl_origin_status(name: b"failed", slots: at.take(2), edit code: code.as_mut_slice().take_mut(6), edit work: w.as_mut_slice())!=CL_NONE: return false
+  if cl_origin_status(name: b"failed", slots: at.take(2), edit code: code.as_mut_slice().take_mut(7), edit work: w.as_mut_slice())!=7: return false
+  if cl_origin_status(name: b"pending", slots: at, edit code: code.as_mut_slice(), edit work: w.as_mut_slice())!=CL_NONE: return false
+  if cl_origin_status(name: b"\xff", slots: at.take(2), edit code: code.as_mut_slice(), edit work: w.as_mut_slice())!=CL_NONE: return false
+  // One different span coordinate rules the subject out before capacity.
+  stream[2]=1
+  if cl_origin_subject(reads: stream.as_slice().take(4), at:, edit code: code.as_mut_slice().take_mut(0))!=0: return false
+  if cl_origin_subject(reads: stream.as_slice().take(4), at:, edit code: code.as_mut_slice())!=0: return false
+  if cl_origin_subject(reads: at, at:, edit code: code.as_mut_slice().take_mut(5))!=1: return false
+  if cl_col_schema(fields: at.take(1), entities: at.take(1), key: 1, add: false, edit dst: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_schema(fields: at.take(1), entities: at.take(0), key: 0, add: false, edit dst: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_schema(fields: at.take(1), entities: at.take(1), key: 0, add: false, edit dst: slots.as_mut_slice().take_mut(3), edit work: w.as_mut_slice())!=2: return false
+  if cl_col_schema(fields: at.take(1), entities: at.take(1), key: 0, add: false, edit dst: slots.as_mut_slice().take_mut(4), edit work: w.as_mut_slice())!=0: return false
+  if cl_origin_set_paging(edit state: stream.as_mut_slice().take_mut(5), paging: 1): return false
+  if cl_origin_set_action(edit state: stream.as_mut_slice().take_mut(5), action: 1): return false
+  stream[1]=7
+  if not cl_origin_list_pitch(edit state: stream.as_mut_slice(), window: false, estimates: at.take(3)): return false
+  if stream[1]!=7: return false
+  if cl_origin_list_pitch(edit state: stream.as_mut_slice(), window: true, estimates: at): return false
+  if cl_col_held(tag: 15, served: true)!=CL_NONE or cl_col_held(tag: 0, served: false)!=CL_NONE: return false
+  if cl_col_held(tag: 14, served: true)!=256 or cl_col_held(tag: 8, served: true)!=CL_NONE: return false
+  if cl_col_row_field(kind: 5, inner: 1, served: true)!=CL_NONE: return false
+  return cl_col_row_field(kind: 4, inner: 2, served: true)==258
+
+pub fn test_cl_col_path_edges() -> bool:
+  facets no_gc, fuel
+  var fields: FixedArray[u32,4]=fixed_new()
+  var keys: FixedArray[u32,8]=fixed_new()
+  var idx: FixedArray[u32,2]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  // Decoded /a/b, /a and /z. A prefix ends at its own sentinel.
+  var starts: FixedArray[u32,4]=fixed_new()
+  starts[1]=4
+  starts[2]=6
+  starts[3]=8
+  keys[0]=98
+  keys[2]=99
+  keys[4]=98
+  keys[6]=123
+  if cl_col_cmp(keys: keys.as_slice(), idx: starts.as_slice(), a: 0, b: 1)!=1: return false
+  if cl_col_cmp(keys: keys.as_slice(), idx: starts.as_slice(), a: 1, b: 0)!= -2: return false
+  fields[1]=2
+  fields[2]=1
+  if cl_col_graphql(b"/9") or not cl_col_graphql(b"/:") or cl_col_graphql(b"/0/abc"): return false
+  if cl_col_graphql(b"/errors/x") or not cl_col_graphql(b"/errors2"): return false
+  if cl_col_paths(text: b"/x", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_col_paths(text: b"/x", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice().take_mut(1), edit order: order.as_mut_slice())!=CL_NONE: return false
+  if cl_col_paths(text: b"/\xff", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=1: return false
+  if cl_col_paths(text: b"/~", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=1: return false
+  fields[1]=3
+  if cl_col_paths(text: b"/~1", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  if keys[0]!=48 or keys[1]!=0 or idx[1]!=2: return false
+  if cl_col_paths(text: b"/~0", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  if keys[0]!=127 or keys[1]!=0: return false
+  if cl_col_paths(text: b"/~2", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=1: return false
+  var rows: FixedArray[u32,7]=fixed_new()
+  rows[5]=1
+  if cl_col_served(source: 0, shape: 1, argc: 0, rows: rows.as_slice(), text: b"x")!=6: return false
+  rows[5]=0
+  rows[6]=2
+  if cl_col_served(source: 0, shape: 1, argc: 0, rows: rows.as_slice(), text: b"x")!=6: return false
+  if cl_col_served(source: 0, shape: 1, argc: 1, rows: rows.as_slice().take(6), text: b"")!=1: return false
+  if cl_col_served(source: 0, shape: 1, argc: 0, rows: rows.as_slice().take(6), text: b"")!=6: return false
+  var map: FixedArray[u32,9]=fixed_new()
+  return cl_col_mapping(fields: fields.as_slice(), paths: rows.as_slice().take(1), second: 0, edit map: map.as_mut_slice())==CL_NONE
+
+pub fn test_cl_col_write_edges() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  var dst: FixedArray[u32,11]=fixed_new()
+  var names: FixedArray[u32,2]=fixed_new()
+  names[0]=CL_NONE
+  names[1]=2
+  let empty=names.as_slice().take(0)
+  // Invalid operations must win over the short result buffer.
+  if cl_col_arguments(op: 4, fields: 1, key: 0, args: empty, edit dst: dst.as_mut_slice().take_mut(0), edit work: w.as_mut_slice())!=5: return false
+  // Insert omits the key. It must not be prepended as it is for set.
+  dst[3]=0
+  if cl_col_pack(op: 0, fields: 2, key: 1, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=0: return false
+  if dst[0]!=1 or dst[9]!=0: return false
+  if cl_col_arguments(op: 4, fields: 1, key: 0, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_arguments(op: 0, fields: 0, key: 0, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_arguments(op: 0, fields: 65537, key: 0, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_arguments(op: 0, fields: 65536, key: 65535, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=2: return false
+  if cl_col_arguments(op: 0, fields: 1, key: 1, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_arguments(op: 3, fields: 2, key: 1, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=0: return false
+  if cl_col_arguments(op: 2, fields: 2, key: 1, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_pack(op: 3, fields: 2, key: 1, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_pack(op: 1, fields: 1, key: 1, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_pack(op: 1, fields: 65537, key: 1, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_pack(op: 1, fields: 2, key: 1, edit dst: dst.as_mut_slice().take_mut(10), edit work: w.as_mut_slice())!=2: return false
+  if cl_col_arguments(op: 1, fields: 2, key: 1, args: names.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=1: return false
+  if dst[5]!=0: return false
+  if cl_col_locals(at: 0, ahead: 0, count: 0, base: 65535, current: 65535, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_col_locals(at: 0, ahead: 0, count: 0, base: 3, current: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_locals(at: 0, ahead: 0, count: 0, base: 1, current: 65536, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_locals(at: 1, ahead: 0, count: 0, base: 0, current: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_locals(at: 0, ahead: 1, count: 0, base: 0, current: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_locals(at: 0, ahead: 1, count: 2, base: 0, current: 0, edit dst: dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_col_locals(at: 2, ahead: 2, count: 2, base: 1, current: 3, edit dst: dst.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_col_locals(at: 2, ahead: 2, count: 3, base: 1, current: 3, edit dst: dst.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  var cache: FixedArray[u32,5]=fixed_new()
+  if cl_col_draft(numbers: names.as_slice(), next: 7, edit cache: cache.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+  cache[0]=3
+  cache[1]=2
+  if cl_col_draft(numbers: names.as_slice(), next: 7, edit cache: cache.as_mut_slice())!=0xffffffffffffffff: return false
+  cache[0]=0
+  if cl_col_draft(numbers: names.as_slice(), next: 7, edit cache: cache.as_mut_slice().take_mut(4))!=0xffffffffffffffff: return false
+  if cl_col_draft(numbers: names.as_slice(), next: 7, edit cache: cache.as_mut_slice())!=0x100000007: return false
+  var state: FixedArray[u32,6]=fixed_new()
+  if cl_origin_write(state: state.as_slice(), op: 0, offset: 0, arg_start: 0, arg_length: 1, pending: 0, failure: CL_NONE, bind_id: false, edit site: dst.as_mut_slice().take_mut(8), edit work: w.as_mut_slice())!=5: return false
+  return cl_origin_write(state: state.as_slice(), op: 0, offset: 0, arg_start: 0, arg_length: 1, pending: CL_NONE, failure: CL_NONE, bind_id: false, edit site: dst.as_mut_slice().take_mut(8), edit work: w.as_mut_slice())==2
+
+fn cl_col_test_selection(attrs: Slice[u32], key: u32) -> u32:
+  facets no_gc, fuel
+  return as_u32(cl_check_collection(list: true, attrs:, reach: 3, keep: 1, key:, complete: true))
+
+pub fn test_cl_col_flow_edges() -> bool:
+  facets no_gc, fuel
+  if cl_col_attr(b"\xff")!=CL_NONE or cl_col_string(b"\xff")!=CL_NONE: return false
+  if cl_col_attr(b"estimated-item-height")!=5 or cl_col_attr(b"estimated-item-width")!=4: return false
+  if cl_col_attr(b"column-gap")!=11 or cl_col_attr(b"row-gap")!=10: return false
+  if cl_col_attr(b"max-height")!=13 or cl_col_attr(b"reachstart")!=26: return false
+  if cl_col_attr(b"id")!=29 or cl_col_attr(b"unknown")!=0: return false
+  if cl_col_margin_claim(name: b"x", side: 4, claimed: 0)!=CL_NONE: return false
+  if cl_col_margin_claim(name: b"x", side: 3, claimed: 16)!=CL_NONE: return false
+  if cl_col_margin_claim(name: b"\xff", side: 0, claimed: 0)!=CL_NONE: return false
+  if cl_col_margin(kind: 1, bits: 0x7ff0000000000000)!=0: return false
+  if cl_col_margin(kind: 2, bits: 0xbff0000000000000)!=4: return false
+  if cl_col_margin(kind: 3, bits: 0)!=3: return false
+  if cl_col_margin(kind: 0, bits: 0x7ff8000000000000)!=2: return false
+  var modes: FixedArray[u32,3]=fixed_new()
+  if cl_col_mode(edit state: modes.as_mut_slice().take_mut(2), first: true, hairline: false, points: 0)!=5: return false
+  if cl_col_mode(edit state: modes.as_mut_slice(), first: true, hairline: true, points: 37)!=0: return false
+  if modes[0]!=2 or modes[1]!=0: return false
+  var a: FixedArray[u32,20]=fixed_new()
+  // A column needs a non-auto height or max-height. The display alone is insufficient.
+  a[0]=2
+  a[1]=1
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=14: return false
+  a[0]=13
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=0: return false
+  a[1]=4
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=14: return false
+  a[0]=12
+  a[1]=0
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=0: return false
+  a[0]=1
+  a[2]=1
+  a[4]=12
+  a[7]=22
+  a[8]=8
+  a[12]=28
+  a[16]=29
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=0: return false
+  if cl_col_test_selection(attrs: a.as_slice(), key: 2)!=24: return false
+  if cl_col_test_selection(attrs: a.as_slice().take(16), key: 2)!=23: return false
+  a[2]=2
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=22: return false
+  a[16]=24
+  if cl_col_test_selection(attrs: a.as_slice(), key: 2)!=20: return false
+  a[12]=25
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=18: return false
+  a[4]=26
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=17: return false
+  a[2]=1
+  if cl_col_test_selection(attrs: a.as_slice(), key: 2)!=19: return false
+  a[12]=0
+  if cl_col_test_selection(attrs: a.as_slice(), key: 4)!=25: return false
+  a[8]=0
+  a[4]=12
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=0: return false
+  a[2]=3
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=20: return false
+  a[16]=0
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=26: return false
+  a[2]=1
+  a[8]=2
+  a[9]=2
+  a[12]=3
+  a[13]=8
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=3: return false
+  a[13]=3
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=0: return false
+  a[12]=16
+  a[13]=7
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=12: return false
+  a[13]=9
+  if cl_col_test_selection(attrs: a.as_slice(), key: 1)!=0: return false
+  a[0]=0
+  a[1]=2
+  a[8]=0
+  if cl_row_list(a.as_slice()): return false
+  a[0]=1
+  a[1]=2
+  a[2]=28
+  a[3]=0
+  if cl_check_reveal(nodes: a.as_slice().take(2), needs_row: true)!=5: return false
+  a[0]=0
+  a[2]=1
+  a[3]=2
+  a[4]=1
+  a[5]=28
+  if cl_check_reveal(nodes: a.as_slice().take(6), needs_row: true)!=0: return false
+  a[0]=2
+  a[1]=1
+  if cl_col_measure(text: b"x", names: b"x", rows: a.as_slice().take(2), depth: 8, math_done: true, base: true)!=0xffffffffffffffff: return false
+  a[0]=1
+  a[1]=2
+  if cl_col_measure(text: b"x", names: b"x", rows: a.as_slice().take(2), depth: 8, math_done: true, base: true)!=0xffffffffffffffff: return false
+  a[1]=1
+  if cl_col_measure(text: b"x", names: b"xx", rows: a.as_slice().take(2), depth: 8, math_done: true, base: true)!=0xffffffffffffffff: return false
+  var buf: FixedArray[u8,3]=fixed_new()
+  if cl_col_reach(s: b"1px", literal: true, virtualized: true, edit lower: buf.as_mut_slice().take_mut(2))!=2: return false
+  if cl_col_reach(s: b"1px", literal: true, virtualized: true, edit lower: buf.as_mut_slice())!=0: return false
+  if cl_col_reach(s: b"\xff", literal: true, virtualized: true, edit lower: buf.as_mut_slice())!=5: return false
+  if cl_col_reach(s: b"\xff", literal: false, virtualized: true, edit lower: buf.as_mut_slice())!=3: return false
+  return cl_col_reach(s: b"\xff", literal: false, virtualized: false, edit lower: buf.as_mut_slice())==1

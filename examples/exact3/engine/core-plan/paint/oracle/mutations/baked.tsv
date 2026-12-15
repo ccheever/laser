@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+baked.lsrk	20	1	==	!=	refused	7	if n==5: return word.eq_at(start,b"unset")
+baked.lsrk	154	1	or	and	SURVIVED	4	if prop>65535 or written>1 or flags>8191: return 1
+baked.lsrk	167	1	==	!=	SURVIVED	7	if not cp_baked_needs_table(declaration: decl, scalar: (flags&16)!=0, string: raw==2, clear: (flags&32)!=0): continue
+baked.lsrk	180	1	themed==2	true	SURVIVED	7	if themed==2:
+baked.lsrk	186	1	status!=0	true	refused	8	if status!=0: return status
+baked.lsrk	188	1	==	!=	refused	7	if raw==2:
+baked.lsrk	188	1	raw==2	false	refused	8	if raw==2:
+baked.lsrk	259	1	!=	==	refused	8	if (flags&4)!=0:
+baked.lsrk	280	1	dynamic	true	refused	8	if dynamic:
+baked.lsrk	281	1	(flags&128)==0	true	refused	7	if (flags&128)==0: return 0

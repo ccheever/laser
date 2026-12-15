@@ -1,0 +1,231 @@
+// Private invariants at exact capacity, empty replacement and rollback.
+pub fn test_labi_session_edges() -> bool:
+	facets no_gc, fuel
+	var output: Arena[u8]=arena_new(0)
+	var exact: FixedArray[u8, 3]=fixed_new()
+	if not labi_publish(edit output:,limit: 3,data: b"old"): return false
+	if labi_publish(edit output:,limit: 2,data: b"x"): return false
+	if labi_copy(output:,edit dst: exact.as_mut_slice())!=3: return false
+	if exact[0]!=111 or exact[1]!=108 or exact[2]!=100: return false
+	if not labi_publish(edit output:,limit: 6,data: b"new"): return false
+	if labi_copy(output:,edit dst: exact.as_mut_slice())!=3: return false
+	if exact[0]!=110 or exact[1]!=101 or exact[2]!=119: return false
+	if not labi_publish(edit output:,limit: 0,data: b""): return false
+	if output.len!=0: return false
+	if not labi_publish(edit output:,limit: 1,data: b"1"): return false
+	if not labi_publish(edit output:,limit: 4,data: b"123"): return false
+	if output.len!=3 or output.at(2)!=51: return false
+	if labi_slots_full(1073741822) or not labi_slots_full(1073741823): return false
+	if not labi_slots_full(1073741824): return false
+	var slots: Arena[LabiSlot]=arena_new(1)
+	if labi_select(edit slots:,canvas: 1,generation: 0,retire: false)!=4294967294: return false
+	return slots.len==0
+
+pub fn test_labi_header_edges() -> bool:
+	facets no_gc, fuel
+	var five: FixedArray[u8, 5]=fixed_new()
+	if labi_simple(op: 2,data: b"!",edit dst: five.as_mut_slice())!=5: return false
+	if five[0]!=12 or five[4]!=2: return false
+	if labi_export(op: 6,session: 1,ptr: 1,size: 16777217)!=0: return false
+	if labi_export(op: 6,session: 1,ptr: 1,size: 16777216)!=16777216: return false
+	if labi_export(op: 7,session: 1,ptr: 1,size: 1)!=0: return false
+	if labi_export(op: 4,session: 7,ptr: 0,size: 0)!=1: return false
+	if labi_export(op: 5,session: 0,ptr: 7,size: 0)!=1: return false
+	return labi_end(0) and not labi_end(1)
+
+pub fn test_labi_snapshot_edges() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64, 5]=fixed_new()
+	var dst: FixedArray[u8, 23]=fixed_new()
+	let name=labi_span(start: 0,size: 1)
+	f[0]=1
+	f[1]=name
+	f[2]=1
+	f[3]=name
+	f[4]=labi_span(start: 1,size: 1)
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	if not labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"ab"): return false
+	if w.pos!=23 or w.index!=5 or dst[9]!=1 or dst[17]!=97 or dst[22]!=98: return false
+	w.index=0
+	w.pos=0
+	f[3]=labi_span(start: 2,size: 1)
+	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"ab"): return false
+	if w.error!=57: return false
+	var names: FixedArray[u64, 1]=fixed_new()
+	names[0]=labi_span(start: 15,size: 1)
+	let marked=labi_span(start: 0,size: 16)
+	if not labi_visible(b: b"exact.presence.x",name: marked,grants: names.as_slice()): return false
+	names[0]=labi_span(start: 0,size: 13)
+	if labi_visible(b: b"exact.state.a",name: names[0],grants: names.as_slice()): return false
+	names[0]=labi_span(start: 0,size: 12)
+	return not labi_visible(b: b"exact.kept.a",name: names[0],grants: names.as_slice())
+
+// Both a missing ticket and a malformed permission loan are untrusted.
+// A grant with a span ending exactly at names.len is valid.
+pub fn test_labi_keys() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64, 6]=fixed_new()
+	let name=labi_span(start: 0,size: 1)
+	keys[0]=1
+	keys[1]=labi_span(start: 1,size: 1)
+	keys[2]=4
+	keys[3]=11
+	keys[4]=5
+	keys[5]=12
+	if not labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"ax"): return false
+	if labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"a"): return false
+	if labi_ticket(keys: keys.as_slice(),resource: 4)!=11: return false
+	if labi_ticket(keys: keys.as_slice(),resource: 5)!=12: return false
+	if labi_ticket(keys: keys.as_slice(),resource: 1)!=LABI_ABSENT: return false
+	if labi_ticket(keys: keys.as_slice().take(5),resource: 5)!=LABI_ABSENT: return false
+	if labi_ticket(keys: keys.as_slice().take(0),resource: 5)!=LABI_ABSENT: return false
+	keys[1]=labi_span(start: 2,size: 1)
+	if labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"a"): return false
+	keys[0]=6
+	keys[1]=name
+	if labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"x"): return false
+	if labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"a"): return false
+	if labi_ticket(keys: keys.as_slice(),resource: 0)!=LABI_ABSENT: return false
+	keys[0]=4294967296
+	return not labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"x")
+
+pub fn test_labi_counts() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var f: FixedArray[u64, 12]=fixed_new()
+	// Incomplete socket operation descriptors, then a short buffer table.
+	f[4]=2
+	if (labi_encode(mode: 4,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=57: return false
+	f[4]=0
+	f[7]=3
+	if (labi_encode(mode: 0,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=57: return false
+	f[7]=0
+	f[8]=4294967296
+	if (labi_encode(mode: 0,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=20: return false
+	f[8]=0
+	f[3]=4294967296
+	if (labi_encode(mode: 9,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=20: return false
+	f[3]=0
+	f[1]=4294967296
+	if (labi_encode(mode: 4,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=20: return false
+	f[1]=0
+	f[0]=4294967296
+	return (labi_encode(mode: 2,f: f.as_slice(),b: b"\xff",edit dst: dst.as_mut_slice())>>32)==57
+
+// A retry may arrive after some descriptors have already been emitted.
+pub fn test_labi_retry_order() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var short: FixedArray[u64, 4]=fixed_new()
+	var fields: FixedArray[u64, 5]=fixed_new()
+	let b=b"\x0c\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	let first=labi_decode(mode: 2,b:,keys: keys.as_slice(),names: b"",edit fields: short.as_mut_slice())
+	if (first>>32)!=99 or as_u32(first)!=4: return false
+	let next=labi_decode(mode: 2,b:,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if next!=5 or fields[0]!=15 or fields[3]!=4294967305 or fields[4]!=4294967310: return false
+	let version=labi_decode(mode: 9,b:,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if version!=3 or fields[0]!=4: return false
+	let bad=labi_decode(mode: 3,b: b"\x0c\x00\x00\x00\x01\x00\x04",keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	return (bad>>32)==54
+
+// An ungranted occupancy marker has no matching grant. On failed input
+// the writer must preserve the untouched count location.
+pub fn test_labi_snapshot_refused() -> bool:
+	facets no_gc, fuel
+	var names: FixedArray[u64, 1]=fixed_new()
+	names[0]=labi_span(start: 16,size: 1)
+	if labi_visible(b: b"exact.presence.xy",name: labi_span(start: 0,size: 16),grants: names.as_slice()): return false
+	if labi_visible(b: b"exact.presence.xy",name: labi_span(start: 15,size: 1),grants: names.as_slice()): return false
+	var f: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[0]=1
+	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b""): return false
+	if w.error!=57: return false
+	w.index=0
+	w.pos=0
+	w.error=0
+	f[0]=0
+	dst[4]=199
+	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b""): return false
+	if w.error!=57 or dst[4]!=199: return false
+	// The count slot fits, the selected row does not. Leave the
+	// placeholder unchanged on the partial loan.
+	var partial: FixedArray[u64, 5]=fixed_new()
+	partial[0]=1
+	partial[1]=labi_span(start: 0,size: 1)
+	partial[2]=1
+	partial[3]=partial[1]
+	partial[4]=0
+	var short: FixedArray[u8, 13]=fixed_new()
+	w.index=0
+	w.pos=0
+	w.error=0
+	if not labi_snapshot(edit w:,edit dst: short.as_mut_slice(),f: partial.as_slice(),b: b"a"): return false
+	return w.pos==22 and short[9]==0
+
+// A malformed surface or thrown error must fail UTF-8 validation before
+// any later fields can hide the first error. A missing names count must
+// signal failure both in the cursor and in the parser's return value.
+pub fn test_labi_draw_bad_text() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u64, 32]=fixed_new()
+	var r=LabiReader(grants: false,pos: 0,count: 3,error: 0,x: 0,y: 0)
+	let surface=b"\x00abcdefgh1234ABCDEFGH\x01\x00\x00\x00\xff"
+	if labi_draw(edit r:,b: surface,edit fields: fields.as_mut_slice()): return false
+	if r.error!=11: return false
+	r=LabiReader(grants: false,pos: 0,count: 3,error: 0,x: 0,y: 0)
+	let names=b"\x00abcdefgh1234ABCDEFGH\x00\x00\x00\x00\x06\x00\x00\x00\x00"
+	if labi_draw(edit r:,b: names,edit fields: fields.as_mut_slice()): return false
+	if r.error!=1: return false
+	r=LabiReader(grants: false,pos: 0,count: 3,error: 0,x: 0,y: 0)
+	let reply=b"\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\xff"
+	if labi_lists(edit r:,b: reply,edit fields: fields.as_mut_slice()): return false
+	return r.error==11
+
+// A caller inspecting the construction result must see a refusal even
+// before reading the detailed error from the writer.
+pub fn test_labi_socket_loans() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64, 12]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[4]=2
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 4): return false
+	if w.error!=57: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[4]=4294967296
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 4): return false
+	if w.error!=20: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[4]=0
+	f[7]=3
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 0): return false
+	return w.error==57
+
+pub fn test_labi_version_loan() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var exact: FixedArray[u64, 3]=fixed_new()
+	var r=LabiReader(grants: false,pos: 0,count: 3,error: 0,x: 0,y: 0)
+	let b=b"\x0c\x00\x00\x00\x00\x01\x00\x00\x00\xff"
+	if not labi_parse(edit r:,b:,mode: 9,keys: keys.as_slice(),names: b"",edit fields: exact.as_mut_slice()): return false
+	if r.pos!=4 or r.error!=0: return false
+	let ok=labi_decode(mode: 9,b:,keys: keys.as_slice(),names: b"",edit fields: exact.as_mut_slice())
+	if ok!=3 or exact[0]!=4: return false
+	let bad=labi_decode(mode: 2,b:,keys: keys.as_slice(),names: b"",edit fields: exact.as_mut_slice())
+	return (bad>>32)==11
+
+pub fn test_labi_exact_write() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	if not labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 4,v: 16909060): return false
+	if dst[0]!=4 or dst[1]!=3 or dst[2]!=2 or dst[3]!=1: return false
+	w.pos=4294967294
+	if not labi_send(edit w:,edit dst: dst.as_mut_slice(),b: b"a",s: 4294967296,kind: 2): return false
+	if w.error!=0 or w.pos!=4294967295: return false
+	var short: FixedArray[u64, 1]=fixed_new()
+	w.pos=0
+	if labi_later(edit w:,edit dst: dst.as_mut_slice(),f: short.as_slice(),b: b""): return false
+	return w.error==57

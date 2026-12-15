@@ -1,0 +1,52 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/session/examples/appkit/session.rs,129,example,partial,3,examples.lsrk,K updates score position and key mapping. Safe scene trace compared. Host owns AppKit handles and windows.
+game/session/examples/elapsed_level.rs,184,example,partial,3,examples.lsrk clock.lsrk,"K accumulates credit and dispatches steps, including checked arithmetic, malformed message refusal and partial progress. Rust owns the Game, save and log replay."
+game/session/src/arrive.rs,387,src,partial,3,arrive.lsrk,K chooses encodings bound and gate. Asset and renderer own uploads and catalogue.
+game/session/src/clock.rs,188,src,complete,3,types.lsrk clock.lsrk,"K owns constructor validation, sampling, rest, phase and debug faults. Host translates refusal to panic."
+game/session/src/deliver.rs,270,src,complete,3,deliver.lsrk types.lsrk,"K plans readers, lifetime, queue, checkpoint and acknowledgement. A paired probe covers early cues and history retagging. Core lends payloads. Host invokes callbacks."
+game/session/src/devices.rs,889,src,partial,3,devices.lsrk,K rounds points and decides host connection transitions. Vendored K owns Hub. Rust routes Session events.
+game/session/src/devices/data.rs,223,src,complete,3,data.lsrk types.lsrk vendor/game/data/types.lsrk vendor/game/data/digest.lsrk,"K owns control tags, event and query decisions, resume validation, axis signs, visits and streaming binding digest. Input lends connections and payloads."
+game/session/src/devices/travel.rs,347,src,complete,3,travel.lsrk types.lsrk devices.lsrk vendor/base/libm/remainder.lsrk,"K owns expansion arithmetic, grouping, admission and wheel effects. The bridge lends growing buffers and dispatches events. Paired private calls also cover capture and flush."
+game/session/src/held.rs,54,src,complete,3,held.lsrk,K computes 65-bit distances and writes live and released event orders. Bridge translates borrowed core event tokens.
+game/session/src/hosted.rs,19,src,complete,3,hosted.lsrk types.lsrk,Page and native rebuild use the same K transaction. Renderer and view targets are provider calls.
+game/session/src/hosted/native.rs,235,src,partial,3,advance.lsrk hosted.lsrk,K plans timed steps and checks rebuild formats. Host owns callbacks and renderer.
+game/session/src/keys.rs,48,src,complete,3,keys.lsrk,"K owns recording, dispatch, absence, refusal text and panic selection. Renderer owns shader payloads."
+game/session/src/lib.rs,905,src,partial,3,lib.lsrk vendor/game/core/views/pixels.lsrk advance.lsrk hosted.lsrk seed.lsrk,"Size, rounding, bounds, seeds, generation and step dispatch call K. gs_pixels is a rung 2 convenience. Rust owns Sim, renderer and panic isolation."
+game/session/src/live.rs,277,src,complete,3,live.lsrk advance.lsrk clock.lsrk,"K selects resume effects, release tags, turn and frame decisions, report gating and command ranges. Host owns time and the renderer handle."
+game/session/src/origin.rs,156,src,complete,3,origin.lsrk types.lsrk,"K owns the argument table, trailer, game operation and content dispatch. Host lends game callbacks, typed core codec and Sim handles."
+game/session/src/publications.rs,370,src,complete,3,publications.lsrk vendor/game/core/looks/name_work.lsrk work.lsrk,"K controls snapshot and delta visits, name index, dense token edits, retained counts and cursor publication. Looks supplies borrowed rows."
+game/session/src/publications/work.rs,81,src,complete,3,work.lsrk types.lsrk,Reader counters and output under a development build. Release excludes counters.
+game/session/src/refusal.rs,282,src,partial,3,refusal.lsrk,K composes native code and sentence. Rust constructs typed reasons and messages.
+game/session/src/reload.rs,383,src,partial,3,reload.lsrk publications.lsrk,K selects action releases and axis resets. Rust owns fork staged world and events.
+game/session/src/report.rs,96,src,complete,3,report.lsrk colours.lsrk vendor/game/data/types.lsrk vendor/game/core/vendor/game/data/text.lsrk vendor/game/data/digest.lsrk vendor/game/data/index.lsrk vendor/base/snapshot/004/fields.lsrk vendor/base/snapshot/004/number.lsrk,"K sorts, groups, paints and formats. The bridge moves tokens. Native summary runs in the unchanged tests, JSON in a paired private probe. Binary bytes replay at rung 2."
+game/session/src/seed.rs,175,src,complete,3,seed.lsrk,All 82 tags and debug selector in K. Public Rust enum retains the ABI.
+game/session/src/settings.rs,140,src,complete,3,settings.lsrk types.lsrk,"K owns levels, size limits, wire format, snapshot, binding failure order and restore. Input supplies binding text and parse results. Bridge lends payloads."
+game/session/src/tape.rs,279,src,complete,3,tape.lsrk held.lsrk,"K controls admission, failed release, tick batching, recorder install, rollback and detach. Rust lends the external Tape, Sim and renderer."
+game/session/src/views.rs,786,src,partial,3,views.lsrk types.lsrk,K validates insets and plans sparse dirty removal. Rust owns view table and target handles.
+game/session/tests/admit.rs,1041,test,untouched,0,,"Sim admission, tape callbacks and save ordering. Executed in the mixed overlay. No full K replay."
+game/session/tests/admit/transaction.rs,166,test,untouched,0,,Sim input refusal and rollback under a real tape. Executed in the mixed overlay. No full K replay.
+game/session/tests/alloc.rs,60,test,untouched,0,,Sim event insertion and warm allocation measurements. Executed in the mixed overlay. No full K replay.
+game/session/tests/alloc/counter.rs,57,test,untouched,0,,Rust thread allocator instrumentation used by alloc.rs. Executed in the mixed overlay. No full K replay.
+game/session/tests/arrives.rs,545,test,untouched,0,,"Renderer writes, storage, upload and typed Arrives callbacks. Executed in the mixed overlay. No full K replay."
+game/session/tests/clock.rs,197,test,replayed,3,oracle/clock.lsrk,All nine cases plus boundaries and seeded traces
+game/session/tests/devices.rs,397,test,untouched,0,,Sim admission and World observation of Hub events. Executed in the mixed overlay. No full K replay.
+game/session/tests/input_order.rs,288,test,untouched,0,,Sim input history and world delivery order. Executed in the mixed overlay. No full K replay.
+game/session/tests/lit.rs,231,test,untouched,0,,"Renderer lighting, producer setup and frame callbacks. Executed in the mixed overlay. No full K replay."
+game/session/tests/look_rows.rs,280,test,untouched,0,,Looks and renderer row installation. Executed in the mixed overlay. No full K replay.
+game/session/tests/migration.rs,74,test,untouched,0,,Typed Game save migration through Sim. Executed in the mixed overlay. No full K replay.
+game/session/tests/mount.rs,1474,test,untouched,0,,"Core View lifetime, Sim presentation and renderer targets. Executed in the mixed overlay. No full K replay."
+game/session/tests/mount/timed.rs,130,test,untouched,0,,Renderer sync and host timing around a real game. Executed in the mixed overlay. No full K replay.
+game/session/tests/mount/view_retirement.rs,398,test,untouched,0,,Renderer target leases and command retirement. Executed in the mixed overlay. No full K replay.
+game/session/tests/publications.rs,331,test,untouched,0,,Looks changes and world publication callbacks. Executed in the mixed overlay. No full K replay.
+game/session/tests/rebound.rs,208,test,untouched,0,,"Sim save, load and held control restoration. Executed in the mixed overlay. No full K replay."
+game/session/tests/rebuild_for.rs,97,test,untouched,0,,Renderer format-specific rebuild and rollback. Executed in the mixed overlay. No full K replay.
+game/session/tests/reconcile.rs,728,test,untouched,0,,Live Sim input reconciliation and tape recording. Executed in the mixed overlay. No full K replay.
+game/session/tests/reload.rs,715,test,untouched,0,,"Sim staged adoption, probe forks and save history. Executed in the mixed overlay. No full K replay."
+game/session/tests/resume.rs,457,test,untouched,0,,Core save and resume through device and world callbacks. Executed in the mixed overlay. No full K replay.
+game/session/tests/script/mod.rs,129,test,untouched,0,,"Shared Rust Game, world callbacks and input script used by several suites. Executed in the mixed overlay. No full K replay."
+game/session/tests/settings.rs,75,test,untouched,0,,"Live device installation, world hash and save preservation. Executed in the mixed overlay. No full K replay."
+game/session/tests/tape.rs,280,test,untouched,0,,"Tape attachment, refusal, callbacks and Sim lifetime. Executed in the mixed overlay. No full K replay."
+game/session/tests/tracks.rs,289,test,untouched,0,,"Core Looks, overlay motion and renderer frame deadlines. Executed in the mixed overlay. No full K replay."
+game/session/tests/unit/refusal.rs,216,test,untouched,0,,Typed core data refusal arguments and nested serialization. Executed in the mixed overlay. No full K replay.
+game/session/tests/unit/report.rs,182,test,replayed,3,report.lsrk colours.lsrk oracle/report-law.json,Both unchanged cases supply the full descending tables to native K. Rust and K pass the same work bounds and reject the seeded vector. Compact rows and bytes replay on all three arms.
+game/session/tests/unit/views.rs,492,test,untouched,0,,"Core View, frame targets and renderer index lifetimes. Executed in the mixed overlay. No full K replay."

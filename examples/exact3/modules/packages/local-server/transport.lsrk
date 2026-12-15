@@ -1,0 +1,141 @@
+// Completion classes are 0 success, 1 interrupted, 2 would block,
+// 3 timeout, 4 other I/O. Request numbers are local to each machine.
+@export_abi
+pub fn ls_limits(field: u32) -> u32:
+	if field==0: return 16384
+	if field==1: return 2000
+	if field==2: return 512
+	if field==3: return 250
+	if field==4: return 50
+	if field==5: return 1024
+	return 5
+
+// Accept. Set nonblocking, accept, sleep, restore blocking, report.
+@export_abi
+pub fn ls_accept(phase, err: u32, expired: bool) -> u32:
+	if phase==0: return 1
+	if phase==2:
+		if err==1: return 2
+		if err==2:
+			if expired: return 5
+			return 3
+		if err==0: return 4
+		return 6
+	return 2
+
+// Read. 1 set timeout, 2 read, 3 publish, 4 retry, 5 cancel,
+// 6 deadline, 7 empty, 8 truncated, 9 too large, 10 I/O, 11 malformed.
+@export_abi
+pub fn ls_read(phase, err: u32, oauth, stopping, expired: bool, used, got: u32, data: Slice[u8]) -> u32:
+	facets fuel
+	if phase==0:
+		if oauth and stopping: return 5
+		if expired: return 6
+		return 1
+	if phase==1:
+		if err==0: return 2
+		if oauth: return 11
+		return 10
+	if err==1: return 4
+	if err==2 or err==3:
+		if oauth: return 4
+		return 6
+	if err!=0 or got==0:
+		if oauth:
+			if stopping: return 5
+			return 11
+		if err!=0: return 10
+		if used==0: return 7
+		return 8
+	if used+got>ls_limits(0): return 9
+	var start: u32=0
+	if used>3: start=used-3
+	if base_find(s: data.take(used+got), needle: b"\r\n\r\n", start:)>=0: return 3
+	return 4
+
+// Callback worker. A failed send leaves the nonce available.
+// 1 poll, 2 accept, 3 back off, 4 interruptible clone, 5 serve,
+// 6 release interrupt handle. State holds phase and capture bit.
+@export_abi
+pub fn ls_worker(edit state: Slice[u32], result: u32, stopping: bool) -> u32:
+	let p=state[0]
+	var next: u32=1
+	if p==1:
+		if result==0: next=2
+		else if result==1: next=0
+		else: next=3
+	else if p==2:
+		if stopping: next=0
+		else if result==0: next=4
+		else if result!=2: next=3
+	else if p==4:
+		if stopping: next=0
+		else: next=5
+	else if p==5:
+		if result==0: state[1]=1
+		next=6
+	else if stopping: next=0
+	state[0]=next
+	return next
+
+// Publish stop before interrupt, signal and join. No new descriptor.
+@export_abi
+pub fn ls_stop(phase: u32, live: bool) -> u32:
+	if not live or phase>=4: return 0
+	return phase+1
+
+@export_abi
+pub fn ls_write(phase: u32, oauth, expired, failed: bool) -> u32:
+	if phase==0:
+		if expired: return 4
+		return 1
+	if phase==1:
+		if oauth and failed: return 0
+		return 2
+	if phase==2 and oauth: return 3
+	return 0
+
+@export_abi
+pub fn ls_outcome(read, decision: u32, sent: bool) -> u32:
+	if read==5: return 99
+	if read==6: return 16
+	if read==9: return 15
+	if read!=3: return 17
+	if decision==13 or decision==14: return 2
+	if decision!=0: return decision
+	if not sent: return 9
+	return 0
+
+// The worker takes exactly one transition for each completed effect.
+// Read completion requests evaluation (1), then a channel send (2).
+// Refusals skip the send. A shutdown skips the wire entirely.
+@export_abi
+pub fn ls_capture(phase, read, decision: u32) -> u32:
+	if phase==0:
+		if read==5: return 0
+		if read==3: return 1
+		return 3
+	if phase==1 and decision==0: return 2
+	if phase==3: return 0
+	return 3
+
+// Host presents the Debug spelling of a borrowed Rust string. All
+// message selection, numeric conversion and surrounding text live here.
+@export_abi
+pub fn ls_callback_text(tag: u32, quoted: Slice[u8], value: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==4:
+		let start=ls_put(edit dst:, at: 0, data: b"redirect URI may reach ")
+		let mid=ls_dec(edit dst:, at: start, n: value)
+		let end=ls_put(edit dst:, at: mid, data: b" bytes; the bound is ")
+		return ls_dec(edit dst:, at: end, n: as_u64(ls_limits(2)))
+	if tag==6: return ls_put(edit dst:, at: 0, data: b"OAuth expected_state nonce must not be empty")
+	if tag==7: return ls_put(edit dst:, at: 0, data: b"timed out waiting for OAuth callback")
+	if tag==8:
+		let start=ls_put(edit dst:, at: 0, data: b"exact-local-server-")
+		return ls_dec(edit dst:, at: start, n: value)
+	let start=ls_put(edit dst:, at: 0, data: b"callback path ")
+	let end=ls_put(edit dst:, at: start, data: quoted)
+	if tag==1: return ls_put(edit dst:, at: end, data: b" must begin with '/'")
+	if tag==2: return ls_put(edit dst:, at: end, data: b" must not contain '..' segments")
+	return ls_put(edit dst:, at: end, data: b" holds a character outside RFC 3986 path characters")

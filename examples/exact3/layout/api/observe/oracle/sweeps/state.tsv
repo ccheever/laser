@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+state.lsrk	8	1	<	<=	refused	1	for i in 0..<n: dst[start+i]=s[i]
+state.lsrk	52	1	id==0	true	refused	10	if id==0:
+state.lsrk	68	1	<	<=	SURVIVED	17	if a!=b: return a<b
+state.lsrk	68	1	a!=b	false	refused	16	if a!=b: return a<b
+state.lsrk	69	1	<	<=	SURVIVED	13	return other<p
+state.lsrk	74	1	<	<=	refused	14	while i<n/2:
+state.lsrk	77	1	not	(removed)	refused	17	if not la_obs_before(rows:, other: order[i], p: order[j]): break
+state.lsrk	89	1	>	>=	refused	19	while root>0:
+state.lsrk	120	1	lo<hi	false	refused	12	while lo<hi:
+state.lsrk	121	1	(owners[lo]&mask)==0	false	refused	11	if (owners[lo]&mask)==0: lo=lo+1
+state.lsrk	144	1	p<counts.len	false	refused	87	if p<counts.len: id=counts[p]
+state.lsrk	144	1	<	<=	refused	11	if p<counts.len: id=counts[p]
+state.lsrk	155	1	(pass==0)!=present or expected==held	false	refused	12	if (pass==0)!=present or expected==held: continue
+state.lsrk	156	1	comma	false	refused	18	if comma:
+state.lsrk	158	1	true	false	refused	13	comma=true
+state.lsrk	263	1	or	and	refused	8	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
+state.lsrk	263	1	!=	==	refused	7	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
+state.lsrk	263	1	or	and	refused	16	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
+state.lsrk	265	1	order.len<n or as_u64(owners.len)<needed	false	refused	18	if order.len<n or as_u64(owners.len)<needed: return 0
+state.lsrk	282	1	false	true	refused	17	var above=false
+state.lsrk	318	1	==	!=	refused	15	else if r[0]==4:
+state.lsrk	319	1	not above	true	refused	7	if not above:
+state.lsrk	330	1	not	(removed)	refused	16	if not above:
+state.lsrk	353	1	not la_obs_span_ok(span: m[2], bytes:) or not la_obs_span_ok(span: m[3], bytes:)	true	refused	16	if not la_obs_span_ok(span: m[2], bytes:) or not la_obs_span_ok(span: m[3], bytes:): return false
+state.lsrk	354	1	or	and	refused	9	if not la_obs_span_ok(span: m[16], bytes:) or not la_obs_span_ok(span: m[17], bytes:): return false
+state.lsrk	354	1	not	(removed)	refused	13	if not la_obs_span_ok(span: m[16], bytes:) or not la_obs_span_ok(span: m[17], bytes:): return false
+state.lsrk	354	1	not la_obs_span_ok(span: m[16], bytes:) or not la_obs_span_ok(span: m[17], bytes:)	true	refused	13	if not la_obs_span_ok(span: m[16], bytes:) or not la_obs_span_ok(span: m[17], bytes:): return false
+state.lsrk	355	1	<	<=	refused	0	for check in 0..<checks.len:
+state.lsrk	359	1	counts[item*2]>4294967295	false	refused	14	if counts[item*2]>4294967295: return false
+state.lsrk	360	1	and	or	refused	18	if item>0 and counts[item*2-2]>=counts[item*2]: return false
+state.lsrk	363	1	not la_obs_span_ok(span: questions[question*3], bytes:) or not la_obs_span_ok(span: questions[question*3+1], bytes:)	true	refused	14	if not la_obs_span_ok(span: questions[question*3], bytes:) or not la_obs_span_ok(span: questions[question*3+1], bytes:): return false
+state.lsrk	363	1	not	(removed)	refused	15	if not la_obs_span_ok(span: questions[question*3], bytes:) or not la_obs_span_ok(span: questions[question*3+1], bytes:): return false
+state.lsrk	370	1	>	>=	refused	7	if r[13]>6 or r[13]>remaining or r[12]+3*r[13]>as_u64(questions.len): return false
+state.lsrk	372	1	not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[11], bytes:)	true	refused	7	if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[11], bytes:): return false
+state.lsrk	372	1	or	and	refused	11	if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[11], bytes:): return false
+state.lsrk	373	1	==	!=	refused	11	else if r[0]==2:
+state.lsrk	374	1	not	(removed)	refused	16	if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[3], bytes:) or not la_obs_span_ok(span: r[5], bytes:): return false
+state.lsrk	374	1	not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[3], bytes:) or not la_obs_span_ok(span: r[5], bytes:)	true	refused	14	if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[3], bytes:) or not la_obs_span_ok(span: r[5], bytes:): return false
+state.lsrk	376	1	false	true	refused	16	if not la_obs_span_ok(span: r[3], bytes:): return false
+state.lsrk	377	1	r[0]!=4	false	refused	9	else if r[0]!=4: return false

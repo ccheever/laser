@@ -1,0 +1,4 @@
+file	line	change	reason
+road.lsrk	35	<= to <	t equal to either signed zero falls through to t*t*(3-2*t) which yields positive zero.
+road.lsrk	36	>= to >	At one the polynomial gives exactly one.
+terrain.lsrk	125	< to <=	For slot 12 both branches return 11.

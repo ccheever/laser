@@ -1,0 +1,52 @@
+pub fn test_la_txn_undo_programs() -> bool:
+	facets fuel
+	var commands: FixedArray[u64, 13]=fixed_new()
+	commands[0]=255
+	commands[1]=0x070605040201
+	commands[2]=0x0805
+	commands[3]=9
+	commands[4]=0x0b0a
+	commands[5]=12
+	commands[6]=13
+	commands[7]=14
+	commands[8]=7
+	commands[11]=15
+	commands[12]=255
+	for i in 0..<13:
+		if la_txn_undo_program(tag: as_u64(i), parent: false, observed: false, root: false)!=commands[i]: return false
+	if la_txn_undo_program(tag: 1, parent: true, observed: false, root: false)!=0x07060504030201: return false
+	if la_txn_undo_program(tag: 2, parent: true, observed: false, root: false)!=0x030805: return false
+	if la_txn_undo_program(tag: 4, parent: true, observed: false, root: false)!=0x0b030a: return false
+	if la_txn_undo_program(tag: 5, parent: false, observed: true, root: false)!=0x0d0c: return false
+	if la_txn_undo_program(tag: 5, parent: false, observed: false, root: true)!=0x070c: return false
+	if la_txn_undo_program(tag: 5, parent: false, observed: true, root: true)!=0x070d0c: return false
+	return la_txn_evict_program()==0x1007060504
+
+pub fn test_la_txn_undo_entry() -> bool:
+	if la_txn_end_enter(active: false, commit: true, suspended: false)!=0: return false
+	if la_txn_end_enter(active: false, commit: false, suspended: true)!=0: return false
+	if la_txn_end_enter(active: true, commit: true, suspended: false)!=1: return false
+	if la_txn_end_enter(active: true, commit: false, suspended: false)!=2: return false
+	if la_txn_end_enter(active: true, commit: false, suspended: true)!=3: return false
+	if la_txn_replace(saved: true, current: false)!=1 or la_txn_replace(saved: false, current: false)!=2: return false
+	return la_txn_replace(saved: true, current: true)==5 and la_txn_replace(saved: false, current: true)==6
+
+pub fn test_la_txn_undo_order() -> bool:
+	if la_txn_order_parent(tag: 1, attached: true, former: false)!=1: return false
+	if la_txn_order_parent(tag: 1, attached: false, former: true)!=0: return false
+	if la_txn_order_parent(tag: 4, attached: true, former: true)!=3: return false
+	if la_txn_order_parent(tag: 4, attached: false, former: true)!=2: return false
+	if la_txn_order_parent(tag: 4, attached: false, former: false)!=0: return false
+	if la_txn_order_parent(tag: 5, attached: false, former: true)!=2: return false
+	return la_txn_order_parent(tag: 5, attached: true, former: false)==0 and la_txn_order_parent(tag: 2, attached: true, former: true)==0
+
+pub fn test_la_txn_undo_chain() -> bool:
+	if la_txn_patch_request(tag: 9, live: 1, held: 0, saved: true)!=1: return false
+	if la_txn_patch_request(tag: 9, live: 0, held: 0, saved: false)!=2: return false
+	if la_txn_patch_request(tag: 9, live: 0, held: 0, saved: true)!=3: return false
+	if la_txn_patch_request(tag: 10, live: 2, held: 1, saved: true)!=255: return false
+	if la_txn_patch_request(tag: 10, live: 2, held: 2, saved: true)!=0: return false
+	if la_txn_patch_request(tag: 10, live: 2, held: 65, saved: true)!=0x4100000004: return false
+	if la_txn_patch_request(tag: 10, live: 2, held: 66, saved: true)!=0x4200000004: return false
+	if la_txn_patch_request(tag: 10, live: 2, held: 67, saved: true)!=0x4200000004: return false
+	return la_txn_patch_request(tag: 8, live: 2, held: 67, saved: true)==0

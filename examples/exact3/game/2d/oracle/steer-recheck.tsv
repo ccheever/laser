@@ -1,0 +1,25 @@
+file	line	column	was	became	first_failing_test
+atlas.lsrk	104	26	>	>=	laser_test_g2_sprite_bounds
+hud.lsrk	86	5	dst.len<12288 or align>2 or base_validate(text)!=as_u64(text.len)	false	laser_test_g2_hud_layout_rejection
+hud.lsrk	86	19	or	and	laser_test_g2_hud_layout_rejection
+hud.lsrk	86	30	or	and	laser_test_g2_hud_layout_rejection
+particle_report.lsrk	28	33	>=	>	laser_test_g2_frame_style
+refusal.lsrk	226	5	exp>1 and m==0	false	laser_test_g2_debug_decimal
+report.lsrk	72	14	==	!=	laser_test_g2_placeholder
+report.lsrk	72	26	==	!=	laser_test_g2_placeholder
+report.lsrk	72	39	==	!=	laser_test_g2_placeholder
+shapes.lsrk	76	5	offsets.len<2 or field>=offsets.len-1	false	laser_test_g2_shape_fields
+shapes.lsrk	76	51	false	true	laser_test_g2_shape_fields
+shapes.lsrk	80	18	>	>=	laser_test_g2_shape_fields
+shapes.lsrk	98	19	>	>=	laser_test_g2_shape_faults
+shapes.lsrk	108	14	or	and	laser_test_g2_shape_faults
+shapes.lsrk	108	26	or	and	laser_test_g2_shape_faults
+shapes.lsrk	108	39	or	and	laser_test_g2_shape_faults
+shapes.lsrk	120	13	and	or	laser_test_g2_shape_faults
+shapes.lsrk	120	41	and	or	laser_test_g2_shape_faults
+text.lsrk	64	5	not g2_positive(line_height) or not g2_finite(baseline)	false	laser_test_g2_first_kern
+text.lsrk	89	12	>	>=	laser_test_g2_first_kern
+text.lsrk	111	10	>	>=	laser_test_g2_first_kern
+text.lsrk	192	5	sets.len%3!=0 or places.len<count*2+2	false	laser_test_g2_sorted_rows
+text.lsrk	222	82	false	true	laser_test_g2_sorted_rows
+text.lsrk	241	7	glyphs[p-8]<=glyphs[p]	false	laser_test_g2_sorted_rows

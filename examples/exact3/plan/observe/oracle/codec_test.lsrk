@@ -1,0 +1,73 @@
+// An unterminated string can still emit a complete escape before EOF.
+pub fn test_obs_partial_escape() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	var used: u32=0
+	let end=obs_read(s: b"\"\\u+041", start: 0, edit dst: dst.as_mut_slice(), edit used:)
+	return end==0 and used==1 and dst[0]==65
+
+pub fn test_obs_truncated_rows() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[3]=2
+	rows[5]=1
+	if obs_encode(rows: rows.as_slice().take(2), text: b"x", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if obs_encode(rows: rows.as_slice(), text: b"x", edit stack: stack.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	return obs_encode(rows: rows.as_slice(), text: b"x", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))==-1
+
+pub fn test_obs_invalid_bytes() -> bool:
+	var ty: FixedArray[u32,7]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	ty[0]=1
+	let n=obs_decode(s: b"true\xff", root: 0, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
+	return n==0 and meta[0]==0
+
+pub fn test_obs_missing_type() -> bool:
+	var ty: FixedArray[u32,7]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	ty[0]=4
+	ty[1]=1
+	let missing=obs_decode(s: b"", root: 1, observed: false, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if missing!=0 or meta[0]!=4294967295: return false
+	let nested=obs_decode(s: b"1", root: 0, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if nested!=0 or meta[0]!=4294967295: return false
+	let absent=obs_decode(s: b"null", root: 0, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
+	return absent==3 and meta[0]==5
+
+pub fn test_obs_full_prefix_invalid_row() -> bool:
+	// The opening bracket exactly fills the destination. A bad text
+	// offset must still be reported before retrying a larger buffer.
+	var rows: FixedArray[u32,6]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[3]=2
+	rows[4]=1
+	return obs_encode(rows: rows.as_slice(), text: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_obs_value_limit() -> bool:
+	if obs_full(n: 3*65535): return false
+	return obs_full(n: 3*65536) and obs_full(n: 3*65537)
+
+pub fn test_obs_depth_boundary() -> bool:
+	var ty: FixedArray[u32,238]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,102]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	for i in 0..<33:
+		ty[i*7]=4
+		ty[i*7+1]=i+1
+	ty[231]=1
+	for i in 0..<34:
+		let n=obs_decode(s: b"true", root: i, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
+		if i==0:
+			if n!=0 or meta[0]!=0: return false
+		else if n!=3*(34-i) or meta[0]!=5: return false
+	return true

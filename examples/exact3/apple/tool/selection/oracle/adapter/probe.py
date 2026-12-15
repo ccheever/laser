@@ -1,0 +1,96 @@
+"""Repeat the Rust harvest through each actual forwarding function, then bypass it."""
+from pathlib import Path
+import json
+import os
+import re
+import subprocess
+import tempfile
+from adapter import bypass, overlay
+
+
+def verify():
+    parent = Path("selection/oracle").resolve()
+    lib = Path(os.environ["AT_WORK"])
+    examples = overlay.tool / "examples"
+    import sys
+    sys.path.insert(0, str(parent))
+    from fixtures import scene_inputs
+    with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
+        scratch = Path(tmp)
+        scene_inputs(overlay.tool, scratch)
+        (scratch / "at_links.in").write_bytes((parent / "links.rs").read_bytes())
+        (scratch / "at_registry.in").write_bytes((parent / "registry.rs").read_bytes())
+        (scratch / "at_access_cases.in").write_bytes((parent / "access.rs").read_bytes())
+        (scratch / "at_styles.in").write_bytes((parent / "styles.rs").read_bytes())
+        (scratch / "at_parents.in").write_bytes((parent / "parents.rs").read_bytes())
+        (scratch / "at_viewport.in").write_bytes((parent / "viewport.rs").read_bytes())
+        (scratch / "at_wake.in").write_bytes((parent / "wake.rs").read_bytes())
+        generated = (lib / "abi/apple_join.rs").read_text()
+        # Trace the successful return from the K function, not Rust wrapper entry.
+        instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
+                              lambda m: m[1] + ' eprintln!("K ' + m[2] + '");', generated)
+        (scratch / "at_bridge.rs").write_text(instrumented)
+        names = []
+        for unit in ["fields", "queries", "canvas"]:
+            src = (parent / f"adapter/{unit}.rs").read_text()
+            if unit == "queries":
+                src = "use super::{at_views, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
+                src = src.replace("fn authored_native_hints(", "pub(super) fn authored_native_hints(")
+                src = src.replace("fn registry(", "pub(super) fn registry(")
+                src = src.replace("fn emit_registry(", "pub(super) fn emit_registry(")
+                src = src.replace("fn required_rows(", "pub(super) fn required_rows(")
+                src = src.replace("fn scan_required_links(", "pub(super) fn scan_required_links(")
+                src = src.replace("fn control_kind(", "pub(super) fn control_kind(")
+            if unit == "canvas":
+                src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
+            for name in re.findall(r"\bfn (\w+)\(",src):
+                key = "selection_" + name
+                names.append(key)
+                result = {"app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                pos = src.index("{", src.index("fn " + name + "(")) + 1
+                change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
+                src = src[:pos] + change + src[pos:]
+            (scratch / f"{unit}.rs").write_text(src)
+        original = (parent / "reference.rs").read_text()
+        inputs = (overlay.tool / "src/selection_tests.rs").read_text()
+        first = inputs.index("    let field =", inputs.index("fn field_submit_is_selected_only"))
+        end = inputs.index("    assert!", first)
+        (scratch / "at_inputs.in").write_text("{\n"+inputs[first:end]+
+            "    (bound, submitted, pad_without_handler, pad_with_handler, no_fields)\n}\n")
+        start = inputs.index("contract::compile(", inputs.index("let password = contract::compile("))
+        end = inputs.index(".unwrap();",start)+len(".unwrap()")
+        (scratch / "at_password.in").write_text(inputs[start:end])
+        source = f'''#[path="{parent}/adapter/views.rs"] mod at_views;
+use at_views as views;
+#[path="{scratch}/at_bridge.rs"] mod at_bridge;
+#[path="{scratch}/queries.rs"] mod selection;
+use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics}};
+#[path="{scratch}/fields.rs"] mod fields;
+#[path="{scratch}/canvas.rs"] mod canvas;
+use canvas::{{app_drawers_requested, check_canvas_colour}};
+use exact_apple_tool::Result;
+use exact_engine_origin::ClockEntries;
+include!("at_catalogue.in");
+''' + original[original.index("use exact_plan::"):]
+        source = source.replace('#[path = "at_views.in"]\nmod views;', '')
+        source = source.replace('include!("at_', f'include!("{scratch}/at_')
+        file = examples / "at_field_probe.rs"
+        file.write_text(source)
+        try:
+            cmd = ["cargo","build","--offline","--locked","-p","exact-apple-tool",
+                   "--example","at_field_probe","--message-format=json"]
+            result = subprocess.run(cmd,cwd=overlay.tree,text=True,capture_output=True)
+            messages = [json.loads(line) for line in result.stdout.splitlines()]
+            diagnostics = [line["message"]["rendered"] for line in messages if line["reason"]=="compiler-message"]
+            (lib / "probe.log").write_text(result.stderr + "\n".join(diagnostics))
+            if result.returncode:
+                raise RuntimeError((lib / "probe.log").read_text()[-1900:])
+            binary, = [m["executable"] for m in messages if m.get("executable")
+                       and m["target"]["name"]=="at_field_probe"]
+            counts = bypass.verify(binary, (parent / "vectors.jsonl").read_bytes(), names,
+                                   ("selection_native", "selection_image_control_hit"))
+            print("Selection bypasses refused", len(counts), flush=True)
+            return dict(command=" ".join(cmd), observed_calls=counts, bypasses_refused=len(counts))
+        finally:
+            file.unlink()

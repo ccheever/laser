@@ -1,0 +1,332 @@
+// Persistent version for a caller that must borrow neighbors between
+// updates. The eleven words at id*11 are live, generation, six bounds,
+// and offset, length, capacity into the adjacency store. Each segment is
+// retained on removal and doubles only when a new edge would not fit.
+@export_abi
+pub fn game_space_graph_start(size: f32, coarse: u32) -> bool:
+	facets no_gc
+	return size>0.0 and f32_to_bits(size)<0x7f800000 and coarse!=0
+
+@export_abi
+pub fn game_space_graph_copy(src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if dst.len<src.len: return false
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return true
+
+@export_abi
+pub fn game_space_graph_span(rows: Slice[u32], id: u32) -> SpaceGraphSpan:
+	facets no_gc
+	if id>=rows.len/11: return SpaceGraphSpan(at: 0, count: 0)
+	let p=id*11
+	return SpaceGraphSpan(at: rows[p+8], count: rows[p+9])
+
+fn game_space_graph_box(rows: Slice[u32], p: u32) -> SpaceBox3:
+	facets no_gc
+	let lo=SpacePoint3(x: f32_from_bits(rows[p+2]), y: f32_from_bits(rows[p+3]), z: f32_from_bits(rows[p+4]))
+	let hi=SpacePoint3(x: f32_from_bits(rows[p+5]), y: f32_from_bits(rows[p+6]), z: f32_from_bits(rows[p+7]))
+	return SpaceBox3(lo:, hi:)
+
+fn game_space_graph_cross(rows: Slice[u32], p: u32, b: SpaceBox3) -> bool:
+	facets no_gc
+	if rows[p]==0: return false
+	let old=game_space_graph_box(rows:, p:)
+	return game_space_meet(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi)
+
+// The directory header holds size, coarse threshold, live memberships,
+// allocated nodes, free chain, coarse chain and bucket count. Words 8..71
+// hold free segment heads and counts by log2 capacity. Each six-word
+// slot has an independent bucket head and a node (next, id, x, y, z).
+@export_abi
+pub fn game_space_graph_init(edit grid: Slice[u32], size: f32, coarse: u32) -> bool:
+	facets no_gc
+	if grid.len<78 or not game_space_graph_start(size:, coarse:): return false
+	for i in 0..<grid.len: grid[i]=0
+	grid[0]=f32_to_bits(size)
+	grid[1]=coarse
+	grid[6]=(grid.len-72)/6
+	return true
+
+fn game_space_graph_cells(grid: Slice[u32], b: SpaceBox3) -> SpaceCellSpan:
+	facets no_gc
+	return game_space_cells(low: game_space_point64(v: b.lo), high: game_space_point64(v: b.hi), size: f32_from_bits(grid[0]), short: false, coarse: as_u64(grid[1]))
+
+fn game_space_graph_width(span: SpaceCellSpan) -> u32:
+	facets no_gc
+	if span.ok==0: return 1
+	return as_u32(game_space_volume(span:))
+
+fn game_space_graph_key(span: SpaceCellSpan, i: u32) -> SpaceGridKey:
+	facets no_gc
+	if span.ok==0: return span.lo
+	let ny=as_u32(1+span.hi.y-span.lo.y)
+	let nz=as_u32(1+span.hi.z-span.lo.z)
+	return SpaceGridKey(x: span.lo.x+as_i32(i/nz/ny), y: span.lo.y+as_i32(i/nz%ny), z: span.lo.z+as_i32(i%nz))
+
+fn game_space_graph_head(key: SpaceGridKey, fine, cap: u32) -> u32:
+	facets no_gc
+	if fine==0: return 5
+	let h=game_space_home(key:, mask: 0xffffffffffffffff)
+	return 72+6*as_u32(h%as_u64(cap))
+
+fn game_space_graph_link(edit grid: Slice[u32], span: SpaceCellSpan, id: u32, add: bool) -> unit:
+	facets no_gc
+	let n=game_space_graph_width(span:)
+	for i in 0..<n:
+		let key=game_space_graph_key(span:, i:)
+		let head=game_space_graph_head(key:, fine: span.ok, cap: grid[6])
+		if add:
+			var at=grid[4]
+			if at==0:
+				at=73+grid[3]*6
+				grid[3]=grid[3]+1
+			else:
+				grid[4]=grid[at]
+			grid[at]=grid[head]
+			grid[at+1]=id
+			grid[at+2]=as_u32(key.x)
+			grid[at+3]=as_u32(key.y)
+			grid[at+4]=as_u32(key.z)
+			grid[head]=at
+			grid[2]=grid[2]+1
+		else:
+			var prev=head
+			let limit=grid[2]
+			for step in 0..<limit:
+				let at=grid[prev]
+				if at==0: break
+				if grid[at+1]==id:
+					grid[prev]=grid[at]
+					grid[at]=grid[4]
+					grid[4]=at
+					grid[2]=grid[2]-1
+					break
+				prev=at
+
+// Only a larger loan rebuilds the directory. Preserve the free edge bins.
+fn game_space_graph_rehash(edit grid: Slice[u32], rows: Slice[u32]) -> unit:
+	facets no_gc
+	let cap=(grid.len-72)/6
+	if grid[6]==cap: return
+	grid[6]=cap
+	for i in 2..<6: grid[i]=0
+	for i in 0..<cap: grid[72+i*6]=0
+	let n=rows.len/11
+	for i in 0..<n:
+		if rows[i*11]==0: continue
+		let b=game_space_graph_box(rows:, p: i*11)
+		let span=game_space_graph_cells(grid:, b:)
+		let linked=game_space_graph_link(edit grid:, span:, id: i, add: true)
+
+fn game_space_graph_hit(rows: Slice[u32], edit hits: Slice[u64], n, id: u32, b: SpaceBox3) -> u32:
+	facets no_gc
+	let p=id*11
+	if not game_space_graph_cross(rows:, p:, b:): return n
+	if n<hits.len: hits[n]=(as_u64(id)<<32)|as_u64(rows[p+1])
+	return n+1
+
+// A multi-cell row is visited only at the least common cell. Query output
+// is sorted before any callbacks, including the coarse-list matches.
+@export_abi
+pub fn game_space_graph_query(rows, grid: Slice[u32], edit hits: Slice[u64], b: SpaceBox3) -> SpaceGraphStep:
+	facets no_gc
+	if not game_space_finite(p: b.lo) or not game_space_finite(p: b.hi) or not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi):
+		return SpaceGraphStep(status: 2, required: 0, used: 0)
+	let span=game_space_graph_cells(grid:, b:)
+	var count: u32=0
+	var examined: u32=0
+	if span.ok==0:
+		let n=rows.len/11
+		for i in 0..<n:
+			if rows[i*11]!=0:
+				examined+=1
+				count=game_space_graph_hit(rows:, edit hits:, n: count, id: i, b:)
+	else:
+		let cells=game_space_graph_width(span:)
+		for i in 0..<cells+1:
+			let key=game_space_graph_key(span:, i:)
+			var head: u32=5
+			if i<cells: head=game_space_graph_head(key:, fine: 1, cap: grid[6])
+			var at=grid[head]
+			let limit=grid[2]
+			for step in 0..<limit:
+				if at==0: break
+				let node=at
+				at=grid[node]
+				let id=grid[node+1]
+				if i<cells:
+					if grid[node+2]!=as_u32(key.x) or grid[node+3]!=as_u32(key.y) or grid[node+4]!=as_u32(key.z): continue
+					let old=game_space_graph_cells(grid:, b: game_space_graph_box(rows:, p: id*11))
+					if key.x!=game_space_upper(a: old.lo.x, b: span.lo.x) or key.y!=game_space_upper(a: old.lo.y, b: span.lo.y) or key.z!=game_space_upper(a: old.lo.z, b: span.lo.z): continue
+				examined+=1
+				count=game_space_graph_hit(rows:, edit hits:, n: count, id:, b:)
+	if count>hits.len: return SpaceGraphStep(status: 7, required: count, used: examined)
+	let ordered=game_space_word_order(edit data: hits.take_mut(count), unique: false)
+	return SpaceGraphStep(status: 0, required: ordered, used: examined)
+
+@export_abi
+pub fn game_space_graph_erase(edit grid: Slice[u32], edit rows: Slice[u32], edit edges: Slice[u32], id: u32) -> bool:
+	facets no_gc
+	if id>=rows.len/11: return false
+	let p=id*11
+	if rows[p]==0: return false
+	let span=game_space_graph_cells(grid:, b: game_space_graph_box(rows:, p:))
+	let unlinked=game_space_graph_link(edit grid:, span:, id:, add: false)
+	let at=rows[p+8]
+	let n=rows[p+9]
+	for i in 0..<n:
+		let q=edges[at+i]*11
+		let start=rows[q+8]
+		let count=rows[q+9]
+		var left: u32=0
+		for j in 0..<count:
+			let other=edges[start+j]
+			if other!=id:
+				edges[start+left]=other
+				left+=1
+		rows[q+9]=left
+	rows[p]=0
+	rows[p+9]=0
+	return true
+
+fn game_space_graph_grow(room, wanted: u32) -> u32:
+	facets no_gc
+	if wanted<=room: return 0
+	if wanted<4: return 4
+	var size: u32=4
+	for i in 0..<28:
+		if size>=wanted: break
+		size=size*2
+	return size
+
+fn game_space_graph_bin(room: u32) -> u32:
+	facets no_gc
+	var at: u32=8
+	var size: u32=4
+	for i in 0..<28:
+		if size>=room: break
+		size=size*2
+		at+=1
+	return at
+
+// Simulate all grants before unlinking. Vacated segments go back to
+// the same power-of-two bin. A failed credit request changes no edge.
+fn game_space_graph_need(rows, grid: Slice[u32], hits: Slice[u64], id, used: u32) -> u64:
+	facets no_gc
+	var bins: FixedArray[u32, 40]=fixed_new()
+	for i in 8..<40: bins[i]=grid[32+i]
+	var need=as_u64(used)
+	var count: u32=0
+	for i in 0..<hits.len:
+		if as_u32(hits[i]>>32)!=id: count+=1
+	for i in 0..<hits.len+1:
+		var p=id*11
+		var wanted=count
+		if i<hits.len:
+			let other=as_u32(hits[i]>>32)
+			if other==id: continue
+			p=other*11
+			wanted=rows[p+9]+1
+			if rows[id*11]!=0 and game_space_graph_cross(rows:, p:, b: game_space_graph_box(rows:, p: id*11)): wanted-=1
+		let old=rows[p+10]
+		let room=game_space_graph_grow(room: old, wanted:)
+		if room==0: continue
+		let bin=game_space_graph_bin(room:)
+		if bins[bin]==0: need+=as_u64(room)
+		else: bins[bin]=bins[bin]-1
+		if old!=0: bins[game_space_graph_bin(room: old)]=bins[game_space_graph_bin(room: old)]+1
+	return need
+
+fn game_space_graph_room(edit grid: Slice[u32], edit rows: Slice[u32], edit edges: Slice[u32], p, wanted, used: u32) -> u32:
+	facets no_gc
+	let old=rows[p+10]
+	let room=game_space_graph_grow(room: old, wanted:)
+	if room==0: return used
+	let bin=game_space_graph_bin(room:)
+	var at=used
+	var end=used
+	if grid[bin]!=0:
+		at=grid[bin]-1
+		grid[bin]=edges[at]
+		grid[bin+32]=grid[bin+32]-1
+	else:
+		end+=room
+	let from=rows[p+8]
+	let n=rows[p+9]
+	for j in 0..<n: edges[at+j]=edges[from+j]
+	if old!=0:
+		let free=game_space_graph_bin(room: old)
+		edges[from]=grid[free]
+		grid[free]=from+1
+		grid[free+32]=grid[free+32]+1
+	rows[p+8]=at
+	rows[p+10]=room
+	return end
+
+fn game_space_graph_attach(edit grid: Slice[u32], edit rows: Slice[u32], edit edges: Slice[u32], hits: Slice[u64], id, used: u32) -> u32:
+	facets no_gc
+	let p=id*11
+	var end=used
+	var count: u32=0
+	for i in 0..<hits.len:
+		let other=as_u32(hits[i]>>32)
+		if other==id: continue
+		let q=other*11
+		let len=rows[q+9]
+		end=game_space_graph_room(edit grid:, edit rows:, edit edges:, p: q, wanted: len+1, used: end)
+		edges[rows[q+8]+len]=id
+		rows[q+9]=len+1
+		count+=1
+	end=game_space_graph_room(edit grid:, edit rows:, edit edges:, p:, wanted: count, used: end)
+	var cursor=rows[p+8]
+	for i in 0..<hits.len:
+		let other=as_u32(hits[i]>>32)
+		if other==id: continue
+		edges[cursor]=other
+		cursor+=1
+	rows[p+9]=count
+	return end
+
+@export_abi
+pub fn game_space_graph_update(edit grid: Slice[u32], edit hits: Slice[u64], edit rows: Slice[u32], edit edges: Slice[u32], used, id, generation: u32, b: SpaceBox3, margin: SpacePoint3) -> SpaceGraphStep:
+	facets no_gc
+	let bad=SpaceGraphStep(status: 3, required: 0, used:)
+	if not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi): return bad
+	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return bad
+	if id>=0xffffffff/11: return SpaceGraphStep(status: 5, required: 0, used:)
+	if id>=rows.len/11: return SpaceGraphStep(status: 1, required: (id+1)*11, used:)
+	let p=id*11
+	if rows[p]!=0 and rows[p+1]==generation:
+		let old=game_space_graph_box(rows:, p:)
+		if game_space_contains(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi): return SpaceGraphStep(status: 0, required: 0, used:)
+	let lo=SpacePoint3(x: b.lo.x-margin.x, y: b.lo.y-margin.y, z: b.lo.z-margin.z)
+	let hi=SpacePoint3(x: b.hi.x+margin.x, y: b.hi.y+margin.y, z: b.hi.z+margin.z)
+	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return SpaceGraphStep(status: 4, required: 0, used:)
+	let expanded=SpaceBox3(lo:, hi:)
+	let span=game_space_graph_cells(grid:, b: expanded)
+	var required=as_u64(grid[2])+as_u64(game_space_graph_width(span:))
+	if rows[p]!=0:
+		let previous=game_space_graph_cells(grid:, b: game_space_graph_box(rows:, p:))
+		required-=as_u64(game_space_graph_width(span: previous))
+	if required>(0xffffffff-72)/6: return SpaceGraphStep(status: 5, required: 0, used:)
+	if required>as_u64((grid.len-72)/6): return SpaceGraphStep(status: 6, required: 72+6*as_u32(required), used:)
+	let rebuilt=game_space_graph_rehash(edit grid:, rows:)
+	let result=game_space_graph_query(rows:, grid:, edit hits:, b: expanded)
+	if result.status!=0: return SpaceGraphStep(status: result.status, required: result.required, used:)
+	let matched: Slice[u64]=hits.take(result.required)
+	let need=game_space_graph_need(rows:, grid:, hits: matched, id:, used:)
+	if need>0xffffffff: return SpaceGraphStep(status: 5, required: 0, used:)
+	if need>as_u64(edges.len): return SpaceGraphStep(status: 2, required: as_u32(need), used:)
+	let removed=game_space_graph_erase(edit grid:, edit rows:, edit edges:, id:)
+	let end=game_space_graph_attach(edit grid:, edit rows:, edit edges:, hits: matched, id:, used:)
+	let linked=game_space_graph_link(edit grid:, span:, id:, add: true)
+	rows[p]=1
+	rows[p+1]=generation
+	rows[p+2]=f32_to_bits(lo.x)
+	rows[p+3]=f32_to_bits(lo.y)
+	rows[p+4]=f32_to_bits(lo.z)
+	rows[p+5]=f32_to_bits(hi.x)
+	rows[p+6]=f32_to_bits(hi.y)
+	rows[p+7]=f32_to_bits(hi.z)
+	return SpaceGraphStep(status: 0, required: 0, used: end)

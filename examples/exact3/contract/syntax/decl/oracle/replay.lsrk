@@ -1,0 +1,139 @@
+pub fn test_cs_decl_clauses() -> bool:
+  facets fuel
+  var t: FixedArray[u32, 44]=fixed_new()
+  let data=CS_DECL_CASES
+  var i: u32=0
+  while i<data.len:
+    for j in 0..<3:
+      let k=as_u32(data[i+j])
+      t[j*11]=k
+      t[j*11+6]=0
+      t[j*11+7]=1
+      if k==1:
+        t[j*11]=0
+        t[j*11+6]=1
+        t[j*11+7]=2
+    t[33]=CS_T_EOF
+    let result=cs_decl_clause(tokens: t.as_slice(), text: b"ab", word: b"a", opened: data[i+3]!=0)
+    if result!=as_u32(data[i+4]): return false
+    i+=5
+  return true
+
+// Compare the entire initialized construction prefix, including child
+// progress, list links, token spans, event order and refusal bytes.
+fn cs_decl_replay(raw: Slice[u8], edit tokens: Slice[u32], edit replies: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8]) -> bool:
+  facets fuel
+  let op=raw.read_u32_le(0)
+  let t=raw.read_u32_le(12)
+  let n=raw.read_u32_le(16)
+  let k=raw.read_u32_le(20)
+  let a=raw.read_u32_le(24)
+  let b=raw.read_u32_le(28)
+  for i in 0..<t: tokens[i]=raw.read_u32_le(32+i*4)
+  let rep=32+t*4
+  for i in 0..<k: replies[i]=raw.read_u32_le(rep+i*4)
+  let expected=rep+4*k
+  let text_start=expected+a*4
+  let rest=raw.tail(text_start)
+  let r=cs_decl_parse(op:, tokens:, text: rest.take(n), replies: replies.take(k), edit a: rows, edit dst:)
+  if r.status!=raw.read_u32_le(4) or r.value!=raw.read_u32_le(8): return false
+  for i in 0..<a:
+    if rows[i]!=raw.read_u32_le(expected+i*4): return false
+  for i in 0..<b:
+    if dst[i]!=rest[n+i]: return false
+  return true
+
+// A caller may retry an exhausted arena or message loan. No completed
+// root may escape on either failure. Missing and stale replies differ.
+pub fn test_cs_decl_loans() -> bool:
+  var tokens: FixedArray[u32, 11]=fixed_new()
+  var rows: FixedArray[u32, 256]=fixed_new()
+  var small: FixedArray[u32, 11]=fixed_new()
+  var dst: FixedArray[u8, 160]=fixed_new()
+  var short: FixedArray[u8, 16]=fixed_new()
+  tokens[0]=CS_T_EOF
+  let full=cs_decl_parse(op: 303, tokens: tokens.as_slice(), text: b"x", replies: tokens.as_slice(), edit a: small.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if full.status!=CS_STACK_FULL or full.value!=CS_NONE: return false
+  let refused=cs_decl_parse(op: 303, tokens: tokens.as_slice(), text: b"x", replies: tokens.as_slice(), edit a: rows.as_mut_slice(), edit dst: short.as_mut_slice())
+  if refused.status!=CS_TEXT_FULL: return false
+  let retry=cs_decl_parse(op: 303, tokens: tokens.as_slice(), text: b"x", replies: tokens.as_slice(), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if retry.status!=CS_DECL_ERROR or rows[3]<=16: return false
+  let bad=cs_decl_parse(op: 38, tokens: tokens.as_slice(), text: b"\xff", replies: tokens.as_slice(), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if bad.status!=CS_UTF8: return false
+  var p=cs_p_init(1)
+  rows[2]=0
+  let pending=cs_decl_child(edit p:, edit a: rows.as_mut_slice(), replies: tokens.as_slice().take(0), op: 1, arg: 8)
+  if pending.status!=CS_DECL_REQUEST or rows[4]!=1 or rows[5]!=8: return false
+  let stale=cs_decl_child(edit p:, edit a: rows.as_mut_slice(), replies: tokens.as_slice(), op: 1, arg: 8)
+  return stale.status==CS_DECL_INPUT and p.pos==0 and rows[2]==0
+
+pub fn test_cs_decl_exact_row_fit() -> bool:
+  var rows: FixedArray[u32, 17]=fixed_new()
+  rows[0]=12
+  let one=cs_decl_row(edit a: rows.as_mut_slice(), ty: 41, tag: 0, n: 2)
+  if one!=12 or rows[0]!=17 or rows[16]!=CS_NONE: return false
+  let more=cs_decl_row(edit a: rows.as_mut_slice(), ty: 41, tag: 0, n: 0)
+  return more==CS_NONE and rows[0]==17
+
+pub fn test_cs_decl_bounds() -> bool:
+  var t: FixedArray[u32, 11]=fixed_new()
+  t[0]=CS_T_NUMBER
+  t[7]=10
+  let p=cs_p_init(1)
+  if cs_decl_positive(p:, tokens: t.as_slice(), text: b"4294967295")!=4294967295: return false
+  if cs_decl_positive(p:, tokens: t.as_slice(), text: b"4294967296")!=0: return false
+  t[7]=1
+  if cs_decl_positive(p:, tokens: t.as_slice(), text: b"0")!=0: return false
+  if cs_decl_positive(p:, tokens: t.as_slice(), text: b"1")!=1: return false
+  if cs_decl_positive(p:, tokens: t.as_slice(), text: b"9")!=9: return false
+  if cs_decl_positive(p:, tokens: t.as_slice(), text: b"/")!=0: return false
+  return cs_decl_positive(p:, tokens: t.as_slice(), text: b":")==0
+
+pub fn test_cs_decl_input_precedence() -> bool:
+  var t: FixedArray[u32, 12]=fixed_new()
+  var rows: FixedArray[u32, 12]=fixed_new()
+  var short: FixedArray[u32, 11]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  var none: FixedArray[u32, 1]=fixed_new()
+  let empty=none.as_slice().take(0)
+  let a=cs_decl_parse(op: 0, tokens: empty, text: b"\xff", replies: empty, edit a: short.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if a.status!=CS_STACK_FULL: return false
+  let b=cs_decl_parse(op: 0, tokens: empty, text: b"\xff", replies: empty, edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if b.status!=CS_DECL_INPUT: return false
+  let c=cs_decl_parse(op: 0, tokens: t.as_slice(), text: b"\xff", replies: empty, edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if c.status!=CS_DECL_INPUT: return false
+  let d=cs_decl_parse(op: 0, tokens: t.as_slice().take(11), text: b"\xff", replies: empty, edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if d.status!=CS_DECL_INPUT: return false
+  t[0]=CS_T_EOF
+  let e=cs_decl_parse(op: 0, tokens: t.as_slice().take(11), text: b"\xff", replies: empty, edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if e.status!=CS_UTF8: return false
+  let f=cs_decl_parse(op: 0, tokens: t.as_slice().take(11), text: b"", replies: empty, edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if f.status!=CS_DECL_INPUT: return false
+  let g=cs_decl_parse(op: 71, tokens: t.as_slice().take(11), text: b"", replies: empty, edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if g.status!=CS_DECL_PANIC: return false
+  let h=cs_decl_parse(op: 300, tokens: t.as_slice().take(11), text: b"", replies: empty, edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return h.status==CS_OK and h.value==0
+
+pub fn test_cs_decl_lookup_guards() -> bool:
+  var t: FixedArray[u32, 11]=fixed_new()
+  var rows: FixedArray[u32, 24]=fixed_new()
+  var args: FixedArray[u32, 7]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  t[0]=CS_T_EOF
+  for i in 0..<8:
+    let r=cs_decl_parse(op: 302, tokens: t.as_slice(), text: b"", replies: args.as_slice().take(i), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if i==6:
+      if r.status!=CS_OK: return false
+    else if r.status!=CS_DECL_INPUT: return false
+  args[0]=1
+  let bad=cs_decl_parse(op: 302, tokens: t.as_slice(), text: b"", replies: args.as_slice().take(6), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if bad.status!=CS_DECL_INPUT: return false
+  args[0]=0
+  args[3]=1
+  let off=cs_decl_parse(op: 302, tokens: t.as_slice(), text: b"", replies: args.as_slice().take(6), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if off.status!=CS_DECL_INPUT: return false
+  args[4]=1
+  let mid=cs_decl_parse(op: 302, tokens: t.as_slice(), text: b"", replies: args.as_slice().take(6), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if mid.status!=CS_DECL_INPUT: return false
+  let ok=cs_decl_parse(op: 302, tokens: t.as_slice(), text: b"x", replies: args.as_slice().take(6), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return ok.status==CS_OK

@@ -1,0 +1,569 @@
+{
+  "group": "order",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "14765619beef1ec94fee3317c50b6ba709ad33c1c39e10ef6ef752f004a65515",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 66
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh order",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "base": {
+      "bytes": 528,
+      "sha256": "eae59a991dc2c8a44e6ebf74b041573f901f3902f958a553d893e38a5d195f1d"
+    },
+    "contributions": {
+      "bytes": 560,
+      "sha256": "58abe4c31add92455b68685de928f248eb07acb3cf3a8018b58d4aea171aaa26"
+    },
+    "limits": {
+      "bytes": 1008,
+      "sha256": "a514c071790772f98eb3a7dc7845a20c2888eaba546aaef0619cfd2fda2f302d"
+    },
+    "moves": {
+      "bytes": 5176,
+      "sha256": "abcc5a72d9c061599aac2a0c880d3d2ddcf5eae56c7a516ef8e5b0664e96edb1"
+    },
+    "retire": {
+      "bytes": 16,
+      "sha256": "8a250be01382974bd3b051cac7e87aea093e6f40a967e969b574fb0c0d4a1e40"
+    },
+    "splices": {
+      "bytes": 33404,
+      "sha256": "68ef925b079d3219441100aa2248448a65123e90cc586959877e63e6180f441a"
+    },
+    "tree": {
+      "bytes": 15480,
+      "sha256": "b2a21ddd8a79218695a91c9fc0fe6104dc4b43b92896feb1e57037b8b2e19d1f"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "storage/directory",
+      "order/base",
+      "order/rope",
+      "order/splices",
+      "order/storage",
+      "order/rank",
+      "order/balance",
+      "order/tree",
+      "order/retire"
+    ],
+    "sha256": "b877decb85f66db00c01a236f65c936dfcfcdb0e72578cbd70ea525d2672d371"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 17,
+    "failed": 0
+  },
+  "native_only": [
+    "splices",
+    "moves",
+    "splice_budget",
+    "rotations",
+    "retire",
+    "limits",
+    "blocks_budget",
+    "tree",
+    "contributions",
+    "placed",
+    "prepared",
+    "rewind",
+    "split_budget",
+    "occupancy",
+    "rope_boundaries",
+    "origin_edit"
+  ],
+  "lean": {
+    "native64": {
+      "approved": 588,
+      "residual": 478
+    },
+    "wasm32": {
+      "approved": 25,
+      "residual": 8
+    },
+    "production": {
+      "approved": 283,
+      "residual": 350
+    }
+  },
+  "wasm_tests": 1,
+  "mutations": [
+    [
+      "base",
+      "next_head>head",
+      "next_head>=head"
+    ],
+    [
+      "base",
+      "frozen and fence!=other_fence",
+      "frozen and fence==other_fence"
+    ],
+    [
+      "base",
+      "ack!=other_ack",
+      "false"
+    ],
+    [
+      "base",
+      "parent!=other_parent",
+      "false"
+    ],
+    [
+      "base",
+      "count<=size-index",
+      "count<size-index"
+    ],
+    [
+      "base",
+      "insert>as_u64",
+      "insert>=as_u64"
+    ],
+    [
+      "base",
+      "count!=0 and start!=dest",
+      "count!=0 or start!=dest"
+    ],
+    [
+      "moves",
+      "if x.tail and y.head and x.after==y.first: kept-=1",
+      "if false: kept-=1"
+    ],
+    [
+      "moves",
+      "x.after<=y.first",
+      "true"
+    ],
+    [
+      "moves",
+      "if t.kind!=CORE_ROPE_NEW: start+=pos",
+      "if false: start+=pos"
+    ],
+    [
+      "moves",
+      "if n.head and n.first==0: records-=1",
+      "if false: records-=1"
+    ],
+    [
+      "moves",
+      "if n.tail and n.after==p.base_len: records-=1",
+      "if false: records-=1"
+    ],
+    [
+      "moves",
+      "if item==0: item=split.right",
+      "if false: item=split.right"
+    ],
+    [
+      "moves",
+      "if p.moved==CORE_ROPE_REFUSED: p.moved=p.spans",
+      "if true: p.moved=p.spans"
+    ],
+    [
+      "moves",
+      "if dest>core_rope_size",
+      "if dest>=core_rope_size"
+    ],
+    [
+      "moves",
+      "or e.remove!=0 or e.index",
+      "or true or e.index"
+    ],
+    [
+      "moves",
+      "result.compared+=1",
+      "result.compared+=2"
+    ],
+    [
+      "moves",
+      "remove: t.offset-old",
+      "remove: t.offset"
+    ],
+    [
+      "moves",
+      "base.head=turn.head",
+      "base.head=0"
+    ],
+    [
+      "moves",
+      "if not core_order_require(nodes:, ids:, order: pending.order",
+      "if core_order_require(nodes:, ids:, order: pending.order"
+    ],
+    [
+      "moves",
+      "while nodes.len>before:",
+      "while nodes.len>before+1:"
+    ],
+    [
+      "splice_budget",
+      "while ids.len>issued:",
+      "while ids.len>issued+1:"
+    ],
+    [
+      "splice_budget",
+      "while inserted.len>k:",
+      "while inserted.len>k+1:"
+    ],
+    [
+      "splice_budget",
+      "if children==CORE_ROPE_REFUSED or inserted==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED",
+      "if children==CORE_ROPE_REFUSED or inserted==CORE_ROPE_REFUSED: return CORE_OK"
+    ],
+    [
+      "rotations",
+      "r.height>nodes.at(t.left-1).height",
+      "r.height>=nodes.at(t.left-1).height"
+    ],
+    [
+      "rotations",
+      "l.height>nodes.at(t.right-1).height",
+      "false"
+    ],
+    [
+      "rotations",
+      "if l.height<=r.height+1: break",
+      "if l.height<r.height+1: break"
+    ],
+    [
+      "rotations",
+      "if cut.left==CORE_ROPE_REFUSED or cut.right==CORE_ROPE_REFUSED",
+      "if cut.left==CORE_ROPE_REFUSED and cut.right==CORE_ROPE_REFUSED"
+    ],
+    [
+      "rotations",
+      "if t.kind!=CORE_ROPE_NEW: t.offset+=pos",
+      "if true: t.offset+=pos"
+    ],
+    [
+      "limits",
+      "if placed: return CORE_STALE_BASE",
+      "if false: return CORE_STALE_BASE"
+    ],
+    [
+      "limits",
+      "width>0xffffffff-rendered",
+      "width>=0xffffffff-rendered"
+    ],
+    [
+      "limits",
+      "if dest>=t.count:",
+      "if dest>t.count:"
+    ],
+    [
+      "limits",
+      "p.handle=e.target",
+      "p.handle=0"
+    ],
+    [
+      "limits",
+      "result.width=rows.at(at+1+pos).rendered",
+      "result.width=0"
+    ],
+    [
+      "limits",
+      "if row.refs!=1: return false",
+      "if false: return false"
+    ],
+    [
+      "blocks_budget",
+      "while rows.len>at:",
+      "while rows.len>at+1:"
+    ],
+    [
+      "blocks_budget",
+      "store.live-=1",
+      "store.live-=0"
+    ],
+    [
+      "blocks_budget",
+      "if r.status==0:",
+      "if true:"
+    ],
+    [
+      "moves",
+      "while pos<n:",
+      "while pos<=n:"
+    ],
+    [
+      "contributions",
+      "value.insert=children",
+      "value.insert=CoreSpan(offset: 0, count: 0)"
+    ],
+    [
+      "contributions",
+      "value.remove=r.width",
+      "value.remove=0"
+    ],
+    [
+      "contributions",
+      "value.dest_after_removal=r.dest",
+      "value.dest_after_removal=r.start"
+    ],
+    [
+      "contributions",
+      "present=core_order_visible(count: r.width, start: r.start, dest: r.dest)",
+      "present=true"
+    ],
+    [
+      "moves",
+      "if op==2: count=e.count",
+      "if false: count=e.count"
+    ],
+    [
+      "moves",
+      "if p.moved!=CORE_ROPE_REFUSED:",
+      "if false:"
+    ],
+    [
+      "moves",
+      "if orig.left==CORE_ROPE_REFUSED:",
+      "if orig.left!=CORE_ROPE_REFUSED:"
+    ],
+    [
+      "splice_budget",
+      "if p.moved==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED",
+      "if false: return CORE_ALLOCATION_REFUSED"
+    ],
+    [
+      "splice_budget",
+      "if p.order==CORE_ROPE_REFUSED or p.spans==CORE_ROPE_REFUSED:",
+      "if false:"
+    ],
+    [
+      "rewind",
+      "if returned!=rows.len-mark.rows:",
+      "if false:"
+    ],
+    [
+      "rewind",
+      "if offset<mark.rows:",
+      "if offset<=mark.rows:"
+    ],
+    [
+      "rewind",
+      "while links.len>mark.nodes*16:",
+      "while links.len>mark.nodes*16+1:"
+    ],
+    [
+      "retire",
+      "if walk.released-before==64: return false",
+      "if walk.released-before==63: return false"
+    ],
+    [
+      "retire",
+      "if count>1: continue",
+      "if count>2: continue"
+    ],
+    [
+      "retire",
+      "if before!=0: continue",
+      "if before==0: continue"
+    ],
+    [
+      "retire",
+      "while refs.len>before:",
+      "while refs.len>before+1:"
+    ],
+    [
+      "retire",
+      "if nodes.len>refs.len or refs.at(nodes.len-1)!=0: return true",
+      "if nodes.len>refs.len: return true"
+    ],
+    [
+      "split_budget",
+      "if id==0: return CORE_ALLOCATION_REFUSED",
+      "if false: return CORE_ALLOCATION_REFUSED"
+    ],
+    [
+      "contributions",
+      "if op==0: value.insert=children",
+      "if true: value.insert=children"
+    ],
+    [
+      "base",
+      "if index>logical: return CORE_OUT_OF_BOUNDS",
+      "if false: return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "occupancy",
+      "if pos>0: pos-=1",
+      "if false: pos-=1"
+    ],
+    [
+      "occupancy",
+      "if h.logical>CORE_ORDER_FANOUT:",
+      "if h.logical>=CORE_ORDER_FANOUT:"
+    ],
+    [
+      "occupancy",
+      "if h.logical<CORE_ORDER_MIN:",
+      "if h.logical<=CORE_ORDER_MIN:"
+    ],
+    [
+      "occupancy",
+      "return walk.top==0",
+      "return walk.top!=0"
+    ],
+    [
+      "rope_boundaries",
+      "if x.retains==0: first=y.first",
+      "if false: first=y.first"
+    ],
+    [
+      "rope_boundaries",
+      "if pos==n:",
+      "if false:"
+    ],
+    [
+      "origin_edit",
+      "if p.moved!=CORE_ROPE_REFUSED:",
+      "if false:"
+    ]
+  ],
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_splice_width": 22237,
+        "laser_core_splice_range": 26951,
+        "laser_core_order_admit": 174464,
+        "laser_core_order_visible": 3690,
+        "laser_core_splice_accepts": 28487
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {}
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_splice_width": 6393,
+        "laser_core_splice_range": 6392,
+        "laser_core_order_admit": 19789,
+        "laser_core_splice_accepts": 6391
+      }
+    }
+  }
+}

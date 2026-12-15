@@ -1,44 +1,75 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rungs": {
     "1": [
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $WORK/texts.lsrk --lean --json",
+        "command": "$LASER verify $WORK/texts.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 742,
-        "sites": 1141,
-        "residual": 399
+        "approved": 778,
+        "sites": 1186,
+        "residual": 408
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
+        "command": "$LASER build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
         "cwd": "$WORK",
         "exit": 0
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/laser/examples/exact3/plan/texts/hour.lsrk --lean --target=wasm32 --json",
+        "command": "$LASER verify $TEXTS/requests.lsrk --lean --target=wasm32 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 13,
-        "sites": 25,
-        "residual": 12
+        "approved": 5,
+        "sites": 15,
+        "residual": 10
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/laser/examples/exact3/plan/texts/hour.lsrk --lean --release --target=wasm32 -o hour.wasm",
+        "command": "$LASER build $TEXTS/requests.lsrk --lean --release --target=wasm32 -o requests.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PYTHON $TEXTS/../oracle/records.py $WORK/texts.lsrk",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build imported.lsrk --release --lean --static-lib libimported.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify $TEXTS/hour.lsrk --lean --target=wasm32 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 11,
+        "sites": 25,
+        "residual": 14
+      },
+      {
+        "command": "$LASER build $TEXTS/hour.lsrk --lean --release --target=wasm32 -o hour.wasm",
         "cwd": "$WORK",
         "exit": 0
       }
     ],
     "2": [
       {
-        "command": "cargo build --release --offline --locked -p exact-plan",
-        "cwd": "$LANE_ROOT/rust",
+        "command": "rustc --version",
+        "cwd": "$RUST_TREE",
         "exit": 0
       },
       {
-        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Clto=fat $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/harvest.rs --extern exact_plan=$LANE_ROOT/scratch/target/release/libexact_plan.rlib -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$LANE_ROOT/scratch/target/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$LANE_ROOT/scratch/target/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$LANE_ROOT/scratch/target/release/build/digest/4877efe74a4b343d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-plan/1691adce896d29af/out -Ldependency=$LANE_ROOT/scratch/target/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$LANE_ROOT/scratch/target/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$LANE_ROOT/scratch/target/release/build/itoa/109d90c86aaeb853/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$LANE_ROOT/scratch/target/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/6629ff850b6c2a59/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$LANE_ROOT/scratch/target/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$LANE_ROOT/scratch/target/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$LANE_ROOT/scratch/target/release/build/typenum/07bf689b89602535/out -Ldependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/version_check/4902ca3d525390fc/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zmij/71004e2288cc996a/out -o harvest",
+        "command": "cargo build --release --offline --locked --message-format=json -p exact-plan",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "node $TEXTS/oracle/scalar.js",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Clto=fat $TEXTS/oracle/harvest.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o harvest",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -48,10 +79,10 @@
         "exit": 0
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
+        "command": "$LASER test test.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 50,
+        "passed": 94,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -59,7 +90,13 @@
         ]
       },
       {
-        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/native.rs -L. -lstatic=texts -o native",
+        "command": "node $TEXTS/oracle/wasm.js",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": 20
+      },
+      {
+        "command": "rustc --edition=2021 $TEXTS/oracle/native.rs -L. -lstatic=texts -o native",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -67,238 +104,339 @@
         "command": "./native",
         "cwd": "$WORK",
         "exit": 0,
-        "matched": 840
+        "matched": 1643,
+        "unicode_scalars": 1112064
       },
       {
-        "command": "node $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/wasm.js",
+        "command": "rustc --edition=2021 $TEXTS/oracle/native.rs -L. -lstatic=imported -o shared",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./shared",
         "cwd": "$WORK",
         "exit": 0,
-        "matched": 8
+        "matched": 1643,
+        "unicode_scalars": 1112064
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/hour.lsrk",
+        "command": "cc -std=c11 -ffp-contract=off -I $WORK/textsabi -I $WORK $TEXTS/oracle/capacity.c -lm -o capacity",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./capacity vectors.bin",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test $WORK/hour.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/escape.lsrk",
+        "command": "$LASER test $WORK/escape.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/placeholder.lsrk",
+        "command": "$LASER test $WORK/placeholder.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/fill.lsrk",
+        "command": "$LASER test $WORK/fill.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/format_tag.lsrk",
+        "command": "$LASER test $WORK/format_tag.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/validate.lsrk",
+        "command": "$LASER test $WORK/validate.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/resolution.lsrk",
+        "command": "$LASER test $WORK/resolution.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/localized.lsrk",
+        "command": "$LASER test $WORK/localized.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/cycle.lsrk",
+        "command": "$LASER test $WORK/cycle.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/plural.lsrk",
+        "command": "$LASER test $WORK/plural.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/parse.lsrk",
+        "command": "$LASER test $WORK/parse.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/name.lsrk",
+        "command": "$LASER test $WORK/name.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/pseudo.lsrk",
+        "command": "$LASER test $WORK/pseudo.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/compile.lsrk",
+        "command": "$LASER test $WORK/compile.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/duplicate.lsrk",
+        "command": "$LASER test $WORK/duplicate.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/selector.lsrk",
+        "command": "$LASER test $WORK/selector.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/references.lsrk",
+        "command": "$LASER test $WORK/references.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/evaluate.lsrk",
+        "command": "$LASER test $WORK/evaluate.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/audit.lsrk",
+        "command": "$LASER test $WORK/audit.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/mismatch.lsrk",
+        "command": "$LASER test $WORK/mismatch.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/record_length.lsrk",
+        "command": "$LASER test $WORK/record_length.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/marker.lsrk",
+        "command": "$LASER test $WORK/marker.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/record_field.lsrk",
+        "command": "$LASER test $WORK/record_field.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/truncation.lsrk",
+        "command": "$LASER test $WORK/truncation.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/control.lsrk",
+        "command": "$LASER test $WORK/control.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/space.lsrk",
+        "command": "$LASER test $WORK/space.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/duplicate_record.lsrk",
+        "command": "$LASER test $WORK/duplicate_record.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/bind_order.lsrk",
+        "command": "$LASER test $WORK/bind_order.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/bind_arity.lsrk",
+        "command": "$LASER test $WORK/bind_arity.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/bind_name.lsrk",
+        "command": "$LASER test $WORK/bind_name.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/deduplicate.lsrk",
+        "command": "$LASER test $WORK/deduplicate.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/surface_name.lsrk",
+        "command": "$LASER test $WORK/surface_name.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/locale_owner.lsrk",
+        "command": "$LASER test $WORK/locale_owner.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/format_slot.lsrk",
+        "command": "$LASER test $WORK/format_slot.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/format_persist.lsrk",
+        "command": "$LASER test $WORK/format_persist.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/slot_kind.lsrk",
+        "command": "$LASER test $WORK/slot_kind.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/prefix_budget.lsrk",
+        "command": "$LASER test $WORK/prefix_budget.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/constant.lsrk",
+        "command": "$LASER test $WORK/constant.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/diagnostic_budget.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/wrong_size.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/advance.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/borrow.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/wrong_tag.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/field_end.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/count_guard.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/lookup_equal.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/lookup_early.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/cursor_value.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/cursor_literal.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/cursor_fallback.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/cursor_offset.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "$LASER test $WORK/cursor_selection.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
@@ -306,7 +444,7 @@
     ],
     "3": [
       {
-        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/adapter/constants.rs -L. -lstatic=texts -o constants",
+        "command": "rustc --edition=2021 $TEXTS/oracle/adapter/constants.rs -L. -lstatic=texts -o constants",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -316,7 +454,7 @@
         "exit": 0
       },
       {
-        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 --crate-name=plan_k --crate-type=rlib textsabi/texts.rs -L. -lstatic=texts -o libplan_k.rlib",
+        "command": "rustc --edition=2021 --crate-name=plan_k --crate-type=rlib textsabi/texts.rs -L. -lstatic=texts -o libplan_k.rlib",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -333,37 +471,113 @@
         "exit": 0,
         "passed": 25,
         "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --test plan_texts_const -- --nocapture",
+        "cwd": "$WORK/rust",
+        "exit": 0,
+        "passed": 9,
+        "ignored": 0,
+        "fill_44x20000_us": 209187
       }
     ]
   },
   "ok": true,
-  "vectors_sha256": "a753594411b9555bcde8d2ad25a958e628b1d23dfa59ccbc899c86e9ee6576f6",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "ae191a534c33196d7b9baa152799572842486c0b5e567d09b093efc91df2b5b0",
+  "shared_sha256": {
+    "../types": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "../entry": "058b2efa1fb9ba4c547c6638742f87f4826af58e44a2c0af5f380b076b1cf130",
+    "../reader": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+    "../writer": "82766493763c35cc48f3c2ef9e33961ee559009cf9caf60ad9950d52c49f06ed",
+    "../debug": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416",
+    "../pool": "f69d549e33af8872c25b8bd84f184f5143b828dcc15445995882cd6b83af4249"
+  },
+  "texts_audit": {
+    "declarations": 406,
+    "literal_needles": 0,
+    "largest_array_bytes": 480
+  },
+  "scalar_cases": 14926,
+  "records": {
+    "qualified": 48,
+    "used": [
+      "PlanStrId",
+      "PlanIconPathId",
+      "PlanCode",
+      "PlanBytes",
+      "PlanRange",
+      "PlanSession",
+      "PlanStrings",
+      "PlanRowsIter",
+      "PlanCodeError",
+      "PlanValue",
+      "PlanStr",
+      "PlanReads",
+      "PlanActivatePolicy",
+      "PlanBindingKind",
+      "PlanEventKind",
+      "PlanMutationMode",
+      "PlanPaintPolicy",
+      "PlanRegionKind",
+      "PlanRenderPolicy",
+      "PlanRouteParamKind",
+      "PlanRoutePresentation",
+      "PlanStackMemberKind",
+      "PlanSurfaceArgsMode",
+      "PlanTypeKind"
+    ],
+    "refused": 83
+  },
+  "vectors_sha256": "cd20a13691f28a1ac25bdca4e65d6e759852d2c334cbc9c40971a84711667829",
   "vectors": {
-    "2": 59,
-    "3": 59,
-    "4": 77,
-    "5": 5,
-    "6": 19,
-    "7": 14,
-    "9": 14,
-    "8": 42,
+    "2": 133,
+    "3": 133,
+    "4": 184,
+    "5": 8,
+    "6": 23,
+    "7": 51,
+    "9": 51,
+    "8": 339,
     "10": 270,
     "11": 9,
     "12": 6,
-    "13": 8,
-    "14": 39,
-    "15": 22,
-    "16": 51,
-    "17": 4,
-    "18": 5,
-    "19": 5,
-    "20": 116,
-    "21": 8,
-    "1": 8
+    "24": 1,
+    "13": 9,
+    "14": 62,
+    "15": 37,
+    "26": 72,
+    "16": 83,
+    "17": 5,
+    "22": 3,
+    "23": 1,
+    "18": 7,
+    "19": 7,
+    "20": 120,
+    "21": 9,
+    "1": 20
+  },
+  "test_audit": {
+    "declarations": 504,
+    "literal_needles": 1,
+    "largest_array_bytes": 480
+  },
+  "capacity_cases": 1643,
+  "forced_refusals": 25274,
+  "functions_exercised": 94,
+  "kmutate_table": {
+    "results_sha256": "61f22bf0fb33f8af799c1dbad638d88c9e480d133cdebbe33682115faeca2dfc",
+    "reasons_sha256": "751a6fdb535ab19023733d2d16a9564f9174bec244f98479718cb293d4e12538",
+    "sampled": 400,
+    "equivalent": 4,
+    "reran": false
   },
   "files": {
     "plan/src/strings.rs": 3,
     "plan/src/i18n.rs": 3,
-    "plan/src/surface_arguments.rs": 2
+    "plan/src/surface_arguments.rs": 3
   }
 }

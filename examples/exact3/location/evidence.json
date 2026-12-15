@@ -1,10 +1,12 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "machine": "arm64",
   "check_exit": 0,
   "rust_commands": [
+    "rustc --version",
     "cargo test --offline --locked --release -p exact-location",
     "cargo test --offline --locked -p exact-location"
   ],
@@ -18,8 +20,9 @@
     4,
     0
   ],
-  "vectors_sha256": "288517e8ae3a03d4143fdd9ebf0883db47c2edf8653f0431349f78a63dd6e2fe",
-  "joined_k_sha256": "7cf66452136d69939101259777c095f444266f1e7c96bc22b49a6bbbea6b78a1",
+  "vectors_sha256": "6a591ee4aad2d0b88888ced3ad837af7ebad9ec4583bad7bd67d3d3c0092f56b",
+  "workspace_probes_sha256": "3ee914d129b341ff41db02edf4f9e565a960ed4ae4a77e905cfa95255b51f5dc",
+  "joined_k_sha256": "fb4b5cd43fdea56f03850cd448838e974257ec8294b4eae89bdcc6d6d9b0fab3",
   "rungs": {
     "1": {
       "commands": [
@@ -28,25 +31,26 @@
         "laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean"
       ],
       "native64": {
-        "approved": 2621,
-        "residual": 319
+        "approved": 2911,
+        "residual": 565
       },
       "verify": {
-        "approved": 2621,
-        "residual": 319
+        "approved": 2911,
+        "residual": 565
       },
       "wasm32": {
-        "approved": 2621,
-        "residual": 319
+        "approved": 2911,
+        "residual": 565
       },
       "forced": {
-        "approved": 2621,
-        "residual": 319
+        "approved": 2911,
+        "residual": 565
       }
     },
     "2": {
       "commands": [
         "bash oracle/harvest.sh",
+        "python3 oracle/corpus.py",
         "./replay vectors.bin all",
         "laser build location.lsrk --target=native64 --release --lean --force-all-checks --emit-abi forced",
         "clang -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all + forced-check vectors.bin",
@@ -55,85 +59,127 @@
         "python3 oracle/three.py focused",
         "python3 oracle/three.py url",
         "python3 oracle/mutate.py",
-        "bash oracle/link.sh probe && ./probe"
+        "bash oracle/link.sh probe && ./probe",
+        "./replay loans.bin",
+        "./forced-check loans.bin",
+        "node oracle/wasm.js location.wasm loans.bin"
       ],
+      "committed_vectors": [
+        6119
+      ],
+      "committed_vectors_sha256": "77abacf5abf7b3f8839afcb254413416c86909f0b121ac44e394a8014bf9fefa",
+      "workspace_probes": {
+        "native": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        },
+        "forced": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        },
+        "wasm": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        }
+      },
       "native": {
-        "matched": 161549,
+        "matched": 164728,
         "failed": 0
       },
       "forced": {
-        "matched": 161549,
+        "matched": 164728,
         "failed": 0
       },
       "wasm": {
-        "matched": 161549,
+        "matched": 164728,
         "failed": 0
       },
       "by_operation": {
-        "0": 2062,
-        "1": 2062,
-        "2": 2062,
-        "3": 2067,
-        "4": 2068,
-        "5": 2062,
+        "0": 2220,
+        "1": 2190,
+        "2": 2190,
+        "3": 2076,
+        "4": 2074,
+        "5": 2190,
         "6": 2062,
         "7": 2062,
-        "8": 2062,
-        "9": 2062,
-        "10": 2068,
-        "11": 15,
-        "12": 6,
-        "13": 20374,
+        "8": 2598,
+        "9": 2086,
+        "10": 2075,
+        "11": 78,
+        "12": 9,
+        "13": 20396,
         "14": 9,
-        "15": 1902,
-        "16": 2577,
-        "17": 1902,
-        "19": 1902,
-        "20": 1902,
-        "21": 1902,
-        "22": 1902,
-        "23": 25,
-        "25": 20215,
-        "26": 20002,
-        "27": 10,
-        "29": 2,
-        "31": 10,
-        "33": 10,
-        "34": 10,
-        "35": 10,
-        "36": 10,
-        "40": 18271,
-        "41": 18245,
-        "42": 18245,
-        "43": 1902,
+        "15": 1916,
+        "16": 2603,
+        "17": 1928,
+        "19": 1916,
+        "20": 1916,
+        "21": 1916,
+        "22": 1916,
+        "23": 82,
+        "24": 3,
+        "25": 20767,
+        "26": 20028,
+        "27": 562,
+        "28": 552,
+        "29": 4,
+        "31": 16,
+        "33": 16,
+        "34": 16,
+        "35": 16,
+        "36": 16,
+        "40": 18284,
+        "41": 18258,
+        "42": 18258,
+        "43": 1916,
         "44": 1,
-        "45": 8,
-        "46": 10,
+        "45": 11,
+        "46": 12,
         "47": 12,
         "48": 12,
         "49": 11,
+        "56": 9,
         "63": 1859,
+        "72": 4,
         "90": 1859,
         "91": 1859,
         "92": 1859
       },
       "wasm_tests": [
-        13
+        43
       ],
       "existing_k_tests": {
-        "passed": 13,
-        "total": 13,
+        "passed": 43,
+        "total": 43,
         "batches": 1
       },
       "focused": {
-        "passed": 182,
-        "total": 182,
-        "batches": 2
+        "passed": 642,
+        "total": 642,
+        "batches": 6
       },
       "url": {
-        "passed": 22699,
-        "total": 22699,
-        "batches": 178
+        "passed": 2978,
+        "total": 2978,
+        "batches": 24,
+        "vectors": 23823,
+        "complete": true
       },
       "probes": [
         "10000 policy conversions matched",
@@ -142,6 +188,33 @@
         "4 ordered callback requests and completions matched"
       ],
       "mutations_refused": [
+        "r2-fallback",
+        "n1-stored-limit",
+        "n2-modal",
+        "n3-restore-insert",
+        "n4-inheritance",
+        "m01-scalar",
+        "m02-surrogate",
+        "m03-protocol-first",
+        "m04-bare-key",
+        "m05a-duplicate-target",
+        "m05b-capture",
+        "m15-overlap",
+        "m14-leading-slash",
+        "m12-empty-pages",
+        "m13-prefix",
+        "m08-nodes",
+        "m22-pipe",
+        "m23-quote",
+        "m24-star",
+        "m26-greater",
+        "m27-backtick",
+        "m06a-del",
+        "m06b-cr",
+        "m07-overflow",
+        "m09-dot-fold",
+        "m10-http-fold",
+        "m25-required-map",
         "lossy",
         "hash",
         "policy-number",
@@ -176,6 +249,29 @@
         "grouped"
       ],
       "focused_by_operation": {
+        "25": 25,
+        "27": 34,
+        "28": 24,
+        "26": 27,
+        "16": 25,
+        "17": 23,
+        "43": 15,
+        "15": 15,
+        "19": 15,
+        "21": 15,
+        "20": 15,
+        "22": 15,
+        "13": 29,
+        "72": 4,
+        "56": 9,
+        "24": 3,
+        "29": 4,
+        "41": 14,
+        "40": 14,
+        "42": 14,
+        "11": 78,
+        "46": 3,
+        "45": 11,
         "0": 1,
         "1": 1,
         "2": 1,
@@ -187,38 +283,19 @@
         "4": 1,
         "7": 2,
         "6": 2,
-        "12": 6,
+        "12": 9,
+        "23": 82,
         "44": 1,
-        "43": 1,
-        "15": 1,
-        "16": 3,
-        "17": 1,
-        "19": 1,
-        "21": 1,
-        "20": 1,
-        "22": 1,
-        "13": 10,
         "14": 9,
-        "23": 25,
-        "11": 15,
-        "26": 1,
-        "25": 1,
-        "31": 10,
-        "33": 10,
-        "34": 10,
-        "35": 10,
-        "36": 10,
-        "27": 10,
-        "29": 2,
+        "31": 16,
+        "33": 16,
+        "34": 16,
+        "35": 16,
+        "36": 16,
         "63": 1,
-        "40": 1,
         "90": 1,
-        "41": 1,
         "91": 1,
-        "42": 1,
         "92": 1,
-        "46": 1,
-        "45": 8,
         "49": 11,
         "47": 1,
         "48": 1
@@ -239,7 +316,7 @@
         12,
         14,
         23,
-        27,
+        24,
         29,
         31,
         33,
@@ -248,12 +325,14 @@
         36,
         44,
         45,
-        49
+        49,
+        56,
+        72
       ],
-      "distinct_pilot_vectors": 22868,
+      "distinct_pilot_vectors": 24452,
       "full_three_arm": false,
       "limit": "Pilot has 5,000,000 fuel per test. Only the operation sets listed above have complete Pilot replay.",
-      "mutation_count": 32
+      "mutation_count": 59
     },
     "3": {
       "commands": [

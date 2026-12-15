@@ -1,0 +1,233 @@
+fn cam_nonnegative(v: f32) -> bool:
+	return v>=0.0 and gm_finite(v)
+
+fn cam_safe_rect(s: GcSize, i: GcInsets) -> CamRectResult:
+	var status: u32=0
+	if not (cam_nonnegative(s.width) and cam_nonnegative(s.height)): status=1
+	else if not (cam_nonnegative(i.top) and cam_nonnegative(i.right) and cam_nonnegative(i.bottom) and cam_nonnegative(i.left)): status=2
+	let width=gm_max(a: 0.0, b: s.width-i.left-i.right)
+	let height=gm_max(a: 0.0, b: s.height-i.top-i.bottom)
+	return CamRectResult(status:, rect: GcRect(x: i.left, y: i.top, width:, height:))
+
+@export_abi
+pub fn cam_rect(edit words: Slice[u32]) -> u32:
+	if words.len<6: return 255
+	let s=GcSize(width: f32_from_bits(words[0]), height: f32_from_bits(words[1]))
+	let i=GcInsets(top: f32_from_bits(words[2]), right: f32_from_bits(words[3]), bottom: f32_from_bits(words[4]), left: f32_from_bits(words[5]))
+	let r=cam_safe_rect(s:, i:)
+	if r.status!=0: return r.status
+	words[0]=f32_to_bits(r.rect.x)
+	words[1]=f32_to_bits(r.rect.y)
+	words[2]=f32_to_bits(r.rect.width)
+	words[3]=f32_to_bits(r.rect.height)
+	return 0
+
+fn cam_pos(x: f32) -> bool:
+	return x>0.0 and gm_finite(x)
+
+fn cam_clamp(x, lo, hi: f32) -> f32:
+	if x<lo: return lo
+	if x>hi: return hi
+	return x
+
+fn cam_mid(a, b: f32) -> f32:
+	let half: f32=0.5
+	let total=a+b
+	if gm_finite(total): return half*total
+	return half*a+half*b
+
+fn cam_room(t: CamTick) -> u32:
+	if not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height)): return 101
+	if not (gm_finite(t.safe.x) and gm_finite(t.safe.y)): return 103
+	if not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height)): return 104
+	if t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0: return 1
+	return 0
+
+fn cam_tame(v: GMV3) -> GMV3:
+	let square=gm_v3_length_squared(v)
+	let m=gm_max(a: gm_abs(v.x), b: gm_max(a: gm_abs(v.y), b: gm_abs(v.z)))
+	if m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000)): return v
+	return gm_v3_div(a: v, k: m)
+
+fn cam_look(edit s: CamState, d, up: GMV3) -> u32:
+	if not (gm_finite3(d) and gm_finite3(up)): return 105
+	let back=gm_v3_unit(cam_tame(gm_v3_neg(d)))
+	if gm_v3_length_squared(back)<=0.0: return 364
+	let right=gm_v3_unit(cam_tame(gm_cross(a: cam_tame(up), b: back)))
+	if gm_v3_length_squared(right)<=0.0: return 365
+	s.rot=gm_columns(x: right, y: gm_cross(a: back, b: right), z: back)
+	return 0
+
+fn cam_rotation(edit s: CamState, q: GMQuat) -> u32:
+	if not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w)): return 106
+	let square=gm_q_dot(a: q, b: q)
+	let m=gm_max(a: gm_max(a: gm_abs(q.x), b: gm_abs(q.y)), b: gm_max(a: gm_abs(q.z), b: gm_abs(q.w)))
+	if m==0.0: return 363
+	var v=q
+	if not gm_finite(square) or square<f32_from_bits(0x00800000):
+		v=GMQuat(x: q.x/m, y: q.y/m, z: q.z/m, w: q.w/m)
+	s.rot=gm_q_unit(v)
+	return 0
+
+fn cam_axes(q: GMQuat) -> CamAxes:
+	return CamAxes(r: gm_q_rotate(q:, v: gm_v3_x()), u: gm_q_rotate(q:, v: gm_v3_y()), b: gm_q_rotate(q:, v: gm_v3_z()))
+
+fn cam_box(t: CamTick, m: f32) -> CamBox:
+	let two: f32=2.0
+	let one: f32=1.0
+	let r=t.safe
+	let dx=r.width*m
+	let dy=r.height*m
+	let x0=two*((r.x+dx)/t.size.width)-one
+	let x1=two*((r.x+r.width-dx)/t.size.width)-one
+	let y0=one-two*((r.y+r.height-dy)/t.size.height)
+	let y1=one-two*((r.y+dy)/t.size.height)
+	return CamBox(x0:, x1:, y0:, y1:)
+
+fn cam_centre(b: CamBox) -> GMV2:
+	let half: f32=0.5
+	return GMV2(x: half*(b.x0+b.x1), y: half*(b.y0+b.y1))
+
+fn cam_shift(t: CamTick) -> GMV2:
+	return cam_centre(cam_box(t:, m: 0.0))
+
+fn cam_lens(l: CamLens, t: CamTick) -> CamLens:
+	var v=l
+	v.shift=gm_v2_add(a: l.shift, b: cam_shift(t))
+	return v
+
+fn cam_shot(p: GMV3, q: GMQuat, l: CamLens) -> CamShot:
+	return CamShot(pose: GMPose(t: p, q:, s: gm_v3_one()), lens: l, cut: false, moving: false)
+
+fn cam_project(c: CamShot, t: CamTick, p: GMV3) -> CamPoint:
+	let a=cam_axes(c.pose.q)
+	let d=gm_v3_sub(a: p, b: c.pose.t)
+	let asp=t.size.width/t.size.height
+	let dx=gm_v3_dot(a: a.r, b: d)
+	let dy=gm_v3_dot(a: a.u, b: d)
+	let half: f32=0.5
+	let h=c.lens.size*half
+	let shift=c.lens.shift
+	if c.lens.mode==0:
+		return CamPoint(ok: true, xy: GMV2(x: dx/(h*asp)+shift.x, y: dy/h+shift.y))
+	let depth=-gm_v3_dot(a: a.b, b: d)
+	if depth<=c.lens.near: return CamPoint(ok: false, xy: shift)
+	let one: f32=1.0
+	let f=one/gm_tan(h)
+	return CamPoint(ok: true, xy: GMV2(x: dx*(f/asp)/depth+shift.x, y: dy*f/depth+shift.y))
+
+fn cam_alpha(hl: f32) -> f32:
+	let one: f32=1.0
+	let half: f32=0.5
+	let six: f32=6.0
+	let den: f32=24.0
+	if hl<=64.0: return one-gm_powf(x: half, y: one/hl)
+	let x=f32_from_bits(0x3f317218)/hl
+	return x*(one-x*(half-x*(one/six-x/den)))
+
+fn cam_next(x: f32, up: bool) -> f32:
+	let bits=f32_to_bits(x)
+	if x==0.0:
+		if up: return f32_from_bits(1)
+		return f32_from_bits(0x80000001)
+	if x!=x or (not gm_finite(x) and (x>0.0)==up): return x
+	if (x>0.0)==up: return f32_from_bits(bits+%1)
+	return f32_from_bits(bits-%1)
+
+fn cam_onward(x, y: f32) -> f32:
+	if y>x: return cam_next(x:, up: true)
+	if y<x: return cam_next(x:, up: false)
+	return x
+
+fn cam_smooth(a, b: GMV3, hl, snap: f32, broken: bool) -> GMV3:
+	if gm_v3_eq(a:, b:) or hl<=0.0: return b
+	let relative: f32=0.0001
+	let e=gm_max(a: snap, b: gm_v3_length(b)*relative)
+	let delta=gm_v3_sub(a: b, b: a)
+	let next=gm_v3_add(a:, b: gm_v3_scale(a: delta, k: cam_alpha(hl)))
+	if gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e: return b
+	if not gm_v3_eq(a:, b: next): return next
+	if broken: return b
+	return GMV3(x: cam_onward(x: a.x, y: b.x), y: cam_onward(x: a.y, y: b.y), z: cam_onward(x: a.z, y: b.z))
+
+fn cam_scalar(a, b, hl: f32) -> f32:
+	let next=cam_smooth(a: GMV3(x: a, y: 0.0, z: 0.0), b: GMV3(x: b, y: 0.0, z: 0.0), hl:, snap: 0.0001, broken: false)
+	return next.x
+
+fn cam_wrap(a: f32) -> f32:
+	let pi=f32_from_bits(0x40490fdb)
+	let tau=f32_from_bits(0x40c90fdb)
+	let r=a-gm_floor((a+pi)/tau)*tau
+	if r<=-pi: return r+tau
+	let zero: f32=0.0
+	return r+zero
+
+fn cam_angle(a, b, hl: f32, past: bool) -> f32:
+	if a==b or hl<=0.0: return b
+	let snap: f32=0.00001
+	let d=cam_wrap(b-a)
+	var next=a+d*cam_alpha(hl)
+	if gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap: return b
+	if next==a: next=cam_next(x: a, up: d>0.0)
+	let left=cam_wrap(b-next)
+	if not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0)): return b
+	return next
+
+fn cam_weight(curve, elapsed, duration: u32) -> f32:
+	let t=gm_f32(elapsed)/gm_f32(duration)
+	let two: f32=2.0
+	let three: f32=3.0
+	if curve==1: return t*t
+	if curve==2: return t*(two-t)
+	if curve==3: return t*t*(three-two*t)
+	if curve==4:
+		if elapsed>=duration: return 1.0
+		return 0.0
+	return t
+
+fn cam_slerp(a, b: GMQuat, w: f32, nearer: bool) -> GMQuat:
+	let qa=gm_q_unit(a)
+	var qb=gm_q_unit(b)
+	var dot=gm_q_dot(a: qa, b: qb)
+	if nearer and dot<0.0:
+		qb=GMQuat(x: -qb.x, y: -qb.y, z: -qb.z, w: -qb.w)
+		dot=-dot
+	let th=gm_acos(cam_clamp(x: dot, lo: -1.0, hi: 1.0))
+	let st=gm_sin(th)
+	let almost: f32=0.9995
+	let eps: f32=0.000001
+	if dot>almost or gm_abs(st)<=eps: return gm_q_lerp(a: qa, b: qb, t: w)
+	let one: f32=1.0
+	let u=gm_sin((one-w)*th)/st
+	let v=gm_sin(w*th)/st
+	return gm_q_normalize(GMQuat(x: qa.x*u+qb.x*v, y: qa.y*u+qb.y*v, z: qa.z*u+qb.z*v, w: qa.w*u+qb.w*v))
+
+fn cam_mix(a, b: CamShot, curve, elapsed, duration: u32, nearer: bool) -> CamShot:
+	let w=cam_weight(curve:, elapsed:, duration:)
+	let q=cam_slerp(a: a.pose.q, b: b.pose.q, w:, nearer:)
+	let p=GMPose(t: gm_v3_lerp(a: a.pose.t, b: b.pose.t, t: w), q:, s: gm_v3_lerp(a: a.pose.s, b: b.pose.s, t: w))
+	var l=a.lens
+	if a.lens.mode==b.lens.mode:
+		l.size=gm_lerp(a: a.lens.size, b: b.lens.size, t: w)
+		l.near=gm_lerp(a: a.lens.near, b: b.lens.near, t: w)
+		l.shift=gm_v2_lerp(a: a.lens.shift, b: b.lens.shift, t: w)
+	else if w>=0.5: l=b.lens
+	return CamShot(pose: p, lens: l, cut: a.cut or b.cut, moving: true)
+
+// Used by the original private blend test to create its two poses.
+@export_abi
+pub fn cam_pose(edit pose_words: Slice[u32], p, q: Slice[u32]) -> u32:
+	if pose_words.len<10 or p.len<3 or q.len<4: return 255
+	let r=GMQuat(x: f32_from_bits(q[0]), y: f32_from_bits(q[1]), z: f32_from_bits(q[2]), w: f32_from_bits(q[3]))
+	let pose=GMPose(t: cam_vec(a: p, i: 0), q: r, s: gm_v3_one())
+	pose_words[0]=f32_to_bits(pose.t.x)
+	pose_words[1]=f32_to_bits(pose.t.y)
+	pose_words[2]=f32_to_bits(pose.t.z)
+	pose_words[3]=f32_to_bits(pose.q.x)
+	pose_words[4]=f32_to_bits(pose.q.y)
+	pose_words[5]=f32_to_bits(pose.q.z)
+	pose_words[6]=f32_to_bits(pose.q.w)
+	pose_words[7]=f32_to_bits(pose.s.x)
+	pose_words[8]=f32_to_bits(pose.s.y)
+	pose_words[9]=f32_to_bits(pose.s.z)
+	return 0

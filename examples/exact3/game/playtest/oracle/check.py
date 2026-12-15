@@ -1,5 +1,7 @@
-import os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
+import csv, os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
 from pathlib import Path
+from library import joined
+from concurrent.futures import ThreadPoolExecutor
 
 here = Path.cwd()
 work = Path(os.environ["WORK"]).resolve()
@@ -9,15 +11,15 @@ game = root / 'game'
 laser = os.environ["LASER"]
 bench = sys.argv[1:] == ['bench']
 pin = Path(os.environ.get("KPORT", ".")) / 'compiler-pin'
-report = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              compiler=pin.read_text().strip() if pin.exists() else os.environ.get(
-                  "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+report = dict(exact3=os.environ["EXACT3_PIN"],
+              compiler=os.environ.get("K_PIN") or os.environ.get("LASER_PIN"),
               binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), commands=[], rungs={}, passed=False)
 print(work, flush=True)
 
 def clean(text):
-    for key, path in [('WORK',work), ('TARGET',target), ('RUST_TREE',root),
+    for key, path in [('WORK',work), ('TARGET',target), ('TARGET',os.environ['CARGO_TARGET_DIR']),
+                      ('RUST_TREE',root),
                       ('LASER',laser), ('PORT',here)]:
         text=text.replace(str(path), '$'+key)
     return text
@@ -26,26 +28,63 @@ def run(*args, cwd=here, negative=False, env=None):
     cmd=list(map(str,args))
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     entry=dict(cmd=clean(' '.join(cmd)),cwd=clean(str(cwd)),status=p.returncode)
+    if env and 'PT_SKIP' in env:
+        entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
+    if cmd==[str(work/'generated')] and p.returncode:
+        print(p.stdout,flush=True)
     if (p.returncode!=0)!=negative:
         entry['output']=clean(p.stdout[-4000:])
         print(entry['output'])
         raise RuntimeError(entry['cmd'])
     return p.stdout
 
+def rust_args():
+    crates=['playtest','core','data','id_pass','replay']
+    data=run('cargo','build','--offline','--locked','--release','--message-format=json',
+        *sum((['-p','exact-game-'+c.replace('_','-')] for c in crates),[]), '-p', 'libm', cwd=game)
+    paths=set()
+    libs={}
+    for event in artifacts(data):
+        for name in event['filenames']:
+            f=Path(name)
+            if f.suffix in ('.rlib','.dylib','.so'):
+                paths.add(f.parent)
+            if f.suffix=='.rlib':
+                libs[event['target']['name']]=f
+    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes']
+    for path in sorted(paths):
+        args+=['-L',f'dependency={path}']
+    for name in ['exact_game_'+c for c in crates]+['libm']:
+        args+=['--extern',f'{name}={libs[name]}']
+    return args
+
+def artifacts(data):
+    for line in data.splitlines():
+        if line.startswith('{'):
+            event=json.loads(line)
+            if event.get('reason')=='compiler-artifact':
+                yield event
+
 def rust():
-    crates=['playtest','core','data']
-    run('cargo','build','--offline','--locked','--release',
-        *sum((['-p','exact-game-'+c] for c in crates),[]), cwd=game)
-    d=target/'release'
-    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={d}/deps']
-    # Cargo's build-dir layout depends on the toolchain.
-    for out in sorted(d.glob('build/*/*/out')):
-        args+=['-L',f'dependency={out}']
-    for c in crates:
-        args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
+    args=rust_args()
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    search=(game/"replay/src/search.rs").read_text()
+    (work/"changed.rs").write_text(search[search.index("pub(crate) fn changed_frames"):])
+    stream=(src/"stdio.rs").read_text()
+    (work/"difference.rs").write_text(stream[stream.index("fn input_difference("):].split("impl<G: Game")[0])
+    (work/"pack.rs").write_text(Path("oracle/adapter/search.rs").read_text().split("struct Delta")[0])
+    scene=(src.parent/"tests/stdio_and_interop.rs").read_text().split("#[test]")[0]
+    (work/"pixel.rs").write_text(scene[scene.index("use exact_game_core"):])
+    obs=(src/'session/observe.rs').read_text()
+    holding=obs[obs.index("        let mut held_actions"):obs.index("        let checkpoints:")].replace('self.sim.holding()', 'events')
+    selection=obs[obs.index("                if let Some(ref want)"):obs.index("                snap\n")]
+    (work/'selection.rs').write_text('fn held(events:Vec<InputEvent>)->Vec<(u8,String)>{'+holding+'held_actions}\n'
+        +'fn select(mut snap:LookSnapshot,filter:&LookFilter)->LookSnapshot{'+selection+'snap}\n'
+        +obs[obs.index('fn compute_facts_delta'):])
+    (work/"render.rs").write_text("pub(super) fn encode_advance_with_observe"+(src/"json/encode.rs").read_text().split("pub(super) fn encode_advance_with_observe")[1].split("pub(super) fn format_ok")[0]+"fn encode_stop_reason"+(src/"json/encode.rs").read_text().split("fn encode_stop_reason")[1])
+    (work/"envelope.rs").write_text("pub(super) fn format_error("+(src/"json/encode.rs").read_text().split("pub(super) fn format_error(")[1].split("pub(super) fn encode_json_scalar")[0])
     (work/'quote.rs').write_text('pub(super) fn quote('+(src/'json/encode.rs').read_text().split('pub(super) fn quote(')[1])
     lines=[]
     for f in [src/'session_tests.rs',*sorted((src.parent/'tests').glob('*.rs'))]:
@@ -65,6 +104,24 @@ def rust():
         shutil.copy('oracle/bench.rs',work)
     run(*args,work/'bench.rs' if bench else here/'oracle/stock.rs','-o',work/'stock',cwd=game)
     return run(work/'stock')
+
+def generated():
+    from adapter.overlay import overlay
+    src=work/'native-src'
+    shutil.copytree(game/'playtest/src',src)
+    overlay(src)
+    args=rust_args()
+    run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
+        work/'fast.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
+    args+=['-L',f'dependency={work}','--extern',f'pt={work}/libfastpt.rlib']
+    run(*args,'--crate-type=rlib','--crate-name=ported',src/'lib.rs','-o',work/'libported.rlib',cwd=game)
+    args+=['--extern',f'ported={work}/libported.rlib']
+    run(*args,here/'oracle/generated.rs','-o',work/'generated',cwd=game)
+    data=run(work/'generated')
+    print(data,flush=True)
+    stats=json.loads(data)
+    assert min(stats['calls'].values())>=1000000
+    report['generated']=stats
 
 def tests(raw):
     groups=collections.defaultdict(list)
@@ -106,18 +163,75 @@ def integrated():
     overlay(copy/'playtest/src')
     for path in ['playtest/tests','playtest/src/session_tests.rs','fixtures/drift']:
         run('diff','-r',game/path,copy/path)
+    # Counters outside the test and library sources tie runtime K calls
+    # to the name of the unmodified Rust test that made each call.
+    binding=work/'abi/pt.rs'
+    code=re.sub(r'(?m)^pub fn ((?:base|pt|idp|gr|gd)_\w+)\(.*?\{\s*$',
+                lambda m:m[0]+'\n    if crate::trace("'+m[1]+'") { return Err(LaserError::Fail(u32::MAX)); }',binding.read_text())
+    binding.write_text(code+"""
+fn trace(name:&'static str) -> bool {
+    use std::io::Write;
+    thread_local! {
+        static SEEN:std::cell::RefCell<std::collections::BTreeSet<&'static str>>=Default::default();
+    }
+    if SEEN.with(|set|set.borrow_mut().insert(name)){
+        let mut f=std::fs::OpenOptions::new().create(true).append(true)
+            .open(std::env::var_os("PT_TRACE").unwrap()).unwrap();
+        let entry=format!("{} {}\\n",std::thread::current().name().unwrap_or("?"),name);
+        f.write_all(entry.as_bytes()).unwrap();
+    }
+    std::env::var("PT_SKIP").as_deref()==Ok(name)
+}
+""")
     run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
         work/'abi/pt.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libpt.rlib',cwd=game)
     flags=f'-Ldependency={work} --extern pt={work}/libpt.rlib'
     env=dict(os.environ,CARGO_TARGET_DIR=str(work/'target'),RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     counts={}
+    rejected={}
+    env.pop("PT_SKIP",None)
     for crate in ['exact-game-playtest','exact-game-drift']:
+        env["PT_TRACE"]=str(work/(crate+'.calls'))
         result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
         (work/(crate+'.log')).write_text(result)
         counts[crate]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result)))
         print(crate, counts[crate],flush=True)
         assert counts[crate]>0
-    report['integration']=counts
+        reached=collections.defaultdict(list)
+        for line in (work/(crate+'.calls')).read_text().splitlines():
+            case,fn=line.split()
+            reached[case].append(fn)
+        cases=set(re.findall(r'(?m)^test (\S+) \.\.\. ok$',result))
+        assert len(cases)==counts[crate],cases
+        if crate=='exact-game-playtest':
+            assert not cases-set(reached),cases-set(reached)
+        else:
+            assert cases.intersection(reached)
+        # Reuse the same harness executable for every injected early return.
+        built=run('cargo','test','--offline','--locked','--no-run','--message-format=json',
+                  '-p',crate,cwd=copy,env=env)
+        executables={}
+        for event in artifacts(built):
+            binary=event.get('executable')
+            if binary and event['profile']['test']:
+                for line in run(binary,'--list',cwd=copy,env=env).splitlines():
+                    if line.endswith(': test'):
+                        executables[line[:-6]]=binary
+        for case in sorted(cases):
+            for fn in sorted(set(reached[case])-rejected.keys()):
+                failure=run(executables[case],'--exact',case,cwd=copy/'playtest' if crate.endswith('playtest') else copy/'fixtures/drift',
+                            env=dict(env,PT_SKIP=fn,PT_TRACE=str(work/'skip.calls')),negative=True)
+                assert 'test result: FAILED' in failure and 'Fail(4294967295)' in failure,(fn,failure[-1000:])
+                rejected[fn]=case
+        report['rungs'].setdefault(3,{})[crate]=dict(passed=counts[crate],
+            runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
+    report['skip_rejected']=rejected
+    from cases import compare
+    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    report['supplemental']=traces.pop('supplemental_wire_cases')
+    report["traces"]=traces
+    print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
+
 
 def focus(src, family):
     # Keep private callees in source order. The unmutated test above always
@@ -140,10 +254,50 @@ def focus(src, family):
         for name in re.findall(r'\b(\w+)\(',pieces[i]):
             if name in ids:roots.append(ids[name])
     return ''.join(pieces[i] for i in sorted(active))
+def inventory(suite):
+    # This is static reachability. Binding coverage comes from the live
+    # traces and the failed skip experiments, never from this graph.
+    calls={name:set(re.findall(r"\b(\w+)\(", text)) for name,text in
+           re.findall(r"^(?:pub )?fn (\w+)\((.*?)(?=^(?:pub )?fn |\Z)",suite,re.M|re.S)}
+    local={name for path in here.glob("*.lsrk") for name in
+           re.findall(r"^(?:pub )?fn (\w+)\(",path.read_text(),re.M)}
+    def reached(roots):
+        seen=set()
+        todo=list(roots)
+        while todo:
+            name=todo.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            todo.extend(calls.get(name,set())-seen)
+        assert not local-seen, sorted(local-seen)
+        return len(local & seen)
+    report["reachable"]=dict(local=len(local),
+        replay=reached(name for name in calls if name.startswith("test_pt_")),
+        adapter=reached(report["skip_rejected"]))
+    with open("coverage.csv") as f:
+        rows=list(csv.DictReader(f))
+    files={p.relative_to(root).as_posix() for folder in ("src","tests")
+           for p in (game/"playtest"/folder).rglob("*.rs")}
+    assert len(files)==len(rows) and files=={r["rust_path"] for r in rows}
+    counts=collections.Counter()
+    for r in rows:
+        path=root/r["rust_path"]
+        lines=path.read_bytes().count(b"\n")
+        assert int(r["rust_lines"])==lines,path
+        assert r["kind"]!="test" or r["status"]=="replayed",path
+        assert all(Path(k).exists() for k in r["k_paths"].split()),path
+        counts[r["status"]]+=lines
+    report["coverage"]=dict(files=len(rows),lines=counts)
+
 def main():
-    body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    assert report["compiler"], 'set LASER_PIN to the compiler commit'
+    report["rustc"]=run("rustc","--version",cwd=game).strip()
+    assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+    body=joined()
     src=work/'pt.lsrk'
     src.write_text(body)
+    report["library_sha256"]=hashlib.sha256(body.encode()).hexdigest()
     stats={}
     for arch in ['native64','wasm32']:
         v=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
@@ -156,20 +310,63 @@ def main():
     raw=rust()
     if bench:
         print(raw,end='')
-        Path('oracle/bench.csv').write_text(raw)
+        (work/'bench.csv').write_text(raw)
+        memory=['arm,checksum,peak_rss_kib']
+        for arm in ['rust','k']:
+            with (work/(arm+'.checksum')).open('wb') as out:
+                pid=os.posix_spawn(str(work/'stock'),[str(work/'stock'),arm],os.environ,
+                                   file_actions=[(os.POSIX_SPAWN_DUP2,out.fileno(),1)])
+                _,status,usage=os.wait4(pid,0)
+                assert status==0
+            checksum=(work/(arm+'.checksum')).read_text().strip()
+            rss=usage.ru_maxrss//1024 if sys.platform=='darwin' else usage.ru_maxrss
+            memory.append(f'{arm},{checksum},{rss}')
+        print('\n'.join(memory))
+        (work/'memory.csv').write_text('\n'.join(memory)+'\n')
         return
     (work/'vectors.txt').write_text(raw)
     assert raw==Path('oracle/vectors.txt').read_text(), 'Rust vector drift'
     groups=tests(raw)
+    values=[struct.unpack("<QQQ",bytes.fromhex(line.split()[1])) for line in raw.splitlines() if line.startswith("round ")]
+    errors=[abs(a-b) for _,a,b in values if a!=b]
+    report["platform_round"]=dict(inputs=len(values), different=len(errors), ulps=errors)
     print(report['vectors'],flush=True)
     replay=Path('oracle/replay.lsrk').read_text()
     suite=work/'suite.lsrk'
     suite.write_text(body+replay+''.join(groups.values()))
     result=run(laser,'test',suite)
     print(result[-400:],flush=True)
-    run(laser,'build',suite,'--lean','--target=wasm32','--release','-o',work/'suite.wasm')
+    run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-zstack-size=1048576','-o',work/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
     print(wasm,flush=True)
+    total=suite.read_text().count('pub fn test_')
+    assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
+    shutil.copy(work/'abi/pt.rs',work/'fast.rs')
+    # The Rust build gets its configured two jobs. Each K loop is serial.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        comparison=pool.submit(integrated)
+        independent=pool.submit(audit,body)
+        mutations(body,replay,groups,total,wasm)
+        independent.result()
+        comparison.result()
+    inventory(suite.read_text())
+
+def audit(body):
+    generated()
+    guard=work/'guard.lsrk'
+    guard.write_text(focus(joined(['gd_fields'])+Path('oracle/audit.lsrk').read_text(),'guard'))
+    total=guard.read_text().count("pub fn test_")
+    assert total>0 and f'{total}/{total} passed' in run(laser,'test',guard)
+    wasm=work/'guard.wasm'
+    run(laser,'build',guard,'--lean','--target=wasm32','--release','-o',wasm)
+    assert run('node','oracle/wasm.mjs',wasm).startswith(f'{total} ')
+    result=run('python3','-B','oracle/audit.py')
+    print(result.splitlines()[-1],flush=True)
+    table=(work/'independent.tsv').read_bytes()
+    report['independent']=dict(guard=total,guard_wasm=total,seed=1,per_file=4,
+        refused=table.count(b'\trefused\t'),sha256=hashlib.sha256(table).hexdigest())
+
+def mutations(body,replay,groups,total,wasm):
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         family,old,new=line.split('\t')
@@ -177,16 +374,23 @@ def main():
         mutant=work/'mutant.lsrk'
         mutant.write_text(focus(body.replace(old,new)+replay+groups[family],family))
         failure=run(laser,'test',mutant,negative=True)
-        assert 'test_pt_'+family in failure,failure[-1200:]
+        assert 'FAIL test_pt_'+family in failure,failure[-1200:]
         killed.append(line)
-    report['rungs'][2]=dict(tests=suite.read_text().count('pub fn test_'),wasm=wasm.strip(),
+        if len(killed)%25==0:print("mutations checked",len(killed),flush=True)
+    report['rungs'][2]=dict(tests=total,wasm=wasm.strip(),
                             vectors=sum(report['vectors'].values()),mutations=killed)
     print('mutations refused',len(killed),flush=True)
-    integrated()
 
-try:
-    main()
-    report['passed']=True
-finally:
-    if not bench:
-        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if __name__ == "__main__":
+    try:
+        main()
+        assert report['binary_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest(), "compiler changed during check"
+        if pin.exists():
+            assert report['compiler']==pin.read_text().strip(), "compiler pin changed during check"
+        report['passed']=True
+    finally:
+        if not bench:
+            for index,entry in enumerate(report['commands']):
+                entry['rung']=1 if index<4 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
+            report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
+            (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

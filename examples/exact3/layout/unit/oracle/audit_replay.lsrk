@@ -3,6 +3,7 @@
 // maps for verdict, allowing all spans to keep one backing slice.
 fn lu_replay_audit(op: u32,s,expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if op==8: return lu_utf8(s)==(expected[0]==49)
 	if not lu_utf8(s): return false
 	let full=lu_full(s)
 	var buf: Arena[u8]=arena_new(0)
@@ -87,3 +88,188 @@ fn lu_replay_audit(op: u32,s,expected: Slice[u8]) -> bool:
 	for k in 0..<expected.len:
 		if buf[k]!=expected[k]: return false
 	return true
+
+// A grouped count erases order. Inspect the sorted sites before serialization.
+fn test_lu_site_order() -> bool:
+	facets no_gc, fuel
+	let s=b"xy"
+	let file=lu_range(lo: 0,hi: 1)
+	let item=lu_range(lo: 1,hi: 2)
+	var sites: Arena[LuAuditSite]=arena_new(0)
+	var groups: Arena[LuGroup]=arena_new(0)
+	var counts: Arena[u64]=arena_new(0)
+	if not lu_emit_site(edit sites:,file:,item:,kind: 1,line: 31): return false
+	if not lu_emit_site(edit sites:,file:,item:,kind: 1,line: 2): return false
+	if not lu_allocate(edit counts:): return false
+	if not lu_by_item(s:,edit sites:,edit groups:,edit counts:): return false
+	return sites[0].line==2 and sites[1].line==31 and groups.len==1
+
+fn test_lu_span_boundaries() -> bool:
+	facets no_gc, fuel
+	let s=b"1234"
+	if lu_at(s:,p: 1,end: 2,w: b"23"): return false
+	if lu_at(s:,p: 1,end: 0,w: b"2"): return false
+	if lu_at(s:,p: 1,end: 5,w: b"2"): return false
+	if not lu_at(s:,p: 1,end: 3,w: b"23"): return false
+	if lu_natural(s:,start: 1,end: 3)!=23: return false
+	if lu_natural(s: b"12a",start: 0,end: 3)!=12: return false
+	return lu_digit(57) and not lu_digit(65) and lu_word(90) and lu_word(122)
+
+fn test_lu_count_storage() -> bool:
+	facets no_gc, fuel
+	var small: Arena[u64]=arena_new(8)
+	var short: Arena[u64]=arena_new(8)
+	let s=b"field 2"
+	if lu_allocate(edit counts: small): return false
+	return not lu_parse_counts(s:,t: lu_full(s),edit counts: short)
+
+fn lu_check_report(s: Slice[u8],entries: Arena[LuEntry],sites: Arena[LuAuditSite],expected: Slice[u8],limit: u32) -> bool:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(as_u64(limit))
+	let ok=lu_report_sites(s:,entries:,sites:,edit buf:)
+	let n=expected.len
+	if ok!=(limit==n): return false
+	if ok:
+		if buf.len!=n: return false
+		for j in 0..<n:
+			if buf[j]!=expected[j]: return false
+	return true
+
+fn lu_check_spelled(counts: Arena[u64],limit: u32) -> bool:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(as_u64(limit))
+	return lu_spelled(edit buf: text,counts:,at: 0,compiled: true)==(limit>=17)
+
+fn lu_check_error(s: Slice[u8],errors: Arena[LuRefusal],counts: Arena[u64],limit: u32) -> bool:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(as_u64(limit))
+	return not lu_report_errors(s:,errors:,counts:,compiled: true,edit buf: text)
+
+fn test_lu_text_output() -> bool:
+	facets no_gc, fuel
+	let s=b"xy"
+	let file=lu_range(lo: 0,hi: 1)
+	let item=lu_range(lo: 1,hi: 2)
+	var entries: Arena[LuEntry]=arena_new(0)
+	var sites: Arena[LuAuditSite]=arena_new(0)
+	if not entries.push(LuEntry(file:,class_id: 1,reason: item)): return false
+	if not lu_emit_site(edit sites:,file:,item:,kind: 0,line: 1): return false
+	let expected=b"SITE x:1 stored in y, conversion\nCLASS conversion: 1 files, stored 1\n"
+	let n=expected.len
+	// Force a refusal at every possible byte of the unpublished report.
+	for i in 0..<n:
+		if not lu_check_report(s:,entries:,sites:,expected:,limit: i+%1): return false
+	var classes: Arena[u8]=arena_new(0)
+	let names=b"advanceconversiondistributionhostshapestyleunlisted"
+	for j in 0..<7:
+		if not lu_class_name(edit buf: classes,k: j): return false
+	if classes.len!=names.len: return false
+	for j in 0..<names.len:
+		if classes[j]!=names[j]: return false
+	return true
+
+fn test_lu_refusal_output() -> bool:
+	facets no_gc, fuel
+	let s=b"xy"
+	let file=lu_range(lo: 0,hi: 1)
+	let item=lu_range(lo: 1,hi: 2)
+	var errors: Arena[LuRefusal]=arena_new(0)
+	var counts: Arena[u64]=arena_new(0)
+	if not lu_allocate(edit counts:): return false
+	if not lu_allocate(edit counts:): return false
+	counts[0]=1
+	counts[1]=2
+	if not errors.push(LuRefusal(file:,item:,observed: 0,listed: 9,reason: 2)): return false
+	for i in 0..<20:
+		if not lu_check_spelled(counts:,limit: i+%1): return false
+	for i in 0..<91:
+		if not lu_check_error(s:,errors:,counts:,limit: i+%1): return false
+	return true
+
+// Exercise typed input before grouping discards spans and operand identity.
+fn test_lu_typed_boundaries() -> bool:
+	facets no_gc, fuel
+	let k=lu_range(lo: 0,hi: 6)
+	let empty=lu_empty()
+	let e=LuExpr(kind: k,op: lu_range(lo: 6,hi: 9),floating: false,start: 0,stop: 0,file: empty,line: 0)
+	if lu_expr_kind(s: b"BinaryXor",e:,first: true,any: true)!=9: return false
+	var sites: Arena[LuAuditSite]=arena_new(0)
+	let nofile=b"    exprs: [\n        Expr {\n            kind: Literal {\n            ty: f32,\n"
+	if not lu_typed(s: nofile,dump: lu_full(nofile),edit sites:): return false
+	if sites.len!=0: return false
+	let missing=b"           span: a:1:0\n    kind: Binding {\n        ty: f64,\n    exprs: [\n        Expr {\n            span: -\n"
+	if not lu_typed(s: missing,dump: lu_full(missing),edit sites:): return false
+	if sites.len!=0: return false
+	let call=b"    exprs: [\n        Expr {\n            kind: Literal {\n            ty: f32,\n            span: a:3:0\n        Expr {\n            kind: Call {\n                args: [\n                    0,\n            ty: u32,\n            span: a:5:0\n        Expr {\n            kind: Cast {\n                arg: e0,\n            ty: u32,\n            span: a:7:0\n"
+	if not lu_typed(s: call,dump: lu_full(call),edit sites:): return false
+	return sites.len==3 and sites[0].kind==7 and sites[1].kind==6 and sites[2].kind==5
+
+fn test_lu_source_lexing() -> bool:
+	facets no_gc, fuel
+	if lu_skip_literal(s: b"'\xe0\xa0\x80'",start: 0,end: 5)!=5: return false
+	if lu_skip_literal(s: b"'abc ",start: 0,end: 5)!=4: return false
+	if lu_skip_literal(s: b"\x22a\x5c\x22b\x22",start: 0,end: 6)!=6: return false
+	var t: Arena[LuToken]=arena_new(0)
+	let comment=b"/* f32 */ ok"
+	if not lu_tokens(s: comment,src: lu_full(comment),edit tokens: t): return false
+	if t.len!=1 or not lu_is(s: comment,t:,i: 0,w: b"ok"): return false
+	t.clear()
+	let s=b"type T: Trait<f32>; use f32; fn a(){f32 as Foo;}"
+	var names: Arena[LuText]=arena_new(0)
+	if not lu_tokens(s:,src: lu_full(s),edit tokens: t): return false
+	return lu_aliases(s:,t:,edit names:) and names.len==0
+
+fn lu_source_probe(s: Slice[u8],count,kind: u32) -> bool:
+	facets no_gc, fuel
+	var t: Arena[LuToken]=arena_new(0)
+	var names: Arena[LuText]=arena_new(0)
+	var sites: Arena[LuAuditSite]=arena_new(0)
+	var modules: Arena[LuModule]=arena_new(0)
+	let file=lu_range(lo: 0,hi: 1)
+	if not names.push(file): return false
+	if not lu_tokens(s:,src: lu_range(lo: 1,hi: s.len),edit tokens: t): return false
+	if not lu_declared(s:,file:,t:,names:,edit sites:,edit modules:): return false
+	return sites.len==count and (count==0 or sites[0].kind==kind)
+
+fn test_lu_source_scope() -> bool:
+	facets no_gc, fuel
+	if not lu_source_probe(s: b"X::X",count: 1,kind: 1): return false
+	if not lu_source_probe(s: b"Xfn X(){} mod X;",count: 0,kind: 0): return false
+	return lu_source_probe(s: b"Xstruct Outer { struct Inner; value: f32 }",count: 1,kind: 0)
+
+fn lu_bundle(s: Slice[u8],mode: u32) -> LuAuditResult:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	return lu_audit(s:,mode:,edit dst: dst.as_mut_slice())
+
+fn test_lu_bundle() -> bool:
+	facets no_gc, fuel
+	if lu_bundle(s: b"\x00",mode: 4).status!=1: return false
+	if lu_bundle(s: b"\x00*\x00a",mode: 0).status!=1: return false
+	let s=b"\x00*\x00a\x00a/src/lib.rs\x00#[cfg(test)] mod hide; type F = f32;\x00a/src/use.rs\x00fn sample(x: F) {}\x00a/src/hide.rs\x00fn skipped(x:f64){}\x00b/src/new.rs\x00fn other(x:f32){}\x00\x00\x00"
+	let r=lu_bundle(s:,mode: 0)
+	if r.status!=0 or r.sites!=2 or r.refusals!=2: return false
+	let sample=b"\x00@\x00    exprs: [\n        Expr {\n            kind: Literal {\n            ty: f32,\n            span: layout/unit/examples/a.rs:3:0\n\x00"
+	let e=lu_bundle(s: sample,mode: 2)
+	if e.status!=0 or e.sites!=1 or e.refusals!=1: return false
+	let other=b"[\x22a/src/file.rs\x22]\nclass = \x22style\x22\nreason = \x22r\x22\n\x22f\x22 = \x22stored 1\x22\n\x00"
+	let o=lu_bundle(s: other,mode: 0)
+	return o.status==0 and o.refusals==0 and lu_bundle(s: other,mode: 1).refusals==1
+
+fn test_lu_workspace_names() -> bool:
+	facets no_gc, fuel
+	let s=b"#[test]\nfn first(){workspace()}\n#[test]\nfn next(){compiled_sites()}\n"
+	var names: Arena[LuText]=arena_new(1)
+	if lu_gate_count(s)!=2 or lu_gate_count(b"\xff")!=4294967295: return false
+	if lu_gate(s:,edit names:): return false
+	let dirs=b"za"
+	var crates: Arena[LuText]=arena_new(0)
+	var solvers: Arena[LuText]=arena_new(0)
+	var outside: Arena[LuModule]=arena_new(0)
+	var errors: Arena[LuRefusal]=arena_new(0)
+	let z=lu_range(lo: 0,hi: 1)
+	let a=lu_range(lo: 1,hi: 2)
+	if not crates.push(z) or not solvers.push(a): return false
+	if not outside.push(LuModule(file: a,name: z)): return false
+	if not lu_uncovered(s: dirs,crates:,solvers:,outside:,edit errors:): return false
+	return errors.len==2 and errors[0].file.lo==1 and errors[1].file.lo==0

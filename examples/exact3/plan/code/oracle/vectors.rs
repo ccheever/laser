@@ -3,7 +3,7 @@ mod pages;
 use exact_plan::{bytecode::*, Opcode, Stdlib};
 use std::fs::write;
 
-fn main() {
+pub fn main() {
     vector_cases();
     convenience();
     graph::cases();
@@ -98,6 +98,12 @@ fn vector_cases() {
         vec![33, 63, 40],
         vec![33, 62, 40],
         vec![29, 0, 0, 0, 0, 40],
+        // The first jump records offset 5 as a boundary. The second
+        // must still be strictly forward, including at that boundary.
+        vec![29, 10, 0, 0, 0, 29, 4, 0, 0, 0, 40],
+        vec![29, 10, 0, 0, 0, 29, 5, 0, 0, 0, 40],
+        vec![29, 10, 0, 0, 0, 29, 6, 0, 0, 0, 40],
+        vec![29, 10, 0, 0, 0, 29, 10, 0, 0, 0, 40],
         vec![29, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 240, 63, 40],
         vec![29, 5, 0, 0, 0, 40],
         vec![4, 48, 12, 0, 0, 0, 4, 29, 12, 0, 0, 0, 40],
@@ -130,7 +136,7 @@ fn vector_cases() {
     let mut emit = vec![];
     for op in Opcode::ALL {
         let mut args = vec![];
-        let mut row = vec![op as u8, op.operands().len() as u8];
+        let mut row = vec![op as u8, op.operands().len().try_into().unwrap()];
         for &o in op.operands() {
             let x = next();
             let (kind, bits, arg) = match o {
@@ -149,7 +155,7 @@ fn vector_cases() {
         let mut a = Asm::new();
         a.op(op, &args);
         let bytes = a.finish();
-        row.push(bytes.len() as u8);
+        row.push(bytes.len().try_into().unwrap());
         row.extend(&bytes);
         emit.extend(row);
         for end in 1..=bytes.len() {
@@ -166,13 +172,13 @@ fn vector_cases() {
         }
         cases.push(v);
     }
-    let mut lengths = [0; 61];
-    lengths[0] = p.types.len() as u32;
-    lengths[6] = p.slots.len() as u32;
-    lengths[7] = p.derives.len() as u32;
-    lengths[8] = p.resources.len() as u32;
-    lengths[9] = p.mutations.len() as u32;
-    lengths[60] = p.strings.len() as u32;
+    let mut lengths = [0u32; 61];
+    lengths[0] = p.types.len().try_into().unwrap();
+    lengths[6] = p.slots.len().try_into().unwrap();
+    lengths[7] = p.derives.len().try_into().unwrap();
+    lengths[8] = p.resources.len().try_into().unwrap();
+    lengths[9] = p.mutations.len().try_into().unwrap();
+    lengths[60] = p.strings.len().try_into().unwrap();
     let mut checks = vec![];
     words(&mut checks, &lengths);
     let mut steps = vec![];
@@ -181,7 +187,14 @@ fn vector_cases() {
         loop {
             let at = r.position();
             let d = decode(&mut r);
-            words(&mut steps, &[body.len() as u32, at as _, r.position() as _]);
+            words(
+                &mut steps,
+                &[
+                    body.len().try_into().unwrap(),
+                    at as _,
+                    r.position().try_into().unwrap(),
+                ],
+            );
             steps.extend(&body);
             match d {
                 Ok(ins) => {
@@ -202,7 +215,7 @@ fn vector_cases() {
             }
         }
         p.code = body.into();
-        let len = p.code.len() as u32;
+        let len = p.code.len().try_into().unwrap();
         words(&mut checks, &[len, 0, len]);
         checks.extend(p.code.as_ref());
         words(&mut checks, &error(p.check_code(Code { offset: 0, len })));
@@ -257,4 +270,106 @@ fn convenience() {
         .simple(Opcode::Unit)
         .place(target);
     write("sugar.bin", a.finish()).unwrap();
+}
+
+#[cfg(test)]
+pub fn refusals() {
+    use exact_plan::{ArmsId, ResourcesId};
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    fn refuses(f: impl FnOnce()) {
+        assert!(catch_unwind(AssertUnwindSafe(f)).is_err());
+    }
+    let mut a = Asm::new();
+    let l = a.label();
+    assert!(!a.is_placed(l));
+    a.place(l);
+    assert!(a.is_placed(l));
+    refuses(|| {
+        Asm::new().is_placed(l);
+    });
+    refuses(|| {
+        Asm::new().place(l);
+    });
+    refuses(|| {
+        Asm::new().simple(Opcode::Number);
+    });
+    refuses(|| {
+        Asm::new().op(Opcode::Number, &[Arg::U8(1)]);
+    });
+    refuses(|| {
+        Asm::new().op(Opcode::Send, &[Arg::U8(0); 4]);
+    });
+    refuses(|| {
+        a.each_item(Opcode::Jump, l);
+    });
+    let mut pending = Asm::new();
+    pending.jump(l);
+    assert_eq!(pending.position(), 5);
+    refuses(|| {
+        pending.finish();
+    });
+    let mut resolved = Asm::new();
+    resolved.jump(l);
+    let own = resolved.label();
+    resolved.place(own);
+    assert_eq!(resolved.finish(), [29, 5, 0, 0, 0, 40]);
+
+    let mut p = fixtures::plan();
+    let last = Some(ArmsId(u32::MAX));
+    assert_eq!(p.frame_cut(last, last), Some(0));
+    refuses(|| {
+        p.frame_cut(last, None);
+    });
+    refuses(|| {
+        p.owner_frames(&[0], last, |_| None);
+    });
+    let bad = Some(ArmsId(10000));
+    assert_eq!(p.frame_cut(None, bad), None);
+    assert_eq!(p.frame_cut(bad, bad), Some(0));
+    refuses(|| {
+        p.frame_cut(bad, None);
+    });
+    refuses(|| {
+        p.owner_frames(&[0], bad, |_| None);
+    });
+    assert_eq!(
+        p.owner_frames(&[1, 2], None, |_| unreachable!()),
+        Some(&[][..])
+    );
+    let invalid = Code {
+        offset: u32::MAX,
+        len: 1,
+    };
+    refuses(|| {
+        let _ = page_query_key(&p, ResourcesId(12345), invalid);
+    });
+    let alias = [7, 0, 0, 0, 0, 40];
+    p.derives[0].body = invalid;
+    p.derives[0].owner = None;
+    p.derives[0].unsettled = false;
+    refuses(|| {
+        page_derive(&p, 0);
+    });
+    p.derives[0].unsettled = true;
+    assert!(page_derive(&p, 0).is_none());
+    assert!(p.unsettled_body(0).is_some());
+    refuses(|| {
+        p.read_code(&alias);
+    });
+    refuses(|| {
+        p.read_code_in(&alias, &[0], |_| None);
+    });
+    refuses(|| {
+        is_literal(&p, &alias);
+    });
+    refuses(|| {
+        let _ = transitive_instructions(&p, &alias).count();
+    });
+    p.derives[0].owner = Some(ArmsId(0));
+    assert!(p.read_code_in(&alias, &[0], |_| None).is_none());
+    p.derives[0].owner = bad;
+    refuses(|| {
+        p.read_code_in(&alias, &[0], |_| None);
+    });
+    assert!(instructions(&[255, 4]).count() == 1);
 }

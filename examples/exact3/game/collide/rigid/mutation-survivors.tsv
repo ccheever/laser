@@ -1,0 +1,13 @@
+file	line	was	became	reason
+cells.lsrk	149	s[7]==2	false	On a completed sweep there are no events or columns left. Removing the fast return rechecks the exhausted state, returns zero and writes no cells. Unmerged has also consumed every input.
+cells.lsrk	88	>	>=	At equal upper endpoints the assignment reconstructs the same span from its original lower endpoint and the equal upper endpoint.
+digest.lsrk	102	>=	>	One more local value is filled at offset 9. The tile routine only reads offsets 0 to 8, and the script lookup has no side effects.
+digest.lsrk	102	not field and i>=9	false	Only local slots 9 to 15 receive extra pure script lookups. The tile branch reads exactly the first nine slots.
+errors.lsrk	9	false	true	The changed argument is upper. Decimal digits have no letter case. Setting hex instead is caught by decimal message vectors.
+heights.lsrk	41	true	false	Every caller discards the return from rg_point. The three output writes are unchanged.
+journal.lsrk	4	>	>=	At equality through minus since and pending are identical. Both branches return that count.
+revision.lsrk	154	<	<=	At the lower X bound the extra assignment sets X to its existing value.
+revision.lsrk	186	>	>=	The heap can take either equal child. The distinct sorted prefix of integer keys is identical.
+round.lsrk	10	0x80000000	0x80000001	The preceding zero check handles the only newly included word, 0x80000000.
+round.lsrk	10	<	<=	The sole differing input would be negative zero. The preceding zero check returns 1 before this branch.
+tiles.lsrk	26	<	<=	Face 2 has nx zero, so ay is zero and the next condition ay==1 is false.

@@ -1,0 +1,207 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": {
+    "frames": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/cursor.lsrk",
+      "vendor/base/number.lsrk",
+      "shared.lsrk",
+      "frames/geometry.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/pull.lsrk",
+      "frames/ranges.lsrk",
+      "frames/box_page.lsrk",
+      "frames/scroll_hosts.lsrk"
+    ],
+    "styles": [
+      "styles/names.lsrk",
+      "styles/property.lsrk",
+      "styles/document.lsrk",
+      "styles/reduce.lsrk"
+    ],
+    "generator": [
+      "generator/arena.lsrk",
+      "generator/labels.lsrk",
+      "generator/columns.lsrk",
+      "generator/style_families.lsrk",
+      "generator/legacy.lsrk",
+      "generator/scenarios.lsrk",
+      "generator/generate.lsrk",
+      "generator/probe.lsrk",
+      "generator/vendor/base/table.lsrk",
+      "generator/variety.lsrk"
+    ],
+    "inline": [
+      "inline/tags.lsrk",
+      "inline/tape.lsrk",
+      "inline/inline.lsrk",
+      "inline/justify_spaces.lsrk",
+      "inline/leading.lsrk",
+      "inline/bidi_wrap.lsrk",
+      "inline/bidi_pieces.lsrk",
+      "inline/trailing_space.lsrk",
+      "inline/vertical_align.lsrk",
+      "inline/wrapping.lsrk",
+      "inline/repairs.lsrk",
+      "inline/paragraph_edges.lsrk",
+      "inline/cases.lsrk",
+      "inline/vendor/base/digest.lsrk",
+      "inline/compare.lsrk",
+      "inline/jobs.lsrk",
+      "inline/seeds.lsrk",
+      "inline/tree.lsrk"
+    ]
+  },
+  "checks": {
+    "styles": 0,
+    "generator": 0,
+    "inline": 0
+  },
+  "mode": [
+    "full"
+  ],
+  "base": {
+    "generator/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "inline/vendor/base/digest.lsrk": [
+      "006"
+    ],
+    "vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/pull.lsrk": [
+      "006"
+    ],
+    "vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "sha256": "2a4043f75abc8bd4737bdb2c1f65fc3712b3e31b53287e82b5575c10045ac753",
+  "shared": {
+    "records": [
+      "LcSpan",
+      "LcProgress",
+      "LcCorpus",
+      "LcGenerator",
+      "LcNode",
+      "LcProperty",
+      "LcValue",
+      "LcFrame",
+      "LcDifference",
+      "LcComparison",
+      "LcPublication",
+      "LcParagraph",
+      "LcSegment",
+      "LcSourceControl",
+      "LcSeeds",
+      "LcReading",
+      "LcCapture",
+      "LcOutcome",
+      "LcReduced",
+      "LcWitness",
+      "LcRequest",
+      "LcCompletion",
+      "LcControl",
+      "LcBox",
+      "LcExtra",
+      "LcPart",
+      "LcCase",
+      "LcTurn"
+    ],
+    "fields": 159,
+    "native": {
+      "approved": 0,
+      "total": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "total": 0,
+      "residual": 0
+    },
+    "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
+  },
+  "native": {
+    "approved": 3810,
+    "total": 5172,
+    "residual": 1362
+  },
+  "wasm32": {
+    "approved": 3810,
+    "total": 5172,
+    "residual": 1362
+  },
+  "commands": [
+    "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
+    "laser build $TMPDIR/schema/schema.lsrk --release --lean --target=wasm32 -o $TMPDIR/schema/schema.wasm --json",
+    "clang $TMPDIR/schema/main.c $TMPDIR/schema/libschema.a -o $TMPDIR/schema/probe",
+    "$TMPDIR/schema/probe",
+    "node -e const a=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync(process.argv[1]))).exports;\nconst p=a.memory.grow(1)*65536; const d=new DataView(a.memory.buffer); d.setUint32(p,1,true);\nif(a.laser_lc_probe(p)||d.getUint32(p,true))throw Error(\"record mismatch\") $TMPDIR/schema/schema.wasm",
+    "laser build $TMPDIR/combined/joined.lsrk --release --lean --static-lib $TMPDIR/combined/libjoined.a --emit-abi $TMPDIR/combined --json",
+    "laser build $TMPDIR/combined/joined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined/joined.wasm --json"
+  ],
+  "failures": [],
+  "coverage": {
+    "scope": 102,
+    "claimed": 23,
+    "rungs": {
+      "0": {
+        "files": 79,
+        "lines": 22615
+      },
+      "1": {
+        "files": 0,
+        "lines": 0
+      },
+      "2": {
+        "files": 23,
+        "lines": 7327
+      },
+      "3": {
+        "files": 0,
+        "lines": 0
+      },
+      "4": {
+        "files": 0,
+        "lines": 0
+      }
+    },
+    "status": {
+      "complete": {
+        "files": 15,
+        "lines": 3519
+      },
+      "untouched": {
+        "files": 79,
+        "lines": 22615
+      },
+      "partial": {
+        "files": 8,
+        "lines": 3808
+      }
+    }
+  },
+  "lead_suite_exit": 3
+}

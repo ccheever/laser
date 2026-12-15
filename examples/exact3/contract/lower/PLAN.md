@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc. The 28 directories in [GROUPS.tsv](GROUPS.tsv) partition
 186 files and 76,949 lines including tests and build code. The count follows
 the assignment's newline split. Each directory has one writer. The lead
-writes foundation, types.lsrk and the aggregate files at this level. Put
+writes foundation, tags, styles, types.lsrk and the aggregate files at this level. Put
 each other group's source, join order, oracle, check, evidence, coverage
 rows and research in its own directory. Integrate by Rust path. Preserve the
 unmodified Rust tests. A group can start with constructed input rows when
@@ -16,14 +16,17 @@ cases replay, including those needing entry. No credit for declarations.
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
 is the sole source of shared declarations. Bring layout changes to the lead.
-It has only public plain integer records, so native consumers can import
-individual names at dc92ac9b. Stage siblings under scratch, e.g.
-`from "types.lsrk" import ClOperand`. Scalar and slice functions can cross
-that boundary. Keep private invariants behind checked functions. Never
-expose an unchecked row as a live job. For calls taking records, sums or
-arena loans, join **one** source with the frozen types once, exact vendored
-dependencies in their build order, then groups in table order, then test
-functions. Omit imports resolved by that join. A group's private work
+Native and Wasm consumers import individual names on 2f0700f0.
+Stage the frozen sibling in scratch and use
+`from "types.lsrk" import ClOperand`. Record arguments and results
+can cross that boundary. The three-module probe calls a constructor
+and a reader in another module for each record. All 143 declarations
+and 647 fields passed on three arms and Wasm. Keep private invariants
+behind checked functions. Never expose an unchecked row as a live job.
+The root driver imports the live records, then joins exact vendored
+dependencies in build order, groups in table order and test functions.
+This still resolves private helpers and constants across fragments.
+A group's private work
 frames stay local. Model cycles between expression, element and component
 visits as work stack operations dispatched by entry. Reuse earlier
 functions by name. Do not fork a dependency's record file.
@@ -114,3 +117,118 @@ collections with an isolated descriptor and warnings with a borrowed tree.
 | elements | 1,499 | attributes, components, graphics, sites, groups, design_rows | nodes, element_step and region dispatch. Own work stack, ancestor restore points, children, arm lists and ordered node publication. |
 | diagnostics | 2,571 | foundation, warnings_layout, warnings_navigation, warnings_content, term, tags | warnings, warnings_with_text_styles, lint, lint_unused and variants. Own traversal schedule, suppression, style uses, cap and merged order. |
 | entry | 3,868 | elements, diagnostics, collections, locales, vocabulary | lower, lower_all, lower_at_tier and all variants, package queries, lower_body, lower_with_sites and finish_lower_result. Own job lifetime, capture, fallback, final validation and publication. |
+
+## Dependency boundary
+
+Use the Cs document, Ct checked generation, Ks projections, Forma and
+Plan schemas in vendor unchanged. Load the top-level copy of each
+dependency once even if two snapshots carry it. Translate statuses at the
+caller. For example KsResult 1 is capacity and maps to ClProgress 2.
+Analysis succeeds with an empty Analysis marker and the checked generation
+kept alive. A fixture of borrowed rows is sufficient for standalone group
+checks. Each writer records where full lowering still needs the producer.
+The delivery and filesystem interfaces use one pending operation and an
+ordered completion history. When replaying requests, keep completed byte
+ranges and the first error through cleanup. A suspended reader must never
+run a completed operation twice.
+
+## Joining foundation
+
+The lead and group writers use the same order. From this directory,
+`python3 -B oracle/join.py` writes base fields, text, checksum, radix, cursor, frozen declarations and
+foundation as a single module to stdout without a Rust tree. For a build
+that already includes the first two, append `python3 -B oracle/join.py
+--body` instead. All K code lives in the committed .lsrk files. Use the
+generated ABI for hosted tests. Keep shared K callers on the original
+function names. No ABI pointer survives a call.
+
+* `cl_operand(n, width, edit result)` requires one u64 slot. Status 0
+  publishes the value, 1 publishes the maximum, 2 and 5 leave the buffer
+  alone. Widths are unsigned 8, 16, 32 or 64. `cl_next_local(count)`
+  returns the assigned slot in the high word and new count in the low
+  word. High word CL_NONE refuses and leaves the count alone.
+* `cl_err` and `cl_err_one` take the ID, message, five span words, byte
+  storage and nine row words. On success each publishes one row.
+  `cl_err` returns 2 for capacity and 5 for invalid input. `cl_err_one`
+  returns CL_NONE on either failure. `ClLowerError` is the indexed form.
+  `ClDiagnostic` flattens its two ranges and span for a synchronous call.
+  `cl_merge_refusals` takes a shared byte pool, row words, fatal split,
+  limit and output ordinals. `cl_distinct_errors` uses the end as split.
+  `cl_keep_first` ranks the same format. A count of CL_NONE discards all
+  staged output. Equal errors compare ID, source, line, column and text.
+* `cl_warning_rank_rank` returns 0 through 3, or CL_NONE on invalid text.
+  `cl_warning_rank_one_scheme_line` takes the closing line, concatenated
+  sites and exclusive byte ends, then two disjoint buffers for insertion
+  and final text. Returns final length or CL_NONE. Provide at least one
+  site. The display and local-limit functions use the same length result.
+* `cl_style_names_lookup` returns the declaration ordinal or CL_NONE.
+  `cl_style_entry` writes three leading bytes for name length, origin
+  length and AttrTarget tag, then one count byte, StyleId bytes, name
+  and origin. `cl_style_names_renamed_token` returns a pair ordinal or
+  CL_NONE. `cl_rename_entry` writes old and new lengths then both strings.
+  `cl_press_refusal` writes the diagnostic and returns its length, 0
+  for acceptance and CL_NONE on bad input or insufficient space.
+
+
+## Group build input
+
+The root check reads GROUPS.tsv in dependency order. A group runs its
+own check.sh with the Rust tree, compiler and scratch locations inherited.
+List ordered production files in group-relative sources.txt. A base.txt
+can name additional modules from base snapshot 006. Names are relative
+to vendor/base. The shared prefix already supplies fields, text, checksum,
+radix and cursor. Keep tests under oracle. The standalone text returned by oracle/join.py and groups.assemble()
+is retained for group consumers that append their own bodies. The
+root check stages types.lsrk once and calls join.import_records on
+the complete text. Do this after appending the last consumer so the
+import list covers every use. The old LSR0203 and Wasm refusals in
+BLOCKERS.md describe the previous compiler.
+
+### Landed group order at d45a2a5d3
+
+After the common base modules, supply plan/types, plan/reader,
+plan/code/layout and plan/code/decode for term, plan/semantics/paths for
+assets, and contract/types/shared and contract/types/lead/url for
+sources. The dependency list is relative to vendor. Include number,
+digest and table from base only once. Then use the frozen records
+and manifest order. Group sources.txt takes precedence over the
+initial orders recorded in oracle/groups.py. A new top-level module
+without a manifest follows the initial order. Tests belong in oracle
+or a file matching the test exclusions. Include all landed production
+files even before an individual module has earned a rung.
+
+A group can list a vendored dependency under its own vendor directory
+in sources.txt. The joined build uses one copy of each vendor-relative
+path. Plan paths and sources in group vendor trees correspond to
+plan/semantics/paths and plan/semantics/sources in the lead snapshot.
+Styles adds Forma types, core name, lex, conditions and grammar and
+values/measure for token names. Subsequent copies must match after import removal and
+final newline normalization. Any other difference stops the join.
+
+### Components and graphics can start at 656e49ae2
+
+Use the frozen expression IDs for dynamic code requests. The
+[constant evaluator](styles/README.md#constant-evaluation) is available
+for sharing and SVG. Begin with the frame admission and sharing walks,
+or SVG hoisting and keyframe projection. Keep the expressions dependency
+for dynamic code generation and leave those calls open until the
+corresponding producer lands. No change to ownership or path assignment.
+
+### Base provenance
+
+Use the shared base 006 files for every new production dependency.
+The crate check runs oracle/base_snapshots.py over every direct and
+nested vendor/base K file, including the group copies. It compares
+the bytes with the same module under ../../base/snapshot, reports
+the most recent matching snapshot and rejects unpublished changes.
+The paths embedded by upstream crates may include an older numeric
+directory. Use the byte comparison for the version. The joined
+library always reads its base modules from the top-level vendor/base.
+
+The aggregate stages a private stage/contract/lower and sibling
+stage/base/snapshot under the invocation's work directory. Every
+group sees the original relative layout. Term and transforms emit
+their reports directly under CARGO_TARGET_DIR. Accept a report only
+when its file stamp advanced and its source and compiler hashes
+match. For transforms compare the staged types and vector hashes too.
+Other groups supply a fresh evidence.json inside their staged copy.

@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+toolchain/src/cache.rs,385,src,partial,2,storage/cache.lsrk storage/confined.lsrk storage/install.lsrk storage/marker.lsrk storage/marker_read.lsrk storage/walk.lsrk,"K drives lock, writes, publication, stamp walks, marker codec, SHA-256 and sweep. Rust retains manifest admission, map backing and OS effects."
+toolchain/src/cache_windows.rs,130,src,partial,2,storage/cache.lsrk,"K converts file ticks, NT calls unported."
+toolchain/src/cache_windows_tests.rs,162,test,untouched,0,,Assigned to storage
+toolchain/src/local.rs,583,src,partial,2,storage/local.lsrk storage/confined.lsrk storage/record.lsrk storage/keep.lsrk storage/resolution.lsrk storage/places.lsrk,"K drives Unix reads, resolution, link traversal, separation, checked records and publication. Rust retains OS calls, path backing, some wrapper logic and Windows delegation."
+toolchain/src/local_windows.rs,142,src,untouched,0,,Assigned to storage
+toolchain/src/payload.rs,1008,src,partial,2,types.lsrk payload/policy.lsrk payload/words.lsrk payload/macho.lsrk payload/apple.lsrk payload/pe.lsrk payload/elf.lsrk payload/paths.lsrk payload/verify.lsrk payload/message.lsrk payload/walk.lsrk payload/diagnostic.lsrk,"K owns policy, validation, Unix mode checks, sorted traversal and diagnostics. Rust performs OS calls and backs u32 loans. Windows driver and larger loans unverified."
+toolchain/src/payload_tests.rs,718,test,untouched,0,,8 of 9 cases reached K via overlay. The archive limit case calls the compressor in archive/lib.rs only.
+toolchain/tests/support/junction.rs,11,test,untouched,0,,Assigned to storage
+toolchain/tests/windows_cache.rs,281,test,untouched,0,,Assigned to storage

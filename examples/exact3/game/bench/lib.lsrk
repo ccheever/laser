@@ -15,7 +15,19 @@ pub fn gb_size(i: u32) -> u32:
 // Host measures one invocation per sample. Rust's empty fold is +infinity.
 @export_abi
 pub fn gb_least(samples: Slice[f64]) -> f64:
-	var best=f64_from_bits(0x7ff0000000000000)
+	var timer=gb_time(samples.len)
 	for i in 0..<samples.len:
-		if samples[i]<best: best=samples[i]
-	return best
+		timer=gb_elapsed(timer:, ns: samples[i])
+	return timer.best
+
+// A nonzero remaining count requests one timed host invocation.
+@export_abi
+pub fn gb_time(runs: u32) -> GbTimer:
+	return GbTimer(remaining: runs, best: f64_from_bits(0x7ff0000000000000))
+
+@export_abi
+pub fn gb_elapsed(timer: GbTimer, ns: f64) -> GbTimer:
+	if timer.remaining==0: return timer
+	var best=timer.best
+	if ns<best: best=ns
+	return GbTimer(remaining: timer.remaining-1, best:)

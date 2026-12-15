@@ -1,25 +1,25 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/audio/examples/audio_digest.rs,14,example,complete,1,oracle/digest.lsrk oracle/replay.lsrk,Fixed bytes from Rust. Wasm digest pair checked
-game/audio/examples/audio_digest_wasm.rs,16,example,complete,1,oracle/digest.lsrk oracle/replay.lsrk,Fixed bytes from Rust. Wasm digest pair checked
-game/audio/src/command.rs,617,src,partial,1,command.lsrk world.lsrk,Host lends storage and translates facade
-game/audio/src/facts.rs,226,src,partial,1,facts.lsrk,Host lends storage and translates facade
-game/audio/src/facts/tests.rs,121,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/src/ledger.rs,89,src,partial,1,ledger.lsrk,Host lends storage and translates facade
-game/audio/src/lib.rs,456,src,partial,1,lib.lsrk world.lsrk,Host lends storage and translates facade
-game/audio/src/mixer.rs,1014,src,partial,1,mixer.lsrk clock.lsrk,Host reserves vectors and exchanges published output
-game/audio/src/mixer/admit.rs,212,src,complete,1,admit.lsrk clock.lsrk,Admission and pending order in K
-game/audio/src/modal.rs,334,src,partial,1,modal.lsrk,Host lends storage and translates facade
-game/audio/src/refusal.rs,325,src,partial,1,refusal.lsrk,K messages and receipts plus host data bridge
-game/audio/src/reverse.rs,108,src,partial,2,reverse.lsrk,Host backs K sized storage and read allocation
-game/audio/src/sound.rs,716,src,partial,1,sound.lsrk,Host backs name and PCM storage
-game/audio/src/voice.rs,640,src,complete,1,voice.lsrk,Per slot source state and synthesis in K
-game/audio/src/wire.rs,323,src,partial,1,wire.lsrk,Host lends row and byte buffers
-game/audio/tests/audio.rs,962,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/common/mod.rs,493,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/common/stream.rs,261,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/edges.rs,1452,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/edges/world_pose.rs,89,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/heard.rs,810,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/host.rs,336,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/limits.rs,155,test,replayed,1,,Integrated via Cargo. Full cases native only
-game/audio/tests/work.rs,454,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/examples/audio_digest.rs,13,example,complete,3,oracle/digest.lsrk oracle/replay.lsrk oracle/fixtures.lsrk,Both full digest exports match Rust on native and Node. Short fixtures on three arms
+game/audio/examples/audio_digest_wasm.rs,15,example,complete,3,oracle/digest.lsrk oracle/replay.lsrk oracle/fixtures.lsrk,Both full digest exports match Rust on native and Node. Short fixtures on three arms
+game/audio/src/command.rs,616,src,complete,3,command.lsrk world.lsrk,K requests change and pose scans and publishes ordered rows and history. Rust reads core and projects views
+game/audio/src/facts.rs,225,src,complete,3,facts.lsrk,K preserves signed DC means and computes seams and diagnostic bytes. Rust projects fields and Strings
+game/audio/src/facts/tests.rs,120,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/src/ledger.rs,88,src,complete,3,ledger.lsrk,K ordered retention and projection events with checked loans and published snapshot. Rust translates CueKey views
+game/audio/src/lib.rs,455,src,complete,3,lib.lsrk world.lsrk,K owns builders and shot requests. Runtime names call K. Rust const evaluation uses core and the host lends World
+game/audio/src/mixer.rs,1013,src,complete,3,mixer.lsrk clock.lsrk,K requests capacities and publishes the render. Rust supplies backing and the debug flag. K disables release counters
+game/audio/src/mixer/admit.rs,211,src,complete,3,admit.lsrk clock.lsrk,Admission and pending order in K
+game/audio/src/modal.rs,333,src,complete,3,modal.lsrk,K synthesizes modes and refuses invalid crossing windows. Rust maps refusal to the slice panic and lends both work buffers
+game/audio/src/refusal.rs,324,src,complete,3,refusal.lsrk,K packs nested typed leaves and compares and formats them. Host projects shared Argument and static strings
+game/audio/src/reverse.rs,107,src,complete,3,reverse.lsrk,K requests and validates both PCM loans before publishing state. Host supplies storage
+game/audio/src/sound.rs,715,src,complete,3,sound.lsrk,K owns bank creation and decoding plus checked PCM insertion and name spans. Host lends buffers and projects Arc samples
+game/audio/src/voice.rs,639,src,complete,3,voice.lsrk,Per slot source state and synthesis in K
+game/audio/src/wire.rs,322,src,complete,3,wire.lsrk,K owns header commit and failure clear with reason table and row bounds. Rust projects Batch
+game/audio/tests/audio.rs,961,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/common/mod.rs,492,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/common/stream.rs,260,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/edges.rs,1451,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/edges/world_pose.rs,88,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/heard.rs,809,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/host.rs,335,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/limits.rs,154,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/work.rs,453,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only

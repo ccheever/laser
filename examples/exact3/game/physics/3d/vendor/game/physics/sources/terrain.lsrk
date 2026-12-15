@@ -1,0 +1,195 @@
+@export_abi
+pub fn ps_resolve(low, high, side, local: u32) -> u64:
+	var a=low
+	var b=high
+	if side==0: a=local
+	if side==1: b=local
+	return (as_u64(a)<<32)|as_u64(b)
+
+@export_abi
+pub fn ps_invalid(same_pair, low, all_slots: bool, slot, a, b: u32) -> bool:
+	if not same_pair: return false
+	if all_slots: return true
+	if low: return slot==a
+	return slot==b
+
+@export_abi
+pub fn ps_map(total, rows: u64, edit dst: Slice[u64]) -> bool:
+	if rows>(~as_u64(0))-total: return false
+	dst[0]=total+rows
+	return true
+
+@export_abi
+pub fn ps_mark(owner, dynamic, collider: bool, on, touches, other_on, other_touches: u32, intersects: bool) -> bool:
+	return not owner and dynamic and collider and rg_meets(a: on, b: touches, c: other_on, d: other_touches) and intersects
+
+// Old extent, clear old contacts, new extent, clear new contacts.
+@export_abi
+pub fn ps_wake(replaced, material, jump, advance: bool) -> u32:
+	var mask: u32=0
+	if replaced or material or jump:
+		mask=5
+		if not material: mask=mask+2
+		if replaced or jump: mask=mask+8
+	else:
+		if advance: mask=4
+	return mask
+
+@export_abi
+pub fn ps_moving(tag: u32, changed: bool) -> bool:
+	return tag>=2 or (tag==1 and changed)
+
+@export_abi
+pub fn ps_path(contains, meets: bool) -> bool:
+	return not contains and meets
+
+@export_abi
+pub fn ps_candidate(allows, parts, source, same_root, intersects, terrain: bool) -> u32:
+	if not allows or not parts or source or same_root or not intersects: return 0
+	if terrain: return 2
+	return 1
+
+@export_abi
+pub fn ps_region(first: bool, patch, next: u32) -> u32:
+	if first: return patch
+	if next>=4294967294: return 4294967295
+	return next
+
+@export_abi
+pub fn ps_peer(patch, slot, target: u32) -> bool:
+	return patch==target and slot!=target
+
+// The physical parts keep the original winding. Only their logical key
+// changes with the order of the two entity generations.
+@export_abi
+pub fn ps_meeting(low, source: bool, a, b: u32, edit dst: Slice[u32]) -> u32:
+	var side: u32=0
+	if not low: side=1
+	dst[side]=a
+	dst[1-side]=b
+	if source: return side
+	return 2
+
+@export_abi
+pub fn ps_prescribed(i, j: u32, same_root, allows, intersects, moving: bool) -> bool:
+	return i!=j and not same_root and allows and intersects and (j>i or not moving)
+
+@export_abi
+pub fn ps_closed(jump, other_jump, volume, first: bool) -> u32:
+	var action: u32=0
+	if jump or (volume and other_jump): action=1
+	if volume and first: action=action+2
+	return action
+
+@export_abi
+pub fn ps_lowest(x, y, z: f32, heights: Slice[f64], edit dst: Slice[f64]) -> u32:
+	facets fuel
+	var height=f64_from_bits(0x7ff0000000000000)
+	for i in 0..<heights.len:
+		if heights[i]<height: height=heights[i]
+	dst[0]=f32_to_f64(x)*height
+	dst[1]=f32_to_f64(y)*height
+	dst[2]=f32_to_f64(z)*height
+	return 3
+
+// Insert into the live prefix and compact duplicates before publication.
+@export_abi
+pub fn ps_unique(edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<ids.len:
+		let id=ids[i]
+		var lo: u32=0
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if ids[mid]<id: lo=mid+1
+			else: hi=mid
+		if lo<n and ids[lo]==id: continue
+		var j=n
+		while j>lo:
+			ids[j]=ids[j-1]
+			j=j-1
+		ids[lo]=id
+		n=n+1
+	return n
+
+// Each row carries the two entity keys of a canonical pair. The same
+// order applies to candidates, prescribed meetings and invalidations.
+fn ps_precedes(rows: Slice[u64], i: u32, low, high: u64) -> bool:
+	return rows[i*2]<low or (rows[i*2]==low and rows[i*2+1]<high)
+
+@export_abi
+pub fn ps_pair_index(rows: Slice[u64], low, high: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ps_precedes(rows:, i: mid, low:, high:): lo=mid+1
+		else: hi=mid
+	if lo<rows.len/2 and rows[lo*2]==low and rows[lo*2+1]==high: return lo
+	return rows.len/2
+
+// The caller applies these swaps in increasing row order to its opaque
+// payloads. Keys are reordered here, independently of payload width.
+@export_abi
+pub fn ps_pair_swaps(edit rows: Slice[u64], edit swaps: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows.len/2
+	for i in 0..<n:
+		var j=i
+		while j>0 and ps_precedes(rows:, i: j, low: rows[j*2-2], high: rows[j*2-1]):
+			let a=rows[j*2]
+			let b=rows[j*2+1]
+			rows[j*2]=rows[j*2-2]
+			rows[j*2+1]=rows[j*2-1]
+			rows[j*2-2]=a
+			rows[j*2-1]=b
+			j=j-1
+		swaps[i]=j
+	return n
+
+@export_abi
+pub fn ps_reopen(frontier: Slice[u32], before: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	for i in before..<frontier.len: dst[i-before]=frontier[i]
+	return frontier.len-before
+
+@export_abi
+pub fn ps_retire(low_subshape: u32, holds: bool) -> bool:
+	return low_subshape<0xfffffffe and holds
+
+// Path growth requests one retry, consumed before solving again.
+@export_abi
+pub fn ps_retry(edit grew: Slice[u32]) -> bool:
+	let active=grew[0]!=0
+	grew[0]=0
+	return active
+
+@export_abi
+pub fn ps_first(ids: Slice[u32], id: u32) -> u32:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return ids.len
+
+// The first pair of ends is the only published support for a nonempty
+// meeting. Additional pieces remain addressable by subshape.
+@export_abi
+pub fn ps_supports(count: u64, low, high: u32, edit required: Slice[u32]) -> u32:
+	if count==0: return 0
+	required[0]=low
+	required[1]=high
+	return 2
+
+@export_abi
+pub fn ps_polygon(count: u64, low: bool, edit data: Slice[u32]) -> bool:
+	if count>0xffffffff: return false
+	data[0]=as_u32(count)
+	data[1]=0
+	data[2]=1
+	if not low:
+		data[1]=1
+		data[2]=0
+	return true

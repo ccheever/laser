@@ -1,0 +1,84 @@
+{
+  "scope": "cursor. cst_build.rs uses K at run time. Other parser files retain Rust bodies.",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "module_sha256": "9332566a38aa7db05d89071c468a8c97d1dda3ff0b1529edae106121f3d7a923",
+  "vectors_sha256": {
+    "trees.bin": "6af0f0e7ec2df621bc77f02bd0c60e3701d3f6b9bd9545017cf34537fe81e10c",
+    "digits.bin": "aaba3efd7095c1d7ba907c769a8fdeaeb49b1a79010379815c213a3ba4db9685",
+    "methods.bin": "2ffe942b4d1b6997895c1c7657fca0f78a6a90f3ef1891f89cb9bf416000d03b",
+    "hints.bin": "02c1ef623d09e6d7fffd3b4ba8ed74b5bea7258ead2e37d408342c7d0171701a",
+    "blocks.bin": "1d3f434e93fa4c9775ff2a66049e83be9397be0da3efe5c02f5d95a088beff43",
+    "errors.bin": "5b49fd87f2e0ff6b02bdcff08b59aa97574a2ffb64eaaaa922405e2016d62d07",
+    "uses.bin": "c86a6e1f43b3dd1a9f3d77f2b3d0277a7327fad835790cbb35b572f76ada4fb3",
+    "names.bin": "e2304018c9f887a88e34ef54176187dc6dd3727830373f4a61a133b12e5dc398",
+    "expected.bin": "e73c203c5e45ae560433d149c5bf33547f7090e0f3b54b6247afacf4c4f03b15",
+    "dups.bin": "fdb8822dd5b042ed0e3eb94076e245a03b522ae3186da9fa0798aee2d62f8dcc",
+    "declarations.bin": "2be4af1d67655d239dd40305949c2ec8fa3e0bfd096a8763ae6addd1eb36ec3a",
+    "args.bin": "226fc9b390f4daf4dd7ccbc69c92fe84f97b63efc18b7f19a8038556597aed83",
+    "after_else.bin": "2d4d000875790f94f731f0e4bb4d3da7f9458559b48669431e26b522c70c2cf8",
+    "margins.bin": "6682bfe8d7321b71789a16b6155d8c5a91ffec0a19cd1fffea2de76a016f578f",
+    "retired.bin": "ff254b070a6adee714cfa00cc72747e8f847a9a671537d98312f09006b4e7fe4"
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify syntax.lsrk --lean --target=native64",
+        "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
+      ],
+      "sites": 2077,
+      "approved": 1118,
+      "residual": 959
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./trees",
+        "./repairs",
+        "./control",
+        "python3 oracle/pack.py",
+        "laser test cursor_tests.lsrk",
+        "python3 oracle/negative.py"
+      ],
+      "tests": 43,
+      "cst_vectors": 117,
+      "geometry_vectors": 117,
+      "repair_vectors": {
+        "method": 36,
+        "number": 38,
+        "hint": 21
+      },
+      "block_vectors": 78,
+      "diagnostics": 65,
+      "use_declarations": 99,
+      "names": 118,
+      "expectations": 145,
+      "duplicate_messages": 10,
+      "declarations": 140,
+      "arguments": 58,
+      "after_else": 9,
+      "margins": 60,
+      "multiline_margins": 24,
+      "retired_views": 6,
+      "mutations_rejected": 76
+    },
+    "3": {
+      "commands": [
+        "python3 ../oracle/adapter/install.py",
+        "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"
+      ],
+      "contract-syntax": 167,
+      "contract-validate": 1
+    }
+  },
+  "wasm": {
+    "commands": [
+      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
+      "node oracle/wasm.js"
+    ],
+    "trees": 117,
+    "nodes": 378
+  }
+}

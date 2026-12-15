@@ -1,0 +1,217 @@
+// High word carries the error. A zero high word publishes the low count.
+// Decoded output is a source blob followed by (name blob, start, end).
+@export_abi
+pub fn kh_decode(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if d.len<s.len or j.len/12<s.len+2: return as_u64(KH_NO)
+	if not base_accept(s): return 0x100000000
+	var doc=gr_doc()
+	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	if root==0: return 0x100000000
+	let a=gr_field(j:,d:,i:root,key:b"value")
+	if j[a]!=3: return 0x200000000
+	let spans=gr_field(j:,d:,i:root,key:b"spans")
+	if j[spans]!=2: return 0x300000000
+	var pos=kh_copy(edit dst:,pos:0,s:d.tail(j[a+6]).take(j[a+7]))
+	var i=j[spans+2]
+	while i!=0:
+		let name=gr_field(j:,d:,i:,key:b"name")
+		if j[name]!=3: return 0x400000000
+		pos=kh_copy(edit dst:,pos:,s:d.tail(j[name+6]).take(j[name+7]))
+		let start=kh_number(j:,d:,i:gr_field(j:,d:,i:,key:b"start"))
+		if kh_bad_float(start): return 0x500000000
+		let end=kh_number(j:,d:,i:gr_field(j:,d:,i:,key:b"end"))
+		if kh_bad_float(end): return 0x600000000
+		pos=kh_le(edit dst:,pos:,v:kh_offset(start))
+		pos=kh_le(edit dst:,pos:,v:kh_offset(end))
+		i=j[i+3]
+	return as_u64(pos)
+
+fn kh_span(edit dst: Slice[u8], pos: u32, name: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	var n=gr_put(edit dst:,p:pos,s:b"{\"end\":")
+	n=gr_number(edit dst:,p:n,v:as_u64(end),radix:10)
+	n=gr_put(edit dst:,p:n,s:b",\"name\":")
+	n=kh_quote(edit dst:,pos:n,s:name)
+	n=gr_put(edit dst:,p:n,s:b",\"start\":")
+	n=gr_number(edit dst:,p:n,v:as_u64(start),radix:10)
+	return gr_put(edit dst:,p:n,s:b"}")
+
+fn kh_close(p: Slice[u8], source: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var n=gr_put(edit dst:,p:pos,s:b"],\"value\":")
+	n=kh_quoted(p:,a:source,edit dst:,pos:n)
+	return gr_put(edit dst:,p:n,s:b"}")
+
+@export_abi
+pub fn kh_encode(p: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=gr_put(edit dst:,p:0,s:b"{\"spans\":[")
+	var a=4+p.read_u32_le(0)
+	var first=true
+	while a<p.len:
+		if not first: n=gr_put(edit dst:,p:n,s:b",")
+		first=false
+		let len=p.read_u32_le(a)
+		let b=a+4+len
+		n=kh_span(edit dst:,pos:n,name:p.tail(a+4).take(len),start:p.read_u32_le(b),end:p.read_u32_le(b+4))
+		a=b+8
+	return kh_close(p:,source:0,edit dst:,pos:n)
+
+fn kh_record(p: Slice[u8], a, n: u32) -> bool:
+	return p.read_u32_le(a)==4 and p.read_u32_le(a+4)==n
+
+@export_abi
+pub fn kh_from_value(p: Slice[u8], a: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not kh_record(p:,a:,n:2): return 0x100000000
+	let source=kh_child(p:,a:,i:0)
+	let spans=kh_child(p:,a:,i:1)
+	if p.read_u32_le(spans)!=3: return 0x200000000
+	if p.read_u32_le(source)!=1: return 0x300000000
+	var pos=gr_put(edit dst:,p:0,s:b"{\"spans\":[")
+	let count=p.read_u32_le(spans+4)
+	for i in 0..<count:
+		let row=kh_child(p:,a:spans,i:)
+		if not kh_record(p:,a:row,n:3): return 0x100000000
+		let name=kh_child(p:,a:row,i:0)
+		let x=kh_child(p:,a:row,i:1)
+		let y=kh_child(p:,a:row,i:2)
+		if p.read_u32_le(name)!=1: return 0x300000000
+		if p.read_u32_le(x)!=2 or p.read_u32_le(y)!=2: return 0x400000000
+		let start=p.read_u64_le(x+4)
+		let end=p.read_u64_le(y+4)
+		if kh_bad_float(start) or kh_bad_float(end): return 0x400000000
+		if i!=0: pos=gr_put(edit dst:,p:pos,s:b",")
+		pos=kh_span(edit dst:,pos:,name:p.tail(name+8).take(p.read_u32_le(name+4)),start:kh_offset(start),end:kh_offset(end))
+	return as_u64(kh_close(p:,source:source+4,edit dst:,pos:))
+
+const KH_ATOM_FACE_FIELDS: Slice[u8]=b"source,label,icon,title,color,backgroundColor,direction,ariaLabel"
+const KH_SORTED: Slice[u8]=b"\x07\x05\x04\x06\x02\x01\x00\x03"
+
+@export_abi
+pub fn kh_atom_faces(p: Slice[u8], a: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if p.read_u32_le(a)!=3: return 0x200000000
+	let n=p.read_u32_le(a+4)
+	var pos=gr_put(edit dst:,p:0,s:b"[")
+	for i in 0..<n:
+		let row=kh_child(p:,a:,i:)
+		if not kh_record(p:,a:row,n:8): return 0x100000000
+		if i!=0: pos=gr_put(edit dst:,p:pos,s:b",")
+		pos=gr_put(edit dst:,p:pos,s:b"{")
+		for k in 0..<8:
+			let id=as_u32(KH_SORTED[k])
+			let key=kh_word(s:KH_ATOM_FACE_FIELDS,id:)
+			let el=kh_child(p:,a:row,i:id)
+			if p.read_u32_le(el)!=1: return 0x300000000
+			if k!=0: pos=gr_put(edit dst:,p:pos,s:b",")
+			pos=kh_quote(edit dst:,pos:,s:KH_ATOM_FACE_FIELDS.tail(as_u32(key)).take(as_u32(key>>32)))
+			pos=gr_put(edit dst:,p:pos,s:b":")
+			pos=kh_quoted(p:,a:el+4,edit dst:,pos:)
+		pos=gr_put(edit dst:,p:pos,s:b"}")
+	return as_u64(gr_put(edit dst:,p:pos,s:b"]"))
+
+// The tape header holds the group, row and patch index. Issue one setter
+// request (7), then accept its completion before inspecting another row.
+// A failed setter (8) takes precedence over all later semantic errors.
+@export_abi
+pub fn kh_style_table(s: Slice[u8], reply: u32, edit j: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if d.len<s.len or j.len/12<s.len+2: return KH_NO
+	if reply==0:
+		if not base_accept(s): return 1
+		var doc=gr_doc()
+		let root=gr_json(s:,edit j:,edit d:,edit doc:)
+		if root==0 or j[root]!=1: return 1
+		j[1]=j[root+2]
+		j[2]=j[j[1]+2]
+		j[3]=0
+	else:
+		if reply==2: return 8
+		j[2]=j[j[2]+3]
+	while j[1]!=0:
+		let group=j[1]
+		if j[group]!=2: return 2
+		let row=j[2]
+		if row!=0:
+			let id=j[row+2]
+			let value=j[id+3]
+			if j[row]!=2 or value==0 or j[value+3]!=0: return 3
+			var index: u64=0
+			if not gr_unsigned(j:,d:,i:id,edit v:index) or index>=256: return 4
+			j[row+8]=as_u32(index)
+			if j[value]==4:
+				let bits=kh_number(j:,d:,i:value)
+				if kh_bad_float(bits): return 5
+				j[row+9]=as_u32(bits)
+				j[row+10]=as_u32(bits>>32)
+			else:
+				if j[value]!=3: return 6
+			return 7
+		j[3]+=1
+		j[1]=j[group+3]
+		j[2]=j[j[1]+2]
+	return 0
+
+// A map visitor rejects an array at the opening bracket and scalars
+// immediately after the token, even with trailing data still unread.
+@export_abi
+pub fn kh_map_error(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=gr_json_ws(s:,at:0)
+	if at>=s.len or s[at]==123: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+	var n=gr_put(edit dst:,p:0,s:b"invalid type: ")
+	var end=at
+	if s[at]==91:
+		n=gr_put(edit dst:,p:n,s:b"sequence")
+	else:
+		var doc=gr_doc()
+		if s[at]==34:
+			var size: u32=0
+			let err=gr_unquote(s:,edit cursor:end,edit dst:d,edit size:)
+			if err!=0: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+			n=gr_put(edit dst:,p:n,s:b"string ")
+			n=kh_debug(s:d.take(size),edit dst:,pos:n)
+		else:
+			if s[at]==110: end=at+4
+			else if s[at]==116: end=at+4
+			else if s[at]==102: end=at+5
+			else: end=gr_json_number(s:,start:at,edit doc:)
+			if end==0 or end>s.len: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+			let i=gr_json(s:s.take(end),edit j:,edit d:,edit doc:)
+			if i==0: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+			if j[i]==7: n=gr_put(edit dst:,p:n,s:b"null")
+			else:
+				if j[i]==4:
+					let raw=s.tail(at).take(end-at)
+					var num: FixedArray[u64,1]=fixed_new()
+					if base_integer(s:raw,is_signed:raw[0]==45,edit dst:num.as_mut_slice())==0 and not gr_eq(a:raw,b:b"-0"):
+						n=gr_put(edit dst:,p:n,s:b"integer `")
+					else: n=gr_put(edit dst:,p:n,s:b"floating point `")
+				else: n=gr_put(edit dst:,p:n,s:b"boolean `")
+				n=kh_json_value(j:,d:,i:,edit dst:,pos:n)
+				n=gr_put(edit dst:,p:n,s:b"`")
+	var line: u64=1
+	var column: u64=0
+	let limit=end
+	for i in 0..<limit:
+		column+=1
+		if s[i]==10:
+			column=0
+			line+=1
+	n=gr_put(edit dst:,p:n,s:b", expected a map at line ")
+	n=gr_number(edit dst:,p:n,v:line,radix:10)
+	n=gr_put(edit dst:,p:n,s:b" column ")
+	return gr_number(edit dst:,p:n,v:column,radix:10)
+
+@export_abi
+pub fn kh_style_get(j: Slice[u32], d, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var group=j[14]
+	var slot: u32=0
+	while group!=0:
+		if gr_eq(a:d.tail(j[group+4]).take(j[group+5]),b:name): return slot
+		group=j[group+3]
+		slot+=1
+	return KH_NO

@@ -17,4 +17,6 @@ license="MIT"
 TOML
 cp "$R/markdown/Cargo.toml" markdown/
 cargo generate-lockfile --offline
+cargo build --offline --locked -p exact-markdown --lib --release --message-format=json > "$D/rlib.jsonl"
+python3 "$OLDPWD/oracle/artifact.py" "$D" rlib
 cargo test --offline --locked -p exact-markdown --release -- --test-threads=1

@@ -19,18 +19,21 @@ def run(*args, cwd=work, log=None, **kw):
         result.check_returncode()
     return result.stdout
 
-def sources(folder, manifest):
-    return ''.join((folder/p).read_text().rstrip()+'\n' for p in (folder/manifest).read_text().splitlines() if p and not p.startswith('#'))
+from audit import join, fixtures, scan
 
-def pin(name, default):
+def pin(name):
     f = Path(env.get('KPORT', '.'))/name
-    return f.read_text().strip() if f.exists() else env.get(name.replace('-','_').upper(), default)
+    if f.is_file():
+        return f.read_text().strip()
+    if name=='compiler-pin':
+        return env.get('K_PIN') or env.get('LASER_PIN') or env['COMPILER_PIN']
+    return env[name.replace('-','_').upper()]
 
-base = sources(root.parent,'base/join')
-lib = sources(root,'join')
-Path('schema.lsrk').write_text(base+lib)
-evidence = dict(host=platform.platform(), compiler=pin('compiler-pin','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-                exact3=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'))
+library = join(root.parent,root)
+Path('schema.lsrk').write_text(library)
+evidence = dict(host=platform.platform(), compiler=env.get('K_PIN') or env.get('LASER_PIN') or pin('compiler-pin'), exact3=pin('exact3-pin'),
+                library_scan=scan(library))
+assert evidence['compiler']==pin('compiler-pin')
 lean = {}
 for arch in ('native64','wasm32'):
     args = ['schema.lsrk','--lean','--target='+arch]
@@ -47,15 +50,18 @@ if mode=='build':
     sys.exit()
 
 game = Path(env['RUST_TREE'])/'game'
+evidence['rustc'] = run('rustc','--version',cwd=game).strip()
+assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']
 env['CARGO_PROFILE_DEV_DEBUG']='0'
 env['CARGO_BUILD_BUILD_DIR']=str(target/'schema-build')
 profile = ['--release'] if mode=='bench' else []
 artifacts = run('cargo','build',*profile,'--offline','--locked','-p','exact-game-core','-p','exact-game-drift','--message-format=json',cwd=game,log='cargo.log')
-paths = {Path(f).parent for line in artifacts.splitlines() if line.startswith('{') for f in json.loads(line).get('filenames',[])}
-libs = target/('release' if profile else 'debug')
+files = {Path(f) for line in artifacts.splitlines() if line.startswith('{') for f in json.loads(line).get('filenames',[])}
+paths = {f.parent for f in files}
 rust = ['rustc','--edition=2021']+['-Ldependency='+str(p) for p in paths]
 for name in ['exact_game_core','exact_game_drift']:
-    rust += ['--extern',f'{name}={libs}/lib{name}.rlib']
+    lib = next(f for f in files if f.name=='lib'+name+'.rlib')
+    rust += ['--extern',f'{name}={lib}']
 env['CARGO_PKG_NAME']='schema-oracle'
 if mode=='bench':
     env['SCHEMA_ABI']=str(work/'abi/schema.rs')
@@ -63,26 +69,45 @@ if mode=='bench':
         '-lstatic=schema',here/'bench.rs','-o',work/'bench',cwd=game)
     print(run('./bench',log='bench.csv'))
     sys.exit()
+env['SCHEMA_ABI']=str(work/'abi/schema.rs')
+for name in ['stock','compare']:
+    flags=['--cfg','schema_compare','-Lnative='+str(work),'-lstatic=schema'] if name=='compare' else []
+    run(*rust,*flags,here/'limits.rs','-o',work/name,cwd=game,log=name+'-build.log')
+    run('./'+name,log=name+'.log')
+assert Path('stock.log').read_bytes()==Path('compare.log').read_bytes()
 run(*rust,here/'harvest.rs','-o',work/'oracle',cwd=game)
-vectors = run('./oracle',log='vectors.txt')
+with open('panics.log','w') as err:
+    vectors = subprocess.check_output(['./oracle'],text=True,stderr=err)
+from extract import harvest_values
+vectors += harvest_values(run,rust,work,here,game)
+with open("denials.log","w") as err:
+    vectors += subprocess.check_output(["./oracle","marks"],text=True,stderr=err)
+Path('vectors.txt').write_text(vectors)
 assert vectors == (here/'vectors.txt').read_text(), 'Rust answers changed'
 from replay import generate
 tests = generate(vectors)
-private = (here/'private.lsrk').read_text()
+private = fixtures(root)
 total = len(tests)+private.count('pub fn test_gc_')
 test = private+'\n'.join(tests)
-Path('replay.lsrk').write_text(base+lib+test)
+evidence['replay_scan']=scan(library+test)
+Path('replay.lsrk').write_text(library+test)
 log = run(laser,'test','replay.lsrk','--target=native64',log='tests.log')
 print(log[-300:])
 assert f'{total}/{total} passed' in log
-mutations = [('hz==0','hz==1'),('rows!=64','rows!=63'),('rows!=512','rows!=513'),('hz: 60','hz: 59')]
-for i,(old,new) in enumerate(mutations):
-    assert old in lib
-    Path('mutant.lsrk').write_text(base+lib.replace(old,new,1)+test)
-    res = subprocess.run([laser,'test','mutant.lsrk'],capture_output=True,text=True)
-    report = res.stdout+res.stderr
-    Path(f'mutant{i}.log').write_text(report)
-    assert res.returncode and 'FAIL test_gc_' in report and 'passed' in report, report[:500]
-evidence['rung2'] = dict(commands=['rustc oracle/harvest.rs and compare vectors.txt',
-    'laser test replay.lsrk --target=native64','laser test mutant.lsrk'],vectors=len(tests),mutations=len(mutations))
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+portable=(library+test).replace('pub fn test_gc_','@export_abi\npub fn test_gc_')
+Path('portable.lsrk').write_text(portable)
+wasm=run(laser,'build','portable.lsrk','--lean','--target=wasm32','--release','-o','replay.wasm',log='wasm.log')
+print(run('node',here/'wasm.mjs',str(total),log='node.log'),flush=True)
+evidence['rung2'] = dict(commands=[
+    'cargo build --offline --locked -p exact-game-core -p exact-game-drift',
+    'rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt',
+    'laser test replay.lsrk --target=native64',
+    'laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm',
+    'node oracle/wasm.mjs '+str(total),'laser test mutants_N.lsrk --target=native64'],
+    vectors=len(tests),private=total-len(tests),three_arm=total,wasm=total,
+    cases=re.search(r'test result: .*',Path('cases.log').read_text())[0].split('finished')[0].strip(),
+    by_operation={key:sum(line.split()[0]==key for line in vectors.splitlines()) for key in sorted({line.split()[0] for line in vectors.splitlines()})})
+Path('differential.json').write_text(json.dumps(evidence,indent=2))
+subprocess.run([sys.executable,here/'adapter/test.py'],check=True)
+subprocess.run([sys.executable,here/'mutate.py'],check=True)
+subprocess.run([sys.executable,here/'receipt.py'],check=True)

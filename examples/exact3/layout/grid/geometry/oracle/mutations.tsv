@@ -1,95 +1,45 @@
-1	ITEMS_FLEX_START: return LA_ALIGN_SELF_START	ITEMS_FLEX_START: return LA_ALIGN_SELF_END
-2	at_end=axis==0	at_end=axis==1
-2	at_end=reversed!=	at_end=reversed==
-2	safe=true	safe=false
-2	align=fallback	align=LA_ALIGN_SELF_AUTO
-3	return v-3	return v-2
-4	return v-4	return v-3
-5	LaLayoutSides(top:, right:, bottom:, left:)	LaLayoutSides(top: left, right:, bottom:, left:)
-6	a=values.bottom	a=values.top
-7	if writing.direction==LA_DIRECTION_RTL:\n\t\treturn GdLogicalEdges	if writing.direction==LA_DIRECTION_LTR:\n\t\treturn GdLogicalEdges
-8	first: size.height, second: size.width	first: size.width, second: size.height
-9	width: size.second, height: size.first	width: size.first, height: size.second
-10	b=as_i64(parent.second)-%b	b=as_i64(parent.second)+%b
-10	i=as_i64(parent.first)-%i	i=as_i64(parent.first)+%i
-11	if b.width<=0 or b.height<=0	if b.width<0 or b.height<=0
-11	if b.width<=0 or b.height<=0	if b.width<=0 or b.height<0
-11	shifted=as_i64(b)+as_i64(shift)	shifted=as_i64(b)-as_i64(shift)
-11	lu_narrow(high-low)	lu_narrow(high)
-12	LaLayoutRect(x: 0, y: 0, width: size.width	LaLayoutRect(x: 1, y: 0, width: size.width
-13	fallback=gd_as_self(parent.fallback)	fallback=LA_ALIGN_SELF_CENTER
-13	v=parent.justify	v=parent.align
-13	child.fallback!=LA_ALIGN_SELF_AUTO	child.fallback==LA_ALIGN_SELF_AUTO
-14	if mask==0 and free>0	if mask==0 and free<0
-14	else if mask==2 and free>0	else if mask==1 and free>0
-14	(free>=0 or (as_u32(g.safe)&(1<<axis))==0)	true
-14	if align==LA_ALIGN_SELF_CENTER: adjust=free/2	if align==LA_ALIGN_SELF_CENTER: adjust=free
-14	origin+%as_i64(before)+%adjust	origin+%adjust
-15	last: last!=reversed	last: last
-15	if ((as_u32(g.has_margin)>>(axis*2))&3)!=3	if ((as_u32(g.has_margin)>>(axis*2))&3)==0
-15	if not la_writing_mode_is_vertical(child.mode): return none	if la_writing_mode_is_vertical(child.mode): return none
-15	if reversed: offset=lu_sub	if not reversed: offset=lu_sub
-16	let border=la_forward_padding(style.physical)\n\tlet padding	let border=style.physical.border\n\tlet padding
-16	gd_nonnegative(t), right: gd_nonnegative(r)	t, right: gd_nonnegative(r)
-16	if not b.present and v.tag==LA_LENGTH_VALUE_CALC	if false
-16	if err.code!=0 or v.tag==LA_LENGTH_VALUE_AUTO	if v.tag==LA_LENGTH_VALUE_AUTO
-16	if calc[0]==0:	if calc[0]!=0:
-16	if op==5: return a-b	if op==5: return a+b
-16	if index==2:	if index==3:
-16	if v.word==LA_SIZE_KEYWORD_CONTENT: err.code=LU_NEEDS_INTRINSIC	if v.word==LA_SIZE_KEYWORD_CONTENT: err.code=LU_NAN_INPUT
-16	(v.word&0x7fffffff)>=0x7f800000	(v.word&0x7fffffff)>0x7f800000
-17	if v.word==LA_SIZE_KEYWORD_MIN_CONTENT: return sizes.min_content	if v.word==LA_SIZE_KEYWORD_MIN_CONTENT: return sizes.max_content
-17	preferred, b: high	preferred, b: low
-17	gd_lower(a: sizes.max_content, b: offer_u)	gd_lower(a: sizes.max_content, b: 0)
-18	if not ignore_bounds:	if ignore_bounds:
-18	if not ignore_preferred and	if ignore_preferred and
-19	let padding=lu_sub(a: edges, b: gd_gutter	let padding=lu_add(a: edges, b: gd_gutter
-19	gd_lower(a: size, b: high)	gd_upper(a: size, b: high)
-20	if line.present: return false	if line.present: return true
-20	gd_stretch(v) or gd_reads_basis	gd_stretch(v) and gd_reads_basis
-21	style.has_ratio and style.size.first.tag==LA_LENGTH_VALUE_AUTO	style.has_ratio and style.size.first.tag!=LA_LENGTH_VALUE_AUTO
-22	s.overflow.first<=LA_OVERFLOW_CLIP	s.overflow.first<LA_OVERFLOW_CLIP
-23	if kind.intrinsic:	if not kind.intrinsic:
-23	if not ignore_size and not ignore_bounds	if not ignore_size and ignore_bounds
-23	definite=fixed.definite	definite=not fixed.definite
-23	low=l\n\t\thigh=r	low=r\n\t\thigh=r
-23	if (style.trim&1)!=0: t=0	if (style.trim&1)==0: t=0
-23	if err.code==0: err.code=preferred.diagnostic	if err.code==0: err.code=0
-23	ri=gd_gutter(s: style.physical, axis: 0)	ri=ei
-23	if low.present: width=gd_upper	if low.present: width=gd_lower
-23	else if bound_kw and not fixed_i.present	else if bound_kw and fixed_i.present
-23	if not fixed_i.present and kw:	if fixed_i.present and kw:
-23	g.definite_block=gd_flag(definite and	g.definite_block=gd_flag(not definite and
-24	if (g.ignore_own_size&bit)!=0	if (g.ignore_own_size&bit)==0
-24	if g.has_ratio==0: return gd_none()	if g.has_ratio!=0: return gd_none()
-24	let width=(to==0)==	let width=(to==0)!=
-24	overflow==LA_OVERFLOW_VISIBLE or overflow==LA_OVERFLOW_CLIP	overflow==LA_OVERFLOW_VISIBLE and overflow==LA_OVERFLOW_CLIP
-25	if measure: bb=gd_none()	if not measure: bb=gd_none()
-25	if orthogonal: basis=LaBasis(first: bb, second: ib)	if not orthogonal: basis=LaBasis(first: bb, second: ib)
-25	if measure and grid_axis==1: break	if measure and grid_axis==0: break
-25	let ratio_block=not measure	let ratio_block=measure
-25	(not replaced or measured)	(not replaced and measured)
-25	if stretch and margins and	if stretch and not margins and
-25	if high.present:\n\t\tlet top	if not high.present:\n\t\tlet top
-25	if low.present:\n\t\tlet bottom	if not low.present:\n\t\tlet bottom
-25	let fit=not fi.present	let fit=fi.present
-25	new_formatting_context: true	new_formatting_context: false
-26	if tag==LA_GRID_TRACK_SIZE_FR: return false	if tag==LA_GRID_TRACK_SIZE_FR: return true
-26	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH:	if tag==LA_GRID_TRACK_SIZE_AUTO:
-26	if depth==12 or	if depth==11 or
-26	if s.children>budget: return no	if s.children>=budget: return no
-26	if s.position==LA_POSITION_ABSOLUTE:	if s.position==LA_POSITION_FIXED:
-26	if not s.final_leaf or s.has_ratio	if s.final_leaf or s.has_ratio
-26	if s.measured: return as_u32(gd_flag(s.final_leaf))	if s.measured: return 0
-26	if s.display==LA_DISPLAY_NONE: return 1	if s.display==LA_DISPLAY_NONE: return 0
-26	if s.float_side!=LA_FLOAT_SIDE_NONE or s.mode	if s.float_side==LA_FLOAT_SIDE_NONE or s.mode
-26	if s.has_text or s.properties	if s.properties
-26	if s.height.tag==LA_LENGTH_VALUE_AUTO and not s.unproven	if s.height.tag==LA_LENGTH_VALUE_AUTO
-26	if s.position>LA_POSITION_RELATIVE or (column and not s.auto_flex)	if s.position>LA_POSITION_RELATIVE
-26	if not s.has_ratio and gd_fixed_height	if s.has_ratio and gd_fixed_height
-26	err.code==0 and (not size.present or size.raw==0)	err.code==0 and (not size.present or size.raw!=0)
-27	if space.fixed_block.present: return gd_some(space.fixed_block.raw)	if space.fixed_block.present: return gd_none()
-27	if g.align_block!=LA_ALIGN_SELF_NORMAL	if g.align_block==LA_ALIGN_SELF_NORMAL
-27	size=lu_add(a: gd_nonnegative(specified.raw), b: edges)	size=specified.raw
-19	if not gd_minimum_is_edge(minimum):	if minimum.tag!=LA_LENGTH_VALUE_AUTO:
-26	if s.repeat_rows or s.percentage	if s.percentage
+as_self	value==LA_ALIGN_ITEMS_FLEX_START	value==LA_ALIGN_ITEMS_FLEX_END
+justify_content	value==LA_JUSTIFY_CONTENT_FLEX_END	value==LA_JUSTIFY_CONTENT_CENTER
+align_content	value==LA_ALIGN_CONTENT_LAST_BASELINE	value==LA_ALIGN_CONTENT_CENTER
+alignment	value: fallback, safe: false	value: LA_ALIGN_SELF_NORMAL, safe: false
+alignment	SELF_END)!=reversed	SELF_END)==reversed
+alignment	at_end=axis==0	at_end=axis==1
+alignment	value: value.align_self, safe: true	value: value.align_self, safe: false
+edges_bits	if rtl!=(mode==LA_WRITING_MODE_SIDEWAYS_LR)	if rtl==(mode==LA_WRITING_MODE_SIDEWAYS_LR)
+size_bits	return LaUnitPair(first: size.height, second: size.width)	return LaUnitPair(first: size.width, second: size.height)
+size_bits	return LaLayoutSize(width: size.second, height: size.first)	return LaLayoutSize(width: size.first, height: size.second)
+point_bits	writing.mode==LA_WRITING_MODE_VERTICAL_RL: b=	writing.mode==LA_WRITING_MODE_VERTICAL_LR: b=
+rect_bits	if not la_has_scrollable_area(b): return a	if b.width<0 or b.height<=0: return a
+rect_bits	x: 0, y: 0, width: size.width	x: 1, y: 0, width: size.width
+offset_bits	if margins==0: return start	if margins==1: return start
+offset_bits	and free<0: return start	and free>0: return start
+baseline_bits	if last!=reversed: return value	if last==reversed: return value
+item_bits	if gd_auto_alignment(own): own=inherited	if not gd_auto_alignment(own): own=inherited
+keywords_bits	if not ignore_bounds:	if ignore_bounds:
+overflow_bits	overflow.first>LA_OVERFLOW_CLIP	overflow.first>=LA_OVERFLOW_CLIP
+row_bits	leaf!=LA_LEAF_SIZING_REPLACED	leaf==LA_LEAF_SIZING_REPLACED
+cyclic_bits	if line.present: return false	if not line.present: return false
+box_bits	a: extent, b: p.first), b: p.second)	a: extent, b: p.first), b: p.first)
+fit_bits	let padding_border=lu_sub(a: edges, b: gutter)	let padding_border=edges
+fit_bits	value: size, low: low.value.raw, high: high.value.raw	value: size, low: 0, high: high.value.raw
+container_bits	let width=(to_axis==0)==	let width=(to_axis==1)==
+container_bits	if bound_keyword and not fixed_inline:	if not bound_keyword and not fixed_inline:
+container_bits	space.ignore_own_size=LaAxes(x: true	space.ignore_own_size=LaAxes(x: false
+container_bits	if code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED	if code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR
+container_bits	draft.start_inline=i.first	draft.start_inline=i.second
+container_bits	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges	if sizing==LA_BOX_SIZING_CONTENT_BOX and not content_box: return edges
+container_bits	let result=la_resolve_length(value:, basis:, table:	let result=la_resolve_length(value:, basis: LaOptionalUnit(present: basis.present, raw: 0), table:
+child_bits	if orthogonal: return LaBasis(first: b	if not orthogonal: return LaBasis(first: b
+child_bits	(not replaced or measured)	(not replaced and measured)
+child_bits	if measure: count=1	if not measure: count=1
+child_bits	fixed_block=LaFixed(present: false, raw: 0, definite: false)	fixed_block=LaFixed(present: true, raw: 0, definite: false)
+child_bits	space.fixed_inline.present or space.available.second.tag	space.fixed_block.present or space.available.second.tag
+child_bits	result=gd_smaller(a: result, b: gd_transfer_to_inline	result=gd_larger(a: result, b: gd_transfer_to_inline
+child_bits	if reply.value.present: return 1	if not reply.value.present: return 1
+natural	if tag==LA_GRID_TRACK_SIZE_FR: return false	if tag==LA_GRID_TRACK_SIZE_FR: return true
+natural	if children>left: return left<<1	if children>=left: return left<<1
+natural	if level==0 or (display!=LA_DISPLAY_BLOCK	if level==1 or (display!=LA_DISPLAY_BLOCK
+natural	if (parent&2)==0 or not independent	if (parent&2)!=0 or not independent
+natural	if final_leaf: return (left<<1)|1	if not final_leaf: return (left<<1)|1
+natural	if column and nodes[base+28]	if not column and nodes[base+28]
+stretch_bits	if mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR	if false: mode=LA_WRITING_MODE_VERTICAL_LR

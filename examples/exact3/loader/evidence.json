@@ -1,17 +1,52 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
-    "command": "laser build --release --lean --target=native64 and --target=wasm32",
+    "commands": [
+      "laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
+      "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
+      "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json",
+      "CC -std=c11 -O3 -ffp-contract=off -fstack-usage -c NAME.c -o NAME.o",
+      "AR rcs libNAME.a NAME.o"
+    ],
     "loader": {
-      "approved": 734,
-      "residual": 697,
-      "ir": "c85e079c5f0d892ce0979cda97520ff602e96907af6bf313afa6f6da747ab8c4"
+      "native64": {
+        "approved": 982,
+        "residual": 893,
+        "source_sha256": "458cb667f9c8eaf96e5cca538258329100426022447a0b3470b06e272431be13"
+      },
+      "wasm32": {
+        "approved": 982,
+        "residual": 893,
+        "source_sha256": "458cb667f9c8eaf96e5cca538258329100426022447a0b3470b06e272431be13"
+      }
+    },
+    "launch": {
+      "native64": {
+        "approved": 3893,
+        "residual": 789,
+        "source_sha256": "271a689370f68d58c67354a60545361d2539252e76ffeacde726c4df2aa6a270"
+      },
+      "wasm32": {
+        "approved": 3893,
+        "residual": 789,
+        "source_sha256": "271a689370f68d58c67354a60545361d2539252e76ffeacde726c4df2aa6a270"
+      }
     }
   },
   "rung2": {
-    "command": "cargo build --offline --locked --release -p exact-loader --lib; oracle/vectors.rs; laser test --target=native64 --json",
+    "commands": [
+      "cargo build --offline --locked --release -p exact-loader --lib",
+      "rustc --edition=2021 -O -Cpanic=abort -Clto=thin -Ccodegen-units=1 oracle/vectors.rs (linked to exact_loader)",
+      "python3 oracle/stock.py (cargo run --offline --locked -p exact-loader --example scenarios)",
+      "laser test NAME_tests.lsrk --target=native64 --json",
+      "laser build NAME_tests.lsrk --release --lean --target=wasm32 -o NAME_tests.wasm",
+      "node oracle/wasm.mjs NAME_tests.wasm",
+      "laser test mutation.lsrk --target=native64 --json"
+    ],
     "loader": {
       "arms": [
         "native-o3",
@@ -19,20 +54,345 @@
         "pilot",
         "wasm32"
       ],
-      "tests": 234,
-      "vectors_sha256": "1aac430d0df3b63131c24671320848b5bc8f1e7fd39d93103b2a6646de346381",
+      "tests": 265,
+      "generated": 265,
+      "vectors_sha256": "a2c1ce22d3d4b6065eea471ca21455f7c0933add6de0cc6a530af226673de7b0",
       "refused": [
-        "now-at<book[p+6]",
-        "if g[p+3]!=0: return 12",
-        "if settle or h[0]<now",
-        "if index>=cutoff",
-        "if due<=now",
-        "rows[chosen+8]+=1",
-        "if clear or loader_ci",
-        "dst[16]=as_u8(count)",
-        "read_u64_le(0)",
-        "base_sha256(s: data"
+        [
+          "now-at<book[p+6]",
+          "now-at<=book[p+6]"
+        ],
+        [
+          "if g[p+3]!=0: return EA_CONSUMED",
+          "if g[p+3]!=0: return EA_QUEUED"
+        ],
+        [
+          "if settle or h[0]<now",
+          "if true"
+        ],
+        [
+          "if index>=cutoff",
+          "if index>cutoff"
+        ],
+        [
+          "if due<=now",
+          "if due<now"
+        ],
+        [
+          "rows[chosen+8]+=1",
+          "rows[chosen+8]+=2"
+        ],
+        [
+          "if clear or loader_ci",
+          "if true or loader_ci"
+        ],
+        [
+          "dst[16]=as_u8(count)",
+          "dst[16]=0"
+        ],
+        [
+          "read_u64_le(0)",
+          "read_u64_le(1)"
+        ],
+        [
+          "base_sha256(s: data",
+          "base_sha256(s: b\"\""
+        ],
+        [
+          "if g[p+10]!=0 or g[p+7]!=0: return 1",
+          "if g[p+10]>1 or g[p+7]!=0: return 1"
+        ],
+        [
+          "value: payload, width: 4",
+          "value: payload-1, width: 4"
+        ],
+        [
+          "if stage<=1 or stage==7",
+          "if stage<=1"
+        ],
+        [
+          "records[dst+3]=records[src+3]-bytes",
+          "records[dst+3]=records[src+3]"
+        ],
+        [
+          "if c[2]==c[1]: c[4]=6",
+          "if c[2]>c[1]: c[4]=6"
+        ]
       ]
+    },
+    "launch": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot",
+        "wasm32"
+      ],
+      "tests": 15,
+      "generated": 13,
+      "vectors_sha256": "b80a7d15e23cb8779d25f65af2a4722db75dae6ea50d5ad086edf55369b12708",
+      "refused": [
+        [
+          "(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==126",
+          "(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==47"
+        ],
+        [
+          "if nodes[gate]!=1 or nodes[gate+1]!=1",
+          "if true"
+        ]
+      ]
+    }
+  },
+  "rung3": {
+    "commands": [
+      "python3 oracle/harvest.py stock",
+      "python3 oracle/workspace.py",
+      "python3 oracle/harvest.py integrated"
+    ],
+    "stock": {
+      "exact-loader": {
+        "command": "cargo test --offline --locked -p exact-loader -- --test-threads=2 --include-ignored",
+        "passed": 89,
+        "ignored": []
+      },
+      "exact-apple-inputs": {
+        "command": "cargo test --offline --locked -p exact-apple-inputs -- --test-threads=2",
+        "passed": 34,
+        "ignored": [
+          "tests::suspension_wake::legacy_wake_refusal_does_not_leave_a_stale_interval"
+        ]
+      },
+      "ignored_probe": {
+        "command": "cargo test --offline --locked -p exact-apple-inputs --lib -- --ignored --test-threads=2",
+        "failed": 1,
+        "output": "apple/inputs/suspension_wake_tests.rs:120:5:\nassertion `left == right` failed\n  left: (6.0, Accepted)\n right: (17.0, Idle)"
+      }
+    },
+    "integrated": {
+      "exact-loader": {
+        "command": "cargo test --offline --locked -p exact-loader -- --test-threads=2 --include-ignored",
+        "passed": 89,
+        "ignored": []
+      },
+      "exact-apple-inputs": {
+        "command": "cargo test --offline --locked -p exact-apple-inputs -- --test-threads=2",
+        "passed": 34,
+        "ignored": [
+          "tests::suspension_wake::legacy_wake_refusal_does_not_leave_a_stale_interval"
+        ]
+      },
+      "ignored_probe": {
+        "command": "cargo test --offline --locked -p exact-apple-inputs --lib -- --ignored --test-threads=2",
+        "failed": 1,
+        "output": "apple/inputs/suspension_wake_tests.rs:120:5:\nassertion `left == right` failed\n  left: (6.0, Accepted)\n right: (17.0, Idle)"
+      }
+    },
+    "matching_trace_files": 89,
+    "observations": 19751,
+    "only_test_marker": [
+      "launch::tests::graphql_mutation_and_multi_op_post_refused_in_launch_set",
+      "launch_seed_a_doubled_open_is_refused",
+      "tests::seeded_slice_comparison_accepts_shared_failure",
+      "tests::slice_comparison_refuses_unexpected_failures_on_either_side"
+    ],
+    "functions": {
+      "cache.lsrk": {
+        "called": [
+          "loader_cache_check",
+          "loader_cache_ok",
+          "loader_intern",
+          "loader_invalidate",
+          "loader_link",
+          "loader_lookup",
+          "loader_remove",
+          "loader_status",
+          "loader_store",
+          "loader_unlink"
+        ],
+        "missed": []
+      },
+      "common.lsrk": {
+        "called": [
+          "loader_alpha",
+          "loader_ci",
+          "loader_copy",
+          "loader_decimal",
+          "loader_digit",
+          "loader_eq",
+          "loader_find",
+          "loader_in",
+          "loader_lower",
+          "loader_port",
+          "loader_put"
+        ],
+        "missed": []
+      },
+      "core.lsrk": {
+        "called": [
+          "loader_announced",
+          "loader_ask",
+          "loader_begin",
+          "loader_cancel",
+          "loader_close",
+          "loader_complete",
+          "loader_dispatch",
+          "loader_failure",
+          "loader_final",
+          "loader_group",
+          "loader_init",
+          "loader_life",
+          "loader_primary",
+          "loader_pump",
+          "loader_push",
+          "loader_ready",
+          "loader_release_key",
+          "loader_remember",
+          "loader_retire",
+          "loader_session",
+          "loader_shift",
+          "loader_slot",
+          "loader_start",
+          "loader_token",
+          "loader_unindex",
+          "loader_valid",
+          "loader_view",
+          "loader_view_row",
+          "loader_waiter"
+        ],
+        "missed": []
+      },
+      "digest.lsrk": {
+        "called": [
+          "loader_sha256_bytes",
+          "loader_sha256_prefix_8"
+        ],
+        "missed": []
+      },
+      "exls.lsrk": {
+        "called": [
+          "loader_allowed_url",
+          "loader_check_row",
+          "loader_decode",
+          "loader_encode",
+          "loader_exls_limit",
+          "loader_exls_message",
+          "loader_exls_number",
+          "loader_flag",
+          "loader_forbidden",
+          "loader_plan_flags",
+          "loader_plan_row"
+        ],
+        "missed": []
+      },
+      "faults.lsrk": {
+        "called": [
+          "loader_add",
+          "loader_enqueue",
+          "loader_fault_action",
+          "loader_fault_clock",
+          "loader_fault_message",
+          "loader_fault_settle",
+          "loader_fault_slot",
+          "loader_fault_start",
+          "loader_faults",
+          "loader_pass",
+          "loader_queue",
+          "loader_same_row",
+          "loader_sub",
+          "loader_transfer"
+        ],
+        "missed": []
+      },
+      "headers.lsrk": {
+        "called": [
+          "loader_compare_name",
+          "loader_conditional",
+          "loader_delta",
+          "loader_directive",
+          "loader_headers",
+          "loader_keep_header",
+          "loader_key",
+          "loader_related",
+          "loader_trim"
+        ],
+        "missed": []
+      },
+      "launch.lsrk": {
+        "called": [
+          "loader_expand",
+          "loader_guard",
+          "loader_guard_safe",
+          "loader_number",
+          "loader_object",
+          "loader_quote",
+          "loader_resolve",
+          "loader_resource",
+          "loader_template",
+          "loader_term"
+        ],
+        "missed": []
+      },
+      "loaded.lsrk": {
+        "called": [
+          "loader_clock",
+          "loader_discard",
+          "loader_drive",
+          "loader_engine_from",
+          "loader_next",
+          "loader_outcome",
+          "loader_partition",
+          "loader_prune",
+          "loader_record",
+          "loader_refuse",
+          "loader_shrink",
+          "loader_turn_index",
+          "loader_turns"
+        ],
+        "missed": []
+      },
+      "payload.lsrk": {
+        "called": [
+          "loader_merge",
+          "loader_pack",
+          "loader_targets",
+          "loader_unpack"
+        ],
+        "missed": []
+      },
+      "plan.lsrk": {
+        "called": [
+          "loader_plan_begin",
+          "loader_plan_step"
+        ],
+        "missed": []
+      },
+      "top.lsrk": {
+        "called": [
+          "loader_loc_text",
+          "loader_path_offset",
+          "loader_rt_text",
+          "loader_table",
+          "loader_top"
+        ],
+        "missed": []
+      },
+      "types.lsrk": {
+        "called": [],
+        "missed": []
+      },
+      "url.lsrk": {
+        "called": [
+          "loader_authority",
+          "loader_explicit",
+          "loader_origin",
+          "loader_path",
+          "loader_url"
+        ],
+        "missed": []
+      }
+    },
+    "refusals": {
+      "count": 29,
+      "sha256": "2524d1474d9dfaf129bf04d5cc9e9e52157227a56df5a45723e569deb21710c1"
     }
   }
 }

@@ -37,9 +37,16 @@ fn fs_decode_case(png: Slice[u8],logic: u64,code: u32,arg: u64) -> bool:
 	let r=fs_scan(src: png,save: b"",edit dst: b.as_mut_slice(),inject: false,check: true,logic:,content: 22,tick: 0)
 	if r.code!=code: return false
 	if code==3: return r.size==arg
-	if code==8: return r.logic==arg and r.content==22
+	if code==6: return r.size==arg
+	if code==8:
+		let mismatch=fs_decode(src: png,check: true,logic:,content: 22,edit dst: b.as_mut_slice())
+		return mismatch.code==8 and mismatch.logic==arg and r.logic==arg and r.content==22
 	if code!=0: return true
-	return r.tick==5 and r.size==4 and png.eq_at(r.at,b"\x01\x02\x03\x04")
+	let short_result=fs_decode(src: png,check: true,logic:,content: 22,edit dst: b.as_mut_slice())
+	if short_result.code!=9 or short_result.size!=4 or b[0]!=0: return false
+	var save: FixedArray[u8,4]=fixed_new()
+	let full=fs_decode(src: png,check: true,logic:,content: 22,edit dst: save.as_mut_slice())
+	return full.code==0 and full.tick==5 and full.size==4 and save[0]==1 and save[1]==2 and save[2]==3 and save[3]==4
 
 fn fs_roll(limit,h: u32,samples,pages: u64,par: bool,trace: Slice[u8],total,copied: u64,trunc: bool) -> bool:
 	let plan=fs_plan(candidates: 3,limit:,horizon: h,threads: 2)
@@ -59,19 +66,27 @@ fn fs_roll(limit,h: u32,samples,pages: u64,par: bool,trace: Slice[u8],total,copi
 			max=q.pages
 			initial=0
 			prior=0
-		var used: u64=0
+		var state: FixedArray[u64,10]=fixed_new()
+		state[3]=initial
+		state[4]=prior
+		state[6]=as_u64(h)
+		state[7]=slots
+		state[8]=max
+		if par: state[9]=1
 		var seen: u64=0
 		var cut=false
-		for j in 0..<h:
-			if not fs_admit(samples: initial+used,pages: prior,before: 0,now: seen,max_samples: slots,max_pages: max,parallel: par,after: false):
-				cut=true
+		var empty: FixedArray[u32,1]=fixed_new()
+		let all=empty.as_slice()
+		let none=all.take(0)
+		for k in 0..<100:
+			let req=fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: seen,ok: true)
+			if req==2: seen=1
+			if req==4 or req==5:
+				cut=req==5
 				break
-			// LineGame writes both movers on the same shared page.
-			seen=1
-			used=used+1
-			if not fs_admit(samples: initial+used,pages: prior,before: 0,now: seen,max_samples: slots,max_pages: max,parallel: par,after: true):
-				cut=true
-				break
+			if req!=2 and req!=3: return false
+		if state[0]<4: return false
+		let used=state[3]-initial
 		if used!=as_u64(trace[i*2]) or cut!=(trace[i*2+1]!=0): return false
 		charged=fs_charge(prior: charged,before: 0,now: seen)
 		count=count+used
@@ -110,3 +125,160 @@ fn fs_diff_case(a,b: u64,mask,n: u32,x,y: u64) -> bool:
 	if n>0 and (keys[0]!=x or ticks[0]!=1): return false
 	if n>1 and (keys[1]!=y or ticks[1]!=1): return false
 	return true
+
+fn fs_schedule_case(offsets,want,counts: Slice[u8]) -> bool:
+	var steps: FixedArray[u32,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5: steps[i]=as_u32(offsets[i])
+	if not fs_schedule(offsets: steps.as_slice(),edit order: order.as_mut_slice()): return false
+	for i in 0..<5:
+		if order[i]!=as_u32(want[i]): return false
+	var prior: u32=0
+	for i in 0..<6:
+		prior=fs_due(offsets: steps.as_slice(),order: order.as_slice(),start: prior,step: i)
+		if prior!=as_u32(counts[i]): return false
+	return true
+
+pub fn test_fs_carry_effects() -> bool:
+	var t: FixedArray[u64,2]=fixed_new()
+	t[0]=3
+	t[1]=7
+	let ticks=t.as_slice()
+	if fs_window_len(ticks)!=2: return false
+	if fs_carry_start(op: 0,tag: 1,expected: 0,ticks:).request!=1: return false
+	if fs_carry_start(op: 1,tag: 1,expected: 2,ticks:).request!=6: return false
+	if fs_carry_start(op: 1,tag: 1,expected: 1,ticks:).request!=2: return false
+	if fs_carry_start(op: 2,tag: 0,expected: 2,ticks:).request!=8: return false
+	let open=fs_carry_start(op: 2,tag: 0,expected: 7,ticks:)
+	if open.slot!=1 or open.request!=3: return false
+	if fs_carry_complete(request: open.request,ok: true)!=4: return false
+	if fs_carry_complete(request: 4,ok: false)!=9: return false
+	if fs_carry_complete(request: 2,ok: false)!=7: return false
+	return fs_carry_complete(request: 4,ok: true)==5 and fs_carry_complete(request: 5,ok: true)==0
+
+pub fn test_fs_input_failure() -> bool:
+	var state: FixedArray[u64,10]=fixed_new()
+	state[6]=2
+	state[7]=1
+	state[8]=1
+	var row: FixedArray[u32,1]=fixed_new()
+	let zero=row.as_slice()
+	if fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: true)!=1: return false
+	if fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: false)!=6: return false
+	return state[2]==0 and fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: true)==6
+
+// Malformed loans must return before touching state. A zero-length trigger
+// leaves an active capture intact, including the sign bits of zero inputs.
+pub fn test_fs_hitstop_loans() -> bool:
+	var short: FixedArray[u32,9]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	var state: FixedArray[u32,14]=fixed_new()
+	if fs_hitstop_new(edit state: short.as_mut_slice())!=1: return false
+	if fs_hitstop_new(edit state: state.as_mut_slice())!=0: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: short.as_slice(),frames: 2,shake: 0,gain: 0)!=1: return false
+	if fs_trigger(edit state: short.as_mut_slice(),pose: pose.as_slice(),frames: 2,shake: 0,gain: 0)!=1: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 2,shake: 0x80000000,gain: 0x80000000)!=0: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 0,shake: 1,gain: 1)!=0: return false
+	if fs_sample_frame(edit state: state.as_mut_slice(),edit live: short.as_mut_slice())!=0xffffffff: return false
+	if fs_sample_frame(edit state: short.as_mut_slice(),edit live: pose.as_mut_slice())!=0xffffffff: return false
+	return state[0]==2 and state[2]==0x80000000 and state[3]==0x80000000
+
+pub fn test_fs_size_and_retry() -> bool:
+	if fs_oversize(count: 4194304,header: 0) or not fs_oversize(count: 4194305,header: 0): return false
+	if fs_oversize(count: 4194270,header: 34) or not fs_oversize(count: 4194271,header: 34): return false
+	if fs_parse(data: b"",pos: 0,check: false,logic: 0,content: 0).code!=2: return false
+	var dst: FixedArray[u8,119]=fixed_new()
+	let invalid=fs_encode_playable_png(w: 1,h: 1,rgba: b"",save: b"",logic: 0,content: 0,tick: 0,edit dst: dst.as_mut_slice())
+	if invalid.code!=10: return false
+	let enc=fs_encode_playable_png(w: 1,h: 1,rgba: b"abcd",save: b"",logic: 0,content: 0,tick: 0,edit dst: dst.as_mut_slice())
+	return enc.code==0 and enc.size==119
+
+pub fn test_fs_injection_edges() -> bool:
+	var small: FixedArray[u8,1]=fixed_new()
+	let need=fs_scan(src: FS_SIG,save: b"",edit dst: small.as_mut_slice(),inject: true,check: false,logic: 0,content: 0,tick: 0)
+	if need.code!=9 or need.size!=54 or small[0]!=0: return false
+	var buf: FixedArray[u8,128]=fixed_new()
+	if fs_scan(src: FS_SIG,save: b"",edit dst: buf.as_mut_slice(),inject: true,check: false,logic: 0,content: 0,tick: 0).code!=2: return false
+	let two=b"\x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x00IEND\xaeB\x60\x82\x00\x00\x00\x00IEND\xaeB\x60\x82"
+	let r=fs_scan(src: two,save: b"",edit dst: buf.as_mut_slice(),inject: true,check: false,logic: 0,content: 0,tick: 0)
+	return r.code==0 and r.size==78
+
+fn fs_reason_case(code: u32,expected,found: u64,detail,msg: Slice[u8]) -> bool:
+	var dest: FixedArray[u8,256]=fixed_new()
+	if fs_reason(code:,expected:,found:,detail:,edit dst: dest.as_mut_slice())!=msg.len: return false
+	for i in 0..<msg.len:
+		if dest[i]!=msg[i]: return false
+	return true
+
+pub fn test_fs_error_buffer() -> bool:
+	var tiny: FixedArray[u8,3]=fixed_new()
+	if fs_reason(code: 6,expected: 0,found: 1,detail: b"",edit dst: tiny.as_mut_slice())!=GD_NONE: return false
+	if fs_reason(code: 5,expected: 0,found: 1,detail: b"",edit dst: tiny.as_mut_slice())!=GD_NONE: return false
+	var ticks: FixedArray[u64,1]=fixed_new()
+	if fs_window_empty(ticks.as_slice()) or not fs_window_empty(ticks.as_slice().take(0)): return false
+	return fs_reason_case(code: 9,expected: 0,found: 0,detail: b"closed",msg: b"carry send refused: closed")
+
+pub fn test_fs_default_and_quota() -> bool:
+	let b=fs_budget_default()
+	if b.branches!=16 or b.horizon!=90 or b.bytes!=2097152 or b.samples!=8192 or b.pages!=100000: return false
+	if fs_share(n: 9,count: 0,index: 0)!=0 or fs_share(n: 9,count: 2,index: 2)!=0: return false
+	let p=fs_plan(candidates: 0xffffffff,limit: 2,horizon: 0xffffffff,threads: 0xffffffffffffffff)
+	return p.branches==2 and p.truncated==1 and p.ticks==4294967296 and p.workers==2
+
+pub fn test_fs_capture_refusals() -> bool:
+	var ticks: FixedArray[u64,1]=fixed_new()
+	ticks[0]=7
+	if fs_capture(edit ticks: ticks.as_mut_slice(),count: 1,capacity: 0,tick: 3)!=0xffffffff: return false
+	if fs_capture(edit ticks: ticks.as_mut_slice(),count: 2,capacity: 3,tick: 4)!=0xffffffff: return false
+	if fs_capture(edit ticks: ticks.as_mut_slice(),count: 1,capacity: 3,tick: 4)!=0xffffffff: return false
+	var dest: FixedArray[u8,64]=fixed_new()
+	return ticks[0]==7 and fs_reason(code: 0,expected: 0,found: 0,detail: b"",edit dst: dest.as_mut_slice())==GD_NONE
+
+pub fn test_fs_plan_edges() -> bool:
+	let a=fs_plan(candidates: 2,limit: 3,horizon: 0,threads: 0)
+	if a.truncated!=0 or a.branches!=2 or a.workers!=1: return false
+	if fs_plan(candidates: 0,limit: 1,horizon: 0,threads: 0).workers!=0: return false
+	if fs_diverges(seen: true,a: 0,b: 1) or fs_diverges(seen: false,a: 1,b: 1): return false
+	if fs_charge(prior: 0xfffffffffffffffe,before: 4,now: 5)!=0xffffffffffffffff: return false
+	return fs_charge(prior: 0xfffffffffffffffe,before: 4,now: 6)==0xffffffffffffffff
+
+pub fn test_fs_order_edges() -> bool:
+	var keys: FixedArray[u64,3]=fixed_new()
+	var ticks: FixedArray[u64,3]=fixed_new()
+	if fs_remember(key: 2,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 0)!=1: return false
+	if fs_remember(key: 1,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 1)!=2: return false
+	if fs_remember(key: 3,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 2)!=3: return false
+	if keys[0]!=1 or keys[1]!=2 or keys[2]!=3: return false
+	if fs_remember(key: 4,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 3)!=0xffffffff: return false
+	if fs_remember(key: 1,tick: 2,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 4)!=0xffffffff: return false
+	var tiny: FixedArray[u64,1]=fixed_new()
+	if fs_remember(key: 8,tick: 3,edit keys: keys.as_mut_slice(),edit ticks: tiny.as_mut_slice(),count: 1)!=0xffffffff: return false
+	if fs_remember(key: 8,tick: 3,edit keys: tiny.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 1)!=0xffffffff: return false
+	var used: FixedArray[u8,1]=fixed_new()
+	return fs_match(key: 2,keys: keys.as_slice(),edit used: used.as_mut_slice())==0xffffffff
+
+pub fn test_fs_resume_edges() -> bool:
+	var state: FixedArray[u64,10]=fixed_new()
+	var short: FixedArray[u64,9]=fixed_new()
+	var offsets: FixedArray[u32,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	offsets[0]=1
+	let a=offsets.as_slice()
+	let b=order.as_slice()
+	if fs_resume(edit state: short.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b.take(0),now: 0,ok: true)!=0: return false
+	state[6]=2
+	state[7]=1
+	state[8]=1
+	state[0]=4
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=4: return false
+	state[0]=4294967297
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	state[0]=0
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=2: return false
+	state[0]=1
+	state[2]=1
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	if fs_due(offsets: a,order: b,start: 2,step: 1)!=0xffffffff: return false
+	if fs_due(offsets: a,order: a,start: 0,step: 1)!=0xffffffff: return false
+	return fs_due(offsets: a,order: b.take(0),start: 0,step: 1)==0xffffffff

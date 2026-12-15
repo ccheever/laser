@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/geometry/mesh.rs,1155,src,partial,1,normal.lsrk order.lsrk tree.lsrk seal.lsrk features.lsrk crossing.lsrk query.lsrk region.lsrk codec.lsrk,K seals and decodes tables and computes feature admission and crease crossings and placed queries. Rust retains contact dispatch and sweep region ranking.
+game/physics/3d/tests/unit/mesh_seals.rs,115,test,replayed,1,normal.lsrk seal.lsrk,Both cases ran against native K seal including the entire generated table corpus. See integration.json.
+game/physics/3d/tests/unit/seam.rs,616,test,untouched,0,,All 16 cases passed with K seal. Contact still executes in Rust.
+game/physics/3d/tests/interior_edges.rs,393,test,untouched,0,,Rust
+game/physics/3d/tests/mesh_saves.rs,379,test,untouched,0,,Rust
+game/physics/3d/tests/unit/corpus/meshes.rs,533,test,untouched,0,,All 11 ran in the K seal suite. Broader case inputs still need K contact.
+game/physics/3d/tests/slide/cases.rs,705,test,untouched,0,,Rust

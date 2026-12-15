@@ -110,9 +110,9 @@ fn motion_spring_basis(c: MotionSpringCurve, t: f64, retry: u32) -> MotionSpring
 	if c.regime<2:
 		m.decay=motion_math_exp(-c.alpha*t)
 		if c.regime==0:
-			let angle=color_sincos(c.r1*t)
-			m.cosine=angle.x
-			m.sine=angle.y
+			let angle=c.r1*t
+			m.cosine=motion_math_cos(angle)
+			m.sine=motion_math_sin(angle)
 	else:
 		var root=c.r1
 		if retry!=0:

@@ -1,25 +1,38 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-studio-api",
-  "source_sha256": "1d7c685b2cb05e3ed5f2819e5c1804c2e92ba884a58f7706bba4a73e7e530843",
+  "tools": {
+    "commands": [
+      "rustc --version",
+      "clang -dumpversion",
+      "rustc -vV",
+      "rustc --print sysroot"
+    ]
+  },
+  "source_sha256": "5168a6d4e979bf9782f7b14d7d128196b5d1ba97fad3dab1e1763f958ba716ad",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
-      "cargo build --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
-      "$LANE_ROOT/scratch/target/debug/examples/vectors_studio",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/test.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json"
+      "cargo build --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_studio",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json"
     ],
-    "vectors_sha256": "9b9d17cfe1030ada8662cb8667b410e35c71b2c5b4441915076e51f8c318670b",
-    "vectors": 53,
-    "tests": 53,
+    "oracle_cases": 69,
+    "private_cases": 8,
+    "oracle_sha256": "297d6b7c14ff86d71990d3f09d4e3a6a6ce15c13f1ef306773698cb962d0441c",
+    "vectors_sha256": "7a9ff0a3bd67d0b068a3920ddfdafd12ceb4c6360c0b5f27dee82341435a6a75",
+    "vectors": 77,
+    "tests": 77,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -59,34 +72,35 @@
       [
         "field==0: return -2",
         "field!=0: return -2",
-        6
+        8
       ]
     ]
   },
   "rung1": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/studio-checks/studio.lsrk --target=native64 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/studio-checks/studio.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/studio-checks/abi --static-lib $LANE_ROOT/scratch/studio-checks/abi/libport.a"
+      "$LASER verify $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-studio/abi --static-lib $CARGO_TARGET_DIR/kport-studio/abi/libport.a"
     ],
-    "approved": 526,
-    "residual": 359
+    "approved": 581,
+    "residual": 382
   },
   "wasm32": {
     "commands": [
-      "$LASER build $LANE_ROOT/scratch/studio-checks/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/studio-checks/port.wasm",
-      "node oracle/wasm.js $LANE_ROOT/scratch/studio-checks/port.wasm"
+      "$LASER build $CARGO_TARGET_DIR/kport-studio/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/kport-studio/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/kport-studio/port.wasm"
     ],
-    "passed": 53
+    "passed": 77
   },
   "rung3": {
     "commands": [
-      "rustc --edition=2021 oracle/adapter/bounds.rs -L $LANE_ROOT/scratch/studio-checks/abi -lstatic=port -o $LANE_ROOT/scratch/studio-checks/bounds",
-      "$LANE_ROOT/scratch/studio-checks/bounds",
-      "cargo test --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-studio-api --no-fail-fast -- --test-threads=1",
-      "cargo test --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --no-fail-fast -- --test-threads=1",
-      "cargo run --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client",
-      "cargo build --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
-      "$LANE_ROOT/scratch/target/debug/examples/vectors_studio"
+      "rustc --edition=2021 oracle/adapter/bounds.rs -L $CARGO_TARGET_DIR/kport-studio/abi -lstatic=port -o $CARGO_TARGET_DIR/kport-studio/bounds",
+      "$CARGO_TARGET_DIR/kport-studio/bounds",
+      "cargo test --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-studio-api --no-fail-fast -- --test-threads=1",
+      "cargo test --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --no-fail-fast -- --test-threads=1",
+      "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client",
+      "cargo build --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_studio",
+      "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client"
     ],
     "exact-studio-api": {
       "passed": 0,
@@ -97,6 +111,8 @@
       "ignored": 0
     },
     "dependent_roundtrips": 3,
-    "identical_vectors": 53
+    "identical_vectors": 69,
+    "document_checks": 2,
+    "bypass_rejected": true
   }
 }

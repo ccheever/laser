@@ -1,0 +1,356 @@
+// State has two triples (data, count, capacity), then the accumulated
+// steps. A snapshot copies only the used prefixes. Values do not move.
+fn cl_term_push(edit m: Slice[u64], stack: u32, v: u32) -> bool:
+  facets fuel
+  let n=as_u32(m[stack+1])
+  var data=as_u32(m[stack])
+  if m[stack+1]==m[stack+2]:
+    if n>2147483645:
+      m[21]=2
+      return false
+    let cap=n*2+4
+    let dst=cl_term_alloc(edit m:, n: cap)
+    if m[21]!=0: return false
+    for i in 0..<n: m[dst+i]=m[data+i]
+    data=dst
+    m[stack]=as_u64(dst)
+    m[stack+2]=as_u64(cap)
+  m[data+n]=as_u64(v)
+  m[stack+1]+=1
+  return true
+
+fn cl_term_clone_stack(edit m: Slice[u64], s: u32, dst: u32) -> bool:
+  facets fuel
+  let n=as_u32(m[s+1])
+  let data=as_u32(m[s])
+  let buf=cl_term_alloc(edit m:, n:)
+  if m[21]!=0: return false
+  for i in 0..<n: m[buf+i]=m[data+i]
+  m[dst]=as_u64(buf)
+  m[dst+1]=as_u64(n)
+  m[dst+2]=as_u64(n)
+  m[22]+=as_u64(n)
+  return true
+
+fn cl_term_merge(edit m: Slice[u64], p: Slice[u32], lhs: u32, rhs: u32) -> u32:
+  facets fuel
+  if lhs==0: return rhs
+  if rhs==0: return lhs
+  if m[lhs+1]!=m[rhs+1] or m[lhs+4]!=m[rhs+4]: return 0
+  if m[lhs+1]+m[lhs+4]>256:
+    m[41]=17
+    return 0
+  m[22]+=m[lhs+1]+m[lhs+4]
+  let steps=cl_term_pair(edit m:, op: 4, a: as_u32(m[lhs+6]), b: as_u32(m[rhs+6]))
+  m[lhs+6]=as_u64(steps)
+  for j in 0..<2:
+    let x=as_u32(m[lhs+j*3])
+    let y=as_u32(m[rhs+j*3])
+    let n=as_u32(m[lhs+j*3+1])
+    for i in 0..<n:
+      let v=cl_term_join(edit m:, p:, lhs: as_u32(m[x+i]), rhs: as_u32(m[y+i]))
+      m[x+i]=as_u64(v)
+  return lhs
+
+fn cl_term_write(edit m: Slice[u64], p: Slice[u32], id: u32, v: u32) -> bool:
+  if cl_term_max_list(p:, ty: p[cl_term_row(p:, table: 10, i: id)+1])!=0: return true
+  let s=cl_term_slot(m:, id:)
+  if m[36]!=0:
+    if m[s+3]==0:
+      var shape=v
+      if m[s+2]!=0: shape=cl_term_join(edit m:, p:, lhs: as_u32(m[s+2]), rhs: v)
+      m[s+2]=as_u64(shape)
+  else if m[v]!=m[as_u32(m[s])]:
+    let q=cl_term_pair(edit m:, op: 4, a: as_u32(m[s+1]), b: as_u32(m[v]))
+    m[s+1]=as_u64(q)
+  return true
+
+fn cl_term_context(edit m: Slice[u64], p: Slice[u32], scope: ClScope, op: u32, a: u32) -> u32:
+  facets fuel
+  m[40]=1
+  if op==9:
+    if a==0 and scope.member!=0: return as_u32(m[scope.member+1])
+    if a==1 and scope.previous_cursor!=0: return scope.previous_cursor
+    if scope.action==CL_TERM_NONE: return cl_term_opaque(edit m:, input: CL_TERM_PLAN)
+    let row=cl_term_row(p:, table: 0, i: scope.action)
+    var ty=CL_TERM_NONE
+    if a<p[row+2]: ty=p[cl_term_row(p:, table: 21, i: p[row+1]+a)+1]
+    let input=cl_term_input(tag: 8, id: scope.action)|(as_u64(a)<<32)
+    return cl_term_unknown(edit m:, p:, ty:, input:)
+  var frame=scope.frames
+  for i in 0..<a:
+    if frame==0: break
+    frame=as_u32(m[frame])
+  if frame==0: return cl_term_opaque(edit m:, input: cl_term_input(tag: 16, id: CL_TERM_NONE))
+  if op==47: return as_u32(m[frame+3])
+  if op==11: return as_u32(m[frame+4])
+  return as_u32(m[frame+2])
+
+fn cl_term_take_count(p: Slice[u32], ins: PlanInstruction) -> u32:
+  let op=ins.op
+  let a=as_u32(ins.arg0)
+  if op==13: return p[cl_term_row(p:, table: 17, i: a)+3]
+  if op==14: return a
+  if op==46: return 2*a
+  if op==33:
+    if a>=CL_TERM_ARITY.len: return CL_TERM_NONE
+    return as_u32(CL_TERM_ARITY[a])
+  if op==35: return as_u32(ins.arg1)
+  if op==41: return as_u32(ins.arg2)
+  if op==5 or op==12 or op==20 or op==27 or op==30 or op==32 or op==34 or op==36 or op==37 or op==48 or op==49: return 1
+  if op>=15 and op<=28: return 2
+  return 0
+
+fn cl_term_sum_steps(edit m: Slice[u64], s: u32, q: u32) -> bool:
+  let steps=cl_term_pair(edit m:, op: 0, a: as_u32(m[s+6]), b: q)
+  m[s+6]=as_u64(steps)
+  return true
+
+fn cl_term_exec(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], scope: ClScope, ins: PlanInstruction, s: u32, args: u32, n: u32) -> bool:
+  facets fuel
+  let op=as_u32(ins.op)
+  let a=as_u32(ins.arg0)
+  let other=as_u32(m[26])
+  var v=other
+  var x=other
+  if n!=0: x=as_u32(m[args])
+  if op==0: v=cl_term_number(edit m:, x: f64_from_bits(ins.number))
+  else if op==2: v=cl_term_text(edit m:, p:, text:, id: a)
+  else if op==3: v=cl_term_val(edit m:, size: 0, form: 3, x: 0, input: CL_TERM_PLAN)
+  else if op==5: v=cl_term_option(edit m:, item: x)
+  else if op==6: v=as_u32(m[cl_term_slot(m:, id: a)])
+  else if op==7:
+    let d=cl_term_derive(m:, id: a)
+    v=as_u32(m[d])
+    if p[cl_term_row(p:, table: 1, i: a)+3]!=0:
+      let _=cl_term_sum_steps(edit m:, s:, q: as_u32(m[d+1]))
+  else if op==8:
+    v=as_u32(m[as_u32(m[29])+a])
+    if m[39]==2: v=cl_term_copy(edit m:, v:, size: CL_TERM_ONE)
+  else if (op>=9 and op<=11) or op==47: v=cl_term_context(edit m:, p:, scope:, op:, a:)
+  else if op==12: v=cl_term_project(edit m:, p:, v: x, index: a)
+  else if op==13:
+    let fields=cl_term_alloc(edit m:, n:)
+    if m[21]!=0: return false
+    for i in 0..<n: m[fields+i]=m[args+i]
+    v=cl_term_record_value(edit m:, fields:, n:)
+  else if op==14:
+    m[22]+=as_u64(n)
+    var item=x
+    if n==0: item=cl_term_val(edit m:, size: 0, form: 2, x: 0, input: CL_TERM_PLAN)
+    for i in 1..<n: item=cl_term_join(edit m:, p:, lhs: item, rhs: as_u32(m[args+i]))
+    let size=cl_term_num(edit m:, n: as_u64(n))
+    v=cl_term_wrap(edit m:, size:, item:, input: m[item+4], form: 1)
+  else if op==46:
+    let q=cl_term_missing(edit m:, x: CL_TERM_PLAN)
+    v=cl_term_val(edit m:, size: q, form: 8, x: 0, input: CL_TERM_PLAN)
+  else if (op>=15 and op<=19) or op==28:
+    v=cl_term_binary(edit m:, op:, a: x, b: as_u32(m[args+1]))
+  else if op==20:
+    if m[x+5]==1: v=cl_term_number(edit m:, x: -f64_from_bits(m[x+6]))
+    else:
+      let q=cl_term_term(edit m:, op: 8, a: as_u32(m[x]), b: 0, arg: m[x+4])
+      v=cl_term_val(edit m:, size: q, form: 6, x: 0, input: m[x+4])
+  else if op==32: v=cl_term_project(edit m:, p:, v: x, index: CL_TERM_NONE)
+  else if op==33:
+    let r=cl_term_call(edit m:, p:, f: a, args:, n:)
+    if m[43]!=0:
+      let _=cl_term_iter(edit m:, pc: scope.code_offset+ins.pc)
+    let _=cl_term_sum_steps(edit m:, s:, q: r.steps)
+    v=r.value
+  else if op==34: return cl_term_write(edit m:, p:, id: a, v: x)
+  else if op==35 or op==36 or op==41 or op==42 or op==54 or op==55: return true
+  else if op==37: return cl_term_push(edit m:, stack: s+3, v: x)
+  else if op==38:
+    if as_u64(a)>=m[s+4]: return false
+    v=as_u32(m[as_u32(m[s+3])+a])
+  else if op==39:
+    if m[s+4]==0: return false
+    m[s+4]-=1
+    return true
+  else if op==50 or op==60: v=cl_term_opaque(edit m:, input: cl_term_input(tag: 0, id: a))
+  else if op==52: v=cl_term_opaque(edit m:, input: cl_term_input(tag: 1, id: a))
+  if m[21]!=0: return false
+  return cl_term_push(edit m:, stack: s, v:)
+
+// Block cells hold parent, end, state, returned value, returned steps,
+// subject, item and callback opcode. Target addresses are block-local.
+fn cl_term_block(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], data: Slice[u8], scope: ClScope) -> ClEvaluation:
+  facets fuel
+  let bad=ClEvaluation(value: 0, steps: 0)
+  var reader=plan_reader_new()
+  var depth: u32=0
+  var block=cl_term_alloc(edit m:, n: 8)
+  let initial=cl_term_alloc(edit m:, n: 7)
+  m[block+1]=as_u64(data.len)
+  m[block+2]=as_u64(initial)
+  while true:
+    if m[21]!=0: return bad
+    let pc=reader.pos
+    let end=as_u32(m[block+1])
+    if pc>end: return bad
+    var s=as_u32(m[block+2])
+    if m[44]!=0:
+      let slot=cl_term_entry(edit m:, space: 5, x: as_u64(block), y: as_u64(pc))
+      if m[21]!=0: return bad
+      if m[slot]!=0:
+        s=cl_term_merge(edit m:, p:, lhs: s, rhs: as_u32(m[slot]))
+        if s==0: return bad
+        m[block+2]=as_u64(s)
+        m[slot]=0
+        m[44]-=1
+    if pc==end:
+      var completed: u32=0
+      var value=as_u32(m[block+3])
+      if s!=0:
+        completed=as_u32(m[s+6])
+        if value==0 and m[s+1]!=0: value=as_u32(m[as_u32(m[s]+m[s+1])-1])
+      if value==0: value=as_u32(m[26])
+      let steps=cl_term_pair(edit m:, op: 4, a: as_u32(m[block+4]), b: completed)
+      if depth==0: return ClEvaluation(value:, steps:)
+      let subject=as_u32(m[block+5])
+      if m[block+7]==49: value=as_u32(m[block+6])
+      block=as_u32(m[block])
+      depth-=1
+      s=as_u32(m[block+2])
+      let per=cl_term_pair(edit m:, op: 0, a: CL_TERM_ONE, b: steps)
+      let len=cl_term_charge(edit m:, q: as_u32(m[subject]), mask: 1)
+      var product: u32=1
+      if m[39]==1: product=0
+      let q=cl_term_pair(edit m:, op: product, a: len, b: per)
+      let _=cl_term_sum_steps(edit m:, s:, q:)
+      let v=cl_term_wrap(edit m:, size: as_u32(m[subject]), item: value, input: m[subject+4], form: 1)
+      if m[21]!=0 or not cl_term_push(edit m:, stack: s, v:): return bad
+      continue
+    m[22]+=1
+    if m[39]==3:
+      for i in pc..<end:
+        m[22]+=1
+        m[45]+=as_u64(data[i])
+    let ins=plan_bytecode_decode(edit r: reader, data:)
+    if plan_sticky_failed(reader): return bad
+    if s==0: continue
+    let op=ins.op
+    let n=cl_term_take_count(p:, ins:)
+    if m[s+1]<as_u64(n): return bad
+    m[s+1]-=as_u64(n)
+    let args=as_u32(m[s]+m[s+1])
+    if op>=29 and op<=31:
+      var arrival=s
+      if op==29:
+        m[block+2]=0
+      else:
+        if m[s+1]+m[s+4]>256:
+          m[41]=17
+          return bad
+        arrival=cl_term_alloc(edit m:, n: 7)
+        if not cl_term_clone_stack(edit m:, s:, dst: arrival): return bad
+        if not cl_term_clone_stack(edit m:, s: s+3, dst: arrival+3): return bad
+        m[arrival+6]=m[s+6]
+      let target=cl_term_entry(edit m:, space: 5, x: as_u64(block), y: ins.arg0)
+      if m[21]!=0: return bad
+      if m[target]==0: m[44]+=1
+      let merged=cl_term_merge(edit m:, p:, lhs: as_u32(m[target]), rhs: arrival)
+      if merged==0: return bad
+      m[target]=as_u64(merged)
+    else if op==40:
+      let steps=cl_term_pair(edit m:, op: 4, a: as_u32(m[block+4]), b: as_u32(m[s+6]))
+      m[block+4]=as_u64(steps)
+      if depth==0:
+        var v=as_u32(m[26])
+        if m[s+1]!=0: v=as_u32(m[args-1])
+        if m[block+3]!=0: v=cl_term_join(edit m:, p:, lhs: as_u32(m[block+3]), rhs: v)
+        m[block+3]=as_u64(v)
+      m[block+2]=0
+    else if op==48 or op==49:
+      let _=cl_term_iter(edit m:, pc: scope.code_offset+pc)
+      let subject=as_u32(m[args])
+      let item=cl_term_project(edit m:, p:, v: subject, index: CL_TERM_NONE)
+      let index=cl_term_val(edit m:, size: as_u32(m[subject]), form: 7, x: 0, input: m[subject+4])
+      if ins.arg0>as_u64(end): return bad
+      if depth>=64:
+        m[41]=18
+        return bad
+      if m[s+4]>254:
+        m[41]=17
+        return bad
+      let inner=cl_term_alloc(edit m:, n: 7)
+      if not cl_term_clone_stack(edit m:, s: s+3, dst: inner+3): return bad
+      if not cl_term_push(edit m:, stack: inner+3, v: item): return bad
+      if not cl_term_push(edit m:, stack: inner+3, v: index): return bad
+      let child=cl_term_alloc(edit m:, n: 8)
+      m[child]=as_u64(block)
+      m[child+1]=ins.arg0
+      m[child+2]=as_u64(inner)
+      m[child+5]=as_u64(subject)
+      m[child+6]=as_u64(item)
+      m[child+7]=as_u64(op)
+      block=child
+      depth+=1
+    else if not cl_term_exec(edit m:, p:, text:, scope:, ins:, s:, args:, n:): return bad
+  return bad
+
+fn cl_term_scope_key(m: Slice[u64], s: ClScope) -> u64:
+  if s.action!=CL_TERM_NONE: return cl_term_input(tag: 2, id: s.action)
+  if s.member!=0:
+    if s.previous_cursor!=0: return cl_term_input(tag: 4, id: as_u32(m[s.member]))
+    return cl_term_input(tag: 3, id: as_u32(m[s.member]))
+  if s.frames!=0: return cl_term_input(tag: 1, id: as_u32(m[s.frames+1]))
+  return 0
+
+fn cl_term_evaluate(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[u8], at: u32, scope: ClScope) -> ClEvaluation:
+  facets fuel
+  let empty=ClEvaluation(value: as_u32(m[26]), steps: 0)
+  if m[21]!=0: return empty
+  let start=p[at]
+  let n=p[at+1]
+  if n==0:
+    let v=cl_term_opaque(edit m:, input: CL_TERM_PLAN)
+    return ClEvaluation(value: v, steps: 0)
+  if start>code.len or n>code.len-start:
+    m[21]=5
+    return empty
+  m[22]+=1
+  let key=(as_u64(start)<<32)|as_u64(n)
+  let k=cl_term_scope_key(m:, s: scope)
+  let e=cl_term_entry(edit m:, space: 6+as_u32(m[36]), x: key, y: 0)
+  if m[21]!=0: return empty
+  if m[e]==0:
+    let row=cl_term_alloc(edit m:, n: 2)
+    m[e]=as_u64(row)
+    m[37]+=1
+  let row=as_u32(m[e])
+  let scoped=cl_term_entry(edit m:, space: 8, x: as_u64(row), y: k)
+  if m[21]!=0: return empty
+  var result=as_u32(m[row])
+  if result==0: result=as_u32(m[scoped])
+  if result==0:
+    var s=scope
+    if m[39]==4 and m[row+1]>=2: s=cl_term_scope(0)
+    s.code_offset=start
+    m[40]=0
+    m[41]=19
+    m[44]=0
+    let tail=code.tail(start)
+    let r=cl_term_block(edit m:, p:, text:, data: tail.take(n), scope: s)
+    if m[21]!=0: return empty
+    result=cl_term_alloc(edit m:, n: 3)
+    m[result]=as_u64(r.value)
+    m[result+1]=as_u64(r.steps)
+    m[result+2]=m[41]
+    if m[40]!=0:
+      m[scoped]=as_u64(result)
+      m[row+1]+=1
+    else: m[row]=as_u64(result)
+  if m[21]!=0: return empty
+  if m[result]!=0: return ClEvaluation(value: as_u32(m[result]), steps: as_u32(m[result+1]))
+  if scope.action!=CL_TERM_NONE:
+    let r=cl_term_row(p:, table: 0, i: scope.action)
+    let len=p[r+4]
+    for i in 0..<len:
+      m[22]+=1
+      let slot=p[cl_term_row(p:, table: 20, i: p[r+3]+i)]
+      let v=cl_term_opaque(edit m:, input: cl_term_input(tag: 2, id: slot))
+      let _=cl_term_write(edit m:, p:, id: slot, v:)
+  let v=cl_term_opaque(edit m:, input: cl_term_input(tag: as_u32(m[result+2]), id: 0))
+  return ClEvaluation(value: v, steps: as_u32(m[v]))

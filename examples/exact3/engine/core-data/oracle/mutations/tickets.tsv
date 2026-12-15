@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+tickets.lsrk	5	1	tickets.len>=limit or record_id==0 or target==0	true	refused	2	if tickets.len>=limit or record_id==0 or target==0: return 0
+tickets.lsrk	21	1	false	true	refused	2	if published>tickets.len: return false
+tickets.lsrk	22	1	tickets.len>published	false	refused	3	while tickets.len>published:
+tickets.lsrk	24	1	<	<=	refused	0	for i in 0..<published:
+tickets.lsrk	27	1	false	true	refused	2	item.retire=false
+tickets.lsrk	37	1	false	true	SURVIVED	2	item.retire=false
+tickets.lsrk	44	1	or	and	refused	2	if ticket==0 or ticket>as_u64(published) or published>tickets.len: return 4
+tickets.lsrk	61	1	!=	==	refused	1	if cause!=0:
+tickets.lsrk	68	1	flag!=1 and flag!=2 and flag!=4 and flag!=8 and flag!=16	true	refused	2	if flag!=1 and flag!=2 and flag!=4 and flag!=8 and flag!=16: return 0
+tickets.lsrk	68	1	!=	==	refused	3	if flag!=1 and flag!=2 and flag!=4 and flag!=8 and flag!=16: return 0
+tickets.lsrk	72	1	!=	==	refused	2	if (item.flags&flag)!=0:
+tickets.lsrk	79	1	or	and	refused	1	if ticket==0 or ticket>as_u64(published) or published>tickets.len: return 0

@@ -40,17 +40,23 @@ macro_rules! export {
         #[no_mangle]
         pub unsafe extern "C" fn exact_logic_output_len(s:usize)->u32{
             let len=unsafe{(&*(s as *const $crate::Session<$data>)).output().len()};
-            $crate::export_guard(6,s as u64,0,len as u32)
+            $crate::export_guard(6,s as u64,0,<u32 as ::std::convert::TryFrom<usize>>::try_from(len).unwrap_or(0))
         }
     };
 }
 #[macro_export]
 macro_rules! export_draw {
-    ($data:ty)=>{
+    ($data:ty) => {
         #[no_mangle]
-        pub unsafe extern "C" fn exact_logic_draw(s:usize,p:usize,len:u32)->u32{
-            if $crate::export_guard(3,s as u64,p as u64,len)==0{return 1}
-            unsafe{(&mut *(s as *mut $crate::Session<$data>)).exported_draw(std::slice::from_raw_parts(p as *const u8,len as usize)).is_err() as u32}
+        pub unsafe extern "C" fn exact_logic_draw(s: usize, p: usize, len: u32) -> u32 {
+            if $crate::export_guard(3, s as u64, p as u64, len) == 0 {
+                return 1;
+            }
+            unsafe {
+                (&mut *(s as *mut $crate::Session<$data>))
+                    .exported_draw(std::slice::from_raw_parts(p as *const u8, len as usize))
+                    .is_err() as u32
+            }
         }
     };
 }

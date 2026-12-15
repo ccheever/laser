@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+store.lsrk	31	1	tag==2 or tag==6 or tag==7	false	refused	2	else if tag==2 or tag==6 or tag==7:
+store.lsrk	40	1	false	true	refused	2	if bytes.at(old.at+p+i)!=value[p+i]: return false
+store.lsrk	66	1	<	<=	refused	2	if cd_name_order(names:, a: row.name, b: name)<0:
+store.lsrk	66	1	cd_name_order(names:, a: row.name, b: name)<0	true	refused	2	if cd_name_order(names:, a: row.name, b: name)<0:
+store.lsrk	77	1	not cd_span_eq(bytes:, span: row.key, text: key)	true	refused	2	if not cd_span_eq(bytes:, span: row.key, text: key): return CD_NONE
+store.lsrk	81	1	not cd_declared(resources:, r: index) or key.len!=32	true	refused	2	if not cd_declared(resources:, r: index) or key.len!=32: return false
+store.lsrk	93	1	<	<=	refused	2	if i<entries.len:
+store.lsrk	96	1	and	or	SURVIVED	3	if replace and cd_span_eq(bytes:, span: old.key, text: key) and cd_span_eq(bytes:, span: old.etag, text: e) and cd_span_eq(bytes:, span: old.modified, text: m):
+store.lsrk	130	1	false	true	refused	2	if bytes.len==mark: return false
+store.lsrk	130	1	bytes.len==mark	false	refused	2	if bytes.len==mark: return false
+store.lsrk	171	1	not cd_span_write(bytes:, span: item.modified, edit dst:, edit w:)	true	refused	2	if not cd_span_write(bytes:, span: item.modified, edit dst:, edit w:): return 0
+store.lsrk	173	1	not	(removed)	refused	2	if not cd_span_write(bytes:, span: item.value, edit dst:, edit w:): return 0

@@ -47,6 +47,7 @@ fn main() {
     colours();
     ids();
     hex();
+    generated();
 }
 
 fn ids() {
@@ -359,7 +360,7 @@ fn transforms() {
     println!("{} transform lists and 10 lengths", fixed.len() + 1026);
 }
 
-mod vectors;
+mod rows;
 fn paths() {
     let mut cases: Vec<String> = [
         "",
@@ -391,40 +392,151 @@ fn paths() {
         ));
     }
     for s in &cases {
-        let (p, ends) = r::parse_d_commands(s);
-        let mut rows = [u32::MAX; 512];
-        let mut cmds = [u32::MAX; 512];
-        let k = k::svg_parse_d(s.as_bytes(), &mut rows, &mut cmds).unwrap();
-        assert!(!k.full);
-        assert_eq!(k.whole, r::parse_d_whole(s).is_some(), "{s}");
-        assert_eq!(k.commands as usize, ends.len(), "{s}");
-        let used = k.segments as usize * 7;
-        assert_eq!(&rows[..used], vectors::segments(&p), "{s}");
-        assert_eq!(rows[used], u32::MAX);
-        for (i, e) in ends.iter().enumerate() {
-            assert_eq!(cmds[i * 9 + 8], *e as u32, "{s}");
-        }
-        if let Some(args) = r::parse_d_authored(s) {
-            for (i, a) in args.iter().enumerate() {
-                assert_eq!(cmds[9 * i], a.verb as u32);
-                assert_eq!(
-                    cmds[9 * i + 1..9 * i + 8],
-                    a.args.map(|v| bits(v as f32)),
-                    "{s}"
-                );
-            }
-        }
-        let b = k::svg_bounds(&rows, k.segments).unwrap();
-        assert_eq!(
-            b.ok.then(|| [b.x, b.y, b.width, b.height].map(bits)),
-            p.bounds().map(|(x, y, w, h)| [x, y, w, h].map(bits)),
-            "bounds {s}"
-        );
-        assert_eq!(
-            k::svg_length(&rows, k.segments).unwrap().to_bits(),
-            p.length().to_bits(),
-            "length {s}"
-        );
+        compare_path(s, true);
     }
     println!("{} path, geometry and marker cases", cases.len());
+}
+
+fn compare_path(s: &str, measure: bool) {
+    let (p, ends) = r::parse_d_commands(s);
+    let mut rows = [u32::MAX; 512];
+    let mut cmds = [u32::MAX; 512];
+    let k = k::svg_parse_d(s.as_bytes(), &mut rows, &mut cmds).unwrap();
+    assert!(!k.full, "{s:?}");
+    assert_eq!(k.whole, r::parse_d_whole(s).is_some(), "{s}");
+    assert_eq!(k.commands as usize, ends.len(), "{s}");
+    let used = k.segments as usize * 7;
+    assert_eq!(&rows[..used], rows::segments(&p), "{s}");
+    assert_eq!(rows[used], u32::MAX);
+    for (i, e) in ends.iter().enumerate() {
+        assert_eq!(cmds[i * 9 + 8], *e as u32, "{s}");
+    }
+    let authored = r::parse_d_authored(s);
+    assert_eq!(authored.is_some(), k.whole, "{s:?}");
+    if let Some(args) = authored {
+        assert_eq!(args.len(), ends.len(), "{s:?}");
+        for (i, a) in args.iter().enumerate() {
+            assert_eq!(cmds[9 * i], a.verb as u32);
+            assert_eq!(
+                cmds[9 * i + 1..9 * i + 8],
+                a.args.map(|v| bits(v as f32)),
+                "{s}"
+            );
+        }
+    }
+    if !measure {
+        return;
+    }
+    let b = k::svg_bounds(&rows, k.segments).unwrap();
+    assert_eq!(
+        b.ok.then(|| [b.x, b.y, b.width, b.height].map(bits)),
+        p.bounds().map(|(x, y, w, h)| [x, y, w, h].map(bits)),
+        "bounds {s}"
+    );
+    assert_eq!(
+        k::svg_length(&rows, k.segments).unwrap().to_bits(),
+        p.length().to_bits(),
+        "length {s}"
+    );
+}
+
+// One stream per grammar, with both successful and refused suffixes.
+// Byte inputs that cannot be Rust &str are covered by the K boundary tests.
+fn generated() {
+    let mut seed = 0x53564733;
+    let mut checked = 0;
+    for i in 0..1_000_000 {
+        let value = next(&mut seed);
+        let [a, b, c, d] = value.to_be_bytes();
+        let pick = |items: &[&'static str]| items[(value as usize >> 8) % items.len()];
+        let sep = pick(&[" ", ",", "\n", "\t", ", ", "\x0b", "  ", ""]);
+        let end = ["", "", "", "", "e", "\0", ",", " \n", "🦀", ".5"][d as usize % 10];
+        let xy = format!("{a}{sep}-{b} +{c} {d}{end}");
+        let points = r::parse_points(&xy);
+        let mut dst = [0; 64];
+        let n = k::svg_parse_points(xy.as_bytes(), &mut dst).unwrap();
+        assert_eq!(n as usize, points.len(), "{xy:?}");
+        for ((x, y), row) in points.iter().zip(dst.chunks_exact(2)) {
+            assert_eq!(row, [bits(*x), bits(*y)], "{xy:?}");
+        }
+        let cmd = pick(&[
+            "L", "l", "H", "h", "V", "v", "Q", "q", "T", "t", "C", "c", "S", "s", "M", "m", "Z",
+            "z", "A", "a", "!", "",
+        ]);
+        let args = match cmd {
+            "C" | "c" => format!("1 2 {xy}"),
+            "A" | "a" => format!("{c} {d} {a} 01 {b} -{a}{end}"),
+            _ => xy,
+        };
+        compare_path(&format!("M{a} {b}{cmd}{args}"), false);
+
+        let unit = pick(&["px", "", "px", "PX", "e-2", "%", "e40"]);
+        let len = format!("-{a}.{value}{unit}{end}");
+        let x = k::svg_parse_length(len.as_bytes()).unwrap();
+        assert_eq!(
+            x.ok.then(|| bits(x.value)),
+            r::transform::parse_length(&len).map(bits),
+            "{len:?}"
+        );
+        let name = pick(&[
+            "scale",
+            "scaleX",
+            "scaleY",
+            "translate",
+            "translateX",
+            "translateY",
+            "rotate",
+            "skew",
+            "skewX",
+            "skewY",
+            "matrix",
+            "bad",
+        ]);
+        let args = match name {
+            "matrix" => format!("{a} {b} {c} {d} 0 1"),
+            "rotate" => format!(
+                "{a}{} {b} {c}",
+                ["deg", "rad", "turn", "grad"][d as usize % 4]
+            ),
+            "skew" | "translate" | "scale" => format!("{a}{sep}{b}"),
+            _ => format!("-{a}.{b}"),
+        };
+        let mut list = format!("{name}({args}){sep}scale({c}.{d}){end}");
+        if i % 4096 < 2 {
+            list = format!("translate({value}){}", "scale(2)".repeat(31 + i % 2));
+        }
+        transform(&list);
+
+        let text = format!("-{a}{sep}{b} {c} {d}{end}");
+        let v = k::svg_parse_view_box(text.as_bytes()).unwrap();
+        let want = r::parse_view_box(&text);
+        assert_eq!(
+            v.ok.then(|| [v.x, v.y, v.width, v.height].map(bits)),
+            want.map(|b| [b.x, b.y, b.width, b.height].map(bits)),
+            "{text:?}"
+        );
+        let mode = pick(&["none", "xMinYMax slice", "xMidYMid meet", "xMaxYMin", "bad"]);
+        assert_eq!(
+            matrix(k::svg_view_box_transform(&v, mode.as_bytes(), 48., 24.).unwrap()),
+            r::view_box_transform(want, Some(mode), 48., 24.).map(|m| m.map(bits)),
+            "{text:?} {mode}"
+        );
+
+        let hex = format!("#{value:08x}");
+        compare_hex(&hex[..1 + a as usize % 9]);
+        let rgb = format!("rgb({a}{sep}{b}{sep}{c})");
+        colour(&match d % 7 {
+            0 => format!("url(#{value}){end}"),
+            1 => format!("light-dark({rgb},{hex})"),
+            2 => format!("hsl({a} {b}% {c}% / .{d})"),
+            3 => format!("url(#a) {hex}{end}"),
+            4 => format!("light-dark({hex},light-dark(red,{rgb}))"),
+            5 => hex,
+            _ => rgb,
+        });
+        checked += 1;
+    }
+    println!(
+        "{checked} generated cases per grammar (paths, points, lengths, transforms, view boxes, hex, paints)"
+    );
 }

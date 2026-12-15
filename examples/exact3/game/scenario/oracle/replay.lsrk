@@ -1,3 +1,9 @@
+// Arithmetic NaNs compare by class. Preserve signed zero and every
+// non-NaN bit pattern. Encoded bytes never pass through this helper.
+fn sc_float_result(actual,expected: u32) -> bool:
+	if actual==expected: return true
+	return (actual&0x7fffffff)>0x7f800000 and (expected&0x7fffffff)>0x7f800000
+
 fn sc_check_history(row: Slice[u8]) -> bool:
 	let tag=row.read_u32_le(0)
 	let word=row.tail(4)
@@ -14,6 +20,7 @@ fn sc_check_report(row: Slice[u8]) -> bool:
 	let len=row.read_u32_le(1)
 	let tail=row.tail(5)
 	let data=tail.take(len)
+	if not sc_rebuild(data): return false
 	let expected=tail.tail(len)
 	if sc_passed(opened: data[56]==0,failed: data.read_u64_le(32),refused: data.read_u64_le(40))!=(row[0]==1): return false
 	var counts: FixedArray[u64,4]=fixed_new()
@@ -35,6 +42,16 @@ fn sc_check_command(row: Slice[u8]) -> bool:
 	let n=as_u32(row[0])
 	let tail=row.tail(1)
 	let tag=sc_command(argc: 2,mode: tail.take(n))
+	var state: FixedArray[u32,3]=fixed_new()
+	var end: u32=0
+	for i in 0..<8:
+		end=sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: tail.take(n),ok: true,count: 2)
+		if end>=6: break
+	if tag==SC_NONE:
+		if end!=8: return false
+	else:
+		if end!=6 or state[1]!=tag: return false
+		if tag!=3 and state[2]!=2: return false
 	if row[n+1]==255: return tag==SC_NONE
 	if tag!=as_u32(row[n+1]): return false
 	if tag==3: return true
@@ -80,7 +97,7 @@ fn sc_check_drive(row: Slice[u8]) -> bool:
 fn sc_check_why(row: Slice[u8]) -> bool:
 	var fields: FixedArray[u32,3]=fixed_new()
 	let tag=sc_why(data: row.tail(9),edit result: fields.as_mut_slice())
-	return tag==as_u32(row[0]) and fields[1]==row.read_u32_le(1) and fields[2]==row.read_u32_le(5)
+	return tag==as_u32(row[0]) and fields[1]==row.read_u32_le(1) and sc_float_result(actual: fields[2],expected: row.read_u32_le(5))
 fn sc_check_feedback(row: Slice[u8]) -> bool:
 	let window=row.read_u64_le(0)
 	let events=as_u32(row[8])
@@ -134,9 +151,20 @@ fn sc_check_shrink(row: Slice[u8]) -> bool:
 	var hit=false
 	var hash: u64=0
 	var hits: u32=0
+	var life: FixedArray[u64,4]=fixed_new()
+	var held=false
+	var forks: u64=0
 	for i in 0..<1024:
-		let cmd=sc_shrink(edit st: state.as_mut_slice(),times: keys.take(n),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: as_u64(row[0]),limit: as_u64(row[1]),hit:,hash:)
-		if cmd==1: hits=0
+		let cmd=sc_minimize(edit life: life.as_mut_slice(),edit st: state.as_mut_slice(),times: keys.take(n),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: as_u64(row[0]),limit: as_u64(row[1]),ok: true,hit:,hash:)
+		if cmd==1:
+			if held: return false
+			held=true
+			forks+=1
+			hits=0
+		if cmd==7:
+			if not held: return false
+			held=false
+		if cmd==8 and not hit: return false
 		if cmd==2:
 			let index=trial[as_u32(state[11])]
 			hits+=as_u32(row[4+2*index])
@@ -150,6 +178,7 @@ fn sc_check_shrink(row: Slice[u8]) -> bool:
 				at+=8
 			count+=1
 		if cmd==4 or cmd==0:
+			if held or forks!=state[1] or life[3]!=as_u64(n) or life[2]!=as_u64(row[0]): return false
 			if count!=probes or as_u32(row[at])!=cmd: return false
 			if cmd==0: return at+1==row.len
 			if state[1]!=as_u64(row[at+1]) or state[9]!=as_u64(row[at+2]): return false
@@ -169,16 +198,21 @@ fn sc_check_trace(row: Slice[u8]) -> bool:
 	let data=samples.as_slice()
 	var summary: FixedArray[u32,3]=fixed_new()
 	if not sc_trace(samples: data.take(n),edit summary: summary.as_mut_slice()): return false
+	var fold: FixedArray[u64,3]=fixed_new()
+	for i in 0..<n:
+		if not sc_fold(edit summary: fold.as_mut_slice(),step: as_u64(i)+1,sample: data[i]): return false
+	for i in 0..<3:
+		if fold[i]!=as_u64(summary[i]): return false
 	let step=as_u64(summary[1])
-	if summary[0]!=row.read_u32_le(24) or step!=row.read_u64_le(28) or summary[2]!=row.read_u32_le(36): return false
+	if not sc_float_result(actual: summary[0],expected: row.read_u32_le(24)) or step!=row.read_u64_le(28) or not sc_float_result(actual: summary[2],expected: row.read_u32_le(36)): return false
 	let goal=row.read_u32_le(0)
 	let target=row.read_u64_le(4)
-	if sc_error(value: summary[0],goal:,step:,target:)!=row.read_u32_le(40): return false
+	if not sc_float_result(actual: sc_error(value: summary[0],goal:,step:,target:),expected: row.read_u32_le(40)): return false
 	return sc_satisfied(value: summary[0],goal:,step:,target:,tolerance: row.read_u32_le(12),ticks: row.read_u64_le(16))==(row[44]==1)
 
 fn sc_check_rank(row: Slice[u8]) -> bool:
 	let n=as_u32(row[0])
-	let workers=sc_workers(n:,threads: as_u32(row[1]))
+	let workers=as_u32(sc_workers(n: as_u64(n),threads: as_u64(row[1])))
 	if workers!=as_u32(row[1]): return false
 	var errors: FixedArray[u32,8]=fixed_new()
 	var indices: FixedArray[u32,8]=fixed_new()
@@ -196,6 +230,26 @@ fn sc_check_rank(row: Slice[u8]) -> bool:
 	let b=indices.as_slice()
 	let c=keys.as_mut_slice()
 	if not sc_rank(errors: a.take(n),indices: b.take(n),edit keys: c.take_mut(n),edit order: order.as_mut_slice()): return false
+	var st: FixedArray[u64,8]=fixed_new()
+	var pair: FixedArray[u64,4]=fixed_new()
+	var bank: FixedArray[u32,16]=fixed_new()
+	var off: u32=0
 	for i in 0..<n:
-		if b[order[i]]!=as_u32(row[2+i*5]): return false
-	return true
+		bank[i]=i
+	for j in 0..<80:
+		let cmd=sc_merge_rank(edit st: st.as_mut_slice(),n: as_u64(n),pair: pair.as_slice())
+		if cmd==0:
+			for i in 0..<n:
+				if order[i]!=bank[off+i] or b[order[i]]!=as_u32(row[2+i*5]): return false
+			return true
+		if cmd==1:
+			for k in 0..<2:
+				let index=bank[off+as_u32(st[k+3])]
+				pair[2*k]=as_u64(a[index])
+				pair[2*k+1]=as_u64(b[index])
+		else if cmd==2:
+			let pick=bank[off+as_u32(st[7])]
+			bank[8-off+as_u32(st[6])]=pick
+		else if cmd==3: off=8-off
+		else: return false
+	return false

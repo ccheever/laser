@@ -1,0 +1,441 @@
+fn gc_history_fixture(edit serial: u64) -> GcSim:
+	var sim=gc_history_vacant()
+	let made=gc_sim_new(edit serial:, seed: 1, identity: GcIdentity(logic: 2, content: 3), edit s: sim)
+	let held=gc_sim_hold_confirmation(edit s: sim)
+	let two=gc_sim_step(edit s: sim, n: 2)
+	return sim
+
+pub fn test_gc_history_atomic_pins() -> bool:
+	var words: FixedArray[u64, 3]=fixed_new()
+	let pins=words.as_mut_slice()
+	var c=gc_history_empty()
+	c.store=gc_history_allocate(edit pins:)
+	c.args=gc_history_allocate(edit pins:)
+	c.content_args=c.args
+	c.schema=gc_history_allocate(edit pins:)
+	if c.store.generation!=1 or c.store.slot!=0 or c.schema.slot!=2: return false
+	if gc_history_allocate(edit pins:).generation!=0: return false
+	pins[1]=8589934590
+	if gc_history_pin(edit pins:, c:): return false
+	if pins[0]!=4294967297 or pins[1]!=8589934590 or pins[2]!=4294967297: return false
+	pins[1]=4294967298
+	if not gc_history_pin(edit pins:, c:): return false
+	if pins[0]!=4294967298 or pins[1]!=4294967300 or pins[2]!=4294967298: return false
+	var first=gc_history_retire(c)
+	if gc_history_next_release(edit pins:, edit job: first).generation!=0 or first.next!=13: return false
+	if gc_history_released(edit pins:, edit job: first, h: gc_history_nil(), ok: true) or first.quarantined: return false
+	var second=gc_history_retire(c)
+	let h=gc_history_next_release(edit pins:, edit job: second)
+	if h.slot!=0 or h.generation!=1: return false
+	if gc_history_next_release(edit pins:, edit job: second).generation!=0: return false
+	if gc_history_released(edit pins:, edit job: second, h: c.args, ok: true): return false
+	if not gc_history_released(edit pins:, edit job: second, h:, ok: true): return false
+	let again=gc_history_allocate(edit pins:)
+	if again.slot!=0 or again.generation!=2: return false
+	if gc_history_pin(edit pins:, c:): return false
+	let args=gc_history_next_release(edit pins:, edit job: second)
+	if args.slot!=1 or second.next!=6: return false
+	if gc_history_released(edit pins:, edit job: second, h: args, ok: false): return false
+	if not second.quarantined or gc_history_next_release(edit pins:, edit job: second).generation!=0: return false
+	if gc_history_released(edit pins:, edit job: second, h: args, ok: true): return false
+	return pins[1]==4294967297 and pins[2]==4294967297
+
+pub fn test_gc_history_rewind() -> bool:
+	var words: FixedArray[u64, 4]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var sim=gc_history_fixture(edit serial:)
+	let base=gc_sim_lifetime(sim)
+	if base.stamp!=1 or sim.presentation.stamp!=2 or sim.confirmed!=0: return false
+	var cp=gc_sim_checkpoint(edit pins:, s: sim)
+	if not cp.live or gc_checkpoint_tick(cp).value!=2: return false
+	if not gc_sim_edit(edit s: sim) or not gc_history_boundary(edit s: sim, ok: true, fault: 0): return false
+	let step=gc_sim_step(edit s: sim, n: 1)
+	if step.completed!=1 or sim.state.clock.tick!=3 or sim.view_edits!=1: return false
+	var trace: FixedArray[u8, 2]=fixed_new()
+	var job=gc_history_idle()
+	if gc_sim_restore(edit pins:, edit serial:, edit s: sim, cp:, rows: trace.as_slice(), edit job:)!=0: return false
+	if gc_history_valid(sim) or sim.state.clock.tick!=2 or sim.poison!=3: return false
+	if gc_history_restore_done(edit s: sim, edit job:, ok: true, fault: 0): return false
+	var old=job.old
+	let h=gc_history_next_release(edit pins:, edit job: old)
+	job.old=old
+	if h.generation!=0 or not gc_history_restore_done(edit s: sim, edit job:, ok: true, fault: 0): return false
+	if sim.edit_serial!=1 or sim.view_edits!=0 or sim.presentation.stamp!=3: return false
+	if sim.state.history.stamp!=base.stamp or sim.origin.stamp!=2 or sim.origin_tick!=2: return false
+	if not gc_sim_edit(edit s: sim) or not gc_history_boundary(edit s: sim, ok: true, fault: 0): return false
+	if sim.view_edits!=2: return false
+	var opened=gc_history_vacant()
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child: opened)!=0: return false
+	if opened.confirmed!=2 or opened.holding or opened.state.history.stamp!=4: return false
+	if gc_sim_restore(edit pins:, edit serial:, edit s: opened, cp:, rows: trace.as_slice(), edit job:)!=1: return false
+	let release=gc_checkpoint_drop(edit cp:)
+	return not cp.live and release.state.history.stamp==base.stamp
+
+pub fn test_gc_history_trace() -> bool:
+	var words: FixedArray[u64, 2]=fixed_new()
+	var rows: FixedArray[u8, 91]=fixed_new()
+	let a=gc_queue_trace(edit log: rows.as_mut_slice(), used: 0, active: true, serial: 0, now: 0, event: b"01234567")
+	let b=gc_queue_trace(edit log: rows.as_mut_slice(), used: a.used, active: true, serial: a.serial, now: 1, event: b"01234567890")
+	let d=gc_queue_trace(edit log: rows.as_mut_slice(), used: b.used, active: true, serial: b.serial, now: 2, event: b"012345678901")
+	if d.status!=0 or d.used!=91: return false
+	var serial: u64=0
+	var sim=gc_history_fixture(edit serial:)
+	var c=sim.state
+	c.recording=7
+	sim.state=c
+	sim.trace=GcSpan(first: 0, count: 91)
+	var cp=gc_sim_checkpoint(edit pins: words.as_mut_slice(), s: sim)
+	if gc_checkpoint_input_log_usage(cp:, rows: rows.as_slice()).bytes!=55: return false
+	if not gc_checkpoint_release_inputs(edit cp:, rows: rows.as_slice(), through: 0): return false
+	if cp.trace.first!=28 or cp.trace.count!=63 or sim.trace.count!=91: return false
+	let usage=gc_checkpoint_input_log_usage(cp:, rows: rows.as_slice())
+	if usage.bytes!=39 or usage.count!=2 or usage.status!=0: return false
+	sim.confirmed=2
+	var job=gc_history_idle()
+	if gc_sim_restore(edit pins: words.as_mut_slice(), edit serial:, edit s: sim, cp:, rows: rows.as_slice(), edit job:)!=0: return false
+	if sim.trace.first!=59 or sim.trace.count!=32: return false
+	if gc_history_restore_done(edit s: sim, edit job:, ok: false, fault: 0): return false
+	return not gc_history_valid(sim) and sim.poison==3
+
+pub fn test_gc_history_fork() -> bool:
+	var pins: FixedArray[u64, 2]=fixed_new()
+	var costs: FixedArray[u64, 2]=fixed_new()
+	costs[0]=3
+	costs[1]=5
+	var serial: u64=0
+	let parent=gc_history_fixture(edit serial:)
+	var child=gc_history_vacant()
+	var budget=GcForkBudget(ticks: 1, bytes: 7)
+	let refused=gc_sim_fork(edit pins: pins.as_mut_slice(), edit serial:, parent:, costs: costs.as_slice(), budget:, edit child:)
+	if refused.status!=5 or refused.value!=8 or refused.slot!=1 or refused.budget!=7 or serial!=2: return false
+	budget.bytes=8
+	let fork=gc_sim_fork(edit pins: pins.as_mut_slice(), edit serial:, parent:, costs: costs.as_slice(), budget:, edit child:)
+	if fork.status!=0 or fork.value!=8 or serial!=4 or not child.fork: return false
+	let result=gc_sim_step(edit s: child, n: 2)
+	if result.completed!=1 or result.remaining!=0 or child.confirmed!=3: return false
+	if not gc_history_valid(child) or gc_sim_tick(parent).value!=2: return false
+	if gc_history_begin_tick(edit s: child)!=5: return false
+	return child.state.clock.tick==3
+
+pub fn test_gc_history_paused_queue() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var queue: FixedArray[u64, 6]=fixed_new()
+	queue[0]=2
+	queue[1]=1
+	queue[2]=2
+	queue[3]=0
+	queue[4]=3
+	queue[5]=1
+	if not gc_history_refresh(edit s:, queue: queue.as_slice()): return false
+	if s.paused or not s.state.folded: return false
+	if gc_history_begin_tick(edit s:)!=0: return false
+	if not gc_history_tick_clock(edit s:, queue: queue.as_slice().tail(4)): return false
+	if not gc_history_boundary(edit s:, ok: true, fault: 0): return false
+	if not s.paused or not s.state.folded or s.confirmed!=0: return false
+	let more=gc_sim_step(edit s:, n: 300)
+	return more.completed==0 and s.state.clock.tick==3
+
+pub fn test_gc_history_rigs() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var job=gc_sim_advance_views(s:, n: 4)
+	if job.waiting!=1 or job.prepared: return false
+	for i in 0..<32:
+		if job.waiting==0: break
+		if job.waiting==3:
+			let progress=gc_sim_step(edit s:, n: 1)
+			if progress.completed!=1: return false
+		if job.waiting==6 and s.state.clock.tick<5: return false
+		let phase=gc_history_advance_next(edit job:, edit s:, ok: true)
+	if job.waiting!=0 or not job.prepared or job.rigs!=4 or job.published!=2: return false
+	if s.stale or s.state.clock.tick!=6: return false
+	var idle=gc_sim_advance(s:, n: 0)
+	if gc_history_advance_next(edit job: idle, edit s:, ok: true)!=5: return false
+	if gc_history_advance_next(edit job: idle, edit s:, ok: false)!=0: return false
+	if not s.stale or not gc_history_valid(s): return false
+	var stop=gc_sim_advance_with(s:, n: 6)
+	if gc_history_advance_next(edit job: stop, edit s:, ok: false)!=5: return false
+	if gc_history_advance_next(edit job: stop, edit s:, ok: true)!=6: return false
+	if gc_history_advance_next(edit job: stop, edit s:, ok: true)!=7: return false
+	if gc_history_advance_next(edit job: stop, edit s:, ok: true)!=0: return false
+	return stop.published==1 and stop.rigs==1 and not s.stale
+
+pub fn test_gc_history_delivery_retry() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var cursor=gc_delivery_new(gc_sim_lifetime(s))
+	var mb: FixedArray[u8, 64]=fixed_new()
+	var cb: FixedArray[u8, 64]=fixed_new()
+	var mr: FixedArray[u32, 2]=fixed_new()
+	var cr: FixedArray[u32, 2]=fixed_new()
+	var order: FixedArray[u64, 2]=fixed_new()
+	var mout: FixedArray[u8, 64]=fixed_new()
+	var cout: FixedArray[u8, 64]=fixed_new()
+	var box=gc_outbox_message(state: gc_outbox_new(), edit stream: mb.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 0, topic: b"tapped", payload: b"")
+	let digest=gc_sim_emitted_digest(s:, box:).value
+	if digest==0 or box.messages!=1: return false
+	s.confirmed=1
+	s.fork=true
+	if not gc_sim_discard_confirmed(s:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice()): return false
+	if box.messages!=1: return false
+	for i in 0..<5:
+		var mode: u32=0
+		if i==1: mode=1
+		if i>0: s.fork=false
+		var bytes: u32=64
+		if i==2: bytes=25
+		let result=gc_sim_deliver(s:, edit delivery: cursor, mode:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), edit order: order.as_mut_slice(), edit mout: mout.as_mut_slice().take_mut(bytes), edit cout: cout.as_mut_slice())
+		if i<3 and (cursor.through!=0 or box.messages!=1): return false
+		if i==2:
+			if result.status!=6: return false
+		else if result.status!=0: return false
+		if i==3:
+			if result.value!=1 or cursor.through!=1 or box.messages!=0: return false
+			if mout[0]!=1 or not mout.as_slice().eq_at(16, b"tapped"): return false
+		if i==4 and result.value!=0: return false
+	box=gc_outbox_message(state: box, edit stream: mb.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 1, topic: b"next", payload: b"")
+	if not gc_sim_discard_confirmed(s:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice()): return false
+	if box.messages!=1 or digest==box.digest: return false
+	let final_digest=box.digest
+	s.confirmed=2
+	if not gc_sim_discard_confirmed(s:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice()): return false
+	if box.messages!=0: return false
+	return gc_sim_pending_cues(s:, box:, cues: cb.as_slice(), edit dst: cout.as_mut_slice()) and box.digest==final_digest
+
+fn gc_history_fork_trace(start, credit, request: u64, refused, foreign: bool, tick, confirmed: u64, sealed: bool) -> bool:
+	facets fuel
+	var serial: u64=0
+	var s=gc_history_vacant()
+	let made=gc_sim_new(edit serial:, seed: 1, identity: GcIdentity(logic: 0, content: 0), edit s:)
+	let held=gc_sim_hold_confirmation(edit s:)
+	let begun=gc_sim_step(edit s:, n: start)
+	var words: FixedArray[u64, 1]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	let cp=gc_sim_checkpoint(edit pins:, s:)
+	var child=gc_history_vacant()
+	let budget=GcForkBudget(ticks: credit, bytes: 0)
+	let branch=gc_sim_fork(edit pins:, edit serial:, parent: s, costs: empty.as_slice().take(0), budget:, edit child:)
+	if branch.status!=0: return false
+	let progress=gc_sim_step(edit s: child, n: request)
+	if (progress.completed!=request)!=refused: return false
+	if progress.remaining!=credit-progress.completed: return false
+	if child.state.clock.tick!=tick or child.confirmed!=confirmed: return false
+	var job=gc_history_idle()
+	let status=gc_sim_restore(edit pins:, edit serial:, edit s: child, cp:, rows: b"", edit job:)
+	if (status==GC_HISTORY_FOREIGN)!=foreign: return false
+	let gate=gc_history_delivery_gate(same: true, sealed: child.fork, staged: false)
+	return (gate==GC_HISTORY_RETAIN)==sealed and s.state.clock.tick==start
+
+fn gc_history_poison_trace(start: u64, interrupted, step, checkpoint, restore: bool, now, next: u64, same: bool) -> bool:
+	facets fuel
+	var serial: u64=0
+	var s=gc_history_vacant()
+	let made=gc_sim_new(edit serial:, seed: 1, identity: GcIdentity(logic: 0, content: 0), edit s:)
+	let held=gc_sim_hold_confirmation(edit s:)
+	let begun=gc_sim_step(edit s:, n: start)
+	var words: FixedArray[u64, 1]=fixed_new()
+	var rows: FixedArray[u8, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	let cp=gc_sim_checkpoint(edit pins:, s:)
+	if not gc_sim_edit(edit s:): return false
+	let failed=not gc_history_boundary(edit s:, ok: false, fault: 0)
+	if failed!=interrupted or s.poison!=2: return false
+	if (gc_history_begin_tick(edit s:)==GC_HISTORY_POISON)!=step: return false
+	let bad=gc_sim_checkpoint(edit pins:, s:)
+	if bad.live==checkpoint: return false
+	var job=gc_history_idle()
+	let status=gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: rows.as_slice(), edit job:)
+	if (status==GC_HISTORY_POISON)!=restore or gc_sim_tick(s).value!=now: return false
+	var child=gc_history_vacant()
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)!=0: return false
+	let advanced=gc_sim_step(edit s: child, n: 2)
+	return child.state.clock.tick==next and (child.state.history.stamp==s.state.history.stamp)==same
+
+pub fn test_gc_history_drop_fault() -> bool:
+	var words: FixedArray[u64, 3]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	let cp=gc_sim_checkpoint(edit pins:, s:)
+	let step=gc_sim_step(edit s:, n: 1)
+	var live=s.state
+	live.store=gc_history_allocate(edit pins:)
+	live.args=gc_history_allocate(edit pins:)
+	live.queued=gc_history_allocate(edit pins:)
+	s.state=live
+	var pending=gc_history_idle()
+	var log: FixedArray[u8, 1]=fixed_new()
+	if gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: log.as_slice(), edit job: pending)!=0: return false
+	var retire=pending.old
+	let store=gc_history_next_release(edit pins:, edit job: retire)
+	if store.slot!=0 or s.state.clock.tick!=2 or s.state.store.generation!=0: return false
+	if not gc_history_released(edit pins:, edit job: retire, h: store, ok: true): return false
+	let args=gc_history_next_release(edit pins:, edit job: retire)
+	if args.slot!=1 or args.generation!=1: return false
+	if gc_history_released(edit pins:, edit job: retire, h: args, ok: false): return false
+	pending.old=retire
+	if gc_history_restore_done(edit s:, edit job: pending, ok: true, fault: 0): return false
+	if not s.quarantined or gc_history_valid(s) or pins[2]!=4294967297: return false
+	let dropped=gc_history_close(edit s:)
+	if not dropped.quarantined or gc_history_valid(s): return false
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child: s)!=0: return false
+	return gc_history_valid(s) and gc_sim_tick(s).value==2
+
+pub fn test_gc_history_admission_failures() -> bool:
+	var words: FixedArray[u64, 2]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var rows: FixedArray[u64, 2]=fixed_new()
+	rows[0]=2
+	rows[1]=2
+	if gc_history_refresh(edit s:, queue: rows.as_slice()): return false
+	if gc_history_refresh(edit s:, queue: rows.as_slice().take(1)): return false
+	rows[1]=1
+	if not gc_history_refresh(edit s:, queue: rows.as_slice()): return false
+	var cp=gc_sim_checkpoint(edit pins:, s:)
+	var child=gc_history_vacant()
+	serial=18446744073709551614
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)!=GC_HISTORY_FULL: return false
+	serial=18446744073709551613
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)!=0: return false
+	if not child.paused or serial!=GC_HISTORY_NONE: return false
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)!=GC_HISTORY_FOREIGN: return false
+	cp.trace=GcSpan(first: 1, count: 1)
+	if gc_checkpoint_input_log_usage(cp:, rows: b"").status!=GC_QUEUE_INVALID: return false
+	if gc_checkpoint_release_inputs(edit cp:, rows: b"", through: 2): return false
+	if not gc_sim_rebuild_derived(edit s: child): return false
+	if gc_history_boundary(edit s: child, ok: false, fault: 6): return false
+	if gc_history_boundary(edit s: child, ok: true, fault: 0): return false
+	return child.store_fault==6 and child.quarantined and not gc_history_valid(child)
+
+pub fn test_gc_history_tick_loan() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var rows: FixedArray[u64, 1]=fixed_new()
+	let queue=rows.as_slice().take(0)
+	if gc_history_tick_clock(edit s:, queue:) or s.state.clock.tick!=2 or s.poison!=0: return false
+	if gc_history_begin_tick(edit s:)!=0: return false
+	s.quarantined=true
+	if gc_history_tick_clock(edit s:, queue:) or s.state.clock.tick!=2 or s.poison!=1: return false
+	var end=gc_history_fixture(edit serial:)
+	var state=end.state
+	state.clock=GcClock(seed: 1, tick: GC_HISTORY_NONE)
+	end.state=state
+	end.fork=true
+	end.left=1
+	let result=gc_sim_step(edit s: end, n: 1)
+	if result.completed!=0 or result.remaining!=0 or end.state.clock.tick!=GC_HISTORY_NONE: return false
+	return end.poison==1 and not gc_history_valid(end) and not gc_history_tick_clock(edit s: end, queue:)
+
+pub fn test_gc_history_apply_effects() -> bool:
+	for path in 0..<4:
+		let pages=(path&1)!=0
+		let recording=(path&2)!=0
+		for caps in 0..<4:
+			let n=as_u64(caps)
+			var phase: u32=0
+			var slot: u64=0
+			for i in 1..<16:
+				if not pages and (i==1 or i==10): continue
+				if not recording and i==6: continue
+				var times: u32=1
+				if i==8: times=caps
+				for j in 0..<times:
+					let failed=gc_history_apply_next(phase:, slot:, capabilities: n, pages:, recording:, ok: false)
+					if failed.phase!=16 or failed.slot!=slot: return false
+					let step=gc_history_apply_next(phase:, slot:, capabilities: n, pages:, recording:, ok: true)
+					if step.phase!=i: return false
+					if i==8 and step.slot!=as_u64(j): return false
+					phase=step.phase
+					slot=step.slot
+			if phase!=15 or slot!=n: return false
+			if gc_history_apply_next(phase:, slot:, capabilities: n, pages:, recording:, ok: true).phase!=15: return false
+	if gc_history_apply_next(phase: 8, slot: 1, capabilities: 1, pages: true, recording: false, ok: true).phase!=16: return false
+	if gc_history_apply_next(phase: 0, slot: 2, capabilities: 1, pages: true, recording: false, ok: true).phase!=16: return false
+	return gc_history_apply_next(phase: 16, slot: 0, capabilities: 1, pages: false, recording: false, ok: true).phase==16
+
+fn gc_history_path(call: u32, content: bool, path: Slice[u8]) -> bool:
+	var phase: u32=0
+	for i in 0..<path.len:
+		if gc_history_effect(call:, phase:, content:, ok: false)!=16: return false
+		phase=gc_history_effect(call:, phase:, content:, ok: true)
+		if phase!=as_u32(path[i]): return false
+	return phase==15 and gc_history_effect(call:, phase:, content:, ok: true)==15
+
+pub fn test_gc_history_call_dispatch() -> bool:
+	if not gc_history_path(call: 0, content: true, path: b"\x01\x02\x06\x09\x0b\x0f"): return false
+	if not gc_history_path(call: 0, content: false, path: b"\x02\x06\x09\x0b\x0f"): return false
+	if not gc_history_path(call: 1, content: true, path: b"\x03\x04\x05\x07\x08\x09\x0a\x0b\x0f"): return false
+	if not gc_history_path(call: 1, content: false, path: b"\x03\x05\x07\x08\x09\x0a\x0b\x0f"): return false
+	if not gc_history_path(call: 2, content: false, path: b"\x05\x0c\x0d\x09\x0b\x0f"): return false
+	if not gc_history_path(call: 3, content: false, path: b"\x05\x0e\x0b\x0f"): return false
+	if gc_history_effect(call: 4, phase: 0, content: false, ok: true)!=16: return false
+	if gc_history_effect(call: 0, phase: 1, content: false, ok: true)!=16: return false
+	if gc_history_effect(call: 1, phase: 4, content: false, ok: true)!=16: return false
+	for op in 0..<4:
+		if gc_history_effect(call: op, phase: 16, content: true, ok: true)!=16: return false
+	return true
+
+pub fn test_gc_history_clock_limits() -> bool:
+	let last=gc_history_publish(tick: GC_HISTORY_NONE-1, confirmed: 5, holding: true)
+	if last.next!=GC_HISTORY_NONE or last.confirmed!=5 or last.full: return false
+	let full=gc_history_publish(tick: last.next, confirmed: 5, holding: false)
+	if not full.full or full.next!=last.next or full.confirmed!=5: return false
+	let fresh=gc_history_publish(tick: 8, confirmed: 8, holding: false)
+	if fresh.next!=9 or fresh.confirmed!=9 or fresh.full: return false
+	let max=gc_history_steps(n: GC_HISTORY_NONE-1, paused: true, accumulate: true, backlog: 1)
+	if max.full or max.steps!=0 or max.deferred!=GC_HISTORY_NONE: return false
+	let overflow=gc_history_steps(n: 1, paused: false, accumulate: true, backlog: max.deferred)
+	if not overflow.full or overflow.deferred!=max.deferred or overflow.steps!=0: return false
+	let drain=gc_history_steps(n: 0, paused: false, accumulate: true, backlog: max.deferred)
+	if drain.steps!=max.deferred or drain.deferred!=0 or drain.full: return false
+	let paused=gc_history_steps(n: 1, paused: true, accumulate: false, backlog: 0)
+	return paused.steps==0 and paused.deferred==0 and not paused.full
+
+// A refused restore must not pin the capture, spend a stamp or start a job.
+// Equal view state needs no stamp even after issuing the very last one.
+fn gc_history_restore_limit(advance: bool, start, revision: u64, full: bool) -> bool:
+	facets fuel
+	var words: FixedArray[u64, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var c=s.state
+	c.store=gc_history_allocate(edit pins:)
+	s.state=c
+	let cp=gc_sim_checkpoint(edit pins:, s:)
+	if not cp.live or pins[0]!=4294967298: return false
+	if advance and gc_sim_step(edit s:, n: 1).completed!=1: return false
+	let before=s.state.clock.tick
+	let stamp=s.presentation.stamp
+	serial=start
+	s.revision=revision
+	var job=gc_history_idle()
+	let status=gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"", edit job:)
+	if full:
+		if status!=GC_HISTORY_FULL or job.active or job.old.next!=0: return false
+		if s.poison!=0 or s.revision!=revision or s.state.clock.tick!=before: return false
+		return s.presentation.stamp==stamp and stamp!=0 and serial==start and pins[0]==4294967298
+	if status!=0 or not job.active or s.poison!=3 or pins[0]!=4294967299: return false
+	if s.revision!=revision+1 or s.state.clock.tick!=2: return false
+	var old=job.old
+	if gc_history_next_release(edit pins:, edit job: old).generation!=0: return false
+	job.old=old
+	if not gc_history_restore_done(edit s:, edit job:, ok: true, fault: 0) or pins[0]!=4294967298: return false
+	if advance: return serial==start+1 and s.presentation.stamp==serial and serial!=0
+	return serial==start and s.presentation.stamp==stamp
+
+pub fn test_gc_history_restore_serial_limit() -> bool:
+	facets fuel
+	if not gc_history_restore_limit(advance: true, start: GC_HISTORY_NONE, revision: 0, full: true): return false
+	if not gc_history_restore_limit(advance: false, start: GC_HISTORY_NONE, revision: 0, full: false): return false
+	return gc_history_restore_limit(advance: true, start: GC_HISTORY_NONE-1, revision: 0, full: false)
+
+pub fn test_gc_history_restore_revision_limit() -> bool:
+	facets fuel
+	if not gc_history_restore_limit(advance: false, start: 2, revision: GC_HISTORY_NONE, full: true): return false
+	return gc_history_restore_limit(advance: false, start: 2, revision: GC_HISTORY_NONE-1, full: false)

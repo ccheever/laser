@@ -1,0 +1,34 @@
+entry	27	if st[9]==0:	if st[9]==1:
+notification	26	if id==0: return 0	if id==0: return mcp_done(tag: 1, n: 0)
+version	0	2025-03-26	2025-03-25
+limits	13	if st[4]>=st[0]:	if st[4]>st[0]:
+context	45	p: ctx, key: b"active_route"	p: ctx, key: b"active_path"
+diagnostics	7	severity\":\"error	severity\":\"warning
+read_limit	1	contract-use-unreadable	contract-unreadable
+source_limit	23	MCP_MAX_SOURCE_BYTES: u32=16384	MCP_MAX_SOURCE_BYTES: u32=16385
+page	570	if size>limit:	if size>999999:
+offset	571	if mcp_uint(s:, p: off)<as_u64(total):	if false:
+last_key	58	k=mcp_next(s:, p: mcp_end(s:, p: k)+1)	k=0
+candidate	97	MCP_MAX_PROBE_CANDIDATES: u32=32	MCP_MAX_PROBE_CANDIDATES: u32=33
+handoff	99	dst[n]=37	dst[n]=36
+receipt	44	if not op_from_hex	if op_from_hex
+drift	545	adjust_args	change_args
+approval	117	if mcp_present(s:, p: approval):	if false:
+recheck	547	if recheck!=0:	if false:
+commit	44	epoch+=1	epoch+=2
+commit_error	100	if mcp_present(s:, p: commit):	if false:
+rows	113	rows>st[2]-st[6]: return 2	rows>st[2]-st[6]: return 3
+fields	114	fields>st[3]-st[7]: return 3	fields>st[3]-st[7]: return 2
+redaction	562	if red and mode==1:	if false:
+query_policy	39	if mcp_present(s:, p: allowed) and not mcp_has	if false and not mcp_has
+query_ceiling	559	if total>MCP_MAX_QUERY_ROWS:	if total>65:
+cursor	556	retry_with_larger_max_bytes	retry_with_smaller_max_bytes
+query_page	550	if n>limit: break	if n>999999: break
+cli	0	return mcp_done(tag: 25, n:)	return mcp_done(tag: 24, n:)
+log	0	flags+=4	flags+=2
+parse	750	EOF while parsing a list	EOF in list
+context_display	782	serialized context is	serialized context has
+paths	0	if mcp_present(s:, p: answer):	if false:
+invalid_receipt	749	receipt must be a 64-character hexadecimal SHA-256 digest	receipt must be a 32-character hexadecimal SHA-256 digest
+publish_cap	0	if (tag&32)!=0 and st[4]<st[0]:	if (tag&32)!=0:
+publish_saturation	0	if amount>0xffffffffffffffff-value: return 0xffffffffffffffff	if amount>0xffffffffffffffff-value: return value

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+host_facts.lsrk	32	1	true	false	refused	3	if cd_eq(a: name, b: b"restores") and (not changed or (diff>>16)!=0): return true
+host_facts.lsrk	32	1	not	(removed)	refused	3	if cd_eq(a: name, b: b"restores") and (not changed or (diff>>16)!=0): return true
+host_facts.lsrk	56	1	plan_value_tag(v)==0	false	refused	3	if plan_value_tag(v)==0: ok=cd_number(edit dst:, edit w:, kind: field.kind, value: plan_value_as_number(v))
+host_facts.lsrk	58	1	plan_value_is_str(v)	false	refused	3	if plan_value_is_str(v):
+host_facts.lsrk	64	1	not	(removed)	refused	3	if not ok: return cd_write_failure(w)
+host_facts.lsrk	78	1	not	(removed)	refused	3	if not cd_field(schema:, at: p, edit field:): return 0
+host_facts.lsrk	86	1	cd_eq(a: name, b: b"resolvedLocale")	true	refused	3	if cd_eq(a: name, b: b"resolvedLocale"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: resolved)
+host_facts.lsrk	165	1	n>names.len-p	true	refused	4	if n>names.len-p: return CD_NONE
+host_facts.lsrk	175	1	or	and	refused	3	if index==0 or index==2:
+host_facts.lsrk	177	1	==	!=	refused	3	else if index==3:
+host_facts.lsrk	223	1	not	(removed)	refused	4	if not cd_shape_name(names:, id:, edit dst:, edit w:): return as_u64(cd_write_failure(w))
+host_facts.lsrk	226	1	not ce_word(edit dst:, edit w:, u: choices)	true	refused	3	if not ce_word(edit dst:, edit w:, u: choices): return as_u64(cd_write_failure(w))

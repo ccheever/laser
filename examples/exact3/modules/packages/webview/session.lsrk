@@ -1,0 +1,133 @@
+// Session header [session, generation, ephemeral serial, live count,
+// destroyed, web, reserved, reserved], then app and one frame per view.
+// A view stores ephemeral serial (0 for persistent), zoom, permissions,
+// key, origin, policy, URL and the sequence of message triples.
+fn wv_put64(edit dst: Slice[u8], at: u32, word: u64) -> bool:
+	facets fuel
+	if at>dst.len or dst.len-at<8: return false
+	for i in 0..<8:
+		let shift: u32=8*i
+		dst[at+i]=as_u8(word>>shift)
+	return true
+
+@export_abi
+pub fn wv_init(sid,generation: u64, web: bool, app: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not wv_valid(app) or dst.len<36: return 0
+	for i in 0..<32:
+		dst[i]=0
+	let a=wv_put64(edit dst:,at: 0,word: sid)
+	let b=wv_put64(edit dst:,at: 8,word: generation)
+	if web: dst[29]=1
+	var n: u32=32
+	if not wv_frame(edit dst:,edit n:,v: app): return 0
+	return n
+
+@export_abi
+pub fn wv_info(state: Slice[u8], field: u32) -> u64:
+	facets fuel
+	if field==0: return state.read_u64_le(0)
+	if field==1: return state.read_u64_le(8)
+	if field==2: return as_u64(state[28])
+	if field==3: return as_u64(state.read_u32_le(24))
+	return state.read_u64_le(16)
+
+@export_abi
+pub fn wv_host(state: Slice[u8], persistent: bool) -> u32:
+	if state[28]!=0: return 1
+	if state[29]!=0 and persistent: return 2
+	return 0
+
+@export_abi
+pub fn wv_session(state: Slice[u8], sid,generation,id: u64) -> u32:
+	facets fuel
+	if sid!=state.read_u64_le(0) or generation!=state.read_u64_le(8): return 0
+	if id==0 or id>as_u64(state.read_u32_le(24)): return 0
+	var p=ms_end(s: state,p: 32)
+	let limit=as_u32(id)
+	for i in 1..<limit:
+		p=ms_end(s: state,p:)
+	return p
+
+@export_abi
+pub fn wv_destroy(edit state: Slice[u8]) -> u32:
+	facets fuel
+	state[28]=1
+	let reset=wv_put32(edit dst: state,at: 24,word: 0)
+	return 36+state.read_u32_le(32)
+
+// A candidate image is published only on positive length. -1 short,
+// -2 destroyed, -3 invalid text, -4 exhausted IDs.
+@export_abi
+pub fn wv_mount(state: Slice[u8], ephemeral: bool, key,origin,policy,url: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state[28]!=0: return -2
+	if not wv_valid(origin) or not wv_valid(url) or not wv_valid(key): return -3
+	let count=state.read_u32_le(24)
+	if count==4294967295: return -4
+	var serial: u64=0
+	var n: u32=0
+	if not ms_put(edit dst:,edit n:,v: state): return -1
+	if ephemeral:
+		serial=state.read_u64_le(16)
+		if serial==18446744073709551615: return -4
+		serial=serial+1
+		let ok=wv_put64(edit dst:,at: 16,word: serial)
+	let base=n
+	if dst.len-base<20: return -1
+	let a=wv_put64(edit dst:,at: base+4,word: serial)
+	let b=wv_put32(edit dst:,at: base+12,word: 100)
+	let c=wv_put32(edit dst:,at: base+16,word: 0)
+	n+=20
+	if not wv_frame(edit dst:,edit n:,v: key): return -1
+	if not wv_frame(edit dst:,edit n:,v: origin): return -1
+	if not wv_frame(edit dst:,edit n:,v: policy): return -1
+	if not wv_frame(edit dst:,edit n:,v: url): return -1
+	let d=wv_put32(edit dst:,at: base,word: n-base-4)
+	let e=wv_put32(edit dst:,at: 24,word: count+1)
+	return as_i64(n)
+
+// op 0 set origin, 1 navigate, 2 post, 3 zoom, 4 permission.
+// -5 unknown handle. A refused post returns -(actual origin offset + 6).
+@export_abi
+pub fn wv_update(state: Slice[u8], sid,generation,id: u64, op,value: u32, origin,data,payload: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let base=wv_session(state:,sid:,generation:,id:)
+	if base==0: return -5
+	if not wv_valid(origin) or not wv_valid(data) or not wv_valid(payload): return -3
+	let end=ms_end(s: state,p: base)
+	let o=ms_end(s: state,p: base+20)
+	let policy=ms_end(s: state,p: o)
+	let url=ms_end(s: state,p: policy)
+	let inbox=ms_end(s: state,p: url)
+	var n: u32=0
+	if op==2:
+		if not wv_same(a: state.tail(o+4).take(policy-o-4),b: origin): return -6-as_i64(o)
+		if not ms_put(edit dst:,edit n:,v: state.take(end)): return -1
+		if not wv_frame(edit dst:,edit n:,v: origin): return -1
+		if not wv_frame(edit dst:,edit n:,v: data): return -1
+		if not wv_frame(edit dst:,edit n:,v: payload): return -1
+	else:
+		if op<2:
+			if not ms_put(edit dst:,edit n:,v: state.take(o)): return -1
+			if not wv_frame(edit dst:,edit n:,v: origin): return -1
+			if not ms_put(edit dst:,edit n:,v: state.tail(policy).take(url-policy)): return -1
+			if op==1:
+				if not wv_frame(edit dst:,edit n:,v: data): return -1
+			else:
+				if not ms_put(edit dst:,edit n:,v: state.tail(url).take(inbox-url)): return -1
+			if not ms_put(edit dst:,edit n:,v: state.tail(inbox).take(end-inbox)): return -1
+		else:
+			if not ms_put(edit dst:,edit n:,v: state.take(end)): return -1
+			if op==3:
+				var z=value
+				if z<25: z=25
+				if z>500: z=500
+				let ok=wv_put32(edit dst:,at: base+12,word: z)
+			else:
+				if op!=4 or value>3: return -3
+				let mask=state.read_u32_le(base+16)|(1<<value)
+				let ok=wv_put32(edit dst:,at: base+16,word: mask)
+	let sized=wv_put32(edit dst:,at: base,word: n-base-4)
+	if not ms_put(edit dst:,edit n:,v: state.tail(end)): return -1
+	return as_i64(n)

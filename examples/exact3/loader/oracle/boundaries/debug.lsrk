@@ -1,0 +1,50 @@
+pub fn test_loader_debug_strings() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let s=b"\x00\x01\x08\x09\x0a\x0b\x0c\x0d\x1f \x22'\x5c\x7f\xc3\xa9\xcc\x81\xe2\x80\x8d"
+	let n=loader_debug(text: s, start: 0, edit dst: dst.as_mut_slice())
+	if n>160: return false
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"\"\\0\\u{1}\\u{8}\\t\\n\\u{b}\\u{c}\\r\\u{1f} \\\"'\\\\\\u{7f}\xc3\xa9\\u{301}\\u{200d}\""): return false
+	if loader_debug(text: b"\xff", start: 0, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if loader_debug(text: b"", start: 158, edit dst: dst.as_mut_slice())!=160: return false
+	if loader_debug(text: b"", start: 159, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if loader_escape_code(c: 16, start: 157, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if loader_escape_code(c: 16, start: 154, edit dst: dst.as_mut_slice())!=160: return false
+	if not loader_eq(s: dst.as_slice().tail(154), pat: b"\\u{10}"): return false
+	if loader_debug(text: b"a", start: 160, edit dst: dst.as_mut_slice())!=4294967295: return false
+	return loader_escape(c: 31) and not loader_escape(c: 32) and not loader_escape(c: 33) and loader_escape(c: 34)
+
+pub fn test_loader_debug_headers() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 80]=fixed_new()
+	var f: FixedArray[u32, 8]=fixed_new()
+	let s=b"X\nQ\""
+	f[1]=1
+	f[2]=1
+	f[3]=2
+	f[4]=2
+	f[5]=3
+	f[6]=3
+	f[7]=4
+	let n=loader_debug_headers(text: s, fields: f.as_slice(), edit dst: dst.as_mut_slice())
+	if n>80 or not loader_eq(s: dst.as_slice().take(n), pat: b"[(\"X\", \"\\n\"), (\"Q\", \"\\\"\")]"): return false
+	if loader_debug_headers(text: s, fields: f.as_slice().take(7), edit dst: dst.as_mut_slice())!=4294967295: return false
+	if loader_debug_headers(text: s, fields: f.as_slice().take(0), edit dst: dst.as_mut_slice())!=2: return false
+	if not loader_eq(s: dst.as_slice().take(2), pat: b"[]"): return false
+	f[7]=5
+	if loader_debug_headers(text: s, fields: f.as_slice(), edit dst: dst.as_mut_slice())!=4294967295: return false
+	f[7]=2
+	if loader_debug_headers(text: s, fields: f.as_slice(), edit dst: dst.as_mut_slice())!=4294967295: return false
+	f[7]=4
+	return loader_debug_headers(text: b"\xffabc", fields: f.as_slice(), edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_loader_empty_header_fields() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	var short: FixedArray[u8, 9]=fixed_new()
+	var pair: FixedArray[u8, 2]=fixed_new()
+	if loader_debug_headers(text: b"", fields: f.as_slice(), edit dst: pair.as_mut_slice())!=4294967295: return false
+	if loader_debug_headers(text: b"", fields: f.as_slice(), edit dst: short.as_mut_slice())!=4294967295: return false
+	if loader_debug_headers(text: b"", fields: f.as_slice(), edit dst: dst.as_mut_slice())!=10: return false
+	return loader_eq(s: dst.as_slice(), pat: b"[(\"\", \"\")]")

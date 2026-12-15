@@ -1,30 +1,41 @@
 """Build in lane scratch, with Rust as the independent source of answers."""
 from pathlib import Path
 import os, json, subprocess, platform, tempfile, struct, shlex, sys, hashlib, re
-env=os.environ
-root=Path(env['TMPDIR']).parent
-src=Path(__file__).resolve().parents[1]
-oracle=src/'oracle'
-rust=Path(env['RUST_TREE'])
-work=Path(tempfile.mkdtemp(dir=env['TMPDIR'], prefix='texts-'))
-release=Path(env['CARGO_TARGET_DIR'])/'release'
-laser=env['LASER']
-def pin(key,default):
-    path=Path(env.get('KPORT',root))/key
-    return path.read_text().strip() if path.is_file() else default
-report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-            exact3_pin=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),rungs={'1':[],'2':[],'3':[]},ok=False)
 import shutil
-if platform.system()=="Darwin":
-    (work/"ar").symlink_to(shutil.which("llvm-ar"))
-    env["PATH"]=str(work)+os.pathsep+env["PATH"]
+from replay import joined, replay, src, parts
+env=os.environ
+oracle=src/'oracle'
+only_k=sys.argv[1:]==['k-only']
+bench=sys.argv[1:]==['bench']
+rust=None if only_k else Path(env['RUST_TREE']).resolve()
+work=Path(tempfile.mkdtemp(dir=env['TMPDIR'], prefix='texts-')).resolve()
+for key in ['LASER_CACHE_DIR','CARGO_TARGET_DIR','LASER','LASER_LEAN_CHECK']:
+    if key.startswith('LASER') and key!='LASER_CACHE_DIR':
+        env[key]=str(Path(shutil.which(env[key]) or env[key]).absolute())
+    else:
+        env[key]=str(Path(env[key]).resolve())
+libraries=[]
+laser=env['LASER']
+env['PLAN_RUSTC']=env.get('RUSTC','rustc')
+report=dict(host=platform.platform(),rungs={'1':[],'2':[],'3':[]},ok=False)
 print(work,flush=True)
+
+
+def portable(value):
+    text=str(value)
+    for path,name in [(work,'WORK'), (src,'TEXTS'), (rust,'RUST_TREE'),
+                      (laser,'LASER'), (sys.executable,'PYTHON'),
+                      (env['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR'),
+                      (env.get('KPORT'),'KPORT'), (env.get('LASER_PIN_FILE'),'LASER_PIN_FILE')]:
+        if path:
+            text=text.replace(str(path),'$'+name)
+    return text
 
 def run(rung,*cmd,cwd=work,binary=False,negative=False):
     cmd=[str(x) for x in cmd]
-    name=shlex.join(cmd).replace(str(work),'$WORK').replace(str(root),'$LANE_ROOT')
+    name=portable(shlex.join(cmd))
     print(name[:160],flush=True)
-    record=dict(command=name,cwd=str(cwd).replace(str(work),'$WORK').replace(str(root),'$LANE_ROOT'))
+    record=dict(command=name,cwd=portable(cwd))
     report['rungs'][str(rung)].append(record)
     result=subprocess.run(cmd,cwd=cwd,capture_output=True)
     log=(result.stdout+result.stderr).decode(errors='replace')
@@ -52,78 +63,126 @@ def run(rung,*cmd,cwd=work,binary=False,negative=False):
         if match:
             record['matched']=int(match[2])
             assert record['matched']==(report['vectors'][1] if match[1]=='wasm' else sum(report['vectors'].values()))
+        if match and match[1]=='native':
+            record['unicode_scalars']=int(re.search(r'whitespace matched (\d+)',log)[1])
+            assert record['unicode_scalars']==0x110000-0x800
+        if 'plan_texts_const' in cmd:
+            record['fill_44x20000_us']=int(re.search(r'44 fills of 20000 placeholders in (\d+) us',log)[1])
         return result.stdout if binary else log
     record['failure']=log[-3000:]
     print(log[-3000:])
     raise RuntimeError(name)
 
 def driver(name,*extra):
-    dirs=sorted({p.parent for p in release.rglob('*.rlib')})
+    dirs=sorted({p.parent for p in libraries})
+    exact, = [p for p in libraries if p.name=='libexact_plan.rlib' or p.name.startswith('libexact_plan-')]
     run(2,env['PLAN_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',
-        oracle/(name+'.rs'),'--extern',f'exact_plan={release}/libexact_plan.rlib',
+        oracle/(name+'.rs'),'--extern',f'exact_plan={exact}',
         *['-Ldependency='+str(p) for p in dirs],*extra,'-o',name)
 
-def vectors():
-    driver('harvest')
-    b=run(2,'./harvest',binary=True)
-    (work/'vectors.bin').write_bytes(b)
-    report['vectors_sha256']=hashlib.sha256(b).hexdigest()
-    pos=0
-    counts={}
-    batches={}
-    while pos<len(b):
-        start=pos
-        op=b[pos]
-        pos+=1
-        for _ in range(2):
-            n=struct.unpack_from('<I',b,pos)[0]
-            pos+=4+n
-        counts[op]=counts.get(op,0)+1
-        key=(op,(counts[op]-1)//24)
-        batches[key]=batches.get(key,b'')+b[start:pos]
-    for (op,k),block in sorted(batches.items()):
-        data=''.join(f'\\x{x:02x}' for x in block)
-        yield f'pub fn test_plan_texts_{op}_{k}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_texts_replay(b"{data}")\n'
-    assert pos==len(b)
-    report['vectors']=counts
+def provenance():
+    # The distributed compiler's ABI banners say "git unknown". Record the
+    # release's companion pin and identify the executable itself by digest.
+    commit=env.get('K_PIN') or env.get('LASER_PIN')
+    if not commit and ('LASER_PIN_FILE' in env or 'KPORT' in env):
+        pin=Path(env['LASER_PIN_FILE']) if 'LASER_PIN_FILE' in env else Path(env['KPORT'])/'compiler-pin'
+        commit=run(1,'cat',pin.resolve()).strip()
+    elif not commit:
+        commit=run(1,'git','rev-parse','HEAD',cwd=Path(laser).resolve().parent).strip()
+    assert re.fullmatch('[0-9a-f]{40}',commit),commit
+    report.update(compiler_pin=commit,compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
+    if not only_k:
+        report['rustc']=run(2,env['PLAN_RUSTC'],'--version',cwd=rust).strip()
+        report['exact3_pin']=env.get('EXACT3_PIN') or run(2,'git','rev-parse','HEAD',cwd=rust).strip()
+        channel=re.search(r'channel\s*=\s*"([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
+        assert report['rustc'].split()[1]==channel,report['rustc']
 
 def build(name,source):
     path=work/(name+'.lsrk')
+    from silent import audit
+    report[name+"_audit"]=audit(source)
     path.write_text(source)
     run(1,laser,'verify',path,'--lean','--json')
     run(1,laser,'build',path,'--release','--lean','--emit-abi',name+'abi','--static-lib','lib'+name+'.a')
 
 def main():
-    assert len(sys.argv)==1 or sys.argv[1:]==['bench']
-    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
-    source=(src/'hour.lsrk').read_text()
-    parts='../types ../entry ../reader ../writer ../debug ../pool vendor/base/002/text vendor/base/002/number hour common strings locales plural message audit surface api'.split()
-    if len(sys.argv)==1:
-        source='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
+    assert len(sys.argv)==1 or only_k or bench
+    provenance()
+    source=(src/'hour.lsrk').read_text() if bench else joined()
+    report['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
+    if not bench:
+        report['shared_sha256']={p:hashlib.sha256((src/(p+'.lsrk')).read_bytes()).hexdigest()
+                                 for p in parts if p.startswith('../')}
     build('texts',source)
-    if sys.argv[1:]==['bench']:
+    from adapter.decode import decode
+    run(1,laser,'verify',src/'requests.lsrk','--lean','--target=wasm32','--json')
+    run(1,laser,'build',src/'requests.lsrk','--lean','--release','--target=wasm32','-o','requests.wasm')
+    (work/'program.rs').write_text(decode(work/'requests.wasm'))
+    shutil.copy(oracle/'adapter/wasm.rs',work)
+    env['PLAN_WASM']=str(work/'wasm.rs')
+    if not only_k:
+        artifacts=run(2,'cargo','build','--release','--offline','--locked','--message-format=json',
+                      '-p','exact-plan',cwd=rust,binary=True)
+        for item in map(json.loads, artifacts.splitlines()):
+            if item['reason']=='compiler-artifact':
+                libraries.extend(Path(p) for p in item['filenames'] if p.endswith('.rlib'))
+    if bench:
         env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
         driver('bench','-L.','-lstatic=texts')
         samples=run(2,'./bench')
         print(samples)
-        (src/'bench.csv').write_text(samples)
-        joined='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
-        build('costlib',joined)
+        (work/'bench.csv').write_text(samples)
+        build('costlib',joined())
         env['PLAN_BINDINGS']=str(work/'costlibabi/costlib.rs')
+        run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'adapter/constants.rs','-L.','-lstatic=costlib','-o','constants')
+        (work/'marker.rs').write_text(run(2,'./constants').strip().splitlines()[-1])
+        env['PLAN_MARKER']=str(work/'marker.rs')
         driver('cost','-L.','-lstatic=costlib')
         data=run(2,'./cost')
         print(data)
-        (src/'cost.csv').write_text(data.split('Rust string capacity')[0])
+        (work/'cost.csv').write_text(data.split('Rust string capacity')[0])
         return
-    tests=source+(oracle/'replay.lsrk').read_text()+'\n'.join(vectors())
+    run(2,'node',oracle/'scalar.js')
+    report['scalar_cases']=(work/'scalar.bin').stat().st_size//48
+    assert report['scalar_cases']>=10000
+    run(1,sys.executable,src/'../oracle/records.py',work/'texts.lsrk')
+    imports=json.loads((work/'imports.json').read_text())
+    report['records']=dict(qualified=len(imports['supported']),used=imports['used'],refused=len(imports['rejected']))
+    run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
+    b=(oracle/'vectors.bin').read_bytes()
+    if not only_k:
+        driver('harvest')
+        fresh=run(2,'./harvest',binary=True)
+        (work/'harvest.bin').write_bytes(fresh)
+        assert fresh==b, 'capture differs from the pinned Rust oracle'
+    (work/'vectors.bin').write_bytes(b)
+    report['vectors_sha256']=hashlib.sha256(b).hexdigest()
+    report['vectors'],cases=replay(b)
+    tests=source+cases
+    from silent import audit
+    report['test_audit']=audit(tests)
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
-    env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
-    run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=texts','-o','native')
-    print(run(2,'./native'))
     run(1,laser,'verify',src/'hour.lsrk','--lean','--target=wasm32','--json')
     run(1,laser,'build',src/'hour.lsrk','--lean','--release','--target=wasm32','-o','hour.wasm')
     print(run(2,'node',oracle/'wasm.js'))
+    if only_k:
+        report['ok']=True
+        return
+    env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
+    run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=texts','-o','native')
+    print(run(2,'./native'))
+    run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=imported','-o','shared')
+    print(run(2,'./shared'))
+    from capacity import prepare
+    run(2,*prepare(work,work/'textsabi','texts'))
+    coverage=run(2,'./capacity','vectors.bin')
+    print(coverage)
+    measured=re.fullmatch(r'(\d+) cases, (\d+) append refusals, (\d+) functions\s*',coverage)
+    report['capacity_cases'],report['forced_refusals'],report['functions_exercised']=map(int,measured.groups())
+    assert report['capacity_cases']==sum(report['vectors'].values())
+    from campaign import verify
+    report['kmutate_table']=verify()
     from mutations import changes
     for label,old,new in changes:
         path=work/(label+'.lsrk')
@@ -132,10 +191,10 @@ def main():
         run(2,laser,'test',path,negative=True)
     from adapter.integrate import integrate
     integrate(run,work,rust,oracle,env)
-    report['files']={'plan/src/strings.rs':3,'plan/src/i18n.rs':3,'plan/src/surface_arguments.rs':2}
+    report['files']={'plan/src/strings.rs':3,'plan/src/i18n.rs':3,'plan/src/surface_arguments.rs':3}
     report['ok']=True
 
 try:
     main()
 finally:
-    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

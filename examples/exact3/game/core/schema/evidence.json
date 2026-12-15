@@ -1,7 +1,12 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "library_scan": {
+    "names": 258,
+    "largest_local_arrays": 16384,
+    "function": "gc_lz_compress"
+  },
   "rung1": {
     "commands": [
       "laser verify schema.lsrk --lean --target=ARCH --json",
@@ -9,22 +14,220 @@
     ],
     "sites": {
       "native64": {
-        "approved": 249,
-        "residual": 198
+        "approved": 586,
+        "residual": 409
       },
       "wasm32": {
-        "approved": 249,
-        "residual": 198
+        "approved": 586,
+        "residual": 409
       }
     }
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "replay_scan": {
+    "names": 523,
+    "largest_local_arrays": 16384,
+    "function": "gc_lz_compress"
+  },
   "rung2": {
     "commands": [
-      "rustc oracle/harvest.rs and compare vectors.txt",
+      "cargo build --offline --locked -p exact-game-core -p exact-game-drift",
+      "rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt",
       "laser test replay.lsrk --target=native64",
-      "laser test mutant.lsrk"
+      "laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm",
+      "node oracle/wasm.mjs 183",
+      "laser test mutants_N.lsrk --target=native64",
+      "python3 oracle/fuzz.py",
+      "rustc oracle/limits.rs with stock and schema_compare"
     ],
-    "vectors": 24,
-    "mutations": 4
+    "vectors": 159,
+    "private": 24,
+    "three_arm": 183,
+    "wasm": 183,
+    "cases": "test result: ok. 19 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
+    "by_operation": {
+      "activity": 1,
+      "admit": 11,
+      "author": 12,
+      "changed": 3,
+      "deny": 3,
+      "describe": 2,
+      "digest": 3,
+      "effect": 4,
+      "empty": 2,
+      "evolve": 3,
+      "hz": 1,
+      "layout": 6,
+      "lookup": 1,
+      "message": 8,
+      "metadata": 12,
+      "pages": 1,
+      "path": 10,
+      "policy": 10,
+      "rows": 59,
+      "write": 7
+    },
+    "mutations": {
+      "seeded": 144,
+      "refused": 144
+    },
+    "generated": {
+      "data": {
+        "accepted": 536676,
+        "refused": 463324
+      },
+      "store": {
+        "accepted": 555362,
+        "refused": 444638
+      },
+      "layouts": {
+        "accepted": 500410,
+        "refused": 499590
+      },
+      "admission": {
+        "accepted": 460270,
+        "refused": 539730
+      },
+      "messages": {
+        "accepted": 470522,
+        "refused": 529478
+      },
+      "denials": {
+        "accepted": 470930,
+        "refused": 529070
+      }
+    },
+    "limits": [
+      "cache 2",
+      "65 520 Err(Invalid { at: 12, what: \"table allocation exceeds remaining input budget\" })",
+      "16448 16842752 Err(Invalid { at: 12, what: \"table allocation exceeds remaining input budget\" })",
+      "1 65 Ok(65)",
+      "Opt65 66"
+    ]
+  },
+  "camp_native": {
+    "command": "python3 oracle/camp.py",
+    "snapshots": 7,
+    "runs": 119,
+    "rows": 33033,
+    "bytes": 1581318
+  },
+  "camp_history": {
+    "command": "python3 oracle/camp_replay.py",
+    "mutations_refused": 6,
+    "transitions": 9,
+    "three_arm": 1,
+    "wasm": 1,
+    "pack_comparisons": 6300,
+    "resource_comparisons": 9
+  },
+  "rung3": {
+    "commands": [
+      "python3 oracle/adapter/test.py",
+      "cargo run --offline --locked -p exact-game-core --example schema_limits",
+      "python3 oracle/adapter/data.py",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-core",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-drift"
+    ],
+    "adapter": "schema resolution, layout checks, rows, error text and engine predicates",
+    "results": {
+      "exact-game-core": {
+        "passed": 887,
+        "ignored": 19
+      },
+      "exact-game-drift": {
+        "passed": 16,
+        "ignored": 0
+      }
+    },
+    "calls": {
+      "observed": {
+        "limits": [
+          "gc_engine_derived_capability_invalidate",
+          "gc_registration_append",
+          "gc_registration_new",
+          "gc_registration_read_rows",
+          "gc_registration_saved_slot"
+        ],
+        "exact-game-core": [
+          "gc_engine_activity_step",
+          "gc_engine_denial",
+          "gc_engine_marks_changed",
+          "gc_engine_marks_changed_pages",
+          "gc_engine_write",
+          "gc_registration_append",
+          "gc_registration_new",
+          "gc_registration_saved_slot",
+          "gc_registration_settings",
+          "gc_schema_check_layouts",
+          "gc_schema_has_cue",
+          "gc_schema_kinds",
+          "gc_schema_message",
+          "gc_schema_name",
+          "gc_schema_new",
+          "gc_schema_owner"
+        ],
+        "exact-game-drift": [
+          "gc_registration_append",
+          "gc_registration_new",
+          "gc_schema_check_layouts",
+          "gc_schema_kinds",
+          "gc_schema_new"
+        ]
+      },
+      "refused": {
+        "limits": [
+          "gc_engine_derived_capability_invalidate",
+          "gc_registration_read_rows",
+          "gc_registration_saved_slot"
+        ],
+        "rows_only": "No K return for gc_registration_read_rows",
+        "stock_rust": "No K return for gc_engine_activity_step, gc_engine_denial, gc_engine_derived_capability_invalidate, gc_engine_marks_changed, gc_engine_marks_changed_pages, gc_engine_write, gc_registration_append, gc_registration_new, gc_registration_read_rows, gc_registration_saved_slot, gc_registration_settings, gc_schema_check_layouts, gc_schema_has_cue, gc_schema_kinds, gc_schema_message, gc_schema_name, gc_schema_new, gc_schema_owner",
+        "exact-game-core": [
+          "gc_engine_activity_step",
+          "gc_engine_denial",
+          "gc_engine_marks_changed",
+          "gc_engine_marks_changed_pages",
+          "gc_engine_write",
+          "gc_registration_append",
+          "gc_registration_new",
+          "gc_registration_settings",
+          "gc_schema_check_layouts",
+          "gc_schema_has_cue",
+          "gc_schema_kinds",
+          "gc_schema_message",
+          "gc_schema_name",
+          "gc_schema_new",
+          "gc_schema_owner"
+        ],
+        "exact-game-drift": [
+          "gc_schema_new"
+        ]
+      }
+    },
+    "row_entry_tests": {
+      "data": {
+        "passed": 6,
+        "accepted": 6,
+        "rejected": 8,
+        "fallback_passed": 6,
+        "fallback_calls": 0
+      },
+      "derive_names": {
+        "passed": 1,
+        "accepted": 2,
+        "rejected": 0,
+        "fallback_passed": 1,
+        "fallback_calls": 0
+      },
+      "depth65_returns": 1
+    }
+  },
+  "sha256": {
+    "schema.lsrk": "b50c1ee09dc91d7e1a44ef38178a8761f156510e428a6b6ac06698f25b3be61a",
+    "replay.lsrk": "5e9b816aaab311ae7fe4cf559d88da36053f840e07189683a2591920538474dd",
+    "vectors.txt": "22eb065ddea15595e0db9b7cbf817ad3fc3fb59bed1ae3fda44716ccc5018082",
+    "trace.txt": "dbfca0a4bf77deab36ae26c04413c51cce22f1fdd0643a78f3aef0f32a52c0f0",
+    "camp_test.lsrk": "1660f48e8cfe59ee48f6c9f9435050654ec664339cbcc0f5fe56311b597241a6"
   }
 }

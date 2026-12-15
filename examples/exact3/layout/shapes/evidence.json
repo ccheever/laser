@@ -1,9 +1,13 @@
 {
   "crate": "exact-layout-shapes",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "library_sha256": "2cb686359f48e190d4a0e62553cf751f8e5488b903323d09cefa50e2e70cf81f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "compiler_sha256": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+  "libm_snapshot": "6d96044e3ce1a24b35e911c632df004d6bb6dd45",
+  "library_sha256": "ef5388047e79b721b3b69c415c5fb8b83192687dfc15ec866f2fefac7a3d3f92",
   "unit_snapshot": "daff9eff81aeaf8ef3e2a581964187be2f3c0634",
   "command": "./check.sh",
   "rungs": {
@@ -20,34 +24,35 @@
       "lean": {
         "native64": {
           "library": {
-            "approved": 377,
-            "residual": 81,
-            "total": 458
+            "approved": 376,
+            "residual": 73,
+            "total": 449
           },
           "shapes": {
-            "approved": 493,
-            "residual": 82,
-            "total": 575
+            "approved": 557,
+            "residual": 74,
+            "total": 631
           }
         },
         "wasm32": {
           "library": {
-            "approved": 377,
-            "residual": 81,
-            "total": 458
+            "approved": 376,
+            "residual": 73,
+            "total": 449
           },
           "shapes": {
-            "approved": 493,
-            "residual": 82,
-            "total": 575
+            "approved": 557,
+            "residual": 74,
+            "total": 631
           }
         }
       }
     },
     "2": {
       "commands": [
-        "python3 oracle/hypot_check.py",
+        "$TMPDIR/release/compare math",
         "$TMPDIR/release/compare pyth",
+        "$TMPDIR/release/compare near",
         "python3 oracle/reference.py",
         "bash oracle/harvest.sh",
         "python3 oracle/vectors.py",
@@ -75,7 +80,7 @@
         "alpha_mask_uses_strict_threshold_runs_and_origin": 6,
         "overlapping_shapes_clip_and_union_with_wrap_flow": 6
       },
-      "vector_sha256": "c4d752e8d84945366d67f41a91dd917dde4c9421fff726c31daab292138d0bfb",
+      "vector_sha256": "ca2c4c7f417ac98faed3f0d0b0dd071bdafef5910066cc76d07e15418278dda4",
       "laser_test_runs": 12,
       "arms": [
         "native-o3",
@@ -83,11 +88,13 @@
         "pilot"
       ],
       "vector_batches": 348,
-      "bands_per_arm": 44467,
-      "edges_per_arm": 88934,
-      "standalone_tests": 7,
-      "mutations_rejected": 74,
+      "bands_per_arm": 44472,
+      "edges_per_arm": 88944,
+      "standalone_tests": 15,
+      "mutations_rejected": 76,
       "mutations": [
+        "NEW-M4 active edge upper bound",
+        "NEW-M2 crossing upper endpoint",
         "B1 touching clip",
         "B2 inset band",
         "S1 inset sides",
@@ -114,11 +121,13 @@
         "R1 span collision",
         "N1 polygon reservation",
         "polygon limit",
-        "hypot low limb",
-        "hypot midpoint tie",
-        "hypot subnormal",
-        "hypot overflow",
-        "hypot infinity over NaN",
+        "NE midpoint order",
+        "ND tangent direction",
+        "NA ellipse edge",
+        "NB past row",
+        "NC negative margin",
+        "D1r naive norm",
+        "hypot omitted residual",
         "margin",
         "circle radius",
         "integer rounding",
@@ -159,34 +168,86 @@
         "point validation",
         "byte validation",
         "refusal",
-        "limit",
-        "D1 rounded smaller square",
-        "C1 square shift"
+        "limit"
       ],
       "replay": {
         "release": {
-          "bands_per_target": 44467,
-          "edges_per_target": 88934,
-          "native_retries": 76286,
-          "wasm_tests": 7,
-          "wasm_retries": 76286
+          "bands_per_target": 44472,
+          "edges_per_target": 88944,
+          "native_retries": 76293,
+          "wasm_tests": 15,
+          "wasm_retries": 76293
         },
         "forced": {
-          "bands_per_target": 44467,
-          "edges_per_target": 88934,
-          "native_retries": 76286,
-          "wasm_tests": 7,
-          "wasm_retries": 76286
+          "bands_per_target": 44472,
+          "edges_per_target": 88944,
+          "native_retries": 76293,
+          "wasm_tests": 15,
+          "wasm_retries": 76293
         }
       },
-      "hypot": {
-        "agree": 2627987,
-        "disagree": 372055,
-        "general": 100000
+      "math_vs_platform": {
+        "hypot_audit": {
+          "inputs": 50,
+          "different": 10,
+          "max_ulp": 1
+        },
+        "hypot_seeded": {
+          "inputs": 3000000,
+          "different": 106756,
+          "max_ulp": 1
+        },
+        "hypot_rational": {
+          "inputs": 3000000,
+          "different": 134527,
+          "max_ulp": 1
+        },
+        "hypot_finite": {
+          "inputs": 3000000,
+          "different": 655,
+          "max_ulp": 1
+        },
+        "hypot_pairs": {
+          "inputs": 100048,
+          "different": 354,
+          "max_ulp": 1
+        },
+        "sqrt": {
+          "inputs": 3000008,
+          "different": 0,
+          "max_ulp": 0
+        }
+      },
+      "oracle": "Rust with libm 0.2.16 hypot and sqrt",
+      "platform_comparison": {
+        "harvest": {
+          "bands": 44472,
+          "different": 5,
+          "max_raw": 1,
+          "edges_different": 0
+        },
+        "pyth": {
+          "bands": 3000000,
+          "different": 0,
+          "max_raw": 0,
+          "edges_different": 0
+        },
+        "near": {
+          "bands": 3000000,
+          "different": 5083,
+          "max_raw": 1,
+          "edges_different": 0
+        }
       },
       "additional_native_release": {
-        "bands": 3000000,
-        "edges": 6000000
+        "pyth": {
+          "bands": 3000000,
+          "edges": 6000000
+        },
+        "near": {
+          "bands": 3000000,
+          "edges": 6000000
+        }
       }
     },
     "3": {
@@ -198,19 +259,27 @@
       "exact-layout-shapes": {
         "passed": 7,
         "ignored": 0,
+        "constructor_calls": 7,
         "band_calls": 27,
         "edge_calls": 5
       },
       "exact-layout-block": {
         "passed": 192,
         "ignored": 21,
+        "constructor_calls": 3,
         "band_calls": 3,
         "edge_calls": 0
+      },
+      "adapter_bypass_failed_tests": {
+        "new": 5,
+        "free_inline_segments": 7,
+        "next_band_y": 3
       }
     }
   },
   "repository": {
     "command": "npm run check",
+    "ran": true,
     "groups_passed": 4
   },
   "files": {

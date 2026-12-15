@@ -1,0 +1,149 @@
+# Parallel port of exact-toolchain
+
+[GROUPS.tsv](GROUPS.tsv) assigns the 46 Rust files (25,967 physical lines
+at fa6a2bcc). One writer owns each named subdirectory, its own order file,
+oracle, coverage rows and reports. The lead owns payload/, storage/, the aggregate
+files here, oracle/, vendor/ and the integration build. Leave api/ to
+exact-toolchain-api. Merge group coverage by Rust path only after rerunning
+the checks. No credit for an interface, a vendor copy or an overlay.
+
+## Frozen declarations and calling convention
+
+[types.lsrk](types.lsrk), SHA-256
+`0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225`,
+is the only toolchain definition site for shared records and tagged sums.
+Only the lead may extend it. Each shared alternative uses a checked u32
+tag with integer payload fields. Status Current, Available, Updated uses
+0, 1, 2. Origin directory and URL use 0 and 1. Booleans use 0 and 1.
+The API's component and target ordinals follow vendor/api/names.lsrk.
+IDs reference the creating job's table, with 0xffffffff for missing.
+XtcSpan indexes immutable bytes, with u32 indices and lengths. Store file
+sizes, stream positions, limits and times in u64. Never store a loan in a
+job or serialize an address. Only checked constructors can admit a row to
+an owner. Public field access alone conveys no authority.
+
+At compiler 2f0700f0 stage the shared file next to each consumer and use
+`from "types.lsrk" import XtcSpan` for the names used. Native imports
+cover all 26 flat integer declarations. A two-consumer experiment
+(oracle/records.py) constructed and checked 145 fields in each module
+and passed all records to a sibling and back by value on 2f0700f0.
+Contract-free, read-only integer record calls can cross this K module
+boundary. Keep the public host ABI on scalars and slices. Join bodies
+using mutable record arguments, private helpers, sums, arena arguments,
+owner methods and private vendor records into one scratch source per
+such module, in the order file, tests last. Import the shared file once
+per assembled consumer. Do not splice copies of declarations into group
+files. Use the vendor's own order for joined API, trust, filesystem and
+grants modules and isolate duplicate private and base symbols. Prefix
+functions xtc_ plus the module, constants XTC_ and tests test_xtc_.
+See LLP 0040.001.000 and LLP 0041.004.
+
+### Job interface
+
+A job lends immutable input bytes and exclusive initialized work storage
+to K. Each effectful group exports
+`xtc_GROUP_step(action: u32, input: Slice[u8], edit job: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32`.
+Use action 0 to start a zeroed job, 1 to resume and 2 to cancel.
+The first ten job words are XtcRequest in declaration order. A reply
+uses the eight XtcCompletion words in order, signed result as bits.
+Zero op finishes with XtcProgress in words 10..14 and XtcRefusal in
+15..17. Status 0 succeeds, 1 refuses, 2 cancels, 3 needs capacity.
+Return the requested op, or zero on finish. Words 18 onward are private.
+Byte IDs on this boundary are offsets to little-endian length-prefixed
+byte strings. Validate ranges by subtraction and UTF-8 on text admission.
+Grow initialized storage on op 1 preserving the existing contents.
+Use ops 2..20 for the corresponding filesystem requests, 21..29 for
+clock, entropy, environment, process, stream connect, read, write, close
+and lock. Keep group-local subrequests above 29 inside K. A Rust shim
+performs one primitive and returns observations, never retries by policy,
+sorts, picks a path, interprets metadata or publishes its own candidate.
+
+Keep one monotonically numbered ticket outstanding. Reject stale or
+duplicate completions before mutation. Keep a handle generation alive
+until K requests close or transfers it. Charge each attempted operation
+once and retain progress and the first refusal across cleanup. Cancel
+drains owned handles and private stages. A crash skips cleanup and reopens
+visible names, including a rename whose directory sync failed. A trap
+loses the unpublished attempt and exact charge. Never resume its cursor.
+Reserve every fallible slot before replacing a live reference.
+
+## Owners, group interfaces and integration order
+
+The needs column orders integration. A ready group can start its pure
+functions and replay recorded input or completion traces while its
+prerequisites land. A trace is only an oracle fixture. Join the real K
+calls before claiming integration. The arrows below pass immutable views
+or transfer completed rows, never borrowed memory across suspension.
+
+| Group | Lines | K operations and state lifecycle |
+|---|---:|---|
+| payload | 1,726 | xtc_payload verifies borrowed bytes by kind and returns the first problem. xtc_payload_step owns sorted directory frames, file loans and mobile count. It releases each file before advancing and publishes acceptance only after the last frame. |
+| storage | 1,694 | xtc_storage_step, xtc_local_* and xtc_cache_* resolve paths, retain Places identities, hold locks and compare complete stamps. The cache writer syncs files before the marker, transfers the admitted directory and drops all other handles. Keep NT primitives platform-specific. |
+| transport | 1,349 | xtc_transport_step, xtc_http_*, xtc_release_* own origins, deadlines, CA and body buffers, head and commit parsing, signed message and archive bounds. Pass a checked XtcArchive to the archive consumer for unpack, receive a files ID. Release socket and temporary bytes on timeout. |
+| signing | 1,487 | xtc_signing_step and xtc_trust_publish_* take key, root, checkpoint and head bytes and return self-verified envelope ranges. Own canonical formatting, threshold, signature, predecessor and freshness checks. Erase private signing material on release. No origin writes. |
+| archive | 2,642 | xtc_archive_step, xtc_unpack, xtc_pack*, xtc_parts_*, xtc_bootstrap own compression, manifest, file map, pin, part selection and process arguments. Supply unpack as a pure callback to transport to avoid a module cycle. Publish cache entries after admission and release staging on failure. Bootstrap composes client and catalog jobs at final linkage. |
+| client | 3,335 | xtc_client_step, xtc_update*, xtc_trust_bridge_* own enrollment, app lock, root prefix, receipt, exchange and cache transaction. Persist the verified root prefix before later checks. Confirm identity and bytes before exchange. Preserve evidence after a committed exchange and unwind only unpublished stages. |
+| catalog | 1,901 | xtc_catalog_step and xtc_catalog_* own ordered pins, withdrawal derivation, immutable page chain, read-only anchor and listing. Transfer checked rows or prepared bytes. Install immutable history before replacing the head. Drop temporary pages on refusal. |
+| origin | 5,203 | xtc_origin_step and xtc_origin_* own validated root chain, authenticated floors, marker scan, prepared metadata and install. Hold the trust lock through installation. Preparation cannot expose bytes. After root exposure or checkpoint advancement preserve synced stages for forward recovery. |
+| rotation | 2,751 | Oracle only. Drive xtc_origin_step with every rotation and crash cut, compare visible files, refusal and retry against Rust, and publish trace evidence. No second origin implementation. Wait for the origin driver. |
+| publish | 3,879 | xtc_publish_step, xtc_qualify, xtc_ledger_* and xtc_publish_main own CLI parsing, required legs, signer lock, ledger, signer floor, backup, stage and repair. Commit signer state and backup before origin installation and head exposure. Release pending files and locks in reverse order. |
+
+For payload the binary kind is Linux x64 0, Linux arm64 1, macOS arm64 2,
+Windows executable 3, Windows DLL 4, Android 5, iOS object 6, iOS archive
+7, unsigned device 8 or unsigned simulator 9. The binary facade
+`xtc_payload(kind: u32, data: Slice[u8], edit detail: Slice[u64]) -> u32`
+returns zero on success or an XtcProblem tag. The four detail words are
+index, value, start and length. The caller owns and releases input and
+detail storage. Never infer success from an empty payload.
+
+The default overlay runs unmodified exact-toolchain and its direct
+dependent exact-cli. The supplementary exact-static-web run with
+packed-toolchain enabled exposed missing tools and separate publication
+failures. Preserve these results in the study. Check actual calls through the adapter and
+report every residual Rust body. The target for each group is differential
+evidence before that overlay, including host errors, cancellation, retry
+and seeded mutations. Shipping Rust stays in place.
+
+### Implemented payload driver
+
+Call with a two-byte component and strictness header followed by the
+target UTF-8 bytes. Begin with 32 zero words and an empty name record
+(four zero bytes) at byte offset zero. Preserve the input across calls.
+For the payload driver the operation numbers are local to the group.
+
+| Op | Request | Completion |
+|---|---|---|
+| 1 | Grow job to word 3 slots without changing live slots | errno or a loan of at least the requested size |
+| 2 | Open directory for relative path ID in word 4 | handle as result |
+| 12 | Read one name through handle in word 2 | result 1 and relative name at data ID, or 0 at end |
+| 3 | Close handle in word 2 | completion releases the slot |
+| 4 | Stat word 4 without following links | raw Unix mode and size |
+| 8 | Read the entire named file | data ID |
+| 0 | Finish | inspect status and publication before consuming output |
+| 255 | Invalid call or stale completion | discard malformed completion, preserve outstanding ticket |
+
+Append the host error text to the loan on error. Keep bytes through
+word 7 before executing each new operation. K retains the name pool and
+drops file data after inspection. Words 15..17 carry a diagnostic tag
+and two input IDs (name and detail) until xtc_diagnostic renders the
+reason and remedy. The private header holds component, target, policy,
+mobile count, stack height, sibling boundary, cleanup tag and binary kind.
+Words 32 onward are the K stack. Requesting close while canceled keeps
+the handle live until its completion. Drop the whole job after finish.
+
+## Group build contract
+
+The lead stages one unedited types.lsrk beside all consumers. Put
+production source stems in a whitespace-separated group order file,
+relative to the group directory, dependencies first. A separate
+`join.order` overrides `order` for the combined build when an individual
+group joins tests or stand-ins. Use an empty join.order for a group with
+no production code. Do not include a second types file. Retain sibling
+imports for public type declarations and base functions. Private
+helpers are joined within their consumer. The root check follows the
+rows of GROUPS.tsv, executes every available group check, and builds
+the combined K graph. The full test of the payload driver then links
+this graph in a disposable copy of the Rust workspace. An absent group
+is pending. A landed implementation without a build recipe or check
+is a reported integration failure. Group evidence remains with its
+writer. The lead records the aggregate result separately.

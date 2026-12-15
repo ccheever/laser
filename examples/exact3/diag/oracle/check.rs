@@ -1,3 +1,5 @@
+include!("bounds.rs");
+include!("generate.rs");
 mod k {
     include!(env!("BINDINGS"));
 }
@@ -6,7 +8,15 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    let limit = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(wire_capacity(1, limit - 65537), Some(limit));
+    assert_eq!(wire_capacity(1, limit - 65536), None);
+    assert_eq!(wire_capacity(usize::MAX, 1), None);
+    assert_eq!(larger_capacity(limit / 2), Some(limit - 1));
+    assert_eq!(larger_capacity(limit / 2 + 1), None);
+    assert_eq!(larger_capacity(usize::MAX), None);
     codec();
+    generated();
     let mut x = 4921u32;
     let mut bytes = vec![];
     for _ in 0..1000 {
@@ -27,12 +37,10 @@ fn codec() {
         let want = serde_json::from_str::<reference::Diagnostic>(s)
             .map(|d| serde_json::to_vec(&d).unwrap())
             .unwrap_or_default();
-        let n = k::dg_codec(s.as_bytes(), &mut t, &mut b, &mut dst).unwrap() as usize;
-        assert_eq!(
-            String::from_utf8_lossy(&dst[..n]),
-            String::from_utf8_lossy(&want),
-            "{s}"
-        );
+        let n = k::dg_codec(s.as_bytes(), &mut t, &mut b, &mut dst).unwrap();
+        assert_ne!(n, u32::MAX);
+        let n = usize::try_from(n).unwrap();
+        assert_eq!(&dst[..n], &want[..], "{s}");
         count += 1;
     };
     for entry in reference::catalog::ENTRIES {
@@ -48,7 +56,7 @@ fn codec() {
     println!("{count} diagnostic JSON outcomes matched");
 }
 fn bench() {
-    let src = include_bytes!(concat!(env!("LANE_ROOT"), "/rust/diag/src/apply.rs"));
+    let src = include_bytes!(concat!(env!("RUST_TREE"), "/diag/src/apply.rs"));
     let work = |k_first: bool| {
         let start = std::time::Instant::now();
         let mut last = String::new();

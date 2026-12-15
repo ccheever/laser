@@ -1,155 +1,129 @@
-// Projection for a node the frame has visited. The row tracks are in
-// prefix order, so MinMax is conjunction over its two following subtrees.
-record GdNaturalNode:
-	display: u32
-	position: u32
-	float_side: u32
-	mode: u32
-	has_ratio: bool
-	auto_inline: bool
-	height: LaLengthValue
-	min_height: LaLengthValue
-	max_height: LaLengthValue
-	overflow: LaForwardStyle
-	columns: bool
-	repeat_rows: bool
-	gap: LaLengthValue
-	direction: u32
-	wrap: u32
-	auto_flex: bool
-	has_text: bool
-	properties: bool
-	percentage: bool
-	calculated: bool
-	available_block: bool
-	unproven: bool
-	measured: bool
-	final_leaf: bool
-	children: u32
+// A borrowed breadth-first view of the live tree, with contiguous direct
+// children. Each 38-word row holds independent API facts. See harvest.rs
+// for the producer. Length replies use 0 absent, 1 present and 2 error.
+const GD_NATURAL_WORDS: u32=38
 
-record GdNaturalResult:
-	tag: u32
-	parent: u32
-	child: u32
+fn gd_min_h_unbounded(status, raw: u32) -> bool:
+	return status==0 or (status==1 and raw==0)
 
-fn gd_length_at(data: Slice[u32], p: u32) -> LaLengthValue:
-	let percent=LaAuthoredPercentage(coeff_lo: data[p+2], coeff_hi: data[p+3], exponent: as_i32(data[p+4]))
-	return LaLengthValue(tag: data[p], word: data[p+1], percent:)
-
-fn gd_min_h_unbounded(v: LaLengthValue, calc: Slice[u32]) -> bool:
-	var err=GdDiagnostic(code: 0)
-	let size=gd_resolve_length(v:, basis: gd_none(), calc:, edit err:)
-	return err.code==0 and (not size.present or size.raw==0)
-
-fn gd_fixed_height(v: LaLengthValue, calc: Slice[u32]) -> bool:
-	var err=GdDiagnostic(code: 0)
-	let size=gd_resolve_length(v:, basis: gd_none(), calc:, edit err:)
-	return err.code==0 and size.present and size.raw>=0
-
-fn gd_row_track_independent(tracks, calc: Slice[u32]) -> bool:
+// Flatten both row lists in pre-order, including each MinMax marker.
+// Bits 8 and 9 record reads_basis on the two length operands.
+fn gd_row_track_independent(rows: Slice[u32], start, count: u32) -> bool:
 	facets fuel
-	var i: u32=0
-	while i<tracks.len:
-		let tag=tracks[i]
-		i+=1
+	if start>rows.len or count>rows.len-start: return false
+	var pending: u32=0
+	for n in 0..<count:
+		let x=rows[start+n]
+		let tag=x&255
+		if pending!=0: pending=pending-1
 		if tag==LA_GRID_TRACK_SIZE_FR: return false
-		if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH or tag==LA_GRID_TRACK_SIZE_LENGTH or tag==LA_GRID_TRACK_SIZE_FIT_CONTENT:
-			if gd_reads_basis(v: gd_length_at(data: tracks, p: i), calc:): return false
-			i+=5
-			if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH:
-				if gd_reads_basis(v: gd_length_at(data: tracks, p: i), calc:): return false
-				i+=5
-	return true
+		if tag==LA_GRID_TRACK_SIZE_MIN_MAX:
+			if count-n<3: return false
+			pending=pending+2
+		if tag==LA_GRID_TRACK_SIZE_LENGTH or tag==LA_GRID_TRACK_SIZE_FIT_CONTENT:
+			if (x&256)!=0: return false
+		if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&768)!=0: return false
+		if tag>LA_GRID_TRACK_SIZE_MIN_LENGTH: return false
+	return pending==0
 
-fn gd_automatic_height(s: GdNaturalNode, calc: Slice[u32]) -> bool:
-	return not s.has_ratio and s.height.tag==LA_LENGTH_VALUE_AUTO and gd_min_h_unbounded(v: s.min_height, calc:) and s.max_height.tag==LA_LENGTH_VALUE_AUTO
-
-fn gd_natural_display(display: u32) -> bool:
+fn gd_is_flow_box(display: u32) -> bool:
 	return display==LA_DISPLAY_BLOCK or display==LA_DISPLAY_FLEX or display==LA_DISPLAY_GRID
 
-// 0 rejects, 1 accepts the subtree, 2 asks the cursor to visit the children.
-fn gd_natural_box(s: GdNaturalNode, depth: u32, tracks, calc: Slice[u32]) -> u32:
-	if s.position>LA_POSITION_RELATIVE or s.float_side!=LA_FLOAT_SIDE_NONE or s.mode!=LA_WRITING_MODE_HORIZONTAL_TB: return 0
-	if not gd_automatic_height(s:, calc:) or not gd_non_scrolling_overflow(s.overflow) or s.columns: return 0
-	if s.has_text or s.properties or gd_reads_basis(v: s.gap, calc:): return 0
-	if s.display==LA_DISPLAY_GRID:
-		if s.repeat_rows or s.percentage or s.calculated: return 0
-		return as_u32(gd_flag(gd_row_track_independent(tracks:, calc:)))
-	let flex=s.display==LA_DISPLAY_FLEX and (s.wrap==LA_FLEX_WRAP_NOWRAP or s.direction<=LA_FLEX_DIRECTION_ROW_REVERSE)
-	if depth==12 or (s.display!=LA_DISPLAY_BLOCK and not flex): return 0
-	if s.children==0: return as_u32(gd_flag(not s.percentage and not s.calculated))
-	return 2
-
-fn gd_natural_node(s: GdNaturalNode, depth: u32, relative, column: bool, tracks, calc: Slice[u32]) -> u32:
-	if depth==0:
-		if s.height.tag==LA_LENGTH_VALUE_AUTO and not s.unproven: return 1
-		if s.mode!=LA_WRITING_MODE_HORIZONTAL_TB or not gd_automatic_height(s:, calc:): return 0
-		if s.measured: return as_u32(gd_flag(s.final_leaf))
-		return gd_natural_box(s:, depth:, tracks:, calc:)
-	if s.display==LA_DISPLAY_NONE: return 1
-	if s.float_side!=LA_FLOAT_SIDE_NONE or s.mode!=LA_WRITING_MODE_HORIZONTAL_TB: return 0
-	let empty=s.children==0 and not s.has_text
-	if s.position==LA_POSITION_ABSOLUTE:
-		return as_u32(gd_flag(relative and not s.percentage and not s.calculated and (s.measured or empty)))
-	if s.position>LA_POSITION_RELATIVE or (column and not s.auto_flex): return 0
-	if s.measured:
-		if not s.final_leaf or s.has_ratio or s.max_height.tag!=LA_LENGTH_VALUE_AUTO: return 0
-		if s.height.tag!=LA_LENGTH_VALUE_AUTO and not gd_fixed_height(v: s.height, calc:): return 0
-		return as_u32(gd_flag(gd_min_h_unbounded(v: s.min_height, calc:)))
-	let contained=gd_non_scrolling_overflow(s.overflow) and not s.columns and gd_natural_display(s.display)
-	if empty:
-		if s.percentage or s.calculated or s.available_block or not contained: return 0
-		if not s.has_ratio: return 1
-		return as_u32(gd_flag(column and not s.auto_inline and s.height.tag==LA_LENGTH_VALUE_AUTO and gd_min_h_unbounded(v: s.min_height, calc:)))
-	if not s.has_ratio and gd_fixed_height(v: s.height, calc:) and not gd_reads_basis(v: s.min_height, calc:) and not gd_reads_basis(v: s.max_height, calc:) and contained: return 1
-	return gd_natural_box(s:, depth:, tracks:, calc:)
-
-fn gd_tree_node(v: Slice[u32]) -> GdNaturalNode:
-	let writing=LaWriting(mode: v[3], direction: 0)
-	let zero=gd_sides(top: 0, right: 0, bottom: 0, left: 0)
-	let gutter=gd_sides(top: as_i32(v[23]), right: as_i32(v[24]), bottom: as_i32(v[25]), left: as_i32(v[26]))
-	let overflow=LaForwardStyle(position: v[1], writing:, border: zero, gutter:, overflow: LaIndexPair(first: v[21], second: v[22]))
-	let height=gd_length_at(data: v, p: 6)
-	let min_height=gd_length_at(data: v, p: 11)
-	let max_height=gd_length_at(data: v, p: 16)
-	return GdNaturalNode(display: v[0], position: v[1], float_side: v[2], mode: v[3], has_ratio: v[4]!=0, auto_inline: v[5]==LA_LENGTH_VALUE_AUTO, height:, min_height:, max_height:, overflow:, columns: v[27]!=0, repeat_rows: v[28]!=0, gap: gd_length_at(data: v, p: 29), direction: v[34], wrap: v[35], auto_flex: v[36]==LA_LENGTH_VALUE_AUTO, has_text: v[37]!=0, properties: v[38]!=0, percentage: v[39]!=0, calculated: v[40]!=0, available_block: v[41]!=0, unproven: v[42]!=0, measured: v[43]!=0, final_leaf: v[44]!=0, children: v[45])
-
-// Each step can ask for one more node by parent visit and child ordinal.
-// A replay starts at the same immutable root and never follows an unused edge.
-fn gd_natural_grid_item(tree, calc: Slice[u32]) -> GdNaturalResult:
+// The low bit of the result is the decision. The remaining bits report
+// unused child credit. Reserve the full sibling list before its first visit.
+fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
 	facets fuel
-	let no=GdNaturalResult(tag: 0, parent: 0, child: 0)
-	var parents: FixedArray[u32, 12]=fixed_new()
-	var flags: FixedArray[u32, 12]=fixed_new()
-	var counts: FixedArray[u32, 12]=fixed_new()
-	var cursor: FixedArray[u32, 12]=fixed_new()
-	var depth: u32=0
-	var budget: u32=64
-	var p: u32=0
-	var previous: u32=0
+	if depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0: return 0
+	let node_count=nodes.len/GD_NATURAL_WORDS
+	if root>=node_count: return budget<<1
+	var stack: FixedArray[u32, 65]=fixed_new()
+	var levels: FixedArray[u32, 65]=fixed_new()
+	var parents: FixedArray[u32, 65]=fixed_new()
+	stack[0]=root
+	levels[0]=depth
+	parents[0]=4
+	var used: u32=1
+	var left=budget
 	for visit in 0..<65:
-		let data=tree.tail(p)
-		let s=gd_tree_node(data)
-		let n=data[46]
-		let tracks=data.tail(47).take(n)
-		p=p+47+n
-		let result=gd_natural_node(s:, depth:, relative: (previous&1)!=0, column: (previous&2)!=0, tracks:, calc:)
-		if result==0: return no
-		if result==2:
-			if s.children>budget: return no
-			budget=budget-s.children
-			parents[depth]=visit
-			counts[depth]=s.children
-			cursor[depth]=0
-			flags[depth]=as_u32(gd_mask(a: s.position==LA_POSITION_RELATIVE, b: s.display==LA_DISPLAY_FLEX and s.direction>=LA_FLEX_DIRECTION_COLUMN))
-			depth+=1
-		while depth>0:
-			let j=depth-1
-			if cursor[j]<counts[j]: break
-			depth=j
-		if depth==0: return GdNaturalResult(tag: 1, parent: 0, child: 0)
-		let j=depth-1
-		if p==tree.len: return GdNaturalResult(tag: 2, parent: parents[j], child: cursor[j])
-		previous=flags[j]
-		cursor[j]=cursor[j]+1
-	return no
+		if used==0: return (left<<1)|1
+		used=used-1
+		let id=stack[used]
+		let level=levels[used]
+		let parent=parents[used]
+		let base=id*GD_NATURAL_WORDS
+		let display=nodes[base]
+		let position=nodes[base+1]
+		let floated=nodes[base+2]!=LA_FLOAT_SIDE_NONE
+		let vertical=nodes[base+3]!=LA_WRITING_MODE_HORIZONTAL_TB
+		let ratio=nodes[base+4]!=0
+		let inline_auto=nodes[base+5]==LA_LENGTH_VALUE_AUTO
+		let block_auto=nodes[base+6]==LA_LENGTH_VALUE_AUTO
+		let fixed=nodes[base+7]==1 and as_i32(nodes[base+8])>=0
+		let min_free=gd_min_h_unbounded(status: nodes[base+9], raw: nodes[base+10])
+		let max_auto=nodes[base+11]==LA_LENGTH_VALUE_AUTO
+		let checked_size=not ratio and block_auto and min_free and max_auto
+		let measured=nodes[base+29]!=0
+		let final_leaf=nodes[base+30]!=0
+		let is_root=parent==4
+		if is_root and check_hint:
+			if block_auto and nodes[base+37]==0: return (left<<1)|1
+			if vertical or not checked_size: return left<<1
+			if measured:
+				if final_leaf: return (left<<1)|1
+				return left<<1
+		if not is_root and display==LA_DISPLAY_NONE: continue
+		if floated or vertical: return left<<1
+		let overflow=LaIndexPair(first: nodes[base+12], second: nodes[base+13])
+		let gutter=gd_sides(top: as_i32(nodes[base+14]), right: as_i32(nodes[base+15]), bottom: as_i32(nodes[base+16]), left: as_i32(nodes[base+17]))
+		let no_scroll=gd_non_scrolling(overflow:, gutter:, writing: LaWriting(mode: 0, direction: 0))
+		let columns=nodes[base+18]!=0
+		let text=nodes[base+21]!=0
+		let independent=nodes[base+23]==0 and nodes[base+24]==0
+		let children=nodes[base+34]
+		let empty=children==0 and not text
+		if not is_root and position==LA_POSITION_ABSOLUTE:
+			if (parent&2)==0 or not independent or not (measured or empty): return left<<1
+			continue
+		if position!=LA_POSITION_STATIC and position!=LA_POSITION_RELATIVE: return left<<1
+		if not is_root:
+			let column=(parent&1)!=0
+			if column and nodes[base+28]!=LA_LENGTH_VALUE_AUTO: return left<<1
+			if measured:
+				if ratio or not (block_auto or fixed) or not min_free or not max_auto or not final_leaf: return left<<1
+				continue
+			let flow=no_scroll and not columns and gd_is_flow_box(display)
+			if empty:
+				if not independent or nodes[base+25]!=0 or not flow: return left<<1
+				if ratio and not (column and not inline_auto and block_auto and min_free): return left<<1
+				continue
+			if not ratio and fixed and nodes[base+31]==0 and nodes[base+32]==0 and flow: continue
+		if not checked_size or not no_scroll or columns or text or nodes[base+22]!=0 or nodes[base+20]!=0: return left<<1
+		if display==LA_DISPLAY_GRID:
+			if nodes[base+19]!=0 or not independent: return left<<1
+			if not gd_row_track_independent(rows:, start: nodes[base+35], count: nodes[base+36]): return left<<1
+			continue
+		let direction=nodes[base+27]
+		let row=direction==LA_FLEX_DIRECTION_ROW or direction==LA_FLEX_DIRECTION_ROW_REVERSE
+		let flex=display==LA_DISPLAY_FLEX and (nodes[base+26]==LA_FLEX_WRAP_NOWRAP or row)
+		if level==0 or (display!=LA_DISPLAY_BLOCK and not flex): return left<<1
+		if children==0:
+			if not independent: return left<<1
+			continue
+		if children>left: return left<<1
+		let first=nodes[base+33]
+		if first>node_count or children>node_count-first: return left<<1
+		left=left-children
+		var flags: u32=0
+		if flex and not row: flags=1
+		if position==LA_POSITION_RELATIVE: flags=flags|2
+		for i in 0..<children:
+			stack[used]=first+children-1-i
+			levels[used]=level-1
+			parents[used]=flags
+			used=used+1
+	if used==0: return (left<<1)|1
+	return left<<1
+
+fn gd_natural_grid_item(nodes, rows: Slice[u32], root: u32) -> bool:
+	facets fuel
+	return (gd_natural_walk(nodes:, rows:, root:, depth: 12, budget: 64, check_hint: true)&1)!=0

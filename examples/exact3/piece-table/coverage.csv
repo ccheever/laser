@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-piece-table/src/lib.rs,145,src,partial,2,api.lsrk parse.lsrk pool.lsrk rows.lsrk scalars.lsrk types.lsrk paths.lsrk,K reads the pinned table. General TOML equivalence and arbitrary syntax messages remain partial
-piece-table/src/revision.rs,141,src,complete,2,revision.lsrk api.lsrk paths.lsrk,602 parsed revision pairs and 4816 queries. TOML limits in lib row
-piece-table/src/source.rs,155,src,complete,2,source.lsrk text.lsrk,1 unit test and 6000 extra comparisons
-piece-table/tests/pieces.rs,90,test,complete,2,tests.lsrk pieces.lsrk,all five tests including every seed
+piece-table/src/lib.rs,144,src,partial,2,api.lsrk parse.lsrk pool.lsrk rows.lsrk vendor/toml/reader.lsrk types.lsrk paths.lsrk,Rust serializes toml::Table for ceiling. K lacks general TOML error text. Fold boundaries and seeded comparisons run in K.
+piece-table/src/revision.rs,140,src,complete,2,revision.lsrk api.lsrk paths.lsrk,K owns revision decisions and longest-prefix lookup. The adapter checks the raw absent-owner tag before unescaping paths. One million generated valid lookups.
+piece-table/src/source.rs,154,src,complete,2,source.lsrk text.lsrk,K classifies paths and counts source lines. One million generated cases for each and 6000 additional comparisons.
+piece-table/tests/pieces.rs,89,test,replayed,2,tests.lsrk pieces.lsrk,all five tests including every seed

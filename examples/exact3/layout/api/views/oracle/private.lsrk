@@ -1,0 +1,45 @@
+// Inputs below exercise the K loan and reply protocol, which has no
+// direct analogue at the public Rust boundary.
+@export_abi
+fn la_views_protocol() -> u32:
+	facets fuel
+	var a: FixedArray[u32, 400]=fixed_new()
+	var first: FixedArray[u32, 7]=fixed_new()
+	first[1]=1
+	first[2]=101
+	var s: FixedArray[u32, 23]=fixed_new()
+	s[4]=1
+	if la_views_step(edit a: a.as_mut_slice(), revision: 42, action: 0, s: first.as_slice())!=1: return 1
+	if la_views_step(edit a: a.as_mut_slice(), revision: 43, action: 1, s: s.as_slice())!=10: return 2
+	if la_views_step(edit a: a.as_mut_slice(), revision: 42, action: 0, s: first.as_slice())!=1: return 3
+	var key: FixedArray[u32, 2]=fixed_new()
+	if la_views_step(edit a: a.as_mut_slice(), revision: 42, action: 2, s: key.as_slice())!=18: return 4
+	var tight: FixedArray[u32, 308]=fixed_new()
+	if la_views_step(edit a: tight.as_mut_slice(), revision: 12, action: 0, s: first.as_slice())!=1: return 5
+	if la_views_step(edit a: tight.as_mut_slice(), revision: 12, action: 1, s: s.as_slice())!=17: return 6
+	if tight[1]!=1 or tight[2]!=101 or tight[0]!=297 or tight[11]!=0: return 7
+	for i in 0..<308:
+		a[i]=tight[i]
+	if la_views_step(edit a: a.as_mut_slice(), revision: 12, action: 1, s: s.as_slice())!=2: return 8
+	if a[11]!=1 or a[2]!=101: return 9
+	if la_views_room(a: a.as_slice(), fixed: 1, count: 4294967295, stride: 19)!=19: return 10
+	var small: FixedArray[u32, 50]=fixed_new()
+	if la_views_step(edit a: small.as_mut_slice(), revision: 0, action: 0, s: first.as_slice())!=17: return 11
+	if la_views_step(edit a: small.as_mut_slice(), revision: 0, action: 1, s: s.as_slice())!=18: return 12
+	if la_views_step(edit a: a.as_mut_slice(), revision: 0, action: 0, s: s.as_slice())!=18: return 13
+	first[1]=0
+	a[10]=4
+	if la_views_step(edit a: a.as_mut_slice(), revision: 10, action: 0, s: first.as_slice())!=10 or a[10]!=0: return 14
+	first[1]=1
+	first[0]=1
+	if la_views_step(edit a: a.as_mut_slice(), revision: 7, action: 0, s: first.as_slice())!=5: return 15
+	if la_views_step(edit a: a.as_mut_slice(), revision: 7, action: 5, s: first.as_slice())!=10: return 16
+	var c: FixedArray[u32, 9]=fixed_new()
+	c[8]=0xffffffff
+	first[0]=16
+	if la_views_scroll(s: first.as_slice(), edit d: c.as_mut_slice())!=0: return 17
+	return 0
+
+fn test_la_views_protocol() -> u32:
+	facets fuel
+	return la_views_protocol()

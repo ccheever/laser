@@ -1,0 +1,36 @@
+// World supplies the opaque type comparison. The trace carries every
+// host call including the second downcast on a successful search.
+@export_abi
+pub fn gc_capabilities_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<data.len:
+		let err=pos+1
+		let count=as_u32(data[pos])
+		let target=data[pos+1]
+		let write=data[pos+2]!=0
+		let found=data[pos+3]!=0
+		let calls=as_u32(data[pos+4])
+		pos+=5
+		let order=data.tail(pos).take(count)
+		pos+=count
+		var search=gc_world_capability(count)
+		if write: search=gc_world_capability_mut(count)
+		if search.count!=count or search.write!=write: return err
+		var done=false
+		for i in 0..<calls:
+			let name=data[pos]
+			let exclusive=data[pos+1]!=0
+			pos+=2
+			let slot=search.slot
+			if done or slot>=count or order[slot]!=name: return err
+			if search.action==1:
+				if exclusive: return err
+				if not gc_world_capability_result(edit search:, slot:, matches: name==target): return err
+			else:
+				if search.action!=2 and search.action!=3: return err
+				if exclusive!=(search.action==3) or name!=target: return err
+				done=true
+		if done!=found: return err
+		if not found and (search.action!=0 or search.slot!=count): return err
+	return 0

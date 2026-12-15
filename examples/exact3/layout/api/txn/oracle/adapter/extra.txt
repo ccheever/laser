@@ -1,0 +1,25 @@
+TXN value 0 4621537642612260864
+TXN infinite 1 true 18442240474082181120
+TXN infinite 2 true 18442240474082181120
+TXN infinite 3 true 9218868437227405312
+TXN infinite 4 true 9218868437227405312
+TXN unchanged 0
+TXN changed 2 1 5 true
+TXN restored 2 0 false
+TXN review UnlinkedSolver("txn failure") false
+TXN calc 0 0
+TXN calc 9223372036854775808 1
+TXN calc 9223372036854775808 1
+TXN calc 0 0
+TXN calc 4621537642612260864 2
+TXN calc 4621537642612260864 2
+TXN chunk 1120 1023
+TXN chunk 1121 1024
+TXN chunk 1124 1027
+TXN chunk 1125 1028
+TXN idle 0 0 0
+TXN range refusal attempt to add with overflow
+TXN range 0 2
+TXN patch false 0
+TXN patch false 64
+TXN patch true 65

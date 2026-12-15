@@ -1,3 +1,4 @@
+// ContentAlign follows the declaration in grid/src/style.rs.
 const GD_CONTENT_START: u32=0
 const GD_CONTENT_END: u32=1
 const GD_CONTENT_CENTER: u32=2
@@ -6,45 +7,68 @@ const GD_CONTENT_AROUND: u32=4
 const GD_CONTENT_EVENLY: u32=5
 const GD_CONTENT_STRETCH: u32=6
 
+@export_abi
 fn gd_as_self(value: u32) -> u32:
-	if value==LA_ALIGN_ITEMS_FLEX_START: return LA_ALIGN_SELF_START
-	if value==LA_ALIGN_ITEMS_FLEX_END: return LA_ALIGN_SELF_END
-	return value+1
+	if value==LA_ALIGN_ITEMS_NORMAL: return LA_ALIGN_SELF_NORMAL
+	if value==LA_ALIGN_ITEMS_STRETCH: return LA_ALIGN_SELF_STRETCH
+	if value==LA_ALIGN_ITEMS_START or value==LA_ALIGN_ITEMS_FLEX_START: return LA_ALIGN_SELF_START
+	if value==LA_ALIGN_ITEMS_END or value==LA_ALIGN_ITEMS_FLEX_END: return LA_ALIGN_SELF_END
+	if value==LA_ALIGN_ITEMS_CENTER: return LA_ALIGN_SELF_CENTER
+	if value==LA_ALIGN_ITEMS_BASELINE: return LA_ALIGN_SELF_BASELINE
+	return LA_ALIGN_SELF_LAST_BASELINE
 
-fn gd_flag(value: bool) -> u8:
-	if value: return 1
-	return 0
+fn gd_alignment(value: u32, safe: bool) -> GdAlignment:
+	if safe: return GdAlignment(align_self: value, safe: 1)
+	return GdAlignment(align_self: value, safe: 0)
+
+fn gd_physical_y(axis, mode: u32) -> bool:
+	return (axis==1)!=la_writing_mode_is_vertical(mode)
+
+fn gd_reversed(writing: LaWriting, y: bool) -> bool:
+	let rev=la_writing_reversed_physical_axes(writing)
+	if y: return rev.y
+	return rev.x
 
 fn gd_resolve_alignment(value: LaGridAlignment, fallback, axis: u32, parent, child: LaWriting) -> GdAlignment:
-	var align=value.align_self
-	var safe=value.safe
 	if value.tag==LA_GRID_ALIGNMENT_STANDARD:
-		if align==LA_ALIGN_SELF_AUTO: align=fallback
-		safe=false
-	else if value.tag==LA_GRID_ALIGNMENT_SAFE:
-		safe=true
+		if value.align_self==LA_ALIGN_SELF_AUTO: return gd_alignment(value: fallback, safe: false)
+		return gd_alignment(value: value.align_self, safe: false)
+	if value.tag==LA_GRID_ALIGNMENT_SAFE:
+		return gd_alignment(value: value.align_self, safe: true)
+	let y=gd_physical_y(axis:, mode: parent.mode)
+	let parent_rev=gd_reversed(writing: parent, y:)
+	var at_end=false
+	if value.tag==LA_GRID_ALIGNMENT_SELF_START or value.tag==LA_GRID_ALIGNMENT_SELF_END:
+		let reversed=parent_rev!=gd_reversed(writing: child, y:)
+		at_end=(value.tag==LA_GRID_ALIGNMENT_SELF_END)!=reversed
 	else:
-		let physical=axis^as_u32(gd_flag(la_writing_mode_is_vertical(parent.mode)))
-		let backwards=la_ends_low(axis: physical, writing: parent)
-		var at_end=false
-		if value.tag==LA_GRID_ALIGNMENT_SELF_START or value.tag==LA_GRID_ALIGNMENT_SELF_END:
-			let reversed=backwards!=la_ends_low(axis: physical, writing: child)
-			at_end=reversed!=(value.tag==LA_GRID_ALIGNMENT_SELF_END)
-		else:
-			// Left/right are physical only along the container's inline axis.
-			at_end=axis==0 and (backwards!=(value.tag==LA_GRID_ALIGNMENT_RIGHT))
-		align=LA_ALIGN_SELF_START
-		if at_end: align=LA_ALIGN_SELF_END
-	return GdAlignment(align_self: align, safe: gd_flag(safe))
+		// Left and right fall back to Start on the block axis.
+		at_end=axis==0 and ((value.tag==LA_GRID_ALIGNMENT_RIGHT)!=parent_rev)
+	if at_end: return gd_alignment(value: LA_ALIGN_SELF_END, safe: value.safe)
+	return gd_alignment(value: LA_ALIGN_SELF_START, safe: value.safe)
 
-fn gd_content_align_from_justify_content(v: u32) -> u32:
-	if v==LA_JUSTIFY_CONTENT_NORMAL or v==LA_JUSTIFY_CONTENT_STRETCH: return GD_CONTENT_STRETCH
-	if v==LA_JUSTIFY_CONTENT_FLEX_START or v==LA_JUSTIFY_CONTENT_START: return GD_CONTENT_START
-	if v==LA_JUSTIFY_CONTENT_FLEX_END or v==LA_JUSTIFY_CONTENT_END: return GD_CONTENT_END
-	return v-3
+@export_abi
+fn gd_alignment_bits(tag, align_self, safe, fallback, axis, pm, pd, cm, cd: u32) -> u32:
+	let value=LaGridAlignment(tag:, align_self:, safe: safe!=0)
+	let result=gd_resolve_alignment(value:, fallback:, axis:, parent: LaWriting(mode: pm, direction: pd), child: LaWriting(mode: cm, direction: cd))
+	return result.align_self|(as_u32(result.safe)<<8)
 
-fn gd_content_align_from_align_content(v: u32) -> u32:
-	if v==LA_ALIGN_CONTENT_NORMAL or v==LA_ALIGN_CONTENT_STRETCH: return GD_CONTENT_STRETCH
-	if v==LA_ALIGN_CONTENT_BASELINE or v==LA_ALIGN_CONTENT_FLEX_START or v==LA_ALIGN_CONTENT_START: return GD_CONTENT_START
-	if v==LA_ALIGN_CONTENT_LAST_BASELINE or v==LA_ALIGN_CONTENT_FLEX_END or v==LA_ALIGN_CONTENT_END: return GD_CONTENT_END
-	return v-4
+@export_abi
+fn gd_justify_content(value: u32) -> u32:
+	if value==LA_JUSTIFY_CONTENT_NORMAL or value==LA_JUSTIFY_CONTENT_STRETCH: return GD_CONTENT_STRETCH
+	if value==LA_JUSTIFY_CONTENT_START or value==LA_JUSTIFY_CONTENT_FLEX_START: return GD_CONTENT_START
+	if value==LA_JUSTIFY_CONTENT_END or value==LA_JUSTIFY_CONTENT_FLEX_END: return GD_CONTENT_END
+	if value==LA_JUSTIFY_CONTENT_CENTER: return GD_CONTENT_CENTER
+	if value==LA_JUSTIFY_CONTENT_SPACE_BETWEEN: return GD_CONTENT_BETWEEN
+	if value==LA_JUSTIFY_CONTENT_SPACE_AROUND: return GD_CONTENT_AROUND
+	return GD_CONTENT_EVENLY
+
+@export_abi
+fn gd_align_content(value: u32) -> u32:
+	if value==LA_ALIGN_CONTENT_NORMAL or value==LA_ALIGN_CONTENT_STRETCH: return GD_CONTENT_STRETCH
+	if value==LA_ALIGN_CONTENT_START or value==LA_ALIGN_CONTENT_FLEX_START or value==LA_ALIGN_CONTENT_BASELINE: return GD_CONTENT_START
+	if value==LA_ALIGN_CONTENT_END or value==LA_ALIGN_CONTENT_FLEX_END or value==LA_ALIGN_CONTENT_LAST_BASELINE: return GD_CONTENT_END
+	if value==LA_ALIGN_CONTENT_CENTER: return GD_CONTENT_CENTER
+	if value==LA_ALIGN_CONTENT_SPACE_BETWEEN: return GD_CONTENT_BETWEEN
+	if value==LA_ALIGN_CONTENT_SPACE_AROUND: return GD_CONTENT_AROUND
+	return GD_CONTENT_EVENLY

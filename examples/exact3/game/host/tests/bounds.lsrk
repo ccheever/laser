@@ -1,0 +1,138 @@
+// Inputs outside the Rust type system and exact caller-buffer limits.
+pub fn test_gh_anchor_capacity() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var pos: FixedArray[f32, 3]=fixed_new()
+	var m: FixedArray[f32, 16]=fixed_new()
+	var rows: FixedArray[u32, 5]=fixed_new()
+	rows[0]=42
+	let xyz=pos.as_slice()
+	let matrix=m.as_slice()
+	let buf=rows.as_mut_slice()
+	let short_rows=gh_project_all(frame: 1, ids: ids.as_slice(), xyz:, m: matrix, width: 1.0, height: 1.0, edit rows: buf.take_mut(4))
+	let short_xyz=gh_project_all(frame: 1, ids: ids.as_slice(), xyz: xyz.take(2), m: matrix, width: 1.0, height: 1.0, edit rows: buf)
+	let short_m=gh_project_all(frame: 1, ids: ids.as_slice(), xyz:, m: matrix.take(15), width: 1.0, height: 1.0, edit rows: buf)
+	if short_rows.valid or short_xyz.valid or short_m.valid or buf[0]!=42: return false
+	let hidden=gh_project_all(frame: 1, ids: ids.as_slice(), xyz:, m: matrix, width: 1.0, height: 1.0, edit rows: buf)
+	return hidden.valid and hidden.count==1 and buf[4]==0
+
+pub fn test_gh_placement_limits() -> bool:
+	facets no_gc
+	if gh_age(began: 0, stamp: 1)!=0 or gh_age(began: 1, stamp: 1)!=0: return false
+	if gh_place(began: 0, hz: 0, k: 1, stamp: 0)!=0: return false
+	if gh_place(began: 0, hz: 1, k: 256, stamp: 0)!=0: return false
+	if gh_place(began: 255, hz: 1000000000, k: 255, stamp: 0)!=257: return false
+	if gh_place(began: 254, hz: 1000000000, k: 255, stamp: 0)!=1: return false
+	if gh_offset(k: 0, elapsed: 0)!=0 or gh_offset(k: 256, elapsed: 256)!=0: return false
+	return gh_offset(k: 255, elapsed: 254)==1 and gh_offset(k: 255, elapsed: 255)==257
+
+pub fn test_gh_staging_limits() -> bool:
+	facets no_gc
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var r=gh_record()
+	var s=gh_stage()
+	if gh_field_key(r:, equal: false)!=0 or s.used!=0 or s.capacity!=0 or s.full: return false
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"aa") or s.capacity!=2: return false
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"b") or s.capacity!=4: return false
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"c") or s.capacity!=4: return false
+	if gh_write(edit r:, fields: 7, publication: b"\xff", stage: s, src: buf.as_slice(), writer_ok: true, edit dst: dst.as_mut_slice())!=1: return false
+	if gh_write(edit r:, fields: 7, publication: b"a", stage: s, src: buf.as_slice(), writer_ok: true, edit dst: dst.as_mut_slice())!=0: return false
+	if gh_write(edit r:, fields: 7, publication: b"a", stage: s, src: buf.as_slice(), writer_ok: false, edit dst: dst.as_mut_slice())!=0: return false
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"d") or s.capacity!=8: return false
+	if gh_write(edit r:, fields: 8, publication: b"a", stage: s, src: buf.as_slice(), writer_ok: true, edit dst: dst.as_mut_slice())!=3: return false
+	if r.sequence!=1 or r.fields!=7 or r.length!=4: return false
+	if gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"\xff") or not s.full: return false
+	s=gh_stage()
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"12345678"): return false
+	return not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"x") and s.full
+
+pub fn test_gh_queue_limits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 66916]=fixed_new()
+	let q=buf.as_mut_slice()
+	if gh_admit(edit q:, stamp: 1, tag: 4, event: 0, text: b"")!=GH_INVALID: return false
+	if gh_post(edit q:, stamp: 1, text: b"\xff")!=GH_INVALID: return false
+	if gh_post(edit q:, stamp: 10, text: b"x")!=0: return false
+	let release=gh_release_device(edit q:, i: 0, physical: true)
+	let first=gh_peek(q: q.tail(0), i: 0)
+	let missing=gh_peek(q: q.tail(0), i: 1)
+	if first.released or missing.released or missing.tag!=4: return false
+	if gh_post(edit q:, stamp: 20, text: b"overlap")!=0: return false
+	var run=gh_begin(edit q:, began: 20, hz: 100000000, k: 2)
+	if not gh_batch(q: q.tail(0), edit run:) or run.end!=1: return false
+	let tick=gh_finish_tick(edit q:, edit run:, failure: 0)
+	let finish=gh_finish_run(edit q:, run:)
+	let item=gh_peek(q: q.tail(0), i: 0)
+	if item.start!=GH_TEXT or item.length!=7: return false
+	if gh_post(edit q:, stamp: 21, text: b"next")!=0: return false
+	return gh_message(q: q.tail(0), i: 0, text: b"overlap")
+
+pub fn test_gh_restore_preflight() -> bool:
+	facets no_gc
+	// Reject an impossible count or length before clearing the scratch header.
+	var buf: FixedArray[u8, 66916]=fixed_new()
+	var oversized: FixedArray[u8, 65542]=fixed_new()
+	oversized[0]=1
+	let q=buf.as_mut_slice()
+	q[0]=1
+	if gh_restore(edit q:, src: b"\xc2")!=GH_INVALID or q[0]!=1: return false
+	return gh_restore(edit q:, src: oversized.as_slice())==GH_INVALID and q[0]==1
+
+fn gh_exact_reason(code: u32, expected: Slice[u8]) -> bool:
+	facets no_gc
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let dst=buf.as_mut_slice()
+	let n=gh_refusal(code:, name: b"item", edit dst: dst.take_mut(expected.len))
+	return n==expected.len and gh_eq(a: dst.take(n), b: expected)
+
+pub fn test_gh_refusal_buffers() -> bool:
+	facets no_gc
+	if not gh_exact_reason(code: 1, expected: b"tick failed; retire the world"): return false
+	if not gh_exact_reason(code: 2, expected: b"input queue full; retry after a tick"): return false
+	if not gh_exact_reason(code: 3, expected: b"input queue full; discard the stale physical sample"): return false
+	if not gh_exact_reason(code: 4, expected: b"post bytes full; shorten or retry after a tick"): return false
+	if not gh_exact_reason(code: 5, expected: b"invalid pending input; set the envelope aside"): return false
+	if not gh_exact_reason(code: 6, expected: b"supply whole RGBA8 or BGRA8 unorm pixels"): return false
+	if not gh_exact_reason(code: 7, expected: b"supply finite positive view extents and scale, 1 to 8192 pixels per side and nonnegative insets"): return false
+	if not gh_exact_reason(code: 8, expected: b"supply a finite render scale factor in (0.0, 1.0]"): return false
+	if not gh_exact_reason(code: 9, expected: b"item exceeds the record bound; shorten its value"): return false
+	if not gh_exact_reason(code: 10, expected: b"record sequence exhausted; remount"): return false
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if gh_refusal(code: 11, name: b"", edit dst: buf.as_mut_slice())!=0: return false
+	if gh_reason(edit dst: buf.as_mut_slice(), prefix: b"abc", suffix: b"")!=0: return false
+	if gh_reason(edit dst: buf.as_mut_slice(), prefix: b"a", suffix: b"bc")!=0 or buf[0]!=0: return false
+	return gh_reason(edit dst: buf.as_mut_slice(), prefix: b"ab", suffix: b"")==2 and buf[1]==98
+
+pub fn test_gh_invalid_surface() -> bool:
+	facets no_gc
+	let v=GhView(x: 12.0, y: 8.0, scale: 2.0, top: -1.0, right: 0.0, bottom: 0.0, left: 0.0)
+	let r=gh_scale_view_facts(tier: 0, v:)
+	return r.size.width==0 and r.size.height==0 and r.facts.scale==v.scale
+
+pub fn test_gh_origin_boundary() -> bool:
+	facets no_gc
+	let bad=gh_origin(text: b"\xff")
+	let prefix=gh_origin(text: b"\x01origin:")
+	let empty=gh_origin(text: b"\x01origin:\x01")
+	if bad.rank!=4 or bad.body!=0 or prefix.rank!=3 or prefix.body!=0: return false
+	if empty.rank!=0 or empty.body!=9: return false
+	return not gh_eq(a: b"tool", b: b"too") and not gh_eq(a: b"x", b: b"y")
+
+pub fn test_gh_raw_view_guards() -> bool:
+	facets no_gc
+	// A full-pixel bias makes zero reach the conversion if validation is lost.
+	var v=GhView(x: 0.0, y: 1.0, scale: 1.0, top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
+	let x=gh_pixels_biased(v:, bias: 1.0)
+	v.x=1.0
+	v.y=0.0
+	let y=gh_pixels_biased(v:, bias: 1.0)
+	v.y=1.0
+	v.scale=0.0
+	let z=gh_pixels_biased(v:, bias: 1.0)
+	if x.width!=0 or y.width!=0 or z.width!=0: return false
+	if x.height!=0 or y.height!=0 or z.height!=0: return false
+	v.x=0.125
+	v.scale=1.0
+	let thin=gh_pixels(v:)
+	return thin.width==0 and thin.height==0

@@ -4,9 +4,11 @@ const gp_d1: f64=1.0
 const gp_dhalf: f64=0.5
 
 fn gp_kernel(sigma: f32) -> u32:
+	let scalar_half=gp_half
+	let scalar_two=gp_two
 	if not (sigma>=gp_zero and sigma<=gp_limit): return 4294967295
 	let pi: f32=3.141592653589793
-	return gp_uint(sigma*gp_float(3)*f32_sqrt(gp_two*pi)/gp_float(4)+gp_half)
+	return gp_uint(sigma*gp_float(3)*f32_sqrt(scalar_two*pi)/gp_float(4)+scalar_half)
 
 fn gp_radius(p: gp_P) -> f32:
 	let x=f32_to_f64(p.x)
@@ -102,7 +104,7 @@ fn gp_taps(sigma: f32,edit taps: Arena[f32]) -> bool:
 		if not taps.push(f64_to_f32(weights[j]/sum)): return false
 	return true
 
-fn gp_pass(edit image: Arena[f32],edit line: Arena[f32],base,stride,n,left,right: u32,taps: Arena[f32]) -> bool:
+fn gp_filter_pass(edit image: Arena[f32],edit line: Arena[f32],base,stride,n,left,right: u32,taps: Arena[f32]) -> bool:
 	facets no_gc, fuel
 	line.clear()
 	for i in 0..<n:
@@ -146,9 +148,9 @@ fn gp_filter(edit image: Arena[f32],w,h,d: u32,sigma: f32) -> u64:
 			if stride==1: base=k*w
 			if taps.len==0:
 				let side=(d-1)/2
-				if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: side, taps:): return gp_unavailable
-				if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: side, right: r, taps:): return gp_unavailable
-			if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: r, taps:): return gp_unavailable
+				if not gp_filter_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: side, taps:): return gp_unavailable
+				if not gp_filter_pass(edit image:, edit line:, base:, stride:, n:, left: side, right: r, taps:): return gp_unavailable
+			if not gp_filter_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: r, taps:): return gp_unavailable
 	var per: u64=6
 	if taps.len>0: per=as_u64(taps.len)*2
 	return as_u64(w)*as_u64(h)*per

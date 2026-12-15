@@ -1,0 +1,85 @@
+// Slots 18..22 are the cursor group's block frame. Keys are accumulated
+// attributes, including prior names. The driver lends separate name bytes
+// and expression rows. Store each remapped name before asking for the next.
+fn cs_view_prefix(tokens: Slice[u32], text: Slice[u8], f: Slice[u32], edit dst: Slice[u8], pos: u32) -> u32:
+  var n=pos
+  if f[13]!=CS_NONE:
+    n=cs_bytes(edit dst:, pos: n, src: b":")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[1]+1), text:, edit dst:, pos: n)
+  if f[16]==25:
+    n=cs_bytes(edit dst:, pos: n, src: b"::")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[15]), text:, edit dst:, pos: n)
+  return n
+
+fn cs_view_block_start(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let status=cs_p_block_open(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+  if status==CS_P_BRACE:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"braced `{ ... }` blocks were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and an indented block")
+    return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+  if status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  f[0]=1
+  f[23]=keys.len
+  return cs_view_block_rows(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+
+fn cs_view_block_rows(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==2:
+    if f[7]==0:
+      let end=cs_p_item_end(edit p:, tokens:, text:)
+      if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    if f[20]==CS_P_DISCARD:
+      if not cs_p_finish(edit p:, tokens:, mark: f[21], kind: 8, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+      f[20]=CS_P_ITEM
+    f[0]=1
+  if f[0]==1:
+    let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+    if action!=CS_P_DONE:
+      if f[16]==24 and (cs_p_at_state(p:, tokens:, text:) or cs_p_at_part(p:, tokens:, text:) or (cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and not cs_p_at_continuation(p:, tokens:, text:))):
+        var n=cs_bytes(edit dst:, pos: 0, src: b"a block in `:")
+        n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[15]), text:, edit dst:, pos: n)
+        n=cs_bytes(edit dst:, pos: n, src: b"`: a state part holds rows only, never another state or part (LLP 1121 D8)")
+        return cs_view_error(edit f:, status: CS_VIEW_STATE, id: p.pos, size: n)
+      f[0]=2
+      if f[7]==0: return CsResult(status: CS_VIEW_ATTRS, value: action)
+      var n=cs_bytes(edit dst:, pos: 0, src: context)
+      n=cs_bytes(edit dst:, pos: n, src: b" ")
+      n=cs_view_prefix(tokens:, text:, f:, edit dst:, pos: n)
+      if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+      f[3]=n
+      return cs_view_literal_row(p:, tokens:, text:, action: action, edit f:, edit dst:)
+    let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
+    if closed.status!=0: return closed
+    if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: f[16], edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+    if keys.len==f[23]:
+      f[4]=f[15]
+      let id=f[14]
+      var n=cs_bytes(edit dst:, pos: 0, src: b"`")
+      n=cs_view_prefix(tokens:, text:, f:, edit dst:, pos: n)
+      if f[16]==24:
+        n=cs_bytes(edit dst:, pos: n, src: b"` needs its rows indented under it: `background-color = \x22accent.fill-pressed\x22`")
+      else:
+        n=cs_bytes(edit dst:, pos: n, src: b"` needs its declarations indented under it: `color=\x22#6b7280\x22`")
+      return cs_view_error(edit f:, status: CS_VIEW_EMPTY, id: id, size: n)
+    f[0]=3
+  let i=f[23]
+  if i==keys.len:
+    if f[13]!=CS_NONE and f[16]==25:
+      if not cs_p_finish(edit p:, tokens:, mark: f[17], kind: 24, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+    return CsResult(status: CS_OK, value: i)
+  let r=cs_view_key(keys:, index: i)
+  let rest=names.tail(r.start)
+  let key=rest.take(r.end-r.start)
+  var n=cs_view_prefix(tokens:, text:, f:, edit dst:, pos: 0)
+  n=cs_bytes(edit dst:, pos: n, src: b" ")
+  n=cs_bytes(edit dst:, pos: n, src: key)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  if cs_view_find(keys:, names:, key: dst.take(n), count: i, prefix: false)!=CS_NONE:
+    n=cs_bytes(edit dst:, pos: 0, src: b"`")
+    n=cs_bytes(edit dst:, pos: n, src: key)
+    n=cs_bytes(edit dst:, pos: n, src: b"` appears twice in `")
+    n=cs_view_prefix(tokens:, text:, f:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b"` of ")
+    n=cs_bytes(edit dst:, pos: n, src: context)
+    return cs_view_error(edit f:, status: CS_VIEW_REPEAT, id: i, size: n)
+  f[3]=n
+  f[23]=i+1
+  return CsResult(status: 107, value: i)
