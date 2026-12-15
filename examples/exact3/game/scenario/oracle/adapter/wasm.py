@@ -35,13 +35,11 @@ const wasm=process.argv[2]
     stock=example.read_text()
     code=stock.replace('w.resource_mut::<Count>().0 += 1;',
         'let value=&mut w.resource_mut::<Count>().0; *value=scenario_k::sc_counter(*value).unwrap();')
-    code=code[:code.index('fn encoded()')]+'''fn encoded() -> Vec<u8> {
-    let size=scenario_k::sc_example(&mut []).unwrap();
-    let mut bytes=vec![0;size as usize];
-    assert_eq!(scenario_k::sc_example(&mut bytes).unwrap(),size);
-    bytes
-}
-'''+code[code.index('/// The encoded drive'):]
+    code=code.replace("Count(0)","Count(scenario_k::sc_count_init().unwrap())")
+    code=code[:code.index("fn encoded()")]+code[code.index("/// The encoded drive"):]
+    code=code.replace("encoded().len() as u32","scenario_k::sc_example(&mut []).unwrap()")
+    code=code.replace("u32::from(encoded()[at as usize])",
+        "let byte=scenario_k::sc_example_byte(at).unwrap(); assert!(byte<=255); byte")
     try:
         example.write_text(code)
         run('cargo','build','--offline','--locked','--target',target,'-p','exact-game-scenario',

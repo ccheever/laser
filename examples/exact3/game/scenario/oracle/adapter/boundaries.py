@@ -39,44 +39,19 @@ fn normalize_names(names:&mut Vec<String>){
     p.write_text(code)
     p=src/'program.rs'
     code=p.read_text()
-    start=code.index('    let [mode, file]')
-    end=code.index('    let bytes =',start)
-    code=code[:start]+'''    let mode=arguments.first().and_then(|x|x.to_str()).unwrap_or("");
-    let command=scenario_k::sc_command(arguments.len().try_into().unwrap(),mode.as_bytes()).unwrap();
-    if command==u32::MAX {return Err(USAGE.into())}
-    let file=&arguments[1];
-    if command==3 {
-        let drive=made().drive()?;
-        std::fs::write(file,drive.encode()).map_err(|error| format!("the drive was not written to {file:?}: {error}"))?;
-        return Ok(String::new());
-    }
-    let history=History::ALL[command as usize];
-'''+code[end:]
-    start=code.index('        let (tick, world, emitted)')
-    code=code[:start]+'''        let mut buf=[0;64];
-        let n=scenario_k::sc_print_pin(&mut buf,hash.tick.0,hash.world,hash.emitted).unwrap();
-        pins.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());
-'''+code[code.index('    }\n    Ok(pins)',start):]
-    p.write_text(code)
+    code=code[:code.index('/// How a drive')]+code[code.index('/// Runs a drive'):]
+    code=body(code,'pub fn drive_program<',"""
+    let args=std::env::args_os().skip(1).collect::<Vec<_>>();
+    let result=drive_command::<G>(&args,made);
+    let code=scenario_k::sc_exit(result.is_ok()).unwrap();
+    let text=result.unwrap_or_else(|s|s);
+    if code==0 { print!("{text}"); } else { eprintln!("{text}"); }
+    ExitCode::from(code as u8)""")
+    p.write_text(body(code,'pub fn drive_command<',(here/'program.rs').read_text()))
     p=src/'wasm.rs'
     code=p.read_text()
-    code=code[:code.index('/// Why a run')]+code[code.index('impl DriveBuffer {'):]
-    code=code.replace('false => UNALLOCATED.as_bytes().to_vec(),','false => sc_reason(false,0),')
-    code=code.replace('self.refusal = UNNAMED.as_bytes().to_vec();','self.refusal = sc_reason(true,u32::MAX);')
-    start=code.index('                let pin =')
-    code=code[:start]+'''                let ticks=hashes.iter().map(|h|h.tick.0).collect::<Vec<_>>();
-                let world=hashes.iter().map(|h|h.world).collect::<Vec<_>>();
-                let emitted=hashes.iter().map(|h|h.emitted).collect::<Vec<_>>();
-                let mut pins=vec![0;3*hashes.len()];
-                let count=scenario_k::sc_pack(&ticks,&world,&emitted,&mut pins).unwrap();
-                self.pins=pins;
-                count
-'''+code[code.index('            }\n            Err(refusal)',start):]
-    code+="""
-fn sc_reason(held:bool,tag:u32)->Vec<u8>{
-    let mut buf=[0;128];
-    let n=scenario_k::sc_buffer(held,tag,&mut buf).unwrap();
-    buf[..n as usize].to_vec()
+    code=code[:code.index('    held: bool,')]+'''    st:[u32;5],
 }
-"""
-    p.write_text(code)
+impl DriveBuffer {
+'''+(here/'buffer.rs').read_text()+code[code.index('/// Exports a game'):]
+    p.write_text(code.replace('            drop(b);','            let mut b=b; b.retire();\n            drop(b);'))

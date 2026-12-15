@@ -146,3 +146,23 @@ fn sc_check_pair(row: Slice[u8]) -> bool:
 	let n=sc_pair(x: row.read_u32_le(0),y: row.read_u32_le(4),edit dst: buf.as_mut_slice())
 	let bytes=buf.as_slice()
 	return n==row.len-8 and base_compare(a: bytes.take(n),b: row.tail(8))==0
+
+fn sc_check_cli(row: Slice[u8]) -> bool:
+	let m=as_u32(row[1])
+	let p=as_u32(row[2])
+	let e=as_u32(row[3])
+	let input=row.tail(4)
+	let path=input.tail(m)
+	let detail=path.tail(p)
+	var st: FixedArray[u32,3]=fixed_new()
+	var ok=true
+	var code: u32=0
+	for i in 0..<4:
+		code=sc_cli(edit state: st.as_mut_slice(),argc: 2,mode: input.take(m),ok:,count: 0)
+		if code>=6: break
+		ok=code==1 and row[0]!=7
+	if code!=as_u32(row[0]) or sc_exit(false)!=2 or sc_exit(true)!=0: return false
+	var buf: FixedArray[u8,192]=fixed_new()
+	let n=sc_cli_message(code:,path: path.take(p),error: detail.take(e),edit dst: buf.as_mut_slice())
+	let text=buf.as_slice()
+	return n==detail.len-e and base_compare(a: text.take(n),b: detail.tail(e))==0
