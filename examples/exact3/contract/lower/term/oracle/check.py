@@ -155,14 +155,16 @@ count = tests.count('pub fn test_')
 assert f'{count}/{count} passed' in result
 rows = mutations(work/'mutations')
 env['TMPDIR'] = str(work)
-commands.append('python3 -B term/oracle/mutate.py $K_WORK/mutations (kmutate --max 1 --seed 1254 per file)')
+commands.append('python3 -B term/oracle/mutate.py $K_WORK/mutations (kmutate --max 40 --jobs 3 --seed 1254 per file)')
 targeted = boundaries(work/'boundaries')
 commands.append('python3 -B term/oracle/boundaries.py $K_WORK/boundaries')
 ev['rung2'] = dict(commands=commands[:],targeted_refusals=targeted,generated=generated,libm=math_rows,
                    generated_sample=len(sample.splitlines()),limits=len(limits.splitlines()),plans=len(raw.splitlines()),
                    sites_per_native_and_wasm=sites,three_arm_tests=count,
                    three_arm_plans=count-len(limits.splitlines())-(oracle/'private.lsrk').read_text().count('pub fn test_'),
-                   mutations=rows,refused=sum(row[-1]=='refused' for row in rows))
+                   mutations=rows,seeded=sum(sum(v for k,v in c.items() if k!='equivalent') for c in rows.values()),
+                   refused=sum(c.get('refused',0)+c.get('timeout',0) for c in rows.values()),
+                   equivalent=sum(c.get('equivalent',0) for c in rows.values()))
 commands.clear()
 repo = prepare(tree,work)
 commands.append('python3 -B term/oracle/integrate.py $K_WORK')

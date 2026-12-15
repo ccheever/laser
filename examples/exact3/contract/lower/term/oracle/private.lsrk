@@ -315,3 +315,39 @@ pub fn test_cl_term_math_and_text() -> bool:
   if cl_term_trunc(4503599627370495.5)!=4503599627370495.0: return false
   if cl_term_trunc(-4503599627370495.5)!= -4503599627370495.0: return false
   return cl_term_trunc(4503599627370496.0)==4503599627370496.0
+
+// Rust's Visited::record and note_iteration keep sets, and Pass::run
+// records nothing. Count each body and iteration site once, only when tracking.
+pub fn test_cl_term_visit_sets() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  cl_term_visit(edit m: m.as_mut_slice(), kind: 2, id: 5)
+  cl_term_iter(edit m: m.as_mut_slice(), pc: 9)
+  if m[66]!=0 or m[38]!=0 or m[22]!=0: return false
+  m[34]=1
+  for i in 0..<3:
+    cl_term_visit(edit m: m.as_mut_slice(), kind: 2, id: 5)
+    cl_term_iter(edit m: m.as_mut_slice(), pc: 9)
+  cl_term_visit(edit m: m.as_mut_slice(), kind: 2, id: 6)
+  cl_term_visit(edit m: m.as_mut_slice(), kind: 3, id: 5)
+  cl_term_iter(edit m: m.as_mut_slice(), pc: 10)
+  return m[66]==2 and m[67]==1 and m[38]==2 and m[22]==9
+
+// After a capacity refusal every lookup in a used chain answers with the
+// reserve cell instead of walking chains that now pass through it.
+pub fn test_cl_term_entry_after_refusal() -> bool:
+  facets fuel
+  var m: FixedArray[u64,200]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 1): return false
+  var k: u64=0
+  while m[21]==0 and k<100:
+    let _=cl_term_entry(edit m: m.as_mut_slice(), space: 1, x: k, y: 0)
+    k+=1
+  if m[21]!=2 or k>=100: return false
+  return cl_term_entry(edit m: m.as_mut_slice(), space: 2, x: 999, y: 0)==128
+
+// The 160-cell header fits exactly.
+pub fn test_cl_term_header_fits() -> bool:
+  var m: FixedArray[u64,160]=fixed_new()
+  if cl_term_begin(edit m: m.as_mut_slice().take_mut(159), buckets: 0): return false
+  return cl_term_begin(edit m: m.as_mut_slice(), buckets: 0)

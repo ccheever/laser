@@ -145,6 +145,29 @@ fn mapped(name: &str, src: &str) {
             .unwrap();
     record(name, &plan, sites.as_ref(), true);
 }
+// Every application contract in the tree that lowers on its own, with
+// its source map. Contracts that need imports are skipped on both sides.
+fn apps() {
+    let mut paths: Vec<_> = std::fs::read_dir("apps")
+        .unwrap()
+        .filter_map(|e| Some(e.ok()?.path().join("app.contract")))
+        .filter(|p| p.is_file())
+        .collect();
+    paths.sort();
+    for path in paths {
+        let src = std::fs::read_to_string(&path).unwrap();
+        let name = path.parent().unwrap().file_name().unwrap().to_str().unwrap().replace('-', "_");
+        let Ok(f) = contract_syntax::parse(&src) else { continue };
+        let Ok(checked) = contract_types::check(&f, contract_lower::tags::style) else { continue };
+        let Ok(a) = contract_analyze::check(&checked) else { continue };
+        let Ok((plan, sites)) =
+            contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
+        else {
+            continue;
+        };
+        record(&format!("app_{name}"), &plan, sites.as_ref(), true);
+    }
+}
 fn branch(n: usize) -> Plan {
     use exact_plan::{Opcode, Stdlib, asm::Asm, builder::PlanBuilder};
     let mut builder = PlanBuilder::new(0, 1);
@@ -276,4 +299,5 @@ fn main() {
     for (n, uses) in [(8, 1), (384, 1), (5632, 1), (2048, 1), (512, 128)] {
         record(&format!("work{n}"), &work_size(n, uses).0, None, true);
     }
+    apps();
 }

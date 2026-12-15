@@ -110,7 +110,7 @@ impl Random {
                 Operand::U32 => Arg::U32(self.count()),
                 Operand::F64 => Arg::F64(self.number()),
                 Operand::Str => Arg::Str(s),
-                Operand::Enum(_) => Arg::Enum((r % 8) as u8),
+                Operand::Enum(_) => Arg::Enum((r % 72) as u8),
                 Operand::Idx(_) => Arg::Idx((r % 2) as u32),
             });
         }
@@ -169,8 +169,19 @@ impl Random {
                 9..=10 => {
                     a.number(self.number()).call(Stdlib::Range);
                 }
-                11..=12 => {
+                11 => {
                     a.call(calls[(self.next() % 8) as usize]);
+                }
+                // Any library function over up to three literal arguments.
+                12 => {
+                    for _ in 0..self.next() % 4 {
+                        if self.next() & 1 == 0 {
+                            a.number(self.number());
+                        } else {
+                            a.str(if self.next() & 1 == 0 { s } else { empty });
+                        }
+                    }
+                    a.call(Stdlib::ALL[(self.next() % Stdlib::ALL.len() as u64) as usize]);
                 }
                 13..=15 => {
                     a.number(self.number())

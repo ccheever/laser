@@ -159,7 +159,7 @@ fn cl_term_exec(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], scope: ClSco
   else if op==33:
     let r=cl_term_call(edit m:, p:, f: a, args:, n:)
     if m[43]!=0:
-      let _=cl_term_iter(edit m:, pc: scope.code_offset+ins.pc)
+      cl_term_iter(edit m:, pc: scope.code_offset+ins.pc)
     let _=cl_term_sum_steps(edit m:, s:, q: r.steps)
     v=r.value
   else if op==34: return cl_term_write(edit m:, p:, id: a, v: x)
@@ -237,7 +237,7 @@ fn cl_term_block(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], data: Slice
     let op=ins.op
     // Rust notes a reachable callback before trying to pop its subject.
     if op==48 or op==49:
-      let _=cl_term_iter(edit m:, pc: scope.code_offset+pc)
+      cl_term_iter(edit m:, pc: scope.code_offset+pc)
     let n=cl_term_take_count(p:, ins:)
     if n==CL_TERM_NONE or m[s+1]<as_u64(n): return bad
     m[s+1]-=as_u64(n)
