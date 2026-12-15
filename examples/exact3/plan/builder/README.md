@@ -106,3 +106,11 @@ Use plan_builder_finish for wire inputs without those bits. The font
 stack argument reserves bit eight of the low word for family presence.
 Type lookup distinguishes a marked element from a missing one even
 when the low IDs and all other key fields agree.
+
+At d9c44a719 the complete session replay passed on 9d7587d8. All 23
+three-arm tests passed and the eleven targeted edits failed. The
+persistent session approved 2,289 of 3,611 sites with 1,322 checks
+remaining. The 94 binding omissions were detected. Both stock and
+substituted runs passed the same 164 tests with three ignored. Nine
+publications were observed in the substituted suite and one in the
+18 dependent tests. Debug still omits the private indices.
