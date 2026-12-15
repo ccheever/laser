@@ -6,9 +6,14 @@ out=Path(os.environ.get('P2_SCRATCH',os.environ['CARGO_TARGET_DIR']))/'repro'
 out.mkdir(exist_ok=True,parents=True)
 laser=os.environ['LASER']
 for key,modules in [('world',['core/world/world','core/world/staged']),
+                    ('fixed',['core/world/world','core/world/staged','core/world/columns','core/world/fixed_rows']),
                     ('resources',['core/world/resources']),('terrain',['physics/sources/terrain'])]:
     body=Path(f'repro/{key}.lsrk').read_text()
     source='\n'.join(Path('vendor/game/'+p+'.lsrk').read_text() for p in modules)
+    if key=='fixed':
+        # The fixed-column code uses the sentinel from the frozen store types
+        # at the same publication as oracle/game-source.json.
+        source+='\n'+Path('repro/vendor/game/store/types.lsrk').read_text()
     decl={m[1]:m[0] for m in re.finditer(r'(?m)^(?:pub )?(?:fn|record|const) (\w+).*\n(?:\t.*\n)*',source)}
     needed=set()
     pending=[body]
