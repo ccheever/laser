@@ -87,13 +87,13 @@ out of the corresponding delivery builds.
 
 | Rust item | K counterpart | Writer | Source |
 |---|---|---|---|
-| constant `CHANCE_ID` | `GC_CHANCE_ID` | base | src/chance.rs#10 |
-| trait `RollKey` | `GcRollKey (specialize)` | base | src/chance.rs#13 |
-| function `RollKey::words` | `gc_roll_key_words` | base | src/chance.rs#15 |
-| function `World::roll` | `gc_world_roll` | base | src/world.rs#268 |
-| function `World::roll_n` | `gc_world_roll_n` | base | src/world.rs#273 |
-| function `World::roll_at` | `gc_world_roll_at` | base | src/world.rs#375 |
-| function `World::roll_n_at` | `gc_world_roll_n_at` | base | src/world.rs#380 |
+| constant `CHANCE_ID` | `GC_CHANCE_ID` | delivery | src/chance.rs#10 |
+| trait `RollKey` | `GcRollKey (specialize)` | delivery | src/chance.rs#13 |
+| function `RollKey::words` | `gc_roll_key_words` | delivery | src/chance.rs#15 |
+| function `World::roll` | `gc_world_roll` | world | src/world.rs#268 |
+| function `World::roll_n` | `gc_world_roll_n` | world | src/world.rs#273 |
+| function `World::roll_at` | `gc_world_roll_at` | world | src/world.rs#375 |
+| function `World::roll_n_at` | `gc_world_roll_n_at` | world | src/world.rs#380 |
 | module `engine` | `gc_engine_*` | schema | src/engine.rs#1 |
 | struct `engine::EngineKey` · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcEngineEngineKey` | schema | src/engine.rs#143 |
 | function `engine::marks` | `gc_engine_marks` | schema | src/engine.rs#177 |
@@ -332,13 +332,13 @@ out of the corresponding delivery builds.
 | struct `Children` · impl DoubleEndedIterator, Iterator | `GcChildren` | tree | src/hier/api.rs#212 |
 | function `World::pose_now` | `gc_world_pose_now` | tree | src/hier/copy.rs#123 |
 | function `Read::poses_marked` | `gc_read_poses_marked` | tree | src/hier/copy.rs#135 |
-| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | tree | src/pose.rs#14 |
-| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | tree | src/pose.rs#24 |
-| function `World::pose_admissions` | `gc_world_pose_admissions` | tree | src/pose.rs#29 |
-| function `World::admit_world_pose` | `gc_world_admit_world_pose` | tree | src/pose.rs#36 |
-| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | tree | src/pose.rs#55 |
-| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | tree | src/pose.rs#62 |
-| function `list` | `gc_list` | tree | src/pose.rs#76 |
+| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | pose | src/pose.rs#14 |
+| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | pose | src/pose.rs#24 |
+| function `World::pose_admissions` | `gc_world_pose_admissions` | pose | src/pose.rs#29 |
+| function `World::admit_world_pose` | `gc_world_admit_world_pose` | pose | src/pose.rs#36 |
+| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | pose | src/pose.rs#55 |
+| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | pose | src/pose.rs#62 |
+| function `list` | `gc_list` | pose | src/pose.rs#76 |
 | module `authoring` | `gc_authoring_*` | content | src/authoring.rs#1 |
 | trait `authoring::LookRow` | `GcAuthoringLookRow (specialize)` | content | src/authoring.rs#16 |
 | assoc const `authoring::LookRow::BAKE` | `gc_authoring_look_row_BAKE` | content | src/authoring.rs#18 |
