@@ -745,3 +745,14 @@ The long mutation run can span a dependency refresh. Before integration,
 the driver compares both path dependency joins and the filesystem host
 with the staged builds. A difference triggers a complete paths check.
 This avoids linking an old K interface to a newly published host.
+
+## Grants on 91ed8193
+
+The complete eleven-module run matched all 1,481 cases under optimized
+native, sanitizer and Pilot builds. Six injected adapter early returns
+produced six named differences. The sample rejected 430 of 440 changes,
+including all 40 scheduling changes. Ten equivalent changes have entries
+in the ledger. None timed out. The schedule verifier certified 21 of
+29 sites. The remaining eight checks run at runtime. The latest run
+retains 1,138 filesystem comparisons and 2,246 warnings. Application
+inputs and directory entries each have a separate million-case sweep.
