@@ -1794,3 +1794,15 @@ targets approved 137/277 sites with 140 residual. All 24 directed
 edits failed. The live adapter passed 38 controls with one ignored
 and rejected 82 omissions including seven scratch session calls.
 These focused observations leave the published coverage unchanged.
+
+[observed] The first automatic scratch owner sweep refused 137/146
+without timeouts. Exercising the same owner with a 16-byte arena
+and two tickets left caught both allocation edits and all four
+changes to ticket exhaustion. The second sweep refused 143/146
+without timeouts. The third survivor changed the size guard from
+zero to one. The [wide count fixture](world/oracle/scratch/fixture.py)
+passed the first unrepresentable type count to the real size
+calculation. Four tests passed on three arms. Repeating that edit
+then failed test_gc_loan_limits with a write into an empty output.
+The two [remaining edits](world/mutation-survivors.tsv) affect an
+initializer always overwritten by start and one unused local word.

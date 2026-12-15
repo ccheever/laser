@@ -7,6 +7,7 @@ import sys
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[2]/'oracle/adapter'))
 from owner import private_source
+from fixture import with_limits
 
 laser = os.environ['LASER']
 source = private_source(['vendor/game/data/text.lsrk', 'world/scratch.lsrk', 'world/epochs.lsrk'],
@@ -21,7 +22,7 @@ pub fn test_gc_loan_histories() -> bool:
 	return gc_loans_replay(b"{encoded}")==0
 ''' + (here/'owner_tests.lsrk').read_text()
 Path('driver.lsrk').write_text(source + replay)
-Path('tests.lsrk').write_text(source + tests)
+Path('tests.lsrk').write_text(with_limits(source) + tests)
 with Path('tests.log').open('w') as log:
     subprocess.run([laser, 'test', 'tests.lsrk', '--target=native64'], stdout=log, check=True)
 print(Path('tests.log').read_text(), end='', flush=True)
@@ -62,7 +63,7 @@ prefix, body = source.split('owner GcScratchLoans:')
 with Path('mutations.log').open('w') as log:
     for label, (old, new) in edits.items():
         assert body.count(old)==1, (label,old)
-        Path('changed.lsrk').write_text(prefix+'owner GcScratchLoans:'+body.replace(old,new)+tests)
+        Path('changed.lsrk').write_text(with_limits(prefix+'owner GcScratchLoans:'+body.replace(old,new))+tests)
         p = subprocess.run([laser,'test','changed.lsrk','--target=native64'],
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         Path(label+'.log').write_text(p.stdout)

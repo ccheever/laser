@@ -608,7 +608,7 @@ loans = json.loads(Path('loans.json').read_text())
 assert len(loans) == 10
 loan_events = sum(sum(t['events'].values()) for t in loans.values())
 assert loan_events == 989 and sum(t['worlds'] for t in loans.values()) == 80
-assert '3/3 passed' in Path('scratch_owner/tests.log').read_text()
+assert '4/4 passed' in Path('scratch_owner/tests.log').read_text()
 assert 'Wasm matched 9130 scratch loan bytes' in Path('scratch_owner/wasm.log').read_text()
 assert Path('scratch_owner/trace.bin').stat().st_size == 9130
 loan_owner_edits = [line.split()[1] for line in Path('scratch_owner/mutations.log').read_text().splitlines()

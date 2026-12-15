@@ -20,3 +20,5 @@ stage_owner.lsrk	12	64	65	The count argument bounds k modulo 64, so it admits ex
 stage_owner.lsrk	27	64	65	The count argument admits all local ordinals 0 through 63 and accepts the one-word loan with either value. The mask is computed from the unchanged local ordinal.
 column_owner.lsrk	25	2	3	The third-point pivot remains in [lo, hi). Each miss excludes at least one entry so the count bound suffices for the same match or refusal. Probe count is private.
 column_owner.lsrk	28	1	0	Keeping the smaller pivot still shrinks any interval of size at least two and never discards the target. At size one a miss can repeat until the entry count bound. It returns the same sentinel with more probes and never changes the directory.
+scratch_owner.lsrk	10	0	1	The epoch initializer cannot be observed. All accepted operations require start, which always overwrites it before setting initialized. The give path before start finds no slots.
+scratch_owner.lsrk	26	4	5	The temporary header always has zero slots and accesses only its first four words. Both lengths leave zero complete six-word entries. No extra word crosses the call.

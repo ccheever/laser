@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 18,344 lines of oracle code include the Rust observers, K replay driver,
+Its 18,387 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1145,3 +1145,14 @@ post-call value, the digest or the panic payload and its exact text.
 The [K replay](oracle/seals/replay.lsrk) computes the content digest
 from a single byte. It hashes the presence byte too for an ordinary
 resource. The live adapter keeps the opaque codec and unwinding.
+
+### Scratch storage limits
+
+The [limits test](oracle/scratch/limits.lsrk) uses two more instances
+of the same owner body. The first uses a 16-byte arena and begins two
+tickets below exhaustion. An append past that capacity must leave
+the first loan live and the last ticket available. The final loan can
+then complete. The next request must refuse before charging a clear.
+The second instance passes the first unrepresentable type count
+to the size calculation. This exercises the zero-length refusal
+without allocating hundreds of millions of entries.
