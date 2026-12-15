@@ -30,3 +30,4 @@ libs+=("-Lnative=$TMPDIR")
 "$TMPDIR/reference" > "$TMPDIR/adapter-vectors"
 cmp "$TMPDIR/adapter-vectors" "$TMPDIR/vectors"
 (cd "$TMPDIR"; python3 "$GROUP/oracle/adapter/skip.py")
+. "$GROUP/oracle/adapter/dependent.sh"

@@ -42,12 +42,14 @@ skips=Path('skipped').read_text().splitlines()
 assert '*' in skips and len(skips)>=8
 
 totals={}
-for package in ['exact-game-core','exact-game-scene']:
+for package in ['exact-game-core','exact-game-scene','scene-text']:
     log=Path(package+'.log').read_text()
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',log)
     assert counts and sum(int(a) for a,b in counts)>0
     totals[package]={'passed':sum(int(a) for a,b in counts),
                      'ignored':sum(int(b) for a,b in counts),'failed':0}
+targeted=totals.pop("scene-text")
+scene_tests=set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$",Path("scene-text.log").read_text(),re.M))
 core=Path("exact-game-core.log").read_text()
 calls={}
 for line in Path("content.calls").read_text().splitlines():
@@ -76,7 +78,17 @@ for row in csv.DictReader((group/'coverage.csv').open()):
                  "first_call":{name:calls[name][0] for name in qualified if name in calls}}
     if row["status"]=="replayed":
         assert not missed, missed
+# Neither primary suite submits development commands to the parser.
+# Require actual dependent calls through the named Rust test threads.
+witnesses={}
+for name in ["gc_authoring_description_commands", "gc_authoring_description_check_command_extents",
+             "gc_authoring_description_check_command_value", "gc_content_command_text", "gc_content_part_unpack"]:
+    cases=sorted(case for case in scene_tests if name in calls.get(case,[]))
+    assert cases, name
+    witnesses[name]=cases
 receipt["rung3"]={
+    "targeted_dependent":{"command":"cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
+                          "results":targeted, "runtime_calls":witnesses},
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
     "negative_control":"python3 oracle/adapter/skip.py", "detected_skips":skips,
     "cargo_bindings":sorted({entry for case,entries in calls.items() if case!="main" for entry in entries}),
