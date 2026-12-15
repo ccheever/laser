@@ -207,8 +207,8 @@ fn run(
                     "lower-a11y-merge-empty",
                     "lower-a11y-merge-dynamic-list",
                 ][a as usize];
-                let mut buf = [0; 160];
-                let n = cl_a11y_merge_message(a, &mut buf).unwrap();
+                assert!((1..=4).contains(&a));
+                let buf = crate::tx_tree::encoded(|dst| cl_a11y_merge_message(a, dst));
                 let span = if b == u32::MAX {
                     s
                 } else {
@@ -216,7 +216,7 @@ fn run(
                 };
                 errors.push(LowerError {
                     id,
-                    message: String::from_utf8(buf[..n as usize].to_vec()).unwrap(),
+                    message: String::from_utf8(buf).unwrap(),
                     span,
                 });
                 continue;

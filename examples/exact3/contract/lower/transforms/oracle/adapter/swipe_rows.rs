@@ -28,9 +28,9 @@ fn untyped(e: &mut Expr, keep: bool) {
     }
 }
 fn literal(id: u32, at: Span) -> Attr {
-    let mut buf = [0; 96];
-    let n = cl_swipe_rows_literal(id % 30, &mut buf).unwrap();
-    let (name, s) = std::str::from_utf8(&buf[..n as usize])
+    assert!((1..=23).contains(&(id % 30)));
+    let buf = crate::tx_tree::encoded(|dst| cl_swipe_rows_literal(id % 30, dst));
+    let (name, s) = std::str::from_utf8(&buf)
         .unwrap()
         .split_once('\0')
         .unwrap();
@@ -264,11 +264,11 @@ fn message(code: u32, span: Span) -> LowerError {
         "lower-list-section",
         "lower-row-delete-button",
     ][code as usize];
-    let mut dst = [0; 1024];
-    let n = cl_swipe_rows_message(code, &mut dst).unwrap();
+    assert!((1..=3).contains(&code));
+    let dst = crate::tx_tree::encoded(|buf| cl_swipe_rows_message(code, buf));
     LowerError {
         id,
-        message: String::from_utf8(dst[..n as usize].to_vec()).unwrap(),
+        message: String::from_utf8(dst).unwrap(),
         span,
     }
 }

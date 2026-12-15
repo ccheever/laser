@@ -10,9 +10,8 @@ use exact_kernel_style::{NodeType, PropId, StyleId};
 use exact_plan::{asm::Asm, BindingsRow};
 
 pub(crate) fn tag(name: &str) -> Option<Tag> {
-    let mut b = [0; 12];
-    let len = cl_native_tag(name.as_bytes(), &mut b).unwrap();
-    if len == 0 {
+    let b = crate::tx_tree::encoded(|dst| cl_native_tag(name.as_bytes(), dst));
+    if b.is_empty() {
         return None;
     }
     assert_eq!(&b, b"\x09\xff\xff\x01\x00\x1f\x05block");

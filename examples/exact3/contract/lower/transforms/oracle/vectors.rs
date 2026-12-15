@@ -47,15 +47,25 @@ fn attributes(v:&mut String) {
     use crate::{cx::LowerCx,native::*};
     use contract_syntax::{Attr,Expr};
     let cx=LowerCx::default();
-    for tag in ["ghostty-terminal","exact-fixture","text","input"] {
-        for name in include!("attr_inputs.rs") {
+    for tag in ["ghostty-terminal","exact-fixture","text","input","a-b"] {
+        let inputs:&[&str]=if tag=="a-b" { &include!("module_inputs.rs") } else { &include!("attr_inputs.rs") };
+        for &name in inputs {
+            if tag=="a-b" && crate::tags::attr(name).is_none() {continue;}
             if tag=="text" && name!="appearance" || tag=="input" && name!="value"{continue;}
             let span=Default::default();
             let a=Attr{name:name.into(),value:Expr::Ident("v".into(),span),span,written:true};
             let msg=refused(&cx,tag,&a).map(|e|e.message).unwrap_or_default();
-            writeln!(v,"attr\t{}\t{}\t{}\t{}",hex(tag.as_bytes()),hex(name.as_bytes()),leftover(tag,&a),hex(msg.as_bytes())).unwrap();
+            writeln!(v,"attr\t{}\t{}\t{}\t{}",hex(tag.as_bytes()),hex(name.as_bytes()),leftover(tag,&a),if msg.is_empty() { "-".to_owned() } else { hex(msg.as_bytes()) }).unwrap();
         }
     }
+    use exact_kernel_style::StyleId;
+    let flags:Vec<u8>=StyleId::ALL.iter().enumerate().map(|(i,r)| {
+        assert_eq!(*r as usize,i);
+        if matches!(r,StyleId::Appearance|StyleId::AccentColor|StyleId::CaretColor) {1}
+        else if r.affects_text() || matches!(r,StyleId::TextColor|StyleId::TextDecorationLine) {2}
+        else {0}
+    }).collect();
+    writeln!(v,"styles\t{}",hex(&flags)).unwrap();
 }
 include!("trees.rs");
 include!("commands.rs");

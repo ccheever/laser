@@ -66,7 +66,11 @@ edits = [
     ('cl_native_check_command','tag.len<json.len or fields.len%2!=0','tag.len<json.len and fields.len%2!=0','command_space'),
     ('cl_native_check_command','fields.len%2!=0 or nodes.len%3!=0','fields.len%2!=0 and nodes.len%3!=0','command_space'),
     ('cl_native_check_command','nodes.len%3!=0 or attrs.len%2!=0','nodes.len%3!=0 and attrs.len%2!=0','command_space'),
-    ('cl_tx_what','r<=218','r<218','optical'),
+    ('cl_tx_style','r<=218','r<218','optical'),
+    ('cl_tx_style','r==87','r==88','styles'),
+    ('cl_tx_style','r<=202','r<202','styles'),
+    ('cl_tx_style','r==233','r==232','attr'),
+    ('cl_tx_agrees','d.len>=7','d.len>=8','type'),
     ('cl_tx_scalar','if ty[0]==7:', 'if false:', 'admission'),
     ('cl_native_prop_step','if schema or cl_tx_scalar(ty):','if cl_tx_scalar(ty):','admission'),
     ('cl_native_binding_error','as its package declares it','as its module declares it','admission'),
@@ -82,6 +86,8 @@ overflow_edits = {
 def check_results(log):
     expected={edits.index(edit):value for edit,value in overflow_edits.items()}
     changed={int(i) for i in re.findall(r'FAIL test_cl_transforms_fault_(\d+)_\d+: pilot=Ok\(0\).*? 0 0.*? 0 0',log)}
+    m11=edits.index(('cl_tx_style','r==233','r==232','attr'))
+    assert len(set(re.findall(rf'FAIL test_cl_transforms_fault_{m11}_(\d+): pilot=Ok\(0\).*? 0 0.*? 0 0',log)))==2
     traps={}
     for line in log.splitlines():
         if 'FAIL test_cl_transforms_fault_' not in line or 'pilot=Err' not in line: continue
@@ -124,6 +130,16 @@ def generate(body,tests):
             copied[name]=alias
             out.append(code)
             return alias
-        cases=[clone(n) for n in defs if n.startswith(prefix) and (group not in ('tag','type','attr','schema') or n==prefix+str({'tag':0,'type':24,'attr':24 if target=='cl_native_leftover' else 0,'schema':0}[group]))]
+        # Clone just the batches carrying the mutant's witnesses.
+        batches={'tag':0, 'schema':0, 'type':36 if target=='cl_tx_agrees' else 24,
+                 'attr':24 if target=='cl_native_leftover' else 0}
+        names=[n for n in defs if n.startswith(prefix)]
+        if target=='cl_tx_style' and group=='attr':
+            names=[n for n in names if any('b"a-b", name: b"'+attr+'"' in defs[n]
+                   for attr in ('-exact-hit-slop','font-feature-settings'))]
+            assert len(names)==2
+        elif group in batches:
+            names=[prefix+str(batches[group])]
+        cases=[clone(n) for n in names]
         assert cases and all(cases),target
     return '\n'.join(out)

@@ -41,6 +41,10 @@ def harvest():
     names=re.findall(r'for name in \[(.*?)\]',attrs,re.S)
     values=sorted(set(re.findall(r'"[^"]+"',''.join(names)))|{'"data-"','"gesture"','"hatch"','"unknown"','"focus"','"keydown"','"font-optical-sizing"'})
     (src/'attr_inputs.rs').write_text('['+','.join(values)+']')
+    candidates = set()
+    for name in ('tags','svg','native','style_names'):
+        candidates.update(re.findall(r'"([a-zA-Z0-9_-]+)"',(src/(name+'.rs')).read_text()))
+    (src/'module_inputs.rs').write_text(json.dumps(sorted(candidates)))
     tests = (src/'native.rs').read_text().split('fn the_admission_is_lowercase_pcen')[1]
     (src/'inputs.rs').write_text('['+','.join(re.findall(r'"[^"]*"',tests))+']')
     env['TRANSFORM_VECTORS'] = str(work/'vectors.tsv')
@@ -57,7 +61,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*a=line.split('\t')
-        if tag in ('command','admission') and a[-1]=='-': a[-1]=''
+        if tag in ('command','admission','attr') and a[-1]=='-': a[-1]=''
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
         elif tag in ('chrome','a11y','swipe'):
@@ -78,6 +82,8 @@ def replay(raw):
         elif tag=='bindings':
             labels='data rows attrs required supplied order written error'
             test='cl_tx_replay_bindings('+', '.join(k+': '+(x if k in ('supplied','written') else lit(x)) for k,x in zip(labels.split(),a))+')'
+        elif tag=='styles':
+            test=f'cl_tx_replay_styles({lit(a[0])})'
         elif tag=='attr':
             test=f'cl_tx_replay_attr(tag: {lit(a[0])}, name: {lit(a[1])}, left: {a[2]}, expected: {lit(a[3])})'
         elif tag=='type':
@@ -150,11 +156,20 @@ def main():
         return
     pins=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'])
     print('pins',pins,flush=True)
+    from mirrors import check_tables
+    tables=check_tables(tree,root)
+    print('Rust tables',tables,flush=True)
     actual=harvest()
     if sys.argv[1:]==['record']:
         print('Rust vectors:', work/'vectors.tsv')
         return
     assert actual==raw, 'Rust answers drifted'
+    repo=root.parents[4]
+    gate='unavailable in staged sources without repository metadata'
+    if (repo/'.git').exists() and (repo/'scripts/check.mjs').exists():
+        gate='npm run check'
+        print(run(['npm','run','check'],'repository',repo)[-400:],flush=True)
+    print('Repository gate',gate,flush=True)
     rung1,rung2=check_k(source,raw)
     for name in ('run','compare'):
         print(run([sys.executable,'-B',oracle/'adapter'/(name+'.py')],name)[-1600:],flush=True)
@@ -165,10 +180,11 @@ def main():
     assert {'cl_native_typed_fits','cl_is_module_tag','cl_lower_a11y_merge','cl_lower_chrome','cl_swipe_rows_cells','cl_swipe_rows_warnings','cl_native_bindings','cl_native_check_command'} <= reached
     assert reached==set(json.loads((work/'entries.json').read_text()))
     assert set(extra['bypass']['refused'])==reached
-    assert extra['generated_per_entry']>=1_000_000
+    assert extra['generated']['iterations']>=1_000_000
+    assert set(extra['generated']['entries'])<=reached
     assert compiler_digest()==digest, 'Compiler changed during run'
     assert source==joined(), 'Production input changed during run'
-    ev=dict(pins=pins,base=base_versions,compiler_sha256=digest,
+    ev=dict(pins=pins,repository_gate=gate,tables=tables,base=base_versions,compiler_sha256=digest,
             rust=run(['rustc','--version'],'rust',tree).strip(),host=platform.platform(),
             types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
             joined_sha256=hashlib.sha256(source.encode()).hexdigest(),

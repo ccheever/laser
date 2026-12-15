@@ -33,6 +33,10 @@ fn typed(v: &mut String) {
         pair("enum<order|rent>",&t);
         pair("string",&t);
     }
+    for decl in ["handle","handle<","handle<x"] {
+        pair(decl,&Ty::Number);
+        pair(decl,&Ty::String);
+    }
     for (d,s) in [(kinds,"order"),("enum<plain|buy>","plain"),(kinds,"rent"),("string","order"),
         ("\u{2004}enum< ä | b > ","ä"), ("enum<a|>",""), ("option< enum<a>>","a"),
         ("enum<>",""),("enum",""),("enum<a|b","a"),("option<option<enum<a>>>","a")] {

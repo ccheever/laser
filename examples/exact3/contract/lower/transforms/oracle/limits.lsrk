@@ -295,3 +295,46 @@ pub fn test_cl_transforms_shortframe_0() -> bool:
 pub fn test_cl_transforms_optical_0() -> bool:
   facets no_gc, fuel
   return cl_tx_what(name: b"font-optical-sizing")==2
+
+// Exercise the shared tag predicates with equal-length, different bytes.
+pub fn test_cl_transforms_needles_0() -> bool:
+  facets no_gc, fuel
+  let a=b"\x01\x04\x00\x00\x00\x03\x00\x00\x00roleimg"
+  if not cl_tags_named(a:, p: 0, name: b"role"): return false
+  if cl_tags_named(a:, p: 0, name: b"roLe"): return false
+  if not cl_tags_is(a:, p: 0, word: b"img"): return false
+  if cl_tags_is(a:, p: 0, word: b"imG"): return false
+  return cl_tags_tag(b"remote-surface")!=CL_NONE and cl_tags_tag(b"remote-surfacf")==CL_NONE
+
+// Every fixed adapter output, at capacity and a byte short.
+pub fn test_cl_transforms_buffers_0() -> bool:
+  facets no_gc, fuel
+  var b: FixedArray[u8,1024]=fixed_new()
+  if cl_native_tag(name: b"a-b", edit dst: b.as_mut_slice().take_mut(11))!=CL_NONE: return false
+  if cl_native_tag(name: b"a-b", edit dst: b.as_mut_slice().take_mut(12))!=12: return false
+  for i in 1..<24:
+    let n=cl_swipe_rows_literal(id: i, edit dst: b.as_mut_slice().take_mut(96))
+    if n==0 or n>96: return false
+    if cl_swipe_rows_literal(id: i, edit dst: b.as_mut_slice().take_mut(n-1))!=CL_NONE: return false
+    if cl_swipe_rows_literal(id: i, edit dst: b.as_mut_slice().take_mut(n))!=n: return false
+  for i in 1..<5:
+    let n=cl_a11y_merge_message(code: i, edit dst: b.as_mut_slice().take_mut(160))
+    if n==0 or n>160: return false
+    if cl_a11y_merge_message(code: i, edit dst: b.as_mut_slice().take_mut(n-1))!=CL_NONE: return false
+    if cl_a11y_merge_message(code: i, edit dst: b.as_mut_slice().take_mut(n))!=n: return false
+  for i in 1..<4:
+    let n=cl_swipe_rows_message(code: i, edit dst: b.as_mut_slice())
+    if n==0 or n>1024: return false
+    if cl_swipe_rows_message(code: i, edit dst: b.as_mut_slice().take_mut(n-1))!=CL_NONE: return false
+    if cl_swipe_rows_message(code: i, edit dst: b.as_mut_slice().take_mut(n))!=n: return false
+  return true
+
+// A short tag loan must fail even if a later duplicate key would fit.
+pub fn test_cl_transforms_decode_0() -> bool:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,64]=fixed_new()
+  var tag: FixedArray[u8,3]=fixed_new()
+  let json=b"{\x22viewCommand\x22:{\x22tag\x22:\x22abc\x22,\x22tag\x22:\x22z\x22}}"
+  if cl_tx_command_tag(json:, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  let size=cl_tx_command_tag(json:, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice())
+  return size==1 and tag[0]==122
