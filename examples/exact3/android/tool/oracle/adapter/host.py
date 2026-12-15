@@ -120,10 +120,19 @@ def adapt(src):
             if code==2 {
 ''')
     (src/'native_views/gradle.rs').write_text(Path('oracle/adapter/gradle.rs').read_text())
-    patch('verify','    if !signature.lines().any','        return Err(','''    if !crate::ffi::at_scheme(signature.as_bytes()).unwrap() {
-''')
-    patch('verify','    if actual != expected {','        return Err(','''    if !crate::ffi::at_exports(symbols.as_bytes(),delivery).unwrap() {
-''')
+    body('verify','badging','''    let status=crate::ffi::at_badging(output.as_bytes(),product as u32).unwrap();
+    if status==0{return Ok(())}
+    let package=product.package();
+    let activity=format!("{package}.MainActivity");
+    launch_error(status,package,MIN_SDK,TARGET_SDK,&activity)''')
+    p=src/'verify.rs'
+    v=p.read_text()
+    # Replace the SDK driver, remove obsolete ZIP readers and export table.
+    v=v[:v.index('pub(crate) fn verify(')]+v[v.index('pub(crate) fn native_extraction('):]
+    v=v[:v.index('fn word(')]+v[v.index('pub(crate) fn no_driver('):]
+    v=v[:v.index('const DELIVERY_EXPORTS')]+v[v.index('pub(crate) fn exports('):]
+    v=v[:v.index('pub(crate) fn verify_apk(')]+Path('oracle/adapter/inspect.rs').read_text()+'\n'+v[v.index('fn elf_result('):]
+    p.write_text(v)
     p=src/'hybrid_verify.rs'
     markers=p.read_text().split('for needle in [',1)[1].split('] {',1)[0]
     body('hybrid_verify','no_wgsl_payload','''    let code=crate::ffi::at_wgsl(bytes).unwrap();

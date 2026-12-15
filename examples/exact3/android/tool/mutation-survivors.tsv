@@ -5,3 +5,5 @@ game.lsrk	12	>	>=	A key that consumes all remaining bytes leaves no row payload.
 game.lsrk	14	<	<=	An exact 44-byte remainder leaves no space for the manifest even if the word count is zero.
 game.lsrk	22	>	>=	An ABI name ending eight bytes before EOF leaves a count without its required payload. The final condition refuses.
 game.lsrk	47	>=	>	At marker index zero the preceding span is empty. It cannot contain Signer. This mutation concerns the first comparison on the line.
+manifest.lsrk	28	<=	<	The next conjunct requires at least five bytes after first. Equality cannot enter the block.
+manifest.lsrk	109	>=	>	An exact six-byte suffix line cannot begin with the longer Verified using prefix. Both paths reject.

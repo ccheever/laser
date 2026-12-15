@@ -33,7 +33,7 @@ def install(tree, work, root, src, original):
         extra=[]
         for item in re.finditer(r'(?ms)^(?:pub(?:\([^)]+\))? )?fn (\w+)\b.*?^}', Path('oracle/adapter',file+'.rs').read_text()):
             name=item.group(1)
-            if name in ['elf_result','dex_reason']:
+            if name in ['elf_result','dex_reason','launch_error']:
                 extra.append(item.group())
             else:
                 replace(file,name,item.group())

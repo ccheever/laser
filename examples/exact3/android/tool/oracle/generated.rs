@@ -119,6 +119,11 @@ fn generated_cases() {
             ffi::at_scheme(scheme.as_bytes()).unwrap(),
             "{scheme:?}"
         );
+        assert_eq!(
+            exports(&symbol, expected),
+            adapted::exports(&symbol, expected),
+            "{symbol:?}"
+        );
         let mut xml = original.clone();
         let j = next() % xml.len();
         xml.insert_str(
@@ -128,6 +133,11 @@ fn generated_cases() {
         assert_eq!(
             attribute(&xml, elem, key),
             adapted::attribute(&xml, elem, key),
+            "{xml:?}"
+        );
+        assert_eq!(
+            native_extraction(&xml),
+            adapted::native_extraction(&xml),
             "{xml:?}"
         );
         let mut b = badge.clone();
@@ -155,6 +165,8 @@ fn generated_cases() {
             ffi::at_wgsl(&marker).unwrap() == 0,
             "{marker:?}"
         );
+        let h = next() % (bin.len() - 1);
+        assert_eq!(half(&bin, h), adapted::half(&bin, h));
         let j = next() % bin.len();
         bin[j] ^= i as u8;
         assert_eq!(elf(&bin), adapted::elf(&bin), "{bin:?}");
@@ -183,6 +195,8 @@ fn generated_cases() {
         count += 1;
     }
     for key in [
+        "half",
+        "extraction",
         "dynamic",
         "driver",
         "naga",

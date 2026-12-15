@@ -24,7 +24,7 @@ const ASSET:&str="assets/delivery.json";
     ref+=funcs('hybrid_verify','validate_vectors_bin normalize_package dex_entry_index valid_bundled_asset_rel is_bundled_image_asset is_bundled_video_asset is_bundled_font_asset parse_verify_hybrid_args')
     ref+=funcs('game','shader_bundle asset_bundle signer collect_dex_classes')
     ref+='use exact_android_tool::{world_stem,WorldSpec};\n'+funcs('world_table','parse_worlds_value')
-    ref+=funcs('verify','attribute launchable no_driver exports')
+    ref+=funcs('verify','attribute launchable no_driver exports native_extraction')
     ref+=funcs('hybrid_verify','no_wgsl_payload check_dynamic_colour_symbols parse_nm_symbol_line no_naga_symbols')
     ref+=v[v.index("const DELIVERY_EXPORTS"):v.index("/// `delivery` admits")]
     for name in ['HYBRID_LIB','SURFACE_LIB','DYNAMIC_PALETTE_SYMBOL']:

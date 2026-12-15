@@ -10,11 +10,18 @@ def literal(s):
     return 'b"'+''.join('\\x%02x'%b for b in s)+'"'
 
 def check(group):
-    selected={'gradle':['gradle','gradle_text','gradle_path'],
+    if group in ('verify','manifest','symbols'):
+        selected=['apk','attribute','badge','scheme','exports','symbols','marker','expected_names']
+    else: selected={'gradle':['gradle','gradle_text','gradle_path'],
               'activity':['activity','activity_plan','activity_text','activity_path'],
               'tool':['product','size_text','tool']}[group]
     code=[Path('tool.lsrk').read_text()]
-    if group!='tool':
+    if group in ('verify','manifest','symbols'):
+        code += [Path(f+'.lsrk').read_text() for f in ('vendor/base/text','verify','manifest','symbols')]
+        code += [body(n,'world_table.lsrk') for n in ('at_span','at_trim','at_letter')]
+        code += [body('base_nibble','vendor/base/radix.lsrk'),body('at_end','game.lsrk'),body('test_at_zip_fail_atomic','oracle/state.lsrk')]
+        group='verify'
+    elif group!='tool':
         code+=[body('at_span','world_table.lsrk'),body('at_eq','verify.lsrk')]
     if group=='gradle':
         code += [Path('native_views/gradle.lsrk').read_text(),body('test_at_gradle','oracle/state.lsrk')]
