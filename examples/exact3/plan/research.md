@@ -35,3 +35,14 @@ content, push and replacement with Rust. Alternate 15 pairs after one
 warmup, include a duplicate Rust control and count allocation calls and
 peak live requested bytes separately. Keep the candidate lifetime inside
 the timed call. No tuning or replacement claim.
+
+## Shared representation
+
+The join keeps opaque descriptors and typed spans in one source.
+Two three-arm probes exercise CodeError::at and range guards. Lean
+approved 11/12 sites including their callers on native64 and Wasm32.
+It retained the checked addition of start and length after the explicit
+subtraction guard. The tests include an exact maximum and an overflowing
+range. Record declarations without operations receive no coverage credit.
+The schema writer must still generate typed row accessors. Within a
+joined compilation unit field privacy relies on the accessor convention.

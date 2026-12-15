@@ -19,7 +19,7 @@ plan/src/components.rs,245,untouched,,,semantics group
 plan/src/entry.rs,13,complete,entry.lsrk,oracle/entry_test.lsrk + oracle/entry.rs + oracle/wasm.js,ASCII implies valid UTF-8. 10521 matched per target.
 plan/src/i18n.rs,674,untouched,,,texts group
 plan/src/launch_set.rs,735,untouched,,,launch group
-plan/src/lib.rs,1500,untouched,,,semantics group
+plan/src/lib.rs,1500,partial,types.lsrk,oracle/types_test.lsrk,ID and span types plus errors and CodeError::at. Rust retains Plan semantics and APIs.
 plan/src/mismatch.rs,86,untouched,,,values group
 plan/src/page.rs,224,untouched,,,values group
 plan/src/pool.rs,248,untouched,,,lead group
