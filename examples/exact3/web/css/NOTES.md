@@ -1,6 +1,6 @@
 ## For the lead
 
-No shared type change. The CSS order is lexical. Resolve the two mode
+No shared type change. Follow css/order, the unchanged styles escaper then lexical CSS sources. Resolve the two mode
 predicates from modes/mode, web_styles_html_css from styles/escape and
 web_escape_inline_script from sanitize. Base dependencies are the snapshot
 text, number, JSON and SHA-256 providers. The constant edge lookup is now
@@ -26,3 +26,12 @@ source assembly only. The group test also calls the providers extracted
 from those original files in isolation.
 
 The assembled graph also passed laser check with zero diagnostics.
+
+At 7ed7c602a the join's peer expansion followed CSS's escape.lsrk import
+into the held styles group. Nine motion declarations then conflicted with
+edits. The local order now starts with vendor/styles/escape.lsrk, copied
+byte for byte. With styles enabled, the join drops the duplicate. Without
+styles, CSS imports only the escape functions. The 38 top-level groups
+selected outside held.tsv assembled into 65,445 lines in scratch. Refresh
+the local escaper alongside changes in styles. Standalone checks compare
+the two files before using their declarations.

@@ -149,3 +149,26 @@ produced a seven-module graph. The compiler reported
 This separate joint check did not attempt Lean verification of the other
 groups. The full system and the unmodified app tests are stronger checks
 of the boundary than the private-function fixture.
+
+## Integration and repository checks
+
+After the next merge the lead joined a group's peer imports transitively.
+The initial CSS-only join passed, but expanding the nominally unheld set
+failed with `9 conflicting declarations, first: styles/support/printer.lsrk:
+motion_easing_validate differs from edits/vendor/motion/linked.lsrk`.
+The CSS order now includes the unchanged escape provider on its own. The
+larger join assembled without conflicts. The style predicates and escape
+functions extracted for the standalone tests did not change.
+
+The repository gate passed all seven budgets but exceeded its 60-second
+deadline twice. Node 22.23.2 reported 60.51 seconds and Node 24.18.0
+reported 60.75. Both runs printed the following failures.
+
+    caps tests: spawnSync node ETIMEDOUT
+    issues: spawnSync node ETIMEDOUT
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+
+Invoked separately under Node 24.18.0, the budget tests passed 22/22,
+issue format passed and ref-check reported 310 LLP docs, 2,120 references
+in 49,074 files, zero errors and zero unchecked.
