@@ -152,3 +152,36 @@ distinction. The K step now returns a fatal message for those fields
 after cleanup, while the read server retains its per-line responses.
 All five live probes matched the stock exit and streams. This change
 followed the one baseline run and does not change the read workload.
+
+## Evidence boundary
+
+[observed] On the final CLI path, Lean approved 788 of 1,201 sites,
+leaving 413 runtime checks. 178 live vectors (173 captured snapshots
+and five fatal argument cases) and 183 three-arm tests passed. The
+first fully paired contract run passed 2,275 tests, failed 116 and
+ignored four on each backend. The two failure name sets matched. An
+earlier standalone stock run also failed
+`forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands`
+with "broken again: the newest build fails". See evidence.json for the
+latest comparison. The port stops at rung 2. Passing the library tests
+alone would miss these dependent failures.
+
+[inferred] Existing failures prevent a clean integration claim even
+when the same names fail with stock. The differential evidence covers
+the Linux operations and traces exercised here. It cannot certify
+the behavior of all possible interleavings. The per-effect history is
+trusted and comparison of a reply alone can miss a wrong target, as
+the first release mutation showed. Comparing postimages and testing
+an unambiguous single candidate address that particular gap.
+
+The final suite rejected all 26 mutants including the fatal-field
+change. The original 18 filesystem tests and public API trace passed
+again after that change. Line totals in coverage.csv follow BRIEF.md
+and count the final empty segment in each newline-terminated file.
+
+[observed] The final contract run passed 2,274 tests with K and 2,275 with
+stock. Four tests were ignored in each. All 116 stock failures also
+failed with K. The additional K failure was
+`forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands`.
+It passed in the first paired run and failed in an earlier stock run
+(scratch/stock-dep.log). The cause remains unresolved.
