@@ -243,7 +243,14 @@ fn gv_lossy(edit p: DgState, edit b: Slice[u8], s: Slice[u8]) -> u64:
 		let n=dg_width(s:, i:)
 		if n==0:
 			let wrote209=gv_str(edit p:, edit b:, v: b"\xef\xbf\xbd")
+			// Collapse a truncated, otherwise valid scalar prefix.
+			let a=s[i]
 			i+=1
+			if a>=224 and a<=244 and i<s.len and (s[i]&192)==128:
+				let x=s[i]
+				if not (a==224 and x<160 or a==237 and x>=160 or a==240 and x<144 or a==244 and x>=144):
+					i+=1
+					if a>=240 and i<s.len and (s[i]&192)==128: i+=1
 		else:
 			for j in 0..<n:
 				if not dg_save(edit p:, edit b:, x: s[i+j]): return 0
