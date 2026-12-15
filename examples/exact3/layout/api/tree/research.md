@@ -33,14 +33,13 @@ The test checks credit consumed against actual flag writes.
 
 Storage and edits use private rows because the public LaBoxStyle has
 nested records and bools. [The codec](storage.lsrk) is standalone K.
-One box payload occupies 205 u64 words, one text style 27 and a slot 56.
+One shared box occupies 213 u64 words, one text style 27 and a slot 56.
 This is expensive compared to compact Rust values. The heap reuses free
 blocks whole and can fragment. Counts fit the allocated slot space.
 Tree text entry uses the unchanged base snapshot 002 text module for
 UTF-8 validation. Neither hashbrown nor libm occurs in the assigned bodies.
-The lengths producer now supplies exact decimal raw units. Calc expressions
-in this group use a temporary five-word read projection until its descriptor
-lands. There is no comparison evaluator here.
+The lengths producer supplies exact decimal raw units and comparison
+evaluation. The tree keeps a frozen dependency projection as described below.
 
 The stock edit vector hashes eleven public observations including leaf
 hints, keyword reads, ordered child keys, checked removal, text, versions
@@ -66,3 +65,149 @@ the epoch assignment. The initial Rust runner also selected rustc 1.93.1
 outside the workspace and looked for dependencies in release/deps.
 The pinned tree uses 1.100.1 and per-package directories. Running rustc
 in the tree with paths from Cargo JSON resolved both errors.
+
+## Integration follow-up
+
+The merge at e1c90be60 brought in the lengths implementation. The
+temporary comparison replies and edge fixtures were removed. All public
+calculation operations now use the lengths owner's LaCalcTable and
+seven-word loans. Tree freezes a five-word-per-row copy for dependency
+queries before acquiring the first immutable style. Shared styles store
+eight words of box dependencies after each 205-word payload. Text and
+leaf edits reuse those counts. The extra eight words save traversing the
+grid forests when a measurement changes.
+
+The child cursor retains its mode across restarts. A raw cursor can ask
+for a new checkpoint after store reuse. A measured cursor can be kept in
+five u32 words when traversal is shallow. The K heap uses two header words
+per payload. It handles zero length, growth refusal, release and rollback
+holds without a Rust allocator. A 56-word slot, 24-word header and
+non-splitting free list trade memory for stable identities. Memory use
+depends on the order of previous allocations even at equal live node
+counts. No claim is made about peak resident memory of the entire job.
+
+The editor reserves crossed keys and journals before publishing. The
+admission adapter copies only input fields read by the rule. The order
+adapter has an O(1) append and copies an entire sibling list for a
+non-append edit. The original Rust tests still call the original
+transaction writer for high-level mutations. That run does not
+establish an integrated K owner of SimpleTree. In the K-only tests a
+measured slot can be saved, removed, restored and retired through the
+leaf table, including an exhausted undo loan and retry. The session
+owner coordinates the two services in that fixture.
+
+The fixed join is still needed. The new record importer rejects boolean
+fields as well as nested records. The group uses no dynamic K import to
+carry style aggregates. The text group now provides the identical base
+002 text file at combined link time. Vendored text is used separately
+for this group's check. The new compiler rejects missing callees in a
+joined source. Rechecking on 378c10b8 also used Rust 1.100.1.
+
+## Test inputs
+
+| style/tests.rs case | How the tree path is exercised |
+|---|---|
+| Dimension scans | 120 px, percentage, 90 px, percentage and 120 px with measured and unmeasured transitions. Both edit modes track the number of style scans. |
+| Child and text reads during rollback | A percentage indent and a measured sibling, two relative and fixed edit rounds, one-credit repairs and restored state. |
+| Four cursor restarts | Same store replacement, transferred address, shorter replacement, equal-length replacement. Stock Rust tests supply actual reused allocations. |
+| Suspended scan rollback | Original cursor and version across new text and restoration. |
+| Vertical writes | Depth 8 and 64 with siblings outside the path. Separate counts for one and three changes. |
+| Authored lengths and calculated edges | The oracle compiles the original two case bodies, shadowing their resolver names with recording forwarders. K replays raw terms, comparison programs, missing bases, saturation and NaN. |
+| Whole-tree damage | Flag change, changed count with preserved indices and a different node-local refusal. |
+| Downward reparent | Rust state equality and child identities before and after each rollback budget. K verifies the ancestor steps and the surviving refusal. |
+
+The keyword vector covers five variants in seven positions for three
+display classes. The diagnostic vector checks the stream using the
+polynomial contribution of each borrowed Debug field. This detects
+label, slot, ordering and request errors. It cannot establish that K
+independently formats nested derived Debug values. The test hashes and
+other rolling digests can collide. The K-only diagnostic comparator
+uses session handles and does not reproduce Rust allocation addresses.
+
+## Development failures and changes
+
+The old version-restoration mutation returned this result with a test
+that compared only state text.
+
+```
+{"ok":true,"passed":1,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":9776.903}
+```
+
+Text versions are deliberately omitted from state text. A direct version
+check now detects the change. Earlier stale mutation patterns gave
+`AssertionError` and `AssertionError: ('m[r+3]=epoch', 0)`. The runner
+requires each mutation to match once and a real failing test to run.
+
+The first length run reported the following failure.
+
+```
+FAIL test_la_tree_length_126: pilot=Ok(0) arm1=`test_la_tree_length_126 0 0` arm2=`test_la_tree_length_126 0 0`
+3-arm parity test trial.lsrk: 134/135 passed (Native -O3 == ASan/UBSan == Pilot)
+```
+
+For f32::MAX, a saturation diagnostic still carries a usable answer.
+The first temporary fixture treated all diagnostics alike. The
+production table now uses lu_saturating and the real resolver. The
+self-only edge check accepts saturated values too.
+
+The first post-merge combined build stopped with
+
+```
+ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk
+```
+
+The two files were byte identical. SOURCES now relies on the earlier
+text group. The compiler's earlier missing memmove error and the
+non-storable slice and callback probes are recorded in BLOCKERS.md.
+
+## Integration at 57ddbe47c
+
+The lead reproduced this failure after the leaf interface changed.
+
+```
+replay.lsrk: K line 7887: la_leaf_table_edit mutates result. Use `edit result:` at the call
+```
+
+The previous call already passed result by edit. The parameter preceding
+it now takes an undo slice. The tree fixture lends its zero-length prefix
+for the refusal, then the full one-word loan for retry, restore and
+retirement. It checks the saved tag and the restored source as well as
+the original refusal and slot assertions. The combined check includes
+only production files, so the standalone replay is needed to catch this.
+
+The K transaction service can now drive the snapshot operations. The
+additional test uses the real journal for a suspended 16,385-byte scan,
+an edit, a zero-credit poll and a one-credit rollback. The original
+handle and text version must be restored before the scan resumes. The
+same suite includes the transaction group's own tree reuse, move and
+commit probes. The session that supplies Rust test-facing borrowed
+objects is a separate integration boundary.
+
+## Mutation findings
+
+A generated fault was sampled in every production source using kmutate.
+In addition to the hand-picked seeds, these survivors prompted tests.
+
+| Source | Change the earlier suite accepted | Added observation |
+|---|---|---|
+| children | Restart accepted a four-word source | Refusal and preserved target depth |
+| bitmap | Unmarked append left a pending record | Both marked and unmarked append plans |
+| admission | Suppressed the preferred-size refusal | Five keywords in every size position |
+| tree | Skipped key validity before subtree check | Removed key after reuse |
+| proofs | Reversed a proof equality | Equal and unequal normalized proofs |
+| fields | Rejected every fractional track | Equal tracks at different offsets and an unequal value |
+| undo | Required both forms of exhaustion | Independent generation and journal exhaustion before allocation |
+
+During the first sweep a running shell read the end of a modified audit
+launcher and printed `syntax error near unexpected token ';'`. The file
+results had already been written. The revised launcher passed bash
+syntax checking. Reruns use the saved source and additional witnesses.
+The sample is deliberately small. Passing this set cannot establish
+that every possible fault is detected.
+
+[The final sample](oracle/audit.tsv) contains 15 refusals and zero
+survivors, one generated change per file. Each row points to the
+original expression in the production source. The targeted reruns for
+the seven findings used the strengthened tests. The six boundary and
+journal checks passed on native-o3, native-asan-ubsan and Pilot. One is
+a repeat of the public tree trace and three come from the txn group.
