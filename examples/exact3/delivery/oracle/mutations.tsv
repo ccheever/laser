@@ -46,3 +46,8 @@ assets	data[start+i]	data[i]
 assets	j[1]>=64	j[1]>=63
 assets	next=15	next=14
 assets	status==1: return 5	status==1: return 7
+faults	q[0]=1	q[0]=2
+faults	b: want_binary): return 2	b: want_binary): return 1
+faults	code==ids[i]	code!=ids[i]
+faults	data: b"ibex offset "	data: b"ibex Offset "
+faults	data: b" at frame "	data: b" on frame "

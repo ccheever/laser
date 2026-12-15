@@ -1,3 +1,4 @@
+mod faults;
 mod assets;
 mod host;
 mod trust;
@@ -45,7 +46,7 @@ fn tags() {
 
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
-        "faults" => tags(),
+        "faults" => {tags(); faults::replay()},
         "record" => record::replay(),
         "host" => host::replay(),
         "assets" => assets::replay(),

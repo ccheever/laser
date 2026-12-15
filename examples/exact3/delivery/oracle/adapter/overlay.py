@@ -103,3 +103,5 @@ def install(rust, dst):
     install_host(body,here,read,write)
     from assets import install_assets
     install_assets(body,here,read,write)
+    from faults import install_faults
+    install_faults(body,here,read,write)

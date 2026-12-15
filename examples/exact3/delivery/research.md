@@ -140,3 +140,14 @@ Transfer reservation has a bounded collision retry and a lease. Snapshots
 probe after an exact read. Staging rechecks both checkpoint handles even
 if the content was already present. The shim projects file handles in
 drop order and retains allocation of the snapshot and generation backing.
+
+## Faults
+
+[observed] All six original symbolication calls were intercepted, with
+additional missing-site, repeated-frame and digest vectors. K owns lookup,
+archive mismatch order, decimal keys, summaries and FIFO eviction. The
+adapter materializes a selected archive column, including copies of every
+location. This can cost more memory and time than the original BTreeMap
+lookups. It also holds typed queue payloads and allocates storage as K
+increases its high water mark. The K checks compare ordinals and summaries.
+Rust tests compare release IDs and exercise the separate telemetry projection.

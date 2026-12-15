@@ -9,14 +9,19 @@
           "$LASER verify $LANE_ROOT/scratch/delivery/faults.lsrk --lean --json",
           "$LASER build $LANE_ROOT/scratch/delivery/faults.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libfaults.a"
         ],
-        "approved": 11,
-        "residual": 3,
-        "sha256": "349c92a1fe97f05548ad062ba9a88396c0ae5dc4dad461cdfe77bfdb5235c778"
+        "approved": 78,
+        "residual": 37,
+        "sha256": "73121dc84d0da268125e3fc5fd48b4d5fa0874d928451a01cb605a688cf3493d"
       },
       "rung2": {
         "commands": [
           "$LANE_ROOT/scratch/delivery/vectors faults",
           "$LASER test $LANE_ROOT/scratch/delivery/faults_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
           "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
           "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
           "$LASER build $LANE_ROOT/scratch/delivery/faults_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/faults.wasm",
@@ -32,17 +37,42 @@
             "b\"ip\"",
             "b\"IP\"",
             5
+          ],
+          [
+            "q[0]=1",
+            "q[0]=2",
+            3
+          ],
+          [
+            "b: want_binary): return 2",
+            "b: want_binary): return 1",
+            1
+          ],
+          [
+            "code==ids[i]",
+            "code!=ids[i]",
+            4
+          ],
+          [
+            "data: b\"ibex offset \"",
+            "data: b\"ibex Offset \"",
+            1
+          ],
+          [
+            "data: b\" at frame \"",
+            "data: b\" on frame \"",
+            1
           ]
         ],
-        "vectors": 33,
-        "tests": 33,
+        "vectors": 77,
+        "tests": 77,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "vectors_sha256": "fe6a5eaabff54afa36ef6a01bf16388bb67d62698b48bdffd191fab0cf0cb406",
-        "wasm32": 33
+        "vectors_sha256": "6ba02acdae13dac9464e4ccdd86a200804611efdde5efd256e75c419169303d7",
+        "wasm32": 77
       }
     },
     "evolution": {
