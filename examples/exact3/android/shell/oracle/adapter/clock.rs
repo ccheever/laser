@@ -1,5 +1,13 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct LaunchClock(u64, bool);
+
+impl std::fmt::Debug for LaunchClock {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // K returns the low word and whether the high word is all ones.
+        let offset = i128::from(self.0) - (i128::from(self.1) << 64);
+        f.debug_tuple("LaunchClock").field(&offset).finish()
+    }
+}
 
 impl LaunchClock {
     pub fn start(sample: impl FnOnce() -> (u64, u64)) -> Self {
@@ -16,9 +24,20 @@ impl LaunchClock {
 }
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
+fn stamp_ns(seconds: u64, nanos: u64) -> u64 {
+    let mut stamp = [0];
+    match ash::ash_nanos(seconds, nanos, &mut stamp).unwrap() {
+        0 => stamp[0],
+        1 => panic!("attempt to multiply with overflow"),
+        2 => panic!("attempt to add with overflow"),
+        _ => unreachable!(),
+    }
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
 fn time_ns(clock: rustix::time::ClockId) -> u64 {
     let stamp = rustix::time::clock_gettime(clock);
-    ash::ash_nanos(stamp.tv_sec as u64, stamp.tv_nsec as u64).unwrap()
+    stamp_ns(stamp.tv_sec as u64, stamp.tv_nsec as u64)
 }
 
 #[cfg(any(target_os = "android", target_os = "linux"))]

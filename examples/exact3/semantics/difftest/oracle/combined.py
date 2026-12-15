@@ -64,6 +64,14 @@ def stage(dest, rows, result):
         group = row['group']
         if group=='lead' or not Path(group).exists():
             continue
+        if (Path(group)/'imports').exists():
+            bodies.append((Path(group)/'imports').read_text())
+        if group=='verification':
+            # Unmodified private Exact Num helpers precede the consumer.
+            for stem in 'records decimal writer digits text utf8 js'.split():
+                path=Path('vendor/num',stem+'.lsrk')
+                order.append(str(path))
+                bodies.append(path.read_text())
         files = units(group)
         if not files and any(Path(group).rglob('*.lsrk')):
             raise ValueError(f'{group}/order needed for nested K sources')
@@ -154,12 +162,20 @@ def main(mode):
     except Exception:
         traceback.print_exc()
         result['checks']['joined'] = 1
+    if mode and mode not in ('k','joined'):
+        assert mode in [r['group'] for r in rows] and Path(mode,'check.sh').is_file()
+        result['checks'][mode] = sp.run(['bash','./check.sh'],cwd=mode).returncode
+        result['checks']['integration'] = sp.run([sys.executable,'-B','oracle/check.py','integration',mode]).returncode
+        aggregate(rows)
+        print(result['checks'], flush=True)
+        return int(any(result['checks'].values()))
     if mode != 'joined':
-        for row in rows:
+        # Exercise independent groups before the expensive crate integration.
+        for row in sorted(rows,key=lambda row:row['group']=='lead'):
             name = row['group']
             if name=='lead':
                 cmd = [sys.executable,'-B','oracle/check.py'] + ([mode] if mode else [])
-            elif mode=='k' and name=='compare' and Path(name).is_dir():
+            elif mode=='k' and Path(name,'check.sh').is_file():
                 cmd = ['bash','./check.sh','k']
             elif mode=='k' or not Path(name).is_dir():
                 continue

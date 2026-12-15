@@ -1,8 +1,8 @@
 from "names.lsrk" import web_records_path
-from "types.lsrk" import WebSpan
+from "types.lsrk" import WebSpan, WebCensusEmission, WebRequest, WebCompletion, WebProgress
 from "text.lsrk" import base_validate, base_compare, base_find
-from "number.lsrk" import base_digits
-
+from "number.lsrk" import base_digits, base_integer
+from "plan.lsrk" import web_plan_baked_path
 fn web_census_equal(a,b: Slice[u8]) -> bool:
 	return a.len==b.len and a.eq_at(0,b)
 

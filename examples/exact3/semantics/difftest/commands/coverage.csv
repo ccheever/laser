@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/difftest/src/main.rs,564,src,partial,2,options.lsrk,"K routes commands and parses verify arguments. Rust keeps other option parsers, command execution and diagnostics."
+semantics/difftest/src/quick.rs,395,src,partial,2,options.lsrk,"K selects areas and sidecar targets and writes reproduction commands. Rust keeps git, filesystem, sorting, scheduling and reporting."

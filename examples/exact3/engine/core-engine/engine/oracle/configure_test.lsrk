@@ -1,0 +1,29 @@
+@export_abi
+fn test_ce_configure() -> bool:
+	facets fuel
+	let data=SETTINGS
+	var prefs: FixedArray[u8,4]=fixed_new()
+	for i in 0..<1280:
+		let at=7*i
+		for j in 0..<4: prefs[j]=as_u8((as_u32(data[at])>>j)&1)
+		let flags=as_u32(data[at+1])
+		let action=ce_configure(edit prefs:prefs.as_mut_slice(),op:as_u32(data[at+2]),enabled:(flags&1)!=0,session:(flags&2)!=0,canvas:data[at+3]!=0)
+		if action>2: return false
+		for j in 0..<4:
+			if as_u32(prefs[j])!=((as_u32(data[at+4])>>j)&1): return false
+		var sizing: u32=0
+		var opened: u32=0
+		if action==1: sizing=1+as_u32(prefs[0])
+		if action==2: opened=3+as_u32(prefs[1])
+		if sizing!=as_u32(data[at+5]) or opened!=as_u32(data[at+6]): return false
+	return true
+
+@export_abi
+fn test_ce_configure_invalid() -> bool:
+	facets fuel
+	var prefs: FixedArray[u8,4]=fixed_new()
+	if ce_configure(edit prefs:prefs.as_mut_slice().take_mut(3),op:0,enabled:true,session:true,canvas:true)!=SC_NONE: return false
+	if ce_configure(edit prefs:prefs.as_mut_slice(),op:5,enabled:true,session:true,canvas:true)!=SC_NONE: return false
+	prefs[3]=2
+	if ce_configure(edit prefs:prefs.as_mut_slice(),op:0,enabled:true,session:true,canvas:true)!=SC_NONE: return false
+	return prefs[0]==0 and prefs[1]==0 and prefs[2]==0 and prefs[3]==2

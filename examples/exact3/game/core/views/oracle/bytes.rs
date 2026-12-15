@@ -61,8 +61,17 @@ fn check(i: u32, seed: &mut u32) {
     table[1] = 2;
     let fits = i % 5 != 0 || n == 0;
     let cap = 2 + n - (!fits as usize);
+    let coord = f32::from_bits(match i % 16 {
+        0 => 0xffffffff,
+        1 => 0x7f800001,
+        2 => 0x7fa00000,
+        3 => 0xff800001,
+        4 => 0x7fc00001,
+        5 => 0x80000000,
+        _ => *seed,
+    });
     let status =
-        k::gc_views_anchor_store(&mut table, &mut stored[..cap], 1, 2, input, 1., 2., 3., 4.)
+        k::gc_views_anchor_store(&mut table, &mut stored[..cap], 1, 2, input, coord, 2., 3., 4.)
             .unwrap();
     assert_eq!(
         status,
@@ -76,6 +85,11 @@ fn check(i: u32, seed: &mut u32) {
         "store {i} {input:?}"
     );
     if status == 0 {
+        if coord.is_nan() {
+            assert!(f32::from_bits(table[8]).is_nan(), "anchor NaN {i}");
+        } else {
+            assert_eq!(table[8], coord.to_bits(), "anchor x {i}");
+        }
         assert_eq!(&stored[2..2 + n], input, "{i} {input:?}");
     } else {
         assert_eq!(table[6], 0, "{i} {input:?}");

@@ -1,0 +1,53 @@
+// Preserve byte ordering in both directions. The output is borrowed
+// storage and must not be read when the K call refuses publication.
+fn at_diagnostics_roundtrip(s: Slice[u8]) -> bool:
+	facets fuel
+	var b: FixedArray[u8,1600]=fixed_new()
+	var t: FixedArray[u32,704]=fixed_new()
+	var text: FixedArray[u8,1600]=fixed_new()
+	var rows: FixedArray[u64,350]=fixed_new()
+	var stack: FixedArray[u32,27]=fixed_new()
+	var d: FixedArray[u8,1600]=fixed_new()
+	let n=at_diagnostics_unpack(s:, edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if n==0: return false
+	var size: u32=0
+	for i in 0..<n/2:
+		if rows[2*i]==5: size=as_u32(rows[2*i+1])
+	let p=at_diagnostics_encode(text: text.as_slice().take(size), rows: rows.as_slice().take(n), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice().take_mut(s.len))
+	return p==s.len and base_compare(a: d.as_slice().take(s.len), b: s)==0
+
+pub fn test_at_wire_loans() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	var stack: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	rows[0]=6
+	rows[1]=2
+	rows[2]=5
+	rows[3]=1
+	rows[4]=5
+	rows[5]=2
+	if at_diagnostics_encode(text: b"\xc3\xa9", rows: rows.as_slice(), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_diagnostics_encode(text: b"ab", rows: rows.as_slice(), edit stack: stack.as_mut_slice().take_mut(2), edit d: d.as_mut_slice())!=0: return false
+	if at_diagnostics_encode(text: b"ab", rows: rows.as_slice().take(5), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_diagnostics_encode(text: b"ab", rows: rows.as_slice(), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice().take_mut(8))!=OP_BAD: return false
+	rows[0]=7
+	rows[1]=1
+	if at_diagnostics_encode(text: b"ab", rows: rows.as_slice(), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	rows[1]=2
+	rows[2]=0
+	if at_diagnostics_encode(text: b"ab", rows: rows.as_slice(), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	rows[0]=23
+	if at_diagnostics_encode(text: b"", rows: rows.as_slice().take(2), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	return at_diagnostics_roundtrip(b"[-42,18446744073709551615,1.25,-0.0,1e-10,true,false,null,[],{}]")
+
+pub fn test_at_wire_single_root() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,4]=fixed_new()
+	var stack: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	// A valid null with one stray tag, two roots, or unused text.
+	if at_diagnostics_encode(text: b"", rows: rows.as_slice().take(3), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_diagnostics_encode(text: b"", rows: rows.as_slice(), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_diagnostics_encode(text: b"x", rows: rows.as_slice().take(2), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	return at_diagnostics_encode(text: b"", rows: rows.as_slice().take(2), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice())==4 and d.as_slice().eq_at(0,b"null")

@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -18,25 +18,26 @@
       "text.lsrk": "005,006"
     },
     "source_scan": {
-      "declarations": 144,
+      "declarations": 217,
       "duplicate_names": 0,
       "dynamic_needles": [
+        "roles.tail(i+5).take(n)",
         "needle",
-        "hash.as_slice(",
+        "hash.as_slice()",
         "b"
       ],
       "f32_occurrences": 0,
       "signed_wide_slices": 1,
       "largest_local_array_sum_bytes": 608
     },
-    "approved": 713,
-    "residual": 362
+    "approved": 1087,
+    "residual": 767
   },
-  "source_sha256": "6776856839ca534b3056d0de9013a69ad1629c83ca6d27442aaa42da901f1be6",
+  "source_sha256": "e875b626588c5caf3794649a6d62cedc9a7c4064542e66a932c3284dc59d7ca0",
   "bench": {
     "commands": [
       "cargo test --offline --locked --release --no-run -p exact-session-web -p exact-studio --message-format=json",
-      "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib $CARGO_TARGET_DIR/session-web/bench.rs -L $CARGO_TARGET_DIR/session-web -lstatic=sw -o $CARGO_TARGET_DIR/session-web/benchmark",
+      "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib --extern contract_lower=$CARGO_TARGET_DIR/release/build/contract-lower/fd99c7b5afec008b/out/libcontract_lower-fd99c7b5afec008b.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib $CARGO_TARGET_DIR/session-web/bench.rs -L $CARGO_TARGET_DIR/session-web -lstatic=sw -o $CARGO_TARGET_DIR/session-web/benchmark",
       "$CARGO_TARGET_DIR/session-web/benchmark"
     ],
     "workload": "100000 owned receipt results",
@@ -56,48 +57,48 @@
     ],
     "rust_k_ns": [
       [
-        3743208,
-        3320042
+        4873416,
+        3795916
       ],
       [
-        3527333,
-        3126250
+        4032500,
+        3284709
       ],
       [
-        3777709,
-        3350375
+        4028209,
+        3263583
       ],
       [
-        3549375,
-        3372333
+        4184917,
+        3258541
       ],
       [
-        5816458,
-        2933459
+        4172500,
+        3363541
       ],
       [
-        3483417,
-        2995292
+        4033292,
+        3326542
       ],
       [
-        3476750,
-        2957000
+        4027833,
+        3232042
       ],
       [
-        3440042,
-        3013750
+        4030625,
+        3230459
       ],
       [
-        3451750,
-        2969834
+        4026208,
+        3256917
       ],
       [
-        3498458,
-        2985917
+        4031333,
+        3266708
       ],
       [
-        3496667,
-        3005167
+        4028375,
+        3273125
       ]
     ]
   }

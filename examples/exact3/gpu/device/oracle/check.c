@@ -45,6 +45,14 @@ int main(void) {
             return 3;
         }
     }
+    LaserSliceU8 sets = load("native-examples");
+    uint32_t trap = laser_gd_example_sets(w, buf, sets, &result);
+    free((void*)sets.ptr);
+    assert(!trap);
+    if (result) {
+        printf("native-examples mismatch at %u\n", result);
+        return 3;
+    }
     puts("all vectors, sessions and schemas agree");
     return 0;
 }

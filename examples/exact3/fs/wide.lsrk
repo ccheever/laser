@@ -1,0 +1,48 @@
+// Reverse scan of a validated Rust str. Each byte loan may start or end
+// within a component, including within a UTF-8 scalar. A surviving name
+// owns the slash immediately before it. Every .. cancels one name to
+// its left. No component stack or combined slice length crosses the ABI.
+//
+// State [unread end, component end, pending parents, output start,
+//        copy end, saw a non-dot]. Initialize to [len,len,0,len,0,0].
+// 1 lend an earlier window, 2 copy [unread end,copy end) to output start,
+// 3 publish the output suffix, 4 publish the first slash, 6/8 path error.
+// 0 rejects a broken window or state contract.
+pub fn efs_normalize_window(edit st: Slice[u64],base: u64,part: Slice[u8],first: u32,total: u64) -> u32:
+	facets no_gc, fuel
+	if first!=47: return 8
+	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+	if st[0]-base!=as_u64(part.len): return 0
+	var i=part.len
+	while i>0:
+		i-=1
+		let c=part[i]
+		if c!=47:
+			if c!=46: st[5]=1
+			continue
+		let at=base+as_u64(i)
+		let end=st[1]
+		let n=end-at-1
+		let dots=st[5]==0
+		st[5]=0
+		st[1]=at
+		if n==0 or (dots and n==1): continue
+		if dots and n==2:
+			if st[2]>=total: return 0
+			st[2]+=1
+			continue
+		if st[2]!=0:
+			st[2]-=1
+			continue
+		if end-at>st[3]: return 0
+		st[3]-=end-at
+		st[0]=at
+		st[4]=end
+		return 2
+	st[0]=base
+	if base!=0:
+		if part.len==0: return 0
+		return 1
+	if st[2]!=0: return 6
+	if st[3]==total: return 4
+	return 3

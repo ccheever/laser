@@ -1,38 +1,31 @@
 """Locations common to a standalone check and its integration subprocesses."""
-import os, shutil, re, collections
+import os, re, collections
 from pathlib import Path
 
 root = Path.cwd()
 actor = root.name == 'actor-api'
 name = 'actor' if actor else 'explore'
 crate = 'exact-data-actor-api' if actor else 'exact-explore'
-target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+target = Path(os.environ.get('CARGO_TARGET_DIR',root/'target')).resolve()
+os.environ.setdefault("LASER_CACHE_DIR", str(target/'laser-cache'))
 work = target/'k'/name
-rust = Path(os.environ['RUST_TREE']).resolve() if os.environ.get('RUST_TREE') else None
+tree = os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE')
+rust = Path(tree).resolve() if tree else None
 laser = os.environ['LASER']
 
 def prepare(mode):
-    global work
+    global work,rust
+    if mode=='k-only': rust=None
     if mode in ('bench', 'k-only'):
         work = work.with_name(name+'-'+mode)
     if mode != 'k-only' and not rust:
         raise SystemExit('Set RUST_TREE to the pinned Exact3 checkout, or use k-only.')
     work.mkdir(parents=True, exist_ok=True)
     os.environ.update(CARGO_NET_OFFLINE='true', PYTHONDONTWRITEBYTECODE='1',
-                      CARGO_TARGET_DIR=str(target))
+                      CARGO_TARGET_DIR=str(target),CARGO_PROFILE_RELEASE_LTO='false')
     os.environ.setdefault("TMPDIR", str(target))
     if rust:
         os.environ['RUST_TREE']=str(rust)
-    # Darwin's system ar rejects rcsD. Prefer LLVM's deterministic archiver.
-    ar = shutil.which('llvm-ar')
-    if ar:
-        tool_dir = work/'bin'
-        tool_dir.mkdir(exist_ok=True)
-        link = tool_dir/'ar'
-        if not link.is_symlink() or link.resolve()!=Path(ar).resolve():
-            link.unlink(missing_ok=True)
-            link.symlink_to(ar)
-        os.environ['PATH']=str(tool_dir)+os.pathsep+os.environ['PATH']
     return work
 
 def display(text):

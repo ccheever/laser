@@ -105,6 +105,12 @@ def probe(installed):
     result=run(exe)
     assert result.strip()
     entries=entry_checks(exe,installed,work,run,section)
+    # No per-call disk instrumentation in the generated comparison.
+    os.environ.pop("SESSION_HITS",None)
+    refusals=int(run(exe,"delivery_errors"))
+    assert refusals>=1_000_000
+    section["delivery_errors"]=refusals
+    entries["delivery_errors"]=refusals
     result+=json.dumps(entries,sort_keys=True)+"\n"
     section["probe_lines"]=len(result.splitlines())
     section["probe_sha256"]=sha(result)

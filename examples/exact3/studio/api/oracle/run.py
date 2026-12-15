@@ -13,7 +13,24 @@ work = target / ("kport-" + name)
 work.mkdir(mode=0o700, parents=True, exist_ok=True)
 abi = work / "abi"
 src = work / (name + ".lsrk")
-raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()) + "\n"
+# Full checkouts use the published snapshot checker. Standalone copies
+# (including kmutate) carry the same byte hashes for snapshot 006.
+def check_base():
+    local = Path("vendor/base")
+    expected = {line.split()[1]:line.split()[0] for line in Path("oracle/base.sha256").read_text().splitlines()}
+    actual = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in local.iterdir()}
+    if actual != expected:
+        sys.exit("vendor/base differs from published snapshot 006")
+    checker = next((p/"base/refresh.py" for p in Path.cwd().parents if p.name=="exact3"), None)
+    if checker and checker.is_file():
+        subprocess.run([sys.executable,checker,local],check=True)
+    else:
+        for filename in sorted(actual):
+            print("vendor/base/"+filename, "006", flush=True)
+    return "006"
+
+snapshot = check_base()
+raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()).replace("pub record ", "record ") + "\n"
               for f in Path("order").read_text().splitlines())
 frozen = Path("oracle/vectors.lsrk").read_text()
 private = Path("oracle/private.lsrk").read_text()
@@ -51,7 +68,7 @@ shutil.copytree(original, workspace, symlinks=True,
 crate = workspace / (path.relative_to("gpu") if name == "gpu" else path)
 harness=workspace/"session/api"
 os.environ.update(K_ABI=str(abi), K_WORK=str(work), K_REFERENCE=str(reference))
-report = dict(host=platform.platform(), package=package)
+report = dict(base_snapshot=snapshot, host=platform.platform(), package=package)
 section = report["tools"] = {}
 cargo = ["--manifest-path", crate/"Cargo.toml", "--offline", "--locked"]
 def run(*args, reject=False):
@@ -168,6 +185,28 @@ def bench():
     print(result)
     (work/"bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
 
+
+def differential():
+    global section
+    section=report["generated"]={"seed":20261215}
+    ex="compare_"+name
+    install(Path("oracle/compare.rs"),harness/f"examples/{ex}.rs")
+    run("cargo","rustc",*cargo,"-p","exact-session-api","--release","--example",ex,"--","-Lnative="+str(abi),"-lstatic=port")
+    result=run(target/"release/examples"/ex)
+    rows={}
+    depths={}
+    for line in result.splitlines():
+        kind,key,*values=line.split()
+        if kind=="type":
+            total,accepted,projected=map(int,values)
+            assert total>=1_000_000 and 0<accepted<total
+            rows[key]=dict(documents=total,accepted=accepted,projected=projected)
+        elif kind=="depth":
+            depths[key]=int(values[0])
+    assert set(map(int,rows))==set(range(10,18))|set(range(30,37))
+    assert "40000" in depths
+    section.update(types=rows,depth_ns=depths,documents=sum(row["documents"] for row in rows.values()))
+
 def main():
     global section
     tools()
@@ -176,6 +215,7 @@ def main():
         return
     try:
         test()
+        differential()
         section=report["rung3"]={}
         integrate()
     except Exception as exc:

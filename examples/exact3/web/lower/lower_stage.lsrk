@@ -1,0 +1,113 @@
+from "text.lsrk" import base_validate
+
+// Walk a graph backwards once. All children precede their parent. Reference
+// edges of temporaries and parameters describe analysis, not emitted JS.
+@export_abi
+pub fn web_lower_dependencies(graph: Slice[u64], root: u32, mask: u32, edit slots: Slice[u8]) -> i64:
+	facets fuel
+	if graph.len%8!=0 or root>=graph.len/8: return -3
+	var hit: Arena[u8]=arena_new(0)
+	for j in 0..<root+1:
+		if not hit.push(0): return -1
+	hit[root]=1
+	var helpers=mask
+	var i=root
+	while i>0:
+		let at=i*8
+		let active=hit.at(i)
+		i=i-1
+		if active==0: continue
+		let tag=as_u32(graph[at])
+		let data=as_u32(graph[at+1])
+		if tag>20 or tag==17: return -3
+		if tag==3:
+			if data>=slots.len: return -1
+			slots[data]=1
+		if tag==5:
+			helpers=web_lower_with(mask: helpers, helper: web_function_helper(as_u8(data)))
+		if tag==9: helpers=web_lower_with(mask: helpers, helper: 10)
+		if tag==10: helpers=web_lower_with(mask: helpers, helper: 11)
+		if tag==11 or tag==13 or tag==19: continue
+		for j in 2..<5:
+			let child=graph[at+j]
+			if child>as_u64(i): return -3
+			hit[as_u32(child)]=1
+	return as_i64(helpers)
+
+// Stage lists are reverse-linked. Phase 0 visits a list, phase 1 emits
+// one stage, and phases 2 and 3 close a branch or enter its else arm.
+@export_abi
+pub fn web_lower_emit(graph: Slice[u64], text: Slice[u8], spans, proposed, temps: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if graph.len<8 or graph.len%8!=0 or graph[3]>=as_u64(graph.len/8): return -3
+	var stack: Arena[WebLowerPrint]=arena_new(0)
+	if not web_lower_print_push(edit stack:, index: as_u32(graph[3]), phase: 0): return -1
+	var pos: i64=0
+	while stack.len>0:
+		let frame=stack.at(stack.len-1)
+		stack.pop()
+		if frame.phase==2:
+			pos=web_lower_put(edit dst:, pos:, s: b"}")
+			if pos<0: return pos
+			continue
+		if frame.phase==3:
+			pos=web_lower_put(edit dst:, pos:, s: b"}else{")
+			if pos<0: return pos
+			continue
+		let i=frame.index
+		if i==0: continue
+		let at=i*8
+		let tag=graph[at]
+		if graph[at+2]>=as_u64(i) or graph[at+3]>=as_u64(i) or graph[at+4]>=as_u64(i): return -3
+		let a=as_u32(graph[at+2])
+		let b=as_u32(graph[at+3])
+		let c=as_u32(graph[at+4])
+		if frame.phase==0:
+			if tag!=16 or a==0: return -3
+			if not web_lower_print_push(edit stack:, index: a, phase: 1): return -1
+			if not web_lower_print_push(edit stack:, index: b, phase: 0): return -1
+			continue
+		let id=as_u32(graph[at+1])
+		var value=a
+		var proposal=proposed.len
+		if tag==18:
+			pos=web_lower_put(edit dst:, pos:, s: b"var c")
+			pos=web_lower_uint(edit dst:, pos:, value: id)
+			pos=web_lower_put(edit dst:, pos:, s: b"=")
+		else if tag==19:
+			if id>=temps.len/2 or as_u64(id)>=graph[5] or graph[5]>=as_u64(graph.len/8): return -3
+			let start=temps[id*2]
+			let size=temps[id*2+1]
+			if start>text.len or size>text.len-start: return -3
+			let name=text.tail(start).take(size)
+			if base_validate(name)!=as_u64(size): return -2
+			pos=web_lower_put(edit dst:, pos:, s: b"var ")
+			pos=web_lower_put(edit dst:, pos:, s: name)
+			pos=web_lower_put(edit dst:, pos:, s: b"=")
+			proposal=0
+			var link=graph[1]
+			for j in 0..<as_u32(graph[5])-id:
+				if link==0 or link>=as_u64(graph.len/8): return -3
+				let cell=as_u32(link)*8
+				if graph[cell]!=16 or graph[cell+2]>=link or graph[cell+3]>=link: return -3
+				let write=as_u32(graph[cell+2])*8
+				if write==0 or graph[write]!=17: return -3
+				value=as_u32(graph[write+2])
+				link=graph[cell+3]
+		else if tag==20:
+			pos=web_lower_put(edit dst:, pos:, s: b"if(")
+		else: return -3
+		if pos<0: return pos
+		let n=web_lower_js_at(graph:, root: value, text:, spans:, proposed: proposed.take(proposal), edit dst: dst.tail_mut(as_u32(pos)))
+		if n<0: return n
+		pos+=n
+		if tag==20:
+			pos=web_lower_put(edit dst:, pos:, s: b"){")
+			if not web_lower_print_push(edit stack:, index: 0, phase: 2): return -1
+			if c!=0:
+				if not web_lower_print_push(edit stack:, index: c, phase: 0): return -1
+				if not web_lower_print_push(edit stack:, index: 0, phase: 3): return -1
+			if not web_lower_print_push(edit stack:, index: b, phase: 0): return -1
+		else: pos=web_lower_put(edit dst:, pos:, s: b";")
+		if pos<0: return pos
+	return pos

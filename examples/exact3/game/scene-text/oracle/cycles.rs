@@ -34,9 +34,9 @@ pub fn record() {
                     };
                     let t = (j < count).then_some(j);
                     uses.push(((), t, ()));
-                    edges.push(t.map_or(u32::MAX, |v| v as u32));
+                    edges.push(t.map_or(u32::MAX, |v| u32::try_from(v).unwrap()));
                 }
-                ends.push(edges.len() as u32);
+                ends.push(u32::try_from(edges.len()).unwrap());
                 infos.push(Part {
                     name: i.to_string(),
                     uses,
@@ -48,7 +48,7 @@ pub fn record() {
                 nodes: Cell::new(0),
             };
             let (post, found) = graph.original();
-            let mut expected: Vec<u32> = post.into_iter().map(|v| v as u32).collect();
+            let mut expected: Vec<u32> = post.into_iter().map(|v| u32::try_from(v).unwrap()).collect();
             for (i, u, text, whole) in found {
                 let mut shown = text
                     .split(" > ")
@@ -56,7 +56,7 @@ pub fn record() {
                     .collect::<Vec<_>>();
                 let last = shown.pop().unwrap();
                 assert_eq!(shown[0], last);
-                expected.extend([i as u32, u as u32, whole as u32]);
+                expected.extend([u32::try_from(i).unwrap(), u32::try_from(u).unwrap(), u32::try_from(whole).unwrap()]);
                 expected.extend(shown);
             }
             let mut got = vec![0; expected.len()];
@@ -67,9 +67,9 @@ pub fn record() {
             );
             assert_eq!(got, expected);
             assert_eq!(work[0], graph.nodes.get());
-            let mut data = vec![count as u8, edges.len() as u8, (mode == 3) as u8];
+            let mut data = vec![u8::try_from(count).unwrap(), u8::try_from(edges.len()).unwrap(), (mode == 3) as u8];
             data.extend(work[0].to_le_bytes());
-            data.extend((expected.len() as u32).to_le_bytes());
+            data.extend(u32::try_from(expected.len()).unwrap().to_le_bytes());
             for v in ends.into_iter().chain(edges).chain(expected) {
                 data.extend(v.to_le_bytes())
             }

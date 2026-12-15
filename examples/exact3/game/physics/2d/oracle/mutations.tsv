@@ -98,4 +98,21 @@ table!=2	table==2	query_allowed	0 1
 next: at+1	next: at	query_vertex	1 2
 (p.y)&mask)!=mask	(p.y)&mask)==mask	query_finite	0 2
 v!=old.t.y and r.two and gm_abs(v)==limit.y	false	solve	19
-if not joint and not (value>zero)	if not joint and value<zero	solve	106 107
+if x>zero: return x	if x>=zero: return x	solve	106 107
+let eps: f32=0.000001	let eps: f32=0.00001	normal	22 26 30 34
+joint or gap>zero or k<=zero	joint or gap>zero or k<zero	update	310 311 312 313
+if x>zero: return x	if x>=zero: return x	normal	12
+if x!=x: return f32_from_bits(0xff800000)	if x==x: return f32_from_bits(0xff800000)	normal	13
+vn==vn and not (rate<vn)	vn<rate	capture	22 24
+a: pc_det_max(a: gm_v2_length(pa), b: one)	a: one	update	326 327
+if not (r.gap.x<=zero):	if r.gap.x>zero:	update	330
+and not (rate.x>= -threshold)	and rate.x < -threshold	update	332
+gap<=p2_positive(-vn*h)	gap<p2_positive(-vn*h)	capture	19 22
+0x34000000	0x34000001	update	175 179
+not (rate>zero)	not (rate>=zero)	solve	9
+gm_abs(v)==limit.y	gm_abs(v)!=limit.y	solve	16 19
+count>1 and j.y	count>0 and j.y	bears_load	34 35 39
+not (r.gap.x<=zero)	not (r.gap.x<zero)	warm	11
+if xy*u>=rhs.y	if xy*u>rhs.y	normal	50
+if start and not joint	if start or not joint	refresh	14 15
+if k==zero: return old	if false: return old	update	336 337 338 339 340 341 342 343

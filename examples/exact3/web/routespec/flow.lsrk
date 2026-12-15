@@ -1,0 +1,194 @@
+// A value is Unknown (0), NonEntry (1), Known(t) (2+2t) or
+// OptKnown(t) (3+2t). The stack and locals are persistent cons lists.
+// Joining a program point weakens disagreeing cells to Unknown.
+record WebRoutespecCell:
+	value: u64
+	prev: u32
+	depth: u32
+
+record WebRoutespecState:
+	stack: u32
+	locals: u32
+	seen: bool
+
+record WebRoutespecJob:
+	start: u32
+	end: u32
+	base: u32
+	pc: u32
+
+record WebRoutespecOp:
+	pc: u32
+	op: u32
+	a: u32
+	b: u32
+	c: u32
+
+const WEB_ROUTESPEC_ARITY: Slice[u8]=b"031111222221222111221121132223311222331222221111322411131113211"
+
+fn web_routespec_ops(code: Slice[u8], edit ops: Arena[WebRoutespecOp]) -> i64:
+	facets no_gc, fuel
+	var pc: u32=0
+	while pc<code.len:
+		let op=as_u32(code[pc])
+		let at=op*14
+		if at>=PLAN_CODE_LAYOUT.len: return 1
+		let count=as_u32(PLAN_CODE_LAYOUT[at])
+		var ins=WebRoutespecOp(pc:, op:, a: 0, b: 0, c: 0)
+		pc+=1
+		for i in 0..<count:
+			let k=PLAN_CODE_LAYOUT[at+2+i*4]
+			var width: u32=4
+			if k==1 or k==6: width=1
+			if k==2: width=2
+			if k==4: width=8
+			if width>code.len-pc: return 1
+			var v: u32=0
+			if width==1: v=as_u32(code[pc])
+			if width==2: v=as_u32(code.read_u16_le(pc))
+			if width==4: v=code.read_u32_le(pc)
+			if i==0: ins.a=v
+			if i==1: ins.b=v
+			if i==2: ins.c=v
+			pc+=width
+		if not ops.push(ins): return -1
+	return 0
+
+fn web_routespec_target(ops: Arena[WebRoutespecOp], pc, missing: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=ops.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let ins=ops.at(mid)
+		if ins.pc==pc: return mid
+		if ins.pc<pc: lo=mid+1
+		else: hi=mid
+	return missing
+
+fn web_routespec_push(edit cells: Arena[WebRoutespecCell], prev: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	let p=cells.at(prev)
+	let index=cells.len
+	if not cells.push(WebRoutespecCell(value:, prev:, depth: p.depth+1)): return 0
+	return index
+
+fn web_routespec_drop(cells: Arena[WebRoutespecCell], start, n: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for i in 0..<n:
+		if p==0: break
+		let cell=cells.at(p)
+		p=cell.prev
+	return p
+
+fn web_routespec_join(edit cells: Arena[WebRoutespecCell], old, added: u32) -> u32:
+	facets no_gc, fuel
+	if old==added: return old
+	let x=cells.at(old)
+	let y=cells.at(added)
+	var a=old
+	var b=added
+	let start=cells.len
+	var changed=false
+	while a!=0:
+		let ca=cells.at(a)
+		let cb=cells.at(b)
+		var value=ca.value
+		if x.depth!=y.depth or ca.value!=cb.value: value=0
+		if value!=ca.value: changed=true
+		var prev: u32=0
+		if ca.prev!=0: prev=cells.len+1
+		if not cells.push(WebRoutespecCell(value:, prev:, depth: ca.depth)): return 0
+		a=ca.prev
+		b=cb.prev
+	if changed: return start
+	while cells.len>start: cells.pop()
+	return old
+
+fn web_routespec_edge(edit cells: Arena[WebRoutespecCell], edit states: Arena[WebRoutespecState], edit jobs: Arena[WebRoutespecJob], frame: WebRoutespecJob, pc: u32, data: WebRoutespecState) -> bool:
+	facets no_gc, fuel
+	if pc<frame.start or pc>=frame.end: return true
+	let idx=frame.base+(pc-frame.start)
+	let old=states.at(idx)
+	var merged=data
+	if old.seen:
+		merged.stack=web_routespec_join(edit cells:, old: old.stack, added: data.stack)
+		merged.locals=web_routespec_join(edit cells:, old: old.locals, added: data.locals)
+		if (merged.stack==0 and old.stack!=0) or (merged.locals==0 and old.locals!=0): return false
+		if merged.stack==old.stack and merged.locals==old.locals: return true
+	states[idx]=merged
+	return jobs.push(WebRoutespecJob(start: frame.start, end: frame.end, base: frame.base, pc:))
+
+fn web_routespec_range(edit states: Arena[WebRoutespecState], edit jobs: Arena[WebRoutespecJob], start, end, locals: u32) -> bool:
+	facets no_gc, fuel
+	if start>=end: return true
+	let base=states.len
+	for i in start..<end:
+		if not states.push(WebRoutespecState(stack: 0, locals:, seen: i==start)): return false
+	return jobs.push(WebRoutespecJob(start:, end:, base:, pc: start))
+
+fn web_routespec_known(ty: u32) -> u64:
+	return as_u64(ty)*2+2
+
+fn web_routespec_elem(rows: Arena[WebRoutespecRow], value: u64, kind: u32) -> u64:
+	facets no_gc, fuel
+	if value<2: return 0
+	if (value&1)!=0:
+		if kind==2: return value-1
+		return 0
+	let idx=web_routespec_find(rows:, tag: 33, x: as_u32(value/2-1))
+	if idx>=rows.len: return 0
+	let t=rows.at(idx)
+	if t.y!=kind or t.z==0: return 0
+	return web_routespec_known(t.z-1)
+
+fn web_routespec_entry(d: Slice[u8], rows: Arena[WebRoutespecRow]) -> u64:
+	facets no_gc, fuel
+	var found: u64=0
+	for i in 0..<rows.len:
+		let t=rows.at(i)
+		if t.tag==33 and web_routespec_same(d:, r: t, name: b"Entry"):
+			if found!=0: return 0
+			found=web_routespec_known(t.x)
+	return found
+
+fn web_routespec_input(d: Slice[u8], field: WebRoutespecRow, snapshot: bool) -> u32:
+	facets no_gc, fuel
+	if web_routespec_same(d:, r: field, name: b"fragment"): return 2
+	if not snapshot and web_routespec_same(d:, r: field, name: b"url"): return 3
+	return 0
+
+fn web_routespec_field(d: Slice[u8], rows: Arena[WebRoutespecRow], recv: u64, index: u32, snapshot, checkReads: bool, edit reason: u32) -> u64:
+	facets no_gc, fuel
+	var ambiguous=false
+	var entry=false
+	let known=recv>=2 and (recv&1)==0
+	for i in 0..<rows.len:
+		let q=rows.at(i)
+		if q.tag!=34 or q.y!=index: continue
+		let ty=web_routespec_find(rows:, tag: 33, x: q.x)
+		if ty==rows.len: continue
+		let isEntry=web_routespec_same(d:, r: rows.at(ty), name: b"Entry")
+		let input=web_routespec_input(d:, field: q, snapshot:)
+		if known and web_routespec_known(q.x)==recv:
+			if isEntry and checkReads: reason=input
+			return web_routespec_known(q.z)
+		if isEntry and input!=0: ambiguous=true
+	if known:
+		let t=web_routespec_find(rows:, tag: 33, x: as_u32(recv/2-1))
+		if t<rows.len: entry=web_routespec_same(d:, r: rows.at(t), name: b"Entry")
+	if checkReads and ambiguous and (not known or entry): reason=4
+	return 0
+
+fn web_routespec_frame(rows: Arena[WebRoutespecRow], arm, depth: u32) -> u32:
+	facets no_gc, fuel
+	var cur=arm
+	for i in 0..<depth:
+		if cur==0: return rows.len
+		let j=web_routespec_find(rows:, tag: 38, x: cur)
+		if j==rows.len: return j
+		let r=rows.at(j)
+		cur=r.z
+	if cur==0: return rows.len
+	return web_routespec_find(rows:, tag: 38, x: cur)

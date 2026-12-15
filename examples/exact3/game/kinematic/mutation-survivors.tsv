@@ -6,3 +6,7 @@ definitions.lsrk	89	<=	<	At either signed zero every ease returns zero. gm_exact
 definitions.lsrk	95	<=	<	At either signed zero all ease curves give weight zero. Each channel returns (value * 256 + 128) >> 8, the same byte.
 mover.lsrk	169	>=	>	At equality travel is strictly positive after the prior zero guard, so returning travel or length gives identical bits.
 touching.lsrk	5	<	<=	Equal u64 entity keys give the same pair minimum whichever operand is returned.
+hits.lsrk	13	>	>=	The enclosing x!=y guard excludes equality between the two unsigned total-order keys.
+hits.lsrk	17	<	<=	The enclosing inequality already rules out equal part-presence bits.
+hits.lsrk	18	<	<=	This branch executes only for unequal part keys.
+hits.lsrk	33	true	false	Both callers consume the edits to order. Neither reads the private sift function’s constant boolean result.

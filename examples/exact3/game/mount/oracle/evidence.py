@@ -56,9 +56,11 @@ def record(api,tests,mutations,integration,oracle,tools):
                    "rustc oracle/limits.rs with stock and adapter, comparing stdout",
                    "rustc --test drive.rs with instrumented script (separate driver)",
                    "rustc --cfg exact_game_two_contacts --test drive.rs with matching library",
-                   "rustc --test drive.rs with gm_step bypassed"],
+                   "rustc --test drive.rs with gm_step bypassed",
+                   "rustc oracle/limits.rs with Rust substitutions for wall_time and poll_by",
+                   "stock and adapter unit probes against oracle/review.txt"],
                    stock_and_adapter=exact,bypass_refused=1,
-                   fixture="Greybox without native-window or Apple exports in both workspaces",
+                   fixture="Headless Greybox, unused winit and x11rb edges removed from scratch graph",
                    excluded="ignored production_mutations_are_refused rewrites stock Rust bodies"))
     print(json.dumps(result,indent=2))
     print("evidence",api/"evidence.json")

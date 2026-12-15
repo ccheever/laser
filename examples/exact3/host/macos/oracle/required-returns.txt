@@ -11,6 +11,7 @@ mac_identity
 mac_image_pixels
 mac_input_piece
 mac_launch_dir
+mac_launch_order
 mac_launch_error
 mac_launch_session
 mac_launch_valid

@@ -1,8 +1,8 @@
 guard	20	parts!=4	parts!=3
 name-limit	names_bounded_stops_early_and_flags_truncation	names.len-start>=limit	names.len-start>limit
-utf8	json	cp=65536+	cp=65537+
-sha256	66	h[0]=0x6a09e667	h[0]=0x6a09e666
-padding	codecs	(x&15)!=0	(x&0)!=0
+utf8	json	x=65536+	x=65537+
+sha256	66	h[0]=0x6A09_E667	h[0]=0x6A09_E666
+padding	codecs	(b&15)!=0	(b&0)!=0
 encoding	28	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz	ABCDEFGHIJKLMNOPQRSTUVWXYZaycdefghijklmnopqrstuvwxzb
 copy	0	if io.err!=0 or not copy: return obj	if io.err!=0 or copy: return obj
 special	6	io.err=10027	io.err=10029

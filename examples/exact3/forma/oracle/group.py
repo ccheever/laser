@@ -68,8 +68,12 @@ def mutate():
     calls=re.findall(r'^pub fn (test_\w+)\(',tests,re.M)
     assert calls
     entry="pub fn main() -> u32:\n"+''.join(f"\tif not {call}(): return {i+1}\n" for i,call in enumerate(calls))+"\treturn 0\n"
+    program=audit_library(tests)+tests+entry
+    if sys.argv[2:]==['probe-source']:
+        sys.stdout.write(program)
+        return
     dest=Path(os.environ.get('KMUTATE_ROOT',os.environ['TMPDIR']))/(name+'_probe.lsrk')
-    dest.write_text(audit_library(tests)+tests+entry)
+    dest.write_text(program)
     r=subprocess.run([c.laser,'run',dest,'--entry','main','--release'],stdout=subprocess.PIPE,text=True)
     sys.exit(0 if r.returncode==0 and r.stdout.strip()=='0' else 1)
 
@@ -104,6 +108,8 @@ def run():
     result=json.loads(c.run(c.laser,'test',program,'--json'))
     assert result['ok'] and result['arms']==c.arms and result['passed']>0
     c.stage.update(arms=c.arms,passed=result['passed'],refused=[])
+    if (local/'mutation-audit.tsv').exists():
+        c.stage['recorded_independent_audit']=json.loads(c.run(sys.executable,'oracle/group_audit.py',name,'recorded'))
     faults.run(c,group,body,tests,result['passed'])
     c.stage=report['wasm32']
     c.wasm(opt_size='folding' in selected)
@@ -125,8 +131,9 @@ if sys.argv[2:]==['harvest']:
     print(len(raw.splitlines()),'rows')
     sys.exit(0)
 body=a.assembly(files)
-if sys.argv[2:]==['mutate']:
+if sys.argv[2:] in (['mutate'],['probe-source']):
     mutate()
+    sys.exit(0)
 assert not sys.argv[2:]
 try:
     run()

@@ -36,12 +36,14 @@ same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
 After both suites the runner links the oracle to the adapter and compares
-all 236 answers again. The handle cases cross send and receive. The text
+all 252 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
 For a record kind, sa_encode consumes one JSON value and emits fields in
 declaration order. The numeric row IDs and optional markers are documented
-in schema.lsrk. The stack is bounded to 128 frames. A negative length
+in schema.lsrk. The schema stack is bounded to 128 frames.
+Bit 31 marks serialized output. Deep serialized values use a container
+stack in the caller's output loan and retain their supplied byte order. A negative length
 signals insufficient capacity (-1), invalid input (-2), or a request for
 more scratch space (-3). The caller
 must discard the destination on failure. sa_render expects the serialized
@@ -85,10 +87,10 @@ The standalone mutation runner joins sources relative to its working
 directory. One example from this directory is
 `kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 
-Scaffolding includes 633 Rust vector lines, 343 generated-input lines,
-91 probe lines, 35 benchmark lines, 374 Python runner, base check and observation
-lines, 22 replay lines, 11 Wasm driver lines and 328 adapter lines
-including the installer. The 166 private K test lines
+Scaffolding includes 678 Rust vector lines, 343 generated-input lines,
+217 probe lines, 35 benchmark lines, 429 Python runner, base check and observation
+lines, 22 replay lines, 11 Wasm driver lines and 337 adapter lines
+including the installer. The 203 private K test lines
 are separate from the implementation.
 
 Set `SESSION_MUTATION_JOBS=2` to replay two directed mutations at a
@@ -115,13 +117,14 @@ comparison must fail. The runner refuses a compile failure in place of
 a skipped call. The extra probe runs against both installations and
 compares their output byte for byte. See research.md for its scope.
 
-Six additional processes exercise a single operation each. Four read a
-Request, a positional OpenVerdict, an OpenVerdict with a 500-level
-ignored field and a Noded record. The others send an Ended or display
-an Input. Each must call its own bindings and match the original Rust
-answer. A separate set of 17 early returns checks these requirements.
+Nine isolated probes cover four reads, four writes and a display.
+Each must enter its own bindings and match the original Rust answer.
+The harness checks 26 early returns. The send probes compare bytes at
+the native returns and the actual writer, including successful calls
+whose output has been changed in the scratch binding. The additional
+delivery_errors run compares one million refusal messages and cursors.
 
 The build verifies every vendor/base file against the newest published
 base snapshot in this checkout, currently 006. An edited, stale, extra
 or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and seed 237 replay.
+regressions and seed 491 replay.

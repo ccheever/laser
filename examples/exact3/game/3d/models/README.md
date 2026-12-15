@@ -17,3 +17,41 @@ implementation evidence. All public records come from [types.lsrk](../types.lsrk
 The renderer consumes one request before the caller re-enters K. Borrowed
 lookup and upload slices expire at that boundary. A model's fixed places
 stay alive while any arrival, motion or solids handle retains the session.
+
+## Record updates
+
+For each changed owner the renderer supplies its previous first part,
+stand-in presence, new look and pose ordering callback. The lookup checks
+the catalogue, material slot and enabled factors before the first write.
+The result of `g3_models_sync` selects removal, stand-in replacement,
+payload allocation, update or release and the draw class. For each
+selected part, `g3_model_part` gives the payload words and the sort key
+before pose ordering. The renderer owns the typed payload ID. Only the
+first part remembers the winding. `g3_model_drawn` and
+`g3_model_stand_count` update the borrowed count and sorted stand rows.
+The latter refuses short storage before shifting anything.
+
+The provider supplies validated 80-byte node records to
+`g3_model_assets_socket`. K hashes the name, finds the first match,
+checks parent order and multiplies each ancestor into the column-major
+matrix. `g3_model_bounds` requests initial or replacement bounds by
+part index. The renderer owns the allocated IDs. `g3_model_layer`
+maps a texture binding and layer to fixed storage. The generic animation
+callbacks, recorder IDs and lifetimes in the test overlay are host types.
+
+## Browser transport and test inputs
+
+`g3_model_bundle` reads the catalogue and then the digest and size
+of every record without retaining the input. `g3_model_frames` uses
+the vendored GPU device decoder and encoder on both frames and writes
+each size and the outer length. Applications retain the resulting
+bytes until the browser has consumed them. `g3_model_parts` checks
+the reserved owner slots. `g3_model_picture_bytes` checks mip storage
+for the exact compressed records used in sampling tests.
+
+The extra native target is generated only in scratch. It reads the
+suite's original input builders, the browser bundle reader and the
+frame exporter. The corpus test receives three models baked by the
+suite, all in one group. Its outputs must include a PNG and a nonempty
+manifest. The census test sees the release file as soon as it reaches
+the wait. This exercises the test inputs without measuring a heap.

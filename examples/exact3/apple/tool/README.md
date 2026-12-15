@@ -11,9 +11,15 @@ group supplies and verifies its replacement.
 
 The [diagnostics](diagnostics/README.md) and [symbols](symbols/README.md)
 slices join controls and selection. The latest successful
-[merge check](merge-check.json) records all four commands. The joined source normalizes pairs
+[merge check](merge-check.json) records all four commands. The
+[subsequent failure](merge-failures.json) preserves the diagnostics
+exit on 136 sources. See REPORT.md for the Swift ceiling and SDK results.
+The [catalogue inputs](catalogue_inputs/README.md) interface has no
+production unit yet. The joined source normalizes pairs
 of leading spaces to tabs in scratch. The original imports, vendor files
-and the shared record layout stay with their owners.
+and the shared record layout stay with their owners. New group failures
+stay nonzero. When the group writes fresh integration evidence the
+aggregate keeps the failing commands, counts and diagnostic text.
 
 The controls group implements all items in control_hooks.rs and
 gesture_hooks.rs. The caller lends a destination and a u32 start offset.
@@ -31,7 +37,9 @@ The same archive selects hidden containers, inline paragraphs, alerts,
 prompt adoption, header search, pinned headers, viewport preferences, fold geometry and
 SDUI. The style iterator yields original code ranges and strings.
 The clock, app source and press queries consume the core-plan bytecode
-projection. K also groups unpresented UIKit kinds and writes the full
+projection. K validates whole plans, filters app sources and computes all
+eleven ordinary link decisions from bytes. It renders plan diagnostics.
+K also groups unpresented UIKit kinds and writes the full
 refusal text and site lists. K excludes accepted SVG subtrees before
 it returns ordered Tier 2 promotion records. Admission excludes every
 authored SVG subtree and tracks conflicts above and below text promotions. It checks translations,
@@ -42,9 +50,11 @@ K groups events by site and reports invalid height and transform handles.
 The native catalogue query includes tab routes, padding, text
 selection, gradients, foreground blur, press haptics and authored hints.
 K applies the stamp and core-plan predicates to each UIKit style and
-writes the complete ordered product-specific refusal list. The providers
-still supply scene, presentation, metric and theme facts. The upstream Rust vector
-provider still lowers SVG roots. Plan decoding remains upstream. K also decides control gates,
+writes the complete ordered product-specific refusal list. K resolves theme declarations,
+Web metrics, presentation policies and foreground filters. K computes
+UIKit catalogue flags from the scene lists and kernel schema. The Rust vector
+provider still lowers SVG roots. K decodes and emits the ordinary C and Swift registry from
+bytes. The origin envelope entry still uses the Rust provider. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
 worker error, K selects the ordered drawers, per-site refusals, single
@@ -82,12 +92,14 @@ to the caller's String. It makes no control, text or event choices.
 The original Rust test in control_hooks.rs remains byte-identical in
 the scratch overlay. The second overlay also replaces the
 individual queries listed in the selection adapter, preserving the
-surrounding original code and every Rust test body.
+surrounding original code and every Rust test body. The origin adapter
+passes the immutable envelope to K for account and collection admission.
+For typed calls the caller retains its plan and resolves static names by ID.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,169 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,668 Rust lines, 1,196 Rust adapter
-lines and 2,437 Python lines including adapter tools. Counts cover both
+lines and 1,350 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 3,135 Rust lines, 1,485 Rust adapter
+lines and 3,034 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See
@@ -711,3 +723,12 @@ outstanding handles once. The binary has no public API.
 | `NativeCause { Event }` | `AtNativeCause` | publication |
 | `NativeInput { Native, Submit }` | `AtNativeInput` | publication |
 | `AppCallRecord { ticket, target, source, settled }` | `AtAppCallRecord` | publication |
+
+### Tier-2 app build
+
+On the Xcode host, after the joined check, source oracle/environment.sh
+in the lane environment with the same AT_WORK and run
+`python3 -B oracle/tier2.py`. It uses the previous joined archive,
+compares the test file with the Rust original and runs the one ignored
+app build under AT_WORK/tier-products. It inspects the resulting binary
+without booting a simulator. The recorded result is in tier2.json.

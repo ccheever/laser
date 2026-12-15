@@ -1,6 +1,6 @@
 // Additional public-interface probe, run in both scratch workspaces.
 use exact_auth_oauth::*;
-use exact_secrets::{LeasedBackend, OAuthMemoryStore};
+use exact_secrets::{CredentialLease, LeasedBackend, OAuthMemoryStore};
 struct Transport;
 impl TokenTransport for Transport {
     fn exchange(&self, url: &url::Url, form: &str) -> Result<TokenResponse, AuthError> {
@@ -17,6 +17,20 @@ impl TokenTransport for Transport {
     }
 }
 fn main() {
+    {
+        let records = OAuthMemoryStore::new();
+        let lease = records.lease().unwrap();
+        for (raw, answer) in [
+            (
+                r#"[1,"secret",0,2,"i","s",null,null]"#,
+                Err(AuthError::CorruptSession),
+            ),
+            (r#"[1,"secret",0,2,"i","s",null,null,null]"#, Ok(2)),
+        ] {
+            lease.write_credential("auth.session", Some(raw)).unwrap();
+            assert_eq!(committed_revision(&lease), answer);
+        }
+    }
     let store = OAuthMemoryStore::new();
     let cfg = AuthConfig {
         issuer: "https://issuer.test".into(),
@@ -28,6 +42,29 @@ fn main() {
         access_secret: "auth.access".into(),
     };
     assert_eq!(callback_scheme(&cfg.callback_uri).unwrap(), "notes");
+    assert_eq!(callback_scheme("ApP:/ok?view=1").unwrap(), "app");
+    for raw in ["app", "ApP:/ok?%63ode=1", "app:/x?a=1&%61=2"] {
+        assert_eq!(callback_scheme(raw), callback_scheme("https://example.org"));
+    }
+    cfg.validate().unwrap();
+    let mut split = cfg.clone();
+    split.client_id = format!("{}é", " ".repeat(65535));
+    split.scopes = vec![format!("{}日", "a".repeat(65535))];
+    split.validate().unwrap();
+    split.scopes[0].push(' ');
+    assert!(matches!(
+        split.validate(),
+        Err(AuthError::InvalidConfig(
+            "Configure OAuth scopes without whitespace or control characters."
+        ))
+    ));
+    split.client_id.pop();
+    assert!(matches!(
+        split.validate(),
+        Err(AuthError::InvalidConfig(
+            "Configure a valid OAuth client ID without control characters."
+        ))
+    ));
     assert_eq!(
         callback_scheme("https://example.org"),
         Err(AuthError::InvalidConfig(

@@ -1,0 +1,204 @@
+// Loader decisions. The owner supplies the package extension and reached slice facts.
+fn web_modules_local(id: Slice[u8]) -> bool:
+	return id.len>=6 and id.eq_at(0,b"local/")
+
+pub fn web_modules_enabled(loaders: u32) -> bool:
+	return loaders!=0
+
+pub fn web_modules_has_views(views: u32) -> bool:
+	return views!=0
+
+pub fn web_modules_can_share_data(activation: bool, ids: Slice[u8], ends: Slice[u32]) -> bool:
+	facets fuel
+	if activation or not web_modules_table(data: ids, ends:): return false
+	for i in 0..<ends.len:
+		let span=web_modules_span(ends:, index: i)
+		if not web_modules_local(ids.tail(span.start).take(span.count)): return false
+	return true
+
+pub fn web_modules_init(modules, views, events: u32, native_view, grant, reached, shadowed, entry: bool) -> u32:
+	if grant and reached and not shadowed: return 2
+	if modules!=0 or views!=0 or events!=0 or native_view or entry: return 1
+	return 0
+
+pub fn web_modules_admits_view(enabled, native_view, known: bool) -> bool:
+	return enabled and native_view and known
+
+pub fn web_modules_view_tag(enabled, native_view, known: bool, tag: u32) -> u32:
+	if web_modules_admits_view(enabled:, native_view:, known:): return tag
+	return 0
+
+pub fn web_modules_native_view_tag(native_view, prop, module_name: bool, instructions: u32, string_op, returned: bool, tag: u32) -> u32:
+	if native_view and prop and module_name and instructions==2 and string_op and returned: return tag
+	return 0
+
+pub fn web_modules_has_operation(names: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
+	facets fuel
+	return web_modules_table(data: names, ends:) and web_modules_has(data: names, ends:, name:)
+
+pub fn web_modules_is_local(known: bool, pkg: Slice[u8]) -> bool:
+	return known and web_modules_local(pkg)
+
+pub fn web_modules_resource(known: bool, pkg: Slice[u8]) -> bool:
+	return web_modules_is_local(known:, pkg:)
+
+pub fn web_modules_has_command(known, clipboard: bool, name: Slice[u8]) -> bool:
+	return known or (clipboard and web_modules_eq(x: name, y: b"copyText"))
+
+// References index the operation map in sorted name order. Zero is unknown.
+@export_abi
+pub fn web_modules_data_operations(local: Slice[u8], resources, sends: Slice[u32], edit indices: Slice[u32]) -> i64:
+	facets fuel
+	var count: u32=0
+	for i in 0..<local.len:
+		if local[i]!=0: continue
+		var found=false
+		for j in 0..<resources.len:
+			if resources[j]==i+1: found=true
+		for j in 0..<sends.len:
+			if sends[j]==i+1: found=true
+		if found:
+			if count>=indices.len: return -1
+			indices[count]=i
+			count+=1
+	return as_i64(count)
+
+fn web_modules_beta(slug: Slice[u8]) -> bool:
+	if web_modules_eq(x: slug, y: b"auth-session"): return true
+	if web_modules_eq(x: slug, y: b"background"): return true
+	if web_modules_eq(x: slug, y: b"clipboard"): return true
+	if web_modules_eq(x: slug, y: b"device"): return true
+	if web_modules_eq(x: slug, y: b"keyboard"): return true
+	if web_modules_eq(x: slug, y: b"local-auth"): return true
+	if web_modules_eq(x: slug, y: b"local-server"): return true
+	if web_modules_eq(x: slug, y: b"media"): return true
+	if web_modules_eq(x: slug, y: b"notifications"): return true
+	if web_modules_eq(x: slug, y: b"oauth"): return true
+	if web_modules_eq(x: slug, y: b"photos"): return true
+	if web_modules_eq(x: slug, y: b"sign-in"): return true
+	if web_modules_eq(x: slug, y: b"webview"): return true
+	return false
+
+// Emit one asset key at a time. Index zero is the loader, 1 and 2 the
+// companion files. The local builder returns a digest-qualified loader.
+fn web_modules_package(slug, slice: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: u32=0
+	if index>2: return 0
+	let media=web_modules_eq(x: slug, y: b"media")
+	let signin=web_modules_eq(x: slug, y: b"sign-in")
+	let one=(media and (web_modules_eq(x: slice, y: b"audio") or web_modules_eq(x: slice, y: b"camera"))) or (signin and (web_modules_eq(x: slice, y: b"apple") or web_modules_eq(x: slice, y: b"google")))
+	if index!=0 and (one or not (media or signin)): return 0
+	if not web_modules_put(edit dst:, edit pos:, s: b"exact-pkg/"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: slug): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"/"): return -1
+	if one:
+		if not web_modules_put(edit dst:, edit pos:, s: slice): return -1
+	else if index==0:
+		if not web_modules_put(edit dst:, edit pos:, s: slug): return -1
+	else if media:
+		if index==1:
+			if not web_modules_put(edit dst:, edit pos:, s: b"audio"): return -1
+		else:
+			if not web_modules_put(edit dst:, edit pos:, s: b"camera"): return -1
+	else:
+		if index==1:
+			if not web_modules_put(edit dst:, edit pos:, s: b"apple"): return -1
+		else:
+			if not web_modules_put(edit dst:, edit pos:, s: b"google"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b".mjs"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_modules_read(ext, pkg, slice: Slice[u8], provider: u8, index: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(ext) or not web_modules_valid(pkg) or not web_modules_valid(slice): return -2
+	if web_modules_local(pkg): return -4
+	if pkg.len>=7 and pkg.eq_at(0,b"@exact/"):
+		let slug=pkg.tail(7)
+		if web_modules_beta(slug): return web_modules_package(slug:, slice:, index:, edit dst:)
+	else if web_modules_beta(ext): return web_modules_package(slug: ext, slice:, index:, edit dst:)
+	if provider==0: return -5
+	if index!=0: return 0
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"exact-pkg/"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: ext): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b".mjs"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_modules_command(clipboard: u8, name, ext: Slice[u8], argc: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(name) or not web_modules_valid(ext) or not web_modules_valid(text): return -2
+	if clipboard==0 or not web_modules_eq(x: name, y: b"copyText"): return 0
+	if argc!=1: return -5
+	var pos: u32=0
+	if not web_modules_quote(edit dst:, edit pos:, s: ext): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",\"writeText\",[{text:"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: text): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"}]"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_modules_call(known: u8, ext, declared, values, command: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if known==0: return 0
+	if not web_modules_valid(ext) or not web_modules_valid(declared) or not web_modules_valid(values) or not web_modules_valid(command): return -2
+	var pos: u32=0
+	if not web_modules_quote(edit dst:, edit pos:, s: ext): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: declared): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",["): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: values): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+	if command.len!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+		if not web_modules_script(edit dst:, edit pos:, s: command): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_modules_view_row_field(admitted: u8, tag, props: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if admitted==0: return 0
+	if not web_modules_valid(tag) or not web_modules_valid(props): return -2
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b",nativeView:["): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: tag): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+	if props.len==0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"{}"): return -1
+	else:
+		if not web_modules_put(edit dst:, edit pos:, s: props): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+	return as_i64(pos)
+
+fn web_modules_loader(ext, path: Slice[u8], routed: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: u32=0
+	if not web_modules_quote(edit dst:, edit pos:, s: ext): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b":()=>"): return -1
+	let pinned=path.len>=16 and path.eq_at(0,b"exact-pkg/local/")
+	if pinned:
+		if not web_modules_put(edit dst:, edit pos:, s: b"pinned("): return -1
+	else:
+		if not web_modules_put(edit dst:, edit pos:, s: b"import("): return -1
+	if not routed:
+		if not web_modules_put(edit dst:, edit pos:, s: b"\"./"): return -1
+	else:
+		if not web_modules_put(edit dst:, edit pos:, s: b"\"/"): return -1
+	// Reuse the slash slot for the opening quote, then restore the slash.
+	pos-=1
+	let slash=pos
+	if not web_modules_quote(edit dst:, edit pos:, s: path): return -1
+	dst[slash]=47
+	if pinned:
+		if path.len<69 or not path.eq_at(path.len-4,b".mjs") or path[path.len-69]!=47: return -3
+		var bytes: FixedArray[u8, 32]=fixed_new()
+		if base_unhex(s: path.tail(path.len-68).take(64), edit dst: bytes.as_mut_slice())!=32: return -3
+		if not web_modules_put(edit dst:, edit pos:, s: b",'sha256-"): return -1
+		if base_encode64(s: bytes.as_slice(), edit dst: dst.tail_mut(pos))!=44: return -1
+		pos+=44
+		if not web_modules_put(edit dst:, edit pos:, s: b"'"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+	return as_i64(pos)
+
