@@ -45,6 +45,7 @@ def rust():
         Path('oracle/bench.txt').write_text(result)
         print(result)
         return
+    run('rustc',*flags,Path('oracle/cli.rs').resolve(),'-o',s/'stock-cli',cwd=r)
     raw=run(s/'stock')
     from workspace import harvest
     raw+=harvest(s,r,run,ev)

@@ -73,3 +73,9 @@ protocol	if threads==0: return 1	if threads==0: return 0
 protocol	values[worst]>limit	values[worst]>=limit
 why	other>near	other>=near
 geometry	let half: f32=0.5	let half: f32=0.0
+cli	if phase==2: next=10	if phase==2: next=9
+cli	if phase==3: next=9	if phase==3: next=10
+cli	the drive was not read from	the drive was read from
+cli	usage: <drive-example>	usage: <game>
+cli	if success: return 0	if success: return 2
+command	if state[2]<count: next=5	if state[2]+1<count: next=5

@@ -35,6 +35,16 @@ fn sc_check_command(row: Slice[u8]) -> bool:
 	let n=as_u32(row[0])
 	let tail=row.tail(1)
 	let tag=sc_command(argc: 2,mode: tail.take(n))
+	var state: FixedArray[u32,3]=fixed_new()
+	var end: u32=0
+	for i in 0..<8:
+		end=sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: tail.take(n),ok: true,count: 2)
+		if end>=6: break
+	if tag==SC_NONE:
+		if end!=8: return false
+	else:
+		if end!=6 or state[1]!=tag: return false
+		if tag!=3 and state[2]!=2: return false
 	if row[n+1]==255: return tag==SC_NONE
 	if tag!=as_u32(row[n+1]): return false
 	if tag==3: return true

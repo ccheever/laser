@@ -39,25 +39,15 @@ fn normalize_names(names:&mut Vec<String>){
     p.write_text(code)
     p=src/'program.rs'
     code=p.read_text()
-    start=code.index('    let [mode, file]')
-    end=code.index('    let bytes =',start)
-    code=code[:start]+'''    let mode=arguments.first().and_then(|x|x.to_str()).unwrap_or("");
-    let command=scenario_k::sc_command(arguments.len().try_into().unwrap(),mode.as_bytes()).unwrap();
-    if command==u32::MAX {return Err(USAGE.into())}
-    let file=&arguments[1];
-    if command==3 {
-        let drive=made().drive()?;
-        std::fs::write(file,drive.encode()).map_err(|error| format!("the drive was not written to {file:?}: {error}"))?;
-        return Ok(String::new());
-    }
-    let history=History::ALL[command as usize];
-'''+code[end:]
-    start=code.index('        let (tick, world, emitted)')
-    code=code[:start]+'''        let mut buf=[0;64];
-        let n=scenario_k::sc_print_pin(&mut buf,hash.tick.0,hash.world,hash.emitted).unwrap();
-        pins.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());
-'''+code[code.index('    }\n    Ok(pins)',start):]
-    p.write_text(code)
+    code=code[:code.index('/// How a drive')]+code[code.index('/// Runs a drive'):]
+    code=body(code,'pub fn drive_program<',"""
+    let args=std::env::args_os().skip(1).collect::<Vec<_>>();
+    let result=drive_command::<G>(&args,made);
+    let code=scenario_k::sc_exit(result.is_ok()).unwrap();
+    let text=result.unwrap_or_else(|s|s);
+    if code==0 { print!("{text}"); } else { eprintln!("{text}"); }
+    ExitCode::from(code as u8)""")
+    p.write_text(body(code,'pub fn drive_command<',(here/'program.rs').read_text()))
     p=src/'wasm.rs'
     code=p.read_text()
     code=code[:code.index('/// Why a run')]+code[code.index('impl DriveBuffer {'):]

@@ -11,7 +11,7 @@ thread_local! { static ENTERED: std::cell::Cell<bool> = const { std::cell::Cell:
     for head,name,params in re.findall(r'^(pub fn (sc_\w+)\((.*?)\) -> Result<.*?>) \{',src,re.M):
         args=','.join(p.split(':')[0].strip() for p in params.split(','))
         code+=head+' {\n    let result=k::'+name+'('+args+');\n'
-        code+='    ENTERED.with(|v| if !v.replace(true) { eprintln!("SC_RETURN '+name+'"); });\n    result\n}\n'
+        code+='    ENTERED.with(|v| if std::thread::current().name()!=Some("main") && !v.replace(true) { eprintln!("SC_RETURN '+name+'"); });\n    result\n}\n'
     out.write_text(code)
     return out
 
