@@ -62,10 +62,11 @@ every scalar. No host libm operation is used by this port.
 The vendored contract-types URL normalizer, syntax lexer helpers and
 shared declarations remain frozen copies. The join drops imports and
 adapts one older signed argument label to is_signed in scratch. The
-new syntax walk files from 9a723f226 are vendored unchanged for the
-transition. They operate on Cs rows, cell, edge and range tables. The
-caller here still supplies the analyzer preorder document. The syntax
-walk port is partial and is not linked into the joined analyzer.
+syntax walk group reports rung 3 for walk.rs at 513a16a27. Its
+binds and walk files are vendored unchanged. They operate on Cs rows,
+cells, edges and ranges. The caller here still supplies the analyzer
+preorder document. The joined analyzer does not link the packed walk
+routines. The adapter still projects the scoped syntax inputs.
 The local walkers, payload metadata, control classification and partial
 handler type rules bridge those gaps.
 

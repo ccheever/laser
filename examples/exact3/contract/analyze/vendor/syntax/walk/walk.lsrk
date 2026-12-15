@@ -43,7 +43,8 @@ fn cs_walk_len(id: u32, ranges: Slice[u32]) -> u32:
   if id==CS_NONE: return 0
   return ranges[id*2+1]-ranges[id*2]
 
-fn cs_walk_arm(arm: u32, rows: Slice[u32], cells: Slice[u64]) -> CsWalkItem:
+@export_abi
+pub fn cs_walk_arm(arm: u32, rows: Slice[u32], cells: Slice[u64]) -> CsWalkItem:
   let start=cs_walk_start(id: arm, rows:)
   let pattern=as_u32(cells[start])
   var child=cs_walk_cell(slot: start+1, cells:)
@@ -193,18 +194,34 @@ fn cs_walk_operand(edit cur: CsWalkCursor, rows: Slice[u32], cells: Slice[u64], 
       return cs_walk_arm(arm: edges[ranges[arms*2]+at], rows:, cells:)
   return cs_walk_blank()
 
+@export_abi
+pub fn cs_walk_pop(edit cur: CsWalkCursor, reverse: bool) -> u32:
+  if cur.front>=cur.back: return CS_NONE
+  if reverse:
+    cur.back=cur.back-1
+    return cur.back
+  let i=cur.front
+  cur.front+=1
+  return i
+
+// A caller can construct Rust's public Fixed variant with arbitrary
+// endpoints. Forward indexing precedes the increment. Reverse indexing
+// follows the decrement, even when the slot is out of bounds.
+@export_abi
+pub fn cs_walk_fixed_pop(edit cur: CsWalkCursor, reverse: bool) -> CsResult:
+  let at=cs_walk_pop(edit cur:, reverse:)
+  if at!=CS_NONE and at>=2:
+    if not reverse: cur.front=at
+    return CsResult(status: CS_OVERFLOW, value: at)
+  return CsResult(status: CS_OK, value: at)
+
 // Only the list cursors are double ended. Empty lists still consume a
 // position there, whereas the flattened cursor skips them.
 pub fn cs_walk_next(edit cur: CsWalkCursor, reverse: bool, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
   facets no_gc, fuel
   if cur.mode==0:
-    if cur.front>=cur.back: return cs_walk_blank()
-    var i=cur.front
-    if reverse:
-      cur.back=cur.back-1
-      i=cur.back
-    else:
-      cur.front+=1
+    let i=cs_walk_pop(edit cur:, reverse:)
+    if i==CS_NONE: return cs_walk_blank()
     return cs_walk_list(root: cur.root, at: i, rows:, cells:, ranges:, edges:)
   if cur.mode==1:
     while cur.front<cur.back:

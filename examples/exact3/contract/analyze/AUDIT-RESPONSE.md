@@ -76,8 +76,10 @@ check compares stock and integrated calls to check_all, check, warnings,
 check_windows_shortcuts and resource_clock_warnings on 5,000 buttons
 and 15,000 text nodes. The two cases carried 10,002 and 30,002 distinct
 spans. Timings go to stock-spans.log and spans.log in the run directory.
-The adapter is still slower than stock. The machine and workload differ
-from those of the Linux audits.
+The final five-call debug measurements on macOS were 104.7 ms through
+the adapter versus 10.1 ms stock for buttons, and 299.7 ms versus 8.1 ms
+for text. This still leaves substantial integration overhead. Different
+machines make the Linux audit timings unsuitable as a paired baseline.
 
 ### Broader recheck
 
