@@ -1,9 +1,13 @@
 """Install forwarding bodies only in an isolated copy of the reference."""
 from pathlib import Path
 import collections, json, os, re, shutil, subprocess
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import skip
 work=Path.cwd()
 tree=Path(os.environ['RUST_TREE']).resolve()
 adapter=Path(__file__).resolve().parent
+required=skip.required(adapter)
 overlay=work/'adapter-tree'
 if overlay.exists():
     shutil.rmtree(overlay)
@@ -130,7 +134,8 @@ for name in ['motion','params','params/rewrite','scale','var_tokens']:
 abi=(work/'abi/params.rs').read_text()
 abi,count=re.subn(r'(?m)(    let st = unsafe \{ laser_(cl_(?:params|var_tokens|scale|motion)_\w+)\(.*\n    LaserError::from_status\(st\)\?;)',
                   lambda m:m[1]+'\n    crate::trace_once!("ffi::'+m[2]+'");',abi)
-assert count>0
+if count < len(required):
+    raise RuntimeError("Missing post-call instrumentation")
 (work/'forward.rs').write_text(abi+'\n'+(adapter/'abi.rs').read_text())
 ffi=work/'libcl_ffi.rlib'
 subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
@@ -140,8 +145,8 @@ flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 # The CLI explicitly distinguishes source directories from paths with
 # a "target" component. Use the same fixture root as the Rust control.
-if 'LANE_ROOT' in env:
-    env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
+if 'CL_FIXTURE_ROOT' in env:
+    env['TMPDIR']=env['CL_FIXTURE_ROOT']
 suites={}
 for name in ['contract-lower','exact-core-eval','contract']:
     cmd=['cargo','test','--offline','--locked','-p',name]
@@ -167,13 +172,9 @@ for name in ['contract-lower','exact-core-eval','contract']:
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*totals)]
     assert passed>0 and failed==0
     receipts=set(trace.read_text().splitlines())
-    if name=='contract-lower':
-        for group in ['params','var_tokens','motion','scale']:
-            assert any(t.startswith('ffi::cl_'+group+'_') for t in receipts),group
-        assert 'ffi::cl_params_found' in receipts
-    if name=='exact-core-eval':
-        for key in ['params_identities','params_tokens','var_tokens_fallback_warning']:
-            assert 'ffi::cl_'+key in receipts,key
+    expected={'ffi::'+key for key, suites in required.items() if name in suites}
+    if expected-receipts:
+        raise RuntimeError(f'{name} skipped K calls {sorted(expected-receipts)}')
     suites[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
                       traced_processes=collections.Counter(trace.read_text().splitlines()))
     print(name,suites[name],flush=True)

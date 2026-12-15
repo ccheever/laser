@@ -1,5 +1,5 @@
 from pathlib import Path
-from join import root, library
+from join import root, library, check_snapshots
 import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 
 env = os.environ
@@ -7,6 +7,7 @@ tree = Path(env.get('RUST_TREE', '.')).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = target/('cl_params_'+sys.argv[1] if __name__=='__main__' and sys.argv[1:] else 'cl_params')
 work.mkdir(exist_ok=True, parents=True)
+env.setdefault('CL_FIXTURE_ROOT',env.get('TMPDIR') or str(target.parent))
 env['TMPDIR']=str(work)
 laser=env['LASER']
 oracle=root/'oracle'
@@ -77,10 +78,14 @@ def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
 if __name__=='__main__':
+    snapshots=check_snapshots()
     source=library()
     (work/'params.lsrk').write_text(source)
     mode=sys.argv[1:]
     vectors=oracle/'vectors.tsv'
+    if mode==['library']:
+        print(run('native',laser,'build','params.lsrk','--release','--lean','--static-lib','libparams.a','--emit-abi','abi'))
+        sys.exit()
     if mode==['replay']:
         print(parity('parity',source+replay(vectors.read_text())[0]))
         sys.exit()
@@ -99,7 +104,7 @@ if __name__=='__main__':
         vectors.write_text(raw)
         sys.exit()
     if raw!=vectors.read_text():sys.exit('Rust vectors changed. Inspect vectors.log')
-    evidence=dict(host=platform.platform(),rust=run('rustc','rustc','--version').strip(),
+    evidence=dict(base_snapshot=snapshots,host=platform.platform(),rust=run('rustc','rustc','--version').strip(),
         laser=env['K_PIN'],
         exact3=env.get('EXACT3_PIN') or run('pin','git','-C',tree,'rev-parse','HEAD').strip(),
         source_sha256=digest(source),vectors_sha256=digest(raw))
@@ -137,6 +142,9 @@ if __name__=='__main__':
         adapter=subprocess.Popen(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
     mutations.extend([
+        ('if count>20:', 'if count>=20:'),
+        ('x==1.0 or x==2.0 or x==3.0','x==1.0 or x==2.0 or x==3.0 or x==4.0'),
+        ('if i>0 and cl_params_ident(s[i-1]):', 'if i>1 and cl_params_ident(s[i-1]):'),
         ('if duplicate: continue','if not duplicate: continue'),
         ('if n!=0: break\n      tuple=', 'if n==0: break\n      tuple='),
         ('meta[0]=slots[at+3]', 'meta[0]=slots[at+3]+1'),
@@ -176,7 +184,7 @@ if __name__=='__main__':
     ])
     # A seed tests one behavior. Keep the original assertions and the
     # corresponding Rust vectors on all three engines.
-    groups='names names columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
+    groups='names names candidates declared var columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):
