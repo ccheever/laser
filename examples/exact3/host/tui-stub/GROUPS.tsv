@@ -5,4 +5,4 @@ serve	host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs
 kernel	host/tui-stub/src/kernel_override.rs,host/tui-stub/tests/kernel_override_integration.rs	reload	yes	lead
 build	host/tui-stub/src/ipc.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/bin/exact_tui_build.rs	reload	yes	lead
 worker	host/tui-stub/src/worker.rs,host/tui-stub/tests/tui_integration.rs	reload,surface,serve	yes	lead
-driver	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/tests/reload_integration.rs	reload,kernel,build,worker	yes	open
+driver	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/tests/reload_integration.rs	reload,kernel,build,worker	yes	lead
