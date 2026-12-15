@@ -1,11 +1,11 @@
 // Differential grammar generator for the non-lexer text boundaries.
-// Parser facts from the motion and kernel-style owners are separate inputs.
+include!("adapter/shadow.rs");
 use contract_lower::{
     dataset::{part_value, PAINT_PARTS},
     part_colors::components,
 };
 use exact_kernel_style::{style::BoxShadows, Color, ColorValue};
-use exact_motion::{Property, TimingFunction, TransitionProperty, Transitions};
+
 use web_edits::{web_edits_components, web_paint_literal_color, web_part_rule};
 
 fn main() {
@@ -111,11 +111,13 @@ fn main() {
             .into(),
             _ => text,
         };
-        let parsed=match prop {
-            "box-shadow"=>BoxShadows::check(&value).is_ok(),
-            "transition"=>Transitions::parse(&value).is_ok_and(|t|matches!(t.0.as_slice(),[item] if item.property==TransitionProperty::Property(Property::BoxShadow) && matches!(item.timing,TimingFunction::Easing(_)))),
-            _=>false,
-        };
+        let parsed =
+            web_edits::web_edits_needs_shadow(name.as_bytes()).unwrap() && shadow_colors(&value);
+        assert_eq!(
+            shadow_colors(&value),
+            BoxShadows::check(&value).is_ok(),
+            "shadow {i}: {value:?}"
+        );
         let accepted = part_value(prop, &value);
         let n = web_part_rule(name.as_bytes(), value.as_bytes(), parsed, 0, &mut css).unwrap();
         assert!(

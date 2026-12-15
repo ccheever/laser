@@ -1,0 +1,58 @@
+import json, gzip
+from pathlib import Path
+def read(data):
+    return [json.loads(line) for line in data.decode().split('\n') if line]
+def lit(buf):
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in buf)+'"'
+def tests(cases):
+    for i,(label,mode,p,ok,out) in enumerate(cases):
+        want=bytes([1-ok])+out.encode()
+        entry={16:'module_rust',17:'typescript',18:'rust',19:'rust_json',20:'typescript_exporting',21:'emit_invalid'}.get(mode,'rust_with_options')
+        flags=f'flags: {mode}, ' if mode<16 else ''
+        if mode in (17,20): flags="edit tape: tape.as_mut_slice(), "
+        call=f'cli_{entry}(p: input, {flags}edit dst: '
+        yield f'''
+pub fn test_cli_emit_{i}() -> bool:
+	facets fuel
+	let input={lit(p)}
+	let expected={lit(want)}
+	var tape: FixedArray[u32,{max(len(p),1)}]=fixed_new()
+	var buffer: FixedArray[u8,{len(want)}]=fixed_new()
+	if {call}buffer.as_mut_slice())!=as_i64(expected.len): return false
+	if not buffer.as_slice().eq_at(0,expected): return false
+	return {call}buffer.as_mut_slice().take_mut({len(want)-1}))==-1
+'''
+if __name__=='__main__':
+    import sys
+    w=Path(sys.argv[1])
+    cases=read((w/'emit/cases.jsonl').read_bytes())
+    (w/'replay.lsrk').write_text((w/'all.lsrk').read_text()+''.join(tests(cases)))
+
+def invalid(cases):
+    """Reject a bad ID at the end of each loan before following it."""
+    import struct
+    count=0
+    for table,columns in {
+        0:[(0,-1),(1,-1)],1:[(0,-2),(1,1),(2,-1),(3,-1),(4,0)],
+        2:[(0,0),(1,1)],3:[(0,0),(1,-1),(2,-1),(3,1)],4:[(0,1)],
+        5:[(0,3),(1,0),(2,0),(3,-2),(4,-2),(5,0)],6:[(0,3)],7:[(0,0)],
+        8:[(0,0),(1,0)],9:[(0,-1),(1,-1)],10:[(0,0)],11:[(0,0)]
+    }.items():
+        available=[bytes(p) for _,m,p,_,_ in cases if m!=21 and struct.unpack_from('<I',bytes(p),8*table+4)[0]]
+        if not available: continue
+        p=min(available,key=len)
+        at=struct.unpack_from('<I',p,8*table)[0]
+        for col,ref in columns:
+            value=struct.unpack_from('<I',p,ref*8+4)[0] if ref>=0 else (len(p)+1 if ref==-1 else (7 if table==1 else 2))
+            bad=bytearray(p)
+            struct.pack_into('<I',bad,at+4*col,value)
+            yield f'''
+pub fn test_cli_emit_table_{table}_{col}() -> bool:
+	facets fuel
+	return not cli_emit_valid({lit(bad)})
+'''
+
+def diagnostics():
+    for i,line in enumerate(Path('oracle/errors.tsv').read_text().splitlines()):
+        payload,expected=line.split('\t',1)
+        yield ['plan_error_'+str(i),21,list(bytes.fromhex(payload)),0,expected]

@@ -14,4 +14,5 @@ def replace_ordered(p,here):
     body+=part('    pub fn get_or_try_insert','    fn insertion(')
     body+=part('    pub fn insert(&','fn pair<').replace('self.insertion(','self.search(')
     body+=part('struct Exact<','impl<K, V> IntoIterator')+raw[raw.index('impl<K: Ord, V> Extend'):]
+    body=body.replace('self.len == other.len', 'self.len() == other.len()')
     path.write_text(body)

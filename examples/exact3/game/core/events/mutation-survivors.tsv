@@ -3,3 +3,14 @@ commands.lsrk	52	0	1	gc_events_blob returns false only with r.error set. gc_even
 loans.lsrk	11	not gc_input_messages(count:, i: 0)	false	gc_input_messages(count:, i: 0) is false only when count==0, where line 12 returns the identical GcSpan(first: 0, count: 0).
 projections.lsrk	80	nodes.len<8	false	gd_shape_decode calls gd_schema_node at p=0 before returning and sets parsed.code=8 whenever nodes.len<8, so line 73 already returns.
 store.lsrk	41	>	>=	When p==store.used, store.used-p is 0<13 so the disjunction already evaluates to true and returns false.
+wire.lsrk	11	0	1	r.at is read only while r.error!=0, and gc_events_fail sets error and at together; the start value is never observed.
+wire.lsrk	111	0	1	Reached only when gc_events_kind failed (r.error set) or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
+wire.lsrk	153	7	8	gc_events_kind_write returns 0 to 7 or GC_EVENTS_BAD, never 8, so tag 8 is refused either way; GC_EVENTS_BAD still fails the bound (test_gc_events_wire_kind_names).
+contacts.lsrk	15	33	34	view<<1|slot is below 2^33, so a player field at bit 34 keeps keys injective and in the same (player, view, slot) order; a u8 player shifted 34 still fits in u64.
+contacts.lsrk	35	0	1	prev is compared only when i!=0, after the first iteration has assigned it.
+contacts.lsrk	57	a.slots==0	false	gc_events_read_anchors leaves end_pos==first whenever slots==0 (lines 28, 29 and 32 return before line 49), so both copies take the same bytes.
+contacts.lsrk	64	0	1	Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
+contacts.lsrk	81	>	>=	Line 80 has already returned when key==k, so >= and > agree on every key that reaches line 81.
+contacts.lsrk	81	key>k	false	The slot keys were checked strictly ascending by the read on line 72, so no key after one greater than k can equal k; the scan only takes longer.
+contacts.lsrk	100	0	1	Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
+contacts.lsrk	103	0	1	gc_events_pointer returns false only after a reader error is set, and otherwise s.pos!=sample.len; gc_events_result returns before reading written.

@@ -43,31 +43,28 @@ fn la_txn_save_header(edit t: LaTxnState, edit log: Slice[u64], key: LaNodeKey, 
 	log[at+4]=run
 	return true
 
-// The job lends one live boundary at a time. Counts are packed
-// [ancestor key, multiplicity] pairs with zero for a reusable row.
+// The job lends one live boundary at a time. Counts use the shared
+// map with a slot for every live and displaced key at half load.
+// Rebuild into a zeroed loan on growth or after a patch drain.
 record LaTxnPatch:
 	fragment: LaOptionalId
 	length: u32
 
 fn la_txn_count(edit above: Slice[u64], key: u64, add: bool) -> bool:
 	facets fuel
-	var free=above.len
-	let limit=above.len/2
-	for i in 0..<limit:
-		let at=i*2
-		if above[at+1]==0:
-			free=at
-			continue
-		if above[at]!=key: continue
-		if add:
-			if above[at+1]==0xffffffff: return false
-			above[at+1]=above[at+1]+1
-		else: above[at+1]=above[at+1]-1
-		return true
-	if not add: return true
-	if free==above.len: return false
-	above[free]=key
-	above[free+1]=1
+	if above.len<2: return not add
+	let prior=base_map64(edit slots: above, key:, op: 0, value: 0)
+	if prior==0 and not add: return true
+	if (prior>>32)>1: return false
+	let n=as_u32(prior)
+	if add:
+		if n==0xffffffff: return false
+		let result=base_map64(edit slots: above, key:, op: 1, value: n+1)
+		return (result>>32)<=2
+	if n==1:
+		let _=base_map64(edit slots: above, key:, op: 2, value: 0)
+	else:
+		let _=base_map64(edit slots: above, key:, op: 1, value: n-1)
 	return true
 
 fn la_txn_uncount_chain(edit live: LaTxnPatch, chain: Slice[u64], edit above: Slice[u64]) -> bool:

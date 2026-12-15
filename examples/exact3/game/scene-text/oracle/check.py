@@ -1,5 +1,7 @@
 import csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 here = Path.cwd()
 env = os.environ
@@ -8,7 +10,12 @@ out = Path(tempfile.mkdtemp(prefix='st-',dir=target))
 print(out, flush=True)
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode not in ('check','bench','record','diff','measurements','k','replay'):
+    raise SystemExit('unknown mode '+mode)
+vectors_dir=out/'vectors' if mode=='record' else here/'oracle'
+if mode=='record': vectors_dir.mkdir()
 commands = []
+command_lock = Lock()
 root = Path(env.get('RUST_TREE','.')).resolve()
 game = root/'game'
 if platform.system()=='Darwin':
@@ -18,10 +25,11 @@ if platform.system()=='Darwin':
 def run(*args, cwd=out, reject=False):
     args = [str(x) for x in args]
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    log = out/f'{len(commands)}.log'
-    log.write_text(p.stdout)
-    cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
-    commands.append(dict(command=cmd,exit=p.returncode))
+    with command_lock:
+        log = out/f'{len(commands)}.log'
+        log.write_text(p.stdout)
+        cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
+        commands.append(dict(command=cmd,exit=p.returncode))
     if bool(p.returncode) != reject:
         print(cmd,log,p.stdout[-2000:])
         raise SystemExit(1)
@@ -37,10 +45,10 @@ def joined():
 def literal(blob):
     return 'b"'+''.join('\\x%02x'%x for x in blob)+'"'
 
-def test(source, reject=False):
-    path = out/'replay.lsrk'
-    path.write_text(source+tests)
-    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject))
+def test(source, reject=False, *, suite=None, directory=out):
+    path = directory/'replay.lsrk'
+    path.write_text(source+(tests if suite is None else suite))
+    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject,cwd=directory))
     if reject:
         assert answer['failed']>0 and not answer['ok']
     else:
@@ -135,9 +143,15 @@ if mode!='replay':
     env['ST_VALUES']=str(src.parent/'tests/values.rs')
     (out/'private.rs').write_text('use std::fmt;\n'+private)
     env['ST_PRIVATE']=str(out/'private.rs')
-    core,=[f for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[]) if Path(f).name.startswith('libexact_game_core') and f.endswith('.rlib')]
+    def library(name):
+        files={f for line in build.splitlines() if line.startswith('{')
+               for f in json.loads(line).get('filenames',[])
+               if re.fullmatch('lib'+name+r'(?:-[a-f0-9]+)?\.rlib',Path(f).name)}
+        assert len(files)==1,(name,files)
+        return files.pop()
+    core=library('exact_game_core')
     run('rustc','--extern','exact_game_core='+core,'-Cdebug-assertions=yes','--edition=2021','-O','-Coverflow-checks=yes',here/'oracle/probe.rs','--extern',
-        'exact_game_scene_text='+str(target/'release/libexact_game_scene_text.rlib'),
+        'exact_game_scene_text='+library('exact_game_scene_text'),
         *['-Ldependency='+str(d) for d in sorted(dirs)],'-Lnative=.','-lstatic=st','-o','probe')
     if mode=='bench':
         rows=['pair,engine,ns,checksum,peak_rss_bytes']
@@ -154,8 +168,8 @@ if mode!='replay':
         print('\n'.join(rows))
         sys.exit(0)
     lex=run('./probe','lex')
-    if mode=='record': Path('oracle/lex.hex').write_text(lex)
-    assert lex==Path('oracle/lex.hex').read_text()
+    if mode=='record': (vectors_dir/'lex.hex').write_text(lex)
+    assert lex==(vectors_dir/'lex.hex').read_text()
     colors=int(run("./probe","gencolors"))
     assert colors>=1000000
     expansions=int(run("./probe","genbounds"))
@@ -178,7 +192,7 @@ if mode!='replay':
     assert genlex>=1000000
     for name in ['colors','bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
-        file=Path('oracle',name+'.hex')
+        file=(vectors_dir/(name+'.hex'))
         if mode=='record': file.write_text(data)
         assert file.read_text()==data
     generated_transport=int(run('./probe','gentransport'))
@@ -186,19 +200,19 @@ if mode!='replay':
     gennumbers=int(run('./probe','gennumbers'))
     assert gennumbers>=1000000
     data=run('./probe','record')
-    if mode=='record': Path('oracle/paths.hex').write_text(data)
-    assert data==Path('oracle/paths.hex').read_text()
+    if mode=='record': (vectors_dir/'paths.hex').write_text(data)
+    assert data==(vectors_dir/'paths.hex').read_text()
     generated=int(run('./probe','random'))
     assert generated>=1000000
 
-vectors=Path('oracle/paths.hex').read_text().splitlines()
+vectors=(vectors_dir/'paths.hex').read_text().splitlines()
 tests='\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/transport.lsrk').read_text()
 tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('+literal(bytes.fromhex(''.join(vectors)))+')\n'
-lexical=Path('oracle/lex.hex').read_text().splitlines()
+lexical=(vectors_dir/'lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
 for name,fn in [('colors','st_colors'),('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
-    answers=Path('oracle',name+'.hex').read_text()
+    answers=(vectors_dir/(name+'.hex')).read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
 passed=test(source)
@@ -208,6 +222,10 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('transport','if total<=67108864: frame[n]', 'if total<67108864: frame[n]'),
+    ('types','nodes[j+1]>0xffffffff or nodes[j+2]>0xffffffff', 'nodes[j+1]>0xffffffff and nodes[j+2]>0xffffffff'),
+    ('bounds','if ah!=0 and bh!=0:', 'if ah!=0 or bh!=0:'),
+    ('shapes','if child_size>0xffffffffffffffff-f.size:', 'if child_size>=0xffffffffffffffff-f.size:'),
     ('panel','s: b"exact.dev/"','s: b"exact.dec/"'),
     ('transport','op.len==5 and op.eq_at','op.len>=5 and op.eq_at'),
     ('colors','dst[3]=255','dst[3]=254'),
@@ -265,17 +283,32 @@ mutants=[
     ('paths', 'and digit>5', 'and digit>=5'),
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
-for family,before,after in mutants:
+def mutate(item):
+    index,(family,before,after)=item
+    directory=out/f'mutant-{index}'
+    directory.mkdir()
     tests=re.sub(r'(?m)^pub fn test_(colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
-    mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))
+    failures=test(source.replace(before,after),True,suite=tests,directory=directory)
+    return before,dict(family=family,change=after,failures=failures)
+# The normal check stays serial. Concurrent jobs share only immutable
+# source and vector text. Preserve a separate log and command per run.
+workers=int(env.get('ST_MUTATION_JOBS','1'))
+assert 1<=workers<=3
+with ThreadPoolExecutor(max_workers=workers) as pool:
+    mutations.update(pool.map(mutate,enumerate(mutants)))
+assert len(mutations)==len(mutants)
+(out/'differential.json').write_text(json.dumps(dict(commands=commands,mutations=mutations,
+    passed=passed,source_sha256=sha(source.encode())),indent=2))
 if mode in ("record","diff"): sys.exit(0)
 from adapter.overlay import integrate
 integrated=integrate(here,out,root,run,env)
+from audit import inventory
+integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
            2:dict(colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

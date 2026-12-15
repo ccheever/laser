@@ -55,10 +55,26 @@ def tests(raw):
             test=f'cl_styles_test_state_choose(input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='state_route':
             test=f'cl_styles_test_state_route(input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='state_fold':
+            test=f'cl_styles_test_state_fold(input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='state_order':
+            test=f'cl_styles_test_state_order(input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='state_conditions':
+            test=f'cl_styles_test_state_conditions(input: {lit(data)}, expected: {lit(expected)}, request: {code})'
+        elif tag=='state_place':
+            test=f'cl_styles_test_state_place(input: {lit(data)}, expected: {lit(expected)})'
         elif tag=='state_choices':
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
         elif tag=='vertical':
             test=f'cl_styles_test_vertical(text: {lit(key)}, probe: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='shorthand_bind':
+            test=f'cl_styles_test_shorthand_bind(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='style_values':
+            test=f'cl_styles_test_style_values(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='component':
+            test=f'cl_styles_test_component(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='border':
+            test=f'cl_styles_test_border(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='decoration':
             test=f'cl_styles_test_decoration(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
         elif tag=='font':
@@ -145,6 +161,8 @@ def tests(raw):
             test=f'cl_styles_test_merge(name: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
         elif tag=='class_pairs':
             test=f'cl_styles_test_pairs(input: {lit(data)}, split: {code}, expected: {lit(expected)})'
+        elif tag=='class_single':
+            test=f'cl_styles_test_single(input: {lit(data)}, expected: {lit(expected)}, cut: {code})'
         elif tag=='class_select':
             test=f'cl_styles_test_select(left: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
         elif tag=='absolute':
@@ -165,6 +183,10 @@ def tests(raw):
 def replay(cases):
     result=(oracle/'replay.lsrk').read_text()
     result+=(oracle/'state_tests.lsrk').read_text()
+    result+=(oracle/'border_tests.lsrk').read_text()
+    result+=(oracle/'component_tests.lsrk').read_text()
+    result+=(oracle/'shorthand_bind_tests.lsrk').read_text()
+    result+=(oracle/'style_values_tests.lsrk').read_text()
     result+=(oracle/'token_tests.lsrk').read_text()
     result+=(oracle/'stack_tests.lsrk').read_text()
     result+=(oracle/'binding_tests.lsrk').read_text()

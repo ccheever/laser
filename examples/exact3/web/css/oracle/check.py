@@ -1,3 +1,4 @@
+import sheet
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path as P
 
@@ -27,7 +28,16 @@ def source():
     print(run("python3", "../../base/refresh.py", "vendor/base"))
     for f in list(P("vendor/base").glob("*.lsrk"))+[P("../types.lsrk")]:
         shutil.copyfile(f, work/f.name)
-    return "\n".join(p.read_text() for p in sorted(P(".").glob("*.lsrk")))
+    imports, body = {}, []
+    for path in sorted(P(".").glob("*.lsrk")):
+        for line in path.read_text().splitlines():
+            if line.startswith("from "):
+                mod, names = line.split(" import ")
+                imports.setdefault(mod, set()).update(names.split(", "))
+            else:
+                body.append(line)
+    head = [m+" import "+", ".join(sorted(names)) for m,names in imports.items()]
+    return "\n".join(head+body)+"\n"
 
 
 def verify(src):
@@ -45,6 +55,9 @@ def verify(src):
 def harvest():
     rust = P(env["RUST_TREE"])/"web/src"
     css = (rust/"css_sheet.rs").read_text()
+    if mode != "bench":
+        sheet.normal(css, work, run, vectors, mode=="check")
+        if mode=="check": stage["generated_normalizations"]=1000000
     num = re.search(r"pub\(crate\) fn fmt_css_num.*?\n}", css, re.S)[0]
     inputs = re.findall(r'assert_eq!\(fmt_css_num\((.*?)\), "', css)
     assert inputs
@@ -67,6 +80,7 @@ def replay():
     for i, row in enumerate(P("oracle/numbers.txt").read_text().splitlines()):
         bits, want = row.split()
         lines.append(f'pub fn test_web_css_num_{i}() -> bool:\n\tfacets fuel\n\treturn web_css_test_number(bits: {bits}, want: b"{want}")')
+    sheet.tests(lines)
     return "\n".join(lines)+"\n"
 
 

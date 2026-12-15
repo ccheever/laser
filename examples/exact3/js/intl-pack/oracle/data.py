@@ -52,25 +52,18 @@ def fallback(markers):
         frame+=h+bytes([0,1,1,0,0,i])
     return literal('FALLBACK',frame)
 def bake(markers):
-    # Constant dictionary slots describe unique immutable provider payloads.
-    # An output ID is assigned by K on the first *selected* occurrence.
-    header=bytearray(32*len(markers))
+    # Keep every provider entry, including duplicates. No output ranks or IDs.
+    header=bytearray()
     rows=bytearray()
+    offsets=bytearray()
     bank=bytearray()
-    slots={}
-    for i,(h,s,c,r) in enumerate(markers):
-        a=i*32
-        rank=sorted(range(len(markers)),key=lambda j:markers[j][0])[i]
-        header[a:a+32]=struct.pack('<4sIIIIIQ',h,s,rank,len(rows)//16,len(r),int(c!=None),c or 0)
-        order=sorted(range(len(r)),key=lambda j:r[j][:2])
-        for j,(l,t,p) in enumerate(r):
-            if p not in slots:
-                slots[p]=(len(slots),len(bank))
-                bank+=encode(len(p))+p
-            pid,off=slots[p]
-            rows+=struct.pack('<IIII',locales.index(l),attr.index(t),pid,order[j])
-    assert len(slots)<10000
-    return encode(len(markers))+encode(len(slots))+header+rows,b''.join(encode(o) for _,o in slots.values())+bank
+    for h,s,c,r in markers:
+        header+=struct.pack('<4sIIIIIQ',h,s,0,len(rows)//16,len(r),int(c!=None),c or 0)
+        for l,t,p in r:
+            rows+=struct.pack('<IIII',locales.index(l),attr.index(t),len(offsets)//4,0)
+            offsets+=encode(len(bank))
+            bank+=encode(len(p))+p
+    return encode(len(markers))+encode(len(offsets)//4)+header+rows,offsets+bank
 if __name__=='__main__':
     base,coll=[parse(Path(sys.argv[1])/(f+'.records')) for f in ['base','collation']]
     locales=sorted({l for h,s,c,r in base+coll for l,t,p in r})

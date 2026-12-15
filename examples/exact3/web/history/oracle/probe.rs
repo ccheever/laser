@@ -24,6 +24,7 @@ mod history_probe {
     #[test]
     fn history_vectors() {
         route_instances::sample_instances();
+        crate::web_persist::Settings::sample_shape();
         for authored in [true,false] {
             for root in [Option::None,Option::Some(""),Option::Some("root"),Option::Some("</script>\u{2028}-->\"Λ")] {
                 let mut html=Vec::new();
@@ -155,9 +156,30 @@ component App:
     // PERSIST
     fn sample_tabs(plan:&Plan) {
         let selection=crate::tab_keys::select(plan);
-        let input=Input::tab(plan);
+        use crate::{expr,projection::props};
+        use exact_plan::{RegionKind,Value};
+        // GUARDS
+        let mut requests=Input::guards(plan);
+        let role=plan.bindings.iter().any(|b|b.kind==exact_plan::BindingKind::Prop && b.id==exact_kernel_style::PropId::AccessibilityRole as u16);
+        let mut expected=vec![role as u8];
+        for (id,r) in plan.regions.iter().enumerate() {
+            let known=plan.facts.route_arms.as_ref().is_some_and(|arms|arms.contains_key(&(id as u32)));
+            expected.push((role && r.kind==RegionKind::When && !known) as u8);
+        }
+        requests.record("tab_guards",&expected);
+        for (id,&request) in expected.clone()[1..].iter().enumerate(){
+            if request==0{continue}
+            let r=&plan.regions[id];
+            let scope=props::site_scope(&guarded,r.parent,r.arm);
+            let tag=match expr::constant(&guarded,r.subject,&scope){
+                Some(Value::Bool(true))=>2,Some(Value::Bool(false))=>3,_=>1};
+            requests.m[4+2*plan.bindings.len()+id*3]=tag;
+            expected[id+1]=guarded.facts.route_arms.as_ref().and_then(|a|a.get(&(id as u32))).map_or(0,|&i|i as u8+2);
+        }
+        requests.record("tab_guards",&expected);
+        let input=Input::tab(plan,&guarded);
         let mut flags=vec![selection.enabled as u8];
-        flags.extend((0..input.m.len()/3).map(|i|selection.authored.contains(&(i as u32)) as u8));
+        flags.extend((0..plan.nodes.len()+plan.arms.len()).map(|i|selection.authored.contains(&(i as u32)) as u8));
         input.record("tab_select",&flags);
     }
     fn sample(plan:&Plan) {
@@ -170,9 +192,11 @@ component App:
             flags.extend(split::width(plan,i).unwrap_or(0.).to_le_bytes());
             Input::split_site(plan,i).record("split_site",&flags);
         }
+        let policy=split::history_split_probes(plan);
         kept::sample_kept(plan);
         route_instances::sample_depths(plan);
         sample_tabs(plan);
+        crate::route_scroll::history_scroll_probes(plan);
         let plain=crate::census::Census::default();
         let flags=[crate::web_persist::has_persisted_slots(plan) as u8];
         Input::persisted(plan,&plain,&[]).record("persist_slots",&flags);
@@ -187,7 +211,7 @@ component App:
         args.record("window_enabled",&[w::has_link_window(plan) as u8,w::enabled(plan) as u8]);
         for (dev,controls,embed) in [(true,false,true),(false,true,false)] {
             Input::style(plan,embed).record("split_style",split::style_for(plan,embed).as_bytes());
-            Input::split(plan,dev,controls,embed,None).record("route_split_emit",split::runtime_for(plan,dev,controls,embed,None).as_bytes());
+            Input::split(plan,dev,controls,embed,None,&policy).record("route_split_emit",split::runtime_for(plan,dev,controls,embed,None).as_bytes());
         }
         if split::selected(plan) || scroll::private_paths(plan) || plan.router.is_none() {
             for bits in [0,1,3,7,15] {

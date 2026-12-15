@@ -1,0 +1,36 @@
+// The external provider owns the nonzero raw handle. Attach it once to
+// fresh loans. A zero handle requests teardown and returns the old handle
+// to the provider. No call may discard an outstanding store operation.
+pub fn ch_session(handle: u64, edit raw: Slice[u64], edit state: Slice[u64], edit port: Slice[u64], edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], edit staged: Slice[u32]) -> u64:
+	if raw.len!=5 or state.len!=24 or port.len!=2 or staged.len!=1: return 0
+	if raw[2]!=0: return 0
+	let prior=raw[0]
+	if handle==0 and prior==0: return 0
+	if handle!=0 and prior!=0: return 0
+	if not ch_reset_queue(edit q:, edit nodes:, edit words:): return 0
+	let cleared=ch_reset(edit state:)
+	port[0]=0
+	port[1]=0
+	staged[0]=0
+	for i in 1..<5: raw[i]=0
+	raw[0]=handle
+	if handle==0: return prior
+	return handle
+
+// The caller lends capacity, not a byte count. As with Session::input,
+// clear the old reservation even if the new one cannot be satisfied.
+pub fn ch_prepare_input(projected: bool, op: u8, prefix, base, length: u64, edit staged: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if staged.len!=1: return 0
+	staged[0]=0
+	let size=ch_input(projected:, op:, length:)
+	if size==0 or size>dst.len: return 0
+	let offset=ch_header(projected:, op:, prefix:, base:, edit dst:)
+	for i in offset..<size: dst[i]=0
+	staged[0]=size
+	return offset
+
+pub fn ch_push_input(projected: bool, edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], ticket: u32, edit staged: Slice[u32], data: Slice[u8]) -> u32:
+	if staged.len!=1 or staged[0]>data.len: return 14
+	let status=ch_submit(projected:, edit q:, edit nodes:, edit words:, ticket:, data: data.take(staged[0]))
+	if status==0: staged[0]=0
+	return status

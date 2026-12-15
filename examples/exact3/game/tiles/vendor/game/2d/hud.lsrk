@@ -1,16 +1,16 @@
-fn g2_axis(side: u32, extent, before, after, length, offset: f32) -> f32:
+fn g2_axis(last_zero: bool, side: u32, extent, before, after, length, offset: f32) -> f32:
 	let half: f32=0.5
 	var end=extent-after
-	if end<before or end!=end: end=before
+	if end<before or end!=end or (end==before and (last_zero or f32_to_bits(before)==0)): end=before
 	var origin=before
 	if side==1: origin=before+(end-before-length)*half
 	if side==2: origin=end-length
 	return origin+offset
 
 @export_abi
-pub fn g2_anchor(tag, w, h, left, top, right, bottom, bw, bh, dx, dy: u32) -> u64:
-	let x=g2_axis(side: tag%3, extent: f32_from_bits(w), before: f32_from_bits(left), after: f32_from_bits(right), length: f32_from_bits(bw), offset: f32_from_bits(dx))
-	let y=g2_axis(side: tag/3, extent: f32_from_bits(h), before: f32_from_bits(top), after: f32_from_bits(bottom), length: f32_from_bits(bh), offset: f32_from_bits(dy))
+pub fn g2_anchor(last_zero: bool, tag, w, h, left, top, right, bottom, bw, bh, dx, dy: u32) -> u64:
+	let x=g2_axis(last_zero: last_zero, side: tag%3, extent: f32_from_bits(w), before: f32_from_bits(left), after: f32_from_bits(right), length: f32_from_bits(bw), offset: f32_from_bits(dx))
+	let y=g2_axis(last_zero: last_zero, side: tag/3, extent: f32_from_bits(h), before: f32_from_bits(top), after: f32_from_bits(bottom), length: f32_from_bits(bh), offset: f32_from_bits(dy))
 	return as_u64(f32_to_bits(x))|(as_u64(f32_to_bits(y))<<32)
 
 @export_abi

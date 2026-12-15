@@ -3,7 +3,7 @@
 Builds oracle/fuzz.rs against the cargo-built exact-governs and the joined K
 static library, then runs every entry point on COUNT seeded inputs (one
 million by default). Two Rust items the comparison needs are private:
-`discover::lex` and `tree::Ignore::skips`. For them the pinned file is
+`discover::lex`, `discover::path_attribute` and `tree::Ignore::skips`. For them the pinned file is
 compiled as a module of the fuzzer, unchanged, with one accessor appended;
 `private()` checks that each module starts with the pinned file byte for byte.
 """
@@ -29,6 +29,11 @@ pub fn oracle_lex(text: &str) -> Vec<(u32, String)> {
         })
         .collect()
 }
+
+// Appended by oracle/fuzz.py: the private `#[path]` reader.
+pub fn oracle_path_attribute(attrs: &[String]) -> Option<String> {
+    path_attribute(attrs)
+}
 ''',
     "tree": '''
 // Appended by oracle/fuzz.py: the private ignore lists and `skips`.
@@ -51,11 +56,15 @@ def private(rust, out):
 
 def build(s, rust, libs, run):
     out = s / "fuzz"
-    shutil.rmtree(out, ignore_errors=True)
+    if out.is_dir():
+        shutil.rmtree(out)
+    elif out.exists():
+        out.unlink()
     out.mkdir()
     shutil.copy(Path(__file__).with_name("fuzz.rs"), out / "main.rs")
+    shutil.copy(Path(__file__).parent / "adapter/kjson.rs", out / "kjson.rs")
     private(rust, out)
-    flags = ["--edition=2021", "-O", "-Cpanic=abort", "-Clto=thin", "-L", str(s)]
+    flags = ["--edition=2021", "-O", "-Cpanic=abort", "-L", str(s)]
     for path in sorted(set(Path(x).parent for x in libs.values())):
         flags.extend(["-L", str(path)])
     for name in ["serde", "serde_json", "toml", "exact_governs"]:
