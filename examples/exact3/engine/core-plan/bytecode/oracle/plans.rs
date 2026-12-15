@@ -212,6 +212,7 @@ fn binding(p: &Plan, b: &BindingsRow) {
     choice_outcomes(p, b);
 }
 include!("choices.rs");
+include!("branches.rs");
 fn choice_outcomes(p: &Plan, b: &BindingsRow) {
     for terminal in [false, true] {
         let values = std::cell::RefCell::new(vec![]);
@@ -405,6 +406,8 @@ fn commands() {
 }
 fn plans() {
     choices();
+    branch_boundaries();
+    branch_decisions();
     commands();
     boundaries();
     let fixtures = std::path::Path::new(env!("RUST_TREE")).join("engine/core-plan/tests/fixtures");
