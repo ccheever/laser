@@ -169,3 +169,30 @@ posted samples. Preserve this function in the production graph until
 the corresponding common core routine is available. The admission
 result does not replace viewport's conversion to constraints. No layout
 change is needed.
+
+## Integration at 9a723f226
+
+### fields
+
+The list now delegates provider selection to the lead again. Keep the
+004 digest, native words and sites clock in the list. The lead runs
+fields/oracle/join.py in its own interpreter for the remaining providers,
+including integration/unicode.lsrk. The old 57ddbe47c whitespace issue
+is resolved. The four fields rows occur only in fields/coverage.csv.
+
+### state
+
+Keep the CePostedInputs, CeClockArm, CeEvalSpan and ce_state_utf8
+conventions from 57ddbe47c. The lead supplies the core-eval and
+core-regions dependencies to the disposable adapter, removes the optional
+feature reference and applies the ring grant substitutions. The fields
+selection reads the group list, so its digest occurs once. The root
+ledger has no repeated state paths.
+
+### windows, native and snapshot
+
+The R6 changes requested by all three groups are in place. The root
+ledger has only paint rows. The inventory includes each of the 116
+paths once. Keep the group ledgers and the existing shared layouts.
+The lead resolves the former window text path against windows/vendor
+and shares the schema image and row helpers from native/vendor/schema.

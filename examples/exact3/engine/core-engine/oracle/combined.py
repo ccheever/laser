@@ -99,9 +99,6 @@ def assemble(groups, order):
             if path == Path('windows/../vendor/base/002/text.lsrk'):
                 # Use the same version as the group's own standalone check.
                 path = root / 'vendor/base/text.lsrk'
-            if path == Path('fields/integration/whitespace.lsrk'):
-                assert path.read_text().strip() in Path('vendor/base/004/text.lsrk').read_text()
-                continue
             if path == Path('native/integration/short.lsrk'):
                 assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
                 continue
@@ -109,6 +106,13 @@ def assemble(groups, order):
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
                 production.append(path)
+    # Fields selects individual functions and the active Unicode table.
+    # Run its own assembly in a separate interpreter to keep the group's
+    # join.py distinct from the lead module of the same name.
+    if Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
+        body = subprocess.check_output([sys.executable, '-B', '../oracle/dependencies.py'],
+                                       cwd='fields', text=True)
+        append('fields/oracle/join.py (shared providers)', body.splitlines())
     append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
            join.bytecode('\n'.join(chunks)).splitlines())
     add(Path('types.lsrk'))

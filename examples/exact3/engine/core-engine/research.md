@@ -532,3 +532,21 @@ u64 output words. Scanning every instruction can cost more than the
 previous constant-time shape check on long nonliteral bindings.
 No integrated speedup is claimed. Rust still lends the binding range
 and bytecode and resolves the resulting string from its plan.
+
+## Joining 9a723f226
+
+[observed] The changed fields list relies on the lead to select scene,
+Markdown and integral providers. Its earlier explicit list included
+files that no longer exist. The lead now uses the group's Python
+selector if these providers are absent. A fresh interpreter prevents
+the two join.py modules from shadowing each other. State supplies the
+matching integral and ceiling functions. The result at this merge was
+93 inputs and 18,867 lines. The 2f0700f0 compiler reported zero
+diagnostics and removed 3,407 of 10,410 checks in laser check.
+These figures precede certification.
+
+[observed] The previous 302-observation standalone run and 122-input
+constructor build crossed the change of compiler on disk. They rejected
+62 targeted faults and passed the missing-tabs test and eight
+multi-window cases respectively. The earlier 286-observation runs were
+superseded before completion. None is current pin evidence.
