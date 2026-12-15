@@ -151,14 +151,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 6728,
-        "total": 11703,
-        "residual": 4975
+        "approved": 6823,
+        "total": 11857,
+        "residual": 5034
       },
       "wasm32": {
-        "approved": 6728,
-        "total": 11703,
-        "residual": 4975
+        "approved": 6823,
+        "total": 11857,
+        "residual": 5034
       }
     },
     "reported_coverage": {
@@ -179,8 +179,8 @@
       "by_rung": {
         "0": {
           "partial": {
-            "files": 4,
-            "lines": 1509
+            "files": 2,
+            "lines": 1003
           }
         },
         "2": {
@@ -195,16 +195,16 @@
         },
         "3": {
           "complete": {
-            "files": 39,
-            "lines": 13463
+            "files": 40,
+            "lines": 14937
           },
           "partial": {
-            "files": 6,
-            "lines": 6465
+            "files": 5,
+            "lines": 4991
           },
           "replayed": {
-            "files": 7,
-            "lines": 1790
+            "files": 9,
+            "lines": 2296
           }
         }
       },
@@ -242,7 +242,7 @@
           3
         ],
         "layout/api/src/fragment.rs": [
-          "partial",
+          "complete",
           3
         ],
         "layout/api/src/host.rs": [
@@ -434,16 +434,16 @@
           3
         ],
         "layout/api/tests/publication.rs": [
-          "partial",
-          0
+          "replayed",
+          3
         ],
         "layout/api/tests/receipts.rs": [
           "replayed",
           3
         ],
         "layout/api/tests/reuse.rs": [
-          "partial",
-          0
+          "replayed",
+          3
         ],
         "layout/api/tests/style_forms.rs": [
           "replayed",
@@ -456,8 +456,8 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2467,
-    "sha256": "bf5bd38255055402f57c70dbbac910f4173d2a05a6de167c95188d2cbe73af34",
+    "symbols": 2485,
+    "sha256": "ad6c2d1afd6e4880055b3eccdd8a2f4ac33867f5f719c3deac8edf392c879b87",
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
@@ -466,9 +466,9 @@
       "laser test peers.lsrk --target=native64 --json"
     ],
     "wasm": {
-      "exports": 1654,
+      "exports": 1671,
       "imports": 0,
-      "bytes": 746686,
+      "bytes": 754511,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -477,7 +477,7 @@
       "host": 1024,
       "forward": 480,
       "batches": 24,
-      "private_session_tests": 18,
+      "private_session_tests": 22,
       "projection_pairs": 205,
       "projection_batches": 13,
       "arms": [
@@ -488,7 +488,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "341743165c55cb9f87c0d9d495a4d787f3334924",
+  "source_revision": "b7df89c5fb6455831aeac8a60bf5b50e1b8f1cf4",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64"
