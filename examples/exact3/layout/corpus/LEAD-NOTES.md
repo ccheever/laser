@@ -78,3 +78,12 @@ The 06:32 merge brought the compiler crates into agreement with the
 adapter installs the blocks overlay after the control renderer. The
 frozen declarations are unchanged. The scratch Rust adapter can read
 the K generator tree format for the two block constructors.
+
+## December 15, column controls
+
+No new group directories arrived at 06:43. The K assembly uses the same
+generator publication tape for block and column trees. The column cases
+check the bounds of each selector, each tree kind and the published
+length. A repository check at 06:43 passed caps, all 22 caps tests and
+issue validation but exceeded its overall 60-second limit while checking
+LLP references. Run it again after the merged gate load falls.

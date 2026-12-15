@@ -48,13 +48,15 @@ selects the system linker for native tests.
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
-  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh` or `blocks/check.sh` for
+  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh` or `columns/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
 
-For the block control families, [domains.py](blocks/oracle/domains.py)
-maps Rust call sites to the K names in [join.txt](blocks/join.txt).
+The generator families document each call site in their own domain tables.
+See [blocks](blocks/oracle/domains.py) and [columns](columns/oracle/domains.py).
+The table names each K function after its lc_GROUP_ prefix. The tree
+dispatch tags are in the group overlay and research notes.
 The standalone differential also runs with each generated sweep skipped
 in turn. The declared whole-family interfaces below remain design targets
 where Rust still builds the typed template.
@@ -135,7 +137,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,353 |
+| frames | 579 | 752 | 370 | 1,458 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 516 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
@@ -145,6 +147,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | controls | 178 | 330 | 71 | 189 |
 | inline | 652 | 286 | 263 | 570 |
 | blocks | 0 | 39 | 21 | 189 |
+| columns | 0 | 1 | 0 | 150 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after

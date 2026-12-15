@@ -246,3 +246,10 @@ allows a second comparison on the complete ordered vectors of names
 and nodes. This catches changes to a choice as well as an error in the
 product order. Fully materialized trees have a second oracle on the
 ordered property tape.
+
+[Column controls](columns/research.md) exposed a limitation of the
+tree-only differential. The native adapter originally named a length
+variable n and shadowed a column count used in the label. Comparing
+the whole ordered list caught that change. The repeated negative trials
+now verify an omission from each parameter stream and each tree builder
+against an unchanged copy of the reference function.

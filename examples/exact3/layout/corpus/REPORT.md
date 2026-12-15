@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken ten groups in dependency order. Six remain open.
+The lead has taken eleven groups in dependency order. Five remain open.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -9,20 +9,29 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 44 | 11,070 |
+| 0 | 36 | 8,181 |
 | 1 | 0 | 0 |
-| 2 | 58 | 18,872 |
+| 2 | 66 | 21,761 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 40 partial (14,747 lines), 1 replayed (287 lines), 44 untouched (11,070 lines).
+Coverage by status includes 17 complete (3,838 lines), 48 partial (17,636 lines), 1 replayed (287 lines), 36 untouched (8,181 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Columns
+
+The K column generators selected 53 parameter sweeps and built 300
+complete trees in ten families. All 368 replay tests, 28 original offline
+release cases and the comparison of 1,530 ordered entries passed.
+All 63 adapter bypasses were refused. See [column research](columns/research.md)
+for the remaining Rust templates and the difference between loop inputs
+and published trees.
 
 ### Blocks
 
