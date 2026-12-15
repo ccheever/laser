@@ -29,3 +29,10 @@ pub fn test_ce_marker() -> bool:
 	pair[0]=steps[2]
 	if not ce_projected_length(slot: 2, index: 10, edit step: pair.as_mut_slice()): return false
 	return pair[0]==0x10000003e and pair[1]==0x20000000a
+
+// Exercise the largest production locals on the actual wasm stack.
+pub fn test_ce_styled_stack() -> bool:
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let arg=b"\x0e\x02\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xef\xff\x02\x07\x00\x00\x00decimal"
+	let n=ce_format(f: 30, args: arg, data: b"", edit dst: buf.as_mut_slice())
+	return n==412 and buf[0]==45 and buf[1]==49 and buf[2]==55 and buf[3]==57 and buf[4]==44

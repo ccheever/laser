@@ -1,7 +1,11 @@
-source "$LANE_ROOT/lane-env.sh"
-export S="$LANE_ROOT/scratch" R="$LANE_ROOT/rust/engine/core-eval"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export S="$CARGO_TARGET_DIR/ce-check/work"
+mkdir -p "$S/bin" "$S/out"
+if [[ -n ${RUST_TREE:-} ]]; then
+  export R="$(realpath "$RUST_TREE")/engine/core-eval"
+  ln -sfn "$(realpath "$RUST_TREE")" "$S/../rust"
+fi
 export TMPDIR="$S"
 export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
-mkdir -p "$S/bin"
 ln -sf "$(command -v wasm-ld)" "$S/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$S/bin:$PATH"

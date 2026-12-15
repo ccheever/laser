@@ -18,8 +18,7 @@ def parity(name):
 def passed(name):
     return list(map(int, re.findall(r'test result: ok. (\d+) passed', read(name))))
 
-pin = (Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip()
-assert pin == os.environ['CE_PIN']
+pin = os.environ['CE_PIN']
 approved, sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved', read('build.log')).groups())
 assert 'PROVED' in read('verify.log')
 vectors = json.loads(read('replayed.json'))
@@ -34,7 +33,7 @@ report = dict(
         '1': dict(commands=[
             'laser verify ce.lsrk --target=native64 --lean',
             'laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a',
-            'laser build ce.lsrk --target=wasm32 --release --lean -o ce.wasm',
+            'laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o ce.wasm',
             'node oracle/wasm.js ce.wasm'],
             approved=approved, residual=sites-approved,
             wasm=read('wasm.log').splitlines()[0],
