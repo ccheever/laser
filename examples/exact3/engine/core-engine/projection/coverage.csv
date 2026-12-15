@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/image_sizes.rs,674,src,untouched,0,,Rust
+engine/core-engine/src/publication.rs,1497,src,untouched,0,,Rust
+engine/core-engine/src/publication/structure.rs,1372,src,untouched,0,,Rust
+engine/core-engine/tests/native_views.rs,1092,test,untouched,0,,Rust
+engine/core-engine/tests/wave2_image_sizes.rs,295,test,untouched,0,,Rust
