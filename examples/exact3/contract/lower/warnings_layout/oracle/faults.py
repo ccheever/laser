@@ -1,16 +1,24 @@
-import re,subprocess
+import subprocess
 edits=[
-    ('line_height','>=CL_WL_IMPLAUSIBLE','>CL_WL_IMPLAUSIBLE'),
+    (1,'line_height','>=CL_WL_IMPLAUSIBLE','>CL_WL_IMPLAUSIBLE'),
+    (2,'width','==100.0 and cl_wl_inset','!=100.0 and cl_wl_inset'),
+    (3,'container','if grid:', 'if not grid:'),
+    (4,'scroll_bound','if scroll==2 and flex.grow==2','if scroll==2 and flex.grow==1'),
+    (5,'fixed_beside','<=48.0','<48.0'),
+    (7,'text_width','if limit>0.0','if limit>=0.0'),
+    (13,'axis','if v==2: v=cl_wl_axis_word','if v==1: v=cl_wl_axis_word'),
 ]
-def refuse(work,laser,source,tests):
+def refuse(work,laser,source,raw,suite):
     names=[]
-    for name,before,after in edits:
-        assert source.count(before)==1, before
-        (work/'fault.lsrk').write_text(source.replace(before,after)+'\n'+tests)
+    for op,name,before,after in edits:
+        assert before in source,before
+        tests,_=suite(''.join(l for l in raw.splitlines(True) if l.startswith(str(op)+'\t')))
+        (work/'fault.lsrk').write_text(source.replace(before,after,1)+'\n'+tests)
         p=subprocess.run([laser,'test','fault.lsrk','--pilot-fuel','200000000'],cwd=work,text=True,
                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/(name+'.fault.log')).write_text(p.stdout)
         if p.returncode==0 or 'FAIL test_cl_wl_' not in p.stdout:
             raise RuntimeError(name+' '+p.stdout[-500:])
         names.append(name)
+        print('refused',name,flush=True)
     return names

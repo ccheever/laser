@@ -5,6 +5,15 @@ vendor/num/writer.lsrk
 vendor/num/utf8.lsrk
 vendor/num/digits.lsrk
 vendor/num/text.lsrk
+vendor/contract/syntax/shared.lsrk
+vendor/contract/syntax/lex/text.lsrk
+vendor/contract/syntax/tree/spelling.lsrk
 tree.lsrk
+access.lsrk
+width.lsrk
+container.lsrk
+scroll_bound.lsrk
+fixed_beside.lsrk
+text_width.lsrk
 line_height.lsrk
 dispatch.lsrk

@@ -10,3 +10,16 @@ pub fn test_cl_wl_empty() -> bool:
   facets no_gc, fuel
   var bytes: FixedArray[u8, 1]=fixed_new()
   return cl_warnings_layout(d: b"", op: 1, edit o: bytes.as_mut_slice())==CL_NONE-1
+
+fn cl_wl_batch(cases: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<cases.len:
+    let op=cases.read_u32_le(i)
+    let size=cases.read_u32_le(i+4)
+    let out_size=cases.read_u32_le(i+8)
+    let input=cases.tail(i+12)
+    let expected=input.tail(size)
+    if not cl_wl_case(d: input.take(size), op:, expected: expected.take(out_size)): return false
+    i+=12+size+out_size
+  return true

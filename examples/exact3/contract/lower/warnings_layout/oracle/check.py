@@ -33,6 +33,7 @@ def stage():
     src=ref/'contract/lower/src'
     w=src/'warnings'
     shutil.copyfile(here/'adapter/projection.rs',w/'projection.rs')
+    shutil.copyfile(here/'adapter/view.rs',w/'view.rs')
     with (src/'warnings.rs').open('a') as f:f.write('\nmod projection;\n')
     return ref,src,w
 
@@ -44,7 +45,11 @@ def harvest():
     (w/'edits_cases.rs').write_text(json.dumps(inputs))
     path=src/'warnings.rs'
     path.write_text(path.read_text().replace('line_height::multiplier(', 'harvest::line(')+'\nmod harvest;\n')
-    out=work/'capture.tsv'
+    calls=path.read_text().replace('pub(crate) use width::horizontal_flex;', 'pub(crate) use harvest::axis as horizontal_flex;')
+    for name,op in [('width::width_padding',2),('container::flex_on_block',3),('scroll_bound::scroll_grows',4)]:
+        calls=calls.replace(name+'(',f'harvest::visit({op},')
+    path.write_text(calls.replace('width::text_px_width(', 'harvest::text(').replace('fixed_beside::fixed_beside(', 'harvest::fixed('))
+    out=work/'capture.tsv' 
     out.unlink(missing_ok=True)
     env['WL_CAPTURE']=str(out)
     log=run(cargo,'reference',ref)
@@ -63,15 +68,22 @@ else: raw=vectors.read_text()
 
 def lit(s):return 'b"'+''.join(f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
 def suite(raw):
-    cases=[]
+    import struct
+    tests=(here/'tests.lsrk').read_text()
     counts={}
+    batches=[]
+    data=bytearray()
     for i,line in enumerate(raw.splitlines()):
         op,d,expected=line.split('\t')
         counts[op]=counts.get(op,0)+1
-        cases.append(f'  if not cl_wl_case(d: {lit(d)}, op: {op}, expected: {lit(expected)}): return false')
-    tests=(here/'tests.lsrk').read_text()
-    for i in range(0,len(cases),8):
-        tests+=f'\npub fn test_cl_wl_{i}() -> bool:\n  facets no_gc, fuel\n'+'\n'.join(cases[i:i+8])+'\n  return true\n'
+        if data and (i%64==0 or len(data)>32000):
+            batches.append(data)
+            data=bytearray()
+        data.extend(struct.pack('<III',int(op),len(d)//2,len(expected)//2))
+        data.extend(bytes.fromhex(d+expected))
+    batches.append(data)
+    for i,data in enumerate(batches):
+        tests+=f'\npub fn test_cl_wl_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_wl_batch({lit(data.hex())})\n'
     return tests,counts
 
 tests,counts=suite(raw)
@@ -92,6 +104,9 @@ wasm=[laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',*[item fo
 wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',run(wasm,'wasm')).groups())
 print(run(['node',here/'wasm.js',str(total)],'node'))
 if mode=='k':sys.exit()
+if mode=="faults":
+    import faults
+    print(faults.refuse(work,laser,source,raw,suite));sys.exit()
 def digest(s):return hashlib.sha256(s).hexdigest()
 evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform(),
     rust=run(['rustc','--version'],'rustc').strip(),compiler_sha256=digest(Path(laser).read_bytes()),
@@ -99,5 +114,5 @@ evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platf
     rung1=dict(commands=[' '.join(['laser']+c[1:]) for c in (build,wasm)],approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
     rung2=dict(commands=[' '.join(cargo),' '.join(['laser']+test[1:]),'node oracle/wasm.js '+str(total)],vectors=counts,tests=total,wasm=total))
 import faults
-evidence['rung2']['refused']=faults.refuse(work,laser,source,tests)
+evidence['rung2']['refused']=faults.refuse(work,laser,source,raw,suite)
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

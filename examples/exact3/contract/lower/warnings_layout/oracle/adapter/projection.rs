@@ -52,6 +52,7 @@ impl Tree {
         for a in attrs {
             self.open(20,&a.name,a.span,a.written.into(),0);
             self.expr(&a.value);
+            self.services(a);
             self.close();
         }
     }
@@ -88,3 +89,4 @@ impl Tree {
         self.close();
     }
 }
+include!("view.rs");

@@ -1,0 +1,175 @@
+// Membership lists use | as a separator. Mode 1 trims, 2 also folds ASCII.
+fn cl_wl_one(s, words: Slice[u8], fold: bool) -> bool:
+  facets no_gc, fuel
+  var begin: u32=0
+  while begin<words.len:
+    var stop=begin
+    while stop<words.len and words[stop]!=124:
+      stop+=1
+    if stop-begin==s.len:
+      if not fold and words.eq_at(begin,s): return true
+      if fold:
+        let t=words.tail(begin)
+        if cs_tree_case_eq(a: s, b: t.take(s.len)): return true
+    if stop==words.len: break
+    begin=stop+1
+  return false
+
+fn cl_wl_in(d: Slice[u8], i: u32, s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let t=d.tail(cl_wl_start(d:, i: i))
+  return cl_wl_one(s: t.take(cl_wl_len(d:, i: i)), words: s, fold: false)
+
+record ClWlRange:
+  lo: u32
+  hi: u32
+
+fn cl_wl_trim(s: Slice[u8]) -> ClWlRange:
+  facets no_gc, fuel
+  var lo=s.len
+  var hi=s.len
+  var i: u32=0
+  while i<s.len:
+    let x=base_scalar(s:, at: i)
+    let next=as_u32(x>>32)
+    if not base_whitespace(as_u32(x)):
+      if lo==s.len: lo=i
+      hi=next
+    i=next
+  return ClWlRange(lo:, hi:)
+
+fn cl_wl_word_is(d: Slice[u8], i: u32, s: Slice[u8], mode: u32) -> bool:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i: i)!=31: return false
+  if mode==0: return cl_wl_in(d:, i:, s:)
+  let t=d.tail(cl_wl_start(d:, i: i))
+  let v=t.take(cl_wl_len(d:, i: i))
+  let range=cl_wl_trim(v)
+  let rest=v.tail(range.lo)
+  return cl_wl_one(s: rest.take(range.hi-range.lo), words: s, fold: mode==2)
+
+fn cl_wl_raw(d: Slice[u8], i: u32, s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var j=i+1
+  var last: u32=0
+  while j<cl_wl_end(d:, i: i):
+    if cl_wl_kind(d:, i: j)==20 and cl_wl_is(d:, i: j, s:): last=j
+    j=cl_wl_end(d:, i: j)
+  return last
+
+fn cl_wl_style(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i: i)!=32: return 0
+  var j: u32=1
+  while j<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i: j)==21 and cl_wl_same(d:, i:, j:): return j
+    j=cl_wl_end(d:, i: j)
+  return 0
+
+fn cl_wl_append(d: Slice[u8], i: u32, skip: bool, edit r: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var j=i+1
+  while j<cl_wl_end(d:, i: i):
+    if cl_wl_kind(d:, i: j)==20 and (not skip or not cl_wl_is(d:, i: j, s: b"class")):
+      if not r.push(j): return false
+    j=cl_wl_end(d:, i: j)
+  return true
+
+// 1 known, 0 unresolved (retain direct rows), CL_NONE allocation failure.
+fn cl_warnings_width_rows(d: Slice[u8], i: u32, edit r: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  var j=i+1
+  var known: u32=1
+  while j<cl_wl_end(d:, i: i):
+    if cl_wl_kind(d:, i: j)==20 and cl_wl_is(d:, i: j, s: b"class"):
+      let value=cl_wl_val(d:, i: j)
+      let style=cl_wl_style(d:, i: value)
+      if style==0:
+        known=0
+        break
+      if not cl_wl_append(d:, i: style, skip: false, edit r:): return CL_NONE
+    j=cl_wl_end(d:, i: j)
+  if known==0: r.clear()
+  if not cl_wl_append(d:, i:, skip: true, edit r:): return CL_NONE
+  return known
+
+fn cl_warnings_width_last(d: Slice[u8], r: Arena[u32], s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var j=r.len
+  while j>0:
+    j-=1
+    let a=r.at(j)
+    if cl_wl_is(d:, i: a, s:): return a
+  return 0
+
+fn cl_wl_get(d: Slice[u8], r: Arena[u32], s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=cl_warnings_width_last(d:, r:, s:)
+  return cl_wl_val(d:, i: a)
+
+fn cl_wl_box(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  return cl_wl_in(d:, i: i, s: b"view|box|column|row|header|nav|section|footer|article|aside|main")
+
+fn cl_wl_token(s: Slice[u8], index: u32) -> ClWlRange:
+  facets no_gc, fuel
+  var i: u32=0
+  var count: u32=0
+  var start: u32=0
+  var active=false
+  var answer=ClWlRange(lo: s.len, hi: s.len)
+  while i<s.len:
+    let n=base_scalar(s:, at: i)
+    if base_whitespace(as_u32(n)):
+      if active:
+        answer=ClWlRange(lo: start, hi: i)
+        if index==count: return answer
+        count+=1
+        active=false
+    else if not active:
+      start=i
+      active=true
+    i=as_u32(n>>32)
+  if active and (index==CL_NONE or index==count): return ClWlRange(lo: start, hi: s.len)
+  if index==CL_NONE: return answer
+  return ClWlRange(lo: s.len, hi: s.len)
+
+fn cl_wl_suffix(s, suffix: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return suffix.len<=s.len and s.eq_at(s.len-suffix.len,suffix)
+
+fn cl_wl_sub(d: Slice[u8], i, kind: u32) -> u32:
+  facets no_gc, fuel
+  if i==0: return 0
+  var j=i+1
+  while j<cl_wl_end(d:, i: i):
+    if cl_wl_kind(d:, i: j)==kind: return j
+    j=cl_wl_end(d:, i: j)
+  return 0
+
+fn cl_wl_prefix(d: Slice[u8], i: u32, prefix: Slice[u8], trim: bool) -> bool:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i: i)!=31: return false
+  let t=d.tail(cl_wl_start(d:, i: i))
+  let s=t.take(cl_wl_len(d:, i: i))
+  if not trim: return s.len>=prefix.len and s.eq_at(0,prefix)
+  let r=cl_wl_trim(s)
+  return r.hi-r.lo>=prefix.len and s.eq_at(r.lo,prefix)
+
+fn cl_wl_parse(s: Slice[u8]) -> NumDecimal:
+  facets no_gc, fuel
+  let r=cl_wl_trim(s)
+  let t=s.tail(r.lo)
+  return num_parse_f64(t.take(r.hi-r.lo))
+
+fn cl_wl_expr(d: Slice[u8], i: u32, s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=cl_wl_raw(d:, i:, s:)
+  return cl_wl_val(d:, i: a)
+
+fn cl_wl_next(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  let j=cl_wl_end(d:, i: i)
+  let parent=cl_wl_up(d:, i: i)
+  if j>=cl_wl_end(d:, i: parent): return 0
+  return j

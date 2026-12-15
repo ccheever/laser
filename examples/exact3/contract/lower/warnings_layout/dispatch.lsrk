@@ -4,4 +4,10 @@ pub fn cl_warnings_layout(d: Slice[u8], op: u32, edit o: Slice[u8]) -> u32:
   facets no_gc, fuel
   if not cl_wl_valid(d): return CL_NONE-1
   if op==1: return cl_warnings_line_height(d:, edit o:)
+  if op==2: return cl_warnings_width(d:, edit o:)
+  if op==3: return cl_warnings_container(d:, edit o:)
+  if op==4: return cl_warnings_scroll_bound(d:, edit o:)
+  if op==5: return cl_warnings_fixed_beside(d:, edit o:)
+  if op==7: return cl_warnings_text_px_width(d:, edit o:)
+  if op==13: return cl_warnings_horizontal_flex(d:, edit o:)
   return CL_NONE-1
