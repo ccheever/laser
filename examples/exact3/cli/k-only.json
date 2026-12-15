@@ -17,7 +17,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 19374.657
+        "elapsed_ms": 13414.749
       },
       "wasm32": {
         "approved": 1314,
@@ -38,7 +38,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 45336.587
+        "elapsed_ms": 33883.306
       },
       "wasm32": {
         "approved": 3460,
@@ -59,7 +59,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 38217.809
+        "elapsed_ms": 24758.055
       },
       "wasm32": {
         "approved": 4156,
@@ -70,7 +70,7 @@
     "admission": {
       "tests": {
         "ok": true,
-        "passed": 3282,
+        "passed": 3285,
         "failed": 0,
         "pilot_fuel": 200000000,
         "fuel_exhausted": 0,
@@ -80,12 +80,12 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 122461.586
+        "elapsed_ms": 83781.327
       },
       "wasm32": {
-        "approved": 5302,
-        "residual": 3150,
-        "calls": 18559
+        "approved": 5341,
+        "residual": 3152,
+        "calls": 18560
       }
     },
     "release": {
@@ -101,7 +101,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 41610.064
+        "elapsed_ms": 26908.245
       },
       "wasm32": {
         "approved": 5424,
@@ -122,7 +122,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 11613.203
+        "elapsed_ms": 7542.891
       },
       "wasm32": {
         "approved": 619,

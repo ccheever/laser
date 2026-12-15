@@ -90,6 +90,9 @@ The 14:42 Pacific combined check included the admission consumer.
 With RUST_TREE unset, 6,097 tests passed on each arm, plus 46,465
 Wasm calls, 13 layout tests and seven shared admission tests. Both
 joined targets approved 6,499 sites and kept 3,749 runtime checks.
+The 15:00 rerun added the boundary probes. It passed 6,100 tests
+per arm and 46,466 Wasm calls with the same layout and Lean counts.
+The admission component passed 3,285 tests and 18,560 Wasm calls.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

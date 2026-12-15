@@ -12,6 +12,12 @@ fn xcli_edge_plan() -> bool:
 		if i==2:
 			if n!=1 or rows[0]!=6: return false
 		else if n!=0: return false
+	// Isolate both ORs in the input gate with valid IDs and a valid
+	// destination. An invalid plan extent must fail before routing.
+	p[27]=65
+	if xcli_admit_requests(key: b"table.tools",host: b"ios",listed: false,missing: false,ids: ids.as_slice().take(0),p: p.as_slice().take(64),text: b"",pool: b"",extra: ids.as_slice(),names: b"",edit work: w.as_mut_slice(),edit native: native.as_mut_slice(),edit requests: rows.as_mut_slice())!=0: return false
+	p[27]=64
+	if xcli_admit_requests(key: b"table.tools",host: b"ios",listed: false,missing: false,ids: ids.as_slice().take(0),p: p.as_slice().take(64),text: b"",pool: b"",extra: ids.as_slice(),names: b"",edit work: w.as_mut_slice(),edit native: native.as_mut_slice(),edit requests: rows.as_mut_slice().take_mut(0))!=0: return false
 	// A module with the command name shadows the clipboard builtin.
 	p[1]=66
 	p[65]=8

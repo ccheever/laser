@@ -454,3 +454,20 @@ canonicalization and the repeated Rust measurement also varies widely.
 All five still pay for converting the full tables on each adapter call.
 Profile the integrated check and reuse a provider loan before attempting
 adoption. No experiment here changes the shipping CLI.
+
+### Admission consumer boundary tests
+
+The first automatic sample of context.lsrk left eleven changes. A Node
+process stalled on the event-dispatch variant. Replaying the very same
+Wasm binary and fixtures in a fresh process failed at the request length
+(one word returned, four expected). Only then was the stalled process
+stopped. The second sample ran independently and rejected that change.
+
+The new private probes cover module shadowing, a zero-length native
+entry buffer, an incomplete site triple, four ways a drawing can be
+ineligible, a text loan shorter than its declared extent, a span past
+EOF and both empty and absolute locale names. The first test source
+used the reserved name out. Renaming the local to rows allowed the build.
+The next sample rejected 38 changes. The remaining malformed input guard
+used two disjunctions. Adding a short plan with a valid site list and
+a valid plan with no result space tests the other disjunction.
