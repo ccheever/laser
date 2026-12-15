@@ -100,6 +100,11 @@ pub fn test_web_records_bad_inputs_pool() -> bool:
 @export_abi
 pub fn test_web_records_path_components() -> bool:
 	facets no_gc, fuel
+	if web_records_path_end(path: b"abc",begin: 4,display: false)!=3: return false
+	if web_records_path_end(path: b"abc",begin: 3,display: false)!=3: return false
+	if web_records_path_end(path: b"exact:",begin: 0,display: true)!=6: return false
+	if web_records_path_end(path: b"exact:\xff/",begin: 0,display: true)!=7: return false
+	if web_records_path_end(path: b"exact:f/",begin: 0,display: false)!=7: return false
 	if web_records_eq(a: b"a",b: b"b"): return false
 	if web_records_path(app: b"a",path: b"a/./x",display: false)!=4: return false
 	if web_records_path(app: b"a/b",path: b"exact:pkg",display: true)!=0: return false
