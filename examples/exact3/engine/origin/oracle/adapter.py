@@ -21,6 +21,7 @@ def install():
     body('lib','pub fn field_number','''    let number=k::eo_field_number(place).unwrap();
     if cfg!(debug_assertions) && number==0 {panic!("attempt to add with overflow")}
     number''')
+    body('lib','fn row_fields(',Path('oracle/adapter/fields.rs').read_text())
     body('lib','fn set_places(',Path('oracle/adapter/sets.rs').read_text())
     a=(src/'lib.rs').read_text()
     replace('lib',a[a.index('                let reply_landed'):a.index('                let due =\n                    hook.state')],'''                let flags=k::eo_turn(matches!(turn.cause,Cause::Deliver(_)),

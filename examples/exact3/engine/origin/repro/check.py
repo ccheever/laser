@@ -27,7 +27,7 @@ for name in ('lib','hook','links','served','plan','ordinary','arena','paged'):
     if name=='paged':
         import runpy
         os.chdir('vendor/engine/core-fetch')
-        data=runpy.run_path('oracle/join.py')['joined']()+'\n'+data
+        data=runpy.run_path('oracle/join.py')['joined']()+'\n'+(root/'url.lsrk').read_text()+'\n'+data
         os.chdir(root)
     status,log=build(name,data)
     print(name,status,log.splitlines()[0])

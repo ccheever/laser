@@ -71,7 +71,7 @@ def endpoints(run,name,native=False):
     args=[]
     if native:
         name+='-native'
-        args=['--exact','origin_native']
+        args=['origin_native']
         overrides.update(CARGO_TARGET_DIR=str(work/'native'),
                          RUSTFLAGS='--cfg exact_native --cfg exact_typography --cfg exact_canvas_images')
     extra=observe.crate/'tests/eo_endpoints.rs'

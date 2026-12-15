@@ -154,7 +154,16 @@ def generate(trace, which=None):
                 s+=f'\tids[{j}]={int.from_bytes(buf[j*4:j*4+4],"little")}\n'
             view=f'ids.as_slice().take({n})'
             if tag=='arg':
-                s+=f'\treturn eo_argument(pairs: {view}, offset: {x[0]}, size: {x[1]})=={x[2]}\n'
+                size=max(1,n//2)
+                want=int(x[2])+1 if int(x[2])<n//2 else (1<<63)|int(x[0])
+                s+=f"""
+	var keys: FixedArray[u64, {size}]=fixed_new()
+	var heads: FixedArray[u32, {size}]=fixed_new()
+	var links: FixedArray[u32, {size}]=fixed_new()
+	for j in 0..<{n//2}:
+		if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: j, offset: ids[2*j], size: ids[2*j+1])!=2: return false
+	return eo_executable(keys: keys.as_slice(), heads: heads.as_slice(), links: links.as_slice(), offset: {x[0]}, size: {x[1]})=={want}
+"""
             else:
                 s+=f'\treturn eo_override(ids: {view}, slot: {x[0]})=={x[1]}\n'
         elif tag=='admit':

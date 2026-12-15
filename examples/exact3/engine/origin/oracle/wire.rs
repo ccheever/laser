@@ -12,9 +12,12 @@ pub(super) fn facts(plan: &CollectionPlan) -> u32 {
 
 pub(super) fn schema(plan: &CollectionPlan) -> Result<Vec<u8>,String> {
     fn word(buf:&mut Vec<u8>, x:u32) { buf.extend(x.to_le_bytes()) }
-    fn text(buf:&mut Vec<u8>, s:&str) {
-        word(buf,s.len().try_into().unwrap());
-        buf.extend(s.as_bytes())
+    fn text(buf:&mut Vec<u8>, s:&str, collection:&str) -> Result<(),String> {
+        let length=||format!("collection {:?}: {:?}",collection,records::Invalid::Length);
+        let size=u32::try_from(s.len()).map_err(|_|length())?;
+        if buf.len() as u64+4+u64::from(size)>u64::from(u32::MAX) { return Err(length()) }
+        word(buf,size);
+        buf.extend(s.as_bytes()); Ok(())
     }
     let (p,d)=(plan.plan(),plan.declaration());
     let fields=p.type_(d.shape).fields;
@@ -26,16 +29,19 @@ pub(super) fn schema(plan: &CollectionPlan) -> Result<Vec<u8>,String> {
               u32::from(plan.projected_order().is_some_and(|(_,desc)|desc))] {
         word(&mut buf,x);
     }
-    text(&mut buf,&d.name);
+    text(&mut buf,&d.name,&d.name)?;
     for ((id,kind),entity) in fields.iter().zip(row_fields(p,d)?).zip(&d.entities) {
         let f=p.field(id);
         let members=p.type_(f.ty).fields;
         word(&mut buf,match kind.kind { TypeKind::Number=>2,TypeKind::Bool=>3,_=>4 });
         word(&mut buf,u32::from(kind.optional));
-        text(&mut buf,p.str(f.name));
-        text(&mut buf,entity);
+        text(&mut buf,p.str(f.name),&d.name)?;
+        text(&mut buf,entity,&d.name)?;
         word(&mut buf,members.len);
-        for member in members.iter() { text(&mut buf,p.str(p.field(member).name)); }
+        for member in members.iter() { text(&mut buf,p.str(p.field(member).name),&d.name)?; }
+    }
+    if u32::try_from(buf.len()).is_err() {
+        return Err(format!("collection {:?}: {:?}",d.name,records::Invalid::Length));
     }
     Ok(buf)
 }

@@ -6,7 +6,7 @@ fn compare(s:&str)->bool {
     let mut dst=vec![0;4*s.len()+16];
     let mut clean=vec![0;s.len()];
     let mut normalized=vec![0;dst.len()];
-    let n=k::eo_first_url(s.as_bytes(),&mut clean,&mut normalized,&mut dst).unwrap() as usize;
+    let n=k::eo_first_url(s.as_bytes(),&mut vec![0;s.len()],&mut clean,&mut normalized,&mut dst).unwrap() as usize;
     let got=(n!=0).then(||std::str::from_utf8(&dst[..n]).unwrap());
     if s.len()>100 {
         println!("path {} Rust {:?}, K {:?}",s.len()-11,rust.as_ref().map(String::len),got.map(str::len));
