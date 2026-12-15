@@ -1,5 +1,5 @@
 boundary	<=local	<local
-empty	value==0 or 	
+empty	value==0 or sq_record	sq_record
 header CRC	0x82f63b78	0x82f63b79
 selector CRC	0xedb88320	0xedb88321
 incarnation	name.len!=38	name.len!=37

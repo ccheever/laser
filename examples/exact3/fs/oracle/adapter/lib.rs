@@ -99,11 +99,13 @@ impl std::fmt::Display for FsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Denied { capability } => {
-                let Some(family) = grants::CAPABILITIES.iter().position(|v| v == capability) else {
-                    return write!(f, "denied: {capability}");
-                };
-                let mut buf = [0; 64];
-                let n = efs_message(true, true, family as u32, b"", &mut buf).unwrap();
+                let family = grants::CAPABILITIES
+                    .iter()
+                    .position(|v| v == capability)
+                    .unwrap_or(0);
+                let mut buf = vec![0; capability.len() + 8];
+                let n = efs_message(true, true, family as u32, capability.as_bytes(), &mut buf)
+                    .unwrap();
                 f.write_str(std::str::from_utf8(&buf[..n as usize]).unwrap())
             }
             _ => f.write_str(self.message().unwrap()),

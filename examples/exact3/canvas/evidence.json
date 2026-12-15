@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 1898,
-          "residual": 441
+          "approved": 2436,
+          "residual": 769
         },
         "wasm32": {
-          "approved": 1898,
-          "residual": 441
+          "approved": 2436,
+          "residual": 769
         }
       }
     },
@@ -31,6 +31,8 @@
         "laser test mutant.lsrk --target=native64"
       ],
       "vectors": {
+        "font": 114,
+        "images": 32,
         "context": 96,
         "opposite": 80,
         "outline": 80,
@@ -46,9 +48,9 @@
         "base64": 10,
         "scan": 99
       },
-      "vectors_sha256": "2f066576d302e2f9ef4d409c364d25fd5f1721de24edb9c1de0363a6aa250fc5",
-      "three_arm_tests": 123,
-      "wasm_tests": 123,
+      "vectors_sha256": "f7afe4740816ac532035c5b789d4c092d65df14d3ea9e4996e5c036c2d92d8b0",
+      "three_arm_tests": 136,
+      "wasm_tests": 136,
       "native_differential": [
         "4096 text scans"
       ],
@@ -80,7 +82,15 @@
         "dash",
         "transform",
         "path",
-        "rect"
+        "rect",
+        "pending",
+        "release",
+        "subscription",
+        "zero-image",
+        "units",
+        "family",
+        "bold",
+        "font-size"
       ]
     },
     "3": {
@@ -99,6 +109,7 @@
       "bypassed": [
         "seam.rs",
         "outline.rs",
+        "font.rs (parsing, serialization, preparation and measurement)",
         "list.rs (writer and text scan)"
       ]
     }

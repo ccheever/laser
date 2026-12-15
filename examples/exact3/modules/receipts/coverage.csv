@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/receipts/src/beta_roster.rs,214,src,untouched,0,,Rust reference
+modules/receipts/src/beta_roster_tests.rs,145,test,untouched,0,,Rust reference
+modules/receipts/src/lib.rs,276,src,untouched,0,,Rust reference
+modules/receipts/src/tests.rs,211,test,untouched,0,,Rust reference

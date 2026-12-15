@@ -39,11 +39,13 @@ def main():
     rows=build_oracle()
     Path('oracle/admission.txt').write_text(rows)
     e['rung2']['visits']=len(rows.splitlines())
-    body='\n'.join(Path(x+'.lsrk').read_text() for x in ['vendor/layout/api/shared','vendor/layout/unit/lib','vendor/layout/api/core/budget','tracks','types','input','lib','intrinsic','record','edges','scope','scan','pieces','cut'])
+    body='\n'.join(Path(x+'.lsrk').read_text() for x in ['vendor/layout/api/shared','vendor/layout/unit/lib','vendor/layout/api/core/budget','tracks','types','input','lib','intrinsic','record','edges','scope','scan','pieces','cut','balance','positioned_flow','frame'])
     (s/'columns.lsrk').write_text(body)
     v=json.loads(run(1,laser,'verify','columns.lsrk','--lean','--json'))
     assert v['ok'] and v['lean_certify_ok']
     e['rung1'].update(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'])
+    (s/'columns.lsrk').write_text(body+'\n'+Path('owner.lsrk').read_text())
+    run(1,laser,'build','columns.lsrk','--lean','--release','--owner','LcSolver','--emit-abi','.','--static-lib','libcolumns.a')
     tests=body+'\n'+replay(rows)
     for mut in [False,True]:
         (s/'test.lsrk').write_text(tests.replace('(flags&15)==9','(flags&15)==8') if mut else tests)
@@ -55,6 +57,10 @@ def main():
         else:
             assert result['ok'] and result['passed'] and len(result['arms'])==3
             e['rung2'].update({k:result[k] for k in ['passed','failed','arms']})
+    from integration import install,suite
+    work=install(s,rust)
+    for name in ['exact-layout-columns','exact-layout-block']:
+        e['rung3'][name]=suite(run,s,work,name,name=='exact-layout-columns')
 try:
     main()
 except Exception as err:

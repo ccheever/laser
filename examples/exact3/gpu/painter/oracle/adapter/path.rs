@@ -77,3 +77,17 @@ pub fn clip(shape: &SparseStripMask, other: &[u32], mode: u32) -> SparseStripMas
             .unwrap();
     mask(&dst)
 }
+
+pub fn state(words: &[u32]) -> ClipState {
+    match words[0] {
+        0 => ClipState::Unclipped,
+        1 => ClipState::ScissorRect(exact_gpu_device::Rect {
+            x: words[1],
+            y: words[2],
+            width: words[3],
+            height: words[4],
+        }),
+        2 => ClipState::Mask(std::rc::Rc::new(mask(&words[1..]))),
+        _ => unreachable!(),
+    }
+}

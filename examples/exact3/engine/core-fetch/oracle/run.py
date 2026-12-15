@@ -27,7 +27,8 @@ def urls():
         tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit dst: buf.as_mut_slice())\n\treturn n=={len(t)} and buf.as_slice().eq_at(0, {lit(t)})\n'
     return tests,len(lines)
 tests,n=urls()
-source=Path('url.lsrk').read_text()
+from join import joined
+source=joined()
 lib=work/'fetch.lsrk'
 lib.write_text(source)
 if 'bench' in sys.argv:

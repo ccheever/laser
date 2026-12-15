@@ -21,6 +21,8 @@ def integrate(s,r,run,evidence):
     replace('capsule','let mut h = Hasher::new();\n    h.bytes(bytes);\n    h.finish()','grbindings::ffi::gr_digest(bytes).unwrap()')
     from adapter.replace import apply
     apply(src)
+    inputs=[f for f in (r/'tests').rglob('*') if f.is_file()]
+    assert all(f.read_bytes()==(replay/f.relative_to(r)).read_bytes() for f in inputs)
     shutil.copy('oracle/adapter/bindings.rs',s)
     run('rustc','--edition=2021','-O','--crate-name','grbindings','--crate-type=rlib',s/'bindings.rs','-L',s,'-lstatic=gr','-lstatic=pins','--out-dir',s,cwd=r)
     os.environ['RUSTFLAGS']=f'--extern grbindings={s}/libgrbindings.rlib -Ldependency={s}'
@@ -30,6 +32,8 @@ def integrate(s,r,run,evidence):
         log=run('cargo','test','--offline','--locked',*args,'-p','exact-game-replay','-p','exact-game-scenario',cwd=game)
         (s/(profile+'.txt')).write_text(log)
         results=[int(n) for n in re.findall(r'test result: ok. (\d+) passed',log)]
+        assert len(results)>=4 and min(results[:2])>0 and sum(results[2:])>0
         counts[profile]={'replay':sum(results[:2]),'scenario':sum(results[2:])}
         print(profile,counts[profile],flush=True)
-    evidence['integrated']=counts
+    evidence['integrated']=dict(profiles=counts, unchanged_inputs=len(inputs),
+        scope='Selective Rust body replacement only. Remaining Rust owners prevent a crate rung 3 claim.')

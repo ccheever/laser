@@ -1,0 +1,40 @@
+// Select from the typed tokens before dropping their width suffixes.
+fn fx_find(src, token: Slice[u8]) -> u32:
+	for i in 0..<src.len:
+		if gm_matches(s: src, at: i, token:): return i
+	return src.len
+
+@export_abi
+pub fn fx_shader(mix, sampling, definition: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
+	var source: FixedArray[u8, 16384]=fixed_new()
+	var pos: u32=0
+	if kind!=0:
+		pos=gm_copy(edit dst: source.as_mut_slice(), pos:, s: mix)
+		if kind==1:
+			pos=gm_copy(edit dst: source.as_mut_slice(), pos:, s: sampling)
+		else:
+			let a=fx_find(src: sampling, token: b"fn exact_track_started")
+			let b=fx_find(src: sampling, token: b"fn exact_track_past")
+			let c=fx_find(src: sampling, token: b"fn exact_track_ease")
+			let d=fx_find(src: sampling, token: b"fn exact_track_units")
+			let e=fx_find(src: sampling, token: b"fn exact_track_f32")
+			if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+			pos=gm_token(edit dst: source.as_mut_slice(), pos:, s: sampling, start: a, end: b)
+			pos=gm_token(edit dst: source.as_mut_slice(), pos:, s: sampling, start: c, end: d)
+			pos=gm_token(edit dst: source.as_mut_slice(), pos:, s: sampling, start: e, end: sampling.len)
+	pos=gm_copy(edit dst: source.as_mut_slice(), pos:, s: definition)
+	if pos>source.len: return 0
+	let buf=source.as_slice()
+	let part=buf.take(pos)
+	if kind!=2:
+		let r=gm_typed(text: part, edit dst:)
+		if r.status!=0: return 0
+		return as_u32(r.size)
+	var typed: FixedArray[u8, 16384]=fixed_new()
+	let r=gm_typed(text: part, edit dst: typed.as_mut_slice())
+	if r.status!=0: return 0
+	let tmp=typed.as_slice()
+	let bytes=tmp.take(as_u32(r.size))
+	let size=fx_compact(src: bytes, shorten: true, edit dst:)
+	if size>as_u64(dst.len): return 0
+	return as_u32(size)

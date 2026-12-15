@@ -60,3 +60,27 @@ supplied dash unit. The Rust adapter packages accepted commands, pinned
 pixels and trait objects. The full Wasm build fails on LaserArena. The
 allocation-free solid subset uses the installed Rust lld via a scratch
 wasm-ld-21 symlink and runs in Node.
+
+## Differential findings
+
+An additional observation run compares ordered traces of every public
+callback and image submission during the crate suite. The harness inserts
+probes around the original Rust entries in scratch only. It records all
+list bytes, image dimensions, source and pixel hashes, outcomes, command
+counts and a rolling signature over paths, rule, operator, transform,
+sigma, solid channels and eight samples per shader. A hash can collide,
+and eight samples do not constrain every pixel. The separate integration
+runs use unchanged tests without these probes. The public scene generator
+also links the unmodified release crate directly.
+
+The first comparison failed on 508 of 76,747 callbacks despite passing
+the tests. The reduced oracle/f32.lsrk reported Pilot true and both
+native arms false. Named f32 constants emit unsuffixed C literals. A local
+f32 complement restored intermediate rounding in interpolation, leaving
+four traces with a different quiet NaN sign on nonfinite texture maps.
+Encoding the pinned invalid result as raw bits closed those mismatches.
+Replaying all 76,747 callbacks and 6,923 image submissions then produced
+identical traces. K tests additionally replay 274 selected sessions on
+three arms, including clips, rollback, every opcode, aliased clear, mapped
+images, strokes, shadows and all gradient kinds. The larger traces run
+natively. No claim of exhaustive Pilot or Wasm replay.

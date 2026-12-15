@@ -399,3 +399,10 @@ pub fn tests() {
         literal(s.log_name(1).as_bytes())
     );
 }
+
+pub fn meters() {
+    crate::work::tests(
+        |head| head_inputs::one(2, head.then_some(1)),
+        || head_inputs::base([Some((3, 1)), Some((4, 2))]),
+    );
+}
