@@ -258,23 +258,25 @@ fn forma_qlookup(name,text,x: Slice[u8], at,pos: u32, edit pool: Slice[u8], edit
 	if tag==9: return done|as_u64(forma_qerror(edit dst:, id: 1, a: b"`", b: name, c: b"` is a shadow token, in `", d: text, e: b"`"))
 	return done|as_u64(forma_qerror(edit dst:, id: 1, a: b"`", b: name, c: b"` is a colour, in `", d: text, e: b"`"))
 
+// A pause retains exactly the active frames, next item, unread reply,
+// pool cursor and frame depth. The caller owns the loan for one expression.
+// A short loan discards this state and restarts with the saved reply tape.
 // Each function frame keeps its item, argument-list start, running sum,
 // running product, pending two operators, aggregate atom count and kind.
 // The result of a child occupies exactly its parent's next operand slot.
 @export_abi
-pub fn forma_quantity(op: u32, s,x: Slice[u8], edit pool: Slice[u8], edit tmp: Slice[u8], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+pub fn forma_quantity_step(op: u32, s,x: Slice[u8], edit f: Slice[u32], edit pool: Slice[u8], edit tmp: Slice[u8], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if op==35: return forma_qinfer(s:, x:, edit dst:)
 	let length=op==36
 	if s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6: return forma_qdirect(s:, x:, length:, edit dst:)
 	let top=s.tail(24).take(s.read_u32_le(16))
 	if forma_qfunc(top)>=4: return forma_qdirect(s:, x:, length:, edit dst:)
-	if work.len<pool.len/4: return FORMA_SHORT
-	var f: FixedArray[u32,256]=fixed_new()
-	var i: u32=0
-	var at: u32=0
-	var p: u32=0
-	var d: u32=0
+	if work.len<pool.len/4 or f.len<260: return FORMA_SHORT
+	var i=f[256]
+	var at=f[257]
+	var p=f[258]
+	var d=f[259]
 	while i<s.len:
 		let tag=s.read_u32_le(i)
 		let a=forma_qname(s:, at: i)
@@ -283,7 +285,12 @@ pub fn forma_quantity(op: u32, s,x: Slice[u8], edit pool: Slice[u8], edit tmp: S
 		let next=forma_qnext(s:, at: i)
 		if d==0 or (tag==6 and forma_qfunc(name)<=4 and f[d-3]!=1):
 			if d==256: return forma_face_ask(edit dst:, tag: 10, key: b"a value nests at most 32 functions deep")
-			if at==x.len: return forma_face_ask(edit dst:, tag: 11, key: b"")
+			if at==x.len:
+				f[256]=i
+				f[257]=at
+				f[258]=p
+				f[259]=d
+				return forma_face_ask(edit dst:, tag: 11, key: b"")
 			if x.read_u32_le(at)==0:
 				return forma_face_ask(edit dst:, tag: 12, key: b"a chain of tokens naming one another, with the functions their values nest, is at most 512 deep")
 			at+=8
@@ -343,7 +350,15 @@ pub fn forma_quantity(op: u32, s,x: Slice[u8], edit pool: Slice[u8], edit tmp: S
 			if size==FORMA_QUNFOLDED: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"` is not folded")
 			if size==FORMA_SHORT: return size
 			if forma_qatoms(tmp.take(size))>FORMA_ATOMS: return forma_qsize(edit dst:)
-			if at==x.len: return forma_face_ask(edit dst:, tag: 13, key: b"")
+			if at==x.len:
+				// Final addition is already committed to the argument.
+				// Re-check the result on resume without adding it twice.
+				f[frame+4]=0
+				f[256]=i
+				f[257]=at
+				f[258]=p
+				f[259]=d
+				return forma_face_ask(edit dst:, tag: 13, key: b"")
 			at+=8
 			p=forma_add(edit dst: pool, pos: operand, s: tmp.take(size))
 			if p==FORMA_SHORT: return p
@@ -377,8 +392,13 @@ pub fn forma_quantity(op: u32, s,x: Slice[u8], edit pool: Slice[u8], edit tmp: S
 					return forma_add(edit dst:, pos: r, s: b"`: a length is px here")
 			else if tag==0:
 				let status=forma_qlookup(name:, text: raw, x:, at:, pos: p, edit pool:, edit dst:)
+				if as_u32(status>>32)==FORMA_SHORT:
+					f[256]=i
+					f[257]=at
+					f[258]=p
+					f[259]=d
+					return as_u32(status)
 				at=as_u32(status>>32)
-				if at==FORMA_SHORT: return as_u32(status)
 				p=as_u32(status)
 			else if tag==3: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"`: a percentage has no px at build")
 			else: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b"` is not a calculation")

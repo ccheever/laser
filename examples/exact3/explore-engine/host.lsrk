@@ -29,6 +29,7 @@ pub fn ee_timer_name(failed, refuse: bool, edit dst: Slice[u8]) -> u32:
 // and displayed serial. A suspended poll cannot consume an arm.
 @export_abi
 pub fn ee_activity(edit clock: Slice[u64], suspended: bool, verdict: u32) -> bool:
+	if clock.len<4: return false
 	if verdict==0:
 		clock[0]=0
 		if suspended: clock[0]=1
@@ -36,6 +37,7 @@ pub fn ee_activity(edit clock: Slice[u64], suspended: bool, verdict: u32) -> boo
 
 @export_abi
 pub fn ee_timer(edit clock: Slice[u64], present: bool, due, serial: u64) -> bool:
+	if clock.len<4: return false
 	if clock[0]!=0: return false
 	let fresh=present and (clock[1]==0 or clock[2]!=due or clock[3]!=serial)
 	clock[1]=0
@@ -51,7 +53,7 @@ pub fn ee_holds(due, serial, saved, id: u64) -> bool:
 
 @export_abi
 pub fn ee_configure(clock: Slice[u64], current: bool) -> bool:
-	return clock[0]==0 and current
+	return clock.len>=4 and clock[0]==0 and current
 
 // Fixed Plan record of two numbers and two booleans. Keep all 64 bits
 // until conversion. Preserve the low sticky bit on large sequence numbers.
@@ -127,13 +129,63 @@ pub fn ee_serial(text: Slice[u8], edit dst: Slice[u64]) -> u32:
 // Node directory for a single shown revision. Two header words count
 // entries and UTF-8 bytes. Each entry stores start, length and node.
 // A duplicate name replaces its node without consuming either loan.
+// As in the ticket directory, the binary expansion of the count
+// partitions the dense prefix into independently searchable runs.
+fn ee_node_cmp(r: Slice[u32], bytes: Slice[u8], a, b: u32) -> i32:
+	let i=3*a
+	let j=3*b
+	return base_compare(a: bytes.tail(r[i]).take(r[i+1]), b: bytes.tail(r[j]).take(r[j+1]))
+
+fn ee_node_swap(edit r: Slice[u32], a, b: u32) -> bool:
+	for i in 0..<3:
+		let x=r[3*a+i]
+		r[3*a+i]=r[3*b+i]
+		r[3*b+i]=x
+	return true
+
+fn ee_node_sink(edit r: Slice[u32], bytes: Slice[u8], i, n: u32) -> bool:
+	facets no_gc, fuel
+	var p=i
+	while p<n/2:
+		var c=2*p+1
+		if c+1<n and ee_node_cmp(r:, bytes:, a: c, b: c+1)<0: c+=1
+		if ee_node_cmp(r:, bytes:, a: p, b: c)>=0: break
+		let moved=ee_node_swap(edit r:, a: p, b: c)
+		p=c
+	return true
+
+fn ee_node_order(edit r: Slice[u32], bytes: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	var i=n/2
+	while i>0:
+		i-=1
+		let fixed=ee_node_sink(edit r:, bytes:, i:, n:)
+	i=n
+	while i>1:
+		i-=1
+		let moved=ee_node_swap(edit r:, a: 0, b: i)
+		let fixed=ee_node_sink(edit r:, bytes:, i: 0, n: i)
+	return true
+
 fn ee_node_row(rows: Slice[u32], bytes, name: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let n=rows[0]
-	for i in 0..<n:
-		let p=2+3*i
-		if rows[p+1]!=name.len: continue
-		if base_compare(a: bytes.tail(rows[p]).take(name.len), b: name)==0: return p
+	if rows.len<2 or rows[0]>(rows.len-2)/3 or rows[1]>bytes.len: return 0
+	var end=rows[0]
+	while end>0:
+		let start=end-ee_run(n: end)
+		var lo=start
+		var hi=end
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let i=2+3*mid
+			if rows[i]>bytes.len or rows[i+1]>bytes.len-rows[i]: return 0
+			let cmp=base_compare(a: bytes.tail(rows[i]).take(rows[i+1]), b: name)
+			if cmp==0: return i
+			if cmp<0:
+				lo=mid+1
+			else:
+				hi=mid
+		end=start
 	return 0
 
 @export_abi
@@ -151,6 +203,7 @@ pub fn ee_display(edit rows: Slice[u32], edit bytes: Slice[u8], name: Slice[u8],
 		rows[0]=0
 		rows[1]=0
 		return 1
+	if rows[0]>(rows.len-2)/3 or rows[1]>bytes.len: return 0
 	if base_validate(name)!=as_u64(name.len): return 2
 	let row=ee_node_row(rows:, bytes:, name:)
 	if row!=0:
@@ -165,6 +218,10 @@ pub fn ee_display(edit rows: Slice[u32], edit bytes: Slice[u8], name: Slice[u8],
 	rows[p+2]=node
 	rows[0]+=1
 	rows[1]+=copied
+	let run=ee_run(n: rows[0])
+	if run>1:
+		let offset=2+3*(rows[0]-run)
+		let ordered=ee_node_order(edit r: rows.tail_mut(offset), bytes:, n: run)
 	return 1
 
 // A capability stays in the provider. Only clock work carries the two

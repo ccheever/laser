@@ -1,0 +1,183 @@
+fn p3_pt_lane(d: Slice[u8], k: u32) -> P3PackLane:
+	let i=7+k*239
+	let w=p3_rt_work(d:, i: i+23)
+	var row=p3_rt_row(d: d.tail(i*4), n: w.n)
+	if not row.has_coeff: row.coeff=PcSoftCoeffs(mass_scale: 0.0, impulse_scale: 0.0, bias_rate: 0.0)
+	let speed=p3_rt_f(d:, i: 2)
+	let v=GMV2(x: speed, y: speed)
+	return P3PackLane(row:, work: w, index: k, slot: 0, reach: GMV2(x: 0.0, y: 0.0), speed_a: v, speed_b: v)
+
+fn p3_pt_flag(d: Slice[u8], i: u32, v: bool) -> bool:
+	return (p3_rt_u(d:, i:)!=0)==v
+
+fn p3_pt_impulse(w: P3PackWrite, i: u32) -> P3PackImpulse:
+	if i==0: return w.p0
+	if i==1: return w.p1
+	if i==2: return w.p2
+	return w.p3
+
+fn p3_pt_body(d: Slice[u8], i: u32, v: P3BodyVel) -> bool:
+	return p3_rt_xyz(a: v.v, b: p3_rt_v(d:, i:)) and p3_rt_xyz(a: v.spin, b: p3_rt_v(d:, i: i+3))
+
+fn p3_pt_observe(d: Slice[u8], p: P3Packed, k, at: u32) -> u32:
+	facets fuel
+	let lane=p3_pack_get(p:, k:)
+	let w=lane.work
+	if not p3_pt_flag(d:, i: at, v: p.uniform) or not p3_pt_flag(d:, i: at+1, v: p.full): return 1
+	if not p3_pt_flag(d:, i: at+2, v: p.bounced): return 2
+	if not p3_pt_flag(d:, i: at+3, v: p.closing): return 3
+	if not p3_pt_flag(d:, i: at+4, v: p.may_bounce): return 4
+	let write=p3_pack_writeback(lane)
+	if write.index!=p3_rt_u(d:, i: at+5) or write.count!=lane.row.count: return 5
+	if lane.slot!=p3_rt_u(d:, i: at+6) or w.order!=p3_rt_u(d:, i: at+7): return 6
+	if not p3_rt_eq(a: lane.reach.x, b: p3_rt_f(d:, i: at+8)) or not p3_rt_eq(a: lane.reach.y, b: p3_rt_f(d:, i: at+9)): return 7
+	if not p3_rt_eq(a: w.slop, b: p3_rt_f(d:, i: at+10)): return 8
+	if not p3_pt_flag(d:, i: at+11, v: p3_pack_loaded(lane)): return 9
+	var pos=at+12
+	for s in 0..<write.count:
+		let point=p3_row_slot(w:, i: p3_row_id(order: lane.slot, i: s))
+		if not p3_rt_eq(a: point.gap, b: p3_rt_f(d:, i: pos)): return 10
+		if not p3_rt_eq(a: p3_row_gap(p: point, slop: w.slop), b: p3_rt_f(d:, i: pos+1)): return 11
+		if not p3_rt_eq(a: point.state.approach, b: p3_rt_f(d:, i: pos+2)): return 12
+		if not p3_pt_flag(d:, i: pos+3, v: point.state.closing): return 13
+		if not p3_pt_flag(d:, i: pos+4, v: point.state.responded): return 14
+		pos=pos+5
+	for i in 0..<4:
+		let value=p3_pt_impulse(w: write, i:)
+		let t=p3_rt_pair(d:, i: pos+4+2*i)
+		if not p3_rt_eq(a: value.j, b: p3_rt_f(d:, i: pos+i)): return 15
+		if not p3_rt_eq(a: value.t.x, b: t.x) or not p3_rt_eq(a: value.t.y, b: t.y): return 16
+	if not p3_pt_body(d:, i: pos+12, v: w.a.vel): return 17
+	if not p3_pt_body(d:, i: pos+18, v: w.b.vel): return 18
+	return 0
+
+fn p3_pt_anchors(d: Slice[u8]) -> u32:
+	let v=P3Anchors(a: p3_rt_v(d:, i: 2), b: p3_rt_v(d:, i: 5), c: p3_rt_v(d:, i: 8), d: p3_rt_v(d:, i: 11))
+	let q=GMQuat(x: p3_rt_f(d:, i: 17), y: p3_rt_f(d:, i: 18), z: p3_rt_f(d:, i: 19), w: p3_rt_f(d:, i: 20))
+	let result=p3_pack_anchors(p: v, centre: p3_rt_v(d:, i: 14), q:)
+	if not p3_rt_xyz(a: result.a, b: p3_rt_v(d:, i: 21)): return 71
+	if not p3_rt_xyz(a: result.b, b: p3_rt_v(d:, i: 24)): return 72
+	if not p3_rt_xyz(a: result.c, b: p3_rt_v(d:, i: 27)): return 73
+	if not p3_rt_xyz(a: result.d, b: p3_rt_v(d:, i: 30)): return 74
+	return 0
+
+fn p3_pt_shadow(d: Slice[u8], lane: P3PackLane) -> u32:
+	facets fuel
+	let w=lane.work
+	let r=lane.row
+	let reach=p3_pack_reach(w:, count: r.count)
+	let threshold=p3_rt_f(d:, i: 4)
+	if p3_pack_same(f32_from_bits(0x80000000))!=p3_rt_u(d:, i: 246): return 52
+	if p3_pack_same(f32_from_bits(0xffc12345))!=p3_rt_u(d:, i: 247): return 53
+	if p3_pack_same(-1.0)!=p3_rt_u(d:, i: 248): return 54
+	var gaps: FixedArray[f32, 4]=fixed_new()
+	var words: FixedArray[u32, 199]=fixed_new()
+	for i in 0..<4: gaps[i]=p3_row_gap(p: p3_row_slot(w:, i:), slop: w.slop)
+	let count=d.len/4-249
+	let size=p3_pack_bits(row: r, w:, reach:, support: gaps.as_slice(), threshold:, edit dst: words.as_mut_slice().take_mut(count))
+	if size!=count: return 55
+	for i in 0..<size:
+		if words[i]!=p3_rt_u(d:, i: 249+i): return 500+i
+	let short=p3_pack_bits(row: r, w:, reach:, support: gaps.as_slice(), threshold:, edit dst: words.as_mut_slice().take_mut(count-1))
+	if short!=0: return 56
+	if r.count>0:
+		let empty=p3_pack_bits(row: r, w:, reach:, support: gaps.as_slice().take(0), threshold:, edit dst: words.as_mut_slice())
+		if empty!=0: return 57
+	return 0
+
+@export_abi
+pub fn p3_probe_packs(d: Slice[u8]) -> u32:
+	facets fuel
+	let len=p3_rt_u(d:, i: 0)
+	let op=p3_rt_u(d:, i: 1)
+	if op==9: return p3_pt_anchors(d)
+	let first=p3_pt_lane(d:, k: 0)
+	if op==12: return p3_pt_shadow(d:, lane: first)
+	var poison=first
+	poison.index=88
+	var input=P3Packed(l0: first, l1: poison, l2: poison, l3: poison, len:, uniform: false, full: false, whole: false, bounced: false, closing: false, may_bounce: false, visits: 0)
+	for k in 1..<len:
+		let next=p3_pack_put(edit p: input, k:, lane: p3_pt_lane(d:, k:))
+	let c=P3RowLimit(h: p3_rt_f(d:, i: 3), threshold: p3_rt_f(d:, i: 4), cap: p3_rt_f(d:, i: 5), slop: p3_rt_f(d:, i: 6))
+	var p=p3_pack_fill(input:, prepare: op!=0, slop: c.slop)
+	let prepared=op!=0 and p.full
+	if not prepared: p=p3_pack_fill(input:, prepare: false, slop: c.slop)
+	let fill_whole=p.whole
+	if op==2:
+		for k in 0..<len:
+			var lane=p3_pack_get(p:, k:)
+			var w=lane.work
+			var a=w.a
+			var b=w.b
+			a.p=gm_v3_add(a: a.p, b: gm_v3_x())
+			b.p=gm_v3_add(a: b.p, b: gm_v3_x())
+			w.a=a
+			w.b=b
+			lane.work=w
+			let next=p3_pack_put(edit p:, k:, lane:)
+	var action=op
+	if op==8: action=5
+	if op==13 or op==14:
+		p=p3_pack_apply(input: p, c:, op: 3, reassociate: false)
+		if op==13:
+			p=p3_pack_apply(input: p, c:, op: 4, reassociate: false)
+		else:
+			for k in 0..<len:
+				var lane=p3_pack_get(p:, k:)
+				var w=lane.work
+				w.a=p3_row_end(body: w.a, v: gm_v3_zero(), spin: gm_v3_zero())
+				w.b=p3_row_end(body: w.b, v: gm_v3_zero(), spin: gm_v3_zero())
+				lane.work=w
+				lane.speed_a=GMV2(x: 0.0, y: 0.0)
+				lane.speed_b=GMV2(x: 0.0, y: 0.0)
+				let next=p3_pack_put(edit p:, k:, lane:)
+			p=p3_pack_apply(input: p, c:, op: 3, reassociate: false)
+	else if op==11:
+		p=p3_pack_apply(input: p, c:, op: 3, reassociate: false)
+		p=p3_pack_apply(input: p, c:, op: 4, reassociate: false)
+		p=p3_pack_apply(input: p, c:, op: 5, reassociate: false)
+		let steps=p.visits
+		p=p3_pack_apply(input: p, c:, op: 7, reassociate: false)
+		for k in 0..<len:
+			var lane=p3_pack_get(p:, k:)
+			lane.speed_a=GMV2(x: 0.0, y: 0.0)
+			lane.speed_b=GMV2(x: 0.0, y: 0.0)
+			let next=p3_pack_put(edit p:, k:, lane:)
+		p=p3_pack_apply(input: p, c:, op: 3, reassociate: false)
+		p.visits=steps
+	else:
+		p=p3_pack_apply(input: p, c:, op: action, reassociate: op==8)
+	var at=7+239*len
+	if op==10:
+		var rough=true
+		var swept=false
+		for k in 0..<4:
+			let lane=p3_pack_get(p:, k:)
+			let m=p3_pack_masks(lane)
+			if lane.index!=p3_rt_u(d:, i: at) or lane.row.count!=p3_rt_u(d:, i: at+1) or lane.slot!=p3_rt_u(d:, i: at+2): return 45
+			if m.stage0!=p3_rt_u(d:, i: at+3) or m.stage1!=p3_rt_u(d:, i: at+4): return 46
+			if m.same0!=p3_rt_u(d:, i: at+5) or m.same1!=p3_rt_u(d:, i: at+6): return 47
+			if m.has0!=p3_rt_u(d:, i: at+7) or m.has1!=p3_rt_u(d:, i: at+8): return 48
+			if m.has2!=p3_rt_u(d:, i: at+9) or m.has3!=p3_rt_u(d:, i: at+10): return 49
+			if m.swept!=p3_rt_u(d:, i: at+11) or m.rough!=p3_rt_u(d:, i: at+12): return 50
+			if m.rough==0: rough=false
+			if m.swept!=0: swept=true
+			at=at+13
+		if p.whole!=(p.full and rough and not swept) or fill_whole!=p.whole: return 51
+	if not p3_pt_flag(d:, i: at, v: prepared): return 21
+	if as_u64(p3_rt_u(d:, i: at+1))!=p.visits: return 22
+	if not p3_pt_flag(d:, i: at+2, v: (op==3 or op==11 or op==14) and p.may_bounce): return 23
+	let mask=p3_pack_pushes(p)
+	var sent: u32=0
+	for i in 0..<len:
+		if (mask&(1<<i))!=0:
+			if p3_rt_u(d:, i: at+4+sent)!=i+1: return 24
+			sent=sent+1
+	if sent!=p3_rt_u(d:, i: at+3): return 25
+	at=at+4+sent
+	for k in 0..<len:
+		let code=p3_pt_observe(d:, p:, k:, at:)
+		if code!=0: return code+k*100
+		at=at+36+5*p3_pack_get(p:, k:).row.count
+	if 4*at!=d.len: return 26
+	return 0

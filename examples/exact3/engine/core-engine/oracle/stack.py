@@ -118,6 +118,9 @@ def cases(kind, *row):
 
 def mutants():
     changes = [
+        ('binding cursor', 'let begin=as_u64(first)+4', 'let begin=as_u64(first)+3'),
+        ('binding end', 'if end>4294967299:', 'if end>=4294967299:'),
+        ('binding stop', 'if value==1: return 1', 'if value==1: return 0'),
         ('binding extent', 'size>code.len-start', 'size>=code.len-start'),
         ('binding stride', 'let at=12*i', 'let at=0*i'),
         ('binding kind', 'style:field>=65536', 'style:field<65536'),
@@ -139,6 +142,9 @@ def mutants():
         ('scale', '(mode&50)!=0', '(mode&18)!=0'),
         ('opacity threshold', 'f32_from_bits(opacity)<one', 'f32_from_bits(opacity)<=one'),
         ('flex effect', '(bits>>32)&143', '(bits>>32)&399'),
+        ('last count', 'if n>=2147483646: return SC_NONE', 'if n>2147483646: return SC_NONE'),
+        ('last room', 'if n>=1073741821: return 4294967293', 'if n>=1073741821: return 4294967294'),
+        ('map equality', 'if a[i]!=b[i]: return false', 'if a[i]!=b[i]: return true'),
         ('storage growth', 'return n*4+9', 'return n*4+8'),
         ('sorted lookup', 'rows[1+2*mid]<id', 'rows[1+2*mid]<=id'),
         ('replacement', 'rows[2+2*p]=value\n\t\treturn 0', 'rows[2+2*p]=0\n\t\treturn 0'),
@@ -173,6 +179,25 @@ def replay(c, source, text, mutate=True):
     entry['commands'].append(stock.description + ' then rustc ce_stack.rs')
 
 
+def binding_trace(c):
+    import os
+    os.environ['CE_PAINT_RS'] = str(c.abi / 'paint.rs')
+    template = Path('oracle/bindings.rs').read_text()
+    for tag, path in [('STOCK', c.rust / 'engine/core-engine/src/stacking.rs'),
+                      ('ADAPTER', Path('oracle/adapter/stacking.rs'))]:
+        body = path.read_text()
+        start = body.index('pub(super) fn can_change(')
+        stop = body.index('\n}', start) + 2
+        method = body[start:stop].replace('plan: &exact_plan::Plan', 'plan: &Probe')
+        template = template.replace('    // ' + tag, method)
+    probe = c.scratch / 'bindings.rs'
+    probe.write_text(template.replace('../tests/', str(c.rust / 'engine/core-engine/tests') + '/'))
+    counts = driver(c, probe, ['-L', c.abi, '-lstatic=paint'])
+    nodes, reads, skipped = map(int, counts.split())
+    assert nodes == 85 and reads and skipped
+    return dict(nodes=nodes, reads=reads, skipped=skipped)
+
+
 def expressions(c):
     import os
     os.environ['CE_PAINT_RS'] = str(c.abi / 'paint.rs')
@@ -189,6 +214,8 @@ def test(c, source):
     assert text == Path('oracle/stack.jsonl').read_text()
     replay(c, source, text)
     results = c.report['rungs'][2]['stack']
+    results['binding_trace'] = binding_trace(c)
+    results['commands'].append('rustc bindings.rs with the pinned and adapted can_change bodies')
     results['generated'] = expressions(c)
     results['commands'].append('rustc -O expressions.rs against the reported artifacts then expressions')
     print('generated expressions', results['generated'], flush=True)

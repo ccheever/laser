@@ -3,7 +3,8 @@
 Experimental Laser K port of `exact-js-intl-catalogue`. All public operations
 have K entry points. [Coverage](coverage.csv) records all three source
 files at rung 3. The native Rust interface calls K for the public operations.
-See [research](research.md) for the tested inputs and remaining parity risks.
+The [audit response](AUDIT-RESPONSE.md) maps each finding to a regression
+test. See [research](research.md) for measurements and remaining risks.
 
 ## Reproduce
 
@@ -27,8 +28,13 @@ The default run regenerates both vector files under `$WORK`, compares
 them byte for byte against the committed answers,
 verifies and builds K with Lean, runs all three Laser test arms, rejects
 seeded source mutations, builds and executes Wasm under Node, and tests the
-Rust interface with the crate and its collator dependent. Two native consumer
-programs compare the reference and adapter outputs byte for byte. The runner
+Rust interface with the crate and its collator dependent. Native consumers
+compare public results, calendar traces and generated cases with Rust.
+The two grammar consumers use the same seed and compare each response
+via a pipe. Both parse one million tags and one million EXICU02 inputs,
+including refusals. The runner also checks an instrumented adapter against
+the unchanged public trace, then bypasses one public entry at a time.
+Each bypass must change that trace or fail the consumer. The runner
 writes `$WORK/evidence.json` after the comparisons succeed. It leaves the
 checkout untouched. Review and copy that file to update the tracked report.
 Cargo runs offline and locked with its own target under `$WORK`.
@@ -72,7 +78,7 @@ for each build. The format build includes the entire implementation.
 | PluralKind (Cardinal, Ordinal) | Kind 0 or 1. |
 | ListKind (Conjunction, Disjunction, Unit), ListWidth (Long, Short, Narrow) | Kind plus four times width. |
 | RelativeUnit (Second, Minute, Hour, Day, Week, Month, Quarter, Year), RelativeWidth (Long, Short, Narrow), RelativeNumeric (Always, Auto) | Three times unit plus width plus 24 times numeric mode. |
-| IntlCatalogue, from_postcard, provider | `intl_decode` then `intl_open`. K validates IANA and case data and initializes the session. The provider accessor borrows the same byte and index pair. |
+| IntlCatalogue, from_postcard, provider | `intl_decode` then `intl_open`. K validates IANA data, its checksum presence and case data and initializes the session. The provider accessor borrows the same byte and index pair. |
 | formatter_builds, cache_len | K maintains state word 0 for successful builds and words 1 through 5 for numbers, dates, plurals, lists and relatives. |
 | validate_locale | `intl_parse` and `intl_locale` parse subtags and write the canonical key. |
 | validate_number_options, validate_plural_options, validate_list_options | `intl_ensure` warms categories 0, 2 and 3. K looks up or builds a plan and returns its live row. |
@@ -118,18 +124,20 @@ The adapter keeps Rust declarations, ABI conversion, storage, error text
 and typed provider responses. The packer supplies immutable oracle assets.
 K stores 597 IANA names and their transitions in `vendor/chrono_tz.lsrk`.
 The fixture generator reads this table for small subsets. No host formatter,
-clock or cache runs in the K path. The three [base snapshot 002](vendor/base/)
-files are copied unchanged.
+clock or cache runs in the K path. The four [base snapshot 006](vendor/base/)
+files are copied unchanged. The runner compares them to the latest
+published snapshot before building. It inlines the fields declaration
+once when combining the files into a single K compilation unit.
 
 ## Line accounting
 
 The three Rust sources total 1,590 lines by `wc -l`. The four catalogue
 tests are inline. There are no standalone Rust test files for this crate.
 
-Local K implementation files total 3,339 lines. The base snapshot has
-804 lines and the static transition data occupies 3 lines. Scaffolding
-includes 2,312 lines of Rust harnesses and Pilot driver, 764 lines of
-Rust adapter and ABI code, 366 lines of Python, 35 lines of C for memory accounting, 77 shell lines, 11
-JavaScript lines, 788 lines of K boundary tests and 55 lines of snapshot
-helper tests. These totals exclude manifests, locks, generated bindings,
-vectors and mutation data.
+Local K implementation files total 3,475 lines. The base snapshot has
+885 lines and the static transition data occupies 3 lines. Scaffolding
+includes 2,814 lines of Rust harnesses and Pilot driver, 774 lines of
+Rust adapter and ABI code, 491 lines of Python, 35 lines of C for memory
+accounting, 77 shell lines, 11 JavaScript lines, 897 lines of K boundary
+tests and 55 lines of snapshot helper tests. These totals exclude manifests,
+locks, generated bindings, vectors and mutation data.

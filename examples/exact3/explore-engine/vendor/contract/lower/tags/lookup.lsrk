@@ -60,15 +60,11 @@ pub fn cl_tags_prop_ty(prop: u32) -> u32:
   if prop>=types.len or types[prop]==255: return CL_NONE
   return as_u32(types[prop])
 
-// The five prefixes are the state names admitted by syntax::state_of.
 fn cl_tags_state_offset(name: Slice[u8]) -> u32:
-  facets no_gc
-  if name.len>=8 and name.eq_at(0,b":active "): return 8
-  if name.len>=7 and name.eq_at(0,b":hover "): return 7
-  if name.len>=15 and name.eq_at(0,b":focus-visible "): return 15
-  if name.len>=10 and name.eq_at(0,b":disabled "): return 10
-  if name.len>=9 and name.eq_at(0,b":checked "): return 9
-  return 0
+  facets no_gc, fuel
+  let space=cs_state_of(name)
+  if space==CS_NONE: return 0
+  return space+1
 
 fn cl_tags_payload(ordinal: u32) -> u32:
   facets no_gc

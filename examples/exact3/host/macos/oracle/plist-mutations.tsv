@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+plist.lsrk	9	1	data.len-at<4	false	refused	8	if data.len-at<4: return false
+plist.lsrk	30	1	==	!=	refused	7	if c==38:
+plist.lsrk	32	1	c==60	false	refused	8	else if c==60:
+plist.lsrk	34	1	==	!=	refused	7	else if c==62:
+plist.lsrk	78	1	fonts	false	refused	7	if fonts:
+plist.lsrk	84	1	!=	==	refused	6	if schemes.len!=0:
+plist.lsrk	84	1	schemes.len!=0	true	refused	9	if schemes.len!=0:
+plist.lsrk	110	1	false	true	refused	7	let size2=base_display(bits:dimensions[2], single:false, json:false, edit dst:number.as_mut_slice())

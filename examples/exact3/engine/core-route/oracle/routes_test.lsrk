@@ -42,6 +42,10 @@ pub fn test_cr_metadata_projection() -> bool:
   p[37]=146
   p[139]=2
   p[140]=231
+  for mask in 0..<3:
+    p[144]=mask
+    let other=cr_metadata(p: p.as_slice(), edit h: heap.as_mut_slice())
+    if rtLen(a: other, h: heap.as_slice())!=0: return false
   p[144]=3
   let keys=cr_metadata(p: p.as_slice(), edit h: heap.as_mut_slice())
   return heap[5]==0 and rtLen(a: keys, h: heap.as_slice())==1

@@ -31,7 +31,7 @@ insufficient space before writing.
 The adapter is 321 lines. It translates types and errors, invokes supplied
 callbacks and materializes Rust Vec results and persistent queue buffers.
 K chooses the next action, layer, slot and frame count. The harness has
-963 lines including drivers, scripts, mutation data and the compiler launcher.
+1315 lines including drivers, scripts, mutation data and the compiler launcher.
 Neither count includes generated bindings. Portable track IDs and slice
 lengths must fit in u32. The native Arena test is excluded from Wasm.
 
@@ -45,7 +45,7 @@ game. Use Rust 1.100.1 and set K_PIN or LASER_PIN to the full compiler commit.
 `bash check.sh k-only` builds the static K library without RUST_TREE or
 any Rust source. The launcher locates clang before adding the shim to
 PATH. On Darwin it drops the lld option for SDK compatibility. Linux
-keeps it.
+keeps it. The Wasm build enables bulk memory for overlap-safe copies.
 It retains sanitizer and optimization flags. The new compiler accepts the system archiver.
 
 The full run writes logs, generated modules and evidence.json under
@@ -56,7 +56,7 @@ accept any NaN for an expected NaN and preserve the sign of zero.
 
 After a successful check, run `python3 oracle/sweep.py` from this directory
 for the separate kmutate sample. It tests up to three mutations per
-top-level implementation file with seed 1. To select files, pass their
+implementation file, including vendored math, with seed 2. To select files, pass their
 stems as arguments. Captures, logs and compiler output stay in the target
 directory. See research.md for the sample size and interpretation.
-The three unchanged behaviors in mutation-survivors.tsv still appear in kmutate output.
+The survivor ledger covers both sample seeds. The audit response separates new regressions from equivalent edits.

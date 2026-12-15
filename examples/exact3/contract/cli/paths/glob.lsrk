@@ -1,0 +1,112 @@
+from "text.lsrk" import base_validate, base_scalar
+
+// glob 0.3.4 MatchOptions::default() folds ASCII and permits initial dots.
+// Workspace matching overrides require_literal_separator only.
+fn cli_glob_lower(c: u32) -> u32:
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn cli_glob_range(c, a, b: u32) -> bool:
+	if a<=c and c<=b: return true
+	let x=cli_glob_lower(a)
+	let y=cli_glob_lower(b)
+	if x<97 or x>122 or y<97 or y>122: return false
+	let v=cli_glob_lower(c)
+	return x<=v and v<=y
+
+fn cli_glob_class(pattern: Slice[u8], begin, end, c: u32) -> bool:
+	facets no_gc, fuel
+	var i=begin
+	let neg=pattern[i]==33
+	if neg: i+=1
+	while i<end:
+		let pair=base_scalar(s: pattern, at: i)
+		let a=as_u32(pair)
+		i=as_u32(pair>>32)
+		if end-i>=2 and pattern[i]==45:
+			let last=base_scalar(s: pattern, at: i+1)
+			i=as_u32(last>>32)
+			if cli_glob_range(c:, a:, b: as_u32(last)): return not neg
+		else:
+			if cli_glob_lower(c)==cli_glob_lower(a): return not neg
+	return neg
+
+// Advance a set of reachable byte positions over one pattern token.
+// '*' cannot consume '/', '**/' matches through any number of separators.
+fn cli_glob_step(pattern, path: Slice[u8], kind, begin, end: u32, edit cells: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var old=cells[0]!=0
+	var reached=old
+	if kind!=42 and kind!=1114112: cells[0]=0
+	while at<path.len:
+		let pair=base_scalar(s: path, at:)
+		let c=as_u32(pair)
+		at=as_u32(pair>>32)
+		let next=cells[at]!=0
+		var matched=false
+		if kind==42:
+			matched=next or (reached and c!=47)
+			reached=matched
+		else:
+			if kind==1114112:
+				matched=next or (reached and (c==47 or at==path.len))
+				if next: reached=true
+			else:
+				if old:
+					if kind==63:
+						matched=c!=47
+					else:
+						if kind==91:
+							matched=c!=47 and cli_glob_class(pattern:, begin:, end:, c:)
+						else:
+							matched=cli_glob_lower(c)==cli_glob_lower(kind)
+		cells[at]=0
+		if matched: cells[at]=1
+		old=next
+	return true
+
+// 1 include, 2 exclude, 0 ignore (invalid pattern or no match).
+@export_abi
+pub fn cli_workspace_glob(pattern, relative: Slice[u8], edit cells: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if base_validate(pattern)!=as_u64(pattern.len): return -2
+	if base_validate(relative)!=as_u64(relative.len): return 0
+	if cells.len<=relative.len: return -1
+	for j in 0..<relative.len:
+		cells[j+1]=0
+	cells[0]=1
+	var i: u32=0
+	var answer: i32=1
+	if pattern.len>0 and pattern[0]==33:
+		i=1
+		answer=2
+	if pattern.len-i>=2 and pattern.eq_at(i,b"./"): i+=2
+	let start=i
+	var stop=pattern.len
+	while stop>i and pattern[stop-1]==47:
+		stop-=1
+	while i<stop:
+		let pos=i
+		let token=base_scalar(s: pattern, at: i)
+		var kind=as_u32(token)
+		i=as_u32(token>>32)
+		let begin=i
+		if kind==42 and i<stop and pattern[i]==42:
+			if pos!=start and pattern[pos-1]!=47: return 0
+			i+=1
+			if i<stop:
+				if pattern[i]!=47: return 0
+				i+=1
+			kind=1114112
+		if kind==91:
+			if i<stop and pattern[i]==33: i+=1
+			if i==stop: return 0
+			i+=1
+			while i<stop and pattern[i]!=93:
+				i+=1
+			if i==stop: return 0
+		if not cli_glob_step(pattern:, path: relative, kind:, begin:, end: i, edit cells:): return -2
+		if kind==91: i+=1
+	if cells[relative.len]==0: return 0
+	return answer

@@ -263,7 +263,9 @@ fn verify_function(
         }
         if let Some(&lv) = vmap.len_var.get(&pid) {
             match l.ty {
-                Ty::FixedArray { len, .. } => oct.add_range(lv, len as i128, len as i128),
+                Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => {
+                    oct.add_range(lv, len as i128, len as i128)
+                }
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                     oct.add_range(lv, 0, i32::MAX as i128);
                 }
@@ -273,7 +275,7 @@ fn verify_function(
     }
     // Seed exact compile-time lengths for all local `FixedArray[T, N]` variables!
     for l in &f.locals {
-        if let Ty::FixedArray { len, .. } = l.ty {
+        if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
             if let Some(&lv) = vmap.len_var.get(&l.id) {
                 oct.add_range(lv, len as i128, len as i128);
             }
@@ -546,9 +548,23 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                 }
+                IrStmt::ArenaAsSlice {
+                    dst, arena, span, ..
+                } => {
+                    self.record_line(*span, oct);
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        oct.forget(dlv);
+                        if let Some(&slv) = self.vmap.len_var.get(arena) {
+                            oct.add_diff(dlv, slv, 0);
+                            oct.add_diff(slv, dlv, 0);
+                        } else {
+                            oct.add_range(dlv, 0, u32::MAX as i128);
+                        }
+                    }
+                }
                 IrStmt::FixedAsSlice { dst, array, span, .. } => {
                     self.record_line(*span, oct);
-                    if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
+                    if let (Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. }, Some(&dlv)) =
                         (self.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))
                     {
                         oct.forget(dlv);
@@ -1235,6 +1251,13 @@ impl<'a> FnVerifier<'a> {
                     let mut exit = ClosedOctagon::bottom(self.vmap.n());
                     for arm in arms.iter_mut() {
                         let mut ao = oct.clone();
+                        // @ref LLP 0043.012#fresh-facts — an arm can be revisited with another value.
+                        for id in &arm.bindings {
+                            if let Some(&v) = self.vmap.local_var.get(id) {
+                                ao.forget(v);
+                                reseed_var_type_bounds(&mut ao, v, self.locals, &self.vmap);
+                            }
+                        }
                         self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
                         exit = exit.join(&ao);
                     }

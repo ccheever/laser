@@ -1,0 +1,62 @@
+// Hold the capability list for the entire boundary. A hook is resumed
+// exactly once. Failure returns the list before exposing the refusal.
+record GcBoundary:
+	tick: u64
+	next: u32
+	taken: bool
+	waiting: bool
+	frozen: bool
+	previous: bool
+	failure: u32
+
+@export_abi
+pub fn gc_world_tick(tick: u64) -> GcTick:
+	facets no_gc
+	return GcTick(value: tick)
+
+@export_abi
+pub fn gc_world_hz(registered: u32) -> u32:
+	facets no_gc
+	return registered
+
+// Registration has already refused zero. Round both operands to f32.
+@export_abi
+pub fn gc_world_dt(registered: u32) -> f32:
+	facets no_gc
+	let one: f32=1.0
+	let hz=f64_to_f32(u32_to_f64(gc_world_hz(registered)))
+	return one/hz
+
+@export_abi
+pub fn gc_world_boundary(tick: u64, frozen: bool) -> GcBoundary:
+	facets no_gc
+	return GcBoundary(tick:, next: 0, taken: true, waiting: false, frozen: true, previous: frozen, failure: 0)
+
+fn gc_world_finish_boundary(edit b: GcBoundary, failure: u32) -> bool:
+	facets no_gc
+	b.taken=false
+	b.waiting=false
+	b.frozen=b.previous
+	b.failure=failure
+	return true
+
+@export_abi
+pub fn gc_world_next_hook(edit b: GcBoundary, hooks: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not b.taken or b.waiting: return 4294967295
+	while b.next<hooks.len:
+		let at=b.next
+		b.next=at+1
+		if hooks[at]!=0:
+			b.waiting=true
+			return at
+	let done=gc_world_finish_boundary(edit b:, failure: 0)
+	return 4294967295
+
+@export_abi
+pub fn gc_world_hook_result(edit b: GcBoundary, failure: u32) -> bool:
+	facets no_gc
+	if not b.taken or not b.waiting: return false
+	if failure!=0: return gc_world_finish_boundary(edit b:, failure:)
+	b.waiting=false
+	return true

@@ -1,0 +1,7 @@
+---- ops::dev::watch::publisher_tests::surface_admission_rebuilds_on_creation_repair_and_removal stdout ----
+
+thread 'ops::dev::watch::publisher_tests::surface_admission_rebuilds_on_creation_repair_and_removal' (302220) panicked at cli/src/ops/dev/watch/publisher_tests.rs:299:5:
+assertion `left == right` failed: repair clears the refusal
+  left: []
+ right: [true]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

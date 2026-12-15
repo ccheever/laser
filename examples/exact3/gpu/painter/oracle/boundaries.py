@@ -21,13 +21,20 @@ def extra(name):
             body=src[src.index('fn gp_rasterize('):src.index('fn gp_mask(')]
             tests+='\n'+body.replace('gp_rasterize','gp_fail_strip').replace(
                 'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(1)')
+            tests+='\n'+body.replace('gp_rasterize','gp_two_edges').replace(
+                'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(40)')
+    if name=='path':
+        src=m.read(name)
+        body=src[src.index('fn gp_subdivide('):src.index('fn gp_arc(')]
+        tests+='\n'+body.replace('gp_subdivide','gp_one_curve').replace(
+            'var pending: Arena[gp_Curve]=arena_new(0)','var pending: Arena[gp_Curve]=arena_new(36)')
     return '\n'+tests
 
 def library(name):
     if name=="audit" or name in m.FAMILIES: return m.read(*m.GEOM)
     if name in m.ENGINE: return m.engine.source()
     if name=='copies': return m.copies.source()
-    if name=='glyph': return m.read('vendor/base/004/text','glyph')
+    if name=='glyph': return m.read('vendor/base/006/text','glyph')
     return m.driver.source()+m.read('list')
 
 def cases(name):

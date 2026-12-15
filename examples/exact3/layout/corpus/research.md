@@ -5,7 +5,7 @@
 Frames covers box_page, geometry, ranges and scroll_hosts, or 793 Rust
 lines. The lead also owns the 13 [inline files](inline/coverage.csv)
 with 2,468 Rust lines. [scope.tsv](scope.tsv) and [GROUPS.tsv](GROUPS.tsv)
-reserve the remaining 85 files for 14 other writers. The root coverage
+track the published groups. The lead is taking unstaffed groups in order. The root coverage
 table claims only frames. Each additional group records its own results. The stock corpus is
 a binary. The real cross-crate consumer includes box_page.rs by path
 in layout/parity. See [README.md](README.md) for the ownership boundary.
@@ -194,3 +194,39 @@ expected name, the missing digest must fail at the second field. This
 was corrected and the complete run passed. The Rust string comparisons
 use str::lines, split on tab and BTreeSet differences. The JSON comparisons
 use the same serde_json types as the reference, only in the oracle.
+
+## Generator and dependency checks
+
+The generation adapter now passes all 19,000 Node equality checks. All
+84 counts for the three variety keys in 14 corpora and two sets agree
+with Rust. The test compares refusal precedence on additional synthetic
+trees. All 233 tests passed on three arms and in Wasm. Ten faults and the
+adapter bypass failed. The integrated release result is tracked separately.
+
+The 05:07 read of WORKAROUNDS.md added R13. The integration scan had listed
+old number, pull and radix files for corpus. Every one of the eight local
+copies already matches snapshot 006, including those three. oracle/vendor.py
+now prints every matching snapshot and rejects missing or stale copies.
+
+## Integrated groups
+
+The [style writer](styles/research.md) and [seeded generator](generator/research.md)
+now run before [fragment projection](engine/research.md) and
+[capture comparison](captures/research.md) in the scratch suite.
+K uses one frame representation across the three groups that read it.
+The Rust ABI adapters make temporary copies of that representation. The
+original benchmark measures frame comparison, so it does not establish
+the cost of rendering and generating a complete capture set.
+
+The [computed group](computed/research.md) normalizes 72 comparison
+rows with four additional border styles. In the reference suite the
+computed module is test-only. The comparison harness supplies raw values,
+including malformed repetitions, to exercise that boundary without a
+running browser. The single-repetition fault exposed an empty-only case
+in the first vectors. The replay now distinguishes it from an omitted
+nonempty track.
+
+Root checks of different commits use separate output slots, including
+the integrated Cargo target for each slot. The original scratch root
+shared Cargo's build lock with unrelated recorder builds. Each slot
+keeps the same two-job limit, test selections and locked dependency tree.

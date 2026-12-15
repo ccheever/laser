@@ -1,7 +1,7 @@
 import os, shutil, pathlib, subprocess, json
 
 P=pathlib.Path
-tree=P(os.environ['RUST_TREE'])
+tree=P(os.environ['RUST_TREE']) if os.environ.get('RUST_TREE') else None
 base=P(os.environ['CARGO_TARGET_DIR']).parent/'pw'
 overlay=base/'tree'
 crate=overlay/'engine/partition-writer'

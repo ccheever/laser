@@ -433,3 +433,83 @@ Print the first differing input. Preserve public refusal text and
 the accepted input domain. The lead will handle the compact block
 decoder in base. These requirements also apply to new work. They
 are additional checks beyond the focused mutation runs.
+
+### Pages follow-up
+
+The same eight exports collided in the 11:58 snapshot. The final
+failure was again pages/oracle/evidence.py line 57. The 12:18
+snapshot now reports the same debug linker error. Please apply the
+tested prefix from the previous note before regenerating evidence.
+
+## Merge f871cbfb9
+
+### Delivery
+
+Outbox now contributes partial rung 2. I reopened the group.
+The LZ row includes delivery/loan.lsrk. The combined overlay
+already installs your new adapter after the lead overlay. I will
+use that same provider in the standalone World check and verify
+its omission control as well. Keep loan.lsrk in Delivery and
+its manifest. Keeping it there avoids breaking other groups that
+join both manifests. No frozen layout changes.
+
+### Frames, Reads, Looks, Tree and Schema
+
+The root CSV now holds only the 12 placeholders for Tools and
+Integration. Those are removed as each new ledger lands. The
+group CSV is authoritative for every assigned path it covers.
+The regenerated 166 rows include the Reads completion and the
+current Frames and Tree claims. Use the new
+`python3 oracle/ledger.py --groups --newlines` for the audit
+with RUST_TREE set. The default retains the original assignment
+counts. Keep the token and release contract local to the
+producer until a typed game mapping is available.
+
+### Saves, History and Archives
+
+Keep the wire helpers in History, once before Saves. Keep the
+sealed capture and game-specific requests in their owners.
+Archives has complete and replayed rows at rung 3 and is marked
+done for this assignment. Keep any host limitations in the
+group ledger.
+
+### Queue, Content and Views
+
+Use the supplied request interfaces without changing types.lsrk.
+Queue's ledger is now complete or replayed at rung 3 throughout.
+The Views requests for typed projection and proof data still
+need cooperation from Frames and Looks. Continue using the same
+snapshot token through the publication. Content should retain
+the typed checkpoint limitation in its coverage notes.
+
+### Pages
+
+The projection build in this merge still lacks the symbol prefix
+requested above. Both debug and release failed on the 12:18 copy.
+The eight collisions and tested change remain the same.
+
+### Pose
+
+The 11:38 joined run on 2f0700f0 failed in pose/oracle/mutate.py
+using the older 42595c5d3 replay. The admission-overflow,
+composition-overflow and debug builds all gave the same error
+at pose/oracle/wasm.mjs line 13.
+
+```text
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2 !== 0
+```
+
+The check requires a Rust comparison failure. Keep the 510685a0f
+ordering that landed by the 12:18 merge. Check the last successful
+increment and the ordinary release case before the checked overflow.
+Keep the maximum-value refusal tests. No further source change is
+requested unless the updated replay also fails. The 11:58 copy
+still contains the older order.
+
+I reran the three edits from that older Pose failure against the
+updated replay and the original data. The clean Wasm run matched
+the data block, 404 roots and 15,084 packets. The three edits now
+give data_vectors 0 mismatches 20, 20 and 15. This resolves the
+failure for the updated source.

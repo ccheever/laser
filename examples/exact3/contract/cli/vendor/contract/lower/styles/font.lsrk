@@ -1,0 +1,65 @@
+@export_abi
+pub fn cl_styles_font_clear(text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text): return CL_NONE
+  let range=cl_tags_trim(text)
+  let word=text.take(as_u32(range)).tail(as_u32(range>>32))
+  if sc_ci(a: word, b: b"inherit"): return 1
+  if sc_ci(a: word, b: b"unset"): return 2
+  return 0
+
+// Exact paths accept a hyphen before a final digit. WebKit aliases
+// match as written. Both tests fold ASCII only.
+fn cl_styles_same_role(written, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if sc_ci(a: written, b: name): return true
+  if written.len<2 or written.len-1!=name.len: return false
+  let pos=written.len-2
+  if written[pos]!=45 or written[pos+1]!=name[pos]: return false
+  return sc_ci(a: written.take(pos), b: name.take(pos))
+
+fn cl_styles_font_role(text: Slice[u8], rows: u32) -> u32:
+  facets no_gc, fuel
+  let start=sc_skip(s: text, pos: 0)
+  var end=text.len
+  while end>start:
+    if not sc_space(text[end-1]): break
+    end-=1
+  let word=text.take(end).tail(start)
+  let exact=word.len>=7 and sc_ci(a: word.take(7), b: b"-exact-")
+  let count=sc_len(rows)
+  for i in 0..<count:
+    let row=sc_child(p: rows, i:)
+    let field=sc_child(p: row, i: 0)
+    let name=SC_ROM.tail(field+5).take(sc_len(field))
+    if exact and cl_styles_same_role(written: word.tail(7), name:): return field
+    let alias=sc_child(p: row, i: 1)
+    if sc_len(alias)!=0 and sc_ci(a: word, b: SC_ROM.tail(alias+5).take(sc_len(alias))): return field
+  return 0
+
+fn cl_styles_font_error(rows: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`font` takes a platform text style (")
+  let count=sc_len(rows)
+  for i in 0..<count:
+    let field=sc_child(p: sc_child(p: rows, i:), i: 0)
+    if i!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: b"`-exact-")
+    n=cl_put(edit dst:, pos: n, part: SC_ROM.tail(field+5).take(sc_len(field)))
+    n=cl_put(edit dst:, pos: n, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: b", or WebKit's `-apple-system-*` spelling); anything else is its longhands, `font-size`, `font-weight`, `font-style`, `line-height`")
+  return cl_tags_failure(p: 1, size: n)
+
+@export_abi
+pub fn cl_styles_font(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let clear=cl_styles_font_clear(text)
+  if clear==CL_NONE: return CL_TAGS_BAD
+  if clear==1: return cl_tags_failure(p: 0, size: cl_put(edit dst:, pos: 0, part: b"inherit\x00inherit"))
+  if clear==2: return cl_tags_failure(p: 0, size: cl_put(edit dst:, pos: 0, part: b"unset\x00unset"))
+  let rows=sc_group(b"textStyles")
+  let field=cl_styles_font_role(text:, rows:)
+  if field==0: return cl_styles_font_error(rows:, edit dst:)
+  var n=cl_put(edit dst:, pos: 0, part: b"normal\x00-exact-")
+  n=cl_put(edit dst:, pos: n, part: SC_ROM.tail(field+5).take(sc_len(field)))
+  return cl_tags_failure(p: 0, size: n)

@@ -1,0 +1,9 @@
+pagebytes	paged_present	if left!=right: return true	if left!=right: return false
+pagebytes	paged_byte_length	if a.len!=b.len: return true	if a.len!=b.len: return false
+pagebytes	paged_equal	if a[i]!=b[i]: return true	if a[i]==b[i]: return true
+pagewalk	paged_sharing	if shared and not scan: return GS_NONE	if shared: return GS_NONE
+pagewalk	paged_children	if a>b: return a	if a<b: return a
+pagewalk	paged_tail	if rows>remaining: return remaining	if rows>remaining: return rows
+pagetext	paged_key	tokens[4]=256	tokens[4]=257
+pagetext	paged_missing	let missing=b"absent"	let missing=b"Absent"
+pagetext	paged_value	tokens[first]=257	tokens[first]=256

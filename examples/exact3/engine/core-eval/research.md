@@ -90,7 +90,7 @@ Predicate calls are observed across two runs. A rejected attempt loses
 unpublished storage. The frame needs more memory than Rust for large
 temporary values because the backing buffer keeps all intermediates.
 
-## Final differential and integration
+## Initial differential and integration before independent review
 
 The two modules contain 5,013 local K lines including tests. The
 base Unicode table and case mapper come from snapshot 002. The shared
@@ -235,8 +235,7 @@ field ranges, callback stack discipline and missing output storage.
 For fault isolation, the native runner in `oracle/km.py` builds the
 actual copied K sources. The harness can run without Rust inputs.
 `oracle/corpus.py` compares the committed corpus with fresh reference
-output during the full check. The only normalization is the NaN result
-of a floating remainder. The route projection uses a separate module,
+output during the full check. At that checkpoint only NaN remainder results were normalized. The route projection uses a separate module,
 so its tests contain their own tables and expected URLs.
 
 Comparing marker dispatch against the unmodified reference exposed two
@@ -262,10 +261,7 @@ leaves many arithmetic and literal faults outside the campaign.
 The second run covered the same 22 files and rejected 165 of 168
 faults without timeouts. The declaration file has no mutation sites.
 The remaining three changes affect an unused legacy flag, an invalid
-UTF-8 lead byte and a zero assignment. See mutation-survivors.tsv for
-the conditions that make them equivalent. The per-file counts in
-mutation-results.tsv cover local implementations and the locally
-modified route dependency. Unchanged upstream snapshots are separate
+UTF-8 lead byte and a zero assignment. The new campaign below supersedes the old aggregate report. Unchanged upstream snapshots are separate
 crates and are excluded from the sample.
 
 ## One baseline run
@@ -297,3 +293,89 @@ The audited inventory uses `wc -l` throughout, totaling 5,185 Rust lines.
 The Rust tree is a source snapshot without .git. Its revision in the
 evidence comes from the lane manifest. The compiler revision and rustc
 version come from Git and rustc during execution.
+
+## Independent review on compiler 2f0700f0
+
+The earlier integration run missed real discrepancies. The two reports
+are reconciled in AUDIT-RESPONSE.md. Eight shared regressions passed in
+Rust and failed through the old facade. Replacing the private trig code
+with base 006 and using the same version of libm on the reference side
+closed the one-bit differences. Unicode case now uses the same snapshot.
+Debug escaping needs a separate generated table. The full check rebuilds
+it with rustc 1.100.1. No generation runs in the K-only build.
+
+Removing fixed traversal arrays from untyped serialization and type
+validation separates scratch exhaustion from semantic rejection. For
+measurement, rejected child values stop before the parent changes. A
+parent which overflows while adding a valid leaf keeps its new counters.
+The public Rust remaining operation panics on underflow in debug and
+wraps with ordinary release arithmetic. K computes both the overflow
+indicator and the wrapped counters. The Reader test checks position even
+on malformed input. Atomic consumption of the earlier operands matters
+when the last operand is incomplete.
+
+The first direct numeric sweep exhausted the harness byte loan on a
+70,000-digit input. The frame needs room for input and temporary copies.
+Increasing that loan to 160,000 bytes let the comparison finish without
+changing K or discarding the input. The final native sweeps found no
+differences on one million inputs each for sine, cosine, instruction
+decoding, lowering, linked bodies, UTF-8, parseNumber and native property
+serialization. The wire generator includes all opcodes, truncated fields
+and packed operand boundaries. It encountered 404,422 link refusals.
+The decimal and property sweeps encountered 626,633 and 645,315 refusals
+respectively. Both case maps and diagnostic quoting matched Rust on
+1,112,064 individual scalars. These sweeps sample combined inputs.
+
+The new 5,215 local K lines include tests and generated diagnostic
+ranges. The unchanged upstream snapshot files are separate. Lean
+approved 3,077 of 4,634 sites in the evaluator and 2,227 of 2,568
+in redirect. The modules retain 1,557 and 341 residual checks. Their
+Wasm files occupied 491,697 and 158,755 bytes on this run. The 58 core
+and three redirect tests passed on all three arms and in Wasm. The
+full replay passed 461 three-arm tests on 26,944 rows. The 46 binary
+groups total 7,779,520 bytes before locale data and compression.
+
+The fresh seed campaign used the same seed with a larger sample of
+twelve edits per eligible file. A first retest of the minimum operation
+still accepted an edit because the changed conjunction was inside
+the signed-zero test. Two unequal negative operands distinguish it.
+A separate exact edit list makes similarly ambiguous same-line changes
+repeatable. Of 240 sampled edits, 203 were initially refused. All 37
+initial survivors were rebuilt against the expanded suite, giving 33
+new refusals and four equivalent changes. None timed out. This leaves
+unexamined mutation sites. The missing first-review table also precludes
+claiming its exact nine edits were retested.
+
+In scratch, an edited vendor file, a verifier status of UNPROVED, a
+lower approval count, a lower emitted count and mismatched Wasm counts
+each failed the new guards. The verifier establishes its stated portable
+claims. Behavioral evidence comes from the differential and integration.
+The host here is Linux x86-64. No macOS arm64 run was available.
+
+I also ran the ten audit cases in both scratch workspaces with overflow
+checks and debug assertions disabled on the evaluator. Both passed all
+ten. The oversized leaf leaves 16,777,214 nodes and usize::MAX remaining
+bytes in that configuration. The regular test profile catches the panic
+on the same query. A separate full release build of all test dependencies
+was stopped because it held the build lock. The focused configuration
+below exercises the two relevant package settings without rebuilding
+the full dependency tree in release mode. The native K library was
+built in release mode in both cases.
+
+```bash
+cargo test --offline --locked \
+  --config 'profile.test.package.exact-core-eval.debug-assertions=false' \
+  --config 'profile.test.package.exact-core-eval.overflow-checks=false' \
+  --config 'profile.test.package.ce-oracle.debug-assertions=false' \
+  --test zz_abi audit_ -- --test-threads=1
+```
+
+The source-only archive of c17e6686b passed `./check.sh build` with no
+RUST_TREE. A fresh crate archive of ee9ee2564 passed `./check.sh`.
+All 117 archived files were unchanged by the full check. The reference
+passed 34 tests. The check rejected 39 focused changes, all 12 independent
+edits and a facade with 209 default-return bindings. Real integration
+passed 12 inline, 13 original integration, 21 ABI and 10 dependent
+core-data tests. It linked 940 literals and reproduced 26,944 vectors
+at runtime. The post-run updates are documentation, the mutation ledger,
+coverage and the evidence from that check.

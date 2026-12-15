@@ -1,19 +1,24 @@
 # Render core lead integration
 
-The schema was frozen in 5e03c9cd. The original plan landed in
-55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
-850 to 5,670 Rust lines. Schedule is done. The lead takes each unstaffed group in dependency order. Read
-LEAD-NOTES.md for group requests and integration decisions. Keep
-shipping Rust. The whole renderer is incomplete.
+The 13 groups cover the 128 paths at the pin. **Keep shipping
+Rust.** Of 53 source files, 10 are fully implemented in K and
+43 still depend on Rust for some of their behavior. See the
+[group boundaries](README.md#ownership-by-group) and the
+[reproducers](BLOCKERS.md). A rung measures the checks on the
+claimed behavior. It does not measure how much of a file moved.
+
+The shared types were frozen in 5e03c9cd and the original plan
+landed in 55adc112. Later sections below retain earlier attempts,
+including failures that changed the test strategy.
 
 ## Coverage at the Exact3 pin
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 0 | 39 | 39 | 13,297 |
+| 0 | 0 | 13 | 13 | 3,841 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 22 | 0 | 22 | 9,056 |
-| 3 | 31 | 36 | 67 | 19,063 |
+| 2 | 5 | 0 | 5 | 1,829 |
+| 3 | 48 | 62 | 110 | 35,746 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -23,7 +28,10 @@ file compared with wc -l (41,288 physical lines). Keep the dispatch
 counts for comparison with the coordinator’s ledger. The separate
 code-only counts in the brief exclude comments and blank lines.
 
-The completed sources are schedule.rs, depth_fit.rs and mirror.rs.
+## Initial schedule and mirror run
+
+The first three complete sources were schedule.rs, depth_fit.rs
+and mirror.rs.
 The four lit_scheduled and three post_baseline cases ran through the
 adapter. The three baseline cases were also rerun with visible output
 to verify the Metal readback. They count only once. K owns generation
@@ -149,10 +157,10 @@ Rust source was replaced and types.lsrk retains its frozen hash.
 * `npm run check` passed the repository budgets, 22/22 regression cases,
   issue formatting and LLP references and metadata.
 
-## Blockers and next integration
+## Earlier integration constraints
 
-* The remaining work follows GROUPS.tsv. The latest steering assigns
-  unstaffed groups to the lead. The values group now uses the shared
+* The lead took every unstaffed group in GROUPS.tsv. The values
+  group uses the shared
   orthographic depth constant.
 * Native record parameters across modules still fail LSR0203. The K
   implementation uses scalars for those calls and joins the ABI, replay
@@ -356,8 +364,8 @@ ignored. There were 182 individual bypass failures. Two routes
 require additional evidence. The typed receipt passed without
 a trace of rc_receipt_part. The data archive in Cargo's shared
 target predates the patch. The seeded model-limit test stopped in
-mesh before constructing a renderer. Both files remain at zero
-until explicit witnesses pass in a fresh integration target.
+mesh before constructing a renderer. The two rows were returned to zero pending
+explicit witnesses in a fresh integration target.
 
 ## Synchronization differential
 
@@ -390,3 +398,107 @@ fixed the check. The frame group now passes all 30 tests on all
 three arms and Wasm, comparing 2,708 rows, rejecting 25 directed
 changes and 127 of 129 sampled changes. Both survivors affect the
 unreachable modulo guard. See frame/research.md for paired timings.
+
+## Supplemental trace audit
+
+The seven track_text cases passed. Successful calls showed four
+renderer routes and three validator-only routes. The generated key
+harness now runs the latter three exact strings against the original
+and K assembly and scanner, and all three agree. The five million
+generated checks also passed again. The registration test is a
+host-only check on Bun source paths. The pipeline-size unit test
+checks Rust object layout. Neither supplies an input to the renderer.
+
+## Device and arrival rerun
+
+The device accounting correction passed on the combined arrival
+run. All 13 GPU, nine frame-buffer and 25 schedule2 cases were
+rerun for device output. The default 500 render-core and 236
+exact-game-2d tests passed. The extra six-event arrival law checked
+3,266,103 full frame/report pairs, 19,596,618 paired events and
+56,458,680 invariants. Sprite and tile arrival checked 28,561
+words and 114,244 events. There were 208 failed early returns.
+The receipt and model-limit routes still await a clean build.
+
+## Fresh integration target
+
+The combined sync check passed the two default suites, both
+shelf laws and 227 separately suppressed K entries. A fresh target
+reached rc_receipt_part from the typed receipt case. Both model_limit
+cases reached gmsh_limit, the seeded case reaching that entry alone.
+The mesh guard was copied unchanged from the provider. The two
+coverage rows held back after the earlier trace now have evidence.
+
+## Combined frame performance
+
+The profile, baseline and release-gate experiment passed equal-output
+checks. The joined frame regressed by 47.30% against shipping Rust
+(95% paired interval +46.51% to +51.60%). Median process peaks were
+3,604,480 and 3,506,176 bytes respectively. Moving the constant
+release gate to the caller changed time by −2.02% [−6.99%, +1.29%].
+Keep the original checked adapter for experiments and keep Rust in
+production. The [study](research.md#full-frame-timing-and-gate-experiment)
+has the separate optimized Rust control and all repeated sections.
+
+## Model switch negative control
+
+An early return at gmsh_limit made the positive model-limit test
+fail. The seeded test still passed, since its outer catch_unwind
+accepts any panic. The first attempt at a focused control hit
+FileNotFoundError when creating the Rust binding directory. Creating
+its parent before preparing the scratch tree fixed that. In a
+second build with just the K fault switch removed, the seeded
+test failed on its expected catch_unwind assertion and the
+positive test passed with device output. See the
+[per-command results](oracle/adapter/model-mutation.json).
+
+## Import and source audit
+
+The release build with RUST_TREE set to a nonexistent path passed.
+The 98 imported layouts cover 484 fields. All 64 vendored K files
+match their providers and the base text table matches snapshot 006.
+The independent mutation ledger contains 2,574 edits in 69
+executable units. All original fragments still match their sites.
+The replay checks rejected 2,479. The other 95 have per-site
+equivalence notes. The frozen types and prelude have no executable
+mutation sites.
+
+## Pass integration
+
+The pass root check rejected 245 early returns through the unchanged
+test programs. The suite included 23 direct pass cases, 15 attachment
+cases and eight round3 cases. Both signed-depth unit tests passed.
+The two Draw calls first appear in the following frame integration.
+
+## Mesh readback count correction
+
+The first frame run passed the default suites, delivery and shelf
+tests, then stopped at the mesh readback name assertion. Cargo matched
+both mesh:: and round2_mesh:: for a substring filter. It ran all
+eleven successfully while the check expected the first six. The
+corrected call uses the exact names from each suite group and
+continues to require both the full name list and real device output.
+
+## Diagnostic text and positive tests
+
+After the exact mesh rerun, the binding audit stopped with
+`AssertionError: ['rc_layout', 'rc_refusal_name']`. The traces
+came only from tests expecting panics. An unexpected early return
+could also satisfy those tests. The direct probe now checks the
+length and every byte of six layout names and four refusal names
+against the Rust rows. Its first run reported `left: 5, right: 67`
+because the reader skipped a length word absent from the values
+format. Reading the tag first fixed the probe. Every runtime call
+referenced in the overlay has a positive test or a direct probe.
+The direct set also checks the K constant used to generate SCHEDULE.
+
+The ledger audit before publishing frame evidence stopped at
+`assert set(joined['group_checks']) == set(groups) - {'schedule'}`.
+That evidence was still for the previous pass integration. The
+audit requires one combined run with all groups present.
+
+## Repository check after f871cbfb9
+
+The offline npm run check passed the budgets, 22 regression cases,
+issue format and 1,707 references across 271 LLP documents. There
+were no errors or unchecked references.

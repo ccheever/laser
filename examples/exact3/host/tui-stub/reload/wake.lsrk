@@ -1,0 +1,31 @@
+// One outstanding synchronous effect per invocation. Calls from two worker
+// threads share descriptors but never share a pending operation.
+// Low word = next request. High word = flags, signal byte or read size.
+// 0 done/start, 1 pipe, 2/4 get flags, 3/5 set flags on read/write,
+// 6 write, 7 read, 8/9 release failed setup (write then read), 10 error,
+// 11 signal, 12 drain, 13 drop, 14/15 release live pipe (read then write).
+@export_abi
+pub fn tui_wake(op: u32, reply: i64, mask: u32) -> u64:
+	if op==0: return 1
+	if op==1:
+		if reply<0: return 10
+		return 2
+	if op>=2 and op<=5:
+		if reply<0: return 8
+		if op==5: return 0
+		if op==3: return 4
+		return ((as_u64(reply)|as_u64(mask))<<32)|as_u64(op+1)
+	if op==8: return 9
+	// A full self-pipe is already readable. Never retry the one-byte write.
+	if op==11: return 0x100000006
+	if op==6: return 0
+	if op==12 or (op==7 and reply>0): return 0x10000000007
+	if op==7: return 0
+	if op==13 and reply!=0: return 14
+	if op==14: return 15
+	if op==13 or op==15: return 0
+	return 10
+
+@export_abi
+pub fn tui_wake_fd(read_fd: i32) -> i32:
+	return read_fd

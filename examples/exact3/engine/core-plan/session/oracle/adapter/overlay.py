@@ -57,10 +57,20 @@ def install(root):
         code => panic!("launch status {code}"),
     }""")
     mount = directory / "mount.rs"
-    replace(mount, "    let mut session = Session {", "\n", """    let mut session = Session {
-        port: port::Port::new(),""")
+    replace(mount, "    let mut session = Session {", "\n", """    let port = port::Port::new();
+    let mut session = Session {
+        port: port.clone(),""")
+    replace(mount, "        journal: Vec::new(),", "\n", "        journal: port::Journal::new(port),")
+    replace(state, "    mounted: Sites,\n    journal: Vec<String>,", "\n    now_ms:",
+            "    mounted: Sites,\n    journal: port::Journal,")
+    replace(state, "    journal: &mut Vec<String>,\n    prepared: Prepared,", "\n",
+            "    journal: &mut port::Journal,")
+    replace(state, "    pub fn journal(&self) -> &[String] {", "\n    }",
+            "    pub fn journal(&self) -> &[String] {\n        self.journal.lines()")
     replace(mount, "    if SELECT & crate::STATEFUL == 0 || !stateful_flag {", "\n", """    if !session.port.launch(now_ms, links.style_column.is_some(), stateful_flag, SELECT) {""")
     hooks = directory / "hooks.rs"
+    replace(hooks, "    pub fn journal_lines(&self) -> &[String] {", "\n    }",
+            "    pub fn journal_lines(&self) -> &[String] {\n        self.journal.lines()")
     replace(hooks, "        let hooked = self.state.as_ref()", "\n    }", """        let mut msg = [0; 10];
         msg[0] = used.contains_key("stdlib.frame") as u64;
         msg[1] = used.contains_key("stdlib.measure") as u64;
@@ -131,9 +141,9 @@ def install(root):
 """)
     replace(state, "fn once(mut lines: Vec<String>)", "\n#[cfg(test)]", "")
     replace(mount, "    session.journal = once(journal);", "\n",
-            '    session.journal = port::journal(journal).map_err(|e| format!("{e:?}"))?;')
-    replace(directory / "settlement.rs", "            let lines = once(journal);", "\n",
-            "            let lines = port::journal(journal)?;")
+            '    let lines = session.journal.prepare(journal).map_err(|e| format!("{e:?}"))?; session.journal.extend(lines);')
+    replace(directory / "settlement.rs", "            let lines = once(journal);",
+            "\n            // The host journal", "            let lines = self.journal.prepare(journal)?;")
     replace(state, "    #[cfg(not(exact_core_no_std))]\n    geometry_frames:", "\n    #[cfg(", "")
     replace(state, "        hooks::eval_geometry(", "\n",
             "        self.state.session_port.as_ref().unwrap().geometry(op, args, pc)")
@@ -145,8 +155,9 @@ def install(root):
             .map(|(name, args)| pred(name, args.len()) as u64)
             .collect::<Vec<_>>();
         self.port.drain(&mut state.commands, 2, "", &answers)""")
-    replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
-            "                    let journal = super::super::port::journal(journal)?;")
+    replace(directory / "list/feedback.rs", "                    let journal = once(journal);",
+            "\n                    Ok((change, feedback, journal))",
+            "                    let journal = self.journal.prepare(journal)?;")
     replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
             let at = self.port.set_direct(*slot);
             let pending = &mut state.pending_direct_slots;
@@ -177,33 +188,14 @@ def install(root):
                 "\n    }", f"""        let index = self.port.named(name,
             self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
         {read}""")
-    replace(directory / "timers.rs", "        let immediate = !(row.gated || row.keyed || row.change);",
-            "\n    }\n    state.timers = slots;", """        let initial = port::timer_initial(row, now);
-        slots.push(TimerSlot {
-            gate,
-            key,
-            armed: initial[0] != 0,
-            current_key: None,
-            next_ms: f64::from_bits(initial[3]),
-            frame_base: f64::from_bits(initial[4]),
-            frame_k: initial[5],
-            rearmed_live: initial[6] != 0,
-        });""")
     replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
             "        port::armed(&state.timers)")
     replace(state, "    change_key: Option<f64>,", "\n", "")
     handle = "state.session_port.as_ref().unwrap()"
     replace(state, "            state.change_key = key;", "\n",
             f"            {handle}.set_change(key);")
-    timers = directory / "timers.rs"
-    replace(timers, "                    state.change_key.unwrap_or(now_ms)", "\n",
-            f"                    {handle}.change().unwrap_or(now_ms)")
-    replace(timers, "            state.change_key,", "\n",
-            f"            {handle}.change(),")
-    replace(timers, "        state.change_key = Some(nominal);", "\n",
-            f"        {handle}.set_change(Some(nominal));")
-    replace(timers, "        state.change_key = old_change_key;", "\n",
-            f"        {handle}.set_change(old_change_key);")
+    install_timers(directory / "timers.rs", handle)
+    install_sites(state, hooks)
     data = directory / "data.rs"
     replace(data, "                    let old_key = state.change_key;", "\n",
             f"                    let old_key = {handle}.change();")
@@ -253,3 +245,100 @@ def install(root):
         state.session_port.as_ref().unwrap().enqueue(&commands, true);
     }
     for (name, args) in commands {""")
+    # Each query uses the first match in its corresponding declaration
+    # table. The graph still owns the cells and message strings.
+    text = hooks.read_text()
+    for method in ["resource_asked_by_name", "resource_by_name",
+                   "resource_settled_value", "resource_snapshot", "mutation_snapshot"]:
+        start = text.index("    pub fn " + method + "(")
+        end = text.index("\n    }", start)
+        body = text[start:end]
+        lookup = "let index = self" if method == "resource_by_name" else "let (index, _) = self"
+        assert body.count(lookup) == 1
+        left = body.index(lookup)
+        table = "mutations" if method == "mutation_snapshot" else "resources"
+        body = body[:left] + f"""let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
+        if method == "resource_settled_value":
+            body = body[:body.index("        if failed {")] + body[body.index("        let pending ="): ]
+            body = body[:body.index("        if pending && value")] + """
+        self.port.resource_visible(pending, failed, value, || data.stand_in(index))
+            .then_some(value)"""
+        text = text[:start] + body + text[end:]
+    hooks.write_text(text)
+    replace(hooks, "        let row = self\n            .plan\n            .resource_pages", "        let start =",
+            """        let index = self.port.named(name, self.plan.resource_pages.iter().map(|row|
+            (self.plan.str(self.plan.resource(row.resource).name), false)))? as usize;
+        let row = &self.plan.resource_pages[index];
+""")
+    replace(hooks, "        let failure_message = match self.failed_resource(index)", "\n        Some((\n            pending,",
+            """        let failure_message = self.failure_for_view(index, true)
+            .map(|(_, message)| message.to_owned());""")
+    replace(hooks, "    fn failed_resource(&self, index: usize)", "        use exact_core_eval::ResourcePart::{Failed,",
+            """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
+        self.failure_for_view(index, false)
+    }
+
+    fn failure_for_view(&self, index: usize, snapshot: bool) -> Option<(FailureTarget, &str)> {
+""")
+    replace(hooks, "        if failed(Failed) {", "\n    }", """        let linked = SELECT & crate::PAGINATED != 0;
+        let pages = self.plan.pagination(exact_plan::ResourcesId(index as u32)).is_some();
+        let more = linked && pages && failed(FailedMore);
+        match self.port.failure_target(failed(Failed), linked, pages, more, snapshot) {
+            0 => None,
+            1 => Some((FailureTarget::Head(index), state.failure_cell(index).and_then(message)
+                .or_else(|| data.failure_message(index)).unwrap_or("failed"))),
+            2 => Some((FailureTarget::Tail(index),
+                message(data.cell(index, FailureMore)).unwrap_or("failed"))),
+            code => panic!("failure target {code}"),
+        }""")
+    replace(state, "        match due {\n            crate::Due::Poll(index) if DATA", "\n    }",
+            """        if self.port.reschedule(&self.plan, &mut state.timers,
+            DATA && state.data.is_some(), due, nominal, done, cutoff) {
+            let crate::Due::Poll(index) = due else { unreachable!() };
+            state.data.as_mut().unwrap().reschedule_poll(index, nominal, done, cutoff);
+        }""")
+
+def install_timers(path, handle):
+    """Mount the clocks adapter in the session module, retaining the pinned tests."""
+    clock = Path(__file__).resolve().parents[3] / "clocks/oracle/adapter/timers.rs"
+    source = clock.read_text()
+    # Timer slots, exported functions and change-key storage now share
+    # the session owner. Keep the clocks adapter's word projection.
+    for original, replacement, count in [
+        ("use crate::clock_abi as k;", "use super::port::native::ffi as k;", 1),
+        ("fn flags(row:", "pub(super) fn flags(row:", 1),
+        ("    words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:",
+         "    pub(super) words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:", 1),
+        ("    fn project(&mut self)", "    pub(super) fn project(&mut self)", 1),
+        ("state.change_key = (frame[3] != 0).then(|| f64::from_bits(frame[4]));",
+         f"{handle}.set_change((frame[3] != 0).then(|| f64::from_bits(frame[4])));", 2),
+        ("state.change_key.", f"{handle}.change().", 4),
+    ]:
+        if source.count(original) != count:
+            raise ValueError(f"{clock} no longer contains {count} copies of {original!r}")
+        source = source.replace(original, replacement)
+    tests = "#[cfg(test)]\nmod tests"
+    original = path.read_text()
+    assert original.count(tests) == 1
+    path.write_text(source + "\n" + original[original.index(tests):])
+
+
+def install_sites(state, hooks):
+    for path, name, slot, mode, result in [
+        (state, "node_site", "slot", 0, "chosen.checked_sub(1).map(|i| exact_plan::NodesId(i as u32))"),
+        (hooks, "site_of", "target", 1, "chosen.checked_sub(1).map(|i| exact_plan::NodesId(i as u32))"),
+        (hooks, "is_live_slot", "id", 2, "chosen != 0"),
+        (state, "handler_row", "target", 3, "self.port.handler(&self.plan, chosen, kind)"),
+    ]:
+        signature, = [line for line in path.read_text().splitlines() if line.startswith(f"    pub fn {name}(")]
+        declaration = f"self.core.declaration({slot})" if mode in (0, 3) else "None"
+        replace(path, signature, "\n    }", signature + f"""
+        let chosen = self.port.site({mode}, self.occurrence({slot}).map(|(i, _)| *i),
+            self.mounted.node({slot}), {declaration});
+        {result}""")
+    replace(state, "        let role = self\n            .mounted", "\n    }", """        self.port.role(
+            self.mounted.names.role(id),
+            self.core.repeated_row(id).and_then(|r| r.text_role()),
+            self.state.as_ref().and_then(|s| s.live_times.as_deref()).is_some_and(|lt| lt.has_text(id)),
+        )""")

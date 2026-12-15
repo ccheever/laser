@@ -1,0 +1,34 @@
+from pathlib import Path
+import os, shutil
+
+tree = Path(os.environ["RUST_TREE"]).resolve()
+work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "apple_auth"
+work.mkdir(parents=True,exist_ok=True)
+
+def overlay(name):
+    root = work/name
+    for base,skip in [("", "apple"),("apple","auth")]:
+        folder=root/base
+        folder.mkdir(parents=True,exist_ok=True)
+        for p in (tree/base).iterdir():
+            if p.name in (skip, ".git", "target"): continue
+            dst=folder/p.name
+            if base=="apple" and p.name=="account-origin":
+                if not dst.exists(): shutil.copytree(p,dst)
+                continue
+            if not dst.is_symlink(): dst.symlink_to(p)
+            assert Path(os.readlink(dst)) == p
+    dst=root/"apple/auth"
+    if dst.exists(): shutil.rmtree(dst)
+    shutil.copytree(tree/"apple/auth",dst)
+    return dst
+
+def original():
+    crate=overlay("original")
+    (crate/"examples").mkdir(exist_ok=True)
+    shutil.copytree("oracle/inputs",crate/"examples/inputs")
+    for p in Path("oracle").glob("*.rs"):
+        shutil.copy2(p,crate/"examples"/p.name)
+    return crate
+
+if __name__=="__main__": original()

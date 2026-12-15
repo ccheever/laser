@@ -505,3 +505,19 @@ pub fn test_st_bad_arity() -> bool:
 	for i in 0..<18:
 		if st_diagnostic(slot: i,arity: 99)!=0: return false
 	return true
+
+pub fn test_st_school_cancellation() -> bool:
+	var buf: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	args[0]=0x3f800000
+	args[4]=0x3f800000
+	buf[4]=f64_to_bits(1.0e-6)
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: false,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0x3f800000 or dst[1]!=0: return false
+	buf[4]=buf[4]+1
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: false,edit dst: dst.as_mut_slice()) or dst[1]==0: return false
+	buf[4]=0
+	buf[3]=f64_to_bits(-1.0)
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: false,edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0x3f800000 and dst[1]==0

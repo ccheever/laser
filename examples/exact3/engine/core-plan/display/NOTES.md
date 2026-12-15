@@ -1,46 +1,30 @@
 ## For the lead
 
-No shared record changes requested. Per LEAD-NOTES.md the [manifest](join.txt)
-now supplies the plan layout and base radix snapshots before the 13
-production fragments. The lead supplies base_scalar, base_validate and
-base_whitespace. The isolated build uses its own text snapshot.
-See [README.md](README.md) for the call table and workspace lifetime.
+No shared record changes requested. Keep [join.txt](join.txt) in order.
+This group supplies the plan layout and snapshot 006 radix followed
+by the 13 production fragments. The lead supplies the base text helpers
+and schema. The isolated check also uses snapshot 006 text.
 
-### Combined build at 9a723f226
+The adapter for centered_caption now passes a parent-presence word
+after the node type to both op 40 and op 57. Consumers of the raw
+query use the [four-word header](README.md#audit-boundaries).
+There is no change to the Rust function signatures.
 
-The earlier bytecode conflict is resolved. The current join raises
+The parent ledger at f871cbfb9 contains no display claims. Keep
+[coverage.csv](coverage.csv) as the only copy of the three source rows.
+The stock census remains a prerequisite for rung 3. Keep its assertion
+and fixture set unchanged.
 
-    ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the scratch adapter
+differential and the cases that exercise both display cache modes.
 
-The first four lines of sites/vendor/schema/selected.lsrk declare SC_NONE
-and sc_flag, also in native/vendor/join0.lsrk. With these supplied once,
-base_read_decimal is missing in the links and native code. I verified this
-recipe on a scratch archive, keeping display unchanged.
+The integration at 2cd2451f3 passed all nine joined checks on macOS
+with `CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld ./check.sh joined` in a fresh
+archive. The common schema projection resolved the previous SC_NONE and
+sc_flag collision. No edits to the standalone providers are needed.
 
-1. Omit the first four lines of sites/vendor/schema/selected.lsrk in the
-   combined graph when native supplies the two declarations. Keep sc_node
-   and sc_computed.
-2. In the combined graph replace links/vendor/float.lsrk with
-   links/vendor/base/004/fields.lsrk followed by
-   links/vendor/base/004/number.lsrk. These include base_float and
-   base_read_decimal. Leave the individual group snapshots intact.
-3. Use the system linker for the schema import test on macOS 27.
-   I ran `CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld ./check.sh joined` in scratch.
-
-All seven steps passed with compiler 2f0700f0. The schema had 181 approved
-sites with no residuals. The import probe passed. The ten-group join had
-4,243 approved sites and 4,251 residual checks. The library, CpSizeIndex,
-CpSession and final native link all succeeded. The source changes above
-are confined to scratch.
-
-### Coverage
-
-The display [ledger](coverage.csv) is authoritative for the three assigned
-paths. The root coverage.csv still lists display_scope.rs, style_selection.rs
-and tier2.rs, with stale coverage on the first two. To satisfy the one-row
-rule, remove the three rows from the lead ledger and have combined.groups
-read sizes from the group ledgers or a separate upstream inventory. The
-current groups() uses the root ledger as the only source of sizes.
-
-The pin's census still fails. Stock Rust, observer and adapter emit identical
-candidate ledgers. Keep the fixture set and assertion unchanged.
+The observer and adapter now have separate fresh Cargo targets. The
+adapter ran 457 passing plan tests and reproduced the stock census
+failure. The dependent passed 177 including the compile-fail doc test,
+with two ignored. Neither doc-test command reported E0463 here.
+The sample still rejects the blocks.lsrk line 47 mutation.

@@ -8,8 +8,10 @@ if not dest.exists():
     shutil.copytree(original,dest,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
 src=dest/'game/core/src'
 stock=original/'game/core/src'
+shutil.copyfile(here/'loans.rs',src/'page_loans.rs')
 shutil.copyfile(here/'index.rs',src/'paged_index.rs')
 (src/'lib.rs').write_text((stock/'lib.rs').read_text()+'''
+mod page_loans;
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod pages_abi {
     #[link(name="pages", kind="static")]

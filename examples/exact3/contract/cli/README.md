@@ -7,9 +7,10 @@ failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 ## Current implementation
 
-The lead owns render and [paths](paths/README.md). K implements the
-render sources and SDK checkout discovery. Partial work includes workspace
-budgets, directory walks, path normalization and package exports. Other
+The lead owns render, [paths](paths/README.md) and [agent](agent/README.md).
+K implements the render sources, SDK checkout discovery, tool faces,
+agent manifests and their platform projections. Partial work includes workspace
+budgets, directory walks, import resolution and package manifest reading. Other
 production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 006](vendor/base/).
@@ -84,10 +85,16 @@ vendor/base/{fields,number,text}.lsrk as siblings. Run
 there and repeat for cap and excerpt. The Wasm driver joins shared,
 fields, text, number, excerpt, cap and diff in that order.
 
-Scaffolding excluded from coverage totals 1,098 lines under oracle/
-(531 Rust, 417 Python, 96 K, 54 JavaScript), 174 more under
-oracle/adapter/ (109 Rust and 65 Python) and 10 in check.sh. Data,
-vendored sources and generated bindings are separate. See
+The table counts harness source lines separately from ported code.
+
+| Directory | Oracle | Adapter |
+|---|---:|---:|
+| Root and render | 1,458 | 213 |
+| Paths | 3,882 | 1,137 |
+| Agent | 1,767 | 792 |
+
+These counts exclude launch scripts, vectors, vendored sources and
+generated bindings. See
 [research.md](research.md) for limitations, timing and allocation counts.
 
 ## Interface
@@ -118,18 +125,18 @@ generators and adapters are excluded from coverage.
 | `agent_manifest` | `ShapeEntry { name, schema }` | `CliShapeEntry` | Manifest projection |
 | `agent_manifest` | `ToolAnnotations { read_only_hint, consequential_hint, untrusted_content_hint }` | `CliToolAnnotations` | Manifest projection |
 | `agent_manifest` | `ToolEntry { name, title, description, consequence, additive, idempotent, closed, has_available_guard, has_fails_guard, input_schema, parameter_entities, output_schema, annotations, doors, face_digest }` | `CliToolEntry` | Manifest projection |
-| `agent_manifest` | `RouteEntry::to_json` | `cli_route_entry_to_json` | Manifest projection |
-| `agent_manifest` | `ShapeEntry::to_json` | `cli_shape_entry_to_json` | Manifest projection |
-| `agent_manifest` | `ToolAnnotations::to_json` | `cli_tool_annotations_to_json` | Manifest projection |
-| `agent_manifest` | `ToolEntry::to_json` | `cli_tool_entry_to_json` | Manifest projection |
-| `agent_manifest` | `AgentManifest::to_json` | `cli_agent_manifest_to_json` | Manifest projection |
-| `agent_manifest` | `agent_manifest` | `cli_agent_manifest` | Manifest projection |
-| `agent_manifest` | `public_web_manifest` | `cli_public_web_manifest` | Manifest projection |
-| `agent_manifest` | `mcp_progressive_tools` | `cli_mcp_progressive_tools` | Manifest projection |
-| `agent_manifest` | `project_mcp_progressive` | `cli_project_mcp_progressive` | Manifest projection |
-| `agent_manifest` | `project_webmcp` | `cli_project_webmcp` | Manifest projection |
-| `agent_manifest` | `project_apple_intents` | `cli_project_apple_intents` | Manifest projection |
-| `agent_manifest` | `project_android_appfunctions` | `cli_project_android_appfunctions` | Manifest projection |
+| `agent_manifest` | `RouteEntry::to_json` | `cli_to_json` mode 6 | Manifest projection |
+| `agent_manifest` | `ShapeEntry::to_json` | `cli_to_json` mode 7 | Manifest projection |
+| `agent_manifest` | `ToolAnnotations::to_json` | `cli_to_json` mode 8 | Manifest projection |
+| `agent_manifest` | `ToolEntry::to_json` | `cli_to_json` mode 9 | Manifest projection |
+| `agent_manifest` | `AgentManifest::to_json` | `cli_to_json` mode 5 | Manifest projection |
+| `agent_manifest` | `agent_manifest` | `cli_manifest_start`, `cli_prepare_face`, `cli_append_tool`, `cli_manifest_finish`, `cli_manifest_hash` | Manifest projection |
+| `agent_manifest` | `public_web_manifest` | `cli_public_web`, `cli_manifest_hash` | Manifest projection |
+| `agent_manifest` | `mcp_progressive_tools` | `cli_mcp_progressive` mode 3 | Manifest projection |
+| `agent_manifest` | `project_mcp_progressive` | `cli_mcp_progressive` mode 4 | Manifest projection |
+| `agent_manifest` | `project_webmcp` | `cli_project` mode 0 | Manifest projection |
+| `agent_manifest` | `project_apple_intents` | `cli_project` mode 1 | Manifest projection |
+| `agent_manifest` | `project_android_appfunctions` | `cli_project` mode 2 | Manifest projection |
 | `bake::layout` | `Frame { x, y, width, height }` | `CliLayoutFrame` | Bake |
 | `bake::layout` | `compute_layout` | `cli_compute_layout` | Bake |
 | `bake::layout` | `compute_layout_with_text` | `cli_compute_layout_with_text` | Bake |

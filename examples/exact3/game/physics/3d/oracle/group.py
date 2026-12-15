@@ -10,7 +10,7 @@ vectors=harness/"vectors.txt"
 name=group.name
 entry="p3_probe_"+name
 
-def sample():
+def sample(adapter=None,skip=False):
     scratch=build/"observer"
     if scratch.exists(): shutil.rmtree(scratch)
     src=scratch/"3d/src"
@@ -18,7 +18,15 @@ def sample():
     for dep in ("core","sources","hulls"):
         (scratch/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     target=src/(harness/"module").read_text().strip()
-    target.parent.joinpath("probe.rs").write_bytes((harness/"cases.rs").read_bytes())
+    observer=(harness/"cases.rs").read_text()
+    readers=harness/"inputs.tsv"
+    if readers.exists():
+        for row in readers.read_text().splitlines():
+            path,fun=row.split("\t")
+            source=(crate/path).read_text()
+            i=source.index(fun if fun.startswith("struct ") else "fn "+fun+"(")
+            observer+="\n"+source[i:source.index("\n}",i)+2]+"\n"
+    target.parent.joinpath("probe.rs").write_text(observer)
     with target.open("a") as f:
         f.write('\n#[path="probe.rs"] mod probe;\npub(crate) fn observe_for_k() {probe::run()}\n')
     before=crate/"src"/target.relative_to(src)
@@ -26,13 +34,49 @@ def sample():
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if adapter: adapter.install(src,skip)
+    if (harness/"inspect.rs").exists():
+        lane=src/"solver/lanes.rs"
+        lane.write_text(lane.read_text().replace("#[cfg(any(test, physics_lanes_check))]","")+"\n"+(harness/"inspect.rs").read_text())
+        with (src/"solver/lanes/check.rs").open("a") as f:
+            f.write("\n"+(harness/"shadow.rs").read_text())
     cmd=rust(True)
+    if adapter: cmd+=["-Ldependency=.","--extern","group_bridge=libgroup_bridge.rlib"]
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")
     (build/"record.rs").write_text("fn main() { observed::run_observer() }\n")
     run(*cmd,"--extern","observed=libobserved.rlib","record.rs","-o","record")
+    if skip:
+        return {name:run("env","P3_FAULT="+name,"./record") for name in adapter.faults}
     return run("./record")
 
+def project():
+    sys.path.insert(0,str(harness.resolve()))
+    import project as adapter
+    expected=vectors.read_text()
+    actual=sample(adapter)
+    if actual!=expected:
+        (build/"native.txt").write_text(actual)
+        diff=next((i for i,(a,b) in enumerate(zip(actual.splitlines(),expected.splitlines())) if a!=b),None)
+        raise AssertionError(("native mismatch",diff))
+    bypass={}
+    for label,skipped in sample(adapter,True).items():
+        lines=skipped.splitlines()
+        want=expected.splitlines()
+        if label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
+        assert len(lines)==len(want)
+        caught=sum(a!=b for a,b in zip(lines,want))
+        assert caught>0,label
+        bypass[label]=caught
+    evidence["native_adapter"]=dict(rows=len(actual.splitlines()),bypass_differences=bypass)
+    print("native adapter",evidence["native_adapter"],flush=True)
+    if hasattr(adapter,"generated"):
+        evidence["generated"]=adapter.generated(build,rust,run)
+        print("generated",evidence["generated"],flush=True)
+
 def start():
+    if sys.argv[2:]==["project"]:
+        project()
+        return
     if sys.argv[2:]==["sample"]:
         result=sample()
         if vectors.exists():
@@ -46,13 +90,17 @@ def start():
 def wasm(code,negative=False):
     label="mutant" if negative else "replay"
     (build/(label+".lsrk")).write_text(code)
-    run(laser,"build",label+".lsrk","--lean","--target=wasm32","--dev" if negative else "--release","-o",label+".wasm")
+    stack=["--wasm-ld-arg","-zstack-size=524288"] if name=="packs" else []
+    run(laser,"build",label+".lsrk","--lean","--target=wasm32",*stack,"--dev" if negative else "--release","-o",label+".wasm")
     return run("node",root/"oracle/group.mjs",label+".wasm",vectors.resolve(),entry,reject=negative)
 
 def check():
     from collections import Counter
     assert sys.argv[2:] in ([],["audit"],["cases"])
     probe=(harness/"replay.lsrk").read_text()
+    if name=="packs":
+        helper=Path("rows/oracle/replay.lsrk").read_text()
+        probe=helper[:helper.index("@export_abi")]+probe
     groups=[name]
     if (harness/"providers").is_file():
         groups=(harness/"providers").read_text().split()+groups
@@ -92,13 +140,28 @@ def check():
         "-L.","-lstatic=group","-o","libgroup_bridge.rlib")
     assert sample()==vectors.read_text()
     evidence["rust_vectors"]=len(lines)
+    if (harness/"project.py").exists(): project()
     evidence["rejected"]=[]
+    survivors=[]
     for row in (harness/"mutations.tsv").read_text().splitlines():
         label,before,after=row.split("\t")
-        assert production.count(before)==1 and code.count(before)==1,(label,before)
-        wasm(code.replace(before,after),True)
+        if "@" in label:
+            label,module=label.split("@")
+            original=(group/(module+".lsrk")).read_text()
+            assert original.count(before)==1,(label,before)
+            after=original.replace(before,after)
+            before=original
+        assert before!=after and production.count(before)==1 and code.count(before)==1,label
+        try:
+            wasm(code.replace(before,after),True)
+        except RuntimeError:
+            if evidence["commands"][-1]["exit"]!=0: raise
+            print("SURVIVED",label,flush=True)
+            survivors.append(label)
+            continue
         evidence["rejected"].append(label)
         print("refused",label,flush=True)
+    assert not survivors,survivors
     (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__": start()

@@ -133,3 +133,68 @@ def script(src,linked=False):
     inputs=re.findall(r'held::script\(("(?:[^"\\]|\\.)*")\)',tests)
     assert len(inputs)>=4
     return code+Path('oracle/script.rs').read_text().replace('// HOSTLESS',','.join(inputs)+',')
+
+def store(src,linked=False):
+    if linked:
+        code='''use std::fs;
+use exact_game_native::{DirectoryStore,DirectorySeed};
+use exact_game_durable::{Refusal,Step,Store};
+'''
+    else:
+        g=(src.parents[1]/'durable/src/lib.rs').read_text()
+        d=(src/'durable.rs').read_text()
+        code=('mod exact_game_durable {\n'+span(g,'pub const MAX_NAME:', ';')+';\n'
+              +'#[derive(Clone,Copy,Debug,PartialEq,Eq)]\n'+span(g,'pub enum Refusal {','\n}')+'\n}\n'
+              +span(g,'pub trait Store','/// Hostless storage')+'}\n'+d[d.index('use exact_game_durable'):])
+    return code+Path('oracle/store.rs').read_text()
+
+def atlas(src):
+    root=src.parent/'examples/atlas'
+    scene=(root/'scene.rs').read_text()
+    w=(root/'window.rs').read_text()
+    snippet=span(w,'let verify = check.is_some()', '        match gpu.show')
+    return (span(scene,'fn background()', 'pub fn producers(')
+            +'fn verify(check:Option<()>,checked:u32,edits:u32,changed:bool)->bool{struct S{pixels:bool}let size=S{pixels:changed};let initial=false;'
+            +snippet+'verify}\n'+Path('oracle/atlas.rs').read_text())
+
+def examples(src):
+    root=src.parent/'examples'
+    bundle=(root/'support/bundle.rs').read_text()
+    wharf=(root/'wharf-metal.rs').read_text()
+    sha=(src.parents[2]/'gpu/manifest/src/hash.rs').read_text()
+    keys=(root/'support/wharf_keys.rs').read_text()
+    return (span(sha,'pub fn sha256(', '/// Versioned, little-endian')+span(bundle,'use std::path::Path;', '/// The bundle named')
+            +'fn pin(manifest:&[u8],pin:Option<&str>)->Result<(),String>{\n'
+            +span(wharf,'    let pin = pin.ok_or(', '/// The Metal screen').replace('exact_gpu_manifest::sha256','sha256')
+            +'fn keys(){'+span(keys,'for (action, key) in [','        let bound =')+
+            'println!("key {action} {key}");}}\n'+Path('oracle/examples.rs').read_text())
+
+def screen(src):
+    m=(src/'metal.rs').read_text()
+    v=(src/'vulkan.rs').read_text()
+    prepare=span(m,'    fn prepare(', '\n}\n\nfn presents_window')
+    admission=span(m,'pub(crate) fn unserved(', '\n}')+'\n}\n'+span(m,'fn restart_due(', '\n}')+'\n}\n'
+    return (Path('oracle/screen.rs').read_text().replace('// PREPARE',prepare).replace('// ADMIT',admission)
+            .replace('// MEASURED',span(v,'let measured =','let driver = driver.map_or_else')))
+
+def restore(src):
+    s=(src/'start.rs').read_text()
+    return Path('oracle/restore.rs').read_text().replace('// RESTORE',span(s,'    pub(crate) fn restore(', '\n}\n\n/// The default application-data'))
+
+def events(src):
+    w=(src/'world.rs').read_text()
+    s=(src/'window.rs').read_text()
+    return (Path('oracle/events.rs').read_text().replace('// APPLY',span(w,'    pub fn apply(', '    /// Starts a live window'))
+            .replace('// VISIBLE',span(w,'    fn visible(&self)', '\n}'))
+            .replace('// STOP',span(s,'pub(crate) fn stop_ends', '\n}')+'\n}\n'))
+
+def reload(src):
+    s=(src/'reload.rs').read_text()
+    return (span(s,'fn escape_json(', 'fn encode_hex(')+span(s,'fn json_str(', 'fn parse_held_list(')
+            +Path('oracle/reload.rs').read_text())
+
+def capture(src):
+    s=(src/'held.rs').read_text()
+    body='#[derive(Default)]\n'+span(s,'pub struct RenderWorkload {','/// The digest of a frame')
+    commands=span(s,'            pass(1),','        ];').replace('EndRenderPass,','')
+    return Path('oracle/capture.rs').read_text().replace('// WORK',body).replace('// FIXTURE',commands)

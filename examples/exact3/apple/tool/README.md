@@ -19,16 +19,29 @@ the join in oracle/plan.py. The slice API works on both native and Wasm.
 
 The [selection group](selection/README.md) implements editor, inset,
 handler, literal, property, native view, image, input, scroll and required
-link queries against validated plan columns. K also decides control gates,
-drawer manifest requests and Canvas colour refusals. The Rust adapter projects storage and calls the K archive
+link queries against validated plan columns. K checks accessibility roles,
+state properties, native style groups, text styles and border widths.
+The same archive selects hidden containers, inline paragraphs, alerts,
+prompt adoption, header search, viewport preferences, fold geometry and
+SDUI. The style iterator yields original code ranges and strings.
+The clock, app source and press queries consume the core-plan bytecode
+projection. K also groups unpresented UIKit kinds and writes the full
+refusal text and site lists. Plan decoding remains upstream. K also decides control gates,
+drawer manifest requests and Canvas colour refusals. The ordered row
+selector and registry emitter publish the C header and Swift body. The Rust adapter projects storage and calls the K archive
 at run time. The K functions retain no storage between calls.
 
 Use the pinned LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and Rust
 toolchain, with RUST_TREE pointing at Exact3 and CARGO_TARGET_DIR and
 LASER_CACHE_DIR pointing at scratch. The default scratch subdirectory
 is at_controls. AT_WORK may name a separate, dedicated scratch directory.
-The harness replaces only its private copy of the reference. Cargo runs
-offline and locked. The checks also need Python 3, Node and kmutate.
+The harness replaces only its private copy of the reference.
+It checks vendored base files against the published snapshots. For a
+standalone copy set AT_BASE_SNAPSHOTS to the directory containing the
+numbered releases. All five files currently match 006. Cargo runs
+offline and locked. For a nested macOS build, set AT_TEST_TMPDIR to a
+short writable path for the dependent's Unix socket fixture. It defaults
+to the lane scratch directory when configured. The checks also need Python 3, Node and kmutate.
 
 | Command | What it checks |
 | --- | --- |
@@ -47,10 +60,11 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,010 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 937 Rust lines, 407 Rust adapter
-lines and 772 Python lines including adapter tools. Counts cover both
+lines and 1,102 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 1,749 Rust lines, 724 Rust adapter
+lines and 1,312 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
+The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See
 [research.md](research.md) and [selection observations](selection/research.md)
 for the coverage boundary and failed checks.

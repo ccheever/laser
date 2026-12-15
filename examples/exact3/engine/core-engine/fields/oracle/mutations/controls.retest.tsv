@@ -1,7 +1,0 @@
-file	line	column	was	became	result
-controls.lsrk	18	5	kind==3	false	refused
-controls.lsrk	19	6	(bits&0x7ff0000000000000)==0x7ff0000000000000	false	refused
-controls.lsrk	19	31	==	!=	refused
-controls.lsrk	44	6	>	>=	refused
-controls.lsrk	84	6	checked	true	refused
-controls.lsrk	87	6	kind==checkbox and sc_eq(a:accessibility,b:b"mixed")	true	refused

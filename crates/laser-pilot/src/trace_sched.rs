@@ -80,6 +80,7 @@ impl<'a> PilotState<'a> {
                 | Ty::ArenaHandle(_)
                 | Ty::Pool(_)
                 | Ty::FixedArray { .. }
+                | Ty::FixedRows { .. }
         )
     }
 
@@ -88,6 +89,7 @@ impl<'a> PilotState<'a> {
             Val::Int(n) => *n,
             Val::Bool(b) => if *b { 1 } else { 0 },
             Val::Float(x) => x.to_bits() as i128,
+            Val::View(v) => v.len() as i128,
             Val::Bytes(b) => b.len() as i128,
             Val::Slice(s) => s.len() as i128,
             Val::Arena { items, .. } => items.len() as i128,

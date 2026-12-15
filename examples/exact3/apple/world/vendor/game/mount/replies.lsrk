@@ -1,0 +1,265 @@
+// Reply rows are id, generation, kind, payload and classified grade.
+// Kinds are commit, unknown, skipped, shown, surface skip, fault,
+// refusal, device loss and readback. Fault indices are one-based.
+// Only a pending picture can consume a receipt. Its last two words
+// hold the preferred answer for the batch, leaving early answers intact.
+fn gm_grade(s, runs, b: Slice[u64], p: u32) -> u64:
+	facets no_gc, fuel
+	let k=b[p+2]
+	if k>=2 and k<=4: return k-1
+	if k==5:
+		let surface=gm_drawn(runs:, n: as_u32(s[GM_RUNS]), id: b[p], current: s[GM_SURFACE_F])
+		if b[p+3]==surface: return 2
+	return 0
+
+fn gm_classify(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<as_u32(s[GM_PICS]):
+		s[GM_FIRST+i*GM_WIDTH+14]=0
+	for i in 0..<(b.len/5):
+		let p=i*5
+		if b[p+1]!=s[GM_GEN_F]: continue
+		let grade=gm_grade(s:, runs:, b:, p:)
+		b[p+4]=grade
+		if grade==0: continue
+		let j=gm_find(s:, id: b[p])
+		if j!=0 and grade>s[j+14]:
+			s[j+14]=grade
+			s[j+15]=0
+			if grade==3: s[j+15]=b[p+3]
+	return 0
+
+fn gm_present(edit s: Slice[u64], j: u32, grade, at, resume: u64) -> u32:
+	facets no_gc, fuel
+	let id=s[j]
+	let answered=gm_answer(edit s:, id:, grade:, at:)
+	if not answered:
+		s[GM_PC_F]=resume
+		return 0
+	s[GM_GOAL_F]=resume
+	return gm_request(edit s:, op: GM_EMIT_OP, resume: 340)
+
+fn gm_remove(edit s: Slice[u64], j: u32, lost: bool, resume: u64) -> u32:
+	facets no_gc, fuel
+	s[GM_OWED]=0
+	s[GM_REPORT]=0
+	s[GM_EMIT]=0
+	let done=gm_withdraw(edit s:, j:, lost:)
+	if s[GM_EMIT]!=0: return gm_request(edit s:, op: GM_EMIT_OP, resume:)
+	s[GM_PC_F]=resume
+	return 0
+
+fn gm_replies(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64], pc: u64) -> u32:
+	facets no_gc, fuel
+	if pc==250:
+		if s[GM_GEN_F]==4294967295: return gm_fail(edit s:, code: 7)
+		s[GM_DEVICE_F]=0
+		s[GM_V_F]=s[GM_GEN_F]+1
+		return gm_request(edit s:, op: GM_RECOVER_OP, resume: 251)
+	if pc==251:
+		if s[GM_V_F]!=s[GM_GEN_F]+1: return gm_fail(edit s:, code: 8)
+		return gm_request(edit s:, op: GM_POLL_OP, resume: 252)
+	if pc==252:
+		s[GM_RETIRED_F]=1
+		return gm_call(edit s:, entry: 300, resume: 253)
+	if pc==253:
+		s[GM_SETTLING_F]=2
+		return gm_call(edit s:, entry: 350, resume: 254)
+	if pc==254:
+		s[GM_SETTLING_F]=4
+		return gm_call(edit s:, entry: 350, resume: 255)
+	if pc==255: return gm_request(edit s:, op: GM_ATTACH_OP, resume: 256)
+	if pc==256:
+		s[GM_EVENT_F]=6
+		return gm_request(edit s:, op: GM_WALL_EVENT_OP, resume: 257)
+	if pc==257: return gm_request(edit s:, op: GM_STATE_OP, resume: 258)
+	if pc==258:
+		s[GM_V_F]=s[GM_GEN_F]+1
+		return gm_request(edit s:, op: GM_SHADERS_OP, resume: 259)
+	if pc==259:
+		s[GM_GEN_F]+=1
+		s[GM_DEVICE_F]=1
+		s[GM_LOST_F]=0
+		s[GM_NEXT_F]=0
+		return gm_request(edit s:, op: GM_ADOPT_OP, resume: 260)
+	if pc==260:
+		s[GM_RETIRED_F]=0
+		return gm_call(edit s:, entry: 300, resume: 271)
+
+	if pc==270: return gm_call(edit s:, entry: 275, resume: 271)
+	if pc==271:
+		if s[GM_LOSS_F]!=0: return gm_call(edit s:, entry: 280, resume: 272)
+		return gm_return(edit s:)
+	if pc==272: return gm_return(edit s:)
+	if pc==275:
+		s[GM_LOSS_F]=0
+		if s[GM_LOST_F]!=0 or s[GM_DEVICE_F]==0: return gm_return(edit s:)
+		return gm_request(edit s:, op: GM_POLL_OP, resume: 276)
+	if pc==276:
+		s[GM_RETIRED_F]=0
+		return gm_call(edit s:, entry: 300, resume: 277)
+	if pc==277: return gm_return(edit s:)
+	if pc==280:
+		s[GM_LOST_F]=1
+		s[GM_SETTLING_F]=1
+		return gm_call(edit s:, entry: 350, resume: 281)
+	if pc==281: return gm_updates(edit s:, enabled: 0, resume: 282)
+	if pc==282:
+		s[GM_HZ_F]=0
+		s[GM_NEXT_F]=0
+		s[GM_EVENT_F]=5
+		return gm_request(edit s:, op: GM_WALL_EVENT_OP, resume: 283)
+	if pc==283: return gm_request(edit s:, op: GM_STATE_OP, resume: 284)
+	if pc==284: return gm_return(edit s:)
+
+	if pc==300:
+		s[GM_LOSS_F]=0
+		s[GM_POS_F]=0
+		s[GM_SCAN_F]=0
+		if s[GM_PICS]==0 and s[GM_RETIRED_F]==0:
+			s[GM_PC_F]=310
+			return 0
+		let indexed=gm_classify(edit s:, runs:, edit b:)
+		s[GM_SCAN_F]=1
+		s[GM_PC_F]=310
+		if s[GM_RETIRED_F]==0:
+			s[GM_INDEXED_F]+=1
+			s[GM_PC_F]=301
+		return 0
+	// Failures precede delivery. An earlier command's fault says
+	// nothing about the mounted present. A fault at it starts expiry.
+	if pc==301:
+		while s[GM_POS_F]<as_u64(b.len):
+			let p=as_u32(s[GM_POS_F])
+			s[GM_POS_F]+=5
+			if b[p+1]!=s[GM_GEN_F]: continue
+			let k=b[p+2]
+			if k!=6 and k!=7: continue
+			let j=gm_find(s:, id: b[p])
+			if j==0: continue
+			if k==6 and s[j+5]!=0:
+				let index=b[p+3]
+				if index!=0 and index<s[j+5]: continue
+				if s[j+14]!=0 or s[j+9]!=0:
+					s[j+8]=1
+					continue
+				if index==s[j+5]:
+					if s[j+8]!=0: continue
+					s[GM_ROW_F]=as_u64(j)
+					return gm_request(edit s:, op: GM_EXPIRES_OP, resume: 302)
+			return gm_remove(edit s:, j:, lost: false, resume: 303)
+		s[GM_POS_F]=0
+		s[GM_PC_F]=310
+		return 0
+	if pc==302:
+		let j=as_u32(s[GM_ROW_F])
+		s[j+8]=1
+		s[j+13]=s[GM_V_F]
+		s[GM_PC_F]=301
+		return 0
+	if pc==303:
+		if s[GM_OWED]!=0 and b[as_u32(s[GM_POS_F])-3]==6: s[GM_NEXT_F]=0
+		s[GM_PC_F]=301
+		return 0
+
+	if pc==310:
+		while s[GM_POS_F]<as_u64(b.len):
+			let p=as_u32(s[GM_POS_F])
+			s[GM_POS_F]+=5
+			if b[p+1]!=s[GM_GEN_F]: continue
+			let k=b[p+2]
+			var receipt=b[p+4]
+			if s[GM_SCAN_F]==0: receipt=gm_grade(s:, runs:, b:, p:)
+			let j=gm_find(s:, id: b[p])
+			if receipt!=0:
+				if j==0 or s[j+14]==0: continue
+				let grade=s[j+14]
+				let at=s[j+15]
+				s[j+14]=0
+				if s[GM_RETIRED_F]!=0:
+					if s[j+5]==0: continue
+					s[j+8]=1
+				return gm_present(edit s:, j:, grade:, at:, resume: 310)
+			s[GM_ROW_F]=as_u64(j)
+			if s[GM_RETIRED_F]!=0:
+				if k==9: return gm_request(edit s:, op: GM_REPLY_OP, resume: 310)
+				if k==6 or k==7: return gm_request(edit s:, op: GM_REPLY_ERROR_OP, resume: 315)
+				continue
+			if k==1: return gm_request(edit s:, op: GM_REPLY_OP, resume: 320)
+			if k==8 and b[p+3]==s[GM_GEN_F]: s[GM_LOSS_F]=1
+			if k==7:
+				s[GM_LOSS_F]=1
+				return gm_request(edit s:, op: GM_REPLY_ERROR_OP, resume: 313)
+			if k==6:
+				if j!=0 and s[j+14]==0 and s[j+8]!=0 and s[j+9]!=0:
+					let grade=s[j+9]
+					let at=s[j+10]
+					return gm_present(edit s:, j:, grade:, at:, resume: 312)
+				return gm_request(edit s:, op: GM_REPLY_ERROR_OP, resume: 313)
+			return gm_request(edit s:, op: GM_REPLY_OP, resume: 310)
+		return gm_return(edit s:)
+	if pc==312: return gm_request(edit s:, op: GM_REPLY_ERROR_OP, resume: 313)
+	if pc==313: return gm_request(edit s:, op: GM_REPLY_OP, resume: 310)
+	if pc==315:
+		let j=as_u32(s[GM_ROW_F])
+		if b[as_u32(s[GM_POS_F])-3]==7: return gm_remove(edit s:, j:, lost: false, resume: 313)
+		s[GM_PC_F]=313
+		return 0
+
+	if pc==320:
+		let j=as_u32(s[GM_ROW_F])
+		if j==0 or s[j+8]!=0:
+			s[GM_PC_F]=310
+			return 0
+		if s[j+5]!=0: return gm_request(edit s:, op: GM_EXPIRES_OP, resume: 321)
+		s[143]=s[j]
+		s[149]=s[j+6]
+		s[GM_RESULT]=2
+		s[GM_AT]=0
+		return gm_remove(edit s:, j:, lost: false, resume: 322)
+	if pc==321:
+		let j=as_u32(s[GM_ROW_F])
+		let id=s[j]
+		let expiry=s[GM_V_F]
+		let ok=gm_commit(edit s:, id:, expiry:)
+		if s[j+9]!=0:
+			var grade=s[j+9]
+			var at=s[j+10]
+			if s[j+14]>grade:
+				grade=s[j+14]
+				at=s[j+15]
+			s[j+14]=0
+			s[j+9]=0
+			return gm_present(edit s:, j:, grade:, at:, resume: 310)
+		s[GM_PC_F]=310
+		return 0
+	if pc==322:
+		s[GM_PC_F]=310
+		if s[GM_OWED]!=0:
+			s[GM_NEXT_F]=0
+			return gm_request(edit s:, op: GM_TELL_OP, resume: 310)
+		return 0
+	if pc==340:
+		let resume=s[GM_GOAL_F]
+		if s[GM_OWED]!=0: s[GM_NEXT_F]=0
+		return gm_request(edit s:, op: GM_TELL_OP, resume:)
+
+	// 1 only shown, 2 also fallbacks, 3 known omissions, 4 loss.
+	if pc==350:
+		let n=as_u32(s[GM_PICS])
+		if s[GM_SETTLING_F]<3:
+			for i in 0..<n:
+				let j=GM_FIRST+i*GM_WIDTH
+				let grade=s[j+9]
+				if grade!=0 and (s[GM_SETTLING_F]==2 or grade==3):
+					s[j+8]=1
+					let at=s[j+10]
+					return gm_present(edit s:, j:, grade:, at:, resume: 350)
+		else:
+			for i in 0..<n:
+				let j=GM_FIRST+(n-1-i)*GM_WIDTH
+				if s[GM_SETTLING_F]==4: return gm_remove(edit s:, j:, lost: true, resume: 350)
+				if s[j+5]==0 and s[j+11]!=0: return gm_remove(edit s:, j:, lost: false, resume: 350)
+			if s[GM_SETTLING_F]==4: s[GM_RUNS]=0
+		return gm_return(edit s:)
+	return gm_fail(edit s:, code: 99)

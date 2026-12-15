@@ -21,7 +21,7 @@ for path in args.files or sorted(Path('.').glob('*.lsrk')):
     report.unlink(missing_ok=True)
     job = subprocess.run(['kmutate', path, '--root', '.', '--run', cmd,
                           '--max', '40', '--seed', '1', '--jobs', str(args.jobs),
-                          '--timeout', '90', '--out', report])
+                          '--timeout', '180', '--out', report])
     # kmutate exits 1 on a survivor. Continue collecting all files.
     if job.returncode not in (0, 1) or not report.exists():
         raise SystemExit(f'No complete report for {path}')

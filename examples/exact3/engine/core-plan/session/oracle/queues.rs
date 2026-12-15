@@ -3,6 +3,7 @@ use exact_plan::Value;
 fn read_rows<'a>(trace: &str, op: u32, rows: impl Iterator<Item = (&'a str, &'a [Value])>) {
     let rows: Vec<_> = rows.collect();
     let count = rows.len() as u64;
+    let mut packed = Vec::new();
     for (index, (name, args)) in rows.into_iter().enumerate() {
         let mut data = vec![(name.len() as u64) << 32 | args.len() as u64];
         for chunk in name.as_bytes().chunks(8) {
@@ -14,6 +15,9 @@ fn read_rows<'a>(trace: &str, op: u32, rows: impl Iterator<Item = (&'a str, &'a 
             let Value::Number(n) = value else { panic!() };
             data.push(n.to_bits());
         }
+        if op == 10 {
+            packed.extend_from_slice(&data);
+        }
         for (i, chunk) in data.chunks(8).enumerate() {
             let mut out = vec![count, data.len() as u64];
             out.extend_from_slice(chunk);
@@ -21,6 +25,15 @@ fn read_rows<'a>(trace: &str, op: u32, rows: impl Iterator<Item = (&'a str, &'a 
         }
     }
     record(trace, op, "", &[], &[count, 0], 0, &[count, 0]);
+    if op == 10 {
+        let n = packed.len() as u64;
+        for (i, page) in packed.chunks(9).enumerate() {
+            let mut answer = vec![n];
+            answer.extend_from_slice(page);
+            record(trace, 50, "", &[], &[i as u64 * 9], 0, &answer);
+        }
+        record(trace, 50, "", &[], &[n], 0, &[n]);
+    }
 }
 
 fn effects(trace: &str, s: &mut Session) {
@@ -195,6 +208,9 @@ fn journal_turns(plan: &Plan) {
             ends.push(text.len() as u64);
         }
         let added = s.journal().len() - before;
+        let lengths: Vec<_> = s.journal()[before..].iter().map(|s| s.len() as u64).collect();
+        let width: u64 = lengths.iter().map(|n| 1 + n.div_ceil(8)).sum();
+        record(name, 49, "", &lengths, &[], 0, &[width]);
         record(
             name,
             26,

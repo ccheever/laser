@@ -1,0 +1,5 @@
+record ShapeTable:
+	vertices: Slice[u32]
+
+pub fn size(t: ShapeTable) -> u32:
+	return t.vertices.len

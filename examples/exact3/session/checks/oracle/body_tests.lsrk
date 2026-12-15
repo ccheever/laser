@@ -1,0 +1,54 @@
+fn ses_parse_case(text: Slice[u8], status: u32, packet, expected: Slice[u8]) -> bool:
+	facets fuel
+	var t: FixedArray[u64, 1024]=fixed_new()
+	var data: FixedArray[u8, 320]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=ses_body_parse(s: text, prefix: false, edit t: t.as_mut_slice(), edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(packet.len))
+	if n<0 or as_u32(as_u64(n)>>32)!=status or as_u32(n)!=packet.len: return false
+	if not dst.as_slice().eq_at(0, packet): return false
+	let m=ses_parse_expected(s: text, present: true, edit t: t.as_mut_slice(), edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if m<0 or as_u32(as_u64(m)>>32)!=status or as_u32(m)!=expected.len: return false
+	if not dst.as_slice().eq_at(0, expected): return false
+	return ses_body_parse(s: text, prefix: false, edit t: t.as_mut_slice(), edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(packet.len-1))== -1
+
+fn ses_match_case(method, url, text: Slice[u8], present: bool, packet: Slice[u8], count: u64, verb, target, body: Slice[u8], answer: u32, message: Slice[u8]) -> bool:
+	facets fuel
+	var t: FixedArray[u64, 1024]=fixed_new()
+	var data: FixedArray[u8, 320]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var wanted: FixedArray[u8, 1024]=fixed_new()
+	let n=ses_parse_expected(s: text, present:, edit t: t.as_mut_slice(), edit data: data.as_mut_slice(), edit dst: wanted.as_mut_slice())
+	if n!=as_i64(packet.len) or not wanted.as_slice().eq_at(0, packet): return false
+	let got=ses_matches_request(method:, url:, expected: wanted.as_slice().take(packet.len), count:, actual_method: verb, actual_url: target, body:, edit t: t.as_mut_slice(), edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if answer<2: return got==as_i64(answer)
+	return got==8589934592+as_i64(message.len) and dst.as_slice().eq_at(0, message)
+
+pub fn test_ses_parser_retry() -> bool:
+	var t: FixedArray[u64, 21]=fixed_new()
+	var data: FixedArray[u8, 3]=fixed_new()
+	var dst: FixedArray[u8, 18]=fixed_new()
+	if ses_body_parse(s: b"[1]", prefix: false, edit t: t.as_mut_slice().take_mut(20), edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_body_parse(s: b"[1]", prefix: false, edit t: t.as_mut_slice(), edit data: data.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_body_parse(s: b"\xff", prefix: false, edit t: t.as_mut_slice(), edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_body_parse(s: b"[0]", prefix: false, edit t: t.as_mut_slice(), edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())== -1
+
+pub fn test_ses_parser_loans() -> bool:
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	if ses_body_storage(n: 4, edit sizes: sizes.as_mut_slice().take_mut(2)): return false
+	if not ses_body_storage(n: 0, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=14 or sizes[1]!=0 or sizes[2]!=128: return false
+	if not ses_body_storage(n: 3, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=35 or sizes[1]!=3 or sizes[2]!=170: return false
+	if not ses_body_storage(n: SES_NONE, edit sizes: sizes.as_mut_slice()): return false
+	return sizes[0]==SES_NONE and sizes[1]==SES_NONE and sizes[2]==SES_NONE
+
+pub fn test_ses_float_key() -> bool:
+	return ses_float_key(bits: 0)==0 and ses_float_key(bits: 9223372036854775808)==0 and ses_float_key(bits: 9223372036854775809)==9223372036854775809
+
+pub fn test_ses_debug_storage() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if ses_debug_byte(byte: 34, edit dst: dst.as_mut_slice().take_mut(0))!=SES_NONE: return false
+	if ses_debug_byte(byte: 34, edit dst: dst.as_mut_slice().take_mut(1))!=1 or dst[0]!=34: return false
+	if ses_debug_byte(byte: 39, edit dst: dst.as_mut_slice().take_mut(1))!=SES_NONE: return false
+	if ses_debug_byte(byte: 39, edit dst: dst.as_mut_slice())!=2 or dst[0]!=92 or dst[1]!=39: return false
+	return ses_debug_word(text: b"", edit dst: dst.as_mut_slice())==2 and dst[0]==34 and dst[1]==34

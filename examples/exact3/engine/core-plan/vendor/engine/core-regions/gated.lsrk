@@ -16,8 +16,8 @@ pub fn cr_gate(stand, inside: u32, call, sole: bool, reply: u32) -> u32:
 // A preordered node forest with exclusive subtree ends. The caller owns
 // the stand snapshot. On refusal, discard the unpublished visit prefix.
 // A held node is visited, its descendants are not.
-@export_abi
-pub fn cr_gated_render(ends: Slice[u32], stands: Slice[u8], edit visits: Slice[u32]) -> u32:
+
+fn cr_gated_render(ends: Slice[u32], stands: Slice[u8], edit visits: Slice[u32]) -> u32:
 	facets fuel
 	if ends.len!=stands.len: return CR_NONE
 	var count: u32=0

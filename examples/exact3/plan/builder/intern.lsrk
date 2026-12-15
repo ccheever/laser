@@ -14,7 +14,7 @@ fn plan_builder_hash(span: PlanText, owned: Arena[u8], data: Slice[u8]) -> u64:
 
 fn plan_builder_bucket(index: Arena[u32], hash: u64) -> u32:
 	facets no_gc
-	return (as_u32(hash)&((index.len>>1)-1))<<1
+	return (as_u32(hash^(hash>>32))&((index.len>>1)-1))<<1
 
 fn plan_builder_link(edit index: Arena[u32], hash: u64, id: u32) -> bool:
 	facets no_gc

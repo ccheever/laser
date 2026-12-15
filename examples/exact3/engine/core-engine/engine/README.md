@@ -16,7 +16,7 @@ to time the posted event ring.
   pop. The u32 maximum indicates invalid storage. A grant from 1 to 16
   must be filled before the next operation. Read a live grant by offset
   with ce_queue_at. On teardown drain in FIFO order.
-* A lifecycle wrapper retains 68 u32 words. The first four contain the
+* A lifecycle wrapper retains 68 u64 words. The first four contain the
   suspended and presented flags, number of viewport samples and count
   of pending events ahead of them. Each of the sixteen four-word rows
   stores three raw f32 payloads and its own earlier event count. K
@@ -133,11 +133,16 @@ effect. A saved-image fallback starts another open with fresh loans.
 Check suspension before asking the wrapped engine for any event count.
 After a publisher call, ce_lifecycle_recount indicates whether a queued
 viewport makes a second count necessary. For a direct sync or resize,
-start ce_lifecycle_drain with a zero token and count. Return its complete
-token on the next call. The low three bits request a run on 1, an event
+start ce_lifecycle_drain with a zero token, a zero count and a mutable
+loan of two u64 words. Keep the same loan and return the token on the
+next call. The token requests a run on 1, an event
 count on 2 and a stalled return on 3. Execute the direct operation only
 on 0. A viewport prefix uses its own progress measure. A scoped input
-drain reuses the last count and requires a strict decrease.
+drain reuses the last count and requires a strict decrease. The two
+words hold the previous viewport and event counts. Both survive a
+suspension of the drain without consuming any bits of the counts.
+This also supports a custom CoreLifecycle reporting a posted length
+above the u32 range on a native64 host.
 
 ## Native widget measurements
 
@@ -160,3 +165,40 @@ the refusal and report whether it is present. Request 3 transfers the
 event to the queue once. Requests 5, 6 and 8 return AppRefused, the
 retained refusal or WrongSession. The event stays with this call until
 the transfer or refusal. No clock query runs after an early refusal.
+
+## Clock suffix
+
+For a single publisher operation, start ce_clock_next at zero with
+the clock selection bit. Request 1 reads the current turn index.
+Requests 2 and 3 invoke the publisher exactly once, retaining its
+result. Request 4 borrows the suffix beginning at the saved index.
+For token t at least 5, present suffix entry t - 5 to ce_clock_turn.
+If it requests more storage, grow the spent-owner index and retry
+that entry before advancing. Return the retained result at zero.
+
+## Recording, forgetting and clock installation
+
+Start ce_turn_next at zero. Return its previous action and the same
+build and verdict tags on each step. Take work events on 1, read the
+next index on 2 and count writes on 3. Action 4 transfers the owned
+cause, writes and work events to the journal. Save developer detail
+on 5. On 6 commit the arrival, then retire the clock arm on 7. Action
+0 completes the operation. The state group supplies the journal and
+clock-arm implementations.
+
+Start ce_forget_next at zero. Forget the log prefix on 1 and retain
+the returned index for developer detail removal on 2. On 3 notify the
+live session to release outcomes. Finish on 0. A live clock offer goes
+through ce_install_clock. On 0 reject with Ended, on 1 lend it to the
+hosted arm and on 2 transfer it to the freestanding clock slot.
+
+## Saved-image resource scan
+
+Before decoding an image start ce_kept_scan with token zero. Token 2
+asks for the resource count. Even tokens from 4 read the resource at
+(token minus 4) divided by two. Keep the row's flags, each length and
+source ID. An odd token from 5 requests the fetch lookup for that row.
+The shared core-data predicate decides eligibility. Finish on 0 or 1
+and pass that answer to ce_open_kept. Token 3 rejects an invalid cursor.
+Session presence, the data flag, account key and empty ordinary image
+can settle the initial request without reading the plan.

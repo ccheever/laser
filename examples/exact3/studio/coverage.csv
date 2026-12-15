@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-studio/src/lib.rs,609,src,partial,1,select.lsrk board.lsrk schedule.lsrk worker.lsrk text.lsrk dependency.lsrk,Board and worker state machines built with Lean. Integration pending
-studio/tests/board.rs,1114,test,untouched,0,,Internal Studio tests
-studio/tests/canvas.rs,423,test,untouched,0,,Server integration target for static web
+studio/src/lib.rs,609,src,complete,3,select.lsrk board.lsrk schedule.lsrk worker.lsrk text.lsrk dependency.lsrk,K directs all Board and worker transitions. Adapter holds typed payloads and performs requested effects including external Contract calls.
+studio/tests/board.rs,1114,test,replayed,3,oracle/integrated.lsrk oracle/replay.lsrk,All nine original cases through K. Five dependent server tests. See evidence for short socket path retries.
+studio/tests/canvas.rs,423,test,replayed,2,oracle/canvas.lsrk oracle/observations.lsrk,Seven static-web cases replayed on four K predicates. Unchanged server target also passed. No Board calls.

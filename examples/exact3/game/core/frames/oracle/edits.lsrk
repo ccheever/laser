@@ -14,5 +14,8 @@ fn gc_frames_test_delta(before, after, edits: Slice[u8], trim: bool) -> bool:
 			else:
 				if d.action!=6 or 32768+as_u32(after.read_u16_le(d.j*2))!=word: return false
 			at+=2
-		d=gc_frames_delta(action: d.action, first: d.first, left: d.left, right: d.right, i: d.i, j: d.j, same:, trim:)
+		let next=gc_frames_delta(action: d.action, first: d.first, left: d.left, right: d.right, i: d.i, j: d.j, same:, trim:)
+		// A repeated request must consume a comparison or an edit.
+		if next.action==d.action and next.i==d.i and next.j==d.j: return false
+		d=next
 	return at==edits.len

@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/request_json.rs,274,src,partial,2,body.lsrk wire.lsrk debug.lsrk,K parses and compares request bodies and writes diagnostics. Rust projects public enums and Display and lends storage. Single u32 tape and packet limits remain
+session/src/test_faults.rs,312,src,partial,2,failure.lsrk faults.lsrk debug.lsrk,K owns lookup and credit and retirement. Rust retains mutex and door and typed reply slots and output vectors and carrier counter
+session/src/test_faults_tests.rs,146,test,replayed,2,oracle/traces.rs oracle/table_tests.lsrk,All four Rust cases passed through K. Unfiltered session and verifier suites fail on both stock and K

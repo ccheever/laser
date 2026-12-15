@@ -5,6 +5,28 @@ use exact_game_core::Data;
 use exact_gpu_device::ShaderKey;
 mod k {include!("abi/unit.rs");}
 include!("tokens.rs");
+include!("tracks.rs");
+
+// Three cases in track_text.rs examine constants or raw WGSL directly.
+// Run the exact text through both renderer implementations as well.
+fn replay_tracks() -> usize {
+    let inputs = track_inputs();
+    for text in inputs {
+        let expected = Shader::assemble("snippet", text);
+        let mut actual = vec![0; expected.text.len()];
+        let written = k::rc_assemble(text.as_bytes(), false, &mut actual).unwrap();
+        assert_eq!(written, actual.len() as u64);
+        assert_eq!(actual, expected.text.as_bytes());
+        let mut at = 0;
+        for (first, end) in tokens(text) {
+            assert_eq!(k::rc_next_token(text.as_bytes(), at).unwrap(),
+                ((first as u64) << 32) | end as u64);
+            at = end as u32;
+        }
+        assert_eq!(k::rc_next_token(text.as_bytes(), at).unwrap(), 0);
+    }
+    inputs.len()
+}
 
 #[derive(Clone,Copy,Data)]
 struct Empty {}
@@ -14,6 +36,7 @@ fn next(seed:&mut u64)->usize {
     (*seed>>32) as usize
 }
 fn main(){
+    let tracks = replay_tracks();
     let mut seed=849153312u64;
     let mut ok=0;
     let mut bad=0;
@@ -131,5 +154,5 @@ fn main(){
         }
         cases+=1;
     }
-    println!("{{\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
+    println!("{{\"track_inputs\":{tracks},\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
 }
