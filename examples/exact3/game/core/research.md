@@ -108,3 +108,30 @@ capacity for returning bytes to Rust. K owns the logical allocation,
 hash table, format, validation, rejection and publication. There is no
 Rust algorithm fallback. The adapter and reference byte loans must fit
 the u32 slice ABI. Portable offsets are independent of host usize.
+
+## Compiler change during replay
+
+[observed] The compiler moved from af0e038d to dc92ac9b during the
+first clean check. I stopped its replay (exit 143, `Terminated`) and
+started a fresh run. The script now captures the compiler pin immediately
+before the first K command after harvesting and checks it again before
+writing evidence. Native integer-only record imports do not replace the
+join. A public GcEvent with a GcTick field produced
+`public record fields require a fixed-width integer`. We also pass
+records across the joined source boundaries. No two K files duplicate a
+shared declaration.
+
+[observed] Two independent harvests had identical call sets and different
+raw file order because process ids affect traversal. The updated harvest
+sorts by test name and content hash, keeping each thread's operations in
+order. A separate K size admission checks the raw byte count before an
+oversized native input would be narrowed to the wire width.
+
+## Bench smoke run
+
+[observed] One invocation of [check.sh bench](oracle/base/bench.csv)
+on af0e038d measured the same growth workload as the original sample.
+Median Rust 11.925 ms, K 7.921 ms, repeat Rust 11.919 ms. All three
+median peaks were 2,304 KiB. Checksum 3377166750727705179 on every
+arm. This run predates the compiler rollout. The workload and full raw
+pairs are available for the coordinator. No performance gate was applied.

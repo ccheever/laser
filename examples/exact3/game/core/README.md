@@ -849,8 +849,8 @@ million growth rolls. It does not set a rung.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,057 lines of oracle/base code and 142 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 85
+The 1,065 lines of oracle/base code and 145 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 88
 lines are Rust forwarding code and 57 prepare and run the overlay.
 The two CSV timing files, check.sh and generated build output are
 excluded from these line counts.
