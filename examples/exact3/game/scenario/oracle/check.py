@@ -123,6 +123,8 @@ def main():
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     count=suite.read_text().count('pub fn test_sc_')
     assert int(wasm.split()[0])==count
+    from paths import observe
+    observe(s,run,laser,suite,ev)
     from adapter.overlay import integrated
     integrated(s,r,run,ev)
     ev['rungs'][3]=ev.pop('integration')

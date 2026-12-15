@@ -37,9 +37,9 @@
             }
             4=>return Ok(Some(ShrinkReport{
                 original_ticks:life[2], shrunk_ticks:state[7],
-                original_inputs:life[3] as usize, shrunk_inputs:state[5] as usize,
-                evaluations:state[1] as usize,budget_exhausted:state[9]!=0,
-                reduced_schedule:best[..state[5] as usize].iter().map(|&i|schedule[i as usize].clone()).collect(),
+                original_inputs:usize::try_from(life[3]).expect("count exceeds usize"), shrunk_inputs:usize::try_from(state[5]).expect("count exceeds usize"),
+                evaluations:usize::try_from(state[1]).expect("count exceeds usize"),budget_exhausted:state[9]!=0,
+                reduced_schedule:best[..usize::try_from(state[5]).expect("count exceeds usize")].iter().map(|&i|schedule[i as usize].clone()).collect(),
                 failing_hash:state[8],
             })),
             _=>return Err("shrink continuation refused".into()),

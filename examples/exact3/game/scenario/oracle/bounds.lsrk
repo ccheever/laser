@@ -27,3 +27,10 @@ pub fn test_sc_bounds_shrink_clock() -> bool:
 		if op!=as_u32(path[i]): return false
 	st[0]=1
 	return sc_shrink(edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max-1,horizon: 1,limit: 2,hit: false,hash: 0)==2
+
+@export_abi
+pub fn test_sc_bounds_float_result() -> bool:
+	if not sc_float_result(actual: 0xffc00001,expected: 0x7f800001): return false
+	if sc_float_result(actual: 0x7fc00000,expected: 0xff800000): return false
+	if sc_float_result(actual: 0x7f800000,expected: 0xff800001): return false
+	return not sc_float_result(actual: 0x80000000,expected: 0)
