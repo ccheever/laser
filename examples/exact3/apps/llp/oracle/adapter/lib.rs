@@ -9,17 +9,15 @@ mod markdown;
 use corpus::Entry;
 use exact_plan::Value;
 use exact_terminal::CallHandler;
-use std::{
-    collections::HashMap,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 include!("wire.rs");
 pub fn terminal_contract_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("terminal.contract")
 }
 pub struct LlpReader {
     start: String,
-    cache: HashMap<PathBuf, Vec<Entry>>,
+    cache: Vec<(Vec<Entry>, Vec<u8>)>,
+    roots: Vec<u8>,
 }
 fn output(mut write: impl FnMut(&mut [u8]) -> u32) -> Value {
     let mut b = vec![0; 1024];
@@ -37,11 +35,30 @@ fn extend(dst: &mut Vec<Value>, v: &Value) {
     };
     dst.extend(items.iter().cloned())
 }
+fn key(p: &Path) -> Vec<u8> {
+    let mut bytes = vec![];
+    for c in p.components() {
+        bytes.extend(c.as_os_str().as_encoded_bytes());
+        bytes.push(0);
+    }
+    bytes
+}
+fn remember(paths: &mut Vec<u8>, key: &[u8], size: usize) {
+    let n = paths.len();
+    paths.resize(n + size, 0);
+    assert!(k::llp_remember(key, &mut paths[n..]).unwrap())
+}
+fn encoded(v: Vec<Value>) -> Vec<u8> {
+    let mut b = vec![];
+    encode(&Value::list(v), &mut b);
+    b
+}
 impl LlpReader {
     pub fn starting_at(path: impl Into<String>) -> Self {
         Self {
             start: path.into(),
-            cache: HashMap::new(),
+            cache: vec![],
+            roots: vec![],
         }
     }
     fn request(&mut self, op: u32, asked: &str, filter: &str) -> Value {
@@ -51,15 +68,29 @@ impl LlpReader {
         } else {
             p.parent().unwrap_or(Path::new("."))
         };
-        let entries = self
-            .cache
-            .entry(root.to_owned())
-            .or_insert_with(|| corpus::scan_corpus(root));
-        let current = if p.is_file() {
-            Some(p)
-        } else {
-            entries.first().map(|e| e.path.as_path())
+        let root_key = key(root);
+        let slot = k::llp_locate(&self.roots, &root_key).unwrap();
+        if slot >> 32 != 0 {
+            let entries = corpus::scan_corpus(root);
+            let mut paths = vec![];
+            for e in &entries {
+                let path = key(&e.path);
+                remember(&mut paths, &path, 4 + path.len());
+            }
+            remember(&mut self.roots, &root_key, (slot >> 32) as usize);
+            self.cache.push((entries, paths));
+        }
+        let (entries, paths) = &self.cache[slot as u32 as usize];
+        let current = match k::llp_document(p.is_file(), entries.len() as u32).unwrap() {
+            1 => Some(p),
+            2 => Some(entries[0].path.as_path()),
+            _ => None,
         };
+        let locate = |p: &Path| {
+            let at = k::llp_locate(paths, &key(p)).unwrap();
+            (at >> 32 == 0).then_some(at as usize)
+        };
+        let pos = current.and_then(locate);
         if op == 3 {
             let ranks: Vec<_> = entries
                 .iter()
@@ -75,29 +106,36 @@ impl LlpReader {
                 .collect();
             let mut order = vec![0; entries.len()];
             let n = k::llp_index(&ranks, &mut order).unwrap();
-            let rows = order[..n as usize]
-                .iter()
-                .map(|&i| {
-                    let e = &entries[i as usize];
-                    Value::record(vec![
-                        Value::str(&e.id),
-                        Value::str(&e.number),
-                        Value::str(&e.title),
-                        Value::str(&e.path.to_string_lossy()),
-                        Value::str(&e.kind),
-                        Value::str(&e.status),
-                        Value::Number(e.depth as f64),
-                        Value::Bool(current == Some(&e.path)),
-                        Value::Number(ranks[i as usize] as u32 as f64),
-                    ])
-                })
-                .collect();
-            return Value::record(vec![
-                Value::str(&root.to_string_lossy()),
-                Value::Number(entries.len() as f64),
-                Value::Number(n as f64),
-                Value::list(rows),
-            ]);
+            let mut rows = vec![];
+            for &i in &order[..n as usize] {
+                let e = &entries[i as usize];
+                let row = output(|b| {
+                    k::llp_result(
+                        e.id.as_bytes(),
+                        e.number.as_bytes(),
+                        e.title.as_bytes(),
+                        e.path.to_string_lossy().as_bytes(),
+                        e.kind.as_bytes(),
+                        e.status.as_bytes(),
+                        e.depth as u32,
+                        pos == Some(i as usize),
+                        ranks[i as usize],
+                        b,
+                    )
+                    .unwrap()
+                });
+                encode(&row, &mut rows)
+            }
+            return output(|b| {
+                k::llp_results(
+                    root.to_string_lossy().as_bytes(),
+                    entries.len() as u32,
+                    n,
+                    &rows,
+                    b,
+                )
+                .unwrap()
+            });
         }
         let Some(path) = current else {
             return output(|b| k::llp_error(asked.as_bytes(), true, b).unwrap());
@@ -106,10 +144,13 @@ impl LlpReader {
         let Ok(s) = std::fs::read_to_string(path) else {
             return output(|b| k::llp_error(filename.as_bytes(), false, b).unwrap());
         };
-        let pos = entries.iter().position(|e| e.path == path);
-        let get = |i: Option<usize>| {
-            i.and_then(|j| entries.get(j))
-                .map_or(Value::str(""), |e| Value::str(&e.path.to_string_lossy()))
+        let neighbors =
+            k::llp_neighbors(pos.unwrap_or(usize::MAX) as u32, entries.len() as u32).unwrap();
+        let get = |i: u32| {
+            entries
+                .get(i as usize)
+                .map(|e| e.path.to_string_lossy())
+                .unwrap_or_default()
         };
         let (mut rows, mut outline, mut marks, mut links) = (vec![], vec![], vec![], vec![]);
         for (kind, level, label, body) in blocks(&s) {
@@ -142,7 +183,7 @@ impl LlpReader {
                 let mut number = "";
                 let mut title = "";
                 if end > 0 {
-                    if let Some(e) = entries.iter().find(|e| e.path == target) {
+                    if let Some(e) = locate(&target).map(|j| &entries[j]) {
                         path = e.path.display().to_string();
                         number = &e.number;
                         title = &e.title
@@ -171,22 +212,26 @@ impl LlpReader {
             .file_name()
             .and_then(|x| x.to_str())
             .unwrap_or("Document");
-        Value::record(vec![
-            Value::str(&filename),
-            Value::str(e.map_or("", |x| &x.number)),
-            Value::str(e.map_or(fallback, |x| &x.title)),
-            Value::str(e.map_or("", |x| &x.kind)),
-            Value::str(e.map_or("", |x| &x.status)),
-            Value::str(""),
-            Value::Bool(false),
-            Value::list(rows),
-            Value::list(outline),
-            Value::Number(marks.len() as f64),
-            Value::list(marks),
-            Value::list(links),
-            get(pos.and_then(|j| j.checked_sub(1))),
-            get(pos.map(|j| j + 1)),
-        ])
+        let hits = marks.len() as u32;
+        let [rows, outline, marks, links] = [rows, outline, marks, links].map(encoded);
+        output(|b| {
+            k::llp_page(
+                filename.as_bytes(),
+                e.map_or("", |x| &x.number).as_bytes(),
+                e.map_or(fallback, |x| &x.title).as_bytes(),
+                e.map_or("", |x| &x.kind).as_bytes(),
+                e.map_or("", |x| &x.status).as_bytes(),
+                &rows,
+                &outline,
+                &marks,
+                &links,
+                get((neighbors >> 32) as u32).as_bytes(),
+                get(neighbors as u32).as_bytes(),
+                hits,
+                b,
+            )
+            .unwrap()
+        })
     }
 }
 impl CallHandler for LlpReader {

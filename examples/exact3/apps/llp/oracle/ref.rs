@@ -1,5 +1,7 @@
 fn main() {
     fixtures();
+    catalog();
+    edges();
     let mut seed = 42u32;
     let mut inputs = vec!["", "X", "1211", "CoreEngine", "AaAa", "aAaa", "aa"]
         .into_iter()
@@ -131,4 +133,135 @@ fn fixtures() {
         let c = count_ci("1211 CoreEngine coreengine aaaa", q);
         println!("llp_count(s: b\"1211 CoreEngine coreengine aaaa\", q: b\"{q}\")=={c}")
     }
+}
+fn catalog() {
+    let dir = std::path::Path::new("fixtures");
+    let entries = scan_corpus(dir);
+    let mut reader = LlpReader::starting_at("fixtures");
+    for q in [
+        "",
+        " 1211 ",
+        "CoreEngine",
+        "Home",
+        "Hello",
+        "sec",
+        "no-such-index",
+        "0",
+    ] {
+        let result = reader
+            .call("index", &[Value::str("fixtures"), Value::str(q)])
+            .unwrap();
+        let Value::Record(r) = &result else { panic!() };
+        let Value::List(items) = &r[3] else { panic!() };
+        let mut cols = vec![];
+        for item in items.iter() {
+            let Value::Record(f) = item else { panic!() };
+            let e = entries
+                .iter()
+                .find(|e| Some(e.id.as_str()) == f[0].as_str())
+                .unwrap();
+            let mut b = vec![];
+            encode(item, &mut b);
+            cols.extend(b.clone());
+            println!("llp_rowcase(id: b\"{}\",number: b\"{}\",title: b\"{}\",path: b\"{}\",kind: b\"{}\",status: b\"{}\",depth: {},current: {},body: b\"{}\",filter: b\"{}\",expected: b\"{}\")",e.id,e.number,e.title,e.path.display(),e.kind,e.status,e.depth,e.path==entries[0].path,esc(e.body.as_bytes()),q,esc(&b));
+        }
+        let mut b = vec![];
+        encode(&result, &mut b);
+        println!(
+            "llp_indexcase(rows: b\"{}\",total: {},shown: {},expected: b\"{}\")",
+            esc(&cols),
+            entries.len(),
+            items.len(),
+            esc(&b)
+        );
+    }
+    for (i, e) in entries.iter().enumerate() {
+        let res = reader
+            .call(
+                "page",
+                &[Value::str(&e.path.display().to_string()), Value::str("a")],
+            )
+            .unwrap();
+        let Value::Record(r) = &res else { panic!() };
+        let mut all = vec![];
+        encode(&res, &mut all);
+        let part = |j: usize| {
+            let mut b = vec![];
+            encode(&r[j], &mut b);
+            esc(&b)
+        };
+        let prev = if i == 0 { u32::MAX } else { i as u32 - 1 };
+        let next = if i + 1 == entries.len() {
+            u32::MAX
+        } else {
+            i as u32 + 1
+        };
+        assert_eq!(
+            r[12].as_str().unwrap(),
+            entries
+                .get(prev as usize)
+                .map(|e| e.path.display().to_string())
+                .unwrap_or_default()
+        );
+        assert_eq!(
+            r[13].as_str().unwrap(),
+            entries
+                .get(next as usize)
+                .map(|e| e.path.display().to_string())
+                .unwrap_or_default()
+        );
+        println!(
+            "llp_neighbors(i: {i},count: {})==0x{prev:08x}{next:08x}",
+            entries.len()
+        );
+        println!("llp_pagecase(path: b\"{}\",number: b\"{}\",title: b\"{}\",kind: b\"{}\",status: b\"{}\",blocks: b\"{}\",outline: b\"{}\",marks: b\"{}\",links: b\"{}\",prev: b\"{}\",next: b\"{}\",hits: {},expected: b\"{}\")",e.path.display(),e.number,e.title,e.kind,e.status,part(7),part(8),part(10),part(11),r[12].as_str().unwrap(),r[13].as_str().unwrap(),r[9].as_number().unwrap(),esc(&all));
+    }
+}
+fn edges() {
+    let mut reader = LlpReader::starting_at("empty");
+    std::fs::create_dir_all("empty").unwrap();
+    std::fs::create_dir_all("edge").unwrap();
+    std::fs::write("edge/bad.md", [255]).unwrap();
+    for (path, missing) in [("empty", true), ("edge/bad.md", false)] {
+        let mut b = vec![];
+        encode(&reader.call("page", &[Value::str(path)]).unwrap(), &mut b);
+        println!(
+            "llp_errorcase(path: b\"{path}\",missing: {missing},expected: b\"{}\")",
+            esc(&b)
+        );
+    }
+    std::fs::create_dir_all("many").unwrap();
+    for i in 0..121 {
+        std::fs::write(format!("many/{i}-item.md"), "# Title").unwrap();
+    }
+    let Value::Record(idx) = reader.call("index", &[Value::str("many")]).unwrap() else {
+        panic!()
+    };
+    println!("llp_limit(expected: {})", idx[2].as_number().unwrap());
+    std::fs::create_dir_all("tables").unwrap();
+    std::fs::write(
+        "tables/1-test.md",
+        "| A | B |\n| --- | --- |\n| long | 2 |\n",
+    )
+    .unwrap();
+    let Value::Record(page) = reader
+        .call("page", &[Value::str("tables/1-test.md")])
+        .unwrap()
+    else {
+        panic!()
+    };
+    let Value::List(items) = &page[7] else {
+        panic!()
+    };
+    let Value::Record(row) = &items[0] else {
+        panic!()
+    };
+    let mut b = vec![];
+    encode(
+        &Value::list(vec![Value::record(
+            (1..=4).map(|i| row[i].clone()).collect(),
+        )]),
+        &mut b,
+    );
+    println!("llp_tablecase(expected: b\"{}\")", esc(&b));
 }

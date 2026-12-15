@@ -1,12 +1,9 @@
-fn llp_space(x: u32) -> bool:
-	return (x>=9 and x<=13) or x==32 or x==133 or x==160 or x==5760 or (x>=8192 and x<=8202) or x==8232 or x==8233 or x==8239 or x==8287 or x==12288
-
 fn llp_left(s: Slice[u8],start,end: u32) -> u32:
 	facets no_gc, fuel
 	var i=start
 	while i<end:
 		let next=base_scalar(s:,at: i)
-		if not llp_space(x: as_u32(next)): break
+		if not base_whitespace(x: as_u32(next)): break
 		i=as_u32(next>>32)
 	return i
 
@@ -18,7 +15,7 @@ fn llp_right(s: Slice[u8],start,end: u32) -> u32:
 		while j>start:
 			if (s[j]&192)!=128: break
 			j-=1
-		if not llp_space(x: as_u32(base_scalar(s:,at: j))): break
+		if not base_whitespace(x: as_u32(base_scalar(s:,at: j))): break
 		i=j
 	return i
 
