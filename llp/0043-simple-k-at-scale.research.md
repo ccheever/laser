@@ -822,3 +822,168 @@ admission rules. See the revised sections in each draft.
 concerns included ambiguous pair identities, header collisions,
 malformed slot graphs and target layout assumptions. The final
 sections address them. No panel review ratifies a proposal.
+
+### Dash replay
+
+[observed] Compiler 502d4d285 on Apple Arm64, Exact3 K
+[Dash at 49a000de2](https://github.com/ccheever/laser/tree/49a000de2/examples/exact3/canvas-painter/dash).
+The port checkout and production Rust were left untouched.
+Both control and trial used the same pinned sources, harness
+and release flags. In a scratch copy reproduce the trial by
+using the original oracle/check.py joined order, replacing
+the following two complete entries with empty text and
+writing the originals as siblings. Change every top-level
+record in those files to pub record. Make no other edits to
+the bodies.
+
+| Original | Sibling | Number of declarations |
+|---|---|---:|
+| vendor/gpu/painter/types.lsrk | painter_types.lsrk | 15 |
+| types.lsrk | dash_types.lsrk | 9 |
+
+Prepend to dash_types.lsrk
+
+```text
+from "painter_types.lsrk" import gp_D, gp_T, gp_P
+```
+
+Prepend to the remaining code before adding the original unit or replay suffix
+
+```text
+from "dash_types.lsrk" import DashPhase, DashWalk, DashCubic, DashSplit, DashMeasured, DashChord, DashPiece, DashFrame, DashMeter
+from "painter_types.lsrk" import gp_Verb, gp_Contour, gp_Curve, gp_D, gp_T, gp_P
+```
+
+[observed] Build unit.lsrk with --owner DashUnit --lean
+--release --emit-abi abi --static-lib libunit.a --json. The
+original Rust owner sequence passed on both. Replay the
+decompressed oracle/vectors.bin.xz through oracle/replay.c
+against the release replay library as in oracle/check.py.
+Both passed all 1,520 frozen Rust frames. The 844 selected
+frames plus 30 private cases passed in both versions on
+Pilot, native -O3 and the instrumented native arm. This uses
+the saved vectors. It does not regenerate the Rust corpus.
+
+[observed] Both owner builds reported 455/599 Lean approvals,
+138 emitted and 109 elided checks. Comparing verify --lean
+--json after dropping elapsed times and source positions
+preserved every site ID, reason and detail in the 144 residuals
+and all 151 Tier 1 repair items. The residuals include 76
+arithmetic, 57 bounds, four division and one slice obligation.
+Six more are forward calls to dash_load_verbs, dash_extend,
+dash_push_as, dash_measure_from, dash_cut_from and dash_outcome.
+None declares a precondition. See witness_ctrl.rs for the
+conservative call decision and emit_stmt.rs for actual
+contract guards. These counters cover different sets.
+
+[observed] Generated C from the first ROM declaration to the
+end was identical after removing the host pairing fingerprint.
+The two 43,184-byte archives had identical instruction sections
+as reported by otool -t, excluding labels and addresses.
+The complete C output differs in type declarations, assertions
+and the pairing symbol. No claim about final executable bytes.
+
+[observed] The actual request 10 flag, nested and type-only
+files passed check. Modules, records and record-call each
+passed their three-arm app test. The edit, contract and arena
+variants still failed. Fourteen executable or mixed source
+files still participate in the Dash join before the owner.
+
+### Build and integration costs
+
+[observed] Nine alternating pairs per comparison on a shared
+Apple Arm64 host, joined first or Rust first in even rounds.
+Intervals below are the 2.5 and 97.5 percentiles of 10,000
+resamples of paired ratios with replacement, Python random
+seed zero. Concurrent builds, host load and the small sample
+limit interpretation. Peak RSS in KiB uses /usr/bin/time -l.
+It is process memory, not retained geometry.
+
+[observed] Nine release owner rebuilds with Lean per form at
+12eca7f73 included process launch and archive creation. Median
+wall time was 1,316 ms joined and 1,431 ms split. The median
+split/joined ratio was 1.06 (0.81–1.44). Median peaks were
+96,144 and 96,160 KiB. The owner path still builds one object.
+Compiler 502d4d285 restores the separate script callback
+check and agrees on all Dash results and instructions.
+
+[observed] The port's oracle/bench.rs and adapter compared the
+same Pattern::cut boundary with shipping Exact3 at fa6a2bcc,
+rustc 1.100.1, offline release crates, optimized binding and
+one codegen unit in the driver. Added -Clto=thin at driver
+link to consume the release bitcode on this Mac. The default
+link failed to parse the release objects. K used its checked
+release static library. This includes K session and transport
+work. No isolated equivalent-cost kernel or full renderer
+was timed. The stock 128-cut trial at 12eca7f73 gave a median
+K/Rust wall ratio of 1.58 (0.99–4.00). Identical geometry and
+credit digests across arms do not test all rendering.
+
+[observed] On the final compiler, increasing only the measured
+batch to 2,048 cuts per process yielded a matching checksum
+12487775542800252928. Median K/Rust wall ratio was 1.62
+(0.74–3.18). Median absolute relative change between consecutive
+Rust controls was 22%. Median process CPU ratio was 1.64
+(1.50–1.64), with timing resolution of 0.01 seconds. Median
+peak RSS was 3,280 KiB for Rust and 3,856 for K. CPU here is
+user plus system time for the entire process. Wall time covers
+the batch after four warmups. Even these longer measurements
+cannot establish parity.
+
+```text
+# build ms and KiB
+round joined_ms joined_KiB split_ms split_KiB
+0 1280.17 96192 1745.67 96160
+1 1144.03 96112 970.72 96192
+2 1350.89 96144 1938.19 96128
+3 1020.37 96160 1081.2 96128
+4 1275.84 96144 1037.92 96192
+5 1436.79 96112 1137.74 96144
+6 1425.99 96160 1430.84 96160
+7 1505.61 96176 1805.41 96176
+8 1316.32 96128 4197.52 96160
+
+# 2048 cuts, ms wall, KiB peak, s CPU, ms control
+round Rust_ms Rust_KiB Rust_s K_ms K_KiB K_s Rust_A Rust_B
+0 386.87 3264 0.11 491.9 3856 0.18 547.55 357.52
+1 209.51 3248 0.11 545.68 3760 0.18 129.58 126.15
+2 214.6 3280 0.1 681.44 3712 0.15 731.68 468.43
+3 537.72 3344 0.11 491.88 3920 0.18 468.92 226.81
+4 677.8 3360 0.11 452.81 3872 0.18 293.7 327.27
+5 150.48 3184 0.11 693.04 3872 0.16 175.08 214.03
+6 198.83 3376 0.1 432.88 3792 0.17 185.69 432.76
+7 257.79 3248 0.12 189.71 3552 0.18 458.2 390.79
+8 352.51 3312 0.11 571.07 3872 0.18 193.98 202.15
+```
+
+[inferred] Keep all three revised changes for composition.
+Keep Rust in production. The benefit demonstrated here is
+removing duplicated type input without losing checks. Profile
+the boundary copy and allocator costs before proposing a
+different representation. Separately measure the six forward
+calls under a dependency-ordered proof schedule. No source
+reordering should be necessary to get the same proof.
+
+### Control for declaration order
+
+[observed] A separate scratch control reversed four pairs
+of functions (dash_stage and dash_load_verbs, dash_append
+and dash_extend, dash_push and dash_push_as, dash_measure
+and dash_measure_from) and exchanged dash_cut with
+dash_outcome around dash_cut_from. Bodies and type imports
+were unchanged. Owner approvals rose to 461/599. Comparing
+the residuals by function, site kind, reason and detail
+removed precisely the six forward calls. Emitted and elided
+check counts were unchanged. The Rust owner sequence and
+1,520 replay frames passed. The compiler still uses
+declaration order. See also the earlier intrinsic_sum
+experiment in [line breaking](0038-exact3-line-breaking.research.md).
+
+[observed] On the same port snapshot, the request 01 variable
+needle and four request 03 float cases passed all three test
+arms. Request 02 unresolved calls and both request 07 duplicate
+declarations were diagnosed. For request 06 all engines returned
+8, 100, 1,024, 1,500 and 5,000 for the five byte budgets.
+The original probe returns each count as the test status,
+so the CLI reports five nonzero failures. A scratch copy
+asserting equality with the requested count passed 5/5.

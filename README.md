@@ -136,12 +136,13 @@ selects its reachable K modules. A directory selects Beam roots by default.
 Use `--k-modules` on `check` or `build` for all K roots in a directory.
 Directory JSON lists selected and omitted files. Put imports before declarations.
 Use simple module identifiers and unique exported function names across the
-graph. Imported functions must be `pub` and currently accept scalar and slice
-parameters with scalar results. The launcher requires Lean and retains runtime
+graph. Imported functions must be `pub`. Scalar results with scalar and
+slice parameters are supported. Shared record signatures have the extra
+restrictions below. The launcher requires Lean and retains runtime
 checks. It needs neither a TypeScript toolchain nor Ibex. Use separate closed
 K modules for script imports.
 
-[observed] Two native K files can [share a plain record](llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
+[observed] Native K files can [share Copy records](llp/0043.017-record-graphs.rfc.md#nominal-closure).
 Put the declaration in a sibling file, even one with no functions.
 
 ```text
@@ -161,11 +162,39 @@ pub fn value() -> u32:
 ```
 
 Running `laser run app.lsrk --entry value` prints `1`.
-Fields are public, independently constructible, fixed-width integers
-(`u8`, `u32`, `u64`, `i32` or `i64`). Import the type directly in each
-consumer. Keep one declaration of that name in the graph. Keep record
-arguments and results local to the file that implements the call.
-Use private records when values require a checked constructor.
+Fields may be `u8`, `u32`, `u64`, `i32`, `i64`, `f32`, `f64`, `bool` or other
+public records. Keep a single defining module for each type. Import each
+type directly from its defining module, including all nested types.
+For example, add two more siblings next to `fields.lsrk`.
+
+```text
+// selection.lsrk
+from "fields.lsrk" import Pair
+
+pub record Selection:
+	span: Pair
+	active: bool
+
+pub fn choose(s: Selection) -> u32:
+	if s.active: return s.span.right
+	return s.span.left
+```
+
+```text
+// selected.lsrk
+from "selection.lsrk" import Selection, choose
+from "fields.lsrk" import Pair
+
+pub fn test_choice() -> bool:
+	let p=Pair(left: 1, right: 2)
+	return choose(Selection(span: p, active: true))==2
+```
+
+Run `laser test selected.lsrk`. A function imported with a shared record
+argument or result takes read-only inputs and has no contracts or
+projections. Use private records for checked constructors. Imported
+records cannot serve as slice rows. Foreign callers must provide valid,
+initialized fields, including [boolean values](llp/0043.018-boolean-fields.rfc.md#revised-foreign-contract).
 
 [observed] For large native projects, try [batched proof replay](llp/0034.004-k-frontend-and-incrementality.rfc.md#parallel-source-processing).
 `--batch-lean` allows up to eight simultaneous Lean processes.
@@ -286,8 +315,10 @@ Beam are trusted. This experiment adds no general privacy rule to Beam.
 
 ### Host calls and batches
 
-[observed] The experimental native `--owner` build takes a single K module
-and the name of one owner. It generates the [Rust host API](crates/laser-emit-c/src/owner.rs.in)
+[observed] The experimental native `--owner` build selects one owner in
+the entry file. Its [sibling dependencies](llp/0043.016-owner-imports.rfc.md#one-checked-entry)
+may contain public records and imports only. Keep executable code in the
+entry. The paged variant still requires one file. The compiler generates the [Rust host API](crates/laser-emit-c/src/owner.rs.in)
 and a private adapter in the generated C file. The [example](examples/host_turns/lib.rs)
 uses no handwritten C, unsafe Rust, native layout or copies of the initializers.
 
