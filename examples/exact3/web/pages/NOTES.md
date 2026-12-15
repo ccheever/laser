@@ -4,8 +4,8 @@
 
 No new records requested. Use the default lexical join and one copy of
 WebSpan from types.lsrk. Stage base snapshot 006 text, radix, number,
-json, fields and pull unchanged. The extra exact-route graph and records
-bridge are separate scratch libraries for the Rust experiment.
+json, fields and pull unchanged. The extra exact-route, routespec and records
+graphs are separate scratch libraries for the Rust experiment.
 
 * web_static_pages_read consumes a canonical URL and writes the relative
   file name. web_pages_row emits a complete JSON row, with tag 0 for
@@ -19,14 +19,17 @@ bridge are separate scratch libraries for the Rust experiment.
   facts. A header holds optional resource, mutation and URL handles
   followed by start and end of the sorted slot read range. Expression 0
   is the root. Slot i has initializer i+1 and a mutation handle plus
-  owner, persisted, written and router bits. Supply 2+3*slot_count
-  scratch words. The low result word is the stop code described in
+  owner, persisted, written and router bits. The private K frame arena and cycle marks live for one proof.
+  Supply only the headers, reads, slots and location flag. The low result word is the stop code described in
   native_route.lsrk and the high word is its payload index.
 
 The linked harness now uses web_records_refusal and routespec's
 web_url_inputs_read. The added dependency libraries stay private to
 the scratch build. The group has no new shared record requests.
 
+* web_pages_enumerate and web_pages_winners take the packed rows and
+  one result slice. web_pages_push takes the packed rows and the existing
+  count only. K owns the permutation and merge scratch in all three calls.
 * web_pages_segments reads @static and the borrowed pages_args value.
   A nonnegative return publishes that many packed spans (length above
   offset). -1 means too little scratch and -2 means no usable list.

@@ -14,10 +14,8 @@ def vectors(literal):
                 tests.append(f'\tvar {name}: FixedArray[u32,{max(1,len(words))}]=fixed_new()')
                 for j,v in enumerate(words):
                     if v!='0': tests.append(f'\t{name}[{j}]={v}')
-            n=2+len(words)//2*3
-            tests.append(f'\tvar stack: FixedArray[u32,{n}]=fixed_new()')
             args=', '.join(f'{name}: {name}.as_slice()'+('' if v else '.take(0)') for name,v in zip(('headers','reads','slots'),a))
-            tests.append(f'\tlet r=web_native_route_prove({args}, location: {a[3]}, edit work: stack.as_mut_slice())')
+            tests.append(f'\tlet r=web_native_route_prove({args}, location: {a[3]})')
             tests.append('\treturn '+' or '.join('r=='+x for x in want.split(',')))
             continue
         if op in ['helper','file','redirect']:

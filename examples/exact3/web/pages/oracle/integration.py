@@ -34,7 +34,7 @@ def observe():
     '''+log+'''
     result'''+s[end:]
     packing=Path('oracle/adapter/native_route.rs').read_text()
-    packing=packing[packing.index('    let mut headers ='):packing.index('    let mut work =')]
+    packing=packing[packing.index('    let mut headers ='):packing.index('    let result =')]
     modules={
       'head':{
         'helper':'''let title=crate::resource::quote(&census.title);

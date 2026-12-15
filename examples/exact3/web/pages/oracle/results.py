@@ -68,6 +68,7 @@ def compare(stage,run):
     assert {'web_url_inputs_read','web_pages_segments'} <= set(stage['entries'])
     stage['bypass']={}
     for name,args in [
+        ('web_pages_segments',['--test','static_data_pages','in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles']),
         ('web_static_pages_read',['--test','static_data_pages','in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles']),
         ('web_native_route_prove',['--test','root-static','static_route_reasons_cover_every_proof_stop']),
         ('web_pages_patch',['--lib','head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors'])]:

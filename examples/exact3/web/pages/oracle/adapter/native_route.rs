@@ -203,9 +203,7 @@ fn check_expr_reason(
             | (u32::from(plan.router == Some(SlotsId(id))) << 3);
         slots.extend([m, flags]);
     }
-    let mut work = vec![0; 2 + plan.slots.len() * 3];
-    let result =
-        k::web_native_route_prove(&headers, &reads, &slots, location.is_some(), &mut work).unwrap();
+    let result = k::web_native_route_prove(&headers, &reads, &slots, location.is_some()).unwrap();
     let id = (result >> 32) as usize;
     let slot = || authored_name(plan.str(plan.slots[id].name));
     Some(match result as u32 {
