@@ -181,3 +181,29 @@ fn seam_guard_clock() -> bool:
 		if seam_process_clock(edit state: a.as_mut_slice(),op: 0,clock: 7,payload: 4,present: i==2)!=0: return false
 		if a[0]!=0 or a[2]!=4 or (a[3]==1)!=(i==2): return false
 	return true
+
+fn seam_guard_leases() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,2]=fixed_new()
+	if seam_secrets_default(8) or seam_secrets_default(11): return false
+	if seam_secrets_step(edit state: state.as_mut_slice().tail_mut(1),event: 0,ticket: 2)!=SEAM_NONE: return false
+	if seam_secrets_step(edit state: state.as_mut_slice(),event: 0,ticket: 0)!=SEAM_NONE: return false
+	// Cancel a waiter. A late grant must be released. Neither a pending
+	// nor a completed acquisition can be taken twice.
+	let events=b"\x00\x03\x04\x01\x00\x02\x03\x03\x00\x01\x03\x03\x05\x06\x07\x08\x04\x00\x01\x04\x00\x02\x04"
+	let want=b"\x01\x00\x05\x06\x01\x02\x04\x00\x01\x02\x03\x00\x07\x08\x09\x0a\x06\x01\x02\x06\x01\x02\x00"
+	for i in 0..<events.len:
+		if seam_secrets_step(edit state: state.as_mut_slice(),event: as_u32(events[i]),ticket: 6)!=as_u32(want[i]): return false
+		if events[i]==0:
+			if seam_secrets_step(edit state: state.as_mut_slice(),event: 0,ticket: 9)!=SEAM_NONE: return false
+			if seam_secrets_step(edit state: state.as_mut_slice(),event: 1,ticket: 7)!=6: return false
+			if seam_secrets_step(edit state: state.as_mut_slice(),event: 3,ticket: 7)!=0: return false
+			if seam_secrets_step(edit state: state.as_mut_slice(),event: 5,ticket: 6)!=SEAM_NONE: return false
+	return state[1]==4
+
+fn seam_guard_summary_fit() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,12]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	let body=b"{\x22kind\x22:\x22x\x22}"
+	return seam_process_summary(body:,program: false,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())==1 and dst[0]==120

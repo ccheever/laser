@@ -420,3 +420,13 @@ pub fn dispatch() {
         )
     }
 }
+
+pub fn defaults() {
+    struct Lease;
+    impl SecretLease for Lease {
+        fn read(&self) -> Result<Option<String>,String> { panic!("default read") }
+        fn write(&self,_:Option<&str>) -> Result<(),String> { panic!("default write") }
+    }
+    println!("seam_secrets_default(9)=={}",Lease.begin_effect().is_ok());
+    println!("seam_secrets_default(10)=={}",Lease.finish().is_ok());
+}

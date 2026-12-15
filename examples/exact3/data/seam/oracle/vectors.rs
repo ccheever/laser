@@ -21,6 +21,7 @@ fn main() {
     boundary::codecs();
     state::harvest();
     state::access();
+    state::defaults();
     state::dispatch();
     session::harvest();
     fetch::harvest();

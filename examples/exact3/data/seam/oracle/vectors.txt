@@ -1115,6 +1115,8 @@ seam_request_http_equal(cache: 0,other: 0,prefetch: false,prefetched: false,name
 seam_request_http_equal(cache: 0,other: 0,prefetch: false,prefetched: false,name: b"a-",preload: b"")==false
 seam_request_http_equal(cache: 0,other: 0,prefetch: false,prefetched: false,name: b"a-",preload: b"")==false
 seam_request_http_equal(cache: 0,other: 0,prefetch: false,prefetched: false,name: b"a-",preload: b"a-")==true
+seam_secrets_default(9)==true
+seam_secrets_default(10)==true
 seam_test_native(raw: b"{\x22extension\x22:\x22mod\x22,\x22sync\x22:\x22get\x22,\x22owner\x22:\x22abc\x22}",installed: false,action: 2)
 seam_test_native(raw: b"{\x22extension\x22:\x22mod\x22,\x22sync\x22:\x22set\x22}",installed: false,action: 2)
 seam_test_native(raw: b"{\x22extension\x22:\x22mod\x22,\x22sync\x22:\x22get\x22}",installed: false,action: 2)

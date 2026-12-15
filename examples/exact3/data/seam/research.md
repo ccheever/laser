@@ -395,3 +395,13 @@ enclosing Request. The clock trait has no implementation here. K issues
 requests for advance, due and owed and verifies the completion identity.
 This last interface has private tests for stale completions, busy clocks
 and lost presence bits. It makes no claims about any host scheduler.
+
+## Lease defaults
+
+The reference declares three host traits. Its only concrete bodies
+are the two default hooks. The collector implements a provider that
+panics if either default reads or writes. Both hook success results
+come from the unchanged trait defaults. K also tests a private trace
+of wake, one-shot transfer, repeated take, error, cancellation, late
+grant, persist, fence, finish and release. The latter trace has no
+concrete Rust provider in this crate to compare it with.

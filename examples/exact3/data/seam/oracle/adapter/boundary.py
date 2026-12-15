@@ -44,3 +44,5 @@ def install(replace):
     replace('launch_env','given','crate::wire::environment(name,environment,&mut Default::default())')
     replace('launch_env','value','''static CACHE:std::sync::Mutex<crate::wire::Cache>=std::sync::Mutex::new((Vec::new(),Vec::new(),[0;4]));
         crate::wire::environment(name,|s|std::env::var(s).ok(),&mut CACHE.lock().unwrap_or_else(|e|e.into_inner()))''')
+    for hook, tag in [('begin_effect',9),('finish',10)]:
+        replace('secrets', hook, f'assert!(seam_k::seam_secrets_default({tag}).unwrap()); Ok(())')
