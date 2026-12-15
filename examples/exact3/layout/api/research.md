@@ -704,3 +704,13 @@ It checks each size hint, a second and third terminal next, overwritten
 and missing keys, deletions and token reuse. All 715 prior streams are
 unchanged. The replay compares an order-independent digest. This cannot
 detect all collisions or show identical traversal cost.
+
+## Mark traversal limits
+
+The marks audit changed word equality and separately changed the
+descent stop condition. Both edits stalled the Wasm replay. The
+interrupted runs are excluded. The low six bits of a key select a
+bit in one word. Thus a descent has at most 58 branch choices, while
+finding the first differing bit takes at most 57 shifts. Use those
+finite bounds and check a path with every split occupied. This avoids
+an unbounded search through an invalid split sequence.
