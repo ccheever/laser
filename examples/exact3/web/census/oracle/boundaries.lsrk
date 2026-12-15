@@ -451,3 +451,40 @@ pub fn test_web_census_source_lookup() -> bool:
 	if web_census_source_index(name: b"a/b",store:,ends: ends.as_slice())!= -3: return false
 	ends[2]=6
 	return web_census_source_index(name: b"a/b",store:,ends: ends.as_slice())== -3
+
+pub fn test_web_census_session_invalid() -> bool:
+	var job: FixedArray[u64,5]=fixed_new()
+	if web_census_complete(epoch: 1,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice().take_mut(4))!=1: return false
+	if web_census_begin(epoch: 1,handle: 1,edit state: job.as_mut_slice())!=3: return false
+	job[0]=0
+	if web_census_complete(epoch: 0,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[0]=1
+	job[2]=0
+	if web_census_complete(epoch: 1,serial: 1,handle: 0,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[2]=0x100000001
+	if web_census_complete(epoch: 1,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[2]=1
+	job[4]=0x300000002
+	if web_census_complete(epoch: 1,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[1]=0
+	job[4]=0x300000000
+	if web_census_complete(epoch: 1,serial: 0,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[1]=4
+	job[4]=0x300000004
+	if web_census_complete(epoch: 1,serial: 4,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	let req=WebRequest(serial: 1,epoch: 1,operation: 1,handle: 1,payload: 0,capacity: 0)
+	var rep=WebCompletion(serial: 1,epoch: 1,status: 0,handle: 1,count: 0,bytes: 0,payload: 0)
+	for i in 0..<4:
+		rep.count=i&1
+		rep.bytes=as_u64(i&2)
+		rep.payload=i/3
+		let p=web_census_resume(request: req,reply: rep)
+		if p.published!=0 or p.remaining!=0: return false
+		if i==0:
+			if p.status!=3 or p.attempted!=1 or p.detail!=2: return false
+		else:
+			if p.status!=2 or p.attempted!=0 or p.detail!=0: return false
+	rep.count=0
+	rep.bytes=0
+	let bad=web_census_resume(request: req,reply: rep)
+	return bad.status==2
