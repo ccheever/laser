@@ -153,3 +153,27 @@ README.md for the remaining Rust bodies. The scalar timings do not
 measure a retained scan, a complete declaration or a build. Integrated
 timings, allocation and lifetime checks and any adoption decision need
 those owners. No independent review took place in this lane.
+
+## Latest measurements of coverage
+
+Lean certified 643 of 1,027 sites in the standalone join. The other
+384 retain runtime checks. The combined lower library built with
+16,047 of 25,747 sites certified across 296 sources. Both counts include
+dependencies. The replay suite has 755 oracle inputs, 17 private K checks
+and two shared schema checks. All 774 passed on three arms and Wasm.
+The separate return-corruption suite passed 32 rejection checks plus
+the same two schema checks.
+
+In the final adapter run, contract-lower passed 205 tests and kept its
+three ignored tests. It called 22 design exports. exact-core-eval passed
+25 and called cl_theme_design and cl_declare_theme. The adapted vector
+run called 30. Together these runs reached all 32 exports. Only the
+two dispatch operations have a direct trace in both ordinary suites.
+No result here establishes independence from the typed providers.
+
+The final seed 1121 sweep refused all four sampled mutations in each
+of the eight production files, 32 of 32 with no timeout. The empty
+accent wrapper case is checked on the wrapper predicate itself.
+It distinguishes a recognized wrapper with no payload from a lookup
+of an ordinary variable named accent, even when neither identifies
+a schema role.
