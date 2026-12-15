@@ -116,6 +116,7 @@ def integrated():
 def mutate():
     run(sys.executable,'-B','oracle/mutations.py')
     faults=report.setdefault("rung2",{})["mutations"]={}
+    report["rung2"]["mutation_provenance"]=json.loads((d/"sweep.json").read_text())
     for name in mutations.names:
         rows=(d/(name+".tsv")).read_text().splitlines()
         faults[name]=rows
@@ -142,8 +143,9 @@ def main():
     report["failures"]=failures
     if failures: sys.exit(1)
 
-try:
-    main()
-finally:
-    if not sys.argv[1:] or sys.argv[1:]==["differential"]:
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+if __name__=="__main__":
+    try:
+        main()
+    finally:
+        if not sys.argv[1:] or sys.argv[1:]==["differential"]:
+            Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

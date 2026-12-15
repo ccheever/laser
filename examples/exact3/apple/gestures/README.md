@@ -93,8 +93,15 @@ use the same toolchain for the isolated cases and Cargo workspace.
 * `./check.sh bench` prints alternating pairs and writes baseline.json.
   One warmup pair is excluded from the seven stored pairs.
 
+On clean build output the mutation sweep runs in full. A local matching
+sweep survives compiler updates. The check compares SHA-256 hashes of
+the K file, shared inputs, vectors, replay tests and TSV, and reports the
+original pin, seed and sample count. To force a file after a group build,
+set TMPDIR to the pin-specific output directory and run
+`python3 -B oracle/mutations.py store` (or another local file stem).
+
 The oracle directory is scaffolding. The adapter has 1,141 Rust lines.
-The rest has 484 Rust lines, 700 Python lines, 14 JavaScript lines and
+The rest has 484 Rust lines, 746 Python lines, 14 JavaScript lines and
 466 K test lines. The launcher has eight shell lines. There are 184
 recorded rows. The 656 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types, the reproducer and generated bindings.
