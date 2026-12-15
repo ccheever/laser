@@ -112,7 +112,7 @@ fn plan_fill(data: Slice[u8], text: PlanText, limit: u64, edit r: PlanReader, ed
 		let name=piece.name
 		if name.len!=0:
 			if r.pos==data.len: return plan_texts_ask(edit dst:, data:, name:)
-			if plan_reader_u8(edit r:, data:)!=0: x=plan_texts_read(edit r:, data:)
+			if plan_reader_u8(edit r:, data:)!=0: x=plan_texts_input_string(edit r:, data:)
 			if plan_sticky_failed(r): return false
 		if as_u64(x.len)>remaining: return dst.push(0)
 		remaining-=as_u64(x.len)

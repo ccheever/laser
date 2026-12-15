@@ -3,7 +3,7 @@
 fn plan_texts_set(data: Slice[u8], edit r: PlanReader, edit keys: Arena[PlanText]) -> bool:
 	let n=plan_reader_u32(edit r:, data:)
 	for i in 0..<n:
-		let x=plan_texts_read(edit r:, data:)
+		let x=plan_texts_input_string(edit r:, data:)
 		if plan_sticky_failed(r) or not keys.push(x): return false
 	return not plan_sticky_failed(r)
 
@@ -48,7 +48,7 @@ fn plan_texts_base_entries(data: Slice[u8], base: PlanTextsLocale, entries: Aren
 			if not plan_texts_invalid(edit dst:, data:, locale: base.name, key: entry.key, err:): return false
 			if not cache.push(PlanRange(start: PLAN_NONE, len: 0)): return false
 		else:
-			if not plan_referenced_placeholders(data:, msg:, arms:, edit names:): return false
+			if not plan_compiled_message_referenced_placeholders(data:, msg:, arms:, edit names:): return false
 			if not cache.push(PlanRange(start: saved.len, len: names.len)): return false
 			for k in 0..<names.len:
 				if not saved.push(names.at(k)): return false
@@ -81,7 +81,7 @@ fn plan_texts_translation(data: Slice[u8], base: PlanTextsEntry, locale: PlanTex
 	else:
 		if expected.start!=PLAN_NONE:
 			var names: Arena[PlanText]=arena_new(0)
-			if not plan_referenced_placeholders(data:, msg:, arms:, edit names:): return false
+			if not plan_compiled_message_referenced_placeholders(data:, msg:, arms:, edit names:): return false
 			if not plan_texts_mismatch(data:, locale:, key:, saved:, expected:, found: names, edit dst:): return false
 	if has_base and plan_texts_contains(data:, keys: labels, x: key):
 		let a=plan_texts_trim(data:, x: entry.value)
@@ -133,7 +133,7 @@ fn plan_audit_locale_catalogs(data: Slice[u8], locale: PlanText, rows: Arena[Pla
 	return true
 
 fn plan_texts_audit_call(data: Slice[u8], edit r: PlanReader, edit dst: Arena[u8]) -> bool:
-	let locale=plan_texts_read(edit r:, data:)
+	let locale=plan_texts_input_string(edit r:, data:)
 	var rows: Arena[PlanTextsLocale]=arena_new(0)
 	var entries: Arena[PlanTextsEntry]=arena_new(0)
 	var refs: Arena[PlanText]=arena_new(0)

@@ -6,7 +6,7 @@ fn plan_texts_span(a, b: u32) -> PlanText:
 fn plan_texts_empty() -> PlanText:
 	return plan_texts_span(a: 0, b: 0)
 
-fn plan_texts_read(edit r: PlanReader, data: Slice[u8]) -> PlanText:
+fn plan_texts_input_string(edit r: PlanReader, data: Slice[u8]) -> PlanText:
 	let n=plan_reader_u32(edit r:, data:)
 	let x=plan_reader_bytes(edit r:, data:, n: as_u64(n))
 	if not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len):

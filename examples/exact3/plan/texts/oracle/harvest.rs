@@ -1,3 +1,4 @@
+mod surface;
 mod i18n;
 use exact_plan::strings::*;
 use std::io::{self,Write};
@@ -13,7 +14,9 @@ fn vector(op:u8, input:&[u8], expected:&[u8]) {
 
 fn main(){
     strings();
+    slot_edges();
     i18n::harvest();
+    surface::harvest();
     for s in ["","ca-gregory-hc-h23","hc-h11-hc-h12","HC-H12","hc-h24","u-Hc-h23-n","hc","hc-h123"] {
         let c = hour_cycle(s).map_or(0,|s|s[1..].parse::<u8>().unwrap());
         vector(1,s.as_bytes(),&[c]);
@@ -112,5 +115,41 @@ fn strings(){
                 vector(8,&y,&n.to_le_bytes());
             }
         }
+    }
+}
+
+fn slot_edges(){
+    let mut b=PlanBuilder::new(0,0);
+    let ty=b.primitive(TypeKind::String);
+    let bad=b.primitive(TypeKind::Number);
+    let init=b.constant(&Value::str("en"));
+    let l=b.slot("locale",ty,init);
+    let f=b.slot("format",ty,init);
+    b.set_locale(l);
+    b.set_format(f);
+    b.locale("en",false,"date",&[]);
+    let unit=b.constant(&Value::Unit);
+    let (_,arms)=b.region(exact_plan::RegionKind::Each,None,None,0,unit,unit,1);
+    let base=b.finish().unwrap();
+    for i in 0..7{
+        let mut p=base.clone();
+        match i{
+            0=>p.slots[0].ty=bad,
+            1=>p.slots[1].ty=bad,
+            2=>p.slots[0].owner=Some(arms[0]),
+            3=>p.slots[1].owner=Some(arms[0]),
+            4=>p.slots[1].persist=true,
+            5=>p.slots[1].late=true,
+            _=>p.locales.clear(),
+        }
+        let mut result=vec![];
+        match p.validate(){
+            Err(PlanError::BadReference{table,row,field})=>{
+                result.push(1+BAD.iter().position(|v|*v==(table,field)).unwrap() as u8);
+                word(&mut result,row as usize)
+            }
+            e=>panic!("{e:?}"),
+        }
+        vector(6,&validation(&p),&result);
     }
 }

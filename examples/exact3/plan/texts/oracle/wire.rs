@@ -68,3 +68,18 @@ pub fn audit(base:&str,tables:&BTreeMap<String,BTreeMap<String,String>>,refs:&BT
     }
     names(&mut x,refs.iter());names(&mut x,labels.iter());x
 }
+
+pub fn bindings(p:&Plan,known:&BTreeMap<String,Vec<String>>)->Vec<u8>{
+    let mut x=vec![];
+    word(&mut x,known.len());
+    for (name,fields) in known{
+        string(&mut x,name);x.push(0);names(&mut x,fields.iter());
+    }
+    word(&mut x,p.surfaces.len());
+    for row in &p.surfaces{
+        string(&mut x,p.str(row.name));x.push(row.mode as u8);
+        word(&mut x,row.args.len as usize);
+        for id in row.args.iter(){string(&mut x,p.str(p.surface_arg(id).name))}
+    }
+    x
+}

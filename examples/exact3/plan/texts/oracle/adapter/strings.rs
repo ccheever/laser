@@ -77,4 +77,4 @@ impl Plan{
     }
 }
 /// Expression byte limit mirrored from PLAN_MAX_STRING.
-pub const MAX_STRING:usize=1<<26;
+// MAX_STRING

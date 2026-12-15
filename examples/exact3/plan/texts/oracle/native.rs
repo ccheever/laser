@@ -1,6 +1,11 @@
 mod k {include!(env!("PLAN_BINDINGS"));}
 fn word(b:&[u8])->usize{u32::from_le_bytes(b[..4].try_into().unwrap()) as usize}
 fn main(){
+ let binary=std::fs::read(std::env::current_exe().unwrap()).unwrap();
+ let mut empty=[0;1];
+ assert_eq!(k::plan_texts_call(20,&binary,&mut empty),Ok(1));
+ assert_eq!(empty,[1]);
+ assert_eq!(k::plan_texts_max_string(),Ok(1<<26));
  let data=std::fs::read("vectors.bin").unwrap();
  let mut v=data.as_slice();
  let mut n=0;

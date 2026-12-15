@@ -23,7 +23,7 @@ fn plan_plural_category(data: Slice[u8], locale: PlanText, bits: u64) -> u32:
 	if n==1: return 1
 	return 5
 
-fn plan_plural_parse(data: Slice[u8], x: PlanText) -> u32:
+fn plan_plural_category_parse(data: Slice[u8], x: PlanText) -> u32:
 	if plan_texts_is(data:, x:, s: b"zero"): return 0
 	if plan_texts_is(data:, x:, s: b"one"): return 1
 	if plan_texts_is(data:, x:, s: b"two"): return 2
@@ -32,7 +32,7 @@ fn plan_plural_parse(data: Slice[u8], x: PlanText) -> u32:
 	if plan_texts_is(data:, x:, s: b"other"): return 5
 	return 255
 
-fn plan_plural_name(edit dst: Arena[u8], category: u32) -> bool:
+fn plan_plural_category_as_str(edit dst: Arena[u8], category: u32) -> bool:
 	if category==0: return plan_writer_bytes(edit dst:, b: b"zero")
 	if category==1: return plan_writer_bytes(edit dst:, b: b"one")
 	if category==2: return plan_writer_bytes(edit dst:, b: b"two")

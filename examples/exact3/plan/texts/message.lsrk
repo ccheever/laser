@@ -96,7 +96,7 @@ fn plan_texts_arm(data: Slice[u8], line: PlanText, numeric: bool, edit arms: Are
 		wildcard=true
 	else:
 		if numeric:
-			let cat=plan_plural_parse(data:, x:)
+			let cat=plan_plural_category_parse(data:, x:)
 			if cat!=255:
 				key.kind=1
 				key.plural=cat
@@ -161,7 +161,7 @@ fn plan_texts_export(data: Slice[u8], msg: PlanCompiledMessage, arms: Arena[Plan
 
 fn plan_texts_import(data: Slice[u8], edit r: PlanReader, edit msg: PlanCompiledMessage, edit arms: Arena[PlanCompiledVariant]) -> bool:
 	let tag=plan_reader_u8(edit r:, data:)
-	msg.text_or_selector=plan_texts_read(edit r:, data:)
+	msg.text_or_selector=plan_texts_input_string(edit r:, data:)
 	if tag==1: return not plan_sticky_failed(r)
 	if tag!=2: return false
 	msg.is_match=true
@@ -171,9 +171,9 @@ fn plan_texts_import(data: Slice[u8], edit r: PlanReader, edit msg: PlanCompiled
 		let kind=as_u32(plan_reader_u8(edit r:, data:))
 		if kind>2: return false
 		var key=PlanMatchKey(kind:, exact: plan_texts_empty(), plural: 0)
-		if kind==0: key.exact=plan_texts_read(edit r:, data:)
+		if kind==0: key.exact=plan_texts_input_string(edit r:, data:)
 		if kind==1: key.plural=as_u32(plan_reader_u8(edit r:, data:))
-		let pattern=plan_texts_read(edit r:, data:)
+		let pattern=plan_texts_input_string(edit r:, data:)
 		if plan_sticky_failed(r) or not arms.push(PlanCompiledVariant(key:, pattern:)): return false
 	msg.variants=PlanRange(start: 0, len: n)
 	return not plan_sticky_failed(r)
@@ -201,7 +201,7 @@ fn plan_compiled_message_evaluate(data: Slice[u8], msg: PlanCompiledMessage, arm
 	if msg.is_match:
 		if r.pos==data.len: return plan_texts_ask(edit dst:, data:, name: text)
 		var raw=plan_texts_empty()
-		if plan_reader_u8(edit r:, data:)!=0: raw=plan_texts_read(edit r:, data:)
+		if plan_reader_u8(edit r:, data:)!=0: raw=plan_texts_input_string(edit r:, data:)
 		if plan_sticky_failed(r): return false
 		let k=plan_texts_choose(data:, arms:, raw:, locale:, numeric: msg.numeric_plural)
 		if k==PLAN_NONE: return dst.push(0)
@@ -209,7 +209,7 @@ fn plan_compiled_message_evaluate(data: Slice[u8], msg: PlanCompiledMessage, arm
 		text=arm.pattern
 	return plan_fill(data:, text:, limit:, edit r:, edit dst:)
 
-fn plan_referenced_placeholders(data: Slice[u8], msg: PlanCompiledMessage, arms: Arena[PlanCompiledVariant], edit names: Arena[PlanText]) -> bool:
+fn plan_compiled_message_referenced_placeholders(data: Slice[u8], msg: PlanCompiledMessage, arms: Arena[PlanCompiledVariant], edit names: Arena[PlanText]) -> bool:
 	names.clear()
 	if msg.is_match:
 		if not names.push(msg.text_or_selector): return false
@@ -245,16 +245,16 @@ fn plan_texts_names(data: Slice[u8], names: Arena[PlanText], edit dst: Arena[u8]
 	return true
 
 fn plan_texts_messages(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: Arena[u8]) -> bool:
-	if op==12: return plan_plural_name(edit dst:, category: as_u32(plan_reader_u8(edit r:, data:)))
+	if op==12: return plan_plural_category_as_str(edit dst:, category: as_u32(plan_reader_u8(edit r:, data:)))
 	var msg=plan_texts_blank()
 	var arms: Arena[PlanCompiledVariant]=arena_new(0)
 	if op<=14:
-		let text=plan_texts_read(edit r:, data:)
+		let text=plan_texts_input_string(edit r:, data:)
 		if plan_sticky_failed(r): return false
 		if op==10:
 			let bits=plan_reader_u64(edit r:, data:)
 			return dst.push(as_u8(plan_plural_category(data:, locale: text, bits:)))
-		if op==11: return dst.push(as_u8(plan_plural_parse(data:, x: text)))
+		if op==11: return dst.push(as_u8(plan_plural_category_parse(data:, x: text)))
 		if op==13: return plan_pseudo_localize(data:, text:, edit dst:)
 		var err: Arena[u8]=arena_new(0)
 		if not plan_compile_message(data:, text:, edit msg:, edit arms:, edit err:): return false
@@ -262,8 +262,8 @@ fn plan_texts_messages(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: A
 	if not plan_texts_import(data:, edit r:, edit msg:, edit arms:): return false
 	if op==15:
 		var names: Arena[PlanText]=arena_new(0)
-		if not plan_referenced_placeholders(data:, msg:, arms:, edit names:): return false
+		if not plan_compiled_message_referenced_placeholders(data:, msg:, arms:, edit names:): return false
 		return plan_texts_names(data:, names:, edit dst:)
-	let locale=plan_texts_read(edit r:, data:)
+	let locale=plan_texts_input_string(edit r:, data:)
 	let limit=plan_reader_u64(edit r:, data:)
 	return plan_compiled_message_evaluate(data:, msg:, arms:, locale:, limit:, edit r:, edit dst:)

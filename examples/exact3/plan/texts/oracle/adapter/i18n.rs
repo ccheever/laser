@@ -10,7 +10,10 @@ fn category(n:u8)->PluralCategory{
 }
 impl PluralCategory{
     /// Static names exported by K during the adapter build.
-    pub const fn as_str(self)->&'static str{CATEGORY_NAMES[self as usize]}
+    pub fn as_str(self)->&'static str{
+        let word=call(12,&[self as u8]);
+        CATEGORY_NAMES.into_iter().find(|name|name.as_bytes()==word).unwrap()
+    }
     /// Parse a category.
     pub fn parse(s:&str)->Option<Self>{
         let n=call(11,&input(s))[0];
@@ -22,14 +25,14 @@ pub fn plural_category(locale:&str,count:i64)->PluralCategory{
     let mut x=input(locale);x.extend(count.to_le_bytes());category(call(10,&x)[0])
 }
 
-struct Response<'a>(&'a [u8]);
+pub(crate) struct Response<'a>(pub(crate) &'a [u8]);
 impl Response<'_>{
-    fn tag(&mut self)->u8{let (b,t)=self.0.split_first().unwrap();self.0=t;*b}
-    fn len(&mut self)->usize{let n=number(self.0);self.0=&self.0[4..];n}
-    fn string(&mut self)->String{
+    pub(crate) fn tag(&mut self)->u8{let (b,t)=self.0.split_first().unwrap();self.0=t;*b}
+    pub(crate) fn len(&mut self)->usize{let n=number(self.0);self.0=&self.0[4..];n}
+    pub(crate) fn string(&mut self)->String{
         let n=self.len();let (s,t)=self.0.split_at(n);self.0=t;text(s.to_vec())
     }
-    fn names(&mut self)->Vec<String>{(0..self.len()).map(|_|self.string()).collect()}
+    pub(crate) fn names(&mut self)->Vec<String>{(0..self.len()).map(|_|self.string()).collect()}
 }
 /// Compile the input to a Rust view of the K message.
 pub fn compile_message(s:&str)->Result<CompiledMessage,String>{

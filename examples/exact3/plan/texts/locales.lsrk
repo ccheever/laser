@@ -26,14 +26,14 @@ fn plan_texts_slot(edit r: PlanReader, data: Slice[u8]) -> PlanTextsSlot:
 fn plan_texts_tables(edit r: PlanReader, data: Slice[u8], edit rows: Arena[PlanTextsLocale], edit entries: Arena[PlanTextsEntry]) -> bool:
 	let n=plan_reader_u32(edit r:, data:)
 	for i in 0..<n:
-		let name=plan_texts_read(edit r:, data:)
-		let format=plan_texts_read(edit r:, data:)
+		let name=plan_texts_input_string(edit r:, data:)
+		let format=plan_texts_input_string(edit r:, data:)
 		let count=plan_reader_u32(edit r:, data:)
 		if plan_sticky_failed(r): return false
 		let texts=PlanRange(start: entries.len, len: count)
 		for j in 0..<count:
-			let key=plan_texts_read(edit r:, data:)
-			let value=plan_texts_read(edit r:, data:)
+			let key=plan_texts_input_string(edit r:, data:)
+			let value=plan_texts_input_string(edit r:, data:)
 			if plan_sticky_failed(r): return false
 			if not entries.push(PlanTextsEntry(key:, value:)): return false
 		if not rows.push(PlanTextsLocale(name:, format:, texts:)): return false
@@ -171,12 +171,12 @@ fn plan_texts_locale_call(op: u32, data: Slice[u8], edit r: PlanReader, edit dst
 		if e.tag!=PLAN_BAD_REFERENCE: return false
 		if not dst.push(as_u8(e.field)): return false
 		return plan_writer_u32(edit dst:, v: e.row)
-	let locale=plan_texts_read(edit r:, data:)
+	let locale=plan_texts_input_string(edit r:, data:)
 	var index: u32=PLAN_NONE
 	var cycle: u32=0
 	if op==7: index=plan_resolve_locale(data:, rows:, requested: locale)
 	if op==8:
-		let key=plan_texts_read(edit r:, data:)
+		let key=plan_texts_input_string(edit r:, data:)
 		index=plan_localized(data:, rows:, entries:, locale:, key:)
 	if op==9: index=plan_format_data(data:, rows:, locale:, edit cycle:)
 	if not plan_writer_u32(edit dst:, v: index): return false

@@ -2,16 +2,18 @@
 from pathlib import Path
 import os, json, subprocess, platform, tempfile, struct, shlex, sys, hashlib, re
 env=os.environ
-root=Path(env['LANE_ROOT'])
+root=Path(env['TMPDIR']).parent
 src=Path(__file__).resolve().parents[1]
 oracle=src/'oracle'
-rust=root/'rust'
+rust=Path(env['RUST_TREE'])
 work=Path(tempfile.mkdtemp(dir=env['TMPDIR'], prefix='texts-'))
 release=Path(env['CARGO_TARGET_DIR'])/'release'
 laser=env['LASER']
-pins=Path(env['KPORT'])
-report=dict(host=platform.platform(),compiler_pin=(pins/'compiler-pin').read_text().strip(),
-            exact3_pin=(pins/'exact3-pin').read_text().strip(),rungs={'1':[],'2':[],'3':[]},ok=False)
+def pin(key,default):
+    path=Path(env.get('KPORT',root))/key
+    return path.read_text().strip() if path.is_file() else default
+report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+            exact3_pin=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),rungs={'1':[],'2':[],'3':[]},ok=False)
 import shutil
 if platform.system()=="Darwin":
     (work/"ar").symlink_to(shutil.which("llvm-ar"))
@@ -46,6 +48,10 @@ def run(rung,*cmd,cwd=work,binary=False,negative=False):
             rows=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
             assert rows
             record.update(passed=sum(int(a) for a,b in rows),ignored=sum(int(b) for a,b in rows))
+        match=re.search(r'(native|wasm) matched (\d+)',log)
+        if match:
+            record['matched']=int(match[2])
+            assert record['matched']==(report['vectors'][1] if match[1]=='wasm' else sum(report['vectors'].values()))
         return result.stdout if binary else log
     record['failure']=log[-3000:]
     print(log[-3000:])
@@ -88,9 +94,10 @@ def build(name,source):
     run(1,laser,'build',path,'--release','--lean','--emit-abi',name+'abi','--static-lib','lib'+name+'.a')
 
 def main():
+    assert len(sys.argv)==1 or sys.argv[1:]==['bench']
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
     source=(src/'hour.lsrk').read_text()
-    parts='../types ../entry ../reader ../writer vendor/base/002/text vendor/base/002/number hour common strings locales plural message audit api'.split()
+    parts='../types ../entry ../reader ../writer ../debug ../pool vendor/base/002/text vendor/base/002/number hour common strings locales plural message audit surface api'.split()
     if len(sys.argv)==1:
         source='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
     build('texts',source)
@@ -107,13 +114,18 @@ def main():
     env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
     run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=texts','-o','native')
     print(run(2,'./native'))
+    run(1,laser,'verify',src/'hour.lsrk','--lean','--target=wasm32','--json')
+    run(1,laser,'build',src/'hour.lsrk','--lean','--release','--target=wasm32','-o','hour.wasm')
+    print(run(2,'node',oracle/'wasm.js'))
     from mutations import changes
     for label,old,new in changes:
         path=work/(label+'.lsrk')
         assert tests.count(old)==1,(label,tests.count(old))
         path.write_text(tests.replace(old,new))
         run(2,laser,'test',path,negative=True)
-    report['files']={'plan/src/strings.rs':2,'plan/src/i18n.rs':2}
+    from adapter.integrate import integrate
+    integrate(run,work,rust,oracle,env)
+    report['files']={'plan/src/strings.rs':3,'plan/src/i18n.rs':3,'plan/src/surface_arguments.rs':2}
     report['ok']=True
 
 try:

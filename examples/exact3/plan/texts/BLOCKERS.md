@@ -65,3 +65,24 @@ would need to handle arbitrary field names, lengths and const arrays.
 No host-side list of precomputed test outputs can demonstrate that.
 Keep the original Rust const constructors for the adapter only. Test
 both K operations against Rust separately. Cap this file at partial.
+
+## Wasm arena
+
+Building this example with `--target=wasm32 --release --lean` gives
+
+```
+@export_abi
+pub fn plan_texts_arena(v: u8) -> bool:
+	var dst: Arena[u8]=arena_new(0)
+	return dst.push(v)
+
+wasm32 clang failed (exit status: 1):
+<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'
+```
+
+All three files need allocation for variable-size results. Use native
+arena jobs and test the independent hour-cycle scanner on Wasm.
+
+An inline conversion in `for j in 0..<as_u32(n)` failed Lean cutpoint
+checks in plan_texts_bad_name. Writing `let digits=as_u32(n)` first
+fixed it. Prefer supporting the direct expression.

@@ -51,3 +51,21 @@ The adapter also moves bytes for each host call. These costs remain open.
 [inferred] Keep the base integer parser and a single scanner. The plain
 integer record import cannot pass PlanCompiledMessage or its arena. No
 new language proposal beyond the existing record-import work is needed.
+
+## Product records
+
+[observed] The first combined run matched 833 vectors including 134
+surface cases. An additional examination of the linked executable found
+the marker at byte 301355. The initial K literal omitted the first zero
+but acquired one from its surroundings. Split the suffix in two and
+test the scanner against its own binary. Keep the public marker for
+callers deliberately declaring records. The declaration list stores
+offsets rather than copying every field during parsing. Duplicate
+comparison is byte-exact and a matching duplicate pops its scratch fields.
+The sorted index can move many records on insertion. There is no measured
+speed advantage over Rust's BTreeMap for this path.
+
+[inferred] Avoid language changes for the record writer. A const FFI
+contract would need more than a different K loop. Keep the generic
+const functions in the Rust integration experiment and count the
+runtime K measurements separately.

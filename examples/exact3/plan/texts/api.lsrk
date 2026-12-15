@@ -4,10 +4,11 @@ fn plan_texts_dispatch(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: A
 	if op==1:
 		if not plan_utf8(data:, offset: 0, len: data.len): return false
 		return dst.push(as_u8(plan_hour_cycle(data)))
+	if op>=18 and op<=21: return plan_texts_surface_call(op:, data:, edit r:, edit dst:)
 	if op==17: return plan_texts_audit_call(data:, edit r:, edit dst:)
 	if op>=10 and op<=16: return plan_texts_messages(op:, data:, edit r:, edit dst:)
 	if op>=6 and op<=9: return plan_texts_locale_call(op:, data:, edit r:, edit dst:)
-	let text=plan_texts_read(edit r:, data:)
+	let text=plan_texts_input_string(edit r:, data:)
 	if plan_sticky_failed(r): return false
 	if op==2:
 		let valid=plan_validate_message(data:, text:, edit error: dst)
@@ -24,7 +25,7 @@ fn plan_texts_dispatch(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: A
 		let limit=plan_reader_u64(edit r:, data:)
 		return plan_fill(data:, text:, limit:, edit r:, edit dst:)
 	if op==5:
-		let locale=plan_texts_read(edit r:, data:)
+		let locale=plan_texts_input_string(edit r:, data:)
 		return plan_format_tag(data:, table: text, locale:, edit dst:)
 	return false
 
@@ -39,3 +40,7 @@ pub fn plan_texts_call(op: u32, data: Slice[u8], edit result: Slice[u8]) -> u32:
 	if n<=result.len:
 		if not plan_writer_into_vec(edit dst:, edit result:): return PLAN_NONE
 	return n
+
+@export_abi
+pub fn plan_texts_max_string() -> u32:
+	return PLAN_MAX_STRING

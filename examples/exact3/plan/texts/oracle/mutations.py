@@ -23,3 +23,17 @@ changes += [
     ('audit','kind: 4, locale:, key:', 'kind: 3, locale:, key:'),
     ('mismatch','kind: 3, locale:, key:','kind: 4, locale:, key:'),
 ]
+changes += [
+    ('record_length','as_u64(surface.len)+3','as_u64(surface.len)+2'),
+    ('marker','b"surface-arguments-v1','b"surface-arguments-v2'),
+    ('record_field','x: fields.at(i)): return false','x: surface): return false'),
+    ('truncation','record has no end','record ended'),
+    ('control','c<=159','c<=127'),
+    ('space','argument and plan_texts_space(c)','not argument and plan_texts_space(c)'),
+    ('duplicate_record','arguments twice, differently','arguments twice'),
+    ('bind_order','x.start+j), y: fields.at(y.start+j)','x.start+j), y: fields.at(x.start+j)'),
+    ('bind_arity','if n>known.len:', 'if n>=known.len:'),
+    ('bind_name','if not plan_texts_has_arg','if plan_texts_has_arg'),
+    ('deduplicate','y: issue.argument)==0: return true','y: issue.argument)==0: return false'),
+    ('surface_name','return issue.surface','return issue.argument'),
+]
