@@ -50,7 +50,7 @@ assert sum(passed('rust-tests.log')) == 13 + integrated[5]
 report = dict(
     compiler_pin=pin, rustc=read("rust-version").strip(), rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
     host=platform.platform(), rungs={
-        '1': dict(commands=[
+        '1': dict(base=read('base.log').splitlines(), commands=['python3 oracle/base.py',
             'laser verify ce.lsrk --target=native64 --lean',
             'laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a',
             'laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o ce.wasm',

@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+python3 oracle/base.py | tee "$S/base.log"
 printf '%s\n' "${K_PIN:-${LASER_PIN:?}}" > "$S/compiler-pin"
 rustc --version > "$S/rust-version"
 source oracle/build.sh
