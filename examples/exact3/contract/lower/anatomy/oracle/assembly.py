@@ -7,7 +7,7 @@ import join
 sys.path.pop(0)
 
 def dependencies():
-    prefix=join.library(syntax=True)
+    prefix=join.library(syntax=True,extra=['number','pull','json'])
     for f in ['tables','lookup','valued']:
         prefix+='\n'+join.joined(root/'tags'/(f+'.lsrk'))
     prefix+='\n'+join.joined(root/'params/text.lsrk')

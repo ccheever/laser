@@ -26,7 +26,16 @@ def stage(tree, work, here):
         +"const UNKNOWN: char = '\\0';\n"
         +item(lib,'fn written(')+item(lib,'fn glues(')+item(lib,'fn part_glues(')
         +item(lib,'fn unquoted(')+item(lib,'fn word_spans(')
+        +'mod policy {use super::{Attr,Expr,Span,Component,File,Node,LowerError,StyleId,holds,control_rows};\n'
+        +'use contract_lower::tags; use contract_syntax::anatomy::{PartDecl,Mark};\n'
+        +item(a,'fn native(')+item(a,'fn appearance<')+item(a,'fn element(')
+        +item(a,'pub(crate) fn surviving<')+item(a,'fn classes(')
+        +item(a,'pub(crate) fn rows_of(')+item(a,'fn rows(')
+        +(here/'policy.rs').read_text()+'}\n'
         +item(slot,'fn placement<')
+        +'#[derive(Debug,Clone,Default)]\n'+item(slot,'pub struct SlotChain {')
+        +'#[derive(Debug,Clone,Default)]\n'+item(slot,'pub struct SlotChains {')
+        +item(slot,'impl SlotChains {')+(here/'ir.rs').read_text()
         +array(lib,'const ROLES:')+item(lib,'fn text<')+item(lib,'fn has(')
         +item(lib,'pub(crate) struct Controls {')+item(lib,'fn check_control(')
         +(here/'private.rs').read_text()+(here/'reads.rs').read_text()

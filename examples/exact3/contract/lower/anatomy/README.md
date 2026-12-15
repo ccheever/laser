@@ -88,10 +88,10 @@ The high word counts chain ordinals and the low word counts pairs. All
 ones refuses the projection. `cl_anatomy_slot_check_slots` uses those
 pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
-canonical IDs. JSON field extraction, candidate folds and generation
+canonical IDs. Candidate folds and generation
 of the old and new location candidates remain outside these functions.
 
-The oracle's Rust scaffolding has 843 lines including benchmark code.
+The oracle's Rust scaffolding has 1,015 lines including benchmark code.
 The adapter has 100 Rust and 126 Python lines. Neither is part of the
 ported line count.
 
@@ -147,3 +147,35 @@ The adapter driver also builds a test harness with the three original
 contract CLI modules anatomy, anatomy_slot and library_rules. It reuses
 the contract dependency of exact-core-eval. Its count is separate from
 the complete dependent test result. The trace measures only rows_of.
+
+## Slot snapshot loader
+
+cl_anatomy_slot_read_ir consumes raw UTF-8 JSON for the library value.
+The returned record stream uses (kind, start, end) triples in authored
+order. A component starts a chain. A tag starts a node. Name and value
+follow in pairs. Kinds are 1 through 4 in that order. The separate index
+has (start, end, zero-based chain) triples. Each range borrows the decoded
+byte pool. The snapshot retains the pool, records and index together and
+can discard the parse tape after publication. Duplicate object keys use
+the last occurrence. The upper and lower return words count record and
+index triples. All ones is a retry with larger buffers, all ones minus
+one is invalid JSON. Discard both streams on either failure.
+
+The standalone join includes number, pull and json from the lead's
+base copy. For combined builds load these once. The input owner can
+use the parsed stream directly or intern its ranges before calling
+the touched-chain selector. The existing projected entry point stays
+available for callers that already have a parsed generation.
+
+## Element row policy
+
+cl_anatomy_review reads the style attributes before the own attributes,
+with the own boundary measured in descriptors. The first four words
+match cl_anatomy_surviving. The appearance byte distinguishes other
+attributes, literal auto and any other appearance value. The last
+retained appearance wins. Use the tag expression projection for IDs
+and one controls native-row byte per longhand. The group mask keeps
+bit 5 for an unknown group. Output pairs carry the refusal kind and
+attribute ordinal, with CL_NONE for a declaration. See policy.lsrk
+for the five refusal kinds. Zero errors is success, CL_NONE refuses
+a malformed input or a short buffer. The caller retains spans.

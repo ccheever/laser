@@ -131,3 +131,26 @@ with release LTO disabled and the same reach function. The samples vary
 substantially under shared machine load. The paired numbers exclude K
 interning and do not establish an end-to-end application speedup or a
 per-engine memory comparison.
+
+## Snapshot and policy projections
+
+SlotChains::from_ir is also tested as a parser. The unmodified Rust
+implementation reads a serde_json value. The harness observes its two
+private fields by compiling the original definitions in the oracle.
+It sorts map keys to stabilize the recording, then compares the entire
+ordered chain stream and the set of postings, including their chain
+order per key. The cases cover a nonarray root, duplicate keys, a
+wrong-typed last value, absent fields, truncated rows, nested arrays,
+lone nodes, embedded NUL, Unicode spaces and a surrogate pair.
+Malformed suffixes and exhausted storage are private K tests.
+
+The class corpus uses the real tags::rows and native_row. It supplies
+one style and a marked element. K sees even the longhands the element
+overrides. The comparison checks refusal kind, source ordinal and order.
+Tag, control membership, a mixed declaration, own margin shorthand and
+repeated appearance rows vary independently. The fixture does not
+establish condition evaluation, style lookup or diagnostic wording.
+
+A parameter fault suppressed the export membership test. Keeping the
+same declarations while withdrawing the export gives the missing
+negative case. The linked harvest now includes that configuration.

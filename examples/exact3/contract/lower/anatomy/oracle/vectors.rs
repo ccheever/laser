@@ -79,6 +79,8 @@ fn main() {
     provider_cases();
     written_cases();
     parameter_cases();
+    ir_cases();
+    policy::cases();
     #[cfg(bench_run)]
     bench(&f);
 }

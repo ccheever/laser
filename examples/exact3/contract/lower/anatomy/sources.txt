@@ -9,3 +9,5 @@ component.lsrk
 provider.lsrk
 written.lsrk
 parameter.lsrk
+ir.lsrk
+policy.lsrk

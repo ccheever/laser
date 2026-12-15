@@ -5,6 +5,8 @@ faults={
     'style':('or id==86 or id==145','or id==87 or id==145'),
     'word':('if c>=97 and c<=122: continue','if c>97 and c<=122: continue'),
     'control':('if code==5: mask=48','if code==5: mask=16'),
+    'policy':('if native and button and corner!=CL_NONE and app!=1','if native and button and corner!=CL_NONE and app==1'),
+    'ir':('if t[r+4]!=6 or t[r+8]!=6', 'if t[r+4]!=6 and t[r+8]!=6'),
     'parameter':('if hit.end==0: return 0','if hit.end!=0: return 0'),
     'written':('if kind==3 and quote!=state[7*a+5]', 'if kind==3 and quote==state[7*a+5]'),
     'provider':('or packages[writer]!=package','or packages[writer]==package'),

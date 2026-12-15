@@ -32,7 +32,12 @@ fn parameter_cases() {
         package: Some(package.into()),
         root: None,
     };
-    for ambiguous in [false, true] {
+    for (ambiguous, exported) in [(false, true), (true, true), (false, false)] {
+        if !exported {
+            file.components.truncate(1);
+            file.library.clear();
+            exports.clear();
+        }
         if ambiguous {
             let mut other = file.components[0].clone();
             other.params.identity = Some("app#Card".into());
