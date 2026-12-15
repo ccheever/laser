@@ -26,4 +26,39 @@ def install_surface(src, replace_between):
     edit("let frame = CellFrame::new(cols, rows, data).map_err(|e| make_err(vm, &e))?;",
          "let frame=cell_fields(vm,cols,rows,data)?;")
     code += "\n" + Path("surface/oracle/adapter/frames.rs").read_text()
+    span("    active_gen: u64,", "\n}", """    session: [u64;2],
+    keys: Vec<u64>,
+    entries: Vec<Option<Registration>>,""")
+    span("            active_gen: 0,", "        });\n    });\n    Ok(())", """            session: [0;2],
+            keys: vec![],
+            entries: vec![],""")
+    edit("r_unsub_fn, staging)", "r_unsub_fn, mut session)")
+    edit("            ctx.staging,", "            ctx.session,")
+    edit("            ctx.active_gen = active_gen;\n            ctx.staging = staging;",
+         "            surface_step(&mut ctx.session,0,active_gen,u64::from(staging));")
+    span("        let mut doomed = Vec::new();", "        Some((ctx.r_listeners, doomed))",
+         "        let doomed=ctx.detach(target_gen);")
+    edit('make_err(vm, "Detached TypedArray")', 'make_err(vm, &surface_name(21))', 2)
+    edit('make_err(vm, "Detached ArrayBuffer")', 'make_err(vm, &surface_name(22))')
+    edit('make_err(vm, "expected Uint8Array or ArrayBuffer")', 'make_err(vm, &surface_name(20))')
+    span('    if !this.is_object() {', '    let atom = vm.roots.atoms.intern("__id");',
+         '    surface_accept(vm,&mut [0;2],4,u64::from(this.is_object()))?;')
+    span("            if id.is_empty() {", "            let proto = vm.roots.intrinsics.object_proto;",
+         """            let action=surface_accept(vm,&mut session,op,id.len() as u64)?;
+            let _=store.register(&id);
+            if action==1 {wake();}""")
+    edit("if staging {\n                return build_ack_obj", "if surface_step(&mut session,op,0,0)==3 {\n                return build_ack_obj",2)
+    edit("if staging {","if surface_step(&mut session,op,0,0)==5 {")
+    edit("if store.generation() != gen_before {","if surface_step(&mut session,1,gen_before,store.generation())==1 {",3)
+    for _ in range(2):
+        span("            if !cb.is_object() {", "            let r_cb = vm.push_root(cb);", """
+            let bucket_name=surface_name(surface_accept(vm,&mut session,op,u64::from(cb.is_object()))?);
+            let bucket=bucket_name.as_str();""")
+    edit('r_listeners, "caps", None', 'r_listeners, bucket, None')
+    edit('r_unsub_fn, "caps", None', 'r_unsub_fn, bucket, None')
+    span("                    ctx.gen_entries\n","                }\n            });\n            bind_unsubscribe",
+         "                    ctx.remember(op,bucket,None,idx);")
+    span("                    ctx.gen_entries.push((","                }\n            });\n            bind_unsubscribe",
+         "                    ctx.remember(op,bucket,Some(id.clone()),idx);")
+    code += "\n" + Path("surface/oracle/adapter/session.rs").read_text()
     path.write_text(code)

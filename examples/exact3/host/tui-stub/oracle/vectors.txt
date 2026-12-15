@@ -77,6 +77,52 @@ pub fn test_tui_signature_1() -> bool:
 	ans7[0]=4
 	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x71\x75\x69\x74\x41\x70\x70",want: ans7.as_slice().take(1)): return false
 	return true
+pub fn test_tui_session_events() -> bool:
+	var state: FixedArray[u64, 2]=fixed_new()
+	var keys: FixedArray[u64, 12]=fixed_new()
+	var tokens: FixedArray[u32, 12]=fixed_new()
+	var n: u32=0
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 0,x: 1,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 3,x: 1,y: 0,before: 0,after: 0,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 3,x: 1,y: 0,before: 0,after: 0,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 2,x: 1,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 8,x: 2,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 9,x: 3,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 5,x: 0,y: 0,before: 0,after: 1,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 0,x: 2,y: 1,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 2,x: 4,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 8,x: 5,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 9,x: 6,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 5,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: true): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 6,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: true): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 7,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 32,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 14,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 25,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 39,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 36,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 11,x: 1,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 32,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 4,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 5,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 39,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 6,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 0,x: 2,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 6,x: 0,y: 0,before: 1,after: 2,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 7,x: 0,y: 0,before: 2,after: 3,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 7,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 8,x: 7,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 57,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 11,x: 1,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 11,x: 2,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 32,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 39,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	return true
+pub fn test_tui_session_validation() -> bool:
+	if not tui_session_error(op: 2,want: b"\x6f\x6e\x43\x61\x70\x61\x62\x69\x6c\x69\x74\x69\x65\x73\x43\x68\x61\x6e\x67\x65\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_session_error(op: 3,want: b"\x74\x75\x69\x2e\x73\x75\x72\x66\x61\x63\x65\x28\x69\x64\x29\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x6e\x6f\x6e\x2d\x65\x6d\x70\x74\x79\x20\x73\x74\x72\x69\x6e\x67\x20\x69\x64"): return false
+	if not tui_session_error(op: 4,want: b"\x73\x75\x72\x66\x61\x63\x65\x20\x6d\x65\x74\x68\x6f\x64\x20\x63\x61\x6c\x6c\x65\x64\x20\x77\x69\x74\x68\x20\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x65\x63\x65\x69\x76\x65\x72"): return false
+	if not tui_session_error(op: 8,want: b"\x73\x75\x72\x66\x61\x63\x65\x20\x6c\x69\x73\x74\x65\x6e\x65\x72\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_session_error(op: 9,want: b"\x73\x75\x72\x66\x61\x63\x65\x20\x6c\x69\x73\x74\x65\x6e\x65\x72\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_session_error(op: 20,want: b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x69\x6e\x74\x38\x41\x72\x72\x61\x79\x20\x6f\x72\x20\x41\x72\x72\x61\x79\x42\x75\x66\x66\x65\x72"): return false
+	return true
 pub fn test_tui_frames_0() -> bool:
 	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62\x32\x34",mode: b"",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
 	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62",mode: b"",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false

@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -420,6 +420,56 @@
       "expected": "test failure"
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/session.lsrk",
+        "before": "if state[1]==0: return 4",
+        "after": "if state[1]!=0: return 4"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/session.lsrk",
+        "before": "if x!=y: return 1",
+        "after": "if x==y: return 1"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/session.lsrk",
+        "before": "keys[keys.len-1]=event.generation",
+        "after": "keys[keys.len-1]=0"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/session.lsrk",
+        "before": "if keys[i]==target:",
+        "after": "if keys[i]!=target:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/session.lsrk",
+        "before": "b\"surface listener requires a function\"",
+        "after": "b\"invalid surface listener\""
+      },
+      "expected": "test failure"
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0,
       "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
@@ -498,8 +548,8 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 812,
-    "residual": 383
+    "approved": 833,
+    "residual": 390
   },
   "groups": {
     "order": [
@@ -518,20 +568,20 @@
     ],
     "additional_sources": [],
     "inventory": 19,
-    "approved": 812,
-    "residual": 383
+    "approved": 833,
+    "residual": 390
   },
   "rung2": {
-    "tests_per_arm": 60,
+    "tests_per_arm": 63,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 60,
-    "vectors": 774,
+    "wasm": 63,
+    "vectors": 812,
     "wake_traces": 26,
-    "mutations_refused": 35,
+    "mutations_refused": 40,
     "by_module": {
       "native": 3,
       "status": 2,
@@ -541,6 +591,7 @@
       "ring": 2,
       "wake": 5,
       "labels": 4,
+      "session": 5,
       "frames": 4,
       "signature": 3
     },
@@ -593,6 +644,10 @@
         "tui_shape",
         "tui_signature",
         "tui_status",
+        "tui_surface_add",
+        "tui_surface_label",
+        "tui_surface_step",
+        "tui_surface_take",
         "tui_wake"
       ],
       "probe_calls": [
@@ -617,16 +672,20 @@
         "tui_shape",
         "tui_signature",
         "tui_status",
+        "tui_surface_add",
+        "tui_surface_label",
         "tui_surface_mount",
+        "tui_surface_step",
+        "tui_surface_take",
         "tui_wake",
         "tui_wake_fd"
       ],
       "stock_substitution_refused": true
     },
-    "adapter_vectors": 522,
+    "adapter_vectors": 560,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 24,
+      "refused": 28,
       "results": {
         "tui_admit": "process failure",
         "tui_capacity": "process failure",
@@ -649,7 +708,11 @@
         "tui_shape": "process failure",
         "tui_signature": "answer mismatch",
         "tui_status": "process failure",
+        "tui_surface_add": "answer mismatch",
+        "tui_surface_label": "process failure",
         "tui_surface_mount": "answer mismatch",
+        "tui_surface_step": "process failure",
+        "tui_surface_take": "answer mismatch",
         "tui_wake": "process failure",
         "tui_wake_fd": "missing K call"
       }

@@ -37,3 +37,11 @@ FAULTS = [
     ('frames', 'not (n>=0.0)', 'not (n>0.0)'),
     ('frames', 'frame[4]=as_u64(s)', 'frame[4]=as_u64(f)'),
 ]
+
+FAULTS += [
+    ("session","if state[1]==0: return 4","if state[1]!=0: return 4"),
+    ("session","if x!=y: return 1","if x==y: return 1"),
+    ("session","keys[keys.len-1]=event.generation","keys[keys.len-1]=0"),
+    ("session","if keys[i]==target:", "if keys[i]!=target:"),
+    ("session",'b"surface listener requires a function"','b"invalid surface listener"'),
+]

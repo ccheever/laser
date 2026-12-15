@@ -149,3 +149,24 @@ some dispatch decisions, allocation and resource tables. Source-level
 replacement of the whole module needs that VM boundary and a worker
 owner. No K stand-in for those effects is credited.
 
+
+### Mutable slice parameters
+
+In the surface listener trace corresponding to surface_js.rs, grouping
+parameters after one edit leaves the second loan read-only. Running
+laser check mut-slice.lsrk on
+
+```
+fn surface_edit(edit a,b: Slice[u64]) -> u64:
+	a[0]=1
+	let dst=b.take_mut(1)
+	return dst[0]
+```
+
+printed the following error.
+
+    [LSR1003] Error line 3:2 (55..76): cannot `.take_mut(...)` on read-only `Slice`
+
+The trace now spells `edit a: Slice[u64], edit b: Slice[u64]` to mark
+both loans. A diagnostic pointing to the second parameter and showing
+where to repeat edit would have helped.

@@ -245,3 +245,141 @@ fn frames() {
     println!("\treturn true");
     surface_js::clear_surface_tui_api();
 }
+
+fn session_trace() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let store = Arc::new(SurfaceStore::new());
+    let wakes = Arc::new(AtomicU64::new(0));
+    let count = wakes.clone();
+    let mut vm = Vm::new(VmConfig {
+        lockdown: false,
+        ..VmConfig::default()
+    })
+    .unwrap();
+    let logs = Mutex::new(Vec::new());
+    surface_js::install_surface_tui_api(
+        &mut vm,
+        store.clone(),
+        Arc::new(move || {
+            count.fetch_add(1, Ordering::Relaxed);
+        }),
+    )
+    .unwrap();
+    println!("pub fn test_tui_session_events() -> bool:");
+    println!("\tvar state: FixedArray[u64, 2]=fixed_new()");
+    println!("\tvar keys: FixedArray[u64, 12]=fixed_new()");
+    println!("\tvar tokens: FixedArray[u32, 12]=fixed_new()");
+    println!("\tvar n: u32=0");
+    let steps = [
+        (0, 1, 0),
+        (3, 1, 0),
+        (3, 1, 0),
+        (2, 1, 0),
+        (8, 2, 0),
+        (9, 3, 0),
+        (5, 0, 0),
+        (0, 2, 1),
+        (2, 4, 0),
+        (8, 5, 0),
+        (9, 6, 0),
+        (5, 0, 0),
+        (6, 0, 0),
+        (7, 0, 0),
+        (32, 0, 0),
+        (38, 0, 0),
+        (39, 0, 0),
+        (11, 1, 0),
+        (32, 0, 0),
+        (38, 0, 0),
+        (39, 0, 0),
+        (0, 2, 0),
+        (6, 0, 0),
+        (7, 0, 0),
+        (7, 0, 0),
+        (8, 7, 0),
+        (38, 0, 0),
+        (11, 1, 0),
+        (11, 2, 0),
+        (32, 0, 0),
+        (38, 0, 0),
+        (39, 0, 0),
+    ];
+    for (op, x, y) in steps {
+        script(&mut vm, "globalThis.observed=0;globalThis.ack=null;");
+        let before = store.generation();
+        let wake = wakes.load(Ordering::Relaxed);
+        match op {
+            0 => surface_js::set_surface_reload_state(x, y != 0),
+            3 => script(&mut vm, "globalThis.panel=tui.surface('video');"),
+            2 | 8 | 9 => {
+                let name = match op {
+                    2 => "tui.onCapabilitiesChange",
+                    8 => "panel.onResize",
+                    _ => "panel.onFramePresented",
+                };
+                script(
+                    &mut vm,
+                    &format!("{name}(()=>{{globalThis.observed=globalThis.observed*10+{x};}});"),
+                );
+            }
+            5 => script(
+                &mut vm,
+                "globalThis.ack=panel.presentPixels(1,1,new Uint8Array(3));",
+            ),
+            6 => script(
+                &mut vm,
+                "globalThis.ack=panel.presentCells(1,1,new Uint8Array(12));",
+            ),
+            7 => script(&mut vm, "panel.clear();"),
+            11 => surface_js::dispose_surface_listeners_for_gen(&mut vm, x),
+            32 => surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs),
+            38 => surface_js::dispatch_surfaces_changed(
+                &mut vm,
+                &[("video".into(), Default::default())],
+                &logs,
+            ),
+            39 => surface_js::dispatch_surfaces_presented(
+                &mut vm,
+                &[("video".into(), Default::default())],
+                &logs,
+            ),
+            _ => unreachable!(),
+        }
+        let seen = vm.get_global("observed").as_f64().unwrap() as u64;
+        let after = store.generation();
+        let woke = wakes.load(Ordering::Relaxed) - wake;
+        script(
+            &mut vm,
+            "globalThis.stagedAck=ack!==null && ack.dropped && ack.submittedGen===0 && ack.presentedGen===0 && ack.lastFlushMs===0;",
+        );
+        let dropped = vm.get_global("stagedAck").as_bool().unwrap();
+        println!(
+            "\tif not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: {op},x: {x},y: {y},before: {before},after: {after},woke: {woke},seen: {seen},dropped: {dropped}): return false"
+        );
+    }
+    assert!(logs.into_inner().unwrap().is_empty());
+    println!("\treturn true");
+    println!("pub fn test_tui_session_validation() -> bool:");
+    for (op, expr) in [
+        (2, "tui.onCapabilitiesChange(null)"),
+        (3, "tui.surface('')"),
+        (4, "panel.geometry.call(null)"),
+        (8, "panel.onResize(0)"),
+        (9, "panel.onFramePresented()"),
+        (20, "panel.presentPixels(0,0,[])"),
+    ] {
+        script(
+            &mut vm,
+            &format!("globalThis.err='';try{{{expr}}}catch(e){{globalThis.err=e.message}}"),
+        );
+        let v = vm.get_global("err");
+        let s = ibex_vm::coerce::to_string_val(&mut vm, v).unwrap();
+        assert!(!s.is_empty(), "{op}");
+        println!(
+            "\tif not tui_session_error(op: {op},want: {}): return false",
+            bytes(&s)
+        );
+    }
+    println!("\treturn true");
+    surface_js::clear_surface_tui_api();
+}

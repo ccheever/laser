@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 host/tui-stub/src/wire.rs,276,src,partial,2,signature.lsrk,K owns lookup and param selection. Rust still converts arguments and replies.
-host/tui-stub/src/surface_js.rs,766,src,partial,2,frames.lsrk,K owns pixel and cell frame validation and mount guards. Rust holds VM objects and calls the terminal store.
+host/tui-stub/src/surface_js.rs,766,src,partial,2,frames.lsrk session.lsrk,K owns frame and mount validation plus session staging and listener retirement. Rust holds VM objects and calls the terminal store.

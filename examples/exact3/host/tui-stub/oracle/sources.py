@@ -13,6 +13,7 @@ MODULES = {
     "labels": ("labels", "diagnostics"),
 }
 SURFACE = {
+    "session": ("session",),
     "frames": ("frames",),
     "signature": ("signature",),
 }
