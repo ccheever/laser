@@ -61,6 +61,41 @@ Full suite inputs run in the integrated test, while the independent
 vector corpus is targeted. The parse_cases group owns the crate test
 file inventory.
 
+## Native differential comparison
+
+A separate native program builds the same probes twice, once against
+the original parser and once against the adapter. Both scratch builds
+derive Debug for the private Edit payload. The probes compare the
+returned data or diagnostic, partially filled caller buffers, position,
+source depth, last tree height, binder sequence, view depth, CST events,
+ranges, name tables, method calls and edits. The generated inputs vary
+the source ID, start line, parser flags and grammar choices. Some
+entries have few legal spellings. The comparison count includes calls
+with the same spelling and a different origin or argument. Rust Debug
+gives round-trippable float strings including the sign of zero and
+ignores NaN payloads. The fixed tree replay separately checks raw bits
+for non-NaNs.
+
+The fixed seed is 0x5ca1e1196000f00d. Every 65,536th index provides
+a 4,096-byte identifier to the productions using a generated name.
+Other cases include empty and nested interpolations, control characters,
+Unicode, multiline input, missing separators, discarded items and
+the two sides of the view and operation depth guards. Tokenization
+failures are retried. Since this group's inputs are already tokenized,
+the byte probe calls the joined lexer directly and checks the UTF-8
+refusal and first invalid offset against Rust. The byte probe visits
+all 256 values. Full lexer equivalence belongs to the lex group.
+
+The trial installer discovers the actual adapter entries and inserts
+a switch at the start of each in the test copy only. An enabled switch
+returns a placeholder before any child or K call. Each direct probe
+must find a differing result with this switch enabled. On every regular
+call the result must match Rust and a K binding must have completed.
+The integrated Cargo suites use a separate uninstrumented copy.
+Sixteen parser-visible methods have been folded into the K grammar.
+They have no separate Rust adapter entry. The count of 38 probes
+covers the remaining boundaries, including the two free functions.
+
 ## Faults and corrections
 
 * The first encoder lacked Emit for Box. The initial Rust decoder
@@ -87,6 +122,16 @@ file inventory.
   An action-type descriptor mutation also survived because the
   parameter count still agreed. Both replay drivers now check the
   TypeExpr action descriptor on bare and parenthesized results.
+* The native generator found that finalize_element lost the caller's
+  children when the depth guard failed. At input 348 the diagnostic
+  agreed but Rust retained an Empty child. The adapter now hands
+  children back on error and transfers the list on success. It also
+  restores positional arguments and attributes on a partial failure.
+* The next mutation sweep found a missing check on the false return
+  when an occurrence has no logged range. Another fault changed the
+  kind descriptor for an element request. Separate assertions check
+  the boolean and status, and both element operations plus their
+  intervening request.
 
 ## Timing and memory
 
@@ -102,29 +147,24 @@ does not measure whole-parser throughput. K was slower on this workload.
 
 ## Reproducibility
 
-The larger randomized run uses seed 1196. The primary check uses
+The supplementary Wasm corpus uses seed 1196. The primary check uses
 18 batched edits with distinct failure witnesses. Isolation comes
 from a separate kmutate sweep, one sampled fault per production
 file. This sample leaves substantial untested mutation space. A
 surviving fault is a coverage gap even when whole-file suites pass.
 The earlier failures and reruns are recorded in the lane report.
 
-The separate sweep ran in batches during development. All 16 final
-samples in oracle/mutations.tsv were rejected. Four required new
-checks and isolated reruns. The template and free-call faults are
+The sweep results in oracle/mutations.tsv retain the sampled
+condition and outcome per file. The template and free-call faults are
 also in the primary batched check. The fixed seed and fault limit
 are in oracle/sweep.sh.
 
 ## Results at the pin
 
-The group build certified 3,170/4,960 sites on both targets. The
-remaining 1,790 sites retain runtime checks. The integrated run
-passed 167 syntax tests and one contract-validate test. The result
-uses the final production join. After adding two reserved-name
-vectors and the action descriptor assertion I reran the differential
-stages against the same compiled artifacts. All 280 three-arm
-checks passed, including 55 distinct streams from 75 input rows,
-140 grammar vectors, 74 surface projections and 11 private tests.
-Wasm matched 2,165 lookahead observations, 214 primary grammar and
-surface cases and 1,016 supplementary cases. All 18 batched faults
-failed their designated tests.
+The group build certified 3,171/4,961 sites on both targets. The
+remaining 1,790 sites retain runtime checks. The K-only build also
+passed with RUST_TREE unset in a clean archive. The three-arm replay
+passed 296 checks including 55 distinct streams from 75 input rows,
+151 grammar vectors, 74 surface projections and 16 private tests.
+Wasm matched 2,165 lookahead observations, 225 primary grammar and
+surface cases and 1,016 supplementary cases.
