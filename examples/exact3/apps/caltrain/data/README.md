@@ -25,6 +25,24 @@ Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
 The adapter includes the station constant declarations. The check rebuilds
 the original caltrain app against the adapter and executes its ten tests.
 
-The Rust reference and benchmark total 258 lines. The adapter totals 276 Rust
-lines. The shell, Python, Node and K test helpers total 168 lines. All of
+The Rust reference and benchmark total 425 lines. The adapter totals 276 Rust
+lines. The shell, Python, Node and K test helpers total 255 lines. All of
 these counts exclude generated vectors and bindings.
+
+## Portable math
+
+The Rust math oracle in oracle/math uses libm 0.2.16 offline. The platform
+comparison is separate in evidence.json. Finite test outputs use exact
+bits including signed zero. The platform probe treats two NaNs as equal.
+The nonfinite application inputs exercise the original validation paths.
+
+## Mutation replay
+
+Run the following from the crate root for each implementation file,
+substituting its name for FILE. The command builds the joined K and runs
+the committed vectors and private tests in the temporary copy. The full
+check also regenerates the vectors and runs three native arms.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --out "$TMPDIR/FILE.tsv"
+```

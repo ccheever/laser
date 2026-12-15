@@ -19,20 +19,23 @@ constants. No build reads production Rust to generate the schedule.
 The oracle hashes typed query bytes including nested order and compares
 the complete map trace. A digest collision is possible. The first draw
 comparison failed 3 of 109 because the oracle scaled already byte-valued
-colors by 255. Reading the raw operands fixed it. The Wasm emitter failed
-on laser_f64_fmod. math.lsrk uses scaled subtraction instead. Unrecognized
-trig functions compiled to zeros and Pilot trapped. The local series yields
-the expected rounded meters on the vectors, with no bitwise promise for
-distance_m or its extreme inputs. See evidence.json for Lean residuals,
-mutations and unmodified integration counts. The small benchmark excludes
-board sorting and canvas delivery.
+colors by 255. Reading the raw operands fixed it. An early Wasm build failed on laser_f64_fmod. The joined unit now
+uses the shared libm kernels for truncation, remainder, sine, cosine
+and inverse sine. The previous series implementation was removed.
+The oracle compares primitive results and distance bits with locked
+libm 0.2.16. Integrated queries and draws still use the unchanged app.
+The platform probe reports sample count, different answers and maximum
+ULP distance for each function in evidence.json. On Linux 1,118 of 18,001
+distance results differed from portable libm by one to five ULPs. At
+(-19.9, -121) to (37.3947, -122.0763) the native Rust result ended in
+df90 and the portable result in df91. This difference is measured
+separately as PORTING requires. No tolerance is used in the K tests.
 
-Large dates need separate cursors for unique refresh times and visible
+The timeline has separate cursors for unique refresh times and visible
 departures. A one millisecond increment may round to the same value.
-Preserve the order of the already sorted boards when multiple times round
-together. The 117 cases include signed infinite train timestamps and extreme
-finite day values. The native adapter regenerated the same 117 vectors.
-The base libm directory currently has no implemented sine or inverse sine.
+A private test supplies an exhausted train list. Rust div_euclid vectors
+cover negative fractions and exact days, where the original timeline
+projection could conceal a day calculation error.
 
 For the final baseline the Rust arm receives a one-row board and the K arm
 receives the same board encoded in the adapter's input format. The timed
@@ -58,13 +61,13 @@ operation, excludes setup and uses the joint process high-water mark.
 
 ## Results at the pin
 
-The three native arms and Wasm each passed 117 tests. All 12 seeded
-mutations failed parity. The adapter matched 117 reference vectors.
-The main K unit has 309 sites approved by Lean and 128 residual sites.
+The three native arms and Wasm each passed 235 tests. All 12 seeded
+mutations failed parity. The adapter matched 232 reference vectors.
+The main K unit has 435 sites approved by Lean and 183 residual sites.
 
-In pairs 1 through 9 the Rust median was 55,213 ns per batch
-and the K median was 621,154 ns. The median paired K/Rust
-ratio was 11.25, with observed range 9.57 to 14.74. The joint peak
-was 2,340 KiB. Timings include FFI and shared-machine noise. This small
+In pairs 1 through 9 the Rust median was 48,283 ns per batch
+and the K median was 611,538 ns. The median paired K/Rust
+ratio was 12.67, with observed range 11.35 to 54.51. The joint peak
+was 2,352 KiB. Timings include FFI and shared-machine noise. This small
 sample has no independent noise control or per-arm memory breakdown.
 K was slower. Shipping Rust remains in place.

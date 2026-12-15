@@ -9,4 +9,4 @@ for i, vector in enumerate(vectors):
     source.append(f'pub fn test_vector_{i}() -> bool:\n\treturn {vector}\n')
 Path('tests.lsrk').write_text('\n'.join(source))
 subprocess.run([os.environ['LASER'],'build','tests.lsrk','--target=wasm32','--dev','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'],check=True)
-subprocess.run(['node','oracle/wasm.js'],check=True)
+subprocess.run(['node','oracle/wasm.js'],check=True,timeout=15)
