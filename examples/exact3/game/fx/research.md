@@ -206,3 +206,11 @@ fx_generation_edit owns every Emit field update including the presence
 bits and the two halves of each tick. The two component tags come from
 the K declaration list via Wasm. Rust maps those tags to type names
 for the core registration macro and converts the typed value arguments.
+
+## Text entry points
+
+The adapter exposes the native compact and text ABI to runtime callers
+through runtime_text and the standalone minify.rs inclusion. The public
+const-compatible minify module still uses the mechanical K lowering so
+the unmodified 2D producer can build its static shader. No shader output
+is substituted for a call to compact.

@@ -6,6 +6,12 @@ mod effect;
 mod fields;
 mod history;
 mod look;
+extern crate self as exact_game_fx;
+#[doc(hidden)]
+pub mod text_abi { pub use crate::abi::{fx_compact,fx_text}; }
+#[path = "minify.rs"]
+pub mod runtime_text;
+#[path = "constant_text.rs"]
 pub mod minify;
 mod refusal;
 mod store;

@@ -7,7 +7,7 @@ game/fx/src/frames.rs,92,src,complete,1,frames.lsrk shaders/vertex shaders/pictu
 game/fx/src/history.rs,479,src,complete,3,history.lsrk commands.lsrk admission.lsrk types.lsrk owner.lsrk,Native K arena and portable layout. Rust supplies read views and private fault injection
 game/fx/src/lib.rs,65,src,complete,3,shader.lsrk,K assembles both shader variants. Rust exposes immutable constants and type aliases
 game/fx/src/look.rs,212,src,complete,1,look.lsrk builders.lsrk,K owns generation edits and registration order. Rust macro binds component types.
-game/fx/src/minify.rs,76,src,complete,2,minify.lsrk,Portable K tested directly. Const clients use generated expressions including the direct test inclusion
+game/fx/src/minify.rs,76,src,complete,2,minify.lsrk,Runtime text operations use native K. Rust const uses generated expressions.
 game/fx/src/particle.rs,165,src,complete,3,particle.lsrk,Runtime ABI and 78 direct particle cases plus digest and integrated histories
 game/fx/tests/common/mod.rs,220,test,replayed,3,oracle/integrate.py,Unmodified helpers including the reading digest and validation
 game/fx/tests/constant_content.rs,187,test,replayed,3,oracle/integrate.py,Native runtime and K-derived constant rows
