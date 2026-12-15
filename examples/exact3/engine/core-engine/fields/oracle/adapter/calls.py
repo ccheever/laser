@@ -215,6 +215,11 @@ def accounting(code):
 
 def keyed(code):
     from pathlib import Path
+    start=code.index("    pub backs:",code.index("struct Keyed {"))
+    code=code[:start]+"""    pub backs: fields_index::Ids,
+    pub nodes: fields_index::Nodes,
+    pub by_key: fields_index::Buckets,"""+code[code.index("\n}",start):]
+    code+="\n"+Path("oracle/adapter/index.rs").read_text()
     code=body(code,'repeated_site(','''
         let mut cache=[0;2];
         #[cfg(exact_host_appkit)]
@@ -238,8 +243,8 @@ def keyed(code):
         if cache[0]!=0 {self.repeated.borrow_mut().insert(declared.0,value);}
         value''')
     code=body(code,'holds(','''
-        let (keyed,back)=self.fields_candidates(node);
-        fields_bindings::ce_fields_keyed_present(node,keyed.is_some(),back).unwrap()''')
+        let keyed=fields_bindings::ce_keyed_holds(&self.nodes.words,node).unwrap();
+        fields_bindings::ce_fields_keyed_present(node,keyed,self.backs.contains(&node)).unwrap()''')
     code=body(code,'walked_with_key(','''
         self.fields_apply(host.node,true,host.row.properties.string(
             StringProperty::NavigationBack).is_some(),key,host.outlet);''')
