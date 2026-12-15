@@ -1,0 +1,3 @@
+pub fn test_sw_skeleton_id() -> bool:
+	let a=sw_skeleton_id(b"abc")
+	return a==sw_skeleton_id(b"abc") and a!=sw_skeleton_id(b"abd") and a==0xe71fa2190541574b

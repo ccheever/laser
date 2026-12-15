@@ -39,3 +39,8 @@ The caller supplies input and storage and releases them after consumption.
 K assigns indices, checks capacity and determines which prefixes are live.
 Discard unpublished output on a trap. The charge on that path is unknown.
 Rust in oracle/ is test scaffolding only. The shipping crate remains unchanged.
+
+From this directory run `bash run.sh`, then in a sourced shell run
+`cd "$LANE_ROOT/scratch" && python3 "$LANE_ROOT/laser/examples/exact3/sdui/wire/oracle/mutate.py"`.
+Cargo.in isolates the unmodified crate and test paths. Cargo.lock comes
+from pruning a scratch copy of the workspace lock with offline metadata.

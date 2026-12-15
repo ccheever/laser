@@ -1,0 +1,12 @@
+# SDUI wire observations
+
+The workspace test stopped at “can't checkout from 'https://github.com/expo/ibex3':
+you are in the offline mode (--offline)”. The isolated harness ran the same
+six original cases against the unchanged crate. All passed. The first K
+slice preserved wrapping FNV arithmetic and matched 1,025 seeded prefixes.
+Its test passed in all three arms and Wasm, Lean approved 4/4 sites.
+Changing the multiplier to 0x100000001b5 failed the fixed digest.
+The Wasm CLI needs the laser_ symbol and a separate build without --emit-abi.
+Baseline plan before measurement: compare repeated release calls on shared
+seeded bytes, alternate order, retain elapsed times and process peak RSS,
+require identical results. A timing sample cannot establish replacement parity.
