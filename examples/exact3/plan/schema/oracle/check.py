@@ -1,4 +1,5 @@
 """Build in scratch. The Rust checkout and shared declarations stay read-only."""
+import gzip
 import hashlib
 import json
 import os
@@ -23,15 +24,20 @@ report = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
               compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
               host=platform.platform(), commands=[], files={}, ok=False)
 
-def run(rung, *args, cwd=work, reject=False):
+def run(rung, *args, cwd=work, reject=False, optional_wasm=False):
     cmd = shlex.join(list(map(str, args)))
     for path, name in [(work, '$WORK'), (src, '$SRC'), (rust,'$RUST_TREE'), (env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'), (laser, '$LASER')]:
         cmd = cmd.replace(str(path), name)
+    if str(args[0]).endswith('/rustc'):
+        cmd = cmd.replace(str(args[0]),'$RUSTC')
     entry = dict(rung=rung, command=cmd, cwd=str(cwd).replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE'))
     report['commands'].append(entry)
     print(cmd[:160], flush=True)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     entry['exit'] = p.returncode
+    if optional_wasm and p.returncode and 'LaserArena' in p.stdout:
+        entry['unsupported'] = p.stdout.splitlines()[:2]
+        return p.stdout
     if bool(p.returncode) != reject:
         (work/'failure.log').write_text(p.stdout)
         entry['failure'] = p.stdout[-2000:]
@@ -44,10 +50,13 @@ def run(rung, *args, cwd=work, reject=False):
             entry.update(arms=info['arms'], passed=info['passed'], failed=info['failed'])
         else:
             assert info['lean_certify_ok'] and info['verification_mode']=='lean4'
-            entry.update(approved=info['lean_approved_sites'], residual=len(info['lean_residuals']))
+            entry.update(approved=info['lean_approved_sites'], sites=info['lean_total_sites'], residual=info['lean_total_sites']-info['lean_approved_sites'])
     if 'test result: ok.' in p.stdout:
         entry['ignored'] = sum(map(int,re.findall(r'0 failed; (\d+) ignored',p.stdout)))
         entry['passed'] = sum(map(int,re.findall(r'test result: ok\. (\d+) passed',p.stdout)))
+    if rung==3 and args[0]=='cargo':
+        expected = (164,3) if args[-1]=='exact-plan' else (3,0)
+        assert (entry['passed'],entry['ignored'])==expected
     return p.stdout
 
 def harvest(bench=False):
@@ -97,6 +106,10 @@ def join(*parts):
 
 def build(name, code, wasm=False):
     path = name+'.lsrk'
+    # Duplicate private names have passed the compiler's front end.
+    decls = re.findall(r'(?m)^(?:pub )?(?:fn|record|const|sum) (\w+)',code)
+    assert len(decls)==len(set(decls)),name
+    report.setdefault('source_sha256',{})[name]=hashlib.sha256(code.encode()).hexdigest()
     (work/path).write_text(code)
     for target in ['native64'] + (['wasm32'] if wasm else []):
         option = '--target='+target
@@ -110,7 +123,9 @@ def replay(name, code, mutations):
     for i,(old,new) in enumerate(mutations):
         assert old in code
         path = name+str(i)+'.lsrk'
-        (work/path).write_text(code.replace(old,new,1))
+        start = code.index('fn plan_rows_new(') if name=='tables' else 0
+        assert old in code[start:]
+        (work/path).write_text(code[:start]+code[start:].replace(old,new,1))
         run(2,laser,'test',path,'--json',reject=True)
         report['commands'][-1]['mutation'] = [old,new]
 
@@ -122,7 +137,7 @@ def main():
     generator = join('../types')+'\n'+code+'\n'+join('codec','emit','typed','validate','runtime','descriptors','constants','vocab','rust','generate')
     build('schema',generator,True)
     env['SCHEMA_BINDINGS'] = str(work/'schemaabi/schema.rs')
-    (work/'format.json').symlink_to(src/'inputs/format.json')
+    (work/'format.json').write_bytes(gzip.decompress((src/'inputs/format.json.gz').read_bytes()))
     if sys.argv[1:]==['emit']:
         run(1,'node',src/'oracle/wasm.js','emit')
     else:
@@ -131,15 +146,17 @@ def main():
         run(1,'./emit')
         wasm = run(1,'node',src/'oracle/wasm.js')
         report['wasm_matched_bytes'] = dict(re.findall(r'([\w.]+) matched (\d+)',wasm))
-    from layout import audit
+    from layout import audit, projections
     report['layout'] = audit(src,work)
     typed = (work/'typed.lsrk').read_text()
     assert typed.count('_read(t:') == 60
-    rows = join('../types','../entry','../reader','../writer','../debug','../pool','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
+    build('wire',join('../types','wire'),True)
+    wire=run(1,'node',src/'oracle/wire.js')
+    report['wasm_wire_cases']=int(wire.split()[-1])
+    assert report['wasm_wire_cases']==240
+    rows = join('../types','../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
     build('rows', rows)
-    wasm_error = run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',reject=True)
-    assert 'LaserArena' in wasm_error
-    report['commands'][-1]['unsupported'] = wasm_error.splitlines()[:2]
+    run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',optional_wasm=True)
     if sys.argv[1:]==['integration']:
         from integrate import integrate
         return integrate(run,work,rust,src)
@@ -154,6 +171,7 @@ def main():
         ('group==5 and ext','group==5 and not ext'),('wire==index','wire!=index')])
     replay('metadata',generator+'\n'+join('oracle/metadata_test')+'\n'+meta,[])
     if sys.argv[1:]==['meta']: return
+    replay('projections',rows+'\n'+projections(work),[])
     replay('tables',rows+'\n'+join('oracle/rows_test')+'\n'+row_vectors,[
         ('as_u64(data[pos+j])<<(j*8)','as_u64(data[pos+j])<<(j*7)'),('it.back-=1','it.front+=1'),('fresh.rows+=1','fresh.rows+=2'),
         ('cells[p+j]=row[j]','cells[p+j]=0')])
@@ -173,6 +191,10 @@ def main():
     report['mutations_rejected'] = sum('mutation' in cmd for cmd in report['commands'])
     report['three_arm_tests'] = sum(cmd.get('passed',0) for cmd in report['commands'] if 'arms' in cmd and 'mutation' not in cmd)
     report['test_cases'] = 5
+    report['schema_inputs']=dict(accepted=2,rejected=len(report['schema_variants'])-2)
+    report['adapter'] = 'oracle/integrate.py replaces build.rs and build/digest.rs, removes build/rows.rs and verifies byte-identical tests'
+    report['pins_sha256'] = {p:hashlib.sha256((rust/p).read_bytes()).hexdigest() for p in report['files']}
+    report['compiler_sha256'] = hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     report['ok'] = True
 
 try:

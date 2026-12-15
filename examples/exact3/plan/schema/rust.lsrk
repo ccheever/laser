@@ -163,10 +163,10 @@ fn plan_schema_rust_plan(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], ed
 fn plan_schema_rust(s: Slice[u8], ends: Slice[u32], edit tmp, edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
 	facets no_gc, fuel
 	let length=plan_core_abi_digest(s:, ends:, edit dst: tmp)
-	if length==0: return false
+	if not length.ok: return false
 	if not plan_schema_put(edit dst:, edit w:, text: b"use crate::bytes::{Reader,Writer}; use crate::{Bytes,Code,CodeError,IconPathId,PlanError,StrId};\x0a"): return false
 	if not plan_schema_put(edit dst:, edit w:, text: b"pub const FORMAT_VERSION:u32=7; pub const FORMAT_DIGEST:u64="): return false
-	if not plan_schema_decimal(edit dst:, edit w:, n: plan_schema_hash(tmp.take(length))): return false
+	if not plan_schema_decimal(edit dst:, edit w:, n: length.bits): return false
 	if not plan_schema_put(edit dst:, edit w:, text: b";\x0a"): return false
 	if not plan_schema_vocab(s:, ends:, edit dst:, edit w:): return false
 	let tables=plan_schema_list(s:, ends:, key: b"tables")

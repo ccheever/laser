@@ -4,7 +4,7 @@ fn main() {
     if let Some(n) = std::env::args().nth(2) {
         return validate(n.parse().unwrap());
     }
-    let input = include_bytes!("../inputs/format.json");
+    let input = &std::fs::read("format.json").unwrap();
     let n = input.len();
     let mut dst = vec![0; 2_000_000];
     let mut ends = vec![0; n];

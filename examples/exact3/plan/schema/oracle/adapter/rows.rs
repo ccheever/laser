@@ -55,10 +55,17 @@ impl<R: Row> Rows<R> {
                 .get(wire(i.try_into().ok()?, self.owned.len())?)
                 .copied();
         };
-        let mut cells = [0; 64];
-        k::plan_schema_wire_row(bytes, R::LAYOUT, i.try_into().ok()?, &mut cells)
+        let mut inline = [0; 16];
+        let mut spill;
+        let cells = if R::LAYOUT.len() <= inline.len() {
+            &mut inline[..R::LAYOUT.len()]
+        } else {
+            spill = vec![0; R::LAYOUT.len()];
+            spill.as_mut_slice()
+        };
+        k::plan_schema_wire_row(bytes, R::LAYOUT, i.try_into().ok()?, cells)
             .unwrap()
-            .then(|| R::project(&cells))
+            .then(|| R::project(cells))
     }
     pub fn to_mut(&mut self) -> &mut Vec<R> {
         if let Some(bytes) = self.loan {

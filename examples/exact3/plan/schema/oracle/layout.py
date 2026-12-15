@@ -35,3 +35,49 @@ def audit(src, work):
             assert generated.count('fn plan_'+name+'_'+suffix+'(')==1
     return dict(rows=len(spec['tables']),fields=count,enums=len(spec['enums']),
                 opcodes=len(spec['opcodes']),stdlib=len(spec['stdlib']))
+
+def projections(work):
+    """Exercise every projection, even fields absent in the Cargo fixtures."""
+    spec=json.loads((work/'format.json').read_text())
+    cases=[]
+    for i,t in enumerate(spec['tables']):
+        name=t['name']
+        layout='PLAN_LAYOUT_'+name.upper()
+        width=len(t['fields'])
+        lines=[f'pub fn test_plan_schema_projection_{i}() -> bool:',
+               'facets no_gc, fuel','var cells: Arena[u64]=arena_new(0)',
+               f'var t=plan_rows_new({layout})',
+               f'var raw: FixedArray[u64,{width}]=fixed_new()']
+        checks=[]
+        for j,f in enumerate(t['fields']):
+            tag,_,arg=f['codec'].partition(':')
+            key='row.'+f['name']
+            value=0xf0000000+17*i+j
+            if tag in ['code','range','bytes']:
+                hi=0x80000000+j
+                start='start' if tag=='range' else 'offset'
+                checks.append(f'if {key}.{start}!={value} or {key}.len!={hi}: return false')
+                value+=hi<<32
+            elif tag=='bool':
+                value=1
+                checks.append(f'if not {key}: return false')
+            else:
+                if tag=='enum':
+                    value=len(spec['enums'][arg])-1
+                    key+='.wire'
+                if tag=='u8': value=200+j
+                if tag=='u16': value=63000+j
+                if tag=='str': key+='.index'
+                if tag=='opt' and j%2==0: value=0xffffffff
+                checks.append(f'if {key}!={value}: return false')
+            lines.append(f'raw[{j}]={value}')
+        lines.extend([
+            f'if not plan_rows_append(edit t:, edit cells:, data: b"", layout: {layout}, row: raw.as_slice(), limit: PLAN_NONE): return false',
+            f'let row=plan_{name}_read(t:, cells:, data: b"", id: 0)',*checks,
+            f'if not plan_{name}_append(edit t:, edit cells:, data: b"", value: row, limit: PLAN_NONE): return false',
+            f'if not plan_{name}_replace(edit t:, edit cells:, data: b"", id: 0, value: row, limit: PLAN_NONE): return false',
+            f'for j in 0..<{width}:',
+            f'\tif raw[j]!=cells.at(j) or raw[j]!=cells.at({width}+j): return false',
+            'return t.rows==2'])
+        cases.append('\n\t'.join(lines))
+    return '\n\n'.join(cases)+'\n'

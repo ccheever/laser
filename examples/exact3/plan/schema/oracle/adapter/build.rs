@@ -3,7 +3,7 @@ include!("shape.rs");
 use schema_rows::schema as k;
 
 fn pascal(name: &str) -> String {
-    let mut buf = vec![0; name.len()];
+    let mut buf = vec![0; 3 * name.len()];
     let n = k::plan_schema_pascal(name.as_bytes(), &mut buf).unwrap();
     buf.truncate(n.try_into().unwrap());
     String::from_utf8(buf).unwrap()

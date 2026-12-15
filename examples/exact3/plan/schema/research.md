@@ -107,3 +107,55 @@ besides its caller loans. No parity claim. Keep shipping Rust.
 and streaming canonical tokens directly into the hash before proposing
 syntax changes. This experiment found no need for new syntax. Existing
 record-import and proof-feedback work covers the observed friction.
+
+## Final projection and digest pass
+
+[observed] After merging the lead's pool, a mutation accidentally selected
+the string iterator's decrement and survived (7/7 passed). Restricting the
+mutation to the row section fixes its target. The combined build also
+checks duplicate declarations. Test fixtures project each field and write
+the row back through the typed append and replace functions. The wire-only
+file runs without Arena, including both bad indices for each layout.
+The hosted arena build still reports "unknown type name 'LaserArena'"
+for wasm32. WORKAROUNDS.md 06, 09 and 11 match the local probes.
+
+[observed] The final run in oracle/final.csv follows the digest result
+change to a checked record. Median 912,760 ns K versus 186,038 ns Rust.
+Paired ratio 5.05 (quartiles 4.33 to 5.68). The control ratio was 1.003
+(0.93 to 1.13). Heap totals were unchanged. Benchmarks exercise exactly
+one schema. There is no measurement of other hosts, integrated plan
+loading, code size, ownership transfer overhead or the worst case for
+long runs of interleaved table edits. Retaining superseded cell runs
+can make that pattern quadratic. Generate tables in order where possible.
+
+[inferred] Keep the structural source split and explicit arena limits.
+The cursor form helps with retry and the slice entry helps Wasm. Review
+would need to challenge the Rust comparator and quantify those extra
+compatibility copies. No new language change is proposed by this lane.
+
+## Reproduction and coverage
+
+[observed] The first repository check reported "ref-check: FAIL — 270
+LLP docs, 987 refs in 4292 files, 86 errors, 0 unchecked". The checker
+treated the Exact3 schema's 85 references as local Laser references.
+One K comment made the same mistake. The comment now names the external
+study. The pinned JSON travels as a gzip fixture. Both native and Wasm
+emitters read the same decompressed file in scratch. It compares equal
+to all 79,468 bytes of the pin. With RUST_TREE absent, emit produced the
+same three files. Repository checks then passed, including 22 caps tests.
+
+[observed] The three builds agreed on 85 distinct tests across generation
+(3), metadata (1), typed projections (60), row behavior (7) and hashing
+(14). Replaying nine short cases gives 94 executions per build. All 15
+seeded K changes failed their replay. The stock build script agreed with
+the native K generator on 63 input variants, including 61 rejections.
+Those cases sample the validation surface. They do not establish exhaustive
+coverage of schema edits or every refusal path.
+
+[observed] Lean approved 1,039 of 1,678 sites in the generator, 23 of 34
+in the wire reader and 1,020 of 1,107 in the native row module. Residual
+checks remain enabled. The wire reader is also part of the row module.
+The original Cargo suites passed 164 tests for exact-plan with three
+existing ignores and three for exact-plan-observe with no ignores.
+The adapters only replace this lane's three build sources. These results
+cover the schema group alone.
