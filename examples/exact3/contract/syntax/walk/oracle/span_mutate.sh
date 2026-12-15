@@ -11,4 +11,4 @@ export WALK_BASE="$run/base.lsrk" WALK_REPLAY="$run/locations.lsrk"
 cp oracle/locations.txt "$run"
 (cd "$run"; source "$group/oracle/join.sh"; python3 -B "$group/oracle/locations.py" > locations.lsrk)
 echo "$run"
-kmutate spans.lsrk --root . --run 'bash oracle/span_mutate.sh' --out "$run/spans.lsrk.tsv"
+kmutate spans.lsrk --root . --max "${WALK_MUTATE_MAX:-2000}" --jobs "${WALK_MUTATE_JOBS:-2}" --run 'bash oracle/span_mutate.sh' --out "$run/spans.lsrk.tsv"

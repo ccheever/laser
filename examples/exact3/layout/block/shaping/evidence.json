@@ -90,22 +90,22 @@
     "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin shaping 16",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
     "rustc --version",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/75c4aa75d9526f59",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/13eef6826720bf76",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)"
   ],
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "lean": {
-      "approved": 11375,
-      "total": 19784
+      "approved": 11537,
+      "total": 20340
     },
     "production": {
       "alignment": [
@@ -125,6 +125,13 @@
         "flow/child.lsrk",
         "flow/answer.lsrk",
         "flow/relative.lsrk"
+      ],
+      "frame": [
+        "frame/factory.lsrk",
+        "frame/start.lsrk",
+        "frame/walk.lsrk",
+        "frame/step.lsrk",
+        "frame/wire.lsrk"
       ],
       "geometry": [
         "geometry/logical.lsrk",
@@ -169,7 +176,7 @@
         "shaping/index.lsrk"
       ]
     },
-    "sha256": "c3999656515cb1ba40be8f635f3eabb615a70f713e807e84e6d515efe848afd0"
+    "sha256": "419da16918b9ce2e79aa7df1e279d4e49d9d5f27dbc8428ba434b6bf1ce72a59"
   },
   "rung2": {
     "by_case": {

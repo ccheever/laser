@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+registry/registry.lsrk	12	1	n==3 and key.as_slice().eq_at(0,b"app")	true	refused	26	if n==3 and key.as_slice().eq_at(0,b"app"): return 3
+registry/registry.lsrk	16	1	n==10 and key.as_slice().eq_at(0,b"disposable")	true	refused	18	if n==10 and key.as_slice().eq_at(0,b"disposable"): return 7
+registry/registry.lsrk	35	1	key==6	false	refused	20	if key==6:
+registry/registry.lsrk	55	1	tag==5 and state[1]==1	true	refused	27	if tag==5 and state[1]==1:
+registry/registry.lsrk	88	1	<	<=	refused	5	for i in 0..<rows.len/3:
+registry/registry.lsrk	94	1	count>=order.len	true	refused	23	if count>=order.len: return -1

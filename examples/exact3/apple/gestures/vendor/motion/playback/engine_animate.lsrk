@@ -1,0 +1,188 @@
+// Playback table rows are start, hold, has_hold, dark, pending and
+// clock_wait. Pending times are finite. Holds can contain an inactive
+// timeline's NaN, so they have a separate presence bit.
+@export_abi
+fn motion_animation_play_local(now,start,hold: f64, held: bool, pending: f64) -> f64:
+	if held: return hold
+	if motion_finite(pending): return pending-start
+	return now-start
+
+@export_abi
+fn motion_animation_play_end_at(now,start,end,pending: f64) -> f64:
+	var gap=0.0
+	if motion_finite(pending): gap=motion_nonnegative(now-pending)
+	return start+end+gap
+
+fn motion_play_local(now: f64, rows: Slice[f64], i: u32) -> f64:
+	return motion_animation_play_local(now:, start: rows[i], hold: rows[i+1], held: rows[i+2]!=0.0, pending: rows[i+4])
+
+// Reconcile duplicates right to left, consuming each prior index once.
+// 'used' is call scratch. The caller publishes only after success.
+@export_abi
+fn motion_play_match(name,text: Slice[u8], ends: Slice[u32], edit used: Slice[u8]) -> u32:
+	if not num_utf8(name) or used.len<ends.len: return MOTION_NONE-1
+	var i=ends.len
+	var end=text.len
+	while i>0:
+		i=i-1
+		if ends[i]!=end: return MOTION_NONE-1
+		var start=0
+		if i>0: start=ends[i-1]
+		if start>end: return MOTION_NONE-1
+		let rest=text.tail(start)
+		let prior=rest.take(end-start)
+		if not num_utf8(prior): return MOTION_NONE-1
+		if used[i]==0 and base_compare(a: name, b: prior)==0:
+			used[i]=1
+			return i
+		end=start
+	return MOTION_NONE
+
+// Return 1 to join as new and 2 to rejoin as resumed. A bound
+// timeline keeps its own held time even if the authored pause changed.
+@export_abi
+fn motion_engine_set_animations(now: f64, frame,bound,clock,dark,paused: bool, old: Slice[f64], edit dst: Slice[f64]) -> u32:
+	if dst.len<6 or (old.len!=0 and old.len<6): return MOTION_NONE
+	let none=f64_from_bits(0x7ff8000000000000)
+	var pend=none
+	if frame: pend=now
+	if old.len==0:
+		dst[0]=now
+		dst[1]=0.0
+		dst[2]=0.0
+		dst[3]=0.0
+		dst[4]=none
+		dst[5]=0.0
+		if paused: dst[2]=1.0
+		if dark: dst[3]=1.0
+		if clock: return 1
+		if not paused and not bound: dst[4]=pend
+		return 0
+	for i in 0..<6:
+		dst[i]=old[i]
+	var join=0
+	if bound: dst[4]=none
+	else if old[2]==0.0 and paused:
+		dst[1]=motion_play_local(now:, rows: old, i: 0)
+		dst[2]=1.0
+		dst[4]=none
+	else if old[2]!=0.0 and not paused:
+		dst[1]=0.0
+		dst[2]=0.0
+		if clock:
+			dst[0]=now
+			dst[4]=none
+			join=2
+		else:
+			dst[0]=now-old[1]
+			dst[4]=pend
+	if not motion_finite(dst[4]): dst[5]=0.0
+	return join
+
+// Equal declarations ignore the pause bit. Suppress publication only
+// for a pure resume whose local sample and resolved appearance agree.
+@export_abi
+fn motion_play_resume(now: f64, bound: bool, prior,next: Slice[f64], same: Slice[u8]) -> bool:
+	let n=same.len
+	if bound or prior.len!=next.len or n!=prior.len/6: return false
+	var resumed=false
+	for j in 0..<n:
+		let i=j*6
+		if same[j]==0 or prior[i+3]!=next[i+3]: return false
+		if motion_play_local(now:, rows: prior, i:)!=motion_play_local(now:, rows: next, i:): return false
+		if prior[i+2]!=0.0 and next[i+2]==0.0: resumed=true
+	return resumed
+
+// Return a dirty mask in bits 0..28 and a request to remain in the
+// animation index in bit 29. Modes are advance, reveal, replace and seek.
+@export_abi
+fn motion_play_tick(mode,properties,lowered: u32, forced,culled,held,pending: bool, local,end: f64) -> u32:
+	let live=not held and local<=end
+	var sampled=properties&(lowered^0xffffffff)
+	if forced: sampled=properties
+	let visible=motion_frame_dirty(culled:, end:)
+	var dirty=0
+	if mode==0 and visible: dirty=sampled
+	else if mode==1 and (live or pending): dirty=sampled
+	else if mode==2 and visible: dirty=properties
+	else if mode==3: dirty=sampled
+	if visible and (pending or (live and sampled!=0)): dirty=dirty|0x20000000
+	return dirty
+
+@export_abi
+fn motion_engine_animated(count,step: u32) -> u32:
+	if step>=count: return MOTION_NONE
+	return count-step-1
+
+@export_abi
+fn motion_engine_animation_plays(count: u32) -> MotionSpan:
+	return MotionSpan(first: 0, count:)
+
+@export_abi
+fn motion_engine_animated_nodes(count: u32) -> MotionSpan:
+	return MotionSpan(first: 0, count:)
+
+@export_abi
+fn motion_engine_set_lowered(lowered: bool) -> u32:
+	if lowered: return 0x1fffffff
+	return 0
+
+@export_abi
+fn motion_engine_set_lowered_properties(slots: Slice[u32]) -> u32:
+	var mask=0
+	let n=slots.len
+	for i in 0..<n:
+		if slots[i]>=29: return MOTION_NONE
+		mask=mask|(1<<slots[i])
+	return mask
+
+@export_abi
+fn motion_engine_is_lowered(mask,p: u32) -> bool:
+	return p<29 and (mask&(1<<p))!=0
+
+@export_abi
+fn motion_engine_node_sampled(forced: bool) -> bool:
+	return forced
+
+@export_abi
+fn motion_engine_lowered_for(mask,p: u32, forced: bool) -> bool:
+	return not forced and motion_engine_is_lowered(mask:, p:)
+
+@export_abi
+fn motion_engine_set_node_sampled(prior,next: bool) -> u32:
+	if prior==next: return 0
+	if next: return 1
+	return 2
+
+@export_abi
+fn motion_play_visible(culled,visible: bool) -> u32:
+	if culled!=visible: return 0
+	if visible: return 1
+	return 2
+
+@export_abi
+fn motion_engine_play_exit(now,end: f64, frame,dark: bool, edit row: Slice[f64]) -> f64:
+	var empty: FixedArray[f64,1]=fixed_new()
+	let _=motion_engine_set_animations(now:, frame:, bound: false, clock: false, dark:, paused: false, old: empty.as_slice().take(0), edit dst: row)
+	return now+end
+
+@export_abi
+fn motion_engine_set_dark(playing,overridden: bool) -> bool:
+	return playing and not overridden
+
+@export_abi
+fn motion_engine_set_node_dark(present,value,global: bool) -> bool:
+	if present: return value
+	return global
+
+@export_abi
+fn motion_play_appearance(prior,next: bool, properties: u32) -> u32:
+	if prior==next: return 0
+	return properties
+
+@export_abi
+fn motion_play_settle(now,start,end,pending: f64, held: bool) -> MotionNumber:
+	if held or not motion_finite(end): return motion_no_number()
+	let t=motion_animation_play_end_at(now:, start:, end:, pending:)
+	if t>now: return motion_result(t)
+	return motion_no_number()

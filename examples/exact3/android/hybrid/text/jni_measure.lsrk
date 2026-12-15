@@ -1,0 +1,43 @@
+// States 1..11 own the local string and exception order. States
+// 12..14 guard a wake. States 15..19 scope a borrowed or attached VM.
+// Terminals 20..23 mean fallback, measured, success and refused.
+@export_abi
+pub fn ah_jni_step(op: u32, yes: bool) -> u32:
+	if op==1:
+		if yes: return 3
+		return 2
+	if op==2 or op==8:
+		if yes: return 10
+		if op==8: return 21
+		return 20
+	if op==3 or op==5:
+		if yes: return 9
+		if op==3: return 4
+		return 6
+	if op==4: return 5
+	if op==6: return 7
+	if op==7: return 8
+	if op==9: return 11
+	if op==10 or op==11: return 20
+	if op==12: return 13
+	if op==13:
+		if yes: return 14
+		return 22
+	if op==14: return 23
+	if op==15:
+		if yes: return 17
+		return 16
+	if op==16:
+		if yes: return 18
+		return 23
+	if op==17 or op==19: return 22
+	if op==18: return 19
+	return 0
+
+@export_abi
+pub fn ah_jni_fallback(size: u32, edit metrics: Slice[u32]) -> bool:
+	if metrics.len<3: return false
+	metrics[0]=0
+	metrics[1]=f32_to_bits(f32_from_bits(size)*f32_from_bits(0x3fa00000))
+	metrics[2]=size
+	return true

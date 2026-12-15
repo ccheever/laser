@@ -1,0 +1,52 @@
+// The effect adapter encodes ureq's variant and, for Io, ErrorKind.
+// K chooses the caller-visible code and preserves the caller's fallback.
+fn xtc_error_class(kind: u32) -> u32:
+	if kind==0 or kind==6 or kind==7: return 8
+	if kind==1 or kind==12: return 9
+	if kind==2: return 21
+	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19
+	if kind>=13 and kind<=15: return 7
+	if kind==16: return 20
+	return 3
+
+fn xtc_store_remedy(file, dirs: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not file and not dirs:
+		return xtc_wire_add(edit dst:,p: 0,s: b"install this machine's CA certificates, or set SSL_CERT_FILE to a readable PEM bundle")
+	var p=xtc_wire_add(edit dst:,p: 0,s: b"point ")
+	if file: p=xtc_wire_add(edit dst:,p:,s: b"SSL_CERT_FILE")
+	if file and dirs: p=xtc_wire_add(edit dst:,p:,s: b" and ")
+	if dirs: p=xtc_wire_add(edit dst:,p:,s: b"SSL_CERT_DIR")
+	p=xtc_wire_add(edit dst:,p:,s: b" at readable PEM certificates, or unset ")
+	if file and dirs: p=xtc_wire_add(edit dst:,p:,s: b"them")
+	else: p=xtc_wire_add(edit dst:,p:,s: b"it")
+	return xtc_wire_add(edit dst:,p:,s: b" to use the system store")
+
+// A general client-build failure carries the platform's error verbatim.
+// On Linux an empty trust store also identifies selected CA sources.
+@export_abi
+pub fn xtc_http_error(kind: u32, linux, file: bool, general, display, dirs, label: Slice[u8], edit reason: Slice[u8], edit remedy: Slice[u8], edit lengths: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if lengths.len<2: return 255
+	let tag=xtc_error_class(kind)
+	lengths[1]=0
+	if tag<19:
+		lengths[0]=xtc_http_reason(tag: as_u64(tag),limit: 0,label:,edit dst: reason)
+		return tag
+	var p=xtc_wire_add(edit dst: reason,p: 0,s: label)
+	p=xtc_wire_add(edit dst: reason,p:,s: b": ")
+	if tag==19: p=xtc_wire_add(edit dst: reason,p:,s: b"make the configured origin reachable and retry")
+	else if tag==20: p=xtc_wire_add(edit dst: reason,p:,s: b"configure a valid HTTPS origin URL")
+	else:
+		if linux and general.len>=30 and general.eq_at(0,b"No CA certificates were loaded"):
+			var present=false
+			for i in 0..<dirs.len:
+				if dirs[i]!=58: present=true
+			lengths[1]=xtc_store_remedy(file:,dirs: present,edit dst: remedy)
+			p=xtc_wire_add(edit dst: reason,p:,s: b"this machine's TLS trust store did not load: ")
+		else:
+			lengths[1]=xtc_wire_add(edit dst: remedy,p: 0,s: b"repair this machine's TLS configuration and retry")
+			p=xtc_wire_add(edit dst: reason,p:,s: b"the TLS client could not be built: ")
+		p=xtc_wire_add(edit dst: reason,p:,s: display)
+	lengths[0]=p
+	return tag

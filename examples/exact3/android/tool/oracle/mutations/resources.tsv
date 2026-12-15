@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+native_views/resources.lsrk	23	1	or	and	refused	3	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+native_views/resources.lsrk	24	1	or	and	refused	4	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true
+native_views/resources.lsrk	24	1	at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav")	false	refused	3	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true

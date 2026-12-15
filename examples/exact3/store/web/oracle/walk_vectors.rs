@@ -48,6 +48,7 @@ pub(super) fn cases() {
     host.bytes.borrow_mut().insert(9, file);
     let unbounded = (Bound::Unbounded, Bound::Unbounded);
     let listed = Rc::new(listed);
+    fill_vectors(&listed,p,&mut host);
     let mut i = 0;
     for reverse in [false, true] {
         let mut chain = Chain::new(listed.clone(), unbounded, reverse, true, 0);
@@ -181,6 +182,81 @@ pub(super) fn cases() {
                     println!("\treturn sw_walk_open(bounded: {bounded}, opened: {opened}, length: {length}, room: {room}, header: {header})=={op}");
                 }
             }
+        }
+    }
+}
+
+fn fill_vectors(listed:&Rc<Vec<Part>>, p:&mut Parts, host:&mut super::super::Fixture) {
+    use super::super::{case,example,write::Encoder,RunFile,Fixture};
+    use crate::space::literal;
+    let bounds=(Bound::Unbounded,Bound::Unbounded);
+    for i in 0..listed.len()*4 {
+        let part=&listed[i/4];
+        let cached=i&1!=0;
+        let reverse=i&2!=0;
+        let mut c=Chain::new(Rc::new(vec![part.clone()]),bounds,reverse,cached,0);
+        let mut data=vec![];
+        loop{
+            c.fill(p,host,bounds).unwrap();
+            let Some((key,_))=c.entry() else{break};
+            data.extend([key[0],c.range_left as u8,c.pointer() as u8]);
+            if cached{c.advance_range()}else{c.advance()}
+        }
+        let Source::Listed(_,next)=c.source else{unreachable!()};
+        case("fillblock",i);
+        println!("\treturn sw_test_fill_block(count: {}, pointers: {}, reverse: {reverse}, cached: {cached}, trace: {}, ended: {}, next: {next})",part.rows,part.values!=0,literal(&data),c.ended);
+    }
+    for i in 0..48 {
+        let mut store=example();
+        let p=store.parts.as_mut().unwrap();
+        let mut host=Fixture::new();
+        let mut data=super::super::super::run_header(0,123,false);
+        data.resize(4096,0);
+        let size=[5,6000,524289,750000][i/12];
+        let mut w=Encoder::new(p.wide.clone());
+        w.push(b"a",Some(&vec![1;size]),None,false).unwrap();
+        let (bytes,mut part,_)=w.finish(1).unwrap();
+        part.file=9;
+        part.offset=4096;
+        data.extend(bytes);
+        p.files.insert(9,RunFile::stated(9,123,data.len() as u64,0));
+        host.bytes.borrow_mut().insert(9,data);
+        let room=[0,4151,4152,4215,4216,5000,6050,6300,10000,65536,524287,524288][i%12];
+        let mut chain=Chain::whole(vec![part.clone()],0);
+        p.read.set(524288-room);
+        case("filljob",i);
+        println!("\tvar loan: FixedArray[u64,3]=fixed_new()");
+        for _ in 0..5{
+            let before=p.read.get();
+            let room=p.read_room();
+            let header=p.header_read(9);
+            let held=chain.open.is_some();
+            let opened=p.opened.borrow().contains_key(&(part.file,part.offset));
+            let have=chain.resident.len();
+            let ready=chain.fill_job(p,&mut host,bounds).unwrap();
+            let Source::Listed(_,next)=&chain.source else{unreachable!()};
+            let charged=p.read.get()-before;
+            let position=chain.positioned;
+            println!("\tif not sw_test_fill_job(edit loan: loan.as_mut_slice(), length: {}, room: {room}, header: {header}, held: {held}, opened: {opened}, have: {have}, charged: {charged}, limit: {}, next: {next}, ready: {ready}, stalled: {}, positioned: {position}, present: {}): return false",part.length,chain.resident.len(),p.read_stalled.get(),chain.entry().is_some());
+            if ready{break}
+            p.start_reading();
+        }
+        assert!(chain.entry().is_some());
+        println!("\treturn true");
+    }
+    for (i,part) in listed.iter().enumerate(){
+        for j in 0..4{
+            p.start_reading();
+            if j%2==0{p.read.set(p.read.get()+524288);}
+            let mut rows=RowsOfPart::new(part,4096);
+            let lo=if j<2{Bound::Unbounded}else{Bound::Excluded(part.first.as_slice())};
+            let first=rows.read(p,host,lo).unwrap();
+            let paused=first.is_none();
+            let held=rows.rows.len();
+            p.start_reading();
+            let complete=first.unwrap_or_else(||rows.read(p,host,lo).unwrap().unwrap());
+            case("fillrows",i*4+j);
+            println!("\treturn sw_test_fill_rows(total: {}, pause: {paused}, held: {held}, left: {}, capacity: {})",complete.len(),rows.rows.len(),complete.capacity());
         }
     }
 }

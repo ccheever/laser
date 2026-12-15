@@ -1,0 +1,86 @@
+// Unit density. Scale is applied before the integrals so extreme
+// coordinates can be measured with a power-of-two change of units.
+record P3GeoMoment:
+	present: bool
+	value: P3VolumeMoment
+
+fn p3_geo_products(v: GMV3) -> P3Sym:
+	return P3Sym(xx: v.x*v.x, yy: v.y*v.y, zz: v.z*v.z, xy: v.x*v.y, xz: v.x*v.z, yz: v.y*v.z)
+
+fn p3_geo_plus(a, b: P3Sym) -> P3Sym:
+	return P3Sym(xx: a.xx+b.xx, yy: a.yy+b.yy, zz: a.zz+b.zz, xy: a.xy+b.xy, xz: a.xz+b.xz, yz: a.yz+b.yz)
+
+fn p3_geo_scale(m: P3Sym, k: f32) -> P3Sym:
+	return P3Sym(xx: m.xx*k, yy: m.yy*k, zz: m.zz*k, xy: m.xy*k, xz: m.xz*k, yz: m.yz*k)
+
+fn p3_geo_diag(x, y, z: f32) -> P3Sym:
+	return P3Sym(xx: x, yy: y, zz: z, xy: 0.0, xz: 0.0, yz: 0.0)
+
+fn p3_geo_moment(volume: f32, centre: GMV3, inertia: P3Sym) -> P3GeoMoment:
+	return P3GeoMoment(present: true, value: P3VolumeMoment(volume:, centre:, inertia:))
+
+fn p3_geo_tetra(a, b, c, sum: GMV3, volume: f32) -> P3Sym:
+	let ab=p3_geo_plus(a: p3_geo_products(a), b: p3_geo_products(b))
+	let abc=p3_geo_plus(a: ab, b: p3_geo_products(c))
+	return p3_geo_scale(m: p3_geo_plus(a: abc, b: p3_geo_products(sum)), k: volume/20.0)
+
+fn p3_geo_corner(g: P3Geometry, s: Slice[u32], face, j: u32, origin: GMV3, scale: f32) -> GMV3:
+	let v=p3_clip_corner(g:, s:, face:, j:)
+	return gm_v3_sub(a: gm_v3_scale(a: v, k: scale), b: origin)
+
+fn p3_hull_moment(g: P3Geometry, s: Slice[u32], scale: f32) -> P3GeoMoment:
+	facets fuel
+	let origin=gm_v3_scale(a: p3_convex_point(g:, s:, id: 0), k: scale)
+	var volume: f32=0.0
+	var first=gm_v3_zero()
+	var second=p3_geo_diag(x: 0.0, y: 0.0, z: 0.0)
+	let faces=p3_convex_face_count(g:, s:)
+	for face in 0..<faces:
+		let n=p3_convex_face_len(g:, s:, face:)
+		let a=p3_geo_corner(g:, s:, face:, j: 0, origin:, scale:)
+		for j in 2..<n:
+			let b=p3_geo_corner(g:, s:, face:, j: j-1, origin:, scale:)
+			let c=p3_geo_corner(g:, s:, face:, j:, origin:, scale:)
+			let dv=gm_v3_dot(a:, b: gm_cross(a: b, b: c))/6.0
+			let sum=gm_v3_add(a: gm_v3_add(a:, b:), b: c)
+			volume=volume+dv
+			first=p3_convex_along(a: first, d: sum, t: dv/4.0)
+			second=p3_geo_plus(a: second, b: p3_geo_tetra(a:, b:, c:, sum:, volume: dv))
+	let centre=gm_v3_div(a: first, k: volume)
+	let shift=p3_geo_scale(m: p3_geo_products(centre), k: volume)
+	let xx=second.xx-shift.xx
+	let yy=second.yy-shift.yy
+	let zz=second.zz-shift.zz
+	let inertia=P3Sym(xx: yy+zz, yy: xx+zz, zz: xx+yy, xy: -(second.xy-shift.xy), xz: -(second.xz-shift.xz), yz: -(second.yz-shift.yz))
+	return p3_geo_moment(volume:, centre: gm_v3_add(a: origin, b: centre), inertia:)
+
+fn p3_volume_moment(g: P3Geometry, s: Slice[u32], scale: f32) -> P3GeoMoment:
+	facets fuel
+	let tag=p3_geo_tag(g)
+	if tag==3: return p3_hull_moment(g:, s:, scale:)
+	let centre=gm_v3_scale(a: g.centre, k: scale)
+	if tag==2:
+		let h=gm_v3_scale(a: g.half, k: scale)
+		let volume=8.0*h.x*h.y*h.z
+		let v=volume/3.0
+		let p=p3_geo_products(h)
+		let inertia=p3_geo_diag(x: v*(p.yy+p.zz), y: v*(p.xx+p.zz), z: v*(p.xx+p.yy))
+		return p3_geo_moment(volume:, centre:, inertia:)
+	if tag==1:
+		let r=g.radius*scale
+		let h=g.half.y*scale
+		let disk=f32_from_bits(0x40490fdb)*r*r
+		let ratio: f32=4.0/3.0
+		let ball=ratio*disk*r
+		let tube: f32=2.0*h*disk
+		let axial: f32=r*r*(0.4*ball+0.5*tube)
+		let side: f32=ball*(0.4*r*r+h*h+0.75*r*h)+tube*(0.25*r*r+(h*h)/3.0)
+		return p3_geo_moment(volume: ball+tube, centre:, inertia: p3_geo_diag(x: side, y: axial, z: side))
+	var empty=p3_geo_moment(volume: 0.0, centre: gm_v3_zero(), inertia: p3_geo_diag(x: 0.0, y: 0.0, z: 0.0))
+	empty.present=false
+	return empty
+
+@export_abi
+fn p3_geo_mass(frame: P3ConvexFrame, s: Slice[u32], scale: f32) -> P3GeoMoment:
+	facets fuel
+	return p3_volume_moment(g: p3_geometry(frame), s:, scale:)

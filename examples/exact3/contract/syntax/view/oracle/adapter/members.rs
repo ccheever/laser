@@ -26,7 +26,10 @@ impl Parser<'_> {
         if s != 0 {
             return Err(l.error(self, s, k, &[], None));
         }
-        Ok(l.rows[3..]
+        // An empty group succeeds without asking K for any rows.
+        Ok(l.rows
+            .get(3..)
+            .unwrap_or_default()
             .chunks_exact(2)
             .take(k as usize)
             .map(|r| UseName {
@@ -196,6 +199,7 @@ impl Parser<'_> {
         let mut ty = None;
         let mut inline_expr = None;
         if let Some(v) = self.names.vnext() {
+            l.rows.resize(v.data_decls.len() * 2, 0);
             for (i, d) in v.data_decls.iter().enumerate() {
                 l.key(&d.name);
                 l.rows[2 * i] = d.span.line;

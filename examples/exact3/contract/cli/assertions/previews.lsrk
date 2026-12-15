@@ -1,0 +1,112 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_display
+from "text.lsrk" import base_compare
+
+// Six little endian u32 words per syntax event. The header starts a new
+// preview. Options follow in source order, then the node walk. Keys and
+// values are distinct ranges in the same immutable byte loan.
+fn cli_preview_quote(text: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if pos>as_u64(dst.len): return pos
+	let n=base_quote(s: text,edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return as_u64(dst.len)+1
+	return pos+as_u64(n)
+
+fn cli_preview_name(rows, text: Slice[u8], i: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let t=text.tail(rows.read_u32_le(i+4))
+	return cli_preview_quote(text: t.take(rows.read_u32_le(i+8)),pos:,edit dst:)
+
+fn cli_preview_value(rows, text: Slice[u8], i: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let tag=rows.read_u32_le(i)
+	if tag==4:
+		if pos>as_u64(dst.len): return pos
+		let bits=rows.read_u64_le(i+12)
+		if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: return num_bytes(edit dst:,pos:,s: b"null")
+		let n=base_display(bits:,single: false,json: true,edit dst: dst.tail_mut(as_u32(pos)))
+		if n<0: return as_u64(dst.len)+1
+		return pos+as_u64(n)
+	if tag==5:
+		if rows.read_u32_le(i+12)==0: return num_bytes(edit dst:,pos:,s: b"false")
+		return num_bytes(edit dst:,pos:,s: b"true")
+	let t=text.tail(rows.read_u32_le(i+12))
+	return cli_preview_quote(text: t.take(rows.read_u32_le(i+16)),pos:,edit dst:)
+
+fn cli_preview_range(text: Slice[u8], start, n: u32) -> bool:
+	facets no_gc, fuel
+	if start>text.len or n>text.len-start: return false
+	let t=text.tail(start)
+	return base_validate(s: t.take(n))==as_u64(n)
+
+// Keep one index for each key. A later option with the same spelling
+// replaces its value without changing the order of the sorted map.
+fn cli_preview_insert(rows, text: Slice[u8], i, count: u32, edit keys: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let t=text.tail(rows.read_u32_le(i+4))
+	let key=t.take(rows.read_u32_le(i+8))
+	var at: u32=0
+	while at<count:
+		let j=keys[at]
+		let old=text.tail(rows.read_u32_le(j+4))
+		let cmp=base_compare(a: key,b: old.take(rows.read_u32_le(j+8)))
+		if cmp==0:
+			keys[at]=i
+			return count
+		if cmp<0: break
+		at+=1
+	if count==keys.len: return 0xffffffff
+	var end=count
+	while end>at:
+		keys[end]=keys[end-1]
+		end-=1
+	keys[at]=i
+	return count+1
+
+@export_abi
+pub fn cli_previews_json(rows, text: Slice[u8], edit keys: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len%24!=0: return -2
+	var p=num_bytes(edit dst:,pos: 0,s: b"{\"previews\":[")
+	var i: u32=0
+	while i<rows.len:
+		let header=i
+		if rows.read_u32_le(i)!=0: return -2
+		if not cli_preview_range(text:,start: rows.read_u32_le(i+4),n: rows.read_u32_le(i+8)): return -2
+		if i!=0: p=num_byte(edit dst:,pos: p,c: 44)
+		p=num_bytes(edit dst:,pos: p,s: b"{\"components\":[")
+		i+=24
+		var used: u32=0
+		var first=true
+		while i<rows.len:
+			let tag=rows.read_u32_le(i)
+			if tag==0: break
+			if tag>6: return -2
+			if not cli_preview_range(text:,start: rows.read_u32_le(i+4),n: rows.read_u32_le(i+8)): return -2
+			if tag==1:
+				if not first: p=num_byte(edit dst:,pos: p,c: 44)
+				p=cli_preview_name(rows:,text:,i:,pos: p,edit dst:)
+				first=false
+			if tag>=3:
+				if tag==5 and rows.read_u32_le(i+12)>1: return -2
+				if tag==3 or tag==6:
+					if not cli_preview_range(text:,start: rows.read_u32_le(i+12),n: rows.read_u32_le(i+16)): return -2
+				used=cli_preview_insert(rows:,text:,i:,count: used,edit keys:)
+				if used==0xffffffff: return -1
+			i+=24
+		p=num_bytes(edit dst:,pos: p,s: b"],\"line\":")
+		p=num_unsigned(edit dst:,pos: p,v: as_u64(rows.read_u32_le(header+12)))
+		p=num_bytes(edit dst:,pos: p,s: b",\"name\":")
+		p=cli_preview_name(rows:,text:,i: header,pos: p,edit dst:)
+		p=num_bytes(edit dst:,pos: p,s: b",\"options\":{")
+		for k in 0..<used:
+			if k!=0: p=num_byte(edit dst:,pos: p,c: 44)
+			let j=keys[k]
+			p=cli_preview_name(rows:,text:,i: j,pos: p,edit dst:)
+			p=num_byte(edit dst:,pos: p,c: 58)
+			p=cli_preview_value(rows:,text:,i: j,pos: p,edit dst:)
+		p=num_bytes(edit dst:,pos: p,s: b"}}")
+	p=num_bytes(edit dst:,pos: p,s: b"]}")
+	if p>0xffffffff: return -3
+	if p>as_u64(dst.len): return -1
+	return as_i64(p)

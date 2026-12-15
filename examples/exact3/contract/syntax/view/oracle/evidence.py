@@ -48,6 +48,17 @@ for source in read(root/'sources.txt').splitlines():
     mutations.append({k:rows[0][k] for k in ('file','line','was','became')})
 sites=set(map(int,re.findall(r'FAIL test_cs_view_op(\d+)_',read('changes.log'))))
 assert sites==set(range(1,31)) and 'FAIL test_cs_view_extent' in read('mutant.log')
+assert 'FAIL test_cs_view_op20_' in read('mutations/M4.log')
+assert 'FAIL test_cs_view_op30_' in read('mutations/M5.log')
+base_match=re.search(r': (\d+) files match (\d{3}), copied 0$',read('base.log').splitlines()[-1])
+assert base_match and int(base_match[1])==4
+base_snapshot=base_match[2]
+scale={}
+for line in read('scale.log').splitlines():
+    name,size,ns,alloc,peak,rust_ns,rust_alloc,rust_peak=line.split()
+    scale[name]=dict(bytes=int(size),ns=int(ns),allocated=int(alloc),peak=int(peak),
+        rust_ns=int(rust_ns),rust_allocated=int(rust_alloc),rust_peak=int(rust_peak))
+assert set(scale)=={'flat500','flat5000','literal1','literal250','siblings250'}
 n=parity('requests.log')
 traces=json.loads(read('traces.json'))
 guards=read(root/'oracle/guards.lsrk').count('pub fn test_cs_view_')
@@ -60,7 +71,7 @@ stock=count(read('harvest.log'))
 syntax,dependent=read('integrated.log').split('Running unittests src/lib.rs',2)[1:]
 assert count(syntax)==stock>0 and count(dependent)>0
 rungs={
-    1:dict(commands=['python3 ../oracle/join.py . lex tree members cursor view',
+    1:dict(commands=['python3 oracle/stage.py','python3 ../oracle/join.py . lex tree members cursor view',
         'laser verify joined.lsrk --lean --target=native64',
         'laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a',
         'laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe'],
@@ -68,17 +79,17 @@ rungs={
         approved=yes,residual=total-yes,builds=4),
     2:dict(commands=['cargo test --offline --locked -p contract-syntax',
         'cargo build --offline --locked --release --message-format=json -p contract-syntax','./vectors',
-        'source oracle/compare.sh','python3 oracle/edges.py','node oracle/wasm.js','node oracle/wasm.js graph.wasm',
+        'source oracle/compare.sh','source oracle/scale.sh','python3 oracle/edges.py','node oracle/wasm.js','node oracle/wasm.js graph.wasm',
         'source oracle/generate.sh','./generate 1000000','python3 oracle/limits.py',
         'laser test tests.lsrk','laser test requests.lsrk','laser test mutant.lsrk',
-        'laser test changes.lsrk','kmutate FILE --root . --run "python3 -B oracle/trial.py" --max 1 --seed 1139'],
+        'laser test changes.lsrk','python3 -B oracle/audit.py','kmutate FILE --root . --run "python3 -B oracle/trial.py" --max 1 --seed 1139'],
         harvest=read('harvest.txt'),stock_tests=stock,extent_vectors=lines('extents.txt'),
         harvested_raw=lines('stock.out'),extra_raw_and_cst=lines('expected.out'),
         additional_raw=len(zlib.decompress((root/'oracle/edges.zlib').read_bytes()).splitlines()),
         rust_without_result=json.loads(read('limits.json')),
         three_arm_checks=n+parity('parity.log'),wasm=wasm,graph_wasm=read('graph-test.log').splitlines(),frames=traces,
         boundaries=tight,guard_tests=guards,generated=generated,
-        mutations_rejected=len(mutations)+1+len(sites),extent_mutations=1,
+        base_snapshot=base_snapshot,scale=scale,mutations_rejected=len(mutations)+1+len(sites)+2,extent_mutations=1,audit_mutations=2,
         operation_mutations=len(sites),kmutate=mutations),
     3:dict(commands=['python3 oracle/adapter/install.py',
         'cargo test --offline --locked -p contract-syntax -p contract-validate'],

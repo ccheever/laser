@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+reap.lsrk	36	1	base_find(s: line, needle: token, start: 0)<0	true	refused	8	if base_find(s: line, needle: token, start: 0)<0: return 1
+reap.lsrk	42	1	base_validate(meta)!=as_u64(meta.len)	false	refused	8	if base_validate(meta)!=as_u64(meta.len): end=0
+reap.lsrk	75	1	n>end-i	false	refused	11	if n>end-i: return lo_process_reap_error(edit s:, code: 60)
+reap.lsrk	77	1	!=	==	refused	9	if pid!=0:
+reap.lsrk	100	1	stage==64	false	refused	9	if stage==64:
+reap.lsrk	109	1	b.read_u32_le(row)!=0	false	refused	8	if b.read_u32_le(row)!=0:
+reap.lsrk	142	1	stage==60	false	refused	8	if stage==60:
+reap.lsrk	153	1	or	and	refused	8	if stage==62 or stage==69:
+reap.lsrk	158	1	stage==63	true	refused	9	if stage==63:
+reap.lsrk	164	1	==	!=	refused	8	if r[2]==0 and identity==1: return lo_process_group_request(edit s:, b:, op: 9, stage: 67)

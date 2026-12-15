@@ -150,9 +150,47 @@ fn drive(root: &Path) {
         do_record(&mut web, Record::Build);
     }
     inverses(&mut web,&app);
+    let missing = Record::SetStyle {
+        test_id:"absent-node".into(),property:"opacity".into(),value:"0.8".to_owned().into(),
+    };
+    let no_target=web.offer_style(missing,None);
+    assert!(no_target.result.is_err());
+    println!("{}",json!(["locate",no_target]));
+    for stage_ok in [false,true] {
+        let mut staged=false;
+        let claimed=std::cell::Cell::new(false);
+        let checked=exact_session_host::CheckedToken {
+            stage:&mut |_,_|{staged=true; if stage_ok {Ok(())} else {Err("stage refused".into())}},
+            claim:&||{claimed.set(true);false},
+        };
+        let answer=web.send_token(Record::SetToken {
+            name:"note.ink".into(),value:"#881122".into(),range:None,
+        },checked);
+        assert!(answer.result.is_err());
+        assert!(staged);
+        assert_eq!(claimed.get(),stage_ok);
+        println!("{}",json!(["superseded",stage_ok,claimed.get(),answer]));
+    }
     do_record(&mut web, Record::Close);
     do_record(&mut web, Record::Build);
     assert!(!root.join("web#1").exists());
+    // A clean EOF during reload forces exactly one fresh helper.
+    let retry = [
+        json!({"port":65530}),
+        json!({"at":at,"result":{"Ok":"revisions"},"recoveryPending":true}),
+        json!({"disconnect":true}),
+        json!({"port":65531}),
+        json!({"editReloaded":{"applied":4,"presented":2},"port":65532}),
+        answer(json!("closed")),
+    ];
+    fs::write(root.join("replies.json"), json!(retry).to_string()).unwrap();
+    let mut restart = Web::start(&app, root, "web#2", &helper).unwrap();
+    do_record(&mut restart,Record::Revisions);
+    let restored=restart.ready();
+    assert!(restored.is_ok(),"{restored:?}");
+    println!("{}",json!(["restart",restored,restart.at,restart.leases.last().unwrap().resource()]));
+    do_record(&mut restart,Record::Close);
+    assert!(!root.join("web#2").exists());
     for line in fs::read_to_string(root.join("requests.jsonl"))
         .unwrap()
         .lines()

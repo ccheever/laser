@@ -1,3 +1,0 @@
-// plan/PLAN.md, runtime collection codec. The schema generator is separate.
-pub fn cl_col_repro_plan(candidate: u32, edit dst: Slice[u8]) -> u32:
-  return plan_collection_plan_encode(candidate, edit dst:)

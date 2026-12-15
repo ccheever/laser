@@ -13,7 +13,7 @@ p.write_text(p.read_text().replace('pub(crate) fn admit(', 'fn admit_reference('
              +(oracle/'adapter/frame.rs').read_text()+(oracle/'harvest.rs').read_text())
 PY
 cd "$out/harvest/game"
-cargo test --locked --offline -p exact-game-core --test suite -- input:: input_fixes:: input_tags:: held:: --test-threads=1 >"$out/harvest.log" 2>&1 || {
+cargo test --message-format=json --locked --offline -p exact-game-core --test suite -- input:: input_fixes:: input_tags:: held:: --test-threads=1 >"$out/harvest.log" 2>&1 || {
     tail -50 "$out/harvest.log"
     exit 1
 }

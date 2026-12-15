@@ -554,3 +554,59 @@ preflight to the new combined checker. New runtime checks cover
 offsets and slice widths in token diagnostics, color arithmetic
 and numeric conversion. The two deliberate source changes in the
 axis product and error merge also change their checked operations.
+
+## Folding, contrast and IR
+
+The public layer adds a user-visible ordering rule distinct from the
+semantic checker. If a successful colour check has no icon errors,
+base-name refusals alone follow declaration order. The other refusal
+paths use stable location order with no tie-break on diagnostic id and
+no deduplication. A synthetic design with reverse source positions
+makes the difference observable. The K passes share the checker's
+diagnostic framing and use a separate merge comparison.
+
+There are two kinds of colour comparison. Ratio uses the original
+evaluation order for composition and luminance and the shared base
+snapshot 006 power routine for the nonlinear branch. The two-digit
+hex reader mirrors unsigned Rust parsing even for a leading plus in
+an individual channel. Platform power is measured separately. For
+declared pair warnings, the comparison cuts to two decimal places
+before selecting a minimum. Positive integer hundredths preserve that
+ordering and allow emission of the two digits without another decimal
+rounding operation. White text queries select on raw ratio bits, which
+are ordered for positive finite values. Their scheme travels in the
+otherwise unused sign bit.
+
+A publication loan is retried in full on a short destination. The IR
+writer uses the same rule with a first-occurrence table of string
+offsets and a per-tuple index, borrowing CSS bytes from the immutable
+input. The digest multiplies with wrapping arithmetic. Escape tests
+include all ASCII controls because a generic JSON string serializer
+would produce different bytes for several of them. The adapter still
+projects the result of earlier K CSS calls into typed values, then
+back to packet fields. Those extra copies are integration overhead.
+The IR writer and byte digest are local K implementations of the exact
+Forma format. No new shared dependency on a Rust serializer was added.
+
+The production base directory now matches snapshot 006 and includes the
+libm sources and license. The decimal digit helper in the actual join
+is unchanged. The sibling build now stages fields alongside number
+and the previous whitespace check uses its historical snapshot 004
+from the oracle archive. The root check compares production copies to
+the published snapshots before staging its immutable input.
+
+The folding run agreed on a million generated ratio inputs with Rust
+libm, accepting 843,750. Platform ratio differed on 92,564, by at most
+six ULP. The separate power measurement observed 98,449 differences,
+by at most one ULP. All 2,400 traced and cached generated designs
+matched, including 352 successes with IR. In the first attempt at
+skipping individual calls, bypassing value lookup returned index
+zero and the test happened to ask for token zero. The amended test
+selects the second token. The rerun detected all 20 bypasses, including
+the cache route by observing the number of fresh folds.
+
+The aggregated stock suite once failed while rustdoc loaded two
+dependency artifacts during overlapping group and crate runs. Repeating
+the doc stage in an independent target passed. The root snapshot now
+assigns a separate target to all its children so a concurrent writer
+cannot replace artifacts in the root runner's target.

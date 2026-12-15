@@ -4,6 +4,76 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='attempt':
+        optional,stop,ops,config,tag,text=args
+        limits,redirects,flags=config or (0,0,0)
+        return f'return xtc_attempt_trial(optional: {flag(optional)},events: {lit(ops)},stop: {stop},tag: {tag},timeouts: {limits},redirects: {redirects},flags: {flags},text: {lit(text)})'
+    if kind=='pin':
+        debug,pin,dev,probes,key,text=args
+        return f'return xtc_pin_trial(debug: {flag(debug)},compiled: {flag(pin!=None)},dev: {flag(dev!=None)},pin: {lit(pin or "")},value: {lit(dev or "")},probes: {probes},expected: {lit(key or [])},text: {lit(text or "")})'
+    if kind=='epoch':
+        neg,secs,nanos,value,text=args
+        return f'return xtc_time_trial(negative: {flag(neg)},whole: {secs},nanos: {nanos},value: {31 if value==None else value},text: {lit(text or "")})'
+    if kind=='observe':
+        debug,present,op,k,count,probes,text=args
+        return f'return xtc_observe_trial(debug: {flag(debug)},present: {flag(present)},op: {lit(op)},kind: {lit(k)},count: {count},probes: {probes},text: {lit(text or "")})'
+    if kind=='roots':
+        url,mac,explicit,env,status,probes,read,tag,reason,remedy=args
+        def presence(path):return 0 if path is None else 1 if not path else 2
+        path,object,fix=read or ('','',remedy or '')
+        if remedy:assert remedy==fix
+        variable=0 if tag==0 else 1 if explicit!=None else 2
+        return f'return xtc_roots_trial(url: {lit(url)},mac: {flag(mac)},path: {presence(explicit)},env: {presence(env)},probes: {probes},outcome: {status},tag: {tag},variable: {variable},file: {lit(path)},object: {lit(object)},remedy: {lit(fix)},reason: {lit(reason)})'
+    if kind=='bundle':
+        events,tag,text,detail=args
+        assert len(text.encode())<330
+        tape=bytearray()
+        def event(op,state,n):tape.extend(bytes([op,state])+n.to_bytes(4,'little'))
+        # The reference performs read_to_end with its own buffer growth.
+        # Split uninterrupted stretches at our 64 KiB loan boundary.
+        for op,state,n in events:
+            if op==6 and tag in (0,5):event(5,int(tag==5),0)
+            if op==2 and state==0:
+                while n>65536:
+                    event(2,0,65536)
+                    n-=65536
+            event(op,state,n)
+        return f'return xtc_bundle_trial(tape: {lit(tape)},tag: {tag},detail: {lit(detail)},reason: {lit(text)})'
+    if kind=='pem':
+        raw,certs,error=args
+        assert len(raw)<=256 and len(error or "")<512
+        items=certs or []
+        sizes=bytes(len(v) for v in items)
+        data=b"".join(map(bytes,items))
+        return f'return xtc_pem_trial(raw: {lit(raw)},sizes: {lit(sizes)},data: {lit(data)},error: {lit(error or "")})'
+    if kind=='error':
+        k,linux,file,general,display,dirs,tag,text,remedy=args
+        return f'return xtc_http_error_trial(kind: {k},linux: {flag(linux)},file: {flag(file)},general: {lit(general)},display: {lit(display)},dirs: {lit(dirs)},tag: {tag},text: {lit(text)},fix: {lit(remedy or "")})'
+    if kind=='ca':
+        enable,a,b,probes,value=args
+        return f'return xtc_ca_trial(enable: {flag(enable)},primary: {flag(a!=None)},fallback: {flag(b!=None)},probes: {probes},chosen: {0 if value==None else probes})'
+    if kind=='route':
+        k,remote,amount,status,op,limit,missing,bounds,exact,tag=args
+        body=f'''var j: FixedArray[u64, 7]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	if request!={op} or j[1]!=1: return false
+	'''
+        for i,n in enumerate((limit,missing,bounds,exact),3):
+            if n!=None:body+=f'if j[{i}]!={int(n)}: return false\n\t'
+        return body+f'''let stale=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	if stale!=255 or j[0]!={op}: return false
+	r[0]=j[1]
+	r[1]={status}
+	r[2]={3 if status==0 else 0}
+	let last=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	return last==0 and j[2]=={tag}'''
+    if kind=='archives':
+        usage,parts,at,fault,events,tag,text=args
+        return f'return xtc_archives_trial(usage: {usage},parts: {parts},at: {at},fault: {fault},tape: {lit(events)},tag: {tag},text: {lit(text)})'
+    if kind=='stage':
+        size,directory,tag,error,text=args
+        return f'return xtc_stage_trial(size: {size},directory: {flag(directory)},tag: {tag},error: {lit(error)},text: {lit(text)})'
     if kind=='deadline':
         mode,events,tag=args
         tape=bytes(b for row in events for b in row)
