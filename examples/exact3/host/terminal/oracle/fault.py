@@ -6,7 +6,7 @@ import tempfile
 from subset import subset
 
 root=Path(".")
-files=sorted(root.glob('vendor/base/*.lsrk'))+sorted(root.glob('*.lsrk'))
+files=sorted(root.glob('vendor/*/**/*.lsrk'))+sorted(root.glob('*.lsrk'))
 code="\n".join(f.read_text() for f in files)
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     path=Path(d)/"fault.lsrk"
