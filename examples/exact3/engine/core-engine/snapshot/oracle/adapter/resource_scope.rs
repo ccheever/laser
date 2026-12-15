@@ -18,4 +18,3 @@
             tag=>tail.unwrap()[tag as usize-5].clone()
         })
     }
-

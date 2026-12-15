@@ -1,0 +1,24 @@
+check arena_mod/disable
+FAILED $LASER test $LANE_ROOT/scratch/slot-pre/mutant_gesture_arena_mod_disable.lsrk --json exited 0
+{"ok":true,"passed":2,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":33223.274}
+
+check arena_step/phase
+gesture_arena_step/phase
+check arena_step/recycle
+gesture_arena_step/recycle
+check arena_step/cone
+gesture_arena_step/cone
+check arena_step/unlock
+gesture_arena_step/unlock
+check arena_mod/advance
+gesture_arena_mod/advance
+check arena_step/reset
+gesture_arena_step/reset
+check arena_mod/payload
+gesture_arena_mod/payload
+check program/near
+gesture_program/near
+check dsl/press
+gesture_dsl/press
+check dsl/index
+gesture_dsl/index

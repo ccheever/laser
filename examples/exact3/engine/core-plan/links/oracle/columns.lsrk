@@ -113,3 +113,45 @@ pub fn test_cp_links_bad_panel_reply() -> bool:
 		if i>=5:
 			if cp_links_admission(tabbed: false, last: i, reply: 0)!=8: return false
 	return cp_links_admission(tabbed: true, last: 8, reply: 0)==8
+
+// Only arithmetic NaN outputs are compared by class. The held predicate
+// takes raw cache bits as inputs, where payload identity is observable.
+fn cp_links_fp_class(bits: u64) -> u64:
+	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: return 0x7ff8000000000000
+	return bits
+
+fn cp_links_write_trace(p, outer, inner, operand, reply: u32, bits: u64, text: Slice[u8], expected: Slice[u32]) -> bool:
+	var row: FixedArray[u32, 4]=fixed_new()
+	if cp_links_begin_write(column: p, kind: 3, outer:, inner:, edit dst: row.as_mut_slice())!=0: return false
+	if row[0]!=p or row[1]!=3 or row[2]!=operand or (row[3]==1)!=(outer==6): return false
+	let action=cp_links_after_write(reply:, column: p, operand:, bits:, text:, edit dst: row.as_mut_slice())
+	if expected[0]==0: return action==reply
+	return action==expected[0]+3 and row[0]==reply and row[1]==expected[1] and row[2]==expected[2] and row[3]==expected[3]
+
+pub fn test_cp_links_column_rules() -> bool:
+	var d: FixedArray[u32, 6]=fixed_new()
+	if cp_links_column_link(tabbed: true, edit dst: d.as_mut_slice().take_mut(5))!=1: return false
+	if cp_links_column_link(tabbed: true, edit dst: d.as_mut_slice())!=0: return false
+	if d[0]!=0 or d[1]!=0 or d[2]!=0 or d[3]!=0 or d[4]!=1 or d[5]!=0: return false
+	if cp_links_column_link(tabbed: false, edit dst: d.as_mut_slice())!=0 or d[4]!=0: return false
+	if cp_links_column_result(prop: true, linked: true, id: 65535, kind: 3, edit dst: d.as_mut_slice().take_mut(3))!=0: return false
+	if d[0]!=8 or d[1]!=65535 or d[2]!=3: return false
+	if cp_links_column_result(prop: true, linked: false, id: 0, kind: 2, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_column_result(prop: false, linked: true, id: 0, kind: 0, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_column_result(prop: true, linked: true, id: 0, kind: 255, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_column_result(prop: true, linked: true, id: 0, kind: 4, edit dst: d.as_mut_slice())!=2: return false
+	if cp_links_column_result(prop: true, linked: true, id: 65536, kind: 0, edit dst: d.as_mut_slice())!=2: return false
+	if cp_links_column_result(prop: true, linked: true, id: 0, kind: 0, edit dst: d.as_mut_slice().take_mut(2))!=2: return false
+	return d[0]==8 and d[1]==65535 and d[2]==3
+
+pub fn test_cp_links_store_refusal() -> bool:
+	var d: FixedArray[u32, 4]=fixed_new()
+	d[0]=47
+	if cp_links_begin_write(column: 0, kind: 0, outer: 6, inner: 0, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_begin_write(column: 0, kind: 4, outer: 0, inner: 0, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_begin_write(column: 65536, kind: 0, outer: 0, inner: 0, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_begin_write(column: 0, kind: 0, outer: 0, inner: 0, edit dst: d.as_mut_slice().take_mut(3))!=1: return false
+	if cp_links_after_write(reply: 3, column: 227, operand: 2, bits: 0, text: b"", edit dst: d.as_mut_slice())!=3: return false
+	if cp_links_after_write(reply: 2, column: 227, operand: 2, bits: 0, text: b"", edit dst: d.as_mut_slice())!=2: return false
+	if cp_links_after_write(reply: 1, column: 227, operand: 5, bits: 0, text: b"", edit dst: d.as_mut_slice())!=3: return false
+	return d[0]==47

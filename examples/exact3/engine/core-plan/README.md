@@ -22,7 +22,7 @@ The lead owns index and session. The aggregate includes landed group
 rows and preserves each writer's claim. The lead checks the original
 paths against the pinned files. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
-57,398 physical lines. All 43 test files remain untouched.
+57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
 
 The combined check includes [catalogue](catalogue/README.md),
 [bytecode](bytecode/README.md), [clocks](clocks/README.md),
@@ -74,7 +74,9 @@ readback across multiple calls. For a dense numeric snapshot the
 adapter asks K for ordered action stores and their program counters.
 It handles up to 256 root slots and 512 parameter and declared-write
 words. Hooks, unsupported actions, mixed values and graph settlement
-still use Rust. The reharvest counts K evaluations and stores.
+still use Rust. The reharvest counts K evaluations and stores. The adapter also
+selects journal lines at mount and settlement through cp_session_once. K stores host
+geometry and answers frame and measure during action evaluation.
 
 ## Running index interface
 
@@ -127,9 +129,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,148 lines and the index Rust adapter has 357. The
-session oracle has 1,305 lines and its adapter has 161 lines of Rust
-and 131 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,135 lines and the index Rust adapter has 357. The
+session oracle has 1,594 lines and its adapter has 261 lines of Rust
+and 142 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -982,7 +984,7 @@ earn no source coverage.
 | `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |
 | `Session::needs_geometry` | `CpSession.send` 15 | session |
-| `Session::set_geometry_frames` | `cp_session_set_geometry_frames` | session |
+| `Session::set_geometry_frames` | `CpSession.send` 27, read with 28 | session |
 | `Session::enable_accounts` | `cp_session_enable_accounts` | session |
 | `Session::account_seal` | `cp_session_account_seal` | session |
 | `Session::write_slots` | `CpSession.send` 22 for numbers | session |

@@ -1,0 +1,5 @@
+file	line	was	became	reason
+params.lsrk	33	n<0	false	base_display returns -1 on a short loan. Converting -1 to u32 yields CS_NONE, the same refusal. A success is unchanged.
+params.lsrk	33	<	<=	base_display writes at least one byte for every binary64 value including zero, infinities and NaNs, or returns -1. It cannot return zero.
+members.lsrk	27	<	<=	The outer group!=2 condition excludes group 2, the only value on which these comparisons differ.
+idioms.lsrk	127	size<0	false	A negative base_case result becomes a u32 above 48. Each base_scalar next offset is at most 48, so the 12-scalar limit always returns CS_NONE before matching. Only the amount of local work changes.

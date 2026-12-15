@@ -1,0 +1,30 @@
+@export_abi
+fn ca_format_schema(code, a, b, c: u32, edit dst: Slice[u8]) -> u32:
+	var heap: FixedArray[u64, 128]=fixed_new()
+	let h=heap.as_mut_slice()
+	if not ca_init(edit h:): return 0
+	let p=ca_message(edit h:, code:, a: as_u64(a), b: as_u64(b), c: as_u64(c), app: 0, name: 0)
+	if p==0 or h[p]>as_u64(dst.len): return 0
+	let n=as_u32(h[p])
+	for i in 0..<n: dst[i]=ca_byte(h:, p:, i:)
+	return n
+
+@export_abi
+fn ca_record_status(spec: Slice[u32], input: Slice[u8], tag: u32, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return as_u32(h[1])
+	let p=ca_decode(edit h:, d:, tag:, s: input)
+	return as_u32(h[1])
+
+@export_abi
+fn ca_field_name(record: Slice[u8], number: u32, edit dst: Slice[u8]) -> u32:
+	if record.len<7 or record.len>CA_NONE-4 or dst.len!=record.len+4: return CA_LENGTH
+	for i in 0..<record.len: dst[i]=record[i]
+	dst[6]=6
+	for i in 0..<4: dst[record.len+i]=as_u8(number>>(24-8*i))
+	return 0
+
+@export_abi
+fn ca_origin_id(app, name: Slice[u8]) -> u64:
+	return ca_collection_id(app:, name:)

@@ -12,9 +12,9 @@ pub(crate) fn project(names: &NameSpans) -> (View<'static>, u32, u32) {
             60,
             0,
             &[
-                c.declarations.len() as u32,
-                c.writes.len() as u32,
-                c.reads.len() as u32,
+                u32::try_from(c.declarations.len()).unwrap(),
+                u32::try_from(c.writes.len()).unwrap(),
+                u32::try_from(c.reads.len()).unwrap(),
             ],
         )
     });
@@ -23,21 +23,21 @@ pub(crate) fn project(names: &NameSpans) -> (View<'static>, u32, u32) {
             84,
             0,
             &[
-                m.prop_defaults.len() as u32,
-                m.enum_vocabs.len() as u32,
-                m.refinements.len() as u32,
-                m.fragments.len() as u32,
-                m.named_slots.len() as u32,
-                m.chrome.len() as u32,
-                m.asserts.len() as u32,
-                m.assert_scenarios.len() as u32,
-                m.previews.len() as u32,
+                u32::try_from(m.prop_defaults.len()).unwrap(),
+                u32::try_from(m.enum_vocabs.len()).unwrap(),
+                u32::try_from(m.refinements.len()).unwrap(),
+                u32::try_from(m.fragments.len()).unwrap(),
+                u32::try_from(m.named_slots.len()).unwrap(),
+                u32::try_from(m.chrome.len()).unwrap(),
+                u32::try_from(m.asserts.len()).unwrap(),
+                u32::try_from(m.assert_scenarios.len()).unwrap(),
+                u32::try_from(m.previews.len()).unwrap(),
                 handle(m.app.is_some()),
-                m.holes.len() as u32,
-                m.api_aliases.len() as u32,
-                m.source_shapes.len() as u32,
-                m.data_decls.len() as u32,
-                m.route_static_pages.len() as u32,
+                u32::try_from(m.holes.len()).unwrap(),
+                u32::try_from(m.api_aliases.len()).unwrap(),
+                u32::try_from(m.source_shapes.len()).unwrap(),
+                u32::try_from(m.data_decls.len()).unwrap(),
+                u32::try_from(m.route_static_pages.len()).unwrap(),
             ],
         )
     });
@@ -98,12 +98,17 @@ pub(crate) fn map<K: Key + Ord, T>(field: u32, left: &mut BTreeMap<K, T>, right:
     }
     let mut order = vec![0; ends.len()];
     let n = if field == NONE {
-        tree_ffi::cs_tree_merge_map(&bytes, &ends, left.len() as u32, &mut order)
+        tree_ffi::cs_tree_merge_map(
+            &bytes,
+            &ends,
+            u32::try_from(left.len()).unwrap(),
+            &mut order,
+        )
     } else {
         tree_ffi::cs_v_next_syntax_extend(
             field,
-            left.len() as u32,
-            right.len() as u32,
+            u32::try_from(left.len()).unwrap(),
+            u32::try_from(right.len()).unwrap(),
             &bytes,
             &ends,
             &mut order,
@@ -120,12 +125,16 @@ pub(crate) fn map<K: Key + Ord, T>(field: u32, left: &mut BTreeMap<K, T>, right:
 pub(crate) fn list<T>(field: u32, left: &mut Vec<T>, right: Vec<T>) {
     let mut order = vec![0; left.len() + right.len()];
     let n = if field == NONE {
-        tree_ffi::cs_tree_concat(left.len() as u32, right.len() as u32, &mut order)
+        tree_ffi::cs_tree_concat(
+            u32::try_from(left.len()).unwrap(),
+            u32::try_from(right.len()).unwrap(),
+            &mut order,
+        )
     } else {
         tree_ffi::cs_v_next_syntax_extend(
             field,
-            left.len() as u32,
-            right.len() as u32,
+            u32::try_from(left.len()).unwrap(),
+            u32::try_from(right.len()).unwrap(),
             &[],
             &[],
             &mut order,
