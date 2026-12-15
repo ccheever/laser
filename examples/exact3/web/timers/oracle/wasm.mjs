@@ -37,6 +37,7 @@ function call(name,args,cap,withStatus=false,scalar=false) {
     if (name==='wall_time_reads') return [n,0,Buffer.from(ram.subarray(start,start+cap))]
     assert.ok(n<=cap,name)
     if(n<0) refusals++
+    if(n<0 && withStatus===true && ["turn_work_emit","clock_interval"].includes(name)) assert.equal(ram[status],0xa5)
     return [n,withStatus?ram[status]:0,Buffer.from(ram.subarray(start,start+Math.max(0,n)))]
 }
 for (const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n')) {
@@ -146,6 +147,7 @@ for(const key of ['admit','emit']) {
 for(const w of [[],[0,0,0,0],[0,2,0,0,0],[0,0,2,0,0],[0,0,0,1,0],[0,0,0,0,1],[0,0,0,0,0,1]]) {
     reject('wall_time_emit',[words(0,6,0,0,0,0,0,...w),empty])
 }
+for (const a of [[0,0,1,2,2],[0,0,0,0,1]]) reject('wall_time_reads',[words(),words(...a),Buffer.from('é')],-3,false)
 reject('wall_time_reads',[words(0),words(),empty],-3,false)
 reject('wall_time_reads',[words(),words(0),empty],-3,false)
 reject('wall_time_reads',[words(),words(),invalid],-2,false)

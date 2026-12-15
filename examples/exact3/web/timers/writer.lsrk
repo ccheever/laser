@@ -1,4 +1,5 @@
 from "text.lsrk" import base_validate, base_find, base_compare
+from "number.lsrk" import base_digits
 
 // A negative cursor stays negative until the entire draft is discarded.
 fn web_timers_put(edit dst: Slice[u8], edit p: i64, s: Slice[u8]) -> unit:
@@ -32,14 +33,8 @@ fn web_timers_once(src, hook, replacement: Slice[u8], edit dst, edit status: Sli
 fn web_timers_decimal(edit dst: Slice[u8], edit p: i64, n: u64) -> unit:
 	facets fuel
 	var digits: FixedArray[u8, 20]=fixed_new()
-	var i: u32=20
-	var v=n
-	while true:
-		i-=1
-		digits[i]=as_u8(48+(v%10))
-		v=v/10
-		if v==0: break
-	web_timers_put(edit dst:, edit p:, s: digits.as_slice().tail(i))
+	let len=base_digits(bits: n, is_signed: false, edit dst: digits.as_mut_slice())
+	web_timers_put(edit dst:, edit p:, s: digits.as_slice().take(as_u32(len)))
 
 fn web_timers_span(text: Slice[u8], start, end: u32) -> bool:
 	if start>end or end>text.len: return false

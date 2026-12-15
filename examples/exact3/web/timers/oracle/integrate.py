@@ -33,24 +33,50 @@ def integrate(work,run,stage,clean,short=False):
     println!("cargo:rerun-if-changed={}/libtimer_k.rlib",env!("TIMER_LIB"));'''))
     env=dict(os.environ,RUSTC_WRAPPER=str(Path('oracle/link.py').resolve()),TIMER_LIB=str(work),CARGO_NET_OFFLINE='true',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+    env['RUSTDOCFLAGS']=env.get('RUSTDOCFLAGS','')+' -L '+str(work)
     runner=[sys.executable,'-B','../oracle/offline.py'] if sys.platform.startswith('linux') else []
     stage['sockets_disabled']=bool(runner)
-    suites=[('assigned','exact-static-web',['--test','clock','--test','root-repeat'])]
+    manifest=str(tree/'Cargo.toml')
+    web='exact-static-web'
+    dependent='exact-web-routes-check'
+    suites=[('assigned',web,[['--test','clock','--test','root-repeat']])]
     if not short:
-        suites+=[('exact-session-web','exact-session-web',[]),('exact-static-web','exact-static-web',[])]
-    for key,package,extra in suites:
-        cmd=runner+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p',package]+extra
-        label=clean(shlex.join(cmd))
-        stage['commands'].append(label)
-        print(label,flush=True)
+        # Avoid retaining every linked test binary on a shared disk.
+        meta=json.loads(run('cargo','metadata','--offline','--locked','--no-deps',
+                            '--format-version=1','--manifest-path',manifest))
+        pkg=next(p for p in meta['packages'] if p['name']==web)
+        targets=[t for t in pkg['targets'] if t['test']]
+        assert all(t['kind'] in (['lib'],['test']) for t in targets)
+        tests=sorted(t['name'] for t in targets if t['kind']==['test'])
+        assert {'clock','root-repeat'}<=set(tests)
+        groups=[['--lib']]
+        for i in range(0,len(tests),6):
+            groups.append([arg for name in tests[i:i+6] for arg in ('--test',name)])
+        groups.append(['--doc'])
+        suites+=[(dependent,dependent,[[]]),(web,web,groups)]
+    for key,package,batches in suites:
         log=work/(key+'.log')
-        with log.open('w') as out:
-            p=subprocess.run(cmd,env=env,stdout=out,stderr=subprocess.STDOUT)
-        text=log.read_text()
-        entry=stage[key]=dict(totals(text),exit=p.returncode)
-        if p.returncode:
-            entry['output']=diagnostics(key,text,clean)
-            print(clean(text[-1200:]),flush=True)
+        log.write_text('')
+        code=0
+        for extra in batches:
+            cmd=runner+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',manifest,'-p',package]+extra
+            label=clean(shlex.join(cmd))
+            stage['commands'].append(label)
+            print(label,flush=True)
+            with log.open('a') as out:
+                pos=out.tell()
+                p=subprocess.run(cmd,env=env,stdout=out,stderr=subprocess.STDOUT)
+            code=code or p.returncode
+            batch=log.read_bytes()[pos:].decode()
+            print(key,totals(batch),p.returncode,flush=True)
+            if key==web and extra[0]=='--test' and os.environ.get('TIMER_PRUNE')=='1':
+                for exe in re.findall(r'(?m)^ +Running [^\n]+\.rs \(([^\n]+)\)$',batch):
+                    path=Path(exe).resolve()
+                    if (work.parent/'debug') in path.parents and re.search(r'-[0-9a-f]{16}$',path.name):
+                        path.unlink(missing_ok=True)
+            text=log.read_text()
+            entry=stage[key]=dict(totals(text),exit=code)
+            if code:
+                entry['output']=diagnostics(key,text,clean)
+            (work/'integrated.json').write_text(json.dumps(stage,indent=2))
         print(key,entry,flush=True)
-        (work/'integrated.json').write_text(json.dumps(stage,indent=2))
-        if not entry.get('passed'): stage.setdefault('blocked',[]).append(key)

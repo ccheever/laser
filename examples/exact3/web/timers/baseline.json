@@ -6,17 +6,26 @@
     "commands": [
       "python3 ../../base/refresh.py vendor/base",
       "$LASER verify $TMPDIR/timers.lsrk --target=native64 --lean --json",
-      "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/timers.lsrk --release --lean --static-lib $TMPDIR/libtimers.a --emit-abi $TMPDIR",
+      "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
     ],
+    "sha256": "b3f948fe7682f2e68b6bab66e6f0f9d92bcffbfdfb443a716d37ebc7173c0589",
     "native64": {
-      "approved": 425,
-      "residual": 143
+      "approved": 423,
+      "residual": 140,
+      "graph": {
+        "approved": 630,
+        "residual": 322
+      }
     },
     "wasm32": {
-      "approved": 425,
-      "residual": 143
+      "approved": 423,
+      "residual": 140,
+      "graph": {
+        "approved": 630,
+        "residual": 322
+      }
     }
   },
   "rung2": {
@@ -35,44 +44,44 @@
   ],
   "rust_k_ns": [
     [
-      5821580,
-      89632631
+      5445383,
+      65369090
     ],
     [
-      6275074,
-      95923944
+      5681917,
+      78127890
     ],
     [
-      6158514,
-      98032981
+      5717405,
+      67765869
     ],
     [
-      9053409,
-      99382059
+      5585998,
+      100383293
     ],
     [
-      7093654,
-      102511966
+      5787817,
+      87051646
     ],
     [
-      6030333,
-      95237022
+      5444171,
+      84832030
     ],
     [
-      6026706,
-      91911156
+      5514162,
+      83033628
     ],
     [
-      5864642,
-      93246819
+      5401921,
+      80244251
     ],
     [
-      5944492,
-      92636370
+      5303076,
+      76253764
     ],
     [
-      5754314,
-      89898571
+      3265472,
+      67272501
     ]
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"

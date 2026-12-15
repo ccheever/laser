@@ -1,8 +1,9 @@
 # Timers integration
 
 Join writer.lsrk, turn_work.lsrk, clock.lsrk and wall_time.lsrk after
-base text and the shared declarations. The sole import is from text.lsrk.
-The three public writers take borrowed scalars and slices. Scalar flags in
+the shared declarations. Stage unchanged base 006 text.lsrk, number.lsrk
+and fields.lsrk. The writer imports text and number.
+The three main writers take borrowed scalars and slices. Scalar flags in
 the ABI use u8. In packed u32 tables each flag occupies one word, zero or one.
 The arguments and ownership are documented in README.md and the declaration
 comments. The browser helpers are data in K. No host clock reads are needed.

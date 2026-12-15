@@ -41,7 +41,8 @@ def run(*args, **opts):
 
 def build():
     print(run("python3","../../base/refresh.py","vendor/base"))
-    shutil.copyfile("vendor/base/text.lsrk",work/"text.lsrk")
+    for module in Path("vendor/base").glob("*.lsrk"):
+        shutil.copyfile(module,work/module.name)
     shutil.copyfile("../types.lsrk",work/"types.lsrk")
     src = work/"timers.lsrk"
     src.write_text("\n".join(Path(f).read_text() for f in Path("order").read_text().splitlines()))
@@ -149,7 +150,7 @@ def main():
         audit(work,stage["mutations"],parts)
     stage=evidence["rung3"]=dict(commands=[])
     integrate(work,run,stage,clean)
-    if any(stage[key]["exit"] for key in ("assigned","exact-session-web","exact-static-web")):
+    if any(stage[key]["exit"] for key in ("assigned","exact-web-routes-check","exact-static-web")):
         raise SystemExit("Integration failed. See oracle/failures and evidence.json.")
 
 
