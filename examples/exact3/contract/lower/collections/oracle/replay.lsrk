@@ -1,0 +1,43 @@
+fn cl_col_unpack(encoded: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=encoded.len/4
+  if n>dst.len or encoded.len%4!=0: return CL_NONE
+  for i in 0..<n:
+    dst[i]=encoded.read_u32_le(i*4)
+  return n
+
+fn cl_col_test_port(ds, a, b, text, expect: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,12]=fixed_new()
+  let count=cl_col_unpack(encoded: ds, edit dst: words.as_mut_slice())
+  let decls=words.as_slice()
+  var data: FixedArray[u8,256]=fixed_new()
+  var row: FixedArray[u32,9]=fixed_new()
+  let status=cl_check_collection_port(decls: decls.take(count), first: a, second: b, edit data: data.as_mut_slice(), edit row: row.as_mut_slice())
+  if text.len==0: return status==0
+  if status!=1 or expect.len!=36 or row[3]!=text.len: return false
+  for i in 0..<9:
+    if row[i]!=expect.read_u32_le(i*4): return false
+  let result=data.as_slice()
+  return result.eq_at(0,text)
+
+pub fn test_cl_col_port_capacity() -> bool:
+  facets no_gc, fuel
+  var ds: FixedArray[u32,12]=fixed_new()
+  var data: FixedArray[u8,128]=fixed_new()
+  var row: FixedArray[u32,9]=fixed_new()
+  row[0]=42
+  ds[6]=2
+  if cl_origin_new(ds.as_slice())!=5: return false
+  ds[6]=0
+  ds[0]=2
+  if cl_origin_new(ds.as_slice())!=5: return false
+  ds[0]=0
+  let d=ds.as_slice()
+  if cl_origin_new(d.take(7))!=5: return false
+  if cl_check_collection_port(decls: d, first: b"\xff", second: b"b", edit data: data.as_mut_slice(), edit row: row.as_mut_slice())!=5: return false
+  var short: FixedArray[u32,8]=fixed_new()
+  if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice(), edit row: short.as_mut_slice())!=2: return false
+  for i in 0..<72:
+    if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice().take_mut(i), edit row: row.as_mut_slice())!=2: return false
+  return row[0]==42
