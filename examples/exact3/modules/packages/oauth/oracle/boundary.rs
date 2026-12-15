@@ -16,3 +16,10 @@ fn public_error_redaction() {
     assert_eq!(code, "RevocationFailed");
     assert_eq!(message, "OAuth operation failed with RevocationFailed");
 }
+
+#[test]
+fn whitespace_matches_pinned_unicode() {
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        assert_eq!(crate::k::base_whitespace(c as u32).unwrap(), c.is_whitespace(), "{c:?}");
+    }
+}
