@@ -483,3 +483,19 @@ effects. In separate Wasm builds the original and the change from
 left run by one instead gave `Error: laser_test_sc_extra_merge`.
 The first comparison is redundant at equality. The final shortened
 run has no right input and the pass already ended on its last write.
+
+The sweep of the pre-fix snapshot exited 1 at the survivor gate. Its
+assertion listed drive.lsrk lines 31, 48, 177, 185, 233, 266 and 296
+and sweep.lsrk line 156, with no missing previous explanations.
+The final check used the rerun for drive and the 16 unchanged test joins.
+I compared production file bytes, checked that the ordered drive mutation
+list was identical, and ran oracle/seed_report.py against all 17 tables.
+It exited 0 with `627 seeded, 612 refused, 15 explained` and zero timeouts.
+The combined control passed 118/118 on optimized native, ASan/UBSan,
+Pilot and standalone Wasm. The stored sweep command reproduces all tables
+from scratch.
+
+For the new [history benchmark](oracle/bench.txt), all ten paired
+checksums agreed. K took 8.752–11.127 ms and Rust 0.611–1.126 ms.
+Combined peak RSS was 2,146,304 bytes. The host was shared. K includes
+UTF-8 validation and the ABI call in this measurement.

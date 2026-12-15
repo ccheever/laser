@@ -106,9 +106,10 @@ drive comparisons.
 
 The clean default run rejected 92 individual native bypasses, the Rust
 fallback, 17 CLI bypasses and the Wasm no-op. All 40 manual controls
-passed. All 173 substitutions failed a named test. A complete sweep over
-the implementation files is recorded separately in
-[mutation-evidence.json](mutation-evidence.json).
+passed. All 173 substitutions failed a named test. Across 17 files, kmutate refused 612 of 627 changes with zero timeouts.
+[The remaining 15 changes](mutation-survivors.tsv) are equivalent.
+After adding tests I repeated the changed drive join and checked the
+combined [sweep evidence](mutation-evidence.json) with a 118-test control.
 
 ## Scope and remaining costs
 
