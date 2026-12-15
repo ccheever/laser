@@ -103,6 +103,12 @@ fn main() {
         "/* nested /* inner */ outer */ fn r#fn() { b'a'; '\\''; 'static; c\"x\"; br##\"x\"##; }",
         "#[unclosed",
         "'\\u{1f600}' '\\\u{e9}' '\\",
+        // kmutate on discover.lsrk: raw strings and raw identifiers, and
+        // the punctuation the lexer drops.
+        "r\"mod x;\" r#\"fn y\"# fn z",
+        "r##abc br#def cr#ghi r#1x",
+        "r#Zed r#zed r#_u r#",
+        ": < > ( ) , ! - & * . ? @",
     ] {
         let tokens: Vec<_> = stock_discover::oracle_lex(text)
             .into_iter()

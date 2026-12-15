@@ -437,4 +437,17 @@ pub fn harvest() {
         f.add_bytes("Cargo.toml", b"[package]\nname = \"\xff\"\n");
         f.targets_or_error();
     }
+    {
+        // kmutate on discover.lsrk: the first `#[path]` of a module wins over
+        // later attributes, and a `}` with no `{` leaves the depth at zero.
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[package]\nname = \"p\"\n"),
+            ("src/lib.rs", "}\n#[path = \"a.rs\"]\n#[allow(unused)]\nmod x;\n#[path = \"b.rs\"]\n#[path = \"c.rs\"]\nmod y;\n} }\n#[test] fn top() {}\n"),
+            ("src/a.rs", "#[test] fn in_a() {}\n"),
+            ("src/x.rs", "#[test] fn in_x() {}\n"),
+            ("src/b.rs", "#[test] fn in_b() {}\n"),
+            ("src/c.rs", "#[test] fn in_c() {}\n"),
+        ]);
+        f.targets();
+    }
 }
