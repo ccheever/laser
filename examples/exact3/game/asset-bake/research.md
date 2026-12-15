@@ -345,3 +345,21 @@ test must detect disagreement with at least one stock vector. The
 same vectors run without faults first. Reusing identical callees
 avoids recompiling the same parsers dozens of times. If the build
 or tests fail the driver tries every mutation on its own.
+
+### Index and geometry
+
+The source index uses the first duplicate for a raw file read and
+the last for an asset. It retains sidecar input order and sorts notes
+after formatting. Test paths include a prefix pair whose lexical order
+changes with the suffix. Image references sort by path then colour.
+Nine file index and exact-capacity simulation cases passed together.
+The source index mixed adapter compiled as Rust metadata. The
+geometry driver now owns mesh validation before node admission,
+resource sizes, vertex conversion and EXAR writing. Fifty-five
+geometry and fit cases passed. The fit test refuses a destination
+one byte shorter than the published capacity.
+
+kmutate also missed the fast uncompressed path and the last mip
+count check when only KTX cases were selected. oracle/textures.rs
+now compares the complete PNG request sequence against stock output,
+including the loan size for direct RGBA and the return code for Z1.

@@ -9,6 +9,7 @@ mod walk;
 mod motion;
 mod palette;
 mod examples;
+mod sources;
 mod simulation;
 mod admission;
 mod publish;
@@ -49,6 +50,7 @@ fn adler(s: &[u8]) {
 }
 
 fn main() {
+    sources::harvest();
     ktx::harvest();
     ktx::blocks();
     disk::harvest();

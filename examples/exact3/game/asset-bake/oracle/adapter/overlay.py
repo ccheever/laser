@@ -388,3 +388,43 @@ with (src/'bake.rs').open('a') as f:
 replace('gltf_animation.rs','    sampler: &Json,','    hz: u32,',"    sampler: &crate::gltf_json::Node<'_>,")
 replace('aseprite/timing.rs','fn collect_sheets(', 'pub(crate) fn clips(', (here/'timelines.rs').read_text())
 replace('aseprite/timing.rs','use std::collections::{btree_map::Entry, BTreeMap};','#[derive(Clone, Copy','')
+
+replace('bake.rs','    let file = |name: &str| {','    let text = |p:', '''
+    let index=FileIndex::new(&inputs.files);
+    let file=|name:&str|{
+        let i=index.raw.get(index.slot(&index.raw,name))?;
+        Some(&inputs.files[*i as usize].1[..])
+    };''')
+replace('bake.rs','    let assets: BTreeMap<','        let Some((kind, _)) = assets.get(target)', '''
+    let assets=Slots{index:&index,values:index.assets.iter().map(|i|{
+        let (p,b)=&inputs.files[*i as usize];
+        Some((kind_of(p).unwrap(),&b[..]))
+    }).collect()};
+    let mut set=Slots::new(&index);
+    let mut sheets=Slots::new(&index);
+    for entry in index.imports.chunks_exact(2){
+        let (p,b)=&inputs.files[entry[0] as usize];
+        let target=&p[..entry[1] as usize];''')
+substitute('assets: &BTreeMap<&str, (Kind, &[u8])>','assets: &Slots<(Kind, &[u8])>')
+substitute('set: &BTreeMap<&str, (Settings, String)>','set: &Slots<(Settings, String)>')
+substitute('    let mut images = BTreeSet::new();','    let mut refs_pending = Vec::new();')
+substitute('                    images.insert(picture);','                    refs_pending.push(picture);')
+replace('bake.rs','    let mut notes: Vec<String> = (assets.keys())','    let mut counts=[0;3];','''
+    let images=image_order(&refs_pending);
+    let selected=index.mark(named.iter().copied());
+    let marked=index.mark(named.iter().copied().chain(images.iter().map(|p|p.path.as_str())));
+    let notes=index.notes(root,&marked);''')
+replace('bake.rs','    notes.sort_unstable();','        inputs.hz,','''
+    let mut clips=crate::aseprite::clips(
+        sheets.values.into_iter().zip(selected).filter_map(|(s,flag)|s.filter(|_|flag!=0)),''')
+with (src/'bake.rs').open('a') as f:
+    f.write((here/'sources.rs').read_text())
+replace('gltf.rs','    pub fn name(&self) -> String {','pub(crate) fn references(','''
+    pub fn name(&self)->String{
+        let mut name=vec![0;self.path.len()+13];
+        let n=ab_bridge::ab_picture_filename(self.path.as_bytes(),4,self.srgb,&mut name).unwrap();
+        name.truncate(n as usize);
+        String::from_utf8(name).unwrap()
+    }
+}
+''')

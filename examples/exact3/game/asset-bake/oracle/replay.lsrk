@@ -600,6 +600,7 @@ fn ab_geometry_case(src: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
 	var decode: FixedArray[u8,2048]=fixed_new()
 	let a=ab_materials(t:t.as_slice(), text:text.as_slice(), path:b"triangle.glb", edit state:s.as_mut_slice(), edit rows:materials.as_mut_slice(), edit table:table.as_mut_slice(), edit names:names.as_mut_slice(), edit decode:decode.as_mut_slice())
 	if a!=0: return a==code
+	if not ab_build_case(t:t.as_slice(), text:text.as_slice(), bin:, materials:materials.as_slice().take(s[0]*23), table:table.as_slice().take(s[1]*3), names:names.as_slice(), code:, expected:): return false
 	let nm=s[0]
 	let np=s[1]
 	var offsets: FixedArray[u32,3]=fixed_new()
@@ -937,8 +938,10 @@ fn ab_simulation_case(count: u32, names,raw,expected: Slice[u8]) -> bool:
 	var words: FixedArray[u32,512]=fixed_new()
 	var dst: FixedArray[u8,4096]=fixed_new()
 	for i in 0..<raw.len/4: words[i]=raw.read_u32_le(i*4)
-	let n=ab_simulation(names:, words:words.as_slice().take(raw.len/4), count:, vector:true, edit dst:dst.as_mut_slice())
-	return n==expected.len and dst.as_slice().eq_at(0,expected)
+	let cap=ab_simulation(names:, words:words.as_slice().take(raw.len/4), count:, vector:true, edit dst:dst.as_mut_slice().tail_mut(4096))
+	if cap<expected.len or cap>4096: return false
+	let n=ab_simulation(names:, words:words.as_slice().take(raw.len/4), count:, vector:true, edit dst:dst.as_mut_slice().tail_mut(4096-cap))
+	return n==expected.len and dst.as_slice().eq_at(4096-cap,expected)
 
 fn ab_restore_case(src: Slice[u8], failed: bool) -> bool:
 	var read: FixedArray[u64,3]=fixed_new()
@@ -1015,6 +1018,7 @@ fn ab_fittext_case(index: u32, src,expected,fix: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,400]=fixed_new()
 	var remedy: FixedArray[u8,96]=fixed_new()
 	var sizes: FixedArray[u32,2]=fixed_new()
+	if ab_fit_fault(path:b"triangle", index:, values:values.as_slice(), limits:limits.as_slice(), extra:extra.as_slice(), edit dst:dst.as_mut_slice().tail_mut(9), edit fix:remedy.as_mut_slice(), edit sizes:sizes.as_mut_slice()): return false
 	if not ab_fit_fault(path:b"triangle", index:, values:values.as_slice(), limits:limits.as_slice(), extra:extra.as_slice(), edit dst:dst.as_mut_slice(), edit fix:remedy.as_mut_slice(), edit sizes:sizes.as_mut_slice()): return false
 	return sizes[0]==expected.len and sizes[1]==fix.len and dst.as_slice().eq_at(0,expected) and remedy.as_slice().eq_at(0,fix)
 
@@ -1055,4 +1059,79 @@ fn ab_makesheet_case(code: u32, header,names,rects,src,expected: Slice[u8]) -> b
 		if rc!=code: return false
 		if rc!=0: return true
 		return reached and h[10]==3 and e==expected.len and dst.as_slice().eq_at(1024-e,expected)
+	return false
+
+fn ab_sources_case(names,spans,flags,first,last,imports,queue,marked,lengths,notes: Slice[u8]) -> bool:
+	var rows: FixedArray[u32,16]=fixed_new()
+	var raw: FixedArray[u32,8]=fixed_new()
+	var assets: FixedArray[u32,8]=fixed_new()
+	var sidecars: FixedArray[u32,16]=fixed_new()
+	var tmp: FixedArray[u32,8]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	let n=spans.len/4
+	for i in 0..<n: rows[i]=spans.read_u32_le(i*4)
+	if not ab_index_files(names:, rows:rows.as_slice().take(n), edit all:raw.as_mut_slice(), edit assets:assets.as_mut_slice(), edit imports:sidecars.as_mut_slice(), edit tmp:tmp.as_mut_slice(), edit counts:counts.as_mut_slice()): return false
+	if not ab_words(values:raw.as_slice().take(counts[0]), expected:first): return false
+	if not ab_words(values:assets.as_slice().take(counts[1]), expected:last): return false
+	if not ab_words(values:sidecars.as_slice().take(counts[2]*2), expected:imports): return false
+	if not ab_queue_case(names:, rows:rows.as_slice().take(n), flags:, queue:): return false
+	return ab_notes_case(names:, rows:rows.as_slice().take(n), assets:assets.as_slice().take(counts[1]), marked:, lengths:, notes:)
+
+fn ab_queue_case(names: Slice[u8], rows: Slice[u32], flags,queue: Slice[u8]) -> bool:
+	var colour: FixedArray[u32,8]=fixed_new()
+	var order: FixedArray[u32,8]=fixed_new()
+	var tmp: FixedArray[u32,8]=fixed_new()
+	let n=flags.len/4
+	for i in 0..<n: colour[i]=flags.read_u32_le(4*i)
+	let m=ab_image_queue(names:, rows:, colour:colour.as_slice().take(n), edit order:order.as_mut_slice(), edit tmp:tmp.as_mut_slice())
+	return ab_words(values:order.as_slice().take(m), expected:queue)
+
+fn ab_notes_case(names: Slice[u8], rows,assets: Slice[u32], marked,lengths,notes: Slice[u8]) -> bool:
+	var spans: FixedArray[u32,16]=fixed_new()
+	var order: FixedArray[u32,8]=fixed_new()
+	var tmp: FixedArray[u32,8]=fixed_new()
+	var used: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	if ab_notes(root:b"assets", names:, rows:, assets:, used:used.as_slice(), edit spans:spans.as_mut_slice(), edit order:order.as_mut_slice(), edit tmp:tmp.as_mut_slice(), edit dst:dst.as_mut_slice())!=as_u64(notes.len): return false
+	for i in 0..<assets.len:
+		let k=assets[i]*2
+		let a=rows[k]
+		if ab_file_slot(names:, rows:, order:assets, key:names.tail(a).take(rows[k+1]-a))!=i: return false
+	if rows.len!=0:
+		if not ab_mark_files(names:, rows:, assets:, refs:names, spans:rows.take(2), edit used:used.as_mut_slice()): return false
+	if not ab_words(values:used.as_slice().take(assets.len), expected:marked): return false
+	var pos: u32=0
+	for i in 0..<lengths.len/4:
+		let j=order[i]*2
+		let n=lengths.read_u32_le(i*4)
+		if spans[j+1]-spans[j]!=n or not dst.as_slice().eq_at(spans[j],notes.tail(pos).take(n)): return false
+		pos+=n
+	return pos==notes.len
+
+fn ab_build_case(t: Slice[u32], text,bin: Slice[u8], materials,table: Slice[u32], names: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
+	var state: FixedArray[u32,9]=fixed_new()
+	var offsets: FixedArray[u32,3]=fixed_new()
+	var desc: FixedArray[u32,142]=fixed_new()
+	var pos: FixedArray[u32,4]=fixed_new()
+	var stack: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,148]=fixed_new()
+	let status=ab_model_open(t:, text:, bin:, animated:false, materials:, pictures:table.len/3, edit state:state.as_mut_slice(), edit offsets:offsets.as_mut_slice(), edit desc:desc.as_mut_slice(), edit positions:pos.as_mut_slice(), edit stack:stack.as_mut_slice(), edit rows:rows.as_mut_slice())
+	if status!=0: return status==code
+	var groups: FixedArray[u32,16]=fixed_new()
+	var vertices: FixedArray[u8,512]=fixed_new()
+	var indices: FixedArray[u32,32]=fixed_new()
+	var parts: FixedArray[u32,22]=fixed_new()
+	var bindings: FixedArray[u32,2]=fixed_new()
+	var mats: FixedArray[u32,46]=fixed_new()
+	var packed: FixedArray[u32,80]=fixed_new()
+	var handles: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	for turn in 0..<2:
+		let len=state[8]
+		let err=ab_model_emit(rows:rows.as_slice(), offsets:offsets.as_slice(), desc:desc.as_slice(), bin:, animated:false, materials:, table:, names:, edit state:state.as_mut_slice(), edit groups:groups.as_mut_slice(), edit vertices:vertices.as_mut_slice(), edit indices:indices.as_mut_slice(), edit parts:parts.as_mut_slice(), edit bindings:bindings.as_mut_slice(), edit mats:mats.as_mut_slice(), edit packed:packed.as_mut_slice(), edit handles:handles.as_mut_slice().tail_mut(5-table.len/3), edit dst:dst.as_mut_slice().tail_mut(2048-len))
+		if err==252:
+			if turn!=0 or state[4]!=3 or state[8]!=expected.len: return false
+			continue
+		if code!=0: return code==err
+		return err==0 and state[4]==4 and dst.as_slice().eq_at(2048-len,expected)
 	return false

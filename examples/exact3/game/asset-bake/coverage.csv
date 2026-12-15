@@ -4,11 +4,11 @@ game/asset-bake/examples/model_digest.rs,8,example,partial,1,model_digest.lsrk,P
 game/asset-bake/src/aseprite.rs,271,src,partial,1,aseprite.lsrk,Frame and tag parsing and layer checks. Rust projects sheets.
 game/asset-bake/src/aseprite/timing.rs,210,src,partial,1,timing.lsrk layers.lsrk,K orders timelines and binds tags and ticks. Rust supplies clip drafts.
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
-game/asset-bake/src/bake.rs,1261,src,partial,1,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk transaction.lsrk make.lsrk shape.lsrk escape.lsrk simulation.lsrk,K orders work and serializes simulation clips. Rust owns maps and drives sections.
+game/asset-bake/src/bake.rs,1261,src,partial,1,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk transaction.lsrk sources.lsrk make.lsrk shape.lsrk escape.lsrk simulation.lsrk,K orders work and serializes simulation clips. K indexes input files. Rust holds settings and drives sections.
 game/asset-bake/src/compress.rs,924,src,partial,1,blocks.lsrk compress.lsrk,Block fitting and KTX2 checked separately. Rust formats refusals.
 game/asset-bake/src/disk.rs,266,src,partial,1,disk.lsrk walk.lsrk simulation.lsrk,"Walk, memo restore, publication and clip encoding. Host holds paths and calls prepare."
 game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk fit_text.lsrk,Model facts and fit messages checked separately. Rust renders model errors.
-game/asset-bake/src/gltf.rs,578,src,partial,1,gltf.lsrk hierarchy.lsrk geometry.lsrk,Model route and static geometry replayed. Some glue and formatting still Rust.
+game/asset-bake/src/gltf.rs,578,src,partial,1,gltf.lsrk hierarchy.lsrk geometry.lsrk model_build.lsrk,Model route and static geometry replayed. Some glue and formatting still Rust.
 game/asset-bake/src/gltf_accessor.rs,249,src,partial,2,gltf_accessor.lsrk accessor.lsrk,GLB chunk admission. Validation and reads in accessor.lsrk await full evidence.
 game/asset-bake/src/gltf_animation.rs,443,src,partial,1,gltf_animation.lsrk channels.lsrk,"Root extraction, channels and keys. Rust assembles clip drafts."
 game/asset-bake/src/gltf_animation_budget.rs,90,src,partial,1,gltf_animation_budget.lsrk,Preflight and location on the JSON tape. Focused replay passed.

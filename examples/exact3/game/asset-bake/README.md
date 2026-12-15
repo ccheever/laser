@@ -98,4 +98,9 @@ ab_make_pcm sizes and fills the sound record. ab_make_sheet sequences
 PNG, sheet planning, bleed, placement and encoding. The scratch Rust
 adapter supplies the buffers requested at each step.
 
-Scaffolding includes 2109 lines under oracle/adapter and 3799 lines directly under oracle.
+ab_index_files and ab_file_slot index both raw files and assets.
+ab_image_queue orders picture references. ab_mark_files and ab_notes
+find unused files and render the notes. The geometry adapter uses
+ab_model_open and ab_model_emit for storage, conversion and writing.
+
+Scaffolding includes 2222 lines under oracle/adapter and 3957 lines directly under oracle.

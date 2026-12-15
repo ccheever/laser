@@ -161,6 +161,9 @@ def replay(line):
         return f'return ab_modelstats_case(src:{raw(args[1])}, expected:{raw(args[2])}, mask:{args[0]})'
     if kind=="normalize":
         return f'return ab_normalize_case(src:{raw(args[2])}, expected:{raw(args[3])}, bits:{args[0]}, code:{args[1]})'
+    if kind=="sources":
+        keys=("names","spans","flags","first","last","imports","queue","marked","lengths","notes")
+        return 'return ab_sources_case('+', '.join(f'{k}:{raw(v)}' for k,v in zip(keys,args))+')'
     if kind=="makepcm":
         return f'return ab_makepcm_case(packed:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
     if kind=="makesheet":
@@ -193,6 +196,8 @@ def rust(name):
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy(root / "tests/common/game.rs", d)
     shutil.copy("oracle/examples.rs", d)
+    bake=(root/"src/bake.rs").read_text()
+    (d/"sources.rs").write_text(Path("oracle/sources.rs").read_text()+bake[bake.index("fn kind_of("):bake.index("fn kind_name(")])
     loan=Path("oracle/adapter/simulation.rs").read_text().split("pub(crate) fn simulation(")[0]
     (d/"simulation.rs").write_text(loan+Path("oracle/simulation.rs").read_text())
     shutil.copy("oracle/publish.rs", d)
@@ -486,6 +491,7 @@ for group, before, after in [
         ("palette","if same: return i","if same: return GA_NONE"),
         ("curves","let ratio=seconds/","let ratio=seconds*"),
         ("refusal","selected<=31","selected<31"),
+        ("geometry","if dst.len<state[8]: return 252","if dst.len<state[8]: return 255"),
         ("geometry","if inv[9]!=0 and x!=0", "if inv[9]==0 and x!=0"),
         ("motion","if t[meshes]!=5: return 1\n","if t[meshes]==5: return 1\n"),
         ("keytime","ticks[i]=tick\n","ticks[i]=tick+1\n"),
@@ -500,6 +506,7 @@ for group, before, after in [
         ("fittext","if index==0: sizes[1]","if index==5: sizes[1]"),
         ("places4","if rem>half or","if rem>=half or"),
         ("modelstats","facts[3]=facts[3]/3","facts[3]=facts[3]/2"),
+        ("sources","if kind!=0: assets[used-1]=item","if kind==0: assets[used-1]=item"),
         ("makepcm","if packed: delta=1","if packed: delta=0"),
         ("makesheet","if h[18]>dst.len: return 259","if h[18]>dst.len: return 255"),
         ("sheet","let v=(a/n)|","let v=(a/n+1)|"),
@@ -531,7 +538,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees
