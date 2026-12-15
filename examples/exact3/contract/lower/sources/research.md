@@ -306,3 +306,10 @@ CLI faults and 34 negative adapter controls. Wasm refused the four-case
 test loop with a Lean cutpoint error. The [reproducer](BLOCKERS.md)
 and exact diagnostic are preserved. I unrolled that loop and reran
 the Wasm export build and Node checks. All 101 tests passed.
+
+The final rerun used a fresh archive of 9db634396. All 49,094 files
+retained their contents, sizes and modification times. The independent
+K-only build, default suites, generated comparison, CLI faults, Wasm
+exports and freshly executed kmutate sample all passed in that archive.
+I verified each failed test name in evidence.json against its corresponding
+negative-control log. REPORT.md gives the per-rung inventory and counts.

@@ -33,16 +33,16 @@ attempts from the Linux archive run.
 
 | Numbered keys | Order | Rust rewrite | K lookup | K rewrite |
 | ---: | --- | ---: | ---: | ---: |
-| 1,000 | ascending | 259 | 349 | 973 |
-| 2,000 | ascending | 564 | 727 | 1,266 |
-| 4,000 | ascending | 951 | 1,200 | 2,052 |
-| 8,000 | ascending | 2,312 | 2,618 | 4,621 |
-| 16,000 | ascending | 5,010 | 5,458 | 9,501 |
-| 1,000 | descending | 197 | 1,881 | 4,063 |
-| 2,000 | descending | 410 | 6,930 | 7,362 |
-| 4,000 | descending | 790 | 8,169 | 15,931 |
-| 8,000 | descending | 1,586 | 17,368 | 34,620 |
-| 16,000 | descending | 3,111 | 34,227 | 74,311 |
+| 1,000 | ascending | 249 | 346 | 574 |
+| 2,000 | ascending | 526 | 702 | 1,173 |
+| 4,000 | ascending | 1,138 | 1,410 | 2,340 |
+| 8,000 | ascending | 2,365 | 2,625 | 4,512 |
+| 16,000 | ascending | 4,516 | 5,324 | 8,879 |
+| 1,000 | descending | 185 | 1,775 | 3,340 |
+| 2,000 | descending | 379 | 3,800 | 7,208 |
+| 4,000 | descending | 791 | 8,144 | 15,416 |
+| 8,000 | descending | 1,132 | 15,110 | 26,668 |
+| 16,000 | descending | 3,212 | 36,666 | 70,907 |
 
 The check enforces snapshot identity and exact results. Timings on this
 shared host vary. Descending keys remain slower. Separately, inserting
