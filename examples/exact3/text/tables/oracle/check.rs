@@ -5,6 +5,7 @@ include!(concat!(env!("TMPDIR"), "/native/tables.rs"));
 
 fn check(cp: u32, output: &mut impl Write) {
     let ch = char::from_u32(cp);
+    let ext = ch.map_or(&[][..], reference::script_extensions);
     let actual = [
         ffi::tt_is_scalar(cp).unwrap() as u32,
         ffi::tt_east_asian_width(cp).unwrap(),
@@ -12,12 +13,14 @@ fn check(cp: u32, output: &mut impl Write) {
         ffi::tt_bidi_class(cp).unwrap(),
         ffi::tt_bidi_bracket(cp).unwrap(),
         ffi::tt_bidi_mirroring_glyph(cp).unwrap(),
-        ffi::tt_grapheme_break_class(cp).unwrap() as u32,
-        ffi::tt_indic_conjunct_break(cp).unwrap() as u32,
+        ffi::tt_grapheme_break_class(cp).unwrap(),
+        ffi::tt_indic_conjunct_break(cp).unwrap(),
         ffi::tt_is_unassigned_cn(cp).unwrap() as u32,
         ffi::tt_is_pi_or_pf(cp).unwrap() as u32,
         ffi::tt_is_mn_or_mc(cp).unwrap() as u32,
         ffi::tt_is_extended_pictographic(cp).unwrap() as u32,
+        ffi::tt_script(cp).unwrap(),
+        ffi::tt_script_extensions_len(cp).unwrap(),
     ];
     let expected = [
         ch.is_some() as u32,
@@ -39,10 +42,20 @@ fn check(cp: u32, output: &mut impl Write) {
         ch.map_or(0, |c| reference::is_pi_or_pf(c) as u32),
         ch.map_or(0, |c| reference::is_mn_or_mc(c) as u32),
         ch.map_or(0, |c| reference::is_extended_pictographic(c) as u32),
+        ch.map_or(u32::MAX, |c| reference::script(c) as u32),
+        ext.len() as u32,
     ];
     assert_eq!(actual, expected, "U+{cp:04X}");
     for x in [cp].into_iter().chain(expected) {
         output.write_all(&x.to_le_bytes()).unwrap();
+    }
+    for (i, tag) in ext.iter().map(|&s| s as u32).chain([u32::MAX]).enumerate() {
+        assert_eq!(
+            ffi::tt_script_extension(cp, i as u32).unwrap(),
+            tag,
+            "U+{cp:04X} extension {i}"
+        );
+        output.write_all(&tag.to_le_bytes()).unwrap();
     }
 }
 
@@ -57,6 +70,9 @@ fn main() {
         assert_eq!(ffi::tt_unicode_version_byte(i as u32).unwrap(), b);
         output.write_all(&b.to_le_bytes()).unwrap();
     }
+    let bytes = reference::total_table_bytes() as u64;
+    assert_eq!(ffi::tt_total_table_bytes().unwrap(), bytes);
+    output.write_all(&bytes.to_le_bytes()).unwrap();
     let boundaries = [
         0,
         1,
