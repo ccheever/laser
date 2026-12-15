@@ -62,6 +62,23 @@ def prepare(root,rust,work):
         }
     }''')
     (src/'fonts.rs').write_text(fonts.replace('use std::fmt::Write;',''))
+    (src/'bridge.rs').open('a').write((adapter/'values.rs').read_text())
+    box=body((base/'box_values.rs').read_text(),'units',"""
+    let v=crate::bridge::ffi::cl_units(n.to_bits(),scale as u32).unwrap();
+    u32::try_from(v).ok().map(|r|r as i32)""")
+    (src/'box_values.rs').write_text(box)
+    style=body((base/'style.rs').read_text(),'pack_grid_placement',"""
+    let p=exact_kernel_style::style::grid::GridPlacement::parse(text)?;
+    let (s,a)=crate::bridge::line(&p.start);
+    let (e,b)=crate::bridge::line(&p.end);
+    let r=crate::bridge::ffi::cl_grid_placement(s,a,e,b).unwrap();
+    (r!=u64::MAX).then_some([r as u32,(r>>32) as u32])""")
+    (src/'style.rs').write_text(style)
+    grid=body((base/'grid.rs').read_text(),'tracks',"""
+    let parsed=exact_kernel_style::style::GridTracks::parse(text)?;
+    crate::bridge::tracks(parsed.css())""")
+    grid=grid[:grid.index('fn lower(')]+grid[grid.index('pub const LINK:'):]
+    (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
     return dest
 
 def integrate(root,rust,work,run,evidence):

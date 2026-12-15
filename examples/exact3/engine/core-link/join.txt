@@ -16,3 +16,8 @@ vendor/base/005/pull.lsrk
 commands.lsrk
 native.lsrk
 paint_values.lsrk
+vendor/base/005/fields.lsrk
+vendor/base/005/number.lsrk
+box_values.lsrk
+style.lsrk
+grid.lsrk

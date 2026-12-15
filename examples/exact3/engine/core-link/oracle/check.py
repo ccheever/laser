@@ -53,6 +53,24 @@ def rust_build():
     args=['-Ldependency='+str(p) for p in sorted(dirs)]
     for name in ['contract','exact_plan','exact_core_link','exact_core_plan','exact_kernel_style','serde_json']:
         args.append('--extern='+name+'='+libs[name])
+    # Private functions have no public caller exposing their intermediate
+    # results. Append accessors in a separate copy, leaving all bodies intact.
+    import shutil
+    copy=work/'probes'
+    shutil.copytree(rust/'engine/core-link/src',copy,dirs_exist_ok=True)
+    for name,accessor in {
+        'grid':'pub fn canonical(s:&str)->Option<Vec<Track>>{let mut v=vec![];lower(s,&mut v,&mut false)?;Some(v)}',
+        'box_values':'pub(crate) fn oracle_units(n:f32,s:f64)->Option<i32>{units(n,s)}',
+        'style':'pub(crate) use box_values::oracle_units; pub(crate) fn oracle_placement(s:&str)->Option<[u32;2]>{pack_grid_placement(s)}',
+        'lib':'pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical};'
+    }.items():
+        with (copy/(name+'.rs')).open('a') as f: print('\n'+accessor,file=f)
+    crates='exact_core exact_core_fetch exact_core_layout exact_core_eval exact_core_plan exact_kernel_style exact_motion exact_num exact_plan exact_scene serde_json'.split()
+    flags=['-Ldependency='+str(p) for p in sorted(dirs)]
+    flags.extend('--extern='+name+'='+libs[name] for name in crates)
+    (work/'benchdeps').write_text('\n'.join(flags)+'\n')
+    run(2,'rustc','--edition=2021','@benchdeps','--crate-type=rlib','--crate-name=probes','probes/lib.rs','-o','libprobes.rlib')
+    args+=['--extern=probes=libprobes.rlib','--extern=exact_core_layout='+libs['exact_core_layout']]
     (work/'deps').write_text('\n'.join(args)+'\n')
     run(2,'rustc','--edition=2021','@deps',root/'oracle/harvest.rs','-o','harvest')
     if mode=='bench':
@@ -99,7 +117,7 @@ def main():
     (work/'suite.lsrk').write_text(src+'\n'+tests)
     run(2,laser,'test','suite.lsrk',vectors=count)
     if mode=='replay': return
-    run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
+    run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg=-zstack-size=131072','-o','suite.wasm')
     run(2,'node',root/'oracle/wasm.js','suite.wasm',str(count))
     bad=src.replace('kinds[i]==2','kinds[i]==3',1)
     assert src!=bad

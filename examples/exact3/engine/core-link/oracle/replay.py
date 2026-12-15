@@ -53,6 +53,22 @@ def case(row):
     elif op=='command':
         name,argc,flags=args
         check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='units':
+        bits,scale,want=args
+        check(f'cl_units(bits: {bits}, scale: {scale})',4294967296 if want is None else want)
+    elif op=='placement':
+        (s,a),(e,b),ans=args
+        check(f'cl_grid_placement(start: {s}, a: {a}, end: {e}, b: {b})',2**64-1 if ans is None else ans[0]+(ans[1]<<32))
+    elif op=='tracks':
+        css,runs=args
+        n=sum(count for _,count in runs) if runs is not None else 4096
+        lines.append(f'var dst: FixedArray[u32, {max(5,n*5)}]=fixed_new()')
+        check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
+        at=0
+        for row,count in (runs or []):
+            lines.append(f'for k in {at}..<{at+count}:')
+            for j,v in enumerate(row):lines.append(f'\tif dst[k*5+{j}]!={v}: return false')
+            at+=count
     elif op=='clipboard':
         module,named,shadowed,counts,answer=args
         arities=array(lines,'counts',counts)
@@ -108,7 +124,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

@@ -12,7 +12,7 @@ pub(crate) fn clipboard(p:&Plan,value:&serde_json::Value)->Result<bool,String>{
     let mut counts=Vec::new();
     let required=exact_core_plan::clipboard_writer_required(p);
     exact_core_plan::any_command(p,|name,argc|{
-        if exact_core_plan::clipboard_command(p,name){counts.push(argc as u32);}
+        if exact_core_plan::clipboard_command(p,name){counts.push(u32::try_from(argc).unwrap_or(u32::MAX));}
         false
     });
     let bytes=serde_json::to_vec(value).unwrap();
@@ -30,7 +30,7 @@ pub(crate) fn clipboard_link(p:&Plan)->&'static str{
     let shadowed=p.module_named("copyText").is_some();
     let mut counts=Vec::new();
     exact_core_plan::any_command(p,|name,argc|{
-        if name=="copyText"{counts.push(u32::from(argc))}
+        if name=="copyText"{counts.push(u32::try_from(argc).unwrap_or(u32::MAX))}
         false
     });
     match ffi::cl_clipboard_link(module,named,shadowed,&counts).unwrap(){

@@ -53,3 +53,28 @@ reserve and publish at one owner. These synchronous scans need no
 persistent directory, release queue or interned blob graph. No code was
 copied from those two examples. Font storage currently crosses the ABI
 as an output loan. The adapter's retry allocation costs are unmeasured.
+
+## Commands, clipboard, paint and tracks
+
+[observed] Six command decisions now use the byte string and the full
+u64 arity. Core-plan enumerates calls. Clipboard assignment and the
+grant check are separate decisions. Base 005 pull, ASCII and text let
+K match escaped keys and values, including replacement by a duplicate
+key. The public Rust Value boundary serializes an already parsed value.
+Reading the file and reporting serde parse errors remain in Rust.
+Paint flags and animation binding order use projected literal kinds,
+open code bytes and the original string pool. The first wider fault
+runs exposed gaps at SVG and tag bounds, reversed and empty code spans,
+and the two-byte None encoding. The corrected sample refused 32/32.
+
+[observed] Grid input is the kernel's canonical CSS. K writes five
+words per track, in core-layout order. The grid solver and driver are
+outside this lowering. The style placement loan carries parsed lines.
+K uses base 005 fields and number for direct binary32 conversion. The
+point and percent paths reject signed overflow and round-trip loss.
+A second reference rlib appends accessors to a scratch source copy to
+observe private units, placement and track results. No original body
+changes. Inputs without a kernel parse are distinguished from ordinary
+track vectors by probing the private lowerer separately. The Wasm test
+stack needed 131072 bytes to compare 4096 outputs. Only the test suite
+uses that override. The normal library takes the output as a loan.
