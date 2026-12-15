@@ -12,18 +12,18 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,770 and 2,539 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through 513a16a27. The
+Nine collaborator directories have landed through 7ed7c602af. The
 lead answered their notes without changing the shared layout. All
-461 vendored K files match upstream. The lead uses base 006. Six
+463 vendored K files match upstream. The lead uses base 006. Three
 group dependency files still match older snapshots. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 74 | 38,739 | All untouched including 42 tests |
-| 1 | 0 | 0 | No files stop at compilation |
-| 2 | 41 | 18,659 | 29 complete, 11 partial, one replayed test file |
+| 1 | 1 | 1,000 | Partial bytecode implementation under audit |
+| 2 | 40 | 17,659 | 28 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 29 complete files |
+| Total | 115 | 57,398 | 28 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -661,3 +661,12 @@ unchanged. The retry passed 40/40 native and wasm32 and matched
 all one million calls, including 156,977 refusals and 45,786 rollback
 requests. The existing splice_reject_undo mutation now removes the
 actual refill instead of the deleted estimate of its work.
+
+The 19:24 UTC fetch merged 7ed7c602af. Bytecode now reports
+code.rs at rung 1 pending its audit of optional arm equality,
+Call decoding, guards and callback depth. The reduction of 1,000
+lines at rung 2 is reflected above. The eleven-group verifier
+passed. The lead session source is byte-identical to the op 102
+replay. All 463 vendor files and three adapter inputs agree with
+their providers. Three collaborator files still need base 006.
+All five refill and signed-gap mutations were caught.

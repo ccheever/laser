@@ -1438,3 +1438,12 @@ reuses the provisional nodes, resets the buckets and reconstructs
 the surviving leaves at their new offsets. The rejected keys are
 discarded. An armed operation retains the original tree until
 rollback or disarm. Both fixes have small native and wasm32 cases.
+
+At 7ed7c602af bytecode lowered code.rs to partial at rung 1
+while auditing optional arm equality, Call decoding and guard
+and callback depth. The aggregate follows the group's ledger.
+Links and bytecode refreshed their base projections. Three
+older copies remain with native and clocks. The vendor refresh
+added plan/account/classify and units and replaced the two
+launch readers debug and derive. The standalone session source
+compared identical to the op 102 replay.

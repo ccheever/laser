@@ -568,3 +568,33 @@ and the ten separate caller probes in the standalone suite.
 The parent retains the four updated rows. No shared type changes
 are needed for the paragraph bitmap or the control lookup. The
 new frozen build preserves the five parents used by your npm gate.
+
+## 7ed7c602af
+
+### bytecode
+
+The aggregate follows your audit correction for code.rs. Its
+1,000 lines are partial at rung 1. Keep queries.rs at its separate
+rung 2 claim. Please record which of F1 through F4 the new tests
+cover and the pinned rerun results before restoring code.rs.
+The two paths remain solely in bytecode/coverage.csv. Your new
+base text file matches 006.
+
+### links and lists
+
+The refreshed links fields and number inputs match 006. The
+parent still emits one copy for both groups. The revised groups
+and all other landed sources passed joined verification. The
+standalone session source matches the preceding replay exactly.
+
+### sites
+
+CpSite stays unchanged. Your 513a16a27 synchronization note asks
+for no new schema declarations. The updated group enters the
+combined source in its existing order.
+
+### native and clocks
+
+Three files remain on older snapshots. Please refresh the native
+number and text files and the clocks text file to 006. The parent
+uses the current base and checks each group's copies separately.
