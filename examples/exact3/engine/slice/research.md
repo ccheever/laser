@@ -59,3 +59,20 @@ sets an explicit stack. A scan checks the production and test joins
 before execution. The adjusted checkout paths passed native and Wasm
 builds with the reference omitted. The base files matched snapshot 002
 byte for byte and moved to that numbered directory.
+
+[observed] The steering run matched 286 Rust vectors with five private
+cases and 38 refused mutations. The first CRLF continuation vector
+failed in all three arms. Rust keeps CRLF inside the multiline value
+but trims the leading line break. The fixed parser agrees, including
+quoted keys, escaped Unicode scalars, escaped newlines, integer radices
+and separators. outcome.lsrk contains a frozen table of half-open
+ranges for Rust string Debug, computed once from the pinned toolchain
+by checking which scalar strings begin with a Unicode escape.
+
+The post, drain, response and take decisions now run in K. Take uses
+explicit requests for Engine revision, Snapshot apply and optional ack.
+The adapter transports the returned revision and forwards the failing
+completion. Both unmodified test packages passed. The table representation
+does not cover all legal TOML inputs such as dotted keys or serde's error
+text. The reader still constructs Step values and the Engine adapter
+retains open associated capability payloads and the outer loop.
