@@ -59,3 +59,8 @@ if err==0 or err!=called+8 or t[called+2]!=t[err+2]: return 0 => if false: retur
 let len=ec_unquote(b:, t:, a: src, edit dst: text)\n\t\tif len==STYLE_BAD: return 0 => let len=ec_unquote(b:, t:, a: src, edit dst: text)\n\t\tif false: return 0
 if data==0 or b[t[data]]!=91: return 0 => if false: return 0
 if tag==10: p=style_write(edit dst:, p:, s: b"the carrier did not start: ") => if false: p=style_write(edit dst:, p:, s: b"the carrier did not start: ")
+if words[2]>=count: return 0 => if false: return 0
+name.len>bytes.len-p: return STYLE_BAD => name.len>=bytes.len-p: return STYLE_BAD
+p>bytes.len or name.len>bytes.len-p => p>bytes.len and name.len>bytes.len-p
+if p>=dst.len: return STYLE_BAD\n\t\tdst[p]=s[i] => if p>dst.len: return STYLE_BAD\n\t\tdst[p]=s[i]
+if p>=dst.len: return STYLE_BAD\n\t\tdst[p]=s[i] => if false: return STYLE_BAD\n\t\tdst[p]=s[i]

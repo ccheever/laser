@@ -267,3 +267,12 @@ pub fn test_ec_envelope_errors() -> bool:
 	if not ec_check(line: b"{\"key\":1,\"reply\":{\"Called\":{\"Err\":{\"kind\":\"Unavailable\",\"message\":\"\"},\"extra\":0}}}", reply: true, key: 1, tag: 0, text: b"", data: b""): return false
 	if not ec_check(line: b"{\"key\":1,\"source\":null,\"args\":[]}", reply: false, key: 1, tag: 0, text: b"", data: b""): return false
 	return ec_check(line: b"{\"key\":1,\"source\":\"s\",\"args\":false}", reply: false, key: 1, tag: 0, text: b"", data: b"")
+
+pub fn test_ec_path_bounds() -> bool:
+	var w: FixedArray[u32, 10]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	if ec_path(op: 1, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=0: return false
+	if ec_path(op: 0, name: b"z", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=1: return false
+	if ec_path(op: 0, name: b"a", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=STYLE_BAD: return false
+	var d: FixedArray[u8, 30]=fixed_new()
+	return ec_stderr(s: b"A\n", edit dst: d.as_mut_slice())==STYLE_BAD
