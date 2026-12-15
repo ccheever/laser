@@ -27,8 +27,9 @@ restores the indexing failure at the Rust boundary.
 The shared unit port provides magnitude products and carries. Local K
 implements 128-bit decimal division, conversion and signed saturation.
 The lead's source order supplies layout/unit and core exactly once.
-Record arguments, nested fields and Wasm still require the joined source.
-Native fixed-integer record imports alone cannot share LaCalcExpression.
+Compiler update 3 accepts cross-module fixed-integer records on both
+targets. Nested and floating fields such as those of LaCalcExpression
+still require the shared join.
 All loan positions have u32 semantics on both targets. No allocation
 from the directory or layout graph examples survives a call.
 
@@ -71,7 +72,7 @@ the sign. As required by PORTING.md the four folds use libm as the
 reference for the pixel word. The gate records both sets of bits and
 checks the adapted public generator separately for these cases.
 
-## Differential evidence
+## Original differential evidence before the audit
 
 The stock and observed suites each passed 112 tests. The trace recorded
 1,277 calls before deduplication. The generator combines those records
@@ -100,11 +101,11 @@ returned the same bits (0x47e0000000000000) on all three arms there.
 | resolve | 40 | 39 | 1 |
 | style_forms | 40 | 40 | 0 |
 
-[All 196 trials](oracle/kmutate.tsv) use a development Wasm build
+The first 196 trials used a development Wasm build
 and the committed corpus. Refusal means the probe exited unsuccessfully.
 The two forced exponent branches ran for 47 and 48 seconds with a
 45-second limit on the Node child. Count these as bounded execution
-checks. The [six survivors](mutation-survivors.tsv) change comparisons
+checks. The [six original survivors](mutation-survivors.tsv) change comparisons
 at ties where the result is unchanged. This exploration samples faults.
 The separate release gate requires explicit vector disagreements for
 81 selected mutations and failing private tests for six more.
@@ -148,7 +149,7 @@ division and the ABI are plausible costs. The sample is noisy on this
 shared host, and integrated performance remains unmeasured. Shipping
 Rust stays in place.
 
-## Integrated rerun
+## Integrated run before the audit
 
 On compiler 378c10b8 and rustc 1.100.1 the adapter passed 112 tests of
 exact-layout and 67 of exact-layout-flex, with zero ignored. These include
@@ -157,8 +158,8 @@ The 33 files under the two packages' test and example directories matched
 the pinned tree in both the capture and adapter workspaces. The public
 generator matched stock bytes, and both signed-zero orders matched libm.
 The K-only build also succeeded with RUST_TREE pointing to a nonexistent
-directory. Both direct combined builds completed. Root coverage validation
-still needs the other groups' line counts corrected.
+directory. Both direct combined builds completed. The lead later fixed the root
+ledger check in f192f3361, accepting both line-count conventions.
 
 The repository check printed `LLP references and metadata: spawnSync python3 ETIMEDOUT`
 and `Gate exceeded its 60-second budget.` All four commands passed

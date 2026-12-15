@@ -1,7 +1,10 @@
 # Lengths in exact-layout
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Use `./check.sh build`
+CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Set K_PIN (or LASER_PIN)
+to the full commit of the compiler on PATH. The gate records this value
+and checks the selected executable's SHA-256 before and after the run.
+It records the Rust toolchain with `rustc --version`. Use `./check.sh build`
 for K alone and `./check.sh bench` for the paired workload.
 
 ## Ownership contract
@@ -140,9 +143,21 @@ records calls from intact test fixtures. Repeated identical requests and
 answers share one vector. Each row in `oracle/vectors.xz` contains two
 little-endian u32 counts followed by input and output words. The check
 regenerates these bytes before accepting the committed reference.
-For the four signed-zero folds it compares the pixel word with Rust
+**NaN results compare by class.** The codec maps both signs and every
+NaN payload to a canonical NaN. Every other floating result compares
+bit for bit, including signed zeros. For the four signed-zero folds
+the gate compares the pixel word with Rust
 libm and records both libm and platform bits in the evidence. The
 vendored math modules and their license come from base snapshot 005.
+
+The seeded [parser sweep](oracle/parser.rs) calls the native K
+`la_lengths_parse` byte-slice binding directly on a million generated
+strings. It checks all three value words or the precise Rust refusal.
+This includes strings longer than the packed fixture's 256-byte buffer.
+A separate byte sweep tries every byte between two ASCII digits.
+Valid UTF-8 inputs are compared with Rust. Malformed sequences must be
+refused at the K boundary because Rust's `FromStr` only accepts `&str`.
+A mismatch reports the seed, case and first differing input.
 
 The other scratch workspace replaces runtime bodies in the five modules.
 The adapter encodes Rust values, borrows a buffer, invokes generated K
@@ -153,14 +168,19 @@ The adapter rebuilds the Rust containers on edits. It exercises runtime
 calls and does not provide Rust const evaluation. Other groups' Rust
 bodies remain in these suites. The Rust checkout is read-only throughout.
 
-The scaffolding consists of 1,011 lines of Rust probes and timing code,
-540 lines of Rust adapter and observation code, 177 lines of Python
-overlay code, 537 lines of K probes, private tests, replay and timing
-code, and 426 lines of Python and Node drivers. These counts exclude
+A separate [bypass check](oracle/adapter/bypass.py) runs a public parse
+and fraction calculation against stock Rust, the intact adapter and
+two copies of the call path with one binding skipped at a time. It checks
+that both skips reach their injected early return and change the answer.
+
+The scaffolding consists of 1,139 lines of Rust probes and timing code,
+540 lines of Rust adapter and observation code, 223 lines of Python
+overlay and bypass code, 563 lines of K probes, private tests, replay and timing
+code, and 443 lines of Python and Node drivers. These counts exclude
 the lead's workspace helpers and generated bindings. None counts toward
 ported source.
 
-The default gate checks 87 targeted mutations. To repeat the additional
+The default gate checks 91 targeted mutations. To repeat the additional
 exploratory sweep, set TMPDIR to a scratch directory and run from here
 with the lane's kmutate tool on PATH. Each trial tests an isolated copy
 against the committed vectors and private cases.
@@ -169,7 +189,7 @@ against the committed vectors and private cases.
 cd ..
 for f in calculation percentage positioned resolve style_forms
 do
-    kmutate "lengths/$f.lsrk" --root . \
+    kmutate "lengths/$f.lsrk" --seed 3 --root . \
         --run 'cd lengths && python3 -B oracle/fault.py' --out "$TMPDIR/$f.tsv"
 done
 ```
@@ -183,3 +203,4 @@ All five source rows reached rung 3. See [coverage.csv](coverage.csv)
 for the source mapping and [evidence.json](evidence.json) for target
 checks, vector counts, mutation witnesses and suite totals. The timing
 baseline and unresolved costs are in [research.md](research.md).
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the independent findings and rerun.
