@@ -438,3 +438,123 @@ overlay.lsrk	190	1	==	!=	refused
 overlay.lsrk	190	1	kind==1	false	refused
 overlay.lsrk	191	1	==	!=	refused
 overlay.lsrk	193	1	false	true	refused
+live.lsrk	16	1	or	and	refused
+live.lsrk	16	1	==	!=	refused
+live.lsrk	16	1	or	and	refused
+live.lsrk	20	1	not	(removed)	refused
+live.lsrk	20	1	not unchecked	false	refused
+live.lsrk	20	1	not unchecked	true	refused
+live.lsrk	24	1	t.stepped	true	refused
+live.lsrk	25	1	t.published	false	refused
+live.lsrk	25	1	t.published	true	refused
+live.lsrk	26	1	t.configured	false	refused
+live.lsrk	26	1	t.configured	true	refused
+live.lsrk	28	1	!=	==	refused
+live.lsrk	28	1	status!=0	false	refused
+live.lsrk	35	1	false	true	refused
+live.lsrk	36	1	false	true	refused
+live.lsrk	37	1	cut	false	refused
+live.lsrk	37	1	cut	true	refused
+live.lsrk	38	1	false	true	refused
+live.lsrk	39	1	false	true	refused
+live.lsrk	40	1	true	false	refused
+live.lsrk	49	1	==	!=	refused
+live.lsrk	50	1	and	or	refused
+live.lsrk	52	1	action!=0	false	refused
+live.lsrk	52	1	action!=0	true	refused
+live.lsrk	52	1	!=	==	refused
+live.lsrk	54	1	true	false	refused
+live.lsrk	61	1	==	!=	refused
+live.lsrk	61	1	and	or	refused
+live.lsrk	61	1	not	(removed)	refused
+live.lsrk	61	1	and	or	refused
+live.lsrk	64	1	true	false	refused
+live.lsrk	66	1	false	true	refused
+live.lsrk	72	1	mode==0	false	refused
+live.lsrk	72	1	mode==0	true	refused
+live.lsrk	72	1	==	!=	refused
+live.lsrk	72	1	false	true	refused
+live.lsrk	74	1	true	false	refused
+live.lsrk	80	1	mode==2	true	refused
+live.lsrk	80	1	true	false	refused
+live.lsrk	80	1	mode==2	false	refused
+anchors.lsrk	21	1	>	>=	refused
+anchors.lsrk	21	1	count>65536	false	refused
+anchors.lsrk	22	1	page.exclusive or (page.rows!=0 and split)	false	refused
+anchors.lsrk	22	1	page.exclusive or (page.rows!=0 and split)	true	refused
+anchors.lsrk	22	1	!=	==	refused
+anchors.lsrk	22	1	and	or	refused
+anchors.lsrk	23	1	>	>=	refused
+anchors.lsrk	23	1	page.rows>=256 or page.used>65536-count	true	refused
+anchors.lsrk	23	1	or	and	refused
+anchors.lsrk	31	1	not gd_utf8(name)	false	refused
+anchors.lsrk	31	1	not gd_utf8(name)	true	refused
+anchors.lsrk	33	1	status!=0	true	refused
+anchors.lsrk	33	1	status!=0	false	refused
+anchors.lsrk	35	1	>	>=	refused
+anchors.lsrk	35	1	or	and	refused
+anchors.lsrk	35	1	first>bytes.len or name.len>bytes.len-first	false	refused
+anchors.lsrk	35	1	>	>=	refused
+anchors.lsrk	36	1	<	<=	refused
+anchors.lsrk	45	1	<=	<	refused
+anchors.lsrk	45	1	and	or	refused
+anchors.lsrk	45	1	and	or	refused
+anchors.lsrk	45	1	<=	<	refused
+anchors.lsrk	53	1	and	or	refused
+anchors.lsrk	53	1	not	(removed)	refused
+anchors.lsrk	53	1	and	or	refused
+anchors.lsrk	53	1	and	or	refused
+anchors.lsrk	53	1	not scan.missed and page.more==more and gc_views_page_valid(page:, rows: rows.len, used: bytes.len) and gd_utf8(name)	true	refused
+anchors.lsrk	53	1	==	!=	refused
+anchors.lsrk	53	1	not scan.missed and page.more==more and gc_views_page_valid(page:, rows: rows.len, used: bytes.len) and gd_utf8(name)	false	refused
+anchors.lsrk	54	1	<	<=	refused
+anchors.lsrk	56	1	>	>=	refused
+anchors.lsrk	56	1	row.first>page.used or row.count>page.used-row.first	false	refused
+anchors.lsrk	56	1	row.first>page.used or row.count>page.used-row.first	true	refused
+anchors.lsrk	56	1	or	and	refused
+anchors.lsrk	57	1	row.count==name.len and gc_views_match(bytes:, first: row.first, needle: name)	true	refused
+anchors.lsrk	57	1	and	or	refused
+anchors.lsrk	57	1	==	!=	refused
+anchors.lsrk	60	1	page.more	true	refused
+anchors.lsrk	60	1	page.more	false	refused
+anchors.lsrk	61	1	==	!=	refused
+effects.lsrk	17	1	prior==0	false	refused
+effects.lsrk	17	1	==	!=	refused
+effects.lsrk	18	1	and	or	refused
+effects.lsrk	18	1	or	and	refused
+effects.lsrk	19	1	and	or	refused
+effects.lsrk	20	1	and	or	refused
+effects.lsrk	20	1	!=	==	refused
+effects.lsrk	21	1	==	!=	refused
+effects.lsrk	21	1	prior==GC_VIEWS_CLONE or prior==GC_VIEWS_REPACK or prior==GC_VIEWS_CHECK_STORAGE	false	refused
+effects.lsrk	21	1	prior==GC_VIEWS_CLONE or prior==GC_VIEWS_REPACK or prior==GC_VIEWS_CHECK_STORAGE	true	refused
+effects.lsrk	21	1	==	!=	refused
+effects.lsrk	21	1	or	and	refused
+effects.lsrk	21	1	==	!=	refused
+effects.lsrk	23	1	and	or	refused
+effects.lsrk	23	1	prior==GC_VIEWS_CLONE and run.repack	true	refused
+effects.lsrk	24	1	!=	==	refused
+effects.lsrk	24	1	prior!=GC_VIEWS_CHECK_STORAGE and run.check_storage	false	refused
+effects.lsrk	24	1	and	or	refused
+effects.lsrk	24	1	prior!=GC_VIEWS_CHECK_STORAGE and run.check_storage	true	refused
+effects.lsrk	26	1	==	!=	refused
+effects.lsrk	26	1	prior==GC_VIEWS_COPY_BREAKS	true	refused
+effects.lsrk	26	1	prior==GC_VIEWS_COPY_BREAKS	false	refused
+effects.lsrk	27	1	false	true	refused
+effects.lsrk	36	1	false	true	refused
+effects.lsrk	37	1	or	and	refused
+effects.lsrk	37	1	action==3 or action==4	false	refused
+effects.lsrk	37	1	==	!=	refused
+effects.lsrk	70	1	<=	<	refused
+effects.lsrk	71	1	cursor.pending	true	refused
+effects.lsrk	71	1	cursor.pending	false	refused
+effects.lsrk	76	1	<	<=	refused
+effects.lsrk	79	1	==	!=	refused
+effects.lsrk	79	1	mask==8	false	refused
+effects.lsrk	79	1	mask==8	true	refused
+effects.lsrk	81	1	mask==0	true	refused
+effects.lsrk	81	1	==	!=	refused
+effects.lsrk	87	1	mask==2	true	refused
+effects.lsrk	87	1	==	!=	refused
+effects.lsrk	87	1	mask==2	false	refused
+effects.lsrk	91	1	==	!=	refused

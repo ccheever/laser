@@ -44,17 +44,17 @@ post-retry rows and the report, not arbitrary mid-comparison visibility.
 
 ## Build and provider boundaries
 
-On compiler 9d7587d8 the standalone library verified on native64 and
-wasm32 with 440 of 767 sites approved and 327 residual checks on each.
-These include the provider closure. The 170 overflow, 156 bounds and
-one slice-tail check remain at run time. The new overlay sites include
-the edit loan offset, indices in both halves of the merge buffer and
-the mapping back to published slots. The eleven extra bounds checks are on input
-words when unpacking the live reframe key. The earlier 186-source
-assembly passed laser check with zero diagnostics. At 74a884c05 the
-lead join encountered duplicate gc_twin_present declarations. The
-Views adapter excludes the standalone World dense twin programs.
-See [NOTES.md](NOTES.md) for both source paths. The standalone prelude selects
+On 335a4d45 the standalone library verified on native64 and wasm32
+with 464 of 798 sites approved and 334 residual checks on each.
+These include the provider closure. Native retains 175 overflow,
+158 bounds and one slice-tail check at run time. The previous
+9d7587d8 result was 440 of 767 sites with 327 remaining. At
+74a884c05 the lead join had duplicate gc_twin_present declarations.
+The merge through 549c1a092f resolves this. Both dense programs now
+participate in the integrated library. The lead join checked 211
+sources with zero diagnostics after adding the three Views files.
+
+The standalone prelude selects
 the frame record and decision from History's control.lsrk, the same
 source the root includes. I removed the preliminary local copy of that
 predicate. No new external vendoring was necessary. The shared join
@@ -120,7 +120,7 @@ enabled. Only successful calls at the generated native boundary set
 bits. The driver requires at least one per case. The receipt matches
 its case names against Cargo's passed render tests.
 
-## Recheck on the updated compiler
+## Generated inputs and guard coverage
 
 The silent findings listed Pose in game/core. The Views join has no
 unresolved calls, duplicate names, Slice[i64] or unguarded dynamic
@@ -136,8 +136,9 @@ functions or uses a Rust serde implementation.
 
 The original column replay now checks ordered findings as well as
 scalar decisions. The adapter lends at most 256 columns at once and
-keeps input order across loans. K reserves two possible results per
-column. The refusal probes cover incomplete rows and insufficient
+keeps input order across loans. The portable batch form reserves two
+possible results per column. The live cursor holds a pending result
+when the same column yields both findings. The refusal probes cover incomplete rows and insufficient
 output. The proof name formatter checks the schema name before copying,
 or emits the sixteen hexadecimal digits with prefix. The view visit
 machine skips ready preparation and orders the callback, finish and
@@ -173,11 +174,12 @@ revision and replay checks both stale states. Reframe equality borrows
 thirteen words for each key. The only borrowed identity decision is
 Arc equality. Geometry, settings and revision comparisons run in K.
 
-The original baseline on this pin gave 2.978 ms in Rust and 6.729 ms
-through the binding with equal 12,288 KiB median peak RSS. The latest
-seven pairs in bench.csv gave 4.030 ms in Rust and 14.405 ms through
-the binding, each with median 11,520 KiB process peak RSS. The host was shared and these samples include scheduling noise. The checksum matched on every pair. No whole-frame
-performance inference follows from a single conversion loop.
+The seven alternating pairs in bench.csv on 335a4d45 measured
+6.816 ms in Rust and 12.134 ms through the generated binding for
+two million conversions at the median. Both median peak process
+RSS readings were 12,288 KiB. Every paired checksum matched. The
+machine was shared. This measures a pixel conversion through the
+binding and provides no estimate of frame time.
 
 ## Failures found and addressed
 
@@ -219,7 +221,10 @@ performance inference follows from a single conversion loop.
 
 ## Mutation evidence and run layout
 
-[The sample](oracle/sample.tsv) covers all nine production files.
+[The sample](oracle/sample.tsv) covers all twelve production files.
+[The pin table](oracle/mutation-pins.tsv) records the source digest,
+compiler and counts for each implementation. Retain the previous
+sample when its source, K fixture and vectors are unchanged.
 Set TMPDIR to an empty scratch directory and run the following in
 Views. The advance run seeds all 149 possible faults. Other files use
 up to 40 faults each. The command assembles the copy with the original
@@ -229,6 +234,7 @@ data. Compiler refusals can count with kmutate.
 ```bash
 source oracle/mutate.sh pixels.lsrk lens.lsrk audit.lsrk around.lsrk
 source oracle/mutate.sh policy.lsrk view.lsrk rig.lsrk presentation.lsrk overlay.lsrk
+source oracle/mutate.sh live.lsrk anchors.lsrk effects.lsrk
 ```
 
 The cursor tests observe the last flag on a refused hook, old flags at
@@ -249,7 +255,7 @@ preserved key equality. The live key test now observes all five
 decoded settings directly. Six additional named faults check these
 comparisons on all four execution paths.
 
-The final samples refused 435 of 439 changes without timeouts.
+The retained 9d7587d8 samples refused 435 of 439 changes without timeouts.
 All 149 advance mutations and all 40 each in audit, lens, policy,
 presentation, rig and view were refused. The four equivalent changes
 are the integer conversion of signed zero, rejection with no space
@@ -262,7 +268,7 @@ or trap fails the check. The checked-add mutation is separately tested
 because it traps at the maximum ordinal. See [the audit response](AUDIT-RESPONSE.md)
 for the signed-zero reproduction and the integrated skip checks.
 
-## Clean checkout audit
+## Earlier clean checkout runs
 
 The first successful isolated run used a clean archive at b6994af6f
 and a fresh Cargo target without lane variables. All 157 checks passed
@@ -296,7 +302,7 @@ stopped with `KeyError: 'filenames'` on a Cargo compiler-message
 for the unused Rust Scopes::since. Both library readers now select
 compiler-artifact messages. Reusing the exact message stream and
 libraries from the failed run produced 15 distinct render traces.
-The final check starts from a fresh archive with the fix.
+The following check started from a fresh archive with the fix.
 
 The complete check at dc32b499e passed with BUN, LANE and LANE_ROOT
 unset and a fresh Cargo target. All 108 ordinary checks and 64 named
@@ -309,5 +315,71 @@ The original Rust tests passed 887 Core cases with 19 ignored and
 from K, three through Tree alone. The Views checkout hashes matched
 before and after the check. The K-only joined source, library,
 binding and wasm each matched the clean build byte for byte.
-[evidence.json](evidence.json) comes from that run on Linux x86-64.
-macOS arm64 was unavailable.
+The following run supersedes that receipt.
+
+## Compiler 335a4d45
+
+Before editing, the merged clean build verified 440/767 sites per
+target and 2,177/3,829 in the combined library. The four execution
+paths passed 172 checks. The reference corpus matched. Integration
+failed at probe.rs:266 with E0308, expected bool, found integer.
+The Tree report parameter changed to a boolean. Supplying false for
+the original zero kept both Tree checks and restored the 32 negative
+probes in that build. The failed run continued after the compile
+error because it had been invoked in a conditional subshell. It
+then reported a missing probe and an evidence assertion. It produced
+no receipt. Subsequent isolated checks run with fail-fast behavior.
+
+The new compiler permits typed public records nested inside public
+records, numeric row slices and edits at module boundaries. The
+production join follows PLAN for private helpers and tagged types.
+The separate import graph exercises the same anchor code with the
+generated GcRect provider, an edited page, a row and a byte loan.
+A record with boolean fields travels singly. Local numeric rows
+also work as fixed arrays in the joined replay.
+
+In view.rs, GcViewsTimeline now carries all three clocks and validity
+bits, motion, pending cut and collapse. GcViewsKey and GcRigTick
+replace the live Rust tuple and packed input arrays. The producer
+receives a staged projection. A refused lens or a panic leaves the
+committed key intact. K also controls page space, first-match lookup,
+continued names and row payloads. Rust supplies backing allocations
+and Arc identity. These choices do not close the open RigSlot or
+the producer's equality, downcast and release operations.
+
+In sim/presentation.rs, GcViewsColumn rows feed a K cursor that builds
+each finding and retains a pending sparse payload across calls. K
+controls proof selection, fault-bit extraction, storage checks, break
+capture order and step decisions. The live typed clone, look rows,
+pending breaks, callbacks and comparison remain with the provider.
+Neither partial row was promoted. See [the requests](NOTES.md).
+
+The new generated corpus compares eleven entries on one million cases
+each. It calls the original Rust lens and pixel methods and the exact
+private rig_tick method on a fixture with size and safe_area. Live
+projection checks the retained values and action on a repeated tick.
+The seeded stream injects both zero signs, infinities, NaNs, signed
+subnormals and arbitrary words independently in each float position.
+All non-NaN floats use bit equality. Anchor conversion canonicalizes
+NaNs, compared by class under R4. Earlier fixed Rust vectors are
+unchanged. No physical 4 GiB allocation or macOS arm64 run was made.
+
+A first combined test build found LSR0102, duplicate function
+test_gc_views_proof_sequence. The two isolated suites now have
+distinct names. The isolated Rust geometry fixture initially lacked
+the Rect import (E0422). One subsequent replay passed 185/186 tests.
+The named deletion of the 65,536-byte guard caused checked subtraction
+to trap before returning the wrong status. An occupied-page control
+now checks that oversize has priority over rollover before exercising
+the original empty-page cases. All existing cases and fault copies
+remain. The independent replay passed 186/186 on all four paths.
+
+The first anchor sample missed a deleted byte cap and an inclusive
+cap. After adding exact and just-over size controls a second sample
+exposed a strict row bound at 256. The final replay includes 255,
+256 and 257 rows, exact and excessive name lengths and u32::MAX.
+All 40 sampled changes in each of live, anchors and effects were
+refused on 335a4d45 without timeouts. Including the nine retained
+files, 555 of 559 were refused. The four equivalent survivors are
+in [mutation-survivors.tsv](mutation-survivors.tsv). That file also
+explains the independent A7 change outside the sample.
