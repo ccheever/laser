@@ -1,9 +1,9 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "compiler_pin_command": "$K_PIN",
-  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
+  "compiler_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -92,11 +92,11 @@
         "006"
       ]
     },
-    "definitions": 245,
-    "source_sha256": "fcee24d72accc8c1fbf8bf2c5b2262d4515e51836941bc41ac2fed133b252e41",
+    "definitions": 246,
+    "source_sha256": "f05fa9770a3b22e62377a43df19039a83593abf096f1408707178436e4352a6e",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 1678,
-    "residual": 678
+    "approved": 1684,
+    "residual": 674
   },
   "integration": {
     "commands": [
