@@ -10,6 +10,7 @@ pub fn test_la_txn_credit() -> bool:
 	return s[0]==0 and s[1]==0xffffffff and s[2]==32 and s[3]==64
 
 pub fn test_la_txn_end_order() -> bool:
+	if la_txn_end_action(commit: false, records: 32, ancestors: 64, pending: false, wide: false, retiring: false, removed: false, undo: false, dirty: false, saved: false, calc: false)!=8: return false
 	if la_txn_end_action(commit: true, records: 1, ancestors: 1, pending: false, wide: false, retiring: true, removed: true, undo: true, dirty: true, saved: true, calc: true)!=1: return false
 	if la_txn_end_action(commit: true, records: 1, ancestors: 1, pending: false, wide: false, retiring: false, removed: true, undo: true, dirty: true, saved: true, calc: true)!=2: return false
 	if la_txn_end_action(commit: true, records: 1, ancestors: 1, pending: false, wide: false, retiring: false, removed: false, undo: false, dirty: false, saved: true, calc: true)!=6: return false

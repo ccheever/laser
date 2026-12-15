@@ -87,6 +87,9 @@ fn columns() {
             "assertive",
             "vertical",
             "vertical!",
+            "verticaL",
+            "tRue",
+            "ofs",
             "",
         ] {
             cases.push(vec![(p, Str, V::from(s))]);
@@ -104,6 +107,11 @@ fn columns() {
         ("inf", "NaN", "-inf"),
         ("3e38", "-3e38", "3e38"),
         ("0.0000005", "0", "1"),
+        ("0.00000049999994", "0", "1"),
+        ("0.9999995", "0", "1"),
+        ("1", "0", "1"),
+        ("0", "0", "1"),
+        ("1.0000001", "0", "1"),
     ] {
         cases.push(vec![
             (256, Str, V::from(n)),
@@ -158,6 +166,7 @@ fn state(p: &exact_core::scene_delta::Properties, flags: u32, masks: [u32; 2]) {
 }
 
 fn integral() {
+    let class = |x: f64| if x.is_nan() { 0x7ff8000000000000 } else { x.to_bits() };
     let mut seed = 0xab67b32d013a5001u64;
     let fixed = [
         -f64::MAX,
@@ -178,6 +187,8 @@ fn integral() {
         4503599627370496.0,
         f64::MAX,
         f64::INFINITY,
+        f64::from_bits(0x7ff8000000000042),
+        f64::from_bits(0xfff8000000000042),
     ];
     for x in fixed.into_iter().chain((0..48).map(|_| {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -186,10 +197,10 @@ fn integral() {
         println!(
             "integral\t{}\t{}\t{}\t{}\t{}",
             x.to_bits(),
-            libm::trunc(x).to_bits(),
-            libm::round(x).to_bits(),
-            x.trunc().to_bits(),
-            x.round().to_bits()
+            class(libm::trunc(x)),
+            class(libm::round(x)),
+            class(x.trunc()),
+            class(x.round())
         );
     }
 }

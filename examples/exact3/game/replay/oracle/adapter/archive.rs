@@ -40,7 +40,7 @@ fn encoded(r: &Record) -> Vec<u8> {
         r.chain,
         r.hash.is_some(),
         r.emitted.is_some(),
-        r.frames.len() as u32,
+        grbindings::width(r.frames.len()),
         w.as_bytes(),
     )
     .unwrap();
@@ -118,7 +118,7 @@ pub(crate) fn decoded(bytes: &[u8]) -> Result<Vec<Record>, DecodeError> {
         }
         let why = k::gr_archive_end(
             pos,
-            data.len() as u32,
+            grbindings::width(data.len()),
             records.last().map_or(0, |r| r.tick.0),
             r.tick,
             !records.is_empty(),
@@ -133,7 +133,7 @@ pub(crate) fn decoded(bytes: &[u8]) -> Result<Vec<Record>, DecodeError> {
             chain: r.chain,
         });
     }
-    let why = k::gr_archive_end(at, bytes.len() as u32, 0, 0, false).unwrap();
+    let why = k::gr_archive_end(at, grbindings::width(bytes.len()), 0, 0, false).unwrap();
     status(why, at, why)?;
     Ok(records)
 }

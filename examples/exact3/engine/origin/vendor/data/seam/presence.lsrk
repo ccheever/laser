@@ -1,0 +1,22 @@
+
+@export_abi
+pub fn seam_presence_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"absent"): return 1
+	if gr_eq(a: s,b: b"plain"): return 2
+	if gr_eq(a: s,b: b"pending"): return 3
+	if gr_eq(a: s,b: b"locked"): return 4
+	return 0
+
+@export_abi
+pub fn seam_presence_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"absent")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"plain")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"pending")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"locked")
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_presence_locked(id: u32) -> bool:
+	return id==3 or id==4

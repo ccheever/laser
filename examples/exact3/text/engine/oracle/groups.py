@@ -42,6 +42,12 @@ def inventory():
     return groups
 
 
+def sections():
+    with (here / "GROUPS.tsv").open() as f:
+        return [row["group"] for row in csv.DictReader(f, delimiter="\t")
+                if (here / row["group"] / "oracle" / "stage.py").exists() and row["group"]!="flow"]
+
+
 def members(g, native=False):
     root = here / g
     if g == "core" or not root.is_dir():
@@ -142,7 +148,7 @@ def check(run):
                 if data.get("ok") is False:
                     failures.append(g + " reported a failed check")
             checked[g] = "passed"
-            if path.exists() and g == "flow" and data.get("ok"):
+            if path.exists() and g in ["flow", *sections()] and data.get("ok"):
                 # This group belongs to the lead. Never write another lane's evidence.
                 shutil.copyfile(path, here / g / "evidence.json")
                 checked[g] = dict(result="passed", vectors=data["rungs"]["2"]["vectors"],

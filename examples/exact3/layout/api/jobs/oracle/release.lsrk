@@ -88,3 +88,27 @@ pub fn test_la_jobs_release_owner() -> bool:
 	if op!=23 or q[2]!=5: return false
 	op=la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: true, cursor: op, reply: false)
 	return op==25 and q[2]==0 and q[3]==5 and b.spent==1
+
+pub fn test_la_jobs_bad_completion() -> bool:
+	facets fuel
+	var q: FixedArray[u32, 6]=fixed_new()
+	var b=la_budget_new(4)
+	let short=la_layout_releases_into_job(owner_id: 1, edit links: q.as_mut_slice().take_mut(4))
+	if short.slot!=0: return false
+	if la_layout_releases_poll(edit links: q.as_mut_slice().take_mut(4), edit budget: b, shutdown: true, cursor: 0, reply: false)!=27: return false
+	if la_layout_releases_poll(edit links: q.as_mut_slice().take_mut(5), edit budget: b, shutdown: false, cursor: 0, reply: false)!=25: return false
+	q[2]=5
+	for i in 0..<7:
+		var cursor: u32=25
+		if i==1: cursor=256
+		if i==2: cursor=(32<<8)|11
+		if i==3: cursor=256|10
+		if i==4: cursor=256|23
+		if i==5: q[2]=4
+		if i==6: q[2]=6
+		if i>=5: cursor=24
+		if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor:, reply: true)!=27: return false
+	q[2]=5
+	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|11, reply: false)!=((31<<8)|12): return false
+	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|22, reply: true)!=23: return false
+	return b.remaining==4 and q[2]==5

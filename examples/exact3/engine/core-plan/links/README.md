@@ -84,8 +84,8 @@ probe limits and [NOTES.md](NOTES.md) for combined build dependencies.
 
 Production K is 683 lines excluding vendor files and shared declarations.
 Scaffolding comprises 1,488 harness lines (823 Rust, 398 Python, 256 K
-and 11 JavaScript), a four-line shell entry point and 609 adapter lines
-(522 Rust, 87 Python). Generated bindings and scaffolding earn no credit.
+and 11 JavaScript), a four-line shell entry point and 615 adapter lines
+(522 Rust, 93 Python). Generated bindings and scaffolding earn no credit.
 
 ## Reproduction
 

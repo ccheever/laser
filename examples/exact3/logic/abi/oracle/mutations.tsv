@@ -10,7 +10,7 @@ write.lsrk	if not socket and cache	if socket and cache
 write.lsrk	tag=11	tag=10
 read.lsrk	limit>67108864	limit>1024
 read.lsrk	if tag==15:	if tag==16:
-seam.lsrk	if n==0: return false	if n==0: return true
+vendor/seam/request_http.lsrk	if name.len==0: return false	if name.len==0: return true
 encode.lsrk	if binary==0:	if binary!=0:
 encode.lsrk	if turn==2:	if turn==3:
 header.lsrk	if op==0: return LABI_VERSION	if op==0: return 0
@@ -34,10 +34,10 @@ read.lsrk	if tag==13:	if tag==15:
 read.lsrk	if cache==0:	if cache==1:
 read.lsrk	if present>1: return labi_fail(edit r:, code: 40)	if present>2: return labi_fail(edit r:, code: 40)
 read.lsrk	if r.count>=fields.len:	if r.count+1>=fields.len:
-seam.lsrk	if dot or i==0	if dot and i==0
-seam.lsrk	chars<=256	chars<256
-seam.lsrk	if not ok: return false	if not ok: return true
-seam.lsrk	word: b"force-cache"	word: b"force-cachx"
+vendor/seam/request.lsrk	dot==0 or dot+1==field.len	dot==0 and dot+1==field.len
+vendor/seam/request.lsrk	seam_chars(cursor)>256	seam_chars(cursor)>=256
+vendor/seam/request_socket.lsrk	c: c)==15	c: c)==16
+vendor/seam/request_http.lsrk	b"force-cache"	b"force-cachx"
 snapshot.lsrk	if labi_len(name)==15: return true	if labi_len(name)==15: return false
 snapshot.lsrk	if labi_visible(b:,name:,grants:):	if not labi_visible(b:,name:,grants:):
 dispatch.lsrk	if clean>1:	if clean>2:
@@ -88,9 +88,9 @@ write.lsrk	why=77	why=57
 write.lsrk	why=78	why=57
 write.lsrk	why=79	why=57
 write.lsrk	why=80	why=57
-seam.lsrk	return 62	return 57
-seam.lsrk	return 63	return 57
-seam.lsrk	return 64	return 57
-seam.lsrk	return 65	return 57
-seam.lsrk	return 66	return 57
-seam.lsrk	return 67	return 57
+seam.lsrk	return 61+code	if code==1: return 57\n\treturn 61+code
+seam.lsrk	return 61+code	if code==2: return 57\n\treturn 61+code
+seam.lsrk	return 61+code	if code==3: return 57\n\treturn 61+code
+seam.lsrk	return 61+code	if code==4: return 57\n\treturn 61+code
+seam.lsrk	return 61+code	if code==5: return 57\n\treturn 61+code
+seam.lsrk	return 61+code	if code==6: return 57\n\treturn 61+code

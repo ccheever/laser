@@ -1,0 +1,49 @@
+// A successful transform publishes only the returned prefix. A negative
+// status requests a larger scratch buffer (-1), invalidates the input
+// (-2), or keeps the caller's original loan (-3).
+@export_abi
+pub fn core_apply_text_transform(s: Slice[u8], transform: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if transform==1 or transform==2: return base_case(s:, upper: transform==1, edit dst:)
+	if base_validate(s)!=as_u64(s.len): return -2
+	if transform!=3: return -3
+	var first=true
+	var i: u32=0
+	var n: u32=0
+	var mapped: FixedArray[u32, 3]=fixed_new()
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		i=as_u32(next>>32)
+		let ch=as_u32(next)
+		let word=base_alphanumeric(ch)
+		var count: u32=1
+		if first and word:
+			count=as_u32(base_char_case(x: ch, upper: true, edit dst: mapped.as_mut_slice()))
+		else:
+			mapped[0]=ch
+		first=not word
+		for j in 0..<count:
+			let end=base_encode_scalar(x: mapped[j], at: n, edit dst:)
+			if end<0: return end
+			n=as_u32(end)
+	return as_i64(n)
+
+@export_abi
+pub fn core_text_box_trim(box_bits: u8) -> u8:
+	return box_bits&3
+
+@export_abi
+pub fn core_text_box_edge(box_bits: u8) -> u8:
+	return box_bits>>2
+
+@export_abi
+pub fn core_white_space(code: u8) -> u8:
+	if code==2: return 1
+	if code==4: return 2
+	if code==1: return 3
+	if code==3: return 4
+	return 0
+
+@export_abi
+pub fn core_opacity(byte: u8) -> u32:
+	return f32_to_bits(f64_to_f32(u32_to_f64(as_u32(byte)))/255.0)

@@ -1,0 +1,462 @@
+// Modes 0 skip, 1 pointer, 2 project, 3 mapped list, 4 mapped row,
+// 5 intermediate path in a row, 6 body cursor, 7 GraphQL errors array.
+fn fetch_next(mode, ty, held, path, row: u32) -> FetchNext:
+	return FetchNext(mode:, ty:, held:, path:, row:, wrap: 0)
+
+fn fetch_child(edit w: Slice[u32], edit b: Slice[u8], edit r: FetchWork, s: Slice[u8], p: u32) -> FetchNext:
+	let skip=fetch_next(mode: 0, ty: 0, held: 0, path: 0, row: 0)
+	let mode=w[p+8]
+	let ty=w[p+2]
+	let i=w[p+4]
+	var index=i
+	var size: u32=0
+	if w[p+1]==FETCH_REC:
+		if r.at==s.len or s[r.at]!=34:
+			r.err=1
+			return skip
+		size=fetch_text(s:, edit r:, edit b:, limit: w[1]+6, charge: false)
+		if r.err!=0: return skip
+		r.at=base_space(s:, start: r.at)
+		if r.at==s.len or s[r.at]!=58:
+			r.err=1
+			return skip
+		r.at=r.at+1
+		index=FETCH_NONE
+	w[p+9]=FETCH_NONE
+	if mode==0 or w[p+10]!=0: return skip
+	if mode==7:
+		r.errors=true
+		return skip
+	if mode==1 or mode==4 or mode==5:
+		if mode==1 and w[p]==0 and (w[14]&1)!=0 and index==FETCH_NONE:
+			if size==6 and b.eq_at(r.end, b"errors"):
+				r.errors=false
+				return fetch_next(mode: 7, ty: 0, held: 0, path: 0, row: 0)
+		let q=fetch_edge(w:, b:, parent: w[p+6], key: r.end, size:, index:)
+		if q==0: return skip
+		w[p+9]=q
+		if mode==1:
+			if (w[q+5]&1)!=0:
+				w[10]=0
+				r.want=0
+				r.failed_row=false
+				r.found=false
+			if (w[q+5]&2)!=0:
+				r.cursor=0
+				r.length=0
+			return fetch_next(mode: 1, ty: 0, held: 0, path: q, row: 0)
+		let row=w[p+7]
+		let clear=fetch_clear(edit w:, ty: w[row+2], slots: w[row+5], edge: q)
+		if w[q+4]!=0:
+			let shape=fetch_scalar(w:, ty: w[w[q+4]+2])
+			return fetch_next(mode: 2, ty: shape, held: 0, path: 0, row: row)
+		return fetch_next(mode: 5, ty: 0, held: 0, path: q, row:)
+	if mode==3: return fetch_next(mode: 4, ty: w[ty+1], held: 0, path: w[12], row: 0)
+	if w[ty]==FETCH_LIST:
+		if (r.flags&16)!=0 and w[ty+4]!=0 and i>=w[ty+4]:
+			r.err=4
+			r.maximum=w[ty+4]
+			return skip
+		if not fetch_charge(edit r:, n: 1, size: 0): return skip
+		let held=fetch_item(w:, v: w[p+3], i: w[p+12])
+		return fetch_next(mode: 2, ty: w[ty+1], held:, path: 0, row: 0)
+	let slot=fetch_field(w:, b:, ty:, key: r.end, size:)
+	if slot==FETCH_NONE: return skip
+	w[p+9]=slot
+	let held=fetch_item(w:, v: w[p+3], i: slot)
+	return fetch_next(mode: 2, ty: w[w[ty+3]+6*slot+2], held:, path: 0, row: 0)
+
+fn fetch_prepare(edit w: Slice[u32], edit r: FetchWork, edit a: FetchNext, kind: u32) -> bool:
+	if a.mode==1:
+		if a.path==w[13]:
+			a.mode=6
+		else:
+			if a.path==w[11] and (w[14]&2)==0 and (w[a.path+5]&2)==0:
+				r.found=true
+				if not fetch_charge(edit r:, n: 1, size: 0): return false
+				a.ty=w[2]
+				a.held=w[3]
+				a.mode=2
+				if (r.flags&2)!=0:
+					a.mode=3
+					r.want=0
+				r.failed_row=false
+	if a.mode==2:
+		while w[a.ty]==FETCH_OPT and kind!=FETCH_UNIT:
+			let slot=fetch_alloc(edit r:, cap: w.len, n: 2)
+			if slot==0: return false
+			w[slot]=a.wrap
+			w[slot+1]=a.held
+			a.wrap=slot
+			a.ty=w[a.ty+1]
+			if a.held!=0 and w[a.held]==FETCH_OPT:
+				a.held=w[a.held+1]
+			else:
+				a.held=0
+		if a.held!=0 and w[a.held]!=w[a.ty]: a.held=0
+		if w[a.ty]==FETCH_REC and a.held!=0 and w[a.held+2]!=w[a.ty+2]: a.held=0
+	if a.mode==6 and kind!=FETCH_UNIT and kind!=FETCH_STR: r.cursor=kind
+	return true
+
+fn fetch_atom(edit w: Slice[u32], edit b: Slice[u8], edit r: FetchWork, s: Slice[u8], a: FetchNext, kind: u32) -> u32:
+	let ty=a.ty
+	let selected=a.mode==2 and w[ty]==kind
+	let start=r.at
+	var lo: u32=0
+	var hi: u32=0
+	var invalid: u32=0
+	if kind==FETCH_NUM:
+		let spelled=selected and (r.flags&1)!=0
+		let convert=not spelled and a.mode!=6 and (r.flags&64)==0
+		let bits=fetch_number(s:, edit r:, convert:)
+		if r.err!=0 or not selected: return 0
+		if spelled or (r.flags&32)!=0:
+			let at=r.end
+			if spelled:
+				let n=r.at-start
+				if b.len-at<n:
+					r.err=2
+					return 0
+				for i in 0..<n:
+					b[at+i]=s[start+i]
+				r.end=at+n
+			else:
+				let pos=num_float(edit dst: b, pos: as_u64(at), bits:, mode: 5, frac: 0)
+				if pos>as_u64(b.len):
+					r.err=2
+					return 0
+				r.end=as_u32(pos)
+			if (r.flags&224)==0:
+				r.built=r.built+1
+				r.copied=r.copied+as_u64(r.end-at)
+			return fetch_node(edit r:, edit w:, tag: FETCH_STR, a: at, b: r.end-at, invalid: 0)
+		lo=as_u32(bits)
+		hi=as_u32(bits>>32)
+	if kind==FETCH_STR:
+		var limit: u32=0
+		if selected: limit=FETCH_NONE
+		if a.mode==6: limit=4096
+		lo=r.end
+		hi=fetch_text(s:, edit r:, edit b:, limit:, charge: selected)
+		if r.err!=0: return 0
+		if a.mode==6:
+			if hi>4096:
+				r.cursor=8
+			else:
+				r.token=lo
+				r.length=hi
+				r.end=lo+hi
+		if not selected: return 0
+		if a.held!=0 and w[a.held+2]==hi and fetch_equal(b:, i: w[a.held+1], j: lo, n: hi): return a.held
+		if w[ty+2]!=0 and fetch_field(w:, b:, ty:, key: lo, size: hi)==FETCH_NONE: invalid=1
+		r.end=lo+hi
+		r.copied=r.copied+as_u64(hi)
+		r.built=r.built+1
+	if kind==FETCH_BOOL:
+		if s[start]==116:
+			lo=1
+			if not fetch_word(s:, word: b"true", edit r:): r.err=1
+		else:
+			if not fetch_word(s:, word: b"false", edit r:): r.err=1
+	if kind==FETCH_UNIT:
+		if not fetch_word(s:, word: b"null", edit r:): r.err=1
+		if a.mode==2 and w[ty]==FETCH_OPT: return fetch_node(edit r:, edit w:, tag: FETCH_OPT, a: 0, b: 0, invalid: 0)
+	if not selected or r.err!=0: return 0
+	return fetch_node(edit r:, edit w:, tag: kind, a: lo, b: hi, invalid:)
+
+fn fetch_record(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, p: u32) -> u32:
+	let ty=w[p+2]
+	let held=w[p+3]
+	let slots=w[p+5]
+	let n=w[ty+2]
+	let mapped=w[p+8]==4
+	var same=held!=0
+	var invalid: u32=0
+	for i in 0..<n:
+		let f=w[ty+3]+6*i
+		let slot=slots+2*i
+		let actual=w[slot+1]
+		var v=w[slot]
+		let field=w[f+2]
+		if w[field]==FETCH_OPT:
+			if v==0 and (actual==0 or (mapped and actual==FETCH_UNIT)):
+				v=fetch_node(edit r:, edit w:, tag: FETCH_OPT, a: 0, b: 0, invalid: 0)
+			else:
+				if mapped and v!=0:
+					let bad=w[v+3]
+					v=fetch_node(edit r:, edit w:, tag: FETCH_OPT, a: v, b: 1, invalid: bad)
+			w[slot]=v
+		if v==0:
+			if (r.flags&1)!=0:
+				r.slot=i
+				r.want=w[fetch_scalar(w:, ty: field)]
+				r.got=actual
+			return 0
+		if w[v+3]!=0: invalid=1
+		if same and not fetch_identical(w:, b:, a: v, z: fetch_item(w:, v: held, i: i), edit r:): same=false
+	if same: return held
+	r.built=r.built+1
+	return fetch_node(edit r:, edit w:, tag: FETCH_REC, a: slots, b: n, invalid:)
+
+fn fetch_list(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, p: u32) -> u32:
+	let ty=w[p+2]
+	let n=w[p+4]
+	let held=w[p+3]
+	let mapped=w[p+8]==3
+	if not mapped and w[p+13]!=0: r.copied=r.copied+as_u64(w[p+11])
+	if w[p+10]!=0: return 0
+	if held!=0 and w[p+13]==0 and n==w[held+2]: return held
+	if not mapped and w[p+13]==0: r.copied=r.copied+as_u64(n)
+	let slots=fetch_alloc(edit r:, cap: w.len, n: 2*n)
+	if slots==0: return 0
+	var edge=w[p+5]
+	var invalid: u32=0
+	if w[ty+4]!=0 and n>w[ty+4]: invalid=1
+	for i in 0..<n:
+		let v=w[edge]
+		if w[v+3]!=0: invalid=1
+		let j=n-1-i
+		w[slots+2*j]=v
+		w[slots+2*j+1]=0
+		if held!=0 and fetch_identical(w:, b:, a: v, z: fetch_item(w:, v: held, i: j), edit r:):
+			w[slots+2*j+1]=1
+		edge=w[edge+1]
+	r.built=r.built+1
+	return fetch_node(edit r:, edit w:, tag: FETCH_LIST, a: slots, b: n, invalid:)
+
+// A frame stores its parent, JSON kind, shape, held, index, slots,
+// pointer, mapped row, mode, destination, refusal and valid prefix.
+// List resync uses words 12..32. The last word heads option wrappers.
+fn fetch_open(edit w: Slice[u32], edit r: FetchWork, p, kind: u32, a: FetchNext) -> u32:
+	let q=fetch_alloc(edit r:, cap: w.len, n: 34)
+	if q==0: return 0
+	for i in 0..<34:
+		w[q+i]=0
+	w[q]=p
+	w[q+1]=kind
+	w[q+2]=a.ty
+	w[q+3]=a.held
+	w[q+6]=a.path
+	w[q+7]=a.row
+	w[q+8]=a.mode
+	w[q+33]=a.wrap
+	if (a.mode==2 and kind!=w[a.ty]) or (a.mode==3 and kind!=FETCH_LIST) or a.mode==6: w[q+8]=0
+	if a.mode==4: w[q+7]=q
+	if a.mode==4 or (a.mode==2 and w[a.ty]==FETCH_REC and kind==FETCH_REC):
+		let count=w[a.ty+2]
+		if not fetch_charge(edit r:, n: count, size: 0): return 0
+		let slots=fetch_alloc(edit r:, cap: w.len, n: 2*count)
+		if slots==0: return 0
+		let total=2*count
+		for i in 0..<total:
+			w[slots+i]=0
+		w[q+5]=slots
+	return q
+
+fn fetch_save(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, p, value, kind: u32) -> bool:
+	if p==0: return true
+	let mode=w[p+8]
+	let slot=w[p+9]
+	let i=w[p+4]
+	if mode==4 or mode==5:
+		if slot!=FETCH_NONE and w[slot+4]!=0:
+			let row=w[p+7]
+			let rec=w[row+2]
+			let n=w[rec+2]
+			for j in 0..<n:
+				if w[w[rec+3]+6*j+5]==slot:
+					let f=w[row+5]+2*j
+					w[f]=value
+					w[f+1]=kind
+	if mode==2 and w[p+1]==FETCH_REC:
+		if slot!=FETCH_NONE:
+			let at=w[p+5]+2*slot
+			w[at]=value
+			w[at+1]=kind
+	if (mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0:
+		if value==0:
+			w[p+10]=1
+			if (r.flags&1)!=0:
+				if mode!=3: r.inspections=r.inspections+1
+				r.row=i
+				r.failed_row=true
+				if r.want==0:
+					r.want=FETCH_REC
+					r.got=kind
+					r.slot=FETCH_NONE
+		else:
+			var v=value
+			if mode==2: v=fetch_sync(edit w:, b:, edit r:, p:, v: value)
+			let edge=fetch_alloc(edit r:, cap: w.len, n: 2)
+			if edge==0: return false
+			w[edge]=v
+			w[edge+1]=w[p+5]
+			w[p+5]=edge
+			w[p+11]=i+1
+	w[p+4]=i+1
+	return true
+
+fn fetch_finish(edit w: Slice[u32], b: Slice[u8], edit r: FetchWork, value, wrap: u32) -> u32:
+	var v=value
+	var slot=wrap
+	while slot!=0 and v!=0:
+		let h=w[slot+1]
+		if h!=0 and w[h]==FETCH_OPT and fetch_identical(w:, b:, a: v, z: w[h+1], edit r:):
+			v=h
+		else:
+			let invalid=w[v+3]
+			v=fetch_node(edit r:, edit w:, tag: FETCH_OPT, a: v, b: 1, invalid:)
+		slot=w[slot]
+	return v
+
+fn fetch_document(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: FetchWork, root: u32) -> bool:
+	var a=fetch_next(mode: 1, ty: 0, held: 0, path: root, row: 0)
+	var depth: u32=0
+	var p: u32=0
+	var complete=false
+	while true:
+		r.at=base_space(s:, start: r.at)
+		if complete and p==0: return r.at==s.len
+		if r.at==s.len: return false
+		var value: u32=0
+		var kind=fetch_kind(s[r.at])
+		var wrap: u32=0
+		var projected=false
+		if complete:
+			var end: u8=93
+			if w[p+1]==FETCH_REC: end=125
+			if s[r.at]!=end:
+				if w[p+4]!=0:
+					if s[r.at]!=44: return false
+					r.at=r.at+1
+					r.at=base_space(s:, start: r.at)
+				a=fetch_child(edit w:, edit b:, edit r:, s:, p:)
+				if r.err!=0: return false
+				complete=false
+				continue
+			r.at=r.at+1
+			depth-=1
+			kind=w[p+1]
+			wrap=w[p+33]
+			let mode=w[p+8]
+			projected=mode==2
+			if mode==4 or (projected and kind==FETCH_REC):
+				value=fetch_record(edit w:, b:, edit r:, p:)
+			if mode==3 or (projected and kind==FETCH_LIST):
+				value=fetch_list(edit w:, b:, edit r:, p:)
+			if mode==0 or mode==7: r.top=p
+			p=w[p]
+		else:
+			if kind==0 or not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
+			if kind==FETCH_LIST or kind==FETCH_REC:
+				if depth>=127: return false
+				depth+=1
+				r.at=r.at+1
+				p=fetch_open(edit w:, edit r:, p:, kind:, a:)
+				if p==0: return false
+				complete=true
+				continue
+			wrap=a.wrap
+			projected=a.mode==2
+			value=fetch_atom(edit w:, edit b:, edit r:, s:, a:, kind:)
+		if r.err!=0: return false
+		if projected and value!=0: r.values=r.values+1
+		value=fetch_finish(edit w:, b:, edit r:, value:, wrap:)
+		if (p==0 and root==w[11]) or (p!=0 and w[p+8]==1 and w[p+9]==w[11]): w[10]=value
+		if not fetch_save(edit w:, b:, edit r:, p:, value:, kind:): return false
+		complete=true
+	return false
+
+fn fetch_run(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: FetchWork, edit t: Slice[u64]) -> u32:
+	let root=fetch_alloc(edit r:, cap: w.len, n: 24)
+	if root==0: return 0
+	for i in 0..<24:
+		w[root+i]=0
+	w[10]=0
+	w[12]=root+8
+	w[13]=0
+	w[14]=0
+	if (r.flags&512)!=0:
+		let c=fetch_path(edit w:, edit b:, edit r:, root:, at: w[7], size: w[8], role: 2, literal: false)
+		if c==0 or w[8]==0:
+			r.cursor=9
+			return 0
+		w[13]=c
+	let target=fetch_path(edit w:, edit b:, edit r:, root:, at: w[4], size: w[5], role: 1, literal: false)
+	if target==0: return 0
+	w[11]=target
+	if (r.flags&2)!=0 and not fetch_fields(edit w:, edit b:, edit r:, root: root+8): return 0
+	let gql=(r.flags&4)!=0
+	let twice=gql and (w[5]==0 or (w[5]>=7 and b.eq_at(w[4], b"/errors") and (w[5]==7 or b[w[4]+7]==47)))
+	if gql and not twice and w[13]==0: w[14]=1
+	let flags=r.flags
+	var good=fetch_document(s:, edit w:, edit b:, edit r:, root:)
+	var result=w[10]
+	if not good or r.errors: result=0
+	t[0]=as_u64(r.at)
+	if r.err==2: return 0
+	if twice:
+		let projected_error=r.err
+		r.err=0
+		w[14]=3
+		r.at=0
+		r.errors=false
+		if (flags&129)==1: r.flags=64
+		if not fetch_document(s:, edit w:, edit b:, edit r:, root: root+16) or r.errors: result=0
+		t[0]=t[0]+as_u64(r.at)
+		if r.err==2: return 0
+		if projected_error!=0: r.err=projected_error
+	if (flags&8)!=0:
+		w[14]=0
+		r.at=0
+		r.flags=flags
+		if not fetch_document(s:, edit w:, edit b:, edit r:, root:): result=0
+		t[0]=t[0]+as_u64(r.at)
+	if not good or r.errors:
+		if (flags&2)!=0: r.want=0
+		if not good and r.err==0: r.err=1
+		return 0
+	if result!=0 and (flags&256)==0 and w[result+3]!=0:
+		r.err=5
+		return 0
+	return result
+
+@export_abi
+pub fn fetch_select(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit t: Slice[u64], nodes, bytes: u64) -> u32:
+	if w.len<16 or t.len<24 or w[0]<16 or w[0]>w.len or w[1]>b.len: return 0
+	for i in 0..<24:
+		t[i]=0
+	if base_validate(b.take(w[1]))!=as_u64(w[1]): return 0
+	var r=fetch_work(top: w[0], end: w[1], flags: w[6], nodes:, bytes:)
+	let v=fetch_run(s:, edit w:, edit b:, edit r:, edit t:)
+	t[1]=r.numbers
+	t[2]=r.values
+	t[3]=r.built
+	t[4]=r.copied
+	t[5]=r.converted
+	t[6]=r.inspections
+	t[7]=as_u64(r.err)
+	t[8]=as_u64(r.row)
+	t[9]=as_u64(r.slot)
+	if r.failed_row: t[10]=as_u64(r.want)
+	t[11]=as_u64(r.got)
+	t[12]=as_u64(r.maximum)
+	t[13]=r.nodes
+	t[14]=r.bytes
+	t[15]=as_u64(r.token)
+	t[16]=as_u64(r.length)
+	t[17]=as_u64(r.cursor)
+	if r.found: t[18]=1
+	if r.errors: t[19]=1
+	if r.shifted: t[20]=1
+	t[21]=as_u64(r.top)
+	t[22]=r.compared
+	t[23]=as_u64(r.end)
+	if r.err!=0: return 0
+	return v
+
+// Both handles refer to the same arena, including aliased host loans.
+@export_abi
+pub fn fetch_loan_identity(w: Slice[u32], b: Slice[u8], x, y: u32) -> bool:
+	var r=fetch_work(top: 0, end: 0, flags: 0, nodes: 0, bytes: 0)
+	return fetch_identical(w:, b:, a: x, z: y, edit r:)

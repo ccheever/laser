@@ -8,7 +8,7 @@ def bindings(work,modules):
     for module in modules:
         source=work/(module+".rs")
         code+=f'#[link(name="{module}",kind="static")] unsafe extern "C" {{}}\n'
-        code+=f'pub mod {module} {{ mod abi {{ include!("{source}"); }} use abi::LaserError;\n'
+        code+=f'pub mod {module} {{ mod abi {{ include!("{source}"); }} pub use abi::LaserError;\n'
         for name,params,result in re.findall(r"^pub fn ((?:del_|trust_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
             args=",".join(arg.split(":")[0] for arg in params.split(","))
             code+=f'pub fn {name}({params}) -> {result} {{ let r=abi::{name}({args}); super::observed("{name}"); r }}\n'
