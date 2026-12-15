@@ -4,6 +4,15 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='bad_name':
+        k,key,error=args
+        code,tag={1:('toolchain.commit-invalid',13),4:('toolchain.trust-invalid',14),6:('toolchain.hash-mismatch',15)}[k]
+        assert error[0]==code
+        return f'return xtc_bad_name(k: {k},value: {lit(key)},tag: {tag},expected: {lit(error[1])})'
+    if kind=='changed':
+        label,actual,observed,text=args
+        assert actual!=8 or observed!=8
+        return f'return xtc_changed(label: {lit(label)},actual: {actual},observed: {observed},expected: {lit(text)})'
     if kind=='attempt':
         optional,stop,ops,config,tag,text=args
         limits,redirects,flags=config or (0,0,0)

@@ -23,6 +23,17 @@ def extract(tree,work):
     code+='    read_res.unwrap();\n'
     i=http.index('    if body.len() as u64 > limit',i)
     code+=http[i:http.index('\n}',i)+2]+'\n'
+    # Only the two size observations are supplied to the stock final
+    # read check. Keep the labels and refusal expressions from the pin.
+    code+='fn name_guard(k:u32,sha256:&str)->Result<()> {let hash=sha256;\n'
+    for k,text,first,stop in [(4,fetch,'if !hex(sha256, 64)','self.optional_metadata(format!("catalog/'),(6,fetch,'if !hex(hash, 64)','let name = blob_name(hash)')]:
+        i=text.index(first)
+        code+=f'if k=={k} {{'+text[i:text.index(stop,i)]+'}\n'
+    code+='Ok(())}\n'
+    i=release.index('    if bytes.len() as u64 != size || reader.get_ref()')
+    j=release.index('    Ok(bytes)',i)
+    code+='fn changed(kind:&str,bytes:&[u8],size:u64,observed:u64)->Result<()> {let invalid="invalid";\n'
+    code+=release[i:j].replace('reader.get_ref().metadata().map_err(reading)?.len()', 'observed')+'Ok(())}\n'
     (work/'reference.rs').write_text(code)
     clock=fetch[fetch.index('    fn expired('):fetch.index('\n}',fetch.index('    fn expired('))]
     get=fetch[fetch.index('    fn get('):fetch.index('\n}',fetch.index('    fn get('))]

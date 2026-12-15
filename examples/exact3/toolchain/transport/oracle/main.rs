@@ -105,6 +105,27 @@ fn fixed() {
     records();
     heads();
     read_cases();
+    for key in ["", "猫", &"A".repeat(64), &"a".repeat(63), &"f".repeat(65)] {
+        for k in [1, 4, 6] {
+            let expected = if k == 1 {
+                release::commit_path(key).map(|_| ())
+            } else {
+                name_guard(k, key)
+            };
+            let refusal = view(expected).unwrap_err();
+            assert_eq!(view(driver::name(k, key)).unwrap_err(), refusal);
+            println!("{}", json!(["bad_name", k, key, refusal]));
+        }
+    }
+    for label in ["head", "archive", "signing key", "file 猫"] {
+        for (actual, observed) in [(3, 8), (8, 9), (8, 7)] {
+            let expected = changed(label, &[0; 8][..actual], 8, observed).unwrap_err();
+            let mut dst = [0; 128];
+            let n = xtc::xtc_release_read_reason(4, 8, label.as_bytes(), &[], &mut dst).unwrap();
+            assert_eq!(&dst[..n as usize], expected.reason.as_bytes());
+            println!("{}", json!(["changed", label, actual, observed, expected.reason]));
+        }
+    }
     for s in [
         "",
         "1",

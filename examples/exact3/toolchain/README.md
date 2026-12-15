@@ -135,13 +135,13 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,989 | 522 |
+| oracle | 1,992 | 522 |
 | storage/oracle | 2,949 | 1,274 |
-| transport/oracle | 3,530 | 1,317 |
+| transport/oracle | 3,624 | 1,317 |
 | signing/oracle | 1,003 | 155 |
 | archive/oracle | 2,886 | 784 |
 | origin/oracle | 938 | 282 |
 | client/oracle | 1,407 | 348 |
-| catalog/oracle | 795 | 200 |
+| catalog/oracle | 829 | 200 |
 | rotation/oracle | 254 | 0 |
 | publish/oracle | 1,859 | 497 |
