@@ -27,7 +27,7 @@
 249|bytes>WV_EVENT_BYTES|bytes>=WV_EVENT_BYTES
 259|count>=WV_RATE|count>WV_RATE
 250|if not wv_member|if wv_member
-245|if h<48.0|if h<1.0
+245|if h<WV_MIN_HEIGHT|if h<WV_ZERO
 245|WV_HEIGHT: f32=0.60|WV_HEIGHT: f32=0.50
 245|now-state[4]<WV_INTERVAL|now-state[4]<=WV_INTERVAL
 245|state[5]=0|state[5]=1
@@ -83,6 +83,6 @@ image_edges|if op==1:|if op==0:
 429|if detent==0: return 0|if detent==1: return 0
 439|if app:|if not app:
 444|GrantDenied(|grantDenied(
-465|if not (cap>=48.0)|if cap>=48.0
+465|if not (cap>=WV_MIN_HEIGHT)|if cap>=WV_MIN_HEIGHT
 467|durable[0]!=123 and durable[0]!=110|durable[0]==123 and durable[0]!=110
 470|if obj[p]!=125:|if obj[p]==125:

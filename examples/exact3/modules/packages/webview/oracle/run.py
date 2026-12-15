@@ -4,32 +4,40 @@ from pathlib import Path
 
 root = Path.cwd()
 oracle = root/'oracle'
-rust = Path(os.environ['RUST_TREE']).resolve()
 d = Path(os.environ['TMPDIR']).resolve()
+pkg = 'exact-pkg-webview'
+laser = str(Path(shutil.which(os.environ['LASER'])).resolve())
+bench = sys.argv[1:] == ['bench']
+only_k = sys.argv[1:] == ['k']
+if bench or only_k:
+    d = d/('timing' if bench else 'standalone')
+    d.mkdir(exist_ok=True)
 tree = d/'reference'
 crate = tree/'modules/packages/webview'
-pkg = 'exact-pkg-webview'
-laser = os.environ['LASER']
 src = d/'wv.lsrk'
-bench = sys.argv[1:] == ['bench']
-if bench:
-    d = d/'timing'
-    d.mkdir(exist_ok=True)
-    tree = d/'reference'
-    crate = tree/'modules/packages/webview'
-    src = d/'wv.lsrk'
 commands = []
-def pin(env, filename):
+
+
+def revision(directory, env, pinfile):
+    # A packaged binary or source snapshot may omit the Git checkout.
+    for parent in (directory, *directory.parents):
+        if (parent/'.git').exists():
+            return subprocess.check_output(
+                ['git', '-C', directory, 'rev-parse', 'HEAD'], text=True).strip()
     if os.environ.get(env):
         return os.environ[env]
-    return (Path(os.environ["KPORT"])/filename).read_text().strip()
+    return (Path(os.environ['KPORT'])/pinfile).read_text().strip()
 
-report = dict(rust_pin=pin('EXACT3_PIN','exact3-pin'),
-              compiler_pin=pin('LASER_PIN','compiler-pin'),
+
+report = dict(compiler_pin=revision(Path(laser).parent, 'LASER_PIN', 'compiler-pin'),
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-              rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
-              host=platform.platform(),setup=commands)
-assert report['rustc'].startswith('rustc 1.100.1 ')
+              host=platform.platform(), setup=commands)
+if not only_k:
+    rust = Path(os.environ['RUST_TREE']).resolve()
+    report['rust_pin'] = revision(rust, 'EXACT3_PIN', 'exact3-pin')
+    report['rustc'] = subprocess.check_output(['rustc', '--version'], text=True).strip()
+    assert report['rustc'].startswith('rustc 1.100.1 ')
+print('Laser', report['compiler_pin'], report.get('rustc', 'K standalone'), flush=True)
 if not shutil.which('wasm-ld'):
     sysroot = subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()
     lld = next(Path(sysroot).glob('lib/rustlib/*/bin/rust-lld'))
@@ -68,21 +76,27 @@ def build():
 body = '\n'.join(Path(p).read_text().expandtabs(2) for p in (oracle/'order').read_text().splitlines())
 src.write_text(body)
 report['source_sha256'] = sha(body.encode())
-if tree.exists():
-    shutil.rmtree(tree)
-shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-examples = crate/'examples'
-examples.mkdir(exist_ok=True)
+if not only_k:
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    examples = crate/'examples'
+    examples.mkdir(exist_ok=True)
 if not bench:
-    shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
-    (examples/'native_cases').mkdir(exist_ok=True)
-    shutil.copyfile(oracle/'native_cases.rs',examples/'native_cases/mod.rs')
-    vectors = cargo('run','--quiet','-p',pkg,'--example','vectors').expandtabs(2)
-    (oracle/'vectors.txt').write_text(vectors)
+    vectors = (oracle/'vectors.txt').read_text()
+    if not only_k:
+        shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
+        (examples/'native_cases').mkdir(exist_ok=True)
+        shutil.copyfile(oracle/'native_cases.rs',examples/'native_cases/mod.rs')
+        fresh = cargo('run','--quiet','-p',pkg,'--example','vectors').expandtabs(2)
+        (d/'vectors.txt').write_text(fresh)
+        if fresh != vectors:
+            raise RuntimeError(f'Rust answers differ from oracle/vectors.txt, see {d}/vectors.txt')
     count = vectors.count('pub fn test_')
     two = report['rung2'] = dict(vectors=count,sha256=sha(vectors.encode()),commands=[],refused=[])
     commands = two['commands']
     private=(oracle/'private.lsrk').read_text().expandtabs(2)
+    two['private_sha256']=sha(private.encode())
     two['private']=private.count('pub fn test_')
     count+=two['private']
     vectors+='\n'+private
@@ -112,7 +126,9 @@ if not bench:
     one['wasm_tests']=int(run('node',oracle/'wasm.js','replay.wasm').split()[-1])
     assert one['wasm_tests']==count
     print('Lean',one['native64'],'Wasm',count,'mutations',len(two['refused']),flush=True)
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if only_k:
+        (d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        sys.exit(0)
 
 if bench:
     import statistics
@@ -122,15 +138,21 @@ if bench:
     cargo('rustc','--release','-p',pkg,'--example','baseline','--','-Lnative='+str(d),'-lstatic=wv')
     exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
     def sample(arm):
-        p=subprocess.run(['/usr/bin/time','-f','%M',exe,arm],text=True,capture_output=True,check=True)
-        return [int(p.stdout),int(p.stderr)*1024]
+        with (d/'elapsed').open('w+') as out:
+            pid = os.posix_spawn(str(exe), [str(exe), arm], os.environ,
+                                 file_actions=[(os.POSIX_SPAWN_DUP2, out.fileno(), 1)])
+            _, status, usage = os.wait4(pid, 0)
+            if status:
+                raise RuntimeError(f'{arm} benchmark failed with wait status {status}')
+            out.seek(0)
+            return [int(out.read()), usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)]
     sample('rust')
     sample('k')
     pairs=[{a:sample(a) for a in (['rust','k'] if i%2 else ['k','rust'])} for i in range(7)]
     stats=dict(workload='ios-subresource',batches=100000,units=['elapsed_ns','peak_process_rss_bytes'],
                pairs=pairs,medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in ('rust','k')})
     print(json.dumps(stats,indent=2))
-    (oracle/'baseline.json').write_text(json.dumps(stats,indent=2)+'\n')
+    (d/'baseline.json').write_text(json.dumps(stats,indent=2)+'\n')
 
 if not bench:
     three=report['rung3']=dict(commands=[])
@@ -152,6 +174,6 @@ if not bench:
         counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',result)
         tests=re.findall(r'^test (\S+) \.\.\. ok$',result,re.M)
         assert len(tests)==sum(int(c[0]) for c in counts)>0
-        three[name]=dict(passed=len(tests),ignored=sum(int(c[2]) for c in counts),tests=tests)
+        three[name]=dict(passed=len(tests),ignored=sum(int(c[2]) for c in counts),tests=sorted(tests))
         print(name,len(tests),'passed',three[name]['ignored'],'ignored',flush=True)
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    (d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
