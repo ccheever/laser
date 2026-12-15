@@ -27,34 +27,18 @@ def parse(path):
     return markers
 def literal(name,b):
     return 'const JP_'+name+': Slice[u8]=b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in b)+'"\n'
-def columns(raw,n):
-    for _ in range(n):
-        size=raw[0]&127
-        j=1
-        while raw[j-1]>=128:
-            size|=(raw[j]&127)<<(7*j)
-            j+=1
-        yield raw[j:j+size]
-        raw=raw[j+size:]
 def fallback(markers):
-    data=markers[0][3][0][-1]
-    _,_,lr,sc,lang,sr=columns(data,6)
-    table=bytearray()
-    for keys,width,values,stride in [(lang,3,sr,7),(lr,6,sc,4)]:
-        for i in range(len(keys)//width):
-            key=keys[i*width:][:width].ljust(6,b'\0')
-            table+=key.lower()+values[i*stride:][:4].lower()
-    keys,parents=columns(markers[1][3][0][-1],2)
-    n=len(parents)//12
-    assert n==int.from_bytes(keys[:2],'little')
-    offsets=[0]+[int.from_bytes(keys[2*i:2*i+2],'little') for i in range(1,n)]+[len(keys)-n*2]
-    entries=bytearray()
-    for i in range(n):
-        k=keys[2*n+offsets[i]:2*n+offsets[i+1]].lower()
-        x=parents[12*i:][:12]
-        v=x[:3]+x[4:8]+x[9:12]
-        entries+=k.ljust(12,b'\0')+v.lower()
-    return literal('SCRIPTS',table)+literal('PARENTS',entries)
+    def var(n):
+        if n<128:return bytes([n])
+        return bytes([128|(n&127)])+var(n>>7)
+    frame=b"EXICU02\0"+var(2)
+    for h,s,c,r in markers[:2]:
+        value=r[0][2]
+        frame+=var(len(value))+value
+    frame+=var(2)
+    for i,(h,s,c,r) in enumerate(markers[:2]):
+        frame+=h+bytes([0,1,1,0,0,i])
+    return literal('FALLBACK',frame)
 def bake(markers):
     # Constant dictionary slots describe unique immutable provider payloads.
     # An output ID is assigned by K on the first *selected* occurrence.
