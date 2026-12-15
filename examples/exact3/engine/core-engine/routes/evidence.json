@@ -45,7 +45,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 4777.005
+        "elapsed_ms": 3613.95
       },
       "coverage_vectors": 96,
       "wasm_passed": 104,
