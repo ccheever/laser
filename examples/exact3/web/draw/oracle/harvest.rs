@@ -1,3 +1,6 @@
+#[path="adapter/wire.rs"] mod wire;
+#[allow(dead_code)]
+mod drawing_layout { include!(concat!(env!("TMPDIR"), "/drawing_layout.rs")); }
 mod events {
     include!(concat!(env!("TMPDIR"), "/replace.rs"));
 }
@@ -35,6 +38,8 @@ fn main() {
     hook("/*draw.runtime*//*draw.begin*//*draw.abort*/", END_HOOK, 1);
     // Exercise the same public library used to compile the Caltrain drawer.
     let entry = std::path::Path::new(env!("RUST_TREE")).join("web/tests/caltrain-home/drawing-regressions.contract");
+    drawing_layout::vectors(&entry);
+    drawing_layout::differences();
     let layout = exact_static_web::drawing_layout::Layout::from_contract(&entry,"map").unwrap();
     assert!(layout.rust().contains("Arg0Row"));
 }

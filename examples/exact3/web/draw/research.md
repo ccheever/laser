@@ -17,3 +17,25 @@ samples. K scans and copies through four arenas, validates both inputs,
 and crosses a generated slice binding. Rust accepts already valid strings.
 Peak child RSS includes launch overhead. Neither figure isolates allocator
 traffic. These shared-host observations establish no shipping parity.
+
+## Layout
+
+[Observed] Base 006 supplies JSON string quoting, unquoting, the typed token
+reader and SHA-256. K stores a record header followed by scalar fields, and
+uses an independent list bit. This avoids recursive calls on checked types.
+The list's fixed header is eight bytes regardless of item width. Version two
+uses the original signature bytes for the seal, while version three uses the
+canonical declaration. The Rust oracle reads the same SurfaceType values and
+projects them to a transport buffer in declaration order. It reads private
+methods through an unmodified module body with a sibling test function.
+The layout entry consumes Contract facts. The Rust mapped compiler and
+source map remain upstream. The local signature visitor has a generic error
+for malformed layouts and does not implement arbitrary nesting, exact Rust
+debug escaping of all enum controls, or ignored values beyond the pull
+reader depth. This prevents a complete claim for drawing_layout.rs.
+
+[Observed] The first combined mutation run stopped with AssertionError
+because the mode selector also appeared in the new comparison dispatcher.
+Restricting the edit to the intended hook call restored a unique target.
+The rerun refused all seven edits. The initial bytes sweep survived changing
+the allocation failure return. The small-budget test now covers that branch.

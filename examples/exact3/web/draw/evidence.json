@@ -7,14 +7,14 @@
       "$LASER build $TMPDIR/webdraw.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebdraw.a",
       "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
     ],
-    "sha256": "14ccf1c272f758e431d186db71a489952d802e7ab27a852793c54138e109a70a",
+    "sha256": "4c9b12452eb6c6a2168afab0956108fc2c41ad845b381edba03d0ec9acefd4ac",
     "native": {
-      "approved": 97,
-      "residual": 46
+      "approved": 1006,
+      "residual": 475
     },
     "wasm32": {
-      "approved": 97,
-      "residual": 46
+      "approved": 1006,
+      "residual": 475
     }
   },
   "rung2": {
@@ -28,10 +28,15 @@
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/compare",
       "$TMPDIR/compare",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
     ],
-    "oracle_rows": 28,
-    "passed": 30,
+    "oracle_rows": 325,
+    "passed": 327,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -39,15 +44,20 @@
     ],
     "wasm": {
       "calls": 56,
-      "bytes": 123764
+      "bytes": 227305
     },
     "turn_generated": {
       "success": 272400,
       "refused": 727600
     },
     "mutations": [
-      "mode==2:",
-      "if at<0:"
+      "if mode==2:\n\t\trc=",
+      "if at<0:",
+      "if b==45: b=95",
+      "var offset: u32=24",
+      "if (mask&10)!=0:",
+      "let tuple=open==1",
+      "if expected!=as_u64(id):"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

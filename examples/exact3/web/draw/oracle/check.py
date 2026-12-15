@@ -34,6 +34,9 @@ def rust():
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
     (work/'turn.rs').write_text(fragment('drawing.rs','const TURN_HOOKS','#[test]'))
     (work/'replace.rs').write_text(fragment('events.rs','pub(crate) fn replace_once','/// The runner'))
+    layout=(tree/'web/src/drawing_layout.rs').read_text().replace('//!','//',1)
+    (work/'drawing_layout.rs').write_text(layout+P('oracle/layout_cases.rs').read_text())
+    shutil.copy(tree/'web/src/drawing-pack.js',work)
     log=run('cargo','build','--offline','--locked','-p','exact-static-web','--message-format=json',cwd=tree)
     libs={}
     dirs=set()
@@ -44,7 +47,7 @@ def rust():
                 libs[row['target']['name']]=f
                 dirs.add(str(P(f).parent))
     args=[a for d in sorted(dirs) for a in ('-L',d)]
-    for name in ['exact_static_web']:
+    for name in ['exact_static_web','exact_plan','contract','contract_lower','serde','serde_json','sha2','wasmparser']:
         args.extend(['--extern',name+'='+libs[name]])
     (work/'flags').write_text('\n'.join(args)+'\n')
     run('rustc','--edition=2021','-O','oracle/harvest.rs','@'+str(work/'flags'),'-o',work/'oracle')
@@ -59,7 +62,25 @@ def literal(h):
 def tests():
     lines=[]
     for i,line in enumerate(P('oracle/vectors.tsv').read_text().splitlines()):
-        kind,m,a,b,code,answer=line.split('\t')
+        kind,m,a,b,code,answer,*meta=line.split('\t')
+        if kind in ('diff','pack'):
+            call=f'web_draw_pack(mask: {m},' if kind=='pack' else f'web_draw_selected(s: {literal(a)},other: {literal(b)},mode: {m},id: {code},'
+            lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	let n={call}edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and dst.as_slice().eq_at(0,{literal(answer)})
+''')
+            continue
+        if kind=='layout':
+            size,mask=meta
+            check='' if code=='5' else f' and info[1]=={size} and info[2]=={mask}'
+            lines.append(f'''pub fn test_web_draw_layout_{i}() -> bool:
+	var dst: FixedArray[u8,{len(answer)//2}]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	let n=web_layout_from_contract(s: {literal(a)},op: {m},mask: {b},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and info[0]=={code}{check} and dst.as_slice().eq_at(0,{literal(answer)})
+''')
+            continue
         n=len(answer)//2
         lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
 	var dst: FixedArray[u8,{max(1,n)}]=fixed_new()
@@ -90,7 +111,9 @@ def main():
     for f in P('vendor/base/006').glob('*.lsrk'):
         shutil.copy(f,work/f.name)
     shutil.copy(P(env.get('DRAW_TYPES','../types.lsrk')),work/'types.lsrk')
-    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn'])
+    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn','form','layout','writers','signature','difference'])
+    imports=re.findall('^from .*',src,re.M)
+    src='\n'.join(imports)+'\n'+re.sub('^from .*\n','',src,flags=re.M)
     file=work/'webdraw.lsrk'
     file.write_text(src)
     if mode=='replay':
@@ -116,7 +139,10 @@ def main():
     assert ok and err and ok+err>=1000000
     stage['turn_generated']=dict(success=ok,refused=err)
     stage['mutations']=[]
-    for good,bad in [('mode==2:', 'mode==1:'),('if at<0:', 'if at<=0:')]:
+    for good,bad in [('if mode==2:\n\t\trc=', 'if mode==1:\n\t\trc='),('if at<0:', 'if at<=0:'),
+                     ('if b==45: b=95','if b==44: b=95'),('var offset: u32=24','var offset: u32=25'),
+                     ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('let tuple=open==1','let tuple=open==2'),
+                     ('if expected!=as_u64(id):','if expected==as_u64(id):')]:
         assert src.count(good)==1
         replay(src.replace(good,bad),True)
         stage['mutations'].append(good)
