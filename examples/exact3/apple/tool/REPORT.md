@@ -1048,3 +1048,7 @@ Published `catalogue_inputs::Metadata` for the same 1,487-line catalogue_inputs.
 ## Cargo package rows
 
 Published `catalogue_inputs::Package` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 351 files on native and wasm32, with 13572 Lean approvals and 7609 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo targets and source normalization
+
+Published `catalogue_inputs::Target` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 69 mutations refused. The combined `./check.sh targets` joined 352 files on native and wasm32, with 13579 Lean approvals and 7612 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

@@ -31,3 +31,4 @@ stream.lsrk
 ../shared/host_inputs.lsrk
 ../shared/cargo_metadata.lsrk
 ../shared/cargo_package.lsrk
+../shared/cargo_target.lsrk

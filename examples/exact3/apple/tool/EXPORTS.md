@@ -162,3 +162,7 @@ result, including after a successful rename.
 ## Cargo package rows
 
 `shared/cargo_package.lsrk` exports `AtCargoPackage(id, name, version, source, manifest_path, targets)` and `at_cargo_package_new`, `at_cargo_package_append`, `at_cargo_package_local`, `at_cargo_package_find`. String and path handles share the job’s intern table. u32 MAX marks absent source or lookup failure. Empty strings remain present. Targets are checked against their typed arena before publication.
+
+## Cargo targets and source normalization
+
+`shared/cargo_target.lsrk` exports `AtCargoTarget(kind, src_path)`, `at_cargo_target_new`, `at_cargo_target_append`, `at_cargo_target_find` by path within a package, `at_cargo_target_probe`, `at_cargo_target_normalize` and `at_cargo_target_kind`. Two absent canonical identities compare equal. Accepted kind bytes are lib, rlib, staticlib, custom-build and proc-macro.

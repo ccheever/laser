@@ -306,6 +306,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_target.lsrk`. Replace the target vector in `cargo_metadata` with `at_cargo_target_new` and `at_cargo_target_append` using the job’s kind-string range. Use `at_cargo_target_probe` before canonicalizing both paths. Pass the interned results (MAX for either failure) to `at_cargo_target_normalize`. In `Inputs::load_from`, test each kind with `at_cargo_target_kind` and retain the source path on the K row.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_package.lsrk` and `AtCargoRange` from `shared/cargo_metadata.lsrk`. Replace the `metadata()` package vector with `at_cargo_package_new` and `at_cargo_package_append`. In `Inputs::load_from` use `at_cargo_package_find` with `by_name: true` for the local root and false for dependency IDs. Use `at_cargo_package_local` when separating external sources in `locked_packages`.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_metadata.lsrk`. In `metadata()` use `at_metadata_new` with the job’s package range, resolve slot and member base. Feed interned workspace package IDs through `at_metadata_include`, then `at_metadata_publish` against all three arena lengths. Pass the resulting slot to `locked_packages` and use `at_metadata_member` for `workspace_members.contains(id)`. Keep JSON decoding separate.
