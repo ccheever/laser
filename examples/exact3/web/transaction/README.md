@@ -34,9 +34,9 @@ Rust files. The names here omit the web_ prefix too.
 | File | What runs in K | What remains outside K |
 |---|---|---|
 | activation_cache | activation_cache_eligible, transaction_cache and transaction_merge_flags own sorted keys, lookup and publication, hit and miss accounting, activation and shape bytes, and flag union. | Rust lends storage across calls, obtains provider output, retains the remaining opaque objects and captures and replays collection deltas. |
-| region_tx | transaction_region_gate, transaction_region_plan, transaction_region_actions, transaction_guarded_split and transaction_active own eligibility and closure. transaction_constant_candidates, transaction_literal and transaction_folded select and render settled values. transaction_shapes, transaction_session_probe, transaction_session and transaction_bound select the session. region_tx_emit builds the patched HTML. | Rust invokes projection, route and engine settlement services, passes Oxc results, closes the templates and publishes split documents. |
+| region_tx | transaction_region_gate, transaction_region_plan, transaction_region_actions, transaction_guarded_split and transaction_active own eligibility and closure. transaction_constant_candidates, transaction_literal and transaction_folded select and render settled values. transaction_shapes, transaction_session_probe, transaction_session and transaction_bound select the session. region_tx_emit builds the patched HTML. transaction_region_errors writes the extraction and duplicate marker diagnostics. | Rust invokes projection, route and engine settlement services, passes Oxc results, closes the templates and publishes split documents. |
 | tx_lazy | transaction_timers_off visits timers, active bodies, gates and slot initializers. transaction_lazy_eligible checks plan facts. transaction_documents merges keys. transaction_single and transaction_lazy_batch own the payloads, wrapping and ordered pending files. | Rust supplies projected provider facts, asks exact_plan for frozen plan bytes for kept resources, lends file contents and transfers accepted files. |
-| tx_opt | transaction_mutation_closure resolves sends and continuations. transaction_prune follows nonfolded derives and renders smaller records. transaction_url_map orders and quotes URLs. transaction_body_ops, transaction_route_name and transaction_expr_pure_static check code. tx_opt, transaction_mutation_row, transaction_emit_cold_boot and the navigation writers emit bytes. | Rust still selects static keeps, assembles source tables, initial navigation, hoists and sibling registrations and returns the static apply_write string. The static_pages provider expands dynamic patterns. Control hooks finish adoption. |
+| tx_opt | transaction_mutation_closure resolves sends and continuations. transaction_prune follows nonfolded derives and renders smaller records. transaction_url_map orders and quotes URLs. transaction_nav_rows selects roots and escapes their names for inline scripts. transaction_navigation_errors formats the failures. transaction_body_ops, transaction_route_name and transaction_expr_pure_static check code. tx_opt, transaction_mutation_row, transaction_emit_cold_boot and the navigation writers emit bytes. | Rust still selects static keeps, assembles source tables, initial navigation, hoists and sibling registrations and returns the static apply_write string. Plan::route_static_pages decodes page arguments. The static_pages provider expands dynamic patterns. Control hooks finish adoption. |
 | tx_patch | transaction_wire_cold_patch, transaction_patch_anchor and transaction_patch_error own ordered edits and error bytes. | The caller lends distinct scratch, retries capacity refusal and takes the returned string. |
 | tx_wake | transaction_maybe_defer_boot and transaction_boot_url select the boot, rewrite both artifacts, compute both paths and integrity, and return lengths. | The caller marshals the DeferredBoot fields, inserts the file and takes the returned HTML and integrity entry. |
 
@@ -106,15 +106,17 @@ Before running Cargo the check verifies the six reviewed overlays against
 answer at each call site and restoration of each shipping module. Test-only
 binding wrappers record each successful ABI call. The check requires the
 [observed entry list](oracle/adapter/receipts.json) and repeats the matching
-test with each call suppressed. The two functions outside that fixture set
-are compared directly against the plan decoder and route-name predicate.
+test with each call suppressed. The plan decoder and route-name predicate have separate generated
+comparisons. Direct cases check the two diagnostic writers at exact and
+one-byte-short capacities. The latter four entries have no runtime
+receipt requirement in the assigned Rust tests.
 Timing uses the generated binding without instrumentation. Unit and adoption
 tests keep their assertions. A Node fixture's explicit temporary directory
 is redirected to scratch. The default preserves Cargo failures and returns
 nonzero for them.
 
-There are 2,327 lines of group production K, excluding vendor. The
-harness and check script have 2,255 lines and the adapter has 966,
+There are 2,424 lines of group production K, excluding vendor. The
+harness and check script have 2,350 lines and the adapter has 976,
 excluding generated bindings and vector data. Neither count earns
 port credit. The test files remain Rust. The direct replay does not
 simulate a full compiler, browser or publication. See [research](research.md)

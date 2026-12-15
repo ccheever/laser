@@ -37,10 +37,10 @@ order. Do not precompute an instruction list or intern source names.
 
 ## Join observation
 
-At 62cf46f72, the lead's held list excludes styles, windows and modules.
+At 6ec82e55c, the lead's held list excludes styles, windows and modules.
 The peer resolver adds styles back for css/attributes.lsrk's escape.lsrk
 import. Nine motion declarations then conflict with edits. The first
 reported declaration is motion_easing_validate. A separate diagnostic
-omitting CSS as well assembled 483 source paths in 38 groups and passed
+omitting CSS as well assembled 486 source paths in 38 groups and passed
 laser check. The 39-group join remains blocked. No hold or shared file
 was changed here.

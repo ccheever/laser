@@ -288,10 +288,10 @@ The lane-root compiler examples exercise three host callbacks and the
 persistent arena boundary. A K-only callback with a known target works
 for closed operations. It cannot capture the selected host engine.
 
-### Measurements after the ownership changes
+### Measurements before moving diagnostic formatting and route quoting
 
-[observed] See the raw [section pairs](baseline.txt) and
-[publication pairs](publication.txt). Each series has eight paired
+[observed] See the raw [section pairs](baseline-before-diagnostics.txt) and
+[publication pairs](publication-before-diagnostics.txt). Each series has eight paired
 samples on the shared machine, alternating which implementation ran
 first. Intervals below are percentile bootstrap intervals for the median
 paired ratio, with 20,000 resamples and seed 261215. The repeated Rust
@@ -325,3 +325,136 @@ crosses parity. A separate integrated profile should quantify plan
 flattening per call, repeated body walks, byte-pool copies and the
 linear cost of inserting into sorted rows. No independent panel was
 allowed under this lane's brief.
+
+### Adapter audit
+
+[observed] Rust still formatted two kinds of diagnostic strings and
+called resource::quote in the first pass. K now selects navigation
+roots, detects dynamic patterns and restrictions and calls base_quote
+then web_escape_inline_script. The plan provider still decodes static
+page lists. Region and navigation errors use the original marker text
+and the events formatter. Cases cover all 17 messages at exact capacity
+and one byte short. A malformed filename refuses before publication.
+Tests also distinguish a root, a child and a not-found route, and check
+escaping of a less-than sign and the closing angle bracket after two
+hyphens. The changed path does not require a Rust JSON formatter.
+
+[observed] The [manifest](oracle/adapter/overlay.json) rejects restoration
+of each of the six Rust modules and a default answer at each of 59 call
+sites. In the focused Rust tests, 50 distinct generated bindings recorded
+success after calling K. Suppressing each entry separately removed its
+receipt in every case. In 32 of those runs the original assertion still
+passed. Calling K is necessary evidence and does not prove which result
+a caller consumes. A source change requires a fresh overlay review.
+The two diagnostic writers, route-name predicate and body decoder have
+direct checks in place of receipts in this set of Rust tests.
+
+### Differential scope
+
+[observed] On both targets Lean approved 3,339 of 5,240 sites. The
+other 1,901 retain their runtime checks. The Wasm binary is 435,339
+bytes. Native optimized, native with address and undefined behavior
+sanitizers, and Pilot each passed 279 cases. The native C and Wasm
+probes replayed those same 279 cases. The oracle checked 408 span
+answers, 32 patch vectors, 32 graph records and 92 writer records.
+The checks refused 104 seeded changes, four in each of 26 files.
+Five unchanged files kept their four results from the pre-change run.
+The 21 new or changed implementations and test sets were swept on
+335a4d45. The final run checks hashes of the sealed inputs.
+
+[observed] The larger generated comparisons ran through the native ABI.
+Counts are comparisons, including several span operations on one string.
+
+| Operation | Comparisons | Coverage detail |
+|---|---:|---|
+| Spans | 5,000,000 | One million strings |
+| Cold patch | 1,000,000 | 294,044 successes and exact first errors otherwise |
+| Deferred boot | 1,000,000 | 282,286 deferred, including both files, paths and SRI |
+| Literal bytes | 1,000,000 | 473 nonfinite values with matching refusal |
+| Single document | 1,000,000 | 232 wrappers |
+| Batches | 1,000,000 | 512 large, 760 published rows, 47 shared |
+| Timers | 1,000,000 | 319,670 proved off |
+| Body decoding | 2,000,000 | Original opcode reader and projected bodies |
+| Route names | 1,000,000 | 676,170 positive |
+| Active and session | 2,000,000 | One million each |
+
+[observed] Number inputs cross the ABI as raw u64 words. The corpus
+includes both zeros, both infinities, a payload NaN, signed subnormals,
+normal boundaries and nested values. The result type is optional text,
+so equality covers the exact bytes or absence. There is no approximate
+floating-point comparison.
+
+[limitation] These direct comparisons exercise private Rust bodies over
+selected provider inputs. The lazy generator supplies eligibility and
+plan projections, and most small documents hit an early return. The
+large cases carry the successful outputs. The graph generator supplies
+small plans and projected callbacks. Neither generator substitutes for
+running the original suites through the real host. The counts do not
+establish whole-file equivalence for any of the four partial rows.
+
+### Language proposals for this pass
+
+#### Sub-RFC A. Borrowed provider calls
+
+[proposal] Allow a checked host function and a borrowed environment
+for one synchronous call. Disallow escape, reentry with loaned edits
+and publication of a partial result. The provider must return status
+and initialized length. Charge each call against the caller's budget.
+Test native and Wasm refusal, short buffers, callback traps and a
+second call after refusal. Measure this against lending a flat snapshot
+once. A snapshot may be cheaper when the same projection is read often.
+The private K function parameter suffices for known local operations.
+
+#### Sub-RFC B. Portable storage for retained rows
+
+[proposal] Give a host a typed owner for a K record arena, scoped to one
+instance and build. An edit requires exclusive access. A borrow prevents
+growth or destruction. Reject stale and wrong-instance handles before
+use and discard unpublished edits on traps. Compare against the current
+caller-owned slices for growth, allocation peaks and hit latency. Prove
+that release invalidates every handle, including after failure. Supplying
+all the collection data behind the handles still requires the providers.
+
+[observed] Explicit edit modes on each parameter avoid LSR0107. A live
+zero-length loan still prevents an edit, so the test uses a separate
+empty array. Moving reusable arenas out of loops and clearing them on
+each batch resolved LSR1005. Splitting cost calculation and closure into
+separate loops passed Lean. A source location on an unproved transition
+would make that diagnosis faster.
+
+### Final section and integrated measurements
+
+[observed] The transaction source assembled for the [section samples](baseline.txt),
+[publication samples](publication.txt) and correctness run had the same
+SHA-256 digest. The eight-pair method and bootstrap above are unchanged.
+The previous comparison remains available to show run-to-run variability.
+Both measurements use the shipping Rust publication path as control.
+
+| Workload | K path / optimized Rust | 95% interval | Repeated Rust median |
+|---|---:|---:|---:|
+| 2,000 longest-script searches | 1.171 | 1.057–1.323 | 0.992 |
+| 1,000 owned cold patches | 1.114 | 1.111–1.125 | 1.000 |
+| Storefront and browser publication | 0.977 | 0.856–1.431 | 1.045 |
+
+[observed] Search against shipping Rust gave 1.100 (0.856–1.585).
+The patch comparison uses shipping Rust. Reusing K scratch and skipping
+owned return conversion gave 1.097 (1.087–1.101). The search has no heap
+workspace. The patch reservation again peaked at 15,246 bytes and the
+largest Rust result had 4,674 bytes of capacity. These last two figures
+measure different things and do not establish total allocation parity.
+
+[observed] Both warmups and 24 timed launches matched on 39 file hashes.
+Median process peak RSS was 58,515,456 bytes for the mixed build and
+59,465,728 for stock Rust. The paired ratio was 0.980 (0.940–0.999).
+The largest observed peaks were 63,471,616 and 60,588,032 bytes. The
+slowest mixed launch took 2.551 seconds, or 4.702 times its Rust pair.
+All samples remain in the result. A repeated Rust control also reached
+1.876 times its pair. Separate medians of elapsed times and the median
+of the paired ratios can move in opposite directions here.
+
+[decision] The new sample does not show a speedup from moving diagnostics.
+Both primary section comparisons favor matched Rust. The publication
+interval includes a substantial regression and the previous run also
+showed one. Keep shipping Rust. Resolve correctness and the provider
+boundaries before any adoption decision. Profile a complete integrated
+build separately and repeat all affected comparisons after optimization.
