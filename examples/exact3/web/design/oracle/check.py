@@ -1,68 +1,61 @@
-import json, os, platform, re, shutil, subprocess, sys
-from pathlib import Path
+import json, os, platform, random, re, statistics, subprocess, sys
+from stage import root, work, stage
+from replay import replay
 
-root = Path.cwd()
-work = Path(os.environ['TMPDIR']).resolve()
-laser = os.environ['LASER']
-mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+laser=os.environ['LASER']
+mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 
-def run(*args, cwd=work):
-    print('>', *args, flush=True)
-    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE)
-    if result.returncode:
-        print(result.stdout[-2500:])
-        raise SystemExit(result.returncode)
-    return result.stdout
+def run(*args):
+    print('>',*args,flush=True)
+    return subprocess.check_output(args,cwd=work,text=True)
 
-def harvest():
-    tree = Path(os.environ['RUST_TREE']).resolve()
-    tokens = (tree/'web/src/tokens.rs').read_text()
-    (work/'private.rs').write_text(tokens[tokens.index('pub(crate) fn retained'):tokens.index('type StoredScripts')])
-    shutil.copy(root/'oracle/retained.rs',work)
-    run('rustc','--edition=2021','-O','retained.rs')
-    data = run('./retained')
-    path = root/'oracle/retained.tsv'
-    if mode == 'record':
-        path.write_text(data)
-    assert data and data == path.read_text()
+def bench():
+    (work/'bench.rs').write_bytes((root/'oracle/bench.rs').read_bytes())
+    run('rustc','--edition=2021','-O','--extern','design=libdesign.rlib','bench.rs','-o','bench')
+    p=subprocess.Popen(['./bench'],cwd=work,stdout=subprocess.PIPE,text=True)
+    _,status,usage=os.wait4(p.pid,0)
+    p.returncode=os.waitstatus_to_exitcode(status)
+    assert p.returncode==0
+    pairs=list(map(json.loads,p.stdout.read().splitlines()))
+    rng=random.Random(324)
+    def estimate(i,j):
+        change=[100*(a[i]/a[j]-1) for a in pairs]
+        samples=sorted(statistics.median(rng.choices(change,k=len(change))) for _ in range(4000))
+        return [round(v,2) for v in (statistics.median(change),samples[100],samples[3899])]
+    report=dict(workload='50000 alternating retained regions, reverse order on odd samples',
+                columns=['Rust borrowed','K borrowed','Rust shipping','Rust control'],ns=pairs,
+                combined_peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),
+                percent_median_bootstrap95=dict(k_vs_borrowed=estimate(1,0),k_vs_shipping=estimate(1,2),noise=estimate(3,0)))
+    print(json.dumps(report,indent=2))
+    (root/'baseline.json').write_text(json.dumps(report,indent=2)+'\n')
 
-def cases():
-    for line in (root/'oracle/retained.tsv').read_text().splitlines():
-        flat, js = line.split('\t')
-        js = js.replace("\\'", "'")
-        yield f'''pub fn test_web_design_region_{flat}() -> bool:
-	let js=b"{js}"
-	var buf: FixedArray[u8, 256]=fixed_new()
-	if web_design_retained(flat: {flat}, edit dst: buf.as_mut_slice().take_mut(js.len-1))!=-1: return false
-	if web_design_retained(flat: {flat}, edit dst: buf.as_mut_slice().take_mut(js.len))!=as_i64(js.len): return false
-	return buf.as_slice().eq_at(0, js)
-'''
-    yield '''pub fn test_web_design_region_tag() -> bool:
-	var buf: FixedArray[u8, 256]=fixed_new()
-	return web_design_retained(flat: 2, edit dst: buf.as_mut_slice())==-3
-'''
+def build():
+    stage()
+    log=run(laser,'verify','design.lsrk','--lean')
+    (work/'verify.log').write_text(log)
+    approved,total=map(int,re.search(r'LEAN CHECKED .*?(\d+)/(\d+) sites',log).groups())
+    out=run(laser,'build','design.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libdesign.a')
+    print(out)
+    run('rustc','--edition=2021','--crate-name','design','--crate-type=rlib','-O','abi/design.rs','-L','.','-l','static=design','-o','libdesign.rlib')
+    return dict(command='laser verify design.lsrk --lean',approved=approved,residual=total-approved,
+                release='laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a')
 
 def main():
-    src = '\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk')))
-    (work/'design.lsrk').write_text(src)
-    if mode != 'replay':
-        harvest()
-        log = run(laser,'verify','design.lsrk','--lean')
-        (work/'verify.log').write_text(log)
-        approved,total = map(int,re.search(r'LEAN CHECKED .*?(\d+)/(\d+) sites',log).groups())
-        print(approved,total)
-    tests = list(cases())
-    (work/'tests.lsrk').write_text(src+'\n'+'\n'.join(tests))
-    result = json.loads(run(laser,'test','tests.lsrk','--json'))
-    print(result)
-    assert result['ok'] and result['passed']==len(tests) and len(result['arms'])==3
-    if mode == 'replay': return
-    evidence = dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
-                    rustc=run('rustc','--version').strip(),host=platform.platform(),
-                    rung1=dict(command='laser verify design.lsrk --lean',
-                               approved=approved,residual=total-approved),
-                    replay=dict(command='laser test tests.lsrk --json',**result))
+    if mode=='replay': return replay()
+    subprocess.run(['python3','-B','../../base/refresh.py','vendor/base'],cwd=root,check=True)
+    result=build()
+    if mode=='build': return
+    from harvest import harvest
+    for name,data in harvest():
+        assert data and data==(root/f'oracle/{name}.tsv').read_bytes(),name
+    if mode=='bench': return bench()
+    sweep=int(run('./vectors','sweep'))
+    assert sweep>=1000000
+    evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
+                  rustc=run('rustc','--version').strip(),host=platform.platform(),
+                  rung1=result,replay=replay(),wasm=replay(True),
+                  sweep=dict(command='./vectors sweep',passed=sweep))
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
-if __name__ == '__main__':
+if __name__=='__main__':
     main()

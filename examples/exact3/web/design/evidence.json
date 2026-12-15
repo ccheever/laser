@@ -1,17 +1,18 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser verify design.lsrk --lean",
-    "approved": 7,
-    "residual": 12
+    "approved": 97,
+    "residual": 76,
+    "release": "laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a"
   },
   "replay": {
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 3,
+    "passed": 132,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,6 +22,15 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 63126.26
+    "elapsed_ms": 7142.693
+  },
+  "wasm": {
+    "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
+    "passed": 132,
+    "bytes": 212651
+  },
+  "sweep": {
+    "command": "./vectors sweep",
+    "passed": 1000000
   }
 }
