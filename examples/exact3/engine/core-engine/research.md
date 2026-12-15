@@ -1334,3 +1334,25 @@ only a field with ID zero, rejected for both style and property. The
 new sample did not select that line. Removing the obsolete row and
 checking both unchanged TSV files again gave exit zero. The audit
 still requires an exact match to the surviving mutations.
+
+## Saved-image admission
+
+[observed] The lead joins core-data's cd_decode_for_account with the
+plan's reader, value slots, binary decoding and conformance. The plan
+types and reader match the snapshot group's copies. The evaluator's
+width and scalar helpers match the state group. The adapter borrows
+core-data's plan table projection and supplies flags and fetch headers.
+ce_image_room checks the original u64 length before any byte loan.
+A minimum 38 bytes per entry after the eight-byte header bounds the
+private index. K expands the validated rows backwards after checking
+the whole image. The Rust projection now requires no conformance test
+or image parsing. It still needs to materialize the typed values from
+their admitted byte ranges for the pinned session.
+
+[observed] At 91ed8193 the real decoder and the bridge agreed on
+1,000,369 inputs, including 101,961 accepted and 898,408 refused.
+The comparison includes trimmed validators, duplicate names, account
+scope, secret-bearing fetches, nested lists with a maximum, truncations
+and an LCG sample of byte edits. It compares all four entry fields and
+the account on success. The separate 960-case scheduler probe still
+uses a synthetic decoder peer to observe the order of effects.

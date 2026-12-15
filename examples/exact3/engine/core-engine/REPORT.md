@@ -970,3 +970,17 @@ the paired route declaration and Rust wire projection. All 42
 lead-owned non-base vendor files match their providers. The 128
 inputs assemble. Full and joined checks at 31f941fd6 and e2dd0c5af
 precede these three group updates.
+
+## Compiler change during integration
+
+The shared pin changed during the checks from
+9d7587d8ff26367b49c573e7b913cfbdd79e2d64 to
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full run at a1c13045c
+exited 1 on `RuntimeError: compiler pin changed during check` during
+the stacking replay. Neither that mixed run nor the other checks
+overlapping the pin change supply current compiler evidence.
+
+On the new compiler K decoded saved images and checked their resource
+types. The stock and adapted decoder agreed on all 1,000,369 inputs
+and the scheduler comparison matched 960 traces. A full rerun is
+needed. The root and engine evidence still describe the earlier pin.
