@@ -71,7 +71,7 @@ if sys.argv[1] in ("integrated", "parity"):
     threshold = next(line for line in rust.splitlines() if line.startswith("const SMALL_LIMIT:"))
     tests = rust[rust.index("#[cfg(test)]"):]
     adapter = Path("oracle/adapter/bands.rs").read_text()
-    for op in ("next_bottom", "edges", "free"):
+    for op in ("add", "next_bottom", "edges", "free"):
         pos = adapter.index("{", adapter.index("pub fn " + op + "(")) + 1
         adapter = adapter[:pos] + f'\n        eprintln!("lb-native {op}");' + adapter[pos:]
     p.write_text(adapter + "\n#[cfg(test)]\n" + threshold + "\n" + tests)
