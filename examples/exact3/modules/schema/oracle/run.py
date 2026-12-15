@@ -14,7 +14,7 @@ tools = scratch / 'bin'
 tools.mkdir(exist_ok=True)
 if not (tools / 'ar').exists():
     (tools / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = f'{tools}:/opt/homebrew/opt/llvm@22/bin:' + os.environ['PATH']
+os.environ['PATH'] = f'{tools}:' + os.environ['PATH']
 if not work.exists():
     shutil.copytree(lane/'rust', work, symlinks=True)
 crate = work / 'modules/schema'
@@ -54,7 +54,9 @@ def fixtures():
     def function(name):
         start = code.index('fn '+name+'(')
         return code[start:code.index('\n}',start)+2]+'\n'
-    return ''.join(function(n) for n in ('all_targets','sample_media_schema','two_slice_schema'))
+    android=(orig/'android.rs').read_text()
+    a=android[android.index("    const BASE:"):android.index("    #[test]")]
+    return a+''.join(function(n) for n in ('all_targets','sample_media_schema','two_slice_schema'))
 
 
 def literal(data):
@@ -100,6 +102,7 @@ def proof(target):
 
 if not bench:
     (examples/'fixtures.inc').write_text(fixtures())
+    shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     Path('oracle/vectors.jsonl').write_text(raw)

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/schema/src/android.rs,161,src,untouched,0,,Rust reference
+modules/schema/src/android.rs,161,src,complete,2,android.lsrk wire.lsrk,All manifest paths and errors. Reversed base range returns malformed status for adapter panic
 modules/schema/src/closure.rs,820,src,untouched,0,,Rust reference
 modules/schema/src/codegen.rs,1096,src,partial,2,codegen.lsrk,Pascal slug only
 modules/schema/src/digest.rs,185,src,untouched,0,,Rust reference

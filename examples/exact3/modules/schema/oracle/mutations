@@ -1,1 +1,5 @@
 pascal_slug	value=c-32	value=c
+assemble_android_manifest	if ms_contains_permission(base:, name:): continue	if false: continue
+assemble_android_manifest	if not ms_merged(s:, first:, path: p, xml: q):	if true:
+assemble_android_manifest	unterminated <application> tag	bad tag
+assemble_android_manifest	if not ms_blank(line):	if true:

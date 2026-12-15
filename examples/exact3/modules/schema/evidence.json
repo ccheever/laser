@@ -7,6 +7,10 @@
     "commands": [
       "cargo run --offline --locked -q -p exact-module-schema --example vectors",
       "$LASER test $LANE_ROOT/scratch/schema/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json"
     ],
     "arms": [
@@ -14,13 +18,17 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 29,
-    "sha256": "896dbe393159425979de94698530a3ed29343bb9b219a79a5125748882828c35",
+    "passed": 39,
+    "sha256": "4b962d688084078a56e6c2f6a63c4f37d6202e3d9ccd00e19816a1474e6e50b6",
     "refused": {
-      "pascal_slug\tvalue=c-32\tvalue=c": 22
+      "pascal_slug\tvalue=c-32\tvalue=c": 22,
+      "assemble_android_manifest\tif ms_contains_permission(base:, name:): continue\tif false: continue": 1,
+      "assemble_android_manifest\tif not ms_merged(s:, first:, path: p, xml: q):\tif true:": 2,
+      "assemble_android_manifest\tunterminated <application> tag\tbad tag": 1,
+      "assemble_android_manifest\tif not ms_blank(line):\tif true:": 4
     }
   },
-  "source_sha256": "9b6d7da4b2eea27ffb1322ee59b4cfc35d6eb335337eaa47fd92526fd58ee056",
+  "source_sha256": "3ab6e8c81642414c1f022114814d73565ee0822222787edefdc61b6cc0c2cca2",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/schema/schema.lsrk --lean --target=native64 --json",
@@ -30,13 +38,13 @@
       "node $LANE_ROOT/laser/examples/exact3/modules/schema/oracle/wasm.js schema.wasm"
     ],
     "native64": {
-      "approved": 47,
-      "residual": 32
+      "approved": 128,
+      "residual": 98
     },
     "wasm32": {
-      "approved": 47,
-      "residual": 32
+      "approved": 128,
+      "residual": 98
     },
-    "wasm_passed": 29
+    "wasm_passed": 39
   }
 }
