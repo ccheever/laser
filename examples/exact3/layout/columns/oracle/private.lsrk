@@ -1062,3 +1062,101 @@ fn test_lc_margin_stops() -> bool:
 	f.floating=true
 	boxes[1]=f
 	return not lc_leaf(boxes)
+
+fn test_lc_clamp_and_text() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var tree: Arena[LcStyle]=arena_new(0)
+	var p=lc_style(d.as_slice())
+	p.display=2
+	p.direction=2
+	var r=lc_style(d.as_slice())
+	r.first=2
+	r.n=2
+	r.scroll=true
+	r.auto_fill=true
+	var c=lc_style(d.as_slice())
+	c.display=1
+	c.height=1
+	c.width=1
+	c.clamp=true
+	c.auto_break=true
+	var sibling=c
+	sibling.node=LaNodeKey(index: 3,generation: 1)
+	sibling.height=2
+	if not tree.push(p) or not tree.push(r) or not tree.push(c) or not tree.push(sibling): return false
+	if lc_column_item(tree:,fragmented: false)!=0: return false
+	var f=lc_load_box(d.as_slice())
+	f.node=sibling.node
+	if lc_direct_sequence(tree:,f:): return false
+	c.width=2
+	tree[2]=c
+	return lc_column_item(tree:,fragmented: true)==151
+
+fn test_lc_cut_fallback() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	var f=lc_load_box(d.as_slice())
+	f.y=LU_MAX
+	f.h=1
+	f.display=1
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var choices: Arena[LcCandidate]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f): return false
+	var parent=lc_borrow(f: root,id: 0,x: 0,y: 0)
+	let base=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	var cut=base
+	if lc_split(boxes:,edit pieces:,edit opened:,edit cut:,edit parent:,limit: LU_MAX)!=0: return false
+	cut.right=0
+	if lc_column_in(boxes:,lines:,edit pieces:,edit opened:,edit cut:,edit parent:,limit: 100)!=0 or cut.stop.at.valid: return false
+	cut=base
+	var c=LcCandidate(at: lc_break(node: f.node,ordinal: 2,forced: false),pos: 110,fit: 110,appeal: 3)
+	if not choices.push(c): return false
+	let _=lc_choose(boxes:,lines:,edit cut:,candidates: choices)
+	if not cut.stop.at.valid or cut.stop.appeal!=0: return false
+	cut=base
+	c.pos=50
+	c.fit=60
+	choices[0]=c
+	c.appeal=1
+	c.pos=80
+	if not choices.push(c): return false
+	let _=lc_choose(boxes:,lines:,edit cut:,candidates: choices)
+	return cut.stop.appeal==3 and cut.stop.pos==50
+
+fn test_lc_nested_boundaries() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	root.display=2
+	root.height=1
+	var f=lc_load_box(d.as_slice())
+	f.first=2
+	f.n=1
+	f.display=1
+	f.height=2
+	var boxes: Arena[LcBox]=arena_new(0)
+	var child=lc_load_box(d.as_slice())
+	child.display=1
+	if not boxes.push(root) or not boxes.push(f) or not boxes.push(child): return false
+	if lc_fragment_child(root:,p: root,f:)!=0: return false
+	if lc_parallel_edges(boxes:,id: 0,depth: 63)!=0: return false
+	if lc_parallel_edges(boxes:,id: 0,depth: 64)!=110: return false
+	let s=lc_scan_begin(boxes:,id: 0,top: 0,start: 0,avoid: false)
+	var cut=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or not cut.nested: return false
+	cut.nested=false
+	f.height=0
+	root.height=0
+	root.intrinsic_item=true
+	boxes[0]=root
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or not cut.nested: return false
+	return true

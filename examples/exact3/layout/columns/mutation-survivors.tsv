@@ -1,0 +1,5 @@
+file	line	was	became	reason
+tracks.lsrk	32	<	<=	At exactly -2^63 both signed conversion and the split into high and low words produce high -1 and low 2^63.
+tracks.lsrk	59	>	>=	At raw 2147483647 and top zero the result of the cast is already LU_MAX.
+tracks.lsrk	68	<	<=	A fit of one returns one either way. An authored nonzero unsigned count cannot be smaller than one.
+tracks.lsrk	92	<=	<	At -2^63 the signed conversion and conversion back to binary64 are exact. The correction is zero.
