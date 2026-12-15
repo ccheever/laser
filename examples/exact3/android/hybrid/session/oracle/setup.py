@@ -52,7 +52,6 @@ def events(s,name,kind,capture):
         result="v == Verdict::Accepted" if kind==3 else "matches!(v, Verdict::Accepted | Verdict::Idle"+(" | Verdict::Dropped" if kind==5 else "")+")"
         if kind==6:
             result="accepted"
-            tail=tail.replace("self.engine().last_dispatch_verdict() == Verdict::Accepted","self.engine().last_dispatch_verdict() == Verdict::Accepted")
             tail=tail.replace("self.pump_loader(now_ms);","let shown=self.engine().last_dispatch_verdict();self.pump_loader(now_ms);")
         at=tail.rindex(result)
         tail=tail[:at]+"session_loan::finish(kind_id,"+("shown" if kind==6 else "v")+","+pump+","+result+")"+tail[at+len(result):]
@@ -81,7 +80,7 @@ def library(s,capture):
         for name in ("complete_http","fail_http_with"):
             s=swap(s,name,lambda b:b.replace("matches!(verdict, Verdict::Queued | Verdict::Accepted)","session_loan::finish(9,verdict,2,matches!(verdict, Verdict::Queued | Verdict::Accepted))"))
         s=swap(s,"set_surface_record","let v=self.engine.set_surface_record(name,Some(json)); session_loan::finish(8,v,0,matches!(v,Verdict::Accepted))")
-        s=swap(s,"finish_boot",lambda b:b.replace("if insets !=","let x=session_loan::open(insets,kept);let mut action=0; if insets !=").replace("let _ = engine.resize_with_insets","action|=1;let _ = engine.resize_with_insets").replace("match kept.filter","match kept.filter").replace("Some(bytes) => engine","Some(bytes) => {action|=2;engine").replace('format!("open_kept /: {error:?}"))?,','format!("open_kept /: {error:?}"))?},').replace("let mut out = Self::from_engine","session_loan::route(8,x,action);let mut out = Self::from_engine"))
+        s=swap(s,"finish_boot",lambda b:b.replace("if insets !=","let x=session_loan::open(insets,kept);let mut action=0; if insets !=").replace("let _ = engine.resize_with_insets","action|=1;let _ = engine.resize_with_insets").replace("Some(bytes) => engine","Some(bytes) => {action|=2;engine").replace('format!("open_kept /: {error:?}"))?,','format!("open_kept /: {error:?}"))?},').replace("let mut out = Self::from_engine","session_loan::route(8,x,action);let mut out = Self::from_engine"))
         s=s.replace("self.dialogs.last_now_ms = self.dialogs.last_now_ms.max(now_ms);","let old=self.dialogs.last_now_ms;self.dialogs.last_now_ms=old.max(now_ms);session_loan::route(9,[old,now_ms,0,0,0],self.dialogs.last_now_ms);")
     else:
         s=install_library(s)
@@ -186,6 +185,8 @@ def install(pkg,oracle):
     }
 
 OP_BYPASSES={
+    "ah_session_admit@2":("0","ibex_carrier","corrupt_empty_or_missing_ibc"),
+    "ah_session_route@2":("276","session","a_box_with_a_press_handler"),
     "ah_session_route@1":("0","exact_android","dark_mode_switches"),
     "ah_session_route@3":("0","flight_1247","stacked_modal_dismiss"),
     "ah_session_route@4":("0","flight_1247","stacked_modal_dismiss"),

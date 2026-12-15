@@ -563,3 +563,25 @@ Nine batches of one million queries after warmup measured medians
 of 5.37 and 13.46 ns per call respectively. K borrowed the same
 two 104-byte arrays every time. Neither side allocates per call.
 The checksums and paired times are in `flight/oracle/bench.tsv`.
+
+## Session
+
+The scene port supplies the eight-word header, numeric lookup,
+revision and generation test and input flags. The adapter lends
+one requested slot, the original revision, effect interactivity
+and inherited inert. It uses the native snapshot's exception path
+for chrome. The core-link colour predicates consume high and low
+halves of every binding word. Rust still provides the role bit,
+engine, plan decoder, bytecode, app state
+and general loader. K chooses the next action after post and drain,
+including whether to pump as an activation.
+
+The first timing run compared a ready record to a full snapshot
+lookup. A second run timed the projection as well. The median for
+the Rust call was 144.36 ns. The K ABI took 15.20 ns with a prepared
+record and 137.54 ns including projection. The measurement rotates
+three arms in nine batches of 200,000 after warmup. The fixture
+is one live input on a small tree. The 64-byte row loan and 72-byte
+metadata loan are on the stack. The comparison excludes boot and
+does not measure an entire input turn. See
+[session measurements](session/oracle/bench.tsv).

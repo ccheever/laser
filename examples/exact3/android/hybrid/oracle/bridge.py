@@ -29,7 +29,11 @@ def install(root, pkg, groups, work, faults=False):
         for entry,(value,_,_) in selected.items():
             name,_,op = entry.partition("@")
             pos = src.index("{",src.index("pub fn "+name+"("))+1
-            predicate = f"op == {int(op)} && " if op else ""
+            predicate = ""
+            if op:
+                signature = src[src.index("pub fn "+name+"("):pos]
+                selector, = re.findall(r"\b(op|tag): u32",signature)
+                predicate = f"{selector} == {int(op)} && "
             guard = 'if '+predicate+'std::env::var("AH_SKIP").as_deref()==Ok("'+entry+'"){return Ok('+value+');}'
             src = src[:pos]+"\n"+guard+"\n"+src[pos:]
     (abi/"switch.rs").write_text(src)
