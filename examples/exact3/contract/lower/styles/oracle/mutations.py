@@ -629,3 +629,21 @@ seeds += [
     ('atom_paint','let key=keys.tail(at).take(4+keys.read_u32_le(at))', 'let key=keys.tail(at).take(4)'),
     ('atom_paint','let body=input.tail(value).take(4+input.read_u32_le(value))','let body=input.tail(value).take(4)'),
 ]
+
+seeds += [
+    ('atom_registry','if not base: n=cl_atom_emit','if base: n=cl_atom_emit'),
+    ('atom_registry','word: state[4], pos: n', 'word: state[3], pos: n'),
+    ('atom_registry','word: state[3], pos: n', 'word: state[2], pos: n'),
+    ('atom_registry','word: state[2], pos: n', 'word: state[4], pos: n'),
+    ('atom_registry','n=cl_atom_piece(text: role, n:, edit dst:)','n=cl_atom_piece(text: b"", n:, edit dst:)'),
+    ('atom_registry','x: (summary>>3)&1','x: (summary>>2)&1'),
+    ('atom_registry','n=cl_atom_emit(n:, x: border[0]', 'n=cl_atom_emit(n:, x: 0'),
+    ('atom_registry','x: (entry>>32)-1, size: 1','x: 0, size: 1'),
+    ('atom_registry','if slot<count: return 4','if slot<count: return 3'),
+    ('atom_registry','index[2+slot]=(as_u64(packed.len)','index[2+count]=(as_u64(packed.len)'),
+    ('atom_registry','index[0]+=1\n  return 3','index[0]+=0\n  return 3'),
+    ('atom_registry','let ordinal=plan[4*i+2]','let ordinal=i'),
+    ('atom_registry','a=cl_atom_piece(text: alias, n: a','a=cl_atom_piece(text: b"", n: a'),
+    ('atom_registry','b=cl_atom_piece(text: alias, n: b','b=cl_atom_piece(text: b"", n: b'),
+    ('atom_registry','if slot>=index.len-2: return CL_NONE','if slot==0: return CL_NONE'),
+]

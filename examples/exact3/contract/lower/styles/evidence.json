@@ -4289,7 +4289,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1649"
     ],
     "source_sha256": "9b3a12ae39a86f7ef79b3ea5603ef106468d94e43041168b8db34137954cade5",
     "vectors_sha256": "f71bac8b539ebe8e8255f876f38ad051b5f0c47a43acec0ccb3755c08ccb785a",
@@ -4298,6 +4301,63 @@
     "tests": 46,
     "vectors": {
       "atom_paint": 128
+    },
+    "full_tests": 1649,
+    "full_vectors": 25347,
+    "wasm_tests": 1649,
+    "wasm_approved": 30051,
+    "wasm_residual": 2766,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[523:530], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 7,
+      "first_seed": 523,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_paint_0",
+          "first_input": 0
+        }
+      ]
+    }
+  },
+  "reg": {
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "da000c7d4f508692ef1da3f7845d1af00deead238789754444584184e0a34843",
+    "vectors_sha256": "0cd6b08f2cc718150e4e2b336fc24ea8eeddef52935f995506b35f5b91eee9e8",
+    "approved": 4235,
+    "residual": 2494,
+    "tests": 42,
+    "vectors": {
+      "atom_registry": 49
     }
   }
 }

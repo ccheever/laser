@@ -36,8 +36,8 @@ fn atom_form_decision(
 pub(super) fn declare_atoms(&mut self, file: &File) -> Result<(), LowerError> {
     for declaration in &file.atoms {
         let name = &declaration.name;
-        let mut row = Map::new();
-        row.insert("name".into(), json!(name));
+        let mut form = String::new();
+        let mut role = String::new();
         let mut style = style::AtomStyle::default();
         let mut prior = 0;
         for attr in &declaration.attrs {
@@ -55,12 +55,11 @@ pub(super) fn declare_atoms(&mut self, file: &File) -> Result<(), LowerError> {
                 attr.span,
             )?;
             match op {
-                1..=3 => {
-                    if op != 3 {
-                        prior = op;
-                    }
-                    row.insert(attr.name.clone(), json!(value));
+                1 | 2 => {
+                    prior = op;
+                    form = value;
                 }
+                3 => role = value,
                 4 => self.atom_style_row(name, attr, &mut style)?,
                 _ => panic!("invalid atom attribute request"),
             }
@@ -70,23 +69,9 @@ pub(super) fn declare_atoms(&mut self, file: &File) -> Result<(), LowerError> {
                 .map(|pair| pair.0)
         };
         assert_eq!(finish(1, &[])?, 5);
-        let mut paint = style.finish(name, &mut row)?;
-        let mut states = vec![];
-        for (tag, _) in &paint {
-            let key = ["", "hover", "checked"][*tag as usize];
-            states.extend(u32::try_from(key.len()).unwrap().to_le_bytes());
-            states.extend(key.as_bytes());
-        }
-        match finish(2, &states)? {
-            6 => paint.insert(0, (0, Vec::new())),
-            7 => (),
-            _ => panic!("invalid atom paint request"),
-        }
-        let replaced = self
-            .atoms
-            .insert(name.clone(), Declared { row, paint })
-            .is_some();
-        assert_eq!(finish(3 + u32::from(replaced), &[])?, 7);
+        let packed = style.finish(name, prior, &form, &role)?;
+        let phase = self.atoms.insert(&packed);
+        assert_eq!(finish(phase, &[])?, 7);
     }
     Ok(())
 }

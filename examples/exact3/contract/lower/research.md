@@ -720,3 +720,9 @@ combined check is pending. The 210-file adapter from before that merge
 passed 205 lower and 177 origin tests, five explicitly enabled tests
 and four probes including store and row publication. The 211-file
 build approved 11,275 of 18,839 sites.
+
+The 212-file build from 028e9bafa verified 11,353 of 19,077 sites.
+The paint checkpoint passed 1,649 tests on both backends and all
+seven faults were detected. K now stores atom declarations in the
+lowerer's arena and gathers rows for aliases. The new registry adds
+49 Rust answers with 42 focused tests. Integration is pending.

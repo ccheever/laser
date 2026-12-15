@@ -17,6 +17,7 @@ families = {
     'atom_store': ['atom_store'],
     'atom_json': ['atom_json', 'atom_publish'],
     'atom_paint': ['atom_paint'],
+    'atom_registry': ['atom_registry'],
     'decor_json': ['decor_json'],
     'decor_bind': ['decor_bind'],
     'decor_table': ['decor_table'],

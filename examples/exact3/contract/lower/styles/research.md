@@ -855,3 +855,25 @@ combinations of state order, repeated keys, escaped names and local
 names equal to qualified states. All 46 focused native tests passed.
 A scratch syntax-only check initially copied src without build.rs.
 Staging the whole crate allowed the installer and rustfmt to run.
+
+The paint checkpoint passed 1,649 native three-arm and 1,649 Wasm
+tests over 25,347 answers. All seven changed paint rules failed.
+
+## Atom declaration storage
+
+The registry replaces the adapter's declaration map. Its first two
+words count live names and appended bytes. Each subsequent word
+stores a byte offset in the low half and length in the high half.
+K packs a lookup key, the row parts before and after the local name,
+and the state-tagged paint rows. Replacement appends immutable bytes,
+updates the existing slot and reports phase 4 for a duplicate. New
+entries return phase 3. The lifetime ends with the lowerer. K gathers
+the resolver's selected slots under their local names. CL_NONE asks
+for more output space and CL_TAGS_BAD rejects malformed selections.
+The adapter still chooses the scope by source id and supplies external
+color, syntax and expression services.
+
+The registry harness calls the original declaration, style-row and
+binding methods on 49 sequences. It checks ordered output including
+replacement before the duplicate error and insertion of default
+paint for state-only declarations. All 42 focused tests passed.

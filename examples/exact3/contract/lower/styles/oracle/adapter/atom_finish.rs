@@ -34,58 +34,38 @@ impl AtomStyle {
     pub(crate) fn finish(
         &self,
         name: &str,
-        row: &mut Map<String, Value>,
-    ) -> Result<Vec<(u8, Vec<u8>)>, LowerError> {
-        let mut border = [0];
-        let mut message = vec![0; name.len() + 640];
-        let result =
-            cl_ffi::cl_styles_atom_summary(name.as_bytes(), &self.state, &mut border, &mut message)
-                .unwrap();
-        crate::tags::record("atom_finish");
-        let size = result as u32;
-        match result >> 32 {
-            1 => {
-                for (i, key) in ["padding", "iconSize", "gap"].iter().enumerate() {
-                    if size & (1 << i) != 0 {
-                        let word = self.state[2 + i];
-                        let start = word as u32 as usize;
-                        let value =
-                            std::str::from_utf8(&self.arena[start..start + (word >> 32) as usize])
-                                .unwrap();
-                        row.insert((*key).into(), json!(value));
-                    }
-                }
-                if size & 8 != 0 {
-                    row.insert("border".into(), json!(f64::from_bits(border[0])));
-                }
-            }
-            2 => {
-                let (id, detail) = std::str::from_utf8(&message[..size as usize])
-                    .unwrap()
-                    .split_once('\0')
-                    .unwrap();
-                assert_eq!(id, "lower-atom-style");
-                return err(
-                    "lower-atom-style",
-                    detail,
-                    self.spans[self.state[8] as usize],
-                );
-            }
-            _ => panic!("invalid measured atom fields"),
+        kind: u32,
+        value: &str,
+        role: &str,
+    ) -> Result<Vec<u8>, LowerError> {
+        let size = 4 * self.arena.len() + 10 * self.state[1] as usize;
+        let mut temp = vec![0; size];
+        let mut dst =
+            vec![0; size + self.arena.len() + name.len() + 2 * value.len() + role.len() + 640];
+        let result = cl_ffi::cl_styles_atom_pack(
+            name.as_bytes(),
+            value.as_bytes(),
+            role.as_bytes(),
+            kind,
+            &self.state,
+            &self.arena,
+            &mut temp,
+            &mut dst,
+        )
+        .unwrap();
+        crate::tags::record("atom_pack");
+        assert_ne!(result, u64::MAX);
+        dst.truncate(result as u32 as usize);
+        if result >> 32 == 2 {
+            let (id, detail) = std::str::from_utf8(&dst).unwrap().split_once('\0').unwrap();
+            assert_eq!(id, "lower-atom-style");
+            return err(
+                "lower-atom-style",
+                detail,
+                self.spans[self.state[8] as usize],
+            );
         }
-        let mut paint = vec![];
-        for slot in 0..3 {
-            let mut rows = vec![0; 4 * self.arena.len() + 10 * self.state[1] as usize];
-            let entry =
-                cl_ffi::cl_styles_atom_rows(&self.state, &self.arena, slot, &mut rows).unwrap();
-            crate::tags::record("atom_rows");
-            if entry == 0 {
-                break;
-            }
-            assert_ne!(entry, u64::MAX);
-            rows.truncate(entry as u32 as usize);
-            paint.push((((entry >> 32) - 1) as u8, rows));
-        }
-        Ok(paint)
+        assert_eq!(result >> 32, 1);
+        Ok(dst)
     }
 }

@@ -37,6 +37,11 @@ def install_styles(lower, tag_data):
     old="pub decorations: BTreeMap<String, serde_json::Value>,"
     assert lib.read_text().count(old)==1
     lib.write_text(lib.read_text().replace(old,"pub decorations: BTreeMap<String, Vec<u8>>,"))
+    old="pub(crate) atoms: BTreeMap<String, atoms::Declared>,"
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,"pub(crate) atoms: atoms::AtomRegistry,"))
+    for source in [lib,lower/'asserts.rs']:
+        source.write_text(source.read_text().replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
@@ -84,8 +89,11 @@ def install_styles(lower, tag_data):
             start=text.index('        let (values::PropSyntax::Atoms,')
             end=text.index('    /// `atomFaces=',start)
             text=text[:start]+(here/'atom_names.rs').read_text()+(here/'atom_publish.rs').read_text()+text[end:]
-            text+=(here/'atom_inputs.rs').read_text()+(here/'atom_json_input.rs').read_text()+(here/'atom_paint.rs').read_text()
-            text=text.replace("Vec<(&'static str, Vec<Value>)>", "Vec<(u8, Vec<u8>)>")
+            text+=(here/'atom_registry.rs').read_text()+(here/'atom_paint.rs').read_text()
+            start=text.index('/// A declared kind:')
+            end=text.index('/// Refuse `atoms`',start)
+            text=text[:start]+text[end:]
+            text=text.replace('use serde_json::{json, Map, Value};','')
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)
