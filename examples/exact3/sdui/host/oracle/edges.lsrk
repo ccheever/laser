@@ -40,6 +40,8 @@ fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
 
 pub fn test_sh_private_boundaries() -> bool:
 	if not sh_ledger_header_edges(): return false
+	if not sh_rejection_edges(): return false
+	if not sh_staging_edges(): return false
 	if not sh_handle_edges(): return false
 	if not sh_mount_faults(): return false
 	if not sh_completion_edges(): return false
@@ -232,3 +234,46 @@ fn sh_handle_edges() -> bool:
 	var state: FixedArray[u64,6]=fixed_new()
 	if sh_sheet(op: 0,large: true,height: 800.0,edit state: state.as_mut_slice())!=0 or state[2]!=0: return false
 	return sh_sheet(op: 1,large: false,height: 0.0,edit state: state.as_mut_slice())==0 and state[2]==1
+
+// Rejection is sticky through the rejected generation. A newer finite
+// stream may clear it at completion, never at its opening frame.
+fn sh_rejection_edges() -> bool:
+	var short: FixedArray[u64,8]=fixed_new()
+	if sh_stream(op: 1,id: 5,epoch: 1,edit s: short.as_mut_slice())!=5: return false
+	var stream: FixedArray[u64,9]=fixed_new()
+	stream[3]=1
+	stream[4]=5
+	if sh_stream(op: 1,id: 5,epoch: 1,edit s: stream.as_mut_slice())!=0 or stream[3]!=1: return false
+	if sh_stream(op: 4,id: 5,epoch: 0,edit s: stream.as_mut_slice())!=1: return false
+	if sh_stream(op: 1,id: 6,epoch: 1,edit s: stream.as_mut_slice())!=0 or stream[3]!=0: return false
+	var names: FixedArray[u64,1]=fixed_new()
+	names[0]=sh_span(b"go")
+	if sh_dispatch(found: false,digest: 7,local: 8,action: b"go",allowed: b"go",names: names.as_slice())!=4: return false
+	if sh_dispatch(found: true,digest: 8,local: 8,action: b"no",allowed: b"go",names: names.as_slice())!=1: return false
+	if sh_dispatch(found: true,digest: 8,local: 8,action: b"g",allowed: b"go",names: names.as_slice())!=1: return false
+	if sh_dispatch(found: true,digest: 8,local: 8,action: b"go",allowed: b"go",names: names.as_slice())!=0: return false
+	var w: FixedArray[u64,15]=fixed_new()
+	w[11]=1
+	w[12]=3
+	w[13]=8
+	if sh_frame(mode: 1,op: 1,gen: 4,id: 8,arg: 0,count: 0,edit s: w.as_mut_slice())!=20 or w[11]!=1: return false
+	if sh_frame(mode: 1,op: 5,gen: 3,id: 0,arg: 0,count: 0,edit s: w.as_mut_slice())!=28 or w[11]!=1: return false
+	if sh_frame(mode: 0,op: 1,gen: 4,id: 8,arg: 0,count: 0,edit s: w.as_mut_slice())!=20: return false
+	return w[11]==0
+
+fn sh_staging_edges() -> bool:
+	var w: FixedArray[u64,15]=fixed_new()
+	w[0]=1
+	w[1]=2
+	w[2]=7
+	w[5]=19
+	w[7]=1
+	w[8]=3
+	if sh_frame(mode: 1,op: 2,gen: 4,id: 2,arg: 6,count: 0,edit s: w.as_mut_slice())!=4 or w[7]!=1: return false
+	if sh_frame(mode: 2,op: 4,gen: 4,id: 2,arg: 0,count: 0,edit s: w.as_mut_slice())!=4 or w[7]!=0: return false
+	if sh_frame(mode: 2,op: 4,gen: 4,id: 2,arg: 0,count: 0,edit s: w.as_mut_slice())!=20: return false
+	if sh_advance(mode: 2,changed: false,edit s: w.as_mut_slice())!=28: return false
+	if w[4]!=0 or w[5]!=19 or w[14]!=1: return false
+	if sh_advance(mode: 1,changed: false,edit s: w.as_mut_slice())!=20 or w[4]!=0: return false
+	if sh_frame(mode: 1,op: 2,gen: 4,id: 2,arg: 7,count: 0,edit s: w.as_mut_slice())!=21: return false
+	return w[4]==1 and w[2]==7
