@@ -1,5 +1,6 @@
 """Sample production sources in isolation, then verify exact equivalences."""
-import csv
+import csv, json
+from focused import digests
 import os
 import shlex
 import subprocess
@@ -15,6 +16,7 @@ def sample(work):
         reasons={key(r):r['reason'] for r in csv.DictReader(f,delimiter='\t')}
     for path in sorted(root.glob('*.lsrk'),key=lambda p: (p.stem=='bytes',p.name)):
         name=path.stem
+        env["WEB_EDITS_DIGESTS"]=json.dumps(digests(path))
         n=40
         run='./check.sh shifts' if name=='paint_ranges' else './check.sh focus '+name
         output=work/(name+'.tsv')

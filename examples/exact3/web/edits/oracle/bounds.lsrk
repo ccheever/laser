@@ -1,0 +1,81 @@
+// Loan with one complete row of each kind and one indirect mode name.
+// Each variant corrupts just one bound so an unrelated guard cannot hide it.
+fn web_edits_pool_case(kind: u32) -> bool:
+  var p: FixedArray[u32,37]=fixed_new()
+  for i in 0..<5:
+    p[i]=1
+  p[8]=18
+  p[9]=26
+  p[10]=28
+  p[11]=34
+  p[12]=37
+  p[13]=37
+  p[14]=37
+  p[15]=2
+  p[24]=35
+  p[25]=1
+  p[27]=1
+  p[35]=1
+  p[36]=1
+  if kind==1: p[15]=0
+  if kind==2: p[15]=3
+  if kind==3: p[16]=1
+  if kind==4: p[24]=36
+  if kind==5: p[36]=2
+  if kind==6: p[27]=2
+  if kind==7: p[28]=1
+  if kind==8: p[29]=1
+  if kind==9: p[30]=1
+  if kind==10: p[26]=2
+  if kind==11: p[35]=3
+  if kind==12: p[22]=2
+  if kind==13: p[21]=2
+  return web_edits_pool(p: p.as_slice(), data: b"xy")
+
+pub fn test_web_edits_pool_bounds() -> bool:
+  for i in 0..<14:
+    if web_edits_pool_case(i)!=(i==0): return false
+  var p: FixedArray[u32,15]=fixed_new()
+  var m: FixedArray[u32,1]=fixed_new()
+  var ops: FixedArray[u32,9]=fixed_new()
+  for i in 8..<15:
+    p[i]=15
+  let plan=p.as_slice()
+  if web_edits_plain(p: plan, data: b"", index: 0, kind: 0): return false
+  if web_edits_compare(p: plan, a: b"", q: plan, b: b"", token: false, edit changes: m.as_mut_slice(), edit mask: ops.as_mut_slice().take_mut(0))!=99: return false
+  if web_edits_normalize(p: plan, q: plan, mask: m.as_slice(), insert: false, same: false, edit ops: ops.as_mut_slice())!=-3: return false
+  if web_edits_proof_step(insert: false, tables: true, remaining: 4294967295)!=4294967295: return false
+  return web_edits_proof_step(insert: false, tables: true, remaining: 0)==0
+
+pub fn test_web_edits_mask_bounds() -> bool:
+  var p: FixedArray[u32,26]=fixed_new()
+  var q: FixedArray[u32,26]=fixed_new()
+  var m: FixedArray[u32,1]=fixed_new()
+  var ops: FixedArray[u32,9]=fixed_new()
+  p[3]=1
+  q[3]=1
+  p[6]=1
+  if web_edits_tokens(p: p.as_slice(), a: b"", q: q.as_slice(), b: b"", edit mask: m.as_mut_slice()): return false
+  p[6]=0
+  let marks=m.as_slice().take(0)
+  if web_edits_normalize(p: p.as_slice(), q: q.as_slice(), mask: marks, insert: true, same: false, edit ops: ops.as_mut_slice().take_mut(3))!=-1: return false
+  if web_edits_normalize(p: p.as_slice(), q: q.as_slice(), mask: marks, insert: true, same: false, edit ops: ops.as_mut_slice().take_mut(6))!=-1: return false
+  p[18]=1
+  p[19]=192
+  p[8]=18
+  p[9]=15
+  p[16]=1
+  var count: u32=0
+  var found: u32=0
+  var added: FixedArray[u32,2]=fixed_new()
+  let t=p.as_slice()
+  return web_edits_node(p: t, a: b"", q: t, b: b"", names: b"", readers: marks, edit added: added.as_mut_slice(), site: 0, same: true, edit accepted: count, edit matched: found)==22
+
+pub fn test_web_edits_trim_refusal() -> bool:
+  let partial=web_edits_trim(b"a\xff")
+  if partial.start!=0 or partial.count!=0: return false
+  let empty=web_edits_trim(b" ")
+  if empty.start!=1 or empty.count!=0: return false
+  var dst: FixedArray[u8,1]=fixed_new()
+  if web_edits_put(edit dst: dst.as_mut_slice(), at: -1, s: b"")!=-1: return false
+  return web_edits_put(edit dst: dst.as_mut_slice(), at: 1, s: b"")==1
