@@ -1,0 +1,61 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs replay.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify geometry.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify geometry.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    }
+  ],
+  "vectors": {
+    "shape": 151,
+    "parts": 162,
+    "mesh_contact": 202,
+    "sweep": 78,
+    "shadow": 101,
+    "support": 202,
+    "measure": 202,
+    "query": 144,
+    "schema": 1,
+    "table": 33
+  },
+  "sha256": "2282caaa92d02ed857890f24096bce8de73641e64acc82a86dc16ccd2a897e5c",
+  "vectors_sha256": "0efd1d894d89b0502f9e921f2de0cf807e7fbc0cdae1e7de34344499ef98c57a",
+  "wasm_vectors": 1276,
+  "three_arm_tests": 1276,
+  "native64": {
+    "approved": 2293,
+    "residual": 889
+  },
+  "wasm32": {
+    "approved": 2293,
+    "residual": 889
+  },
+  "mode": "verify"
+}
