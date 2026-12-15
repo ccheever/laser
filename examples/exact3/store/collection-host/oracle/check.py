@@ -64,6 +64,7 @@ raw = run(d/"oracle")
 assert raw == Path("oracle/price.txt").read_text()
 lines = raw.splitlines()
 tests = replay("prices", price_test(lines), [
+    ("(32+6*n)+%bytes","(32+6*n)+bytes"), ("(4+8*n)+%bytes","(4+8*n)+bytes"),
     ("size>CH_CAP","size>=CH_CAP"),("4+8*n","4+7*n"),("32+6*n","32+7*n"),
     ("dst[1]=CH_CAP","dst[1]=size"),("bytes+%pairs[i]","bytes+%1")])
 evidence = dict(exact3=env["EXACT3_PIN"],

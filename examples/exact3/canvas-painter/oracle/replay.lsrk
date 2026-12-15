@@ -1,6 +1,10 @@
 fn cp_hash(h: u64,v: u32) -> u64:
 	return (h^as_u64(v))*%1099511628211
 
+fn cp_float_hash(h: u64,v: u32) -> u64:
+	if (v&0x7fffffff)>0x7f800000: return cp_hash(h:,v: 0xffc00000)
+	return cp_hash(h:,v:)
+
 // Same command signature as trace.rs. Include the actual payload and
 // a sample grid for each draw that carries a shader.
 fn cp_signature(h: Slice[u64],pixels: Slice[u32]) -> u64:
@@ -26,7 +30,7 @@ fn cp_signature(h: Slice[u64],pixels: Slice[u32]) -> u64:
 				if j==0 or j==3: value=1065353216
 				result=cp_hash(h: result,v: value)
 		if tag==4: result=cp_hash(h: result,v: as_u32(h[i+4]))
-		if tag==5: result=cp_hash(h: result,v: as_u32(h[i+6]))
+		if tag==5: result=cp_float_hash(h: result,v: as_u32(h[i+6]))
 		result=cp_hash(h: result,v: as_u32(h[i+3]))
 		let path=as_u32(h[i+2])
 		let n=as_u32(h[path])
@@ -34,8 +38,8 @@ fn cp_signature(h: Slice[u64],pixels: Slice[u32]) -> u64:
 		for j in 0..<n:
 			let at=path+1+2*j
 			result=cp_hash(h: result,v: as_u32(h[at]))
-			result=cp_hash(h: result,v: as_u32(h[at+1]))
-			result=cp_hash(h: result,v: as_u32(h[at+1]>>32))
+			result=cp_float_hash(h: result,v: as_u32(h[at+1]))
+			result=cp_float_hash(h: result,v: as_u32(h[at+1]>>32))
 		if tag==3: continue
 		let mode=h[i+5]
 		if mode==1:
@@ -45,7 +49,7 @@ fn cp_signature(h: Slice[u64],pixels: Slice[u32]) -> u64:
 		else if mode==0:
 			result=cp_hash(h: result,v: 7)
 			for j in 0..<4:
-				result=cp_hash(h: result,v: as_u32(h[i+8+j]))
+				result=cp_float_hash(h: result,v: as_u32(h[i+8+j]))
 		else:
 			result=cp_hash(h: result,v: 8)
 			let q=h.tail(i+8).take(15)
@@ -64,7 +68,7 @@ fn cp_signature(h: Slice[u64],pixels: Slice[u32]) -> u64:
 						data[k]=as_u32(h[addr+1+k])
 					let _=cp_sample_image(q:,data: data.as_slice().take(size),x:,y:,edit dst: dst.as_mut_slice())
 				for k in 0..<4:
-					result=cp_hash(h: result,v: dst[k])
+					result=cp_float_hash(h: result,v: dst[k])
 	return result
 
 fn cp_replay(edit h: Slice[u64],s: Slice[u8],expected,count: u32,answer: u64,pixels: Slice[u32]) -> bool:

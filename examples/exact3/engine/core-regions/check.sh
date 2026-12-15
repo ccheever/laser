@@ -4,6 +4,10 @@ set -eu
 : "${LASER_LEAN_CHECK:?Set LASER_LEAN_CHECK to the Lean checker}"
 : "${CARGO_TARGET_DIR:?Set a private build directory}"
 : "${LASER_CACHE_DIR:?Set a private compiler cache}"
+if [ -z "${K_PIN:-${LASER_PIN:-}}" ]; then
+    echo "Set K_PIN or LASER_PIN for this compiler" >&2
+    exit 2
+fi
 case "${1:-}" in
     k) ;;
     ""|bench) : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}" ;;

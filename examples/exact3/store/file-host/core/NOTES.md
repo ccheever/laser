@@ -51,6 +51,24 @@ sync after a successful rename. A single relative leaf has an empty
 parent. An empty path or the root has no parent and returns u32::MAX.
 Keep the original path loan until the sync has finished.
 
+Use fh_control_step(request, completions) with command 2 for exclusive
+create, 6 for mkdir, 108 for rmdir, 16 for resize to b bytes, 17 for
+a file barrier or 22 for a directory barrier. A file supplied for
+resize or sync remains borrowed. Flag bit 1 enables the observer,
+bit 2 enables the test medium and bit 0 cancels at the given index.
+The calling frame retains the original path and descriptor tokens.
+
+* Op 2 with flags 384 creates exclusively. Apply the work tally and
+  creation list only after success, before any observer. A terminal
+  success transfers the new descriptor in a.
+* Op 2 with flags zero opens the directory for reading. Op 3 drops
+  the owned descriptor, including on error. Op 17 with flags 1 syncs
+  the directory. With flags zero it syncs the borrowed writer.
+* Op 6 creates a directory, op 9 with flags 512 removes a directory,
+  and op 16 truncates the file to b. Op 19 requests the operation
+  callback in a. Op 24 asks whether the test medium answered a sync
+  and op 25 checks growth against its free space before resize.
+
 Use fh_metadata_step(edit state, request, completions) with command
 106 for a no-follow metadata lookup or 107 for an observed read.
 Bit 1 of the flags enables the observer. Op 19 requests a callback for
@@ -61,6 +79,19 @@ absent. Only ENOENT from op 5 means absent. A callback error ends the
 operation before that lookup. On an observed read failure, a contains
 the payload flags from fh_names_state. Publish the first error and
 stop messages indicated by those bits.
+
+Use fh_stream_step(cmd, last, value, errno, cancel) to read through
+the native adapter without retaining a completion history. Start
+with last.op equal to cmd (104 or 105) and the other fields zero.
+Perform exactly the returned effect. Supply it unchanged as last
+with one result and errno. On an open the result is the descriptor
+token. On a read it is the number of bytes received. The u64 offset
+in a is the position in host storage. Expose only the next b bytes
+to the pending read. The index is a wrapping sequence number.
+Pass cancel to stop before issuing another effect. Even a cancelled
+read can require op 3 to release an owned descriptor. The flags in
+op 3 preserve the result through the close. Op 0 is terminal and a
+is the total length. Discard the prefix on a nonzero terminal status.
 
 Use fh_read_step(request, completions, bytes) for command 104 to read a
 whole file and 105 to read a 16-byte identity from the kernel source.

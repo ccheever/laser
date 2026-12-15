@@ -18,6 +18,23 @@ fixture in core-link lacks it. The lane cannot repair that pin. The diagnostic
 run calls exact_core_link::emit in scratch and replaces only the external
 fixture there. This is separate from results with the unmodified fixture.
 
+## Native reference also fails the mirror
+
+The combined group's stock cargo test --offline --locked -p
+exact-core-engine --test oracle with exact_native and exact_typography
+passed 12 tests and failed three at semantics/difftest/src/mirror.rs:176:35.
+The native group recorded this independently before the lead run.
+
+```text
+insertion index (is 278848) should be <= len (is 0)
+insertion index (is 3670016) should be <= len (is 0)
+insertion index (is 1094713344) should be <= len (is 0)
+```
+
+The affected tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
+programs_match_ledger and seeded_observation. This is separate from the
+default product and the contract compilation error.
+
 ## Limits on full replacement
 
 The lead holds paint and engine. The coordinator owns assignment of
@@ -27,8 +44,9 @@ had landed. Their requests need no shared declaration changes. The file assignme
 are listed in PLAN.md and GROUPS.tsv.
 
 * build.rs uses base_pull with serde_json's default depth limit.
-  Rust panic text and the full serde_json input domain remain outside
-  the comparison. The adapter reserves 16 times the input length plus
+  Panic payloads now match the host cases and the generated corpus.
+  Source locations and the backtrace note are outside the comparison.
+  The adapter reserves 16 times the input length plus
   1,024 bytes each for output and image. The u32 capacity formula
   rejects files larger than 268,435,391 bytes. K decides requests, completion, capacity,
   configuration, emission and whether the file can be written.
@@ -49,10 +67,15 @@ are listed in PLAN.md and GROUPS.tsv.
 
 * lib.rs still needs the plan admission and boot implementations, router,
   persistent session and generation, event payloads, due work, reply
-  authorities, publication, scene and turn log. The new K scheduler calls
+  authorities, publication, scene and turn log. K chooses the order of navigation, boot, projection and refusal,
+  with layout handoff before a refused projection enters the journal.
+  The new K scheduler calls
   the corresponding Rust operations in the scratch overlay. The saved-image
   state machine leaves decoding and resource conformance to core-plan.
   The cold and repeated takes in the adapter also require its real store.
+* The native-only widget method still needs the input group's displayed
+  target and the plan's session layout setter. The private fixture models
+  those calls and compares the intervening measurement decisions.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
   viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
   scanning, typed SessionRecord projection and reply stamps. The state, viewport, input,

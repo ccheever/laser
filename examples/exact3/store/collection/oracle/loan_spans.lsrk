@@ -1,0 +1,27 @@
+@export_abi
+pub fn test_col_buf_spans() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,8192]=fixed_new()
+	var h: FixedArray[u32,512]=fixed_new()
+	let trace=TRACE
+	var at: u32=0
+	for i in 0..<COUNT:
+		let n=as_u32(trace[at])
+		let rest=trace.tail(at+1)
+		let b=rest.take(n)
+		let p=as_u32(b[4])
+		let l=as_u32(b[5])
+		let keys=b.tail(6)
+		let prefix=keys.take(p)
+		let range=keys.tail(p)
+		let lo=range.take(l)
+		let hi=range.tail(l)
+		if b[0]!=0:
+			if col_buf_add(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),prefix:,lo:,hi:)!=0: return false
+		if col_buf_query(h: h.as_slice(),data: data.as_slice(), prefix:, lo:, hi:, point: false)!=(b[1]!=0): return false
+		if b[3]==0:
+			if col_buf_query(h: h.as_slice(),data: data.as_slice(), prefix:, lo:, hi:, point: true)!=(b[2]!=0): return false
+		else:
+			if col_buf_query(h: h.as_slice(),data: data.as_slice(), prefix:, lo: hi, hi:, point: true)!=(b[2]!=0): return false
+		at+=1+n
+	return at==trace.len

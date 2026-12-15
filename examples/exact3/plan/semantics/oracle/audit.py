@@ -23,6 +23,15 @@ def main(group):
     if group in ('paths','sources'):
         code = join('../types ../vendor/base/text paths sources')
         vectors = tests('paths' if group=='paths' else 'words')
+    elif group=='redecode':
+        from_file=oracle/'prerequisites.lsrk'
+        if from_file.is_file():
+            code=from_file.read_text()
+        else:
+            from link import dependencies
+            code=dependencies()
+        code+=join('redecode')
+        vectors=tests(group)
     elif group=='diagnostics':
         code = join(lead+' paths sources diagnostics oracle/adapter/diagnostics')
         vectors = tests('diagnostics')

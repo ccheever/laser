@@ -21,9 +21,9 @@
             let slot=self.slots.get(index as usize);
             let generation=slot.map_or(0,|p|p.0);
             let n=slot.and_then(|p|p.1.as_deref());
-            let action=tree_k::la_tree_state_step(&mut cursor,&mut bytes,self.slots.len() as u32,
+            let action=tree_k::la_tree_state_step(&mut cursor,&mut bytes,tree_count(self.slots.len()),
                 generation,n.is_some(),n.map_or(0,|v|v.unsupported_boxes),
-                n.map_or(0,|v|v.refusing_children.count() as u32)).unwrap();
+                n.map_or(0,|v|tree_count(v.refusing_children.count()))).unwrap();
             out.push_str(core::str::from_utf8(&bytes[..(action>>8) as usize]).unwrap());
             let key=NodeKey{index,generation};
             let tag=action&255;

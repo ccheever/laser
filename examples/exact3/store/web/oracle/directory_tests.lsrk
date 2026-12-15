@@ -1,0 +1,69 @@
+fn sw_test_event(trace: Slice[u8], edit m: Slice[u64], event, a, b: u64) -> bool:
+	facets no_gc, fuel
+	let at=as_u32(m[0])
+	if at+3>trace.len: return false
+	m[0]+=3
+	return as_u64(trace[at])==event and as_u64(trace[at+1])==a and as_u64(trace[at+2])==b
+
+fn sw_test_publish(trace: Slice[u8], edit m: Slice[u64], epoch: u64) -> bool:
+	facets no_gc, fuel
+	m[1]+=1
+	m[2]=as_u64(sw_publish_slot(previous: as_u32(m[2]), generation: m[1], overwrite: false))
+	m[3]=epoch
+	let number=m[1]
+	let slot=m[2]
+	if not sw_test_event(trace:, edit m:, event: slot, a: number, b: epoch): return false
+	return sw_test_event(trace:, edit m:, event: 4, a: slot, b: 0)
+
+fn sw_test_open(prior: u32, batch, next_writer: bool, requested, generation, recorded, slot: u64, live: u32, short: bool, trace: Slice[u8], status: u32, end, epoch: u64, stopped: bool) -> bool:
+	facets no_gc, fuel
+	var target: FixedArray[u64,2]=fixed_new()
+	if sw_open_target(next_writer:, requested:, recorded:, log: live, next: live+1, skip: false, edit target: target.as_mut_slice())!=0: return false
+	let want=target[0]
+	let file=target[1]
+	var m: FixedArray[u64,4]=fixed_new()
+	m[1]=generation
+	m[2]=slot
+	m[3]=recorded
+	var s: FixedArray[u64,5]=fixed_new()
+	var named=prior==1
+	var blocked=false
+	var reserved=false
+	for i in 0..<18:
+		let op=sw_open_finish(edit s: s.as_mut_slice(), generation:, epoch: want, recorded:, batch:, next_writer:, destroyed: prior==2, repair: prior==1, frozen: false, short:, stopped: blocked, seed: 0)
+		if op==1: reserved=true
+		if op==2:
+			if not sw_test_event(trace:, edit m: m.as_mut_slice(), event: 4, a: file, b: 0): return false
+		if op==3:
+			if batch and generation==0 and not reserved: return false
+			if not sw_test_publish(trace:, edit m: m.as_mut_slice(), epoch: s[4]): return false
+		if op==5 or op==12:
+			if op==5:
+				if not sw_test_event(trace:, edit m: m.as_mut_slice(), event: 2, a: file, b: s[3]): return false
+			else:
+				if not sw_test_event(trace:, edit m: m.as_mut_slice(), event: 3, a: file, b: 0): return false
+			if not sw_test_event(trace:, edit m: m.as_mut_slice(), event: 4, a: file, b: 0): return false
+		if op==6 or op==13:
+			var writer=want
+			if op==6: writer=s[2]
+			if sw_epoch_due(stopped: blocked, epoch: writer, recorded: m[3], log: named):
+				if not sw_test_publish(trace:, edit m: m.as_mut_slice(), epoch: writer): return false
+				named=true
+		if op==14: return status==0 and m[0]==as_u64(trace.len) and m[1]==end and epoch==want and stopped==blocked
+		if op==15: blocked=true
+		if op==16: return status==6 and m[0]==as_u64(trace.len)
+	return false
+
+fn sw_test_destroy(p, named: Slice[u32], exists, destroyed: bool, next, need: u32, publish: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	var wrote=false
+	var checked=false
+	for i in 0..<12:
+		let op=sw_destroy(edit s: s.as_mut_slice(), present: p, named:, exists:, destroyed:, skip: false, next:)
+		if op==1 or op==2: checked=true
+		if op==3:
+			if s[3]!=need+1: return false
+			wrote=true
+		if op==4 or op==5: return s[2]==need and wrote==publish and checked!=destroyed
+	return false

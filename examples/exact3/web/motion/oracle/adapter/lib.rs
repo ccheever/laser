@@ -51,6 +51,7 @@ fn result(r: &[u64]) -> Result<bool, EngineError> {
 struct Driver {
     state: Vec<u64>,
     reply: Vec<u64>,
+    edges: Vec<f64>,
 }
 #[cfg(not(harvest))]
 impl Driver {
@@ -63,15 +64,30 @@ impl Driver {
             if !self.state.is_empty() {
                 self.state[1] = *serial
             }
-            let n = wm_call(&mut self.state, a, t.as_bytes(), &mut self.reply).unwrap();
+            let n = wm_call(
+                &mut self.state,
+                a,
+                t.as_bytes(),
+                &mut self.reply,
+                &mut self.edges,
+            )
+            .unwrap();
+            if n == u32::MAX - 1 {
+                self.edges
+                    .resize(usize::try_from(self.reply[0]).unwrap(), 0.);
+                continue;
+            }
+            assert_ne!(n, u32::MAX, "motion request exceeds the K address space");
             if n != 0 {
                 if a[0] != 0 {
                     *serial = self.state[1]
                 }
                 return self.reply[..n as usize].to_vec();
             }
-            self.state.resize(self.reply[0] as usize, 0);
-            self.reply.resize(self.reply[1] as usize, 0);
+            self.state
+                .resize(usize::try_from(self.reply[0]).unwrap(), 0);
+            self.reply
+                .resize(usize::try_from(self.reply[1]).unwrap(), 0);
         }
     }
 }
@@ -280,7 +296,7 @@ impl Motion {
             p.y.to_bits(),
             p.edge.leading.to_bits(),
             p.edge.trailing.to_bits(),
-            hit.len() as _,
+            u64::try_from(hit.len()).unwrap(),
         ];
         a.extend(hit);
         unpack(&self.req(&a))

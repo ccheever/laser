@@ -5,7 +5,7 @@ the crate index, the root checks, frames and inline. Each other writer owns
 only its named directory. [GROUPS.tsv](GROUPS.tsv) assigns each source and
 test once. [scope.tsv](scope.tsv) records physical lines and kinds, including
 tests embedded in source files in the source total. The root coverage table
-reports frames only. Each open group supplies its own coverage.csv, check.sh,
+reports frames only. Each group other than frames supplies its own coverage.csv, check.sh,
 evidence.json, research and oracle. No duplicate claims. Request shared edits
 in your own NOTES.md. Do not fork a schema.
 
@@ -95,6 +95,11 @@ name in snake case. README lists exceptions.
   paired amounts a and b. NonEmpty keeps its head first. LcPart 0 is a text
   span, 1 names one LcBox. Case builders return case count into separate
   four-byte word rows with UTF-8 names. Use iterative tree walks.
+  The inline writer exposes `lc_inline_tree` for one indexed LcCase at
+  a time. See the [family indices and dimensions](inline/README.md).
+  On emission, tag carries the enum ordinal and a carries any signed
+  payload as raw bits. Scalar declarations use tag zero. Child IDs and
+  property ranges address rows, not flattened word positions.
 * A frame tape is Slice[i32], starting with the node count, then LcFrame
   headers, then rectangle words. The compare call takes want, got and
   edit result (eight i32 words in LcComparison order, low work word first).

@@ -400,3 +400,33 @@ pub fn test_cl_params_scale_requests() -> bool:
   let want=b"`x` is `v`, the shadow `s` on mac, which no host draws: blur"
   let n=cl_scale_refusal(kind: 2, name: b"x", value: b"v", column: b"mac", text: b"s", reason: b"blur", status: 2, edit dst: dst.as_mut_slice())
   return n==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_cl_params_list_matching_kinds() -> bool:
+  facets no_gc, fuel
+  let kinds=b"\x05\x00\x00\x00\x00\x00\x00\x00color"
+  let names=b"\x03\x00\x00\x00\x06\x00\x00\x00gaplength\x03\x00\x00\x00\x05\x00\x00\x00inkcolor\x04\x00\x00\x00\x00\x00\x00\x00wash"
+  var dst: FixedArray[u8,256]=fixed_new()
+  let want=b"`bg=\x22x\x22`: `--x` is no token of this app's design; its colour tokens are `ink`, `wash`"
+  let n=cl_var_tokens_refusal(attr: b"bg", literal: b"x", name: b"x", role: b"", kinds:, names:, why: 4, designed: true, edit dst: dst.as_mut_slice())
+  return n==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_cl_params_motion_holes() -> bool:
+  facets no_gc, fuel
+  // The first token touches a hole. After the hole, split text opens
+  // and closes a quote around another hole. Adjacent text isn't a hole.
+  let parts=b"\x01\x00\x00\x00\x03\x00\x00\x00ta.b\x01\x00\x00\x00\x00\x00\x00\x00e\x01\x00\x00\x00\x01\x00\x00\x00t'\x01\x00\x00\x00\x00\x00\x00\x00e\x01\x00\x00\x00\x01\x00\x00\x00t'\x01\x00\x00\x00\x03\x00\x00\x00ta.b"
+  let t=b"\x03\x00\x00\x00\x02\x00\x00\x00a.b1s"
+  var rows: FixedArray[u32,18]=fixed_new()
+  var site: FixedArray[u32,2]=fixed_new()
+  var used: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,8]=fixed_new()
+  let n=cl_motion_template(parts:, tokens: t, edit rows: rows.as_mut_slice(), edit site: site.as_mut_slice(), edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=1 or rows[0]!=0 or rows[3]!=2 or rows[9]!=0: return false
+  return rows[15]==1 and rows[16]==0 and rows[17]==2 and dst.as_slice().eq_at(0,b"1s")
+
+pub fn test_cl_params_terminal_lengths() -> bool:
+  // The kernel table gives both large gaps two terminal cells.
+  if cl_params_tenths(row: 2, col: 4)!=80: return false
+  if cl_params_tenths(row: 3, col: 4)!=160: return false
+  if cl_params_tenths(row: 4, col: 4)!=160: return false
+  return cl_params_tenths(row: 5, col: 4)==0

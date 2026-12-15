@@ -31,10 +31,22 @@ def geometry(src):
     for expr,origin,rot,v in [('at + rotate(b.rot, v)','at','b.rot','v'),('origin + rotate(b.rot, v)','origin','b.rot','v'),
                               ('xy(local.translation) + rotate(turn, *p)','xy(local.translation)','turn','*p')]:
         patch(src,'geometry',expr,f'k::unpack(k::p2_place(k::v({origin}),k::v({rot}),k::v({v})).unwrap())')
-    replace(src,'query_shapes','query_core','''let vertices=self.v.iter().map(|&p|{
-            let r=k::p2_query_point(k::v(xy(origin)),k::v(rot),k::v(p)).unwrap();
-            Point([r.x,r.y,0.])
-        }).collect();
+    patch(src,'query_shapes','!matches!(source, ShapeSource::Sealed(reference) if reference.table_kind == 2)',
+        '''match source {
+            ShapeSource::Sealed(r)=>k::p2_query_allowed(true,r.table_kind.into()).unwrap(),
+            _=>k::p2_query_allowed(false,0).unwrap()
+        }''')
+    patch(src,'query_shapes','point.0.iter().all(|v| v.is_finite())',
+        'k::p2_query_finite(k::P2Point{x:point.0[0],y:point.0[1]}).unwrap()')
+    replace(src,'query_shapes','query_core','''let points=k::words(self.v);
+        let mut vertices=Vec::with_capacity(self.v.len());
+        let mut at=0;
+        loop {
+            let r=k::p2_query_vertex(&points,at,k::v(xy(origin)),k::v(rot)).unwrap();
+            if !r.present {break}
+            vertices.push(Point([r.point.x,r.point.y,0.]));
+            at=r.next;
+        }
         Convex::planar(vertices,self.radius.into())''')
 
 def contacts(src):

@@ -1,0 +1,68 @@
+fn xtc_walk_reason(tag: u32, name, extra: Slice[u8], edit dst: Slice[u8], at: u64) -> u64:
+	facets no_gc, fuel
+	if tag==70: return xtc_put(edit dst:, at:, s: b"mobile archive contains no verified native binary payload")
+	if tag==74: return xtc_put(edit dst:, at:, s: b"use UTF-8 paths")
+	if tag==75: return xtc_put(edit dst:, at:, s: name)
+	if tag==76: return xtc_put(edit dst:, at:, s: b"symlink or reparse point is forbidden in a toolchain payload")
+	if tag==77: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")
+	if tag==78: return xtc_put(edit dst:, at:, s: b"non-regular file is forbidden in a toolchain payload")
+	if tag==81: return xtc_put(edit dst:, at:, s: b"unrecognized non-metadata file in android-host payload")
+	if tag==82: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")
+	if tag==83: return xtc_put(edit dst:, at:, s: b"prebuilt iOS simulator host payload must not contain _CodeSignature")
+	if tag==84: return xtc_put(edit dst:, at:, s: b"toolchain command lacks executable permission")
+	var p=at
+	if tag==71: p=xtc_put(edit dst:, at:, s: b"cannot read payload directory: ")
+	if tag==72: p=xtc_put(edit dst:, at:, s: b"cannot list payload directory: ")
+	if tag==73: p=xtc_put(edit dst:, at:, s: b"cannot stat payload entry: ")
+	if tag==79: p=xtc_put(edit dst:, at:, s: b"cannot read payload file: ")
+	return xtc_put(edit dst:, at: p, s: extra)
+
+fn xtc_walk_fix(tag: u32, edit dst: Slice[u8], at: u64) -> u64:
+	facets no_gc, fuel
+	if tag==70: return xtc_put(edit dst:, at:, s: b"stage the compiled native library, executable, or static archive before packing")
+	if tag==71 or tag==72: return xtc_put(edit dst:, at:, s: b"check directory permissions and retry packing")
+	if tag==73: return xtc_put(edit dst:, at:, s: b"remove unreadable entries before packing")
+	if tag==74 or tag==75: return xtc_put(edit dst:, at:, s: b"use relative UTF-8 archive paths without colons or backslashes")
+	if tag==76: return xtc_put(edit dst:, at:, s: b"copy the target regular file instead of staging a symlink")
+	if tag==77: return xtc_put(edit dst:, at:, s: b"pack unsigned prebuilt iOS hosts without code signature directories")
+	if tag==78: return xtc_put(edit dst:, at:, s: b"stage only regular files before packing")
+	if tag==79: return xtc_put(edit dst:, at:, s: b"check file permissions and retry packing")
+	if tag==81: return xtc_put(edit dst:, at:, s: b"stage only verified AArch64 .so libraries and allowed metadata files")
+	if tag==82: return xtc_put(edit dst:, at:, s: b"pack unsigned prebuilt iOS hosts without code signature files")
+	if tag==83: return xtc_put(edit dst:, at:, s: b"pack unsigned prebuilt iOS simulator hosts without code signature files")
+	return xtc_put(edit dst:, at:, s: b"stage the executable with its execute bits set")
+
+@export_abi
+pub fn xtc_diagnostic(tag, kind: u32, target, name, full, extra: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag==80: return xtc_check(kind:, data: extra, path: name, edit dst:)
+	if tag==90 or tag==91:
+		if base_validate(target)!=as_u64(target.len): return 0xffffffffffffffff
+		if tag==90:
+			let p=xtc_put(edit dst:, at: 0, s: b"unknown target ")
+			return xtc_debug(edit dst:, at: p, s: target)
+		var text: FixedArray[u8, 32]=fixed_new()
+		let n=xtc_component_name(component: kind, edit dst: text.as_mut_slice())
+		var p=xtc_put(edit dst:, at: 0, s: b"component ")
+		p=xtc_put(edit dst:, at: p, s: text.as_slice().take(n))
+		p=xtc_put(edit dst:, at: p, s: b" does not admit target ")
+		let reason=xtc_debug(edit dst:, at: p, s: target)
+		let total=xtc_put(edit dst:, at: reason, s: b"pack each component with its declared developer-host or platform target")
+		return ((total-reason)<<32)|reason
+	var end: u64=0
+	if tag<=75:
+		end=xtc_put(edit dst:, at: 0, s: full)
+	else:
+		end=xtc_put(edit dst:, at: 0, s: name)
+	let at=xtc_put(edit dst:, at: end, s: b": ")
+	let reason=xtc_walk_reason(tag:, name:, extra:, edit dst:, at:)
+	let total=xtc_walk_fix(tag:, edit dst:, at: reason)
+	if total>4294967295: return 0xffffffffffffffff
+	return ((total-reason)<<32)|reason
+
+@export_abi
+pub fn xtc_host_kind(target: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let k=xtc_target(target)
+	if k<4: return k
+	return 90

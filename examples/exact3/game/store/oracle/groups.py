@@ -6,9 +6,9 @@ import re
 import os
 import json
 from records import joined_fragment, stage
+from dependencies import VENDOR
 
 SCHEMA = ['group', 'paths', 'needs', 'ready', 'state']
-VENDOR = [Path('vendor/data')/(x+'.lsrk') for x in ('text','digest','codec','refusal')]
 # These remain independent native owner builds with the portable entry points
 # from their respective groups in the full transition join.
 NATIVE = {'base/page/directory.lsrk', 'base/counters.lsrk', 'base/ties.lsrk', 'base/page/slab.lsrk', 'holds/stack.lsrk'}
@@ -107,6 +107,9 @@ def group_checks(writers, work, run):
         check = folder/'check.sh'
         if not check.is_file():
             info['check'] = 'root suite' if info['sources'] else 'awaiting sources'
+            continue
+        if (folder/'checks.json').is_file():
+            info['check'] = 'pending joined results'
             continue
         print('Group', group, flush=True)
         try:

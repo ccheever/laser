@@ -2,8 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
-laser_dir=$(dirname "$(ce_path "$(command -v "$LASER")")")
-git -C "${LASER_SOURCE:-$laser_dir}" rev-parse HEAD > "$S/compiler-pin"
+printf '%s\n' "${K_PIN:-${LASER_PIN:?}}" > "$S/compiler-pin"
 rustc --version > "$S/rust-version"
 source oracle/build.sh
 if [[ ${1:-} == build ]]; then exit; fi
@@ -14,6 +13,9 @@ if [[ ${1:-} == bench ]]; then
   exit
 fi
 "$LASER" test "$S/redirect.lsrk" --target=native64 2>&1 | tee "$S/redirect-parity.log"
+rustc --edition=2021 -O oracle/debug_table.rs -o "$S/debug_table"
+"$S/debug_table" > "$S/debug_ranges.lsrk"
+cmp debug_ranges.lsrk "$S/debug_ranges.lsrk"
 source oracle/collect.sh
 python3 oracle/corpus.py
 (cd "$S/ref" && cargo test --offline --locked --tests > "$S/rust-tests.log")
@@ -23,5 +25,6 @@ python3 oracle/replay.py text number quadratic rem lists record bounds wire call
 "$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
 cp "$S/counts.json" "$S/replayed.json"
 python3 -u oracle/mutate.py | tee "$S/fault.log"
+source oracle/adapter/control.sh
 source oracle/adapter/run.sh
 python3 oracle/evidence.py

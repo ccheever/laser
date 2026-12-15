@@ -78,6 +78,7 @@ fn gi_replay(data: Slice[u8]) -> u32:
 		if op==10:
 			status=gi_parse(edit h:,s:,fault: a)
 			if status==0: status=gi_index(edit h:)
+		if op==30: status=gi_index(edit h:)
 		if op==11:
 			let _=gi_fault(edit h:,fault: a)
 		if op==12: status=gi_join(edit h:,id:,at: tick,p: a,kind: b,s:)

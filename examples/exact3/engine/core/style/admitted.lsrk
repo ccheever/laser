@@ -1,0 +1,60 @@
+// Candidate order matches the public layout_values iterator. Compare
+// a single admitted declaration on a plain container with its initial
+// layout. Paint, input and scroll state alone do not reach the driver.
+fn core_style_candidate(i: u32) -> CoreStyleValue:
+	if i==0: return core_style_word(tag: 1, a: 0)
+	if i==1: return core_style_word(tag: 1, a: 768)
+	if i==2: return core_style_word(tag: 2, a: 5000)
+	if i==3: return core_style_word(tag: 3, a: 0)
+	if i==4: return core_style_pair(tag: 9, a: 384, b: 2500)
+	if i==5: return core_style_word(tag: 4, a: 0xff0000ff)
+	if i==6: return core_style_word(tag: 13, a: 0x3f000000)
+	if i==7: return core_style_word(tag: 13, a: 0x40000000)
+	if i==8: return core_style_word(tag: 15, a: 0)
+	if i==9: return core_style_word(tag: 32, a: 0)
+	if i==10: return core_style_pair(tag: 28, a: 0, b: 0x41400000)
+	if i==11: return core_style_word(tag: 16, a: 0x3f600000)
+	if i==12: return core_style_word(tag: 17, a: 0x4141f7cf)
+	if i==13: return core_style_word(tag: 20, a: 1)
+	if i==14: return core_style_word(tag: 21, a: 2)
+	if i<19: return core_style_word(tag: 5, a: i-15)
+	if i<21: return core_style_word(tag: 6, a: i-19)
+	if i<23: return core_style_word(tag: 8, a: i-21)
+	if i<30: return core_style_word(tag: 7, a: i-23)
+	if i<41: return core_style_keyword(i-30)
+	if i==41: return core_style_keyword(700)
+	if i<44 and i-42<CORE_FONT_COUNT: return core_style_word(tag: 14, a: i-42)
+	return core_style_none()
+
+fn core_style_layout_written(p: u32) -> bool:
+	return p==1 or p==2 or p==32 or p==34 or p==6 or p==12 or p==46 or (p>=28 and p<=31) or (p>=49 and p<=52)
+
+fn core_style_layout_candidate(p: u32, v: CoreStyleValue, native_field: bool) -> bool:
+	if not core_style_accepts(p:, v:): return false
+	if core_style_layout_written(p): return true
+	if p==3 or p==17 or p==18 or (p>=62 and p<=66) or (p>=75 and p<=83): return false
+	if p==87: return native_field and v.a==1
+	if p==8: return v.a!=3
+	if p==4 or p==53 or p==67 or p==69 or p==74: return true
+	if (p>=19 and p<=22) or p==33 or p==35 or p==48: return v.tag!=3
+	if p>=36 and p<=39: return v.tag==32 or v.a!=0x40400000
+	return v.a!=0 or v.tag==15
+
+// Write only whole rows. A partial buffer reports the full size.
+// A first pass with an empty buffer measures without writing.
+@export_abi
+pub fn core_style_admitted(native_field: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	for p in 1..<88:
+		for i in 0..<44:
+			let v=core_style_candidate(i)
+			if not core_style_layout_candidate(p:, v:, native_field:): continue
+			if count+5<=dst.len:
+				dst[count]=p
+				dst[count+1]=v.tag
+				dst[count+2]=v.a
+				dst[count+3]=v.b
+				dst[count+4]=v.c
+			count+=5
+	return count

@@ -107,4 +107,7 @@ fn motion_prop_diff() -> u32:
 @export_abi
 pub fn test_motion_property() -> bool:
 	facets no_gc, fuel
+	// Slot 29 indexes the internal CSS alias, never a public property.
+	let alias=motion_property_name(MOTION_PROPERTY_SLOTS)
+	if alias.first!=0 or alias.count!=0: return false
 	return motion_prop_diff()==0

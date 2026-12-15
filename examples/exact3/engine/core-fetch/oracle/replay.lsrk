@@ -1,6 +1,14 @@
 fn fetch_u32(s: Slice[u8], i: u32) -> u32:
 	return as_u32(s[i])|(as_u32(s[i+1])<<8)|(as_u32(s[i+2])<<16)|(as_u32(s[i+3])<<24)
 
+// IEEE NaN signs and payloads may change across targets. Preserve every
+// other bit, including both signed zeros and the sign of infinity.
+fn fetch_replay_number(lo, hi, want_lo, want_hi: u32) -> bool:
+	if lo==want_lo and hi==want_hi: return true
+	let x=hi&2147483647
+	let y=want_hi&2147483647
+	return (x>2146435072 or (x==2146435072 and lo!=0)) and (y>2146435072 or (y==2146435072 and want_lo!=0))
+
 fn fetch_expected(w: Slice[u32], b: Slice[u8], v: u32, e: Slice[u8]) -> bool:
 	if v==0: return e.len==0
 	var stack: FixedArray[u32, 384]=fixed_new()
@@ -14,7 +22,7 @@ fn fetch_expected(w: Slice[u32], b: Slice[u8], v: u32, e: Slice[u8]) -> bool:
 		let val=w[x+1]
 		let size=w[x+2]
 		if tag==1:
-			if val!=fetch_u32(s: e, i: n) or size!=fetch_u32(s: e, i: n+4): return false
+			if not fetch_replay_number(lo: val, hi: size, want_lo: fetch_u32(s: e, i: n), want_hi: fetch_u32(s: e, i: n+4)): return false
 			n+=8
 		if tag==2:
 			if val!=as_u32(e[n]): return false

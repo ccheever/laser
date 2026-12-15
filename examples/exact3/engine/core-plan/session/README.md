@@ -209,8 +209,8 @@ whole table per lookup.
 Op 34 previews the initial deadlines of unkeyed timers at launch.
 Each argument packs interval_ms in the high word. The low bits are
 frame, once, change and gated in clocks order, with the supplied gate
-answer in bit 8. The caller must supply the actual gate answer. Keyed
-timers require further evaluation. The standalone build reads the
+answer in bit 8. The caller must supply the actual gate answer. Op 38 extends this format to
+numeric keys. The standalone build reads the
 clocks provider from ../clocks/timers.lsrk and the combined graph
 supplies that provider once.
 
@@ -226,3 +226,74 @@ and an output buffer of one plus twice the timer count, skipping zero.
 The result then fits in one call. Rust retains the live slots, borrowed
 code and keys. The adapter initializes each slot through cp_clocks_init
 before the Rust gate step, which still processes key and gate effects.
+
+Op 36 stores the optional change time on a mounted session. Word 0
+is presence (0 or 1) and word 1 holds the raw f64 bits. Op 37 reads
+the same pair. Ignore the second word if absent. The native adapter
+uses this store during data delivery and timer turns, including when
+restoring the previous key.
+
+Op 38 alternates op 34 descriptors with numeric key bits. Bit 4 of
+the descriptor marks a keyed timer. When an enabled zero-delay change
+timer opens, it inherits the change time if present. Otherwise it uses
+the session clock. The timer key and inherited time are distinct.
+The key must be finite when evaluated. An infinite inherited time
+makes the deadline ineligible for the armed view.
+
+## Last action writes
+
+Clear the previous action's write sites with op 41 when starting an
+action after argument checks. Record each accepted store with op 39.
+Words 0–2 are the slot id, action id and instruction byte offset. Each
+must fit u32. Op 40 takes a slot in word 0. Presence and the packed
+action and offset are returned in words 0 and 1. The action occupies
+the high half. Later writes to the same slot replace the earlier site.
+A settlement refusal leaves these sites available for inspection.
+
+Ops 39 and 40 use the sparse mounted table. The pending value and
+write site may occupy one row. Op 32 drops only the pending values.
+Op 41 drops only the sites. Both compact unused rows while preserving
+the positions of outstanding host loans. For dense numeric roots the
+action evaluator records sites directly and op 23 reads them. Op 41
+also clears that table's sites.
+
+## Dialog validation and router resets
+
+* Op 42 sets dialog validation on mounted sessions from word 0.
+* Op 43 checks one command. Pass its UTF-8 name, arity in word 0 and
+  target answer in word 1. Start with an unknown answer (0). A result
+  of 1 in word 0 requests a lookup in the staged scene. Resubmit the
+  same command with 1 for invalid or 2 for valid. A zero result with
+  status 0 accepts the command. Status 17 refuses the turn as an
+  invalid plan. A zero-argument close needs no lookup.
+* Op 44 checks a proposed router after a reset action. Pass the old
+  and proposed next counters in words 1 and 2, and all proposed visit
+  ids across every retained tab as arguments. Word 0 reports whether
+  the new counter grew and every visit reached the old counter.
+* Op 45 publishes the final reset bit in word 0 on acceptance. This
+  includes any later reset from route guards. Omit it on refusal.
+  Op 46 returns the bit in word 0 and clears it.
+
+The session never keeps the scene or router loans. The adapter still
+decodes router values, runs route guards and answers scene lookups.
+
+## Command batches and borrowed arguments
+
+Op 47 prepends a restored batch when word 0 is zero or appends committed
+commands when it is one. The key contains the concatenated UTF-8 names.
+Each payload header has the byte length of one name in its high word and
+the argument count in its low word. The argument tokens immediately
+follow their header. Every name boundary must be valid. The owner
+reserves space once for all rows, preserving order within each batch.
+
+Op 48 accepts an output loan of at least one plus the current command
+count. This is the exception to the usual ten-word message size. Word
+0 selects all commands (0), an exact UTF-8 name (1) or the supplied
+predicate answers (2). The result is a count in word 0 followed by the
+original indices in selected order and then retained order. Both lists
+are stable. Read the resulting rows through ops 14 and 13 respectively.
+The host can use those indices to move arbitrary argument values. The
+adapter keeps the Rust slice for the borrowed public view, with local
+argument indices as K tokens. It calls op 47 at restore and commit and
+op 48 for every mounted drain. The independent cp_session_command_order
+helper is still available to callers without a session.

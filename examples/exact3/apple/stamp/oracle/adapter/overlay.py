@@ -20,7 +20,7 @@ edition = "2021"
 [lib]
 path = "ast.rs"
 ''')
-shutil.copyfile(work/'ast.rs',bindings/'ast.rs')
+shutil.copyfile(work/'watched.rs',bindings/'ast.rs')
 (bindings/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("AST_LINK").unwrap());
     println!("cargo:rustc-link-lib=static=ast");
@@ -35,7 +35,8 @@ p.write_text(lock[:i]+'\n "ast",'+lock[i:]+'\n[[package]]\nname = "ast"\nversion
 p=stamp/'src/lib.rs'
 p.write_text(p.read_text()+'\nextern crate ast;\n')
 p=stamp/'src/manifest_impact.rs'
-prefix=p.read_text().split('include!')[0]
+prefix=p.read_text().split('include!')[0].replace(', Serialize, Deserialize)]',')]')
+prefix=prefix.replace('#[serde(rename_all = "kebab-case")]','')
 subprocess.run(['rustc','--edition=2021',here/'constants.rs','--extern',f'ast={work}/libast.rlib','-o',work/'constants'],check=True)
 constants=subprocess.check_output([work/'constants'],text=True)
 p.write_text(prefix+constants+(here/p.name).read_text())
@@ -77,25 +78,22 @@ def host(s):
     s=cut(s,'        let admitted = u128','            return Err(StampError::new(\n                "stamp.abi-mismatch",\n                format!(\n                    "host does', '''        let mask = plan.populated_tables_mask();
         let missing = crate::ast::ast_admit(self.admitted_tables_mask.as_bytes(),mask as u64,(mask>>64) as u64).unwrap();
         if missing == -2 {
-            return Err(StampError::new("stamp.abi-mismatch",format!("invalid admitted_tables_mask {:?}",self.admitted_tables_mask)));
+            return Err(StampError::new("stamp.abi-mismatch",crate::refusal(5,self.admitted_tables_mask.as_bytes(),&[])));
         }
         if missing>=0 {
             let tid=missing as u8;
 ''')
-    return cut(s,'        let mut unpinned_host_pack','        let template = manifest.select_template','''        let core_commit=expected_commit.unwrap_or_default();
-        let unpinned_host_pack=match crate::ast::ast_commit(manifest.commit.as_bytes(), core_commit.as_bytes(), expected_commit.is_some(),allow_unpinned_host_pack).unwrap(){
-            0=>false,
-            1=>true,
-            _=>return Err(StampError::new("stamp.commit-mismatch",format!("host pack commit `{}` != core `{core_commit}`; pass --allow-unpinned-host-pack to override",manifest.commit))),
-        };
-''')
+    return cut(s,'    pub fn load_and_verify','    pub fn default_for(sdk:')
 
 def plist(s):
+    s=cut(s,'pub fn serialize_custom_font_stacks','pub fn derive_plan_grants')
     s=cut(s,'use std::fmt::Write','pub fn xml_escape')
     s=cut(s,'pub fn derive_plan_grants','#[derive(Clone, Copy, Default)]')
     s=cut(s,'pub fn xml_escape','pub fn validate_bundle_id')
     s=cut(s,'    let labels:', '    if ok {','    let ok=crate::ast::ast_id(id.as_bytes()).unwrap();\n')
     s=cut(s,'    let parts:', '    if ok {','    let ok=crate::ast::ast_version(raw.as_bytes()).unwrap();\n')
+    s=cut(s,'format!("invalid CFBundleIdentifier',',\n        ))','crate::refusal(3,id.as_bytes(),&[])')
+    s=cut(s,'format!("invalid {field}',',\n        ))','crate::refusal(4,raw.as_bytes(),field.as_bytes())')
     s=cut(s,'/// Resolve the same', '#[derive(')
     s=cut(s,'fn phone_orientations','impl PlistOptions')
     s=cut(s,'        self.orientations = phone_', '        self.with_app_names', '''        let word=manifest.json["orientation"].as_str().unwrap_or_default();
@@ -108,20 +106,43 @@ def plist(s):
 ''')
     s=cut(s,'                let name = entry.file_name();','                    if let Ok(rel)', '                {\n')
     s=s.replace('exact_plan::is_portable_asset_path(&portable)','crate::ast::ast_fonts(portable.as_bytes(),true).unwrap()')
-    return cut(s,'fn parse_ver','fn apple_category')
+    s=cut(s,'            .map(|item| match item.as_str()', '            .collect::<Result<Vec<_>, _>>()?', '''            .map(|item| {
+                let other=item.as_str();
+                match crate::ast::ast_family(other.unwrap_or_default().as_bytes()).unwrap(){
+                    0=>Err(StampError::new("stamp.invalid-manifest",format!("invalid deviceFamily: {other:?}"))),
+                    id=>Ok(id as u8)
+                }
+            })
+''')
+    s=cut(s,'    let user_interface_style = match manifest','    let category = manifest')
+    s=cut(s,'    let game_mode = ios','    let ats = ios')
+    s=cut(s,'    let allows_local_networking = ats','    let associated_domains = ios','''    let optional=|v:Option<&serde_json::Value>| v.and_then(|v|v.as_bool()).map_or(0,|b|1+b as u32);
+    let flags=crate::ast::ast_options(
+        manifest.json.get("userInterfaceStyle").and_then(|v|v.as_str()).unwrap_or_default().as_bytes(),
+        category.as_deref().unwrap_or_default().as_bytes(),optional(ios.get("gameMode")),
+        optional(ats.and_then(|a|a.get("allowsLocalNetworking"))),local_network_usage.is_some(),
+        optional(ats.and_then(|a|a.get("allowsArbitraryLoads")))==2,flavor==crate::Flavor::Development
+    ).unwrap();
+    let user_interface_style=match flags&3 {1=>Some("Light".into()),2=>Some("Dark".into()),_=>None};
+    let game_mode=flags&4!=0;
+    let allows_local_networking=flags&8!=0;
+    let allows_arbitrary_loads=flags&16!=0;
+''')
+    s=s.replace('get_task_allow: flavor == crate::Flavor::Development,','get_task_allow: flags&32!=0,')
+    return s[:s.index('fn parse_ver')]
 
 def common(s):
+    s=s.replace('pub use exact_core_link::clipboard_writer;','')
     s=s.replace('write!(f, "{}: {}", self.code, self.message)','''let mut d=vec![0;self.code.len()+self.message.len()+2];
         let n=crate::ast::ast_error(self.code.as_bytes(),self.message.as_bytes(),&mut d).unwrap();
         f.write_str(std::str::from_utf8(&d[..n as usize]).unwrap())''')
 
-    s=cut(s,'        match raw.to_ascii_lowercase()', '                "stamp.unknown-sdk",','''        let folded=raw.to_ascii_lowercase();
-        let other=&folded;
-        match crate::ast::ast_sdk(raw.as_bytes()).unwrap(){
+    s=cut(s,'        match raw.to_ascii_lowercase()', '                "stamp.unknown-sdk",','''        match crate::ast::ast_sdk(raw.as_bytes()).unwrap(){
             1=>Ok(Self::Device),
             2=>Ok(Self::Simulator),
             _=>Err(StampError::new(
 ''')
+    s=cut(s,'format!("unknown iOS sdk',',\n            )),','refusal(1,raw.as_bytes(),&[])')
     for i,word in enumerate(['device','simulator','ios-dev-host','ios-sim-host','aarch64-apple-ios','aarch64-apple-ios-sim','development','release']):
         s=s.replace(f'=> "{word}",',f'=> AST_LABELS[{i}],')
     s=s.replace('event: "build.step",','event: AST_LABELS[8],')
@@ -138,10 +159,14 @@ adapt('host_manifest',host)
 (stamp/'src/wire.rs').write_text((here/'wire.rs').read_text().replace('exact_apple_stamp::','crate::'))
 
 def classify(s):
+    s=s.replace('check_ota_containment, ArtifactKind','ArtifactKind')
+    s=s.replace('    if entries.is_empty() {\n        return;\n    }\n    let cand','    let cand')
+    s=cut(s,'    if let Err(violations) =\n        check_ota_containment','\n}\n','    check_linked(&template.surface_set,&cand,reasons);')
     s=s.replace('use crate::manifest_impact::{self, ManifestImpact};','')
     s=s.replace('flavor == Flavor::Development && reasons.is_empty()', 'crate::ast::ast_classify(flavor==Flavor::Development,reasons.len().try_into().unwrap()).unwrap()')
     s=cut(s,'fn classify_manifest(', 'fn classify_plan(')
     s=cut(s,'fn vector_descendants(', 'pub fn has_heading(')
+    s=cut(s,'fn trim_label(', 'pub fn uikit_node_style(')
     s=s.replace('b.kind == BindingKind::Prop && u32::from(b.id) == exact_scene::UIKIT_HEADING_PROPERTY','crate::ast::ast_heading(b.kind as u32, b.id.into()).unwrap()')
     s=cut(s,'    let carried = carried', '    (name, carried)', '''    let carried=crate::ast::ast_carried(id,glyph_conflict,
         trim_label(plan,site),carried,crate::gesture::presentation_style(plan,binding,gesture),
@@ -154,49 +179,10 @@ def classify(s):
     return s[:s.index('/// UILabel wraps')]
 adapt('classify',classify)
 
-def fs(s):
-    s=cut(s,'/// Validates','/// Reads a regular')
-    s=s.replace('if meta.file_type().is_symlink() {','let action=crate::ast::ast_read(meta.file_type().is_symlink(),meta.is_file()).unwrap();\n    if action==1 {',1)
-    s=s.replace('if !meta.is_file() {','if action==2 {',1)
-    s=s.replace('if fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {','let mode=crate::ast::ast_write(fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()),executable).unwrap();\n    if mode==0 {')
-    s=s.replace('let mode = if executable { 0o755 } else { 0o644 };','')
-    s=s.replace('if forbid_code_signature && name == "_CodeSignature" {','if crate::ast::ast_copy(name.as_encoded_bytes(),forbid_code_signature,false,false,false).unwrap()==1 {')
-    s=s.replace('if ft.is_symlink() {','let action=crate::ast::ast_copy(name.as_encoded_bytes(),false,ft.is_symlink(),ft.is_dir(),ft.is_file()).unwrap();\n        if action==2 {')
-    s=s.replace('if ft.is_dir() {','if action==3 {').replace('else if ft.is_file() {','else if action==4 {')
-    return s.replace('files.iter().map(|(_, n)| *n).sum()', 'crate::ast::ast_sizes(&files.iter().map(|(_,n)|*n).collect::<Vec<_>>()).unwrap()')
-adapt('fs_confined',fs)
+adapt('fs_confined',lambda s:'')
 adapt('vectors',lambda s:'')
 
-def publication(s):
-    s=s.replace('Err(e) if e.kind() == std::io::ErrorKind::NotFound => RenameFlags::NOREPLACE,','Err(e) if crate::ast::ast_publish(e.kind()==std::io::ErrorKind::NotFound,false,false).unwrap()==1 => RenameFlags::NOREPLACE,')
-    s=s.replace('Ok(meta) if meta.is_dir() =>','Ok(meta) if crate::ast::ast_publish(false,meta.is_dir(),true).unwrap()==2 =>')
-    s=s.replace('if entries.next().transpose().map_err(io)?.is_some() {','if crate::ast::ast_publish(false,true,entries.next().transpose().map_err(io)?.is_none()).unwrap()==3 {')
-    s=cut(s,'                    if previous.bundle.extension()', '                        return Err(io(','''                    if !crate::ast::ast_prior(bundle.as_encoded_bytes(),out.join(bundle).join("exact-cohort.json").is_file()).unwrap() {
-''')
-    return cut(s,'                        if name != bundle', '                            return Err(io(format!', '''                        if !crate::ast::ast_owned(name.as_encoded_bytes(),bundle.as_encoded_bytes()).unwrap(){
-''')
-adapt('publication',publication)
-
-def stamp_flow(s):
-    s=s.replace('    if let Some(sign) = signer {',"""    let mut next=crate::ast::ast_step(4,true,signer.is_some()).unwrap();
-    if next==5 {
-        let sign=signer.unwrap();""")
-    s=s.replace('        sign(&bundle_path, &entitlements_path)?;',"""        let result=sign(&bundle_path,&entitlements_path);
-        next=crate::ast::ast_step(next,result.is_ok(),true).unwrap();
-        if next==10 {
-            drop(output);
-            return Err(result.unwrap_err());
-        }""")
-    s=s.replace('    let executable_path = bundle_path.join(&verified.template.executable_name);\n    let executable_bytes', '    assert_eq!(next,6);\n    let executable_path = bundle_path.join(&verified.template.executable_name);\n    let executable_bytes')
-    s=s.replace('    output.publish(req.out_dir)?;',"""    if crate::ast::ast_step(next,true,signer.is_some()).unwrap()!=7 {
-        return Err(StampError::new("stamp.publication","invalid request"));
-    }
-    output.publish(req.out_dir)?;""")
-
-    s=s.replace('let vector_data = if has_svg {','let mode=crate::ast::ast_vector_mode(has_svg,verified.template.engine.as_bytes()).unwrap();\n    let vector_data = if mode==2 {')
-    s=s.replace('} else if verified.template.engine == "interim" {','} else if mode==1 {')
-    s=s.replace('if !src.to_ascii_lowercase().ends_with(".png") {','if !crate::ast::ast_png(src.as_bytes()).unwrap() {')
-    s=s.replace('if signer.is_some() && executable_bytes > verified.template.host_bytes {','let charge=crate::ast::ast_charge(signer.is_some(),executable_bytes,verified.template.host_bytes).unwrap();\n    if charge!=0 {')
-    s=s.replace('executable_bytes - verified.template.host_bytes,','charge,')
-    return s
+adapt('publication',lambda s:'impl Staged {\n'+s[s.index('    #[cfg(not(any(target_os = "linux"'):])
+sys.path.insert(0,str(here))
+from flow import stamp_flow
 adapt('stamp',stamp_flow)

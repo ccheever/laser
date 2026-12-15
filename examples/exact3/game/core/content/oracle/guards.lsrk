@@ -5,3 +5,11 @@ pub fn test_gc_content_private_bake_bounds() -> bool:
 	if gc_content_baked(read:, bytes: b"k", codec: 1)!=751: return false
 	if gc_content_baked(read:, bytes: b"ka", codec: 1)!=0: return false
 	return gc_content_baked(read:, bytes: b"ka", codec: 2)==751
+
+// The total-length check also rejects 2^32. With u64::MAX and a nonzero
+// offset, removing the individual length guard traps before that check.
+pub fn test_gc_content_private_row_overflow() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[2]=1
+	rows[4]=0xffffffffffffffff
+	return not gc_content_row_fits(rows: rows.as_slice(), j: 0)

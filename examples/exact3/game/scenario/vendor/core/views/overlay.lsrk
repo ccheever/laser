@@ -1,0 +1,84 @@
+// Canonical keys live in an append-only byte loan. The caller retains
+// their range while a row or a change log may still refer to it.
+fn gc_view_tick_instance(key: GcSpan, look: u64) -> GcLooksKey:
+	return GcLooksKey(instance: true, pair: 4294967295, span: gc_looks_pair(a: key.first, b: key.count), look:)
+
+fn gc_views_word(edit bytes: Slice[u8], first, value: u32) -> bool:
+	facets fuel
+	for i in 0..<4: bytes[first+i]=as_u8(value>>(i*8))
+	return true
+
+fn gc_view_tick_ordered_instance(edit run: GcViewTick, edit bytes: Slice[u8], first: u32, channel: Slice[u8]) -> u32:
+	facets fuel
+	if not gd_utf8(channel) or first>bytes.len: return 0
+	let left=bytes.len-first
+	if left<8 or channel.len>left-8: return 0
+	let _=gc_views_word(edit bytes:, first:, value: channel.len)
+	for i in 0..<channel.len: bytes[first+4+i]=channel[i]
+	let saved=gc_views_word(edit bytes:, first: first+4+channel.len, value: run.ordered)
+	run.ordered=gc_views_ordinal(run.ordered)
+	return channel.len+8
+
+fn gc_view_tick_look(entity: GcEntity, look: u64) -> GcLooksKey:
+	return gc_looks_entity(entity:, look:)
+
+fn gc_views_begin(edit view: GcView, rows: Slice[u64], order: Slice[u32], edit retired: Slice[u64]) -> u32:
+	var s=view.looks
+	if gc_views_recover(unfinished: view.unfinished, keep_fault: false):
+		if not gc_looks_clear(edit s:, rows:, order:, edit retired:): return 2
+		view.looks=s
+		view.unfinished=false
+		// Drain all old claims before admitting a replacement.
+		return 1
+	if not gc_looks_prepare(edit s:): return 2
+	view.looks=s
+	view.unfinished=true
+	return 0
+
+fn gc_views_declare(edit view: GcView, rows: Slice[u64], order, free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], key: GcLooksKey, value: u64) -> u32:
+	var s=view.looks
+	let status=gc_looks_stage(edit s:, rows:, order:, free_slots:, keys:, edit edits:, key:, value:, scope: 0, remove: false, log_kept: false, slot: 0, born: 0)
+	view.looks=s
+	return status
+
+fn gc_views_cancel(edit view: GcView, edits: Slice[u64], edit retired: Slice[u64]) -> bool:
+	var s=view.looks
+	if not gc_looks_abort(edit s:, edits:, edit retired:): return false
+	view.looks=s
+	return true
+
+fn gc_views_retire(edit view: GcView, retired: Slice[u64], edit claim: GcLooksClaim) -> bool:
+	var s=view.looks
+	if not gc_looks_retire(edit s:, retired:, edit value: claim): return false
+	view.looks=s
+	return true
+
+// Every old key not redeclared leaves. The provider recognizes a
+// redeclaration by comparing the canonical key bytes. On failure cancel
+// the prepared batch and drain it before retry. The report stays private.
+fn gc_views_apply(edit view: GcView, edit rows: Slice[u64], edit order: Slice[u32], edit free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], edit log: Slice[u64], edit retired: Slice[u64], edit report: GcViewReport) -> bool:
+	facets fuel
+	var s=view.looks
+	if not s.ready: return false
+	let n=s.live
+	for i in 0..<n:
+		let slot=order[i]
+		let key=gc_looks_read_key(data: rows, at: slot*GC_LOOKS_ROW)
+		let status=gc_looks_stage(edit s:, rows:, order:, free_slots:, keys:, edit edits:, key:, value: 0, scope: 0, remove: true, log_kept: false, slot:, born: rows[slot*GC_LOOKS_ROW+4])
+		if status>1:
+			view.looks=s
+			return false
+	let total=s.staged
+	var delta=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
+	for j in 0..<total:
+		let kind=edits[j*GC_LOOKS_EDIT+4]
+		if kind==0: delta.kept=delta.kept+1
+		if kind==1: delta.added=delta.added+1
+		if kind==2: delta.changed=delta.changed+1
+		if kind==3: delta.removed=delta.removed+1
+	let ok=gc_looks_publish(edit s:, edit rows:, edit order:, edit free_slots:, keys:, edits:, edit log:, edit retired:, breaks: GcSpan(first: 0, count: 0))
+	view.looks=s
+	if not ok: return false
+	view.unfinished=false
+	report=delta
+	return true

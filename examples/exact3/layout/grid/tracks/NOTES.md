@@ -41,25 +41,21 @@ gd_share_refusal before gd_share. Code 1 is checked multiplication overflow,
 2 is wide division by zero and 3 is signed division overflow.
 
 The pin has 679 newline-terminated lines in layout/grid/src/tracks.rs.
-The original assignment and the grid inventory say 680. This group's row
-uses the count from the file. Please reconcile the duplicate row when
-assembling coverage.
+Only the tracks group table should list this file under R6. Please
+remove the duplicate in the parent CSV and have oracle/groups.py check
+the union of group and lead rows against the published inventory.
+Use the same union in the parent oracle/audit.py when checking the
+bypassed and partial sets.
 
-The combined production archive builds. The subsequent separate sizing
-owner in oracle/groups.py fails with unresolved tracks calls. In
-provider_libraries change the second sizing assignment to
+The grid exchange records remain unchanged. For a native usize group
+use gd_intrinsic_stage_apply_wide with the previous full identifier.
+Retain the returned identifier, pass the span group to begin_wide and
+lend the track group in row word 8. The low word in GdTrack is for
+the shared u32 interface. The draft stores the full identifier and
+compares it before applying the cap. The grid caller still selects
+the placement limit. The plan grows to the requested length, and the
+span stores only the visited entries.
 
-```python
-sizing += [schema, Path('tracks/math.lsrk'), Path('tracks/stages.lsrk'),
-           *sources([Path('sizing')]), Path('sizing/owner.lsrk')]
-```
-
-This matches sizing/oracle/check.py and passed the declaration scan
-and GdSizing release build in scratch (376 of 525 sites approved).
-Keep the ordinary production join unchanged. Both provider_check.py
-tracks modes passed, with 232 replay tests and 124 owner traces.
-
-In scratch the corrected sizing archive also linked with the lead's
-names, tracks, session, geometry and place libraries. The lead's
-integration function passed 65 grid and 192 block tests, with 21 block
-tests ignored. The root checkout still needs the above join edit.
+The merged sizing provider uses tracks/math.lsrk and tracks/stages.lsrk.
+On compiler update 3 the root build and both tracks provider checks
+passed, including the three supplementary grid assertions.

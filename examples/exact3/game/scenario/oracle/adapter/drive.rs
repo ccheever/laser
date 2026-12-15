@@ -1,9 +1,10 @@
     let mut state = [0u32;3];
-    let pins: Vec<_> = drive.pins.iter().flat_map(|p| [p.tick.0,p.input_cursor]).collect();
+    let pins: Vec<_> = drive.pins.iter().map(|p|p.tick.0).collect();
+    let cursors=drive.pins.iter().map(|p|p.input_cursor).collect::<Vec<_>>();
     let inputs: Vec<_> = drive.inputs.iter().map(|p| p.enqueue.0).collect();
     let mut hashes = Vec::new();
     loop {
-        let command = scenario_k::sc_drive(&mut state, &pins, &inputs, sim.tick().0,
+        let command = scenario_k::sc_drive_rows(&mut state, &pins, &cursors, false, &inputs, sim.tick().0,
                                            sim.is_paused(), load.is_some()).unwrap();
         match command {
             0 => return Ok(hashes),

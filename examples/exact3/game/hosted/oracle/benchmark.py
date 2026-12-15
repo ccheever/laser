@@ -9,7 +9,7 @@ def bench(work,workspace,run):
     (dst/'src/bin').mkdir(exist_ok=True)
     shutil.copyfile('oracle/bench.rs',dst/'src/bin/bench.rs')
     (dst/'build.rs').write_text('''fn main(){
-        println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
+        println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());
         println!("cargo:rerun-if-changed=libhosted.a");
     }''')
     shutil.copyfile(work/'libhosted.a',dst/'libhosted.a')

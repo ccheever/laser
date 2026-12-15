@@ -296,6 +296,16 @@ impl Bindings {
 pub struct Hub(stock::Hub, Trace);
 impl Hub {
     pub fn new(b: Bindings) -> Self {
+        // Canonical text drops a zero dead zone. For a literal negative
+        // zero, index the recorded bind calls in place to retain its sign.
+        let mut signed_zero = false;
+        b.0.each(|_, _, _, cfg| {
+            signed_zero |= cfg.is_some_and(|c| c.dead_zone.to_bits() == 0x80000000);
+        });
+        if signed_zero {
+            b.1.save(op(30), 0, &[], "");
+            return Self(stock::Hub::new(b.0), b.1);
+        }
         let tr = Trace::new();
         tr.save(
             Call {

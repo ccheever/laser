@@ -98,7 +98,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys','spatial','assets'):
+        for group in ('values','keys','spatial','assets','records','producer','device','arrival','sync','passes','frame'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -113,6 +113,9 @@ def prepare(run, work, rust, target, laser, trace=False):
 def integrate(run, work, rust, target, laser):
     assert (work/'libjoined.a').exists(), 'production join must precede integration'
     overlay,digest=prepare(run,work,rust,target,laser,trace=True)
+    # Isolate Cargo's path-dependency fingerprints from the Rust baseline.
+    # Reusing the target directory can leave data::Refusal on its Rust body.
+    os.environ['CARGO_TARGET_DIR']=str(work/'adapter-target')
     print('Testing K adapter in',overlay,flush=True)
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
             '-p','exact-game-2d','--','--test-threads=2',cwd=overlay/'game',label='adapter.log')
@@ -211,6 +214,98 @@ def integrate(run, work, rust, target, laser):
             pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
                        key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
             readback(key,pixels,len(cases))
+    if (here.parents[1]/'records/oracle/prepare.py').exists():
+        files+=['records.rs','records/seams.rs','clip.rs','counted.rs']
+        groups['records']={}
+        for key in ['records::tests','renderer::counted_membership','counted::tests','counted','lifetimes','order_pose','scopes3']:
+            cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['records'][key]=cases
+        fixture=work/'counted-pages'
+        fixture.mkdir()
+        extra=run('env','COUNTED_FIXTURE='+str(fixture),'cargo','test','--offline','--locked','-p','exact-game-render-core',
+                  '--test','suite','counted::','--','--ignored','--show-output','--test-threads=1',cwd=overlay/'game',label='counted-extra.log')
+        names=re.findall(r'test counted::(\w+) \.\.\. ok',extra)
+        assert set(names)==set(re.findall(r'test counted::(\w+) \.\.\. ignored',log))
+        assert (fixture/'counted.frame').read_bytes()!=(fixture/'seeded/counted.frame').read_bytes()
+        groups['records']['counted_ignored']=names
+    if (here.parents[1]/'producer/oracle/prepare.py').exists():
+        files+=['adding.rs','producer.rs','producer/registrar.rs','producer/sync.rs','rows.rs','time.rs']
+        groups['producer']={}
+        for key,n in [('changed_looks',4),('displayed_tick',4),('model_limit',2),('pose_reads',9),('producer_time',8),('refusals',27)]:
+            cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
+            assert len(cases)==n,(key,cases)
+            groups['producer'][key]=cases
+    if (here.parents[1]/'device/oracle/prepare.py').exists():
+        files+=['buffers.rs','gpu.rs','gpu/emit.rs','gpu/msaa.rs','gpu/named.rs','gpu/pipelines.rs','zero_base.rs']
+        groups['device']={}
+        suite=log.split('Running tests/suite.rs (',1)[1].split('test result:',1)[0]
+        for key in ['gpu','frame_buffers','lazy_pipelines','schedule2','zero_base']:
+            cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',suite)
+            assert cases,key
+            groups['device'][key]=cases
+            if key in ('gpu','frame_buffers','schedule2'):
+                pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                           key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+                repeated=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',pixels)
+                assert sorted(repeated)==sorted(cases),(key,cases,repeated)
+                readback(key,pixels,len(cases))
+    if (here.parents[1]/'arrival/oracle/prepare.py').exists():
+        files+=['arrival.rs']
+        groups['arrival']={}
+        for key in ['arrival::tests','shelf_waits','shelf_ready::model','shelf_ready::pictures','shelf_ready::pictures::constructors']:
+            cases=re.findall(r'test '+key+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['arrival'][key]=cases
+        slow=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                 'shelf_ready::','--','--ignored','--show-output','--test-threads=1',cwd=overlay/'game',label='shelf-laws.log')
+        names=re.findall(r'test shelf_ready::([\w:]+) \.\.\. ok',slow)
+        assert names and set(names)==set(re.findall(r'test shelf_ready::([\w:]+) \.\.\. ignored',log))
+        groups['arrival']['shelf_ignored']=names
+    if (here.parents[1]/'sync/oracle/prepare.py').exists():
+        files+=['renderer.rs','renderer/sync.rs','renderer/pose_map.rs','renderer/world.rs']
+        groups['sync']={}
+        for key in ['marked2','pose_filter','pose_remove_order','notification_cost','restarts',
+                    'lifetime_and_unwind','render_lens','told_pose']:
+            cases=re.findall(r'test '+key+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['sync'][key]=cases
+    if (here.parents[1]/'passes/oracle/prepare.py').exists():
+        files+=['batch.rs','lit.rs','phases.rs','pixel.rs','post.rs']
+        groups['passes']={}
+        for key in ['phases::depth_tests','passes','passes::attachments','round3']:
+            cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['passes'][key]=cases
+    if (here.parents[1]/'frame/oracle/prepare.py').exists():
+        files+=['frame.rs','frame/plan.rs','frame/report.rs','report.rs','lib.rs']
+        tested=groups['frame']={}
+        def successes(text):
+            return re.findall(r'^test (.+?)(?: - should panic)? \.\.\. ok$',text,re.M)
+        def program(name):
+            return log.split('Running tests/'+name+'.rs (',1)[1].split('test result:',1)[0]
+        suite=successes(program('suite'))
+        for key in ['arena','defects','hostless','mesh','round2_mesh']:
+            cases=[case for case in suite if case.startswith(key+'::')]
+            assert cases,key
+            tested[key]=cases
+            if key in ('mesh','round2_mesh'):
+                pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                           key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+                assert sorted(successes(pixels))==sorted(cases)
+                readback(key,pixels,len(cases))
+        tested['suite']=[case for case in suite if '::' not in case]
+        assert {'every_test_file_is_registered','scheduled_pass_builder_example','draw_builder_example'}<=set(tested['suite'])
+        for key in ['steady_alloc','steady_alloc_all']:
+            tested[key]=successes(program(key))
+            assert tested[key],key
+        tested['docs']=successes(log.split('Doc-tests exact_game_render_core',1)[1].split('test result:',1)[0])
+        assert tested['docs']
+        measures=run('cargo','test','--offline','--locked','--release','-p','exact-game-render-core','--test','measure',
+                     '--','--ignored','--show-output','--test-threads=1',cwd=overlay/'game',label='measure.log')
+        tested['measure']=successes(measures)
+        assert tested['measure'] and set(tested['measure'])==set(re.findall(r'test (\w+) \.\.\. ignored',program('measure')))
+        assert 'cell=all,' in measures and 'cell=y/y' in measures,measures[-1000:]
     import bypass
     witnesses=bypass.check(work,overlay,log)
     return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',

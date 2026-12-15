@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+display.lsrk	22	1	armed and not window	false	refused	13	if armed and not window: return 2
+display.lsrk	36	1	>=	>	refused	14	if replacements==0 or gap>=250000000: return 1
+display.lsrk	52	1	native	true	refused	14	if native: return 1
+display.lsrk	53	1	fallback	false	refused	14	if fallback: return 2

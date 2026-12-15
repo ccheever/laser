@@ -79,7 +79,7 @@ def projected(src):
         m[6]=u64::from(self.removed.is_some());
         m[7]=self.removed.as_ref().map_or(0,|v| v.len() as u64);
         let count=tree_k::la_tree_mutations_removed_nodes(&mut m).unwrap();
-        if m[6]!=0 && self.removed.is_none() {self.removed=Some(Vec::with_capacity(count as usize))}
+        if m[6]!=0 && self.removed.is_none() {self.removed=Some(Vec::with_capacity(usize::try_from(count).unwrap()))}
         self.removed.as_mut().unwrap()
     }
     """,1)

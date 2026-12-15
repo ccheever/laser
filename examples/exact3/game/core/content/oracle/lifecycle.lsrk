@@ -32,10 +32,15 @@ fn gc_content_life_case(n: u32, id, a, b: u64, first, last: u8, decoded, hashed,
 			events[i*3+1]=id
 			events[i*3+2]=a
 			if i%2==0: events[i*3+2]=b
-	let init=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: storage.as_slice(), args_type: 0, arg_count: 0, source: true, duplicate:, starts: starts.as_slice(), restored: events.as_slice().take(size), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	var source=GcContent(count: y.count, used: y.first, worlds: 0, duplicate: false)
+	if duplicate:
+		if not gc_content_seed_duplicate_resolutions(edit source:): return false
+	let snapshot=gc_sim_content(source)
+	if snapshot.count!=2 or snapshot.used!=y.first or snapshot.duplicate!=duplicate: return false
+	let init=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: storage.as_slice(), args_type: 0, arg_count: 0, source: true, duplicate: snapshot.duplicate, starts: starts.as_slice(), restored: events.as_slice().take(size), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
 	if init.code!=0 or table[2]!=a or table[3]!=2: return false
 	if restore:
-		let restored=session.work
+		let restored=gc_sim_content_work(session.work)
 		if restored.resolutions!=resolutions or session.pending!=4: return false
 		let done=gc_content_admit(edit table: table.as_mut_slice(), active: 1, pending: 4, tick: 0)
 		return done==4 and table[2]==a
@@ -46,7 +51,7 @@ fn gc_content_life_case(n: u32, id, a, b: u64, first, last: u8, decoded, hashed,
 	if storage[as_u32(table[4])+4]!=first: return false
 	if gc_content_admit(edit table: table.as_mut_slice(), active: 1, pending: 1, tick: 5)!=1: return false
 	if storage[as_u32(table[4])+4]!=last or table[2]!=b: return false
-	let charged=session.work
+	let charged=gc_sim_content_work(session.work)
 	return charged.resolutions==resolutions and charged.decoded==decoded and charged.hashed==hashed and charged.encoded==encoded
 
 fn gc_content_resolver_case(digest, actual: u64, changed, refused: u32) -> bool:
@@ -94,6 +99,15 @@ pub fn test_gc_content_private_world_order() -> bool:
 	return gc_content_world_constructions(source)==1 and store[0]==0
 
 pub fn test_gc_content_private_provider() -> bool:
+	let bake=gc_authoring_look_bake_new(description: 19, count: 4)
+	var listed=GcAuthoringAuthored(bake:, has_bake: false)
+	if gc_authoring_authored_bake(listed:, expected: 23)!=0: return false
+	listed.has_bake=true
+	if gc_authoring_authored_bake(listed:, expected: 23)!=752: return false
+	if gc_authoring_authored_bake(listed:, expected: 19)!=0: return false
+	let row=GcAuthoringLookRow(bake:, has_bake: true)
+	let constant=gc_authoring_look_row_BAKE(row)
+	if constant.description!=19 or constant.count!=4: return false
 	if gc_content_provider(delivery: true, overrides: true, listing: true, constants: true)!=2: return false
 	if gc_content_provider(delivery: true, overrides: true, listing: true, constants: false)!=0: return false
 	if gc_content_provider(delivery: false, overrides: true, listing: true, constants: false)!=3: return false
