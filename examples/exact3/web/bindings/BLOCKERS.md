@@ -118,3 +118,9 @@ See [NOTES.md](NOTES.md) for the NumWidth and NumDecimal declaration
 collisions and the expression cutpoint. The primary check keeps every failing test
 and reruns failed cases against the original sources. These failures
 prevent promotion to rung 3 even when a stock run fails identically.
+
+A separate publication probe produced BadColor for TextColor at
+binding 21 in one of ten linked runs of owned-delayed-state plus
+design-mode. Stock passed ten of ten. The two copies then each passed
+100 repeats. See [the recorded initial failure](integration.json) and
+[repeat evidence](matrix-repeats.json). The cause remains unresolved.

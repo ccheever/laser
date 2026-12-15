@@ -13,7 +13,7 @@ fn bindings_matrix_pair() {
     let mut passed = 0;
     for step in 0..10 {
         // Reuse the app directory as the original matrix does. The
-        // second half alternates absence and presence of app.forma.
+        // second half alternates design-token and design-mode inputs.
         if step >= 5 {
             if site.exists() {
                 fs::remove_dir_all(&site).unwrap();

@@ -121,6 +121,9 @@ buffers. The harness refused all 44 targeted edits and caught each of
 28 simulated bypasses. The native generator exercised 15 readers on
 one million seeded inputs apiece against their Rust counterparts.
 This covers the readers. It leaves end-to-end source resolution open.
+Lean approved 3,415 sites and retained 2,149 runtime checks on each
+target. The unchanged Update 4 source had 3,413 approved and 2,151
+residual sites.
 
 ### Mutation evidence
 
@@ -136,11 +139,10 @@ new tests and 10 preserve the result for the reasons in
 includes the original positions of repeated operators. The boundary
 run uses 15 tests across native O3, native ASan/UBSan and Pilot.
 Its 4,967 Wasm calls include the main corpus and private probes.
-The two runs overlap. The independent [repeat of the 40 constant
+The two runs overlap. The [repeat of the 40 constant
 edits](oracle/constants-retest.tsv) on Update 5 used seed 1 and
 refused 34. All six survivors map to the explained positions.
-kmutate returns 1 when an equivalent edit survives. Preserve its
-raw result alongside the recheck.
+kmutate returned 1 because equivalent edits survived.
 
 ### Constant and visit evaluators
 
@@ -264,8 +266,34 @@ Restored Rust passed the matrix. Running just those inputs from
 the original fixture files in a separate directory succeeded on five
 consecutive calls on each binary. The paired diagnostic in
 [oracle/matrix.rs](oracle/matrix.rs) also tests switching from the
-preceding pair. The earlier linked failure remains evidence against
-promoting the adapter even if it proves intermittent.
+preceding pair.
+
+The full Update 5 matrix passed all ten tests. The extra linked
+fixture failed at step 6, the seventh publication, after publishing
+owned-delayed-state with design-token. BadColor again named TextColor
+at binding 21. The other nine calls and all ten stock calls succeeded.
+For [the follow-up](matrix-repeats.json), each Cargo-built test
+executable was copied out of the shared target directory before
+reuse. The K constant symbol was present only in the linked copy.
+Both ran ten fresh processes with ten pair publications per process
+and no further failure. The differing first results remain unexplained.
+The sample gives no assurance that the difference is harmless.
+
+## Integrated comparison on Update 5
+
+The [linked runs](integration.json) and [stock controls](stock.json)
+preserve the full failure set. Web had 1,038 passes, 46 failures and
+250 ignored. The dependent exact-web-routes-check had 85 passes,
+six failures and 21 ignored. All 52 failed again in the corresponding
+stock test at the same panic location. Eleven web cases printed
+left and right assertion values. Every such value matched between
+the logs. The failures include publication bytes and digests, input
+refusals, offline browser and server cases, route snapshots and
+a route source budget. This result compares the failing cases only.
+The auxiliary pair count is separate. Neither matching stock failures
+nor the occasional success of the pair qualifies a row for rung 3.
+The unmodified Rust tests, original Exact3 checkout and shipping
+implementation are intact.
 
 ## Compiler audit after the merge
 
