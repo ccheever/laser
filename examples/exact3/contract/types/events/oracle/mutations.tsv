@@ -1,3 +1,25 @@
+member	if s[i]==46: start=i+1	if s[i]==46: start=i
+explicit	if p[j+8]!=0: n=	if p[j+8]==0: n=
+optional	if rec==0: return n	if rec!=0: return n
+declaration	b"; declare "	b"; describe "
+partition	if p[i+2]==0: continue	if p[i+2]!=0: continue
+source	b"exactSignOut"):	b"exactSignIn"):
+account_fields	plan_account_field(key)==2	plan_account_field(key)==3
+keep	(p[1]&8)!=0	(p[1]&8)==0
+account_shape	account and p.len==3	account and p.len!=3
+parallel	p[0]!=0 and p[1]!=0	p[0]==0 and p[1]!=0
+refresh	if not found: return ct_ag_msg(code: 2	if found: return ct_ag_msg(code: 2
+duplicate	for i in resources..<at:	for i in 0..<at:
+page_names	b"failureMore"): return 5	b"failureMore"): return 4
+page_cursor	tag==5 or tag==3 or tag==0	tag==8 or tag==3 or tag==0
+page_next	b"`next` returns	b"`next` should return
+page_args	if mode==1: return ct_ag_result(code: 0	if mode==9: return ct_ag_result(code: 0
+page_index	if p[mid]==key: return true	if p[mid]==key: return false
+page_publish	if p[i]==0: continue	if p[i]!=0: continue
+page_status	p[2]!=1 or p[3]==0	p[2]!=1 or p[3]!=0
+status	p[1]==3: return 0x200000000	p[1]==3: return 0x100000000
+failure	if id==4: return 0x800000000	if id==3: return 0x800000000
+current	status==4) and id!=2	status==4) and id==2
 fields	AtomEvent kind:s	AtomEvent kind:n
 collision	i==0 and p[2]!=0	i==0 and p[2]==0
 geometry	Geometry x:n	Geometry x:s
@@ -33,25 +55,3 @@ trailing	start<end and p[4]!=12	start<end and p[4]==12
 parameters	if i==5: k=	if i==6: k=
 signature	b"=act` calls "	b"=act` call "
 capture	b"@capture:"	b"@captures"
-member	if s[i]==46: start=i+1	if s[i]==46: start=i
-explicit	if p[j+8]!=0: n=	if p[j+8]==0: n=
-optional	if rec==0: return n	if rec!=0: return n
-declaration	b"; declare "	b"; describe "
-partition	if p[i+2]==0: continue	if p[i+2]!=0: continue
-source	b"exactSignOut"):	b"exactSignIn"):
-account_fields	plan_account_field(key)==2	plan_account_field(key)==3
-keep	(p[1]&8)!=0	(p[1]&8)==0
-account_shape	account and p.len==3	account and p.len!=3
-parallel	p[0]!=0 and p[1]!=0	p[0]==0 and p[1]!=0
-refresh	if not found: return ct_ag_msg(code: 2	if found: return ct_ag_msg(code: 2
-duplicate	for i in resources..<at:	for i in 0..<at:
-page_names	b"failureMore"): return 5	b"failureMore"): return 4
-page_cursor	tag==5 or tag==3 or tag==0	tag==8 or tag==3 or tag==0
-page_next	b"`next` returns	b"`next` should return
-page_args	if mode==1: return ct_ag_result(code: 0	if mode==9: return ct_ag_result(code: 0
-page_index	if p[mid]==key: return true	if p[mid]==key: return false
-page_publish	if p[i]==0: continue	if p[i]!=0: continue
-page_status	p[2]!=1 or p[3]==0	p[2]!=1 or p[3]!=0
-status	p[1]==3: return 0x200000000	p[1]==3: return 0x100000000
-failure	if id==4: return 0x800000000	if id==3: return 0x800000000
-current	status==4) and id!=2	status==4) and id==2

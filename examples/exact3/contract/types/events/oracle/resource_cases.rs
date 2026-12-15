@@ -77,7 +77,7 @@ fn resource_cases() {
             }
         }
     }
-    for prefix in ["","type Item = { id: string }\ncollection items: Item key id origin\n  order (id)\n  partition account keep-sealed\n"]{
+    for prefix in ["","type Item = { id: string }\ncollection items: Item key id origin\n  order (id)\n","type Item = { id: string }\ncollection items: Item key id origin\n  order (id)\n  partition account keep-sealed\n"]{
         let mut f=parse(&format!("{prefix}component App\n  view\n    text \"ok\"\n")).unwrap();
         for source in ["","other","exactAccount"]{
             if !source.is_empty(){
@@ -166,6 +166,9 @@ fn resource_cases() {
         TypeExpr::Named("string".into(), at),
         TypeExpr::Named("bool".into(), at),
         TypeExpr::Named("number".into(), at),
+        TypeExpr::Named("Account".into(),at),
+        TypeExpr::Named("unit".into(),at),
+        TypeExpr::Id("Person".into(),contract_syntax::IdCarrier::String,at),
         TypeExpr::Enum(vec!["a".into()], at),
         TypeExpr::List(Box::new(TypeExpr::Named("string".into(), at)), at),
         TypeExpr::Option(Box::new(TypeExpr::Named("bool".into(), at)), at),

@@ -13,7 +13,7 @@ listed in coverage.csv. `./check.sh build` only needs the compiler
 and the parent K files. `./check.sh audit` seeds independent faults.
 The selector generator compares the public error ID, message and span
 with the original checker. The byte interface also rejects malformed
-UTF-8. An incomplete group retains the remaining Rust modules.
+UTF-8. The group replaces all eleven modules in its disposable checkout.
 
 ## Public interfaces
 
@@ -44,16 +44,23 @@ cs_typed_event from the syntax provider and the same escape and number
 formatters as algebra. The payload module's original capture test is
 appended unchanged to the disposable replacement.
 
+resource_input.rs projects the types and field names of borrowed declarations.
+Page parameters and refresh targets retain their source indices.
+The status checker can request a lookup and a foreign result query.
+The driver supplies the scope and collection owners. K selects each
+query and chooses the returned diagnostic, span source and error tag.
+The host releases all per-call buffers when it materializes the answer.
+
 ## Scaffolding
 
 | Local component | Lines |
 |---|---:|
-| Rust oracle | 1,123 |
+| Rust oracle | 1,133 |
 | Shared Rust input projection | 199 |
 | Benchmark | 53 |
 | Rust adapter | 678 |
 | Python runners | 325 |
-| K replay and private tests | 63 |
+| K replay and private tests | 128 |
 | Shell entry | 24 |
 
 The parent supplies the runner, allocator meter, integrated workload

@@ -1,17 +1,16 @@
 # Contract types integration
 
-**Lead and algebra passed rung 3.** Six events files also reached
-rung 3 in a separate run. The full events group is under test.
+**Lead, algebra and events passed rung 3.**
 The lead and algebra library passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 44 | 22,168 |
+| 0 | 39 | 21,370 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 23 | 4,555 |
+| 3 | 28 | 5,353 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -91,12 +90,17 @@ tests approved 2,925 and retained 764. Each of 26 suppressed exports
 changed at least one of 1,616 observations or stopped execution.
 All 78 type and two analyzer tests passed with only algebra installed.
 
-### Events in progress
+### Eleven-file events group
 
-The command trial passed 693 observations in 117 tests per arm
-including Wasm, 27 directed mutations, 78 type tests and two analyzer
-tests. All four skipped bindings were detected. See events/evidence.json
-for this intermediate check. Five more files await the full group run.
+The command trial passed 693 observations in 117 tests per arm,
+including Wasm, and rejected 27 directed mutations. The full
+[events run](events/evidence.json) at 04:31 matched 2,776 vectors
+in 466 tests per arm including Wasm. It rejected 57 directed changes
+and all ten skipped exports. One million selector calls matched Rust.
+Native verification approved 943 sites with 444 residual. Wasm with
+tests had 3,805 approved and 456 residual. All 78 type tests and both
+analyzer tests passed with all eleven bodies replaced. Follow-up
+tests add six vectors and exercise malformed argument loans.
 
 ### Follow-up at compiler update 3
 
@@ -246,3 +250,11 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   mutation passed 465 tests unexpectedly when the final argument name
   included a period. Added leading periods, dotted identifiers, one
   double just above one and values outside the single-precision range.
+
+* The first resource audits reported three changes at pages lines
+  23, 45 and 50, six at failure lines 16, 27, 31, 32 and 34,
+  four at account lines 16, 18 and 26 and nine at mutations lines
+  5, 9 and 17. Added tests for unsupported requests, short and odd
+  argument lists, empty sets, exact field ends, out-of-range spans,
+  collection status and write messages. The Rust cases now include
+  record, ID and unit cursors and an unpartitioned collection.

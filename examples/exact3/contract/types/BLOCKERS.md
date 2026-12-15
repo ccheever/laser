@@ -326,6 +326,16 @@ in ct_ph_case and its callers. Moving the error loop from below the
 zero/materialize branch into ct_ph_check_errors fixed certification.
 The production code was unchanged.
 
+### Event requests
+
+A suppressed refresh binding returned zero, which is also success for
+one slot. Waiting indefinitely for the end marker in the adapter
+could let a single bad entry stall a test. The probe now iterates
+over the borrowed length plus the end marker and checks the marker.
+The K API uses an explicit status and a u32 slot. A sum carrying
+progress and a distinct end variant would express this directly.
+See WORKAROUNDS item 14 for the payload limitation.
+
 ## Group integration
 
 The lead is working through the following groups in dependency
@@ -334,7 +344,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| events | 11 | 1,781 | Payloads, event checks and handler admission |
 | routes | 3 | 1,760 | Route registration, queries, guards and pages |
 | collections | 4 | 2,094 | Collection bindings and both origin suites |
 | data | 1 | 1,446 | Static data checking |

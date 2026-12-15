@@ -73,3 +73,35 @@ in vendor/plan/semantics/sources.lsrk. Resource form and field decisions
 remain in K. The adapter projects type tags and display strings when
 preparing a request. This allocates even on success. A later driver
 could postpone formatting until a rejection by carrying a field ID.
+
+The eleven-file run passed 2,776 Rust comparisons, 466 tests per arm
+including Wasm, 57 directed faults, ten skipped binding probes and a
+million generated selectors. All 78 contract-types tests and both
+analyzer tests passed. A second audit found that the code for a write
+rejection could still be right with the wrong diagnostic. A request
+probe checks both the identity of the operation and the text. It also
+distinguishes a missing collection from a foreign result. Separate
+tests cover zero-length resource lists and malformed string offsets.
+
+## Cost of the eleven modules
+
+The [final group run](oracle/bench-final.txt) measured the same four
+event names and the same checker against optimized Rust. The median
+handler time rose 461.90% (95% paired bootstrap interval +443.09%
+to +552.89%). The checker rose 12.13% (+10.67% to +17.42%). The
+Rust repeat controls moved −0.55% and −0.53%. Four handler iterations
+requested 6,016 bytes in 25 allocations against 3,405 in 59. The
+checker requested 187,073 in 1,792 against 166,300 in 1,732. This
+counts allocation requests in a separate run, excluding stack use,
+resident memory and the compiler. The two Rust arms use the same
+shipping implementation. The adapter measurements include projection,
+copying and conversion to Rust values. The checker exercises a subset
+of commands and cannot establish parity for every diagnostic or page.
+
+Keep the current Rust implementation. The next integrated profile
+should distinguish roster lookup from formatting and buffer creation.
+One candidate is a borrowed name index with offsets into the committed
+terms. Another is to reuse per-scope output scratch after measuring its
+retained size. Both must preserve argument order, scalar escaping and
+short-buffer retries. Neither requires a language change. See the
+parent research file for the record import RFC.

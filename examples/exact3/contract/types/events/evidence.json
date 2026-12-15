@@ -9,10 +9,25 @@
     "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
     "../algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+    "../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "../vendor/base/number.lsrk": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
+    "../algebra/escape.lsrk": "6e6aea758a835fe8d554b496da7f0f6197fc150d1ac8dc68b2f47962f4e73cfe",
     "declarations.lsrk": "45c857a3fc939dd1844214d7178627e741fbb1bf03d0e93502ab22418ab60871",
     "geometry.lsrk": "e33681c7177dd32150ac0e78ff680adef7ed23ac3e490e7e3612ba2bf7cc4898",
     "commands.lsrk": "b6d00669a64895eb86287e47e29dbc06e22f8c23065905b2777876e10bcbd0dc",
-    "roster.lsrk": "e48c789a6f473e6d536f24fc08d41f420ebdd05c400728e1e09b0f4d1c0d9ada"
+    "roster.lsrk": "ea993e1d75eaed15d65717159e397990b86f92095a08109a051906da26894bb2",
+    "payload.lsrk": "cc1dfc76a7373fd03e870b326695a218b6ba1324278482299c6398362671ce6d",
+    "message.lsrk": "a89df8d5d4014cb37460f3c35f0f1413ebfa1f04a53b6b2b5b944bad426c90fd",
+    "account.lsrk": "f63a631d657f2acac6c41f3a368d9eb1f916d8535eef51924d608245a7c3fec1",
+    "mutations.lsrk": "caff4065f9d3d80505d8017145531243585a92dcba17a72fc3cb7e684da89cb9",
+    "pages.lsrk": "acc46ba26e4b5c48041cff9c8f4cde9557c57801c77c1d0a81d4c457c7bead2e",
+    "failure.lsrk": "92bf3da0505c588dac1589103ffff09d44b5d14d8b5d550c6c100ac7fd74ede8",
+    "../vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "../vendor/plan/semantics/sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
+    "../vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+    "../vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+    "../vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+    "../algebra/ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7"
   },
   "reference": {
     "commands": [
@@ -52,16 +67,68 @@
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)"
     ],
-    "vectors": 693,
-    "tests": 117,
+    "vectors": 2776,
+    "tests": 466,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "rejected": [
+      "member",
+      "explicit",
+      "optional",
+      "declaration",
+      "partition",
+      "source",
+      "account_fields",
+      "keep",
+      "account_shape",
+      "parallel",
+      "refresh",
+      "duplicate",
+      "page_names",
+      "page_cursor",
+      "page_next",
+      "page_args",
+      "page_index",
+      "page_publish",
+      "page_status",
+      "status",
+      "failure",
+      "current",
       "fields",
       "collision",
       "geometry",
@@ -88,9 +155,17 @@
       "activity_type",
       "activity_end",
       "option_type",
-      "record"
+      "record",
+      "handler",
+      "navigate",
+      "payload_count",
+      "arity",
+      "trailing",
+      "parameters",
+      "signature",
+      "capture"
     ],
-    "sha256": "03a02a6fa6b3e55e9f4fff2115c73cb4564b9ebd858c6cd04f939212eb9b09d7"
+    "sha256": "78d246297bb955418e9fceb8961db453f420639964e5b75032891c52c9f16a78"
   },
   "target": {
     "commands": [
@@ -100,9 +175,9 @@
     ]
   },
   "wasm": {
-    "approved": 1158,
-    "residual": 142,
-    "passed": 117
+    "approved": 3805,
+    "residual": 456,
+    "passed": 466
   },
   "rung1": {
     "commands": [
@@ -111,8 +186,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name events_ffi -O $WORK/abi/events.rs -Lnative=$WORK -lstatic=events -o $WORK/libevents_ffi.rlib)"
     ],
     "native": {
-      "approved": 436,
-      "residual": 136
+      "approved": 943,
+      "residual": 444
     }
   },
   "bypass": {
@@ -125,9 +200,15 @@
       "CT_SUPPRESS=ct_ev_declare ./after",
       "CT_SUPPRESS=ct_ev_geometry ./after",
       "CT_SUPPRESS=ct_ev_command ./after",
-      "CT_SUPPRESS=ct_ev_record ./after"
+      "CT_SUPPRESS=ct_ev_record ./after",
+      "CT_SUPPRESS=ct_ev_handler ./after",
+      "CT_SUPPRESS=ct_ev_message ./after",
+      "CT_SUPPRESS=ct_ev_account ./after",
+      "CT_SUPPRESS=ct_ev_mutation ./after",
+      "CT_SUPPRESS=ct_ev_pages ./after",
+      "CT_SUPPRESS=ct_ev_status ./after"
     ],
-    "observations": 693,
+    "observations": 2776,
     "mismatches": [
       {
         "export": "ct_ev_declare",
@@ -144,6 +225,30 @@
       {
         "export": "ct_ev_record",
         "exit": 0
+      },
+      {
+        "export": "ct_ev_handler",
+        "exit": 0
+      },
+      {
+        "export": "ct_ev_message",
+        "exit": 0
+      },
+      {
+        "export": "ct_ev_account",
+        "exit": 0
+      },
+      {
+        "export": "ct_ev_mutation",
+        "exit": -6
+      },
+      {
+        "export": "ct_ev_pages",
+        "exit": -6
+      },
+      {
+        "export": "ct_ev_status",
+        "exit": -6
       }
     ]
   },
@@ -163,20 +268,30 @@
       "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)"
     ],
     "bypassed": [
+      "account.rs",
       "activities.rs",
       "decorations.rs",
+      "failure.rs",
       "frame_commands.rs",
       "geometry.rs",
       "media.rs",
+      "mutations.rs",
+      "pages.rs",
+      "payload.rs",
       "selection.rs"
     ],
     "adapter": {
+      "account.rs": "8f83ebb16bd3791c6f9077da1d84450a9edfc613a7bc5f9efdc4c502f6402db3",
       "activities.rs": "48bc090da58e9c6a6afd39ad06dff0db7b3ecdb1201a3f74725eeb1bb15776d2",
       "decorations.rs": "582d89858c5a2e79a0e0af4490d95312decd4f7f151ee263ac5ebeefea553646",
-      "ev.rs": "4637de897f197b2008a7e60b70c766844f9d305d8ffdb3093160ca5d94eef87f",
+      "ev.rs": "5bf8147ba920d2db223fcfef449eddf3751b6a5187892794a4e4d782888fc6a2",
+      "failure.rs": "d0cf5a97dc8338d8506a761643b91c838075c7adee545d5fbed274769ca94626",
       "frame_commands.rs": "c6418b2b488ceead48378d71c505f263b273be55bfdc5e3a2227943c0926a24e",
       "geometry.rs": "4dfdbfd9b4754bc58246243a8a786dc908a6eb6fd6852e99a5f32c1427674c73",
       "media.rs": "4d114822d484c8153afe9e6d778d764bbde6f2cb614679d22379928ca37aa3aa",
+      "mutations.rs": "d05a47cb3d7ac3ebf7b20f661cfdf4a3ff209c6c9be5efecb210bb1f928ff501",
+      "pages.rs": "89868e266bb77b0bfad47d3176b13b90f6813d4be354ca8823952fd2b4133ed9",
+      "payload.rs": "3c06fc8ddefc7f48a2024908042e395ce39f713164672ecdc0416f1e673e1087",
       "selection.rs": "9f35867194d5a74bd1a79d2adf8e78f4b8307832bf5f15c9b4c2f6f68b8a394b"
     },
     "contract-types": 78,

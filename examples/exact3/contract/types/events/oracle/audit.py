@@ -4,7 +4,7 @@ from pathlib import Path
 
 def run():
     root=Path.cwd()
-    out=Path(tempfile.mkdtemp(dir=os.environ["TMPDIR"],prefix="algebra-audit-"))
+    out=Path(tempfile.mkdtemp(dir=os.environ["TMPDIR"],prefix="events-audit-"))
     print(out,flush=True)
     cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; python3 oracle/check.py mutant'
     expected=set()

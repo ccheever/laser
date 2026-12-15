@@ -148,7 +148,9 @@ src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs,
 src/literals.rs, src/shadows.rs, src/strings.rs, src/placeholder.rs
 and src/records.rs.
 See [algebra](algebra/README.md) for type resolution, compatibility,
-enum, ID and list rules. Unported paths continue in Rust.
+enum, ID and list rules. See [events](events/README.md) for handler
+signatures, command checks, status queries and record publication.
+Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
 ### URLs

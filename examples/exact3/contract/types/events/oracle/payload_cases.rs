@@ -183,6 +183,13 @@ fn payload_cases() {
     );
     for x in [
         text("a.b"),
+        text(".abc"),
+        id("outer.member"),
+        id("part.a.b"),
+        id("trailing."),
+        Expr::Number(f64::from_bits(1), span),
+        Expr::Number(1.0000000000000002, span),
+        Expr::Number(3.402823669e40, span),
         text("\"x\\水\n"),
         Expr::Number(-1.25, span),
         Expr::Number(f64::INFINITY, span),
