@@ -163,3 +163,4 @@ def clock_arm(data):
     return tests,count
 
 faults['clock_arm']=[('return serial+1','return serial+2'),('key=src[p]-%base','key=src[p]+%base'),('deadline<=f64_from_bits','deadline<f64_from_bits'),('if live or halted:','if live and halted:')]
+faults['clock_arm'] += [('row[1]=row[0]', 'row[1]=row[0]+1'), ('slots[2]=released', 'slots[2]=0')]
