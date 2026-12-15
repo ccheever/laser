@@ -65,6 +65,7 @@ data=dict(coverage_files=len(pinned),coverage_lines=sum(pinned.values()),rust_pi
                      tests=matches('test','3-arm parity')[0].split(': ')[-1],wasm=lines('wasm-tests')[-1]),
           rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/hold.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py","python3 oracle/laws.py"],
                      runs=log,matched_law_inputs=len(law_cells),product_plans=plans,
+                     law_refusals=matches("reference.laws","^REFUSAL "),
                      law_sizes={n:sum(line.split()[1]==n for line in law_cells) for n in sorted({line.split()[1] for line in law_cells},key=int)},
                      cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=len(consumers),consumer_manifests=consumers,
                      status="blocked: no dependent, partial Rust bodies and macOS-only cases"))

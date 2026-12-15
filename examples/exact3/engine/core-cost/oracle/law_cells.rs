@@ -42,6 +42,15 @@ fn capture(calls: &mut usize) {
 }
 
 fn main() {
+    // The pinned release profile aborts on panic. Preserve the refusal
+    // for each turn on a host without the counter in a child process.
+    if std::env::args().nth(1).as_deref() == Some("--notes") {
+        let n = std::env::args().nth(2).unwrap().parse().unwrap();
+        let turn = std::env::args().nth(3).unwrap().parse().unwrap();
+        let notes = decode(product::notes::BYTES);
+        exact_engine_cost::run_with(product::notes::core(&notes), n, turn, true);
+        return;
+    }
     for (name, bytes) in [
         ("hello_core", product::hello::BYTES),
         ("rows_core", product::rows::BYTES),
@@ -76,8 +85,27 @@ fn main() {
             report(n, &rows_name(subject, op, n), sample);
         }
         for (turn, name, _) in NOTES {
-            let sample = exact_engine_cost::run_with(product::notes::core(&notes), n, turn, true);
-            report(n, name, sample);
+            if cfg!(target_os = "macos") {
+                let sample =
+                    exact_engine_cost::run_with(product::notes::core(&notes), n, turn, true);
+                report(n, name, sample);
+            } else {
+                let child = std::process::Command::new(std::env::current_exe().unwrap())
+                    .arg("--notes")
+                    .arg(n.to_string())
+                    .arg(turn.to_string())
+                    .output()
+                    .unwrap();
+                let stderr = String::from_utf8_lossy(&child.stderr);
+                assert!(!child.status.success(), "unexpected hardware reading");
+                let why = stderr
+                    .lines()
+                    .find(|line| {
+                        line.starts_with("instruction measurements need macOS ri_instructions")
+                    })
+                    .unwrap_or_else(|| panic!("unexpected failure for {n} {name} {stderr}"));
+                println!("REFUSAL {n} {name} {why}");
+            }
         }
         if n >= 100 {
             report(

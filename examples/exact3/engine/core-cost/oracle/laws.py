@@ -1,6 +1,7 @@
 """Run the product plan reader and the cost-law subjects without hardware assertions."""
-import os, subprocess
+import os, resource, subprocess
 from pathlib import Path
+resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
 w=Path(os.environ["CC_WORK"])
 tests=Path(os.environ["RUST_TREE"])/"engine/core-cost/tests"
 laws=(tests/"laws.rs").read_text()
