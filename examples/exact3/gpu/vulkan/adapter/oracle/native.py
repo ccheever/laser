@@ -1,6 +1,6 @@
 """Compile the untouched result module in an isolated integration test."""
 from pathlib import Path
-import os,shutil,subprocess,json,re,hashlib,sys
+import os,shutil,subprocess,json,re,hashlib,sys,platform
 root=Path(__file__).resolve().parents[2]
 os.chdir(root)
 s=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'vulkan_result'
@@ -82,7 +82,8 @@ if __name__=='__main__':
     proof=prepare()
     vectors=oracle()
     stats=replay(vectors)
-    result=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],lean=proof,
+    result=dict(host=[platform.system(),platform.machine()],rustc=run(['rustc','--version'],'rustc').strip(),
+                compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],lean=proof,
                 replay=stats,controls=['skipped','replaced'],sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                 commands=commands)
     Path('adapter/native-evidence.json').write_text(json.dumps(result,indent=2)+'\n')

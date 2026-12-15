@@ -286,3 +286,37 @@ Unchanged group mutation campaigns retain their original compiler and
 commands in oracle/previous-sweeps.json. Source, vector and test hashes
 guard reuse. The ordinary run still re-harvests the Rust answers, runs
 all three K arms, checks the bypasses and relinks the joined archive.
+
+## Shared module checks on both targets
+
+The 30 modules share a consumer that combines test bodies and imports
+the definitions as siblings. One public record per module gives the
+caller a stable arena element type. Lookups return the arena length on
+a miss. A store replaces an exact key and otherwise asks K to push.
+This convention keeps a missing key distinct from item zero. A borrowed
+arena is scoped to an invocation. The test does not retain a native
+object, submit work to a queue or carry an arena through a Wasm return.
+
+The adapter selection predicate works as a named function parameter.
+Saved operations in compile_turn, update_source, provider and saved_cache
+use a scalar tag, a local sum and a match. The first draft using `out`
+as an identifier produced LSR0002. Changing it to `buffer` worked.
+LSR1003 rejected reading `item.run` while lending `edit item` in one
+call. Copying the input before lending the row resolves the overlap.
+LSR0105 required floating-point literals in the processor sample.
+
+The first cache tests missed equal sort keys and reversed comparisons.
+The revised checks distinguish both orders, self-comparison and resource
+kind. The initial query pool sweep timed out on `size=size*1`, and moving
+the redundant 2,048-pass clamp had no effect. The final function checks
+each power-of-two threshold directly. Cases on both sides of each cut,
+the initial minimum and the final saturation are in the adjacent test.
+All query pool mutations were rejected on that run.
+
+The refreshed manifest now includes a streaming hash continuation.
+The build stages the unchanged single-buffer digest from that snapshot.
+The continuation depends on private streaming state and has no Vulkan
+caller here. The nested vendor trees remain exact copies. Shared and
+Wasm builds check different things. The full root run also exports each
+original generated test in a scratch module and checks the returned
+Wasm status and boolean result, independent of the native arm counts.

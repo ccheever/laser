@@ -1,7 +1,7 @@
 # Vulkan integration
 
-The published file assignments remain fixed. Under the latest steering
-the lead takes each unstaffed group in dependency order. A lead row with
+The published file assignments remain fixed. The lead retained all
+previously unstaffed groups. Update 6 prioritizes the shared K types. A lead row with
 partial evidence retains that state. Its downstream groups can test
 independent decisions with borrowed inputs. A native dependency blocked
 upstream also blocks downstream integrated execution. See REPORT.md for
@@ -10,9 +10,9 @@ current totals and the individual ledgers for precise claim boundaries.
 ## All groups
 
 All 64 public exchange records (407 fields) pass a cross-module round trip
-using compiler 2f0700f0. Copy the single schema into scratch beside consumers,
-import exactly the names used, and keep type layouts unchanged. Contract-free
-functions can take and return read-only integer records. See PLAN.md for
+using compiler 335a4d45. Copy the single schema into scratch beside consumers,
+import exactly the names used, and keep type layouts unchanged. Ordinary sibling
+functions can borrow and edit records and arenas. See PLAN.md for
 the exceptions and the provider order. Keep each group's production sources
 in its own join.txt. List relative filenames one per line and omit the
 shared schema, tests, standalone owner shells and vendored providers.
@@ -69,6 +69,10 @@ named siblings from shared/ and stage them with the frozen shared.lsrk.
 The names, contracts and field order are stable. Existing numeric probes
 remain useful during integration. A publication by itself earns no
 coverage. See EXPORTS.md for lifetimes and NEEDS.md for other owners.
+The [checkpoints](shared/checkpoints.tsv) give each successful build
+in publication order. The first adoption is src/native_result.rs in
+adapter. All other waiting paths keep their existing coverage. Full-file
+line counts in SEAMS.tsv overlap across modules.
 
 ### workers
 

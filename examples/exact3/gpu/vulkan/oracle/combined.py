@@ -53,7 +53,7 @@ def providers(group):
     if group=="workers":
         names = Path("vendor/manifest/bytes.lsrk").read_text().splitlines()
         yield "manifest/space",next(line for line in names if line.startswith("const GM_SPACE:"))
-        yield "manifest/hash",Path("vendor/manifest/hash.lsrk").read_text()
+        yield "manifest/hash",Path("vendor/manifest/hash.lsrk").read_text().split("\n// Opaque continuation",1)[0]
 
 
 def combine(rows):

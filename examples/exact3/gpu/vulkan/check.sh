@@ -23,6 +23,7 @@ python3 oracle/inventory.py
 case "${1:-check}" in
     check)
         python3 oracle/combined.py check
+        python3 oracle/wasm_replay.py
         python3 oracle/seams.py
         python3 oracle/targeted.py
         exec python3 oracle/linked.py ;;

@@ -7,6 +7,16 @@ keeps all referenced handles alive. Arena indices are valid only for that
 arena and generation. A failed push publishes no row. Functions with a
 requires clause must be called within its published domain.
 
+Create an empty typed arena in K with `arena_new(0)`. A `*_find`
+operation returns the matching index or `rows.len` for a miss. A
+`*_store` operation replaces a matching key in place or pushes a new
+row and returns whether it succeeded. Use each record's published key
+fields when calling its lookup. Keep bytes, referenced rows and opaque
+native handles alive while a row uses them. In Wasm the arena loan
+lasts within a single invocation. Persist state across calls by retaining
+the backing data in the enclosing owner and passing it back explicitly.
+None of the arena functions is a host ABI.
+
 A published seam is available to its consumers. Only an adopted seam
 has an end-to-end replacement in a coverage row. Waiting line counts
 overlap and describe the original inventory.
