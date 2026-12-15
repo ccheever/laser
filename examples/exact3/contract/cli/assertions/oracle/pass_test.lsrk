@@ -1,0 +1,13 @@
+fn cli_test_pass(op, tag, a, b, c: u32, name, candidate, pattern, raw: Slice[u8], edit s: Slice[u32], edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	return cli_pages_step(op:,tag:,a:,b:,c:,name:,candidate:,pattern:,raw:,variants: b"Red\x00blue\x00",edit s:,edit h:,edit dst: dst.as_mut_slice())
+
+fn cli_test_page_message(code, index: u32, name, raw, url, owner, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=cli_pages_diagnostic(code:,index:,count: 4097,name:,raw:,url:,owner:,kind: b"Choice",variants: b"Red\x00blue\x00",detail: b"BadOpcode",edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	for i in 0..<expected.len:
+		if cli_pages_diagnostic(code:,index:,count: 4097,name:,raw:,url:,owner:,kind: b"Choice",variants: b"Red\x00blue\x00",detail: b"BadOpcode",edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return true

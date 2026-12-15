@@ -1,0 +1,1455 @@
+     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-session-web/2b43cfcadb73878b/out/exact_session_web-2b43cfcadb73878b)
+
+running 62 tests
+test tests::baseline_reload_restores_launch_revision_for_non_live_selection ... FAILED
+test tests::carrier_acceptance_and_each_seed ... FAILED
+test tests::carrier_launches_with_a_competing_loopback_listener ... FAILED
+test tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read ... FAILED
+test tests::delayed_body_refuses_the_unsafe_poll_seed ... FAILED
+test tests::input_admission_refuses_the_hidden_control_seed ... FAILED
+test tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup ... FAILED
+test tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table ... FAILED
+test tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys ... FAILED
+test tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys ... FAILED
+test tests::reader_b3_trusted_input_survives_a_stopped_beforeinput ... FAILED
+test tests::reopen_waits_for_a_delayed_body ... FAILED
+test tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket ... FAILED
+test tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket ... FAILED
+test tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply ... FAILED
+test tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name ... FAILED
+test tests::sessions_hold_distinct_leases ... FAILED
+test tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop ... FAILED
+test tests::the_web_host_conforms_with_browser_witness ... FAILED
+test tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement ... FAILED
+test tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed ... FAILED
+test tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed ... FAILED
+test tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed ... FAILED
+test tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available ... FAILED
+test tests::transactions::a_late_refusal_cannot_undo_a_new_offer ... FAILED
+test tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits ... FAILED
+test tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url ... FAILED
+test tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url ... FAILED
+test tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document ... FAILED
+test tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source ... FAILED
+test tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal ... FAILED
+test tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token ... FAILED
+test tests::transactions::conditional_token_reopens_with_the_saved_colour ... FAILED
+test tests::transactions::edit_transaction_accepts_real_source_and_token_offers ... FAILED
+test tests::transactions::edit_transaction_preserves_an_external_save_during_refusal ... FAILED
+test tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename ... FAILED
+test tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails ... FAILED
+test tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails ... FAILED
+test tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails ... FAILED
+test tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind ... FAILED
+test tests::transactions::failed_design_rename_restores_the_document_offer ... FAILED
+test tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection ... FAILED
+test tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry ... FAILED
+test tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer ... FAILED
+test tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper ... FAILED
+test tests::transactions::ordering_accept_throw_restores_the_saved_edit ... FAILED
+test tests::transactions::ordering_back_before_accept_reloads_the_accepted_url ... FAILED
+test tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read ... FAILED
+test tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint ... FAILED
+test tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit ... FAILED
+test tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate ... FAILED
+test tests::transactions::ordering_reload_before_accept_restores_the_saved_edit ... FAILED
+test tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame ... FAILED
+test tests::transactions::ordering_selection_refuses_a_mismatched_frame ... FAILED
+test tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer ... FAILED
+test tests::transactions::refused_edit_preserves_selected_range_and_revision ... FAILED
+test tests::transactions::refused_first_paired_colour_restores_the_document_scheme ... FAILED
+test tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges ... FAILED
+test tests::unrouted::development_publications_open_in_a_real_browser ... FAILED
+test tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine ... FAILED
+test tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed ... FAILED
+test tests::web_lookup_after_an_in_place_edit_and_browser_back ... FAILED
+
+failures:
+
+---- tests::baseline_reload_restores_launch_revision_for_non_live_selection stdout ----
+
+thread 'tests::baseline_reload_restores_launch_revision_for_non_live_selection' (4162864) panicked at session/web/src/../tests/support/carrier.rs:905:72:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::carrier_acceptance_and_each_seed stdout ----
+
+thread 'tests::carrier_acceptance_and_each_seed' (4163427) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::carrier_launches_with_a_competing_loopback_listener stdout ----
+
+thread 'tests::carrier_launches_with_a_competing_loopback_listener' (4164556) panicked at session/web/src/../tests/support/carrier.rs:365:57:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read stdout ----
+
+thread 'tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read' (4164558) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::delayed_body_refuses_the_unsafe_poll_seed stdout ----
+
+thread 'tests::delayed_body_refuses_the_unsafe_poll_seed' (4165986) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::input_admission_refuses_the_hidden_control_seed stdout ----
+
+thread 'tests::input_admission_refuses_the_hidden_control_seed' (4167108) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup stdout ----
+
+thread 'tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup' (4168123) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table stdout ----
+
+thread 'tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table' (4169351) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys stdout ----
+
+thread 'tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys' (4170766) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys stdout ----
+
+thread 'tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys' (4171980) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::reader_b3_trusted_input_survives_a_stopped_beforeinput stdout ----
+
+thread 'tests::reader_b3_trusted_input_survives_a_stopped_beforeinput' (4172699) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::reopen_waits_for_a_delayed_body stdout ----
+
+thread 'tests::reopen_waits_for_a_delayed_body' (4173222) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket stdout ----
+
+thread 'tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket' (4174740) panicked at session/web/src/../tests/support/replies.rs:171:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-398a06d8894e00c1: path must be shorter than SUN_LEN"
+
+---- tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket stdout ----
+
+thread 'tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket' (4174742) panicked at session/web/src/../tests/support/replies.rs:171:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-1b54e440448445bf: path must be shorter than SUN_LEN"
+
+---- tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply stdout ----
+
+thread 'tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply' (4174750) panicked at session/web/src/../tests/support/replies.rs:171:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-d5274b64a8bbe1cf: path must be shorter than SUN_LEN"
+
+---- tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name stdout ----
+
+thread 'tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name' (4174754) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::sessions_hold_distinct_leases stdout ----
+
+thread 'tests::sessions_hold_distinct_leases' (4175748) panicked at session/web/src/../tests/support/carrier.rs:389:56:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop stdout ----
+
+thread 'tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop' (4176871) panicked at session/web/src/../tests/support/carrier.rs:1008:77:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::the_web_host_conforms_with_browser_witness stdout ----
+
+thread 'tests::the_web_host_conforms_with_browser_witness' (4177981) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement stdout ----
+
+thread 'tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement' (4179783) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed stdout ----
+
+thread 'tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed' (4181317) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed stdout ----
+
+thread 'tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed' (4183460) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed stdout ----
+
+thread 'tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed' (4184448) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available stdout ----
+
+thread 'tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available' (4185677) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-2b31dc30249b4d10: path must be shorter than SUN_LEN"
+
+---- tests::transactions::a_late_refusal_cannot_undo_a_new_offer stdout ----
+
+thread 'tests::transactions::a_late_refusal_cannot_undo_a_new_offer' (4185688) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-dc3fab3f14caf81b: path must be shorter than SUN_LEN"
+
+---- tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits stdout ----
+
+thread 'tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits' (4185691) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-b08c132061c78e27: path must be shorter than SUN_LEN"
+
+---- tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url stdout ----
+
+thread 'tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url' (4185694) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-80698a558675f869: path must be shorter than SUN_LEN"
+
+---- tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url stdout ----
+
+thread 'tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url' (4185698) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-110f1b48c2ef931c: path must be shorter than SUN_LEN"
+
+---- tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document stdout ----
+
+thread 'tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document' (4185705) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-2d2e1d6feb46417a: path must be shorter than SUN_LEN"
+
+---- tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source stdout ----
+
+thread 'tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source' (4185707) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-7ed4608d1e01f93d: path must be shorter than SUN_LEN"
+
+---- tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal stdout ----
+
+thread 'tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal' (4185709) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-83042146a6539b65: path must be shorter than SUN_LEN"
+
+---- tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token stdout ----
+
+thread 'tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token' (4185711) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-b77eb598414d45dd: path must be shorter than SUN_LEN"
+
+---- tests::transactions::conditional_token_reopens_with_the_saved_colour stdout ----
+
+thread 'tests::transactions::conditional_token_reopens_with_the_saved_colour' (4185714) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-689b2f87bc42e580: path must be shorter than SUN_LEN"
+
+---- tests::transactions::edit_transaction_accepts_real_source_and_token_offers stdout ----
+
+thread 'tests::transactions::edit_transaction_accepts_real_source_and_token_offers' (4185717) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-723e76b5da52ecd0: path must be shorter than SUN_LEN"
+
+---- tests::transactions::edit_transaction_preserves_an_external_save_during_refusal stdout ----
+
+thread 'tests::transactions::edit_transaction_preserves_an_external_save_during_refusal' (4185724) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-5c748f383f41b5c4: path must be shorter than SUN_LEN"
+
+---- tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename stdout ----
+
+thread 'tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename' (4185730) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-17f1c7f0b108beac: path must be shorter than SUN_LEN"
+
+---- tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails stdout ----
+
+thread 'tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails' (4185732) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-6a213b3c8f732f6c: path must be shorter than SUN_LEN"
+
+---- tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails stdout ----
+
+thread 'tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails' (4185735) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-b8f2717bc2158dbe: path must be shorter than SUN_LEN"
+
+---- tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails stdout ----
+
+thread 'tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails' (4185738) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-049b0ebcda60d0df: path must be shorter than SUN_LEN"
+
+---- tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind stdout ----
+
+thread 'tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind' (4185739) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-9a9e3ca3775a5cc4: path must be shorter than SUN_LEN"
+
+---- tests::transactions::failed_design_rename_restores_the_document_offer stdout ----
+
+thread 'tests::transactions::failed_design_rename_restores_the_document_offer' (4185742) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-071c0712c4b025cc: path must be shorter than SUN_LEN"
+
+---- tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection stdout ----
+
+thread 'tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection' (4185746) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-9936bfe5b7b7e8f2: path must be shorter than SUN_LEN"
+
+---- tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry stdout ----
+
+thread 'tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry' (4185750) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-70593a12dbd68e9a: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer stdout ----
+
+thread 'tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer' (4185756) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-9b0aa97a35e163f4: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper stdout ----
+
+thread 'tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper' (4185758) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-2e2e024945e9c3f2: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_accept_throw_restores_the_saved_edit stdout ----
+
+thread 'tests::transactions::ordering_accept_throw_restores_the_saved_edit' (4185761) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-0bcd1e6aed4ab753: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_back_before_accept_reloads_the_accepted_url stdout ----
+
+thread 'tests::transactions::ordering_back_before_accept_reloads_the_accepted_url' (4185763) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-327bf78c1a3ccd21: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read stdout ----
+
+thread 'tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read' (4185766) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-90e9968ffd5c3126: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint stdout ----
+
+thread 'tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint' (4185770) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-accfcc97141d3005: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit stdout ----
+
+thread 'tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit' (4185774) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-94dc63317b8c43e2: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate stdout ----
+
+thread 'tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate' (4185775) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-98cfe9f198d9f906: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_reload_before_accept_restores_the_saved_edit stdout ----
+
+thread 'tests::transactions::ordering_reload_before_accept_restores_the_saved_edit' (4185791) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-16ee45d0578be955: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame stdout ----
+
+thread 'tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame' (4185795) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-3be033175f2d69c4: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ordering_selection_refuses_a_mismatched_frame stdout ----
+
+thread 'tests::transactions::ordering_selection_refuses_a_mismatched_frame' (4185796) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-93ac723abdd4bd03: path must be shorter than SUN_LEN"
+
+---- tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer stdout ----
+
+thread 'tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer' (4185797) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-85e920279c84bc68: path must be shorter than SUN_LEN"
+
+---- tests::transactions::refused_edit_preserves_selected_range_and_revision stdout ----
+
+thread 'tests::transactions::refused_edit_preserves_selected_range_and_revision' (4185798) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-4f889297718ca189: path must be shorter than SUN_LEN"
+
+---- tests::transactions::refused_first_paired_colour_restores_the_document_scheme stdout ----
+
+thread 'tests::transactions::refused_first_paired_colour_restores_the_document_scheme' (4185802) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-43d7fccee747e7ab: path must be shorter than SUN_LEN"
+
+---- tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges stdout ----
+
+thread 'tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges' (4185817) panicked at session/web/src/../tests/support/transactions.rs:498:6:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-35638a67cbe1665c: path must be shorter than SUN_LEN"
+
+---- tests::unrouted::development_publications_open_in_a_real_browser stdout ----
+
+thread 'tests::unrouted::development_publications_open_in_a_real_browser' (4185821) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine stdout ----
+
+thread 'tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine' (4186390) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed stdout ----
+
+thread 'tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed' (4187037) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+---- tests::web_lookup_after_an_in_place_edit_and_browser_back stdout ----
+
+thread 'tests::web_lookup_after_an_in_place_edit_and_browser_back' (4187551) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+
+failures:
+    tests::baseline_reload_restores_launch_revision_for_non_live_selection
+    tests::carrier_acceptance_and_each_seed
+    tests::carrier_launches_with_a_competing_loopback_listener
+    tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read
+    tests::delayed_body_refuses_the_unsafe_poll_seed
+    tests::input_admission_refuses_the_hidden_control_seed
+    tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup
+    tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table
+    tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys
+    tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys
+    tests::reader_b3_trusted_input_survives_a_stopped_beforeinput
+    tests::reopen_waits_for_a_delayed_body
+    tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket
+    tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket
+    tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply
+    tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name
+    tests::sessions_hold_distinct_leases
+    tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop
+    tests::the_web_host_conforms_with_browser_witness
+    tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement
+    tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed
+    tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed
+    tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed
+    tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available
+    tests::transactions::a_late_refusal_cannot_undo_a_new_offer
+    tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits
+    tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url
+    tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url
+    tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document
+    tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source
+    tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal
+    tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token
+    tests::transactions::conditional_token_reopens_with_the_saved_colour
+    tests::transactions::edit_transaction_accepts_real_source_and_token_offers
+    tests::transactions::edit_transaction_preserves_an_external_save_during_refusal
+    tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename
+    tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails
+    tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails
+    tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails
+    tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind
+    tests::transactions::failed_design_rename_restores_the_document_offer
+    tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection
+    tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry
+    tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer
+    tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper
+    tests::transactions::ordering_accept_throw_restores_the_saved_edit
+    tests::transactions::ordering_back_before_accept_reloads_the_accepted_url
+    tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read
+    tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint
+    tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit
+    tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate
+    tests::transactions::ordering_reload_before_accept_restores_the_saved_edit
+    tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame
+    tests::transactions::ordering_selection_refuses_a_mismatched_frame
+    tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer
+    tests::transactions::refused_edit_preserves_selected_range_and_revision
+    tests::transactions::refused_first_paired_colour_restores_the_document_scheme
+    tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges
+    tests::unrouted::development_publications_open_in_a_real_browser
+    tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine
+    tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed
+    tests::web_lookup_after_an_in_place_edit_and_browser_back
+
+test result: FAILED. 0 passed; 62 failed; 0 ignored; 0 measured; 6 filtered out; finished in 33.27s
+
+error: test failed, to rerun pass `-p exact-session-web --lib`
+     Running tests/cli.rs ($CARGO_TARGET_DIR/debug/build/exact-session-web/886d34750d3d22ec/out/cli-886d34750d3d22ec)
+
+running 9 tests
+test feed_four_rows_web ... warning: method `memory` is never used
+   --> store/web/src/native/runs/hold.rs:120:19
+    |
+103 | impl Queue {
+    | ---------- method in this implementation
+...
+120 |     pub(crate) fn memory(&self) -> u64 {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `publish_now` is never used
+   --> store/web/src/native/runs/hold.rs:760:19
+    |
+306 | impl Parts {
+    | ---------- method in this implementation
+...
+760 |     pub(crate) fn publish_now<F: FileLayer + FileInventory + RunFiles>(
+    |                   ^^^^^^^^^^^
+
+warning: fields `bound`, `used`, and `skipped` are never read
+  --> store/web/src/native/runs/relocate.rs:56:5
+   |
+52 | pub(crate) struct Relocating {
+   |                   ---------- fields in this struct
+...
+56 |     bound: u64,
+   |     ^^^^^
+...
+59 |     used: u64,
+   |     ^^^^
+60 |     /// Seeded: a part naming the file was passed over, its pointers counted as moved.
+61 |     skipped: bool,
+   |     ^^^^^^^
+   |
+   = note: `Relocating` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `held` is never used
+  --> store/web/src/native/runs/walk.rs:72:19
+   |
+56 | impl Walking {
+   | ------------ method in this implementation
+...
+72 |     pub(crate) fn held(&self) -> u64 {
+   |                   ^^^^
+
+warning: method `held` is never used
+    --> store/web/src/native/runs/write.rs:1062:19
+     |
+1060 | impl Walked {
+     | ----------- method in this implementation
+1061 |     /// The bytes of keys and values its walk holds between calls.
+1062 |     pub(crate) fn held(&self) -> u64 {
+     |                   ^^^^
+
+warning: associated function `open` is never used
+   --> store/file-host/src/disk.rs:483:12
+    |
+482 | impl Disk {
+    | --------- associated function in this implementation
+483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {
+    |            ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> store/file-host/src/native/names.rs:51:10
+   |
+51 |     Read(usize),
+   |     ---- ^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+51 -     Read(usize),
+51 +     Read(()),
+   |
+
+warning: function `prepare` is never used
+ --> session/ios/src/design.rs:6:8
+  |
+6 | pub fn prepare(
+  |        ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+FAILED
+test hello_screen_and_presented_rows ... warning: method `memory` is never used
+   --> store/web/src/native/runs/hold.rs:120:19
+    |
+103 | impl Queue {
+    | ---------- method in this implementation
+...
+120 |     pub(crate) fn memory(&self) -> u64 {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `publish_now` is never used
+   --> store/web/src/native/runs/hold.rs:760:19
+    |
+306 | impl Parts {
+    | ---------- method in this implementation
+...
+760 |     pub(crate) fn publish_now<F: FileLayer + FileInventory + RunFiles>(
+    |                   ^^^^^^^^^^^
+
+warning: fields `bound`, `used`, and `skipped` are never read
+  --> store/web/src/native/runs/relocate.rs:56:5
+   |
+52 | pub(crate) struct Relocating {
+   |                   ---------- fields in this struct
+...
+56 |     bound: u64,
+   |     ^^^^^
+...
+59 |     used: u64,
+   |     ^^^^
+60 |     /// Seeded: a part naming the file was passed over, its pointers counted as moved.
+61 |     skipped: bool,
+   |     ^^^^^^^
+   |
+   = note: `Relocating` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `held` is never used
+  --> store/web/src/native/runs/walk.rs:72:19
+   |
+56 | impl Walking {
+   | ------------ method in this implementation
+...
+72 |     pub(crate) fn held(&self) -> u64 {
+   |                   ^^^^
+
+warning: method `held` is never used
+    --> store/web/src/native/runs/write.rs:1062:19
+     |
+1060 | impl Walked {
+     | ----------- method in this implementation
+1061 |     /// The bytes of keys and values its walk holds between calls.
+1062 |     pub(crate) fn held(&self) -> u64 {
+     |                   ^^^^
+
+warning: associated function `open` is never used
+   --> store/file-host/src/disk.rs:483:12
+    |
+482 | impl Disk {
+    | --------- associated function in this implementation
+483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {
+    |            ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> store/file-host/src/native/names.rs:51:10
+   |
+51 |     Read(usize),
+   |     ---- ^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+51 -     Read(usize),
+51 +     Read(()),
+   |
+
+warning: function `prepare` is never used
+ --> session/ios/src/design.rs:6:8
+  |
+6 | pub fn prepare(
+  |        ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+FAILED
+test hosted_answer_reports_the_spent_reply_cause ... FAILED
+test notes_cli_web ... warning: method `memory` is never used
+   --> store/web/src/native/runs/hold.rs:120:19
+    |
+103 | impl Queue {
+    | ---------- method in this implementation
+...
+120 |     pub(crate) fn memory(&self) -> u64 {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `publish_now` is never used
+   --> store/web/src/native/runs/hold.rs:760:19
+    |
+306 | impl Parts {
+    | ---------- method in this implementation
+...
+760 |     pub(crate) fn publish_now<F: FileLayer + FileInventory + RunFiles>(
+    |                   ^^^^^^^^^^^
+
+warning: fields `bound`, `used`, and `skipped` are never read
+  --> store/web/src/native/runs/relocate.rs:56:5
+   |
+52 | pub(crate) struct Relocating {
+   |                   ---------- fields in this struct
+...
+56 |     bound: u64,
+   |     ^^^^^
+...
+59 |     used: u64,
+   |     ^^^^
+60 |     /// Seeded: a part naming the file was passed over, its pointers counted as moved.
+61 |     skipped: bool,
+   |     ^^^^^^^
+   |
+   = note: `Relocating` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `held` is never used
+  --> store/web/src/native/runs/walk.rs:72:19
+   |
+56 | impl Walking {
+   | ------------ method in this implementation
+...
+72 |     pub(crate) fn held(&self) -> u64 {
+   |                   ^^^^
+
+warning: method `held` is never used
+    --> store/web/src/native/runs/write.rs:1062:19
+     |
+1060 | impl Walked {
+     | ----------- method in this implementation
+1061 |     /// The bytes of keys and values its walk holds between calls.
+1062 |     pub(crate) fn held(&self) -> u64 {
+     |                   ^^^^
+
+warning: associated function `open` is never used
+   --> store/file-host/src/disk.rs:483:12
+    |
+482 | impl Disk {
+    | --------- associated function in this implementation
+483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {
+    |            ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> store/file-host/src/native/names.rs:51:10
+   |
+51 |     Read(usize),
+   |     ---- ^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+51 -     Read(usize),
+51 +     Read(()),
+   |
+
+warning: function `prepare` is never used
+ --> session/ios/src/design.rs:6:8
+  |
+6 | pub fn prepare(
+  |        ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+FAILED
+test notes_four_rows_web ... warning: method `memory` is never used
+   --> store/web/src/native/runs/hold.rs:120:19
+    |
+103 | impl Queue {
+    | ---------- method in this implementation
+...
+120 |     pub(crate) fn memory(&self) -> u64 {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `publish_now` is never used
+   --> store/web/src/native/runs/hold.rs:760:19
+    |
+306 | impl Parts {
+    | ---------- method in this implementation
+...
+760 |     pub(crate) fn publish_now<F: FileLayer + FileInventory + RunFiles>(
+    |                   ^^^^^^^^^^^
+
+warning: fields `bound`, `used`, and `skipped` are never read
+  --> store/web/src/native/runs/relocate.rs:56:5
+   |
+52 | pub(crate) struct Relocating {
+   |                   ---------- fields in this struct
+...
+56 |     bound: u64,
+   |     ^^^^^
+...
+59 |     used: u64,
+   |     ^^^^
+60 |     /// Seeded: a part naming the file was passed over, its pointers counted as moved.
+61 |     skipped: bool,
+   |     ^^^^^^^
+   |
+   = note: `Relocating` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `held` is never used
+  --> store/web/src/native/runs/walk.rs:72:19
+   |
+56 | impl Walking {
+   | ------------ method in this implementation
+...
+72 |     pub(crate) fn held(&self) -> u64 {
+   |                   ^^^^
+
+warning: method `held` is never used
+    --> store/web/src/native/runs/write.rs:1062:19
+     |
+1060 | impl Walked {
+     | ----------- method in this implementation
+1061 |     /// The bytes of keys and values its walk holds between calls.
+1062 |     pub(crate) fn held(&self) -> u64 {
+     |                   ^^^^
+
+warning: associated function `open` is never used
+   --> store/file-host/src/disk.rs:483:12
+    |
+482 | impl Disk {
+    | --------- associated function in this implementation
+483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {
+    |            ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> store/file-host/src/native/names.rs:51:10
+   |
+51 |     Read(usize),
+   |     ---- ^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+51 -     Read(usize),
+51 +     Read(()),
+   |
+
+warning: function `prepare` is never used
+ --> session/ios/src/design.rs:6:8
+  |
+6 | pub fn prepare(
+  |        ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+FAILED
+test platform_input_refusals_distinguish_absence_from_ineligible_controls ... FAILED
+test presented_wait_waits_for_the_page_web ... FAILED
+test state_wait_rows_web ... FAILED
+test the_workload_selects_a_mounted_node_in_the_resident_browser ... FAILED
+
+failures:
+
+---- feed_four_rows_web stdout ----
+exact open web / --json
+{
+  "envelope": 1,
+  "verb": "open",
+  "verdict": "usage",
+  "exit_code": 2,
+  "result": null,
+  "findings": [
+    {
+      "id": "session.no-app",
+      "class": "usage",
+      "severity": "error",
+      "message": "the session did not start: refused: $TMPDIR/exact-sock-2d87f131a53ec197: path must be shorter than SUN_LEN",
+      "range": null,
+      "lost": "Nothing ran.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Read the rule for session.no-app",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "exact",
+              "explain",
+              "session.no-app"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#session.no-app",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "exact",
+        "explain",
+        "session.no-app"
+      ],
+      "why": "Read the rule for session.no-app",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "open",
+      "web",
+      "/",
+      "--json"
+    ],
+    "input": {
+      "args": {},
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": "web",
+      "target": "/"
+    },
+    "elapsed_ms": 101
+  }
+}
+feed Chrome four rows: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: $TMPDIR/exact-sock-2d87f131a53ec197: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":101,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"open\",\"verdict\":\"usage\"}"))
+
+thread 'feed_four_rows_web' (4188179) panicked at session/web/tests/cli.rs:308:5:
+assertion `left == right` failed
+  left: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: $TMPDIR/exact-sock-2d87f131a53ec197: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":101,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"open\",\"verdict\":\"usage\"}"))
+ right: Ok(116)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- hello_screen_and_presented_rows stdout ----
+exact open web / --json
+{
+  "envelope": 1,
+  "verb": "open",
+  "verdict": "usage",
+  "exit_code": 2,
+  "result": null,
+  "findings": [
+    {
+      "id": "session.no-app",
+      "class": "usage",
+      "severity": "error",
+      "message": "the session did not start: refused: $TMPDIR/exact-sock-2923dcc8e2d095f0: path must be shorter than SUN_LEN",
+      "range": null,
+      "lost": "Nothing ran.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Read the rule for session.no-app",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "exact",
+              "explain",
+              "session.no-app"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#session.no-app",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "exact",
+        "explain",
+        "session.no-app"
+      ],
+      "why": "Read the rule for session.no-app",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "open",
+      "web",
+      "/",
+      "--json"
+    ],
+    "input": {
+      "args": {},
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": "web",
+      "target": "/"
+    },
+    "elapsed_ms": 70
+  }
+}
+
+thread 'hello_screen_and_presented_rows' (114646) panicked at session/web/tests/cli.rs:332:5:
+assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#session.no-app","expected":null,"fixes":[{"action":{"argv":["exact","explain","session.no-app"],"kind":"command"},"applicability":"none","title":"Read the rule for session.no-app"}],"host_fact":null,"id":"session.no-app","lost":"Nothing ran.","message":"the session did not start: refused: $TMPDIR/exact-sock-2923dcc8e2d095f0: path must be shorter than SUN_LEN","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","session.no-app"],"why":"Read the rule for session.no-app"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":70,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":null,"verb":"open","verdict":"usage"}
+  left: String("usage")
+ right: "pass"
+
+---- hosted_answer_reports_the_spent_reply_cause stdout ----
+exact open web / --json
+{
+  "envelope": 1,
+  "verb": "open",
+  "verdict": "usage",
+  "exit_code": 2,
+  "result": null,
+  "findings": [
+    {
+      "id": "session.no-app",
+      "class": "usage",
+      "severity": "error",
+      "message": "the session did not start: refused: $TMPDIR/exact-sock-c3b11c422a79dd57: path must be shorter than SUN_LEN",
+      "range": null,
+      "lost": "Nothing ran.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Read the rule for session.no-app",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "exact",
+              "explain",
+              "session.no-app"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#session.no-app",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "exact",
+        "explain",
+        "session.no-app"
+      ],
+      "why": "Read the rule for session.no-app",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "open",
+      "web",
+      "/",
+      "--json"
+    ],
+    "input": {
+      "args": {},
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": "web",
+      "target": "/"
+    },
+    "elapsed_ms": 25
+  }
+}
+
+thread 'hosted_answer_reports_the_spent_reply_cause' (115187) panicked at session/web/tests/cli.rs:107:5:
+assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#session.no-app","expected":null,"fixes":[{"action":{"argv":["exact","explain","session.no-app"],"kind":"command"},"applicability":"none","title":"Read the rule for session.no-app"}],"host_fact":null,"id":"session.no-app","lost":"Nothing ran.","message":"the session did not start: refused: $TMPDIR/exact-sock-c3b11c422a79dd57: path must be shorter than SUN_LEN","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","session.no-app"],"why":"Read the rule for session.no-app"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":25,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":null,"verb":"open","verdict":"usage"}
+  left: Null
+ right: 1
+
+---- notes_cli_web stdout ----
+exact open web / --json
+{
+  "envelope": 1,
+  "verb": "open",
+  "verdict": "usage",
+  "exit_code": 2,
+  "result": null,
+  "findings": [
+    {
+      "id": "session.no-app",
+      "class": "usage",
+      "severity": "error",
+      "message": "the session did not start: refused: $TMPDIR/exact-sock-acc718602db3cfea: path must be shorter than SUN_LEN",
+      "range": null,
+      "lost": "Nothing ran.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Read the rule for session.no-app",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "exact",
+              "explain",
+              "session.no-app"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#session.no-app",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "exact",
+        "explain",
+        "session.no-app"
+      ],
+      "why": "Read the rule for session.no-app",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "open",
+      "web",
+      "/",
+      "--json"
+    ],
+    "input": {
+      "args": {},
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": "web",
+      "target": "/"
+    },
+    "elapsed_ms": 55
+  }
+}
+web CLI walk: 1 commands, 0.110s; Err(("open /", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: $TMPDIR/exact-sock-acc718602db3cfea: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":55,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"open\",\"verdict\":\"usage\"}"))
+
+thread 'notes_cli_web' (115225) panicked at session/web/tests/cli.rs:144:9:
+Err(("open /", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: $TMPDIR/exact-sock-acc718602db3cfea: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":55,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"open\",\"verdict\":\"usage\"}"))
+
+---- notes_four_rows_web stdout ----
+exact open web /nowhere --json
+{
+  "envelope": 1,
+  "verb": "open",
+  "verdict": "usage",
+  "exit_code": 2,
+  "result": null,
+  "findings": [
+    {
+      "id": "session.no-app",
+      "class": "usage",
+      "severity": "error",
+      "message": "the session did not start: refused: $TMPDIR/exact-sock-80337e0533e3b9c5: path must be shorter than SUN_LEN",
+      "range": null,
+      "lost": "Nothing ran.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Read the rule for session.no-app",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "exact",
+              "explain",
+              "session.no-app"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#session.no-app",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "exact",
+        "explain",
+        "session.no-app"
+      ],
+      "why": "Read the rule for session.no-app",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "open",
+      "web",
+      "/nowhere",
+      "--json"
+    ],
+    "input": {
+      "args": {},
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": "web",
+      "target": "/nowhere"
+    },
+    "elapsed_ms": 44
+  }
+}
+notes Chrome four rows: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: $TMPDIR/exact-sock-80337e0533e3b9c5: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/nowhere\",\"--json\"],\"elapsed_ms\":44,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/nowhere\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"open\",\"verdict\":\"usage\"}"))
+
+thread 'notes_four_rows_web' (116817) panicked at session/web/tests/cli.rs:308:5:
+assertion `left == right` failed
+  left: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: $TMPDIR/exact-sock-80337e0533e3b9c5: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/nowhere\",\"--json\"],\"elapsed_ms\":44,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/nowhere\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"open\",\"verdict\":\"usage\"}"))
+ right: Ok(16)
+
+---- platform_input_refusals_distinguish_absence_from_ineligible_controls stdout ----
+exact open web / --json
+{
+  "envelope": 1,
+  "verb": "open",
+  "verdict": "usage",
+  "exit_code": 2,
+  "result": null,
+  "findings": [
+    {
+      "id": "session.no-app",
+      "class": "usage",
+      "severity": "error",
+      "message": "the session did not start: refused: /tmp/exwi-1aPGqy/app.contract:0:0 [app-manifest] /tmp/exwi-1aPGqy/app.json/app/id: Write a string matching ^[a-zA-Z][a-zA-Z0-9-]*(\\.[a-zA-Z][a-zA-Z0-9-]*)+$. every dot-separated part starts with a letter, since the Linux app id and the default Android package require that (Apple alone allows a leading digit). Put a letter before a part that starts with a digit, as in com.example.x2048, and set host.android.id when Android needs a different package.",
+      "range": null,
+      "lost": "Nothing ran.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Read the rule for session.no-app",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "exact",
+              "explain",
+              "session.no-app"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#session.no-app",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "exact",
+        "explain",
+        "session.no-app"
+      ],
+      "why": "Read the rule for session.no-app",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "open",
+      "web",
+      "/",
+      "--json"
+    ],
+    "input": {
+      "args": {},
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": "web",
+      "target": "/"
+    },
+    "elapsed_ms": 44
+  }
+}
+
+thread 'platform_input_refusals_distinguish_absence_from_ineligible_controls' (118540) panicked at session/web/tests/cli.rs:491:5:
+assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#session.no-app","expected":null,"fixes":[{"action":{"argv":["exact","explain","session.no-app"],"kind":"command"},"applicability":"none","title":"Read the rule for session.no-app"}],"host_fact":null,"id":"session.no-app","lost":"Nothing ran.","message":"the session did not start: refused: /tmp/exwi-1aPGqy/app.contract:0:0 [app-manifest] /tmp/exwi-1aPGqy/app.json/app/id: Write a string matching ^[a-zA-Z][a-zA-Z0-9-]*(\\.[a-zA-Z][a-zA-Z0-9-]*)+$. every dot-separated part starts with a letter, since the Linux app id and the default Android package require that (Apple alone allows a leading digit). Put a letter before a part that starts with a digit, as in com.example.x2048, and set host.android.id when Android needs a different package.","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","session.no-app"],"why":"Read the rule for session.no-app"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":44,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":null,"verb":"open","verdict":"usage"}
+  left: String("usage")
+ right: "pass"
+
+---- presented_wait_waits_for_the_page_web stdout ----
+
+thread 'presented_wait_waits_for_the_page_web' (118765) panicked at session/web/tests/cli.rs:460:5:
+assertion `left == right` failed
+  left: String("usage")
+ right: "pass"
+
+---- state_wait_rows_web stdout ----
+exact open /notes/1 --json
+{
+  "envelope": 1,
+  "verb": "open",
+  "verdict": "usage",
+  "exit_code": 2,
+  "result": null,
+  "findings": [
+    {
+      "id": "session.no-app",
+      "class": "usage",
+      "severity": "error",
+      "message": "the session did not start: refused: $TMPDIR/exact-sock-e8579b65fc13c75d: path must be shorter than SUN_LEN",
+      "range": null,
+      "lost": "Nothing ran.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Read the rule for session.no-app",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "exact",
+              "explain",
+              "session.no-app"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#session.no-app",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "exact",
+        "explain",
+        "session.no-app"
+      ],
+      "why": "Read the rule for session.no-app",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "open",
+      "/notes/1",
+      "--json"
+    ],
+    "input": {
+      "args": {},
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": null,
+      "target": "/notes/1"
+    },
+    "elapsed_ms": 108
+  }
+}
+
+thread 'state_wait_rows_web' (119008) panicked at session/web/tests/cli.rs:386:5:
+assertion `left == right` failed
+  left: String("usage")
+ right: "pass"
+
+---- the_workload_selects_a_mounted_node_in_the_resident_browser stdout ----
+
+thread 'the_workload_selects_a_mounted_node_in_the_resident_browser' (119256) panicked at session/web/tests/cli.rs:548:9:
+bun test v1.3.14 (0d9b296a)
+
+
+apps/forma-workload/tests/web-selection.test.mjs:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find package 'playwright-core' from '$TMPDIR/integration/apps/forma-workload/tests/web-selection.test.mjs'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [296.00ms]
+
+
+
+failures:
+    feed_four_rows_web
+    hello_screen_and_presented_rows
+    hosted_answer_reports_the_spent_reply_cause
+    notes_cli_web
+    notes_four_rows_web
+    platform_input_refusals_distinguish_absence_from_ineligible_controls
+    presented_wait_waits_for_the_page_web
+    state_wait_rows_web
+    the_workload_selects_a_mounted_node_in_the_resident_browser
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 1 filtered out; finished in 153.75s
+
+error: test failed, to rerun pass `-p exact-session-web --test cli`
+     Running tests/conformance.rs ($CARGO_TARGET_DIR/debug/build/exact-session-web/d44b5acc7468fa25/out/conformance-d44b5acc7468fa25)
+
+running 3 tests
+test collection_journey_presents_its_numbered_rows ... FAILED
+test reader_a7_conformance_sends_the_accepted_password_again_after_relaunch ... FAILED
+test the_web_host_conforms ... FAILED
+
+failures:
+
+---- collection_journey_presents_its_numbered_rows stdout ----
+
+thread 'collection_journey_presents_its_numbered_rows' (119604) panicked at session/web/tests/conformance.rs:58:64:
+called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- reader_a7_conformance_sends_the_accepted_password_again_after_relaunch stdout ----
+
+thread 'reader_a7_conformance_sends_the_accepted_password_again_after_relaunch' (120346) panicked at session/web/tests/conformance.rs:146:88:
+called `Result::unwrap()` on an `Err` value: "$TMPDIR/exact-sock-b258b407f5dee1e2: path must be shorter than SUN_LEN"
+
+---- the_web_host_conforms stdout ----
+
+thread 'the_web_host_conforms' (120349) panicked at session/web/tests/conformance.rs:15:63:
+web launch: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
+
+
+failures:
+    collection_journey_presents_its_numbered_rows
+    reader_a7_conformance_sends_the_accepted_password_again_after_relaunch
+    the_web_host_conforms
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+error: test failed, to rerun pass `-p exact-session-web --test conformance`
+error: 3 targets failed:
+    `-p exact-session-web --lib`
+    `-p exact-session-web --test cli`
+    `-p exact-session-web --test conformance`

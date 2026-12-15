@@ -1,0 +1,37 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events",
+  "args": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "exact-apple-session",
+    "--features",
+    "canvas-draw",
+    "--lib",
+    "--",
+    "canvas::session_inputs_tests",
+    "min_content_shapes_each_word_once"
+  ],
+  "stock": {
+    "exit": 0,
+    "passed": [
+      "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+      "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
+      "text::min_content::tests::min_content_shapes_each_word_once"
+    ],
+    "failed": []
+  },
+  "adapted": {
+    "exit": 0,
+    "passed": [
+      "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+      "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
+      "text::min_content::tests::min_content_shapes_each_word_once"
+    ],
+    "failed": []
+  }
+}

@@ -1,0 +1,39 @@
+from pathlib import Path
+import os, shutil, subprocess
+env=os.environ
+work=Path(env['TMPDIR'])
+tree=work/'tree'
+rust=Path(env['RUST_TREE'])
+
+def restore():
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    for f in (rust/'web/src').glob('*.rs'):
+        dest=tree/'web/src'/f.name
+        if f.read_bytes()!=dest.read_bytes(): shutil.copy2(f,dest)
+    shutil.copy2(rust/'web/build.rs',tree/'web/build.rs')
+    for name in ['lib.rs','routes.rs']:
+        assert (tree/'web/src'/name).read_bytes()==(rust/'web/src'/name).read_bytes()
+
+def add(file,s):
+    with (tree/'web/src'/file).open('a') as f: f.write('\n'+s+'\n')
+
+def collect(run):
+    restore()
+    add('lib.rs','mod history_input {\n'+Path('oracle/adapter/input.rs').read_text()+'\n}')
+    add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text())
+    add('route_scroll.rs',Path('oracle/adapter/scroll.rs').read_text())
+    add('route_kept.rs',Path('oracle/kept.rs').read_text())
+    # Take the two private statements verbatim, with the same plan and slots.
+    raw=(rust/'web/src/route_instances.rs').read_text()
+    depth=raw[raw.index('    let reached ='):raw.index('    if !plan.facts.flat_view.get()')]
+    locals_=raw[raw.index('    let locals ='):raw.index('    if locals {')]
+    add('route_instances.rs',Path('oracle/instances.rs').read_text().replace('// DEPTH',depth).replace('// LOCALS',locals_))
+    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// PERSIST',Path('oracle/persist.rs').read_text()))
+    trace=work/'calls.tsv'
+    trace.write_text('')
+    log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','history_vectors','--','--nocapture',
+            cwd=tree,env=dict(env,HISTORY_TRACE=str(trace)))
+    assert '1 passed' in log
+    print(log[:250])
+    return ''.join(sorted(set(trace.read_text().splitlines(keepends=True))))

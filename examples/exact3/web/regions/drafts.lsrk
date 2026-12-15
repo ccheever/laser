@@ -1,0 +1,70 @@
+// Decide the document's fate before creating modules. Scalar is 0 for
+// dynamic, 1 for an empty script and 2 for an active scalar script.
+// 0 keep, 1 strip, 2 scalar, 3 dynamic, 4 strip with a query shell.
+// 5..7 are the three domain refusals in split_drafts.
+@export_abi
+pub fn web_region_draft(stack, dynamic, query, needs, literal, own, press, exact: bool, scalar: u32) -> i32:
+	if scalar>2: return -3
+	var keep: i32=0
+	if own: keep=5
+	if stack and (dynamic or query): return keep
+	if literal and (dynamic or needs): return 6
+	if needs: return keep
+	if dynamic: return 3
+	if scalar==0:
+		if stack: return keep
+		return 3
+	if scalar==1:
+		if literal: return 7
+		if not stack or not press:
+			if query and exact: return 4
+			return 1
+	return 2
+
+@export_abi
+pub fn web_regions_cover(joined, covered, dynamic, split: bool) -> bool:
+	return joined and not covered and not dynamic and not split
+
+// First document for each route, with the fallback used only when a
+// route pattern does not match. Zero denotes a missing sample.
+@export_abi
+pub fn web_regions_samples(matches: Slice[u32], fallback: u32, edit samples: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if fallback!=WEB_REGIONS_SPARSE and fallback>=samples.len: return -3
+	for i in 0..<samples.len: samples[i]=0
+	for i in 0..<matches.len:
+		var route=matches[i]
+		if route==WEB_REGIONS_SPARSE: route=fallback
+		if route==WEB_REGIONS_SPARSE: continue
+		if route>=samples.len: return -3
+		if samples[route]==0: samples[route]=i+1
+	return as_i64(samples.len)
+
+@export_abi
+pub fn web_regions_rows(paths, store: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(paths): return -2
+	if rows.len%5!=0: return -3
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"const regionPaths="): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: paths): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b",regionRows=["): return -1
+	for i in 0..<rows.len/5:
+		let p=i*5
+		if i>0 and not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"["): return -1
+		for j in 0..<2:
+			let a=p+j*2
+			let span=WebSpan(start: rows[a], count: rows[a+1])
+			if not web_regions_range(store:, span:): return -3
+			let text=store.tail(span.start).take(span.count)
+			if not web_regions_valid(text): return -2
+			if not web_regions_quote(edit dst:, edit pos:, text:): return -1
+			if not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+		if rows[p+4]>1: return -3
+		if rows[p+4]==1:
+			if not web_regions_put(edit dst:, edit pos:, s: b"true]"): return -1
+		else:
+			if not web_regions_put(edit dst:, edit pos:, s: b"false]"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"];"): return -1
+	return as_i64(pos)

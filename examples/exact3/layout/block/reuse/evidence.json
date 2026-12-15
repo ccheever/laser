@@ -107,11 +107,11 @@
     "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin reuse 16",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
     "rustc --version",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/75c4aa75d9526f59",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/13eef6826720bf76",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test end_to_end_reuse_and_receipts -- --nocapture --test-threads=1 --ignored)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test end_to_end_reuse_and_receipts -- --nocapture --test-threads=1 --ignored)",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
@@ -120,20 +120,20 @@
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib a_measured_block_frame_has_no_raw_text_cursor -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib a_measured_block_frame_has_no_raw_text_cursor -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_measured_block_frame_has_no_raw_text_cursor -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_measured_block_frame_has_no_raw_text_cursor -- --nocapture --test-threads=1)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test wave8 block_resume_and_simple_patch_match_fresh_and_bound_work -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_measured_block_frame_has_no_raw_text_cursor -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/13eef6826720bf76/liblb_native.rlib -L dependency=$TMPDIR/owner/13eef6826720bf76\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib a_measured_block_frame_has_no_raw_text_cursor -- --nocapture --test-threads=1)"
   ],
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "lean": {
-      "approved": 11375,
-      "total": 19784
+      "approved": 11537,
+      "total": 20340
     },
     "production": {
       "alignment": [
@@ -153,6 +153,13 @@
         "flow/child.lsrk",
         "flow/answer.lsrk",
         "flow/relative.lsrk"
+      ],
+      "frame": [
+        "frame/factory.lsrk",
+        "frame/start.lsrk",
+        "frame/walk.lsrk",
+        "frame/step.lsrk",
+        "frame/wire.lsrk"
       ],
       "geometry": [
         "geometry/logical.lsrk",
@@ -197,7 +204,7 @@
         "shaping/index.lsrk"
       ]
     },
-    "sha256": "c3999656515cb1ba40be8f635f3eabb615a70f713e807e84e6d515efe848afd0"
+    "sha256": "419da16918b9ce2e79aa7df1e279d4e49d9d5f27dbc8428ba434b6bf1ce72a59"
   },
   "rung2": {
     "by_case": {
@@ -704,7 +711,7 @@
       },
       "crossings": {
         "lb_new_metrics": 202814,
-        "reuse": 214422
+        "reuse": 373875
       },
       "failed": 0,
       "ignored": 21,
@@ -731,30 +738,30 @@
     "cases": {
       "a_block_beside_a_tall_float_is_cut_again": {
         "lb_new_metrics": 12,
-        "reuse": 12
+        "reuse": 18
       },
       "a_blocks_intrinsic_contribution_includes_a_nested_contexts_preferred_width": {
         "lb_new_metrics": 14,
-        "reuse": 86
+        "reuse": 98
       },
       "a_cancelled_layout_leaves_a_record_the_next_layout_can_trust": {
         "lb_new_metrics": 201,
-        "reuse": 378
+        "reuse": 713
       },
       "a_column_fit_content_probe_admits_shrinkage_without_losing_text_minima": {
         "lb_new_metrics": 21,
-        "reuse": 2
+        "reuse": 10
       },
       "a_definite_flex_cross_size_does_not_cap_the_nonreplaced_row_content_minimum": {
         "lb_new_metrics": 28,
-        "reuse": 8
+        "reuse": 22
       },
       "a_display_none_root_has_an_empty_fragment": {
         "reuse": 3
       },
       "a_divisible_child_that_grows_is_cut_again": {
         "lb_new_metrics": 6,
-        "reuse": 12
+        "reuse": 15
       },
       "a_failed_long_line_reshape_yields_without_losing_the_line": {
         "lb_new_metrics": 4
@@ -764,45 +771,45 @@
       },
       "a_flex_item_keeps_its_parent_for_intrinsic_sizing_on_later_edits": {
         "lb_new_metrics": 8,
-        "reuse": 8
+        "reuse": 11
       },
       "a_float_across_a_boundary_is_cut_again": {
         "lb_new_metrics": 26,
-        "reuse": 24
+        "reuse": 39
       },
       "a_forwarded_static_rectangle_bounds_the_offer_in_every_containing_block": {
         "lb_new_metrics": 14,
-        "reuse": 2
+        "reuse": 4
       },
       "a_grown_ratio_height_is_not_proved_definite": {
         "lb_new_metrics": 4,
-        "reuse": 14
+        "reuse": 16
       },
       "a_gutter_leaves_the_ratio_transfer_of_every_solver_unchanged": {
         "lb_new_metrics": 6
       },
       "a_measured_block_never_overlaps_a_float": {
         "lb_new_metrics": 24,
-        "reuse": 6
+        "reuse": 18
       },
       "a_non_stretched_wrapping_item_fits_its_resolved_main_size": {
         "lb_new_metrics": 12
       },
       "a_paragraph_across_a_boundary_is_cut_again": {
         "lb_new_metrics": 10,
-        "reuse": 20
+        "reuse": 29
       },
       "a_parent_ends_at_a_cleared_empty_block_whose_margin_clearance_overrides": {
         "lb_new_metrics": 8,
-        "reuse": 43
+        "reuse": 46
       },
       "a_parent_ends_at_a_last_cleared_empty_block_after_a_line_beside_a_float": {
         "lb_new_metrics": 9,
-        "reuse": 41
+        "reuse": 44
       },
       "a_positioned_box_before_block_start_cannot_extend_inline_scroll": {
         "lb_new_metrics": 8,
-        "reuse": 2
+        "reuse": 4
       },
       "a_positioned_flex_child_contains_its_absolute_boxes": {
         "lb_new_metrics": 1,
@@ -814,15 +821,15 @@
       },
       "a_ratio_derived_inline_size_keeps_its_automatic_content_minimum": {
         "lb_new_metrics": 28,
-        "reuse": 8
+        "reuse": 20
       },
       "a_ratio_height_is_a_percentage_basis_inside_a_flex_column": {
         "lb_new_metrics": 4,
-        "reuse": 7
+        "reuse": 9
       },
       "a_refused_update_leaves_the_accepted_scroll_geometry": {
         "lb_new_metrics": 3,
-        "reuse": 5
+        "reuse": 7
       },
       "a_relatively_positioned_inline_leaf_moves_after_line_layout": {
         "lb_new_metrics": 6,
@@ -830,54 +837,54 @@
       },
       "a_right_to_left_scroller_starts_at_its_right_padding_edge": {
         "lb_new_metrics": 12,
-        "reuse": 6
+        "reuse": 9
       },
       "a_saturated_maximum_still_wraps_columns": {
         "lb_new_metrics": 6,
-        "reuse": 2
+        "reuse": 4
       },
       "a_scroll_items_automatic_minimum_is_zero_and_clip_keeps_content_minimum": {
         "lb_new_metrics": 39,
-        "reuse": 11
+        "reuse": 30
       },
       "a_scrolling_fragment_publishes_only_reachable_overflow": {
         "lb_new_metrics": 16,
-        "reuse": 4
+        "reuse": 8
       },
       "a_scrolling_grid_items_gutter_is_in_its_track_floor": {
         "lb_new_metrics": 44,
-        "reuse": 6
+        "reuse": 24
       },
       "a_scrolling_grid_items_ratio_includes_its_gutter": {
         "lb_new_metrics": 6
       },
       "a_short_line_scrolls_to_the_font_content_edge": {
         "lb_new_metrics": 8,
-        "reuse": 4
+        "reuse": 8
       },
       "a_text_style_edit_keeps_an_inline_leaf_atomic_until_it_is_reposted": {
         "lb_new_metrics": 6,
-        "reuse": 26
+        "reuse": 29
       },
       "a_zero_height_box_after_a_margin_has_one_piece": {
         "lb_new_metrics": 1,
-        "reuse": 2
+        "reuse": 3
       },
       "a_zero_width_paragraph_beside_a_float_finishes_with_shapes_on_and_off": {
         "lb_new_metrics": 10,
-        "reuse": 18
+        "reuse": 20
       },
       "absolute_inset_reaches_the_containing_block_across_static_wrappers": {
         "lb_new_metrics": 36,
-        "reuse": 36
+        "reuse": 72
       },
       "absolute_stretch_and_centered_auto_margins": {
         "lb_new_metrics": 3,
-        "reuse": 1
+        "reuse": 3
       },
       "adjoining_sibling_margins": {
         "lb_new_metrics": 9,
-        "reuse": 13
+        "reuse": 14
       },
       "align_content_keeps_a_childs_margin_inside": {
         "lb_new_metrics": 6,
@@ -888,15 +895,15 @@
       },
       "an_absolute_wrapping_column_measures_all_columns_under_its_block_cap": {
         "lb_new_metrics": 3,
-        "reuse": 27
+        "reuse": 30
       },
       "an_ancestor_edited_in_place_publishes_what_a_fresh_layout_does": {
         "lb_new_metrics": 15232,
-        "reuse": 12160
+        "reuse": 24320
       },
       "an_edit_cuts_only_the_columns_it_changes": {
         "lb_new_metrics": 1824,
-        "reuse": 3432
+        "reuse": 6024
       },
       "an_exact_aspect_ratio_does_not_gain_units_at_large_sizes": {
         "lb_new_metrics": 1,
@@ -912,15 +919,15 @@
       },
       "an_overlong_line_starts_at_the_logical_start_edge": {
         "lb_new_metrics": 16,
-        "reuse": 8
+        "reuse": 16
       },
       "an_rtl_grid_parent_records_the_static_corner": {
         "lb_new_metrics": 1,
-        "reuse": 11
+        "reuse": 12
       },
       "an_unreachable_in_flow_box_extends_neither_axis": {
         "lb_new_metrics": 24,
-        "reuse": 6
+        "reuse": 12
       },
       "an_unread_block_minimum_reuses_the_layout": {
         "lb_new_metrics": 1,
@@ -931,14 +938,15 @@
       },
       "block_children_take_auto_margins_and_the_container_direction": {
         "lb_new_metrics": 17,
-        "reuse": 99
+        "reuse": 103
       },
       "block_content_alignment_visits_each_record_once": {
         "lb_new_metrics": 78,
-        "reuse": 155
+        "reuse": 299
       },
       "block_flow_lays_out_column_content_unbroken_and_refuses_a_bounded_offer": {
-        "lb_new_metrics": 3
+        "lb_new_metrics": 3,
+        "reuse": 3
       },
       "block_flow_without_inline_refuses_a_paragraph_by_name": {
         "lb_new_metrics": 14,
@@ -950,47 +958,47 @@
       },
       "block_justify::a_frame_without_alignment_refuses_an_aligned_child": {
         "lb_new_metrics": 14,
-        "reuse": 22
+        "reuse": 29
       },
       "block_justify::aligned_children_work_is_bounded_by_the_children_changed": {
         "lb_new_metrics": 1332,
-        "reuse": 270
+        "reuse": 1146
       },
       "block_justify::edited_aligned_layouts_equal_fresh_layouts": {
         "lb_new_metrics": 1921,
-        "reuse": 897
+        "reuse": 2087
       },
       "block_overflow_keeps_zero_area_flow_only_for_scrolling_padding": {
         "lb_new_metrics": 24,
-        "reuse": 12
+        "reuse": 24
       },
       "block_ratio_contribution_grows_to_min_content_once": {
         "lb_new_metrics": 14,
-        "reuse": 4
+        "reuse": 8
       },
       "block_resume_and_simple_patch_match_fresh_and_bound_work": {
         "lb_new_metrics": 414,
-        "reuse": 20622
+        "reuse": 20705
       },
       "bounded_runs_and_cancelled_restart": {
         "lb_new_metrics": 88231,
-        "reuse": 1628174
+        "reuse": 1636420
       },
       "button_content::fitted::edited_fitted_buttons_equal_fresh_layouts": {
         "lb_new_metrics": 1136,
-        "reuse": 658
+        "reuse": 1549
       },
       "button_content::fitted::fitted_button_questions_are_bounded": {
         "lb_new_metrics": 352,
-        "reuse": 48
+        "reuse": 1344
       },
       "button_content::painted_button_counts_each_translation_once_per_layout": {
         "lb_new_metrics": 80,
-        "reuse": 163
+        "reuse": 379
       },
       "button_content::painted_button_incremental_layout_equals_fresh": {
         "lb_new_metrics": 456,
-        "reuse": 1118
+        "reuse": 1766
       },
       "cancellation_during_shaping_keeps_publication": {
         "lb_new_metrics": 4,
@@ -998,22 +1006,22 @@
       },
       "capped_column_work_is_bounded_in_cold_and_restarted_layouts": {
         "lb_new_metrics": 92,
-        "reuse": 40
+        "reuse": 48
       },
       "clearance_floor_uses_only_the_existing_block_questions": {
         "lb_new_metrics": 1860,
-        "reuse": 420
+        "reuse": 1892
       },
       "clipped_line_overflow_stays_inside_the_grid_item": {
         "lb_new_metrics": 2
       },
       "clipping_limits_overflow_sent_to_the_parent": {
         "lb_new_metrics": 12,
-        "reuse": 8
+        "reuse": 16
       },
       "column_baseline_work_is_bounded_in_cold_and_restarted_layouts": {
         "lb_new_metrics": 92,
-        "reuse": 40
+        "reuse": 48
       },
       "column_flex_cross_size_fits_descendant_text": {
         "lb_new_metrics": 9,
@@ -1021,11 +1029,11 @@
       },
       "content_alignment::work_seed::a_repeated_translation_exceeds_one_visit_per_record": {
         "lb_new_metrics": 148,
-        "reuse": 4
+        "reuse": 148
       },
       "contents_descendants_enter_the_surrounding_formatting_context": {
         "lb_new_metrics": 10,
-        "reuse": 1
+        "reuse": 5
       },
       "contents_descent_and_ascent_each_spend_a_charge": {
         "lb_new_metrics": 2,
@@ -1036,11 +1044,11 @@
       },
       "cyclic_maximum_reads_inline_minimum_once_per_requested_leaf": {
         "lb_new_metrics": 432,
-        "reuse": 468
+        "reuse": 900
       },
       "cyclic_preferred_reads_inline_minimum_once_per_requested_leaf": {
         "lb_new_metrics": 432,
-        "reuse": 468
+        "reuse": 900
       },
       "default_deny_excludes_inline_boxes_floats_positioned_and_atomics_from_cache": {
         "lb_new_metrics": 22,
@@ -1048,11 +1056,11 @@
       },
       "display_contents_children_join_the_parent_flow": {
         "lb_new_metrics": 4,
-        "reuse": 20
+        "reuse": 23
       },
       "edited_columns_equal_fresh_columns": {
         "lb_new_metrics": 5259,
-        "reuse": 11122
+        "reuse": 16868
       },
       "emergency_minimums_match_text_intrinsics": {
         "lb_new_metrics": 4
@@ -1071,36 +1079,36 @@
       },
       "equal_ratio_stretch_resolves_percentages_with_a_definite_single_line": {
         "lb_new_metrics": 15,
-        "reuse": 3
+        "reuse": 13
       },
       "every_generated_inline_edit_equals_a_fresh_layout": {
         "lb_new_metrics": 428,
-        "reuse": 2846
+        "reuse": 3002
       },
       "explicit_stretch_precedes_a_positioned_leafs_natural_ratio": {
         "lb_new_metrics": 4,
-        "reuse": 4
+        "reuse": 8
       },
       "fit_content_asks_once_per_measurement_and_publication": {
         "lb_new_metrics": 592
       },
       "fixed_block_size_keeps_visible_line_overflow": {
         "lb_new_metrics": 8,
-        "reuse": 4
+        "reuse": 8
       },
       "fixed_track_cap_preserves_a_definite_item_contribution": {
         "lb_new_metrics": 2
       },
       "fixed_width_resize_firewall_reuses_sidebar_across_viewports": {
         "lb_new_metrics": 14,
-        "reuse": 218
+        "reuse": 219
       },
       "flex_end_padding_follows_items_only_for_a_scroll_container": {
         "lb_new_metrics": 12
       },
       "flex_items_use_content_floors_in_the_ratio_dependent_cross_axis": {
         "lb_new_metrics": 56,
-        "reuse": 20
+        "reuse": 62
       },
       "flexed_ratio_cross_uses_the_existing_child_questions": {
         "lb_new_metrics": 432,
@@ -1108,33 +1116,34 @@
       },
       "float_clear_and_bfc_expansion_match_across_budgets": {
         "lb_new_metrics": 64,
-        "reuse": 26
+        "reuse": 64
       },
       "float_offset_retry_after_negative_margin_matches_fresh": {
         "lb_new_metrics": 26,
-        "reuse": 36
+        "reuse": 48
       },
       "float_run_intrinsic_max_content_matches_chrome_across_all_child_classes": {
-        "lb_new_metrics": 60
+        "lb_new_metrics": 60,
+        "reuse": 40
       },
       "flow::work_seed::band_probes_are_linear_in_floats_and_measured_blocks": {
         "lb_new_metrics": 436,
-        "reuse": 8
+        "reuse": 292
       },
       "generated_edits_equal_fresh_layouts": {
         "lb_new_metrics": 38524,
-        "reuse": 45645
+        "reuse": 69755
       },
       "grid_auto_inline_size_fits_content_before_self_alignment": {
         "lb_new_metrics": 20
       },
       "grid_ratio_column_review_bounds_the_work_of_each_turn": {
         "lb_new_metrics": 1316,
-        "reuse": 1360
+        "reuse": 2232
       },
       "grid_rows_update_an_auto_ratio_items_inline_contribution": {
         "lb_new_metrics": 25,
-        "reuse": 5
+        "reuse": 18
       },
       "grid_static_alignment_uses_grid_area_only_for_its_own_positioned_boxes": {
         "lb_new_metrics": 16,
@@ -1148,27 +1157,27 @@
       },
       "immutable_store_visits_are_linear_across_nested_layout_questions": {
         "lb_new_metrics": 675,
-        "reuse": 1197
+        "reuse": 1863
       },
       "inline_edges_atomic_baseline_and_async_advances": {
         "lb_new_metrics": 3,
-        "reuse": 2
+        "reuse": 3
       },
       "inline_pieces_commit_together_and_reflow_in_line_order": {
         "lb_new_metrics": 7,
-        "reuse": 5
+        "reuse": 9
       },
       "insertion_reuse_without_origin_and_incremental_equals_fresh": {
         "lb_new_metrics": 112,
-        "reuse": 319
+        "reuse": 375
       },
       "intrinsic_flex_item_bounds_use_the_existing_item_visits": {
         "lb_new_metrics": 436,
-        "reuse": 371
+        "reuse": 375
       },
       "intrinsic_grid_width_includes_a_stretched_ratio_item": {
         "lb_new_metrics": 7,
-        "reuse": 2
+        "reuse": 4
       },
       "intrinsic_growth_limit_work_follows_contributions": {
         "lb_new_metrics": 266
@@ -1178,7 +1187,7 @@
       },
       "intrinsically_sized_grid_tracks_include_a_ratio_items_content_minimum": {
         "lb_new_metrics": 30,
-        "reuse": 5
+        "reuse": 20
       },
       "invalid_shapes_produce_an_estimate_and_are_requested_again": {
         "lb_new_metrics": 15,
@@ -1194,11 +1203,11 @@
       },
       "line_clamp::a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit": {
         "lb_new_metrics": 21,
-        "reuse": 15
+        "reuse": 25
       },
       "line_clamp::a_deeply_nested_clamp_is_refused_without_reaching_the_native_stack": {
         "lb_new_metrics": 100003,
-        "reuse": 100002
+        "reuse": 200002
       },
       "line_clamp::a_long_clamped_run_is_searched_a_batch_a_poll": {
         "lb_new_metrics": 8,
@@ -1206,11 +1215,11 @@
       },
       "line_clamp::clamped_line_work_is_bounded_by_the_lines_changed": {
         "lb_new_metrics": 484,
-        "reuse": 56
+        "reuse": 776
       },
       "line_clamp::edited_clamped_layouts_equal_fresh_layouts": {
         "lb_new_metrics": 4328,
-        "reuse": 1054
+        "reuse": 3177
       },
       "line_overflow_has_constant_work_per_published_line": {
         "lb_new_metrics": 8,
@@ -1226,11 +1235,11 @@
       },
       "measured_block_frame_recycle_preserves_export_all_oof": {
         "lb_new_metrics": 3,
-        "reuse": 4
+        "reuse": 7
       },
       "missing_nested_solver_refuses_and_keeps_the_accepted_root": {
         "lb_new_metrics": 8,
-        "reuse": 11
+        "reuse": 14
       },
       "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement": {
         "lb_new_metrics": 4
@@ -1244,7 +1253,7 @@
       },
       "new_bfc_scans_until_its_specified_minimum_fits": {
         "lb_new_metrics": 7,
-        "reuse": 2
+        "reuse": 4
       },
       "next_float_edge_and_multiline_atomic_placement": {
         "lb_new_metrics": 4,
@@ -1252,34 +1261,34 @@
       },
       "no_process_state_and_interleaved_sessions": {
         "lb_new_metrics": 153,
-        "reuse": 289
+        "reuse": 358
       },
       "non_finite_aspect_ratio_refuses_before_layout": {
         "lb_new_metrics": 4
       },
       "one_track_bounds_a_whole_row_of_overflow_columns": {
         "lb_new_metrics": 222,
-        "reuse": 417
+        "reuse": 633
       },
       "only_definite_block_sizes_supply_a_percentage_basis": {
         "lb_new_metrics": 18,
-        "reuse": 10
+        "reuse": 19
       },
       "opposing_insets_stretch_only_a_non_replaced_leaf_by_default": {
         "lb_new_metrics": 6,
-        "reuse": 6
+        "reuse": 12
       },
       "over_constrained_insets_follow_the_containing_block_direction": {
         "lb_new_metrics": 2,
-        "reuse": 13
+        "reuse": 15
       },
       "overflow_seed::a_fold_into_the_discarded_rectangle_is_counted_as_scroll_work": {
         "lb_new_metrics": 148,
-        "reuse": 4
+        "reuse": 148
       },
       "parent_edges_and_empty_chains": {
         "lb_new_metrics": 20,
-        "reuse": 24
+        "reuse": 32
       },
       "percentage_and_calc_vertical_alignment_resolve_against_the_line_height": {
         "lb_new_metrics": 5,
@@ -1295,37 +1304,37 @@
       },
       "placement_only_inset_edit_reuses_child_fragment_and_rolls_back": {
         "lb_new_metrics": 4,
-        "reuse": 3
+        "reuse": 8
       },
       "plain_single_style_resize_hits_prepared_core_cache_and_matches_fresh_layout": {
         "lb_new_metrics": 24
       },
       "positioned_descendants_choose_containing_block": {
         "lb_new_metrics": 9,
-        "reuse": 3
+        "reuse": 10
       },
       "positioned_replaced_auto_width_asks_only_for_the_layout": {
         "lb_new_metrics": 4,
-        "reuse": 10
+        "reuse": 154
       },
       "positioned_static_margin_corner_survives_forwarding": {
         "lb_new_metrics": 6,
-        "reuse": 3
+        "reuse": 7
       },
       "positioned_zero_area_boxes_only_contribute_their_nonempty_overflow": {
         "lb_new_metrics": 46,
-        "reuse": 16
+        "reuse": 32
       },
       "posted_gutters_leave_the_border_box_and_resize_the_scrollport": {
         "lb_new_metrics": 10,
-        "reuse": 3
+        "reuse": 5
       },
       "preferred_flex_main_size_does_not_set_the_content_minimum": {
         "lb_new_metrics": 2
       },
       "ratio_cross_caps_distinguish_rows_columns_and_orthogonal_items": {
         "lb_new_metrics": 8,
-        "reuse": 2
+        "reuse": 6
       },
       "ratio_only_leaf_uses_the_offer_or_transfers_a_definite_height": {
         "lb_new_metrics": 3,
@@ -1333,11 +1342,11 @@
       },
       "ratio_sizes_yield_to_content_and_transfer_limits": {
         "lb_new_metrics": 28,
-        "reuse": 154
+        "reuse": 162
       },
       "receipt_edits_moves_removals_and_cached_return": {
         "lb_new_metrics": 23,
-        "reuse": 376
+        "reuse": 391
       },
       "recycled_children_start_with_the_same_layout_work_as_appended_children": {
         "lb_new_metrics": 142,
@@ -1345,7 +1354,7 @@
       },
       "relative_percentage_insets_use_the_containing_blocks_definite_height": {
         "lb_new_metrics": 40,
-        "reuse": 9
+        "reuse": 12
       },
       "resolved_grid_row_is_the_ratio_percentage_basis": {
         "lb_new_metrics": 6
@@ -1355,11 +1364,11 @@
       },
       "row_contribution_uses_block_size_after_alignment": {
         "lb_new_metrics": 10,
-        "reuse": 2
+        "reuse": 6
       },
       "scroll_geometry_visits_two_rectangles_per_in_flow_box": {
         "lb_new_metrics": 459,
-        "reuse": 159
+        "reuse": 591
       },
       "scroll_overflow_visits_each_emitted_line_once": {
         "lb_new_metrics": 8,
@@ -1367,7 +1376,7 @@
       },
       "sequential_column_work_counts_passes_and_exposes_edit_reflow": {
         "lb_new_metrics": 152,
-        "reuse": 284
+        "reuse": 500
       },
       "single_pass_inline_intrinsics_match_under_step_budget": {
         "lb_new_metrics": 18,
@@ -1375,23 +1384,23 @@
       },
       "staggered_floats_clear_and_exterior_bfc": {
         "lb_new_metrics": 28,
-        "reuse": 8
+        "reuse": 16
       },
       "standalone_roots_resolve_positioned_children_after_nested_use": {
         "lb_new_metrics": 22,
-        "reuse": 13
+        "reuse": 26
       },
       "static_position_follows_the_parent_direction": {
         "lb_new_metrics": 17,
-        "reuse": 66
+        "reuse": 72
       },
       "the_bidi_edit_splits_one_span_into_two_pieces_on_a_line": {
         "lb_new_metrics": 6,
-        "reuse": 38
+        "reuse": 40
       },
       "the_ratio_does_not_prove_the_indefinite_axis_that_supplied_it": {
         "lb_new_metrics": 5,
-        "reuse": 1
+        "reuse": 3
       },
       "the_same_block_flex_and_grid_documents_have_identical_fragments_and_charges": {
         "lb_new_metrics": 86,
@@ -1405,7 +1414,7 @@
       },
       "wrapping_rows_resolve_flex_bases_again_after_min_content_sizing": {
         "lb_new_metrics": 88,
-        "reuse": 12
+        "reuse": 40
       }
     },
     "hourly": {
@@ -1424,7 +1433,7 @@
       },
       "crossings": {
         "lb_new_metrics": 64285,
-        "reuse": 164187
+        "reuse": 190739
       },
       "failed": 0,
       "ignored": 39,

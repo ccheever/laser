@@ -1,10 +1,14 @@
-# The Exact command manual in K
+# The Exact command manual and parser in K
 
-**Type:** Research  
-**Status:** Draft  
-**Systems:** Exact3, Language, Compiler, Interop  
-**Author:** Codex  
-**Date:** 2026-12-15  
+**Type:** Research
+
+**Status:** Draft
+
+**Systems:** Exact3, Language, Compiler, Interop
+
+**Author:** Codex
+
+**Date:** 2026-12-15
 
 This is the CLI lane's supplement to [LLP 0042](../../../llp/0042-parallel-exact3-port.research.md).
 Shipping Rust stays. The lane permits crate-local work only. Astra 6.3,
@@ -43,7 +47,7 @@ Neither suite is eligible for rung 3 on this run.
 
 ## Full manual baseline
 
-[observed] All 52 operation rows and 32 seeded synthetic rows agree on
+[observed] All 52 operation rows and 34 synthetic rows agree on
 writes, usage and complete help bytes in the native, forced-check and
 Pilot runs. The reference page matches the committed Rust fixture.
 No local substitutes for Exact3 functions were needed. The adapter reads
@@ -52,7 +56,7 @@ six unchanged dependencies from base 006. The spec and help code never
 reads arbitrary argv bytes. Its strings enter as typed Rust str or
 validated constants.
 
-[observed] The first 15 pairs in oracle/bench.json gave median changes
+[observed] The first 15 pairs in oracle/baseline.json gave median changes
 of −73.97% on prepared rows and −38.83% including the typed projection.
 This is an optimized Rust library comparison, with application LTO
 disabled. It says nothing yet about an installed CLI invocation, or
@@ -74,6 +78,29 @@ in oracle/matched.rs to the same workload and apply the same timing rule
 against both baselines. The Rust control borrows native typed rows.
 It receives no K timings or precomputed text.
 
+## Record layout follow-up
+
+[observed] Extending the automatic fault sample across every offset
+exposed 12 accepted spec mutations. Several shifted fields do not
+change the help string. One byte to the left can also turn a Boolean
+1 into 256 while preserving its truth value. A private test now checks
+the exact values of every decoded field against Rust's packed loan.
+XcliTarget has one decoder shared by help and usage. Their old required
+field reads were both susceptible to this test gap.
+
+[observed] Two more help mutations survived on the original vectors.
+An all-empty name column distinguishes the initial width 0 from 1.
+A multibyte flag with a 128-byte help string places 0x80 immediately
+after its final name byte. That catches a character counter reading
+one byte late. Both rows were harvested from Rust. No mismatch with
+Rust occurred in the unmodified K.
+
+[observed] The [earlier paired run](oracle/before-layout.json) measured
+2.51 times the matched Rust time on prepared grammar and 3.53 times
+with projection. The table below repeats the comparison after the
+field decoder change. Host load varied between runs. Do not attribute
+the difference in ratios to that change.
+
 ## Comparison and disposition
 
 [observed] Each sample renders 4,207,700 bytes across 100 passes over
@@ -85,11 +112,11 @@ and checking the expected outputs before the timer starts.
 
 | Path | Median ns | Peak RSS bytes | Paired change vs current Rust (95%) | Paired change vs two-pass Rust (95%) |
 |---|---:|---:|---:|---:|
-| Current Rust code | 10,674,000 | 9,420,800 | reference | |
-| Rust noise control | 10,147,875 | 9,388,032 | +0.03% [−21.31, +5.56] | |
-| Two-pass Rust | 1,061,292 | 8,945,664 | −90.19% [−92.19, −87.00] | reference |
-| K with prepared rows | 3,080,084 | 8,978,432 | −72.96% [−76.62, −61.13] | +150.98% [+135.35, +402.90] |
-| K with projection | 3,739,209 | 9,175,040 | −64.37% [−72.19, −61.25] | +252.80% [+126.72, +273.34] |
+| Current Rust code | 9,803,334 | 9,355,264 | reference | |
+| Rust noise control | 9,722,542 | 9,289,728 | −1.65% [−8.25, +0.85] | |
+| Two-pass Rust | 1,055,666 | 8,945,664 | −89.19% [−89.44, −88.23] | reference |
+| K with prepared rows | 2,487,417 | 8,978,432 | −74.66% [−75.73, −73.94] | +130.02% [+115.07, +144.36] |
+| K with projection | 3,670,333 | 9,011,200 | −63.34% [−65.49, −62.06] | +228.80% [+216.79, +251.62] |
 
 [inferred] Keep shipping Rust. The two-pass Rust control is substantially
 faster on both comparisons. K pays for packed offset reads and checked
@@ -101,7 +128,7 @@ projection alone cannot close the gap on prepared input.
 
 ## Language reassessment
 
-[observed] XcliOp and XcliArg imports remove duplicate record declarations.
+[observed] XcliOp, XcliArg and XcliTarget imports remove duplicate record declarations.
 A typed numeric field carries an offset, requiring a companion byte loan.
 The runtime adapter holds borrowed input and lends initialized output.
 K controls publication by length. A second call writes into an exact
@@ -119,21 +146,30 @@ the K library. Any change still needs short-output and refusal tests.
 
 [observed] The portable suite matches all 118,591 bytes of the page.
 The 46,287 help bytes include the top level. The budget is 46,327.
-All 104 tests passed with forced checks, release optimization and Pilot.
-The same Rust answers supplied 267 Wasm calls. With RUST_TREE unset,
-the K-only command also completed. Lean approved 617 of 1,065 sites,
-leaving 448 checked. These counts include the imported base graph.
+All 108 tests passed with forced checks, release optimization and Pilot.
+The same Rust answers supplied 273 Wasm calls. With RUST_TREE unset,
+the K-only command also completed. Lean approved 619 of 1,063 sites,
+leaving 444 checked. These counts include the imported base graph.
 
 [observed] The [native generator](oracle/adapter/generated.rs) exercises
 one million further typed rows, including empty names, combining marks,
 multibyte text and NUL. The [run](oracle/generated.json) compared the
 predicate and 852,505,854 bytes of usage and verb text. The adapter
-probe detected eight skipped entry points. The 24 directed faults are
-distinct from the [kmutate sample](oracle/kmutate.tsv). Of 138 automatic
-faults, 135 were rejected. Three preserve observable behavior, as
-[documented](mutation-survivors.tsv). The automatic sample is capped
-at 40 per source. The grammar constant is checked byte for byte against
-the unchanged Rust projection.
+probe detected eight skipped entry points. The 25 directed faults are
+separate from the [automatic audit](oracle/kmutate.tsv). The initial
+40-per-file sample refused 135 of 138. The [uncapped run before the
+changes](oracle/kmutate-before.tsv) refused 289 of 310. After adding
+record checks and the two width vectors, the audit refused 300 of 306.
+The set changed when two target reads became one decoder. The six
+[remaining changes](mutation-survivors.tsv) leave the same result.
+They change an assignment on equality, private counting storage or
+the handling of a JSON length the writer cannot return. There were
+no timeouts. The grammar literal offered no automatic mutation
+sites. The driver checks it byte for byte against the unchanged Rust
+projection. The page tests distinguish a short tape and a short JSON
+buffer from a malformed schema by replacing the first byte with an
+exclamation mark in a private loan. The tests verify that one byte
+too little output still returns the full length and a retry succeeds.
 
 [observed] The first adapter run used a longer temporary directory than
 the control. It yielded 152 passed and 15 failed in the CLI and 9 passed,
@@ -141,3 +177,76 @@ the control. It yielded 152 passed and 15 failed in the CLI and 9 passed,
 "path must be shorter than SUN_LEN". Using the same shorter temporary
 path for both made the argument suite pass 8 of 8. The integrated rerun
 is reported separately, including failures.
+
+## Integrated results
+
+[observed] The short-path rerun used the same input workspace, scratch
+parent and toolchain for both builds. All 167 CLI and 33 downstream
+case names and outcomes matched, including seven ignored downstream.
+The 44 table cases passed with the adapter, including the help budget
+and reference page assertions. Only those two assertions directly test
+this group's rendering. The other cases exercise Rust-owned behavior.
+No test file receives replay credit. The [report](REPORT.md) records
+the three failing cases and diagnostic output.
+
+[observed] The native runtime adapter replaces the four word methods,
+writes, usage, four help functions and page in an isolated copy. It
+adds a module declaration and native linkage. The table test executable
+has all eight laser_xcli_ symbols. The CLI binary has the six reachable
+from the command path. All 24 Rust test files
+and the downstream test match the original bytes. The Rust release
+handler, app contract, diagnostic fixture and verifier stay untouched.
+
+[inferred] Identical case outcomes support equivalence for the exercised
+paths. They do not meet the passing integration requirement. Recheck
+after the pin's fixture and Notes discrepancies are resolved and after
+the other writers' bodies are joined. Keep the shipping implementation.
+
+
+## Shared types and the parser
+
+[observed] Every one of the 13 shared records crosses modules by value
+in both directions. The [probe](oracle/records.py) exercises 67 fields
+in a second module. Public functions can use these types without a
+source join. The single generated binding still requires exported
+bodies in the root file. Private helpers stay in the same module.
+[PLAN.md](PLAN.md) gives the staged import and join order.
+
+[observed] The second implementation uses the same grammar, with a
+fresh loan for custom tables. The [parser study](parse/research.md)
+records the two comparisons. Caching the static grammar lowered the
+warm adapter median from 8,326,000 to 1,072,541 ns for 760 commands.
+The paired time change against Rust was −4.67% [−7.72, +13.09].
+The interval includes a slowdown. Integrated CLI startup is still
+unmeasured. Keep the shipping parser.
+
+[observed] The combined native adapter also replaces parse.rs and
+both helpers in ops/mod.rs while retaining the original parser tests.
+A binding lookup assumed manual.rs even for the joined entry file,
+which produced FileNotFoundError for combined/abi/manual.rs. Copying
+the generated joined.rs to the bridge's include path fixed that failure.
+The next run matched all 200 named outcomes with both groups active.
+All three stock failures remain. The platform-only refusal is also
+checked in isolation by lifting both private function bodies unchanged
+from the original source. Its native comparison on macOS does not
+constitute a non-Unix system test.
+
+[observed] A new oracle executable named ops made a generated pathname
+exist. Stock and K still agreed but the count of accepted commands rose
+by 78. The probe now uses an empty private directory. The counts returned
+to 86,014 requests and 913,986 refusals with the same seed.
+
+## Process comparison design
+
+[proposed] Use the unmodified release binary and an isolated copy with
+the joined parser and manual, both with the workspace release profile
+including ThinLTO. Run help, help build, --version and the misspelling
+hepl in JSON mode from an empty directory. Keep exit status, stderr and
+the full stdout except for the clock value in receipt.elapsed_ms.
+Check each result before accepting a time. Start a new process per
+observation with warm filesystem caches, so grammar initialization,
+dispatch, rendering, process startup and teardown are charged. Use
+15 alternating rounds with a second Rust control, process peak RSS
+and the original paired interval rule. This is a whole-program cost
+comparison for the two sections. Other operations still require
+separate coverage and measurement.

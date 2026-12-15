@@ -1,0 +1,170 @@
+// A request owns the words above the header. Zero is the absent handle.
+// A short loan sets the capacity flag. No result may then be published.
+fn loc_alloc(edit a: Slice[u32], n: u32) -> u32:
+  facets no_gc, fuel
+  let p=a[0]
+  if a[1]!=0 or n>a.len-p:
+    a[1]=1
+    return 0
+  a[0]=p+n
+  for i in 0..<n: a[p+i]=0
+  return p
+
+fn loc_set(edit a: Slice[u32], p: u32, i: u32, v: u32) -> u32:
+  facets no_gc, fuel
+  if p!=0 and a[1]==0: a[p+i]=v
+  return v
+
+fn loc_get(a: Slice[u32], p: u32, i: u32) -> u32:
+  facets no_gc, fuel
+  if p==0: return 0
+  return a[p+i]
+
+fn loc_len(a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: s, i: 0)
+
+fn loc_byte(a: Slice[u32], s: u32, i: u32) -> u32:
+  facets no_gc, fuel
+  if i>=loc_len(a: a, s: s): return 256
+  return a[s+1+i]
+
+fn loc_buf(edit a: Slice[u32], n: u32) -> u32:
+  facets no_gc, fuel
+  if n>=a.len:
+    a[1]=1
+    return 0
+  return loc_alloc(edit a: a, n: n+1)
+
+fn loc_add(edit a: Slice[u32], s: u32, c: u32) -> u32:
+  facets no_gc, fuel
+  if s!=0 and a[1]==0:
+    let n=a[s]
+    a[s+n+1]=c
+    a[s]=n+1
+  return s
+
+fn loc_lit(edit a: Slice[u32], b: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let s=loc_buf(edit a: a, n: b.len)
+  for i in 0..<b.len:
+    let _=loc_add(edit a: a, s: s, c: as_u32(b[i]))
+  return s
+
+fn loc_append(edit a: Slice[u32], s: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: t)
+  for i in 0..<n:
+    let _=loc_add(edit a: a, s: s, c: loc_byte(a: a, s: t, i: i))
+  return s
+
+fn loc_sub(edit a: Slice[u32], s: u32, i: u32, end: u32) -> u32:
+  facets no_gc, fuel
+  if end<=i: return loc_buf(edit a: a, n: 0)
+  let t=loc_buf(edit a: a, n: end-i)
+  for j in i..<end:
+    let _=loc_add(edit a: a, s: t, c: loc_byte(a: a, s: s, i: j))
+  return t
+
+fn loc_find(a: Slice[u32], s: u32, start: u32, c: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: s)
+  for i in start..<n:
+    if loc_byte(a: a, s: s, i: i)==c: return i
+  return n
+
+fn loc_lower(c: u32) -> u32:
+  facets no_gc, fuel
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn loc_at(a: Slice[u32], s: u32, i: u32, b: Slice[u8], fold: bool) -> bool:
+  facets no_gc, fuel
+  if i>loc_len(a: a, s: s) or b.len>loc_len(a: a, s: s)-i: return false
+  for j in 0..<b.len:
+    var c=loc_byte(a: a, s: s, i: i+j)
+    if fold: c=loc_lower(c)
+    if c!=as_u32(b[j]): return false
+  return true
+
+fn loc_is(a: Slice[u32], s: u32, b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return loc_len(a: a, s: s)==b.len and loc_at(a: a, s: s, i: 0, b: b, fold: false)
+
+fn loc_eq(a: Slice[u32], s: u32, t: u32) -> bool:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)!=loc_len(a: a, s: t): return false
+  let bound96=loc_len(a: a, s: s)
+  for i in 0..<bound96:
+    if loc_byte(a: a, s: s, i: i)!=loc_byte(a: a, s: t, i: i): return false
+  return true
+
+fn loc_less(a: Slice[u32], s: u32, t: u32) -> bool:
+  facets no_gc, fuel
+  let bound103=loc_len(a: a, s: s)
+  for i in 0..<bound103:
+    if i>=loc_len(a: a, s: t): return false
+    if loc_byte(a: a, s: s, i: i)!=loc_byte(a: a, s: t, i: i): return loc_byte(a: a, s: s, i: i)<loc_byte(a: a, s: t, i: i)
+  return loc_len(a: a, s: s)<loc_len(a: a, s: t)
+
+fn loc_alpha(c: u32) -> bool:
+  facets no_gc, fuel
+  return loc_lower(c)>=97 and loc_lower(c)<=122
+
+fn loc_digit(c: u32) -> bool:
+  facets no_gc, fuel
+  return c>=48 and c<=57
+
+fn loc_hex(c: u32) -> u32:
+  facets no_gc, fuel
+  if loc_digit(c): return c-48
+  let d=loc_lower(c)
+  if d>=97 and d<=102: return d-87
+  return 16
+
+// Positive length for valid scalars. Negative lengths are malformed prefixes.
+fn loc_utf(a: Slice[u32], s: u32, i: u32) -> i32:
+  facets no_gc, fuel
+  let c=loc_byte(a: a, s: s, i: i)
+  if c<128: return 1
+  if c<194 or c>244: return -1
+  let d=loc_byte(a: a, s: s, i: i+1)
+  if d<128 or d>191: return -1
+  if c<224: return 2
+  if c==224 and d<160 or c==237 and d>=160: return -1
+  if c==240 and d<144 or c==244 and d>=144: return -1
+  let e=loc_byte(a: a, s: s, i: i+2)
+  if e<128 or e>191: return -2
+  if c<240: return 3
+  let f=loc_byte(a: a, s: s, i: i+3)
+  if f<128 or f>191: return -3
+  return 4
+
+fn loc_valid(a: Slice[u32], s: u32) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let count=loc_utf(a: a, s: s, i: i)
+    if count<0: return false
+    i+=as_u32(count)
+  return true
+
+fn loc_refuse(edit a: Slice[u32], code: u32, detail: u32, fix: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if a[2]==0:
+    a[2]=code
+    a[3]=detail
+    let f=loc_lit(edit a: a, b: fix)
+    a[4]=f
+  return 0
+
+fn loc_error(edit a: Slice[u32], code: u32, detail: Slice[u8], fix: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return loc_refuse(edit a: a, code: code, detail: loc_lit(edit a: a, b: detail), fix: fix)
+
+fn loc_room(edit a: Slice[u32], n: u32, mult: u32) -> u32:
+  facets no_gc, fuel
+  if n>(a.len-a[0])/mult:
+    a[1]=1
+    return 0
+  return loc_buf(edit a: a, n: n*mult)

@@ -8,6 +8,10 @@ The earlier validation cases tested invalid bounds only through ordering and lef
 
 `oracle/private.lsrk` and `oracle/vectors.lsrk` now assert `fl_shader_size(a: 0x40000000, b: 0x40000000, c: 0x40000000, d: 0x40000000) == 4294967299` alongside an adjacent sum below 32 bits (`4294967295`). `oracle/mutations.json` replaces the widened sum in `shader.lsrk` with a 32-bit wrapping sum and requires replay to refuse it.
 
+## R13 — vendored base freshness
+
+The merge of `origin/port/exact3` at `49a000de2` published base snapshot 006. Foliage vendored `text.lsrk` from snapshot 004 under `vendor/base/004/`. It now holds the snapshot 006 copy at `vendor/base/text.lsrk`, and `join` names that path. Before anything is built, `check.sh` runs `examples/exact3/base/refresh.py vendor/base`. That script prints the snapshots each vendored base file equals and exits nonzero when a file equals no snapshot or differs from the newest one. Evidence records the result as `base` in `evidence.json` (`snapshot` `006`, `files` 1). A snapshot 004 copy and an edited copy were each checked by hand, and the script refused both. The other vendored crates (`core`, `gpu`, `math`, `render-core`, `terrain`) were refreshed to match `origin/port/exact3` byte for byte, and the whole check was rerun on them.
+
 ## Additional coverage and audit checks
 
 - **Baked-shader configuration:** `oracle/baked.rs` runs under `--cfg exact_baked_shaders` on both unmodified Rust and the K adapter, confirming identical `baked_registration` results across cascades `0..=3`. See `baked_registration` in `evidence.json`.

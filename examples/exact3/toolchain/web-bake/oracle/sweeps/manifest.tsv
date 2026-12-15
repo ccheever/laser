@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	11	1	not	(removed)	refused	5	if not buf.push(s[i]): return false
+manifest.lsrk	18	1	not	(removed)	refused	5	if not wb_append(edit buf: key, s: edition): return false
+manifest.lsrk	49	1	>=	>	refused	5	if step>=11: return 11
+manifest.lsrk	50	1	step==6 and packed	false	refused	12	if step==6 and packed: return 8
+manifest.lsrk	55	1	or	and	refused	11	if root.len==0 or root.len>path.len or not path.eq_at(0,root): return 0
+manifest.lsrk	55	1	or	and	refused	4	if root.len==0 or root.len>path.len or not path.eq_at(0,root): return 0

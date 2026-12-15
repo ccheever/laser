@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+events/store.lsrk	13	1	tag==0	true	refused	1	if tag==0: return GcInputKind.Pressed
+events/store.lsrk	14	1	tag==1	true	refused	1	if tag==1: return GcInputKind.Released
+events/store.lsrk	14	1	tag==1	false	refused	2	if tag==1: return GcInputKind.Released
+events/store.lsrk	15	1	==	!=	refused	1	if tag==2: return GcInputKind.Axis
+events/store.lsrk	15	1	tag==2	false	refused	1	if tag==2: return GcInputKind.Axis
+events/store.lsrk	16	1	tag==3	false	refused	1	if tag==3: return GcInputKind.Pointer
+events/store.lsrk	16	1	==	!=	refused	2	if tag==3: return GcInputKind.Pointer
+events/store.lsrk	16	1	tag==3	true	refused	1	if tag==3: return GcInputKind.Pointer
+events/store.lsrk	17	1	tag==4	false	refused	1	if tag==4: return GcInputKind.Arguments
+events/store.lsrk	17	1	tag==4	true	refused	1	if tag==4: return GcInputKind.Arguments
+events/store.lsrk	18	1	==	!=	refused	2	if tag==5: return GcInputKind.Message
+events/store.lsrk	18	1	tag==5	true	refused	1	if tag==5: return GcInputKind.Message
+events/store.lsrk	19	1	tag==6	false	refused	1	if tag==6: return GcInputKind.Content
+events/store.lsrk	24	1	!=	==	refused	1	if not gc_events_event(src: event, edit r:, slots:) or r.pos!=event.len:
+events/store.lsrk	24	1	or	and	refused	1	if not gc_events_event(src: event, edit r:, slots:) or r.pos!=event.len:
+events/store.lsrk	28	1	or	and	refused	1	if store.generation==0 or i>=directory.len or p>data.len or event.len>data.len-p:
+events/store.lsrk	28	1	or	and	refused	1	if store.generation==0 or i>=directory.len or p>data.len or event.len>data.len-p:
+events/store.lsrk	28	1	store.generation==0 or i>=directory.len or p>data.len or event.len>data.len-p	true	refused	1	if store.generation==0 or i>=directory.len or p>data.len or event.len>data.len-p:
+events/store.lsrk	28	1	>	>=	refused	1	if store.generation==0 or i>=directory.len or p>data.len or event.len>data.len-p:
+events/store.lsrk	38	1	or	and	refused	1	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+events/store.lsrk	38	1	or	and	refused	1	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+events/store.lsrk	38	1	handle.generation==0 or handle.generation!=store.generation or i>=store.count	true	refused	1	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+events/store.lsrk	38	1	handle.generation==0 or handle.generation!=store.generation or i>=store.count	false	refused	1	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+events/store.lsrk	38	1	!=	==	refused	1	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+events/store.lsrk	38	1	false	true	refused	1	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+events/store.lsrk	38	1	>=	>	refused	1	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+events/store.lsrk	39	1	store.count>directory.len or store.used>data.len	true	refused	2	if store.count>directory.len or store.used>data.len: return false
+events/store.lsrk	39	1	>	>=	refused	1	if store.count>directory.len or store.used>data.len: return false
+events/store.lsrk	39	1	>	>=	refused	1	if store.count>directory.len or store.used>data.len: return false
+events/store.lsrk	39	1	false	true	refused	1	if store.count>directory.len or store.used>data.len: return false
+events/store.lsrk	41	1	false	true	refused	1	if p>store.used or store.used-p<13: return false
+events/store.lsrk	41	1	<	<=	refused	1	if p>store.used or store.used-p<13: return false
+events/store.lsrk	41	1	p>store.used or store.used-p<13	true	refused	1	if p>store.used or store.used-p<13: return false
+events/store.lsrk	41	1	>	>=	SURVIVED	1	if p>store.used or store.used-p<13: return false
+events/store.lsrk	48	1	store.generation==4294967295 or store.generation==0	false	refused	1	if store.generation==4294967295 or store.generation==0:
+events/store.lsrk	48	1	==	!=	refused	1	if store.generation==4294967295 or store.generation==0:
+events/store.lsrk	48	1	or	and	refused	2	if store.generation==4294967295 or store.generation==0:
+events/store.lsrk	48	1	==	!=	refused	8	if store.generation==4294967295 or store.generation==0:
+events/store.lsrk	48	1	store.generation==4294967295 or store.generation==0	true	refused	1	if store.generation==4294967295 or store.generation==0:
+events/store.lsrk	52	1	true	false	refused	1	return true

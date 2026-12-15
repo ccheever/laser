@@ -1,0 +1,277 @@
+// Each input property is a six-word styles record. An output operation
+// either copies an unchanged property by index or supplies a replacement
+// (kind, tag, a, b). Kind -1 identifies an unchanged property.
+fn lceq_sides(k: i32, root: bool) -> i32:
+	if k==16 or k==18: return 34-k
+	if k==20 or k==22: return 42-k
+	if not root and (k==12 or k==14): return 26-k
+	if not root and (k==24 or k==26): return 50-k
+	return k
+
+fn lceq_mirror_value(k, tag, a: i32, root: bool, edit dst: Slice[i32]) -> bool:
+	if k==3: dst[1]=1-tag
+	if (k==31 or (k==30 and not root)) and (tag==1 or tag==2): dst[1]=3-tag
+	if k==81 and (tag==2 or tag==3): dst[1]=5-tag
+	if (k==42 or k==43) and tag==3 and (a==7 or a==8): dst[2]=15-a
+	return dst[1]!=tag or dst[2]!=a
+
+// Signed sums of pixel edges. Button defaults come from the computed
+// style provider, which supplies a negative sentinel for a nonpixel edge.
+fn lceq_edges(p: Slice[i32], element, button_x, button_y: i32, edit delta: Slice[i32]) -> i32:
+	facets fuel
+	if element==3: return -1
+	var border=element==2
+	for i in 0..<p.len/6:
+		let j=6*i
+		let k=p[j]
+		let t=p[j+1]
+		if k==58 or (k==36 and t!=0): return -1
+		if k==4: border=t==1
+		if k>=5 and k<=10 and t!=0 and t!=1: return -1
+		if k>=15 and k<=22 and element!=2:
+			if k<=18 and t!=1: return -1
+			let axis=as_u32(k%2)
+			delta[axis]+=p[j+2]
+	if element==2:
+		if button_x<0 or button_y<0: return -1
+		delta[0]=button_x
+		delta[1]=button_y
+	if border:
+		delta[0]= -delta[0]
+		delta[1]= -delta[1]
+	for i in 0..<p.len/6:
+		let j=6*i
+		let k=p[j]
+		if k>=5 and k<=10 and p[j+1]==1:
+			let moved=p[j+2]+delta[as_u32((k-5)%2)]
+			if moved<0 or moved>65535: return -1
+	if border: return 0
+	return 1
+
+// Zero denotes an ineligible swap. A mirror can legitimately contain no
+// properties. Sorting by the destination key avoids clobbering an opposite
+// side while the original property list is still live.
+@export_abi
+pub fn lc_eq_box(p: Slice[i32], element, button_x, button_y: i32, mirror, root: bool, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if p.len%6!=0 or p.len/6>86: return -2
+	var delta: FixedArray[i32,2]=fixed_new()
+	var forced: i32=3
+	var value: i32=1
+	if mirror:
+		if not root: forced= -1
+	else:
+		forced=4
+		value=lceq_edges(p:, element:, button_x:, button_y:, edit delta: delta.as_mut_slice())
+		if value<0: return 0
+	var slots: FixedArray[u32,86]=fixed_new()
+	var previous: FixedArray[u32,86]=fixed_new()
+	var count=p.len/6
+	for i in 0..<p.len/6:
+		var k=p[6*i]
+		if k<0 or k>=86: return -2
+		previous[as_u32(k)]=i+1
+		if mirror: k=lceq_sides(k:, root:)
+		if slots[as_u32(k)]!=0: return -2
+		slots[as_u32(k)]=i+1
+	if forced>=0 and slots[as_u32(forced)]==0: count+=1
+	if dst.len<4*count: return -1
+	var n: u32=0
+	for key in 0..<86:
+		let k=as_i32(key)
+		let slot=slots[key]
+		if slot==0 and k!=forced: continue
+		dst[n]=k
+		dst[n+1]=value
+		dst[n+2]=0
+		dst[n+3]=0
+		if slot!=0:
+			let j=6*(slot-1)
+			let tag=p[j+1]
+			let a=p[j+2]
+			dst[n+1]=tag
+			dst[n+2]=a
+			dst[n+3]=p[j+3]
+			if mirror:
+				let _=lceq_mirror_value(k:, tag:, a:, root:, edit dst: dst.tail_mut(n))
+			else:
+				if k==4: dst[n+1]=value
+				if k>=5 and k<=10 and tag==1: dst[n+2]=a+delta[as_u32((k-5)%2)]
+		// Equal opposite sides already have the target value.
+		if previous[key]!=0:
+			let old=6*(previous[key]-1)
+			if p[old+1]==dst[n+1] and p[old+2]==dst[n+2] and p[old+3]==dst[n+3]:
+				dst[n]= -1
+				dst[n+1]=as_i32(previous[key]-1)
+				dst[n+2]=0
+				dst[n+3]=0
+		n+=4
+	return as_i64(n)
+
+fn lceq_percent(k, t, a: i32, x: Slice[i32]) -> bool:
+	facets fuel
+	if (k>=5 and k<=18) or (k>=23 and k<=26) or k==36 or k==44 or k==57: return t==3
+	if k==77 or (k==84 and t==9): return true
+	if k>=70 and k<=76:
+		for i in 0..<x.len:
+			if x[i]==37: return true
+	if k>=59 and k<=62:
+		var j: u32=0
+		if t!=0: j=2
+		while j<x.len and x.len-j>=5:
+			if x[j+1]==5 or x[j+3]==5: return true
+			j+=5
+	return false
+
+fn lceq_container(d: i32) -> bool:
+	return d==5 or d==7
+
+fn lceq_inline(d: i32) -> bool:
+	return d==0 or d==4 or d==6 or d==8
+
+// The first n scratch words are the stack of ancestors. The remaining
+// rows hold parent, display, block chain, immediate inline, deeper inline,
+// subtree text, column flex, baseline, justify-items and viewport exposure.
+fn lceq_visit(nodes,p,x,chars: Slice[i32], i: u32, edit w: Slice[i32], edit dst: Slice[i32]) -> bool:
+	facets fuel
+	let n=nodes.len/6
+	let off=6*i
+	let depth=as_u32(nodes[off])
+	if depth>i or (i!=0 and (depth==0 or depth>as_u32(nodes[off-6])+1)): return false
+	let tag=nodes[off+1]
+	var display: i32=0
+	if tag==0: display=2
+	if tag==2: display=4
+	let start=as_u32(nodes[off+2])
+	let count=as_u32(nodes[off+3])
+	let text=as_u32(nodes[off+4])
+	let size=as_u32(nodes[off+5])
+	if start>p.len or count>(p.len-start)/6 or text>chars.len or size>chars.len-text: return false
+	let row=n+i*10
+	let dest=4+5*i
+	var parent_display: i32=2
+	var chain=true
+	var exposed=true
+	var own: i32= -1
+	var parent: u32=0
+	if depth!=0:
+		parent=as_u32(w[depth-1])
+		parent_display=w[parent+1]
+		chain=w[parent+2]!=0
+		exposed=w[parent+9]!=0
+		own=w[parent+8]
+	w[depth]=as_i32(row)
+	for j in 0..<10: w[row+j]=0
+	w[row]=as_i32(parent)
+	w[row+8]= -1
+	if size>0: w[row+5]=1
+	var position: i32=0
+	var floating=false
+	for j in 0..<count:
+		let at=start+6*j
+		let k=p[at]
+		let t=p[at+1]
+		let a=p[at+2]
+		let base=as_u32(p[at+4])
+		let len=as_u32(p[at+5])
+		if base>x.len or len>x.len-base: return false
+		if lceq_percent(k:, t:, a:, x: x.tail(base).take(len)): dst[0]=1
+		if k==0: display=t
+		if k==1: position=t
+		if k==30: floating=t!=0
+		if k==32 and t>=2: w[row+6]=1
+		if (k==39 and t==7) or (k==40 and t==8): w[row+7]=1
+		if k==42 and t==3: w[row+8]=a
+		if k==43 and t==3: own=a
+		if (k==80 and t>1) or (k==81 and (t==4 or t==5)): dst[3]=0
+	if position==3 or (position==2 and ((depth!=0 and exposed) or own==7 or own==8)): dst[2]=0
+	if depth==0: exposed=position==0
+	if exposed and position!=1: w[row+9]=1
+	if w[row+7]!=0 and (w[row+6]!=0 or (depth!=0 and w[parent+6]!=0)): dst[2]=0
+	w[row+1]=display
+	let blockified=lceq_container(d: parent_display) or floating or position==2 or position==3
+	if chain and (blockified or display==2 or lceq_container(d: display)): w[row+2]=1
+	dst[dest]=as_i32(i)+dst[1]
+	dst[dest+1]= -1
+	if tag!=3:
+		for j in 0..<size:
+			if not base_whitespace(x: as_u32(chars[text+j])):
+				dst[dest+1]=dst[dest]+1
+				dst[1]+=1
+				break
+	return true
+
+@export_abi
+pub fn lc_eq_structure(nodes,p,x,chars: Slice[i32], edit w: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	let n=nodes.len/6
+	if n==0 or nodes.len%6!=0 or p.len%6!=0: return -2
+	if n>w.len/11 or dst.len<4 or n>(dst.len-4)/5: return -1
+	dst[0]=0
+	dst[1]=0
+	dst[2]=1
+	dst[3]=1
+	for i in 0..<n:
+		if not lceq_visit(nodes:, p:, x:, chars:, i:, edit w:, edit dst:): return -2
+	for back in 0..<n:
+		let i=n-1-back
+		let row=n+i*10
+		let j=4+i*5
+		dst[j+2]=w[row+2]
+		dst[j+3]=0
+		dst[j+4]=0
+		if w[row+2]!=0:
+			if not lceq_container(d: w[row+1]) and w[row+3]==0 and w[row+4]==0: dst[j+3]=1
+			if w[row+5]==0: dst[j+4]=1
+		if i!=0:
+			let parent=as_u32(w[row])
+			if lceq_inline(d: w[row+1]): w[parent+3]=1
+			if w[row+3]!=0 or w[row+4]!=0: w[parent+4]=1
+			if w[row+5]!=0: w[parent+5]=1
+	return as_i64(4+5*n)
+
+// A frame starts with its presence and has six counted fields in the
+// order used in diagnostics. -1 is absent, zero is present but empty.
+fn lceq_compare(a,b: Slice[i32]) -> i32:
+	facets fuel
+	if a.len==0 or b.len==0: return -1
+	if a[0]!=b[0]: return 1
+	if a[0]==0: return 0
+	var at: u32=1
+	for field in 0..<6:
+		if at>=a.len or at>=b.len: return -1
+		let n=a[at]
+		if n!=b[at]: return 2+as_i32(field)
+		at+=1
+		if n== -1: continue
+		if n<0 or as_u32(n)>a.len-at or as_u32(n)>b.len-at: return -1
+		for j in 0..<as_u32(n):
+			if a[at+j]!=b[at+j]: return 2+as_i32(field)
+		at+=as_u32(n)
+	return 0
+
+@export_abi
+pub fn lc_eq_first(left,right,map: Slice[i32], edit result: Slice[i32]) -> i32:
+	facets fuel
+	if result.len<2: return -1
+	if left.len==0 or right.len==0: return -2
+	let n=as_u32(left[0])
+	let m=as_u32(right[0])
+	if n>=left.len or m>=right.len: return -2
+	for i in 0..<n:
+		result[0]=as_i32(i)
+		if i>=map.len: return -3
+		let j=as_u32(map[i])
+		result[1]=map[i]
+		if j>=m: return -4
+		let a=as_u32(left[1+i])
+		let b=as_u32(right[1+j])
+		if a>=left.len or b>=right.len: return -2
+		let diff=lceq_compare(a: left.tail(a), b: right.tail(b))
+		if diff<0: return -2
+		if diff!=0: return diff
+	return 0
+
+@export_abi
+pub fn lc_eq_flip(axis,x,width: i32) -> i32:
+	return axis-%x-%width

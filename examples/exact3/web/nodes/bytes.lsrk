@@ -1,0 +1,62 @@
+from "types.lsrk" import WebSpan
+from "text.lsrk" import base_validate
+
+fn web_nodes_put(edit dst: Slice[u8], pos: i64, data: Slice[u8]) -> i64:
+	if pos<0: return pos
+	if pos+as_i64(data.len)>as_i64(dst.len): return -1
+	let start=as_u32(pos)
+	for i in 0..<data.len: dst[start+i]=data[i]
+	return pos+as_i64(data.len)
+
+fn web_nodes_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn web_nodes_valid(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+fn web_nodes_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn web_nodes_next(s: Slice[u8], pos: u32) -> WebSpan:
+	var i=pos
+	while i<s.len and web_nodes_space(s[i]): i+=1
+	let start=i
+	while i<s.len and not web_nodes_space(s[i]): i+=1
+	return WebSpan(start:, count: i-start)
+
+fn web_nodes_ieq(s, lower: Slice[u8]) -> bool:
+	if s.len!=lower.len: return false
+	for i in 0..<s.len:
+		var c=s[i]
+		if c>=65 and c<=90: c+=32
+		if c!=lower[i]: return false
+	return true
+
+fn web_nodes_tokens(s: Slice[u8], append: bool, edit dst: Slice[u8]) -> i64:
+	var need=append
+	var p: i64=0
+	var i: u32=0
+	while i<s.len:
+		let token=web_nodes_next(s:, pos: i)
+		if token.count==0: break
+		let word=s.tail(token.start).take(token.count)
+		if web_nodes_ieq(s: word, lower: b"noopener"): need=false
+		if p>0: p=web_nodes_put(edit dst:, pos: p, data: b" ")
+		p=web_nodes_put(edit dst:, pos: p, data: word)
+		i=token.start+token.count
+	if need:
+		if p>0: p=web_nodes_put(edit dst:, pos: p, data: b" ")
+		p=web_nodes_put(edit dst:, pos: p, data: b"noopener")
+	return p
+
+@export_abi
+pub fn web_nodes_noopener(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(s): return -2
+	return web_nodes_tokens(s:, append: true, edit dst:)
+
+@export_abi
+pub fn web_nodes_window(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(s): return -2
+	if web_nodes_eq(a: s, b: b"_exact_auto") or web_nodes_eq(a: s, b: b"_exact_reuse") or web_nodes_eq(a: s, b: b"_exact_new"):
+		return web_nodes_put(edit dst:, pos: 0, data: s.tail(7))
+	return 0

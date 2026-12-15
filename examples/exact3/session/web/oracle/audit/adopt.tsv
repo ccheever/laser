@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+adopt.lsrk	7	1	>	>=	refused	3	if action>3: return 0
+adopt.lsrk	7	1	action>3	false	refused	3	if action>3: return 0
+adopt.lsrk	8	1	last==0	false	refused	2	if last==0:
+adopt.lsrk	9	1	action==0	true	refused	2	if action==0: return 12
+adopt.lsrk	11	1	==	!=	refused	2	if action==0: return 0
+adopt.lsrk	11	1	action==0	false	refused	3	if action==0: return 0
+adopt.lsrk	12	1	==	!=	refused	3	if last==action:
+adopt.lsrk	12	1	last==action	true	refused	3	if last==action:
+adopt.lsrk	13	1	==	!=	refused	3	if action==3: return 4
+adopt.lsrk	13	1	action==3	true	refused	3	if action==3: return 4
+adopt.lsrk	15	1	last==4 and action==3	false	refused	2	if last==4 and action==3: return 5
+adopt.lsrk	15	1	and	or	refused	2	if last==4 and action==3: return 5
+adopt.lsrk	15	1	==	!=	refused	3	if last==4 and action==3: return 5
+adopt.lsrk	16	1	last==5	false	refused	3	if last==5:
+adopt.lsrk	16	1	==	!=	refused	4	if last==5:
+adopt.lsrk	19	1	==	!=	refused	3	if last==6 and action==1: return 10
+adopt.lsrk	19	1	and	or	refused	3	if last==6 and action==1: return 10
+adopt.lsrk	19	1	==	!=	refused	2	if last==6 and action==1: return 10
+adopt.lsrk	19	1	last==6 and action==1	true	refused	3	if last==6 and action==1: return 10
+adopt.lsrk	19	1	last==6 and action==1	false	refused	3	if last==6 and action==1: return 10
+adopt.lsrk	20	1	==	!=	refused	3	if last==7:
+adopt.lsrk	21	1	action==2	true	refused	3	if action==2: return 10
+adopt.lsrk	21	1	action==2	false	refused	3	if action==2: return 10
+adopt.lsrk	22	1	action==3	true	refused	3	if action==3: return 8
+adopt.lsrk	22	1	==	!=	refused	4	if action==3: return 8
+adopt.lsrk	23	1	==	!=	refused	2	if action==3 and (last==8 or last==9): return last+1
+adopt.lsrk	23	1	action==3 and (last==8 or last==9)	true	refused	3	if action==3 and (last==8 or last==9): return last+1
+adopt.lsrk	23	1	action==3 and (last==8 or last==9)	false	refused	3	if action==3 and (last==8 or last==9): return last+1
+adopt.lsrk	30	1	not	(removed)	refused	4	if not issued: return 0
+adopt.lsrk	30	1	not issued	true	refused	3	if not issued: return 0
+adopt.lsrk	31	1	not ok	true	refused	2	if not ok: return 1
+adopt.lsrk	31	1	not	(removed)	refused	3	if not ok: return 1
+adopt.lsrk	32	1	not held	true	refused	3	if not held: return 2
+adopt.lsrk	38	1	and	or	refused	2	return (request==5 or request==6) and request==answer
+adopt.lsrk	38	1	==	!=	refused	2	return (request==5 or request==6) and request==answer
+adopt.lsrk	38	1	==	!=	refused	3	return (request==5 or request==6) and request==answer
+adopt.lsrk	42	1	held	false	refused	3	if held:
+adopt.lsrk	42	1	held	true	refused	3	if held:
+adopt.lsrk	43	1	offering	false	refused	3	if offering: return 0
+adopt.lsrk	43	1	offering	true	refused	3	if offering: return 0

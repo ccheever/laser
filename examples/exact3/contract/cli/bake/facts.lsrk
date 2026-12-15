@@ -1,0 +1,162 @@
+// The context follows the shape loan and its resource-name column.
+// Result tags are absent, value, bad arguments, unavailable.
+const CLI_FACT_SOURCES: Slice[u8]=b"exactTime|exactViewport|exactDelivery|exactPage|exactActivities|exactTransport|exactMIDI|exactSurface|exactCanvasPerformance"
+
+fn cli_fact_space(x: u32) -> bool:
+	if x>=9 and x<=13: return true
+	if x>=8192 and x<=8202: return true
+	return x==32 or x==133 or x==160 or x==5760 or x==8232 or x==8233 or x==8239 or x==8287 or x==12288
+
+fn cli_fact_grant(grants: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var first=PA_FULL
+	var end: u32=0
+	while at<grants.len:
+		let next=base_scalar(s: grants, at:)
+		let cp=as_u32(next)
+		let after=as_u32(next>>32)
+		if cp==10:
+			if first!=PA_FULL and end-first==11 and grants.eq_at(first,b"device.midi"): return true
+			first=PA_FULL
+		else if not cli_fact_space(cp):
+			if first==PA_FULL: first=at
+			end=after
+		at=after
+	return first!=PA_FULL and end-first==11 and grants.eq_at(first,b"device.midi")
+
+fn cli_fact_empty(edit d: Slice[u8]) -> u32:
+	let p=pa_byte(edit d:, p: 0, v: 6)
+	return pa_word(edit d:, p:, v: 0)
+
+fn cli_fact_field(kind: u32, key, ctx: Slice[u8], number, granted: bool, edit d: Slice[u8]) -> u32:
+	if kind==0:
+		let i=pa_find(s: b"epochAtZero|utcOffset|locale|formatLocale|resolvedLocale|timeZone|seed", key:)
+		if i<2: return pa_long(edit d:, p: pa_byte(edit d:, p: 0, v: 0), v: ctx.read_u64_le(8+i*8))
+		if i==2 or i==3: return pa_string(edit d:, p: 0, s: b"en-US")
+		if i==4: return pa_string(edit d:, p: 0, s: ctx.tail(78).take(ctx.read_u32_le(74)))
+		if i==5: return pa_string(edit d:, p: 0, s: b"UTC")
+		if i==6: return pa_number(edit d:, p: 0, v: 0.0)
+	if kind==1:
+		let i=pa_find(s: PA_VIEWPORT_FIELDS, key:)
+		if i>=3 and i<=6: return pa_number(edit d:, p: 0, v: 0.0)
+		if i==7: return cli_fact_empty(edit d:)
+		if i==21: return pa_page_field(bits: 0, query: 1, name: key, edit d:)
+		if i==22:
+			let font=f32_from_bits(ctx.read_u32_le(24))
+			if number: return pa_number(edit d:, p: 0, v: f32_to_f64(font)/16.0)
+			return pa_bool(edit d:, p: 0, v: font>=21.0)
+		return pa_field(s: ctx.tail(28), id: i, edit d:)
+	if kind==2:
+		let i=pa_find(s: b"stream|seq|embeddedSeq|staged|sunset|interpreted|compatibilityId|version|buildNumber", key:)
+		if i==0: return pa_string(edit d:, p: 0, s: b"embedded")
+		if i==1 or i==2: return pa_number(edit d:, p: 0, v: 0.0)
+		if i==3: return pa_bool(edit d:, p: 0, v: false)
+		if i==5: return cli_fact_empty(edit d:)
+		if i!=PA_FULL: return pa_string(edit d:, p: 0, s: b"")
+	if kind==3:
+		if pa_eq(a: key, b: b"name"): return pa_string(edit d:, p: 0, s: b"")
+		return pa_page_field(bits: 0, query: 0, name: key, edit d:)
+	if kind==4:
+		if pa_eq(a: key, b: b"activities"): return cli_fact_empty(edit d:)
+		if pa_find(s: b"frequentPushesEnabled|linked", key:)!=PA_FULL: return pa_bool(edit d:, p: 0, v: false)
+	if kind==5:
+		let i=pa_find(s: PA_TRANSPORT_FIELDS, key:)
+		if i==0: return pa_string(edit d:, p: 0, s: b"stopped")
+		if i==1 or i==5: return pa_string(edit d:, p: 0, s: b"")
+		if i!=PA_FULL: return pa_number(edit d:, p: 0, v: 0.0)
+	if kind==6:
+		let i=pa_find(s: PA_MIDI_FIELDS, key:)
+		if i==0:
+			if granted: return pa_string(edit d:, p: 0, s: b"granted")
+			return pa_string(edit d:, p: 0, s: b"denied")
+		if i!=PA_FULL: return cli_fact_empty(edit d:)
+	return 0
+
+fn cli_fact_error(tag: u8, a, b, c: Slice[u8], edit d: Slice[u8]) -> i64:
+	if d.len==0: return -1
+	d[0]=tag
+	var p=cli_bake_add(edit d:, p: 1, text: a)
+	p=cli_bake_add(edit d:, p:, text: b)
+	p=cli_bake_add(edit d:, p:, text: c)
+	return cli_bake_finish(p:, size: d.len)
+
+fn cli_page_conforms(s: Slice[u8], ty: u32, val: Slice[u8]) -> bool:
+	if s.read_u32_le(ty)!=as_u32(val[0]): return false
+	let n=s.read_u32_le(ty+12)
+	if val[0]!=2 or n==0: return true
+	for i in 0..<n:
+		let f=pa_row(s:, t: 3, i: s.read_u32_le(ty+8)+i)
+		if cli_bake_is(s:, id: s.read_u32_le(f), key: val.tail(5)): return true
+	return false
+
+fn cli_fact_record(s, source, ctx: Slice[u8], ty, kind: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if d.len<6: return -1
+	d[0]=1
+	d[1]=7
+	let n=s.read_u32_le(ty+12)
+	var p=pa_word(edit d:, p: 2, v: n)
+	let granted=kind==6 and cli_fact_grant(ctx.tail(78+ctx.read_u32_le(74)))
+	for i in 0..<n:
+		let f=pa_row(s:, t: 3, i: s.read_u32_le(ty+8)+i)
+		let field=pa_row(s:, t: 2, i: s.read_u32_le(f+4))
+		let a=pa_str(s:, i: s.read_u32_le(f))
+		let key=s.tail(a.offset).take(a.len)
+		let len=cli_fact_field(kind:, key:, ctx:, number: s.read_u32_le(field)==0, granted:, edit d: d.tail_mut(p))
+		if len==PA_FULL: return -1
+		if len==0:
+			if kind==3:
+				return cli_fact_error(tag: 3, a: b"exactPage() has no field `", b: key, c: b"`. Choose from platform, visibilityState, frozen, onLine, canShare, canShareFiles, canSharePictures, canOpenFiles, hasFocus, navigationType, persisted, restores, iframePartition, name.", edit d:)
+			d[0]=3
+			var q=cli_bake_add(edit d:, p: 1, text: source)
+			q=cli_bake_add(edit d:, p: q, text: b" has no field `")
+			q=cli_bake_add(edit d:, p: q, text: key)
+			q=cli_bake_add(edit d:, p: q, text: b"`")
+			return cli_bake_finish(p: q, size: d.len)
+		if kind==3 and not cli_page_conforms(s:, ty: field, val: d.tail(p).take(len)):
+			if d[p]==0: return cli_fact_error(tag: 3, a: b"exactPage() expects `", b: key, c: b": number`", edit d:)
+			if d[p]==1: return cli_fact_error(tag: 3, a: b"exactPage() expects `", b: key, c: b": bool`", edit d:)
+			return cli_fact_error(tag: 3, a: b"exactPage() expects `", b: key, c: b": string`", edit d:)
+		p+=len
+	return as_i64(p)
+
+@export_abi
+pub fn cli_page_answer(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_bake_valid(s): return -2
+	let id=s.read_u32_le(92)
+	if id>=pa_count(s:, t: 2): return -2
+	let ty=pa_row(s:, t: 2, i: id)
+	if s.read_u32_le(ty)!=6: return cli_fact_error(tag: 3, a: b"exactPage() answers a record", b: b"", c: b"", edit d:)
+	return cli_fact_record(s:, source: PLAN_PAGE_SOURCE, ctx: b"", ty:, kind: 3, edit d:)
+
+@export_abi
+pub fn cli_host_fact_answer(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_bake_valid(s): return -2
+	let count=pa_count(s:, t: 4)
+	let ctx=s.tail(s.read_u32_le(88)+count*4)
+	if ctx.len<78 or ctx.read_u32_le(74)>ctx.len-78 or ctx.read_u32_le(0)>=count: return -2
+	let locale=ctx.tail(78).take(ctx.read_u32_le(74))
+	let grants=ctx.tail(78+locale.len)
+	if base_validate(locale)!=as_u64(locale.len) or base_validate(grants)!=as_u64(grants.len): return -2
+	let r=pa_row(s:, t: 4, i: ctx.read_u32_le(0))
+	let a=pa_str(s:, i: s.read_u32_le(r))
+	let source=s.tail(a.offset).take(a.len)
+	let kind=pa_find(s: CLI_FACT_SOURCES, key: source)
+	if kind==PA_FULL: return 0
+	let id=s.read_u32_le(r+4)
+	let ty=pa_row(s:, t: 2, i: id)
+	if kind>=7: return cli_fact_surface(s:, r:, id:, canvas: kind==8, edit d:)
+	if ctx.read_u32_le(4)!=0:
+		return cli_fact_error(tag: 2, a: source, b: b" takes no arguments", c: b"", edit d:)
+	if s.read_u32_le(ty)!=6:
+		if d.len==0: return -1
+		d[0]=3
+		var p=cli_bake_add(edit d:, p: 1, text: source)
+		p=cli_bake_add(edit d:, p:, text: b" answers a record; this one is declared `")
+		p=cli_bake_name(s:, id: s.read_u32_le(ty+16), edit d:, p:)
+		p=cli_bake_add(edit d:, p:, text: b"`")
+		return cli_bake_finish(p:, size: d.len)
+	return cli_fact_record(s:, source:, ctx:, ty:, kind:, edit d:)

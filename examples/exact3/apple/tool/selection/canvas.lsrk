@@ -55,3 +55,12 @@ pub fn at_selection_check_canvas_colour(node, bindings: Slice[u8], derives: Slic
 		if base_compare(a: colour, b: b"srgb")==0: return 0
 		return at_selection_colour_failure(site:, name:, colour:, edit dst:)
 	return 0
+
+// The resident route always passes its target to the selector. An app
+// route first requests the manifest unless the caller is compile-only.
+// Zero publishes an empty list, one calls canvas, two selects resident.
+@export_abi
+pub fn at_selection_canvas_entry(nodes: Slice[u8], resident, compile_only: bool, completion: u32, edit path: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if resident: return 2
+	return at_selection_app_drawers_requested(nodes:, compile_only:, completion:, edit path:)

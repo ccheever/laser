@@ -38,3 +38,31 @@ Run `./flex/check.sh` at the corpus root. The additional command
 physical scratch copy of the pinned workspace. Those targets rebuild
 the solver for each rule and compare the resulting named edges or
 draw counts and digests. Stored inputs require no browser.
+
+## Removal workspace
+
+The stock seed script only copies effects.rs from layout/parity. Its
+temporary build also needs replaced-clamp-contexts.tsv. The optional
+launcher stages a byte-identical copy before rustc runs. Both integration
+test files, both rule manifests, the Python seed runner, the solver and
+the expected tables remain unchanged. The first attempt without that
+fixture failed to build the nested corpus. With the file present the
+named controls test reports 126 and 88 matching edges before stopping
+at the stale static-baseline source pattern. A separate scan counts
+source matches for every removal. The launcher preserves a nonzero
+exit when either original integration test fails.
+
+## Replaying all named removals
+
+The ordinary integration target stops on its first missing source
+pattern. The original check.py accepts a list of rule names. Run
+`./flex/check.sh named` to pass it that list, retain its failure and
+restart on the untested suffix in a fresh temporary workspace. Each
+restart runs the baseline comparison before removing any rule. The
+supplement cannot turn a failed original target into a pass.
+
+The twelve failures in [named.json](named.json) are exactly the twelve
+rules for which the independent source scan found no match. All other
+rules reproduce the complete rows in their stored TSVs, totaling 2,046
+named edges. The 42 successes include all nine grid controls. The
+integration target therefore remains partial at rung 0.

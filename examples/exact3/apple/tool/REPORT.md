@@ -8,50 +8,106 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 8 | 3,663 |
+| 0 | 6 | 3,530 |
 | 1 | 0 | 0 |
-| 2 | 9 | 2,112 |
+| 2 | 11 | 2,245 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Three source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs and selection/fields.rs. Selection.rs and selection/canvas.rs
-are partial at rung 2. Counting the full file length does not imply all its code has
+Four source files are complete at rung 2. They cover control_hooks.rs,
+gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
+is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
-other 257 paths and 111,891 lines are assigned to 32 open groups, 12
-ready to start. The crate-wide totals are 265 paths at rung 0 and nine
-at rung 2. All six cases of image_hit_selection_tests.rs and both
+other 257 paths and 111,891 lines are assigned to 32 open groups, 13
+ready to start. The first diagnostics and symbols slices have landed.
+Counting their coverage, the crate has 260 paths at rung 0, two at rung 1
+and 12 at rung 2. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
-and the six border inputs ran through K in the joined archive.
+and the six border inputs ran through K in the joined archive. All six
+suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
-Compiler 9d7587d8 passed the 84-source build, controls, shared imports,
-targeted selection replays and joined library checks below. The full
-selection sweep is running. The previous full selection sweep refers to
-2f0700f0. The broader host tests were repeated on 9d7587d8. The old 59-source sweep was stopped when
+The first four-group join failed at line 3029 with “mixed indentation”.
+The scratch join now converts leading pairs of spaces to tabs. The
+100-source native archive built with 3,115 Lean approvals and 1,748
+residual checks. Both new groups also passed their own build commands.
+Diagnostics passed 46 native replays. The first symbols run failed to
+link against macOS 27. LLD reported “unknown architecture” in
+libSystem.tbd at 4:20 for arm64e.x1-macos. Propagating the installed
+macOS 26 SDK fixed the link. The original symbols checker passed
+one Rust test and 275 native and Wasm replays each. The first joined
+command returned failure for symbols. The other three groups and both
+joined library filters passed in that run. The full rerun of
+./check.sh joined passed all four groups on 103 sources. That run passed 3,219 selection replays
+on each target, detected all 84 bypasses and passed the 125 and 13
+library cases. The later merge check in merge-check.json includes the
+Canvas entry wrappers. All four groups passed on 108 sources with
+3,525 selection replays per target and 87 detected bypasses. Both
+library filters again passed 125 and 13 tests.
+The later native catalogue check adds 306 inputs, with 86 positive
+and 220 negative results. A synthetic Boolean initially used the numeric
+operand width and caused the oracle to report Malformed at pc 2.
+Separate Boolean and numeric inputs now exercise both widths.
+
+Compiler 9d7587d8 passed the 111-source build, controls, shared imports,
+targeted selection replays and joined library checks below. The latest complete
+sweep on this compiler covered the 64-source archive. It passed 1,734
+selection replays per arm, rejected all nine directed mutations and
+2,750 of 2,771 automatic mutations, and rejected 72 adapter bypasses.
+The other 21 mutations preserve the result. The newer targeted runs
+use separate entries in selection/evidence.json. The broader host tests were repeated on 9d7587d8. The old 59-source sweep was stopped when
 the compiler changed. No mixed run contributes to these totals.
 The first new full run stopped at the generated helper with E0425
 and E0422 for KindRefusal. The helper now includes the harvested type. The generated comparison
 then passed alongside 1,623 vectors and five private checks. The 84-source
 results add 106 vector and promotion cases, 192 box transform cases and
 106 drawer rosters. K matched all 26 accepted results and 80 rejections.
-The comparison excludes the text of the parser errors. A further 94
+The initial comparison excluded the text of parser errors. A further 94
 Canvas inputs exercised the roster request and the typed result. Of these,
 41 requested the worker and six emitted GPU warnings. Another 24 cases
 checked the drawing worker's request order and target. Twelve included
 build failures. The tests replayed host effects. Eighteen fetch cases and
 15 final-result cases covered command status, stderr and error composition.
-The linked original Canvas colour case also passed.
+The linked original Canvas colour case also passed. Both pan tests passed.
+The comparison covered 48 plans with 142 sites for each product, one
+style table with 257 entries and two more box transform plans. The 488
+admission cases covered 2,730 sites twice. Both modes excluded 578 SVG
+sites. Tier 2 added 260 glyph conflicts, 20 inside excluded subtrees.
+For 199 handle inputs, K matched all 121 transform and 16 height
+diagnostics in order. A separate pan sweep rejected 94 of 95 changes.
+The remaining change failed after a new 32-byte boundary test.
+For 70 plans in four product and tier combinations, K issued 4,016
+stamp requests and emitted 1,380 ordered style, pan and handle refusals.
+The first adapter probe looked for three Rust helper names at the ABI.
+The corrected probe checks the actual K entry points. The
+worker and drawing sweeps rejected all 106 and 172 changes respectively.
+The initial roster decoder detected 212 of 228 changes. A single
+visitor now handles decoded tuples and diagnostic retries. All 106
+payloads matched the reference including the full error bytes. The
+generated helper first failed with E0425 for Plan. Importing the
+harvested plan type fixed it. The rerun matched another 2,197 payloads,
+including the prefix and byte position of all 2,163 errors.
+Across 11 plans the selector dispatched 10 of 44 application calls and
+all 22 resident calls. Five directed changes to the entry, parser and
+selection cases were rejected. The first scratch script requested a
+missing source fragment for the fifth change. The corrected script
+repeated all five and required each to compile before comparison.
+The repository checks also passed on the decoder commit.
+K now classifies all 4,016 style requests, matching 2,842 positive
+answers including 398 outside the basic UIKit catalogue. The joined
+probe called the classifier 560 times. The initial build reported
+a missing return type and then read-only slice writes. Explicit helper
+return types and an edit qualifier per mutable loan fixed both errors.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 84-file joined archive had 2,458
-  approved and 1,295 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 111-file joined archive had 3,559
+  approved and 2,110 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 2,178 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1,294 with 1,174 residual in the
-  library and 46,297 with 4,781 residual in the Wasm tests. All 78 adapter
+* Selection passed 3,520 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 1799 with 1678 residual in the
+  library and 60,239 with 8,697 residual in the Wasm tests. All 88 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -102,13 +158,19 @@ with 37 selection bypasses rejected, 374 replays on each arm and the
 same 125 and 13 library passes. The base 006 registry check then passed
 on 41 sources and 493 replays per arm. It rejected 38 bypasses, nine
 directed changes and 1,328 of 1,337 automatic selection mutations.
-All nine equivalents are documented. The subsequent full 46-source
+All nine equivalents are documented. The earlier full 46-source
 check passed all 1,072 replays per arm, rejected 55 adapter bypasses
 and refused 1,899 of 1,913 selection mutations across 16 units. The
 remaining 14 are equivalent. Newer targeted results appear alongside
 the complete sweep in selection/evidence.json.
 
 ## Blockers and remaining coverage
+
+* Explicitly enabling the ignored suspension test failed on both stock
+  Rust and the joined adapter at suspension_selection_tests.rs:72.
+  Each run had 0 passed, 1 failed and 467 filtered out. The result was
+
+      suspension registry (expected, header and Swift): [("clock", true, (false, false)), ("request", true, (false, false)), ("app call", true, (false, false)), ("image", true, (false, false))]
 
 * The Apple tool library passed 423, failed 1, ignored 43 and filtered 1.
   The pinned unmodified Rust baseline also failed with "Swift has 23066
@@ -121,11 +183,13 @@ the complete sweep in selection/evidence.json.
   carrier dependency fixed the duplicate exact-canvas paths. A shorter
   temporary directory fixed the iOS socket bind. Both reruns retained
   all original assertions.
-* Both pan inputs reach K. Product style refusal belongs to selection.
+* Both pan inputs reach K, including the product-specific conflict check.
+  K classifies UIKit styles and emits the list in product and tier order.
+  The Rust providers still supply catalogue flags, presentation policy,
+  theme classification and the Web metric value.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
-* A rejected roster still gets its detailed diagnostic suffix from serde_json.
-  The carrier build is an upstream operation. No live worker build is claimed. The scene
+* K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene
   catalogue uses a documented local K mapping pending its upstream port.
   SVG lowering still supplies accepted roots from Rust. K computes their
   descendants and excludes them from text promotion.

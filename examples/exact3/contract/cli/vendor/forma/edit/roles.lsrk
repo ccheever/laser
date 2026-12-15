@@ -1,0 +1,33 @@
+// Role rows have a system byte followed by length-prefixed UTF-8.
+// Preserve schema spelling. Only the ASCII portion folds.
+fn forma_edit_lower(b: u8) -> u8:
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn forma_edit_ascii(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false
+	return true
+
+@export_abi
+pub fn forma_edit_role(roles, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	if name.len>=7 and forma_edit_ascii(a: name.take(7), b: b"-exact-"): start=7
+	var i: u32=0
+	var id: u32=0
+	var fallback=FORMA_SHORT
+	while i<roles.len:
+		if roles.len-i<5: return FORMA_SHORT
+		let n=roles.read_u32_le(i+1)
+		if n>roles.len-i-5: return FORMA_SHORT
+		if forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start)):
+			if roles[i]==0:
+				if fallback==FORMA_SHORT: fallback=id
+				if start!=0: return id
+			else if start==0:
+				return id
+		i+=n+5
+		id+=1
+	return fallback
