@@ -103,3 +103,19 @@ fn select_options() {
         }
     }
 }
+
+fn reservations() {
+    for end in [3,4] {
+        for values in [["日本", "文字", "🔖"], ["a", "a", "b"], ["", "", "x"]] {
+            let mut s = Vec::new();
+            for (slot,op,text) in [(7,0,""),(7,1,""),(7,2,values[0]),(7,2,values[0]),
+                (320,2,"third"),(2,2,"first"),(0,3,""),(320,2,values[1]),(2,1,""),
+                (7,2,values[2]),(0,end,""),(7,0,""),(7,0,""),(320,1,""),(2,1,""),
+                (0,4,""),(99,2,"missing")] {
+                s.extend([slot,op,text.len() as u32]);
+                s.extend(text.bytes().map(u32::from));
+            }
+            emit(22,&s,&exact_core_layout::reservation_trace(&s));
+        }
+    }
+}

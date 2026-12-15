@@ -19,12 +19,12 @@ impl CoreLayoutDriver {
 
     pub(super) fn option_labels(&self, id: SlotId, kind: LayoutKind) -> Option<Rc<str>> {
         let select = self.nodes.find(&crate::slot_key(id));
-        let current = self.reservations.get(&id).map_or("", |s| s.as_ref());
+        let current = self.reservations.entry(&id).unwrap_or("");
         let mut rows = Vec::new();
         let mut bytes = Vec::new();
         for child in select.iter().flat_map(|n| n.captions.iter()).flat_map(|ids| ids.iter()) {
             if let Some(n) = self.nodes.find(&crate::slot_key(*child)) {
-                let r = self.reservations.get(child).map_or("", |s| s.as_ref());
+                let r = self.reservations.entry(child).unwrap_or("");
                 rows.extend([1, n.text.len().try_into().unwrap(), r.len().try_into().unwrap()]);
                 bytes.extend_from_slice(n.text.as_bytes());
                 bytes.extend_from_slice(r.as_bytes());

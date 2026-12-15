@@ -51,6 +51,8 @@ leaf=substitute(source("leaf.rs"),"    pub(crate) fn is_measured_leaf","    pub(
         cl_abi::cl_measured(kind as u32).unwrap()
     }
 """)
+leaf = leaf.replace("mod reservation;", "pub(crate) mod reservation;")
+leaf = leaf.replace("self.reservations.get(&id).cloned()", "self.reservations.get(&id)")
 save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure(","""
     fn natural_block_is_final(&self) -> bool {
         cl_abi::cl_natural_final(self.kind as u32,self.measurer.borrow().uses_custom_measurer()).unwrap()

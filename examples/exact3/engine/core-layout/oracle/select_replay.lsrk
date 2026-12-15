@@ -17,6 +17,7 @@ fn cl_select_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 
 pub fn test_cl_select_guards() -> bool:
 	facets fuel
+	if cl_select_width(minimum: 0, widest: 2147481088)!=2147483647: return false
 	var cache: FixedArray[u32, 2]=fixed_new()
 	if cl_select_refresh(stage: 0, has_parent: false)!=1: return false
 	if cl_select_refresh(stage: 1, has_parent: false)!=2: return false

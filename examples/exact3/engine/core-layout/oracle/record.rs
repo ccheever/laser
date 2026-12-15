@@ -95,6 +95,7 @@ fn main() {
     turns();
     column_cases();
     select_options();
+    reservations();
     tracks(&[], 0.);
     let mut seed = 738211u32;
     for i in 0..32 {

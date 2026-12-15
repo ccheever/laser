@@ -14,3 +14,5 @@ table.lsrk	77	>	>=	The assignment at exactly 4095 keeps the same start.
 text_edit.lsrk	84	block[at]<128	false	For ASCII base_scalar returns at plus one in its high word. Its low word cannot be the failure sentinel.
 unmount.lsrk	6	>	>=	At eight the return value already equals the cap. For integral left greater than seven is at least eight.
 unmount.lsrk	6	8	7	At eight the return value already equals the cap. For integral left greater than seven is at least eight.
+leaf/reservation.lsrk	29	>	>=	Only the second comparison survives. The previous line returned for equal slot and generation. The other mutation (id>=slot) is rejected by the same-slot next-generation lookup.
+leaf/reservation.lsrk	38	true	false	The private header writer's return is discarded at every call. Its four stores are unchanged.

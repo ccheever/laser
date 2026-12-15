@@ -71,9 +71,6 @@ fn cl_turn_cases(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		dst[0]=as_u32(cl_keyboard_depth(height: as_i32(src[0]), y: as_i64(as_i32(src[1])), box_height: as_i32(src[2]), units: as_i32(src[3])))
 		dst[1]=as_u32(cl_shift(policy: src[4], bottom: as_i32(src[5])))
 		return 0
-	if op==18:
-		dst[0]=cl_reserve_action(kind: src[0], select_enabled: false, content_sized: false, equal: src[1]!=0, caption: src[2]!=0, has_key: src[3]!=0, tier2: false)
-		return 0
 	return 99
 
 pub fn test_cl_turn_guards() -> bool:
@@ -99,10 +96,6 @@ pub fn test_cl_turn_guards() -> bool:
 	if cl_undo_cursor(full: 67108863, last: 64, op: 1, edit result: dst.as_mut_slice())!=4: return false
 	if cl_undo_cursor(full: 67108863, last: 63, op: 1, edit result: dst.as_mut_slice())!=4: return false
 	if cl_undo_cursor(full: 0, last: 0, op: 4, edit result: dst.as_mut_slice())!=4: return false
-	if cl_select_width(minimum: 0, widest: 2147481088)!=2147483647: return false
-	if cl_reserve_action(kind: 29, select_enabled: true, content_sized: false, equal: false, caption: false, has_key: true, tier2: false)!=2: return false
-	if cl_reserve_action(kind: 2, select_enabled: false, content_sized: true, equal: false, caption: false, has_key: true, tier2: false)!=3: return false
-	if cl_reserve_action(kind: 4, select_enabled: false, content_sized: false, equal: false, caption: false, has_key: true, tier2: true)!=1: return false
 	if cl_leaf_sizing(kind: 5, position: 0, content_sized: true, ratio_auto: true, has_ratio: false)!=1: return false
 	if cl_leaf_sizing(kind: 12, position: 0, content_sized: false, ratio_auto: false, has_ratio: true)!=2: return false
 	return cl_overflow(kind: 6, x: 2, y: 4, explicit_y: true)==66

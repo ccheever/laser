@@ -14,13 +14,15 @@ modules = {
     (4, 5, 6, 7): ["leaf", "terminal", "inline", "modal"],
     (8,): ["math"],
     (9, 10): ["vendor/base/003/text", "text_edit", "oracle/text_replay"],
-    (*range(11, 20),21): ["vendor/base/003/text","oracle/select_replay","vendor/layout/api/shared", "vendor/layout/api/core/budget",
-        "lib", "undo", "unmount", "state", "convert", "leaf/reservation", "leaf/select",
+    (18,22): ["vendor/base/003/text","leaf/reservation","oracle/reservation_replay"],
+    (19,21): ["vendor/base/003/text","leaf/select","oracle/select_replay"],
+    tuple(range(11,18)): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",
+        "lib", "undo", "unmount", "state", "convert",
         "observations", "flush", "oracle/turn_replay"],
 }
 
 
-def suite(name):
+def suite(name, selected=None):
     ops, files = next((ops, files) for ops, files in modules.items() if name in files)
     body = "\n".join(Path(f+".lsrk").read_text() for f in files)
     if 11 in ops:
@@ -40,7 +42,7 @@ def suite(name):
             body += "pub fn test_cl_"+guard
     for index,line in enumerate(Path("oracle/vectors.txt").read_text().splitlines()):
         row = list(map(int,line.split()))
-        if row[0] in ops:
+        if row[0] in ops and (selected is None or row[0] in selected):
             data = struct.pack("<"+"I"*len(row),*row)
             literal = "".join(f"\\x{x:02x}" for x in data)
             body += f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'

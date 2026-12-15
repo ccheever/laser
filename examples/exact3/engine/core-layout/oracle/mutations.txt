@@ -188,3 +188,18 @@ select hit | if cache[0]!=0: return 2 | if cache[0]!=0: return 0
 select fault | if reply==3: return 4 | if reply==3: return 0
 select miss | if reply==0: return 1 | if reply==0: return 2
 select cache | cache[0]=1 | cache[0]=0
+# 22
+reservation stale generation | gen==generation: return 4294967296 | gen!=generation: return 4294967296
+reservation length | store.len-pos<12 | store.len-pos<13
+reservation invalid length | n>store.len-pos-12 | n>=store.len-pos-12
+reservation first snapshot | if (flags&96)==32 | if (flags&96)==96
+reservation conditional | if op!=0 and (flags&128)==0 | if op!=0 and (flags&128)!=0
+reservation equality | equal=store.eq_at(at+12, text) | equal=true
+reservation copy prefix | dest[i]=store[i] | dest[i]=1
+reservation copy text | dest[at+12+j]=text[j] | dest[at+12+j]=99
+reservation suffix | dest[at+add+i]=store[at+old+i] | dest[at+add+i]=1
+reservation capacity | if dest.len<total | if dest.len<=total
+reservation UTF8 | base_validate(text)!=as_u64(text.len) | base_validate(text)==as_u64(text.len)
+reservation cleared | if not exists: return 0 | if exists: return 0
+reservation upper bound | add>4294967295-kept | add>=4294967295-kept
+reservation entry bound | if n>4294967283 | if n>=4294967283

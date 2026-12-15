@@ -1,5 +1,7 @@
 """Build outside the source tree. No production K is generated from Rust."""
 import collections
+from concurrent.futures import ThreadPoolExecutor
+import audit
 from tree import orphan_source
 import hashlib
 import json
@@ -128,9 +130,7 @@ vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 if (root/"oracle/vectors.txt").read_text()!=vectors:
     raise SystemExit("oracle changed, inspect $work/vectors.txt")
-suite=production+"\n"+orphan_source()+join(["oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
-common=suite
-cases=collections.defaultdict(list)
+suite=production+"\n"+orphan_source()+join(["oracle/reservation_replay.lsrk","oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 counts=collections.Counter()
 for index,line in enumerate(vectors.splitlines()):
     words=list(map(int,line.split()))
@@ -140,7 +140,6 @@ for index,line in enumerate(vectors.splitlines()):
     literal="".join(f"\\x{x:02x}" for x in data)
     case=f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
     suite+=case
-    cases[words[0]].append(case)
 unique_names(suite)
 (work/"replay.lsrk").write_text(suite)
 tests=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))
@@ -149,13 +148,22 @@ run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","--wasm-l
 wasm=int(run("node",root/"oracle/wasm.cjs","replay.wasm"))
 assert wasm==tests["passed"]
 mutations={}
+# One mutation test, one wasm build and at most two Cargo jobs.
+pool=ThreadPoolExecutor(max_workers=2)
+for result_file in ("integration.json","sweep.json"):
+    (work/result_file).unlink(missing_ok=True)
+integration_run=pool.submit(subprocess.run,[sys.executable, "oracle/integrate.py"])
+sweep_run=pool.submit(subprocess.run,[sys.executable, "oracle/sweep.py"])
 for line in (root/"oracle/mutations.txt").read_text().splitlines():
     if line.startswith("#"):
         ops=list(map(int,line[1:].split()))
+        group=next(files for which,files in audit.modules.items() if set(ops)<=set(which))
+        common=audit.suite(group[-1],ops)
         continue
     name,a,b=line.split(" | ")
     assert production.count(a)==1,(name,a)
-    mutant=common.replace(a,b,1)+"".join(test for op in ops for test in cases[op])
+    assert a in common,(name,a)
+    mutant=common.replace(a,b,1)
     (work/"bad.lsrk").write_text(mutant)
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
     assert bad["failed"]>0 and bad["failed"]+bad["passed"]==mutant.count("pub fn test_cl_")
@@ -170,5 +178,13 @@ result=dict(rust=env["EXACT3_PIN"],laser=compiler.get("deployment_note",env["K_P
                             wasm=wasm,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
+pool.shutdown()
+sweep_run.result().check_returncode()
+result["rungs"]["2"]["kmutate"]=json.loads((work/"sweep.json").read_text())
+integration=json.loads((work/"integration.json").read_text())
+assert integration["digest"]==result["k_sha256"]
+result["rungs"]["3"]=dict(command="python3 oracle/integrate.py",
+                          packages=integration["results"], complete=False)
 (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 print(tests,proof,counts,wasm,len(mutations))
+sys.exit(integration_run.result().returncode)

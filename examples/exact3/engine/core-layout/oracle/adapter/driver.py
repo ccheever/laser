@@ -18,6 +18,8 @@ def install(source, save, substitute, digest):
 """
         text = substitute(text, "        while !self.undo.is_empty()", "        self.txn_active = false;",
                           body.replace("ACTION", action).replace("PENDING", pending))
+    text = text.replace("BTreeMap<SlotId, Rc<str>>", "leaf::reservation::Reservations")
+    text = text.replace("reservations: BTreeMap::new()", "reservations: Default::default()")
     save("lib.rs", text+f"\n// K implementation {digest}\n")
 
     text = substitute(source("undo.rs"), "    pub(super) fn len(", "    pub(super) fn push(", """
@@ -91,20 +93,6 @@ def install(source, save, substitute, digest):
     save("observations.rs", substitute(text, "            local[4] = (i64::from(units)", "\n        }",
          "            local[4] = cl_abi::cl_keyboard_depth(owner.size.height, y, h as i32, units).unwrap();"))
 
-    text = substitute(source("leaf/reservation.rs"), "        let popup = cfg!", "        if self.txn_active", """
-        let action = cl_abi::cl_reserve_action(kind as u32, cfg!(exact_select_control),
-            meta.style.content_sized_field(),
-            self.reservations.get(&id).map(|s| s.as_ref()) == reservation,
-            meta.is_caption, meta.key.is_some(), self.is_tier2_text(kind, &meta.style)).unwrap();
-        if action == 0 { return Ok(()); }
-        if action == 4 { return Err(CoreFault::StaleSlot); }
-        let key = meta.key;""")
-    save("leaf/reservation.rs", substitute(text, "        if popup ||", "        Ok(())", """
-        match action {
-            1 => (),
-            2 => self.mark_button_dirty(id),
-            3 => self.refresh_leaf(id, key.unwrap()),
-            _ => unreachable!(),
-        }"""))
     from pathlib import Path
+    save("leaf/reservation.rs", Path(__file__).with_name("reservation.rs").read_text())
     save("leaf/select.rs", Path(__file__).with_name("select.rs").read_text())
