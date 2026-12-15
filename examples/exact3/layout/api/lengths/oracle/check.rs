@@ -10,15 +10,8 @@ fn record(src: &[u32], dst: &[u32]) {
         w.write_all(&x.to_le_bytes()).unwrap();
     }
 }
-fn percent(p: AuthoredPercentage) -> [u32; 3] {
-    let s = format!("{p:?}");
-    let v: Vec<_> = s
-        .split(": ")
-        .skip(1)
-        .map(|x| x.split([',', ' ']).next().unwrap().parse::<i64>().unwrap() as u32)
-        .collect();
-    v.try_into().unwrap()
-}
+mod decimal;
+use decimal::percent;
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--selection") {
         return selection();
