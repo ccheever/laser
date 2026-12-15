@@ -1,0 +1,1 @@
+from "text.lsrk" import base_scalar, base_char_case, base_lowercase, base_uppercase, base_encode_scalar

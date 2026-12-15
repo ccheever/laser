@@ -1,0 +1,97 @@
+from pathlib import Path
+import json,os,platform,shlex,shutil,re,subprocess,sys
+
+root=Path.cwd()
+env=os.environ
+target=Path(env['CARGO_TARGET_DIR']).resolve()
+work=target/'forma_emit'
+work.mkdir(exist_ok=True,parents=True)
+env['TMPDIR']=str(work)
+laser=env['LASER']
+rust=Path(env.get('RUST_TREE','.')).resolve()
+def pin(key,var):
+    if 'KPORT' in env:
+        return (Path(env['KPORT'])/key).read_text().strip()
+    return env[var]
+report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','LASER_PIN'),
+            exact3_pin=pin('exact3-pin','EXACT3_PIN'),rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+            rungs={'1':[],'2':[],'3':[]})
+def run(rung,cmd,mutant=False):
+    args=list(map(str,cmd))
+    label=shlex.join(args).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(rust),'$RUST_TREE')
+    print(label,flush=True)
+    result=subprocess.run(args,cwd=work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    out=result.stdout
+    rec=dict(command=label,exit=result.returncode)
+    report['rungs'][str(rung)].append(rec)
+    if m:=re.search(r'LEAN (\d+)/(\d+)',out):
+        rec.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
+    if m:=re.search(r'(\d+)/(\d+) passed \(Native',out):
+        rec.update(passed=int(m[1]),total=int(m[2]))
+    if mutant:
+        rec['refused']=result.returncode!=0 and 'FAIL test_cli_' in out and 'total' in rec
+    if not (rec['refused'] if mutant else result.returncode==0):
+        print(out[-3000:])
+        raise SystemExit(1)
+    print(out[-220:])
+    return out
+
+def lit(data):
+    return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
+
+def replay():
+    rows=(root/'oracle/names.txt').read_text().splitlines()
+    tests=[]
+    for i,row in enumerate(rows):
+        name,a,b,_=row.split(' ')
+        tests.append(f'pub fn test_cli_fe_name_{i}() -> bool:\n\tfacets fuel\n\tvar buf: FixedArray[u8,256]=fixed_new()')
+        for kind,expected in [('camel',a),('screaming',b)]:
+            n=len(expected)//2
+            call=f'cli_{kind}(s: {lit(bytes.fromhex(name))}, edit dst: buf.as_mut_slice()'
+            tests.append(f'\tif {call}.take_mut({n}))!={n}: return false')
+            tests.append(f'\tif not buf.as_slice().eq_at(0,{lit(bytes.fromhex(expected))}): return false')
+            if n: tests.append(f'\tif {call}.take_mut({n-1}))!=-1: return false')
+        tests.append('\treturn true')
+    tests.append('pub fn test_cli_fe_invalid() -> bool:\n\tfacets fuel\n\tvar buf: FixedArray[u8,8]=fixed_new()\n\treturn cli_camel(s: b"\\xff", edit dst: buf.as_mut_slice())==-2')
+    report['names']=len(rows)
+    return '\n'.join(tests)+'\n'
+
+latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1] if Path('../../../base/snapshot').exists() else None
+for f in Path('vendor/base').glob('*.lsrk'):
+    if latest:
+        assert f.read_bytes()==(latest/f.name).read_bytes() and latest.name==Path('vendor/base/SNAPSHOT').read_text().strip()
+        print(f,latest.name)
+    shutil.copy(f,work)
+src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
+(work/'emit.lsrk').write_text(src)
+test=[laser,'test','tests.lsrk']
+mode=sys.argv[1:] or ['check']
+if mode==['replay']:
+    (work/'tests.lsrk').write_text(src+replay())
+    run(2,test)
+    sys.exit()
+run(1,[laser,'build','emit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libemit.a'])
+cli=rust/'contract/cli'
+gen=(cli/'src/forma_gen.rs').read_text()
+(work/'reference.rs').write_text(gen[gen.index('pub fn camel'):gen.index('/// The design\'s names')])
+shutil.copy(cli/'tests/it/forma_gen.rs',work/'fixture.rs')
+shutil.copy('oracle/names.rs',work)
+run(2,['rustc','--edition=2021','-O','names.rs','-L','.','-lstatic=emit'])
+if mode==['bench']:
+    out=run(2,['./names','bench'])
+    print(out)
+    Path('samples.txt').write_text(out)
+    sys.exit()
+vectors=run(2,['./names'])
+if mode==['capture']: Path('oracle/names.txt').write_text(vectors)
+assert vectors==Path('oracle/names.txt').read_text()
+tests=replay()
+(work/'tests.lsrk').write_text(src+tests)
+run(2,test)
+for before,after in [('x==45','x==44'),('lower and base_uppercase(x)','false and base_uppercase(x)')]:
+    assert before in src
+    (work/'mutant.lsrk').write_text(src.replace(before,after,1)+tests)
+    run(2,[laser,'test','mutant.lsrk'],True)
+report['sweep']=run(2,['./names','sweep']).strip()
+run(1,[laser,'build','emit.lsrk','--target=wasm32','--release','--lean'])
+Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
