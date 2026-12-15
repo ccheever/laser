@@ -1,0 +1,10 @@
+pub fn test_op_receipt_hex() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,32]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	if not op_from_hex(src: b"ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789", edit dst: raw.as_mut_slice()): return false
+	if not op_to_hex(src: raw.as_slice(), edit dst: text.as_mut_slice()): return false
+	if text[0]!=97 or raw[0]!=171: return false
+	text[0]=122
+	if op_from_hex(src: text.as_slice(), edit dst: raw.as_mut_slice()): return false
+	return not op_from_hex(src: b"123", edit dst: raw.as_mut_slice())

@@ -1,0 +1,60 @@
+fn ja_digits(s: Slice[u8], edit cur: JaCursor, radix: u32) -> bool:
+  facets no_gc, fuel
+  let start=cur.pos
+  var sep=false
+  while cur.pos<s.len:
+    let c=as_u32(s[cur.pos])
+    if ja_digit(c)<radix:
+      sep=false
+    else if c==95:
+      if sep or cur.pos==start: return false
+      sep=true
+    else: break
+    cur.pos=cur.pos+1
+  return not sep
+
+fn ja_number(s: Slice[u8], edit cur: JaCursor) -> u32:
+  facets no_gc, fuel
+  let a=cur.pos
+  let c=as_u32(s[a])
+  let d=ja_byte(s:,i:a+1)
+  let tag=d | 32
+  if c==48 and (tag==120 or tag==98 or tag==111):
+    var radix: u32=8
+    if tag==120: radix=16
+    if tag==98: radix=2
+    cur.pos=a+2
+    if not ja_digits(s:,edit cur:,radix:): return 11
+    if cur.pos==a+2: return 12
+    if ja_byte(s:,i:cur.pos)==110: cur.pos=cur.pos+1
+  else:
+    var dot=c==46
+    if dot:
+      cur.pos=a+1
+      if not ja_digits(s:,edit cur:,radix:10): return 13
+      if cur.pos==a+1: return 14
+    else:
+      if c==48 and (ja_digit(d)<10 or d==95):
+        cur.pos=a+2
+        return 15
+      if not ja_digits(s:,edit cur:,radix:10): return 16
+      if cur.pos==a: return 17
+      if ja_byte(s:,i:cur.pos)==46:
+        dot=true
+        cur.pos=cur.pos+1
+        if not ja_digits(s:,edit cur:,radix:10): return 18
+    let suffix=ja_byte(s:,i:cur.pos)
+    if suffix==101 or suffix==69:
+      cur.pos=cur.pos+1
+      let sign=ja_byte(s:,i:cur.pos)
+      if sign==43 or sign==45: cur.pos=cur.pos+1
+      let exp=cur.pos
+      if not ja_digits(s:,edit cur:,radix:10): return 19
+      if cur.pos==exp: return 20
+    else if suffix==110:
+      cur.pos=cur.pos+1
+      if dot: return 21
+  if cur.pos<s.len and ja_class(ja_scalar(s:,i:cur.pos))!=0:
+    cur.pos=cur.pos+ja_width(as_u32(s[cur.pos]))
+    return 22
+  return 0
