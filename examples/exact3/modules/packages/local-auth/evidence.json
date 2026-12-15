@@ -11,18 +11,76 @@
     "laser build $WORK/replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
     "node ./oracle/wasm.cjs",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
-    "node ./oracle/wasm.cjs seed.wasm"
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "cargo run --quiet --offline --locked -p exact-pkg-local-auth --example harvest",
+    "cargo test --offline --locked -p exact-pkg-local-auth",
+    "cargo test --offline --locked -p exact-module-registry"
   ],
   "rung1": {
-    "approved": 49,
-    "residual": 30
+    "approved": 83,
+    "residual": 39
   },
   "rung2": {
-    "vectors": 13,
-    "parity": "13/13 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 13,
+    "vectors": 68,
+    "parity": "69/69 passed (Native -O3 == ASan/UBSan == Pilot)",
+    "wasm": 69,
     "refused": [
-      "strength==2 => strength==1"
+      "strength==2 => strength==1",
+      "not foreground => foreground",
+      "not activated and not gesture => not activated or not gesture",
+      "not capable => capable",
+      "return 12 => return 11",
+      "phase==14: return 8 => phase==14: return 0",
+      "outcome!=0: return 6 => outcome!=0: return 7",
+      "return n+1 => return n+2",
+      "name.len==15 => name.len==14",
+      "bio.len==13 => bio.len==14",
+      "if queued: return 10 => if queued: return 11",
+      "la_blank(reason) => false",
+      "invalid: return 4 => invalid: return 7",
+      "if outcome==0: count => if outcome!=0: count",
+      "count[0]=0 => count[0]=1",
+      "b\"BiometryLockedOut\" => b\"Changed\""
     ]
+  },
+  "rung3": {
+    "exact-pkg-local-auth": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "exact-module-registry": {
+      "passed": 41,
+      "ignored": 23
+    }
   }
 }
