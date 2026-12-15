@@ -12,8 +12,8 @@ from deps import prefix
 from adapter.integrate import observe,integrate
 env=os.environ
 mode=sys.argv[1:]
-if mode and mode not in (['harvest'],['replay'],['probe'],['bench']) and mode[0]!='sweep':
-    sys.exit('usage: check.sh [harvest | replay | probe | bench | sweep [FILE ...]]')
+if mode and mode not in (['harvest'],['replay'],['probe'],['bench'],['k-only']) and mode[0]!='sweep':
+    sys.exit('usage: check.sh [harvest | replay | probe | bench | k-only | sweep [FILE ...]]')
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'/('bench' if mode==['bench'] else 'group')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
@@ -30,6 +30,11 @@ def run(key,*args,cwd=work,rung=2,negative=False):
         sys.exit(f'{key} exited {p.returncode}\n'+p.stdout[-3200:])
     return p.stdout
 
+import inputs
+pin=inputs.compiler(run('compiler',laser,'--version',rung=1),env['K_PIN'])
+snapshots=inputs.snapshots(root)
+if not mode:
+    inventory=inputs.coverage(src,Path(env['RUST_TREE']))
 overlay=work/'tree'
 lower=overlay/'contract/lower/src'
 def prepare():
@@ -67,6 +72,7 @@ source=library(body)
 (work/'attributes.lsrk').write_text(source)
 def build():
     run('native',laser,'build','attributes.lsrk','--release','--lean','--static-lib','libattributes.a','--emit-abi','abi',rung=1)
+    if mode==['k-only']: return []
     entries=[]
     if mode==['bench']:
         shutil.copy(work/'abi/attributes.rs',work/'observed.rs')
@@ -163,6 +169,7 @@ for name in re.findall(r'^pub fn (test_cl_attributes_\w+)',tests,re.M):
     wasm+=['--wasm-export','laser_'+name]
 run('wasm',*wasm)
 print(run('wasm_run','node',here/'wasm.js',str(total)))
+if mode==['k-only']: sys.exit(0)
 results=integrate(work,overlay,lower,run,entries,vectors.read_text())
 audit,pins,changed=record(work,deps,tests,parts)
 commands[2].append('python3 -B oracle/check.py sweep (only changed inputs)')
@@ -171,11 +178,17 @@ results['probe_entries']=entries
 results['probe_vectors']=sum(map(len,groups.values()))
 def digest(b): return hashlib.sha256(b).hexdigest()
 result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1).strip(),
-    pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),laser_sha256=digest(Path(shutil.which(laser)).read_bytes()),
+    pins=dict(exact3=env['EXACT3_PIN'],compiler=pin),base=snapshots,coverage=inventory,laser_sha256=digest(Path(shutil.which(laser)).read_bytes()),
     types_sha256=digest((work/"types.lsrk").read_bytes()),
     source_sha256=digest(source.encode()),tests_sha256=digest(tests.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
     rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total,
         kmutate=dict(seed=1153,maximum=8,compiler=pins,swept=changed,refused=dict(collections.Counter(r['file'] for r in audit)))),
     rung3=dict(commands=commands[3],results=results))
-(src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+report=json.dumps(result,indent=2)+'\n'
+(work/'evidence.json').write_text(report)
+# The parent runs in a private stage with the original report removed.
+# Never replace a report in a source checkout.
+if not (src/'evidence.json').exists():
+    with (src/'evidence.json').open('x') as f: f.write(report)
+print('fresh evidence',work/'evidence.json')

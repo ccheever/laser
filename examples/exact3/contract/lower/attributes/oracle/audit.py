@@ -56,7 +56,5 @@ def record(work,deps,tests,parts,force=()):
         writer=csv.DictWriter(f,fieldnames=list(rows[0]),delimiter='\t',lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
-    if changed:
-        ledger.write_bytes((work/'audit.tsv').read_bytes())
-        manifest.write_text(json.dumps(pins,indent=2)+'\n')
+    (work/manifest.name).write_text(json.dumps(pins,indent=2)+'\n')
     return rows,{p:pins[p]['compiler'] for p in parts},changed
