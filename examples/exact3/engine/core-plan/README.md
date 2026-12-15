@@ -109,7 +109,8 @@ UTF-8 lines and exposes the stored bytes to Rust for borrowed journal
 views. K stores host geometry and answers frame and measure
 during action evaluation. For overload drains it orders the commands
 using the answers from the host callback. K owns ordinary command
-argument lists through delivery. The host materializes a borrowed
+argument lists through delivery and applies the committed batch's
+modal changes atomically. The host materializes a borrowed
 view on demand and retains exceptional loans. K stores pending primitive
 bits and owns a plan value pool for bounded strings and aggregates.
 A borrowed Rust view supplies references and exceptional loans.

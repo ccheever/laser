@@ -1522,3 +1522,9 @@ row, 1,056 above the cost test limit. The generated owner reserves
 value arenas raised the count to six. Reuse an existing u64 arena
 for the drained frames, taking care to preserve all attached rows,
 a suspended traversal and any queued binding work.
+
+The five-arena version combines delivery with traversal storage and
+checks the independent agenda and anchor boundaries. A batch that
+commits modal changes stages the next order privately before growing
+the shared word arena. Reload reads the K modal view. The Rust host
+keeps only on-demand views and arguments outside the wire bounds.

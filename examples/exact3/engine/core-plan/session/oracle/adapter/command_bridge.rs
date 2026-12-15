@@ -3,8 +3,8 @@ type Command = (String, Vec<super::Value>);
 #[derive(Default)]
 pub(super) struct Commands {
     // Only the borrowed commands() surface needs a materialized view.
-    view: core::cell::OnceCell<Vec<Command>>,
-    loans: alloc::collections::BTreeMap<u64, Vec<super::Value>>,
+    view: core::cell::OnceCell<Box<[Command]>>,
+    loans: Option<Box<alloc::collections::BTreeMap<u64, Vec<super::Value>>>>,
 }
 
 fn unpack(words: &mut &[u64], len: usize) -> Vec<u8> {
@@ -33,15 +33,20 @@ impl Port {
             let mut left = 65531;
             if args.len() <= left && args.iter().all(|arg| fits_loan(arg, &mut left, 31)) {
                 bytes.extend(Value::list(args.clone()).to_bytes());
+                sizes.push((bytes.len()-start) as u64);
+            } else if let Some(id) = args.first().and_then(Value::as_str) {
+                bytes.extend_from_slice(id.as_bytes());
+                sizes.push((id.len() as u64+1)<<32);
+            } else {
+                sizes.push(0);
             }
-            sizes.push((bytes.len()-start) as u64);
         }
         let mut reply = vec![0; rows.len()+1];
         reply[0] = append.into();
         assert_eq!(self.0.borrow_mut().send(0,120,&bytes,&sizes,&mut reply).unwrap(),0);
         cache.view.take();
         for (&loan, (_, args)) in reply[1..].iter().zip(rows) {
-            if loan!=0 { assert!(cache.loans.insert(loan,args.clone()).is_none()); }
+            if loan!=0 { assert!(cache.loans.get_or_insert_with(Default::default).insert(loan,args.clone()).is_none()); }
         }
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K enqueue {} {} {}", append as u8, rows.len(),
@@ -97,7 +102,7 @@ impl Port {
     }
 
     pub(super) fn commands<'a>(&self, cache: &'a Commands) -> &'a [Command] {
-        cache.view.get_or_init(|| self.materialize(0,|id|cache.loans[&id].clone()))
+        cache.view.get_or_init(|| self.materialize(0,|id|cache.loans.as_ref().unwrap()[&id].clone()).into_boxed_slice())
     }
 
     pub(super) fn drain(
@@ -118,7 +123,7 @@ impl Port {
         }
         if count==0 { return Vec::new(); }
         cache.view.take();
-        let rows = self.materialize(1,|id|cache.loans.remove(&id).unwrap());
+        let rows = self.materialize(1,|id|cache.loans.as_mut().unwrap().remove(&id).unwrap());
         assert_eq!(rows.len(),count);
         assert_eq!(self.call(122,&mut [0;10]),0);
         rows

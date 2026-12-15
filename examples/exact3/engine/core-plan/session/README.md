@@ -98,10 +98,13 @@ CpSessionMeta. Insertion reserves all words before moving a suffix.
 Only inserts before a later partition move that partition. A modal
 close changes only the third boundary. Drain compacts the command
 suffix and the caller can still read the previous result on refusal.
-The result and root slot arenas are independent. The document walk
-arena stores parent and child pairs below the stack. Attachment edits
-move any suspended walk with the end of that prefix. Restarting a walk
-preserves the prefix. The parent comparison includes the generation.
+A second word arena holds the drain result, then parent and child
+pairs, then the document walk stack and the binding agenda. A new
+delivery reserves all its words at the end before rotating them to
+the front. Acknowledgment removes that prefix. Both operations move
+the suspended walk and adjust the agenda offset. Attachment edits
+preserve the walk and the delivery. Parent comparisons include the
+generation. The root slot arena remains separate.
 
 ## A numeric derive in the same turn
 
@@ -881,6 +884,16 @@ more word per row for the result. K returns the last issued loan
 number and one id per command. Zero means K owns the entire list.
 Otherwise retain that argument vector under its loan number. The
 adapter uses loans for over-budget values and nonfinite children.
+When omitting the list for an exceptional loan, pass zero as its
+byte length. If the first argument is text, put its byte length
+plus one in the high 32 bits and include the UTF-8 bytes after the
+name. That also distinguishes an empty string from no text.
+
+Appending a committed batch applies showModal and close in order.
+Only a first string argument can change modal membership. A new
+show moves an existing id to the top. A restored batch never replays
+these changes. The owner constructs the next modal order privately
+and reserves all space before changing either visible partition.
 
 Op 121 reads either the pending queue (zero), the drain result (one)
 or just the pending names and arities for a predicate (two).

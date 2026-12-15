@@ -53,7 +53,7 @@ EDITS.update({
 
 
 EDITS.update({
-    "drain_boundary": ("edit drained:, first: s.modal_end, key:", "edit drained:, first: 0, key:"),
+    "drain_boundary": ("edit drained: walk, first:, key:", "edit drained: walk, first: 0, key:"),
     "modal_boundary": ("s.modal_end=rows.len-commands", "s.modal_end=rows.len"),
     "journal_boundary": ("s.modal_end+=width", "s.modal_end+=0"),
 })
@@ -747,7 +747,7 @@ EDITS.update({
     'typed_names': ('if names: continue','if not names: continue'),
     'typed_bytes': ('msg[dst+2+i]=bits', 'msg[dst+2+i]=bits>>8'),
     'typed_header': ('(head&0xffffffff00000000)|rows.at(pos-3)', '(head&0xffffffff00000000)|rows.at(pos-2)'),
-    'typed_drop': ('if not cp_session_release_queue(edit queue: drained,', 'if cp_session_release_queue(edit queue: drained,'),
+    'typed_drop': ('if not cp_session_release_values(queue: walk,', 'if cp_session_release_values(queue: walk,'),
 })
 
 EDITS.update({
@@ -757,4 +757,23 @@ EDITS.update({
     'emit_marker': ('0x8000000000000000|arg', '0x4000000000000000|arg'),
     'emit_stack': ('if count_args>frame.sp: return 8', 'if count_args>=frame.sp: return 8'),
     'emit_list': ('count: count_args, t: 14)', 'count: count_args, t: 13)'),
+})
+
+EDITS.update({
+    'batch_dialog_open': ('if not show and not close: continue','if not close: continue'),
+    'batch_dialog_close': ('if not show and not close: continue','if not show: continue'),
+    'batch_dialog_first': ('if data[from_id+5]!=2: continue','if data[from_id+5]==2: continue'),
+    'batch_dialog_loan': ('bytes=loan-1','bytes=loan'),
+    'batch_dialog_restore': ('let commit=msg[0]!=0','let commit=msg[0]==0'),
+    'batch_dialog_right': ('let word=rows.at(s.modal_end+j)','let word=rows.at(j)'),
+    'batch_dialog_left': ('let word=rows.at(s.modal_end+i)','let word=rows.at(i)'),
+    'batch_dialog_old': ('if not next.push(rows.at(j)): return 6','if not next.push(0): return 6'),
+    'batch_dialog_end': ('s.modal_end=target','s.modal_end=s.journal_end'),
+})
+
+EDITS.update({
+    'delivery_anchor': ('meta.anchor_end=meta.anchor_end-prior+size','meta.anchor_end=meta.anchor_end-prior'),
+    'delivery_agenda': ('meta.agenda=meta.agenda-prior+size','meta.agenda=meta.agenda-prior'),
+    'delivery_rotate': ('if prior<mark and size!=0:', 'if prior>mark and size!=0:'),
+    'delivery_gate': ('if s.pooled and s.drain_end!=0:', 'if s.pooled and s.drain_end==0:'),
 })

@@ -29,11 +29,11 @@ pub fn cp_session_command_order(answers: Slice[u64], edit ids: Slice[u32]) -> u6
 		ids[n+j]=id
 	return as_u64(n)
 
-fn cp_session_drain_answers(edit rows: Arena[u64], edit drained: Arena[u64], first: u32, answers: Slice[u64], edit msg: Slice[u64]) -> u32:
+fn cp_session_drain_answers(edit meta: CpSessionMeta, edit rows: Arena[u64], edit drained: Arena[u64], first: u32, answers: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	return cp_session_ordered_drain(edit rows:, edit drained:, first:, query: b"", mode: 2, answers:, order: false, edit msg:)
+	return cp_session_ordered_drain(edit meta:, edit rows:, edit drained:, first:, query: b"", mode: 2, answers:, order: false, edit msg:)
 
-fn cp_session_ordered_drain(edit rows: Arena[u64], edit drained: Arena[u64], first: u32, query: Slice[u8], mode: u64, answers: Slice[u64], order: bool, edit msg: Slice[u64]) -> u32:
+fn cp_session_ordered_drain(edit meta: CpSessionMeta, edit rows: Arena[u64], edit drained: Arena[u64], first: u32, query: Slice[u8], mode: u64, answers: Slice[u64], order: bool, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if mode>2 or base_validate(query)!=as_u64(query.len): return 8
 	var positions: Arena[u32]=arena_new(0)
@@ -67,7 +67,7 @@ fn cp_session_ordered_drain(edit rows: Arena[u64], edit drained: Arena[u64], fir
 			if not drained.push(word):
 				while drained.len>mark: drained.pop()
 				return 6
-	let result=cp_session_publish_drain(edit drained:, mark:)
+	let result=cp_session_publish_drain(edit meta:, edit drained:, mark:)
 	// Retained source indices increase, so no move overwrites a
 	// later source. All fallible allocation has finished.
 	var dst=first

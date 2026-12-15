@@ -404,3 +404,51 @@ fn command_payloads() {
         record(trace,121,"",&[],&[0],0,&[2,0]);
     }
 }
+
+fn modal_batches() {
+    let source=r#"component App:
+  state title = "initial"
+  action open(input: string):
+    showModal(input)
+  action hide(input: string):
+    close(input)
+  action pair:
+    showModal("a")
+    showModal("b")
+  action clear:
+    close("b")
+    close("a")
+  view:
+    text title
+"#;
+    let p=contract::compile(source).unwrap();
+    let trace="modal_batches";
+    let mut s=launch(trace,&p,0.,true).unwrap();
+    let inspect=|s:&Session| {
+        read_rows(trace,8,s.open_modals().unwrap().iter().map(|name|(name.as_str(),&[][..])));
+    };
+    for (action,id) in [(2,""),(0,"a"),(0,"café🙂"),(1,"a"),(0,""),(0,"字\0ok"),(1,""),(3,""),(1,"absent"),(2,""),(3,"")] {
+        let n=s.commands().len();
+        let args=if action<2 {vec![Value::str(id)]} else {Vec::new()};
+        s.action(ActionsId(action),&args).unwrap();
+        let mut bytes=Vec::new();
+        let mut sizes=Vec::new();
+        for (cmd,params) in &s.commands()[n..] {
+            let wire=Value::list(params.clone()).to_bytes();
+            bytes.extend(cmd.as_bytes());
+            bytes.extend(&wire);
+            sizes.extend([((cmd.len() as u64)<<32)|params.len() as u64,wire.len() as u64]);
+        }
+        assert_eq!(sizes.len(),if action<2 {2} else {4});
+        record_bytes(trace,120,&bytes,&sizes,&[1],0,&vec![0;sizes.len()/2+1]);
+        inspect(&s);
+    }
+    // Restoring an undelivered command must not reopen a dialog.
+    let wire=Value::list(vec![Value::str("a")]).to_bytes();
+    let mut data=b"showModal".to_vec();
+    data.extend(&wire);
+    s.restore_commands(vec![("showModal".into(),vec![Value::str("a")])]);
+    record_bytes(trace,120,&data,&[9<<32|1,wire.len() as u64],&[0],0,&[0,0]);
+    inspect(&s);
+    assert!(!s.open_modals().unwrap().iter().any(|id|id=="a"));
+}

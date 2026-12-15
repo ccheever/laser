@@ -1404,3 +1404,32 @@ Seed da7a55c01505 ran one million bodies through Exact3 and K.
 Both issued two million commands with two million arguments and
 26,465,565 bytes. Five mounted fixtures exercise empty arguments,
 a write followed by a command, and two commands in succession.
+
+## Publishing dialog commands
+
+Op 120 now applies modal changes in the same commit that appends the
+command list. The Rust adapter no longer dispatches on the two names.
+It creates a borrowed modal view on demand, including for reload.
+This preserves empty, embedded-zero and multibyte ids. The host gives
+the first argument separately only when an exceptional loan omits
+the list and its first argument is text.
+
+The updated da7a55c01504 sequence compares one million operations
+including the modal count and a random position after each operation.
+It prepended 632,557 commands and appended 631,320. The three drain
+modes selected 785,803, 83,837 and 394,223 rows. The comparison also
+checked 86,926 exceptional loans. The mounted trace exercises show,
+close, duplicate show, restoration without re-execution and batches
+with multiple commands.
+
+## Sharing the delivery buffer
+
+Each native arena reserves 1,024 inline bytes plus its descriptor.
+Six arenas exceeded the one-row cost limit. The current owner has
+five. Delivery borrows the front of the traversal arena. A drain
+appends new words beyond the suspended work, so refusal can erase
+just those words. Three reversals move the accepted delivery to
+the front without another allocation. The old delivery can then be
+discarded. A private test interleaves a drain and its acknowledgment
+with a parent attachment, a suspended preorder and a pending agenda.
+The command and modal caches use boxed slices only when borrowed.

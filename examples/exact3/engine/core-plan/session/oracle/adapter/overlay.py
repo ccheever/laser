@@ -132,15 +132,13 @@ def install(root):
     # The unmodified unit tests call install directly. Lend the mounted
     # state's handle to that function without changing its signature.
     replace(state, "    open_modals: Vec<String>,", "\n",
-            "    open_modals: Vec<String>,\n    session_port: Option<port::Port>,")
+            "    open_modals: core::cell::OnceCell<Box<[String]>>,\n    session_port: Option<port::Port>,")
     replace(mount, "    let mut state = State {", "\n",
             "    let mut state = State {\n        session_port: Some(session.port.clone()),")
-    replace(state, '        if name == "showModal" {\n            if let Some(id)', '\n        state.commands.push',
-            """        if name == "showModal" || name == "close" {
-            if let Some(id) = args.first().and_then(Value::as_str) {
-                state.session_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
-            }
-        }""")
+    replace(state, "        Some(&self.state.as_ref()?.open_modals)", "\n",
+            "        Some(self.port.modals(&self.state.as_ref()?.open_modals))")
+    replace(directory / "terminal_reload.rs", "            open_modals = state.open_modals.clone();", "\n",
+            "            open_modals = self.port.modals(&state.open_modals).to_vec();")
     replace(directory / "actions.rs", "                for (slot, value) in &state.pending_direct_slots {",
             "                let mut extra_writes", """                state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slot_values);
 """)
@@ -341,12 +339,12 @@ impl Session {
             .into_iter().map(|(_, args)| args).collect()""")
     replace(state, "            prior.append(&mut state.commands);", "\n        }",
             "            self.port.enqueue(&mut state.commands, &prior, false);")
-    replace(state, "    for (name, args) in commands {", "\n",
+    replace(state, "    for (name, args) in commands {", "    prepared.candidate.install(",
             """    if !commands.is_empty() {
         state.session_port.as_ref().unwrap().enqueue(&mut state.commands, &commands, true);
+        state.open_modals.take();
     }
-    for (name, args) in commands {""")
-    replace(state, "        state.commands.push((name, args));", "\n", "")
+""")
     # Each query uses the first match in its corresponding declaration
     # table. The graph still owns the cells and message strings.
     text = hooks.read_text()

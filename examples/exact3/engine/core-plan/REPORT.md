@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,133 production K lines respectively. All twenty
+and session, 1,770 and 3,250 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -52,14 +52,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 355/355 native and wasm32 | 8,353 operations in 285 traces, 69 private tests and one provider test |
-| Session portable subset | Node passed | 249 launch and modal cases |
-| Native session adapter | 8,353/8,353 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Session owner | 358/358 native and wasm32 | 8,409 operations in 286 traces, 71 private tests and one provider test |
+| Session portable subset | Node passed | 262 launch and modal cases at bb54ed476d |
+| Native session adapter | 8,409/8,409 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 13/13 | Eleven groups through op 122 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 5,232/8,450 on the
-session trace and 7,822/15,405 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 5,320/8,604 on the
+session trace and 7,847/15,489 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -877,3 +877,18 @@ sampled changes, both audit faults and 46 entry bypasses. Both
 stock and adapted passed 457 plan tests and failed the census
 with identical output. Each passed 25 cost tests and ignored six.
 The group reports "Rust integration failed, see evidence.json".
+
+
+## Combined command and dialog publication
+
+K stages modal order and queued commands in one operation. Restoring
+a command does not replay a modal effect. The traversal arena also
+owns the delivered command prefix. A new private test suspends both
+a document walk and a pending agenda across a drain. Both native and
+wasm32 passed 358/358 and the 13 joined checks passed. The updated
+one-million-step queue comparison checked modal counts and positions,
+including 86,926 exceptional loans. Mounted calls matched 8,409/8,409
+through 61 queued commands. Components passed 2/2. The kept-order
+and million-row allocation tests each passed 1/1. The full overlay
+suite passed 457 plan tests and failed the census with the same
+case outcomes and candidate bytes as stock.

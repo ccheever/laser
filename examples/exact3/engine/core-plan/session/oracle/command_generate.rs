@@ -32,6 +32,7 @@ fn differential_commands() {
     let mut k=host::Session::new(1).unwrap();
     k.create(0).unwrap();
     assert_eq!(k.send(0,0,&[],&[],&mut [0,1,1,u32::MAX as u64,0,0,0,0,0,0]).unwrap(),0);
+    let mut dialogs:Vec<String>=Vec::new();
     let mut commands=Vec::new();
     let mut ticket=0;
     let mut seen=[0u64;6];
@@ -43,18 +44,35 @@ fn differential_commands() {
             let append=rng.next()%2;
             let mut issued=vec![0];
             for _ in 0..=rng.next()%3 {
-                let name=match rng.next()%3 {
+                let name=match rng.next()%6 {
                     0=>String::from("retry"),
                     1=>String::new(),
+                    2=>String::from("showModal"),
+                    3=>String::from("close"),
                     _=>rng.text().as_str().unwrap().to_owned(),
                 };
                 let n=rng.next()%4;
-                let list=Value::list((0..n).map(|_|rng.value(2)).collect());
+                let args:Vec<_>=(0..n).map(|i|if i==0 && rng.next()%2==0 {
+                    Value::str(["","one","two","🚪","aa\0bb"][rng.next() as usize%5])
+                } else {rng.value(2)}).collect();
+                let id=args.first().and_then(Value::as_str);
+                if append==1 && let Some(id)=id {
+                    if name=="showModal" || name=="close" {dialogs.retain(|d|d!=id);}
+                    if name=="showModal" {dialogs.push(id.to_owned());}
+                }
+                let list=Value::list(args.clone());
                 let mut wire=list.to_bytes();
                 if rng.next()%40==0 {wire.clear();}
-                sizes.extend([((name.len() as u64)<<32)|n,wire.len() as u64]);
                 data.extend(name.as_bytes());
-                data.extend(&wire);
+                let size=if wire.is_empty() && id.is_some() {
+                    let bytes=id.unwrap().as_bytes();
+                    data.extend(bytes);
+                    (bytes.len() as u64+1)<<32
+                } else {
+                    data.extend(&wire);
+                    wire.len() as u64
+                };
+                sizes.extend([((name.len() as u64)<<32)|n,size]);
                 let mut loan=0;
                 if wire.is_empty() || Value::from_bytes(&wire).is_err() {
                     wire.clear();
@@ -101,6 +119,24 @@ fn differential_commands() {
             commands=retained;
         }
         check(&mut k,0,&commands);
+        // Keep the live set bounded while checking long and empty names.
+        if dialogs.len()>12 {
+            let id=dialogs.remove(0);
+            let mut answer=[0;10];
+            assert_eq!(k.send(0,7,id.as_bytes(),&[],&mut answer).unwrap(),0);
+            assert_eq!(answer[0],1);
+        }
+        let mut head=[0;10];
+        let index=rng.next()%(dialogs.len() as u64+1);
+        head[0]=index;
+        assert_eq!(k.send(0,8,&[],&[],&mut head).unwrap(),0);
+        assert_eq!(head[0],dialogs.len() as u64);
+        if let Some(id)=dialogs.get(index as usize) {
+            let mut words=vec![(id.len() as u64)<<32];
+            put(&mut words,id.as_bytes());
+            assert_eq!(head[1],words.len() as u64);
+            assert_eq!(&head[2..2+words.len()],&words);
+        } else {assert_eq!(head[1],0);}
     }
     seen[5]=ticket;
     print!("1000000 ");
