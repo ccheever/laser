@@ -35,3 +35,6 @@ LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and
 LASER_PIN set. Run `./check.sh bench` for launch-clock translation
 on identical precomputed samples. Compare paired elapsed nanoseconds
 and working storage, with no shipping performance claim.
+
+The initial clock slice has 211 lines of oracle and check scaffolding
+excluding vectors and timing data, and zero Rust adapter lines.

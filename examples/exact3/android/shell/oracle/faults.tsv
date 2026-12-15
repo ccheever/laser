@@ -1,0 +1,5 @@
+clock	real-%boot	real+%boot
+clock	real<boot	real<=boot
+clock	offset+%boot	offset-%boot
+clock	seconds*1000000000	seconds*1000000001
+clock	step>=2	step>2

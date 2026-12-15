@@ -12,8 +12,8 @@ android/shell/src/boundary/handlers.rs,342,src,untouched,0,,Pending
 android/shell/src/boundary/handlers/tests.rs,1375,test,untouched,0,,Pending
 android/shell/src/boundary/handlers/tests/events.rs,1278,test,untouched,0,,Pending
 android/shell/src/boundary/handlers/tests/holders.rs,699,test,untouched,0,,Pending
-android/shell/src/clock.rs,52,src,untouched,0,,Pending
-android/shell/src/clock/tests.rs,38,test,untouched,0,,Pending
+android/shell/src/clock.rs,52,src,partial,2,clock.lsrk,Offset and requests tested. Platform sampling pending.
+android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
 android/shell/src/crossing.rs,890,src,untouched,0,,Pending
 android/shell/src/crossing/diagnostics.rs,130,src,untouched,0,,Pending
 android/shell/src/crossing/diagnostics/tests.rs,852,test,untouched,0,,Pending
