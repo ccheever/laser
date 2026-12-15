@@ -4,11 +4,11 @@ import os, shutil
 root=Path(os.environ['S'])/'adapter'
 src=Path(os.environ['R'])/'src'
 home=Path(__file__).parent
-for pkg in ['eval','data']:
+for pkg in ['eval','data','routes']:
     (root/pkg).mkdir(exist_ok=True,parents=True)
-(root/'Cargo.toml').write_text('[workspace]\nmembers=["eval","data"]\nresolver="2"\n')
+(root/'Cargo.toml').write_text('[workspace]\nmembers=["eval","data"]\nexclude=["routes"]\nresolver="2"\n')
 manifest=Path('oracle/Cargo.toml').read_text().split('[[bin]]')[0]
-manifest=manifest.replace('ce-oracle','exact-core-eval').replace('0.1.0','0.1.1').replace('exact-core-eval={path="../../rust/engine/core-eval"}','exact-core-route={path="../../rust/engine/core-route"}')
+manifest=manifest.replace('ce-oracle','exact-core-eval').replace('0.1.0','0.1.1').replace('exact-core-eval={path="../../rust/engine/core-eval"}','exact-core-route={path="../routes"}')
 (root/'eval/Cargo.toml').write_text(manifest.replace('../../rust','../../../rust')+'[lib]\npath="lib.rs"\n')
 data=(src.parents[1]/'core-data/Cargo.toml').read_text()
 data=data.replace('version.workspace = true','version="0.1.0"').replace('edition.workspace = true','edition="2021"').replace('license.workspace = true','').replace('"../../','"../../../rust/').replace('"../core"','"../../../rust/engine/core"').replace('"../core-eval"','"../eval"')
@@ -16,6 +16,18 @@ data=data.replace('version.workspace = true','version="0.1.0"').replace('edition
 for filename in ['Cargo.lock','eval/build.rs']:
     path=home/Path(filename).name
     if path.exists(): shutil.copy(path,root/filename)
+# Project private fields from the scope's actual Routes. Only the visibility
+# of data in the isolated dependency changes. The reference retains its pin.
+import re
+route=src.parents[1]/'core-route'
+toml=(route/'Cargo.toml').read_text().split('[dev-dependencies]')[0]
+toml=toml.replace('version.workspace = true','version="0.1.1"').replace('edition.workspace = true','edition="2021"').replace('license.workspace = true','').replace('"../../','"../../../rust/')
+(root/'routes/Cargo.toml').write_text(toml+'[lib]\npath="lib.rs"\n[lints.rust]\nunexpected_cfgs="allow"\n')
+rs=(route/'src/lib.rs').read_text()
+start=rs.index('struct StoredRedirect')
+stop=rs.index('    rooted: bool,',start)+len('    rooted: bool,')
+fields=re.sub(r'^    (\w+:)',r'    pub \1',rs[start:stop],flags=re.M)
+(root/'routes/lib.rs').write_text(rs[:start]+fields.replace('struct Stored','pub struct Stored')+rs[stop:])
 decl=(src/'lib.rs').read_text().replace("Opcode, Operand, Plan","Opcode, Plan").splitlines(True)
 harvest=Path('oracle/harvest.rs').read_text()
 with (root/'eval/lib.rs').open('w') as out:
@@ -24,7 +36,9 @@ with (root/'eval/lib.rs').open('w') as out:
         out.writelines(decl[a-1:z])
     out.write(harvest[harvest.index('fn word'):harvest.index('fn vecrow')])
     out.write(harvest[harvest.index('fn enc('):harvest.index('mod strings_observer')])
-    out.write(Path('oracle/route.rs').read_text())
+    out.write(Path('oracle/route.rs').read_text().replace('seq(&[Value::list(rows), text(r.identity_queries()), n(0)])','scope_table(r, Value::list(rows), text(r.identity_queries()))'))
+    out.write((home/'redirect.rs').read_text())
+    out.write((home/'handles.rs').read_text())
     out.write((home/'bridge.rs').read_text())
     for mod in ['strings','lists','expressions']:
         out.write('pub mod '+mod+' {\n')
@@ -47,7 +61,7 @@ with (root/'eval/lib.rs').open('a') as out:
             if not name: continue
             token=index if module=='op' else 33|(index<<8)
             if name not in names[:index]:
-                out.write(f'#[inline(never)] pub fn {name}(f:&mut Frame<\'_>,_:&Step)->Result<(),Trap>{{f.token={token};Ok(())}}\n')
+                out.write(f'#[inline(never)] pub fn {name}(f:&mut Frame<\'_>,s:&Step)->Result<(),Trap>{{(f.dispatch)(f.scope,{token},s)}}\n')
             entries.append(f'({token},{module}::{name})')
         out.write('}\n')
     entries.append('(62,projected)')

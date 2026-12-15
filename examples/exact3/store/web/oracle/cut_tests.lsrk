@@ -1,0 +1,75 @@
+fn sw_test_origins(src: Slice[u64], want: Slice[u8], count, offset: u32) -> u32:
+	facets no_gc, fuel
+	var at=offset
+	for j in 0..<count:
+		var origin=src[j*2]
+		if origin==SW_PLAN_LOG: origin=254
+		if as_u64(want[at])!=origin or as_u64(want[at+1])!=src[j*2+1]: return SW_NONE
+		at+=2
+	return at
+
+fn sw_test_settle(edit s: Slice[u64], edit units: Slice[u64], edit src: Slice[u64], edit kept: Slice[u64], done: bool, want: Slice[u8], offset: u32) -> u32:
+	facets no_gc, fuel
+	var at=offset
+	var again=true
+	while again:
+		let op=sw_cut_settle(edit s: s, edit units: units, edit src: src, edit kept: kept, done:)
+		if op==0: break
+		if op>2 or op!=as_u32(want[at]): return SW_NONE
+		if as_u64(want[at+1])!=s[8] or as_u64(want[at+2])!=s[9]: return SW_NONE
+		if as_u64(want.read_u32_le(at+3))!=s[10]: return SW_NONE
+		at+=7
+		at=sw_test_origins(src:, want:, count: as_u32(s[8]), offset: at)
+		if at==SW_NONE: return SW_NONE
+		if not sw_cut_release(edit s: s, edit units: units, edit src: src): return SW_NONE
+	return at
+
+fn sw_test_gap(edit s: Slice[u64], edit lower: Slice[u64], before, key, older: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var gap=sw_cut_gap(edit state: s, edit lower:, previous: before, key:, first: b"", last: b"")
+	while gap==1:
+		let pos=2*as_u32(s[13])
+		gap=sw_cut_gap(edit state: s, edit lower:, previous: before, key:, first: older.tail(pos).take(1), last: older.tail(pos+1).take(1))
+	if gap!=0: return false
+	return true
+
+fn sw_test_cut(events, want, starts, older: Slice[u8], cap, floor: u64) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 16]=fixed_new()
+	var units: FixedArray[u64, 192]=fixed_new()
+	var src: FixedArray[u64, 64]=fixed_new()
+	var kept: FixedArray[u64, 32]=fixed_new()
+	var lower: FixedArray[u64, 2]=fixed_new()
+	s[0]=cap
+	s[1]=floor
+	lower[0]=as_u64(older.len/2)
+	var previous: u32=0
+	var last: u32=0
+	var at: u32=0
+	let n=events.len/8
+	for i in 0..<n:
+		let offset=i*8
+		let key=events.tail(offset).take(1)
+		let family=sw_test_family(starts:, key:)
+		let done=events[offset+2]==255
+		var input=SW_PLAN_LOG
+		if events[offset+2]<254: input=as_u64(events[offset+2])
+		if not done:
+			let before=events.tail(previous).take(last)
+			if not sw_test_gap(edit s: s.as_mut_slice(), edit lower: lower.as_mut_slice(), before:, key:, older:): return false
+			previous=offset+1
+			last=1
+		let bytes=as_u64(events.read_u32_le(offset+4))
+		let index=as_u64(events[offset+3])
+		let feed=sw_cut_feed(edit s: s.as_mut_slice(), edit units: units.as_mut_slice(), edit src: src.as_mut_slice(), family: as_u64(family), bytes:, input:, index:, done:)
+		if feed>1: return false
+		if feed==1:
+			at=sw_test_settle(edit s: s.as_mut_slice(), edit units: units.as_mut_slice(), edit src: src.as_mut_slice(), edit kept: kept.as_mut_slice(), done:, want:, offset: at)
+			if at==SW_NONE: return false
+		if want[at]!=0 or as_u64(want[at+1])!=s[5]: return false
+		at+=2
+		let small=as_u32(s[5])
+		for j in 0..<small:
+			if as_u64(want[at])!=kept[j]: return false
+			at+=1
+	return at==want.len and s[2]==0 and s[4]==0

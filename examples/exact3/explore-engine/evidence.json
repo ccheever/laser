@@ -1,0 +1,102 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ee/ee.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/ee/ee.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ee --static-lib $CARGO_TARGET_DIR/ee/libee.a"
+    ],
+    "approved": 1047,
+    "residual": 1201,
+    "source_sha256": "a3a99c96d3c9a8772431f6e2affd62ea8c6fbe6e4a0f1d6fff6c0faa29270548"
+  },
+  "oracle": {
+    "commands": [
+      "cargo test --no-run -p exact-explore-engine --locked --offline --message-format=json",
+      "rustc --edition=2024 ./oracle/main.rs @$CARGO_TARGET_DIR/ee/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/debug/build/exact-explore-engine/5488523f4d1cda69/out/libexact_explore_engine-5488523f4d1cda69.rlib --extern exact_explore=$CARGO_TARGET_DIR/debug/build/exact-explore/811d49caf66ae305/out/libexact_explore-811d49caf66ae305.rlib --extern exact_model=$CARGO_TARGET_DIR/debug/build/exact-model/4acd368353dba82f/out/libexact_model-4acd368353dba82f.rlib -o $CARGO_TARGET_DIR/ee/main",
+      "$CARGO_TARGET_DIR/ee/main"
+    ],
+    "sha256": "7b9b22a9e4e50472faf0f9cf32a5a720677759ee6f5ada1048aa968f98c62cc1"
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/ee/vectors.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json"
+    ],
+    "mutations": [
+      [
+        "b\"discard\"): return 0",
+        "b\"discard\"): return 1",
+        1
+      ],
+      [
+        "b\"keep\"): return 1",
+        "b\"keep\"): return 0",
+        1
+      ],
+      [
+        "return 2",
+        "return 0",
+        19
+      ],
+      [
+        "Use host discard or keep.",
+        "Use host discard.",
+        19
+      ],
+      [
+        "text: b\"keep\"",
+        "text: b\"keep \"",
+        1
+      ],
+      [
+        "text: b\"discard\"",
+        "text: b\"discarD\"",
+        1
+      ],
+      [
+        "app!=0 and app!=7: initial=5",
+        "app!=0 and app!=6: initial=5",
+        1
+      ],
+      [
+        "session: 100, press: 0",
+        "session: 101, press: 0",
+        1
+      ],
+      [
+        "text: b\"stream-skips-sequence\"",
+        "text: b\"stream-skip-sequence\"",
+        1
+      ],
+      [
+        "at>=0 and base_find",
+        "at>500 and base_find",
+        1
+      ]
+    ],
+    "tests": 69,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/ee/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 -o $CARGO_TARGET_DIR/ee/ee.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ee/ee.wasm"
+    ],
+    "passed": 69
+  }
+}

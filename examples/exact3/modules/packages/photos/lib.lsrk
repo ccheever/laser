@@ -1,0 +1,44 @@
+// Accepted paths consist solely of literal ASCII segments and decimal ids.
+// This grammar excludes escapes, query strings, extra segments and traversal.
+fn ph_digits(uri: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<uri.len:
+		if uri[i]<48 or uri[i]>57: break
+		i+=1
+	return i
+
+@export_abi
+pub fn ph_validate_android_media_uri(uri: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var kind: u32=1
+	if uri.len>=38 and uri.eq_at(0,b"content://media/external/images/media/"):
+		start=38
+	else if uri.len>=37 and uri.eq_at(0,b"content://media/external/video/media/"):
+		start=37
+		kind=2
+	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
+		let end=ph_digits(uri:, start: 23)
+		if end==23 or uri.len-end<47: return 0
+		if not uri.eq_at(end,b"/com.android.providers.media.photopicker/media/"): return 0
+		start=end+47
+	else:
+		return 0
+	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
+	return kind
+
+// The load set is independent of the pick queue. Destruction takes
+// precedence over URI validation and releases every live id.
+@export_abi
+pub fn ph_load(edit q: Slice[u64], op: u32, id: u64, given: bool, uri: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if q.len<2: return 4
+	if op==4: q[0]=1
+	if op==1:
+		if q[0]!=0: return 2
+		if given and ph_validate_android_media_uri(uri)==0: return 3
+	let v=ph_queue(edit q: q.tail_mut(1), op:, id:, action: 1)
+	if v==18446744073709551615: return 4
+	if op==1: return 0
+	return v

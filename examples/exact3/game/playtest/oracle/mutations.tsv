@@ -41,3 +41,108 @@ parse	if s[i]<48 or s[i]>57: return i	if s[i]<48 or s[i]>56: return i
 parse	if b==98: b=8	if b==98: b=9
 parse	if object: return 7	if object: return 8
 parse	if b<32: return 9	if b<32: return 10
+lease	if id.len==0: return 1	if id.len==0: return 2
+lease	active=4	active=3
+lease	retired>=PT_MAX_RETIRED_GESTURES	retired>PT_MAX_RETIRED_GESTURES
+lease	if op==5:	if op==6:
+lease	if op==4: keep=false	if op==4: keep=true
+lease	if tag==1 and closing: keep=false	if tag==1 and closing: keep=true
+lease	if op==3 or op==4: keep=false	if op==4: keep=false
+lease	and pt_equal(a: data,b: id): return 3	and pt_equal(a: data,b: id): return 4
+clock	as_u32(nodes[p+1])>PT_MAX_STOP_DEPTH	as_u32(nodes[p+1])>=PT_MAX_STOP_DEPTH
+clock	if value==0: return at|2	if value==0: return at|3
+clock	if value>limit: return at|3	if value>limit: return at|2
+clock	value==0: return at|5	value==0: return at|4
+clock	stepped>=value	stepped>value
+clock	paused==(value!=0)	paused!=(value!=0)
+clock	now[pos+4]!=nodes[p+3]	now[pos+4]==nodes[p+3]
+clock	if cmp==4: return a>=b	if cmp==4: return a>b
+clock	if stepped==0: return false	if stepped==0: return true
+clock	stepped>=limit	stepped>limit
+ring	state[1]=(state[1]+1)%cap	state[1]=(state[1]+2)%cap
+ring	if state[2]==cap:	if state[2]==cap-1:
+ring	state[3]=pt_add(a: state[3],b: 1)	state[3]=pt_add(a: state[3],b: 2)
+message	if applied or tag==0 or tag==6: return 2	if applied or tag==0 or tag==5: return 2
+message	if c==37: number=b	if c==37: number=a
+message	if c==35:	if c==36:
+envelope	if failed!=18446744073709551615:	if failed==18446744073709551615:
+envelope	if id.len!=0:	if id.len==0:
+stream	if buf[i]==10:	if buf[i]==13:
+stream	if n==0: op=2	if n==0: op=1
+stream	if c!=10 and c!=13: break	if c!=10: break
+held	if ticks>limit: return 3	if ticks>limit: return 1
+held	return flags|26	return flags|25
+capsule	if compare and end-start>limit: return 3	if compare and end-start>=limit: return 3
+capsule	if logic!=expected_logic or content!=expected_content: return 1	if logic==expected_logic or content!=expected_content: return 1
+fixed	rem==half and (value&1)==1	rem==half and (value&1)==0
+fixed	digits[count]=1	digits[count]=2
+fixed	if bits!=raw:	if bits==raw:
+render	if tag==3: return pt_fields(s:,fmt: b"#"	if tag==3: return pt_fields(s:,fmt: b"^"
+render	let shift=4*(15-j)	let shift=4*j
+render	if entity_field:	if not entity_field:
+actions	if m<n: return 0	if m<n: return 2
+actions	known=order==1	known=false
+actions	if s[a+1]<s[b+1]: return 0	if s[a+1]<s[b+1]: return 2
+actions	if s[p]==1 and (player>255	if s[p]==0 and (player>255
+filter	if p==src.len or n==cap	if p==src.len or n>cap
+filter	if matched and (not overlay	if true and (not overlay
+filter	(src[q]&8)!=0	(src[q]&8)==0
+delta	if old!=0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)	if old==0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)
+delta	dst[n]=(as_u64(p)<<32)|as_u64(i|0x80000000)	dst[n]=(as_u64(p)<<32)|as_u64(i|0x40000000)
+read	if neg: n=0-%raw	if neg: n=raw
+read	tail==half and (mant&1)!=0	tail==half and (mant&1)==0
+read	tag!=2 or (raw>>63)!=0	tag!=2
+read	if tag!=3 or not pt_finite64	if tag!=2 or not pt_finite64
+args	found=p+2	found=0
+args	mask=pt_union(a: mask,b: 1<<(k-1))	mask=pt_union(a: mask,b: 1<<k)
+args	if t[i]!=4: return 129	if t[i]!=4: return 128
+args	if t[overlay+1]!=0	if t[overlay+1]==0
+args	dst[3]=t[cap+1]	dst[3]=0
+args	if view!=0:	if view==0:
+args	at.as_mut_slice())!=2: return 2	at.as_mut_slice())!=1: return 2
+predicate	if t[p]!=1: return 4	if t[p]==1: return 4
+predicate	dst[2]=as_u64(op-1)	dst[2]=as_u64(op)
+predicate	if value==0: return 11	if value==0: return 12
+predicate	if p==0: return 14	if p==0: return 15
+unhex	if pair[0]==43: hi=0	if pair[0]==43: hi=1
+unhex	if hi==16 or lo==16	if hi==16 and lo==16
+directory	return exists or count<limit	return count<limit
+directory	if cmp!=2:	if cmp==2:
+directory	info[1]=s.read_u64_le(at)	info[1]=0
+directory	if a.len<b.len: return 0	if a.len<b.len: return 2
+directory	let _=pt_put(edit dst:,p: tick,x: as_u32(clock))	let _=pt_put(edit dst:,p: tick,x: 0)
+schedule	if i==1: tick=pt_add(a: at,b: hold)	if i==1: tick=at
+schedule	if kind==3 and i>=pointers	if kind==3 and i>pointers
+schedule	if kind==7: dst[p+3]=0	if kind==6: dst[p+3]=0
+schedule	if kind==5 and (not pt_finite	if kind==6 and (not pt_finite
+schedule	return request>0 and request<=limit	return request>0 and request<limit
+dispatch	if domain==0: return pt_word	if domain==7: return pt_word
+dispatch	if domain==1: return pt_word	if domain==7: return pt_word
+dispatch	if domain==3: return pt_word	if domain==7: return pt_word
+mask	return (mask&44)!=0	return (mask&40)!=0
+mask	if (mask&6)!=0: requests=	if (mask&2)!=0: requests=
+mask	return (mask&part)==part	return (mask&part)!=part
+pixel	return x<w and y<h	return x<=w and y<h
+pixel	if rows.at(slot*4+1)==0	if rows.at(slot*4+1)!=0
+frames	if op==10: dst[0]=rhs	if op==5: dst[0]=rhs
+frames	if op==15: dst[1]=as_u64	if op==14: dst[1]=as_u64
+frames	if x==a.len and y==b.len: return false	if x==a.len or y==b.len: return false
+search	if s.request==5 and a!=b:	if s.request==5 and a==b:
+search	q.low=mid+1	q.low=q.high
+diagnostic	unexpected byte at offset $	unexpected byte at offset 0
+diagnostic	bad integer '#'	bad float '#'
+diagnostic	trailing characters after JSON	trailing character after JSON
+names	init_failed budget_exceeded	init_failed over_limit
+names	parse validate execute	parse execute validate
+request	if phase==0: dst[0]=17	if phase!=0: dst[0]=17
+request	fallback: 1280	fallback: 1281
+request	fallback: 24,edit dst:	fallback: 25,edit dst:
+request	fallback: 0x42700000	fallback: 0x42c80000
+invalid	if dst[2]>255: dst[0]=15	if dst[2]>256: dst[0]=15
+invalid	if kind==0: dst[0]=16	if kind==0: dst[0]=17
+invalid	if required: dst[0]=base|10	if required: dst[0]=base|11
+reply	saved_at	save_at
+reply	drive_hex	drive_hxx
+reply	canceled_pointers	released_pointers
+reply	released_actions	released_holds
+reply	\"results\":[	\"result\":[

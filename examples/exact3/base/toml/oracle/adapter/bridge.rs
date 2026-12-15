@@ -1,0 +1,107 @@
+// Scratch adapter for the default serde interface. Rebox the K events in
+// the crate's owned data types so its downstream serde visitors can run.
+use crate::de::{DeArray, DeFloat, DeInteger, DeTable, DeValue, Error};
+use crate::Spanned;
+use toml_datetime::{Date, Datetime, Offset, Time};
+
+pub fn position(input: &[u8], index: usize) -> (usize, usize) {
+    let p = kffi::base_toml_position(input, index.try_into().unwrap()).unwrap();
+    ((p >> 32) as usize, p as u32 as usize)
+}
+
+fn calendar(r: &[u32]) -> Datetime {
+    let t = r[8];
+    let sec = (t >> 11) & 127;
+    Datetime {
+        date: (r[0] != 11).then_some(Date {
+            year: (r[7] >> 16) as u16,
+            month: (r[7] >> 8) as u8,
+            day: r[7] as u8,
+        }),
+        time: (r[0] != 10).then_some(Time {
+            hour: (t & 31) as u8,
+            minute: ((t >> 5) & 63) as u8,
+            second: sec.checked_sub(1).map(|x| x as u8),
+            nanosecond: r[9].checked_sub(1),
+        }),
+        offset: match t >> 30 {
+            1 => Some(Offset::Z),
+            2 => Some(Offset::Custom {
+                minutes: ((t >> 18) & 4095) as i16 - 1440,
+            }),
+            _ => None,
+        },
+    }
+}
+
+struct Tape<'a> {
+    words: &'a [u32],
+    text: &'a [u8],
+}
+
+impl Tape<'_> {
+    fn string(&self, at: u32, len: u32) -> String {
+        std::str::from_utf8(&self.text[at as usize..(at + len) as usize])
+            .unwrap()
+            .to_owned()
+    }
+    fn value<'i>(&self, node: u32) -> Spanned<DeValue<'i>> {
+        let r = &self.words[node as usize..];
+        let bits = r[8] as u64 | ((r[9] as u64) << 32);
+        let children = std::iter::successors(Some(r[10]), |&n| Some(self.words[n as usize + 11]))
+            .take_while(|&n| n != 0);
+        let value = match r[0] {
+            1..=4 => {
+                let mut table = DeTable::new();
+                for n in children {
+                    let key = &self.words[n as usize..];
+                    let name = self.string(key[2], key[4]);
+                    table.insert(
+                        Spanned::new(key[2] as usize..key[3] as usize, name.into()),
+                        self.value(n),
+                    );
+                }
+                DeValue::Table(table)
+            }
+            5 | 6 => {
+                let mut a = DeArray::new();
+                for n in children {
+                    a.push(self.value(n))
+                }
+                DeValue::Array(a)
+            }
+            7 => DeValue::Integer(DeInteger {
+                inner: (bits as i64).to_string().into(),
+                radix: 10,
+            }),
+            8 => DeValue::Float(DeFloat {
+                inner: f64::from_bits(bits).to_string().into(),
+            }),
+            9 => DeValue::Boolean(bits != 0),
+            10..=13 => DeValue::Datetime(calendar(r)),
+            14 => DeValue::String(self.string(r[5], r[7]).into()),
+            _ => unreachable!(),
+        };
+        Spanned::new(r[5] as usize..r[6] as usize, value)
+    }
+}
+
+pub fn parse(input: &str) -> Result<Spanned<DeTable<'_>>, Error> {
+    let mut words = vec![0; 13 * (input.len() + 2)];
+    let mut text = vec![0; input.len()];
+    let used = kffi::base_toml(input.as_bytes(), &mut words, &mut text).unwrap();
+    if used < 0 {
+        let pos = (-1 - used) as usize;
+        let mut err = Error::custom("invalid TOML", (pos <= input.len()).then_some(pos..pos));
+        err.set_input(Some(input));
+        return Err(err);
+    }
+    let tape = Tape {
+        words: &words[..used as usize],
+        text: &text,
+    };
+    let DeValue::Table(root) = tape.value(0).into_inner() else {
+        unreachable!()
+    };
+    Ok(Spanned::new(0..0, root))
+}

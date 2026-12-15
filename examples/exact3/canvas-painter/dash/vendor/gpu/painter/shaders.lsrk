@@ -1,0 +1,43 @@
+const gp_STRIDE: u32=36
+
+fn gp_shader_part(src: Slice[u8],edit dst: Slice[u8],offset: u32) -> bool:
+	facets no_gc, fuel
+	if offset>dst.len or src.len>dst.len-offset: return false
+	for i in 0..<src.len:
+		dst[offset+i]=src[i]
+	return true
+
+@export_abi
+pub fn gp_shader(which: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if which>3: return 0
+	if which==2:
+		let ok=gp_shader_part(src: gp_GLYPH_WGSL,edit dst:,offset: 0)
+		return gp_GLYPH_WGSL.len
+	if which==3:
+		let ok=gp_shader_part(src: gp_BLUR_WGSL,edit dst:,offset: 0)
+		return gp_BLUR_WGSL.len
+	var n=gp_PAINTER_WGSL.len
+	if which==1: n+=gp_DESTINATION_SUFFIX.len
+	if n>dst.len: return n
+	let ok=gp_shader_part(src: gp_PAINTER_WGSL,edit dst:,offset: 0)
+	if which==1:
+		let added=gp_shader_part(src: gp_DESTINATION_SUFFIX,edit dst:,offset: gp_PAINTER_WGSL.len)
+	return n
+
+// Stride, step and triples of format, byte offset and location.
+@export_abi
+pub fn gp_vertex_layout(edit dst: Slice[u32]) -> bool:
+	if dst.len!=11: return false
+	dst[0]=gp_STRIDE
+	dst[1]=gd_VertexStep_Instance
+	dst[2]=gd_VertexFormat_Float32x4
+	dst[3]=0
+	dst[4]=0
+	dst[5]=gd_VertexFormat_Uint32
+	dst[6]=16
+	dst[7]=1
+	dst[8]=gd_VertexFormat_Float32x4
+	dst[9]=20
+	dst[10]=2
+	return true

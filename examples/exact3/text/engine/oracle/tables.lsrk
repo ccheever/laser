@@ -1,0 +1,67 @@
+fn te_replay_tables(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var inputs: FixedArray[u32, 514]=fixed_new()
+	var slots: FixedArray[u32, 520]=fixed_new()
+	for i in 0..<514: inputs[i]=i
+	let src: Slice[u32]=inputs.as_slice()
+	let dst: MutSlice[u32]=slots.as_mut_slice()
+	var pos: u32=0
+	for i in 0..<count:
+		let n=data.read_u32_le(pos)
+		let mode=data.read_u32_le(pos+4)
+		let polls=data.read_u32_le(pos+8)
+		let steps=data.read_u32_le(pos+12)
+		let size=data.read_u32_le(pos+16)
+		pos+=20
+		var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+		var cursor=TeTableCursor(start: size-n, written: 0, pending: 0)
+		for j in 0..<3: dst[j]=99
+		for poll in 0..<polls:
+			let status=te_table_step(edit work:, edit cursor:, mode: mode%3, value: 47, count: n, src:, edit dst:)
+			if poll+1<polls and status!=0: return false
+			if poll+1==polls and status!=1: return false
+		if as_u32(work.steps)!=steps or cursor.written!=n: return false
+		for j in 0..<size:
+			if dst[j]!=data.read_u32_le(pos): return false
+			pos+=4
+	return pos==data.len
+
+@export_abi
+fn test_te_table_refusal() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u32, 1]=fixed_new()
+	var big: FixedArray[u32, 2]=fixed_new()
+	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var cursor=TeTableCursor(start: 1, written: 0, pending: 0)
+	if te_table_step(edit work:, edit cursor:, mode: 1, value: 99, count: 1, src: big.as_slice(), edit dst: small.as_mut_slice())!=-2: return false
+	if cursor.written!=0 or work.steps!=255: return false
+	if te_table_step(edit work:, edit cursor:, mode: 1, value: 99, count: 1, src: small.as_slice(), edit dst: big.as_mut_slice())!=0: return false
+	if te_table_step(edit work:, edit cursor:, mode: 1, value: 99, count: 1, src: small.as_slice(), edit dst: big.as_mut_slice())!=1: return false
+	return big[1]==99 and work.steps==0
+
+@export_abi
+fn test_te_work_charge() -> bool:
+	facets no_gc
+	if te_work_charge(steps: 255, scheduled: 0, n: 0xffffffff)!=255: return false
+	if te_work_charge(steps: 255, scheduled: 1, n: 0)!=255: return false
+	if te_work_charge(steps: 255, scheduled: 1, n: 1)!=256: return false
+	if te_work_charge(steps: 2, scheduled: 1, n: 0xffffffff)!=257: return false
+	if te_page_charges(0)!=1 or te_page_charges(16)!=1 or te_page_charges(17)!=2: return false
+	return te_page_charges(0xffffffff)==268435456
+
+@export_abi
+fn test_te_table_bad_input() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 2]=fixed_new()
+	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var cursor=TeTableCursor(start: 0, written: 0, pending: 0)
+	if te_table_step(edit work:, edit cursor:, mode: 3, value: 0, count: 1, src: src.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if te_table_step(edit work:, edit cursor:, mode: 0, value: 0, count: 2, src: src.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	cursor.start=3
+	if te_table_step(edit work:, edit cursor:, mode: 1, value: 0, count: 0, src: src.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	cursor.start=0
+	cursor.pending=2
+	if te_table_step(edit work:, edit cursor:, mode: 1, value: 0, count: 1, src: src.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if te_next_chunk(edit work:, left: 0, collect: true)!=0: return false
+	return work.steps==255 and cursor.written==0

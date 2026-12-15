@@ -1,0 +1,114 @@
+fn la_graph_test_values(bytes: Slice[u8], tag, width: u32) -> bool:
+	facets fuel
+	var src: FixedArray[u64, 22]=fixed_new()
+	var dst: FixedArray[u64, 7]=fixed_new()
+	let n=bytes.len/(width*8)
+	for i in 0..<n:
+		let at=i*width*8
+		var offset: u32=0
+		var outputs: u32=7
+		if tag==1:
+			src[0]=1
+			src[1]=bytes.read_u64_le(at)
+			src[2]=bytes.read_u64_le(at+8)
+		if tag==2:
+			src[0]=2
+			src[1]=la_graph_xy(x: 71, y: 91)
+			src[2]=la_graph_xy(x: -5, y: -6)
+			src[3]=la_graph_xy(x: 107, y: 108)
+			src[4]=bytes.read_u64_le(at)
+			src[5]=la_graph_pair(hi: as_u32(bytes.read_u64_le(at+8)), lo: as_u32(bytes.read_u64_le(at+16)))
+			outputs=2
+			offset=3
+		if tag==3:
+			for j in 0..<22:
+				src[j]=bytes.read_u64_le(at+j*8)
+			offset=22
+		if la_graph_values(src: src.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+		let end=outputs
+		for j in 0..<end:
+			if dst[j]!=bytes.read_u64_le(at+(j+offset)*8): return false
+	return n>0
+
+fn la_graph_test_sizes(bytes: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u64, 132]=fixed_new()
+	var raw: FixedArray[u64, 7]=fixed_new()
+	let n=bytes.len/104
+	for i in 0..<n:
+		let at=i*104
+		if bytes.read_u64_le(at)!=0: raw[5]=la_graph_pair(hi: 1, lo: 4294967292)
+		raw[0]=bytes.read_u64_le(at+8)
+		let key=la_graph_input(data: raw.as_slice(), at: 0)
+		let sizes=LaMinMaxSizes(min_content: as_i32(raw[0]), max_content: 80)
+		if not la_node_cache_store_intrinsic(edit data: data.as_mut_slice(), solver: 0, key:, sizes:): return false
+		for j in 0..<11:
+			var probe=key
+			probe.epoch=as_u64(j)
+			let hit=la_node_cache_intrinsic(data: data.as_slice(), solver: 0, key: probe)
+			let want=bytes.read_u64_le(at+16+j*8)
+			if hit.present!=(want!=0): return false
+			if hit.present and la_graph_xy(x: hit.sizes.min_content, y: hit.sizes.max_content)!=want: return false
+	return n>0
+
+fn la_graph_test_flag(bytes: Slice[u8]) -> bool:
+	facets fuel
+	var flags: FixedArray[u64, 3]=fixed_new()
+	let node=LaNodeKey(index: 4294967295, generation: 2147483649)
+	let n=bytes.len/56
+	for i in 0..<n:
+		let at=i*56
+		let generation=bytes.read_u64_le(at)
+		let slot=as_u32(bytes.read_u64_le(at+8))
+		let value=bytes.read_u64_le(at+16)!=0
+		if not la_fragment_arena_set_natural_flag(edit flags: flags.as_mut_slice(), node:, generation:, slot:, value:): return false
+		for j in 0..<4:
+			let want=bytes.read_u64_le(at+24+j*8)
+			if as_u64(la_fragment_arena_natural_flag(flags: flags.as_slice(), node:, generation:, slot: j))!=want: return false
+	return n>0
+
+fn la_graph_test_flush(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64]) -> u32:
+	facets fuel
+	let none=LaOptionalId(present: false, id: 0)
+	var total: u32=0
+	for i in 0..<256:
+		let progress=la_release_queue_drain(edit slots:, rows:, edit fifo:, limit: 256-total)
+		total+=progress.spent
+		if progress.refused: return LA_GRAPH_NONE
+		if progress.request==0: return total
+		if progress.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: 0): return LA_GRAPH_NONE
+		if not la_graph_complete(edit fifo:, request: progress.request, first: none, second: none, directory: false): return LA_GRAPH_NONE
+		total+=1
+	return total
+
+fn la_graph_test_cache(bytes: Slice[u8]) -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 54]=fixed_new()
+	var rows: FixedArray[u64, 260]=fixed_new()
+	var fifo: FixedArray[u64, 12]=fixed_new()
+	var data: FixedArray[u64, 132]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let n=(bytes.len-16)/240
+	for i in 0..<n:
+		let at=i*240
+		var f=la_graph_blank()
+		f.key=LaFragmentKey(space: 0, epoch: bytes.read_u64_le(at))
+		f.proof=as_u32(bytes.read_u64_le(at+24))
+		f.provisional=LaOptionalRevision(present: bytes.read_u64_le(at+32)!=0, value: 1)
+		let kind=as_u32(bytes.read_u64_le(at+8))
+		let solver=as_u32(bytes.read_u64_le(at+16))
+		let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: empty.as_slice().take(0), reserved: true)
+		if as_u64(id)!=bytes.read_u64_le(at+40): return false
+		if not la_node_cache_store(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node: f.node, solver:, kind:, id:): return false
+		if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return false
+		for j in 0..<22:
+			let key=LaFragmentKey(space: 0, epoch: as_u64((j%11)+1))
+			let hit=la_node_cache_lookup(data: data.as_slice(), solver: 0, kind: j/11, key:)
+			let want=bytes.read_u64_le(at+48+j*8)
+			if hit.present!=(want!=0): return false
+			if hit.present and la_graph_pair(hi: hit.proof+1, lo: hit.fragment)!=want: return false
+		let spent=la_graph_test_flush(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice())
+		if as_u64(spent)!=bytes.read_u64_le(at+224) or as_u64(slots[1])!=bytes.read_u64_le(at+232): return false
+	if not la_node_cache_drop(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice()): return false
+	let spent=la_graph_test_flush(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice())
+	return as_u64(spent)==bytes.read_u64_le(bytes.len-16) and as_u64(slots[1])==bytes.read_u64_le(bytes.len-8)

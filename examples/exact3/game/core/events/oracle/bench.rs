@@ -5,8 +5,18 @@ mod k {
     include!(env!("EVENTS_ABI"));
 }
 fn main() {
-    let topics = ["exact.dev/", "ordinary", "exact.dev/λ", "exact.dev?", "Exact.dev/", "exact.de"];
-    println!("live_bytes={} heap_bytes_per_call=0", topics.iter().map(|t| t.len()).sum::<usize>());
+    let topics = [
+        "exact.dev/",
+        "ordinary",
+        "exact.dev/λ",
+        "exact.dev?",
+        "Exact.dev/",
+        "exact.de",
+    ];
+    println!(
+        "live_bytes={} heap_bytes_per_call=0",
+        topics.iter().map(|t| t.len()).sum::<usize>()
+    );
     let run = |laser: bool| {
         let start = Instant::now();
         let mut sum = 0;
@@ -26,7 +36,11 @@ fn main() {
     };
     println!("pair,rust_ns,k_ns");
     for i in 0..10 {
-        let (a,b) = (run(i%2==1), run(i%2==0));
-        if i%2==0 {println!("{i},{a},{b}")} else {println!("{i},{b},{a}")}
+        let (a, b) = (run(i % 2 == 1), run(i % 2 == 0));
+        if i % 2 == 0 {
+            println!("{i},{a},{b}")
+        } else {
+            println!("{i},{b},{a}")
+        }
     }
 }

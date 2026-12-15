@@ -1,0 +1,54 @@
+// The carrier supplies OS and foreign Debug text. The template owns
+// spelling and ordering, including the suffix after an argument.
+fn se_render(fmt, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<fmt.len:
+		if fmt[i]==1:
+			if a.len>dst.len-n: return -1
+			for j in 0..<a.len:
+				dst[n+j]=a[j]
+			n+=a.len
+			continue
+		if fmt[i]==2:
+			if b.len>dst.len-n: return -1
+			for j in 0..<b.len:
+				dst[n+j]=b[j]
+			n+=b.len
+			continue
+		if n==dst.len: return -1
+		dst[n]=fmt[i]
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn se_note(code: u32, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	if code==0: return se_render(fmt: b"the session's own engine has no platform", a:, b:, edit dst:)
+	if code==1: return se_render(fmt: b"Read the rule for \x01", a:, b:, edit dst:)
+	if code==2: return se_render(fmt: b"Nothing ran.", a:, b:, edit dst:)
+	if code==3: return se_render(fmt: b"the session answered another kind", a:, b:, edit dst:)
+	if code==4: return se_render(fmt: b"a session already runs at \x01", a:, b:, edit dst:)
+	if code==6: return se_render(fmt: b"the captured app changed since its last edit; restore it before reopening", a:, b:, edit dst:)
+	if code==7: return se_render(fmt: b"the engine's design is outside the captured app; choose a design inside it", a:, b:, edit dst:)
+	if code==8: return se_render(fmt: b"the replay did not release request \x01", a:, b:, edit dst:)
+	if code==9: return se_render(fmt: b"the replayed reply answered \x01, expected \x02", a:, b:, edit dst:)
+	if code==10: return se_render(fmt: b"stale source preimage. The host built \x01, and the edit expects \x02. Close and open the host on the current source, then retry.", a:, b:, edit dst:)
+	if code==11: return se_render(fmt: b"the token edit: the engine answered \x01", a:, b:, edit dst:)
+	if code==12: return se_render(fmt: b"event \x01 is secure field input; reopen a checkpoint before it to edit", a:, b:, edit dst:)
+	if code==70: return se_render(fmt: b"the engine host has no publication build record; ask the web carrier", a:, b:, edit dst:)
+	if code==72: return se_render(fmt: b"\x60\x01\x60: use set-token web to supply a dial range", a:, b:, edit dst:)
+	if code==73: return se_render(fmt: b"replay drafts need an iOS development host", a:, b:, edit dst:)
+	if code==74: return se_render(fmt: b"captured app.json is missing; restore it or close and reopen the engine host", a:, b:, edit dst:)
+	if code==75: return se_render(fmt: b"no node has test id \x60\x01\x60", a:, b:, edit dst:)
+	if code==76: return se_render(fmt: b"\x60\x01\x60 must be a scroll container: \x02", a:, b:, edit dst:)
+	if code==77: return se_render(fmt: b"clock advance refused", a:, b:, edit dst:)
+	if code==78: return se_render(fmt: b"no eligible field has test id \x60\x01\x60", a:, b:, edit dst:)
+	return -2
+
+@export_abi
+pub fn se_preimage(source, wanted: Slice[u8], edit held: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not host_revision(design: b"", source:, edit dst: held): return false
+	return base_compare(a: held.take(16), b: wanted)==0

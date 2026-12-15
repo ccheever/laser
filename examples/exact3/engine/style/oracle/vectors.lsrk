@@ -1,0 +1,90 @@
+pub fn test_es_property_0() -> bool:
+	return es_name(s: b"opacity", id: 48, a: 0, b: 0, c: 0)
+pub fn test_es_property_1() -> bool:
+	return es_name(s: b"text_color", id: 75, a: 0, b: 0, c: 0)
+pub fn test_es_property_2() -> bool:
+	return es_name(s: b"tEST-ID", id: 256, a: 0, b: 0, c: 0)
+pub fn test_es_property_3() -> bool:
+	return es_name(s: b"opac", id: 257, a: 48, b: 24, c: 108)
+pub fn test_es_property_4() -> bool:
+	return es_name(s: b"z", id: 257, a: 110, b: 112, c: 113)
+pub fn test_es_property_5() -> bool:
+	return es_name(s: b"", id: 257, a: 110, b: 112, c: 113)
+pub fn test_es_property_6() -> bool:
+	return es_name(s: b"#", id: 257, a: 110, b: 112, c: 113)
+pub fn test_es_property_7() -> bool:
+	return es_name(s: b"translate_z", id: 158, a: 0, b: 0, c: 0)
+pub fn test_es_property_8() -> bool:
+	return es_name(s: b"stroke_linejoin", id: 101, a: 0, b: 0, c: 0)
+pub fn test_es_property_9() -> bool:
+	return es_name(s: b"marker_start", id: 128, a: 0, b: 0, c: 0)
+pub fn test_es_property_10() -> bool:
+	return es_name(s: b"border_spacing", id: 223, a: 0, b: 0, c: 0)
+pub fn test_es_property_11() -> bool:
+	return es_name(s: b"hyphens", id: 178, a: 0, b: 0, c: 0)
+pub fn test_es_property_12() -> bool:
+	return es_name(s: b"fill_opacity", id: 105, a: 0, b: 0, c: 0)
+pub fn test_es_omit_0() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 0, visits: 3)
+pub fn test_es_omit_1() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 3, visits: 1)
+pub fn test_es_omit_2() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22owner\x22:\x22platform\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 20, visits: 1)
+pub fn test_es_omit_3() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22colour\x22:\x22platform\x22,\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 20, visits: 1)
+pub fn test_es_omit_4() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22platform\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 2, visits: 1)
+pub fn test_es_omit_5() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22platform\x22}}}", key: 38654705739, expect: 2, visits: 1)
+pub fn test_es_omit_6() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 2, visits: 1)
+pub fn test_es_omit_7() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 2, visits: 1)
+pub fn test_es_omit_8() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 2, visits: 1)
+pub fn test_es_omit_9() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:0,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 2, visits: 1)
+pub fn test_es_omit_10() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22refused\x22:\x22refused\x22}}}", key: 38654705739, expect: 1, visits: 1)
+pub fn test_es_omit_11() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:null}}", key: 38654705739, expect: 2, visits: 1)
+pub fn test_es_omit_12() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x22-1\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 13, visits: 0)
+pub fn test_es_omit_13() -> bool:
+	return es_record(s: b"{\x22omitted\x22:false}", key: 38654705739, expect: 12, visits: 0)
+pub fn test_es_omit_14() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22refused\x22:0}}}", key: 38654705739, expect: 14, visits: 0)
+pub fn test_es_omit_15() -> bool:
+	return es_record(s: b"null", key: 38654705739, expect: 11, visits: 0)
+pub fn test_es_omit_16() -> bool:
+	return es_record(s: b"{}", key: 38654705739, expect: 6, visits: 1)
+pub fn test_es_omit_17() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 4, visits: 1)
+pub fn test_es_omit_18() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 5, visits: 1)
+pub fn test_es_omit_19() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 6, visits: 1)
+pub fn test_es_omit_20() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 7, visits: 1)
+pub fn test_es_omit_21() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 8, visits: 1)
+pub fn test_es_omit_22() -> bool:
+	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22}}}", key: 38654705739, expect: 9, visits: 1)
+pub fn test_es_wire_0() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	return es_install(s: b"XST\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00{}\x0c\x10\xfd\xab\xda8\xe8\x8fJT\xf4\xe0\xfcR\x9d\xc6\x085w\x87\x18\xbc\xd1\x84\xc2\xdc\xf9`\xb6\xf3OB", edit catalogue: dst.as_mut_slice())==40
+pub fn test_es_wire_1() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	return es_install(s: b"XST\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00z}\x0c\x10\xfd\xab\xda8\xe8\x8fJT\xf4\xe0\xfcR\x9d\xc6\x085w\x87\x18\xbc\xd1\x84\xc2\xdc\xf9`\xb6\xf3OB", edit catalogue: dst.as_mut_slice())==0
+pub fn test_es_wire_2() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	return es_install(s: b"XST\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00{}\x0c\x10\xfd\xab\xda8\xe8\x8fJT\xf4\xe0\xfcR\x9d\xc6\x085w\x87\x18\xbc\xd1\x84\xc2\xdc\xf9`\xb6", edit catalogue: dst.as_mut_slice())==0
+pub fn test_es_wire_3() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	return es_install(s: b"XST\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00{}p\x1c\xfa\xec\x84%\xe1q\xa6o\xa5\xb9\x96\x9b\xb8\x9a|5\xec`I=\x22\x96i\x22\xb7\xb4AGW8", edit catalogue: dst.as_mut_slice())==0
+pub fn test_es_opacity_0() -> bool:
+	return es_trace(source: 2, node: 2, sites: 1, known: true, mapped: true, platform: false)==4
+pub fn test_es_text_color_0() -> bool:
+	return es_trace(source: 1, node: 2, sites: 1, known: true, mapped: true, platform: false)==1
+pub fn test_es_text_color_1() -> bool:
+	return es_trace(source: 1, node: 1, sites: 1, known: true, mapped: true, platform: false)==4

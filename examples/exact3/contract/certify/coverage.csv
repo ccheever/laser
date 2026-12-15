@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/certify/src/farkas.rs,111,src,untouched,0,,interface only
-contract/certify/src/lib.rs,311,src,partial,1,key.lsrk,claim digest only
-contract/certify/src/vc.rs,561,src,untouched,0,,interface only
-contract/certify/tests/soundness_regressions.rs,152,test,untouched,0,,interface only
+contract/certify/src/farkas.rs,111,src,complete,2,farkas.lsrk forms.lsrk,raw inequalities and canonical rows from branch states
+contract/certify/src/lib.rs,311,src,complete,2,entry.lsrk exec.lsrk frame.lsrk key.lsrk store.lsrk,typed syntax projection including upstream Debug
+contract/certify/src/vc.rs,561,src,complete,2,expr.lsrk forms.lsrk proof.lsrk exec.lsrk output.lsrk,checker from vendored validator
+contract/certify/tests/soundness_regressions.rs,152,test,replayed,2,oracle/main.rs,three unchanged cases including independent checker rejection

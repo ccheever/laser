@@ -1,0 +1,75 @@
+// Zero is a missing row. Other spans pack the offset and end in u32s.
+fn intl_row(data: Slice[u8], i: u32) -> u64:
+	if data.len<2: return 0
+	let n=as_u32(data.read_u16_le(0))
+	let base=n*2
+	if i>=n or base>data.len: return 0
+	var start=base
+	if i>0: start+=as_u32(data.read_u16_le(i*2))
+	var end=data.len
+	if i+1<n: end=base+as_u32(data.read_u16_le(i*2+2))
+	if end<=start or end>data.len: return 0
+	return as_u64(start)|(as_u64(end)<<32)
+
+fn intl_choice(data, value, rules: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if data.len<2: return 0
+	if data[0]<128: return 1|(as_u64(data.len)<<32)
+	let end=2+as_u32(data[1])
+	if end>data.len or data.len-end<2: return 0
+	let choices=data.tail(end)
+	let count=as_u32(choices.read_u16_le(0))
+	let category=intl_category(data: rules, digits: value)
+	var exact: u32=7
+	if value.len==1 and value[0]<=49: exact=5+as_u32(value[0]-48)
+	var choice=as_u64(2)|(as_u64(end)<<32)
+	for i in 0..<count:
+		let row=intl_row(data: choices, i:)
+		if row==0: return 0
+		let at=as_u32(row)
+		let kind=as_u32(choices[at])>>4
+		if (kind==category and category<5) or kind==exact:
+			choice=as_u64(end+at+1)|(as_u64(end+as_u32(row>>32))<<32)
+			if kind==exact: break
+	return choice
+
+fn intl_interpolate(data, value, rules, rendered: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let choice=intl_choice(data:, value:, rules:)
+	if choice==0: return -2
+	let at=as_u32(choice)
+	let n=as_u32(choice>>32)-at
+	return intl_pattern(pattern: data.tail(at).take(n), value: rendered, sign: b"", double: false, edit dst:)
+
+@export_abi
+pub fn intl_relative(data, rules, symbols, digits: Slice[u8], bits: u64, auto: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var ascii: FixedArray[u8, 660]=fixed_new()
+	let negative=(bits>>63)!=0
+	let n=intl_scaled(bits: bits&0x7fffffffffffffff, scale: 0, minimum: 256, maximum: 256, edit dst: ascii.as_mut_slice())
+	if n<0: return -2
+	var c=IntlCursor(at: 0, err: 0)
+	let zero=intl_byte(src: data, edit c:)
+	let names=intl_span(src: data, edit c:, text: false)
+	if auto and n==1 and (not negative or ascii[0]!=48):
+		let digit=as_u32(ascii[0]-48)
+		var which=zero+digit
+		if negative: which=zero-%digit
+		let row=intl_row(data: data.tail(names).take(c.at-names), i: which)
+		if row!=0:
+			let start=as_u32(row)
+			let len=as_u32(row>>32)-start
+			var w=IntlCursor(at: 0, err: 0)
+			if not intl_copy(edit dst:, edit w:, data: data.tail(names+start).take(len)): return -1
+			return as_i64(len)
+	let past=intl_span(src: data, edit c:, text: false)
+	let stop=c.at
+	let future=intl_span(src: data, edit c:, text: false)
+	if c.err!=0: return -2
+	let value=ascii.as_slice().take(as_u32(n))
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let len=intl_decimal(symbols:, digits:, value:, grouping: true, compact: false, negative: false, edit dst: buf.as_mut_slice())
+	if len<0: return len
+	let rendered=buf.as_slice().take(as_u32(len))
+	if negative: return intl_interpolate(data: data.tail(past).take(stop-past), value:, rules:, rendered:, edit dst:)
+	return intl_interpolate(data: data.tail(future).take(c.at-future), value:, rules:, rendered:, edit dst:)

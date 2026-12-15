@@ -12,9 +12,9 @@
       ],
       "verified_targets": 2,
       "native64": {
-        "approved": 955,
-        "total": 1970,
-        "residual": 1015
+        "approved": 957,
+        "total": 2009,
+        "residual": 1052
       }
     },
     "2": {
@@ -41,23 +41,24 @@
         "refusals": 30,
         "round2": 7,
         "travel": 3,
-        "extra": 3
+        "extra": 3,
+        "validation": 9
       },
       "vectors": {
-        "calls": 2828,
-        "traces": 278,
-        "distinct": 173,
-        "sha256": "f44ff3ec16b66dbb3433c610b4b057249879bdf5467b666d5b4ebff87b589ff2"
+        "calls": 2965,
+        "traces": 324,
+        "distinct": 212,
+        "sha256": "858018f808cd4cfc8177221d1991815b808ea5120e16be03076552602a88fd61"
       },
-      "three_arm_tests": 182,
-      "mutations_refused": 33,
+      "three_arm_tests": 225,
+      "mutations_refused": 54,
       "quantizations": 100012,
       "wasm32_replay": {
-        "approved": 1219,
-        "total": 2346,
-        "residual": 1127
+        "approved": 1327,
+        "total": 2500,
+        "residual": 1173
       },
-      "wasm_tests": 182
+      "wasm_tests": 225
     },
     "3": {
       "commands": [
@@ -65,7 +66,9 @@
         "cargo test --offline --locked -p exact-game-input",
         "cargo test --offline --locked -p exact-game-arena-shooter",
         "cargo test --offline --locked --release -p exact-game-input",
-        "rustc --test --cfg exact_input_delivery_refusals then delivery_unknown_control (stock and adapter)"
+        "rustc --test --cfg exact_input_delivery_refusals then delivery_unknown_control (stock and adapter)",
+        "rustc --test oracle/surface.rs",
+        "rustc --test oracle/delivery.rs with exact_input_delivery_refusals, with and without exact_input_seed_refusal"
       ],
       "adapter_debug": {
         "passed": 88,
@@ -74,6 +77,38 @@
       "adapter_release": {
         "passed": 43,
         "ignored": 0
+      },
+      "extra_drivers": {
+        "surface": {
+          "stock": {
+            "passed": 2,
+            "ignored": 0
+          },
+          "overlay": {
+            "passed": 2,
+            "ignored": 0
+          }
+        },
+        "normal": {
+          "stock": {
+            "passed": 3,
+            "ignored": 0
+          },
+          "overlay": {
+            "passed": 3,
+            "ignored": 0
+          }
+        },
+        "seeded": {
+          "stock": {
+            "passed": 3,
+            "ignored": 0
+          },
+          "overlay": {
+            "passed": 3,
+            "ignored": 0
+          }
+        }
       },
       "stock_delivery": {
         "passed": 1,

@@ -1,0 +1,10 @@
+record TeRow:
+	value: u32
+
+@export_abi
+fn test_te_tiny() -> bool:
+	facets no_gc
+	var rows: Arena[TeRow]=arena_new(16)
+	for i in 0..<4:
+		if not rows.push(TeRow(value: i)): return false
+	return not rows.push(TeRow(value: 99))

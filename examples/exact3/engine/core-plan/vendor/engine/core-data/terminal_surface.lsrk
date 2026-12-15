@@ -1,0 +1,27 @@
+@export_abi
+pub fn cd_terminal_project(schema, mode, images, printed: Slice[u8], colors: u8, log, seq: u64, edit dst: Slice[u8]) -> u32:
+	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+	let count=schema.read_u32_le(0)
+	var w=ce_writer(4294967295)
+	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	var field=cd_empty_field()
+	field.end=4
+	for i in 0..<count:
+		let pos=field.end
+		if not cd_field(schema:, at: pos, edit field:): return 0
+		let tail=schema.tail(field.start)
+		let name=tail.take(field.size)
+		var ok=false
+		if cd_eq(a: name, b: b"mode"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: mode)
+		if cd_eq(a: name, b: b"images"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: images)
+		if cd_eq(a: name, b: b"printed"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: printed)
+		if cd_eq(a: name, b: b"colors"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(as_u64(colors)))
+		if cd_eq(a: name, b: b"log"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(log))
+		if cd_eq(a: name, b: b"seq"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(seq))
+		if not ok: return 0
+	if field.end!=schema.len: return 0
+	return w.pos
+
+@export_abi
+pub fn cd_terminal_default(schema: Slice[u8], edit dst: Slice[u8]) -> u32:
+	return cd_terminal_project(schema:, mode: b"fullscreen", images: b"blocks", printed: b"", colors: 24, log: 0, seq: 0, edit dst:)

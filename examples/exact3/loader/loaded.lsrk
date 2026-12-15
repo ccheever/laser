@@ -121,6 +121,59 @@ pub fn loader_drive(stage, n: u32) -> u32:
 	if stage==1 or stage==3: return 2
 	if stage==2 and n!=0: return 3
 	if stage==4:
-		if n==1: return 5
+		if n==EA_QUEUED: return 5
 		return 4
 	return 6
+
+@export_abi
+pub fn loader_outcome(events: Slice[u64], token: u64) -> u32:
+	facets no_gc, fuel
+	let n=events.len/2
+	for i in 0..<n:
+		if events[2*i]==token: return as_u32(events[2*i+1])
+	return EA_ENDED
+
+@export_abi
+pub fn loader_shrink(dropped, live, capacity: u64) -> bool:
+	return dropped!=0 and live<=2 and capacity>8
+
+// Refusal payloads use a parallel table of ticket, verdict and URL range.
+// The two leading words track the live count and URL byte frontier.
+@export_abi
+pub fn loader_record(edit h, edit records: Slice[u64], edit text: Slice[u8], engine, ticket: u64, verdict: u32, url: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if records.len<2 or records[0]!=h[6]: return false
+	if records[0]>=as_u64((records.len-2)/4): return false
+	if records[1]+as_u64(url.len)>as_u64(text.len): return false
+	if base_validate(url)!=as_u64(url.len): return false
+	if loader_refuse(edit h:, engine:)==18446744073709551615: return false
+	let p=2+as_u32(records[0])*4
+	records[p]=ticket
+	records[p+1]=as_u64(verdict)
+	records[p+2]=records[1]
+	records[1]=as_u64(loader_copy(edit dst: text, at: as_u32(records[1]), s: url))
+	records[p+3]=records[1]
+	records[0]+=1
+	return true
+
+@export_abi
+pub fn loader_discard(edit records: Slice[u64], edit text: Slice[u8], dropped: u32) -> bool:
+	facets no_gc, fuel
+	if as_u64(dropped)>records[0]: return false
+	if dropped==0: return true
+	let bytes=records[1+4*dropped]
+	let n=as_u32(records[0])
+	let start=as_u32(bytes)
+	let end=as_u32(records[1])
+	for i in start..<end:
+		text[i-start]=text[i]
+	for i in dropped..<n:
+		let src=2+4*i
+		let dst=2+4*(i-dropped)
+		records[dst]=records[src]
+		records[dst+1]=records[src+1]
+		records[dst+2]=records[src+2]-bytes
+		records[dst+3]=records[src+3]-bytes
+	records[0]-=as_u64(dropped)
+	records[1]-=bytes
+	return true

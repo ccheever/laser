@@ -18,7 +18,7 @@ fn op_check_catalog(data, catalog, args, rows, policy, entries, receipts: Slice[
 	let av=a.as_slice()
 	let rv=r.as_slice()
 	let pv=pol.as_slice()
-	let status=op_probe(data:, catalog: cs.take(nc), args: av.take(na), rows: rv.take(nr), policy: pv.take(np), edit ev: ev.as_mut_slice(), edit entries: result.as_mut_slice(), edit receipts: hash.as_mut_slice(), edit progress: progress.as_mut_slice())
+	let status=op_probe(requests: false, data:, catalog: cs.take(nc), args: av.take(na), rows: rv.take(nr), policy: pv.take(np), edit ev: ev.as_mut_slice(), edit entries: result.as_mut_slice(), edit receipts: hash.as_mut_slice(), edit progress: progress.as_mut_slice())
 	if status!=0 or progress[0]!=nc/7 or progress[1]!=8-nc/7: return false
 	return op_matches(result: result.as_slice(), hash: hash.as_slice(), entries:, receipts:)
 

@@ -16,14 +16,3 @@ fn ca_check_routes_root(x: Slice[u8], root: bool, edit d: Slice[u8]) -> u32:
 	if p==0: return 0
 	return ca_byte(edit d:, p:, v: 0)
 
-@export_abi
-pub fn ca_run(op: u32, x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	if not ca_valid(x): return CA_FULL-1
-	if op<=1: return ca_check_routes_root(x:, root: op==1, edit d:)
-	if w.len<x.len: return CA_FULL
-	let c=ca_first(x:, root: 1, tag: CA_ROOT)
-	if op==2: return ca_gates(x:, c:, edit w:, edit d:, pos: 0)
-	if op==3: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)
-	return CA_FULL-1
-

@@ -5,7 +5,7 @@ edition = "2021"
 
 [dependencies]
 url = "2.5"
-exact-grants = {path = "../../rust/grants"}
+exact-grants = {path = "@GRANTS@"}
 serde_json = "1"
 
 [[bin]]

@@ -1,6 +1,12 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/plan-schema/lane-env.sh
-set -euo pipefail
+#!/usr/bin/env bash
+set -e
+if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
+set -u -o pipefail
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
+if [[ -n "${LANE_ROOT:-}" ]]; then
+    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}" TMPDIR="$LANE_ROOT/scratch"
+fi
+export PYTHONDONTWRITEBYTECODE=1
 exec python3 oracle/check.py "$@"

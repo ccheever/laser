@@ -1,0 +1,78 @@
+@export_abi
+pub fn dev_clock(now, incoming: u64) -> u64:
+	if incoming>now: return incoming
+	return now
+
+// Queued calls cannot poll an edge until the door grants its lease.
+@export_abi
+pub fn dev_route(edit queued: Slice[u64], edit awaiting: Slice[u64], id, action: u64, event: u32) -> u64:
+	facets no_gc, fuel
+	if event==0:
+		let saved=dev_queue(edit q: queued, op: 1, id:, action:)
+		if saved==18446744073709551615: return 4
+		return 0
+	if event==1: return action
+	if event==2: return dev_queue(edit q: queued, op: 2, id:, action: 0)
+	if event==3:
+		let inserted=dev_queue(edit q: awaiting, op: 1, id:, action: 2)
+		if inserted==18446744073709551615: return 4
+		return 0
+	if event==4:
+		let a=dev_queue(edit q: awaiting, op: 4, id:, action: 0)
+		return dev_queue(edit q: queued, op: 4, id:, action: 0)
+	return 0
+
+@export_abi
+pub fn dev_network_state_json(connection, reachable: u32, save: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=dev_put(edit dst:, at: 0, v: b"{\"connection\":\"")
+	if connection==0: n=dev_put(edit dst:, at: n, v: b"unknown")
+	if connection==1: n=dev_put(edit dst:, at: n, v: b"none")
+	if connection==2: n=dev_put(edit dst:, at: n, v: b"wifi")
+	if connection==3: n=dev_put(edit dst:, at: n, v: b"cellular")
+	if connection==4: n=dev_put(edit dst:, at: n, v: b"ethernet")
+	n=dev_put(edit dst:, at: n, v: b"\",\"isInternetReachable\":")
+	if reachable==0: n=dev_put(edit dst:, at: n, v: b"null")
+	if reachable==1: n=dev_put(edit dst:, at: n, v: b"false")
+	if reachable==2: n=dev_put(edit dst:, at: n, v: b"true")
+	if save: return dev_put(edit dst:, at: n, v: b",\"saveData\":true}")
+	return dev_put(edit dst:, at: n, v: b",\"saveData\":false}")
+
+@export_abi
+pub fn dev_device_info_json(os, arch: Slice[u8], cpus: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(os)!=as_u64(os.len) or base_validate(arch)!=as_u64(arch.len): return 4294967294
+	var n=dev_put(edit dst:, at: 0, v: b"{\"arch\":")
+	n=dev_put(edit dst:, at: n, v: arch)
+	n=dev_put(edit dst:, at: n, v: b",\"logicalCpus\":")
+	n=dev_num(edit dst:, at: n, x: cpus)
+	n=dev_put(edit dst:, at: n, v: b",\"os\":")
+	n=dev_put(edit dst:, at: n, v: os)
+	return dev_put(edit dst:, at: n, v: b"}")
+
+@export_abi
+pub fn dev_scenario(step: u32) -> u64:
+	if step==0: return 1
+	if step==1: return 10
+	if step==2: return 26
+	return 18
+
+// An internal completion is published into a numbered reply slot.
+// The caller materializes DoorError and JSON only at the indicated slot.
+@export_abi
+pub fn dev_publish(edit slots: Slice[u64], id, next: u64, take: bool) -> u64:
+	facets no_gc, fuel
+	if take: return dev_queue(edit q: slots, op: 2, id:, action: 0)
+	let old=dev_queue(edit q: slots, op: 5, id:, action: 0)
+	if old!=0: return old
+	let added=dev_queue(edit q: slots, op: 1, id:, action: next)
+	if added==18446744073709551615: return added
+	return next
+
+@export_abi
+pub fn dev_event(edit published: Slice[u64], op: u32, incoming: u64) -> u64:
+	if op==0:
+		published[0]=dev_clock(now: published[0], incoming:)
+		return published[0]
+	if op==1: published[1]+=1
+	return published[1]

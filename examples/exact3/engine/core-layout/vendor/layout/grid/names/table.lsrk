@@ -1,0 +1,172 @@
+// @ref LLP 0035#layout-lifetime-graph — grow only private drafts. Caller
+// drops the whole draft on refusal. All links are one-based, zero ends a list.
+record GdEntry:
+	hash: u32
+	offset: u32
+	length: u32
+	next: u32
+	head: u32
+	tail: u32
+	count: u32
+
+record GdOccurrence:
+	line: i32
+	prev: u32
+	next: u32
+
+fn gd_hash(s: Slice[u8], seed: u32) -> u32:
+	facets no_gc, fuel
+	var h=seed
+	for i in 0..<s.len:
+		h=(h^as_u32(s[i]))*%16777619
+	return h
+
+fn gd_find(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], s, suffix: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if buckets.len==0: return 0
+	let h=gd_hash(s: suffix, seed: gd_hash(s:, seed: 2166136261))
+	var p=buckets.at(h&(buckets.len-1))
+	while p!=0:
+		let e=entries.at(p-1)
+		if e.hash==h and e.length>=s.len and e.length-s.len==suffix.len:
+			var equal=true
+			for j in 0..<s.len:
+				if keys.at(e.offset+j)!=s[j]:
+					equal=false
+					break
+			if equal:
+				for j in 0..<suffix.len:
+					if keys.at(e.offset+s.len+j)!=suffix[j]:
+						equal=false
+						break
+			if equal: return p
+		p=e.next
+	return 0
+
+fn gd_grow(edit buckets: Arena[u32], edit entries: Arena[GdEntry]) -> bool:
+	facets no_gc, fuel
+	if buckets.len>536870912: return false
+	var size=buckets.len*2
+	if size==0: size=8
+	for i in 0..<buckets.len:
+		buckets[i]=0
+	let old=buckets.len
+	for i in old..<size:
+		if not buckets.push(0): return false
+	for j in 0..<entries.len:
+		var e=entries.at(j)
+		let i=e.hash&(size-1)
+		e.next=buckets.at(i)
+		entries[j]=e
+		buckets[i]=j+1
+	return true
+
+fn gd_append(edit bytes: Arena[u8], src: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		if not bytes.push(src[i]): return false
+	return true
+
+fn gd_intern(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], s, suffix: Slice[u8], key_limit: u32) -> u32:
+	facets no_gc, fuel
+	let known=gd_find(keys:, buckets:, entries:, s:, suffix:)
+	if known!=0: return known
+	// Check logical bytes even when the runtime can use inline storage.
+	let required=as_u64(keys.len)+as_u64(s.len)+as_u64(suffix.len)
+	if required>as_u64(key_limit): return 0
+	if entries.len>=buckets.len:
+		if not gd_grow(edit buckets:, edit entries:): return 0
+	let offset=keys.len
+	if not gd_append(edit bytes: keys, src: s): return 0
+	if not gd_append(edit bytes: keys, src: suffix): return 0
+	let h=gd_hash(s: suffix, seed: gd_hash(s:, seed: 2166136261))
+	let at=h&(buckets.len-1)
+	let entry=GdEntry(hash: h, offset:, length: keys.len-offset, next: buckets.at(at), head: 0, tail: 0, count: 0)
+	if not entries.push(entry): return 0
+	buckets[at]=entries.len
+	return entries.len
+
+// Appends and coincident repeat boundaries usually inspect just the tail.
+// Merging an older line may splice before it. Reverse links serve negative nth.
+fn gd_insert(edit entries: Arena[GdEntry], edit lines: Arena[GdOccurrence], id: u32, line: i32) -> bool:
+	facets no_gc, fuel
+	if id==0 or line<=0: return false
+	var e=entries.at(id-1)
+	var prev=e.tail
+	var next: u32=0
+	while prev!=0:
+		let found=lines.at(prev-1)
+		if found.line==line: return true
+		if found.line<line: break
+		next=prev
+		prev=found.prev
+	if not lines.push(GdOccurrence(line:, prev:, next:)): return false
+	let index=lines.len
+	if prev==0:
+		e.head=index
+	else:
+		let before=prev-1
+		lines[before].next=index
+	if next==0:
+		e.tail=index
+	else:
+		let after=next-1
+		lines[after].prev=index
+	e.count+=1
+	entries[id-1]=e
+	return true
+
+fn gd_read(bytes: Arena[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=bytes.len: return false
+	for i in 0..<dst.len:
+		dst[i]=bytes.at(i)
+	return true
+
+// Temporary transfer for clone and merge. Each key is followed in the
+// metadata by its occurrence count and ordered lines. No loan escapes.
+fn gd_export(keys: Arena[u8], entries: Arena[GdEntry], lines: Arena[GdOccurrence], tracks: u32, edit dst: Slice[u8], edit meta: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if meta.len==0 or not gd_read(bytes: keys, edit dst:): return false
+	meta[0]=tracks
+	var pos: u32=1
+	for i in 0..<entries.len:
+		let e=entries.at(i)
+		if meta.len-pos<2: return false
+		meta[pos]=e.length
+		meta[pos+1]=e.count
+		pos+=2
+		var p=e.head
+		while p!=0:
+			if pos>=meta.len: return false
+			let link=lines.at(p-1)
+			meta[pos]=as_u32(link.line)
+			pos+=1
+			p=link.next
+	return pos==meta.len
+
+fn gd_merge(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], edit lines: Arena[GdOccurrence], src: Slice[u8], meta: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if meta.len==0 or meta[0]>2147483647: return 4294967295
+	var pos: u32=1
+	var at: u32=0
+	while pos<meta.len:
+		if meta.len-pos<2: return 4294967295
+		let n=meta[pos]
+		let count=meta[pos+1]
+		pos+=2
+		if n>src.len-at or count==0 or count>meta.len-pos: return 4294967295
+		let name=src.tail(at).take(n)
+		if not gd_valid_name(name): return 4294967295
+		let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"", key_limit: 2147483647)
+		var last: u32=0
+		for j in 0..<count:
+			let v=meta[pos+j]
+			if v<=last or v>2147483647: return 4294967295
+			if not gd_insert(edit entries:, edit lines:, id:, line: as_i32(v)): return 4294967295
+			last=v
+		pos+=count
+		at+=n
+	if at!=src.len: return 4294967295
+	return meta[0]

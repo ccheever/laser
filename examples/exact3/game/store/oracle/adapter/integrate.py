@@ -7,6 +7,7 @@ from .overlay import install
 def integrated(lane, work, run):
     os.environ['STORE_BUILD'] = str(work)
     os.environ['SLAB_BINDINGS'] = str(work/'owner/slab.rs')
+    os.environ['TIE_BINDINGS'] = str(work/'queue/ties.rs')
     os.environ['HOLD_BINDINGS'] = str(work/'loans/holds.rs')
     game = install(lane, work)
     output = run('cargo', 'test', '--locked', '--offline', '-p', 'exact-game-store',
@@ -26,4 +27,4 @@ def integrated(lane, work, run):
                 counts[active][key] += int(n)
     for p in counts.values():
         assert p['passed'] and not p['failed']
-    return dict(scope='Base operations, page slots, hold decisions, allocator, marks, query matching and run boundaries. Other Rust bodies still linked.', tests=counts)
+    return dict(scope='Base operations, tie queue, page slots, masks and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)

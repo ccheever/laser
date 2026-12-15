@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/host/src/build.rs,247,build,partial,2,build.lsrk,Splice ranges and display and timing presence. Rust retains record storage and serde
-session/host/src/edit_timing.rs,23,src,partial,2,edit_timing.lsrk,Request sequencing and typed work JSON and row writer. Rust retains clocks and panic boundary. Depth limited
-session/host/src/launch.rs,445,src,partial,2,launch.lsrk,Name table and manifest and revision and checked source splice. Rust retains dynamic carriers and launch calls
-session/host/src/lease.rs,212,src,partial,2,lease.lsrk,Key and contention and token checks. Rust retains lock and file lifecycle and stored serde
-session/host/src/lib.rs,559,src,partial,2,lib.lsrk,Reply and request checks and journal decisions and refusal text. Rust retains wire records and diagnostic objects
-session/host/src/selection.rs,309,src,partial,2,selection.lsrk,Mount text and identity matching and journal proposals. Rust retains payloads and serde
-session/host/src/stage.rs,45,src,partial,2,stage.lsrk,Path and JSON reader and writer and request ordering. Rust retains file handles and detailed error formatting remains incomplete
+session/host/src/build.rs,247,build,partial,2,build.lsrk build_json.lsrk,K owns splice and display and compact JSON including timing removal. Rust retains generic serde and materialization
+session/host/src/edit_timing.rs,23,src,complete,3,edit_timing.lsrk writer.lsrk,All bodies replaced. K directs requests and failures and encodes typed values before append. Host provides OS operations and panic transport
+session/host/src/launch.rs,445,src,partial,2,launch.lsrk,K dispatch and name table and revision I/O and source splice. Rust retains open callbacks and erased plan lifetime
+session/host/src/lease.rs,212,src,partial,2,lease.lsrk build_json.lsrk writer.lsrk,K sequences locking and replacement and release and sorts listings and encodes Stored. Rust retains Stored decode and OS handles
+session/host/src/lib.rs,559,src,partial,2,lib.lsrk,Reply I/O protocol and header comparison and journal decisions and refusal text. Rust retains wire records and diagnostic objects
+session/host/src/selection.rs,309,src,partial,2,selection.lsrk identity.lsrk,K matches typed identities and writes compact and pretty Debug. Rust retains public payloads and generic serde
+session/host/src/stage.rs,45,src,partial,2,stage.lsrk identity.lsrk writer.lsrk,K owns path and requests and JSON object or tuple including common errors. Serde error parity incomplete

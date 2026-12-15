@@ -1,0 +1,87 @@
+record GdBounds:
+	offset: u32
+	length: u32
+	top: u32
+	bottom: u32
+	left: u32
+	right: u32
+	count: u64
+
+@export_abi
+pub fn gd_area_tracks(first: Slice[u8], rows: u32) -> u64:
+	facets no_gc, fuel
+	var columns: u32=0
+	var space=true
+	for j in 0..<first.len:
+		if gd_space(first[j]):
+			space=true
+		else:
+			if space: columns+=1
+			space=false
+	return (as_u64(rows)<<32)|as_u64(columns)
+
+fn gd_row(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], edit bounds: Arena[GdBounds], s: Slice[u8], start, end, row: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	var col: u32=0
+	while p<end:
+		if gd_space(s[p]):
+			p+=1
+			continue
+		let at=p
+		var dots=true
+		while p<end and not gd_space(s[p]):
+			if s[p]!=46: dots=false
+			p+=1
+		if not dots:
+			let name=s.tail(at).take(p-at)
+			if not gd_valid_name(name): return 0
+			let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"", key_limit: 2147483647)
+			if id==0: return 0
+			if id>bounds.len:
+				if not bounds.push(GdBounds(offset: at, length: p-at, top: row, bottom: row+1, left: col, right: col+1, count: 1)): return 0
+			else:
+				var b=bounds.at(id-1)
+				b.bottom=row+1
+				if col<b.left: b.left=col
+				if col>=b.right: b.right=col+1
+				b.count+=1
+				bounds[id-1]=b
+		col+=1
+	return col
+
+// A name covers a rectangle exactly when the bounding box contains
+// as many cells as its occurrence count. No per-name rescans of the grid.
+fn gd_areas(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], edit lines: Arena[GdOccurrence], s: Slice[u8], lengths: Slice[u32], columns: bool) -> u32:
+	facets no_gc, fuel
+	if lengths.len==0 or base_validate(s)!=as_u64(s.len): return 0
+	var temp: Arena[u8]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	var names: Arena[GdEntry]=arena_new(0)
+	var bounds: Arena[GdBounds]=arena_new(0)
+	var width: u32=0
+	var at: u32=0
+	for row in 0..<lengths.len:
+		if lengths[row]>s.len-at: return 0
+		let end=at+lengths[row]
+		let n=gd_row(edit keys: temp, edit buckets: slots, edit entries: names, edit bounds:, s:, start: at, end:, row:)
+		if n==0 or (row!=0 and n!=width): return 0
+		width=n
+		at=end
+	if at!=s.len: return 0
+	for i in 0..<bounds.len:
+		let b=bounds.at(i)
+		let area=as_u64(b.bottom-b.top)*as_u64(b.right-b.left)
+		if b.count!=area or b.bottom>=2147483647 or b.right>=2147483647: return 0
+		let name=s.tail(b.offset).take(b.length)
+		var first=b.top
+		var last=b.bottom
+		if columns:
+			first=b.left
+			last=b.right
+		let a=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-start", key_limit: 2147483647)
+		if not gd_insert(edit entries:, edit lines:, id: a, line: as_i32(first+1)): return 0
+		let z=gd_intern(edit keys:, edit buckets:, edit entries:, s: name, suffix: b"-end", key_limit: 2147483647)
+		if not gd_insert(edit entries:, edit lines:, id: z, line: as_i32(last+1)): return 0
+	if columns: return width
+	return lengths.len

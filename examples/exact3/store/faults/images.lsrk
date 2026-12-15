@@ -3,21 +3,20 @@ fn sf_project(edit b: Arena[u8], root: u32, stable: Arena[sfName], pending,stuck
 	var entries: Arena[sfName]=arena_new(0)
 	for i in 0..<names.len:
 		let a=names.at(i)
-		if a.n==root or not sf_under(b: b, p: a.p, n: a.n, q: 0, m: root): continue
+		let tail=sf_strip(b: b,p: a.p,n: a.n,q: 0,m: root)
+		if tail.n==SF_NONE or tail.n==0: continue
+		if not sf_suffix_text(b: b,p: tail.p,n: tail.n): continue
 		var parent=sf_parent(b: b, p: a.p, n: a.n)
 		var visible=true
-		while parent>root:
+		while parent!=SF_NONE and sf_order(b: b,p: a.p,n: parent,q: 0,m: root,paths: true)!=1:
 			let tracked=sf_folder(b: b, names: stable, p: a.p, n: parent) or sf_recent(b: b, entries: pending, p: a.p, n: parent)!=0 or sf_recent(b: b, entries: stuck, p: a.p, n: parent)!=0
 			if tracked and not sf_folder(b: b, names: names, p: a.p, n: parent):
 				visible=false
 				break
-			if parent==1: break
 			parent=sf_parent(b: b, p: a.p, n: parent)
 		if not visible: continue
-		var start=root
-		if b.at(a.p+start)==47: start+=1
 		let p=b.len
-		if not sf_copy(edit b: b, p: a.p+start, n: a.n-start): return false
+		if not sf_copy(edit b: b, p: tail.p, n: tail.n): return false
 		if a.id==SF_NONE and not b.push(47): return false
 		if not sf_set(b: b, edit names: entries, v: sfName(p: p,n: b.len-p,id: a.id), remove: false, paths: false): return false
 	if not sf_num(edit dst: dst, value: as_u64(entries.len), n: 4): return false
@@ -91,7 +90,7 @@ fn sf_images(edit b: Arena[u8], root: u32, files: Arena[sfFile], edit writes: Ar
 @export_abi
 pub fn sf_cut(root,input: Slice[u8], edit counters: Slice[u32], edit output: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if counters.len<2 or not sf_utf8(root): return SF_NONE
+	if counters.len<2: return SF_NONE
 	var b: Arena[u8]=arena_new(0)
 	var dst: Arena[u8]=arena_new(0)
 	var numbers: Arena[sfInode]=arena_new(0)
@@ -114,8 +113,6 @@ pub fn sf_cut(root,input: Slice[u8], edit counters: Slice[u32], edit output: Sli
 		p+=17
 		if n>input.len-p-4: return SF_NONE
 		let path=b.len
-		let rest=input.tail(p)
-		if not sf_utf8(rest.take(n)): return SF_NONE
 		for i in 0..<n:
 			if not b.push(input[p+i]): return SF_NONE
 		p+=n
@@ -123,8 +120,6 @@ pub fn sf_cut(root,input: Slice[u8], edit counters: Slice[u32], edit output: Sli
 		p+=4
 		if m>input.len-p: return SF_NONE
 		let data=b.len
-		let more=input.tail(p)
-		if tag==9 and not sf_utf8(more.take(m)): return SF_NONE
 		for i in 0..<m:
 			if not b.push(input[p+i]): return SF_NONE
 		p+=m

@@ -2,6 +2,7 @@ import {readFileSync} from "node:fs"
 const file=readFileSync(process.env.S+"/suite.wasm")
 const {instance:{exports:e}}=await WebAssembly.instantiate(file)
 const ptr=e.memory.buffer.byteLength
+if (ptr < 8388608) throw Error("Wasm link omitted the 8 MiB stack")
 e.memory.grow(1)
 const result=new Uint8Array(e.memory.buffer,ptr)
 const tests=Object.keys(e).filter(k=>k.startsWith("laser_test_ga_"))

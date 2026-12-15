@@ -1,7 +1,7 @@
-page	let value=(bits^18)>>	let value=(bits^16)>>
-page	var packed: u32=18	var packed: u32=16
-page	s: b"visible|hidden"	s: b"visible|shown"
-page	s: PA_PAGE_GPU_TIERS	s: PA_PAGE_NAVIGATION_TYPES
+page	fields[1]+2	fields[1]+1
+page	fields[1]+1	fields[1]+2
+page	v: n==17	v: n==16
+page	query: op-3	query: op-2
 page	pa_flag(pa_background(bits))	pa_flag(not pa_background(bits))
 viewport	id==8 and x==7	id==8 and x==6
 viewport	pa_flag(pa_valid(s))	pa_flag(not pa_valid(s))
@@ -45,7 +45,7 @@ values	if kind==0: return pa_number(edit d:, p:, v: 0.0)	if kind==0: return pa_n
 values	if s[r+28]!=0	if s[r+28]==0
 values	if depth!=0 or stack[0]!=0	if depth!=0 or stack[0]==0
 values	if c.len!=6 or s[c.offset]!=2	if c.len!=6 or s[c.offset]!=3
-values	PA_SURFACE_MAX_BYTES: u64=16777216	PA_SURFACE_MAX_BYTES: u64=16777217
+values	PA_SURFACE_MAX_BYTES: u64=SEAM_MAX_HOST_WORK_BYTES	PA_SURFACE_MAX_BYTES: u64=16777217
 values	if state==len:	if state==0:
 values	expected=2	expected=1
 check	no field	missing field
@@ -62,3 +62,17 @@ surface	if b==116 or b==102	if b==116 or b==101
 surface	exactSurface takes	exactSurface accepts
 surface	if error==19:	if error==20:
 surface	if y<56320 or y>57343	if y<56321 or y>57343
+reads	if op==23 or op==24: return op+2	if op==23 or op==24: return op
+reads	else if op==8:	else if op==61:
+reads	if op==37:	if op==36:
+reads	if x<argc:	if x>argc:
+reads	if next==0: return 0	if next==0: return 1
+reads	if w[seen+i]!=1:	if w[seen+i]!=2:
+reads	if op==0 and n!=0:	if op==2:
+project	if op==21: return equal	if op==21: return not equal
+project	if id==9: return pa_add	if id==10: return pa_add
+project	if query and j==22:	if query and j==21:
+project	if reads[i]!=0:	if reads[i]==0:
+project	id<24 and reads[id]!=0	id<24 and reads[id]==0
+project	s: b"Unit"	s: b"UNIT"
+project	if op==2: return pa_key	if op==9: return pa_key

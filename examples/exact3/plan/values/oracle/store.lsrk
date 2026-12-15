@@ -61,3 +61,45 @@ pub fn test_plan_values_budget() -> bool:
 	if budget.nodes!=0 or budget.text!=1 or budget.exhausted: return false
 	if not plan_value_release(edit slots:, cells:, v:): return false
 	return plan_values_clean(slots)
+
+pub fn test_plan_values_counter_limits() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let first=plan_value_str(edit slots:, edit cells:, s: b"a shared string")
+	let i=as_u32(first.payload)
+	var s=slots.at(i)
+	s.refs=0xffffffffffffffff
+	slots[i]=s
+	if plan_value_retain(edit slots:, v: first): return false
+	if plan_values_count(slots:, v: first)!=s.refs: return false
+	s.refs=1
+	s.generation=PLAN_NONE
+	slots[i]=s
+	let last=plan_values_handle(index: i, generation: PLAN_NONE, kind: 2)
+	if not plan_value_release(edit slots:, cells:, v: last): return false
+	let head=slots.at(0)
+	if head.next!=0: return false
+	let next=plan_value_str(edit slots:, edit cells:, s: b"a shared string")
+	if as_u32(next.payload)==i or plan_value_retain(edit slots:, v: first): return false
+	if not plan_value_release(edit slots:, cells:, v: next): return false
+	return plan_values_clean(slots)
+
+// Keep the physical 1024-byte exhaustion test as well. This one covers
+// logical limits where native allocation rounds differently from Pilot.
+pub fn test_plan_values_explicit_capacity() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var src: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.push(91) or not src.push(plan_value_unit()): return false
+	let refused=plan_values_list_limit(edit slots:, edit cells:, src:, remaining: 0)
+	if plan_value_tag(refused)!=255 or slots.len!=0 or cells.len!=0: return false
+	let ok=plan_values_list_limit(edit slots:, edit cells:, src:, remaining: 1)
+	if plan_value_tag(ok)!=6: return false
+	if plan_values_encode_limit(slots:, cells:, v: ok, edit dst:, remaining: 5): return false
+	if dst.len!=1 or dst.at(0)!=91: return false
+	if not plan_values_encode_limit(slots:, cells:, v: ok, edit dst:, remaining: 6): return false
+	if dst.len!=7 or not plan_value_release(edit slots:, cells:, v: ok): return false
+	return plan_values_clean(slots)

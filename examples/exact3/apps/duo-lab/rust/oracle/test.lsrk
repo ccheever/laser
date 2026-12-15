@@ -1,0 +1,8 @@
+pub fn test_duo_limits() -> bool:
+	var b: FixedArray[u8, 1]=fixed_new()
+	if duo_query(s: b"items", argc: 0, size: 25, factor: 1, edit dst: b.as_mut_slice())!=-4: return false
+	if duo_query(s: b"keyboardRows", argc: 0, size: 41, factor: 1, edit dst: b.as_mut_slice())!=-4: return false
+	if duo_query(s: b"document", argc: 0, size: 15, factor: 1, edit dst: b.as_mut_slice())!=-4: return false
+	if duo_query(s: b"feed", argc: 0, size: 201, factor: 1, edit dst: b.as_mut_slice())!=-4: return false
+	if duo_query(s: b"\xff", argc: 0, size: 0, factor: 1, edit dst: b.as_mut_slice())!=-5: return false
+	return duo_query(s: b"feed", argc: 0, size: 1, factor: 1, edit dst: b.as_mut_slice())==-1

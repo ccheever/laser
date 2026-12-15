@@ -1,0 +1,14 @@
+pub fn test_bt_retry() -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32, 52]=fixed_new()
+	var text: FixedArray[u8, 20]=fixed_new()
+	let doc=b"key='abc'"
+	if base_toml_position(s: doc, index: 2)!=2: return false
+	if base_toml(s: doc, edit events: events.as_mut_slice().take_mut(12), edit text: text.as_mut_slice())!=-4294967297: return false
+	if base_toml(s: doc, edit events: events.as_mut_slice(), edit text: text.as_mut_slice().take_mut(8))!=-4294967297: return false
+	if base_toml(s: doc, edit events: events.as_mut_slice().take_mut(25), edit text: text.as_mut_slice())!=-4294967297: return false
+	if base_toml(s: doc, edit events: events.as_mut_slice().take_mut(26), edit text: text.as_mut_slice().take_mut(9))!=26: return false
+	if base_toml_get(events: events.as_slice(), text: text.as_slice(), parent: 0, key: b"kez")!=0: return false
+	if base_toml_get(events: events.as_slice(), text: text.as_slice(), parent: 0, key: b"key")!=13: return false
+	if base_toml(s: b"", edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=13: return false
+	return events[10]==0 and events[12]==0

@@ -1,0 +1,14 @@
+fn gp_pass_case(slot: u32,before,after: u64,steps,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var mask: FixedArray[u64,1]=fixed_new()
+	mask[0]=before
+	var src: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u32,1024]=fixed_new()
+	let n=steps.len/4
+	for j in 0..<n:
+		src[j]=steps.read_u32_le(j*4)
+	let m=gp_passes(src: src.as_slice().take(n),slot:,edit pipelines: mask.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if mask[0]!=after or m!=expected.len/4: return false
+	for i in 0..<m:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true

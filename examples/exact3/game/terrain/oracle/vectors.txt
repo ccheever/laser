@@ -1,0 +1,1161 @@
+@export_abi
+pub fn test_height0_0() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3256877056)))!=1041286450: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3256877056)))!=1038691265: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3256877056)))!=1034606534: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3256877056)))!=1029310200: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3256877056)))!=1020983435: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3256877056)))!=1006291328: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3256877056)))!=992108443: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3256877056)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3256877056)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3256877056)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3256877056)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3256877056)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3256877056)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3256877056)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3256877056)))!=992114289: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3256877056)))!=1008089731: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3256877056)))!=1023938591: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3256877056)))!=1032622474: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3256877056)))!=1038394817: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3256877056)))!=1042416156: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3256877056)))!=1045493703: return false
+	return true
+@export_abi
+pub fn test_height0_1() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3255828480)))!=1040971593: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3255828480)))!=1038240478: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3255828480)))!=1034315623: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3255828480)))!=1028986973: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3255828480)))!=1020704985: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3255828480)))!=1006023137: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3255828480)))!=992107940: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3255828480)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3255828480)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3255828480)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3255828480)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3255828480)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3255828480)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3255828480)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3255828480)))!=992114588: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3255828480)))!=1008179003: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3255828480)))!=1024038406: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3255828480)))!=1032744662: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3255828480)))!=1038623787: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3255828480)))!=1042599276: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3255828480)))!=1045756200: return false
+	return true
+@export_abi
+pub fn test_height0_2() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3254779904)))!=1040578106: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3254779904)))!=1037662972: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3254779904)))!=1033931813: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3254779904)))!=1028545125: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3254779904)))!=1020307347: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3254779904)))!=1005618371: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3254779904)))!=992107124: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3254779904)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3254779904)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3254779904)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3254779904)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3254779904)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3254779904)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3254779904)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3254779904)))!=992114525: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3254779904)))!=1008186193: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3254779904)))!=1024063861: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3254779904)))!=1032790012: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3254779904)))!=1038727752: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3254779904)))!=1042693811: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3254779904)))!=1045904420: return false
+	return true
+@export_abi
+pub fn test_height0_3() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3252682752)))!=1040035414: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3252682752)))!=1036966951: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3252682752)))!=1033460756: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3252682752)))!=1027991434: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3252682752)))!=1019796897: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3252682752)))!=1005083880: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3252682752)))!=992106009: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3252682752)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3252682752)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3252682752)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3252682752)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3252682752)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3252682752)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3252682752)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3252682752)))!=992114108: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3252682752)))!=1008113133: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3252682752)))!=1024016446: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3252682752)))!=1032759891: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3252682752)))!=1038708660: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3252682752)))!=1042700952: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3252682752)))!=1045939658: return false
+	return true
+@export_abi
+pub fn test_height0_4() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3250585600)))!=1038967708: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3250585600)))!=1036161676: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3250585600)))!=1032908880: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3250585600)))!=1027333664: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3250585600)))!=1019181023: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3250585600)))!=1004427658: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3250585600)))!=992104614: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3250585600)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3250585600)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3250585600)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3250585600)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3250585600)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3250585600)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3250585600)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3250585600)))!=992113350: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3250585600)))!=1007962354: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3250585600)))!=1023898283: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3250585600)))!=1032656321: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3250585600)))!=1038569526: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3250585600)))!=1042622645: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3250585600)))!=1045864191: return false
+	return true
+@export_abi
+pub fn test_height0_5() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3248488448)))!=1037778997: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3248488448)))!=1035257352: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3248488448)))!=1032283310: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3248488448)))!=1026580486: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3248488448)))!=1018468015: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3248488448)))!=1003658754: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3248488448)))!=992102957: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3248488448)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3248488448)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3248488448)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3248488448)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3248488448)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3248488448)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3248488448)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3248488448)))!=992112264: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3248488448)))!=1007737050: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3248488448)))!=1023712093: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3248488448)))!=1032481941: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3248488448)))!=1038314382: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3248488448)))!=1042461560: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3248488448)))!=1045681226: return false
+	return true
+@export_abi
+pub fn test_height0_6() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3246391296)))!=1036483599: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3246391296)))!=1034265014: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3246391296)))!=1031384803: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3246391296)))!=1025741363: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3246391296)))!=1017666979: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3246391296)))!=1002787153: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3246391296)))!=992101061: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3246391296)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3246391296)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3246391296)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3246391296)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3246391296)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3246391296)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3246391296)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3246391296)))!=992110870: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3246391296)))!=1007441031: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3246391296)))!=1023461165: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3246391296)))!=1032239985: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3246391296)))!=1037948219: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3246391296)))!=1042221057: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3246391296)))!=1045394871: return false
+	return true
+@export_abi
+pub fn test_height0_7() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3242196992)))!=1035096688: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3242196992)))!=1033196414: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3242196992)))!=1029886429: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3242196992)))!=1024826458: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3242196992)))!=1016787733: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3242196992)))!=1001823674: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3242196992)))!=992098949: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3242196992)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3242196992)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3242196992)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3242196992)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3242196992)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3242196992)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3242196992)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3242196992)))!=992109187: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3242196992)))!=1007078681: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3242196992)))!=1022888448: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3242196992)))!=1031934232: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3242196992)))!=1037476930: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3242196992)))!=1041905133: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3242196992)))!=1045010060: return false
+	return true
+@export_abi
+pub fn test_height0_8() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3238002688)))!=1033634139: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3238002688)))!=1032063885: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3238002688)))!=1028290155: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3238002688)))!=1023846515: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3238002688)))!=1015840699: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3238002688)))!=1000779846: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3238002688)))!=992096646: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3238002688)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3238002688)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3238002688)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3238002688)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3238002688)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3238002688)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3238002688)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3238002688)))!=992107237: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3238002688)))!=1006654906: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3238002688)))!=1022151467: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3238002688)))!=1031339136: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3238002688)))!=1036907235: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3238002688)))!=1041518382: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3238002688)))!=1044532510: return false
+	return true
+@export_abi
+pub fn test_height0_9() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(3229614080)))!=1032112351: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(3229614080)))!=1029961629: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(3229614080)))!=1026614118: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(3229614080)))!=1022215311: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(3229614080)))!=1014652001: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(3229614080)))!=999667783: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(3229614080)))!=992094181: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(3229614080)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(3229614080)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(3229614080)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3229614080)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(3229614080)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(3229614080)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(3229614080)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(3229614080)))!=992105046: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(3229614080)))!=1005717192: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(3229614080)))!=1021310656: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(3229614080)))!=1030499020: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(3229614080)))!=1036246604: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(3229614080)))!=1041065944: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(3229614080)))!=1043968648: return false
+	return true
+@export_abi
+pub fn test_height0_10() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(0)))!=1029297370: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(0)))!=1027518169: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(0)))!=1024876959: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(0)))!=1020063225: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(0)))!=1012552985: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(0)))!=998500051: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(0)))!=992091581: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(0)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(0)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(0)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(0)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(0)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(0)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(0)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(0)))!=992102638: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(0)))!=1004656966: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(0)))!=1020376204: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(0)))!=1029559594: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(0)))!=1035503169: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(0)))!=1040553429: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(0)))!=1043325529: return false
+	return true
+@export_abi
+pub fn test_height0_11() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1082130432)))!=1026117702: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1082130432)))!=1025025147: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1082130432)))!=1022785063: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1082130432)))!=1017850156: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1082130432)))!=1010385845: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1082130432)))!=996334721: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1082130432)))!=992088874: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1082130432)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1082130432)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1082130432)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1082130432)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1082130432)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1082130432)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1082130432)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1082130432)))!=992100043: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1082130432)))!=1003508404: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1082130432)))!=1019358945: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1082130432)))!=1028531802: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1082130432)))!=1034685637: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1082130432)))!=1039786351: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1082130432)))!=1042610769: return false
+	return true
+@export_abi
+pub fn test_height0_12() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1090519040)))!=1022431364: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1090519040)))!=1021608185: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1090519040)))!=1019180123: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1090519040)))!=1015599865: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1090519040)))!=1008173916: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1090519040)))!=993854267: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1090519040)))!=992086090: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1090519040)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1090519040)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1090519040)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1090519040)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1090519040)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1090519040)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1090519040)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1090519040)))!=992097288: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1090519040)))!=1002284287: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1090519040)))!=1018270231: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1090519040)))!=1027427155: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1090519040)))!=1033803195: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1090519040)))!=1038557932: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1090519040)))!=1041832452: return false
+	return true
+@export_abi
+pub fn test_height0_13() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1094713344)))!=1016069961: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1094713344)))!=1016583176: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1094713344)))!=1015566831: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1094713344)))!=1011650551: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1094713344)))!=1005248140: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1094713344)))!=991340622: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1094713344)))!=992083259: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1094713344)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1094713344)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1094713344)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1094713344)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1094713344)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1094713344)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1094713344)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1094713344)))!=992094404: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1094713344)))!=1000997808: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1094713344)))!=1017121824: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1094713344)))!=1026257605: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1094713344)))!=1032865409: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1094713344)))!=1037247554: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1094713344)))!=1040999055: return false
+	return true
+@export_abi
+pub fn test_height0_14() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1098907648)))!=1002550370: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1098907648)))!=1008212384: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1098907648)))!=1008943496: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1098907648)))!=1007142752: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1098907648)))!=1000784779: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1098907648)))!=987783931: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1098907648)))!=992080410: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1098907648)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1098907648)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1098907648)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1098907648)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1098907648)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1098907648)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1098907648)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1098907648)))!=992091419: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1098907648)))!=999662435: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1098907648)))!=1015925757: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1098907648)))!=1025035425: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1098907648)))!=1031882130: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1098907648)))!=1035868991: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1098907648)))!=1040051299: return false
+	return true
+@export_abi
+pub fn test_height0_15() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1101004800)))!=3149051704: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1101004800)))!=964170642: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1101004800)))!=996112313: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1101004800)))!=998768106: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1101004800)))!=994495907: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1101004800)))!=982779315: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1101004800)))!=992077571: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1101004800)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1101004800)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1101004800)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1101004800)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1101004800)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1101004800)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1101004800)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1101004800)))!=992088366: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1101004800)))!=998291780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1101004800)))!=1014366879: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1101004800)))!=1023773074: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1101004800)))!=1029927991: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1101004800)))!=1034436313: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1101004800)))!=1038217217: return false
+	return true
+@export_abi
+pub fn test_height0_16() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1103101952)))!=3162923996: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1103101952)))!=3154872776: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1103101952)))!=3141653534: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1103101952)))!=955369158: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1103101952)))!=981848131: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1103101952)))!=974255787: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1103101952)))!=992074771: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1103101952)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1103101952)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1103101952)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1103101952)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1103101952)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1103101952)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1103101952)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1103101952)))!=992085274: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1103101952)))!=995554548: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1103101952)))!=1011857330: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1103101952)))!=1021555994: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1103101952)))!=1027839790: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1103101952)))!=1032963727: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1103101952)))!=1036326661: return false
+	return true
+@export_abi
+pub fn test_height0_17() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1105199104)))!=3168523372: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1105199104)))!=3163184870: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1105199104)))!=3155473045: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1105199104)))!=3145176787: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1105199104)))!=3128131784: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1105199104)))!=3001248820: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1105199104)))!=992072038: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1105199104)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1105199104)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1105199104)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1105199104)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1105199104)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1105199104)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1105199104)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1105199104)))!=992082173: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1105199104)))!=992753490: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1105199104)))!=1009325572: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1105199104)))!=1018945666: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1105199104)))!=1025721052: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1105199104)))!=1031132121: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1105199104)))!=1034397868: return false
+	return true
+@export_abi
+pub fn test_height0_18() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1107296256)))!=3172341503: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1107296256)))!=3167434196: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1107296256)))!=3161712008: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1107296256)))!=3153428983: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1107296256)))!=3140965252: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1107296256)))!=3121379903: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1107296256)))!=992069397: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1107296256)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1107296256)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1107296256)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1107296256)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1107296256)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1107296256)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1107296256)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1107296256)))!=992079092: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1107296256)))!=989962444: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1107296256)))!=1006795456: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1107296256)))!=1016329571: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1107296256)))!=1023591702: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1107296256)))!=1028112354: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1107296256)))!=1032448954: return false
+	return true
+@export_abi
+pub fn test_height0_19() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1108344832)))!=3174783017: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1108344832)))!=3171145581: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1108344832)))!=3165033826: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1108344832)))!=3157531987: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1108344832)))!=3147147074: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1108344832)))!=3129545343: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1108344832)))!=992066873: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1108344832)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1108344832)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1108344832)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1108344832)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1108344832)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1108344832)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1108344832)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1108344832)))!=992076061: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1108344832)))!=984558329: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1108344832)))!=1001947418: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1108344832)))!=1012441781: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1108344832)))!=1019532289: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1108344832)))!=1025096988: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1108344832)))!=1029196666: return false
+	return true
+@export_abi
+pub fn test_height0_20() -> bool:
+	var r=tr_default()
+	r.curve=0.0
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3233808384), z: f32_from_bits(1109393408)))!=3177010978: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3232550093), z: f32_from_bits(1109393408)))!=3172966093: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231291802), z: f32_from_bits(1109393408)))!=3167738292: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3230033511), z: f32_from_bits(1109393408)))!=3161028096: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3227936359), z: f32_from_bits(1109393408)))!=3150701211: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3225419776), z: f32_from_bits(1109393408)))!=3133662915: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3222903194), z: f32_from_bits(1109393408)))!=992064488: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3219547751), z: f32_from_bits(1109393408)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214514586), z: f32_from_bits(1109393408)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3206125978), z: f32_from_bits(1109393408)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1109393408)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1058642330), z: f32_from_bits(1109393408)))!=1011876780: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067030938), z: f32_from_bits(1109393408)))!=3171004902: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1072064103), z: f32_from_bits(1109393408)))!=1005880353: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075419546), z: f32_from_bits(1109393408)))!=992073104: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1077936128), z: f32_from_bits(1109393408)))!=976868775: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1080452711), z: f32_from_bits(1109393408)))!=995818118: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1082549863), z: f32_from_bits(1109393408)))!=1007328663: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1083808154), z: f32_from_bits(1109393408)))!=1015346856: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1085066445), z: f32_from_bits(1109393408)))!=1020815504: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086324736), z: f32_from_bits(1109393408)))!=1025324261: return false
+	return true
+@export_abi
+pub fn test_height1_0() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3256877056)))!=1042591667: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3256877056)))!=1042074595: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3256877056)))!=1038175288: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3256877056)))!=1029104922: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3256877056)))!=1006245055: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3256877056)))!=1004914320: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3256877056)))!=1018082646: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3256877056)))!=3145073440: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3256877056)))!=1006644648: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3256877056)))!=1015126378: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3256877056)))!=1034621543: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3256877056)))!=1043562111: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3256877056)))!=1048721404: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3256877056)))!=1049668300: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3256877056)))!=1049916239: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3256877056)))!=1050153355: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3256877056)))!=1050379425: return false
+	return true
+@export_abi
+pub fn test_height1_1() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3255566336)))!=1041721479: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3255566336)))!=1041772551: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3255566336)))!=1038706061: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3255566336)))!=1031229430: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3255566336)))!=1012127624: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3255566336)))!=1006317427: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3255566336)))!=3151019696: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3255566336)))!=1019144101: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3255566336)))!=1004009131: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3255566336)))!=1007781051: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3255566336)))!=1032766350: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3255566336)))!=1042657363: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3255566336)))!=1048494656: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3255566336)))!=1049892402: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3255566336)))!=1050192757: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3255566336)))!=1050482265: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3255566336)))!=1050760646: return false
+	return true
+@export_abi
+pub fn test_height1_2() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3253731328)))!=1040715784: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3253731328)))!=1041221510: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3253731328)))!=1038861984: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3253731328)))!=1032434264: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3253731328)))!=1016903973: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3253731328)))!=999980047: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3253731328)))!=3170848358: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3253731328)))!=1025515941: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3253731328)))!=3148334732: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3253731328)))!=996878688: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3253731328)))!=1029833743: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3253731328)))!=1041527474: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3253731328)))!=1047748058: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3253731328)))!=1049977673: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3253731328)))!=1050342538: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3253731328)))!=1050681197: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3253731328)))!=1051008801: return false
+	return true
+@export_abi
+pub fn test_height1_3() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3251109888)))!=1038998544: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3251109888)))!=1040422820: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3251109888)))!=1038582485: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3251109888)))!=1033123569: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3251109888)))!=1020424558: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3251109888)))!=989217218: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3251109888)))!=3170566507: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3251109888)))!=1026902325: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3251109888)))!=3168141976: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3251109888)))!=987621821: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3251109888)))!=1026007985: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3251109888)))!=1040239153: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3251109888)))!=1046669324: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3251109888)))!=1049847975: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3251109888)))!=1050367103: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3251109888)))!=1050751069: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3251109888)))!=1051124197: return false
+	return true
+@export_abi
+pub fn test_height1_4() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3248488448)))!=1036558715: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3248488448)))!=1038601290: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3248488448)))!=1037828259: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3248488448)))!=1033497781: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3248488448)))!=1023595569: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3248488448)))!=989964825: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3248488448)))!=3156237158: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3248488448)))!=1026046733: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3248488448)))!=3171582540: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3248488448)))!=998294349: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3248488448)))!=1021601729: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3248488448)))!=1037544516: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3248488448)))!=1045317955: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3248488448)))!=1049501440: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3248488448)))!=1050269641: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3248488448)))!=1050694510: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3248488448)))!=1051108900: return false
+	return true
+@export_abi
+pub fn test_height1_5() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3245342720)))!=1033967346: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3245342720)))!=1036162263: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3245342720)))!=1036587659: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3245342720)))!=1033485538: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3245342720)))!=1024999934: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3245342720)))!=1000721416: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3245342720)))!=1001945724: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3245342720)))!=1020916686: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3245342720)))!=3157554184: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3245342720)))!=1005580323: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3245342720)))!=1015672137: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3245342720)))!=1034778842: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3245342720)))!=1043766669: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3245342720)))!=1048959005: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3245342720)))!=1050054927: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3245342720)))!=1050515793: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3245342720)))!=1050966672: return false
+	return true
+@export_abi
+pub fn test_height1_6() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3240099840)))!=1030739192: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3240099840)))!=1033540795: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3240099840)))!=1034881197: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3240099840)))!=1033036141: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3240099840)))!=1025943426: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3240099840)))!=1007942274: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3240099840)))!=1006638918: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3240099840)))!=3145488000: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3240099840)))!=1018122671: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3240099840)))!=1004883909: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3240099840)))!=1007246463: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3240099840)))!=1032136668: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3240099840)))!=1042096252: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3240099840)))!=1047928222: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3240099840)))!=1049729216: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3240099840)))!=1050220733: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3240099840)))!=1050702873: return false
+	return true
+@export_abi
+pub fn test_height1_7() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(3231711232)))!=1025219943: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(3231711232)))!=1029864717: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(3231711232)))!=1032763492: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(3231711232)))!=1032125945: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(3231711232)))!=1026262458: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(3231711232)))!=1012185151: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(3231711232)))!=999674806: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(3231711232)))!=3171032006: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(3231711232)))!=1025622639: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(3231711232)))!=3150036236: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(3231711232)))!=993814770: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(3231711232)))!=1027685779: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(3231711232)))!=1040389641: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(3231711232)))!=1046264116: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(3231711232)))!=1049283383: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(3231711232)))!=1049816570: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(3231711232)))!=1050324362: return false
+	return true
+@export_abi
+pub fn test_height1_8() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(0)))!=1015930705: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(0)))!=1024363011: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(0)))!=1028845584: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(0)))!=1029726173: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(0)))!=1025833588: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(0)))!=1015290628: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(0)))!=986842318: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(0)))!=3169437992: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(0)))!=1026955421: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(0)))!=3169437992: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(0)))!=987661553: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(0)))!=1023585443: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(0)))!=1037264371: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(0)))!=1044437621: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(0)))!=1048647716: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(0)))!=1049311837: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(0)))!=1049839358: return false
+	return true
+@export_abi
+pub fn test_height1_9() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1084227584)))!=3142378956: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1084227584)))!=1013635006: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1084227584)))!=1023548533: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1084227584)))!=1026172857: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1084227584)))!=1024586425: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1084227584)))!=1016164977: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1084227584)))!=985279091: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1084227584)))!=3150036236: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1084227584)))!=1025622639: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1084227584)))!=3171032006: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1084227584)))!=999674806: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1084227584)))!=1017183069: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1084227584)))!=1034161680: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1084227584)))!=1042539166: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1084227584)))!=1047126269: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1084227584)))!=1048716202: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1084227584)))!=1049257285: return false
+	return true
+@export_abi
+pub fn test_height1_10() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1092616192)))!=3166469698: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1092616192)))!=3149724378: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1092616192)))!=1010627517: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1092616192)))!=1020459869: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1092616192)))!=1021612425: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1092616192)))!=1015927598: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1092616192)))!=994526245: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1092616192)))!=1004883909: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1092616192)))!=1018122671: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1092616192)))!=3145488000: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1092616192)))!=1006638918: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1092616192)))!=1009617597: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1092616192)))!=1030990793: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1092616192)))!=1040655075: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1092616192)))!=1045308081: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1092616192)))!=1047504610: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1092616192)))!=1048588626: return false
+	return true
+@export_abi
+pub fn test_height1_11() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1097859072)))!=3173782286: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1097859072)))!=3167634140: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1097859072)))!=3154599677: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1097859072)))!=1006985576: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1097859072)))!=1015911958: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1097859072)))!=1013749196: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1097859072)))!=999018572: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1097859072)))!=1005580323: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1097859072)))!=3157554184: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1097859072)))!=1020916686: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1097859072)))!=1001945724: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1097859072)))!=999743951: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1097859072)))!=1026281553: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1097859072)))!=1037536193: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1097859072)))!=1043363976: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1097859072)))!=1046015149: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1097859072)))!=1047113452: return false
+	return true
+@export_abi
+pub fn test_height1_12() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1101004800)))!=3178565076: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1101004800)))!=3174206656: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1101004800)))!=3168744405: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1101004800)))!=3156932521: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1101004800)))!=998858149: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1101004800)))!=1007908557: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1101004800)))!=999289157: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1101004800)))!=998294349: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1101004800)))!=3171582540: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1101004800)))!=1026046733: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1101004800)))!=3156237158: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1101004800)))!=985276294: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1101004800)))!=1021539484: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1101004800)))!=1034255356: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1101004800)))!=1041388268: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1101004800)))!=1044370838: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1101004800)))!=1045499249: return false
+	return true
+@export_abi
+pub fn test_height1_13() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1103626240)))!=3181118908: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1103626240)))!=3178804147: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1103626240)))!=3174617797: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1103626240)))!=3169705352: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1103626240)))!=3157300200: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1103626240)))!=982389857: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1103626240)))!=994084915: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1103626240)))!=983645686: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1103626240)))!=3168141976: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1103626240)))!=1026902325: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1103626240)))!=3170566507: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1103626240)))!=988639034: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1103626240)))!=1015739215: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1103626240)))!=1030941060: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1103626240)))!=1038741795: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1103626240)))!=1042530166: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1103626240)))!=1043783697: return false
+	return true
+@export_abi
+pub fn test_height1_14() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1106247680)))!=3183084133: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1106247680)))!=3181134255: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1106247680)))!=3179045881: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1106247680)))!=3175048977: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1106247680)))!=3168558569: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1106247680)))!=3155403811: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1106247680)))!=3115987232: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1106247680)))!=962257433: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1106247680)))!=3148334732: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1106247680)))!=1025515941: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1106247680)))!=3170848358: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1106247680)))!=999980047: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1106247680)))!=1008234374: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1106247680)))!=1026066929: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1106247680)))!=1035135857: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1106247680)))!=1040590331: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1106247680)))!=1041992458: return false
+	return true
+@export_abi
+pub fn test_height1_15() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1108082688)))!=3184789972: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1108082688)))!=3182986211: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1108082688)))!=3181159942: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1108082688)))!=3179312791: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1108082688)))!=3174150919: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1108082688)))!=3165291526: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1108082688)))!=3149193093: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1108082688)))!=3110924740: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1108082688)))!=1004009131: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1108082688)))!=1019144101: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1108082688)))!=3151019696: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1108082688)))!=1006317427: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1108082688)))!=999226612: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1108082688)))!=1020838571: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1108082688)))!=1031873721: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1108082688)))!=1037099305: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1108082688)))!=1040115388: return false
+	return true
+@export_abi
+pub fn test_height1_16() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3240099840), z: f32_from_bits(1109393408)))!=3186211618: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789120), z: f32_from_bits(1109393408)))!=3184572362: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3236954112), z: f32_from_bits(1109393408)))!=3182908724: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3234332672), z: f32_from_bits(1109393408)))!=3181222139: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3231711232), z: f32_from_bits(1109393408)))!=3178458859: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3228565504), z: f32_from_bits(1109393408)))!=3171560344: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3223322624), z: f32_from_bits(1109393408)))!=3159029068: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3214934016), z: f32_from_bits(1109393408)))!=3134265206: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(0), z: f32_from_bits(1109393408)))!=1006644648: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1067450368), z: f32_from_bits(1109393408)))!=3145073440: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1075838976), z: f32_from_bits(1109393408)))!=1018082646: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1081081856), z: f32_from_bits(1109393408)))!=1004914320: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1084227584), z: f32_from_bits(1109393408)))!=986638698: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1086849024), z: f32_from_bits(1109393408)))!=1014498889: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1089470464), z: f32_from_bits(1109393408)))!=1026243790: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1091305472), z: f32_from_bits(1109393408)))!=1033343339: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1092616192), z: f32_from_bits(1109393408)))!=1036384962: return false
+	return true
+@export_abi
+pub fn test_samples() -> bool:
+	var r=tr_default()
+	r.width=0.01
+	// 1077097267
+	// 1070386381
+	// 1065772646
+	// 1028443341
+	// 1032134328
+	// 1054280253
+	// 1018444120
+	// 0
+	var w: FixedArray[u32,8]=fixed_new()
+	if tr_pack(r:, edit dst: w.as_mut_slice())!=8: return false
+	if w[0]!=1077097267: return false
+	if w[1]!=1070386381: return false
+	if w[2]!=1065772646: return false
+	if w[3]!=1028443341: return false
+	if w[4]!=1032134328: return false
+	if w[5]!=1054280253: return false
+	if w[6]!=1018444120: return false
+	if w[7]!=0: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3273985275), z: -20.0))!=1045524651: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1094635300), z: -20.0))!=1051725803: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1120821506), z: -20.0))!=1034019925: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1121846527), z: -20.0))!=3157757149: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1117983370), z: -20.0))!=1050724973: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1113665766), z: -20.0))!=1056484668: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1122270452), z: -20.0))!=3175367176: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1074543137), z: -20.0))!=1001580011: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3274158252), z: -20.0))!=1047126386: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1126989350), z: -20.0))!=3201490273: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3267101433), z: -20.0))!=3203568436: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1120622842), z: -20.0))!=1036370977: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1122306226), z: -20.0))!=3176190862: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3256160401), z: -20.0))!=3195303478: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3273045728), z: -20.0))!=1030490821: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3269012100), z: -20.0))!=3200583833: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1109297775), z: -20.0))!=1056995520: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3269995912), z: -20.0))!=3198409420: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1125407141), z: -20.0))!=3199450773: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1103265245), z: -20.0))!=1054986085: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3265412101), z: -20.0))!=3204498306: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3238789765), z: -20.0))!=1038650111: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(1102216696), z: -20.0))!=1054549777: return false
+	if f32_to_bits(tr_elevation(r:, x: f32_from_bits(3263256484), z: -20.0))!=3203308864: return false
+	return true
+@export_abi
+pub fn test_config0() -> bool:
+	// Some("ProceduralTerrain cascades must be 0..=3")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 4, x: f32_from_bits(3240099840), z: f32_from_bits(3240099840), right: f32_from_bits(1092616192), back: f32_from_bits(1092616192), sx: 4, sz: 4), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==3
+@export_abi
+pub fn test_config1() -> bool:
+	// Some("ProceduralTerrain requires finite min_xz < max_xz")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(1092616192), z: f32_from_bits(3240099840), right: f32_from_bits(3240099840), back: f32_from_bits(1092616192), sx: 4, sz: 4), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==4
+@export_abi
+pub fn test_config2() -> bool:
+	// Some("ProceduralTerrain requires seg_x >= 1 and seg_z >= 1")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(3240099840), z: f32_from_bits(3240099840), right: f32_from_bits(1092616192), back: f32_from_bits(1092616192), sx: 0, sz: 4), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==6
+@export_abi
+pub fn test_config3() -> bool:
+	// Some("ProceduralTerrain requires finite positive XZ spans")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(4279662233), z: f32_from_bits(4279662233), right: f32_from_bits(2132178585), back: f32_from_bits(2132178585), sx: 16, sz: 16), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==5
+@export_abi
+pub fn test_config4() -> bool:
+	// Some("ProceduralTerrain vertex count 21474836480 exceeds limit 4000000")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(3240099840), z: f32_from_bits(3240099840), right: f32_from_bits(1092616192), back: f32_from_bits(1092616192), sx: 4294967295, sz: 4), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==10
+@export_abi
+pub fn test_config5() -> bool:
+	// Some("ProceduralTerrain vertex count 25010001 exceeds limit 4000000")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(3240099840), z: f32_from_bits(3240099840), right: f32_from_bits(1092616192), back: f32_from_bits(1092616192), sx: 5000, sz: 5000), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==10
+@export_abi
+pub fn test_config6() -> bool:
+	// Some("ProceduralTerrain vertex count overflows")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(0), z: f32_from_bits(0), right: f32_from_bits(1065353216), back: f32_from_bits(1065353216), sx: 4294967295, sz: 4294967295), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==9
+@export_abi
+pub fn test_config7() -> bool:
+	// None
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 3, x: f32_from_bits(0), z: f32_from_bits(0), right: f32_from_bits(1065353216), back: f32_from_bits(1065353216), sx: 1999, sz: 1999), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==0
+@export_abi
+pub fn test_config8() -> bool:
+	// Some("ProceduralTerrain step size dx/dz must be finite and positive")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(0), z: f32_from_bits(0), right: f32_from_bits(2132178585), back: f32_from_bits(1065353216), sx: 1, sz: 1), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==11
+@export_abi
+pub fn test_config9() -> bool:
+	// Some("ProceduralTerrain step size dx/dz must be finite and positive")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(0), z: f32_from_bits(0), right: f32_from_bits(1), back: f32_from_bits(1065353216), sx: 2, sz: 1), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==11
+@export_abi
+pub fn test_config10() -> bool:
+	// Some("ProceduralTerrain grid coordinates must remain finite")
+	var sizes: FixedArray[u64,2]=fixed_new()
+	return tr_new(g: TrGrid(cascades: 0, x: f32_from_bits(0), z: f32_from_bits(0), right: f32_from_bits(2139095039), back: f32_from_bits(1065353216), sx: 25, sz: 1), r: tr_default(), narrow: false, edit sizes: sizes.as_mut_slice())==12
+@export_abi
+pub fn test_road0() -> bool:
+	// Some("RoadProfile requires positive road_half_width/rut_width and non-negative verge_width")
+	var r=tr_default()
+	r.half=0.0
+	r.verge=f32_from_bits(0)
+	r.width=1.0
+	return tr_validate(r)==2
+@export_abi
+pub fn test_road1() -> bool:
+	// Some("RoadProfile requires positive road_half_width/rut_width and non-negative verge_width")
+	var r=tr_default()
+	r.half=1.0
+	r.verge=f32_from_bits(3212836864)
+	r.width=1.0
+	return tr_validate(r)==2
+@export_abi
+pub fn test_road2() -> bool:
+	// Some("RoadProfile requires positive road_half_width/rut_width and non-negative verge_width")
+	var r=tr_default()
+	r.half=1.0
+	r.verge=f32_from_bits(0)
+	r.width=0.0
+	return tr_validate(r)==2
+@export_abi
+pub fn test_road3() -> bool:
+	// None
+	var r=tr_default()
+	r.half=1.0
+	r.verge=f32_from_bits(0)
+	r.width=1.0
+	return tr_validate(r)==0
+@export_abi
+pub fn test_road4() -> bool:
+	// Some("RoadProfile contains non-finite values")
+	var r=tr_default()
+	r.half=1.0
+	r.verge=f32_from_bits(2139095040)
+	r.width=1.0
+	return tr_validate(r)==1
+@export_abi
+pub fn test_curve() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3256877056)))!=3221026230: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3255566336)))!=3219163932: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3253731328)))!=3217218899: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3251109888)))!=3215202065: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3248488448)))!=3213124766: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3245342720)))!=3209160510: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3240099840)))!=3204834693: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3231711232)))!=3196470822: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(0)))!=0: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1084227584)))!=1048987174: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1092616192)))!=1057351045: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1097859072)))!=1061676862: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1101004800)))!=1065641118: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1103626240)))!=1067718417: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1106247680)))!=1069735251: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1108082688)))!=1071680284: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1109393408)))!=1073542582: return false
+	return true
+// TerrainPatch { toward_sun: [-0.80812204, 0.30304578, -0.5050762], sun_illuminance: 90000.0, sun_colour: [1.0, 1.0, 1.0], fill_toward: [0.34188172, 0.9116846, 0.22792114], fill_illuminance: 10000.0, fill_colour: [1.0, 1.0, 1.0], zenith: [2200.0, 3800.0, 7000.0], horizon: [6500.0, 7500.0, 8500.0], ground: [2600.0, 2400.0, 2100.0], ambient: 1.0, cloud_packed: [[0.0, -20.0, 1.0, 0.0], [0.4, 0.01, 0.0, 0.25], [0.8, 80.0, 60.0, 0.0]], road: RoadProfile { road_half_width: 2.8, verge_width: 1.6, rut_offset: 1.05, rut_width: 0.48, rut_depth: 0.065, hill_amp: 0.42, hill_freq: 0.022, road_curve: 0.0 }, road_colour: [0.23, 0.165, 0.11], rut_colour: [0.105, 0.072, 0.048], soil_colour: [0.2, 0.145, 0.068], verge_colour: [0.22, 0.19, 0.082] }
+@export_abi
+pub fn test_payload() -> bool:
+	var a: FixedArray[f32,48]=fixed_new()
+	a[0]=f32_from_bits(1062134038)
+	a[1]=f32_from_bits(3197839569)
+	a[2]=f32_from_bits(1057049773)
+	a[3]=f32_from_bits(1202702336)
+	a[4]=f32_from_bits(1065353216)
+	a[5]=f32_from_bits(1065353216)
+	a[6]=f32_from_bits(1065353216)
+	a[7]=f32_from_bits(3197737370)
+	a[8]=f32_from_bits(3209481421)
+	a[9]=f32_from_bits(3192704205)
+	a[10]=f32_from_bits(1176256512)
+	a[11]=f32_from_bits(1065353216)
+	a[12]=f32_from_bits(1065353216)
+	a[13]=f32_from_bits(1065353216)
+	a[14]=f32_from_bits(1158250496)
+	a[15]=f32_from_bits(1164804096)
+	a[16]=f32_from_bits(1171963904)
+	a[17]=f32_from_bits(1170939904)
+	a[18]=f32_from_bits(1172987904)
+	a[19]=f32_from_bits(1174720512)
+	a[20]=f32_from_bits(1159888896)
+	a[21]=f32_from_bits(1159069696)
+	a[22]=f32_from_bits(1157840896)
+	a[23]=f32_from_bits(1065353216)
+	a[24]=f32_from_bits(0)
+	a[25]=f32_from_bits(3248488448)
+	a[26]=f32_from_bits(1065353216)
+	a[27]=f32_from_bits(0)
+	a[28]=f32_from_bits(1053609165)
+	a[29]=f32_from_bits(1008981770)
+	a[30]=f32_from_bits(0)
+	a[31]=f32_from_bits(1048576000)
+	a[32]=f32_from_bits(1061997773)
+	a[33]=f32_from_bits(1117782016)
+	a[34]=f32_from_bits(1114636288)
+	a[35]=f32_from_bits(0)
+	a[36]=f32_from_bits(0)
+	a[37]=f32_from_bits(0)
+	a[38]=f32_from_bits(0)
+	a[39]=f32_from_bits(0)
+	a[40]=f32_from_bits(0)
+	a[41]=f32_from_bits(0)
+	a[42]=f32_from_bits(0)
+	a[43]=f32_from_bits(0)
+	a[44]=f32_from_bits(0)
+	a[45]=f32_from_bits(0)
+	a[46]=f32_from_bits(0)
+	a[47]=f32_from_bits(0)
+	return replay_payload(edit a: a.as_mut_slice(), expected: 3738395069)
+@export_abi
+pub fn test_grid0() -> bool:
+	return replay_grid(g: TrGrid(cascades: 0, x: -40.0, z: -80.0, right: 40.0, back: 20.0, sx: 16, sz: 16), expected: 19031440)
+// shader 0 10716 705631545
+@export_abi
+pub fn test_grid1() -> bool:
+	return replay_grid(g: TrGrid(cascades: 1, x: -40.0, z: -80.0, right: 40.0, back: 20.0, sx: 16, sz: 16), expected: 19031440)
+// shader 1 12031 473493767
+@export_abi
+pub fn test_grid2() -> bool:
+	return replay_grid(g: TrGrid(cascades: 2, x: -40.0, z: -80.0, right: 40.0, back: 20.0, sx: 16, sz: 16), expected: 19031440)
+// shader 2 12193 767100965
+@export_abi
+pub fn test_grid3() -> bool:
+	return replay_grid(g: TrGrid(cascades: 3, x: -40.0, z: -80.0, right: 40.0, back: 20.0, sx: 16, sz: 16), expected: 19031440)
+// shader 3 12355 2037560941
+@export_abi
+pub fn test_grid4() -> bool:
+	return replay_grid(g: TrGrid(cascades: 3, x: -60.0, z: -100.0, right: 60.0, back: 20.0, sx: 24, sz: 24), expected: 3858002081)
+// shader 3 12355 2037560941
+@export_abi
+pub fn test_grid5() -> bool:
+	return replay_grid(g: TrGrid(cascades: 0, x: -1.0, z: -1.0, right: 1.0, back: 1.0, sx: 1, sz: 1), expected: 2784230662)
+// shader 0 10716 705631545

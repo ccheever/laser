@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/mesh-gen/src/lib.rs,874,src,partial,2,mesh.lsrk,linear_rgba only
+game/mesh-gen/tests/primitives.rs,292,test,untouched,0,,Interface only

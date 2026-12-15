@@ -1,0 +1,135 @@
+// Channel pairs, five words per target (row, heap range, published xy)
+// and five per binding (heap cell, inverse, target, candidate xy).
+fn gi_slot(h: Slice[u32],r: u32) -> u32:
+	return h[4]+(r-GI_HEADER)/GI_ROW*5
+
+fn gi_binding(h: Slice[u32],p,c: u32) -> u32:
+	if p>255: return GI_NONE
+	let key=p*256+c
+	var lo=h[2]
+	var hi=h[3]
+	for j in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/4*2
+		if h[mid]==key: return h[mid+1]
+		if h[mid]<key:
+			lo=mid+2
+		else:
+			hi=mid
+	return GI_NONE
+
+fn gi_find_target(h: Slice[u32],old: Slice[u32],r: u32) -> u32:
+	var lo=h[3]
+	var hi=h[4]
+	for j in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/10*5
+		let cmp=gi_by_name(a: h,r: h[mid],b: old,t: r)
+		if cmp==0: return mid
+		if cmp<0:
+			lo=mid+5
+		else:
+			hi=mid
+	return GI_NONE
+
+@export_abi
+pub fn gi_index(edit h: Slice[u32]) -> u32:
+	let n=gi_count(h)
+	if as_u64(n)*18>as_u64(gi_space(h)): return GI_FULL
+	var channels: u32=0
+	for i in 0..<n:
+		channels+=gi_channels(h:,r: gi_row(i))
+	let pairs=gi_append(edit h:,section: 2,n: channels*2)
+	let targets=gi_append(edit h:,section: 3,n: n*5)
+	let slots=gi_append(edit h:,section: 4,n: n*5)
+	var end=pairs
+	for i in 0..<n:
+		let r=gi_row(i)
+		let parts=gi_channels(h:,r:)
+		for j in 0..<parts:
+			let key=h[r]*256+gi_part(h:,r:,i: j)
+			var at=end
+			let count=(end-pairs)/2
+			for k in 0..<count:
+				if h[at-2]<=key: break
+				h[at]=h[at-2]
+				h[at+1]=h[at-1]
+				at-=2
+			h[at]=key
+			h[at+1]=r
+			end+=2
+		var pos=slots+i*5
+		for j in 0..<i:
+			if gi_by_name(a: h,r: h[pos-5],b: h,t: r)<=0: break
+			h[pos]=h[pos-5]
+			pos-=5
+		h[pos]=r
+	// Shrink the reserved target array before installing absolute links.
+	var unique: u32=0
+	for i in 0..<n:
+		let x=slots+i*5
+		if i==0 or gi_by_name(a: h,r: h[x],b: h,t: h[x-5])!=0:
+			h[targets+unique*5]=h[x]
+			unique+=1
+	let _=gi_remove(edit h:,section: 3,pos: unique*5,n: (n-unique)*5)
+	var target=targets
+	for i in 0..<n:
+		let x=h[4]+i*5
+		let r=h[x]
+		if i!=0 and gi_by_name(a: h,r:,b: h,t: h[target])!=0: target+=5
+		if r==h[target]:
+			h[target+1]=x
+			h[target+3]=0
+			h[target+4]=0
+		h[target+2]=x+5
+		let z=gi_slot(h:,r:)
+		h[z+1]=x
+		h[z+2]=target
+		h[z+3]=0
+		h[z+4]=0
+	return 0
+
+fn gi_strength(h: Slice[u32],r: u32) -> u32:
+	let z=gi_slot(h:,r:)
+	let x=f32_from_bits(h[z+3])
+	let y=f32_from_bits(h[z+4])
+	return f32_to_bits(x*x+y*y)
+
+fn gi_better(h: Slice[u32],a,b: u32) -> bool:
+	let x=gi_strength(h:,r: a)
+	let y=gi_strength(h:,r: b)
+	return x>y or (x==y and a<b)
+
+fn gi_swap(edit h: Slice[u32],a,b: u32) -> unit:
+	let x=h[a]
+	let y=h[b]
+	h[a]=y
+	h[b]=x
+	let i=gi_slot(h:,r: x)
+	let j=gi_slot(h:,r: y)
+	h[i+1]=b
+	h[j+1]=a
+
+fn gi_update_heap(edit h: Slice[u32],r,x,y: u32) -> u32:
+	let z=gi_slot(h:,r:)
+	let target=h[z+2]
+	let first=h[target+1]
+	let end=h[target+2]
+	h[z+3]=x
+	h[z+4]=y
+	var pos=h[z+1]
+	for i in 0..<32:
+		if pos==first: break
+		let parent=first+(pos-first-5)/10*5
+		if not gi_better(h:,a: r,b: h[parent]): break
+		let _=gi_swap(edit h:,a: pos,b: parent)
+		pos=parent
+	for i in 0..<32:
+		var child=first+2*(pos-first)+5
+		if child>=end: break
+		if child+5<end and gi_better(h:,a: h[child+5],b: h[child]): child+=5
+		if not gi_better(h:,a: h[child],b: r): break
+		let _=gi_swap(edit h:,a: pos,b: child)
+		pos=child
+	return target
+

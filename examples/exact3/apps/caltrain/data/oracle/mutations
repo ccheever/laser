@@ -9,3 +9,4 @@ limit=as_u32(f64_to_i32_sat(count))|limit=1
 count>9.0|count>8.0
 "location"|"locations"
 b"station "|b"bad station "
+if at==now: return 1.0|if at==now: return 0.0

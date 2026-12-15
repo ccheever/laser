@@ -1,0 +1,69 @@
+// Pinned kernel schema. Lexical order breaks distance ties. Each row
+// has a length and wire id before the spelling, props only a length.
+const ES_STYLES: Slice[u8]=b"\x0c\x91accent_color\x0d\x13align_content\x0b\x11align_items\x0a\x12align_self\x09\x6fanimation\x0f\x95animation_range\x12\x94animation_timeline\x11\xc1animation_trigger\x0a\x92appearance\x0c\x1easpect_ratio\x0f\x3bbackdrop_filter\x13\xa1backface_visibility\x15\xabbackground_attachment\x0f\x9cbackground_clip\x10\x2fbackground_color\x10\x8dbackground_image\x0e\xddbaseline_shift\x13\x37border_color_bottom\x11\x38border_color_left\x12\x36border_color_right\x10\x35border_color_top\x19\x34border_radius_bottom_left\x1a\x33border_radius_bottom_right\x16\x31border_radius_top_left\x17\x32border_radius_top_right\x0e\xdfborder_spacing\x13\x5aborder_style_bottom\x11\x5bborder_style_left\x12\x59border_style_right\x10\x58border_style_top\x13\x2dborder_width_bottom\x11\x2eborder_width_left\x12\x2cborder_width_right\x10\x2bborder_width_top\x06\x1abottom\x0a\x39box_shadow\x0a\x20box_sizing\x0b\xbdbreak_after\x0c\xbcbreak_before\x0c\xbebreak_inside\x0b\x3acaret_color\x09\x54clip_path\x09\x7cclip_rule\x1b\x89color_interpolation_filters\x0c\xc0color_scheme\x0c\xb4column_count\x0b\xb6column_fill\x0a\x1dcolumn_gap\x11\xb9column_rule_color\x11\xb8column_rule_style\x11\xb7column_rule_width\x0c\xb5column_width\x18\xfdcontain_intrinsic_height\x12\xa7content_transition\x12\xfccontent_visibility\x14\xc7control_corner_style\x0c\xc6control_size\x0c\x99corner_shape\x06\xaccursor\x02\x6ccx\x02\x6dcy\x09\x2adirection\x07\x1fdisplay\x11\x7edominant_baseline\x0d\x93drag_timeline\x13\xbfdynamic_range_limit\x0e\x8eexit_animation\x0c\x50field_sizing\x04\x61fill\x0c\x69fill_opacity\x09\x6bfill_rule\x06\x85filter\x03\xc8fit\x0a\x16flex_basis\x0e\x0eflex_direction\x09\x14flex_grow\x0b\x15flex_shrink\x09\x0fflex_wrap\x0b\x86flood_color\x0d\x87flood_opacity\x0b\x43font_family\x15\xe9font_feature_settings\x13\xdafont_optical_sizing\x09\x40font_size\x0e\xdefont_smoothing\x0c\xd8font_stretch\x0a\x42font_style\x16\xe0font_variant_ligatures\x14\x48font_variant_numeric\x17\xd9font_variation_settings\x0b\x41font_weight\x0a\xeaglass_tint\x0e\x24grid_auto_flow\x0b\x27grid_column\x08\x28grid_row\x15\x25grid_template_columns\x12\x26grid_template_rows\x06\x01height\x0f\xe7hit_slop_bottom\x0d\xe8hit_slop_left\x0e\xe6hit_slop_right\x0c\xe5hit_slop_top\x0c\xa9hover_effect\x07\xb2hyphens\x0f\xf7image_rendering\x0f\xf9inset_block_end\x11\xf8inset_block_start\x10\xfbinset_inline_end\x12\xfainset_inline_start\x10\x5finterpolate_size\x09\x8bisolation\x0f\x10justify_content\x0d\x29justify_items\x11\x8flayout_transition\x04\x1bleft\x0e\x46letter_spacing\x0e\x88lighting_color\x0a\x49line_clamp\x0b\x45line_height\x12\xf5local_inset_bottom\x10\xf6local_inset_left\x11\xf4local_inset_right\x0f\xf3local_inset_top\x0d\x0cmargin_bottom\x0b\x0dmargin_left\x0c\x0bmargin_right\x0a\x0amargin_top\x0a\x82marker_end\x0a\x81marker_mid\x0c\x80marker_start\x0a\x98mask_image\x09\x84mask_type\x0a\x05max_height\x09\x04max_width\x0a\x03min_height\x09\x02min_width\x0e\x8amix_blend_mode\x04\xd3mode\x0a\x3fobject_fit\x07\x30opacity\x05\xaforder\x07\xbborphans\x0d\xe2outline_color\x0e\xe3outline_offset\x0d\xcboutline_style\x0d\xe1outline_width\x0d\x57overflow_wrap\x0a\x21overflow_x\x0a\x22overflow_y\x15\x4eoverscroll_behavior_x\x15\x4foverscroll_behavior_y\x0e\x08padding_bottom\x0c\x09padding_left\x0d\x07padding_right\x0b\x06padding_top\x0b\x7bpaint_order\x0b\x9fperspective\x12\xa0perspective_origin\x11\xcdplaceholder_color\x0e\x7fpointer_events\x0d\xb0position_area\x16\xceposition_try_fallbacks\x0d\x17position_type\x16\xd5press_background_color\x0b\xd6press_color\x0c\xfepress_cursor\x0c\xa6press_haptic\x0d\xd4press_opacity\x10\xd7press_opacity_to\x0b\x90press_scale\x01\x6er\x06\xadresize\x05\x19right\x06\x3erotate\x0b\x9drotate_axis\x07\x1crow_gap\x02\x72rx\x02\x73ry\x09\xf2safe_area\x05\x3dscale\x0f\x60scroll_behavior\x12\xa8scroll_edge_effect\x19\xffscroll_edge_effect_hidden\x14\xd1scroll_margin_bottom\x12\xd2scroll_margin_left\x13\xd0scroll_margin_right\x11\xcfscroll_margin_top\x15\xc4scroll_padding_bottom\x13\xc5scroll_padding_left\x14\xc3scroll_padding_right\x12\xc2scroll_padding_top\x11\x52scroll_snap_align\x10\xf1scroll_snap_stop\x10\x51scroll_snap_type\x14\xedscroll_timeline_axis\x14\xecscroll_timeline_name\x0f\x55scrollbar_width\x0c\x5eshape_margin\x0d\x5dshape_outside\x0c\xaasmart_invert\x0a\x79stop_color\x0c\x7astop_opacity\x06\x62stroke\x10\x67stroke_dasharray\x11\x68stroke_dashoffset\x0e\x64stroke_linecap\x0f\x65stroke_linejoin\x11\x66stroke_miterlimit\x0e\x6astroke_opacity\x0c\x63stroke_width\x08\x83svg_mask\x0d\xa5symbol_effect\x0e\xa3symbol_palette\x10\xa2symbol_rendering\x0c\xa4symbol_value\x0a\x44text_align\x0b\x7dtext_anchor\x0d\xcatext_box_edge\x0d\xc9text_box_trim\x0a\x4btext_color\x14\x47text_decoration_line\x0b\xb1text_indent\x0d\x4atext_overflow\x0b\x97text_shadow\x11\x9btext_stroke_color\x11\x9atext_stroke_width\x0e\x8ctext_transform\x0f\xcctext_wrap_style\x0e\x96timeline_scope\x0f\xe4tint_adjustment\x0a\x56tint_color\x03\x18top\x0c\x53touch_action\x09\x74transform\x0d\x76transform_box\x10\x75transform_origin\x0a\x4ctransition\x09\x3ctranslate\x11\xb3translate_percent\x12\xebtranslate_velocity\x0b\x9etranslate_z\x0b\xaeuser_select\x0d\x77vector_effect\x0e\xdcvertical_align\x12\xefview_timeline_axis\x13\xf0view_timeline_inset\x12\xeeview_timeline_name\x0a\x78visibility\x0b\x4dwhite_space\x06\xbawidows\x05\x00width\x09\x5cwrap_flow\x01\x70x\x01\x71y\x07\x23z_index\x04\xdbzoom"
+const ES_PROPS: Slice[u8]=b"\x06accept\x1daccessibilityactivedescendant\x13accessibilityatomic\x11accessibilitybusy\x14accessibilitychecked\x15accessibilitycontrols\x14accessibilitycurrent\x18accessibilitydescribedby\x15accessibilitydisabled\x1baccessibilityelementshidden\x15accessibilityexpanded\x15accessibilityhaspopup\x19accessibilityheadinglevel\x11accessibilityhint\x14accessibilityinvalid\x19accessibilitykeyshortcuts\x12accessibilitylabel\x17accessibilitylabelledby\x11accessibilitylive\x12accessibilitymodal\x18accessibilityorientation\x15accessibilityposinset\x14accessibilitypressed\x15accessibilityrequired\x11accessibilityrole\x15accessibilityselected\x14accessibilitysetsize\x11accessibilitysort\x15accessibilityvaluemax\x15accessibilityvaluemin\x15accessibilityvaluenow\x16accessibilityvaluetext\x06action\x09alertpart\x1eallowspictureinpictureplayback\x18allowsvideoframeanalysis\x09amplitude\x28appleallowsbackforwardnavigationgestures\x18appleallowsmagnification\x1dappleinactiveschedulingpolicy\x09atomfaces\x05atoms\x0aatomstyles\x0eautocapitalize\x0cautocomplete\x0bautocorrect\x09autofocus\x24automaticallywaitstominimizestalling\x08autoplay\x07azimuth\x12backgroundmaterial\x0dbasefrequency\x04bias\x0cbitmapheight\x0bbitmapwidth\x0bbuttonstyle\x2fcanstartpictureinpictureautomaticallyfrominline\x07checked\x0dclippathunits\x08closedby\x0acolorspace\x09colortype\x07colspan\x07command\x0acommandfor\x0econtextmagnify\x0econtextpopover\x0econtextpreview\x0dcontexttarget\x08controls\x0ccontrolslist\x0bcrossorigin\x0bcurrenttime\x01d\x07dataset\x08datetime\x08decoding\x0bdecorations\x10decorationstyles\x0edefaultsurface\x0bdestructive\x0fdiffuseconstant\x08disabled\x0edisabledstyled\x17disablepictureinpicture\x15disableremoteplayback\x07divisor\x09draggable\x0adropaccept\x0adropreject\x08edgemode\x08editable\x09elevation\x0bemojipicker\x03end\x0centerkeyhint\x22entersfullscreenwhenplaybackbegins\x13estimateditemheight\x12estimateditemwidth\x1fexitsfullscreenwhenplaybackends\x08exponent\x02fe\x04fedx\x04fedy\x07feorder\x08feradius\x07fescale\x0dfetchpriority\x0bfilterunits\x09focusable\x0afocusguide\x0dfontshorthand\x02fr\x02fx\x02fy\x0aglassgroup\x10glassinteractive\x11gradienttransform\x0dgradientunits\x0dgroupedaction\x13groupedrowseparator\x05hatch\x0dheadcanonical\x0fheaddescription\x0aheadedited\x09headimage\x0aheadrobots\x0aheadstatus\x09headtitle\x0dheightdragfor\x04href\x02id\x0bimagesource\x02in\x03in2\x05inert\x10initialitemcount\x09inputmode\x11interactivewidget\x09intercept\x0fintersectmargin\x02k1\x02k2\x02k3\x02k4\x0bkeepmounted\x0ckernelmatrix\x13keyboarddismissmode\x04lang\x0eliftbackground\x09liftinset\x0aliftradius\x06lightx\x06lighty\x06lightz\x11limitingconeangle\x0blistitemkey\x08listrows\x09liststyle\x07loading\x04loop\x0cmarkerheight\x0bmarkerunits\x0bmarkerwidth\x06markup\x10maskcontentunits\x09maskunits\x03max\x09maxlength\x0amediaalbum\x0bmediaartist\x0cmediaartwork\x0amediatitle\x08menukeys\x09menuorder\x0dmenuplacement\x0amenuremove\x0amidiinputs\x03min\x04mode\x08multiple\x05muted\x04name\x08nativeid\x14nativeviewmodulename\x0fnativeviewprops\x0enavigationback\x0dnavigationbar\x10navigationdetent\x11navigationgrabber\x11navigationhistory\x17navigationinitialdetent\x0dnavigationkey\x16navigationpresentation\x10navigationscroll\x10navigationsource\x0fnavigationsplit\x0anumoctaves\x06offset\x08operator\x06orient\x0forientationlock\x0dparagraphdirs\x09partition\x0apathlength\x13patterncontentunits\x10patterntransform\x0cpatternunits\x06paused\x0bplaceholder\x0cplaybackrate\x1bplaybackvisibilitythreshold\x0bplaysinline\x06points\x09pointsatx\x09pointsaty\x09pointsatz\x07popover\x0dpopovertarget\x13popovertargetaction\x06poster\x1epreferredforwardbufferduration\x14preferredpeakbitrate\x07preload\x0dpreservealpha\x13preserveaspectratio\x0epreservespitch\x27preventsdisplaysleepduringvideoplayback\x0eprimitiveunits\x0breachmargin\x0arefreshing\x04refx\x04refy\x03rel\x0areorderfor\x0creordergroup\x16requireslinearplayback\x06result\x0bretainfocus\x0dreturnpresses\x04rows\x07rowspan\x0esafeareaextend\x07sandbox\x05scope\x0escrolldocument\x0fscrollfollowend\x0ascrollleft\x0cscrolllocked\x11scrollrestoration\x0bscrollstart\x09scrolltop\x16searchresultsplacement\x04seed\x12seekbackwardoffset\x11seekforwardoffset\x0aselectable\x0bsemantictag\x0dsharedelement\x14showsscrollindicator\x0eshowstimecodes\x05slope\x0bsmartdashes\x0bsmartquotes\x10specularconstant\x10specularexponent\x0aspellcheck\x0cspreadmethod\x0aspringload\x03src\x05start\x12statusbaranimation\x0estatusbarstyle\x0cstddeviation\x04step\x0bstitchtiles\x0csurfacescale\x15svgrelativefontweight\x0cswipecontent\x0eswipeindicator\x0cswipeleading\x0dswipetrailing\x11symboleffectvalue\x10systembarshidden\x08tabindex\x0btablevalues\x06target\x07targetx\x07targety\x06testid\x04text\x06textdx\x06textdy\x0ftextreplacement\x0ftextreservation\x05textx\x05texty\x0atimeformat\x03tip\x07tipdone\x08tipimage\x0atipmessage\x05title\x10toolbarplacement\x0ctransferdata\x0dtransferfiles\x0ctransferhtml\x0dtransfernames\x10transferpictures\x0ctransfertext\x0ctransfertype\x10transformdragfor\x04type\x05value\x06values\x07viewbox\x0bviewportfit\x0bvirtualized\x06volume\x08wakelock\x02x1\x02x2\x10xchannelselector\x02y1\x02y2\x10ychannelselector"
+
+fn es_folded(s, word: Slice[u8]) -> bool:
+	var p: u32=0
+	for i in 0..<s.len:
+		var c=s[i]
+		if c==45 or c==95: continue
+		if c>=65 and c<=90: c+=32
+		if p>=word.len or word[p]!=c: return false
+		p+=1
+	return p==word.len
+
+fn es_distance(a,b: Slice[u8]) -> u32:
+	var row: FixedArray[u32, 32]=fixed_new()
+	for j in 0..<b.len:
+		row[j+1]=j+1
+	for i in 0..<a.len:
+		var diag=i
+		row[0]=i+1
+		for j in 0..<b.len:
+			let above=row[j+1]
+			var cost=diag
+			if a[i]!=b[j]: cost+=1
+			if row[j]<cost: cost=row[j]+1
+			if above<cost: cost=above+1
+			diag=above
+			row[j+1]=cost
+	return row[b.len]
+
+// 256 identifies an ordinary property. 257 publishes three suggestions.
+@export_abi
+fn es_property(s: Slice[u8], edit near: Slice[u32]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+	var p: u32=0
+	while p<ES_STYLES.len:
+		let n=as_u32(ES_STYLES[p])
+		if n==s.len and base_compare(a: s, b: ES_STYLES.tail(p+2).take(n))==0:
+			return as_u32(ES_STYLES[p+1])
+		p+=n+2
+	p=0
+	while p<ES_PROPS.len:
+		let n=as_u32(ES_PROPS[p])
+		if es_folded(s:, word: ES_PROPS.tail(p+1).take(n)): return 256
+		p+=n+1
+	var best: FixedArray[u32, 3]=fixed_new()
+	for j in 0..<3:
+		best[j]=4294967295
+		near[j]=0
+	p=0
+	while p<ES_STYLES.len:
+		let n=as_u32(ES_STYLES[p])
+		var id=as_u32(ES_STYLES[p+1])
+		var d=es_distance(a: s, b: ES_STYLES.tail(p+2).take(n))
+		for j in 0..<3:
+			if d<best[j]:
+				var k: u32=2
+				while k>j:
+					best[k]=best[k-1]
+					near[k]=near[k-1]
+					k-=1
+				best[j]=d
+				near[j]=id
+				break
+		p+=n+2
+	return 257

@@ -1,0 +1,8 @@
+@export_abi
+pub fn test_colour() -> bool:
+	if mg_rgba(r: f32_from_bits(1063675494), g: f32_from_bits(1063675494), b: f32_from_bits(1063675494), a: f32_from_bits(1065353216))!=4293322470: return false
+	if mg_rgba(r: f32_from_bits(1041865114), g: f32_from_bits(1039516303), b: f32_from_bits(1036831949), a: f32_from_bits(1065353216))!=4279901990: return false
+	if mg_rgba(r: f32_from_bits(1034147594), g: f32_from_bits(1041194025), b: f32_from_bits(1028443341), a: f32_from_bits(1065353216))!=4279051284: return false
+	if mg_rgba(r: f32_from_bits(1055286886), g: f32_from_bits(1057300152), b: f32_from_bits(1041194025), a: f32_from_bits(1065353216))!=4280583539: return false
+	if mg_rgba(r: f32_from_bits(3212836864), g: f32_from_bits(1073741824), b: f32_from_bits(1056964608), a: f32_from_bits(2143289344))!=8453888: return false
+	return true

@@ -46,13 +46,7 @@ pub fn fs_admit(samples,pages,before,now,max_samples,max_pages: u64,parallel,aft
 pub fn fs_schedule(offsets: Slice[u32],edit order: MutSlice[u32]) -> bool:
 	facets no_gc, fuel
 	if offsets.len!=order.len: return false
-	for i in 0..<offsets.len:
-		var j=i
-		while j>0 and offsets[order[j-1]]>offsets[i]:
-			order[j]=order[j-1]
-			j=j-1
-		order[j]=i
-	return true
+	return base_sort32(keys: offsets,edit p: order)
 
 @export_abi
 pub fn fs_due(offsets,order: Slice[u32],start,step: u32) -> u32:
@@ -101,3 +95,41 @@ pub fn fs_known(key: u64,keys: Slice[u64]) -> bool:
 	for i in 0..<keys.len:
 		if keys[i]==key: return true
 	return false
+
+// state = request, step, next event, samples, prior pages, before,
+// horizon, sample cap, page cap, parallel flag. Resume once per effect.
+// Requests 1 input, 2 step, 3 observe. Terminals 4 done, 5 cut, 6 refused.
+@export_abi
+pub fn fs_resume(edit state: MutSlice[u64],offsets,order: Slice[u32],now: u64,ok: bool) -> u32:
+	if state.len!=10 or offsets.len!=order.len: return 0
+	let prior=state[0]
+	if prior>=4: return as_u32(prior)
+	if prior==1:
+		if not ok:
+			state[0]=6
+			return 6
+		state[2]+=1
+	if prior==2:
+		state[0]=3
+		return 3
+	let par=state[9]!=0
+	if prior==3:
+		if ok: state[3]+=1
+		state[1]+=1
+		if not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: true):
+			state[0]=5
+			return 5
+	if state[1]>=state[6]:
+		state[0]=4
+		return 4
+	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):
+		state[0]=5
+		return 5
+	if state[2]<as_u64(order.len):
+		let slot=order[as_u32(state[2])]
+		if slot>=offsets.len: return 0
+		if as_u64(offsets[slot])<=state[1]:
+			state[0]=1
+			return 1
+	state[0]=2
+	return 2

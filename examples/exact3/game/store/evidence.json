@@ -4,7 +4,172 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "failures": [],
-  "source_sha256": "9b148b4f45248f061d0b01e4ba5d41b6ed8adc7f1838933791fec990fca67d2c",
+  "groups": {
+    "base": {
+      "files": 7,
+      "rust_lines": 2097,
+      "state": "lead",
+      "ready": "yes",
+      "sources": [
+        "base/column_stats.lsrk",
+        "base/component.lsrk",
+        "base/present_work.lsrk",
+        "base/reduce.lsrk",
+        "base/work.lsrk",
+        "base/page/slab.lsrk",
+        "base/page/table.lsrk"
+      ],
+      "check": "root suite"
+    },
+    "index": {
+      "files": 7,
+      "rust_lines": 1591,
+      "state": "open",
+      "ready": "yes",
+      "sources": [],
+      "check": "awaiting sources"
+    },
+    "holds": {
+      "files": 9,
+      "rust_lines": 3235,
+      "state": "open",
+      "ready": "yes",
+      "sources": [
+        "holds/refusal.lsrk",
+        "holds/stack.lsrk"
+      ],
+      "check": "root suite"
+    },
+    "store": {
+      "files": 7,
+      "rust_lines": 4504,
+      "state": "open",
+      "ready": "yes",
+      "sources": [
+        "store/allocator.lsrk"
+      ],
+      "check": "root suite"
+    },
+    "save": {
+      "files": 10,
+      "rust_lines": 1743,
+      "state": "open",
+      "ready": "yes",
+      "sources": [
+        "save/column_codec.lsrk",
+        "save/staged.lsrk"
+      ],
+      "check": "root suite"
+    },
+    "marks": {
+      "files": 7,
+      "rust_lines": 1561,
+      "state": "open",
+      "ready": "yes",
+      "sources": [
+        "marks/words.lsrk"
+      ],
+      "check": "root suite"
+    },
+    "query": {
+      "files": 6,
+      "rust_lines": 2244,
+      "state": "open",
+      "ready": "yes",
+      "sources": [
+        "query/dense.lsrk",
+        "query/mask.lsrk"
+      ],
+      "check": "root suite"
+    },
+    "paged": {
+      "files": 8,
+      "rust_lines": 1610,
+      "state": "open",
+      "ready": "yes",
+      "sources": [
+        "paged/cursor.lsrk",
+        "paged/directory.lsrk"
+      ],
+      "check": "root suite"
+    }
+  },
+  "imports": {
+    "records": 40,
+    "qualified": [
+      "GsSpan",
+      "GsHandle",
+      "GsEntity",
+      "GsDecoded",
+      "GsBase",
+      "GsComponent",
+      "GsMode",
+      "GsBest",
+      "GsProjection",
+      "GsPage",
+      "GsSide",
+      "GsAllocator",
+      "GsTerm",
+      "GsConflict",
+      "GsCursor",
+      "GsPresentWork"
+    ],
+    "refused": {
+      "GsProgress": "public record fields require a fixed-width integer",
+      "GsTie": "public record fields require a fixed-width integer",
+      "GsColumnStats": "public record fields require a fixed-width integer",
+      "GsKind": "public record fields require a fixed-width integer",
+      "GsTable": "public record fields require a fixed-width integer",
+      "GsColumn": "public record fields require a fixed-width integer",
+      "GsStore": "public record fields require a fixed-width integer",
+      "GsCapture": "public record fields require a fixed-width integer",
+      "GsReplaced": "public record fields require a fixed-width integer",
+      "GsDirtyPages": "public record fields require a fixed-width integer",
+      "GsStaged": "public record fields require a fixed-width integer",
+      "GsShape": "public record fields require a fixed-width integer",
+      "GsHold": "public record fields require a fixed-width integer",
+      "GsGuard": "public record fields require a fixed-width integer",
+      "GsPlan": "public record fields require a fixed-width integer",
+      "GsRun": "public record fields require a fixed-width integer",
+      "GsWrote": "public record fields require a fixed-width integer",
+      "GsNode": "public record fields require a fixed-width integer",
+      "GsPagedVec": "public record fields require a fixed-width integer",
+      "GsPagedDifference": "public record fields require a fixed-width integer",
+      "GsSparse": "public record fields require a fixed-width integer",
+      "GsStaging": "public record fields require a fixed-width integer",
+      "GsPreparedMap": "public record fields require a fixed-width integer",
+      "GsIndexed": "public record fields require a fixed-width integer"
+    },
+    "tests": 16,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "joined": {
+    "declarations": 375,
+    "source_sha256": "65c9dc44a9a3169819eb20188e5a0078a59a8c293f7dbcde2d8210199f165c4c",
+    "native64": {
+      "approved": 353,
+      "residual": 126,
+      "functions": 131
+    },
+    "imports": [
+      "GsSpan",
+      "GsHandle",
+      "GsEntity",
+      "GsDecoded",
+      "GsComponent",
+      "GsMode",
+      "GsBest",
+      "GsProjection",
+      "GsAllocator",
+      "GsPresentWork"
+    ],
+    "built": true
+  },
+  "source_sha256": "8ed314ea5ba4fdd4048c9415f3f907ca5a49b4791b5155857452ab1404fca6e5",
   "rung2": {
     "vectors": {
       "rounded": 281,
@@ -22,10 +187,17 @@
       "marks": 64,
       "query": 48,
       "dense": 13,
-      "permute": 184
+      "permute": 184,
+      "advice": 12,
+      "roots": 1038,
+      "columns": 26,
+      "cursor": 756,
+      "paged": 108,
+      "page_bits": 192,
+      "table": 314
     },
-    "sha256": "0b0dfa5c3df94c1eb13dfd523cd2f5e6f0203b0761c3851d73b21696c050209c",
-    "tests": 16,
+    "sha256": "a3fe561e2f415c14febd72b05daccb6a4a61786c7c2a7f18535447758b7f14ec",
+    "tests": 23,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -92,31 +264,70 @@
       "dense_skip",
       "query_seed",
       "query_page",
-      "query_complement"
+      "query_complement",
+      "refusal_plan",
+      "refusal_empty",
+      "refusal_row",
+      "refusal_query",
+      "refusal_whole",
+      "refusal_prior",
+      "refusal_generation",
+      "refusal_bytes",
+      "refusal_capacity",
+      "hash_entity",
+      "hash_component",
+      "hash_fold",
+      "hash_page",
+      "hash_empty",
+      "hash_tail",
+      "paged_identity",
+      "paged_length",
+      "cursor_gap",
+      "cursor_first",
+      "cursor_end",
+      "paged_path",
+      "paged_height",
+      "paged_limit",
+      "mask_publish",
+      "mask_lookup",
+      "mask_step",
+      "mask_count",
+      "table_headers",
+      "table_reverse",
+      "table_empty",
+      "table_overlap",
+      "table_slots",
+      "table_generation",
+      "table_rows",
+      "table_ceiling",
+      "table_single"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 193,
-      "residual": 79,
-      "functions": 90
+      "approved": 318,
+      "residual": 110,
+      "functions": 117
     },
     "wasm32": {
-      "approved": 193,
-      "residual": 79,
-      "functions": 90
+      "approved": 318,
+      "residual": 110,
+      "functions": 117
     }
   },
-  "joined": {
-    "declarations": 346,
-    "source_sha256": "1dfbf4842acb0dbca16f653d89b8a93c9ab73048e59e40dda8e74a88e534eda6",
-    "native64": {
-      "approved": 228,
-      "residual": 95,
-      "functions": 104
-    }
-  },
-  "wasm_tests": 16,
+  "native_imports": [
+    "GsSpan",
+    "GsHandle",
+    "GsEntity",
+    "GsDecoded",
+    "GsComponent",
+    "GsMode",
+    "GsBest",
+    "GsProjection",
+    "GsAllocator",
+    "GsPresentWork"
+  ],
+  "wasm_tests": 23,
   "page": {
     "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
     "rejected": [
@@ -214,7 +425,7 @@
     }
   },
   "rung3": {
-    "scope": "Base operations, page slots, hold decisions, allocator, marks, query matching and run boundaries. Other Rust bodies still linked.",
+    "scope": "Base operations, page slots, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
     "tests": {
       "store": {
         "passed": 370,
@@ -228,7 +439,64 @@
       }
     }
   },
+  "totals": {
+    "portable_rows": 3847,
+    "three_arm_tests": 35,
+    "bounded_three_arm_tests": 13,
+    "wasm_tests": 36,
+    "rejected": 116
+  },
   "commands": {
+    "imports": [
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-check/records/consumer.lsrk",
+      "$LASER test $LANE_ROOT/scratch/store-check/records/consumer.lsrk --json"
+    ],
+    "rung1": [
+      "$LASER verify $LANE_ROOT/scratch/store-check/joined.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/native/joined.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-check/joined_abi --static-lib $LANE_ROOT/scratch/store-check/libjoined.a --json",
+      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=native64 --lean --json",
+      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/native/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-check/abi --static-lib $LANE_ROOT/scratch/store-check/libgs.a --json"
+    ],
     "oracle": [
       "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-vectors"
     ],
@@ -294,13 +562,43 @@
       "$LASER test $LANE_ROOT/scratch/store-check/dense_skip.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/query_seed.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/query_page.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/store-check/query_complement.lsrk --json"
-    ],
-    "rung1": [
-      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=native64 --lean --json",
-      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=wasm32 --lean --json",
-      "$LASER verify $LANE_ROOT/scratch/store-check/joined.lsrk --target=native64 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/store-check/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-check/abi --static-lib $LANE_ROOT/scratch/store-check/libgs.a --json"
+      "$LASER test $LANE_ROOT/scratch/store-check/query_complement.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_plan.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_empty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_row.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_query.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_whole.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_prior.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_generation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_bytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_capacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_entity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_component.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_fold.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_page.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_empty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_tail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/cursor_gap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/cursor_first.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/cursor_end.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_path.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_height.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mask_publish.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mask_lookup.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mask_step.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mask_count.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_headers.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_reverse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_empty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_overlap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_slots.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_generation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_rows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_ceiling.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/table_single.lsrk --json"
     ],
     "wasm32": [
       "$LASER build $LANE_ROOT/scratch/store-check/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/replay.wasm",

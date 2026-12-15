@@ -1,0 +1,42 @@
+const CD_INF: u64=0x7ff0000000000000
+
+fn cd_is_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&CD_INF)!=CD_INF
+
+fn cd_floor(x: f64) -> f64:
+	if x>=4503599627370496.0 or x<=-4503599627370496.0: return x
+	let t=i64_to_f64(f64_to_i64_sat(x))
+	if t>x: return t-1.0
+	return t
+
+// Recompute from the phase origin. Accumulating missed beats drifts, and
+// at large clocks the next representable multiplier may already be too far.
+@export_abi
+pub fn cd_beat_after(start, period, cutoff: u64) -> u64:
+	facets fuel, no_gc
+	certify no_alloc
+	let origin=f64_from_bits(start)
+	let step=f64_from_bits(period)
+	let limit=f64_from_bits(cutoff)
+	var next=origin+step
+	if not cd_is_finite(next): return CD_INF
+	if next<=limit:
+		let ratio=(limit-origin)/step
+		if not cd_is_finite(ratio): return CD_INF
+		var k=cd_floor(ratio)+1.0
+		if k<1.0: k=1.0
+		next=origin+k*step
+		while cd_is_finite(next) and k>1.0:
+			let prev=origin+(k-1.0)*step
+			if not (prev<next and prev>limit and prev>origin): break
+			k-=1.0
+			next=prev
+		while cd_is_finite(next) and next<=limit:
+			let bumped=k+1.0
+			if bumped<=k: return CD_INF
+			let candidate=origin+bumped*step
+			if not cd_is_finite(candidate) or candidate<=next: return CD_INF
+			k=bumped
+			next=candidate
+	if not cd_is_finite(next) or next<=origin: return CD_INF
+	return f64_to_bits(next)

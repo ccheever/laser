@@ -22,7 +22,7 @@ See coverage.csv for the evidence and remaining work per file.
 | within, within_into, within_each, in_box, in_box_into, in_box_each | query in sphere and box modes | K owns scratch and result spans |
 | nearest, nearest_into, nearest_each, Near(entity,distance) | query in nearest mode, SpaceAnswer | K keeps k ordered by distance then index |
 | ray, ray_into, ray_each, ray_first, ray_first_each, Hit(entity,distance,point,normal) | query in ray and first modes, SpaceAnswer | K clips, orders and checks narrowing |
-| OverlapGrid::default, clone, neighbors, query, remove, update | SpaceEdge, neighbors, query, disconnect, retained, envelope and connect. Persistent clone pending | grid owns envelopes and both directions of edges |
+| OverlapGrid::default, clone, neighbors, query, remove, update | SpaceEdge, neighbors, query, disconnect, retained, envelope and connect. graph_copy clones both offset stores | grid owns envelopes and both directions of edges |
 
 ## Native interface
 
@@ -55,7 +55,7 @@ written and words left. Code 1 means grid error, 2 framing or kind,
 output and 11 invalid row or margin. Projection uses 12 for extent and
 13 for nonfinite corners. Retry by replaying with adequate output.
 
-The current compatibility patch replaces geometry and grid arithmetic.
+The current compatibility patch replaces geometry, grid arithmetic and OverlapGrid.
 Rust still owns the live ECS and the integrated traversal. The K query
 engine runs separately against Rust vectors. The work counts of its
 chained grid, bounded selection and fallback differ from the Rust search.
@@ -85,9 +85,29 @@ is inferred from equality of the answers.
 Source the lane environment and run `bash check.sh` here. The script
 builds the reference offline, instruments test callers in scratch,
 replays disjoint worlds and script ticks with up to four workers and
-writes evidence.json after successful checks. The geometry adapter is
+writes evidence.json after successful checks. The graph adapter adds 65 lines. The geometry adapter is
 a 729-line patch with 203 added lines. The separate harness totals
 1530 lines excluding generated files and bindings. The launchers use
 llvm-ar, Apple clang, disabled contraction and an 8 MiB Wasm stack.
 `bash check.sh bench` is a single smoke workload for offset boxes.
 Raw observations and limitations are in research.md.
+
+
+Run with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
+and RUST_TREE set. Set LASER_COMPILER_PIN for a separate toolchain.
+`bash check.sh k-only` needs no Rust tree. The integrated graph stores
+eleven words per entity index and a reusable slice of neighbor indices.
+A short loan returns the required size before changing either buffer.
+The caller lends storage and visits one entity at a time. K controls
+the order, envelope retention, edge edits, clone and progress.
+
+The 97-line membership adapter keeps the exact private Rust declarations
+required by the unit tests. K returns search positions, reserve requests,
+movement spans and a sorted permutation. Rust provides storage for the
+live borrowed slices and calls each requested visitor. The three original
+private tests run unmodified in the integration build.
+
+The 121-line cell adapter maps K slots back to borrowed Members.
+`table.lsrk` owns the open-addressed and dense lookups, growth, removal,
+relaying, order and comparison logic used by the live interface.
+The batch API keeps its independent chained representation.

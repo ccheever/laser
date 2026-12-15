@@ -100,3 +100,132 @@ through 200 publications. The 259 server vectors and five dependency
 tests passed all arms and the server vectors also passed on Wasm. 43
 mutations failed. Both Lean runs reported 1955 approved and 1122 residual.
 The 40 original tests still pass with the additional adapter replacements.
+
+## Formula expressions
+
+The parser consumes bytes in place. Its binding power stack preserves
+Rust's grammar depth accounting separately from operator precedence.
+It uses base snapshot 002 for numbers and the wire vocabulary for math
+functions and formats. Cells, calcs, tables, columns and the loop variable
+are input spans. K owns lexing, precedence, lookup, refusal and tape
+construction. The adapter materializes the public enum from the tape.
+Only unknown identifier messages retain their original spelling. Other
+failures use numeric classes. No full parser equivalence claim.
+
+48 comparisons include widget fixture expressions, escaped Unicode and
+invalid names and depth boundaries. The comparison checks the full tape
+and all string bytes or a mapped error class. A TeX delimiter regression
+case led to keeping command tags distinct from operator literals. The
+buffer now holds the worst case run of double backslashes after 1024
+single-byte tokens. Both Lean runs approved 2237 sites with 1440 residual,
+and 313 tests passed the three builds, including five dependency tests.
+
+A first build reported E0464 for serde_json. Cargo produced two artifacts
+so the harness now selects one. Insertion of a TeX vector shifted two
+indexed mutation witnesses, giving 9 failures out of 10 in batch 10.
+After correcting the indices, batch 40 had 9 failures out of 10. A
+column mutation hit count() instead of lookup. It now targets the column
+scope lookup expression. These runs do not establish rung 2.
+
+## JSONL and example
+
+The new admission path uses base snapshot 002 JSON with its text and
+number modules joined. The runner omits import directives in its scratch
+unit only. K validates Unicode, trims, normalizes duplicate and ordered
+keys, produces a tagged value tree, guards the op and forbidden sinks,
+checks field and collection limits, converts cells and encodes init.
+The adapter copies that tree into the existing public-facing Rust types.
+The compiler's semantic work after admission, graph and patch validation
+and most diagnostic wording remain Rust. The admission vectors project
+later semantic errors to admission success, without counting the
+remaining operation as covered. 73 lines include standalone fixture
+inputs from four test files. Seven cell cases compare decoded init values.
+
+The example's original private query, percent decoding, host and static
+file functions or expressions are extracted verbatim for the oracle.
+23 comparisons cover order, duplicates, lossy UTF-8, host brackets and
+route aliases. K owns these decisions and returns ordered spans. Rust
+retains file access, sockets, HTTP dispatch, threads and demo state.
+The first build failed with LSR0002 because move is reserved. Renamed
+the local to shifted. A harness build also reported E0505 for moving a
+borrowed result. The harness now reads the frame through as_ref().
+
+The corrected TeX and formula witnesses and new mutations all failed,
+71 total. 411 server vectors passed on Wasm and the three native/Pilot
+arms with five extra dependency tests. Both Lean targets approved 2511
+with 1668 residual sites. 40 tests passed in the partially replaced
+server. No end-to-end browser or device run is inferred.
+
+## Manifest and template
+
+The manifest directory contains spans into an input blob and offsets to
+component property lists. K validates the sections, hashes records in
+manifest order with the wire FNV implementation and writes the TS SDK
+using base JSON quoting. Slots use a common collision check over already
+written identifiers. Rust Debug escaping of unusual controls and
+invisible Unicode is not equivalent to JSON quoting. The first TS run
+had 417 successes and three mismatches. A component record advanced by
+four instead of five words. Correcting that stride matched all four
+digests and outputs, including first_party.rs escaping and collisions.
+
+Template rows retain the original tree shape. K lowers the fallback
+before an island and its children after it. K interns styles, rejects
+duplicates, assigns slot defaults and indices and emits both provisional
+and sealed frames. It checks a decode budget before releasing the bytes.
+Rust materializes WireNode values from the result and retains the closure
+DSL and structured error display. Eight more vectors cover complete
+bytes, slot locations, invalid styles, duplicates, depth and string
+limits. The first Lean build reported failed cutpoint checks for functions
+327 and 329. Naming the prior node count before scanning slots fixed it.
+
+After merging a4758abd the shared sources were refreshed, including base
+003 and the new wire codec. base_nibble replaces the local hex helper.
+No new local dependency types. Plain record imports still do not cover
+the edited record arguments. The runner uses RUST_TREE and environment
+tools and requires no Rust source for a joined K-only build.
+
+With Rust 1.100.1 the initial link gave E0463 for exact_sdui_server.
+Cargo now gives each dependency its own output directory. The link
+search includes proc macro directories and the scratch binding path.
+The resulting run passed 423 server vectors on all four runtimes and
+five extra dependency tests on the three laser test arms. 85 mutations
+failed, 40 original server tests passed under partial replacement, and
+both Lean targets had 2798 approved and 1844 residual.
+
+## Contract and push
+
+Six agent_eval.rs contracts are compiled by the reference contract
+compiler. A borrowed Plan projection carries raw code, ids, order and
+bindings into K. It stands in for direct Plan access until the full K
+reader is available. K assigns arms, roots, sibling order, slots, styles
+and handlers. One complete sealed skeleton and five refusal codes agree.
+The adapter uses codes in place of full TemplateError messages. The
+initial harness link reported E0433 for contract. Adding its build and
+using .iter() on the node column resolved that and E0277.
+
+The demo manifest, template, cold and warm stream choices now execute in
+K. The push adapter retains locks, subscriber delivery, blocking queues,
+epoch entropy and opaque frame backing storage. K indexes history, selects
+frames, orders last writes by slot and batches a cold checkpoint. Four
+demo and three checkpoint cases brought the replay to 436 server cases.
+The epoch mutation escaped at u64::MAX because wrapping plus one and plus
+two both normalize to one. Batch 80 reported 6 passed and 19 failed.
+Adding the ordinary collision at 41 refused the same mutation. All nine
+cases from mutation 94 onward failed in the targeted rerun.
+
+Current URL timing on Rust 1.100.1 ranged from 17.82 to 28.46 ms for K,
+9.67 to 20.43 ms for Rust and 9.66 to 20.28 ms for the control. Process
+peaks were 2508 KiB and 2528 KiB respectively. The earlier figures above
+precede the toolchain change. Raw files hold the latest run.
+
+## Capability extraction
+
+The projection for EnvelopeManifest carries node wire ids, theme strings,
+type rows, component names and raw fields, and action names and parameters.
+K owns case folding via a table of 38 lowercase node names, stable sorted
+insertion, set membership, prefix stripping, nested type rendering, schema
+hashes and output layout. The local names stand in for kernel/schema's
+SC_ROM, which is absent from the vendored build sources. No Rust tree is
+read to construct this table at build time. Six full generated SDK and
+digest comparisons passed on the three arms. The replay initially failed
+with LSR0010 over sizes>>32==0. Parenthesizing the shift fixed it.

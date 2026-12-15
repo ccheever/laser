@@ -66,3 +66,21 @@ record gp_Box:
 	y: f64
 	r: f64
 	b: f64
+
+record gp_Turn:
+	sine: f32
+	cosine: f32
+
+record gp_Reduced:
+	index: u32
+	x: f64
+
+record gp_Fraction:
+	index: u32
+	negative: bool
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	e: u64
+	f: u64

@@ -60,10 +60,10 @@ fn model_intent_text(edit m: Slice[u64], p: u32) -> u32:
 	facets no_gc, fuel
 	let wrote46=model_space(edit m:, v: m[p])
 	let wrote47=model_put(edit m:, c: 32)
-	let wrote48=model_name(edit m:, k: model_ptr(m:, i: p+1), table: MODEL_KINDS)
+	let wrote48=model_name(edit m:, k: as_u32(m[p+1]), table: MODEL_KINDS)
 	let wrote49=model_space(edit m:, v: m[p+2])
 	let wrote50=model_put(edit m:, c: 32)
-	let wrote51=model_name(edit m:, k: model_ptr(m:, i: p+3), table: MODEL_ORDERS)
+	let wrote51=model_name(edit m:, k: as_u32(m[p+3]), table: MODEL_ORDERS)
 	let wrote52=model_space(edit m:, v: m[p+4])
 	return model_source_text(edit m:, p: p+5)
 
@@ -87,37 +87,37 @@ fn model_proposal(edit m: Slice[u64], writes: u32, effects: u32) -> u32:
 fn model_proposal_text(edit m: Slice[u64], writes: u32, effects: u32) -> u32:
 	facets no_gc, fuel
 	let wrote70=model_num(edit m:, v: as_u64(model_count(m:, head: writes)))
-	var p=model_ptr(m:, i: writes)
+	var p=as_u32(m[writes])
 	while p!=0:
 		let wrote73=model_space(edit m:, v: m[p+1])
 		let wrote74=model_put(edit m:, c: 32)
 		let wrote75=model_signed(edit m:, v: m[p+2])
 		let wrote76=model_source_text(edit m:, p: p+3)
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	let wrote78=model_space(edit m:, v: as_u64(model_count(m:, head: effects)))
-	p=model_ptr(m:, i: effects)
+	p=as_u32(m[effects])
 	while p!=0:
-		let wrote81=model_intent_text(edit m:, p: model_ptr(m:, i: p+1))
-		p=model_ptr(m:, i: p)
+		let wrote81=model_intent_text(edit m:, p: as_u32(m[p+1]))
+		p=as_u32(m[p])
 	return 0
 
 fn model_pairs_text(edit m: Slice[u64], head: u32) -> u32:
 	facets no_gc, fuel
-	var p=model_ptr(m:, i: head)
+	var p=as_u32(m[head])
 	while p!=0:
-		if p!=model_ptr(m:, i: head):
+		if p!=as_u32(m[head]):
 			let wrote88=model_put(edit m:, c: 32)
 		let wrote89=model_num(edit m:, v: m[p+1])
 		let wrote90=model_put(edit m:, c: 32)
 		let wrote91=model_signed(edit m:, v: m[p+2])
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	return 0
 
 fn model_list_text(edit m: Slice[u64], head: u32) -> u32:
 	facets no_gc, fuel
 	let wrote95=model_num(edit m:, v: as_u64(model_count(m:, head:)))
-	var p=model_ptr(m:, i: head)
+	var p=as_u32(m[head])
 	while p!=0:
 		let wrote98=model_space(edit m:, v: m[p+1])
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	return 0
