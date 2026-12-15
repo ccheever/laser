@@ -1,0 +1,134 @@
+fn plan_builder_slot(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name: Slice[u8], ty: u32, init: PlanCode) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_slots_pack(PlanSlotsRow(name: PlanStrId(index: name_id), ty:, init:, owner: PLAN_NONE, late: false, persist: false))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_SLOTS, row: row.as_slice())
+
+fn plan_builder_derive(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name: Slice[u8], ty: u32, body: PlanCode) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_derives_pack(PlanDerivesRow(name: PlanStrId(index: name_id), ty:, body:, owner: PLAN_NONE, unsettled: false))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_DERIVES, row: row.as_slice())
+
+fn plan_builder_mutation(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name: Slice[u8], slot, ty: u32) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_mutations_pack(PlanMutationsRow(name: PlanStrId(index: name_id), slot:, ty:, refreshes: PlanRange(start: 0, len: 0), then: PLAN_NONE, mode: PlanMutationMode(wire: 0)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_MUTATIONS, row: row.as_slice())
+
+fn plan_builder_sequence(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], value: PlanSequencesRow) -> u32:
+	facets no_gc, fuel
+	let row=plan_schema_sequences_pack(value)
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_SEQUENCES, row: row.as_slice())
+
+fn plan_builder_component_slot(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], value: PlanComponentSlotsRow) -> u32:
+	facets no_gc, fuel
+	let row=plan_schema_component_slots_pack(value)
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_COMPONENT_SLOTS, row: row.as_slice())
+
+fn plan_builder_component_def(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name: Slice[u8], arm: u32, props: PlanRange) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_component_defs_pack(PlanComponentDefsRow(name: PlanStrId(index: name_id), arm:, props:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_COMPONENT_DEFS, row: row.as_slice())
+
+fn plan_builder_component_def_frame(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], def: u32, slots, action_props: PlanRange) -> u32:
+	facets no_gc, fuel
+	let row=plan_schema_component_def_frames_pack(PlanComponentDefFramesRow(def:, slots:, action_props:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_COMPONENT_DEF_FRAMES, row: row.as_slice())
+
+fn plan_builder_resource_pages(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], resource, cursor_ty: u32, query_key_expr, next_expr: PlanCode, max_pages: u32) -> u32:
+	facets no_gc, fuel
+	let row=plan_schema_resource_pages_pack(PlanResourcePagesRow(resource:, cursor_ty:, query_key_expr:, next_expr:, max_pages:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_RESOURCE_PAGES, row: row.as_slice())
+
+fn plan_builder_keyframes(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, css: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let css_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: css)
+	if css_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_keyframes_pack(PlanKeyframesRow(name: PlanStrId(index: name_id), css: PlanStrId(index: css_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_KEYFRAMES, row: row.as_slice())
+
+fn plan_builder_sound(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], src: Slice[u8], frames, rate: u32, channels: u8, digest: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let src_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: src)
+	if src_id==PLAN_NONE: return PLAN_NONE
+	let digest_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: digest)
+	if digest_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_sounds_pack(PlanSoundsRow(src: PlanStrId(index: src_id), frames:, rate:, channels:, digest: PlanStrId(index: digest_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_SOUNDS, row: row.as_slice())
+
+fn plan_builder_color_profile(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, src, intent: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let src_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: src)
+	if src_id==PLAN_NONE: return PLAN_NONE
+	let intent_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: intent)
+	if intent_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_profiles_pack(PlanProfilesRow(name: PlanStrId(index: name_id), src: PlanStrId(index: src_id), intent: PlanStrId(index: intent_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_PROFILES, row: row.as_slice())
+
+fn plan_builder_icon(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, sf, view_box, path, svg: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let sf_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: sf)
+	if sf_id==PLAN_NONE: return PLAN_NONE
+	let view_box_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: view_box)
+	if view_box_id==PLAN_NONE: return PLAN_NONE
+	let path_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: path)
+	if path_id==PLAN_NONE: return PLAN_NONE
+	let svg_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: svg)
+	if svg_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_icons_pack(PlanIconsRow(name: PlanStrId(index: name_id), sf: PlanStrId(index: sf_id), view_box: PlanStrId(index: view_box_id), path: PlanIconPathId(index: path_id), svg: PlanStrId(index: svg_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ICONS, row: row.as_slice())
+
+fn plan_builder_module(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], source: u32, extension, package, declared: Slice[u8], send, live: bool, request, sync, substitute: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let extension_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: extension)
+	if extension_id==PLAN_NONE: return PLAN_NONE
+	let package_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: package)
+	if package_id==PLAN_NONE: return PLAN_NONE
+	let declared_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: declared)
+	if declared_id==PLAN_NONE: return PLAN_NONE
+	let request_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: request)
+	if request_id==PLAN_NONE: return PLAN_NONE
+	let sync_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: sync)
+	if sync_id==PLAN_NONE: return PLAN_NONE
+	let substitute_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: substitute)
+	if substitute_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_modules_pack(PlanModulesRow(source:, extension: PlanStrId(index: extension_id), package: PlanStrId(index: package_id), declared: PlanStrId(index: declared_id), send:, live:, request: PlanStrId(index: request_id), sync: PlanStrId(index: sync_id), substitute: PlanStrId(index: substitute_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_MODULES, row: row.as_slice())
+
+fn plan_builder_module_event(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], extension, package, declared: Slice[u8], action: u32, raised: Slice[u8], hold, budget: u32) -> u32:
+	facets no_gc, fuel
+	let extension_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: extension)
+	if extension_id==PLAN_NONE: return PLAN_NONE
+	let package_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: package)
+	if package_id==PLAN_NONE: return PLAN_NONE
+	let declared_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: declared)
+	if declared_id==PLAN_NONE: return PLAN_NONE
+	let raised_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: raised)
+	if raised_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_module_events_pack(PlanModuleEventsRow(extension: PlanStrId(index: extension_id), package: PlanStrId(index: package_id), declared: PlanStrId(index: declared_id), action:, raised: PlanStrId(index: raised_id), hold:, budget:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_MODULE_EVENTS, row: row.as_slice())
+
+fn plan_builder_tool(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, consequence: Slice[u8], additive, idempotent, closed: bool, description: Slice[u8], action, returns, fails, available: u32) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let consequence_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: consequence)
+	if consequence_id==PLAN_NONE: return PLAN_NONE
+	let description_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: description)
+	if description_id==PLAN_NONE: return PLAN_NONE
+	let face_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"")
+	if face_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_tools_pack(PlanToolsRow(name: PlanStrId(index: name_id), consequence: PlanStrId(index: consequence_id), additive:, idempotent:, closed:, description: PlanStrId(index: description_id), action:, returns:, fails:, available:, face: PlanStrId(index: face_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_TOOLS, row: row.as_slice())

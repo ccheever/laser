@@ -36,12 +36,12 @@ engine/origin/tests/fixtures/notebook_surface.rs,33,test,replayed,2,catalog.lsrk
 engine/origin/tests/fixtures/paged_served_host.rs,96,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk paged.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
 engine/origin/tests/fixtures/served_host.rs,128,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
 engine/origin/tests/fixtures/served_port.rs,69,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
-engine/origin/tests/origin.rs,710,test,partial,2,lib.lsrk links.lsrk door.lsrk,11/12 reached K. Ordinary Core rejects an envelope before origin (mixed adapter)
-engine/origin/tests/origin_answers.rs,976,test,partial,2,lib.lsrk links.lsrk door.lsrk,17/18 reached K. The callback marker is rejected by CollectionPlan::encode before origin
+engine/origin/tests/origin.rs,710,test,replayed,2,lib.lsrk links.lsrk door.lsrk oracle/plan_cases.lsrk,11 cases enter origin K. The ordinary Plan header reader rejects the original envelope with BadMagic in separate K replay
+engine/origin/tests/origin_answers.rs,976,test,replayed,2,lib.lsrk links.lsrk door.lsrk oracle/plan_cases.lsrk,17 cases enter origin K. Separate Plan replay rejects the marker in the callback as Statement
 engine/origin/tests/origin_arguments.rs,200,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/tests/origin_cost.rs,463,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/tests/origin_model.rs,1116,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
-engine/origin/tests/origin_outcomes.rs,1086,test,partial,2,lib.lsrk links.lsrk door.lsrk,23/24 reached K. Invalid scalar Put fails during dependency decoding (mixed adapter)
+engine/origin/tests/origin_outcomes.rs,1086,test,replayed,2,lib.lsrk links.lsrk door.lsrk oracle/plan_cases.lsrk,23 cases enter origin K. Separate Plan replay rejects numeric and boolean Put candidates as Argument
 engine/origin/tests/origin_queue.rs,779,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/tests/origin_repairs.rs,343,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/tests/origin_scenarios.rs,743,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"

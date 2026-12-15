@@ -19,9 +19,12 @@ def build(name,text):
 definitions=set()
 for source in Path('vendor').rglob('*.lsrk'):
     definitions.update(re.findall(r'^(?:pub )?fn (\w+)\(',source.read_text(),re.M))
-for name in ('lib','hook','links','served','plan','ordinary','arena','paged'):
+for fn in ('plan_codec_header','plan_collection_plan_encode','plan_collection_plan_decode'):
+    assert fn in definitions,fn
+    print(fn,'available. See check.sh plan for the replay.')
+for name in ('lib','hook','links','served','arena','paged'):
     data=Path('repro',name+'.lsrk').read_text()
-    if name in ('lib','served','plan','ordinary'):
+    if name in ('lib','served'):
         requested=re.search(r'return (\w+)\(',data)[1]
         print(requested,'declared in vendor',requested in definitions)
     if name=='paged':

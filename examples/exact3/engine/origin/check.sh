@@ -6,7 +6,7 @@ if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
 fi
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 case ${1:-} in
-    replay|mutate|seeds) unset RUST_TREE ;;
+    replay|mutate|seeds|plan) unset RUST_TREE ;;
     *) export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE or EXACT3_BASE}}" ;;
 esac
 export PYTHONDONTWRITEBYTECODE=1
