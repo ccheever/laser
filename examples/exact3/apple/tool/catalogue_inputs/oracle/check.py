@@ -22,6 +22,7 @@ def source():
 
 def tests():
     yield from schedule.queues()
+    yield from replay.streams()
     yield Path("oracle/loader.lsrk").read_text()
     yield Path("oracle/scope.lsrk").read_text()
     yield Path("oracle/config.lsrk").read_text()

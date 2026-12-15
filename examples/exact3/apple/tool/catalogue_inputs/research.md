@@ -81,3 +81,21 @@ encoding and repeated per-package allocation. A persistent map with
 independently loaned UTF-8 keys could make this cheaper. No language
 change is justified by the evidence here. The compiler permits arena
 loans inside the call. The large remaining costs are integration work.
+
+## Incremental hashing
+
+[observed] The joined base digest exposes the compression and padding
+functions to the group. One word array, byte tail and byte count cost
+104 bytes per independent stream. No prior file bytes need to be kept.
+The first four-site sample accepted an invalid finish loan. Checking
+each missing window separately caught the change. The 36 stream vectors
+cover raw and framed appends across block and padding boundaries. The
+private test includes overflow, refusal, a checkpoint and continuation.
+
+[observed] The wider library reran the nine optimized jobs_for triples.
+The median K/Rust time ratio was 0.630 and the range was 0.451 to 0.746.
+Median process times within the loop were 5,114,833 ns for K and
+8,146,042 ns for Rust. Median peak RSS was 2,588,672 and 2,637,824 bytes,
+respectively. The second Rust arm's median ratio was 0.979. The earlier
+series is in the history of oracle/pairs.json. Failure allocation still
+differs and these measurements do not establish integrated parity.

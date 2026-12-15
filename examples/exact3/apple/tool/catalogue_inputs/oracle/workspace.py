@@ -28,6 +28,7 @@ def test(package, name, filters=()):
     env['TMPDIR']=str(work.parent.parent)
     env['AT_CI_MORE']=str(work/'more.jsonl')
     env['AT_CI_SCOPE']=str(work/'scope.jsonl')
+    env['AT_CI_STREAM']=str(work/'stream-out.tsv')
     env['AT_CI_CONFIG']=str(work/'config.jsonl')
     env.pop("SDKROOT",None)
     env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
@@ -53,10 +54,11 @@ def test(package, name, filters=()):
 def harvest():
     path=src/'catalogue_inputs.rs'
     original=(tree/'apple/tool/src/build/catalogue_inputs.rs').read_bytes()
-    path.write_bytes(original+Path('oracle/harvest.rs').read_bytes())
+    path.write_bytes(original+Path('oracle/harvest.rs').read_bytes()+Path('oracle/stream.rs').read_bytes())
     try:
-        result=test('exact-apple-tool','harvest',['at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference'])
-        assert result['exit']==0 and result['passed']==4
+        result=test('exact-apple-tool','harvest',['at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference','at_ci_stream_reference'])
+        assert result['exit']==0 and result['passed']==5
+        assert (work/'stream-out.tsv').read_bytes()==Path('oracle/stream.tsv').read_bytes()
         assert (work/'actual.jsonl').read_bytes()==Path('oracle/vectors.jsonl').read_bytes()
         assert (work/'more.jsonl').read_bytes()==Path('oracle/more.jsonl').read_bytes()
         assert (work/'scope.jsonl').read_bytes()==Path('oracle/scope.jsonl').read_bytes()

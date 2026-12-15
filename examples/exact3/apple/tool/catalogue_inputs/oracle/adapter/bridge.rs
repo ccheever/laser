@@ -36,3 +36,51 @@ pub fn config(data:&[u8], mode:u32)->u32 {
     assert_ne!(code,12,"insufficient TOML event space");
     code
 }
+
+// This is the private storage for one K digest. No host compression,
+// counters or buffer positions. The host releases it after finalize.
+pub struct Stream {
+    size: [u64; 1],
+    words: [u32; 8],
+    pending: [u8; 64],
+}
+
+impl Stream {
+    pub fn new() -> Self {
+        Self { size: [0], words: [0; 8], pending: [0; 64] }
+    }
+
+    fn feed(&mut self, data: &[u8], framed: bool) {
+        assert!(at_catalogue_feed(data, framed, &mut self.size, &mut self.words, &mut self.pending).unwrap());
+    }
+
+    pub fn update(&mut self, data: impl AsRef<[u8]>) {
+        self.feed(data.as_ref(), false);
+    }
+
+    pub fn finalize(self) -> [u8; 32] {
+        let mut out = [0; 32];
+        assert!(at_catalogue_finish(&self.size, &self.words, &self.pending, &mut out).unwrap());
+        out
+    }
+
+    pub fn digest(data: impl AsRef<[u8]>) -> [u8; 32] {
+        let mut hash = Self::new();
+        hash.update(data);
+        hash.finalize()
+    }
+}
+
+pub fn frame(hash: &mut Stream, data: &[u8]) {
+    hash.feed(data, true);
+}
+
+impl std::io::Write for Stream {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.update(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}

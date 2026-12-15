@@ -39,3 +39,7 @@ config.lsrk	11	1	at==0 or events[at]!=14	false	refused	11	if at==0 or events[at]
 config.lsrk	21	1	!=	==	refused	5	while node!=0:
 config.lsrk	40	1	==	!=	refused	8	if mode==2:
 config.lsrk	62	1	"at_ci_get(events:,text:,parent: build,key: b""rustc-workspace-wrapper"")!=0"	true	refused	6	"if at_ci_get(events:,text:,parent: build,key: b""rustc-workspace-wrapper"")!=0: return 1"
+stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	3	if old>0x1fff_ffff_ffff_ffff-add: return false
+stream.lsrk	22	1	<	<=	refused	2	if at<prefix:
+stream.lsrk	41	1	or	and	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false

@@ -31,6 +31,10 @@ def install():
             text=replace(text,body)
         if module=='inputs':
             text=text.replace("declared_sources(&package.name).iter()", "declared_sources(&package.name).into_iter()")
+            # catalogue.rs still accepts a sha2::Sha256 in the public frame
+            # signature. Only callers inside this group use the K stream.
+            text=text.replace('Sha256::','ci::Stream::')
+            text=re.sub(r'(?<!fn )\bframe\(', 'ci::frame(',text)
             paths=set()
             for literal in re.findall(r'return at_ci_copy\(s: b"([^"]+)"',Path("inputs.lsrk").read_text()):
                 paths.update(literal.split(r'\x00'))

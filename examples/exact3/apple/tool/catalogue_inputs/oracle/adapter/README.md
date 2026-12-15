@@ -16,8 +16,15 @@ OS types and process primitives.
 
 Rust still resolves Cargo metadata, parses the full manifest and lockfile,
 matches the linker and target-specific config, builds the file and package
-maps, hashes the source/provider tables and manages watch lifetimes.
+maps, orders source/provider fields and manages watch lifetimes.
 The closure input is a dense numbering over those borrowed Cargo nodes.
 The adapter derives the development-only bit from the serde dependency
 kind list. It lends K the ordered root candidates and projects its two
 chosen indices back to paths.
+
+K keeps each incremental digest in 104 bytes. Stream owns the three
+storage windows until finalization. K checks capacities and cumulative
+size, encodes framed lengths, buffers tails, compresses and pads. The
+original frame signature stays available to catalogue.rs outside this
+group. The adapter redirects every internal frame and digest in
+catalogue_inputs.rs to the K stream.

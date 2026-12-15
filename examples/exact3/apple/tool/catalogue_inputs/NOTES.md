@@ -22,3 +22,9 @@ when resolving the source join. The standalone build joins the vendor
 modules first. The native sibling-only TOML trial failed no_alloc.
 The group supplies at_catalogue_closure for ordered dependency visits
 and at_catalogue_scope for the primary and optional parent source owner.
+
+stream.lsrk follows keys.lsrk in the join and uses the digest functions
+from the same source unit. at_catalogue_feed accepts raw or framed
+bytes. Keep one u64 count, eight u32 words and 64 tail bytes per stream.
+Zero the count to start. at_catalogue_finish takes read-only windows
+and a 32-byte output. Both return false for invalid loan lengths.

@@ -97,3 +97,23 @@ def cases():
     for i,line in enumerate((Path('oracle/vectors.jsonl').read_text()+Path('oracle/more.jsonl').read_text()+Path('oracle/scope.jsonl').read_text()+Path('oracle/config.jsonl').read_text()).splitlines()):
         row=json.loads(line)
         yield f'pub fn test_ci_{row[0]}_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(case(*row))+'\n'
+
+def streams():
+    yield Path('oracle/stream.lsrk').read_text()
+    for row in Path('oracle/stream.tsv').read_text().splitlines():
+        length,framed,digest=row.split('\t')
+        n=int(length)
+        data=[(73*i+31)%256 for i in range(n)]
+        total=n+(8 if framed=='true' else 0)
+        yield f'''pub fn test_ci_stream_{n}_{framed}() -> bool:
+	facets fuel
+	var size: FixedArray[u64,1]=fixed_new()
+	var words: FixedArray[u32,8]=fixed_new()
+	var pending: FixedArray[u8,64]=fixed_new()
+	var output: FixedArray[u8,32]=fixed_new()
+	if not at_catalogue_feed(data: {literal(data[:n//2])},framed: false,edit size: size.as_mut_slice(),edit words: words.as_mut_slice(),edit pending: pending.as_mut_slice()): return false
+	if not at_catalogue_feed(data: {literal(data[n//2:])},framed: {framed},edit size: size.as_mut_slice(),edit words: words.as_mut_slice(),edit pending: pending.as_mut_slice()): return false
+	if size[0]!={total}: return false
+	if not at_catalogue_finish(size: size.as_slice(),words: words.as_slice(),pending: pending.as_slice(),edit dst: output.as_mut_slice()): return false
+	return output.as_slice().eq_at(0,{literal(bytes.fromhex(digest))})
+'''

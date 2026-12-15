@@ -1,11 +1,13 @@
-import join
+import join, re
 """Use an isolated scratch folder for each K mutation replay."""
 import os, sys, tempfile, subprocess, shutil
 from pathlib import Path
 import replay
 
 def body(name):
-    names=['jobs','schedule','recipe','archive','output','inputs','keys']
+    if name=='stream':
+        text=Path('vendor/base/digest.lsrk').read_text()+'\n'+Path('stream.lsrk').read_text()+'\n'+''.join(replay.streams())
+        return re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),text,flags=re.M)
     files={'jobs':['jobs'],'schedule':['jobs','schedule'],'recipe':['recipe'],'archive':['recipe','archive'],'output':['recipe','output'],'inputs':['recipe','output','inputs'],'keys':['keys'],'loader':['loader'],'scope':['recipe','loader','scope'],'config':['recipe','config']}[name]
     kinds={'jobs':[], 'schedule':['cargo'],'recipe':['literal','target'],'archive':['recipe','archive','flags'],'output':['command','output'],'inputs':['sources','env','bypass'],'keys':['key','composite'],'loader':['loader'],'scope':['scope'],'config':['config']}[name]
     s='\n'.join(Path(f+'.lsrk').read_text() for f in files)

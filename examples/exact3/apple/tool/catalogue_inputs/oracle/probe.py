@@ -7,7 +7,7 @@ from workspace import src,work,tool,copy
 
 frames=[('actual','vectors'),('more','more'),('scope','scope'),('config','config')]
 tests=['at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
-       'recipe_runner_tests::','at_ci_probe_jobs','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output']
+       'recipe_runner_tests::','at_ci_probe_jobs','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
 
 def instrument():
     # Wrap only the forwarding calls used in the adapter installed here.
@@ -26,6 +26,7 @@ def instrument():
 
 def flags():
     env=os.environ.copy()
+    env['AT_CI_STREAM']=str(work/'probe-stream.tsv')
     env.update(AT_CI_VECTORS=str(work/'actual.jsonl'),AT_CI_MORE=str(work/'more.jsonl'),
                AT_CI_SCOPE=str(work/'scope.jsonl'),AT_CI_CONFIG=str(work/'config.jsonl'))
     env.setdefault('CARGO_BUILD_JOBS','2')
@@ -36,6 +37,7 @@ def flags():
 def observe(exe,name):
     env=flags()
     if name: env['AT_CI_SKIP']=name
+    (work/'probe-stream.tsv').unlink(missing_ok=True)
     for a,_ in frames:
         (work/(a+'.jsonl')).unlink(missing_ok=True)
     result=subprocess.run([exe,'--test-threads=1',*tests],cwd=tool,env=env,text=True,
@@ -45,6 +47,7 @@ def observe(exe,name):
             raise RuntimeError(result.stdout[-2000:])
         return 'assertion'
     if 'test result: ok.' not in result.stdout: raise RuntimeError(result.stdout[-1200:])
+    if (work/'probe-stream.tsv').read_bytes()!=Path('oracle/stream.tsv').read_bytes(): return 'stream'
     for a,b in frames:
         if (work/(a+'.jsonl')).read_bytes()!=Path('oracle/'+b+'.jsonl').read_bytes(): return 'vectors'
     return 'pass'
@@ -56,7 +59,8 @@ def run():
     old=bridge.read_bytes()
     probes=instrument()
     try:
-        path.write_bytes(body+Path('oracle/harvest.rs').read_bytes()+Path('oracle/probe.rs').read_bytes())
+        stream=Path('oracle/stream.rs').read_bytes().replace(b'Sha256::',b'ci::Stream::').replace(b'frame(',b'ci::frame(')
+        path.write_bytes(body+stream+Path('oracle/harvest.rs').read_bytes()+Path('oracle/probe.rs').read_bytes())
         bridge.write_bytes(old+b'\n'+''.join(probes.values()).encode())
         args=['cargo','test','--offline','--locked','--lib','-p','exact-apple-tool','--no-run','--message-format=json-render-diagnostics']
         with (work/'probe-build.log').open('w') as log:
