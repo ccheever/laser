@@ -70,7 +70,7 @@ def emit():
         shards.append(dict(file=path.name,tests=len(job),sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
     (D/'sizes').write_text(f"{words} {len(rows)} {len(rows)}")
     report=dict(total=len(rows),words=words,pilot=stats,groups=groups,tests=index,shards=shards,
-        cases=sorted(seen),policy="Both native arms and Wasm run every original input. Each call also runs through laser test. A 1,048,576-byte fixed array holds 2,688 source bytes after admission overhead. Only larger calls use a fresh Rust answer for a smaller input on the same operation. Reduce periodic runs, preserve nesting beyond 32, and keep footnote order. For corpus reads use the document's block and inline families. For edit and reveal keep the local line, UTF-16 caret and fence context. Full-document interactions and stress scale are tested on the full-input arms.")
+        cases=sorted(seen),policy="Both native arms and Wasm run every original input. Each call also runs through laser test. A conservative 1,048,576-byte replay budget covers 2,688 source bytes at 96 words per byte plus 4,096 fixed words. Only larger calls use a fresh Rust answer for a smaller input on the same operation. Reduce periodic runs, preserve nesting beyond 32, and keep footnote order. For corpus reads use the document's block and inline families. For edit and reveal keep the local line, UTF-16 caret and fence context. Full-document interactions and stress scale are tested on the full-input arms.")
     (D/'manifest.json').write_text(json.dumps(report,indent=2)+'\n')
     print(len(rows),'vectors',stats,'in',index,'tests over',BINS,'shards')
 

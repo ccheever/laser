@@ -358,3 +358,24 @@ pub fn test_md_small_loan() -> bool:
 	if md_request(op: 6, a: 1, b: 0, s: b"1234567\xff", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buf.as_mut_slice())!=2: return false
 	if md_request(op: 5, a: 1, b: 0, s: b"12345678", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buf.as_mut_slice())!=0: return false
 	return buf[0]==8 and buf[1]==0 and buf[2]==3 and buf[6]==56
+
+pub fn test_md_selection_modes() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	let k=b"[{\"name\":\"m\",\"link\":\"cite:\"}]"
+	if md_request(op: 8, a: 0, b: 11, s: b"[x](cite:1)", arg: b"", kinds: k, faces: b"", spoken: 0, edit w: buf.as_mut_slice())!=0: return false
+	if buf[MD_SELATOM]==0: return false
+	if md_request(op: 15, a: 0, b: 11, s: b"[x](cite:1)", arg: b"", kinds: k, faces: b"", spoken: 0, edit w: buf.as_mut_slice())!=0: return false
+	return buf[MD_SELATOM]==0
+
+pub fn test_md_workspace_classes() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,4103]=fixed_new()
+	if md_init(op: 11, s: b"x", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	if buf[MD_BLOCK]!=0 or buf[MD_COL_U]!=0: return false
+	if md_init(op: 11, s: b"xx", arg: b"", edit w: buf.as_mut_slice())!=1 or buf[0]!=4110: return false
+	if md_init(op: 0, s: b"1234567", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	if md_init(op: 19, s: b"abc", arg: b"", edit w: buf.as_mut_slice())!=1 or buf[0]!=4105: return false
+	if md_init(op: 6, s: b"a\nb", arg: b"", edit w: buf.as_mut_slice())!=1 or buf[0]!=4151: return false
+	if md_init(op: 1, s: b"a\nb", arg: b"", edit w: buf.as_mut_slice())!=1 or buf[0]!=4265: return false
+	return md_init(op: 12, s: b"12345678", arg: b"", edit w: buf.as_mut_slice())==1 and buf[0]==4104
