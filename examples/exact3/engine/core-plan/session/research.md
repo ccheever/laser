@@ -142,3 +142,9 @@ the arena can move later rows. The modal-only benchmark does not
 measure that cost. The updated nine pairs matched checksums, median
 K/Rust 2.20 and median peak RSS 3,840 KiB for each. The earlier run is
 in baseline.before-compact.json.
+
+The four-arena run compared 724 operations in 23 traces plus three
+private tests. All 26 passed on three arms. Verification certified 308
+sites with 152 residual checks. The portable projection retained its 61
+matching operations in Node with 355 certified sites and no residuals.
+All 43 mutations failed replay, including each partition boundary.

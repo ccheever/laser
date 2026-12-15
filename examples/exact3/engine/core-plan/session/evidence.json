@@ -20,8 +20,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 311,
-        "lean_residual": 144
+        "lean_approved": 308,
+        "lean_residual": 152
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -52,7 +52,7 @@
         "cwd": "$BUILD",
         "exit": 0,
         "traces": 23,
-        "operations": 573,
+        "operations": 724,
         "passed": 26,
         "tests": 26
       },
@@ -165,7 +165,7 @@
         "command": "$LASER test mut_prepend.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
+        "passed": 25,
         "tests": 26,
         "seed": "prepend",
         "mutation_refused": true
@@ -420,6 +420,33 @@
         "passed": 25,
         "tests": 26,
         "seed": "bound_reserve",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_drain_boundary.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 24,
+        "tests": 26,
+        "seed": "drain_boundary",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_modal_boundary.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 25,
+        "tests": 26,
+        "seed": "modal_boundary",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_journal_boundary.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 24,
+        "tests": 26,
+        "seed": "journal_boundary",
         "mutation_refused": true
       }
     ],
