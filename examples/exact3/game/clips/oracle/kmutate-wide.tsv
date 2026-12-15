@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wide.lsrk	8	2	+%	-%	refused	1	let middle=(p>>32)+%(q&mask)+%(r&mask)
+wide.lsrk	9	2	>>	<<	refused	1	let high=(a>>32)*%(b>>32)+%(q>>32)+%(r>>32)+%(middle>>32)
+wide.lsrk	9	2	+%	-%	refused	1	let high=(a>>32)*%(b>>32)+%(q>>32)+%(r>>32)+%(middle>>32)
+wide.lsrk	15	1	<	<=	refused	1	if lo<a.lo: hi=hi+%1
+wide.lsrk	15	1	lo<a.lo	false	refused	1	if lo<a.lo: hi=hi+%1
+wide.lsrk	15	1	lo<a.lo	true	refused	1	if lo<a.lo: hi=hi+%1
+wide.lsrk	21	1	==	!=	refused	1	if a.hi==0: return a.lo%period
+wide.lsrk	21	1	a.hi==0	true	refused	1	if a.hi==0: return a.lo%period
+wide.lsrk	21	1	a.hi==0	false	SURVIVED	1	if a.hi==0: return a.lo%period
+wide.lsrk	35	1	shift<64	false	refused	1	if shift<64:
+wide.lsrk	35	1	shift<64	true	refused	1	if shift<64:
+wide.lsrk	35	1	<	<=	refused	1	if shift<64:
+wide.lsrk	39	2	-%	+%	refused	1	hi=hi&((as_u64(1)<<(shift-64))-%1)
+wide.lsrk	39	2	&	|	refused	1	hi=hi&((as_u64(1)<<(shift-64))-%1)
+wide.lsrk	39	2	<<	>>	refused	1	hi=hi&((as_u64(1)<<(shift-64))-%1)
+wide.lsrk	41	1	<	<=	refused	0	for n in 0..<64:
+wide.lsrk	42	1	==	!=	refused	1	if hi==0: break
+wide.lsrk	42	1	hi==0	false	refused	1	if hi==0: break
+wide.lsrk	42	1	hi==0	true	refused	1	if hi==0: break
+wide.lsrk	49	1	>=	>	SURVIVED	1	if x>=18446744073709551616.0: return 18446744073709551615
+wide.lsrk	49	1	x>=18446744073709551616.0	false	SURVIVED	1	if x>=18446744073709551616.0: return 18446744073709551615
+wide.lsrk	49	1	x>=18446744073709551616.0	true	refused	1	if x>=18446744073709551616.0: return 18446744073709551615
+wide.lsrk	50	1	>=	>	refused	1	if x>=9223372036854775808.0:
+wide.lsrk	50	1	x>=9223372036854775808.0	true	refused	1	if x>=9223372036854775808.0:
+wide.lsrk	50	1	x>=9223372036854775808.0	false	refused	1	if x>=9223372036854775808.0:
+wide.lsrk	52	1	<=	<	SURVIVED	1	if x<=0.0: return 0
+wide.lsrk	52	1	x<=0.0	true	refused	2	if x<=0.0: return 0
+wide.lsrk	52	1	x<=0.0	false	refused	1	if x<=0.0: return 0
+wide.lsrk	61	1	a.lo<b.lo	true	refused	1	if a.lo<b.lo: high=high-%1
+wide.lsrk	61	1	<	<=	refused	1	if a.lo<b.lo: high=high-%1
+wide.lsrk	61	1	a.lo<b.lo	false	refused	1	if a.lo<b.lo: high=high-%1
+wide.lsrk	67	1	n.hi==0	true	refused	1	if n.hi==0: return GcxDiv(quotient: n.lo/den, remainder: n.lo%den)
+wide.lsrk	67	1	n.hi==0	false	SURVIVED	1	if n.hi==0: return GcxDiv(quotient: n.lo/den, remainder: n.lo%den)
+wide.lsrk	67	1	==	!=	refused	1	if n.hi==0: return GcxDiv(quotient: n.lo/den, remainder: n.lo%den)
+wide.lsrk	71	1	<	<=	refused	0	for i in 0..<64:
+wide.lsrk	72	2	>>	<<	refused	1	r=(r<<1)|(bits>>63)
+wide.lsrk	72	2	|	&	refused	1	r=(r<<1)|(bits>>63)
+wide.lsrk	75	1	r>=den	true	refused	1	if r>=den:
+wide.lsrk	75	1	>=	>	refused	1	if r>=den:
+wide.lsrk	75	1	r>=den	false	refused	1	if r>=den:

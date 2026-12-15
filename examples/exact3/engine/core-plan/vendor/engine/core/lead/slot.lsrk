@@ -76,10 +76,13 @@ fn core_slots_write(edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], 
 	rows[slot]=m
 	return CORE_OK
 
-fn core_slots_rewind(edit state: CoreSlotAllocator, edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], mark: u32) -> bool:
+// A page preimage is one journal record. Only pause between
+// records, after the entire allocation or prior row has been restored.
+fn core_slots_rewind_step(edit state: CoreSlotAllocator, edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], mark, limit: u32) -> CoreProgress:
 	facets no_gc, fuel
-	if mark>undo.len: return false
-	while undo.len>mark:
+	if mark>undo.len: return CoreProgress(status: CORE_OUT_OF_BOUNDS, completed: 0, remaining: 0)
+	var completed: u32=0
+	while undo.len>mark and completed<limit:
 		let item=undo.at(undo.len-1)
 		let kind=item.kind
 		match kind:
@@ -92,12 +95,26 @@ fn core_slots_rewind(edit state: CoreSlotAllocator, edit rows: Arena[CoreMeta], 
 			CoreSlotUndoKind.Meta:
 				rows[item.index]=item.old
 		undo.pop()
-	return true
+		completed+=1
+	return CoreProgress(status: CORE_OK, completed:, remaining: undo.len-mark)
+
+fn core_slots_rewind(edit state: CoreSlotAllocator, edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], mark: u32) -> bool:
+	facets no_gc, fuel
+	let result=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark:, limit: 4294967295)
+	return result.status==0 and result.remaining==0
+
+fn core_slots_discard_step(edit undo: Arena[CoreSlotUndo], mark, limit: u32) -> CoreProgress:
+	facets no_gc, fuel
+	if mark>undo.len: return CoreProgress(status: CORE_OUT_OF_BOUNDS, completed: 0, remaining: 0)
+	var completed: u32=0
+	while undo.len>mark and completed<limit:
+		undo.pop()
+		completed+=1
+	return CoreProgress(status: CORE_OK, completed:, remaining: undo.len-mark)
 
 fn core_slots_commit(edit undo: Arena[CoreSlotUndo]) -> unit:
 	facets no_gc, fuel
-	while undo.len>0:
-		undo.pop()
+	let done=core_slots_discard_step(edit undo:, mark: 0, limit: 4294967295)
 
 fn core_slots_failed(status: u32) -> CoreSlotResult:
 	facets no_gc

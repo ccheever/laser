@@ -41,6 +41,14 @@ pub fn impacts(events:Vec<Impact>)->Result<Impacts,StepError>{
 fn id(e:EntityKey)->u64{(u64::from(e.index)<<32)|u64::from(e.generation)}
 pub fn cases(){
     sorts::run();
+    for n in 0..=14{
+        let input=(0..n).map(|i|(17+3*i)%5).collect::<Vec<u32>>();
+        let mut a=input.clone();
+        let mut calls=Vec::new();
+        b::sort_by(&mut a,|&x,&y|{calls.extend([x,y]);x<y});
+        b::sort_unique(&mut a);
+        println!("pc_heap_test(input: b\"{}\", trace: b\"{}\", expected: b\"{}\")",bytes(&input),bytes(&calls),bytes(&a));
+    }
     events::run();
     for (a,b) in [(1,2),(2,1),(1,1),(u32::MAX,0)]{
         let x=EntityKey{index:a,generation:1};
@@ -51,6 +59,8 @@ pub fn cases(){
     }
     let event=Impact{low:EntityKey::default(),high:EntityKey{index:1,generation:0},impulse:f32::MAX,..Default::default()};
     let _=impacts(vec![event;2]);
+    let _=impacts(vec![event,Impact{substep:1,..event}]);
+    let _=impacts(vec![Impact{toi_bits:0x80000000,..event}]);
     let old=Pair::new(EntityKey{index:0,generation:1},EntityKey{index:2,generation:1}).unwrap();
     let new=Pair{low:EntityKey{generation:2,..old.low},..old};
     let stay=Pair::new(EntityKey{index:1,generation:1},EntityKey{index:3,generation:1}).unwrap();
@@ -58,7 +68,10 @@ pub fn cases(){
     let mut b=TouchingSet::default();
     for p in [old,stay]{a.0.insert(p,());}
     for p in [new,stay]{b.0.insert(p,());}
-    for (a,b) in [(&a,&b),(&b,&b),(&b,&a)]{
+    let mut c=TouchingSet::default();
+    c.0.insert(Pair{high:EntityKey{index:5,..old.high},..old},());
+    c.0.insert(stay,());
+    for (a,b) in [(&a,&b),(&b,&b),(&b,&a),(&a,&c),(&c,&a)]{
         let pack=|m:&TouchingSet|bytes(&m.0.iter().flat_map(|(p,_)|words(p)).collect::<Vec<_>>());
         let events=contacts(&a.0,&b.0);
         let expected=events.iter().flat_map(|c|[c.low.index,c.low.generation,c.high.index,c.high.generation,u32::from(c.phase==Phase::Ended)]).collect::<Vec<_>>();

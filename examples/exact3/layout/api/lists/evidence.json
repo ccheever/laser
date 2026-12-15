@@ -1,13 +1,14 @@
 {
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": {
-    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
     "jobs": 2
   },
   "passed": true,
-  "production_symbols": 736,
-  "production_sha256": "2617e7823f9dbdd433a6a0968dd153b489725b9aaffcec1104d1fa7919b02712",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "production_symbols": 785,
+  "production_sha256": "5be5eb0be238c52d16d0a7626935eef1ff28deadcaf3d342071c18b01ab8feb4",
   "rung1": {
     "commands": [
       "laser verify lists.lsrk --target={native64,wasm32} --lean --json",
@@ -15,20 +16,20 @@
       "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
     ],
     "native64": {
-      "approved": 951,
-      "total": 1763,
-      "residual": 812
+      "approved": 1191,
+      "total": 2158,
+      "residual": 967
     },
     "wasm32": {
-      "approved": 951,
-      "total": 1763,
-      "residual": 812
+      "approved": 1191,
+      "total": 2158,
+      "residual": 967
     }
   },
   "rung2": {
     "commands": [
       "cargo build --offline --locked --release -p exact-layout --message-format=json",
-      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/make.rs --extern exact_layout=<rlib> -o make",
       "./make",
       "laser test replay.lsrk --json",
       "node oracle/check.mjs",
@@ -48,17 +49,17 @@
     },
     "tests": {
       "ok": true,
-      "passed": 90,
+      "passed": 106,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 9699.999
+      "elapsed_ms": 9895.471
     },
     "wasm_normalization": 307,
-    "wasm_tests": 90,
+    "wasm_tests": 106,
     "traces": {
       "cases": {
         "count": 307,
@@ -80,14 +81,26 @@
         "count": 14,
         "sha256": "f7a9c88870180b2654b32c0e4e57046c8f00cffecc3d2c5ba810936b73088bc4"
       },
+      "drain": {
+        "count": 15,
+        "sha256": "3baf8b4535b31d615515810805439ed132e4fbfc52acad3b179d9d6d547da10d"
+      },
       "groups": {
         "count": 27222,
         "sha256": "1f410365bb215fea1e8d683fda2b4428fd87bf9f4009ee8612a4f56dc1b8e3b0"
       }
     },
     "rejected": {
+      "child event order": 1,
+      "child event reservation": 1,
+      "lane snapshot offset": 1,
+      "lane shared truncation": 1,
+      "size overflow": 1,
+      "break tail bytes": 1,
+      "child directory": 1,
+      "hole splitting": 1,
       "recent cache": 3,
-      "ref overflow": 1,
+      "ref overflow": 2,
       "lane index range": 1,
       "lane items": 1,
       "child inline": 1,
@@ -101,18 +114,18 @@
       "child equality": 7,
       "child shared": 1,
       "child pointer": 2,
-      "child tag": 1,
+      "child tag": 2,
       "child hold": 1,
-      "child arena": 1,
-      "child drop": 1,
+      "child arena": 2,
+      "child drop": 2,
       "child inline release": 1,
       "child retry": 1,
-      "child chunk release": 5,
+      "child chunk release": 7,
       "child hash": 7,
       "child out of range": 1,
       "lane index": 1,
-      "lane truncation": 1,
-      "lane detach": 2,
+      "lane truncation": 2,
+      "lane detach": 4,
       "lane bounds": 1,
       "lane snapshot key": 1,
       "lane snapshot lifetime": 1,
@@ -121,14 +134,14 @@
       "hash rare": 5,
       "hash mix": 5,
       "full key": 2,
-      "monotone id": 2,
-      "exhaustion": 1,
+      "monotone id": 3,
+      "exhaustion": 2,
       "retain": 2,
       "edge handoff": 1,
       "release": 2,
-      "token byte": 1,
+      "token byte": 2,
       "exclusion side": 1,
-      "capacity": 1,
+      "capacity": 5,
       "inline calc": 4,
       "block percent": 5,
       "fixed inline": 3,
@@ -136,7 +149,7 @@
       "clearance": 5,
       "inline proof": 4
     },
-    "mutations_rejected": 49
+    "mutations_rejected": 57
   },
   "rung3": {
     "suites": [
@@ -163,7 +176,7 @@
     "commands": [
       "rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists",
       "cargo tree --offline --locked -p exact-layout-grid",
-      "relink oracle/make.rs against adapted exact-layout and compare all six output streams"
+      "relink oracle/make.rs against adapted exact-layout and compare all seven output streams"
     ]
   }
 }

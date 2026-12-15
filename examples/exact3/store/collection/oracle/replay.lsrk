@@ -139,7 +139,7 @@ fn col_case_trim(b: Slice[u8]) -> bool:
 	let r=as_u32(b[1])
 	let rows=sizes.as_slice()
 	var dst: FixedArray[u64,4]=fixed_new()
-	let status=col_trim(left: rows.take(l+3), right: rows.take(r+2), before: l, after: r, center: as_u64(col_u32(src: b, at: 3)), forward: b[2]!=0, edit result: dst.as_mut_slice())
+	let status=col_trim(left: rows.take(l+as_u32(b[23])), right: rows.take(r+as_u32(b[24])), before: l, after: r, center: as_u64(col_u32(src: b, at: 3)), forward: b[2]!=0, edit result: dst.as_mut_slice())
 	let limit=col_u32(src: b, at: 19)
 	if status==0 or (status==2)!=(limit!=0): return false
 	if dst[0]!=as_u64(col_u32(src: b, at: 7)) or dst[1]!=as_u64(col_u32(src: b, at: 11)): return false
@@ -272,12 +272,12 @@ fn col_case_page_rules(b: Slice[u8]) -> bool:
 
 fn col_case_diff(b: Slice[u8]) -> bool:
 	var dst: FixedArray[u32,3072]=fixed_new()
-	let n=col_u32(src: b,at: 2)
-	let used=col_diff(data: b.tail(6).take(n),old: as_u32(b[0]),next: as_u32(b[1]),edit dst: dst.as_mut_slice())
-	if used==0 or b.len!=6+n+(used-1)*4: return false
+	let n=col_u32(src: b,at: 8)
+	let used=col_diff(data: b.tail(12).take(n),old: col_u32(src: b,at: 0),next: col_u32(src: b,at: 4),edit dst: dst.as_mut_slice())
+	if used==0 or b.len!=12+n+(used-1)*4: return false
 	let size=used-1
 	for i in 0..<size:
-		if dst[i]!=col_u32(src: b,at: 6+n+4*i): return false
+		if dst[i]!=col_u32(src: b,at: 12+n+4*i): return false
 	return true
 
 fn col_ticket_step(step: Slice[u8], edit live: Slice[u8], edit edits: Slice[u8], edit index: Slice[u32], edit data: Slice[u8], edit pending: Slice[u32], edit keys: Slice[u8]) -> bool:

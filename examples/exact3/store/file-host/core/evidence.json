@@ -8,11 +8,11 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
     ],
-    "verified_functions": 24,
-    "total_functions": 41,
+    "verified_functions": 26,
+    "total_functions": 46,
     "counterexamples": 0,
-    "approved": 128,
-    "residual": 94
+    "approved": 162,
+    "residual": 111
   },
   "rung2": {
     "commands": [
@@ -162,7 +162,28 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/write_end.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stage_exact.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stage_guard.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/fault_range.lsrk --json"
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/fault_range.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_rename.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_unlink.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_dir.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_sync.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_write.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_bytes.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_fill.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_reserve.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/account_alloc.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_root.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_dot.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_parent.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_equal.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_replace.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_retain.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_publish.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_loan.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_offsets.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_append.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/made_component_end.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/optional_stop.lsrk --json"
     ],
     "observed": {
       "service_tests::a_commit_call_pays_only_for_itself_at_24_000_mixed_rows": 24027,
@@ -172,9 +193,9 @@
       "service_tests::eight_requests_jump_owed_work_and_no_more": 84
     },
     "distinct": 9999,
-    "fault_and_names": 2780,
-    "core_sha256": "6dde48b0eac05c9ec478b36d318104cfcf9c111b9b8ac37b869361e066d94b20",
-    "vectors": 37049,
+    "fault_and_names": 3633,
+    "core_sha256": "159000b06041358f3f82b4ccb3547bf370c3c5b7b677a19641f761b57fcb0c80",
+    "vectors": 37902,
     "boundary_and_seeded": 1122,
     "trace_sha256": "c415a5e6c0276c821dd0dcd01da135ff438b884bab307a4a8434e9dc83f6c7c0",
     "fixture_sha256": "27d1dee138d1d1a1313fa2ed99a161ddbc16f38074656d89f6326283771a8498",
@@ -274,9 +295,9 @@
       "begin_failed": 3,
       "begin_made": 3,
       "arm": 3,
-      "visible_failure": 6,
-      "denied": 5,
-      "first_error": 7,
+      "visible_failure": 7,
+      "denied": 6,
+      "first_error": 8,
       "descriptor_limit": 4,
       "latched_stop": 7,
       "pub_guard": 5,
@@ -321,9 +342,30 @@
       "write_end": 1,
       "stage_exact": 1,
       "stage_guard": 1,
-      "fault_range": 1
+      "fault_range": 1,
+      "account_rename": 2,
+      "account_unlink": 2,
+      "account_dir": 2,
+      "account_sync": 2,
+      "account_write": 2,
+      "account_bytes": 2,
+      "account_fill": 2,
+      "account_reserve": 2,
+      "account_alloc": 2,
+      "made_root": 8,
+      "made_dot": 10,
+      "made_parent": 9,
+      "made_equal": 16,
+      "made_replace": 2,
+      "made_retain": 5,
+      "made_publish": 5,
+      "made_loan": 1,
+      "made_offsets": 10,
+      "made_append": 1,
+      "made_component_end": 14,
+      "optional_stop": 1
     },
-    "tests": 475,
+    "tests": 499,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -377,7 +419,9 @@
     "core/names.lsrk",
     "core/publication.lsrk",
     "core/stage.lsrk",
-    "core/transfer.lsrk"
+    "core/transfer.lsrk",
+    "core/made.lsrk",
+    "core/account.lsrk"
   ],
-  "sha256": "9b6994200a104c92cb9de79ee1140ce4c096c87a0441eb1ede7b9173cb243c08"
+  "sha256": "88a4313bc1f8ae9eb1614dd63d81db850a4607ed3aa529f99c4cc98fe03bbb7e"
 }

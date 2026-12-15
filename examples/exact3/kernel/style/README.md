@@ -461,7 +461,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 1,617 Rust lines and the adapters have 863. The benchmark
+The harness has 1,859 Rust lines and the adapters have 952. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -484,8 +484,8 @@ codec UTF-8 bytes. Flags in bit order are rare, inherited, cold,
 separate, admits_auto, refuses_percent and ends. Success returns a
 byte length, -1 indicates malformed input, and -2 minus the length
 requests more capacity. A diagnostic carries bit 32 and its own
-length. The Rust build driver supplies schema data and writes the
-output. Generated row operations remain Rust pending their K ports.
+length. The generator example supplies typed data for unit comparisons.
+The integrated build reads the schema through the host protocol. Generated row operations remain Rust pending their K ports.
 
 `ks_codec_emit` selects a Rust storage type, read or write expression,
 copy flag, optional grid dispatch or storage path. The adapter transports
@@ -496,7 +496,7 @@ The generated Rust code is scaffolding for the runtime overlay.
 
 `ks_schema_default` handles `Codec::default_expr`, `default_of` and
 `role_default` with modes 0, 1 and 2. The adapter supplies JSON values
-already decoded by the outer Rust build driver. It borrows strings,
+already decoded by the generator example for isolated comparisons. It borrows strings,
 passes numeric words as binary64 and passes pairs of tag and payload for
 arrays. K checks integer bounds before conversion, resolves color names
 in order and writes the actual Rust expression or refusal message.
@@ -529,3 +529,33 @@ error and the static message owned by its caller. The adapter transports
 typed Rust variants and their payloads. Debug derivations on the Rust
 side remain available for testing. Names and format data in error_names
 are in the declaration or wire order of the pinned types.
+
+## Schema input and file requests
+
+The integrated build entry supplies the original JSON bytes to
+`ks_build_schema`. K calls the vendored schema compiler, validates the
+input tables and packs style, keyword, number and color columns for
+`ks_generate`. `ks_build_space` specifies the host buffers. Temporary
+offsets live only during a build. The reader inherits the schema
+provider's 64-level maximum nesting. Malformed input produces a
+refusal. The adapter reports a generic parse error and does not
+reconstruct serde's detailed line and column.
+
+`ks_build_action` controls build requests. Completion 0 advances
+the build, 1 reports an error and 2 cancels. The adapter performs
+the requested operation and returns its result. Requests 1 through
+5 register an input, read, generate, obtain the output directory
+and publish. Terminal requests 6 through 8 indicate success,
+failure and cancellation. The numeric key selects a path or failure
+label from `ks_build_path`. oracle/build_io.rs runs the unchanged
+Rust entry point with instrumented I/O for order and failure traces.
+
+## Mutation sweeps
+
+For a single file use `kmutate ratio.lsrk --root . --run 'python3 -B
+oracle/mutate.py ratio'` from this directory with the compiler and
+cache variables set. Substitute the implementation file name and stem
+for each sweep. The harness assembles the affected K tests and reads
+the committed vectors. [Equivalent changes](mutation-survivors.tsv)
+are listed with their reasons. The normal check additionally reruns
+the deterministic faults in oracle/mutations.tsv.

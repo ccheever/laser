@@ -1,4 +1,11 @@
 fn gs_replay_advice(data: Slice[u8]) -> bool:
+	var output: FixedArray[u8, 512]=fixed_new()
+	let bad=b"\xff"
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: bad, held: b"x", index: 1, generation: 2, at: b"here", prior: b"there", flags: 0)!=GS_NONE: return false
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: b"x", held: bad, index: 1, generation: 2, at: b"here", prior: b"there", flags: 0)!=GS_NONE: return false
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: b"x", held: b"y", index: 1, generation: 2, at: bad, prior: b"there", flags: 0)!=GS_NONE: return false
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: b"x", held: b"y", index: 1, generation: 2, at: b"here", prior: bad, flags: 0)!=GS_NONE: return false
+	if output.at(0)!=0: return false
 	let count=data.len/88
 	for i in 0..<count:
 		let pos=i*88

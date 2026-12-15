@@ -53,13 +53,13 @@ pub fn game_music_tail(q: MusicQueue, generation: u64, capacity: u32, stale_faul
 pub fn game_music_next(q: MusicQueue, tags: Slice[u64], start, end: u64) -> u64:
 	facets no_gc
 	certify no_alloc, no_trap
-	if q.used==0 or tags.len==0: return as_u64(as_u32(q.cursor>>10))
+	if q.used==0 or tags.len==0: return q.cursor>>10
 	let last=(q.head+%q.used-%1)%tags.len
 	if last>=tags.len: return 0x100000000
 	let prev=as_u32(tags[last])
 	if prev==0xffffffff: return 0x100000000
 	let next=prev+%1
-	if (as_u64(next)<<10)>=end: return as_u64(as_u32(start>>10))
+	if (as_u64(next)<<10)>=end: return start>>10
 	return as_u64(next)
 
 fn game_music_shifted(q: MusicQueue, capacity: u32) -> MusicQueue:
@@ -109,6 +109,9 @@ fn game_music_scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], ed
 	r.failed=0
 	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or frames>0x7fffffff or pcm.len!=tags.len*%2048:
 		r.error=1
+		return r
+	if (start>>10)>0xffffffff or (q.cursor>>10)>0xffffffff or end>0x40000000000:
+		r.error=3
 		return r
 	let first=as_u32(start>>10)
 	var last: u32=0
@@ -165,7 +168,7 @@ fn game_music_scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], ed
 pub fn game_music_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u32, gain: f32, start, end: u64) -> MusicQueue:
 	facets no_gc
 	certify no_alloc, no_trap
-	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or pcm.len!=tags.len*%2048 or frames>(dst.len>>1) or start>=end or q.cursor>=end or q.missed>(0xffffffffffffffff-%as_u64(frames)):
+	if end>0x40000000000 or tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or pcm.len!=tags.len*%2048 or frames>(dst.len>>1) or start>=end or q.cursor>=end or q.missed>(0xffffffffffffffff-%as_u64(frames)):
 		return game_music_scalar_render(q:, tags:, pcm:, edit dst:, frames:, gain:, start:, end:)
 	let first=as_u32(start>>10)
 	let last=as_u32((end-%1)>>10)

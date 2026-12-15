@@ -4,5 +4,5 @@ cp -R "$R" "$RUST_TREE/explore" "$S/ref/"
 cp oracle/model.lock "$S/ref/model/Cargo.lock"
 cd "$S/ref/model"
 cargo test --release --offline --locked -- --nocapture --test-threads=1 > "$S/tests.log"
-cargo build --release --offline --locked
+cargo build --release --offline --locked --message-format=json > "$S/ref-artifacts"
 tail -9 "$S/tests.log"

@@ -21,7 +21,7 @@ a,b=map(int,re.search(r'(\d+)/(\d+) passed',log("parity")).groups())
 wasm=int(log("wasm-run").split()[0])
 assert a==b==wasm and a>=vectors["distinct"]
 mutants = sorted(map(int,re.findall(r'^refused (\d+) ',log("mutations"),re.M)))
-assert mutants==list(range(54))
+assert mutants==list(range(63))
 assert tests("stock")==tests("adapter") and tests("stock-release")==tests("adapter-release")
 assert tests("stock-delivery")==tests("overlay-delivery")==dict(passed=1,ignored=0)
 for variant, count in [("surface",2),("normal",3),("seeded",3)]:
@@ -30,6 +30,7 @@ evidence={
  "exact3_pin":os.environ["EXACT3_PIN"],
  "compiler_pin":os.environ["CHECK_PIN"],
  "host":platform.platform(),
+ "rustc":os.environ["RUST_VERSION"],
  "command":"bash check.sh",
  "rungs":{
   "1":{

@@ -1,12 +1,8 @@
 pub fn apply(&mut self, node: u32, entry: DialogEntry) {
-    self.roots.set(node, entry.root);
-    self.ids.set(node, entry.id);
-    self.parts.set(node, entry.part);
+    self.roots.set(node, Some(entry.0))
 }
 pub fn remove(&mut self, node: u32) {
-    self.roots.set(node, None);
-    self.ids.set(node, None);
-    self.parts.set(node, None);
+    self.roots.set(node, None)
 }
 pub fn independent(
     &self,
@@ -21,25 +17,16 @@ pub fn independent(
             p.words[at - 31] = u32::try_from(at).unwrap();
         }
         p.words.resize(at + 32, 0);
-        p.words[at + 7] = self.roots.get(&n).is_some() as u32;
-    }
-    if let Some((props, _)) = self.parts.get(&node) {
-        p.words[47] = p.column(props, PropId::ContextPopover)
-    }
-    if let Some(s) = self.ids.get(&node) {
-        p.words[56] = p.text(s)
-    }
-    let mut new = [0; 32];
-    if let Some(e) = next {
-        new[7] = e.root.is_some() as u32;
-        new[24] = e.id.as_ref().map_or(0, |s| p.text(s));
-        if let Some((props, _)) = &e.part {
-            new[15] = p.column(props, PropId::ContextPopover);
-            new[17] = p.column(props, PropId::Commandfor);
-            new[18] = p.column(props, PropId::Popovertarget);
-            new[20] = p.column(props, PropId::Command);
+        if let Some(v) = self.roots.get(n) {
+            v.attach(&mut p, at, true)
         }
     }
+    if let Some(e) = next {
+        e.0.attach(&mut p, 0, true)
+    }
+    let mut new = [0; 32];
+    new.copy_from_slice(&p.words[..32]);
+    p.words[..32].fill(0);
     ce_native_abi::ce_native_delta(&p.words, &p.pool, &new, UIKIT_BAR_MENUS).unwrap() == 1
 }
 pub fn menu_for(
@@ -48,17 +35,14 @@ pub fn menu_for(
     node: u32,
     entry: &DialogEntry,
 ) -> Option<exact_scene::ContextMenu> {
-    let mut p = packet::Packet::new(Default::default());
-    let name = entry
-        .part
-        .as_ref()
-        .map_or(0, |(props, _)| p.column(props, PropId::ContextPopover));
-    for (&n, s) in self.ids.iter() {
-        let mut r = [0; 32];
-        r[0] = n;
-        r[24] = p.text(s);
-        p.words.extend(r);
+    let mut p = packet::Packet::new(self.roots.keys().copied().collect());
+    for (&n, v) in self.roots.iter() {
+        let at = p.at(n) as usize;
+        v.attach(&mut p, at, true);
     }
+    entry.0.attach(&mut p, 0, true);
+    let name = p.words[15];
+    p.words[..32].fill(0);
     let shown = scene.row::<exact_scene::ContextMenu>(node).map(|(m, _)| *m);
     let target = ce_native_abi::ce_native_menu_target(
         &p.words,

@@ -34,7 +34,7 @@ families = {
     'detached': 'path-append path-radius',
     'gradient': 'gradient',
     'pattern': 'pattern seal',
-    'trig': 'limb',
+    'trig': 'rotation-sine',
     'curve': 'radius-sign tangent collinear corner mirror',
     'svg': 'reflect arc-end svg-number',
     'array': 'array-empty array-width array-height',

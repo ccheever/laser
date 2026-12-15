@@ -193,10 +193,65 @@ nor the peak process memory was measured. Keep shipping Rust. A future
 optimization pass should separate the checked call boundary and the
 second scan over validated bytes before drawing compiler conclusions.
 
-[observed] Final joined-source audit counted 240 distinct declarations
+[observed] The initial joined-source audit counted 240 distinct declarations
 in the Wasm predicate source and 966 in the native test source. No
 duplicates, missing plan or base calls, reserved scalar field names,
 dynamic eq_at needles, nonzero arena budgets, exported arenas, f32
 operations or Slice[i64] parameters appeared. The Wasm source had no
 fixed arrays. The new native diagnostic formatter adds a 20-byte
 decimal scratch array.
+
+## Standalone audit
+
+[observed] The previous queries bypassed plan_owner_region in the
+adapter. It now receives the slot's owner through the K call. The
+invalid-range probe also showed why returning a normalized empty range
+would lose a Rust panic. A packed invalid range with the low word set
+to all ones and the high word zero is disjoint from any valid window.
+Module and tool replacement exposed a different ordering constraint.
+Rust interns first. On a bad index the adapter now publishes that suffix
+and raises the panic. The indices stay u64 through the bounds check.
+
+[observed] The first mutation sample missed the effect of exhausted
+diagnostic writers, non-default page query keys, CSS escapes at EOF,
+and owned design substitutions. Guard cases now start with nonempty
+scratch, restrict allocation budgets, compare exact offsets and test
+both sides of the 256-site depth bound. The K implementation keeps the
+query writer in its own call scope. Moving arena_new into the page
+loop still fails LSR1005. A separate buffer-taking helper makes the
+capacity branch directly testable without changing production limits.
+The private tests intentionally use small nonzero arena budgets.
+
+[observed] The final [ten receipts](oracle/mutations) cover 400 sampled
+changes. Of these 395 fail and [five](mutation-survivors.tsv) preserve
+the result. Two read a missing row after removing an early guard. The
+generated accessor leaves its fixed array zeroed on refusal. The
+following checks still reject the plan with the same field and row.
+These equivalences depend on the shared row-reader contract and need
+review if it changes. Sampling leaves unsampled changes unresolved.
+
+[inferred] The observed defects can be handled with checked conversion,
+explicit ownership of scratch and a distinct refusal value. No language
+change is proposed. The existing timing comparison still covers only
+the unchanged path routine. This audit supplies no new evidence for
+integrated parity or adoption.
+
+
+[observed] The updated join has 240 distinct declarations in the
+predicate module and 1,052 in the full test module. The scratch
+adapter rebuilt three additional Rust drivers against K. Their
+source, semantic and edit outputs agreed byte for byte with the
+release Rust drivers. The mutation suite covers production K files
+in this group only. The codec, platform portability and real workloads
+remain separate questions.
+
+[observed] The [archive benchmark](audit.csv) repeated the 14-path
+workload, 10,000 passes per observation with three warmups and 15
+rotating measurements. Median elapsed times were 5.416 ms for K,
+1.368 ms for shipping Rust, 1.367 ms for the repeat control and
+1.966 ms for Rust checking UTF-8. Median paired K/Rust ratios were
+3.95 with quartiles 3.91–4.65 against shipping and 2.75 with quartiles
+2.54–2.77 against checked Rust. The repeat/shipping control ratio was
+0.998 with quartiles 0.994–1.006. These are exclusive sample quartiles
+on the shared host while the archive tests ran. Both path routines
+use constant scratch and no heap. Retain Rust.

@@ -235,3 +235,31 @@ pub fn offer(url: &str, names: impl IntoIterator<Item = impl Into<String>>) -> R
         s
     }).collect())
 }
+
+pub fn request_new(tag:u32,url:&str,data:&[u8],token:u64,listen:Option<crate::listen::Listen>)->Request {
+    let mut f=[0;9];
+    let mut tape=vec![0;url.len()+data.len()+64];
+    let n=seam_k::seam_request_new(tag,url.as_bytes(),data,token,&mut f,&mut tape).unwrap() as usize;
+    let text=|i:usize,j:usize|String::from_utf8(tape[i..j].to_vec()).unwrap();
+    let field=|i:usize|text(f[i-1] as usize,f[i] as usize);
+    let bytes=||tape[f[4] as usize..n].to_vec();
+    let bits=f[5];
+    Request{
+        module:None,http:if bits&2048!=0{HttpScheduling::Independent{max_response_bytes:f[6] as u32}}else{HttpScheduling::Ordered},
+        continuation:(bits&1!=0).then_some(f[8]),storage:(bits&2!=0).then(bytes),
+        surface:match f[7]{
+            0=>None,
+            1=>Some(Box::new(crate::SurfaceRequest::Capture{name:field(4)})),
+            2=>Some(Box::new(crate::SurfaceRequest::Restore{name:field(4),bytes:bytes()})),
+            _=>unreachable!()
+        },
+        grants:None,method:text(0,f[0] as usize),url:field(1),
+        headers:(bits&65536!=0).then(||(field(2),field(3))).into_iter().collect(),
+        body:(bits&4096!=0).then(bytes).unwrap_or_default(),
+        stream:bits&8!=0,socket:bits&16!=0,protocols:vec![],bytes:false,
+        upload_progress:false,long_poll:None,timeout_ms:None,idle_timeout_ms:None,
+        body_from:None,body_to:None,redirect:crate::Redirect::Follow,cache:crate::CacheMode::Unspecified,
+        preload:None,prefetch:false,held:false,reach:Default::default(),
+        listen:(bits&32!=0).then(||Box::new(listen.unwrap())),due_ms:None,wake_ms:None,fetch:None,
+    }
+}

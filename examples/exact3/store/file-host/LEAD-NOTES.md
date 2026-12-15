@@ -24,6 +24,11 @@ charge per logical write regardless of the number of write_at calls.
 Use fh_write_step for short writes and interruptions. These functions
 use the initial FhNames, FhCounters and FhIo layouts.
 
+The directory sync after rename uses fh_parent_len. Use the returned
+prefix of the original Unix path. Zero is a valid empty relative
+parent. A result of u32::MAX indicates no parent. See core/NOTES.md
+for the numbered file history and the two faults provider modules.
+
 ## Shared providers at ff3c572c6
 
 API merged its public types and implementations in vendor/api/store.lsrk.

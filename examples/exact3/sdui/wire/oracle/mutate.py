@@ -23,6 +23,7 @@ for old,new,test in [
     ("if g.ops>=4096","if g.ops>=8192","graph"),
     ("pairs[i*3+3]=state[i*2+2]","pairs[i*3+3]=state[i*2+1]","graph"),
     ("output_words[runs*2+1]=sw_pt(f)","output_words[runs*2+1]=sw_pt(root)","math"),
+    ("d[head+1]=as_u64(n)","d[head+1]=d[head+1]","codec"),
 ]:
     assert sum(src.count(old) for src in sources.values())==1,old
     path,src=next((x,s) for x,s in sources.items() if old in s)

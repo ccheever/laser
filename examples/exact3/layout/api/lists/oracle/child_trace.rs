@@ -127,3 +127,35 @@ pub fn children() {
     )
     .unwrap();
 }
+
+// If the last reader disappears between two polls the release cursor
+// inherits a directory whose tail could not be popped on the first poll.
+pub fn drain() {
+    let mut trace = Vec::new();
+    for n in [32u32, 33, 64, 65, 96] {
+        for before in [0u32, 1, u32::MAX] {
+            let a = FragmentArena::default();
+            let id = a.insert(Fragment::default());
+            let mut list = ChildList::default();
+            for _ in 0..n {
+                list.push(&a, PlacedChild { fragment: id, offset: LayoutPoint::default() });
+            }
+            let reader = list.clone();
+            drop(list);
+            let mut queue = a.release_queue();
+            let mut work = queue.drain(before as usize);
+            drop(reader);
+            while queue.drain(1) != 0 {
+                work += 1;
+            }
+            assert_eq!(a.fragment_count(), 1);
+            a.release(id);
+            assert!(queue.drain(usize::MAX) > 0);
+            assert_eq!(a.fragment_count(), 0);
+            for value in [n, before, u32::try_from(work).unwrap()] {
+                trace.extend(value.to_le_bytes());
+            }
+        }
+    }
+    std::fs::write("drain", trace).unwrap();
+}

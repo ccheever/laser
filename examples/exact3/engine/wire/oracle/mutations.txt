@@ -24,3 +24,4 @@ if width<8 => if width<4
 if k==7 and x>b.bytes => if k==7 and false
 if field==7 and t.depth>0 => if field==7
 if group==WIRE_OwnerLife: return WIRE_COUNT_2 => if group==WIRE_OwnerLife: return WIRE_COUNT_3
+counters[1]=t.alloc => counters[1]=t.items

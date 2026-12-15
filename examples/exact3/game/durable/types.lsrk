@@ -1,11 +1,11 @@
-record GdRow:
+record GdurRow:
 	start: u32
 	key: u32
 	value: u32
 	next: u32
 	deleted: bool
 
-record GdStore:
+record GdurStore:
 	used: u32
 	stop: u32
 	targeted: bool
@@ -13,7 +13,7 @@ record GdStore:
 	calls: u64
 	seed: u32
 
-record GdRead:
+record GdurRead:
 	status: u32
 	found: bool
 	n: u32

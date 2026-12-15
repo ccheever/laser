@@ -32,7 +32,7 @@ for the merged table in stage and the complete registry in db.
 Read output is a sequence of u32 little-endian lengths followed by
 values, using all ones for absence. Issue sm_end on every cursor exit.
 sm_next returns reg.used on exhaustion, otherwise a borrowed row offset
-that is valid until the next registry edit. Use sa_entry to inspect it.
+that is valid until the next registry edit. Use sapi_entry to inspect it.
 The adapter copies the current row for Rust callbacks so they can nest
 reads or move another directory. The K pin remains held during callbacks.
 The adapter marshals batches made by the unmodified Rust API. K uses
@@ -43,7 +43,7 @@ dependent is exact-store-conformance, including its SQLite comparison.
 
 Join **../api/store.lsrk** once, followed by **types.lsrk**,
 **registry.lsrk**, **reads.lsrk**, **writes.lsrk**, **protocol.lsrk**
-and **storage.lsrk**. Use sm_request for the shared SaRequest protocol
+and **storage.lsrk**. Use sm_request for the shared SapiRequest protocol
 documented in [store/api](../api/README.md). Direct calls use the table
 above. Neither path requires the oracle. Portable callers can supply
 fixed, disjoint storage. Preserve registry state over every call.
@@ -60,7 +60,7 @@ Lookup scans sorted rows. A merge copies the directory and can move
 later directories. A full reverse visit is quadratic.
 
 The native implementation also builds **store/api/native/backing.lsrk**
-from the Exact3 examples root with --owner SaBacking. K owns the arenas,
+from the Exact3 examples root with --owner SapiBacking. K owns the arenas,
 growth and cleanup. The C shim allocates the generated owner slot and
 reborrows its arena buffers because the compiler cannot turn an Arena
 into a Slice. This relies on the pinned compiler's generated field order.
@@ -69,14 +69,17 @@ Rust marshals inputs and copies public results. Wasm uses disjoint loans.
 ## Reproduce
 
 Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Use the compiler and
-Exact3 pins in [evidence.json](evidence.json). K_PIN and EXACT3_PIN
-override the recorded pin labels when supplied. Use Bash, Python 3.9+,
-Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Export K_PIN and
+EXACT3_PIN for the compiler and source tree in use. The check records
+both values and the output of `rustc --version` in [evidence.json](evidence.json).
+Use Bash, Python 3.9+, Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
 wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
 macOS if the default SDK is incompatible with lld.
 
 `./check.sh k` tests and builds the committed K with no Rust tree.
+Each seeded mutation has a 60-second deadline. A timeout fails the
+check. Direct Laser calls have 180 seconds and each reference or integration
+stage has 600 seconds, including its child processes.
 The full check also reharvests Rust, compares both frozen vectors and
 their K encoding, rejects mutations, compares native and Wasm outputs
 and runs Cargo integration. Results go to
@@ -85,8 +88,8 @@ records the last measured run. `./check.sh bench` adds three alternating
 pairs after a warmup and an integrated 4,096-row comparison. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 483 local lines and 394 shared lines
-in store/api/oracle. The adapter has 341 local lines and 169
+The differential harness has 483 local lines and 441 shared lines
+in store/api/oracle. The adapter has 341 local lines and 211
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

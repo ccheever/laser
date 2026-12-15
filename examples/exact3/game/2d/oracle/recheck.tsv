@@ -1,0 +1,58 @@
+module	line	column	was	became	result	wasm_test
+atlas.lsrk	5	24	>	>=	refused	test_g2_atlas_byte_limit
+encode.lsrk	17	19	>	>=	refused	test_g2_encode_48
+encode.lsrk	17	37	>	>=	refused	test_g2_encode_48
+font.lsrk	17	5	i==6	true	refused	test_g2_font_windows
+kinds.lsrk	12	10	>=	>	refused	test_g2_kind_end
+kinds.lsrk	12	20	>=	>	refused	test_g2_kind_end
+kinds.lsrk	12	5	index>=5 or pos>=labels.len-start	false	refused	test_g2_kind_end
+kinds.lsrk	12	14	or	and	refused	test_g2_kind_end
+kinds.lsrk	12	32	-	+	refused	test_g2_kind_end
+kinds.lsrk	12	47	0	1	refused	test_g2_kind_end
+kinds.lsrk	12	12	5	6	refused	test_g2_kind_end
+layers.lsrk	4	14	or	and	refused	test_g2_layer_edges
+layers.lsrk	4	37	or	and	refused	test_g2_layer_edges
+layers.lsrk	6	11	>	>=	refused	test_g2_layer_edges
+layers.lsrk	6	5	pixels>0x3fffffffffffffff/as_u64(count)	false	refused	test_g2_layer_edges
+layers.lsrk	11	5	words.len!=6	false	refused	test_g2_layer_edges
+layers.lsrk	51	7	at<dst.len	true	refused	test_g2_layer_edges
+layers.lsrk	51	9	<	<=	refused	test_g2_layer_edges
+lib.lsrk	4	5	not enabled	false	refused	test_g2_lib_0
+numbers.lsrk	14	106	0	1	refused	test_g2_zero_advance
+numbers.lsrk	14	113	0	1	refused	test_g2_zero_advance
+particle_report.lsrk	10	43	0x7f800000	0x7f800001	refused	test_g2_clock_16
+particle_report.lsrk	11	11	0x3f800000	0x3f800001	refused	test_g2_clock_16
+pictures.lsrk	32	5	debug!=0	false	refused	test_g2_placeholder_debug_0
+pictures.lsrk	32	25	13	12	refused	test_g2_placeholder_debug_0
+pixel.lsrk	25	12	<	<=	refused	test_g2_view_0
+report.lsrk	4	5	glyphs.len<24 or pairs.len<3	false	refused	test_g2_report_windows
+report.lsrk	4	19	or	and	refused	test_g2_report_windows
+report.lsrk	89	85	<	<=	refused	test_g2_report_windows
+shader.lsrk	174	6	at==0xffffffff	false	refused	test_g2_shader_windows
+shapes.lsrk	25	6	kind==4	true	refused	test_g2_geometry_windows
+shapes.lsrk	30	71	>	>=	refused	test_g2_geometry_windows
+shapes.lsrk	30	92	>	>=	refused	test_g2_geometry_windows
+shapes.lsrk	30	104	>	>=	refused	test_g2_geometry_windows
+shapes.lsrk	30	25	or	and	refused	test_g2_geometry_windows
+shapes.lsrk	30	47	or	and	refused	test_g2_geometry_windows
+shapes.lsrk	30	67	or	and	refused	test_g2_geometry_windows
+shapes.lsrk	30	83	or	and	refused	test_g2_geometry_windows
+shapes.lsrk	30	95	or	and	refused	test_g2_geometry_windows
+shapes.lsrk	34	10	kind==6 or kind==7	true	refused	test_g2_geometry_windows
+shapes.lsrk	35	23	or	and	refused	test_g2_geometry_windows
+shapes.lsrk	35	43	or	and	refused	test_g2_geometry_windows
+sync.lsrk	30	22	<	<=	refused	test_g2_syncorder_112
+sync.lsrk	31	7	>=	>	refused	test_g2_syncorder_112
+text.lsrk	13	5	not g2_positive(size)	false	refused	test_g2_bad_label
+text.lsrk	14	24	or	and	refused	test_g2_bad_label
+text.lsrk	28	10	<	<=	refused	test_g2_layout_48
+text.lsrk	63	5	glyphs.len%8!=0 or replacement>=glyphs.len/8 or pairs.len%3!=0	false	refused	test_g2_bad_label
+text.lsrk	124	7	py<top	true	refused	test_g2_layout_48
+text.lsrk	148	6	not g2_builtin_glyph(ch: 32+i, seed:, advance:, edit glyph: table.as_mut_slice().tail_mut(i*8))	true	refused	test_g2_layout_0
+text.lsrk	160	5	glyphs.len%8!=0 or pairs.len%3!=0	false	refused	test_g2_bad_label
+text.lsrk	218	22	>	>=	refused	test_g2_blit_edges
+text.lsrk	218	32	>	>=	refused	test_g2_blit_edges
+text.lsrk	218	43	>	>=	refused	test_g2_blit_edges
+text.lsrk	218	53	>	>=	refused	test_g2_blit_edges
+text.lsrk	218	66	>	>=	refused	test_g2_blit_edges
+text.lsrk	219	22	or	and	refused	test_g2_blit_edges

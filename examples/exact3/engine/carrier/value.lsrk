@@ -84,7 +84,7 @@ fn ec_args(s: Slice[u8], render: bool, edit dst: Slice[u8], edit meta: Slice[u32
 			let count=s.read_u32_le(i)
 			i+=4
 			meta[2]=count
-			if count>67108864 or count>s.len-i: return 4
+			if not ec_count_ok(count:, remaining: s.len-i): return 4
 			if tag==2:
 				let text=s.tail(i).take(count)
 				if base_validate(text)!=as_u64(count): return 5
@@ -133,3 +133,6 @@ fn ec_listing(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if code==7: p=style_write(edit dst:, p:, s: b"TrailingBytes(")
 	p=ec_digits(n: as_u64(meta[2]), edit dst:, p:)
 	return style_write(edit dst:, p:, s: b"))")
+
+fn ec_count_ok(count, remaining: u32) -> bool:
+	return count<=67108864 and count<=remaining

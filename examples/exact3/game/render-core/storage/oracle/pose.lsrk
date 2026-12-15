@@ -394,3 +394,111 @@ pub fn test_rc_owner_limits() -> bool:
 	if rc_owner_probe(count: 4294967295,at: 4294967294,cmp: -1)!=0xffffffffffffffff: return false
 	if rc_owner_forget(count: 2,at: 2)!=0xffffffffffffffff: return false
 	return rc_owner_forget(count: 2,at: 1)==1
+
+// Replay range operations against one persistent tree. The Rust oracle
+// pops and reinserts the first run to observe it without consuming it.
+fn rc_replay_sparse(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tree=rc_index_new()
+	var nodes: FixedArray[u64,48]=fixed_new()
+	var data: FixedArray[u64,520]=fixed_new()
+	var c: FixedArray[u64,4]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<36: return false
+		let start=r.read_u32_le(0)
+		let n=r.read_u32_le(4)
+		if r[8]==2:
+			tree=rc_sparse_forget(t: tree,edit nodes: nodes.as_mut_slice(),data: data.as_slice(),edit counts: c.as_mut_slice())
+		else:
+			tree=rc_sparse_apply(t: tree,edit nodes: nodes.as_mut_slice(),edit data: data.as_mut_slice(),edit counts: c.as_mut_slice(),start:,count: n,add: r[8]==1)
+		if tree.code!=0: return false
+		if c[1]!=as_u64(r.read_u32_le(12)) or c[0]!=as_u64(r.read_u32_le(16)): return false
+		if c[2]+%c[3]!=as_u64(r.read_u32_le(20)): return false
+		if rc_sparse_has(t: tree,nodes: nodes.as_slice(),data: data.as_slice(),slot: start)!=(r[24]!=0): return false
+		let first=rc_sparse_first(t: tree,nodes: nodes.as_slice(),data: data.as_slice(),single: false)
+		if (first>>32)!=as_u64(r.read_u32_le(28)) or (first&0xffffffff)!=as_u64(r.read_u32_le(32)): return false
+		offset+=36
+	return true
+
+pub fn test_rc_sparse_retry() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,12]=fixed_new()
+	var data: FixedArray[u64,130]=fixed_new()
+	var c: FixedArray[u64,4]=fixed_new()
+	let t=rc_index_new()
+	c[1]=33
+	if rc_sparse_need(t:,start: 4095,count: 2,add: true)!=0xc00000082: return false
+	if rc_sparse_need(t:,start: 1,count: 0,add: true)!=0: return false
+	if rc_sparse_need(t:,start: 0xffffffff,count: 1,add: true)!=0xffffffffffffffff: return false
+	let a=rc_sparse_apply(t:,edit nodes: nodes.as_mut_slice().take_mut(11),edit data: data.as_mut_slice(),edit counts: c.as_mut_slice(),start: 4095,count: 2,add: true)
+	if a.code!=12 or a.used!=0 or c[1]!=33 or nodes[0]!=0: return false
+	let b=rc_sparse_apply(t:,edit nodes: nodes.as_mut_slice(),edit data: data.as_mut_slice().take_mut(129),edit counts: c.as_mut_slice(),start: 4095,count: 2,add: true)
+	if b.code!=12 or b.used!=0 or c[1]!=33 or data[63]!=0: return false
+	let full=rc_sparse_apply(t:,edit nodes: nodes.as_mut_slice(),edit data: data.as_mut_slice(),edit counts: c.as_mut_slice(),start: 4095,count: 2,add: true)
+	if full.code!=0 or full.len!=2 or c[0]!=2 or c[1]!=2 or c[2]!=2 or c[3]!=2: return false
+	if rc_sparse_first(t: full,nodes: nodes.as_slice(),data: data.as_slice(),single: true)!=0xfff00000001: return false
+	if not rc_sparse_has(t: full,nodes: nodes.as_slice(),data: data.as_slice(),slot: 4096): return false
+	if rc_sparse_has(t: full,nodes: nodes.as_slice(),data: data.as_slice().take(129),slot: 4096): return false
+	let clean=rc_sparse_forget(t: full,edit nodes: nodes.as_mut_slice(),data: data.as_slice(),edit counts: c.as_mut_slice())
+	if clean.code!=0 or clean.len!=0 or c[0]!=0 or c[1]!=2 or c[2]!=2 or c[3]!=2: return false
+	let reused=rc_sparse_apply(t: clean,edit nodes: nodes.as_mut_slice(),edit data: data.as_mut_slice(),edit counts: c.as_mut_slice(),start: 8194,count: 3,add: true)
+	if reused.used!=12 or reused.len!=1 or c[0]!=3: return false
+	return rc_sparse_first(t: reused,nodes: nodes.as_slice(),data: data.as_slice(),single: false)==0x200200000003
+
+pub fn test_rc_sparse_invalid() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var data: FixedArray[u64,65]=fixed_new()
+	var c: FixedArray[u64,4]=fixed_new()
+	let bad=rc_sparse_apply(t: rc_index_new(),edit nodes: nodes.as_mut_slice(),edit data: data.as_mut_slice(),edit counts: c.as_mut_slice(),start: 0xffffffff,count: 1,add: true)
+	if bad.code!=7 or bad.len!=0: return false
+	let short=rc_sparse_apply(t: rc_index_new(),edit nodes: nodes.as_mut_slice(),edit data: data.as_mut_slice(),edit counts: c.as_mut_slice().take_mut(3),start: 0,count: 1,add: true)
+	if short.code!=7 or short.len!=0: return false
+	let ok=rc_sparse_apply(t: rc_index_new(),edit nodes: nodes.as_mut_slice(),edit data: data.as_mut_slice(),edit counts: c.as_mut_slice(),start: 0,count: 1,add: true)
+	if ok.code!=0 or ok.len!=1: return false
+	let truncated=rc_sparse_forget(t: ok,edit nodes: nodes.as_mut_slice(),data: data.as_slice().take(64),edit counts: c.as_mut_slice())
+	if truncated.code!=7 or truncated.len!=1: return false
+	c[0]=0
+	let stale=rc_sparse_forget(t: ok,edit nodes: nodes.as_mut_slice(),data: data.as_slice(),edit counts: c.as_mut_slice())
+	if stale.code!=7 or stale.len!=1: return false
+	if rc_sparse_base(pair: 0,extent: 64)!=0xffffffff: return false
+	if rc_sparse_base(pair: 0,extent: 65)!=0: return false
+	if rc_sparse_base(pair: 1,extent: 0)!=0xffffffff: return false
+	return rc_sparse_has(t: ok,nodes: nodes.as_slice(),data: data.as_slice(),slot: 0)
+
+fn rc_replay_scope(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<28: return false
+		let scope=r[0]!=0
+		let raw=(as_u64(r.read_u32_le(8))<<32)|as_u64(r.read_u32_le(4))
+		let decoded=rc_scope_unpack(scope:,raw:)
+		if (decoded>>32)!=as_u64(r.read_u32_le(12)) or (decoded&0xffffffff)!=as_u64(r.read_u32_le(16)): return false
+		let word=rc_scope_pack(scope:,present: r[12]!=0,view: r.read_u32_le(16))
+		if (word&0xffffffff)!=as_u64(r.read_u32_le(20)) or (word>>32)!=as_u64(r.read_u32_le(24)): return false
+		offset+=28
+	return true
+
+pub fn test_rc_routing() -> bool:
+	facets no_gc
+	if rc_pose_route(slot: 0x7fffffff,latest: true)!=0: return false
+	if rc_pose_route(slot: 0,latest: false)!=0: return false
+	if rc_pose_route(slot: 0x80000000,latest: true)!=2: return false
+	if rc_pose_route(slot: 0x80000000,latest: false)!=1: return false
+	if rc_pose_extent(first: 2,second: 7,unsettled: 0)!=7: return false
+	if rc_pose_extent(first: 7,second: 7,unsettled: 1)!=0x100000007: return false
+	if rc_pose_extent(first: 9,second: 4,unsettled: 2)!=0x100000009: return false
+	if rc_pose_copy(dst: 0,start: 3,count: 4)!=0x8000000300000007: return false
+	if rc_pose_copy(dst: 1,start: 3,count: 4)!=0x300000007: return false
+	if rc_pose_copy(dst: 2,start: 3,count: 4)!=0xffffffffffffffff: return false
+	if rc_pose_copy(dst: 1,start: 0x7fffffff,count: 1)!=0x7fffffff80000000: return false
+	if rc_pose_copy(dst: 1,start: 0x7fffffff,count: 2)!=0xffffffffffffffff: return false
+	if rc_pose_copy(dst: 0,start: 0x80000000,count: 0)!=0xffffffffffffffff: return false
+	if rc_slots_route(many: false,run: false,holes: 2)!=0: return false
+	if rc_slots_route(many: false,run: true,holes: 2)!=0x200000002: return false
+	if rc_slots_route(many: true,run: true,holes: 1)!=1: return false
+	return rc_slots_route(many: true,run: false,holes: 1)==1

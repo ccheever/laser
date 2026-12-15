@@ -1,0 +1,74 @@
+// The recording generation owns a single ID space. The host retains
+// the corresponding handle and passes its stable owner identity on use.
+@export_abi
+fn canvas_next_id(id: u32) -> u64:
+	return as_u64(id)+1
+
+@export_abi
+fn canvas_same_object(source_id,other: u64,id,other_id: u32) -> bool:
+	return source_id==other and id==other_id
+
+@export_abi
+fn canvas_paint_code(fill: bool,tag: u32) -> u32:
+	if tag==0:
+		if fill: return 10
+		return 12
+	if tag==1:
+		if fill: return 11
+		return 13
+	if tag==2:
+		if fill: return 36
+		return 37
+	return 0
+
+@export_abi
+fn canvas_seal_before(bytes: u64,operands: u32) -> bool:
+	if bytes<=8: return false
+	if bytes>canvas_SEAL_BYTES: return true
+	return as_u64(operands)*8+8>canvas_SEAL_BYTES-bytes
+
+@export_abi
+fn canvas_repetition(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or base_compare(a: s,b: b"repeat")==0: return 0
+	if base_compare(a: s,b: b"repeat-x")==0: return 1
+	if base_compare(a: s,b: b"repeat-y")==0: return 2
+	if base_compare(a: s,b: b"no-repeat")==0: return 3
+	return 4
+
+@export_abi
+fn canvas_pattern_matrix(id: u32,m: Slice[f64],edit dst: Slice[f64]) -> bool:
+	if m.len!=6 or dst.len<7: return false
+	for i in 0..<6:
+		if not canvas_finite(m[i]): return false
+	dst[0]=u32_to_f64(id)
+	for i in 0..<6:
+		dst[1+i]=m[i]
+	return true
+
+@export_abi
+fn canvas_gradient_check(op: u32,a: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if op!=30 and op!=31 and op!=33: return 1
+	if a.len+1!=canvas_arity(op): return 1
+	for i in 0..<a.len:
+		if not canvas_finite(a[i]): return 1
+	if op==31:
+		if a[2]<0.0: return 2
+		if a[5]<0.0: return 3
+	return 0
+
+@export_abi
+fn canvas_stop_check(offset: f64) -> u32:
+	if not canvas_finite(offset): return 1
+	if offset<0.0 or offset>1.0: return 2
+	return 0
+
+@export_abi
+fn canvas_rotation(angle: f64,edit dst: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if not canvas_finite(angle) or dst.len<2: return false
+	let pair=canvas_sincos(angle)
+	dst[0]=pair.s.h
+	dst[1]=pair.c.h
+	return true

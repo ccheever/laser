@@ -1,0 +1,4 @@
+// Negative dependency probe for src/lib.rs:359. Join with the frozen declarations.
+// Request to transfer a live job to a bounded release queue. No fallback in the probe.
+fn cl_probe_lib(edit owner_words: Slice[u32], edit queue: Slice[u32]) -> u32:
+	return la_layout_job_retire(edit owner_words:, edit queue:)

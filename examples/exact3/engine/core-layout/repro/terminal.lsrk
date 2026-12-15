@@ -1,0 +1,4 @@
+// Negative dependency probe for src/terminal.rs:276. Join with the frozen declarations.
+// Request to forward a synchronous flush into a K layout driver. No fallback in the probe.
+fn cl_probe_terminal(edit owner_words: Slice[u32], text: CoreRoot, edit deltas: Slice[u32]) -> CoreDriverStats:
+	return core_layout_driver_flush_sync(edit owner_words:, text:, edit deltas:)
