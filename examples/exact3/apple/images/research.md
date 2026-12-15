@@ -491,3 +491,47 @@ Wasm. The owner smoke and 40,000-key comparison passed. Lean approved
 checks include dynamic window and slot bounds. Runtime checks remain
 enabled. These totals cover the joined portable library. The separate
 native owner also builds with Lean enabled.
+
+## Measurements after the audit changes
+
+The fresh runs used compiler 91ed8193 and rustc 1.100.1. The archived
+crate and its reference inputs came from 93ed0d9f7. [Raw scale
+times](oracle/scale.json) use 11 rotating triples per size on macOS
+arm64. The table shows wall time medians and medians of per-triple
+ratios. Parentheses give the smallest and largest ratios. The second
+Rust measurement indicates shared-machine variation. The map workload
+includes construction, descending insertion of distinct u32 keys with
+eight-byte payloads, and destruction through the public owner binding
+or BTreeMap. The export workload includes the complete source rewrite
+through the production adapter or the pinned Rust helper.
+
+| Input | Count | Rust median ms | K median ms | Paired K/Rust median (range) | Rust repeat median (range) |
+|---|---:|---:|---:|---:|---:|
+| map | 5,000 | 0.093 | 0.073 | 0.78 (0.69–1.36) | 1.00 (0.86–1.04) |
+| map | 10,000 | 0.185 | 0.164 | 0.89 (0.84–1.21) | 1.00 (0.91–1.01) |
+| map | 20,000 | 0.374 | 0.362 | 0.97 (0.70–1.05) | 1.00 (0.94–1.02) |
+| map | 40,000 | 0.760 | 0.702 | 0.80 (0.49–2.72) | 1.00 (0.37–1.73) |
+| exports | 10,000 | 2.711 | 3.965 | 1.45 (1.20–2.29) | 1.00 (0.88–1.35) |
+| exports | 20,000 | 7.039 | 8.160 | 1.25 (0.59–3.15) | 0.98 (0.34–1.36) |
+| exports | 40,000 | 11.630 | 18.482 | 1.49 (0.69–2.81) | 1.02 (0.46–2.67) |
+| exports | 80,000 | 23.735 | 36.939 | 1.51 (1.05–1.79) | 1.00 (0.86–1.66) |
+
+[observed] Doubling from 40,000 to 80,000 exports approximately doubled
+median K time. At 80,000 every pair favored Rust. The K map median
+was lower at 40,000 but the paired ratios ran from 0.49 to 2.72. The
+earlier audit timings came from another machine and cannot establish
+a speedup factor here. These workload results leave parity unproven.
+
+[The snapshot and integrated pairs](oracle/review-paired.json) use the
+same eleven-triple schedule. Changes are within-pair ratios minus one.
+Peak RSS is in bytes, measured in separate runs for snapshot exports
+and as the median of the integrated processes for the queue fixture.
+
+| Workload | Rust ms | K path ms | Paired change and range | Rust repeat and range | Rust RSS | K path RSS |
+|---|---:|---:|---|---|---:|---:|
+| 100 snapshot exports | 5.517 | 18.797 | +221.0% (+189.0 to +989.2%) | +0.7% (-66.4 to +46.4%) | 3,211,264 | 3,096,576 |
+| Full queue fixture | 110.421 | 103.249 | -5.6% (-33.6 to +14.0%) | -6.4% (-44.8 to +29.4%) | 42,598,400 | 42,450,944 |
+
+All snapshot pairs regressed. The mixed queue median improvement is
+smaller than the median variation between the two Rust arms. Process
+RSS includes shared engine and harness work. Keep shipping Rust.
