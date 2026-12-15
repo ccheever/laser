@@ -1,0 +1,49 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "ae73bd8467ad596648079b05b1b1883bfd2c5117ce0a7e79452af5a3bd7dbdfa",
+  "1": {
+    "commands": [
+      "laser build $S/bake.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libbake.a",
+      "rustc --version",
+      "laser verify $S/bake.lsrk --lean --target=native64 --json",
+      "laser verify $S/bake.lsrk --lean --target=wasm32 --json"
+    ],
+    "native64": {
+      "functions": 1,
+      "approved": 3,
+      "residual": 5
+    },
+    "wasm32": {
+      "functions": 1,
+      "approved": 3,
+      "residual": 5
+    }
+  },
+  "2": {
+    "commands": [
+      "cargo test --offline --locked -p exact-game-asset-bake (stock rlib)",
+      "rustc --edition=2021 -O -C overflow-checks=yes $S/vectors.rs --extern exact_game_asset_bake=$CARGO_TARGET_DIR/debug/build/exact-game-asset-bake/1ca037ffba191e31/out/libexact_game_asset_bake-1ca037ffba191e31.rlib",
+      "$S/vectors",
+      "laser test $S/suite.lsrk",
+      "laser build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "node oracle/wasm.mjs $S/suite.wasm",
+      "laser test $S/bad_adler.lsrk"
+    ],
+    "parity": 23,
+    "wasm": 23,
+    "vectors": {
+      "adler": 23
+    },
+    "refused": [
+      "b+=a"
+    ],
+    "vectors_sha256": "13ea12a7ae32d7560aa8f38e1498f6af4d7dfe33683d48ab187ed9b699ae004f"
+  },
+  "3": {
+    "commands": [],
+    "tests": 0
+  }
+}

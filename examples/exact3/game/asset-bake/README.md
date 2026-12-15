@@ -46,3 +46,16 @@ unpublished output. Text is UTF-8, indices are u32 and byte totals are u64.
 The development tags follow the reference from DecodeAll through KeepersOnce.
 No tag persists across calls. The fixture driver retains test assertions and
 the operating system supplies filesystem results.
+
+## Running the experiment
+
+Set RUST_TREE to the Exact3 source root and supply EXACT3_PIN, K_PIN, LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR from the build
+environment. Run `./check.sh` for fresh Rust vectors checked against the
+committed corpus, K replay, Lean, wasm32 and mutation checks.
+`./check.sh k` builds the library without Rust source. `./check.sh bench`
+runs the paired checksum baseline. The harness uses a scratch directory
+under CARGO_TARGET_DIR and prints its path.
+
+The first slice ports Adler-32. The oracle and benchmark use 62 Rust lines.
+No adapter is active yet.
