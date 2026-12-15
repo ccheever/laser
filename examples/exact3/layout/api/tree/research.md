@@ -447,3 +447,24 @@ file. The CLI declines the --version flag with "unknown subcommand".
 The gate records the environment pin, checks the pin files and hashes
 the executable before and after the build. The Rust version is read
 from rustc in the reference workspace.
+
+The repository archive at d60235e72 built with RUST_TREE, EXACT3_BASE
+and LANE_ROOT unset. The first full run then stopped during mutation
+selection after the main replay and generated text comparisons passed.
+
+```
+assert replay.count(a)==1,(a,replay.count(a))
+AssertionError: ('m[6]=1', 2)
+```
+
+The journal boundary fixture now also sets the subscription bit. The
+mutation includes the production return statement in its search so
+only the subscription write is changed. All 26 search strings occur
+once. A fresh archive of e97040390 was used for the rerun.
+
+The separate kmutate pass rejected one generated mutation in each
+of the 15 implementation files, with no survivors or timeouts. Its
+edit.lsrk sample now forces the removal-journal capacity guard true.
+The selected sites, replacement expressions and results are in
+oracle/audit.tsv. Only this sample was run. The deterministic seeds
+in the main gate are a separate set.
