@@ -1742,3 +1742,11 @@ full join also tests every record even when unused by the landed
 groups. The 48 sums and private functions remain local. The new
 private operation arguments cannot accept the typed capturing Rust
 callbacks used by the remaining parser stages.
+
+[observed] The full cursor check at 1f1d42eb45 on 335a4d45
+approved 1,924/3,119 sites with 1,195 residual. Its 88 parity
+tests, 434 mutations, 122 Wasm trees and geometry reports and
+168 integration tests passed. The one million generated partial
+parses, lossless scans and geometry comparisons reproduced the
+91ed8193 counts. Omitting each of 64 installed cursor operations
+produced 34 output differences and 30 panics, as before.

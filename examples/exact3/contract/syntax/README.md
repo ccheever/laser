@@ -882,8 +882,8 @@ beside the contract directory, including when testing an archive.
 
 The nineteenth join at e03ed7bd3 used compiler 9d7587d8 and base
 006. Both forms on both targets approved 6,873 of 10,825 sites
-with 3,952 residual. The [cursor results](cursor/evidence.json)
-come from a full run of that group at a8f5b5be5. The four focused
+with 3,952 residual. The cursor later
+passed a full run at a8f5b5be5. The four focused
 changes through 0fc117ad6 are separate entries in lead-evidence.json.
 The lexer regenerated matching input bytes and reused 52 passing
 parity shards from the independent base 006 run.
@@ -914,10 +914,11 @@ logs. Both ABIs matched 17,332 vectors and all 168 integration
 tests passed. The tree comparison includes the same three failing
 CLI assertions on the stock and adapted builds.
 
-The [separate cursor report](cursor/evidence.json) is at a8f5b5be5
-with 88 tests, 433 rejected mutations and 168 integrations. The
-21st joined build at a8f5b5be5 passed 16 tests and 45 mutations.
-See lead-evidence.json for the distinction between the runs.
+The [cursor report](cursor/evidence.json) at 1f1d42eb45 on compiler
+335a4d45 covers 88 parity tests, 122 trees, 434 rejected mutations,
+168 integrations and 64 detected omissions. The million generated
+inputs include 496,809 partial parse refusals. The reference and
+installed outputs matched for all inputs.
 
 At d93169cd3, cs_p_collect_calls turns the expression log into
 the two call sections needed for resolution. The 18 joined tests
