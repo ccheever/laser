@@ -14,7 +14,7 @@ files += ['vendor/plan/kernel-helpers/bridge']
 files += [str(p.relative_to(root).with_suffix('')) for p in sorted((root/'vendor/vector').rglob('*.lsrk'))]
 files += ['vendor/engine/core-plan/native/nodes','vendor/engine/core-plan/native/presentation']
 files += ['vendor/toolchain/api/'+n for n in ['types','json','writer','release']]
-files += ['types','lib','manifest_impact','gesture','host_manifest','plist','info','privacy','classify','build','fs_confined','publication','stamp','vectors']
+files += ['types','unicode','lib','manifest_impact','gesture','host_manifest','plist','info','privacy','classify','build','fs_confined','publication','stamp','vectors']
 decls = {}
 selected = set()
 if len(sys.argv)>2:

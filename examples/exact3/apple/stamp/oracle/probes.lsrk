@@ -575,3 +575,23 @@ pub fn test_ast_publication_requests() -> bool:
 	if ast_publish_reply(state: 15,flags: 0)!=17 or ast_publish_reply(state: 16,flags: 0)!=17: return false
 	if ast_publication(state: 9,ok: true,missing: false,directory: false,present: false,name: b"",bundle: b"")!=20: return false
 	return ast_publication(state: 12,ok: true,missing: false,directory: false,present: true,name: b"keep",bundle: b"X.app")==22
+
+@export_abi
+pub fn test_ast_fs_confined_loans() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u32,1]=fixed_new()
+	if not ast_sort(bytes: b"",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	if ast_sort(bytes: b"",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(0)): return false
+	if ast_sort(bytes: b"",ends: ends.as_slice().take(1),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	if ast_sort(bytes: b"",ends: ends.as_slice().take(0),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	ends[0]=1
+	return not ast_sort(bytes: b"",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+
+fn ast_diagnostic(code: u32,s,extra,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=ast_refusal(code:,s:,extra:,edit dst: d.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	return ast_eq(a: d.as_slice().take(expected.len),b: expected)

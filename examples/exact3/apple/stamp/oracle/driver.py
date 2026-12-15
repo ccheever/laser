@@ -48,6 +48,9 @@ if mode!='portable':
     rust=Path(env['RUST_TREE']).resolve()
     env['AST_CASES']=str(rust/'apple/stamp/tests/stamp_tests.rs')
     cargo=['cargo','rustc','--offline','--locked','-p','exact-apple-stamp','--lib','--message-format=json','--','-Copt-level=3']
+    run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
+    assert run(work/'unicode',capture=True)==(root/'unicode.lsrk').read_text()
+    evidence['unicode']='rustc -O oracle/unicode.rs && unicode (compare all ranges)'
     from fixtures import fixtures
     fixture_counts=fixtures(rust,work)
     # Keep the two graphs independent even when package IDs are identical.

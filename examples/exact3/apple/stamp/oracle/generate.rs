@@ -11,6 +11,18 @@ fn main() {
     let mut seed = SEED;
     let temp = tempfile::tempdir().unwrap();
     let mut counts = BTreeMap::new();
+    let mut debug = [0; 20];
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let s = c.to_string();
+        let n = ast::ast_refusal(0, s.as_bytes(), &[], &mut debug).unwrap();
+        assert_eq!(
+            &debug[..n as usize],
+            format!("{s:?}").as_bytes(),
+            "U+{:04x}",
+            c as u32
+        );
+        *counts.entry("debug").or_insert(0usize) += 1;
+    }
     let mut m = contract::Manifest::default();
     let plan = contract::compile_at_tier(
         "component Sample:\n  view:\n    text \"sample\"\n",
@@ -156,8 +168,9 @@ fn main() {
         }
         ends.push(raw_names.len() as u32);
         let mut expected: Vec<_> = (0..ends.len() as u32 - 1).collect();
-        expected
-            .sort_by_key(|j| &raw_names[ends[*j as usize] as usize..ends[*j as usize + 1] as usize]);
+        expected.sort_by_key(|j| {
+            &raw_names[ends[*j as usize] as usize..ends[*j as usize + 1] as usize]
+        });
         let mut ids = vec![0; expected.len()];
         assert!(ast::ast_sort(&raw_names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap());
         compare!("sort", (&raw_names, &ends), expected, ids);

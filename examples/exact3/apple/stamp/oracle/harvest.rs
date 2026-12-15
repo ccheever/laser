@@ -95,6 +95,7 @@ fn main() {
         template_icons::run();
         extra::harvest();
         extra::defaults();
+        extra::diagnostics();
         cases::path_vectors();
         cases::directory_cases();
         cases::privacy_vectors();

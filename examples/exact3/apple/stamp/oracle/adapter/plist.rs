@@ -47,14 +47,11 @@ pub fn minimum_os(
         )),
         5 => Err(StampError::new(
             "stamp.invalid-version",
-            format!(
-                "invalid MinimumOSVersion {:?}; expected 1 to 3 dot-separated numeric components",
-                version.unwrap_or(floor)
-            ),
+            crate::refusal(4, version.unwrap_or(floor).as_bytes(), b"MinimumOSVersion"),
         )),
         6 => Err(StampError::new(
             "stamp.minimum-os-too-low",
-            format!("host.ios.minimumOS {requested:?} < host minimum {floor}"),
+            crate::refusal(6, requested.as_bytes(), floor.as_bytes()),
         )),
         _ => unreachable!(),
     }

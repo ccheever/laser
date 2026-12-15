@@ -78,7 +78,7 @@ def host(s):
     s=cut(s,'        let admitted = u128','            return Err(StampError::new(\n                "stamp.abi-mismatch",\n                format!(\n                    "host does', '''        let mask = plan.populated_tables_mask();
         let missing = crate::ast::ast_admit(self.admitted_tables_mask.as_bytes(),mask as u64,(mask>>64) as u64).unwrap();
         if missing == -2 {
-            return Err(StampError::new("stamp.abi-mismatch",format!("invalid admitted_tables_mask {:?}",self.admitted_tables_mask)));
+            return Err(StampError::new("stamp.abi-mismatch",crate::refusal(5,self.admitted_tables_mask.as_bytes(),&[])));
         }
         if missing>=0 {
             let tid=missing as u8;
@@ -97,6 +97,8 @@ def plist(s):
     s=cut(s,'pub fn xml_escape','pub fn validate_bundle_id')
     s=cut(s,'    let labels:', '    if ok {','    let ok=crate::ast::ast_id(id.as_bytes()).unwrap();\n')
     s=cut(s,'    let parts:', '    if ok {','    let ok=crate::ast::ast_version(raw.as_bytes()).unwrap();\n')
+    s=cut(s,'format!("invalid CFBundleIdentifier',',\n        ))','crate::refusal(3,id.as_bytes(),&[])')
+    s=cut(s,'format!("invalid {field}',',\n        ))','crate::refusal(4,raw.as_bytes(),field.as_bytes())')
     s=cut(s,'/// Resolve the same', '#[derive(')
     s=cut(s,'fn phone_orientations','impl PlistOptions')
     s=cut(s,'        self.orientations = phone_', '        self.with_app_names', '''        let word=manifest.json["orientation"].as_str().unwrap_or_default();
@@ -116,13 +118,12 @@ def common(s):
         let n=crate::ast::ast_error(self.code.as_bytes(),self.message.as_bytes(),&mut d).unwrap();
         f.write_str(std::str::from_utf8(&d[..n as usize]).unwrap())''')
 
-    s=cut(s,'        match raw.to_ascii_lowercase()', '                "stamp.unknown-sdk",','''        let folded=raw.to_ascii_lowercase();
-        let other=&folded;
-        match crate::ast::ast_sdk(raw.as_bytes()).unwrap(){
+    s=cut(s,'        match raw.to_ascii_lowercase()', '                "stamp.unknown-sdk",','''        match crate::ast::ast_sdk(raw.as_bytes()).unwrap(){
             1=>Ok(Self::Device),
             2=>Ok(Self::Simulator),
             _=>Err(StampError::new(
 ''')
+    s=cut(s,'format!("unknown iOS sdk',',\n            )),','refusal(1,raw.as_bytes(),&[])')
     for i,word in enumerate(['device','simulator','ios-dev-host','ios-sim-host','aarch64-apple-ios','aarch64-apple-ios-sim','development','release']):
         s=s.replace(f'=> "{word}",',f'=> AST_LABELS[{i}],')
     s=s.replace('event: "build.step",','event: AST_LABELS[8],')

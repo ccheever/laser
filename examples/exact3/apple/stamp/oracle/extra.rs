@@ -332,3 +332,35 @@ pub fn defaults() {
         );
     }
 }
+
+pub fn diagnostics() {
+    for s in [
+        "",
+        "x",
+        "@AZ[",
+        "ABC\u{301}δ💎",
+        "\0\r\n\t\\\"'",
+        "a\u{1}\u{7f}\u{2060}",
+    ] {
+        let sdk = SdkTarget::parse(s).unwrap_err();
+        let style = parse_style_column(s).unwrap_err();
+        let id = validate_bundle_id(s).unwrap_err();
+        let version = validate_apple_version("field", s).unwrap_err();
+        for (code, extra, error) in [
+            (1, "", sdk),
+            (2, "", style),
+            (3, "", id),
+            (4, "field", version),
+        ] {
+            vector(
+                "lib",
+                format!(
+                    "ast_diagnostic(code: {code},s: {},extra: {},expected: {})",
+                    lit(s),
+                    lit(extra),
+                    lit(error.message)
+                ),
+            );
+        }
+    }
+}

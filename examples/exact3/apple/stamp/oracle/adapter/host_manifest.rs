@@ -9,7 +9,7 @@ pub fn parse_style_column(raw: &str) -> Result<StyleColumn, StampError> {
         _ => {
             return Err(StampError::new(
                 "stamp.invalid-style-column",
-                format!("unknown host style_column {:?}", raw.to_ascii_lowercase()),
+                crate::refusal(2, raw.as_bytes(), &[]),
             ))
         }
     })
