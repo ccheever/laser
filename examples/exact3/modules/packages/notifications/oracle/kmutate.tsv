@@ -1,17 +1,17 @@
-file	line	class	was	became	first	final	source
-lib.lsrk	21	1	op==5	false	refused	refused	if op==5:
-lib.lsrk	61	1	==	!=	refused	refused	"if base_compare(a: name, b: b""scheduleLocal"")==0: return 1"
-lib.lsrk	62	1	==	!=	refused	refused	"if base_compare(a: name, b: b""subscribePush"")==0:"
-lib.lsrk	79	1	scheduled.len>2	false	refused	refused	"if scheduled.len>2: p=nt_append(edit dst:, p:, value: b"","")"
-native.lsrk	36	1	true	false	SURVIVED	refused	if host and nt_bare(a: value, b: item): return true
-native.lsrk	49	1	!=	==	refused	refused	if base_validate(buf.as_slice().take(used))!=as_u64(used): return false
-native.lsrk	57	1	==	!=	refused	refused	if s[pos+1]==43: a=0
-native.lsrk	61	1	==	!=	refused	refused	if c==47 or c==92: return false
-table.lsrk	27	1	op==6	false	refused	refused	if op==6: return nt_text(s: item, edit dst:)
-table.lsrk	28	1	==	!=	refused	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
-table.lsrk	43	1	==	!=	refused	refused	if op==4 or op==7 or (op==0 and not inserted):
-table.lsrk	43	1	or	and	SURVIVED	refused	if op==4 or op==7 or (op==0 and not inserted):
-wire.lsrk	8	1	p<s.len	false	SURVIVED	refused	while p<s.len:
-wire.lsrk	27	1	false	true	SURVIVED	refused	if at>=s.len: return false
-wire.lsrk	27	1	>=	>	SURVIVED	refused	if at>=s.len: return false
-wire.lsrk	100	1	p>dst.len or value.len>dst.len-p	false	SURVIVED	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL
+file	line	class	was	became	final	source
+lib.lsrk	75	1	code==3	true	refused	if code==3: return nt_text(s: b"[false,null]", edit dst:)
+lib.lsrk	76	1	or	and	refused	if code!=1 or scheduled.len<2 or scheduled[0]!=91 or scheduled[scheduled.len-1]!=93 or id.len==0:
+lib.lsrk	123	1	==	!=	refused	if op==2:
+lib.lsrk	154	1	!=	==	refused	if tags[0]!=2 or tags[1]!=2 or tags[2]!=3: return false
+native.lsrk	24	1	j<n and b[j]==91	false	refused	while j<n and b[j]==91: j=j+1
+native.lsrk	77	1	n<auth.len and auth[n]!=58	true	refused	if n<auth.len and auth[n]!=58: return -4
+native.lsrk	164	1	==	!=	refused	if completed==0:
+native.lsrk	168	1	==	!=	refused	if completed==2: return 5
+table.lsrk	19	1	>	>=	SURVIVED	if n>old.len-at-4: return -2
+table.lsrk	28	1	op==2 and cmp==0	false	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	71	1	<	<=	refused	if state.len<2 or state[0]>128: return 0
+table.lsrk	106	1	op==3	false	refused	if op==3:
+wire.lsrk	13	1	!=	==	refused	if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+wire.lsrk	27	1	>=	>	refused	if at>=s.len: return false
+wire.lsrk	61	1	at>=s.len	false	refused	if at>=s.len: return NT_FULL
+wire.lsrk	80	1	true	false	refused	return true
