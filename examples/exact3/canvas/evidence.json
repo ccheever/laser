@@ -1,0 +1,106 @@
+{
+  "crate": "canvas",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "sites": {
+        "native64": {
+          "approved": 1898,
+          "residual": 441
+        },
+        "wasm32": {
+          "approved": 1898,
+          "residual": 441
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-canvas",
+        "rustc oracle/vectors.rs and run harvest",
+        "laser test --target=native64",
+        "node (Wasm test exports)",
+        "rustc oracle/check.rs and run check",
+        "laser test mutant.lsrk --target=native64"
+      ],
+      "vectors": {
+        "context": 96,
+        "opposite": 80,
+        "outline": 80,
+        "causes": 512,
+        "error": 4,
+        "matrix": 70,
+        "metrics": 70,
+        "image": 12,
+        "text": 25,
+        "list": 246,
+        "write": 55,
+        "reply": 65,
+        "base64": 10,
+        "scan": 99
+      },
+      "vectors_sha256": "2f066576d302e2f9ef4d409c364d25fd5f1721de24edb9c1de0363a6aa250fc5",
+      "three_arm_tests": 123,
+      "wasm_tests": 123,
+      "native_differential": [
+        "4096 text scans"
+      ],
+      "mutations_refused": [
+        "text-scan",
+        "magic",
+        "operand-limit",
+        "object",
+        "append",
+        "padding",
+        "surrogate",
+        "pair",
+        "array",
+        "frame",
+        "causes",
+        "composite",
+        "message",
+        "matrix",
+        "inverse",
+        "baseline",
+        "estimate",
+        "squeeze",
+        "pixels",
+        "rectangle",
+        "through",
+        "opposite",
+        "save",
+        "style",
+        "dash",
+        "transform",
+        "path",
+        "rect"
+      ]
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked -p exact-canvas (oracle/adapter/run.sh)",
+        "cargo test --offline --locked -p exact-canvas-painter-dash (oracle/adapter/run.sh)"
+      ],
+      "passed": {
+        "exact-canvas": 26,
+        "exact-canvas-painter-dash": 32
+      },
+      "ignored": {
+        "exact-canvas": 0,
+        "exact-canvas-painter-dash": 0
+      },
+      "bypassed": [
+        "seam.rs",
+        "outline.rs",
+        "list.rs (writer and text scan)"
+      ]
+    }
+  }
+}

@@ -78,8 +78,18 @@ fn ce_byte(edit dst: Slice[u8], edit w: CeWriter, b: u32) -> bool:
 	return true
 
 fn ce_copy(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], a, z: u32) -> bool:
-	for i in a..<z:
-		if not ce_byte(edit dst:, edit w:, b: as_u32(s[i])): return false
+	if w.err!=0: return false
+	let n=z-a
+	if as_u64(w.pos)+as_u64(n)>w.limit:
+		w.err=CE_LONG
+		return false
+	if n>dst.len-w.pos or n>=CE_UNCHANGED-w.pos:
+		w.err=CE_SPACE
+		return false
+	let base=w.pos
+	for i in 0..<n:
+		dst[base+i]=s[a+i]
+	w.pos+=n
 	return true
 
 fn ce_put(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8]) -> bool:
@@ -243,6 +253,18 @@ pub fn ce_replace_all(s, t, repl: Slice[u8], limit: u64, edit dst: Slice[u8]) ->
 	var w=ce_writer(limit)
 	if t.len==0:
 		let n=ce_length(s:, z: s.len)
+		// A prefix or suffix at every insertion contributes at least
+		// one UTF-8 byte per code unit, even after surrogate repair.
+		if as_u64(n)*(as_u64(n)+1)/2>limit:
+			var skip=false
+			for j in 0..<repl.len:
+				if skip:
+					skip=false
+					continue
+				if repl[j]==36 and j+1<repl.len:
+					let op=repl[j+1]
+					if op==96 or op==39: return CE_LONG
+					skip=op==36
 		if not ce_substitute(s:, repl:, p:, end: 0, edit dst:, edit w:): return w.err
 		for j in 0..<n:
 			let c=ce_next(s:, edit p:)

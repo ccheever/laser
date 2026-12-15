@@ -1,0 +1,51 @@
+fn game_space_set(edit index: SpaceIndex, edit rows: Arena[SpaceRow], edit directory: Arena[u32], edit buckets: Arena[u32], edit cells: Arena[SpaceCell], edit links: Arena[SpaceMember], value: SpaceRow) -> bool:
+	facets no_gc, fuel
+	index.rows+=1
+	let bucket=value.id%directory.len
+	let found=game_space_lookup(rows:, directory:, id: value.id)
+	var id=rows.len
+	if found==0:
+		if not value.live: return true
+		var empty=value
+		empty.live=false
+		empty.slot=id
+		empty.chain=directory.at(bucket)
+		if not rows.push(empty): return false
+		directory[bucket]=id+1
+	else:
+		id=found-1
+	let old=rows.at(id)
+	var row=value
+	row.first=0
+	row.slot=id
+	row.chain=old.chain
+	if old.live:
+		if row.live and row.mask==old.mask and row.span.ok==old.span.ok and game_space_same_key(a: row.span.lo, b: old.span.lo) and game_space_same_key(a: row.span.hi, b: old.span.hi):
+			row.first=old.first
+			rows[id]=row
+			return true
+		let removed=game_space_take(edit index:, rows:, edit cells:, edit links:, row: old)
+	index.moved+=1
+	index.dirty=true
+	if row.live:
+		if row.span.ok==0:
+			row.first=game_space_add(edit index:, edit cells:, edit links:, row:, slot: 0, sides: 0)
+			if row.first==0: return false
+		else:
+			let lo=row.span.lo
+			let hi=row.span.hi
+			let nx=as_u32(hi.x-lo.x)+1
+			let ny=as_u32(hi.y-lo.y)+1
+			let nz=as_u32(hi.z-lo.z)+1
+			let total=nx*ny*nz
+			for j in 0..<total:
+				let x=j/(ny*nz)
+				let y=(j/nz)%ny
+				let z=j%nz
+				let key=SpaceGridKey(x: lo.x+as_i32(x), y: lo.y+as_i32(y), z: lo.z+as_i32(z))
+				let slot=game_space_cell_for(key:, edit buckets:, edit cells:)
+				if slot==0: return false
+				row.first=game_space_add(edit index:, edit cells:, edit links:, row:, slot:, sides: game_space_sides(key:, lo:, hi:))
+				if row.first==0: return false
+	rows[id]=row
+	return true

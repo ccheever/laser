@@ -1,0 +1,48 @@
+# Data seam trials
+
+## First slice
+
+The harvested manifest case gives eleven names. Another 32 use seed 42.
+Changing the leading character check admits a digit and fails the replay.
+The optimized, sanitizer and Pilot results agree, as does Node running the
+freestanding module. Lean approved the one site on both targets.
+
+[Paired samples](oracle/bench.txt) give round, Rust ns, K ns for 550,000
+preload validations with identical boxed name replacement per arm.
+Round zero warms the process. Order alternates. Counts must agree.
+Rust was faster in all nine measured pairs. Peak RSS was 2,162,688 bytes
+for the combined process. This includes the driver and gives no per-arm
+allocation delta. Neither integrated parity nor adoption is established.
+
+The full workspace tried to resolve an unrelated ibex-bc Git checkout
+offline. The isolated workspace links the original crate directories
+and prunes a copy of Cargo.lock offline. Builds and tests use locked
+resolution. Thin LTO consumes Rust bitcode before the Apple link step.
+Apple ar rejected rcsD and ld64.lld rejected the SDK's arm64e.x1.
+The runner uses llvm-ar and drops the lld selection for Apple clang.
+
+## Request policy
+
+The first wider replay covered 400 observations, including mixed work
+flags, repeated names, empty options, deadlines, path boundaries, all six
+failure kinds and u64 upload counters. All 23 individual mutants failed
+at runtime. The K declaration slicer keeps the transitive callees for each
+mutated case to reduce repeated native builds. The main replay uses the
+entire joined module. Lean left 267 of 982 sites checked on each target,
+including vendored code. Static messages cross as tags. The ABI still
+needs a Rust facade for the original Vec, String and closure signatures.
+
+Vendor inputs are base snapshot 002, canvas, grants, js/value, num and
+plan from the lane checkout. Shared types are byte copies. The join uses
+grants' Unicode-aware whitespace, UTF-8 validation and parsing helpers.
+Nested records and edit parameters still need a join at this pin.
+
+## First integrated run
+
+The scratch overlay replaced 34 method bodies. The seam passed 60 unit
+tests, two integration tests and a compile-fail doctest. The dependent
+exact-logic-abi passed 31 tests including cache spelling over the module
+codec. The adapter checks that test sources remain byte-identical.
+Rung 3 on a partial row applies only to the selected decisions. The
+rest of the original crate still participates. Failure::error still has
+its Rust constructor in this overlay, so its row remains at rung 2.

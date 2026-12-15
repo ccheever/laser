@@ -1,0 +1,68 @@
+record gp_P:
+	x: f32
+	y: f32
+
+record gp_T:
+	a: f32
+	b: f32
+	c: f32
+	d: f32
+	e: f32
+	f: f32
+
+record gp_D:
+	x: f64
+	y: f64
+
+record gp_Curve:
+	a: gp_P
+	b: gp_P
+	c: gp_P
+	d: gp_P
+	depth: u32
+
+record gp_Contour:
+	start: u32
+	end: u32
+	closed: bool
+
+record gp_Verb:
+	tag: u32
+	a: gp_P
+	b: gp_P
+	c: gp_P
+
+record gp_Edge:
+	a: gp_P
+	b: gp_P
+	dir: i32
+
+record gp_Event:
+	x: u32
+	delta: f32
+	partial: f32
+
+record gp_Span:
+	x: u32
+	y: u32
+	width: u32
+	offset: u32
+
+record gp_Stats:
+	visits: u64
+	bytes: u64
+	solid: u64
+	masked: u64
+	steps: u64
+
+record gp_Rect:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+record gp_Box:
+	x: f64
+	y: f64
+	r: f64
+	b: f64

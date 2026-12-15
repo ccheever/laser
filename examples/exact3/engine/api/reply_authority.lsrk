@@ -3,23 +3,6 @@ const EA_COMPARE_GENERATION: u32=2
 const EA_COMPARE_STAMP: u32=4
 const EA_COMPARE_OWNER: u32=8
 
-record EaIssuer:
-	serial: u64
-	salt: u64
-
-record EaReplyEpoch:
-	stamp: u64
-	generation: u64
-
-record EaConstruction:
-	session: u64
-	generation: u64
-	stamp: u64
-
-record EaCapability:
-	info: EaCapabilityInfo
-	stamp: u64
-
 fn ea_epoch() -> EaReplyEpoch:
 	facets no_gc
 	return EaReplyEpoch(stamp: 0, generation: 0)

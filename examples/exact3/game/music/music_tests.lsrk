@@ -67,7 +67,8 @@ fn game_music_gap_case(blob: Slice[u8], frame: u64, first, second: u32, missed: 
 	var tags: FixedArray[u64, 8]=fixed_new()
 	var pcm: FixedArray[f32, 16384]=fixed_new()
 	var dst: FixedArray[f32, 4]=fixed_new()
-	var q=game_music_seek(q: game_music_new(), frame:, total: h.total)
+	var q=game_music_new()
+	if frame!=0: q=game_music_seek(q:, frame:, total: h.total)
 	for i in 0..<2:
 		var block=first
 		if i==1: block=second
@@ -143,3 +144,18 @@ pub fn test_music_scheduler_bar_and_interrupted_fade() -> bool:
 		s=game_music_render_tick(s:, tick: as_u64(t), bank:, edit tags:, edit pcm:, edit dst: audio.as_mut_slice().tail_mut(t*1600))
 		if s.now!=as_u64(t+1)*800 or s.error!=0: return false
 	return s.count==1 and s.fired==3
+
+pub fn test_music_session_publication() -> bool:
+	facets no_gc
+	var raw: FixedArray[f32, 16]=fixed_new()
+	raw[0]=0.5
+	var bytes: FixedArray[u8, 556]=fixed_new()
+	let h=game_music_track(src: raw.as_slice(), edit dst: bytes.as_mut_slice(), channels: 1, rate: 48000, bar: 16, start: 0, end: 16)
+	if h.error!=0: return false
+	let cmds: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x2c\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x2c\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x2c\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x2c\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x2c\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00"
+	var dst: FixedArray[f32, 32]=fixed_new()
+	let r=game_music_session(bank: bytes.as_slice(), commands: cmds, rate: 48000, hz: 3000, capacity: 1, first: 0, edit dst: dst.as_mut_slice())
+	if r.error!=7 or r.now!=16 or dst[0]==0.0: return false
+	var more: FixedArray[f32, 64]=fixed_new()
+	let retry=game_music_session(bank: bytes.as_slice(), commands: cmds, rate: 48000, hz: 3000, capacity: 1, first: 0, edit dst: more.as_mut_slice())
+	return retry.error==0 and retry.now==32 and retry.count==0 and more[0]==dst[0] and more[32]==0.0

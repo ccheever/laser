@@ -1,0 +1,104 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": {
+    "commands": [
+      "cargo run --release --offline --locked --manifest-path $LANE_ROOT/scratch/style/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/stock -p exact-kernel-style --example harvest"
+    ],
+    "vectors": {
+      "attempts": 126,
+      "tactic": 690
+    }
+  },
+  "rung1": {
+    "sha256": "1f633085868addd566b2ec6af71ffd8b2ab967c85c2a362d22002c06dba5650c",
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/style/style.lsrk --lean --target=native64 --json",
+      "$LASER build $LANE_ROOT/scratch/style/style.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/style/abi --static-lib $LANE_ROOT/scratch/style/abi/libstyle.a --json",
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $LANE_ROOT/scratch/style/abi/style.rs -Lnative=$LANE_ROOT/scratch/style/abi -lstatic=style --out-dir $LANE_ROOT/scratch/style/abi"
+    ],
+    "native64": {
+      "approved": 51,
+      "residual": 15,
+      "functions": 11,
+      "verified": 7
+    }
+  },
+  "rung2": {
+    "vectors": {
+      "attempts": 126,
+      "tactic": 690
+    },
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/style/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/tactic_range.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/tactic_opposites.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/tactic_adjacency.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/tactic_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/attempts_duplicates.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/attempts_emptyTail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/attempts_separator.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/attempts_none.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/attempts_flipOrder.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/attempts_capacity.lsrk --json"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 3,
+    "refused": [
+      "tactic/range",
+      "tactic/opposites",
+      "tactic/adjacency",
+      "tactic/identity",
+      "attempts/duplicates",
+      "attempts/emptyTail",
+      "attempts/separator",
+      "attempts/none",
+      "attempts/flipOrder",
+      "attempts/capacity"
+    ]
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --release --offline --locked --manifest-path $LANE_ROOT/scratch/style/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/stock -p exact-kernel-style",
+      "cargo test --release --offline --locked --manifest-path $LANE_ROOT/scratch/style/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/stock -p exact-svg-file",
+      "RUSTFLAGS='-Ldependency=$LANE_ROOT/scratch/style/abi --extern=laser_style=$LANE_ROOT/scratch/style/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$LANE_ROOT/scratch/style/abi --extern=laser_style=$LANE_ROOT/scratch/style/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $LANE_ROOT/scratch/style/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/integrated -p exact-kernel-style",
+      "RUSTFLAGS='-Ldependency=$LANE_ROOT/scratch/style/abi --extern=laser_style=$LANE_ROOT/scratch/style/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$LANE_ROOT/scratch/style/abi --extern=laser_style=$LANE_ROOT/scratch/style/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $LANE_ROOT/scratch/style/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/integrated -p exact-svg-file"
+    ],
+    "stock": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    },
+    "overlay": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    }
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/style/style.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/style/style.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/style/style.wasm --json",
+      "$LASER build $LANE_ROOT/scratch/style/replay.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/style/replay.wasm --json",
+      "node oracle/wasm.mjs $LANE_ROOT/scratch/style/replay.wasm"
+    ],
+    "wasm32": {
+      "approved": 51,
+      "residual": 15,
+      "functions": 11,
+      "verified": 7
+    },
+    "style_bytes": 6502,
+    "replay_bytes": 26042,
+    "tests": [
+      "laser_test_ks_attempts",
+      "laser_test_ks_attempts_storage",
+      "laser_test_ks_tactic"
+    ]
+  },
+  "crate_rung3": false,
+  "failures": []
+}

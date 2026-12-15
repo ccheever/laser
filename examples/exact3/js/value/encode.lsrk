@@ -1,0 +1,90 @@
+fn jv_encode_error(edit buf: Arena[u8], message: Slice[u8]) -> bool:
+	if not buf.push(1): return false
+	return jv_append(edit buf:, s: message)
+
+// Consume one canonical runner value. Completed containers are sorted
+// only after their children have all been checked against the shape.
+fn jv_encode(spec, s: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel, no_gc
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	var stack: Arena[JvFrame]=arena_new(0)
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
+	if not stack.push(jv_frame(ty: types.len-1, id: JV_END, field: JV_END)): return false
+	var at: u32=0
+	while stack.len>0:
+		invariant stack.len<=types.len
+		let top=stack.len-1
+		var f=stack[top]
+		let row=types[f.ty]
+		if f.child==JV_END:
+			if at>=s.len: return false
+			let tag=as_u32(s[at])
+			at+=1
+			if row.tag==JV_OPTION and tag==5:
+				f.ty=row.elem
+				stack[top]=f
+				continue
+			var v=jv_node(row.tag)
+			if f.field!=JV_END:
+				let key=fields[f.field]
+				v.key=pool.len
+				v.size=key.size
+				if not jv_part(edit buf: pool, s: spec, at: key.name, n: key.size): return false
+			var count: u32=0
+			var good=false
+			if (row.tag==JV_NULL and tag==3) or (row.tag==JV_OPTION and tag==4):
+				v.tag=JV_NULL
+				good=true
+			if row.tag==JV_FLOAT and tag==0:
+				if s.len-at<8: return false
+				v.bits=jv_read(s:, at:, width: 8)
+				at+=8
+				if (v.bits&0x7ff0000000000000)==0x7ff0000000000000: return jv_encode_error(edit buf:, message: b"a non-finite number")
+				good=true
+			if row.tag==JV_BOOL and tag==1:
+				if at>=s.len or s[at]>1: return false
+				v.bits=as_u64(s[at])
+				at+=1
+				good=true
+			if row.tag==JV_STR and tag==2:
+				if s.len-at<4: return false
+				v.count=jv_word(s:, at:)
+				v.off=pool.len
+				at+=4
+				if not jv_part(edit buf: pool, s:, at:, n: v.count): return false
+				if jv_invalid(pool:, start: v.off)!=0: return false
+				at+=v.count
+				good=true
+			if (row.tag==JV_ARRAY and tag==6) or (row.tag==JV_OBJECT and tag==7):
+				if s.len-at<4: return false
+				count=jv_word(s:, at:)
+				at+=4
+				if tag==7 and count!=row.count:
+					if not jv_encode_error(edit buf:, message: b"a record with "): return false
+					if not jv_uint(edit buf:, x: as_u64(count)): return false
+					if not jv_append(edit buf:, s: b" fields where the shape has "): return false
+					return jv_uint(edit buf:, x: as_u64(row.count))
+				good=true
+			if not good: return jv_encode_error(edit buf:, message: b"a value outside its declared shape")
+			let id=jv_add(edit t:, parent: f.id, v:)
+			if id==JV_END: return false
+			f.id=id
+			f.child=count
+		if f.index==f.child:
+			if row.tag==JV_OBJECT and not jv_sort(edit t:, pool:, id: f.id): return false
+			stack.pop()
+			continue
+		var field=JV_END
+		var ty=row.elem
+		if row.tag==JV_OBJECT:
+			field=row.first+f.index
+			let col=fields[field]
+			ty=col.ty
+		f.index=f.index+1
+		stack[top]=f
+		if not stack.push(jv_frame(ty:, id: f.id, field:)): return false
+	if at!=s.len or not buf.push(0): return false
+	return jv_write(edit buf:, t:, pool:, root: 0)

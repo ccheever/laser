@@ -347,7 +347,7 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
         parsed_deps.insert(name.clone(), deps);
     }
 
-    elaborate_sources(sources, BTreeMap::new(), parsed_deps, 1)
+    elaborate_sources(sources, BTreeMap::new(), parsed_deps, 1, false)
 }
 
 type Dependencies = BTreeMap<String, Vec<(String, Vec<String>, Span)>>;
@@ -357,6 +357,7 @@ pub(crate) fn elaborate_sources(
     k_sources: BTreeMap<String, SourceMap>,
     parsed_deps: Dependencies,
     workers: usize,
+    native_records: bool,
 ) -> ProgramIr {
     let k = !k_sources.is_empty();
     let mut diags = Vec::new();
@@ -439,7 +440,11 @@ pub(crate) fn elaborate_sources(
                 |dep, sym| results.iter().find(|(_, m, ..)| m.name == dep)
                     .and_then(|(_, m, ..)| crate::k_program::exclusion(m, sym)),
             );
-            let iface = if k { crate::k_program::k_interface(&ir) } else { extract_interface(&ir) };
+            let iface = if k {
+                crate::k_program::interface(&ir, native_records)
+            } else {
+                extract_interface(&ir)
+            };
             (index, ir, dep_names, iface, global)
         });
         for (index, ir, deps, iface, errors) in ready {

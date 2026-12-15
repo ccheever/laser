@@ -1,8 +1,4 @@
 // Token spans belong to the immutable TOML input.
-record WireSpan:
-	lo: u32
-	hi: u32
-
 fn wire_find(s: Slice[u8], at: u32, key: Slice[u8]) -> u32:
 	for i in at..<s.len:
 		if key.len>s.len-i: break
@@ -250,10 +246,6 @@ fn wire_header(edit dst: Slice[u8], s: Slice[u8], js: bool) -> u32:
 
 // Sort by identifier just as the ordered maps do. Group 0 enumerates
 // enum declarations, 1 their members and 2 message sections.
-record WireEntry:
-	name: WireSpan
-	id: u32
-
 fn wire_after(s: Slice[u8], group,start,end: u32, prev: WireSpan) -> WireEntry:
 	var at=start
 	var best=WireSpan(lo: end, hi: end)

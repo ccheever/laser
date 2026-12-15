@@ -1,4 +1,4 @@
-source /Users/ccheever/k-port/lanes/route/lane-env.sh
+source "$LANE_ROOT/lane-env.sh"
 set -eu
 export S="$LANE_ROOT/scratch" R="$LANE_ROOT/rust"
 export TMPDIR="$S" SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk

@@ -1,8 +1,0 @@
-// Local exact-game-data::fnv1a. Adapted from examples/game/digest.lsrk.
-fn gc_fnv1a(data: Slice[u8]) -> u64:
-	facets no_gc
-	certify no_alloc, no_trap
-	var h: u64=0xcbf29ce484222325
-	for i in 0..<data.len:
-		h=(h^as_u64(data[i]))*%0x100000001b3
-	return h

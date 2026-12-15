@@ -1,0 +1,27 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,
+gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,
+gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster.lsrk,Kernel charge crop and both filter regimes. Valid precharged jobs
+gpu/painter/src/clip.rs,204,src,partial,2,clip.lsrk types.lsrk,Mask crop intersection and outside. Rust still retains saved Rc states
+gpu/painter/src/destination.rs,328,src,partial,2,destination.lsrk,reads_destination only
+gpu/painter/src/encode.rs,649,src,partial,2,encode.lsrk,Staging checks and instance packing. Host drains queues and emits commands
+gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk vendor/base/001/text.lsrk,EXGL v1 through v3 decode and v3 encode. Atlas and raster callbacks remain
+gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk,Flight slots and reply state. Rust still builds replay batches and drives executor
+gpu/painter/src/gpu_blur.rs,827,src,partial,2,gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner and uniforms. Straight tint conversion remains
+gpu/painter/src/gpu_tests.rs,1495,test,untouched,0,,
+gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk,unbounded only
+gpu/painter/src/path.rs,419,src,partial,2,types.lsrk path.lsrk,Flattening and clipping plus allowance. Rust builders and rotate
+gpu/painter/src/path_tests.rs,95,test,untouched,0,,
+gpu/painter/src/raster.rs,275,src,complete,2,types.lsrk raster.lsrk path.lsrk,Stable strip sweep and mask storage. Adapter replaces raster_contours
+gpu/painter/src/resources.rs,804,src,partial,2,resources.lsrk,Handles and offsets. Host frame descriptor construction remains
+gpu/painter/src/shaders.rs,69,src,complete,2,shaders.lsrk wgsl vendor/device/schema.lsrk,All four shader byte strings and vertex layout
+gpu/painter/src/stroke.rs,127,src,complete,2,types.lsrk path.lsrk stroke.lsrk,Stroke expansion includes open and closed contours and allowance failure
+gpu/painter/tests/coverage_oracle.rs,158,test,replayed,2,oracle/geometry.rs,All six fixtures harvested. Unchanged tests also ran on adapter
+gpu/painter/tests/glyph_and_blur.rs,1458,test,untouched,0,,
+gpu/painter/tests/memory_and_seeds.rs,630,test,untouched,0,,
+gpu/painter/tests/steps.rs,50,test,untouched,0,,
+gpu/painter/tests/support/area.rs,159,test,untouched,0,,
+gpu/painter/tests/support/build.rs,100,test,untouched,0,,
+gpu/painter/tests/support/device.rs,108,test,untouched,0,,
+gpu/painter/tests/support/scenes.rs,222,test,untouched,0,,
+gpu/painter/tests/support/steps.rs,284,test,untouched,0,,

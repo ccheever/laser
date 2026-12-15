@@ -1,0 +1,309 @@
+// Canvas strips all padding and emits one byte even from a one-digit
+// final chunk. The strict padded decoder in base has different semantics.
+fn canvas_decode(edit data: Slice[u8],start,end: u32) -> u64:
+	facets no_gc, fuel
+	var pos=start
+	var acc=0
+	var bits=0
+	for i in start..<end:
+		let c=as_u32(data[i])
+		if c==61: continue
+		var v=0
+		if c>=65 and c<=90: v=c-65
+		else if c>=97 and c<=122: v=c-97+26
+		else if c>=48 and c<=57: v=c-48+52
+		else if c==43: v=62
+		else if c==47: v=63
+		else: return (as_u64(c+1)<<32)
+		acc=(acc<<6)|v
+		bits+=6
+		if bits>=8:
+			bits-=8
+			data[pos]=as_u8(acc>>bits)
+			pos+=1
+	if bits==6:
+		data[pos]=as_u8(acc<<2)
+		pos+=1
+	return as_u64(pos)
+
+fn canvas_copy(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or s.len>dst.len-at: return 0
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return at+s.len
+
+fn canvas_append(edit dst: Slice[u8],at,x: u32) -> u32:
+	if at==0 or at>dst.len: return 0
+	let end=base_emit(edit dst:,at:,x:)
+	if end==at: return 0
+	return end
+
+fn canvas_digits(edit dst: Slice[u8],at,x: u32) -> u32:
+	facets no_gc, fuel
+	var pos=at
+	var n=x
+	var divisor=1
+	while n/divisor>=10:
+		divisor=divisor*10
+	while divisor!=0:
+		if pos>=dst.len: return 0
+		dst[pos]=as_u8(48+n/divisor)
+		pos+=1
+		n=n%divisor
+		divisor=divisor/10
+	return pos
+
+fn canvas_diagnostic(edit dst: Slice[u8],c: canvas_Cursor,tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<2: return 0
+	dst[0]=1
+	if c.err==1:
+		let a=canvas_copy(edit dst:,at: 1,s: b"base64: `")
+		let b=canvas_append(edit dst:,at: a,x: c.detail)
+		return canvas_append(edit dst:,at: b,x: 96)
+	if c.err==2:
+		let a=canvas_copy(edit dst:,at: 1,s: b"seam reply: expected `")
+		let b=canvas_append(edit dst:,at: a,x: c.detail)
+		if b==0: return 0
+		let d=canvas_copy(edit dst:,at: b,s: b"` at ")
+		if d==0: return 0
+		return canvas_digits(edit dst:,at: d,x: c.at)
+	if c.err==3: return canvas_copy(edit dst:,at: 1,s: b"seam reply: unterminated string")
+	if c.err==4: return canvas_copy(edit dst:,at: 1,s: b"seam reply: bad escape")
+	if c.err==5: return canvas_copy(edit dst:,at: 1,s: b"seam reply: bad \x5cu")
+	if c.err==6: return canvas_copy(edit dst:,at: 1,s: b"invalid digit found in string")
+	if c.err==7: return canvas_copy(edit dst:,at: 1,s: b"seam reply: bad array")
+	if c.err==8: return canvas_copy(edit dst:,at: 1,s: b"seam reply: bad object")
+	if c.err==9:
+		let a=canvas_copy(edit dst:,at: 1,s: b"seam reply: unknown field `")
+		if a==0: return 0
+		let b=canvas_copy(edit dst:,at: a,s: tmp.tail(c.detail+4).take(tmp.read_u32_le(c.detail)))
+		return canvas_append(edit dst:,at: b,x: 96)
+	if c.err==10:
+		let a=canvas_copy(edit dst:,at: 1,s: b"incomplete utf-8 byte sequence from index ")
+		if a==0: return 0
+		return canvas_digits(edit dst:,at: a,x: c.detail)
+	return 0
+
+@export_abi
+fn canvas_base64_decode(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not canvas_utf8(s) or dst.len<=s.len: return 0
+	let n=canvas_copy(edit dst:,at: 1,s:)
+	let r=canvas_decode(edit data: dst,start: 1,end: n)
+	if (r>>32)!=0:
+		let c=canvas_Cursor(at: 0,used: 0,err: 1,detail: as_u32(r>>32)-1)
+		return canvas_diagnostic(edit dst:,c:,tmp: s)
+	dst[0]=0
+	return as_u32(r)
+
+fn canvas_peek(s: Slice[u8],edit c: canvas_Cursor) -> u32:
+	facets no_gc, fuel
+	while c.at<s.len:
+		let b=as_u32(s[c.at])
+		if b!=32 and b!=9 and b!=10 and b!=12 and b!=13: return b
+		c.at=c.at+1
+	return 256
+
+fn canvas_eat(s: Slice[u8],edit c: canvas_Cursor,b: u32) -> bool:
+	facets no_gc, fuel
+	if canvas_peek(s:,edit c:)!=b:
+		c.err=2
+		c.detail=b
+		return false
+	c.at=c.at+1
+	return true
+
+fn canvas_hex4(s: Slice[u8],at: u32) -> u32:
+	if s.len-at<4: return 65536
+	var x=0
+	for i in 0..<4:
+		let b=as_u32(s[at+i])
+		if b==43 and i==0: continue
+		if b>=48 and b<=57: x=x*16+b-48
+		else if (b|32)>=97 and (b|32)<=102: x=x*16+(b|32)-87
+		else: return 65537
+	return x
+
+fn canvas_escape(s: Slice[u8],edit c: canvas_Cursor) -> u32:
+	facets no_gc, fuel
+	if c.at==s.len:
+		c.err=4
+		return 0
+	let b=as_u32(s[c.at])
+	c.at=c.at+1
+	if b==110: return 10
+	if b==116: return 9
+	if b==114: return 13
+	if b==98: return 8
+	if b==102: return 12
+	if b!=117: return b
+	let x=canvas_hex4(s:,at: c.at)
+	if x>65535:
+		c.err=5
+		if x==65537:
+			c.err=6
+			let good=base_validate(s.tail(c.at).take(4))
+			if as_u32(good)!=4 and (good>>32)==0:
+				c.err=10
+				c.detail=as_u32(good)
+		return 0
+	c.at=c.at+4
+	if x<55296 or x>=57344: return x
+	if x<56320 and s.len-c.at>=6 and s.eq_at(c.at,b"\x5cu"):
+		let lo=canvas_hex4(s:,at: c.at+2)
+		if lo>=56320 and lo<57344:
+			c.at=c.at+6
+			return 65536+1024*(x-55296)+(lo-56320)
+	return 65533
+
+fn canvas_string(s: Slice[u8],edit c: canvas_Cursor,edit tmp: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not canvas_eat(s:,edit c:,b: 34): return false
+	let start=c.used
+	if tmp.len-start<4:
+		c.err=11
+		return false
+	c.used=start+4
+	while c.at<s.len:
+		let b=as_u32(s[c.at])
+		c.at=c.at+1
+		if b==34:
+			let _=canvas_le(edit dst: tmp,at: start,v: c.used-start-4)
+			return true
+		if b==92:
+			let x=canvas_escape(s:,edit c:)
+			if c.err!=0: return false
+			let end=canvas_append(edit dst: tmp,at: c.used,x:)
+			if end==0:
+				c.err=11
+				return false
+			c.used=end
+		else if (b&192)==128:
+			// An unknown backslash escape consumes only its leading byte.
+			// Rust attempts a four-byte character at a continuation.
+			var skip=3
+			if s.len-c.at<skip: skip=s.len-c.at
+			c.at=c.at+skip
+			let end=canvas_append(edit dst: tmp,at: c.used,x: 65533)
+			if end==0:
+				c.err=11
+				return false
+			c.used=end
+		else:
+			var len=1
+			if b>=192: len=2
+			if b>=224: len=3
+			if b>=240: len=4
+			if len>tmp.len-c.used or len-1>s.len-c.at:
+				c.err=11
+				return false
+			for j in 0..<len:
+				tmp[c.used+j]=s[c.at-1+j]
+			c.at=c.at+len-1
+			c.used=c.used+len
+	c.err=3
+	return false
+
+fn canvas_array(s: Slice[u8],edit c: canvas_Cursor,edit tmp: Slice[u8],lists: bool) -> bool:
+	facets no_gc, fuel
+	if not canvas_eat(s:,edit c:,b: 91): return false
+	let start=c.used
+	if tmp.len-start<4:
+		c.err=11
+		return false
+	c.used=start+4
+	var n=0
+	if canvas_peek(s:,edit c:)!=93:
+		while true:
+			if not canvas_string(s:,edit c:,edit tmp:): return false
+			n+=1
+			let b=canvas_peek(s:,edit c:)
+			if b==93: break
+			if b!=44:
+				c.err=7
+				return false
+			c.at=c.at+1
+	c.at=c.at+1
+	let _=canvas_le(edit dst: tmp,at: start,v: n)
+	// Validate the whole array before decoding the first list.
+	if lists:
+		var read=start+4
+		var write=read
+		for i in 0..<n:
+			let end=read+4+tmp.read_u32_le(read)
+			let result=canvas_decode(edit data: tmp,start: read+4,end:)
+			if (result>>32)!=0:
+				c.err=1
+				c.detail=as_u32(result>>32)-1
+				return false
+			let size=as_u32(result)-read-4
+			let _=canvas_le(edit dst: tmp,at: write,v: size)
+			for j in 0..<size:
+				tmp[write+4+j]=tmp[read+4+j]
+			read=end
+			write+=4+size
+		c.used=write
+	return true
+
+@export_abi
+fn canvas_reply(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not canvas_utf8(s) or dst.len<14: return 0
+	var c=canvas_Cursor(at: 0,used: 0,err: 0,detail: 0)
+	var off: FixedArray[u32,3]=fixed_new()
+	var size: FixedArray[u32,3]=fixed_new()
+	var frame: u8=0
+	let opened=canvas_eat(s:,edit c:,b: 123)
+	if opened and canvas_peek(s:,edit c:)!=125:
+		while true:
+			let key=c.used
+			if not canvas_string(s:,edit c:,edit tmp:): break
+			if not canvas_eat(s:,edit c:,b: 58): break
+			let n=tmp.read_u32_le(key)
+			var slot=4
+			if n==5 and tmp.eq_at(key+4,b"error"): slot=0
+			if n==5 and tmp.eq_at(key+4,b"lists"): slot=1
+			if n==5 and tmp.eq_at(key+4,b"notes"): slot=2
+			if n==5 and tmp.eq_at(key+4,b"frame"): slot=3
+			if slot==4:
+				c.err=9
+				c.detail=key
+				break
+			let _=canvas_peek(s:,edit c:)
+			if slot==3:
+				frame=1
+				if s.len-c.at>=4 and s.eq_at(c.at,b"true"): c.at=c.at+4
+				else if s.len-c.at>=5 and s.eq_at(c.at,b"false"):
+					c.at=c.at+5
+					frame=0
+			else:
+				let start=c.used
+				if slot==0:
+					if s.len-c.at>=4 and s.eq_at(c.at,b"null"): c.at=c.at+4
+					else if not canvas_string(s:,edit c:,edit tmp:): break
+				else if not canvas_array(s:,edit c:,edit tmp:,lists: slot==1): break
+				off[slot]=start
+				size[slot]=c.used-start
+			let sep=canvas_peek(s:,edit c:)
+			if sep==125: break
+			if sep!=44:
+				c.err=8
+				break
+			c.at=c.at+1
+	if c.err!=0: return canvas_diagnostic(edit dst:,c:,tmp:)
+	dst[0]=0
+	dst[1]=frame
+	var pos=2
+	for j in 0..<3:
+		if size[j]==0:
+			if dst.len-pos<4: return 0
+			var value=0
+			if j==0: value=0xffffffff
+			let _=canvas_le(edit dst:,at: pos,v: value)
+			pos+=4
+		else:
+			pos=canvas_copy(edit dst:,at: pos,s: tmp.tail(off[j]).take(size[j]))
+			if pos==0: return 0
+	return pos

@@ -1,0 +1,7 @@
+// laser check 18-array-of-records.lsrk -> [LSR0102] FixedArray requires a scalar element type and a length.
+record RaPair:
+	left: u32
+	right: u32
+pub fn test_ra_pairs() -> bool:
+	var v: FixedArray[RaPair, 4]=fixed_new()
+	return true

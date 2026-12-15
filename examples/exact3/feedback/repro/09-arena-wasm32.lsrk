@@ -1,0 +1,5 @@
+// laser build 09-arena-wasm32.lsrk --release --lean --target=wasm32 -o $OUT/a.wasm -> wasm32 clang failed, 12 errors from 'LaserArena' undeclared. laser check --target=wasm32 passes.
+@export_abi
+pub fn ar_grow() -> bool:
+	var a: Arena[u32]=arena_new(0)
+	return a.push(7)

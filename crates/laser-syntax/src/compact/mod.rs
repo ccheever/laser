@@ -248,7 +248,8 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
     let mut level = 0;
     let mut pending = false;
     let mut header = false;
-    let mut functions = 0;
+    let mut has_definition = false;
+    let mut public_fields = None;
     let mut record = false;
     let mut sum = false;
     let mut arm_depths = Vec::new();
@@ -295,6 +296,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 continue;
             }
             record = false;
+            public_fields = None;
             sum = false;
             // @ref LLP 0035.001#closed-outcomes — reuse Beam's nominal
             // sum and its exhaustiveness check. Declaration order assigns tags.
@@ -310,7 +312,17 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 pending = true;
                 continue;
             }
-            if let [kind @ ("record" | "slab"), id, ":"] = t {
+            if let [kind @ ("record" | "slab"), id, ":"] = t.strip_prefix(&["pub"]).unwrap_or(t) {
+                if t[0] == "pub" {
+                    if *kind != "record" {
+                        return Err(fail("only records can be shared as public K data"));
+                    }
+                    // @ref LLP 0040.001.000#schema-only-revision — allow a
+                    // schema module without manufacturing an unused function.
+                    has_definition = true;
+                    public_fields = Some(std::collections::BTreeSet::new());
+                    out.push_str("pub ");
+                }
                 if !expressions::name(id) {
                     return Err(fail("expected a record or slab name"));
                 }
@@ -341,7 +353,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             let sig = signature(t).map_err(|s| fail(&s))?;
             out.push_str(&sig);
             out.push('\n');
-            functions += 1;
+            has_definition = true;
             pending = true;
             header = true;
             continue;
@@ -362,6 +374,14 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             };
             if !expressions::name(field) || !expressions::named_type(ty) {
                 return Err(fail("expected one typed field per line"));
+            }
+            if let Some(fields) = &mut public_fields {
+                if !matches!(ty, ["u8" | "u32" | "u64" | "i32" | "i64"]) {
+                    return Err(fail("public record fields require a fixed-width integer"));
+                }
+                if !fields.insert(*field) {
+                    return Err(fail("duplicate public record field"));
+                }
             }
             out.push_str(&format!("{field}: {}\n", ty.concat()));
             continue;
@@ -401,7 +421,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         };
     }
     map.finish_row(out.len());
-    if pending || header || functions == 0 {
+    if pending || header || !has_definition {
         return Err("K: expected a nonempty function or block".into());
     }
     for _ in 0..level + extra_guards.len() {

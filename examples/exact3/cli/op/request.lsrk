@@ -1,0 +1,140 @@
+// The Rust parser supplies typed arguments. The K representation is
+// null for absent, otherwise [1,string], [2,path] or [3,integer].
+fn op_arg(b: Slice[u8], t: Slice[u32], a,mode,cwd: u32, edit dst: Slice[u8], at: u32) -> u32:
+	if a==0 or a==OP_BAD: return 0
+	if mode==2 or mode==3 or b[t[a]]==110: return op_emit(edit dst:, p: at, b:, t:, a:)
+	let tag=op_nth(t:, a:, i: 0)
+	let value=op_nth(t:, a:, i: 1)
+	if tag==0 or value==0: return 0
+	let kind=as_u32(b[t[tag]])
+	if kind<49 or kind>51: return 0
+	if mode!=1 and kind!=mode+45: return OP_BAD-1
+	if mode!=5: return op_emit(edit dst:, p: at, b:, t:, a: value)
+	if cwd==0 or b[t[cwd]]!=34 or b[t[value]]!=34: return 0
+	let lo=t[value]+1
+	let end=t[cwd+1]-1
+	if b[lo]==47 or end==t[cwd]+1: return op_emit(edit dst:, p: at, b:, t:, a: value)
+	var p=op_copy(edit dst:, p: at, s: b, lo: t[cwd], hi: end)
+	if b[end-1]!=47: p=op_write(edit dst:, p:, s: b"/")
+	return op_copy(edit dst:, p:, s: b, lo:, hi: t[value+1])
+
+fn op_lookup(b: Slice[u8], t: Slice[u32], mode: u32, key: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var i: u32=4
+	if mode==2: i=3
+	let map=op_nth(t:, a: 4, i:)
+	if map==0 or b[t[map]]!=123: return 0
+	var a: u32=0
+	var j=map+4
+	let stop=t[map+2]
+	for step in map..<stop:
+		if j>=t[map+2]: break
+		if op_key_equal(b:, t:, j:, key:):
+			if a!=0: return 0
+			a=j+4
+		j=t[j+6]
+	if a==0: return OP_BAD-2
+	let cwd=op_nth(t:, a: 4, i: 6)
+	return op_arg(b:, t:, a:, mode:, cwd:, edit dst:, at: 0)
+
+// Strings are canonical JSON after op_parse. Only ASCII punctuation and
+// controls remain escaped. Compare decoded bytes in Rust string order.
+fn op_key_byte(b: Slice[u8], i: u32) -> u64:
+	if b[i]!=92: return (as_u64(i+1)<<32)|as_u64(b[i])
+	let c=b[i+1]
+	if c==117: return (as_u64(i+6)<<32)|as_u64(op_hex4(s: b, p: i+2))
+	var x=as_u32(c)
+	if c==98: x=8
+	else if c==116: x=9
+	else if c==110: x=10
+	else if c==102: x=12
+	else if c==114: x=13
+	return (as_u64(i+2)<<32)|as_u64(x)
+
+fn op_key_equal(b: Slice[u8], t: Slice[u32], j: u32, key: Slice[u8]) -> bool:
+	var p=t[j]+1
+	let end=t[j+1]-1
+	for k in 0..<key.len:
+		if p>=end: return false
+		let pair=op_key_byte(b:, i: p)
+		if as_u32(pair)!=as_u32(key[k]): return false
+		p=as_u32(pair>>32)
+	return p==end
+
+fn op_less(b: Slice[u8], t: Slice[u32], x,y: u32) -> bool:
+	var i=t[x]+1
+	var j=t[y]+1
+	let end=t[x+1]-1
+	let stop=t[y+1]-1
+	for step in i..<end:
+		if i>=end: break
+		if j>=stop: return false
+		let lhs=op_key_byte(b:, i:)
+		let rhs=op_key_byte(b:, i: j)
+		if as_u32(lhs)!=as_u32(rhs): return as_u32(lhs)<as_u32(rhs)
+		i=as_u32(lhs>>32)
+		j=as_u32(rhs>>32)
+	return j<stop
+
+fn op_map(b: Slice[u8], t: Slice[u32], a: u32, flags: bool, edit order: Slice[u32], edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	if a==0 or b[t[a]]!=123: return 0
+	var j=a+4
+	var n: u32=0
+	while j<t[a+2]:
+		if n>=order.len: return OP_BAD
+		var slot=n
+		while slot>0 and op_less(b:, t:, x: j, y: order[slot-1]):
+			order[slot]=order[slot-1]
+			slot-=1
+		order[slot]=j
+		n+=1
+		j=t[j+6]
+	var p=op_write(edit dst:, p: at, s: b"{")
+	for i in 0..<n:
+		if i!=0: p=op_write(edit dst:, p:, s: b",")
+		let key=order[i]
+		p=op_emit(edit dst:, p:, b:, t:, a: key)
+		p=op_write(edit dst:, p:, s: b":")
+		if flags: p=op_emit(edit dst:, p:, b:, t:, a: key+4)
+		else: p=op_arg(b:, t:, a: key+4, mode: 1, cwd: 0, edit dst:, at: p)
+		if p==0 or p==OP_BAD: return p
+	return op_write(edit dst:, p:, s: b"}")
+
+fn op_input(b: Slice[u8], t: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> u32:
+	let args=op_nth(t:, a: 4, i: 4)
+	let flags=op_nth(t:, a: 4, i: 3)
+	var p=op_write(edit dst:, p: 0, s: b"{\"args\":")
+	p=op_map(b:, t:, a: args, flags: false, edit order:, edit dst:, at: p)
+	if p==0: return 0
+	p=op_write(edit dst:, p:, s: b",\"flags\":")
+	p=op_map(b:, t:, a: flags, flags: true, edit order:, edit dst:, at: p)
+	if p==0: return 0
+	p=op_write(edit dst:, p:, s: b",\"host\":")
+	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 1))
+	p=op_write(edit dst:, p:, s: b",\"target\":")
+	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 2))
+	return op_write(edit dst:, p:, s: b"}")
+
+// Path bytes belong to the OS. Lossy display is only for Request.input.
+// The join form preserves arbitrary Unix bytes including invalid UTF-8.
+@export_abi
+fn op_path(cwd,path: Slice[u8], display: bool, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if not display:
+		if cwd.len!=0 and (path.len==0 or path[0]!=47):
+			p=op_write(edit dst:, p:, s: cwd)
+			if cwd[cwd.len-1]!=47: p=op_write(edit dst:, p:, s: b"/")
+		return op_write(edit dst:, p:, s: path)
+	var next: u32=0
+	for i in 0..<path.len:
+		if i<next: continue
+		let cp=base_scalar(s: path, at: i)
+		let j=as_u32(cp>>32)
+		if as_u32(cp)==0xffffffff:
+			p=op_write(edit dst:, p:, s: b"\xef\xbf\xbd")
+			if j==0: return p
+			next=i+j
+		else:
+			p=op_copy(edit dst:, p:, s: path, lo: i, hi: j)
+			next=j
+	return p

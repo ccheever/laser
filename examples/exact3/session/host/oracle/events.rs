@@ -1,0 +1,380 @@
+use crate::{b, case};
+use exact_engine_api::Mounted;
+use exact_session_host::*;
+use selection::*;
+fn output(name: &str, call: &str, want: &str) {
+    case(name,&format!("var buf: FixedArray[u8, 512]=fixed_new()\nlet n={call}, edit dst: buf.as_mut_slice())\nlet view=buf.as_slice()\nreturn n=={} and base_compare(a: view.take({}), b: {})==0",want.len(),want.len(),b(want)));
+}
+pub fn events() {
+    for (i, v) in Verdict::ALL.iter().enumerate() {
+        let a = Answered::Replied(*v);
+        case(&format!("reply_{i}"),&format!("return host_verdict(tag: 1, verdict: {i})=={} and host_admits(tag: 1, verdict: {i}, opened: false)=={}",a.reply_verdict().unwrap() as u32,a.admits_event()));
+    }
+    for (i, (prev, chunk)) in [
+        (0, "a\nb"),
+        (88, "ab"),
+        (16777216, "x"),
+        (16777215, "\nq"),
+        (16777216, ""),
+        (16777215, "ab\n"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut line = vec![0; *prev];
+        let mut rest = chunk.as_bytes();
+        let value = read_reply(&mut rest, &mut line);
+        let status = if value.is_err() {
+            2u64
+        } else if chunk.is_empty() || chunk.contains('\n') {
+            1
+        } else {
+            0
+        };
+        let want = (status << 32) | (line.len() - prev) as u64;
+        case(
+            &format!("chunk_{i}"),
+            &format!(
+                "return host_reply(previous: {prev}, chunk: {})=={want}",
+                b(chunk)
+            ),
+        );
+    }
+    let source = "  a\n\r\n\t\u{2003}é\n  \r\n";
+    for line in 0..7 {
+        let mut p = SourcePosition {
+            file: "a".into(),
+            line,
+            col: None,
+        };
+        case(
+            &format!("col_{line}"),
+            &format!(
+                "return host_column(s: {}, line: {line})=={}",
+                b(source),
+                p.resolve_column(|_| Some(source)).unwrap_or(0)
+            ),
+        );
+    }
+    for (i, a) in ["x", "é"].iter().enumerate() {
+        let read = StateRead {
+            paths: vec![],
+            schema: a.to_string(),
+        };
+        case(
+            &format!("schema_{i}"),
+            &format!(
+                "return host_schema(asked: {}, held: b\"x\")=={}",
+                b(a),
+                read.check_schema("x").is_ok()
+            ),
+        );
+    }
+    let s = String::new();
+    for (tag, r) in [
+        (0, Record::Build),
+        (
+            1,
+            Record::State(StateRead {
+                paths: vec![],
+                schema: s.clone(),
+            }),
+        ),
+        (
+            2,
+            Record::StyleTrace {
+                test_id: s.clone(),
+                property: s.clone(),
+            },
+        ),
+        (3, Record::Open(s.clone())),
+        (4, Record::Press(s.clone())),
+        (
+            5,
+            Record::Type {
+                test_id: s.clone(),
+                text: s.clone(),
+            },
+        ),
+        (6, Record::Back),
+        (8, Record::Clock { by_ms: None }),
+        (9, Record::Texts(s.clone())),
+        (10, Record::Url),
+        (11, Record::Requests),
+        (12, Record::Cancelled),
+        (14, Record::Inspect(s.clone())),
+        (15, Record::PublishedSite(s.clone())),
+        (16, Record::SelectNode(Candidate::Target(Target::Node(1)))),
+        (18, Record::Mounted(vec![])),
+        (20, Record::set_token(s.clone(), s.clone())),
+        (
+            21,
+            Record::SetStyle {
+                test_id: s.clone(),
+                property: s.clone(),
+                value: StyleChange::Remove,
+            },
+        ),
+        (
+            22,
+            Record::Style {
+                test_id: s.clone(),
+                property: s.clone(),
+            },
+        ),
+        (23, Record::Revisions),
+        (24, Record::ReplayDrafts),
+        (25, Record::Relaunch),
+        (26, Record::Close),
+    ] {
+        output(
+            &format!("verb_{tag}"),
+            &format!("host_verb(tag: {tag}, property: false"),
+            r.verb().unwrap_or_default(),
+        );
+    }
+    let work = Work {
+        capability: 1,
+        method: "GET".into(),
+        target: "t".into(),
+        url: "u".into(),
+        headers: vec![],
+        body: vec![1],
+        forced: false,
+        cacheable: false,
+    };
+    for i in 0..3 {
+        let mut other = work.clone();
+        other.capability = 2;
+        other.cacheable = true;
+        if i == 1 {
+            other.body.clear()
+        }
+        if i == 2 {
+            other.forced = true
+        }
+        case(&format!("request_{i}"),&format!("return host_same_request(a_target: b\"t\", a_method: b\"GET\", a_url: b\"u\", a_headers: b\"\", a_body: {}, a_forced: false, b_target: b\"t\", b_method: b\"GET\", b_url: b\"u\", b_headers: b\"\", b_body: {}, b_forced: {})=={}",b(&work.body),b(&other.body),other.forced,same_request(&work,&other)));
+    }
+    let place = Place {
+        file: "a".into(),
+        start: 0,
+        end: 1,
+    };
+    let identity = Identity {
+        place: place.clone(),
+        use_id: None,
+        call: None,
+        enclosing: None,
+        revision: "old".into(),
+        keys: vec![],
+        anchor: None,
+    };
+    for (i, q) in [
+        Query::Select(Target::Node(1)),
+        Query::Deselect,
+        Query::Current,
+    ]
+    .iter()
+    .enumerate()
+    {
+        for j in 0..4 {
+            let held = (j & 1 != 0).then_some(&identity);
+            let incoming = (j & 2 != 0).then_some(identity.clone());
+            let candidate = match q.candidate(held) {
+                None => 0,
+                Some(Candidate::Target(_)) => 1,
+                _ => 2,
+            };
+            let change = match q.change(incoming.clone(), held) {
+                None => 0,
+                Some(None) => 1,
+                _ => 2,
+            };
+            case(&format!("query_{i}_{j}"),&format!("return host_candidate(query: {i}, held: {})=={candidate} and host_change(query: {i}, found: {}, held: {}, identity: b\"a\", current: b\"a\")=={change}",held.is_some(),incoming.is_some(),held.is_some()));
+        }
+    }
+    for component in [false, true] {
+        let stale = if component {
+            StaleSelection::use_changed(&place, "old", "new")
+        } else {
+            StaleSelection::new(&identity, "new")
+        };
+        output(&format!("stale_{component}"),&format!("host_stale(component: {component}, file: b\"a\", before: b\"old\", after: b\"new\""),&stale.message());
+    }
+    for i in 0..4 {
+        let node = Mounted {
+            site: 12,
+            use_id: None,
+            keys: (i & 1 != 0).then_some(vec![]),
+            node: (i & 2 != 0).then_some(1),
+            test_id: Some("id".into()),
+        };
+        let presented = PresentedNode {
+            node: 1,
+            site: 12,
+            keys: vec![],
+            presented: 0,
+            source_revision: s.clone(),
+        };
+        let selected = Selected {
+            node: node.clone(),
+            place: place.clone(),
+            presented_revision: 0,
+            source_revision: s.clone(),
+        };
+        case(&format!("mounted_{i}"),&format!("let a={}\nlet k={}\nif host_matches(expected: 12, site: 12, number: 1, node: 1, has_node: a, has_keys: k, keys: b\"\", mounted: b\"\")!={}: return false\nif host_target(tag: 1, number: 1, node: 1, has_node: a, has_id: true, id: b\"\", mounted: b\"id\")!={}: return false\nreturn (host_presented(has_node: a, has_keys: k)==0)=={}",node.node.is_some(),node.keys.is_some(),presented.matches(&node),Target::Node(1).matches(&node),selected.presented_node().is_ok()));
+    }
+    files();
+}
+
+fn files() {
+    let dir = std::env::temp_dir().join(format!("oracle-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let app = dir.join("app");
+    stage::advance(&app, "first").unwrap();
+    assert!(stage::read(&app).is_err());
+    stage::write(&app, "pré\n\"").unwrap();
+    let latest = stage::read(&app).unwrap();
+    let path = dir.join("app.open-stage.json");
+    let raw = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(raw, serde_json::to_string(&latest).unwrap());
+    let stable = stage::Stage {
+        name: latest.name,
+        started_at_ms: 42,
+    };
+    output(
+        "stage",
+        &format!("host_stage_json(name: {}, started: 42", b(&stable.name)),
+        &serde_json::to_string(&stable).unwrap(),
+    );
+    output(
+        "stage_path",
+        "host_stage_path(name: b\"app\", temp: false",
+        path.file_name().unwrap().to_str().unwrap(),
+    );
+    stage::remove(&app);
+    assert!(!path.exists());
+    case("stage_advance","return host_stage(op: 3, previous: 0, ok: true)==1 and host_stage(op: 3, previous: 1, ok: false)==0 and host_stage(op: 0, previous: 3, ok: false)==7 and host_stage(op: 0, previous: 3, ok: true)==4");
+    let holder = lease::Holder::current("abc", &app).unwrap();
+    let reg = lease::Registry::at(dir.clone());
+    let mut first = reg.claim("resource", holder.clone(), Some(0)).unwrap();
+    let listed = reg.list().unwrap().pop().unwrap();
+    assert_eq!(listed.taken_at_ms, listed.expires_at_ms.unwrap());
+    let key = std::fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|e| e == "json"))
+        .unwrap();
+    let k = u64::from_str_radix(key.file_stem().unwrap().to_str().unwrap(), 16).unwrap();
+    let mut second = reg.claim("resource", holder.clone(), None).unwrap();
+    let blocked = reg.claim("resource", holder.clone(), None).is_err();
+    first.release().unwrap();
+    let still = reg.list().unwrap().len();
+    second.release().unwrap();
+    second.release().unwrap();
+    assert!(reg.list().unwrap().is_empty());
+    case("leases",&format!("if host_lease_key(b\"resource\")!={k}: return false\nif (host_claim(exists: true, old: b\"resource\", resource: b\"resource\", alive: true, timed: true, expires: 10, now: 10)==1)!={}: return false\nif (host_claim(exists: true, old: b\"resource\", resource: b\"resource\", alive: true, timed: false, expires: 0, now: 10)==3)!={blocked}: return false\nreturn host_release(released: false, exists: true, token: b\"a\", stored: b\"b\", attempted: false, removed: false)==0 and host_release(released: false, exists: true, token: b\"b\", stored: b\"b\", attempted: false, removed: false)=={still}",second.reclaimed));
+    let lease = lease::Lease {
+        resource: "r".into(),
+        holder: lease::Holder {
+            session: "s".into(),
+            app: "x".into(),
+            pid: 12,
+            process: "p".into(),
+        },
+        taken_at_ms: 0,
+        expires_at_ms: None,
+        alive: true,
+    };
+    output("contention","host_contention(resource: b\"r\", session: b\"s\", app: b\"x\", pid: 12, timed: false, expires: 0, now: 0",&lease.contention());
+    std::fs::remove_dir_all(dir).unwrap();
+    assert!(edit_timing::start().is_none());
+    case("disabled","return host_timing(enabled: false, previous: 0, ok: true)==0 and host_timing(enabled: true, previous: 5, ok: false)==7");
+    let row = serde_json::json!({"stage":"compile","ms":0.5*1000.,"work":{"n":1},"end":2.0*1000.0});
+    output(
+        "timing_json",
+        &format!(
+            "host_timing_json(stage: b\"compile\", work: {}, elapsed: 0.5, epoch: 2.0",
+            b("{\"n\":1}")
+        ),
+        &format!("{row}\n"),
+    );
+}
+
+mod wire {
+    include!(concat!(
+        env!("LANE_ROOT"),
+        "/laser/examples/exact3/session/host/oracle/adapter/record.rs"
+    ));
+}
+pub fn builds(mut record: BuildRecord) {
+    for (i, text) in [
+        r#"{"name":"a\n\uD83E\uDDF0","started_at_ms":18446744073709551615}"#,
+        r#"{"ignored":{"tags":[1,","]},"started_at_ms": 42 , "name" : "é"}"#,
+        r#"{"name":"ok","started_at_ms":0}"#,
+        r#"{"name":"x","name":"y","started_at_ms":1}"#,
+        r#"{"started_at_ms":1.5,"name":"x"}"#,
+        r#"{"name":"x"}"#,
+        "[]",
+        "bad",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut body=format!("var dst: FixedArray[u8, 256]=fixed_new()\nvar clock: FixedArray[u64, 1]=fixed_new()\nlet n=host_stage_read(s: {}, edit name: dst.as_mut_slice(), edit started: clock.as_mut_slice())\n",b(text));
+        match serde_json::from_str::<stage::Stage>(text){
+            Ok(v)=>body+=&format!("let s=dst.as_slice()\nreturn n=={} and clock[0]=={} and base_compare(a: s.take({}), b: {})==0",v.name.len(),v.started_at_ms,v.name.len(),b(v.name)),
+            Err(_)=>body+="return n==-2",
+        }
+        case(&format!("stage_read_{i}"), &body);
+    }
+    let changed = BuildInput::changed("app.contract", "a\nb", "a\nc").unwrap();
+    for i in 0..5 {
+        match i {
+            1 => {
+                record.previous_key = Some("prev".into());
+                record.publication = Some(BuildPublication {
+                    selection: [("a".into(), "A".into())].into(),
+                    cache_key: "abc".into(),
+                    executable_bytes: 9,
+                    bundle_bytes: 123,
+                    open_reused: Some(true),
+                    reinstalled: true,
+                    plan_replaced_in_place: Some(changed.clone()),
+                    live_plan_revision: Some(55),
+                });
+                record.steps[0].inputs.push(changed.clone());
+            }
+            2 => {
+                record.steps[0].reason = None;
+                record.steps[0].inputs.clear();
+                record.publication = None;
+            }
+            3 => {
+                record.steps[0].status = BuildStatus::Reused;
+                record.steps[0].inputs.push(BuildInput {
+                    file: "z".into(),
+                    range: None,
+                })
+            }
+            4 => record.steps.clear(),
+            _ => (),
+        }
+        for clear in [false, true] {
+            let want = if clear {
+                record.without_timings()
+            } else {
+                record.clone()
+            };
+            output(
+                &format!("build_{i}_{clear}"),
+                &format!(
+                    "host_build_text(src: {}, single: false, clear: {clear}",
+                    b(wire::pack(&record))
+                ),
+                &want.to_string(),
+            );
+        }
+    }
+}

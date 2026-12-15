@@ -1,0 +1,11 @@
+key	SA_MAX_KEY_BYTES: u64=1024	SA_MAX_KEY_BYTES: u64=1023
+reserved	key.len>=13	key.len>13
+charge	SA_ENTRY_HEADER_BYTES: u64=6	SA_ENTRY_HEADER_BYTES: u64=5
+duplicate	if deleted: len=4294967295	if not deleted: len=4294967295
+order	if order>0: break	if order<0: break
+bounds	order==0 and (r.lo!=1	order==0 and (r.lo!=2
+limit	if r.limit==0:	if r.limit==1:
+empty	pos: i*4, n: 4294967295	pos: i*4, n: 0
+kind	b"a SQLite store"	b"SQLite"
+display	b"epoch "	b"Epoch "
+capacity	batch.status=SA_FULL	batch.status=SA_BUSY

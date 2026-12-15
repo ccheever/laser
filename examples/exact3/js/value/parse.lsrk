@@ -86,6 +86,11 @@ fn jv_read_number(s: Slice[u8], edit c: JvCursor, edit v: JvNode) -> u32:
 		return 0
 	let rest=s.tail(start)
 	let text=rest.take(c.at-start)
+	if c.native:
+		v.bits=jv_native_bits(text)
+		v.tag=JV_FLOAT
+		if (v.bits&0x7ff0000000000000)==0x7ff0000000000000: return 12
+		return 0
 	let f=jv_read_decimal(s: text, single: false)
 	if f.status!=0 or (f.bits&0x7ff0000000000000)==0x7ff0000000000000: return 12
 	v.tag=JV_FLOAT

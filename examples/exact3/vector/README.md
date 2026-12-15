@@ -87,3 +87,41 @@ test module includes the vendored base snapshot, local files in sorted order,
 replay helpers and generated tests. Each Rust answer is compared on all
 three native arms and in Wasm. Native ABI stress checks run separately.
 `./check.sh bench` runs a single pair of measurements.
+
+## Record tape
+
+vector_decode_runtime writes u32 words. High return word gives the required
+length on success and short output. Low word gives status, with 1–22 indexed
+by ERRORS in oracle/fixture.rs, 23 short output, 24 invalid tape, 25–30 wire
+limits in node, row, label, sentinel, dash, path order, 31 output overflow.
+Discard the scratch on refusal. The header holds flags, alignment, counts,
+optional box and a length-prefixed optional byte label. Nodes carry parent
+(65535 root, 65536 forbidden Some), kind, transform presence, optional six
+coefficients and opacity. Shapes add fill triple (wire tag and two words),
+fill opacity, winding, stroke triple, width, cap, join, miter, dash count
+and values, offset, stroke opacity and geometry. Paths interleave verbs
+and coordinates after the count. Rows are site and channel pairs.
+All floats occupy raw binary32 words. vector_try_encode consumes that layout.
+
+## Current interface and integration
+
+The partial implementation accepts lowered word tapes. vector_bake consumes
+(root site, word count, tape) entries and a separate refusal stream of
+(site, length-prefixed what, length-prefixed fix). Status 32 publishes a
+UTF-8 error in place of bytes. vector_encode_error renders a wire refusal
+from its code and high-word count. vector_geometry_segments accepts a
+kind followed by a geometry payload. It emits a count and tagged segments.
+vector_estimate_path_length and vector_check_dash_budget handle the runtime
+budget. Serde and the plan traversal are still Rust.
+
+The adapter replaces the catalogue function and the record implementation
+in a scratch checkout. Generated bindings live in a separate rlib. The
+original structs retain their Serialize derivations. The adapter converts
+Rust structures to and from the K tape, including enum discriminants.
+The script runs exact-vector and exact-sdui-host with unchanged tests.
+
+The integrated lower.rs overlay forwards view_box and dashes to
+vector_lengths (u32 f32 payloads with status 255 for invalid), length
+to vector_length or vector_numeric_length and aspect to vector_aspect.
+The latter returns alignment 0–9 with bit 4 for slice. Plan evaluation,
+binding and row resolution, paint cascade and SVG parsing remain Rust.

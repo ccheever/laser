@@ -1,0 +1,77 @@
+fn ca_origin_step(edit h: Slice[u64], edit o: CaOrigin, edit rows: CaMap, edit positions: CaMap, op: u32, x: Slice[u8], edit run: u32) -> u32:
+	var r=CaReader(pos: 0, end: x.len)
+	h[1]=0
+	if op==40:
+		if not ca_init(edit h:): return CA_FULL
+		rows=ca_map(bytes: true)
+		positions=ca_map(bytes: true)
+		var a: FixedArray[u32, 2048]=fixed_new()
+		let n=x.read_u32_le(0)
+		for j in 0..<n: a[j]=x.read_u32_le(4+j*4)
+		let all=a.as_slice()
+		let d=ca_catalog(edit h:, spec: all.take(n))
+		if d==0: return as_u32(h[1])
+		r.pos=4+n*4
+		let m=ca_get_length(edit h:, s: x, edit r:)
+		let app=x.tail(r.pos)
+		r.pos=r.pos+m
+		let k=ca_get_length(edit h:, s: x, edit r:)
+		let name=x.tail(r.pos)
+		return ca_admit(edit h:, edit o:, d:, app: app.take(m), name: name.take(k), projected: x[r.pos+k]!=0)
+	if op==46:
+		o.stored=x.len!=0
+		if o.stored:
+			o.seq=ca_get_int(edit h:, s: x, edit r:, width: 8)
+			o.last=ca_get_tag(edit h:, s: x, edit r:, last: 1)!=0
+			if o.last:
+				o.epoch=ca_get_int(edit h:, s: x, edit r:, width: 8)
+				o.counter=ca_get_int(edit h:, s: x, edit r:, width: 8)
+		return 0
+	if op==47: return o.work
+	if op==41:
+		o.uncertain=as_u32(x[0])
+		return 0
+	if op==42:
+		let app=ca_get_blob(edit h:, s: x, edit r:, text: true)
+		let name=ca_get_blob(edit h:, s: x, edit r:, text: true)
+		if name==0: return as_u32(h[1])
+		return ca_open(h:, edit o:, app: as_u32(app), name: as_u32(name))
+	if op==43: return ca_edit(edit h:, edit o:, edit rows:, edit positions:, s: x)
+	if op==44:
+		let cut=ca_read_cut(edit h:, s: x, edit r:)
+		let reverse=ca_get_tag(edit h:, s: x, edit r:, last: 1)!=0
+		let limit=ca_get_int(edit h:, s: x, edit r:, width: 4)
+		if h[1]!=0: return as_u32(h[1])
+		run=ca_window(edit h:, edit o:, rows:, cut: as_u32(cut), reverse:, limit: as_u32(limit))
+		return as_u32(h[1])
+	return ca_head(o:)
+
+fn ca_origin_case(edit h: Slice[u64], edit o: CaOrigin, edit rows: CaMap, edit positions: CaMap, op: u32, x, y: Slice[u8], e: u32, edit dst: Slice[u8]) -> bool:
+	let mark=h[0]
+	var run: u32=0
+	let code=ca_origin_step(edit h:, edit o:, edit rows:, edit positions:, op:, x:, edit run:)
+	h[5]=as_u64(code)
+	h[6]=as_u64(op)
+	h[7]=o.seq
+	if code!=e: return false
+	var w=CaWriter(pos: 0, error: 0)
+	if code==0 and op>=42 and op<=45:
+		if not ca_write_int(edit dst:, edit w:, v: o.seq, width: 8): return false
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(o.last), width: 1): return false
+		if o.last:
+			if not ca_write_int(edit dst:, edit w:, v: o.epoch, width: 8): return false
+			if not ca_write_int(edit dst:, edit w:, v: o.counter, width: 8): return false
+		if op==44 and not ca_write_run(h:, edit dst:, edit w:, v: as_u64(run)): return false
+		if w.pos!=y.len: return false
+		for i in 0..<y.len:
+			if dst[i]!=y[i]: return false
+	if code>=310 and code<=314:
+		if h[2]!=as_u64(y.read_u32_le(0)): return false
+		if code==313 and h[3]!=as_u64(y.read_u32_le(4)): return false
+	if code==305:
+		if y.len+1>x.len: return false
+		for i in 0..<y.len:
+			if y[i]!=x[x.len-y.len-1+i]: return false
+	if op!=40 and op!=43: h[0]=mark
+	h[1]=0
+	return true

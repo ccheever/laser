@@ -1,0 +1,99 @@
+import json
+import os
+import platform
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+env = os.environ
+laser = env["LASER"]
+root = Path(env["RUST_TREE"]).resolve()
+tmp = tempfile.TemporaryDirectory()
+d = Path(tmp.name)
+commands = []
+
+
+def run(*args, cwd=None, reject=False):
+    cmd = list(map(str, args))
+    commands.append(" ".join(cmd).replace(laser, "$LASER").replace(str(d), "$WORK")
+                    .replace(str(root), "$RUST_TREE").replace(env["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR"))
+    p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if bool(p.returncode) != reject:
+        print(commands[-1], p.stdout[-4000:])
+        raise RuntimeError(p.returncode)
+    return p.stdout
+
+
+def replay(name, code, seeds):
+    src = d / (name + ".lsrk")
+    src.write_text(code)
+    log = run(laser, "test", src)
+    print(log[-400:])
+    for old, new in seeds:
+        assert code.count(old) == 1, old
+        src.write_text(code.replace(old, new))
+        err = run(laser, "test", src, reject=True)
+        if "FAIL" not in err:
+            raise ValueError(err[-900:])
+    src.write_text(code)
+    return len(seeds)
+
+
+def verify(src):
+    v = json.loads(run(laser, "verify", src, "--lean", "--json"))
+    assert v["ok"] and v["lean_certify_ok"]
+    approved = v["lean_approved_sites"]
+    return dict(approved=approved, residual=v["lean_total_sites"]-approved)
+
+
+def price_test(lines):
+    body = """pub fn test_ch_price() -> bool:
+	facets no_gc, fuel
+	var pairs: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+"""
+    for line in lines:
+        tag, a, b, *pairs = line.split()
+        for i, x in enumerate(pairs):
+            body += f"\tpairs[{i}]={x}\n"
+        body += f"\tif ch_price(pairs: pairs.as_slice().take({len(pairs)}), edit dst: dst.as_mut_slice())!={tag}: return false\n"
+        body += f"\tif dst[0]!={a} or dst[1]!={b}: return false\n"
+    body += """	if ch_price(pairs: pairs.as_slice().take(1), edit dst: dst.as_mut_slice())!=2: return false
+	return ch_price(pairs: pairs.as_slice(), edit dst: dst.as_mut_slice().take_mut(1))==2
+"""
+    return Path("price.lsrk").read_text() + "\n" + body
+
+
+artifacts = run("cargo","test","--release","--locked","--offline","-p","exact-collection-host",
+                "--no-run","--message-format=json", cwd=root)
+libs = {}
+for line in artifacts.splitlines():
+    if line.startswith("{"):
+        entry = json.loads(line)
+        for f in entry.get("filenames", []):
+            if f.endswith(".rlib") and entry["profile"]["opt_level"] == "3":
+                libs[entry["target"]["name"]] = Path(f)
+host = ["--extern", "exact_collection_host="+str(libs["exact_collection_host"])]
+env["RUSTUP_TOOLCHAIN"] = run("rustup","show","active-toolchain",cwd=root).split()[0]
+rustc = ["rustc","-O","--edition=2021"]
+run(laser,"build","price.lsrk","--release","--lean","--emit-abi",d/"price","--static-lib",d/"libprice.a")
+if sys.argv[1:] == ["bench"]:
+    env["BINDINGS"] = str(d/"price/price.rs")
+    run(*rustc,"oracle/price.rs",*host,"--cfg","bench_run","-L",d,"-lstatic=price","-o",d/"bench")
+    print(run(d/"bench"), end="")
+    sys.exit()
+
+run(*rustc,"oracle/price.rs",*host,"-o",d/"oracle")
+raw = run(d/"oracle")
+assert raw == Path("oracle/price.txt").read_text()
+lines = raw.splitlines()
+tests = replay("prices", price_test(lines), [
+    ("size>CH_CAP","size>=CH_CAP"),("4+8*n","4+7*n"),("32+6*n","32+7*n"),
+    ("dst[1]=CH_CAP","dst[1]=size"),("bytes+%pairs[i]","bytes+%1")])
+evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a", host=platform.platform(),
+                rung1={"price":verify("price.lsrk")}, rung2={"price_vectors":len(lines),
+                "mutations_rejected":tests,"arms":["optimized","forced ASan/UBSan","Pilot"]},
+                rung3={"dependents":0}, commands=commands)
+Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
