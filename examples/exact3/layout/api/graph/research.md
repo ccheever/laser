@@ -263,3 +263,23 @@ older results remain available for the archived regression replay.
 Both archives use the same seven production files. The sole surviving
 substitution and the reason it is equivalent are in
 mutation-survivors.tsv.
+
+## Clean checkout result
+
+The archive of 59edfe4dc9 ran on Linux x86-64 with the lane
+variables removed, explicit tool and tree paths and a fresh target
+directory. SHA-256 over the sorted paths, link destinations and file
+content digests was identical before and after the full check.
+
+```
+8a1a4c68627abdd06efd5ec103adce29321b8286a80b83bf8b78dd0ed5c49294
+```
+
+The [fresh evidence](evidence.json) records 2f0700f0 and
+rustc 1.100.1 (20ddd0171 2026-11-25). The run passed 403 Rust vectors and 33 private tests in
+74 native and Wasm batches, 50 selected K faults, 35 binding skips,
+40 refusal observations and 1,048,576 token offers. All 58,376 trace
+events matched. The Cargo suites passed 115 and 22 tests respectively,
+including ignored cases. The additional fixture run repeated six
+publication and six reuse tests with the K tree binding. The benchmark
+was run separately. Cross-platform execution on macOS remains untested.
