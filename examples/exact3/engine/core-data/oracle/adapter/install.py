@@ -241,8 +241,13 @@ def integrated(run,work,crate,reference,scratch):
         calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
         exe=test_executable(run,work,"exact-core-data")
         forbid_skips(run,calls["additional_probes"],[exe,"cd_trace_","--test-threads=1"],killed)
+        # Freeze the calls observed through the overlay before running
+        # direct wrappers. A direct test may never supply missing coverage.
+        through_adapter=set().union(*calls.values())
+        assert through_adapter==set(killed)
         log=run(exe,"cd_control_","--nocapture","--test-threads=1")
         calls["binding_controls"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
+        assert set(calls["binding_controls"])<=through_adapter, set(calls["binding_controls"])-through_adapter
         forbid_skips(run,calls["binding_controls"],[exe,"cd_control_"],killed)
         overlay_entries=set()
         for f in [Path(__file__),*Path("oracle/adapter").glob("*.rs")]:

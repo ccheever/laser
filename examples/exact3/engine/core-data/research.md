@@ -229,13 +229,13 @@ Rust equality for signed zero. The validator updater takes extracted
 fields. Rebuilding an image after decode and projecting the entire fetch
 declaration from Plan remain outside this test. No storage adoption.
 
-## Paired release measurements
+## Paired release measurements before the second audit
 
 [observed] On the shared arm64 macOS host, run ./check.sh bench then
 python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle".
 Times in the CSV files are nanoseconds.
-The first poll run is archived in clock-first.csv. The table below uses
-bench.csv and tree.csv. Each interval resamples the observed paired
+The first poll run is archived in clock-first.csv. The historical table below uses
+bench.csv and tree.csv at 9bfa24c20. Each interval resamples the observed paired
 ratios with replacement 10,000 times, seed 42, using the 2.5th and
 97.5th percentiles of the median. These describe these runs only.
 Other compilation was active. No randomization across machines or
@@ -286,7 +286,7 @@ loan lifetime or user callback interface was assumed.
 [observed] The local source inventory agrees with all 17 assignment
 rows. Counting newline bytes with wc -l gives 6,509 lines, including
 379 lines in the three test files. These paths each occur once across
-the port's coverage tables. All 178 vendored K files match their upstream
+the port's coverage tables. The earlier comparison with the local merge (superseded by the second audit) found that all 178 vendored K files matched their upstream
 sources byte for byte. Only files in the build manifests participate
 in the verification totals. State tests use copied fixtures at their
 observable boundaries. A value tag, a measured cursor or the length of
@@ -435,7 +435,7 @@ in the added charge-table probe. It was running outside the temporary
 Exact3 workspace. The corrected command passed the reference clone
 test in that workspace. No compiler or reference source was changed.
 
-## Verified run
+## Historical Update 3 run
 
 [observed] The final check ran from a git archive of only this crate at
 797e579e9 on macOS arm64. All 326 files retained their hashes and
