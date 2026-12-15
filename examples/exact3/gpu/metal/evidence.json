@@ -40,6 +40,10 @@
       "transfers": {
         "files": 4,
         "physical_lines": 2221
+      },
+      "queue": {
+        "files": 7,
+        "physical_lines": 2388
       }
     }
   },
@@ -53,7 +57,8 @@
       "surfaces",
       "resources",
       "passes",
-      "transfers"
+      "transfers",
+      "queue"
     ],
     "modules": [
       "ticks",
@@ -75,11 +80,12 @@
       "gm_surfaces",
       "gm_resources",
       "gm_passes",
-      "gm_transfers"
+      "gm_transfers",
+      "gm_queue"
     ],
-    "exports": 112,
-    "approved": 313,
-    "residual": 321,
+    "exports": 116,
+    "approved": 317,
+    "residual": 343,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -390,7 +396,8 @@
           "b[1]+3 -> b[1]+2": 8,
           "b[0]>=b[1] -> b[0]>b[1]": 6,
           "row+255 -> row+254": 5,
-          "height-y: h=height-y -> height-y: h=height": 4
+          "height-y: h=height-y -> height-y: h=height": 4,
+          "plan[1]=0 -> plan[2]=0": 8
         },
         "arms": [
           "native-o3",
@@ -400,7 +407,38 @@
         "passed": 25,
         "failed": 0
       },
-      "evidence_sha256": "e46494d2ee9943798cfbbae98bf29471dbabb62721a4361db021ac786da3016e"
+      "evidence_sha256": "9bf87fc26071929584e2337d5379ce87a3f568c09c6ce27e57b6d94064f39034"
+    },
+    "queue": {
+      "exit": 0,
+      "rung1": {
+        "approved": 3,
+        "residual": 22
+      },
+      "rung2": {
+        "vectors": {
+          "queue": 450
+        },
+        "generated": {},
+        "refused": {
+          "a>maxbuf: return 1 -> a>=maxbuf: return 1": 1,
+          "c>2048 -> c>=2048": 2,
+          "a%256 -> a%255": 1,
+          "a>8: return 4 -> a>=8: return 4": 1,
+          "if flag: s[5]=1 -> if not flag: s[5]=1": 2,
+          "if flag: return 9 -> if not flag: return 9": 2,
+          "depth>=3 -> depth>3": 1,
+          "now+4000000 -> now+4000001": 10
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 45,
+        "failed": 0
+      },
+      "evidence_sha256": "7a4d90bb177279261d5b32d708dddc17874df08630f1f301e78103cad645f1f1"
     }
   },
   "vendor_blobs": 45,
@@ -462,6 +500,10 @@
     },
     {
       "command": "cd $GM_WORK/groups/transfers && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/queue && bash ./check.sh",
       "exit": 0
     },
     {
@@ -757,6 +799,18 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface double_present_and_detached_surface_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib fourth_frame_refuses_without_publishing_until_completion_is_observed",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_direct_client_keeps_no_poll_deadline",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -892,7 +946,10 @@
       "passes: metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
       "transfers: larger_steady_uploads_reuse_completed_chunks",
       "transfers: parity_packed_buffer_uploads_and_steady_belt",
-      "transfers: texture_upload_spans_two_staging_runs_with_padding"
+      "transfers: texture_upload_spans_two_staging_runs_with_padding",
+      "queue: double_present_and_detached_surface_are_refused",
+      "queue: fourth_frame_refuses_without_publishing_until_completion_is_observed",
+      "queue: a_direct_client_keeps_no_poll_deadline"
     ]
   }
 }
