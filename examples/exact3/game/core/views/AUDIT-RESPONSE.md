@@ -57,6 +57,12 @@ rectangle comparison. The new tests isolate those fields and check
 a future step with both other clocks absent. See [research.md](research.md) for the runs and
 [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
 
+The final samples refused 435 of 439 changes without timeouts.
+All 149 advance mutations and all 40 each in audit, lens, policy,
+presentation, rig and view were refused. The four equivalent changes
+are the integer conversion of signed zero, rejection with no space
+for a channel header and two ways to copy zero log words.
+
 ## F4. Offline Cargo workspace
 
 `oracle/workspace.py` projects the pinned game workspace in scratch
@@ -67,7 +73,9 @@ the original locked versions and checksums, including both syn versions.
 Cargo checks the projected lock under `--offline --locked`. The isolated
 Linux test cache contained only the selected registry entries and no
 x11rb. Unmodified full-workspace metadata failed there on pollster.
-The projection resolved in the same cache. The test registration command
+The projection resolved in the same cache.
+On Linux the original and reduced Cargo trees for both roots matched
+including enabled features after normalizing checkout paths. The test registration command
 still requires the game's pinned Bun. The check reads BUN or PATH and
 uses Bun's TOML reader so Python 3.9 works without tomllib. macOS arm64
 was unavailable for a native run.

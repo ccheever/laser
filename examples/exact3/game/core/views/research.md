@@ -225,6 +225,12 @@ The overlay tests exercise out-of-order declarations and exact and short
 loans. A refusal must preserve the order, serial and report. Passing the
 original loans again must succeed.
 
+The final samples refused 435 of 439 changes without timeouts.
+All 149 advance mutations and all 40 each in audit, lens, policy,
+presentation, rig and view were refused. The four equivalent changes
+are the integer conversion of signed zero, rejection with no space
+for a channel header and two ways to copy zero log words.
+
 The normal replay also generates single-fault copies of K functions
 and the callers between each copy and an existing test. Each unaltered
 test must pass and its altered copy must return false. A build error
@@ -252,3 +258,8 @@ failure with recording disabled. Core passed 887 cases with 19 ignored
 and Camera passed all 147. Every one of the 15 render cases had a
 successful native call. The host was Linux x86-64. macOS arm64 has
 not been run here.
+
+The shared ledger check at 3b5476346 stopped at Delivery's compiler
+pin after update 4. A separate inventory scan confirmed all 14
+physical line counts and no overlap with other group tables.
+The shared join succeeded independently of this receipt check.

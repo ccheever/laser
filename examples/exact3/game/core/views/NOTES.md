@@ -39,7 +39,10 @@ for the original read and proof paths (see repro/presentation.lsrk).
 The game specialization also needs the producer's clone, comparison
 and release operations. See repro/view.lsrk for the open callback limit.
 
-The merged ledger now accepts the Views assignment with --groups.
+After compiler update 4, the shared --groups ledger at 3b5476346
+stops on Delivery's receipt from 2f0700f0. Please refresh the shared
+receipts when integration has the new builds. A direct scan of all
+group tables found no overlapping claims for the Views assignment.
 The integrated binding observes gc_tree_tick and gc_tree_report.
 The propagation planner is now an internal call by gc_tree_tick.
 
