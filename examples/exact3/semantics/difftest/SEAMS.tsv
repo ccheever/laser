@@ -70,7 +70,7 @@ lowering::Entry	storage	semantics/difftest/src/lowering.rs	691	published
 lowering::PrepFailure	payload	semantics/difftest/src/lowering.rs	691	published
 lowering::Ready	payload	semantics/difftest/src/lowering.rs	691	published
 lowering::Report	payload	semantics/difftest/src/lowering.rs	691	published
-lowering::categories	map	semantics/difftest/src/lowering.rs	691	open
+lowering::categories	map	semantics/difftest/src/lowering.rs	691	published
 types::Item	payload	semantics/difftest/src/types.rs	679	open
 types::Kind	payload	semantics/difftest/src/types.rs	679	open
 types::Role	payload	semantics/difftest/src/types.rs	679	open

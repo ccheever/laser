@@ -110,3 +110,4 @@ beside each source shows exact call labels and imports.
 | `lowering::PrepFailure` | [validation_rows](shared/validation_rows.lsrk) | `DtPrepFailure` | `dt_prep_failure_` | add, find, set | Distinguish refused input, emission failure and unsupported lowering. |
 | `lowering::Ready` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerReady` | `dt_lower_ready_` | add, find, set | Associate emitted Lean with its plan text. |
 | `lowering::Report` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerReport` | `dt_lower_report_` | add, find, set | Hold output lines, the seven counter totals and the boot-refusal flag. |
+| `lowering::categories` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerCategory` | `dt_lower_category_` | put, find | Maintain category counts and examples in name order. |

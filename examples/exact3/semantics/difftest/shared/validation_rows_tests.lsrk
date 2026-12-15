@@ -1,4 +1,4 @@
-from "validation_rows.lsrk" import DtLowerEntry, dt_lower_entry_add, dt_lower_entry_find, dt_lower_entry_set, DtPrepFailure, dt_prep_failure_add, dt_prep_failure_find, dt_prep_failure_set, DtLowerReady, dt_lower_ready_add, dt_lower_ready_find, dt_lower_ready_set, DtLowerReport, dt_lower_report_add, dt_lower_report_find, dt_lower_report_set
+from "validation_rows.lsrk" import DtLowerEntry, dt_lower_entry_add, dt_lower_entry_find, dt_lower_entry_set, DtPrepFailure, dt_prep_failure_add, dt_prep_failure_find, dt_prep_failure_set, DtLowerReady, dt_lower_ready_add, dt_lower_ready_find, dt_lower_ready_set, DtLowerReport, dt_lower_report_add, dt_lower_report_find, dt_lower_report_set, DtLowerCategory, dt_lower_category_put, dt_lower_category_find
 
 pub fn test_dt_lower_entry_rows() -> u32:
 	facets no_gc, fuel
@@ -86,4 +86,22 @@ pub fn test_dt_lower_report_rows() -> u32:
 	bad0.boot_refused=2
 	if dt_lower_report_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
 	if dt_lower_report_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_lower_category_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtLowerCategory]=arena_new(0)
+	var item=DtLowerCategory(name: 5, count: 6, examples: 7)
+	if dt_lower_category_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_lower_category_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_lower_category_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_lower_category_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_lower_category_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_lower_category_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.examples=71
+	if dt_lower_category_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).examples!=item.examples: return 8
+
 	return 0

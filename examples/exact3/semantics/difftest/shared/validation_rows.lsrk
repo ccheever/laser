@@ -103,3 +103,37 @@ pub fn dt_lower_report_set(edit rows: Arena[DtLowerReport], id: u32, value: DtLo
 	if value.boot_refused>1: return false
 	rows[id]=value
 	return true
+
+// lowering::categories. Maintain category counts and examples in name order.
+pub record DtLowerCategory:
+	name: u32
+	count: u64
+	examples: u32
+
+pub fn dt_lower_category_find(rows: Arena[DtLowerCategory], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_lower_category_put(edit rows: Arena[DtLowerCategory], value: DtLowerCategory, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name==value.name:
+			rows[i]=value
+			return i
+		if (row.name>value.name):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
