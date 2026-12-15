@@ -16,7 +16,22 @@ def install(lower):
     cut('    /// `reorderdrop`','    // Component uses','')
     cut('    // Component uses','    /// Main-axis padding',(adapter/'nested.inc').read_text())
     cut('fn point_margin','fn window_margin',(adapter/'theme.rs').read_text())
-    cut('        let main_axis =','        for a in attrs.iter().filter(|a| main_axis', '''        let main_axis=|name:&str|k::cl_col_inset(name.as_bytes(),row).unwrap()!=0;''')
+    cut('        let (ends, sides) =', '    fn inset_value', '''        for a in attrs {
+            let mask=k::cl_col_inset(a.name.as_bytes(),row).unwrap();
+            if mask==0 {continue}
+            let four=super::shorthands::sides(&a.name,&a.value)?;
+            let order=k::cl_col_inset_order(mask,four.is_some()).unwrap();
+            if order==0 {
+                self.inset_value(a,&a.value,scope)?;
+            } else {
+                let four=four.unwrap();
+                for side in [order&255,order>>8] {
+                    self.inset_value(a,&four[side as usize-1],scope)?;
+                }
+            }
+        }
+        Ok(())
+    }''')
     cut('        for a in attrs {\n            let allowed =',None,'''        let result=k::cl_col_flow(&words(attrs),container,horizontal).unwrap();
         if result==0{return Ok(())}
         let a=&attrs[(result>>32) as usize];

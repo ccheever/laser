@@ -480,6 +480,8 @@ pub fn test_cl_col_rescan() -> bool:
 
 pub fn test_cl_col_work_edges() -> bool:
   facets no_gc, fuel
+  if cl_col_filter_add(prior: 4294901758, size: 65537)!=4294967295: return false
+  if cl_col_filter_add(prior: 4294901759, size: 65537)!=0xffffffffffffffff: return false
   var w: FixedArray[u64,9]=fixed_new()
   if cl_col_work(edit work: w.as_mut_slice().take_mut(8), slot: 1, amount: 0): return false
   if cl_col_descriptor_bound(work: w.as_slice().take(8), controls: 0)!=5: return false
@@ -923,3 +925,22 @@ pub fn test_cl_col_draft_key() -> bool:
   if cl_col_draft(numbers: first.as_slice(), next: 12, edit cache: cache.as_mut_slice())!=11: return false
   first[0]=1
   return cl_col_draft(numbers: first.as_slice(), next: 12, edit cache: cache.as_mut_slice())==10
+
+pub fn test_cl_col_axis_values() -> bool:
+  facets no_gc, fuel
+  var kinds: FixedArray[u32,3]=fixed_new()
+  var bits: FixedArray[u64,3]=fixed_new()
+  kinds[0]=3
+  kinds[1]=5
+  kinds[2]=3
+  bits[0]=1
+  if cl_col_point_flags(kinds: kinds.as_slice().take(0), bits: bits.as_slice().take(0))!=CL_NONE: return false
+  if cl_col_point_flags(kinds: kinds.as_slice(), bits: bits.as_slice().take(2))!=CL_NONE: return false
+  if cl_col_point_flags(kinds: kinds.as_slice().take(2), bits: bits.as_slice().take(2))!=6: return false
+  if cl_col_point_flags(kinds: kinds.as_slice(), bits: bits.as_slice())!=4: return false
+  bits[2]=0x7ff0000000000000
+  if cl_col_point_flags(kinds: kinds.as_slice(), bits: bits.as_slice())!=0: return false
+  if cl_col_inset_order(mask: 10, expanded: false)!=0: return false
+  if cl_col_inset_order(mask: 10, expanded: true)!=0x0204: return false
+  if cl_col_inset_order(mask: 5, expanded: true)!=0x0301: return false
+  return cl_col_inset_order(mask: 4, expanded: true)==0
