@@ -1,3 +1,5 @@
+mod targets;
+mod manifest;
 mod queries;
 use exact_core_link as link;
 use exact_plan::Plan;
@@ -35,6 +37,8 @@ fn main() {
         image(&path, &plan);
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
+    manifest::cases();
+    targets::cases();
     queries::cases();
     bodies::cases();
     nodes::cases(root);

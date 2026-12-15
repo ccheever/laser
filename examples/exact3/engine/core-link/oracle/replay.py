@@ -86,6 +86,29 @@ def case(row):
         check('count',len(sites)//3)
         check('(count!=0)',flags[2])
         for i,x in enumerate(sites): check(f'sites[{i}]',x)
+    elif op=='manifest':
+        flags,status,raw,answer=args
+        lines.append('var dst: FixedArray[u8, 256]=fixed_new()')
+        call=f'cl_app_manifest(flags: {flags},completion: 0,path: b"manifest-case.json",data: b"",edit dst: dst.as_mut_slice())'
+        check(call,2 if flags else 0)
+        call=f'cl_app_manifest(flags: {flags},completion: {status},path: b"manifest-case.json",data: {literal(raw)},edit dst: dst.as_mut_slice()'
+        if 'Err' in answer:
+            msg=answer['Err']
+            n=len(msg.encode())
+            check(call+f'.take_mut({n-1}))',4)
+            check(call+')',(n<<32)|3)
+            lines.append(f'return dst.as_slice().eq_at(0,{literal(msg)})')
+            return lines
+        check(call+')',int(answer['Ok']))
+    elif op=='value_grant':
+        flags,rows,text,answer=args
+        a=array(lines,'rows',rows)
+        want=int(answer['Ok']) if 'Ok' in answer else (2 if answer['Err'].startswith('copyText takes') else 3)
+        check(f'cl_value_grant(flags: {flags},rows: {a},text: {literal(text)})',want)
+    elif op=='targets':
+        tag,choices,mask=args
+        opts=','.join(f'{k}: {flag(x)}' for k,x in zip(('images','tier','native','scene','literal','enabled'),choices,strict=True))
+        check(f'cl_target(tag: {tag},{opts})',mask)
     elif op=='collection':
         facts,answer=args
         lines.append(f'var dst: FixedArray[u8, {len(answer)}]=fixed_new()')
@@ -209,7 +232,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

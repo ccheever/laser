@@ -46,3 +46,5 @@ vendor/engine/core-plan/bytecode/clipboard.lsrk
 vendor/engine/core-plan/bytecode/queries.lsrk
 queries.lsrk
 collection.lsrk
+manifest.lsrk
+targets.lsrk

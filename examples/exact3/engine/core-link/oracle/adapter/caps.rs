@@ -30,8 +30,8 @@ pub(crate) fn paints(p: &Plan) -> (u32, Vec<exact_plan::BindingsId>) {
 }
 pub(crate) fn clipboard(p: &Plan, value: &serde_json::Value) -> Result<bool, String> {
     let flags = queries(p);
-    let bytes = serde_json::to_vec(value).unwrap();
-    match ffi::cl_manifest(flags, &bytes).unwrap() {
+    let q = value_rows(value);
+    match ffi::cl_value_grant(flags, &q.a, &q.text).unwrap() {
         0 => Ok(false),
         1 => Ok(true),
         2 => Err("copyText takes one text argument".into()),

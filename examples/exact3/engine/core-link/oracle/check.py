@@ -58,7 +58,7 @@ def rust_build():
                 dirs.add(Path(path).parent)
                 libs[item['target']['name']]=path
     args=['-Ldependency='+str(p) for p in sorted(dirs)]
-    for name in ['contract','exact_plan','exact_core_link','exact_core_plan','exact_kernel_style','serde_json']:
+    for name in ['contract','exact_plan','exact_core_link','exact_core_eval','exact_core_plan','exact_kernel_style','serde_json']:
         args.append('--extern='+name+'='+libs[name])
     # Private functions have no public caller exposing their intermediate
     # results. Append accessors in a separate copy, leaving all bodies intact.

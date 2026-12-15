@@ -150,3 +150,60 @@ pub fn test_cl_fonts_escape_boundary() -> bool:
 	if cl_quote(s: b" \x1f", pos: 0, edit dst: dst.as_mut_slice())!=9: return false
 	if not dst.as_slice().eq_at(0,b"\" \\u001f\""): return false
 	return cl_quote(s: b"\xff", pos: 0, edit dst: dst.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_tier2_bad_ancestry() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 9]=fixed_new()
+	var parents: FixedArray[u32, 2]=fixed_new()
+	var sites: FixedArray[u32, 3]=fixed_new()
+	r[1]=2
+	r[3]=1
+	r[6]=7
+	parents[0]=2
+	if cl_plan_tier2_text_promotions(edit rows: r.as_mut_slice(), pool: b"", kinds: b"\x01\x07", parents: parents.as_slice(), edit sites: sites.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	parents[0]=1
+	if cl_plan_needs_tier2_text(edit rows: r.as_mut_slice(), pool: b"", kinds: b"\x01\x07", parents: parents.as_slice().take(1), edit sites: sites.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	if r[4]!=0: return false
+	if cl_plan_tier2_text_promotions(edit rows: r.as_mut_slice().take_mut(6), pool: b"", kinds: b"\x01\x07", parents: parents.as_slice(), edit sites: sites.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	if r[4]!=1: return false
+	r[5]=1
+	if cl_plan_tier2_text_promotions(edit rows: r.as_mut_slice(), pool: b"", kinds: b"\x01\x07", parents: parents.as_slice(), edit sites: sites.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	r[0]=7
+	return cl_plan_tier2_text_promotions(edit rows: r.as_mut_slice().take_mut(6), pool: b"", kinds: b"\x01\x07", parents: parents.as_slice(), edit sites: sites.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_predicates_empty_spans() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 10]=fixed_new()
+	if cl_plan_uses_video(rows: r.as_slice().take(2),pool: b""): return false
+	r[1]=1
+	r[3]=12
+	if cl_plan_uses_video(rows: r.as_slice().take(3),pool: b""): return false
+	if not cl_plan_uses_video(rows: r.as_slice().take(6),pool: b""): return false
+	r[5]=1
+	r[7]=33
+	if not cl_plan_uses_video(rows: r.as_slice(),pool: b""): return false
+	r[9]=1
+	return not cl_plan_uses_video(rows: r.as_slice(),pool: b"")
+
+@export_abi
+pub fn test_cl_manifest_host_error() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 10]=fixed_new()
+	if cl_app_manifest(flags: 12288, completion: 3, path: b"app", data: b"error", edit dst: dst.as_mut_slice())!=42949672963: return false
+	return dst.as_slice().eq_at(0,b"app: error")
+
+@export_abi
+pub fn test_cl_targets_invalid() -> bool:
+	return cl_target(tag: 7, images: false,tier: false,native: false,scene: false,literal: false,enabled: false)==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_targets_android_images() -> bool:
+	return cl_target(tag: 6,images: false,tier: false,native: false,scene: false,literal: false,enabled: true)==144
+
+@export_abi
+pub fn test_cl_manifest_unknown_code() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return cl_json_error(code: 36,pos: 0,edit dst: dst.as_mut_slice())==CP_DISPLAY_NONE

@@ -59,7 +59,14 @@ def prepare(root,rust,work):
     native=body((base/'native.rs').read_text(),'clipboard_writer','crate::bridge::clipboard(plan,manifest)')
     native=body(native,'clipboard_admission_link','crate::bridge::clipboard_link(plan)')
     native=body(native,'body_links','crate::bridge::bodies(p,session,development)')
-    native=native.replace('!exact_core_plan::clipboard_writer_required(plan)','!crate::bridge::command(plan,4096)')
+    native=native[:native.index('/// Read the app')]+(adapter/'native.rs').read_text()
+    for name in ['uikit','appkit']:
+        i=native.index('fn '+name+'(')
+        native=native[:i]+native[native.index('\n}',i)+2:]
+    for i,name in enumerate(['emit_native','emit_native_with_colours','emit_uikit','emit_uikit_development','emit_appkit','emit_appkit_development']):
+        literal='literal_colours' if i==1 else 'false'
+        native=body(native,name,f'target(p,{i},with_images,tier2,native,scene_admission,{literal})')
+    native=body(native,'emit_module_development','target(p,6,images,tier2,false,false,false)')
     (src/'native.rs').write_text(native)
     fonts=(base/'fonts.rs').read_text()
     counts='p.faces.len() as u32,p.families.len() as u32,p.stacks.len() as u32'
