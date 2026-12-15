@@ -25,4 +25,5 @@ report["3"]["example_exports"]=len((d/"example.log").read_text().split())
 report['3']['probe_lines']=len((d/'probe.log').read_text().splitlines())
 report['3']['probe_sha256']=hashlib.sha256((d/'probe.log').read_bytes()).hexdigest()
 report['3']['const_adapter']='RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only'
+report['3']['functions_entered']=len((d/'integrated-functions.txt').read_text().splitlines())
 (d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

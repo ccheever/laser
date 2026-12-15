@@ -11,7 +11,7 @@ impl Curve<'_> {
         k::ga_count(self.0.len() as _, 12).unwrap() as usize
     }
     pub fn is_empty(self) -> bool {
-        self.0.is_empty()
+        k::ga_curve_empty(self.0).unwrap()
     }
     pub fn key(self, i: usize) -> Option<CurveKey> {
         let a = row::<14>(self.0, i, false)?;
@@ -117,7 +117,7 @@ impl<'a> AnimatedModel<'a> {
     }
     pub fn clip(self, i: u32) -> Option<AnimationClip<'a>> {
         let a = row::<6>(self.sections[2], i as _, false)?;
-        let size = self.node_count() * 24;
+        let size = k::ga_clip_stride(self.node_count()).unwrap();
         let p = k::ga_section(self.sections[5], i, size).unwrap() as usize;
         Some(AnimationClip {
             name: self.text(a[0], a[1]),

@@ -86,10 +86,10 @@ impl<'a> Catalogue<'a> {
         Self::open(bytes, seed as u32 + 1)
     }
     pub fn len(&self) -> usize {
-        self.info[0] as usize
+        k::ga_entry_count(self.bytes).unwrap() as usize
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        k::ga_catalogue_empty(self.bytes).unwrap()
     }
     pub fn entry(&self, i: usize) -> Option<Entry> {
         let mut e = [0; 17];

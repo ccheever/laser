@@ -2,6 +2,10 @@
 set -euo pipefail
 export CARGO_TARGET_DIR="$S/target"
 here="$PWD/oracle/adapter"
+export GA_HITS="$S/hits.log"
+: >"$GA_HITS"
+python3 oracle/hits.py record
+clang -fPIC -std=c11 -O3 -ffp-contract=off -I"$S/abi" -c "$S/instrumented.c" -o "$S/instrumented.o"
 if [[ ! -d "$S/overlay" ]]; then
     cp -a "$RUST_TREE" "$S/overlay"
 fi
@@ -20,10 +24,10 @@ for core in "$CARGO_TARGET_DIR"/debug/{deps,build/exact-game-core/*/out}/libexac
 done
 libs=()
 for dir in "$CARGO_TARGET_DIR"/debug/{deps,build/*/*/out}; do libs+=(-L "dependency=$dir"); done
-ar rcs "$S/libasset.a" "$S/asset.o"
+ar rcs "$S/libasset_instrumented.a" "$S/instrumented.o"
 rustc --edition 2021 --crate-type rlib --crate-name ga_ffi -O "$here/bridge.rs" \
     --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
-    "${libs[@]}" -L "native=$S" -l static=asset -o "$S/libga_ffi.rlib"
+    "${libs[@]}" -L "native=$S" -l static=asset_instrumented -o "$S/libga_ffi.rlib"
 # Retain only the upstream syntax parser. The declaration payload comes from K.
 sed '/^    let mut consts =/,$d;s/^pub fn expand/fn expand/' "$R/../derive/src/assets.rs" >"$S/assets.rs"
 cat "$here/assets.rs" >>"$S/assets.rs"
@@ -45,3 +49,4 @@ rustc --edition 2021 "$here/example.rs" --extern "ga_ffi=$S/libga_ffi.rlib" \
 cp "$here/probe.rs" asset/examples/k_probe.rs
 cargo run --locked --offline -p exact-game-asset --example k_probe >"$S/probe.log"
 diff -u "$S/stock-probe.log" "$S/probe.log"
+python3 "$here/../hits.py" check

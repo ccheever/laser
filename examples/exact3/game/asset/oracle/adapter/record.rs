@@ -55,7 +55,7 @@ pub fn picture_seeded(b: &[u8], s: ReadSeed) -> Result<PictureRecord<'_>, Refuse
 }
 impl PictureRecord<'_> {
     pub fn frames(&self) -> u32 {
-        self.info[4]
+        k::ga_picture_frames(&self.info).unwrap()
     }
     fn lookup(&self, mode: u32, id: u64) -> Option<Rect> {
         let mut r = [0; 8];
@@ -142,7 +142,6 @@ pub struct SoundRecord<'a> {
     pub channels: u32,
     pub packed: bool,
     data: &'a [u8],
-    info: [u32; 5],
 }
 fn open_sound(data: &[u8], seed: u32) -> Result<SoundRecord<'_>, Refused> {
     let mut info = [0; 5];
@@ -152,7 +151,6 @@ fn open_sound(data: &[u8], seed: u32) -> Result<SoundRecord<'_>, Refused> {
         channels: info[1],
         packed: info[2] != 0,
         data,
-        info,
     })
 }
 #[cfg(debug_assertions)]
@@ -161,13 +159,13 @@ pub fn sound_seeded(b: &[u8], s: ReadSeed) -> Result<SoundRecord<'_>, Refused> {
 }
 impl SoundRecord<'_> {
     pub fn len(&self) -> usize {
-        self.info[3] as usize
+        k::ga_samples(self.data, false).unwrap() as usize
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        k::ga_sound_empty(self.data).unwrap()
     }
     pub fn frames(&self) -> u32 {
-        self.info[4]
+        k::ga_samples(self.data, true).unwrap()
     }
     pub fn samples_into(&self, dst: &mut [i16]) -> Result<(), Refused> {
         result(k::ga_pcm(self.data, k::pcm_output(dst)).unwrap())

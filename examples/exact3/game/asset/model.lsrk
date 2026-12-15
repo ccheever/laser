@@ -185,3 +185,9 @@ pub fn ga_count(bytes, section: u32) -> u32:
 	if section==10: return bytes/20
 	if section==13: return bytes
 	return bytes/56
+
+// A validated view lends only complete records from its requested stream.
+@export_abi
+pub fn ga_stream(b: Slice[u8], section: u32) -> u32:
+	let stride=ga_model_stride(section)
+	return b.len/stride*stride

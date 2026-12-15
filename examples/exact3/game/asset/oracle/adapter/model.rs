@@ -18,10 +18,12 @@ impl<'a> ModelRecord<'a> {
         })
     }
     pub fn vertices(&self) -> &'a [u8] {
-        self.sections[0]
+        let bytes = self.sections[0];
+        &bytes[..k::ga_stream(bytes, 0).unwrap() as usize]
     }
     pub fn indices(&self) -> &'a [u8] {
-        self.sections[1]
+        let bytes = self.sections[1];
+        &bytes[..k::ga_stream(bytes, 1).unwrap() as usize]
     }
     pub fn counts(&self) -> [u32; 6] {
         std::array::from_fn(|i| k::ga_count(self.sections[i].len() as _, i as _).unwrap())

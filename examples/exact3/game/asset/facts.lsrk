@@ -337,3 +337,9 @@ pub fn ga_fact_error(code, bit: u32, id: u64, debug: bool, edit dst: Slice[u8]) 
 	p+=gd_hex16(edit dst: dst.tail_mut(p), n: id)
 	if code==800: return ga_copy(edit dst:, p:, src: b" out of order or twice; bake the assets again")
 	return ga_copy(edit dst:, p:, src: b" hold a fact its declaration did not ask for; bake the assets again")
+
+// Facts are projected onto six scalar cells per row at the ABI boundary.
+@export_abi
+pub fn ga_fact_rows(count: u64) -> u32:
+	if count>715827882: return GA_NONE
+	return as_u32(count)

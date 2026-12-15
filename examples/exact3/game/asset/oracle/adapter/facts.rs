@@ -22,7 +22,9 @@ impl Facts {
         from_words(&sorted)
     }
     pub fn rows(&self) -> &[Fact] {
-        &self.rows
+        let count = k::ga_fact_rows(self.rows.len() as u64).unwrap();
+        assert_ne!(count, u32::MAX, "fact table exceeds the portable limit");
+        &self.rows[..count as usize]
     }
     fn get(&self, id: u64, bit: u8) -> [u32; 2] {
         let mut answer = [0; 2];

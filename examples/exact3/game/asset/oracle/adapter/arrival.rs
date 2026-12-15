@@ -19,7 +19,10 @@ impl Shelf {
         k::ga_ready(&self.0.borrow().state).unwrap()
     }
     pub fn arrays(&self) -> Option<(u32, [u32; 2])> {
-        self.0.borrow().view().map(|c| (c.layer, c.pools))
+        let mut dims = [0; 3];
+        k::ga_arrays(&self.0.borrow().cat, &mut dims)
+            .unwrap()
+            .then_some((dims[0], [dims[1], dims[2]]))
     }
     pub fn entry(&self, picture: u64) -> Option<Entry> {
         self.0.borrow().view()?.find(picture)
