@@ -1,4 +1,4 @@
-import csv, hashlib, json, os, platform, re, shlex, subprocess, sys
+import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -173,12 +173,10 @@ def main():
             m=sweep.result()
             print(m.stdout,m.stderr,flush=True)
             m.check_returncode()
+            from mutations import outcomes
             seeds=[]
             for path in sorted(Path('.').glob('*.lsrk')):
-                with (work/(path.name+'.tsv')).open() as f:
-                    entries=list(csv.DictReader(f,delimiter='\t'))
-                assert entries and all(x['result']=='refused' for x in entries),entries
-                seeds.extend(entries)
+                seeds.extend(outcomes(path,int(env.get('KMUTATE_MAX','5'))))
             result['rung2']['kmutate']=dict(command='bash oracle/mutate.sh',seeds=seeds)
     if not complete: raise SystemExit(1)
 

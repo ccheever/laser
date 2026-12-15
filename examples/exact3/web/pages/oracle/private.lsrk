@@ -186,6 +186,9 @@ pub fn test_web_pages_rows() -> bool:
 	if web_pages_row(tag: 1, url: b"/a", file: b"a\"b", independent: false, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
 	if web_pages_row(tag: 4, url: b"", file: b"", independent: false, edit dst: dst.as_mut_slice())!= -3: return false
 	if web_pages_row(tag: 0, url: b"", file: b"\xff", independent: true, edit dst: dst.as_mut_slice())!= -2: return false
+	let explicit=b"{\"document\":\"a\",\"head_path\":false,\"url\":\"/a\"}"
+	if web_pages_row(tag: 2, url: b"/a", file: b"a", independent: true, edit dst: dst.as_mut_slice())!=as_i64(explicit.len): return false
+	if not dst.as_slice().eq_at(0,explicit): return false
 	let cold=b"{\"document\":\"a\",\"head_path\":true,\"url\":\"/a\"}"
 	if web_pages_row(tag: 3, url: b"/a", file: b"a", independent: true, edit dst: dst.as_mut_slice())!=as_i64(cold.len): return false
 	return dst.as_slice().eq_at(0,cold)
@@ -368,6 +371,8 @@ pub fn test_web_pages_refusal_prefix() -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
 	var kind: FixedArray[u32,1]=fixed_new()
 	kind[0]=99
+	let prefix=b"{\"code\":\"route-unknown\",\"message\":"
+	if web_pages_answer(raw: prefix, edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
 	let wrong=b"{\"code\":\"route-unknowX\",\"message\":\"bad\"}"
 	if web_pages_answer(raw: wrong, edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
 	let missing=b"{\"code\":\"route-unknown\",\"message\":\"bad\"!"

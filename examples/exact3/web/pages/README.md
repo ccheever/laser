@@ -56,13 +56,17 @@ a rejected admission. No K loan survives a call.
 Source the lane environment and run `./check.sh` here. In other checkouts
 supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
 EXACT3_PIN, RUST_TREE and the pinned Rust toolchain. The harness needs
-Python 3, Cargo, Node and kmutate. It uses Cargo’s JSON artifact stream to link the pinned exact-plan and serde_json. All build output goes under scratch.
+Python 3, Cargo, Node and kmutate. It uses Cargo’s JSON artifact stream
+to link the pinned exact-plan and serde_json. Build products go under
+scratch.
 On macOS the Laser test linker uses the installed SDK 26 if SDKROOT is
 unset. Full Cargo runs disable networking, including loopback.
 
 * `./check.sh` verifies and builds native and Wasm, compares Rust vectors,
   runs one fault per export and five kmutate seeds per production file,
-  then runs the reference and linked crate and dependent.
+  then runs the reference and linked crate and dependent. The mutation
+  gate keeps the literal SURVIVED status for equivalent changes listed in
+  [the ledger](mutation-survivors.tsv). Other survivors fail the check.
   It writes [evidence.json](evidence.json) even on failure. The integration
   gate currently exits nonzero. Failure excerpts are in [oracle/failures](oracle/failures).
 * `./check.sh k` uses committed vectors without the Exact3 tree.
@@ -87,10 +91,10 @@ all of the following handwritten test and bridge code.
 | oracle/adapter Rust | 1,170 |
 | oracle/adapter installer and embedded templates | 148 |
 | oracle Rust drivers and observer fragments | 484 |
-| oracle Python drivers | 894 |
-| oracle private K tests | 399 |
+| oracle Python drivers | 921 |
+| oracle private K tests | 404 |
 | Node Wasm runner | 15 |
-| check.sh and mutation script | 17 |
+| check.sh and mutation script | 19 |
 | repro K and Python | 23 and 14 |
 
 The assembled scratch head, native_route, static_pages and pages_bridge
