@@ -9,7 +9,7 @@ A malformed wire ordinal has a separate tag and fails closed.
 
 [Eleven raw pairs](oracle/baseline.csv) follow one warmup. Each sample
 classifies 100,000 passes of 63 calls with an identical checksum. Rust
-took 5.57 ms at median and K 13.07 ms including the generated ABI.
+took 6.81 ms at median and K 19.98 ms including the generated ABI.
 Both classifiers use scalar locals, zero heap bytes and no retained
 storage. This is a storage accounting baseline, not process RSS. The
 Rust compiler can inline the match. The measurement includes K call
@@ -135,3 +135,28 @@ The repository budget scan succeeded. The combined gate exhausted its
 wall-clock budget. Running the components separately passed all four,
 including 22 budget tests and all 1,978 document references. See
 [the command output](oracle/repository-checks.txt).
+
+
+## Compiler and fixture refresh
+
+The 91ed8193 rerun includes the list writer and sanitizer in the
+facts join, as well as the new expression reader. The joined binaries
+exposed 133 functions, including all 54 from lower. Lean approved
+3,412 sites and retained 1,812 checks on each target. The updated
+timing pairs above include the same workload on a busy machine.
+
+Both original hourly test invocations in the first comparison passed.
+The stock and adapted pages had identical bytes. A separate observer
+incorrectly required every intermediate string literal to appear in
+the final HTML. The failure is in [the log](oracle/finite-observer.txt).
+The publication can fold static styles. The check now verifies those
+outputs against the Rust mapper directly. All three choices must be
+present verbatim in the Rust page, and every final byte must match.
+The fixture calls the renderer nine times with eight distinct inputs.
+This covers the test's style choices. It leaves general scope resolution,
+lazy unfolding and the style map outside K.
+
+The earlier integration driver was retired during the mechanism matrix
+when the compiler pin changed. [The completed batches](oracle/v4-batches.txt)
+belong to 9d7587d8. The fresh run builds new bindings and schedules the
+single-threaded matrix batch alongside other test targets.
