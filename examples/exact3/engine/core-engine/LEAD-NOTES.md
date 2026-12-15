@@ -255,3 +255,37 @@ tests. The engine library passed 89 with four ignored. The separate
 integration targets passed 159 with two ignored. The stock contract
 build and adapted engine build returned 101 with E0063 at the external
 body.expr fixture. No change requested in fields.
+
+## Base 006 refresh at aa1a78cb3
+
+WORKAROUNDS.md R13 now requires the newest base snapshot. The root
+compares every vendored base source against the published versions.
+The following older files are still exact copies of earlier snapshots.
+Please refresh these in your group, fix joins to match and rerun your
+checks. See base/ADOPT.md for changes to strict hex and text. The lead
+will supply one 006 provider for each base operation in the root build.
+
+### state
+
+Update vendor/base/004/text.lsrk and the paths in combined_check.py.
+The windows compatibility entry should resolve to base 006.
+
+### windows
+
+Update vendor/base/text.lsrk. Replace the missing ../vendor/base/002/text.lsrk
+entry in join.list with your local vendor/base/text.lsrk.
+
+### native
+
+Update vendor/base/{text,number,radix}.lsrk. Check that callers of
+base_hex4 and base_unhex need no leading plus, or use strict decoding.
+
+### fields
+
+Refresh vendor/base/004/{codec,digest,number,text}.lsrk. The active 005
+text already matches 006. The lead supplies 006 digest in the joined graph.
+
+### snapshot
+
+Refresh vendor/base/005/json.lsrk along with the strict radix dependency
+if used. The existing text file already matches 006.
