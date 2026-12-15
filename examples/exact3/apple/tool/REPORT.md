@@ -274,13 +274,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 237-file joined archive had 8,242
+  on three native arms and Wasm. The 237-file joined archive had 8,244
   approved and 4,957 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 4,415 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 6147 with 3956 residual in the
-  library and 79,999 with 21,151 residual in the Wasm tests. All 106 adapter
+* Selection passed 4,615 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 6149 with 3956 residual in the
+  library and 85,274 with 25,565 residual in the Wasm tests. All 106 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -563,3 +563,11 @@ but found CoreEngine. The Hello session test reported “Cargo reported
 no static archive for exact-apple-session” at selection_tests.rs:339.
 The two receipts in archives.json include the diagnostic text, source
 hash, joined archive hash and the actual build pin, 91ed8193.
+
+The visitor and archive-input extension passed 4,620 checks per arm
+and on Wasm, with 106 bypasses rejected and 158 joined tests passed.
+A disabled clock adapter first triggered the expected mutation-clock
+assertion before a mismatching row was printed. The probe now requires
+the exact failure and a different answer row. The three visitor seeds
+were rejected. The repeat stamp run rejected 363 of 432 changes and
+left 69 survivors. See targeted_visit in selection/evidence.json.

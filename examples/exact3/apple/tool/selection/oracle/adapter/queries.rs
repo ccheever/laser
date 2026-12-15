@@ -382,13 +382,19 @@ pub(crate) fn style_reads(
 ) -> bool {
     let v = at_views::project(plan);
     let mut cursor = [0; 3];
-    while crate::at_bridge::at_selection_style_reads(&v.bindings, &plan.code, &mut cursor).expect("K style read") {
-        let b = plan.bindings.get(cursor[0] as usize).unwrap();
-        if reads(b.id, b.expr, plan.str(exact_plan::StrId(cursor[2]))) {
-            return true;
+    let mut accepted=false;
+    loop {
+        match crate::at_bridge::at_selection_style_visit(&v.bindings,&plan.code,accepted,&mut cursor)
+            .expect("K style visit") {
+            0 => return false,
+            1 => return true,
+            2 => {
+                let b=plan.bindings.get(cursor[0] as usize).unwrap();
+                accepted=reads(b.id,b.expr,plan.str(exact_plan::StrId(cursor[2])));
+            }
+            _ => panic!("invalid style visitor cursor"),
         }
     }
-    false
 }
 
 pub(crate) fn sdui(plan: &exact_plan::Plan) -> bool {

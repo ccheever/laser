@@ -60,11 +60,23 @@ fn wake_cases(bound:&Plan) {
     }
     for (path,clock) in include!("at_clocks.in").into_iter().zip([false,false,true,true]) {
         let plan=contract::compile_path(std::path::Path::new(path)).unwrap();
-        assert_eq!(selection::clock(&plan),clock,"{path}");
+        // Emit the observed value before checking the fixture. A
+        // disabled adapter must disagree with the recorded vector.
         wake_record(&plan,true);
+        assert_eq!(selection::clock(&plan),clock,"{path}");
     }
-    for bytes in include!("at_link_plans.in") {
+    // Replay the selection inputs even if an ignored archive test
+    // stops in a toolchain step before it calls the row emitter.
+    let root=exact_apple_tool::root();
+    let hello=contract::compile_path(&root.join("apps/hello/app.contract")).unwrap().encode();
+    for bytes in std::iter::once(hello).chain(include!("at_link_plans.in")) {
+        let rows=required_rows(&required_links(&bytes).unwrap());
+        registry_record(&rows,false,0,0,false,false);
         wake_record(&Plan::decode(&bytes).unwrap(),true);
+    }
+    let fixture=root.join("apple/tool/tests/canvas");
+    for name in ["resident/app.contract","retired-wake.contract"] {
+        wake_record(&contract::compile_path(&fixture.join(name)).unwrap(),true);
     }
     wake_record(&include!("at_credential.in"),true);
     for (k,v) in [("AuThOrIzAtIoN","test"),("cOOkIe","test"),("X-Example","test{secret:ref}"),

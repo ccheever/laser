@@ -99,7 +99,7 @@ def verify():
                 src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 # Trace the ABI entry actually called by this adapter.
-                entry = {"swift_origin_registry":"wire_origin_registry", "swift_registry":"wire_registry", "required_links": "wire_links", "app_sources": "wire_sources", "style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
+                entry = {"style_reads":"style_visit", "swift_origin_registry":"wire_origin_registry", "swift_registry":"wire_registry", "required_links": "wire_links", "app_sources": "wire_sources", "style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
                          "style_refusals_for_product": "style_rows"}.get(name, name)
                 key = "selection_" + entry
                 names.append(key)
@@ -153,7 +153,8 @@ include!("at_catalogue.in");
                        and m["target"]["name"]=="at_field_probe"]
             counts = bypass.verify(binary, (parent / "vectors.jsonl").read_bytes(), names,
                                    ("selection_native", "selection_image_control_hit"),
-                                   {"selection_wire_registry":b'left: "registry disabled"',
+                                   {"selection_clock":b"at_clock_1/app.contract\n  left: false\n right: true",
+                                    "selection_wire_registry":b'left: "registry disabled"',
                                     "selection_wire_links":b'left: "link disabled"',
                                     "selection_wire_sources":b'left: "unexpected acceptance []"',
                                     "selection_wire_diagnostic":b'left: "disabled"'})

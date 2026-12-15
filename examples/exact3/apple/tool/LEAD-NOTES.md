@@ -52,7 +52,8 @@ first unknown-name diagnostic. Its layout is in selection/README.md.
 Role and state checks, text styling, paint, appearance and grid flags
 are now in the same archive. Style refusals remain separate. The
 parent and field queries borrow the same site tables as image hits.
-Use at_selection_style_reads for ordered style callbacks and
+Use at_selection_style_visit for callbacks with early success,
+at_selection_style_reads for iteration without a predicate and
 at_selection_fold_env for the combined fold query. The three-word
 cursor and viewport loans are documented in selection/README.md.
 Clock, app source IDs and press cues use the unchanged core-plan

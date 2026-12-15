@@ -1225,3 +1225,30 @@ For the stock comparison use a separate AT_WORK initialized with
 python3 -B oracle/workspace.py and run python3 -B oracle/archives.py
 reference. Both commands retain the full log and a machine-readable
 receipt in the scratch joined directory. Neither starts a simulator.
+
+## Visitor and archive inputs on 335a4d45
+
+The style callback now returns its Boolean to K. Three whole-library
+changes independently reversed the stop condition, reversed the
+initial check or suppressed the callback request. The unmodified
+comparison passed and each changed executable exited 1. The generated
+adapter made 597 visitor calls across 192 input rows.
+
+A disabled clock adapter first panicked on the new mutation-clock
+fixture before the probe could see a different result row. The fixture
+now emits its observed answer before the unchanged equality assertion.
+The probe checks the fixture name, false versus true, the assertion site,
+the exit code and a changed output prefix. It still rejects an earlier
+crash. Both Rust harvests produced identical bytes.
+
+The three Canvas row sets and four session product plans now run
+independently of the failing Cargo steps. The Hello, reply, window and
+seek inputs exercise required_links, required_rows and ordinary registry
+generation. Both resident and retired-wake Canvas contracts also run.
+This does not turn the archive assertions into passes.
+
+The 4,615-vector stamp comparison rejected 363 of the 432 mutations,
+81 more than the first run. No mutation timed out. The 69 survivors
+are still under review. The heading-only flags for IDs 64, 65 and 69
+are 7 in the pinned table, so those three rows already have the basic
+acceptance flag. A different heading decision cannot change them.

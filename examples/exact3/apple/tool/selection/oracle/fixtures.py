@@ -90,6 +90,18 @@ def scene_inputs(app, examples):
     assert "let (header, _) = emit(rows, false).unwrap();" in tests[start:end]
     samples.extend([loop.replace("(selected, rows)","(_, rows)"),
                     "        registry_record(rows, false, 0, 0, false, false);","    }"])
+    # The ignored Canvas link test can fail in the release build before
+    # reaching emit(). Exercise every fixture and row independently.
+    start=tests.index("fn canvas_product_needs_registry_rows_for_list_window_and_seek(")
+    end=tests.index("\n}",start)
+    body=tests[start:end]
+    begin=body.index("        for (name, rows) in [")
+    stop=body.index("            let (header, _) = emit(rows, false).unwrap();",begin)
+    samples.extend([body[begin:stop].replace("(name, rows)","(_, rows)"),
+                    "            registry_record(rows, false, 0, 0, false, false);","        }"])
+    assert 'app.join("app.contract")' in body and 'fixture.join("retired-wake.contract")' in body
+    assert 'contract::compile_path(&root.join("apps/hello/app.contract"))' in tests
+    assert 'let rows = required_rows(&required_links(bytes).unwrap());' in tests
     (examples / "at_registry_cases.in").write_text("{\n"+"\n".join(samples)+"\n}\n")
     account=(app/"src/selection_account_tests.rs").read_text()
     credential=next(row for row in account.splitlines() if row.startswith("const CREDENTIALED:"))

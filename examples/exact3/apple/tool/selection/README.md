@@ -629,3 +629,16 @@ contains the independent exports. The preflight checks that the two
 export sets are disjoint, their union equals the intact archive and
 the unmodified pair gives the original answers. The compiler still
 sees complete K declarations for every dependency.
+
+### Style callbacks
+
+For an external visitor, start at_selection_style_visit with three
+zero cursor words and accepted=false. Status 2 requests one callback
+using the same binding, position and string ID as at_selection_style_reads.
+Pass back the callback's Boolean with the unchanged cursor. Return 0
+means exhausted and 1 means matched. Return 3 rejects a short loan
+or success before the first request. The caller supplies the callback
+and K decides whether to request another operand.
+
+After the native matrix is compiled, run python3 -B oracle/visitor_seeds.py
+to check all three changes against the full library.
