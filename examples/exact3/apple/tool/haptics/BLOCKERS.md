@@ -9,6 +9,13 @@
 * Wasm memory growth invalidated the first typed-array result view. The JS check now creates a fresh Uint8Array after each K invocation. A generated caller that refreshed views would avoid a false negative.
 * The shared plan projection omits PLAN_HAPTIC_KINDS. A local K alias checked against the vendored plan table keeps the combined graph building. NOTES.md asks the lead to include the original constant.
 
+## Update 6
+
+No compiler capability holds back any of the 1,005 assigned lines.
+Private K records, arenas and a borrowed text window cover the typed
+manifest conversion. The projection request in NOTES.md has a working
+stand-in. There is no unfinished source file needing a compiler reproducer.
+
 ## Integration gate
 
 The unmodified reference and the linked tool fail the same test at

@@ -9,8 +9,8 @@ The ship tree and Swift sources stay unchanged.
 | ahap::Validation, audio, waveforms | at_ahap_validate | K returns the audio bit and decoded paths in encounter order. |
 | ahap::validate | at_ahap_validate | K normalizes a private byte copy, reads dictionaries, checks timing and parameter families, and returns the first error. |
 | haptics::Patterns, Default | at_haptics_select | K creates the ordered cue and file frame. An empty map and log create the default. |
-| Patterns::read | at_haptics_for_manifest, at_haptics_select | K looks up apple.haptics, normalizes names, requests resources, validates patterns and collects original bytes. |
-| Patterns::for_plan | at_haptics_for_manifest, at_haptics_admit | K decides which plan facts to request and when to refuse. |
+| Patterns::read | at_haptics_for_manifest, at_haptics_for_value, at_haptics_select | K looks up apple.haptics, normalizes names, requests resources, validates patterns and collects original bytes. |
+| Patterns::for_plan | at_haptics_for_value, at_haptics_admit | K decides which plan facts to request and when to refuse. |
 | Patterns::stage | at_haptics_stage | K orders directory removal and confined writes, selects byte spans and renders errors. |
 | action_prefix | at_haptics_prefix | K chooses the session, capture, origin or worker slot. The caller lends the corresponding static string. |
 | link_press | at_haptics_press | K selects PressFeedback.swift and emits the hook. |
@@ -37,6 +37,13 @@ little-endian byte length followed by those bytes.
   result blob once. Resume with the same inputs and extended log.
   K checks offset and path and reuses earlier receipts. Drop the log
   on cancellation or completion.
+* When the caller already has a typed Value, use `at_haptics_for_value`.
+  Each input pair gives a tag and an exclusive end in the borrowed text
+  buffer. Tags 3 and 4 open and close an object. Tags 5 and 6 lend a key
+  and a string. Tag 7 lends an opaque non-string, non-object value.
+  Only keys and strings advance the byte position. K checks spans and
+  nesting, constructs its private token arena and calls the same resolver
+  as the JSON reader. The two input forms share the read protocol.
 * A final selection begins with the audio byte and u8 cue count.
   Each normalized cue has a u8 plan ID and a path blob. Sorted name
   and contents blob pairs follow. The haptics job keeps this immutable
@@ -69,10 +76,14 @@ The same command records repeated Rust pairs in
 `noise.json`. The default check exits nonzero on the stock Swift ceiling regression.
 See REPORT.md for actual results.
 
-The adapter converts a borrowed serde Value to bytes, lends external
-plan facts, executes filesystem operations, retains opaque result storage
-and copies output into caller-owned Rust types. Only tests reconstruct
-the private cue map for assertions. The confined filesystem dependency
+The adapter lends fields from an existing serde Value without JSON
+serialization. It supplies external plan facts, executes filesystem
+operations, retains the opaque frame and copies published output into
+caller-owned Rust types. The original test fixture imports BTreeMap.
+The adapter keeps no cue map. Test indexing calls `at_haptics_cue`
+for a checked span in the frame. A test-only transparent wrapper borrows
+the validated str for the original indexing assertion.
+The confined filesystem dependency
 uses the stamp group's K implementation and host shim. The runner swaps
 the two source bodies in scratch, retaining their test suffixes verbatim.
 It runs the unmodified playback target separately from the K-driven probes.
