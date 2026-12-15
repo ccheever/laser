@@ -76,23 +76,23 @@
   "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
   "rung1": {
     "native64": {
-      "approved": 456,
+      "approved": 472,
       "residual": 166,
-      "functions": 176
+      "functions": 179
     },
     "wasm32": {
-      "approved": 456,
+      "approved": 472,
       "residual": 166,
-      "functions": 176
+      "functions": 179
     }
   },
   "joined": {
-    "declarations": 463,
-    "source_sha256": "6a9c1ca9848d73a2ecbe52bced6bb796303f492ff1f042bea8f47ca9ef2d4bc9",
+    "declarations": 466,
+    "source_sha256": "f087de344e94e8cf6d3e58089241312432e2f6a0d33f37bbed9c292742b88924",
     "native64": {
-      "approved": 516,
+      "approved": 532,
       "residual": 201,
-      "functions": 208
+      "functions": 211
     },
     "imports": [
       "GsSpan",
@@ -574,6 +574,11 @@
     "shared_generated": {
       "seed": 293797955,
       "row_hash": 1000000,
+      "paged_difference": {
+        "inputs": 1000000,
+        "different": 599746,
+        "equal": 400254
+      },
       "advice": {
         "inputs": 1000000,
         "accepted": 216922,
@@ -691,7 +696,10 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marker.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marks.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_page_bits.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagebytes.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_paged.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagetext.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagewalk.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_permute.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_planops.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_poisoned.lsrk --json",
@@ -926,11 +934,20 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/negative_order.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/number_match.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/occupancy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_byte_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_children.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_equal.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_height.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_key.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_length.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_missing.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_path.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_present.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_sharing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_tail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_value.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/permutation.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_capacity.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_exclude.lsrk --json",
@@ -1104,6 +1121,9 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_derive_insert $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_watch_batch $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_watch_close $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_different $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_visit $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_display $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_lend_read $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_plan_add $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_plan_clash $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",

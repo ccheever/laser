@@ -23,8 +23,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 30,
-        "rust_lines": 9341
+        "files": 29,
+        "rust_lines": 9222
       },
       "1": {
         "files": 0,
@@ -35,8 +35,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 31,
-        "rust_lines": 9244
+        "files": 32,
+        "rust_lines": 9363
       },
       "4": {
         "files": 0,
@@ -44,9 +44,9 @@
       }
     },
     "statuses": {
-      "partial": 28,
+      "partial": 29,
       "complete": 1,
-      "untouched": 30,
+      "untouched": 29,
       "replayed": 2
     },
     "ledgers": {
@@ -382,13 +382,13 @@
     "paged": {
       "files": 8,
       "rust_lines": 1610,
-      "state": "open",
+      "state": "lead",
       "ready": "yes",
       "coverage": {
         "by_rung": {
           "0": {
-            "files": 6,
-            "rust_lines": 897
+            "files": 5,
+            "rust_lines": 778
           },
           "1": {
             "files": 0,
@@ -399,8 +399,8 @@
             "rust_lines": 0
           },
           "3": {
-            "files": 2,
-            "rust_lines": 713
+            "files": 3,
+            "rust_lines": 832
           },
           "4": {
             "files": 0,
@@ -408,8 +408,8 @@
           }
         },
         "statuses": {
-          "untouched": 6,
-          "partial": 2
+          "untouched": 5,
+          "partial": 3
         },
         "ledgers": {
           "paged/coverage.csv": 8
@@ -417,9 +417,10 @@
       },
       "sources": [
         "paged/cursor.lsrk",
+        "paged/difference.lsrk",
         "paged/directory.lsrk"
       ],
-      "check": "root suite"
+      "check": "passed"
     }
   },
   "imports": {
@@ -477,12 +478,12 @@
     "wasm_tests": 16
   },
   "joined": {
-    "declarations": 463,
-    "source_sha256": "6a9c1ca9848d73a2ecbe52bced6bb796303f492ff1f042bea8f47ca9ef2d4bc9",
+    "declarations": 466,
+    "source_sha256": "f087de344e94e8cf6d3e58089241312432e2f6a0d33f37bbed9c292742b88924",
     "native64": {
-      "approved": 516,
+      "approved": 532,
       "residual": 201,
-      "functions": 208
+      "functions": 211
     },
     "imports": [
       "GsSpan",
@@ -499,7 +500,7 @@
     ],
     "built": true
   },
-  "source_sha256": "53a3ff8c16a4b0c5fee67f0ca73026c1782c09b6617482e172ef875ef14f8d74",
+  "source_sha256": "ca4f678755e5e90c1f207aeb3f4ecbadd8326c5edae922d28fea105b1bc33bec",
   "replay_imports": [
     "GsSpan",
     "GsHandle",
@@ -557,6 +558,9 @@
       "backing": 42,
       "deriveops": 72,
       "watchops": 6,
+      "pagewalk": 47,
+      "pagebytes": 42,
+      "pagetext": 4,
       "lendops": 28,
       "planops": 8,
       "restore": 32,
@@ -566,8 +570,8 @@
       "binding": 11,
       "poisoned": 2
     },
-    "sha256": "e3020312b7166b8fb6eba9b954a8556b2960a58e18d3e71a833c54302678dede",
-    "tests": 50,
+    "sha256": "57f1c5222cb9809ace47af4628f5b08140b5d857b792f225d3b5f988c19d9d41",
+    "tests": 53,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -757,6 +761,15 @@
       "watch_repeat",
       "watch_poison",
       "watch_empty",
+      "paged_present",
+      "paged_byte_length",
+      "paged_equal",
+      "paged_sharing",
+      "paged_children",
+      "paged_tail",
+      "paged_key",
+      "paged_missing",
+      "paged_value",
       "lend_stale",
       "lend_writer",
       "lend_iter",
@@ -839,6 +852,9 @@
       "backing",
       "deriveops",
       "watchops",
+      "pagebytes",
+      "pagewalk",
+      "pagetext",
       "lendops",
       "planops",
       "spanruns",
@@ -864,17 +880,17 @@
   ],
   "rung1": {
     "native64": {
-      "approved": 456,
+      "approved": 472,
       "residual": 166,
-      "functions": 176
+      "functions": 179
     },
     "wasm32": {
-      "approved": 456,
+      "approved": 472,
       "residual": 166,
-      "functions": 176
+      "functions": 179
     }
   },
-  "wasm_tests": 50,
+  "wasm_tests": 53,
   "page": {
     "rejected": [
       "slab_retain",
@@ -1091,6 +1107,11 @@
     "generated": {
       "seed": 293797955,
       "row_hash": 1000000,
+      "paged_difference": {
+        "inputs": 1000000,
+        "different": 599746,
+        "equal": 400254
+      },
       "advice": {
         "inputs": 1000000,
         "accepted": 216922,
@@ -1174,6 +1195,9 @@
         "store.gs_derive_insert",
         "store.gs_watch_batch",
         "store.gs_watch_close",
+        "store.gs_paged_different",
+        "store.gs_paged_visit",
+        "store.gs_paged_display",
         "store.gs_lend_read",
         "store.gs_plan_add",
         "store.gs_plan_clash",
@@ -1252,11 +1276,11 @@
     }
   },
   "totals": {
-    "portable_rows": 5643,
-    "three_arm_tests": 79,
+    "portable_rows": 5736,
+    "three_arm_tests": 82,
     "bounded_three_arm_tests": 36,
-    "wasm_tests": 86,
-    "rejected": 268
+    "wasm_tests": 89,
+    "rejected": 277
   },
   "commands": {
     "setup": [
@@ -1353,7 +1377,10 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marker.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marks.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_page_bits.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagebytes.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_paged.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagetext.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagewalk.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_permute.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_planops.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_poisoned.lsrk --json",
@@ -1588,11 +1615,20 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/negative_order.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/number_match.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/occupancy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_byte_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_children.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_equal.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_height.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_key.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_length.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_missing.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_path.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_present.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_sharing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_tail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_value.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/permutation.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_capacity.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_exclude.lsrk --json",
@@ -1766,6 +1802,9 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_derive_insert $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_watch_batch $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_watch_close $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_different $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_visit $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_display $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_lend_read $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_plan_add $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_plan_clash $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
@@ -1853,7 +1892,8 @@
       "cd $LANE_ROOT/laser/examples/exact3/game/store/store && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
       "cd $LANE_ROOT/laser/examples/exact3/game/store/save && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
       "cd $LANE_ROOT/laser/examples/exact3/game/store/marks && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/query && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/query && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/paged && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
     ]
   }
 }
