@@ -30,6 +30,12 @@ pairs again. Median wall time was 6.41 ms for Rust and 45.44 ms for K.
 The same storage capacities were reported. These are separate runs on
 a shared machine. Their difference does not isolate a compiler effect.
 
+[observed] Running `record bench` from the final release comparison
+produced [eleven more pairs](oracle/bench-steer.txt). Median Rust time
+was 3.11 ms and median K time 27.70 ms. Rust won every pair. Retained
+capacities were unchanged. The benchmark includes neither CFString
+creation nor the K adapter's u16 copy.
+
 ## Face certificate
 
 [observed] K uses six 1024-word bitmaps for the entire CGGlyph domain,
@@ -46,7 +52,7 @@ comparison with Some(0), which differs from rejecting every short read.
 its unedited private certify modules beside the observer. Native differential
 checks compare every published bit on the fixed vectors and real font tables.
 Seeded generated inputs compare acceptance and flags for layout tables, both
-the glyph and mask for cmap. They do not compare every bit of a generated
+the glyph and mask for cmap. They also check sampled members in every published bank for each accepted layout. They do not compare every bit of a generated
 layout set. The K replay reconstructs all public sets on synthetic inputs.
 A failed table parse leaves unpublished scratch that the next call clears.
 The adapter keeps native CF lifetimes, grows the borrowed overhang storage
@@ -76,7 +82,7 @@ vectors use actual system face runs with perturbed widths.
 [observed] The directory, packed 64-byte keys, probes, safe upgrades,
 8192-entry eviction, lookup and batch selection now run in K. Each insert
 asks for a storage length before publication. Rust lends the array and
-keeps payloads in slot order. The directory has a 64 KiB initial index,
+keeps the opaque K packets in slot order. The directory has a 64 KiB initial index,
 then 88 bytes per word before glyph payloads. The first bucket scan is
 linear. A K arena owner could improve the interface, but the generated
 Rust bindings cannot pass an arena across calls. The native trace checks
@@ -152,7 +158,7 @@ and the last CJK and Thai scalars. A repeat refused all five table and all
 five certificate mutations. Later samples exposed the boundary deduplication
 comparison, a cached bound, trailing punctuation in a short family name,
 word length, full batch capacity and the two-glyph edge. The replay has
-regressions for all six. The four equivalent clamps or assignments are
+regressions for all six. The equivalent changes are
 listed in [mutation-survivors.tsv](mutation-survivors.tsv). No claim is
 made for exhaustive mutation coverage.
 
@@ -212,6 +218,58 @@ installer now selects a script and archive named by the archive digest
 and declares the ABI directory as an input. The 30 focused adapter,
 certification and fast-path tests then linked and passed. A separate
 fresh overlay was used for the wider rerun.
+
+## Recheck on the updated compiler
+
+[observed] The join checks duplicate declarations. Dynamic byte windows
+use a bounded byte loop, including tests for truncation and mismatch.
+The wasm linker reserves 1 MiB for the test stack. The active class map
+uses one bit per glyph, reducing the 65,536-byte temporary to 8,192
+bytes. The release build has 1,101 approved sites and 945 residual
+checks out of 2,046. The portable test build has 2,127 approved and
+1,247 residual out of 3,374. The residual checks remain enabled.
+
+[observed] The original Rust modules accepted five of eleven installed
+faces and refused six. The K request driver agreed on every terminal
+state and all 3,604,480 proof queries across the full glyph domain.
+It matched 110 cold and warm bounds queries. The Rust scalar oracle
+checks all 1,112,064 Unicode scalar values, including the three
+certification predicates. Each of kern, GPOS, GSUB and cmap now has
+a separate million generated inputs. The 70 fixed layout records
+include the class, version and truncation cases found by mutation.
+
+[observed] The [last mutation runs](oracle/mutation/) sampled 40
+faults per implementation file for the two complete rows. Certification
+refused 40, cmap 37 and tables 39. There were no timeouts. The four
+survivors are two equal-value assignments and two redundant short-read
+guards. [Each equivalence](mutation-survivors.tsv) is recorded separately.
+The mutation tool counts compiler rejections as refusals. The separate
+17 deterministic negative controls must compile and run, alongside 70
+ordinary checks, on native O3, sanitizer, Pilot and Node wasm.
+
+[observed] The K session and resource jobs now choose reset order,
+system face slots, option slots, bundled file actions and first-error
+termination. Cached glyphs and cuts use K packets. The line pass
+distinguishes source-free cells, explicit tab spans and inherited
+zero-width positions. The host supplies the original Flow's cell
+classifications, handles platform calls and publishes typed records.
+
+## Partial file boundaries
+
+[observed] `oracle/remaining.py` counts identical lines in ordered
+matching blocks of the pinned and installed sources, including comments,
+declarations and blanks. Added adapter lines are excluded. These are
+retained source shares, not a measure of how much code a compiler change
+would automatically port. Each reproducer builds separately with the
+release Lean gate and ABI emission. The portable build excludes them.
+
+| Rust file | Retained lines | Binding still needed | Reproducer |
+|---|---:|---|---|
+| ffi.rs | 973/1,014 (96.0%) | Native u16 unit and glyph loans for CF calls | [units](repro/units.lsrk) |
+| fonts.rs | 248/498 (49.8%) | Retained catalogue owner for shared face slots | [owner](repro/owner.lsrk) |
+| shaper.rs | 426/1,147 (37.1%) | Retained session windows across run borrows | [window](repro/window.lsrk) |
+| shaper/word_cache.rs | 353/1,053 (33.5%) | Growable packet storage retained across requests | [packet](repro/packet.lsrk) |
+| typesetter.rs | 517/862 (60.0%) | Mutable engine cell and edge owner loans | [paragraph](repro/paragraph.lsrk) |
 
 ## Toolchain and remaining work
 
