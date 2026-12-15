@@ -1,5 +1,5 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-js/value/src/declared.rs,96,untouched,,,
+js/value/src/declared.rs,96,partial,index.lsrk,oracle/index.rs,Pointer and source projection pending
 js/value/src/decode.rs,507,untouched,,,
 js/value/src/json.rs,619,untouched,,,
 js/value/src/lib.rs,449,untouched,,,
