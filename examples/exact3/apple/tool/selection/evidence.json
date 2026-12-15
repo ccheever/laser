@@ -5269,5 +5269,17 @@
       21,
       17
     ]
+  },
+  "targeted_catalogue_faults": {
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "command": "kmutate selection/catalogue.lsrk --root . --jobs 1 --max 1000 --seed 1 --run \"cd selection && python3 -B oracle/matrix.py once\"",
+    "sha256": "cff6f6f881025dd8839c7a430bc7cf95f1312bb1ca1ad9add172aa65d238c5a8",
+    "vectors_sha256": "78c2c65a87827f01347ac9e312e5541f60b85d58bd58c386427d7c7f7b175d3d",
+    "attempted": 73,
+    "refused": 70,
+    "equivalent": 3,
+    "timeout": 0,
+    "assumptions": "oracle/scene_tables.py",
+    "explanations": "mutation-survivors.tsv"
   }
 }

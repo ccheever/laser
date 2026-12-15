@@ -112,3 +112,6 @@ selection/theme.lsrk	30	2	3	For em alone the empty prefix and the unit both fail
 selection/theme.lsrk	31	>=	>	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
 selection/theme.lsrk	31	1	2	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
 selection/theme.lsrk	33	0x7f800000	0x7f800001	Only the mask operand survives. Finite numbers lack at least one exponent bit. Decimal overflow has a zero significand. The low bit changes neither comparison.
+selection/catalogue.lsrk	28	>=	>	Within the 256 pinned style names every border_ prefix has a suffix. A seven-byte name cannot match.
+selection/catalogue.lsrk	28	7	8	Within the 256 pinned style names every border_ prefix has a suffix. A seven-byte name cannot match.
+selection/catalogue.lsrk	30	2	3	Every heading label is already carried or native. Those labels already have bit zero set so OR 3 and OR 2 both return 7.

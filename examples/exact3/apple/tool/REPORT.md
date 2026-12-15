@@ -460,3 +460,9 @@ on the three native arms and Wasm.
 All 104 bypasses were rejected. The original filters again passed 125,
 13, 13, one and six cases. These are targeted comparisons. The last
 full mutation counts refer to the earlier snapshot identified above.
+
+Of 73 UIKit catalogue mutations, 70 were rejected and three were
+equivalent. No comparison timed out. Of 256 pinned schema fields,
+17 begin with border_ and the shortest of those has 14 bytes. All three
+heading labels already set bit zero. The scene table validator checks
+both equivalence assumptions at harvest time.
