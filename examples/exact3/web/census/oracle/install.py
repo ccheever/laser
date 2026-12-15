@@ -28,6 +28,13 @@ def install(admission, census):
     src = splice(src, 'pub(crate) fn omit_native_hatch_props(', 'fn authored_hatches(', '')
     src = splice(src, '            let diagnostic = |why: String|', '\n        }\n    }\n    Ok(())',
                  Path('oracle/adapter/snapshot.rs').read_text())
+    src = replace(src, 'let (message, fix) = match word {',
+                  '''let choice = k::web_census_hatch(true,word.is_some(),
+                word.is_some_and(|w| plan.handles_hatch(w,"web"))).unwrap();
+            let (message,fix) = match (choice,word) {''')
+    src = replace(src,'Some(word) if plan.handles_hatch(word, "web") => {','(2,Some(word)) => {')
+    src = replace(src,'Some(_) => continue,','(1,Some(_)) => continue,')
+    src = replace(src,'None => (\n                    "A hatch','_ => (\n                    "A hatch')
     admission.write_text(src+'\n'+Path('oracle/adapter/admission.rs').read_text())
     src = census.read_text()
     src = splice(src,'        self.sites\n','\n    }','''        let sites: Vec<_> = self.sites.iter().map(|s| u8::from(s["origins"].get("omitted").is_some())).collect();
@@ -43,6 +50,12 @@ def install(admission, census):
     src = splice(src,'        self.refusals\n            .entry((owner,', '\n    }',
                  '        self.refusals.retain((owner,diagnostic.message.clone(),None),diagnostic,false);')
     src = splice(src,'        let mut binding_nodes = None;', '\n    }', Path('oracle/adapter/diagnostics.rs').read_text())
+    src = splice(src,'        match result {','\n    }','''        let choice = k::web_census_take(result.is_ok(),0,1).unwrap();
+        match (choice,result) {
+            (0,Ok(value)) => value,
+            (1,Err(why)) => { self.refuse(site,why); placeholder }
+            _ => unreachable!(),
+        }''')
     src += '\n'+Path('oracle/adapter/refusals.rs').read_text()
     src = splice(src,'        #[cfg(test)]\n        let errors = if self.first_expression_refusal','\n        value\n',
                  '''        #[cfg(test)]

@@ -28,7 +28,7 @@
                 0 | 4 | 5 => None,
                 _ => unreachable!(),
             };
-            let command_range = command.and_then(|(action,pc)| crate::provenance::command(map,action,pc,app));
+            let command_range = command.filter(|_| d.range.is_none()).and_then(|(action,pc)| crate::provenance::command(map,action,pc,app));
             let mut binding_range = None;
             if kind==2 && id<plan.bindings.len() {
                 let b = plan.binding(exact_plan::BindingsId(id.try_into().unwrap()));
@@ -58,8 +58,10 @@
                     ));
                 }
             }
-            let node_range = node.and_then(|n| crate::provenance::range(map,n,app).ok());
+            let prior = d.range.is_some() || command_range.is_some() || binding_range.is_some();
+            let node_range = node.filter(|_| !prior).and_then(|n| crate::provenance::range(map,n,app).ok());
             let declaration = match kind {
+                _ if prior || node_range.is_some() => None,
                 4 => plan.mutations[id].then.map(|a| plan.action(a).name),
                 5 => Some(plan.slots[id].name),
                 _ => None,
