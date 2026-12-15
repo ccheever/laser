@@ -71,11 +71,13 @@ A `replayed` row requires every input in the file.
 The adapter builds a separate no_std binding library. On a scratch copy,
 it retains the original public declarations and replaces window, table
 work and VM action implementations. It compares the test and dependent trees before running
-Cargo. LLVM profile counts from generated C distinguish calls from mere
-linkage. The shipping reference is never edited. Generated joins, Rust
+Cargo. The required suites are exact-core and exact-sdui-host. The
+runner also checks five additional dependents and compares failing
+cases to stock Rust. LLVM profile counts from generated C distinguish
+calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,434 lines of harness and measurement
-code outside `oracle/adapter/`, which has 306 lines of adapter scaffolding.
+`oracle/` and `check.sh` contain 1,435 lines of harness and measurement
+code outside `oracle/adapter/`, which has 365 lines of adapter scaffolding.
 These counts exclude generated code. Neither is counted as ported source.
 
 ## Interface contract

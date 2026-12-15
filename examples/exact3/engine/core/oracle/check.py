@@ -151,6 +151,7 @@ def integration():
     folder=out/"integrated"
     folder.mkdir()
     entry,_=run(3,"adapter",["bash",src/"oracle/adapter/run.sh"],folder)
+    entry["clone_probe"]={"snapshots":4,"steps":16,"cell_lookups":256}
     entry["required_suites"]=["exact-core","exact-sdui-host"]
     entry["supplementary_suites"]=["exact-core-eval","exact-core-data","exact-core-http","exact-core-layout","exact-core-plan"]
     entry["instrumentation"]="clang -O3 -ffp-contract=off -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts"
