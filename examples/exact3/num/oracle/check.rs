@@ -5,6 +5,7 @@ use exact_num as pin;
 
 #[path = "tests.rs"]
 mod tests;
+mod text_tests;
 
 static CASES: Mutex<Option<BufWriter<File>>> = Mutex::new(None);
 static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -89,7 +90,27 @@ fn main() {
         assert_eq!(writer(&mut buf,names.len() as u32).unwrap().status,2);
     }
     println!("801005 civil dates and 19 names passed");
+    for v in [1e-4,1e-5,0.1,1e16,1e30,-0.0, f64::MAX,f64::NAN] {
+        let f = v as f32;
+        macro_rules! debug {
+            ($wrapper:expr) => { [format!("{:?}",$wrapper),format!("{:#?}",$wrapper)] };
+        }
+        for (mode,expected) in [debug!(pin::Shortest(v)),debug!(pin::Shortest32(f)),debug!(pin::Exponent(v)),debug!(pin::Fixed(v,7)),debug!(pin::ShortestDebug(v))].into_iter().enumerate(){
+            for (pretty,s) in expected.into_iter().enumerate() {
+                let mut buf=[0;128];
+                let bits=if mode==1{f.to_bits() as u64}else{v.to_bits()};
+                let w=k::num_debug(&mut buf,bits,mode as u32,7,pretty!=0).unwrap();
+                assert_eq!(&buf[..w.end as usize],s.as_bytes(),"{s}");
+            }
+        }
+    }
     tests::run();
+    text_tests::run();
+    for v in [f64::MAX,f64::from_bits(1),f64::MIN_POSITIVE,1./3.,1e23,-0.0,0.125] {
+        for frac in [7,19,20,100,324,1074,1100] {
+            case(1,3,v.to_bits(),frac as u64,&pin::Fixed(v,frac).to_string());
+        }
+    }
     CASES.lock().unwrap().take().unwrap().flush().unwrap();
     println!("{} K oracle records passed",COUNT.load(std::sync::atomic::Ordering::Relaxed));
 }

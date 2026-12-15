@@ -15,6 +15,13 @@ for old, new in [
     ("let scaled=f32_to_f64(percent)*100.0", "let scaled=f32_to_f64(percent)*10.0"),
     ('text: b"invalid float literal"', 'text: b"invalid literal"'),
     ("if align==1: left=extra", "if align==1: left=0"),
+    ("increment=cmp>=0", "increment=cmp>0"),
+    ("if guard and (sticky or (a[0]&1)!=0)", "if guard"),
+    ("var scientific=mode==2", "var scientific=false"),
+    ("value<0.0001", "value<0.000001"),
+    ("single: mode==1 or mode==6", "single: mode==6"),
+    ('s: b"Fixed("', 's: b"Wrong("'),
+    ("needed: pos, status: 1", "needed: 0, status: 1"),
 ]:
     assert src.count(old) == 1, old
     path = d/"bad.lsrk"

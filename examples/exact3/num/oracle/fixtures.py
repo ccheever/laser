@@ -23,3 +23,14 @@ instrument("tests", [
     ('assert_eq!(css_percent(text), Some(ratio), "{text}");', "crate::css(text);"),
     ('assert_eq!(css_percent(text), None, "{text}");', "crate::css(text);"),
 ])
+
+instrument("text_tests", [
+    ("fn check64(v: f64) {", """
+    crate::case(1,0,v.to_bits(),0,&Shortest(v).to_string());
+    crate::case(1,2,v.to_bits(),0,&Exponent(v).to_string());
+    crate::case(1,4,v.to_bits(),0,&format!("{:?}",ShortestDebug(v)));
+    crate::case(1,4,v.to_bits(),0,&format!("{:#?}",ShortestDebug(v)));
+    """),
+    ("fn check32(v: f32) {", "crate::case(1,1,v.to_bits() as u64,0,&Shortest32(v).to_string());"),
+    ("for frac in 0..=6 {", "crate::case(1,3,v.to_bits(),frac as u64,&Fixed(v,frac).to_string());"),
+])

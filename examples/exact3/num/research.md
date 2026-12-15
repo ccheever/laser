@@ -40,3 +40,13 @@ Correcting the quotes allowed all ten checks to run.
 days and all 19 strings. Negative remainders need an explicit correction.
 The upper 719,468 day values use release wrapping for the epoch shift.
 Checked debug Rust would panic there. No date allocation.
+
+[observed] The five number layouts passed 876,692 records, including
+the original random bits and everyday loops plus 49 longer fixed cases.
+80 derived and custom debug strings matched on native. The test build
+also passed 17 direct tests. Dragon uses the reader's limb operations
+for every shortest output. The Rust integer and u128 shortcuts are
+absent. Fixed output cancels powers of two before scaling and appends
+any exact zero suffix directly. An oversize request still reports its
+full u64 length. These representation choices avoid a growing vector
+but put more work on the stack. No proof of optimality or rounding.
