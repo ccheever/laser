@@ -311,3 +311,24 @@ pub fn test_la_jobs_restarted_session() -> bool:
 	if not la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t:, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return false
 	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 1, edit sequence:, edit b:, edit counts:, resuming: true)!=LA_TXN_ENTER_FRAME: return false
 	return job.depth==1 and sequence==4294967298 and w.ticket.handle==9 and w.ticket.serial==frame.serial and b.remaining==2
+
+pub fn test_la_jobs_column_route() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 104]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var crossed: FixedArray[u64, 16]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 12): return false
+	var style=la_box_style_default()
+	style.display=LA_DISPLAY_BLOCK
+	let loan=la_box_style_column_style_mut(edit s: style, edit h: h.as_mut_slice())
+	if not loan.present: return false
+	var columns=la_column_style_default()
+	columns.count=2
+	let _=la_tree_write_column_style(edit m: h.as_mut_slice(), at: loan.id, v: columns)
+	let parent=LaOptionalNode(present: false, node: LaNodeKey(index: 0, generation: 0))
+	let fresh=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent:, style:, edit crossed: crossed.as_mut_slice(), local: false)
+	if not fresh.present: return false
+	let node=fresh.node
+	if la_job_tree_route(m: m.as_slice(), h: h.as_slice(), solver: LA_SOLVER_BLOCK, node:, caller: parent)!=LA_SOLVER_COLUMNS: return false
+	if la_job_tree_route(m: m.as_slice(), h: h.as_slice(), solver: LA_SOLVER_BLOCK, node:, caller: fresh)!=LA_SOLVER_BLOCK: return false
+	return la_job_tree_route(m: m.as_slice(), h: h.as_slice(), solver: LA_SOLVER_GRID, node:, caller: parent)==LA_SOLVER_GRID
