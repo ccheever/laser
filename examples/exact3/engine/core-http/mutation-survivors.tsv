@@ -3,5 +3,7 @@ http_decoder_size.lsrk	8	>	>=	The preceding phase == 6 return handles equality b
 lib.lsrk	22	<	<=	On equality the extra assignment sets limit to its current value, 64.
 matching.lsrk	29	<	<=	Run starts are distinct old ranks. Each old row can be consumed only once from its key queue, so adjacent starts cannot be equal.
 matching.lsrk	37	>	>=	On equality the extra assignment writes the same u64 to prior.
-json.lsrk	100	>19	>20	After leading zero handling the significand is positive. The per-digit overflow check refuses before a twentieth multiplication by ten.
+json.lsrk	93	>19	>20	After leading zero handling the significand is positive. The per-digit overflow check refuses before a twentieth multiplication by ten.
 json.lsrk	64	c<32	c<=32	ASCII space is already appended by the plain run and returns HTTP_MORE before this rejection. The other less-than on this line is covered by U+0080.
+lib.lsrk	20	maxname>width	maxname>=width	When the values are equal this assigns width to its current value.
+json.lsrk	93	zeros-places>19	zeros-places>18	Only count 19 differs. A positive prefix reaches at least 10^18 before multiplication 19, above the guard 922337203685477580. Both branches return zero.

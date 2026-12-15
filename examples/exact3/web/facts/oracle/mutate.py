@@ -10,7 +10,7 @@ src = Path.cwd()/'changed.lsrk'
 wasm = src.with_suffix('.wasm')
 tests = replay(root)
 shutil.copyfile(root.parent/'types.lsrk',src.parent/'types.lsrk')
-for file in ('digest','fields','number','radix'):
+for file in ('ascii','digest','fields','number','radix'):
     shutil.copyfile(root/'vendor/base/006'/(file+'.lsrk'),src.parent/(file+'.lsrk'))
 src.write_text(module(root,Path.cwd())+tests)
 subprocess.run([os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32','-o',wasm],check=True)

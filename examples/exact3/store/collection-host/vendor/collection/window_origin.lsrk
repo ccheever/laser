@@ -124,3 +124,34 @@ pub fn col_project_seen(edit count: Slice[u64]) -> bool:
 	if count.len==0: return false
 	count[0]+=1
 	return true
+
+const COL_PROJECT_APPEND: u32=11
+
+// The callback table has two entries, visit_primaries and the
+// projection scan. The latter lends the host one locator at a time.
+// State = [next index, start, end]. A negative reply ends the scan.
+@export_abi
+pub fn col_project_next(h: Slice[u32],edit cursor: Slice[u32],completed: u32,ok: bool) -> u32:
+	if cursor.len<3 or h.len<8 or not ok: return 17
+	let count=h[0]
+	if count>h.len-8: return 17
+	if completed==9:
+		if cursor[0]==0 or cursor[0]>count: return 17
+		return 10
+	if completed==10: return COL_PROJECT_APPEND
+	if completed==3 or completed==6:
+		if cursor[0]==count:
+			cursor[0]=0
+			return 12
+		let i=cursor[0]
+		if i>count: return 17
+		cursor[1]=h[7+i]
+		cursor[2]=h[8+i]
+		cursor[0]=i+1
+		return 6
+	if completed==4 or completed==11:
+		if cursor[0]==count: return 5
+		if cursor[0]>count: return 17
+		cursor[0]+=1
+		return 9
+	return 17

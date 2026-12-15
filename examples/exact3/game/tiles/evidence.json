@@ -1,7 +1,7 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
@@ -9,9 +9,9 @@
       "laser verify tiles.lsrk --lean --json",
       "laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a"
     ],
-    "functions": 196,
-    "approved": 1126,
-    "residual": 578
+    "functions": 197,
+    "approved": 1130,
+    "residual": 577
   },
   "rung2": {
     "commands": [
@@ -24,7 +24,7 @@
       "./oracle",
       "laser test suite.lsrk",
       "laser test fault.lsrk",
-      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
+      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=4194304 -o suite.wasm",
       "node oracle/wasm.mjs",
       "./oracle generated"
     ],
@@ -65,6 +65,10 @@
       "test_difference_row",
       "test_wire_boundaries",
       "test_legend_edges",
+      "test_last_listed_hit",
+      "test_exclusive_chunk_seams",
+      "test_sprite_order_key",
+      "test_separator_capacity",
       "test_libm_floor",
       "test_libm_ceil",
       "test_text_0",
@@ -164,7 +168,7 @@
       "test_work_4_0",
       "test_work_4_3246915584"
     ],
-    "per_arm": 134,
+    "per_arm": 138,
     "refused": [
       "tolerance",
       "direction",
@@ -172,7 +176,8 @@
       "solid",
       "one way",
       "space",
-      "flag limit",
+      "flag limit @gt_set",
+      "flag limit @gt_prepare",
       "duplicate",
       "extent",
       "ragged",
@@ -256,9 +261,28 @@
       "probe charge",
       "standalone flags",
       "canonical values",
-      "R9-A skip comparison"
+      "R9-A skip comparison",
+      "A1 shift loop",
+      "A2 key tie",
+      "A3 first key",
+      "A4 last hit",
+      "A5 scan limit",
+      "A6 cell upper bound",
+      "A7 right seam",
+      "A8 height loop",
+      "A9 exact event room",
+      "A10 page capacity",
+      "A11 dedupe key",
+      "A12 order key",
+      "A13 report limit",
+      "A14 scalar upper bound",
+      "A15 first scan row",
+      "A16 short key",
+      "A17 separator",
+      "A18 height extent",
+      "listed overflow"
     ],
-    "wasm": 134,
+    "wasm": 138,
     "generated": {
       "seed": "8ecd375fa1432d59",
       "text": 1000000,

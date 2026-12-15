@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+reader_services.lsrk	6	1	>	>=	SURVIVED	14	if as_u64(offset)+as_u64(frames.len)>4294967295: return -85
+reader_services.lsrk	9	1	words<0	true	refused	11	if words<0: return -83
+reader_services.lsrk	9	1	words<0	false	refused	12	if words<0: return -83
+reader_services.lsrk	13	1	!=	==	refused	12	while parent!=0 and path[parent-1]!=47: parent-=1
+reader_services.lsrk	19	1	==	!=	refused	13	if events[id]==5 or events[id]==6: child=events[id+10]
+reader_services.lsrk	40	1	!=	==	refused	14	if name.len==0 or name[0]!=47:
+reader_services.lsrk	52	1	!=	==	refused	15	if base_validate(data)!=as_u64(data.len): return -1
+reader_services.lsrk	54	1	as_u32(span)<=dst.len	false	refused	14	if as_u32(span)<=dst.len:
+reader_services.lsrk	61	1	parent==0	false	SURVIVED	12	if parent==0: return -2
+reader_services.lsrk	66	1	as_u32(span)<=dst.len	true	refused	13	if as_u32(span)<=dst.len:

@@ -27,3 +27,52 @@ pub fn fixture() -> PlanBuilder {
     b.query_param("category");
     b
 }
+
+pub fn invalid_tables() -> Vec<(&'static str, PlanBuilder)> {
+    use exact_plan::{RoutesId, Value};
+    let mut orphan = fixture();
+    orphan.route("orphan", "/orphan", Some(RoutesId(9)), false, false);
+    let mut max_parent = fixture();
+    max_parent.route("orphan", "/orphan", Some(RoutesId(u32::MAX)), false, false);
+    let mut cases = vec![("orphan", orphan), ("max_parent", max_parent)];
+    let mut order = fixture();
+    order.route(
+        "other",
+        "/r20_0/:id",
+        Some(RoutesId(u32::MAX)),
+        false,
+        false,
+    );
+    let nf = order.route("r20_1", "/products", Some(RoutesId(u32::MAX)), false, true);
+    order.set_route_pages(nf, "@static", &[Value::str("é")]);
+    cases.push(("parent_order", order));
+    let mut invalid_status = fixture();
+    invalid_status.redirect("/old/:x", RoutesId(1), "id=x", 99);
+    cases.push(("bad_status", invalid_status));
+    let mut past_end = fixture();
+    past_end.redirect("/old/:x", RoutesId(3), "id=x", 301);
+    cases.push(("past_end", past_end));
+    for (label, name, pattern, conflict, pages) in [
+        ("shadow", "home", "", false, true),
+        ("pattern", "home", "/p/:id", false, true),
+        ("products", "products", "", false, true),
+        ("unrelated", "other", "", false, true),
+        ("no_pages", "home", "", false, false),
+        ("capture", "item", "", false, true),
+        ("precedence", "home", "", true, true),
+        ("control", "home", "", true, false),
+    ] {
+        let mut b = fixture();
+        let parent = if conflict {
+            b.route("edit", "/products", Some(RoutesId(2)), false, false)
+        } else {
+            RoutesId(2)
+        };
+        let nf = b.route(name, pattern, Some(parent), false, true);
+        if pages {
+            b.set_route_pages(nf, "@static", &[Value::str("1")]);
+        }
+        cases.push((label, b));
+    }
+    cases
+}

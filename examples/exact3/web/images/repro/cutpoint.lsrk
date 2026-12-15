@@ -1,0 +1,12 @@
+@export_abi
+pub fn web_assets_collect(text: Slice[u8], ends: Slice[u32], edit names: Slice[u32]) -> i64:
+	var count: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		let name=text.take(end)
+		if name.len==0: continue
+		var seen=false
+		for j in 0..<count:
+			if names[j]==end: seen=true
+		if seen: continue
+	return as_i64(count)

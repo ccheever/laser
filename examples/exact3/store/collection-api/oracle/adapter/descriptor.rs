@@ -3,8 +3,15 @@ fn call(h: &mut Words, spec: &[u32], op: u32, a: u64, b: u64) -> Result<u64, Inv
     let top = h.len();
     h.resize(top + 3 * spec.len() + 64, 0);
     loop {
-        let v =
-            ca_boundary::ffi::ca_projection(op, a as u32, b as u32, top as u32, spec, h).unwrap();
+        let v = ca_boundary::ffi::ca_projection(
+            op,
+            u32::try_from(a).map_err(|_| Invalid::Length)?,
+            u32::try_from(b).map_err(|_| Invalid::Length)?,
+            u32::try_from(top).map_err(|_| Invalid::Length)?,
+            spec,
+            h,
+        )
+        .unwrap();
         if h[1] == 13 {
             h.resize(h.len() * 2, 0);
             continue;

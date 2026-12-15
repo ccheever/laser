@@ -30,3 +30,32 @@ pub fn web_events_shortcuts(data: Slice[u8], ends: Slice[u32], editors, repeat: 
 	let _=web_events_put(edit dst:, edit pos:, s: b"const root = document.currentScript.parentElement;\x0aconst modifiers = {Shift:'shiftKey', Control:'ctrlKey', Alt:'altKey', Meta:'metaKey'};\x0alet pointer = false, pointerFocus = null;\x0adocument.addEventListener('pointerdown', event => {\x0a  pointer = true;\x0a  if (document.activeElement?.contains(event.target)) pointerFocus = document.activeElement;\x0a}, true);\x0adocument.addEventListener('keydown', () => { pointer = false; }, true);\x0adocument.addEventListener('focusin', event => { pointerFocus = pointer ? event.target : null; }, true);\x0a\x0afunction matches(chord, event) {\x0a  const plus = chord === '+' || chord.endsWith('++');\x0a  const parts = (plus ? chord.slice(0, -1).replace(/\x5c+$/, '') : chord).split('+').filter(Boolean);\x0a  const key = plus ? '+' : parts.pop();\x0a  for (const [name, field] of Object.entries(modifiers)) if (parts.includes(name) !== event[field]) return false;\x0a  if (!key || parts.some(name => !Object.hasOwn(modifiers, name))) return false;\x0a  return (key === 'Space' ? ' ' : key === 'Plus' ? '+' : key.toLowerCase()) === event.key.toLowerCase();\x0a}\x0afunction claim(event) {\x0a  if (event.defaultPrevented || event.isComposing || event.getModifierState('AltGraph')) return;\x0a  const target = event.target;\x0a  if (!(target instanceof Element) || !root.contains(target) && target !== document.body && target !== document.documentElement) return;\x0a  const plain = !(event.ctrlKey || event.altKey || event.metaKey || event.shiftKey);\x0a  const field = target.isContentEditable || target.closest('input,textarea,select');\x0a  const native = target.closest('button,summary,a[href],[role=button]');\x0a  if (plain && native && native !== pointerFocus &&\x0a      (event.key === 'Enter' || event.key === ' ' && native.localName !== 'a')) return;\x0a  const modal = target.closest('dialog:modal') ?? document.activeElement?.closest('dialog:modal');\x0a  if (!modal && document.querySelector('dialog:modal')) return;\x0a  let hidden;\x0a  function activate(button, chord) {\x0a    event.preventDefault();\x0a    if (!event.repeat || policy.repeat.includes(chord)) button.click();\x0a  }\x0a  for (const button of (modal ?? root).querySelectorAll('button[aria-keyshortcuts]')) {\x0a    const chord = button.getAttribute('aria-keyshortcuts').split(/\x5cs+/).find(chord => matches(chord, event));\x0a    if (!chord || field && !policy.in_editors.includes(chord) || !root.contains(button) ||\x0a        button.matches(':disabled,[aria-disabled=true]') || button.closest('[inert]')) continue;\x0a    if (button.getClientRects().length && getComputedStyle(button).visibility === 'visible') {\x0a      return activate(button, chord);\x0a    }\x0a    if (!hidden && policy.when_hidden?.includes(button.id) &&\x0a        !button.closest('dialog:not([open]),[popover]:not(:popover-open)')) hidden = [button, chord];\x0a  }\x0a  if (hidden) activate(...hidden);\x0a}\x0aroot._claimShortcut = claim;\x0adocument.addEventListener('keydown', claim);\x0a")
 	let _=web_events_put(edit dst:, edit pos:, s: b"}</script>")
 	return pos
+
+// Copy only selected chord values, in schema order. List positions
+// are indices into the immutable Value table and never borrowed pointers.
+@export_abi
+pub fn web_events_chords(data: Slice[u8], rows, state: Slice[u32], edit scratch: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len!=8 or not web_events_table(data:, rows:): return -3
+	var pos: i64=0
+	var count: u32=0
+	var editors: u32=0
+	var repeat: u32=0
+	for i in 0..<3:
+		let field=state[i]
+		if field!=0:
+			if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
+			var child=field+5
+			let end=rows[field+1]
+			while child<end:
+				if rows[child]!=3: return -3
+				if count==ends.len: return -1
+				let start=rows[child+3]
+				let s=data.tail(start).take(rows[child+4]-start)
+				if not web_events_put(edit dst: scratch, edit pos:, s:): return pos
+				ends[count]=as_u32(pos)
+				count+=1
+				child=rows[child+1]
+		if i==0: editors=count
+		if i==1: repeat=count
+	return web_events_shortcuts(data: scratch.take(as_u32(pos)), ends: ends.take(count), editors:, repeat:, edit dst:)

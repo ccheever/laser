@@ -13,9 +13,13 @@ The three words in web_routing_document meta are lengths in bytes of HTML
 and preconnect, then the number of sorted source indices following them.
 They are private to the bridge. Intern accepted results before constructing
 WebLaunch with handles. A negative result discards the entire draft.
-History and expressions were absent at the last sync. The bridge uses the
-Rust providers. The port needs plan, table, codec and location providers
-before those handles and sibling operations can be exercised in K.
+The separate siblings probe uses history web_route_scroll_emit and
+expressions web_expr_script from 74a884c05. The full package control
+uses Rust for both. Retention needs the kept session transform from
+history. The current history emitter produces instance scripts instead.
+We also need codec generation and declared location resolution, page
+expansion, mutation, expression-helper definitions and the parent
+publication and census owners. No frozen record changes requested.
 
 Join top-level files lexically. Import WebSpan and WebTransport from
 types.lsrk unchanged and text, json and number from snapshot 006 with

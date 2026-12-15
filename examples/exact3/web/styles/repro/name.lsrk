@@ -1,0 +1,4 @@
+@export_abi
+pub fn web_styles_name_index(id: u32) -> u32:
+	if id==0: return 1
+	return 0

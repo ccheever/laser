@@ -80,6 +80,11 @@ def provenance():
 
 
 def build():
+    # The producer checks imports, the complete libm group and its license.
+    report = run(1, 'python3', '-B', '../../base/refresh.py', 'vendor/base', cwd=Path.cwd())
+    report = report.replace(str(Path.cwd())+'/', '')
+    print(report, end='')
+    e['rung1']['base'] = report.splitlines()
     body = joined(modules)
     (s/'columns.lsrk').write_text(body+'\n'+joined(['owner']))
     v = json.loads(run(1, laser, 'verify', 'columns.lsrk', '--lean', '--json'))
@@ -134,20 +139,26 @@ def differential(body):
     assert rows == Path('oracle/admission.txt').read_text()
     e['rung2']['visits'] = len(rows.splitlines())
     from gaps import gap_test
-    output, rows_tested, wide = gap_test(run, s, rust, opts, laser, joined(portable))
+    output, rows_tested, wide, pushed = gap_test(run, s, rust, opts, laser, joined(portable))
     gap = json.loads(output)
     print('gap sums', gap)
     assert gap['ok'] and gap['passed'] == (rows_tested+1023)//1024 and len(gap['arms']) == 3
-    e['rung2'].update(gap_groups=gap['passed'], gap_sums=rows_tested*3)
-    wasm = joined(portable)+'\n@export_abi\n'+replay(rows).replace('pub fn', 'fn')
+    e['rung2'].update(gap_groups=gap['passed'], gap_sums=rows_tested*3, pushed_bounds=pushed)
+    # Keep arenas local to this call. The native session owner has a separate ABI.
+    witness = 'fn test_lc_pushed_before_resume()'
+    wasm = body+'\n'+joined(['oracle/transitions']).replace(witness, '@export_abi\n'+witness)
+    wasm += '\n@export_abi\n'+replay(rows).replace('pub fn', 'fn')
     (s/'portable.lsrk').write_text(wasm)
     run(1, laser, 'build', 'portable.lsrk', '--target=wasm32', '--release',
         '--lean', '-o', 'portable.wasm')
     e['rung1']['portable'] = run(1, 'node', Path('oracle/wasm.js').resolve(),
                                 'portable.wasm').strip()
     observed = harvest(run, s, rust, 'observed')
+    digest = hashlib.sha256()
     with lzma.open('oracle/vectors.xz') as vectors:
-        assert hashlib.file_digest(vectors, 'sha256').hexdigest() == observed['sha256']
+        while chunk := vectors.read(1024 * 1024):
+            digest.update(chunk)
+    assert digest.hexdigest() == observed['sha256']
     e['rung2']['stock'] = observed
     code, names = tests(s/'observed')
     e['rung2']['bounded_frames'] = len(names)

@@ -24,6 +24,7 @@ fn generated_transforms(){
     let alphabet=b"abcxyz-_-09AZ/\n ";
     let names=["","b","a","b|a","number","Σ","x","😀","false","\u{2002}a\t"];
     let mut count=0usize;
+    let string_ty=crate::native_typed::wire::ty_bytes(&Ty::String);
     for i in 0..1_000_000 {
         let mut bytes=match next(4){0=>b"a-".to_vec(),1=>b"x-xx".to_vec(),_=>vec![]};
         for _ in 0..next(20) {bytes.push(alphabet[next(alphabet.len())]);}
@@ -48,6 +49,9 @@ fn generated_transforms(){
         let got=(cl_native_typed_fits(d.as_bytes(),&ty).unwrap(),cl_native_typed_receives(&ty,d.as_bytes()).unwrap(),cl_native_typed_names_case(d.as_bytes(),a.as_bytes()).unwrap());
         let want=(reference::fits(&d,&t),reference::receives(&t,&d),reference::names_case(&d,a));
         assert_eq!(got,want,"decl {i} {d:?} {t:?} {a:?}");
+        let admitted=reference::fits(&d,&Ty::String)||reference::names_case(&d,a);
+        let step=cl_native_prop_step(d.as_bytes(),&string_ty,a.as_bytes(),true,true,false,false).unwrap();
+        assert_eq!(step,u32::from(!admitted),"prop {i} {d:?} {a:?}");
         let value=match next(8){0=>"null",1=>"[]",2=>"false",3=>"32",4=>r#""a-\u0062""#,5=>r#""\udfff""#,6=>r#""\ud83c\udf1f""#,_=>r#""a-b""#};
         let mut extra=format!("{a:?}");
         for _ in 0..next(7){
@@ -145,6 +149,16 @@ fn adapter_boundaries() {
     let mut file=contract_syntax::parse("component App\n  view\n    text \"ok\"\n").unwrap();
     let checked=contract_types::check(&file,crate::is_module_tag).unwrap();
     let root=&checked.types.components[0];
+    let mut probe=root.clone();
+    for host in include!("hosts.rs") {
+        for name in [host.to_string(), format!("{host}x"), host[..host.len()-1].to_owned()] {
+            probe.sources.clear();
+            probe.sources.insert(name.clone(),(vec![],Ty::String));
+            let expected=reference::names_tokens_outside_views(&file,&probe);
+            assert_eq!(expected,!exact_plan::host_owned_source(&name));
+            assert_eq!(crate::native::names_tokens_outside_views(&file,&probe),expected,"host {name}");
+        }
+    }
     assert_eq!(format!("{:?}",crate::a11y_merge::component_template(&file.components[0])),
                format!("{:?}",reference_a11y::component_template(&file.components[0])));
     assert_eq!(crate::native::names_tokens_outside_views(&file,root),reference::names_tokens_outside_views(&file,root));

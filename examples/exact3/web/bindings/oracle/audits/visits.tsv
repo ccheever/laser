@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+visits.lsrk	4	1	and	or	refused	2	return depth<frames.len and frames[depth]!=0 and frames[depth]-1==visit
+visits.lsrk	11	1	r.pos<data.len	false	refused	4	while r.pos<data.len:
+visits.lsrk	11	1	<	<=	refused	1	while r.pos<data.len:
+visits.lsrk	13	1	plan_sticky_failed(r)	false	SURVIVED	2	if plan_sticky_failed(r): return -1
+visits.lsrk	17	1	not web_bindings_same_visit(frames:, depth: arg, visit:)	true	refused	2	if not web_bindings_same_visit(frames:, depth: arg, visit:): return -1
+visits.lsrk	19	1	!=	==	refused	3	if plan_sticky_failed(r) or field.op!=12 or field.arg0!=1: return -1
+visits.lsrk	19	1	or	and	refused	3	if plan_sticky_failed(r) or field.op!=12 or field.arg0!=1: return -1
+visits.lsrk	19	1	!=	==	refused	2	if plan_sticky_failed(r) or field.op!=12 or field.arg0!=1: return -1
+visits.lsrk	22	1	or	and	refused	3	if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+visits.lsrk	22	1	==	!=	refused	4	if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+visits.lsrk	22	1	==	!=	refused	4	if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+visits.lsrk	22	1	==	!=	refused	2	if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+visits.lsrk	22	1	op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30	false	refused	3	if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+visits.lsrk	22	1	==	!=	refused	3	if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+visits.lsrk	22	1	or	and	refused	2	if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+visits.lsrk	23	1	op>=36 and op<=40	true	refused	4	if op>=36 and op<=40: continue
+visits.lsrk	23	1	op>=36 and op<=40	false	refused	3	if op>=36 and op<=40: continue
+visits.lsrk	24	1	op==33 and ins.arg0==34	false	refused	3	if op==33 and ins.arg0==34: continue
+visits.lsrk	24	1	==	!=	refused	5	if op==33 and ins.arg0==34: continue
+visits.lsrk	24	1	==	!=	refused	4	if op==33 and ins.arg0==34: continue
+visits.lsrk	24	1	op==33 and ins.arg0==34	true	refused	4	if op==33 and ins.arg0==34: continue
+visits.lsrk	39	1	!=	==	refused	5	if plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40: return 0
+visits.lsrk	39	1	plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40	false	refused	2	if plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40: return 0
+visits.lsrk	39	1	!=	==	refused	6	if plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40: return 0
+visits.lsrk	39	1	plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40	true	refused	2	if plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40: return 0
+visits.lsrk	39	1	or	and	refused	2	if plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40: return 0
+visits.lsrk	42	1	==	!=	refused	3	if a.op==10 and b.op==12 and b.arg0==1 and c.op==2:
+visits.lsrk	42	1	and	or	refused	2	if a.op==10 and b.op==12 and b.arg0==1 and c.op==2:
+visits.lsrk	42	1	a.op==10 and b.op==12 and b.arg0==1 and c.op==2	true	refused	3	if a.op==10 and b.op==12 and b.arg0==1 and c.op==2:
+visits.lsrk	42	1	and	or	refused	2	if a.op==10 and b.op==12 and b.arg0==1 and c.op==2:
+visits.lsrk	45	1	and	or	refused	3	else if a.op==2 and b.op==10 and c.op==12 and c.arg0==1:
+visits.lsrk	45	1	and	or	refused	3	else if a.op==2 and b.op==10 and c.op==12 and c.arg0==1:
+visits.lsrk	45	1	a.op==2 and b.op==10 and c.op==12 and c.arg0==1	false	refused	3	else if a.op==2 and b.op==10 and c.op==12 and c.arg0==1:
+visits.lsrk	45	1	==	!=	refused	3	else if a.op==2 and b.op==10 and c.op==12 and c.arg0==1:
+visits.lsrk	45	1	==	!=	refused	2	else if a.op==2 and b.op==10 and c.op==12 and c.arg0==1:
+visits.lsrk	45	1	and	or	refused	2	else if a.op==2 and b.op==10 and c.op==12 and c.arg0==1:
+visits.lsrk	50	1	not web_bindings_same_visit(frames:, depth:, visit:)	true	refused	2	if not web_bindings_same_visit(frames:, depth:, visit:): return 0
+visits.lsrk	50	1	not web_bindings_same_visit(frames:, depth:, visit:)	false	refused	3	if not web_bindings_same_visit(frames:, depth:, visit:): return 0
+visits.lsrk	51	1	<	<=	refused	1	for i in 0..<routes.len:
+visits.lsrk	52	1	==	!=	refused	3	if routes[i]==name: return (as_u64(depth+1)<<32)|as_u64(name)
