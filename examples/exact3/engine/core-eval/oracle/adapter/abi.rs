@@ -556,7 +556,11 @@ fn audit_recursive_validation() {
         } else {
             Value::Option(None)
         };
+        let mut wrong = Value::Number(1.);
         for depth in 0..=130 {
+            assert!(matches!(ce::check_value(&p, ty, &wrong, false), Err(ce::ValueError::Type)),
+                "recursive mismatch {list} {depth}");
+            wrong = if list { Value::list(vec![wrong]) } else { Value::some(wrong) };
             assert!(ce::check_value(&p, ty, &v, false).is_ok(), "{list} {depth}");
             v = if list {
                 Value::list(vec![v])
@@ -628,4 +632,216 @@ fn audit_reader_matrix() {
         }
     }
     println!("reader positions checked {count}");
+}
+
+// Run the same public-field probes against both packages. Record each operation
+// separately so a panic cannot conceal a different result on the next call.
+fn field_result<T: std::fmt::Debug>(f: impl FnOnce() -> T) -> String {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+        .map(|x| format!("{x:?}"))
+        .unwrap_or_else(|_| "<panic>".into())
+}
+
+#[test]
+fn audit_wide_fields() {
+    use ce::{QuestionSite as Q, ReadSite as R, Trap::*};
+    use exact_plan::Opcode;
+    use std::fmt::Write;
+    let plan = contract::compile(
+        "component Home:\n  state n = 1\n  derive d = n\n  view:\n    text \"x\"\n",
+    )
+    .unwrap();
+    let derive = R::Derive(exact_plan::DerivesId(0));
+    let mut trace = String::new();
+    let mut wrong = vec![];
+    let limit = u32::MAX as usize;
+    for pc in [
+        limit - 1,
+        limit,
+        limit + 1,
+        limit + 2,
+        usize::MAX - 1,
+        usize::MAX,
+    ] {
+        for (body, expected) in [
+            (&[15, 40][..], StackUnderflow { pc }),
+            (&[33, 45, 40][..], Arity { pc, expected: 1 }),
+            (
+                &[38, 0, 0, 38, 0, 0, 15, 40][..],
+                TypeMismatch {
+                    pc,
+                    op: Opcode::Add,
+                },
+            ),
+        ] {
+            let mut steps = ce::lower(body).unwrap();
+            for step in &mut steps {
+                step.pc = pc;
+            }
+            let got = field_result(|| {
+                ce::run_with_locals(&steps, &plan, &mut Host(Value::Unit), &[Value::Unit])
+            });
+            writeln!(trace, "step {body:?} {pc} {got}").unwrap();
+            if got != format!("Err({expected:?})") {
+                wrong.push(got);
+            }
+        }
+        let traps = [
+            Malformed { pc },
+            StackUnderflow { pc },
+            UnwrapNone { pc },
+            TypeMismatch {
+                pc,
+                op: Opcode::Add,
+            },
+            WriteNotDeclared { pc, slot: u32::MAX },
+            BadParam {
+                pc,
+                index: u16::MAX,
+            },
+            BadScope {
+                pc,
+                depth: u16::MAX,
+            },
+            BadField {
+                pc,
+                index: u16::MAX,
+            },
+            BadJump {
+                pc,
+                target: u32::MAX,
+            },
+            StringTooLong { pc },
+            ValueTooLarge { pc },
+            ValueTooDeep { pc },
+            RangeCount {
+                pc,
+                non_finite: true,
+            },
+            PathParameter { pc },
+            IterationLimit { pc },
+            Arity {
+                pc: 1,
+                expected: pc,
+            },
+            Arity { pc, expected: 2 },
+            CallDepth { pc },
+            CallLimit { pc },
+            NonFiniteKey { pc },
+            NonFiniteSourceArgument {
+                pc: Some(pc),
+                argument: 1,
+            },
+            NonFiniteSourceArgument {
+                pc: Some(17),
+                argument: pc,
+            },
+            NonFiniteSourceArgument {
+                pc: None,
+                argument: pc,
+            },
+            MissingCapability {
+                pc,
+                capability: "width",
+            },
+            SlotValue {
+                slot: pc,
+                typed: false,
+            },
+            Question {
+                site: Q::Argument(pc),
+                cause: Box::new(CallLimit { pc: 5 }),
+            },
+            Reader {
+                site: R::Resource(pc),
+                cause: Box::new(Constraint("key. text")),
+            },
+        ];
+        for trap in traps {
+            let built = field_result(|| trap.clone().asking(Q::Argument(pc)));
+            let plain = field_result(|| trap.message(&plan));
+            let request = field_result(|| trap.request_message(&plan));
+            let refused = field_result(|| trap.refused());
+            let key = field_result(|| trap.constraint());
+            let nested = field_result(|| {
+                trap.clone()
+                    .asking(Q::Argument(pc))
+                    .at(derive)
+                    .request_message(&plan)
+            });
+            writeln!(
+                trace,
+                "{trap:?} {built} {plain} {request} {refused} {key} {nested}"
+            )
+            .unwrap();
+            if [&built, &refused, &key, &nested]
+                .iter()
+                .any(|s| s.as_str() == "<panic>")
+            {
+                wrong.push(format!("{trap:?}"));
+            }
+        }
+    }
+    if let Some(path) = std::env::var_os("CE_FIELD_TRACE") {
+        std::fs::write(path, &trace).unwrap();
+    }
+    assert!(wrong.is_empty(), "wide public fields failed: {wrong:?}");
+}
+
+#[test]
+fn audit_wide_dispatch() {
+    fn handler(f: &mut ce::Frame<'_>, step: &Step) -> Result<(), Trap> {
+        let mut forwarded = step.clone();
+        forwarded.pc = usize::MAX;
+        ce::op::add(f, &forwarded)
+    }
+    let p = Plan::default();
+    let mut host = Host(Value::Unit);
+    let custom = Step {
+        run: handler,
+        pc: 7,
+        operand: u64::MAX,
+    };
+    assert_eq!(
+        ce::run(&[custom], &p, &mut host),
+        Err(Trap::StackUnderflow { pc: usize::MAX })
+    );
+    let mut steps = ce::lower(&[4, 40]).unwrap();
+    steps[0].pc = 1usize << 32;
+    let mut seen = vec![];
+    let result = ce::run_marked(&steps, &[4, 37], &p, &mut host, &[0], |i, _, _, bind| {
+        seen.push((i, bind));
+        Ok(None)
+    });
+    assert_eq!(seen, [(0, false)]);
+    assert_eq!(result, Ok(Value::Unit));
+}
+
+#[test]
+fn audit_string_limit() {
+    let mut builder = PlanBuilder::new(0, 1);
+    let ty = builder.primitive(TypeKind::String);
+    let p = builder.finish().unwrap();
+    for n in [0, 67108863, 67108864, 67108865] {
+        let value = Value::str(&"x".repeat(n));
+        for capture in [false, true] {
+            let result = ce::check_value(&p, ty, &value, capture);
+            if n == 67108865 && !capture {
+                assert!(matches!(result, Err(ce::ValueError::StringTooLong)));
+            } else {
+                assert!(result.is_ok());
+            }
+        }
+    }
+}
+
+#[test]
+fn audit_date_month_ends() {
+    for (month, last) in [(4, 30), (6, 30), (9, 30), (11, 30), (12, 31)] {
+        for d in [last, last+1] {
+            let iso = format!("2023-{month:02}-{d:02}");
+            let args = [Value::str(&iso), Value::Number(0.), Value::str("iso")];
+            assert_eq!(ce::format::format_date(&args), Some(Value::str(if d==last {&iso} else {""})));
+        }
+    }
 }
