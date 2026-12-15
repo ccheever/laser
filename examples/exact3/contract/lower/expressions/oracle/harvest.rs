@@ -26,6 +26,7 @@ fn main() {
     evaluation_rows();
     enum_bodies();
     statement_fragments();
+    templates();
     shapes();
     plans();
     record_read();
@@ -430,5 +431,32 @@ fn statement_fragments(){
         }
         let bytes=asm.finish();
         println!("fragment\t{kind}\t{a}\t{b}\t{n}\t{base}\t{}",hex(&bytes[base as usize..bytes.len()-1]));
+    }
+}
+
+fn templates(){
+    for expr in ["`x=${42}`","`é${0.0000001} // ${42}`","`s=${\"a\"}.`","`v=${1.25}`"] {
+        let source=format!("assert {expr} === {expr}\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+        let Expr::Template(parts,_)=&file.asserts()[0].lhs else {panic!("{expr}")};
+        let mut rows=vec![];
+        let mut text=vec![];
+        for part in parts {
+            use contract_syntax::TemplatePart;
+            match part {
+                TemplatePart::Text(s)|TemplatePart::Expr(Expr::Str(s,_))=>{
+                    rows.extend([u32::from(matches!(part,TemplatePart::Expr(_))),text.len() as u32,s.len() as u32]);
+                    text.extend_from_slice(s.as_bytes());
+                }
+                TemplatePart::Expr(Expr::Number(n,_))=>rows.extend([2,n.to_bits() as u32,(n.to_bits()>>32) as u32]),
+                _=>panic!("{part:?}"),
+            }
+        }
+        let code=plan.code(items[0].lhs);
+        assert_eq!(code.len(),6,"{expr} {code:?}");
+        let id=exact_plan::StrId(u32::from_le_bytes(code[1..5].try_into().unwrap()));
+        println!("template\t{}\t{}\t{}",csv(&rows),hex(&text),hex(plan.str(id).as_bytes()));
     }
 }

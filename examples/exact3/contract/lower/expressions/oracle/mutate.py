@@ -9,7 +9,7 @@ def sample(root,work,parts,prefix,tests):
     # The ABI-only type checker dependency is tested by the Cargo width suite.
     # The expression replay uses the exact Plan modules and foundation.
     private=[p for p in parts if not p.startswith('vendor/')]
-    deps=[p for p in parts if p.startswith('vendor/plan/')]
+    deps=[p for p in parts if p.startswith(('vendor/plan/','vendor/num/'))]
     (directory/'head').write_text(prefix+'\n'.join((root/p).read_text().expandtabs(2) for p in deps)+'\n')
     (directory/'tail').write_text(tests)
     for p in private:

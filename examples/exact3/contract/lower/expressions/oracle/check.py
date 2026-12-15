@@ -94,6 +94,8 @@ def picture(name,want,expected):
     return f'cl_expressions_picture_check(name: {literal(name)}, want: {literal(want)}, expected: {expected})'
 def data_message(kind,name,reason,answer):
     return f'cl_expressions_message_equal(kind: {kind}, name: {literal(name)}, reason: {literal(reason)}, expected: {literal(answer)})'
+def template(rows,text,expected):
+    return f'cl_expressions_template_check(rows: {nums(rows)}, text: {literal(bytes.fromhex(text))}, expected: {literal(bytes.fromhex(expected))})'
 def fragment(kind,a,b,n,base,expected):
     return f'cl_expressions_fragment_check(kind: {kind}, a: {a}, b: {b}, n: {n}, pc: {base}, expected: {literal(bytes.fromhex(expected))})'
 def enum_case(which,tag,ty,expected):

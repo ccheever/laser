@@ -102,6 +102,7 @@ def widen(lower):
         return (here/(name+'.rs')).read_text()
     replace(lower.parent.parent/'types/src/collections.rs','        if width > exact_plan::collection::ROW_FIELDS {','        if decl.served.is_some()',part('width'))
     replace(lower/'error.rs','    let at = *locals;', '\nuse std::collections::HashSet;',part('local'))
+    replace(lower/'expr.rs','    // Expanded component props can leave','// Calls keep their argument',part('templates'))
     replace(lower/'expr.rs','pub(crate) fn field_operand(',None,part('limits'))
     replace(lower/'expr.rs','    let mut overrides: Vec<Option<&Expr>>','        match (named, base)',part('overrides'))
     (lower/'stmts.rs').write_text(part('stmts')+part('pictures'))

@@ -14,6 +14,10 @@ fragment	36	7	0	0	9	2a07000000
 fragment	37	7	1	0	9	3607000000
 fragment	38	7	0	0	9	2d070000001e1d0000002a070000001d1d000000
 fragment	38	7	1	0	9	3707000000
+template	0,0,2,2,0,1078263808	783d	783d3432
+template	0,0,2,2,2596056904,1048238066,0,2,4,2,0,1078263808	c3a9202f2f20	c3a931652d37202f2f203432
+template	0,0,2,1,2,1,0,3,1	733d612e	733d612e
+template	0,0,2,2,0,1072955392	763d	763d312e3235
 shape	AM__optionsM__appleM__androidN__appleM__M_appleM__appleXZN__optionsM__applfM_M__optionsXM__OptionsM	0,1,1,10,11,8,19,10,29,8,37,3,40,7,47,9,56,1,57,10,67,8,75,2,77,11,88,10	0,0,98,1,0,0		2	0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
 shape	AM__optionsM__appleM__androidN__appleM__M_appleM__appleXZN__optionsM__applfM_M__optionsXM__OptionsMapple	0,1,1,10,11,8,19,10,29,8,37,3,40,7,47,9,56,1,57,10,67,8,75,2,77,11,88,10	0,0,98,1,0,1	99,5	2	0,3,4,5,6,7,8,9,10,11,12,13,14,15
 shape	AM__optionsM__appleM__androidN__appleM__M_appleM__appleXZN__optionsM__applfM_M__optionsXM__OptionsMappleandroid	0,1,1,10,11,8,19,10,29,8,37,3,40,7,47,9,56,1,57,10,67,8,75,2,77,11,88,10	0,0,98,1,0,2	99,5,104,7	2	0,4,5,6,7,8,9,10,11,12,13,14,15
