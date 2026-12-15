@@ -46,7 +46,7 @@ An extra native probe with very short word loans found a trap and a
 stall in the first version. Several failed allocations could alias the
 same placeholder. The allocator now latches failure and each allocation
 or clone is checked before use. After the change, sweeping the first
-1,600 working capacities on each of 97 inputs found no wrong result or
+1,600 working capacities on each of 100 inputs found no wrong result or
 trap. Ten sizes per vector remain in the runner, including a check that
 refusals leave the published cache length at zero.
 
@@ -59,7 +59,7 @@ oracle uses the original private Rust module in the harvest example.
 It compares optional signed bounds, remaining credit and every ordered
 u128 witness, including repeated terms, a checked product overflow,
 wide division and both sides of the 128-row frontier. The adapter can
-also run all 82 public API vectors. The 14 raw solver cases and one
+also run all 85 public API vectors. The 14 raw solver cases and one
 independent dependency case use the K entry directly.
 
 Untrusted word graphs and offsets beyond the portable u32 limit are
@@ -77,3 +77,11 @@ and 115.086 ms through K. Median process peak RSS was 3,840 KiB for
 both. These samples include host conversion and were collected before
 the raw solver test entry and the short-loan changes. They describe the
 bounded workload on this shared machine only.
+
+A targeted mutation probe also found that symmetric identities could
+hide a reversal of the first comparison in an integer equality. It
+reported `AssertionError: survived equality split`. The expanded corpus
+includes x equal to 1 and x equal to negative 1 at boot with x initially
+zero. These fail in opposite halves of the proof. A two-column invariant
+also distinguishes the actual weights on the two successful obligations.
+The mutation still replaces the first less-or-equal with greater-or-equal.

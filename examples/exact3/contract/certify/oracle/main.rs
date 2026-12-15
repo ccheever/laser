@@ -86,6 +86,8 @@ fn main() {
     ] {
         case(s, 50000, true);
     }
+    // Two distinct symbolic columns make the two equality directions observable.
+    case("component A\n  state x = 0\n  state y = 0\n  action go\n    x = x\n  always \"equal\"\n    expect x == y\n  view\n    text \"a\"\n",50000,false);
     let bogus: Certificate = include!("bogus.inc");
     let mut t = Tape::new(2);
     t.raw = serde_json::to_vec(&bogus).unwrap();
@@ -98,6 +100,8 @@ fn main() {
         "false",
         "x >= 0",
         "x == 0",
+        "x == 1",
+        "x == -1",
         "x != 1",
         "x >= 1",
         "x <= 2 && x >= 0",
