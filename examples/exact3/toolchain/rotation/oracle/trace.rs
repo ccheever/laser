@@ -1,4 +1,4 @@
-fn xtc_observe(input: serde_json::Value) {
+pub(crate) fn xtc_observe(input: serde_json::Value) {
     use std::io::Write;
     if let Some(path) = std::env::var_os("XTC_ROTATION_INPUTS") {
         let mut file = std::fs::OpenOptions::new().append(true).open(path).unwrap();

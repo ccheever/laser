@@ -1603,3 +1603,27 @@ for the Rust control per 500,000 checks. Median peak process RSS was
 active on the shared host. The Rust control varied from 3.064 to
 9.061 ms. The difference between the two baseline runs is too noisy
 to attribute to the origin changes.
+
+### Rotation after moving the signer checks
+
+The first aggregate after moving signer enforcement passed seven stock
+and seven linked cases, then stopped at the rotation count comparison.
+The preparation case had 21 external merge calls where the original
+record showed 23. The two missing merges now run inside the signer.
+Regenerating the original inputs would have hidden that difference.
+
+The scratch recorder now captures each signer input and published
+result. It checks the binding log for exactly one entry per actual
+call, including the signer. In the observed run, 311 marker, 120 merge
+and 53 signer calls agreed with those logs. One successful repair with
+a floor combined both merges. The reference recomputed the new floors
+from the captured inputs. Both hashes and sequences agreed. The two
+logical operations bring the total to the original 433 without adding
+any host calls. The committed rotation vectors are unchanged.
+
+Five separate trace edits changed a published target digest, changed a
+timestamp sequence, removed a signer, removed the proposed floor and
+removed a merge. Each edit failed before replay. With the original
+trace, 433 pinned and 433 fresh operations plus six controls gave 77
+distinct assertions on all three builds and Wasm. All seven seeded
+faults were detected.

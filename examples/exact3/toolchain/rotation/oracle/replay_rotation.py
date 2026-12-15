@@ -10,6 +10,23 @@ def capture(base):
         src=src[:pos]+'\n    xtc_observe(serde_json::json!(['+args+']));'+src[pos:]
     file.write_text(src+'\n'+Path(__file__).with_name('trace.rs').read_text())
 
+    # The signer now performs the two merges internally. Observe its real
+    # input and published result without introducing extra ABI calls.
+    guard=base/'src/xtc_guard.rs'
+    text=guard.read_text()
+    before='    let tag = xtc::xtc_origin_signer('
+    after='    *clock = live[4];'
+    assert text.count(before)==text.count(after)==1
+    text=text.replace(before,'    let initial = (*targets, *stamp);\n'+before)
+    guard.write_text(text.replace(after,after+"""
+    if std::env::var_os("XTC_ROTATION_INPUTS").is_some() {
+        let proposed = floor.map(|f| ((f.targets_seq, f.targets_sha256),
+                                     (f.timestamp_seq_floor, f.timestamp_sha256)));
+        crate::xtc_origin::xtc_observe(serde_json::json!([
+            "signer", mode, tag, initial, proposed, (*targets, *stamp)
+        ]));
+    }"""))
+
 def reference(root,work,original,env,run):
     source=original/'toolchain/src'
     def body(file,name):
@@ -36,7 +53,7 @@ def verify(root,work,original,inputs,cases,env,meta,run,sha):
     assert len(set(name for name,_ in rows))==7
     for suite in cases.values():
         for test,counts in suite['calls'].items():
-            for op in ('marker','merge'):
+            for op in ('marker','merge','signer'):
                 assert by_test[test,op]==counts.get('xtc_origin_'+op,0),(test,op)
             assert by_test[test,'marker']>0
     exe=reference(root,work,original,env,run)
@@ -45,14 +62,39 @@ def verify(root,work,original,inputs,cases,env,meta,run,sha):
         two['commands'].append(dict(command='xtc-rotation-oracle < inputs.jsonl',exit=result.returncode))
         if result.returncode:raise ValueError(result.stderr.decode()[-1000:])
         return result.stdout
-    observations=answer(inputs.read_bytes())
+    direct=[]
+    internal={}
+    signer_count=0
+    for test,row in rows:
+        if row[0]!='signer':
+            direct.append((test,row))
+            continue
+        signer_count+=1
+        _,mode,tag,initial,proposed,published=row
+        if mode==0 or proposed is None or tag!=0:
+            continue
+        # A successful signer with a floor consumes both proposals. Replay
+        # each through unmodified Rust, checking the final K floors too.
+        for i in range(2):
+            seq,digest=proposed[i]
+            internal[len(direct)]=published[i]
+            direct.append((test,['merge',bool(i),initial[i],seq,digest]))
+    two.update(direct=len(direct)-len(internal),signer_calls=signer_count,
+               signer_merges=len(internal),trace_sha256=sha(inputs))
+    observations=answer(b''.join(json.dumps(r).encode()+b'\n' for r in direct))
     fixed=root/'rotation/oracle/vectors.jsonl'
     if sys.argv[1:]==['harvest']:fixed.write_bytes(observations)
     pinned=fixed.read_bytes()
     assert answer(pinned)==pinned
     fresh=[json.loads(l) for l in observations.splitlines()]
     seen=[json.loads(l) for l in pinned.splitlines()]
-    assert Counter((t,r[0]) for t,r in seen)==by_test
+    assert len(fresh)==len(direct)
+    for index,published in internal.items():
+        name,row=fresh[index]
+        assert name==direct[index][0] and row[5:]==[published,None],(name,index)
+    by_test=Counter((t,r[0]) for t,r in direct)
+    pinned_counts=Counter((t,r[0]) for t,r in seen)
+    assert pinned_counts==by_test,(pinned_counts-by_test,by_test-pinned_counts)
     two.update(vectors=len(seen),live=len(fresh),sha256=sha(fixed),live_sha256=hashlib.sha256(observations).hexdigest())
     # None of the original merge calls offers a strictly older sequence.
     # Feed each kind of nonzero floor back with a rollback, an identical

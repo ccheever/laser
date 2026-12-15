@@ -175,5 +175,5 @@ credit.
 | origin/oracle | 1,630 | 529 |
 | client/oracle | 1,384 | 348 |
 | catalog/oracle | 986 | 253 |
-| rotation/oracle | 254 | 0 |
+| rotation/oracle | 296 | 0 |
 | publish/oracle | 2,047 | 583 |

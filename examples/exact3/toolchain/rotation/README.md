@@ -13,6 +13,14 @@ Each run must use the current archive and bindings. Each case must reach
 the K marker parser and directory scanner. The trace records inputs at
 the Rust boundary and checks the per-case totals against the binding log.
 
+A signer call can now carry both floor merges. The recorder counts the
+actual marker, merge and signer calls independently. For a successful
+signer transaction with a floor, it records both original floors, both
+proposals and both published values. It replays the two proposals with
+the original Rust functions and checks both resulting values before
+counting them toward the per-case merge totals. A header-only call or a
+call without a floor contributes no merge.
+
 The suites generate keys. A clean run checks both the committed inputs
 and newly generated inputs with the pinned Rust functions. Equal numbers
 of observations per case and operation are required. Hash values may
