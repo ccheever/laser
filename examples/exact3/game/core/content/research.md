@@ -402,3 +402,45 @@ supply truncated plans, starts and restore events independently, verify
 maximum and overflowing slot, codec and resolver words, and check the
 closed Blob maker at 255 and 256. The open driver uses a separate hook
 index. It reserves u32::MAX for a missing hook.
+
+[Observed] The fresh archive at b5cd771d0 ran 444/444 normal cases and
+refused 106/106 targeted edits. All four isolated bounds cases passed.
+Removing each of five guards failed the expected case, including the
+original length-guard deletion. Two isolated cases overlap the main
+replay. A second archive at 45e7dc3ee adds four tests and eight faults
+in oracle/limits.lsrk and oracle/mutations.py. The independent replay
+ran in a new directory with the same joined source and freshly captured
+reference vectors. All 448 cases passed on native optimized, sanitized
+and Pilot. The fault run reported `0/114 passed` as required.
+
+[Observed] The six-file sample logs are in oracle/sample-audit.tsv.
+The final lines per file use seed 1 and one worker. Run
+`SAMPLE_SIZE=8 SAMPLE_JOBS=1 oracle/sample.sh command_value.lsrk display.lsrk look_read.lsrk look_rows.lsrk`
+and `SAMPLE_SIZE=6 SAMPLE_JOBS=1 oracle/sample.sh content.lsrk authoring.lsrk`.
+Each command runs a clean control before changing the implementation.
+The final sample includes 43 refusals, one equivalent survivor and
+zero timeouts. Samples are bounded. The TSV also keeps earlier attempts
+on files that needed new tests. With the new maker check the sampled
+positions in content.lsrk changed. Both initial survivors are now
+explicit targeted edits in oracle/mutations.py.
+
+* An absent default uses the largest u32 offset. Validate the child
+  even for absent defaults. Overwide fields fail at the parent.
+* An empty value ending exactly at the source boundary reaches decode
+  and produces 493. A byte beyond the boundary produces 8. Cached slot
+  and offset widths are checked independently before reuse.
+* A declaration containing the same malformed UTF-8 bytes as its
+  lookup cannot validate the key. A development reader without a
+  listing ignores delivery constants.
+* One extra diagnostic invocation selected all files by default.
+  It was stopped during the redundant content sample. Repeating it on
+  look_read.lsrk alone with the copied line logged confirmed that
+  kmutate changed the first comparison on line 111. The normal and
+  changed helper both produce 751 on empty input. See
+  mutation-survivors.tsv. The generic read request still lets a game
+  decode an empty payload, as tested separately.
+
+[Observed] With RUST_TREE unset, a separate build from the clean
+archive produced byte-identical joined K and 234,015-byte Wasm. On
+both targets Lean approved 1,996 sites and left 1,600 residual. This
+supersedes the previous site counts.
