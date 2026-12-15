@@ -11,6 +11,7 @@
   },
   "src/lib.rs": {
     "calls": [
+      "co_work",
       "co_seed",
       "co_refresh",
       "co_columns",
@@ -20,7 +21,7 @@
       "co_seed",
       "co_seed"
     ],
-    "sha256": "50ebb1393cb638156cf2a8cc873c9a39b23e393d25bc06eeee4817bc4704ba10"
+    "sha256": "da2bf4d418e30aeb0354fc15228785e4eebcf7d1754247e2b49b9df91d6d094b"
   },
   "src/near.rs": {
     "calls": [
@@ -100,6 +101,6 @@
       "co_box_query",
       "co_batch"
     ],
-    "sha256": "1f567dcd1ad91d3d0fa860faf52d78bf8c00baf91242a6eadcdf00a6221862e1"
+    "sha256": "bdfc4bbf964b9f35407338021fed9ee4f9a5ab5fec9d78bc170be7fe5cf7063f"
   }
 }

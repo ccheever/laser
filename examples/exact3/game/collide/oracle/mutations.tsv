@@ -63,3 +63,5 @@ if index>=3: return false	if index>3: return false
 if index>=3: return false	if index>=3: return true
 if x<lo: return lo	if x<=lo: return lo
 if x>hi: return hi	if x>=hi: return hi
+delta>0xffffffffffffffff-work[field]	delta>=0xffffffffffffffff-work[field]
+if (seeds&0x8000)!=0: ours=previous	if false: ours=previous
