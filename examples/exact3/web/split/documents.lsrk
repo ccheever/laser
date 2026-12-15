@@ -50,7 +50,7 @@ pub fn web_split_tab(tab: Slice[u8], panel: u8, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if panel>1: return -3
 	if base_validate(tab)!=as_u64(tab.len): return -2
-	if panel==0 or tab.len==0: return 0
+	if panel==0: return 0
 	var pos: u32=0
 	if not web_split_put(edit dst:, edit pos:, text: b"typeof globalThis.__exactLoaded==='undefined'||nav[0]==="): return -1
 	if not web_split_put(edit dst:, edit pos:, text: tab): return -1
