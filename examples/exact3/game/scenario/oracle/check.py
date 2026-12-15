@@ -114,6 +114,8 @@ def main():
     tests['payload']=''
     tests['session']=''
     tests['bounds']=''
+    tests['audit']=''
+    tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     ev['suite_audit']=audit(suite.read_text())

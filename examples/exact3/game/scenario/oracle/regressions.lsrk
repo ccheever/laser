@@ -46,3 +46,83 @@ pub fn test_sc_limits_large_cursor() -> bool:
 	state[1]=4294967295
 	if sc_plan(edit state: state.as_mut_slice(),tag: 1,ticks: 0,offsets: offsets.as_slice().take(0),edit rows: rows.as_mut_slice())!=1: return false
 	return state[1]==4294967296
+
+// Runtime ARM64 min/max choose -0 and +0 respectively. A second-operand
+// tie on x86_64 instead preserves the sign of the latest rectangle.
+@export_abi
+pub fn test_sc_audit_zero() -> bool:
+	var facts: FixedArray[u32,18]=fixed_new()
+	var result: FixedArray[u32,14]=fixed_new()
+	facts[0]=100
+	facts[1]=100
+	facts[2]=0x3f800000
+	facts[10]=0x80000000
+	facts[16]=0x80000000
+	if sc_look(facts: facts.as_slice(),edit result: result.as_mut_slice())!=0: return false
+	if result[0]!=0 or result[2]!=0x80000000: return false
+	facts[9]=8
+	if sc_look(facts: facts.as_slice(),edit result: result.as_mut_slice())!=0: return false
+	return result[0]==0x80000000 and result[2]==0 and result[12]==0x42c80000 and result[13]==0x42c80000
+
+@export_abi
+pub fn test_sc_limits_window() -> bool:
+	var st: FixedArray[u64,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	let total: u64=4294967331
+	let count=b"\xff\xff\xff\xff"
+	let zero=b"\x00\x00\x00\x00"
+	var header: FixedArray[u8,28]=fixed_new()
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: count,size: total,end: 0,ok: true)!=6: return false
+	if st[1]!=4294967299 or st[2]!=st[1]: return false
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: header.as_slice(),size: total,end: 0,ok: true)!=6: return false
+	if st[1]!=total-4: return false
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: zero,size: total,end: 0,ok: true)!=0 or st[4]!=total: return false
+	st[0]=1
+	st[3]=1
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: zero,size: total+5,end: total+1,ok: true)!=6: return false
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: zero,size: total+6,end: 0,ok: true)!=4: return false
+	if st[1]!=total+5: return false
+	var msg: FixedArray[u8,80]=fixed_new()
+	let n=sc_decode_error(code: 4,at: st[1],size: total+6,edit dst: msg.as_mut_slice())
+	if n>80: return false
+	return base_compare(a: msg.as_slice().take(n),b: b"offset 4294967336 does not hold the end of the value")==0
+
+@export_abi
+pub fn test_sc_limits_sweep() -> bool:
+	var st: FixedArray[u64,4]=fixed_new()
+	let wide: u64=4294967296
+	if sc_workers(n: wide+1,threads: wide)!=wide: return false
+	if sc_worker(edit st: st.as_mut_slice(),n: wide+1,first: wide,stride: wide+1,ok: true,pages: 0)!=1 or st[1]!=wide: return false
+	if sc_worker(edit st: st.as_mut_slice(),n: wide+1,first: wide,stride: wide+1,ok: true,pages: 0)!=2: return false
+	st[0]=7
+	if sc_worker(edit st: st.as_mut_slice(),n: wide+1,first: wide,stride: wide+1,ok: true,pages: 0)!=0: return false
+	var summary: FixedArray[u64,3]=fixed_new()
+	if sc_fold(edit summary: summary.as_mut_slice(),step: 0,sample: 0): return false
+	if not sc_fold(edit summary: summary.as_mut_slice(),step: wide,sample: 0x3f800000) or summary[1]!=wide: return false
+	var rank: FixedArray[u64,8]=fixed_new()
+	var pair: FixedArray[u64,4]=fixed_new()
+	pair[1]=wide
+	pair[3]=wide-1
+	if sc_merge_rank(edit st: rank.as_mut_slice(),n: wide+2,pair: pair.as_slice())!=1: return false
+	if sc_merge_rank(edit st: rank.as_mut_slice(),n: wide+2,pair: pair.as_slice())!=2 or rank[7]!=1: return false
+	rank[2]=wide
+	rank[3]=wide
+	rank[4]=wide+1
+	rank[5]=wide
+	if sc_merge_rank(edit st: rank.as_mut_slice(),n: wide+2,pair: pair.as_slice())!=1: return false
+	return sc_merge_rank(edit st: rank.as_mut_slice(),n: wide+2,pair: pair.as_slice())==2 and rank[7]==wide+1 and rank[6]==wide
+
+@export_abi
+pub fn test_sc_audit_fields() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if sc_observe_value(tag: 0,raw: 18446744073709551615,generation: 0,edit dst: dst.as_mut_slice())!=20: return false
+	if base_compare(a: dst.as_slice().take(20),b: b"18446744073709551615")!=0: return false
+	if sc_observe_value(tag: 3,raw: 29,generation: 31,edit dst: dst.as_mut_slice())!=5: return false
+	if base_compare(a: dst.as_slice().take(5),b: b"29v31")!=0: return false
+	if sc_observe_value(tag: 1,raw: 0x80000000,generation: 0,edit dst: dst.as_mut_slice())!=2: return false
+	if base_compare(a: dst.as_slice().take(2),b: b"-0")!=0: return false
+	if sc_observe_value(tag: 2,raw: 1,generation: 0,edit dst: dst.as_mut_slice())!=4: return false
+	if base_compare(a: dst.as_slice().take(4),b: b"true")!=0: return false
+	if sc_observe_value(tag: 2,raw: 0,generation: 0,edit dst: dst.as_mut_slice())!=5: return false
+	if sc_observe_value(tag: 2,raw: 2,generation: 0,edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	return sc_observe_value(tag: 3,raw: 4294967296,generation: 0,edit dst: dst.as_mut_slice())==SC_NONE

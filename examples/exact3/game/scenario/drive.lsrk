@@ -152,55 +152,89 @@ pub fn sc_view_index(ids: Slice[u32], id: u32) -> u32:
 // event count and current pin offset. Values hold seed, logic, content,
 // enqueue tick. Request 1 lends the next InputEvent to core Data. Resume
 // at the end returned by that reader, using absolute refusal offsets.
+// A single window is at state[1]. Request 6 asks for another window,
+// at most 28 bytes. Event decoding still borrows the original Rust
+// reader so errors within an event keep their absolute offset.
 @export_abi
-pub fn sc_decode(edit state: Slice[u32], edit values: Slice[u64], src: Slice[u8], end: u32, ok: bool) -> u32:
+pub fn sc_decode_window(edit state: Slice[u64], edit values: Slice[u64], src: Slice[u8], size,end: u64, ok: bool) -> u32:
 	if state.len!=5 or values.len!=4: return SC_NONE
 	let phase=state[0]
+	let at=state[1]
+	if at>size: return SC_NONE
+	let available=size-at
 	if phase==0:
-		if src.len<4: return 2
-		let size=src.read_u32_le(0)
-		state[1]=0
-		if size>src.len-4: return 3
-		let start=size+4
-		state[2]=start
-		if src.len-start<28: return 2
-		values[0]=src.read_u64_le(start)
-		values[1]=src.read_u64_le(start+8)
-		values[2]=src.read_u64_le(start+16)
-		state[1]=start+24
-		let n=src.read_u32_le(start+24)
-		if n>src.len-start-28: return 3
+		if at!=0: return SC_NONE
+		if size<4: return 2
+		if src.len<4: return SC_NONE
+		let args=as_u64(src.read_u32_le(0))
+		if args>size-4: return 3
+		state[2]=4+args
+		state[1]=state[2]
+		state[0] = 6
+		return 6
+	if phase==6:
+		if available<28: return 2
+		if src.len<28: return SC_NONE
+		values[0]=src.read_u64_le(0)
+		values[1]=src.read_u64_le(8)
+		values[2]=src.read_u64_le(16)
+		state[1]=at+24
+		let n=as_u64(src.read_u32_le(24))
+		if n>available-28: return 3
 		state[3]=n
-		state[1]=start+28
-	else if phase==1:
+		state[1]=at+28
+		state[0]=7
+		return 6
+	if phase==1:
 		if not ok: return 5
-		if end<=state[1] or end>src.len or state[3]==0: return SC_NONE
+		if end<=state[1] or end>size or state[3]==0: return SC_NONE
 		state[1]=end
 		state[3]=state[3]-1
-	else: return SC_NONE
-	let at=state[1]
+		state[0]=7
+		return 6
+	if phase!=7: return SC_NONE
 	if state[3]!=0:
-		if src.len-at<8: return 2
-		values[3]=src.read_u64_le(at)
+		if available<8: return 2
+		if src.len<8: return SC_NONE
+		values[3]=src.read_u64_le(0)
 		state[1]=at+8
 		state[0]=1
 		return 1
-	if src.len-at<4: return 2
-	let count=src.read_u32_le(at)
-	let left=src.len-at-4
+	if available<4: return 2
+	if src.len<4: return SC_NONE
+	let count=as_u64(src.read_u32_le(0))
+	let left=available-4
 	if count>left: return 3
 	if count>left/16: return 2
 	state[4]=at+4
 	state[1]=at+4+16*count
-	if state[1]!=src.len: return 4
+	if state[1]!=size: return 4
 	state[0]=2
 	return 0
 
+// Convenience entry for one contiguous K loan. Both interfaces share
+// the same decoder, including all ordering and diagnostic decisions.
 @export_abi
-pub fn sc_decode_error(code,at,size: u32, edit dst: Slice[u8]) -> u32:
-	if code==2: return sc_expand(pattern: b"the bytes end at offset \x01, inside a value",a: as_u64(size),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
-	if code==3: return sc_expand(pattern: b"offset \x01 does not hold a count within the bytes",a: as_u64(at),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
-	if code==4: return sc_expand(pattern: b"offset \x01 does not hold the end of the value",a: as_u64(at),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+pub fn sc_decode(edit state: Slice[u32], edit values: Slice[u64], src: Slice[u8], end: u32, ok: bool) -> u32:
+	if state.len!=5 or state[0]>1: return SC_NONE
+	var wide: FixedArray[u64,5]=fixed_new()
+	for i in 0..<5:
+		wide[i]=as_u64(state[i])
+	for step in 0..<3:
+		if wide[1]>as_u64(src.len): return SC_NONE
+		let pos=as_u32(wide[1])
+		let op=sc_decode_window(edit state: wide.as_mut_slice(),edit values:,src: src.tail(pos),size: as_u64(src.len),end: as_u64(end),ok:)
+		if op!=6:
+			for i in 0..<5:
+				state[i]=as_u32(wide[i])
+			return op
+	return SC_NONE
+
+@export_abi
+pub fn sc_decode_error(code: u32, at,size: u64, edit dst: Slice[u8]) -> u32:
+	if code==2: return sc_expand(pattern: b"the bytes end at offset \x01, inside a value",a: size,b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+	if code==3: return sc_expand(pattern: b"offset \x01 does not hold a count within the bytes",a: at,b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+	if code==4: return sc_expand(pattern: b"offset \x01 does not hold the end of the value",a: at,b: 0,key: b"",detail: b"",scope: b"",edit dst:)
 	return SC_NONE
 
 @export_abi
