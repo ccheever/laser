@@ -261,9 +261,9 @@ A directory branch uses 16 direct u32 edges in place of a packed mask
 and child vector. Each operation reserves at most eighteen spare nodes
 before writing. Shared roots copy the affected path. The ascending
 iterator and descending release cursor each need 241 words at most.
-The oracle compares 96 keys on all arms and the original 2,000 keys
-through native bindings, including snapshots, release order and every
-sixteenth exclusive-node yield. The private oracle records a checkpoint
+The oracle compares 96 keys and the original 2,000 keys on all arms,
+including snapshots, release order and every sixteenth exclusive-node
+yield. The private oracle records a checkpoint
 synchronously. Scheduling of an actual async destructor remains open.
 
 The ordered map uses AVL rotations over one-based node indices. Both
@@ -624,3 +624,14 @@ The survey reports accepted edits as survivors even when the two
 programs agree on all possible inputs. The standard gate separately
 requires every named mutation to fail a specific test and rejects
 fuel exhaustion as evidence.
+
+
+## Full directory replay
+
+The 122,016-byte Rust directory input now runs through the three K
+builds as well as the generated native binding. In isolation all four
+tests including the budget probes passed in 252.85 seconds on the shared
+host. This long replay checks both roots after the alternating updates
+and removals. During release it compares both the payloads and every
+checkpoint marker before verifying that all nodes are available again.
+The short 96-key input remains the per-mutation control.
