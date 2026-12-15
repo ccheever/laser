@@ -19,11 +19,14 @@ gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
 is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 13
-ready to start. The first diagnostics and symbols slices have landed.
-With the expanded diagnostics and symbols ledgers at 74a884c05,
-the crate has 255 paths and 113,122 lines at rung 0. The 19 paths at
-rung 2 cover 4,544 lines, including eight complete files, nine replayed
-test files and two partial files. No other rung has a claim. All six cases of image_hit_selection_tests.rs and both
+marked ready. Diagnostics and symbols have implementations. The
+catalogue_inputs interface has landed without a production source yet.
+
+At 0b618a2e6, 254 files and 112,866 lines remain at rung 0. The seven
+replayed lib_tests.rs cases account for one file and 256 lines at
+rung 1. The 19 paths at rung 2 cover 4,544 lines, including eight
+complete files, nine replayed test files and two partial files.
+Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
@@ -45,6 +48,11 @@ The same test executable passed with SDKROOT unset. With SDKROOT
 unset the diagnostics native replay instead failed in ld64.lld on
 arm64e.x1. The root checker now clears the compatibility override for
 Cargo test executables on this host while keeping it for Laser.
+The six navigation tests passed on rerun. The original failure stays
+in merge-failures.json as a diagnostics exit of 1. In that run symbols
+passed 571 replays per target and selection passed 3,758 per target.
+The selection probe rejected 93 bypasses. The joined library filters
+passed 125 tool cases and 13 macOS cases.
 
 The scratch runner for targeted comparisons printed the current test
 results but reused an earlier JSON summary. A direct comparison with

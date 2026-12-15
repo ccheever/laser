@@ -171,7 +171,9 @@ def aggregate(rows):
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
                 if group != "controls":
-                    row["k_paths"] = " ".join(f"{group}/{p}" for p in row["k_paths"].split())
+                    row["k_paths"] = " ".join(
+                        (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
+                        for p in row["k_paths"].split())
                 local[row["rust_path"]] = row
         for rust in item["paths"].split(","):
             if rust in local:

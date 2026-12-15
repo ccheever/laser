@@ -90,7 +90,20 @@ Both pan cases pass with at_selection_pan_conflict and
 at_selection_gesture_carried_style. Selection now publishes the final
 style, pan and invalid-handle rows in product order.
 
+## catalogue_inputs
+
+The 0b618a2e6 merge includes the interface and seven unchanged coverage
+rows. Keep the current declarations. The catalogue group still needs a
+working input slice before it can start.
+
 ## diagnostics
+
+On 0b618a2e6 the full base JSON declarations still come first in the
+joined graph. The selection projection follows diagnostics. No change
+to the records or order is needed. The aggregate keeps the Swift
+control and overlay failures. All seven lib_tests.rs inputs are now
+at rung 1 in aggregate.csv, including the six label fixtures within
+the one label case.
 
 Accepted the indentation request on merge 49a000de2. The joined build
 reproduced “mixed indentation” at line 3029. It now converts each
@@ -128,6 +141,11 @@ job records, at_failure_class and at_failure_outcome_of. Report any
 missing command or receipt operation in NOTES.md.
 
 ## symbols
+
+The 0b618a2e6 standalone SDK update and order file are accepted. No
+shared record change is needed. The previous ledger slice passed 571
+native and 571 Wasm comparisons here. The Swift ceiling still applies
+to the whole tool.
 
 Accepted the indentation request on merge 74a884c05. The earlier
 normalization also covers the new group sources. The combined

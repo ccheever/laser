@@ -11,7 +11,11 @@ group supplies and verifies its replacement.
 
 The [diagnostics](diagnostics/README.md) and [symbols](symbols/README.md)
 slices join controls and selection. The latest successful
-[merge check](merge-check.json) records all four commands. The joined source normalizes pairs
+[merge check](merge-check.json) records all four commands. The
+[subsequent failure](merge-failures.json) preserves the diagnostics
+exit on 136 sources. See REPORT.md for the Swift ceiling and SDK results.
+The [catalogue inputs](catalogue_inputs/README.md) interface has no
+production unit yet. The joined source normalizes pairs
 of leading spaces to tabs in scratch. The original imports, vendor files
 and the shared record layout stay with their owners. New group failures
 stay nonzero. When the group writes fresh integration evidence the
