@@ -12,6 +12,15 @@ pub fn test_gc_looks_names_header() -> bool:
 	if gc_looks_name_op(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"", op: 3, value: 0)!=0: return false
 	if gc_publish_names_reserve(n: 4, additional: 1, rebuild: true)!=36: return false
 	if gc_publish_names_reserve(n: 4, additional: 1, rebuild: false)!=21: return false
+	if gc_publish_names_reserve(n: 1431655763, additional: 0, rebuild: false)!=4294967295: return false
+	if gc_publish_names_reserve(n: 1431655764, additional: 0, rebuild: false)!=0: return false
+	if gc_publish_names_reserve(n: 1431655762, additional: 1, rebuild: false)!=4294967295: return false
+	if gc_publish_names_reserve(n: 1431655762, additional: 2, rebuild: false)!=0: return false
+	if gc_publish_names_reserve(n: 715827881, additional: 0, rebuild: true)!=4294967292: return false
+	if gc_publish_names_reserve(n: 715827882, additional: 0, rebuild: true)!=0: return false
+	if gc_publish_names_reserve(n: 715827880, additional: 1, rebuild: true)!=4294967292: return false
+	if gc_publish_names_reserve(n: 715827880, additional: 2, rebuild: true)!=0: return false
+	if gc_looks_name_op(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"", op: 6, value: 0)!=3: return false
 	a[1]=2
 	if gc_publish_names_get(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"")!=3: return false
 	a[1]=0
@@ -30,4 +39,9 @@ pub fn test_gc_looks_names_spare() -> bool:
 		if i==0 and a[11]!=22: return false
 		if i==1 and a[11]!=11: return false
 	a[3]=18446744073709551615
-	return gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 3)==4 and a[8]==11
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 3)!=4 or a[8]!=11: return false
+	if not gc_looks_seed_publication_name_work(edit s: a.as_mut_slice(), comparisons: 18446744073709551614, shifted: 18446744073709551614): return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 3)!=1: return false
+	if a[2]!=18446744073709551615 or a[3]!=18446744073709551615 or a[11]!=11: return false
+	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0")!=4: return false
+	return a[0]==2 and a[8]==3 and a[11]==11

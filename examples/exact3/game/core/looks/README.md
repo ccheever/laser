@@ -166,7 +166,7 @@ The generic game graph, unwinding and weak references remain Rust observations.
 
 The nine production sources listed in join have 1,356 lines. The
 adapter has 390 lines, comprising 210 Rust lines and 180 Python lines.
-The other harness sources and check.sh have 2,389 lines, including 1,167
+The other harness sources and check.sh have 2,403 lines, including 1,181
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

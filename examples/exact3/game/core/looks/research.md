@@ -301,3 +301,30 @@ reference to the parent selector fixes the missing symbol. While that
 failed run drained, its old mutation driver also reported
 `assert old in scene` after the source moved to gc_frames_charge.
 The new guard mutation targets the checked comparison directly.
+
+The 170-source combined library passed on both targets at aa1a78cb3,
+with 5,943 of 10,804 sites approved and 4,861 residual. The group
+fixture replay including the Frames handoff verified 1,335 of 2,125
+sites. Its 49 cases and the 138 main cases also passed on Wasm.
+The merged observer benchmark preserved the checksum and state sizes
+in all eight pairs. The timings still vary in both directions.
+
+```csv
+pair,rust_ns,k_ns
+0,1478680,1524128
+1,1391519,8303475
+2,11462246,3411632
+3,7390093,3063399
+4,1418920,4821558
+5,7440729,1588164
+6,5731935,5983963
+7,8281421,1559301
+```
+
+The name directory uses three words per live descriptor and six
+when the withdrawal-rebuild seed needs spare space. The additional
+arithmetic checks request exactly 1,431,655,763 or 715,827,881
+descriptors, then one more, without allocating that many. The counter
+checks charge one comparison and shift at u64::MAX minus one, then
+reject another charge without losing either entry. These assertions
+extend the same two fixture cases and run in the focused mutation join.
