@@ -124,6 +124,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `browser.rs`, `captures.rs`, `captures_tests.rs`.
 * Import `shared/files.lsrk` for Command and file operations. Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success. Use `lc_each_command`, `lc_atomic_write`, `lc_file_complete` in `captures.rs`.
 * Import `shared/declarations.lsrk` for Property lookup by declaration. Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID. Use `lc_declaration_find`, `lc_declaration_set` in `browser.rs`.
+* Import `shared/messages.lsrk` for Browser message and Draw tuples. Collect decoded browser boxes, optional ports and nulls as LcFrame rows. Store each paragraph, edge or flex draw using its tuple length, typed header and span into code bytes or six-word items. The JSON decoder supplies the fields. Use `lc_message_box`, `lc_message_draw`, `LcDraw` in `browser.rs`.
 
 ### columns
 
@@ -151,6 +152,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/controls.lsrk` for Control with C, Part and Extra. Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references. Use `lc_control_box`, `lc_box_part`, `lc_box_extra`, `lc_control_push`, `lc_control_find` in `effect_controls.rs`, `families.rs`, `flex_keywords.rs`, `mod.rs`, `read.rs`, `tests.rs`.
 * Import `shared/builders.lsrk` for Case builder function tables. Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row. Use `lc_solver_builder` in `families.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `read.rs`.
+* Import `shared/messages.lsrk` for Browser message and Draw tuples. Collect decoded browser boxes, optional ports and nulls as LcFrame rows. Store each paragraph, edge or flex draw using its tuple length, typed header and span into code bytes or six-word items. The JSON decoder supplies the fields. Use `lc_message_box`, `lc_message_draw`, `LcDraw` in `client.rs`.
 
 ### engine
 
@@ -179,6 +181,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `drawn.rs`, `drawn_flex.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `drawn.rs`, `drawn_flex.rs`.
 * Import `shared/controls.lsrk` for Control with C, Part and Extra. Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references. Use `lc_control_box`, `lc_box_part`, `lc_box_extra`, `lc_control_push`, `lc_control_find` in `drawn_flex.rs`, `flex_baseline.rs`, `flex_static_root.rs`, `scroll_alignment.rs`, `translate_overflow.rs`.
+* Import `shared/messages.lsrk` for Browser message and Draw tuples. Collect decoded browser boxes, optional ports and nulls as LcFrame rows. Store each paragraph, edge or flex draw using its tuple length, typed header and span into code bytes or six-word items. The JSON decoder supplies the fields. Use `lc_message_box`, `lc_message_draw`, `LcDraw` in `drawn.rs`, `drawn_flex.rs`.
 
 The scroll_flex adapter now converts the name and tree returned by lc_flex_gutter. The original function and the independent omission trials are in the native matrix check.
 
@@ -203,6 +206,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/hooks.lsrk` for Frame seed and comparison hooks. Apply stored frame hooks before comparing. Tags 0–3 select unchanged, one-unit clamp error, pixel floor and one-column width. Count newly missing boxes against the baseline separately. Use `lc_seed_frame`, `lc_seed_lost` in `inline.rs`, `seeds.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `paragraph_runs.rs`, `text_properties.rs`.
 * Import `shared/digests.lsrk` for Digest selector. Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle. Use `lc_control_digest_kind`, `lc_digest_project`, `lc_digest_consistent` in `inline.rs`, `paragraph_edges.rs`.
+* Import `shared/messages.lsrk` for Browser message and Draw tuples. Collect decoded browser boxes, optional ports and nulls as LcFrame rows. Store each paragraph, edge or flex draw using its tuple length, typed header and span into code bytes or six-word items. The JSON decoder supplies the fields. Use `lc_message_box`, `lc_message_draw`, `LcDraw` in `paragraph_edges.rs`.
 
 ### ledger
 

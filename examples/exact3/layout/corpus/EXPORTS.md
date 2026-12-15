@@ -174,3 +174,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `from "keys.lsrk" import lc_key_get, lc_key_see`
 * `pub fn lc_declaration_find(edit slots: Slice[u64], data: Slice[u8], name_value: LcSpan) -> u32`
 * `pub fn lc_declaration_set(edit rows: Arena[LcProperty], edit slots: Slice[u64], data: Slice[u8], name_value: LcSpan, value: LcProperty) -> bool`
+
+## Browser message and Draw tuples
+
+[shared/messages.lsrk](shared/messages.lsrk) Collect decoded browser boxes, optional ports and nulls as LcFrame rows. Store each paragraph, edge or flex draw using its tuple length, typed header and span into code bytes or six-word items. The JSON decoder supplies the fields.
+
+* `from "shared.lsrk" import LcFrame, LcSpan`
+* `from "frames.lsrk" import lc_frame_new, lc_frame_rect`
+* `pub record LcDraw`
+* `pub fn lc_message_box(edit rows: Arena[LcFrame], present: bool, box: Slice[i32], port: Slice[i32]) -> bool`
+* `pub fn lc_message_draw(edit rows: Arena[LcDraw], header: Slice[i32], payload: LcSpan, limit: u32) -> bool`

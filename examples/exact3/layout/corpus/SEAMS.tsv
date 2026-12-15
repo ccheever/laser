@@ -17,7 +17,7 @@ Digest selector	callback	layout/corpus/src/controls/inline.rs,layout/corpus/src/
 Cluster bindings and scores	map	layout/corpus/src/ledger.rs,layout/corpus/src/reduce.rs,layout/corpus/src/representatives.rs	1719	published
 Paragraph source owners	storage	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs	1529	published
 Property lookup by declaration	map	layout/corpus/src/browser.rs,layout/corpus/src/observe.rs,layout/corpus/src/representatives.rs	1392	published
-Browser message and Draw tuples	payload	layout/corpus/src/browser.rs,layout/corpus/src/controls/client.rs,layout/corpus/src/controls/drawn.rs,layout/corpus/src/controls/drawn_flex.rs,layout/corpus/src/controls/paragraph_edges.rs	1367	open
+Browser message and Draw tuples	payload	layout/corpus/src/browser.rs,layout/corpus/src/controls/client.rs,layout/corpus/src/controls/drawn.rs,layout/corpus/src/controls/drawn_flex.rs,layout/corpus/src/controls/paragraph_edges.rs	1367	published
 Computed Read table	callback	layout/corpus/src/computed.rs,layout/corpus/src/observe.rs	1258	open
 Engine Features by node key	map	layout/corpus/src/engine.rs	1257	open
 Outcome, Replay and Summary counters	map	layout/corpus/src/controls/tests.rs,layout/corpus/src/ledger.rs	1248	open
