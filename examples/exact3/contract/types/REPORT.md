@@ -1526,3 +1526,12 @@ The updated inference tests rejected all 40 seeded changes on
 per target (two tests on each native arm and two on Wasm). The Wasm
 build approved 87 sites and retained 41. These are publication and
 lifetime tests, independent of the unfinished checker driver.
+
+The checked shape test passed all three native arms and Wasm, with
+137 sites approved and 83 retained on Wasm. A malformed parent
+that referred to itself produced two nonterminating lexical mutants
+in the first sweep. One relaxed the descending check and the next
+removed it. I stopped those cases and the first sweep at case 12
+(exit 143). Neither is a passing rejection. The reader now bounds
+the walk by the number of frames as well as checking each parent.
+The published signature and layouts are unchanged.

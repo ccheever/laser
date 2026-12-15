@@ -70,7 +70,9 @@ pub fn ct_scope_resolve(scopes, bindings: Slice[u32], generation, scope, name: u
 	if not ct_lexical_valid(scopes:, generation:) or scope>=scopes[1] or scopes[2]>bindings.len/4: return invalid
 	var frame=scope
 	var depth: u32=0
-	while true:
+	// Every valid hop decreases the frame ID. Bound even an invalid chain.
+	let frames=scopes[1]
+	for hop in 0..<frames:
 		let at=3+4*frame
 		let first=scopes[at+2]
 		let count=scopes[at+3]

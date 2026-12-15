@@ -469,3 +469,12 @@ typed expansion. Report `ct_checked_refusal` in slot order. The
 waiting rows are assert_scenarios, lean, route_pages and vnext
 (4,342 lines). The checker must supply the facts on that lease
 before the consumer can remove its Rust path.
+
+### contract/lower checked file
+
+Vendor `shared/checked.lsrk` and `shared/checked_shapes.lsrk` together.
+Use `ct_checked_find` to recover the authored file and expansion
+without retaining a Rust Checked. Resolve expressions by occurrence
+and scope, then read their kind and index. Use `ct_shape_find`,
+`ct_shape_field` and `ct_shape_lookup` for the checked shape map.
+The waiting rows are expr, origin and var_tokens (3,146 lines).

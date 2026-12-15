@@ -134,3 +134,28 @@ All fields are u32, in the following order.
 The writer takes checked facts. It does not run syntax expansion,
 infer purity from a spelling or invent type IDs. The caller supplies
 the checker results. See [test_checked.lsrk](shared/test_checked.lsrk).
+
+## Shapes and field order for contract/lower
+
+Vendor [shared/checked_shapes.lsrk](shared/checked_shapes.lsrk) and
+[shared/checked.lsrk](shared/checked.lsrk) as siblings. Keep the
+directory of 3 + 3 × shapes words and field buffer of 2 × fields
+words on the same file lease. All words and record fields are u32.
+
+During construction call `ct_shapes_create` with the open header.
+`ct_shape_declare` returns a zero-based ID. It rejects duplicate
+shape names and stale leases with 4294967293, or returns 4294967295
+for exhausted capacity. Add fields in declaration order with
+`ct_shape_edit`. A position below the count replaces a field.
+Only the last shape can grow. A false result leaves the store intact.
+
+After `ct_checked_seal`, `ct_shape_find` maps a name to a
+`CtCheckedShape` with `generation, status, shape, name, count`.
+Read positions from zero to count exclusive with `ct_shape_field`,
+or get the first matching name with `ct_shape_lookup`. Both return
+`CtCheckedField` with `status, position, name, ty`. Status 2 means
+found, 0 missing and 3 invalid. A failed check exposes refusals
+through the file interface and never publishes its shapes. Read
+`CtCheckedExpr.kind` and `index` for resolved references and
+`CtFileLease.file` for the authored document. See
+[test_checked_shapes.lsrk](shared/test_checked_shapes.lsrk).
