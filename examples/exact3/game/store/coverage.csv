@@ -32,7 +32,7 @@ game/store/src/sparse.rs,117,src,untouched,0,,"index group. typed map storage, c
 game/store/src/staged.rs,228,src,partial,3,types.lsrk save/staged.lsrk,"K plans reuse and fresh ids with overflow refusal. Rust materializes handles, reserves buffers and owns typed staged rows."
 game/store/src/staging.rs,170,src,untouched,0,,"index group. typed map storage, comparison, clone and rollback. See BLOCKERS.md."
 game/store/src/watch.rs,245,src,untouched,0,,"marks group. typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
-game/store/src/work.rs,475,src,partial,3,types.lsrk base/work.lsrk base/counters.lsrk base/ties.lsrk base/owner.lsrk base/bounded.lsrk,"GsWork owns counter storage and snapshots, fault mask, mode and queued ties with key bytes. Rust owns Rc handles, source locations and release elision."
+game/store/src/work.rs,475,src,partial,3,types.lsrk base/work.lsrk base/counters.lsrk base/ties.lsrk base/owner.lsrk base/bounded.lsrk,"GsWork owns counter storage and snapshots, fault mask, mode and queued ties with key bytes. Rust owns Rc handles, source locations and release elision. Owner loans stop at i32::MAX bytes per key and queued bytes use u32 offsets."
 game/store/tests/alloc.rs,93,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
 game/store/tests/common/limits.rs,188,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
 game/store/tests/common/padded.rs,35,test,untouched,0,,"query group. Incomplete input replay for typed row readers, callbacks and slice loans. See BLOCKERS.md."

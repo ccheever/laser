@@ -103,3 +103,7 @@ The 03:40 Pacific sync was already up to date. No additional writer checks or re
 ## Entity schema trial
 
 The new K descriptor covers the Entity name, two field names, tags, kinds and default and retired metadata. The Rust adapter still interns names for static references. List lookup now crosses the ABI in batches without a second allocation for large registration lists. A separate run with this change passed 33 portable entries on all three arms and Node, the seven additional targeted mutations, 39 of 40 sampled changes with one equivalent, and the release compile and full development tests of both packages. The boundary executable compared the complete record, multi-batch lookups and missing and overflowing registration panics with stock Rust. All 95 deliberate call skips were detected. This change leaves the partial component.rs status unchanged.
+
+## Diagnostic text trial
+
+GsWork now checks key bytes before appending them. An additional million generated inputs matched the UTF-8 status in Rust and the accepted keys round-tripped through the native session. The owner binding refuses individual loans longer than i32::MAX and the text arena uses u32 offsets. This limits the work.rs claim on 64-bit hosts. See the short reproducer in BLOCKERS.md. Dynamic Wasm still failed with `unknown type name 'LaserArena'`.

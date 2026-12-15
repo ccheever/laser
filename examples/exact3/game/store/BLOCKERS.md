@@ -242,6 +242,22 @@ pub fn test_gs_import() -> bool:
 
 `"$LASER" test app.lsrk` passes all three arms. Both `"$LASER" build app.lsrk --target=wasm32 --release --lean -o x.wasm` and `"$LASER" verify app.lsrk --target=native64 --lean` give `--target requires a standalone K or Beam source file`. Keep the standalone target checks and Wasm suite. A module graph taking the same explicit targets would remove the second build form.
 
+### Owner loan length on native
+
+In src/work.rs, Work::note_tie accepts a Rust String. On 2f0700f0 save this in request.lsrk and run `"$LASER" build request.lsrk --owner Queue --release --lean --emit-abi request --static-lib librequest.a`.
+
+```
+owner Queue:
+	bytes: u64=0
+
+	fn put(key: Slice[u8]) -> u64:
+		facets no_gc
+		bytes=as_u64(key.len)
+		return bytes
+```
+
+The build succeeded. In request/request.rs the generated check is `if arg_key.len() > i32::MAX as usize { return Err(Error::Bounds); }`. GsWork has the same check on gs_note and gs_copy. A standalone `@export_abi` function returning `as_u64(key.len)` instead uses `u32::try_from(key.len())`. I wanted matching checked loan ranges and a way to own a segmented text buffer with a u64 byte total across calls. A key above 2,147,483,647 bytes or a queue crossing the u32 text range can exceed the current representation on a 64-bit host. This is a generated-code observation. I did not allocate a multi-gigabyte string. The work row remains partial. Public list lookup already passes short consecutive loans.
+
 ### Wasm checked products
 
 In src/column_stats.rs, written bytes use saturating_mul. Reproduced on dc92ac9b using `"$LASER" build mul.lsrk --target=wasm32 --release --lean -o mul.wasm`.

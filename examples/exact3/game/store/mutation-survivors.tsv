@@ -8,7 +8,7 @@ base/page/layout.lsrk	12	>	>=	When alignment and offset agree, copying one into 
 base/page/table.lsrk	13	>=	>	When start equals rows, first equals limit so the scan is empty and returns GS_NONE for either supported size.
 base/page/table.lsrk	84	pages>cap and pages>layout	false	This arm requires plan[2] at most one. Multiplication by layout yields zero or layout, so pages cannot exceed layout.
 base/page/table.lsrk	84	>	>=	Changing the cap comparison cannot change the false second conjunct. A separate test sets pages equal to layout above cap to guard the second comparison.
-base/ties.lsrk	34	<	<=	Both internal callers pass the index to ties.at, which still requires it to be strictly less than the length. No new index can be read.
+base/ties.lsrk	35	<	<=	Both internal callers pass the index to ties.at, which still requires it to be strictly less than the length. No new index can be read.
 base/page/decode.lsrk	22	<	<=	When count equals the available capacity the extra assignment copies the same value.
 base/page/decode.lsrk	37	>=	>	For row equal to rows the count is either zero or greater than the zero rows left. Both cases are already refused.
 store/allocator.lsrk	24	<	<=	Valid callers despawn only a live entity strictly below the length. The precondition contributes no new behavior on that domain.
