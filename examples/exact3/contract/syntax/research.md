@@ -1169,3 +1169,20 @@ attribute boundaries. Installed and original private calls matched
 10 optional rewrites and 108 attribute values or refusals. The
 91 match and 87 branch captures still agreed. All 168 integration
 tests and the 64/48/110 span, event and type comparisons passed.
+
+## Call argument iteration
+
+A dotted key has two different extents. Its spelling uses the entire
+path, but its source span is that of the first token. The first
+adapter passed the 168 Rust tests and failed the private parser
+capture at byte 351. Returning the first token index from K fixed
+the discrepancy. The installed parser now uses K for iteration,
+key extraction, punctuation, depth, handle order and diagnostics.
+Rust still runs child expressions, constructs typed nodes and records
+their intervals. The two obsolete private dotted helpers are removed
+from the scratch adapter.
+
+All 58 lists matched, including nine new mutation checks on the step
+protocol. Wasm replay covered 171 arguments and 144 short loans.
+The 75 cursor tests and 168 installed Rust tests passed. Native and
+Wasm certified 1,713 of 2,829 sites, leaving 1,116 residual.

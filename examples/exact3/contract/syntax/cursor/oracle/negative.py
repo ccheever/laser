@@ -283,7 +283,7 @@ seeds=[
     ('match_abi_empty', 'r=cs_p_match_close(slots:, multi:, count: arg, head:)', 'r=cs_p_match_close(slots:, multi:, count: 0, head:)', 'matches'),
     ('match_abi_pos', 'info[0]=p.pos\n  info[1]=r.value', 'info[0]=start\n  info[1]=r.value', 'matches'),
     ('match_abi_value', 'info[1]=r.value\n  info[2]=CS_NONE', 'info[1]=p.pos\n  info[2]=CS_NONE', 'matches'),
-    ('match_abi_size', 'status: r.status, value: size)', 'status: r.status, value: 0)', 'matches'),
+    ('match_abi_size', 'if logs!=0: info[2]=side[2]\n  return CsResult(status: r.status, value: size)', 'if logs!=0: info[2]=side[2]\n  return CsResult(status: r.status, value: 0)', 'matches'),
     ('match_abi_store', 'arm: CsResult(status: mode, value: token)', 'arm: CsResult(status: mode, value: body)', 'matches'),
     ('chain_capacity', 'or count>rows.len/4: return invalid', 'or count>=rows.len/4: return invalid', 'cursor_chain'),
     ('chain_empty', 'if count==0 or arms.len%3!=0', 'if arms.len%3!=0', 'cursor_chain'),
@@ -334,5 +334,14 @@ seeds=[
     ('recovery_short', 'or count-start<=2: return CS_NONE', 'or count-start<2: return CS_NONE', 'cursor_recovery_mode'),
     ('recovery_empty', 'if after<=value or after>=count', 'if after<value or after>=count', 'cursor_recovery_mode'),
     ('recovery_eof', 'if after<=value or after>=count', 'if after<=value or after>count', 'cursor_recovery_mode'),
+    ('arg_step_key', 'if size!=0: key=start', 'if size!=0: key=p.pos', 'args'),
+    ('arg_step_name', 'size=r.value\n      if size!=0: key=start', 'size=0\n      if size!=0: key=start', 'args'),
+    ('arg_step_count', 'state[0]=frame[0]\n  state[1]=frame[1]', 'state[0]=0\n  state[1]=frame[1]', 'args'),
+    ('arg_step_child', 'arg: child, edit frame: frame.as_mut_slice()', 'arg: 1, edit frame: frame.as_mut_slice()', 'args'),
+    ('arg_step_depth', 'state[3]=p.last\n  state[4]=key', 'state[3]=0\n  state[4]=key', 'args'),
+    ('arg_step_max', 'state[1]=frame[1]\n  state[2]=p.pos', 'state[1]=0\n  state[2]=p.pos', 'args'),
+    ('arg_step_short', 'if size==CS_NONE: return invalid\n  state[0]=frame[0]', 'if size==CS_NONE: return r\n  state[0]=frame[0]', 'args'),
+    ('arg_step_colon', 'let name=cs_token_at(tokens:, idx: start)\n      size=cs_p_arg_colon_message', 'let name=cs_token_at(tokens:, idx: p.pos)\n      size=cs_p_arg_colon_message', 'args'),
+    ('arg_step_close', 'size=cs_p_expected_message(tokens:, text:, word: b")", id: r.value', 'size=cs_p_expected_message(tokens:, text:, word: b"(", id: r.value', 'args'),
 ]
 run(tests,seeds)

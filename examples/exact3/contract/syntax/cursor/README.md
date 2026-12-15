@@ -637,3 +637,20 @@ count and CS_NONE to find the start of the expression. Resume with
 the position after the expression to select its final token. Use
 the selected token's span so closing delimiters stay part of the
 value. A truncated loan or invalid completion returns CS_NONE.
+
+## Call argument protocol
+
+Start cs_p_call_step with five zero words and the cursor after the
+opening parenthesis. The words hold the published argument count,
+deepest completed child, next cursor, last depth and the first key
+token or CS_NONE. Pass CS_NONE as the child to request an argument.
+Status 0 returns the UTF-8 key length, zero for an unnamed argument.
+Parse the expression or arrow and submit its handle with the updated
+cursor and depth. Status 0 on submission requests another iteration.
+
+Status 26 ends the list. Status 25 rejects a colon and 8 reports
+a missing closing parenthesis. The latter two return the diagnostic
+length. On CS_NONE check the input and retry with sufficient key,
+message and handle storage. The five words are unchanged on failure.
+Ignore any handles beyond the published count, including a provisional
+write made before a failed diagnostic.

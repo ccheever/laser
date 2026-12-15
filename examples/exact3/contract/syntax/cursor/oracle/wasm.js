@@ -781,3 +781,64 @@ for(let n=0;n<10;n++) for(let start=0;start<=n;start++) for(let after=-1;after<=
   boundaries++
 }
 console.log(modes,"Wasm recovery outcomes,",boundaries,"attribute boundaries matched")
+
+let shortCalls=0, completedArgs=0
+const calls=repairCases("args",(u32,bytes,span)=>{
+  const src=bytes(), cursor=u32(), depth=u32(), ranges=u32()
+  for(let i=0;i<ranges;i++) { span(); span() }
+  const expected=u32()
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+  const state=new Uint32Array(mem.buffer,events,5)
+  const kept=new Uint32Array(mem.buffer,stack,32)
+  const tokens=new Uint32Array(mem.buffer,leaves,11*words[27])
+  const tokenSpan=i=>[...tokens.slice(i*11+1,i*11+5)]
+  state.fill(0)
+  let position=1, child=0xffffffff, last=0, status, message
+  const args=[]
+  const run=n=>api.laser_cs_p_call_step(position,last,child,rows,text,
+    pair(2,events,5),pair(3,stack,32),pair(4,addr,n),out)
+  for(let round=0;round<30;round++) {
+    const start=position, old=[...state]
+    assert.equal(run(0),0)
+    if(words[24]===0xffffffff) {
+      assert.deepEqual([...state],old)
+      assert.equal(run(1024),0)
+      shortCalls++
+    }
+    status=words[24]
+    position=state[2]
+    last=state[3]
+    message=Buffer.from(mem.subarray(addr,addr+words[25]))
+    if(status!==0) break
+    if(child!==0xffffffff) { child=0xffffffff; continue }
+    assert.equal(state[4],message.length ? start : 0xffffffff)
+    assert.equal(tokens[position*11],1)
+    child=args.length
+    args.push([tokenSpan(start),message])
+    position++
+    last=message.length ? 2 : 1
+  }
+  assert.deepEqual([status===26?0:status,position,last],[expected,cursor,depth],src.toString())
+  if(expected) {
+    assert.deepEqual(tokenSpan(position),span())
+    assert(message.equals(bytes()))
+  } else {
+    const n=u32()
+    assert.equal(state[0],n)
+    for(let i=0;i<n;i++) {
+      const [at,name]=args[kept[i]]
+      u32()
+      assert.deepEqual(at,span())
+      assert(name.equals(bytes()))
+      u32(); u32()
+      completedArgs++
+    }
+  }
+})
+console.log(calls,"Wasm argument lists,",completedArgs,"arguments,",shortCalls,"short loans matched")

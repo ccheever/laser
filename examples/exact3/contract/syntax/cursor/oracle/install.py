@@ -152,3 +152,5 @@ replace("parser/migration.rs", "    p.pos = start + 2;", "#[cfg(test)]\n#[derive
 }
 
 """)
+replace("parser.rs", "    fn call_args(&mut self)", "}\n\nfn describe(",
+        (adapter / "calls.rs").read_text())
