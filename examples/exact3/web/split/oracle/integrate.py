@@ -27,7 +27,13 @@ def install():
     s=doc.read_text()
     a=s.index('    let mut routes: BTreeMap')
     b=s.index('    let mut placed',a)
-    s=s[:a]+'    let mut candidates=Vec::new();\n'+s[b:]
+    s=s[:a]+'    let mut candidates=Vec::new();\n'+(adapter/'styles.rs').read_text()+s[b:]
+    a=s.index('        let mut module = route_module(')
+    b=s.index('        let (shared, agrees)',a)
+    s=s[:a]+'''        let raw=route_module(activation,census)?;
+        let module=super::split_write(raw.len()+64,|dst|split_k::web_split_styles(
+            &surface_store,&surface_rows,header_count,raw.as_bytes(),dst))?;
+'''+s[b:]
     for start,end,source in [('        let (shared, agrees)', '    let library = match', 'group'),
                              ('    let armed: BTreeSet','    files.append(&mut region_files)', 'publish')]:
         a=s.index(start)

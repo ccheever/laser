@@ -50,6 +50,15 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 else: boundaries+=f' and ends[{2*j-1}]=={end}'
                 if j and s.endswith('regionLibrary){}'): boundaries+=f' and ends[{2*j}]==0'
             call=f'web_regions_data_library(store: {literal(case[1])}, {params}, edit state: state.as_mut_slice(), edit dst: BUF, edit ends: ends.as_mut_slice())'
+        elif kind=='styles':
+            _,fields,headers,source,text=case
+            store=b''
+            rows=[]
+            for value in fields:
+                rows.extend([len(store),len(value.encode())])
+                store+=value.encode()
+            params=inputs('rows',[rows])
+            call=f'web_split_styles(store: {literal(store)}, {params}, headers: {headers}, module: {literal(source)}, edit dst: BUF)'
         elif kind=='census':
             _,templates,patterns,docs,text=case
             store=b''

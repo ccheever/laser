@@ -42,5 +42,17 @@ fn web_split_publications() {
         let expected=if entries.is_empty() {String::new()} else {value.to_string()};
         cases.push(json!(["census",templates,patterns,documents,expected]));
     }
+    let plain="if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);";
+    let fresh="if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value);";
+    for (fields,headers,source,used) in [
+        (vec!["ordinary"],0,plain,false),
+        (vec!["widget-surface"],0,plain,true),
+        (vec!["accept","application/vnd.exact.x3rs+bin"],1,fresh,true),
+        (vec!["Accept","application/json","remote-surface"],1,fresh,true),
+        (vec!["Accept","application/json"],1,fresh,false),
+    ] {
+        let result=if used {crate::sdui::publish::rewrite_dynamic_styles_to_cssom(source)} else {source.to_owned()};
+        cases.push(json!(["styles",fields,headers,source,result]));
+    }
     std::fs::write(std::env::var("SPLIT_PUBLICATIONS").unwrap(),serde_json::to_vec(&cases).unwrap()).unwrap();
 }

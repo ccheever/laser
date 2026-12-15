@@ -14,3 +14,12 @@ from "codec.lsrk" import base_decode64, base_encode64
 '''+policy)
     (work/'cold.lsrk').write_text('\n'.join((parent/'regions'/(file+'.lsrk')).read_text()
         for file in ['bytes','cold','loader','templates']).replace('from "routing_bytes.lsrk" import web_routing_select','').replace('base_digits, base_display','base_digits'))
+    # Publish uses only three private helpers from stream and template.
+    # Preserve these bodies verbatim in the isolated provider module.
+    surfaces=parent/'surfaces'
+    providers=['from "types.lsrk" import WebSpan', (surfaces/'publish.lsrk').read_text()]
+    for file,name in [('stream','row'),('stream','rows'),('template','put')]:
+        text=(surfaces/(file+'.lsrk')).read_text()
+        i=text.index('fn web_surfaces_'+name+'(')
+        providers.append(text[i:text.index('\n\n',i)])
+    (work/'surface.lsrk').write_text('\n'.join(providers)+'\n')
