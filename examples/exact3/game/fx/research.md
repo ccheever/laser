@@ -175,3 +175,17 @@ expression lowering. Three integrated rows retain partial ownership
 for the Rust-specific surfaces described above. coverage.csv uses the
 brief's counts, including the final empty segment after each newline-
 terminated file. Generated code and scaffolding receive no line credit.
+
+## Update 2 audit
+
+The nine flags in SILENT-FINDINGS for game/fx were classified as false
+alarms upstream. The new compiler resolves all calls in the joined module,
+including the generated particle definitions. Each build now checks that
+the committed definition.lsrk matches the expansion exactly. No dynamic
+eq_at, i64 slice, duplicated top-level name or nonzero arena budget was
+present. The inline arithmetic literals in vendor/math are in f64 paths.
+The f32 operands here are typed locals or explicit f64_to_f32 calls.
+Use a 1 MiB Wasm stack for the nested shader fixtures. The 14 original
+differential groups passed before these changes with compiler 378c10b8.
+The portable test now compares the harvested Rust bytes with committed
+files in oracle/vectors as well as running the K answers.
