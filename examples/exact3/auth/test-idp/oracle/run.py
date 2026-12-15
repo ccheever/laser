@@ -156,7 +156,7 @@ def test():
     build()
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
-    run(laser,"build",test,"--target=wasm32","--wasm-ld-arg","-z,stack-size=1048576","--lean","--release","-o",wasm)
+    run(laser,"build",test,"--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","--lean","--release","-o",wasm)
     count=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert count==verdict["passed"]
     section.update(passed=count)
