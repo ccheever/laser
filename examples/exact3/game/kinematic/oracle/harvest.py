@@ -1,7 +1,7 @@
 """Extract the crate's original scene setups and simple literal constructors."""
 import os,re
 from pathlib import Path
-root=Path(os.environ['LANE_ROOT'],'rust/game/kinematic/tests')
+root=Path(os.environ['RUST_TREE'],'game/kinematic/tests')
 s=Path(os.environ['S'])
 walk=(root/'kinematic/walking.rs').read_text()
 pairs=(root/'kinematic/pairs.rs').read_text()
