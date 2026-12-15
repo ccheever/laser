@@ -20,19 +20,21 @@
     "sha256": {
       "columns.lsrk": "bbeed14fb80923d88e51cb971022064b517a517b2ebc9df03321700f957e9eeb",
       "flow.lsrk": "b530b599d97fda84b60b642b6bfa74f7f47d5a7c7cfb82d736b68680b33689db",
+      "levels.lsrk": "2b6d36652dc07b0a52f64aa7866436bd0afa35560f39e546e344817b9017734d",
       "columns_test.lsrk": "58f70f67358603b1b5def62b0ed0cd617d9987237f982be27dad6de7db6c8b6e",
-      "flow_test.lsrk": "e1901437af33f27f4a2c884422d8e55d24e072c926318f4040f8806ba50f9c59"
+      "flow_test.lsrk": "e1901437af33f27f4a2c884422d8e55d24e072c926318f4040f8806ba50f9c59",
+      "levels_test.lsrk": "6d0ab39510dace310e9c5356d50cd84013890f126b249525291752bafc14586b"
     },
-    "passed_per_arm": 3,
+    "passed_per_arm": 4,
     "native64": {
-      "approved": 3,
+      "approved": 4,
       "residual": 0
     },
     "wasm32": {
-      "approved": 3,
+      "approved": 4,
       "residual": 0
     },
-    "wasm": 3
+    "wasm": 4
   },
   "joined": {
     "paths": [
@@ -64,13 +66,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1279,
-    "sha256": "f5491cec7c7d655c7e4a6e903d66e5a139803150a137bef49bf27cf1640b3a50",
-    "approved": 1252,
-    "residual": 820,
+    "symbols": 1283,
+    "sha256": "4f375c7be6a0ed5e44ff021dea212c609b2916a4be28a278aebe93a501875812",
+    "approved": 1254,
+    "residual": 821,
     "wasm32": {
-      "approved": 1252,
-      "residual": 820
+      "approved": 1254,
+      "residual": 821
     }
   }
 }

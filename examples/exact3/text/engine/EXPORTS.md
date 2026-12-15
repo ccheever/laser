@@ -33,3 +33,13 @@ commitments. Adoption for production requires separate evidence.
 `te_column_push`, `te_column_find`, `te_column_change`
 
 Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
+
+## bidi::Paragraph
+
+[shared/levels.lsrk](shared/levels.lsrk)
+
+`TeLevelRow` (original: u32, resolved: u32, level: u32)
+
+`te_level_add`, `te_level_resolve`, `te_level_get`
+
+Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
