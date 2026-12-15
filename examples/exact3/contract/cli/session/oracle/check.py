@@ -1,4 +1,6 @@
 import json
+import fixtures
+import wasm
 import os
 import platform
 import re
@@ -17,12 +19,12 @@ work.mkdir(parents=True, exist_ok=True)
 env['TMPDIR'] = str(work)
 env['CARGO_MANIFEST_DIR'] = str(rust / 'contract/cli')
 laser = env['LASER']
-pin = (Path(env['KPORT'])/'exact3-pin').read_text().strip() if 'KPORT' in env else env['EXACT3_PIN']
+pin = env['EXACT3_PIN']
 report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], exact3_pin=pin,
               rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
               rungs={'1': [], '2': [], '3': []}, failed_steps=[])
 modes = sys.argv[1:]
-assert modes in ([],['bench'],['--refresh'],['--k-only'])
+assert modes in ([],['bench'],['--refresh'],['--k-only'],['--differential'])
 assert report['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
 assert pin in (root/'../PLAN.md').read_text()
 
@@ -48,7 +50,15 @@ def run(rung, name, args, cwd=work, reject=False):
             step['refused']=ok
         else:
             ok=ok and m[1]==m[2]
+    if name=='integrated':
+        counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        step['passed'],step['failed'],step['ignored']=[sum(int(c[i]) for c in counts) for i in range(3)]
+        step['suites']=len(counts)
+        ok=ok and step['passed']>0 and not step['failed']
+    if name=='wasm':
+        step['passed']=int(re.search(r'(\d+) wasm replays passed',log)[1])
     if not ok:
+        step['error']=log[-1600:].replace(str(work),'$WORK').replace(str(root),'$SESSION')
         report['failed_steps'].append(name)
         raise RuntimeError(log[-2000:])
     print(step)
@@ -109,18 +119,35 @@ def check():
         return
     if modes==['--k-only']:
         report['reference']='committed vectors only'
-        tests=(root/'oracle/observe_vectors.lsrk').read_text()
+        tests=''.join((root/'oracle'/(name+'_vectors.lsrk')).read_text() for name in ('observe','session'))
     else:
         reference()
-        tests=vectors('observe')
+        fixtures.extract(rust/'contract/cli',work)
+        tests=vectors('observe')+vectors('session')
+    tests=(root/'oracle/state.lsrk').read_text()+tests
+    for module in ('limits','cache_limits'):
+        tests+=(root/'oracle'/(module+'.lsrk')).read_text()
     tests+=(root/'oracle/private.lsrk').read_text()
     replay=work/'replay.lsrk'
     replay.write_text(src+tests)
     run(2,'replay',[laser,'test',replay])
-    for name,before,after in [('sort','paths[mid]<path','paths[mid]>path')]:
+    build,replay_wasm=wasm.commands(replay,root/'oracle/wasm.js')
+    run(1,'wasm_build',build)
+    run(2,'wasm',replay_wasm)
+    mutations=[
+        ('sort','paths[mid]<path','paths[mid]>path'),
+        ('lookup','if error==1:', 'if error==2:'),
+        ('overlay','entries[b*2+1]=text','entries[b*2+1]=key'),
+        ('reuse','parses and mapped_equal','parses or mapped_equal'),
+        ('cache','table[old+5]<=table[2]', 'table[old+5]<table[2]'),
+    ]
+    for name,before,after in mutations:
         assert src.count(before)==1
         (work/'mutant.lsrk').write_text(src.replace(before,after)+tests)
         run(2,'reject_'+name,[laser,'test','mutant.lsrk'],reject=True)
+
+    if not modes:
+        run(3,'integrated',[root/'oracle/adapter/test.sh'],root)
 
 
 try:
@@ -130,5 +157,5 @@ except Exception as e:
         report['failed_steps'].append(str(e)[:500] or 'assertion')
     raise
 finally:
-    if modes!=['bench']:
+    if modes not in (['bench'],['--k-only']):
         (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

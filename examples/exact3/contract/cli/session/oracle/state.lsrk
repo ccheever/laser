@@ -1,0 +1,23 @@
+fn cli_test_check_reuse(tag, file, first, reused, returned: u32) -> bool:
+	var state=cli_check_path_reusing(offered: 3, stop: tag, capture: 5, paths: 6)
+	let offer=CliKept(file: 0, strings: CLI_SESSION_NONE, mapped: 0, types: 7, expanded: 8, scan: 9)
+	let same=cli_retention_reuse(edit state:, offer:, file:, strings: CLI_SESSION_NONE, mapped: 0, parses: true)
+	if same:
+		let _=cli_retention_keep(edit state:, kept: 4)
+	var errors: FixedArray[u32, 2]=fixed_new()
+	errors[0]=first
+	errors[1]=99
+	var count: u32=2
+	if first==CLI_SESSION_NONE: count=0
+	let answer=cli_retention_check(state:, errors: errors.as_slice().take(count))
+	if as_u32(answer.reused)!=reused or answer.first!=first: return false
+	return cli_retention_returned(reused: same, offered: state.offered, kept: state.kept)==returned
+
+fn cli_test_cache_event(edit stats: Slice[u64], edit table: Slice[u64], kind, path: u32, src: Slice[u8], clean: bool, hits, misses: u64) -> bool:
+	let _=cli_file_load(edit table:, stats:)
+	let slot=cli_cache_probe(edit stats:, edit table:, limit: 4, kind:, path:, src:)
+	if slot==CLI_SESSION_NONE:
+		let result=cli_cache_settle(edit stats:, edit table:, limit: 4, clean:)
+		if clean!=(result<4): return false
+	else if slot>=4 or not clean: return false
+	return stats[kind*2]==hits and stats[kind*2+1]==misses

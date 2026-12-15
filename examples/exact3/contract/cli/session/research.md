@@ -31,3 +31,25 @@ uses binary insertion in one loan, 64 bytes for sixteen u32 observations.
 The equivalent Rust loan has the same storage. The shipping call also
 allocates the two Vecs and PathBufs. Neither loan measures interning.
 The short-loan test and flipped ordering mutation are in evidence.json.
+
+[observed] The first [paired samples](bench.csv) put K at 1.409 times
+the optimized ID comparator (range 1.111 to 1.457, control median 1.003).
+Shipping Rust including path conversion is a different scope. Keep the
+reference. Repeated host calls and input ordering need integrated timing.
+
+## Cache, context and retention
+
+[observed] In the initial combined replay 28/28 passed on three native
+test arms and Wasm, and five targeted mutations failed. K borrows 9+6N
+u64 words per table, doubling N for the file spill. At full capacity
+that is 196,824 bytes across all tables plus 56 bytes for stats and tick,
+excluding payloads. The prototype reserves full backing on first use.
+It scans up to 1024 live keys before looking in spill. Path interning,
+ASTs and remapping are Rust costs. No end-to-end parity claim.
+
+[inferred] Keep the private numeric tables. An index keyed by digest and
+path would reduce scans. A generational artifact store should precede
+optimization. The join keeps the shared schema unchanged. Base snapshot
+006 supplies digest and text validation unchanged. Rust callbacks own
+contract-syntax, exact-forma, contract-types and contract-lower data until
+their document IDs and equality operations are available in the driver.

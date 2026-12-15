@@ -9,13 +9,22 @@
         "command": "$LASER verify session.lsrk --lean",
         "exit": 0,
         "name": "verify",
-        "approved": 8,
-        "residual": 7
+        "approved": 86,
+        "residual": 103
       },
       {
         "command": "$LASER build session.lsrk --lean --release --emit-abi abi --static-lib libsession.a",
         "exit": 0,
-        "name": "build"
+        "name": "build",
+        "approved": 290,
+        "residual": 162
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_observe_0 --wasm-export laser_test_cli_observe_1 --wasm-export laser_test_cli_observe_2 --wasm-export laser_test_cli_observe_3 --wasm-export laser_test_cli_observe_4 --wasm-export laser_test_cli_observe_5 --wasm-export laser_test_cli_observe_6 --wasm-export laser_test_cli_observe_7 --wasm-export laser_test_cli_observe_8 --wasm-export laser_test_cli_observe_9 --wasm-export laser_test_cli_observe_10 --wasm-export laser_test_cli_observe_11 --wasm-export laser_test_cli_observe_12 --wasm-export laser_test_cli_observe_13 --wasm-export laser_test_cli_observe_14 --wasm-export laser_test_cli_observe_15 --wasm-export laser_test_cli_observe_16 --wasm-export laser_test_cli_overlay_oracle --wasm-export laser_test_cli_retention_oracle --wasm-export laser_test_cli_cache_oracle --wasm-export laser_test_cli_session_keys --wasm-export laser_test_cli_session_context --wasm-export laser_test_cli_session_short_loan --wasm-export laser_test_cli_session_design_replay --wasm-export laser_test_cli_retention_nested --wasm-export laser_test_cli_session_spill --wasm-export laser_test_cli_session_cache_refusal --wasm-export laser_test_cli_observation_limits -o replay.wasm",
+        "exit": 0,
+        "name": "wasm_build",
+        "approved": 808,
+        "residual": 168
       }
     ],
     "2": [
@@ -35,18 +44,66 @@
         "name": "observe"
       },
       {
+        "command": "rustc --edition=2024 -O -C panic=abort $SESSION/oracle/session.rs @deps.args -o session",
+        "exit": 0,
+        "name": "rustc_session"
+      },
+      {
+        "command": "./session",
+        "exit": 0,
+        "name": "session"
+      },
+      {
         "command": "$LASER test $WORK/replay.lsrk",
         "exit": 0,
         "name": "replay",
-        "passed": 18,
-        "total": 18
+        "passed": 28,
+        "total": 28
+      },
+      {
+        "command": "node $SESSION/oracle/wasm.js replay.wasm test_cli_observe_0 test_cli_observe_1 test_cli_observe_2 test_cli_observe_3 test_cli_observe_4 test_cli_observe_5 test_cli_observe_6 test_cli_observe_7 test_cli_observe_8 test_cli_observe_9 test_cli_observe_10 test_cli_observe_11 test_cli_observe_12 test_cli_observe_13 test_cli_observe_14 test_cli_observe_15 test_cli_observe_16 test_cli_overlay_oracle test_cli_retention_oracle test_cli_cache_oracle test_cli_session_keys test_cli_session_context test_cli_session_short_loan test_cli_session_design_replay test_cli_retention_nested test_cli_session_spill test_cli_session_cache_refusal test_cli_observation_limits",
+        "exit": 0,
+        "name": "wasm",
+        "passed": 28
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_sort",
-        "passed": 4,
-        "total": 18,
+        "passed": 14,
+        "total": 28,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_lookup",
+        "passed": 27,
+        "total": 28,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_overlay",
+        "passed": 26,
+        "total": 28,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_reuse",
+        "passed": 26,
+        "total": 28,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_cache",
+        "passed": 27,
+        "total": 28,
         "refused": true
       }
     ],

@@ -1,0 +1,82 @@
+pub fn test_cli_overlay_oracle() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 16]=fixed_new()
+	var n: u32=0
+	var s=cli_compile_session_new(cache: 0, overlays: 1)
+	let _=cli_compile_session_set_workspace_policy(edit s:, policy: 17)
+	if cli_compile_session_workspace_policy(s)!=17: return false
+	n=cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: n, raw: 0, key: 0, text: 0)
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 0, key: 0)!=0: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 1, key: 2)!=4294967295: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 2, key: 2)!=4294967295: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 3, key: 3)!=4294967295: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 4, key: 4)!=4294967295: return false
+	n=cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: n, raw: 1, key: 2, text: 2)
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 0, key: 0)!=0: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 1, key: 2)!=2: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 2, key: 2)!=2: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 3, key: 3)!=4294967295: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 4, key: 4)!=4294967295: return false
+	n=cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: n, raw: 2, key: 2, text: 1)
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 0, key: 0)!=0: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 1, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 2, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 3, key: 3)!=4294967295: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 4, key: 4)!=4294967295: return false
+	n=cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: n, raw: 3, key: 3, text: 2)
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 0, key: 0)!=0: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 1, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 2, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 3, key: 3)!=2: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 4, key: 4)!=4294967295: return false
+	n=cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: n, raw: 0, key: 0, text: 1)
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 0, key: 0)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 1, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 2, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 3, key: 3)!=2: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 4, key: 4)!=4294967295: return false
+	n=cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: n, raw: 4, key: 4, text: 0)
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 0, key: 0)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 1, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 2, key: 2)!=1: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 3, key: 3)!=2: return false
+	if cli_compile_session_contract_overlay(entries: m.as_slice(), count: n, raw: 4, key: 4)!=0: return false
+	var design: FixedArray[u32, 2]=fixed_new()
+	let _=cli_compile_session_set_design_overlay(edit design: design.as_mut_slice(), key: 2, text: 1)
+	if cli_compile_session_design_overlay(design: design.as_slice(), key: 0)!=4294967295: return false
+	if cli_compile_session_design_overlay(design: design.as_slice(), key: 2)!=1: return false
+	n=cli_compile_session_clear_contract_overlays(edit entries: m.as_mut_slice())
+	let _=cli_compile_session_set_design_overlay(edit design: design.as_mut_slice(), key: 4294967295, text: 4294967295)
+	return n==0 and cli_compile_session_design_overlay(design: design.as_slice(), key: 2)==4294967295
+
+pub fn test_cli_retention_oracle() -> bool:
+	facets no_gc, fuel
+	if not cli_test_check_reuse(tag: 0, file: 0, first: 4294967295, reused: 1, returned: 4): return false
+	if not cli_test_check_reuse(tag: 1, file: 1, first: 4294967295, reused: 0, returned: 3): return false
+	if not cli_test_check_reuse(tag: 1, file: 0, first: 4294967295, reused: 1, returned: 4): return false
+	if not cli_test_check_reuse(tag: 0, file: 2, first: 55, reused: 0, returned: 3): return false
+	return true
+
+pub fn test_cli_cache_oracle() -> bool:
+	facets no_gc, fuel
+	var stats: FixedArray[u64, 7]=fixed_new()
+	var table: FixedArray[u64, 57]=fixed_new()
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 0, path: 1, src: b"component App\x0a  view\x0a    text \x22overlay-A\x22\x0a", clean: true, hits: 0, misses: 1): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 0, path: 1, src: b"component App\x0a  view\x0a    text \x22overlay-A\x22\x0a", clean: true, hits: 1, misses: 1): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 0, path: 1, src: b"component App\x0a  view\x0a    text \x22overlay-B\x22\x0a", clean: true, hits: 1, misses: 2): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 0, path: 1, src: b"fn tag(s: string): string = `[\x0a", clean: false, hits: 1, misses: 3): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 0, path: 1, src: b"fn tag(s: string): string = `[\x0a", clean: false, hits: 1, misses: 4): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 0, path: 1, src: b"component App\x0a  view\x0a    text \x22overlay-A\x22\x0a", clean: true, hits: 2, misses: 4): return false
+	let _=cli_session_cache_clear(edit table: table.as_mut_slice())
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 1, path: 0, src: b"forma t\x0a\x0atheme\x0a  ink = #111111\x0a  ink2 = #222222\x0a  reading.pin = reading.pin.base\x0a  reading.pin.base = #333333\x0a", clean: true, hits: 0, misses: 1): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 1, path: 0, src: b"forma t\x0a\x0atheme\x0a  ink = #111111\x0a  ink2 = #222222\x0a  reading.pin = reading.pin.base\x0a  reading.pin.base = #333333\x0a", clean: true, hits: 1, misses: 1): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 1, path: 0, src: b"not a design", clean: false, hits: 1, misses: 2): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 1, path: 0, src: b"not a design", clean: false, hits: 1, misses: 3): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 1, path: 0, src: b"forma t\x0a\x0atheme\x0a  ink = #111111\x0a  ink2 = #222222\x0a  reading.pin = reading.pin.base\x0a  reading.pin.base = #333333\x0a", clean: true, hits: 2, misses: 3): return false
+	let _=cli_session_cache_clear(edit table: table.as_mut_slice())
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 2, path: 4, src: b"[\x22alpha\x22,\x22beta\x22]", clean: true, hits: 0, misses: 1): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 2, path: 4, src: b"[\x22alpha\x22,\x22beta\x22]", clean: true, hits: 1, misses: 1): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 2, path: 4, src: b"[\x22gamma\x22,\x22beta\x22]", clean: true, hits: 1, misses: 2): return false
+	if not cli_test_cache_event(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), kind: 2, path: 4, src: b"[\x22alpha\x22,\x22beta\x22]", clean: true, hits: 2, misses: 2): return false
+	return true
+
