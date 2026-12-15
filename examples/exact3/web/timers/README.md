@@ -79,6 +79,6 @@ scripts contain the actual browser work. No job suspends or retains
 a borrow between calls.
 
 Scaffolding is excluded from coverage. The adapter has 211 lines,
-including 105 lines of input packing. The oracle and runner have 1,110
-lines including 433 Rust lines, 485 Python lines, 163 JavaScript lines,
+including 105 lines of input packing. The oracle and runner have 1,111
+lines including 433 Rust lines, 486 Python lines, 163 JavaScript lines,
 12 K lines for rendering returned field IDs and 17 shell lines.
