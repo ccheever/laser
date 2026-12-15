@@ -1030,3 +1030,29 @@ All 36 tests passed in each of the three modes. All 31 named changes
 and 80 independent mutations failed. Both Wasm comparisons matched.
 The four native bypasses cover the two named refusals, a grid track
 cap and a non-stretched wrapping item.
+
+After the release callback fix, the full extra corpus again returned
+320 passed, 2 failed and 130 ignored for stock and integrated builds.
+Both failure blocks matched byte for byte. The controls paragraph
+line-edge and kept-space-prefix-level files were left unchanged.
+
+## Checkpoint order and cost calibration
+
+The bounded-runs group consists of test files. The counters, test
+construction, thresholds and verdict fixtures stay in the pinned Rust
+workspace. In the recorded copy, each sample set from the fixture
+constructor or verdict carries the retired instructions, system time
+and largest allocation for each reading. The original methods give the
+expected masks, quiet quorum, cheapest undisturbed reading, most expensive
+adjusted reading, selected allowance and raw resolution. Time in the
+kernel that occurs on every pass belongs to the call. Only the excess
+can reduce its own instruction count. K checks for overflow in the
+allowance product, including the exact last representable multiplier.
+
+A separate observer captures one trace of each tree. It preserves
+session and generation, shape ticket and run index, the box passed to
+each solver and the distinction between a yield and an accepted poll.
+The two readouts are compared in order, including the transaction after
+the second layout, cancellation, retirement and destruction. Costs are
+excluded from this equality. Measurements use a fresh workspace without
+observers or the band logging used to count calls.

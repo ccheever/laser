@@ -40,6 +40,9 @@ geometry README for its per-operation protocols and excluded scaffolding.
 
 The [products group](products/README.md) builds six solver registrations,
 issues tree and poll requests, and checks native release linkage.
+The [bounds group](bounds/README.md) compares call order and the
+calibration of instruction readings. Its counter suite runs separately
+on arm64 macOS after the ordinary checks have finished.
 
 ## Public interface
 
@@ -128,6 +131,7 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 |---|---|
 | `./check.sh build` | Check assignments and all 34 cross-module record round trips on native and Wasm, build the combined native library and bounded Wasm replay without Rust source |
 | `./check.sh` | Run the stock suite, collect and replay traces, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites through the adapter |
+| `./bounds/check.sh readings` | Run the 17 ignored release instruction tests alone in stock and integrated builds on arm64 macOS |
 | `./check.sh bench` | Run the paired band-index sweep and write raw samples |
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
