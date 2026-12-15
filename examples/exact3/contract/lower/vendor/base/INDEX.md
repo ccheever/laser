@@ -1,10 +1,12 @@
-# Base snapshot 003
+# Base snapshot 004
 
 Copy these files unchanged. Source SHA-256 and public K signatures follow.
 The compiler pin is `dc92ac9bdf9c69cb80b57c2959c232341494323a`. See ../../README.md for status and storage contracts.
 Arena vectors require hosted native execution.
 
-Copy fields with number, vector, cursor and json. JSON also needs text, radix and number.
+Copy fields with number, vector, cursor and json. JSON also needs pull, text, radix and number.
+Pull needs text and radix. Ignore needs radix.
+See [JSON](../../JSON.md) for events and [adoption notes](../../ADOPT.md) for SHA-2 provenance.
 
 ## fields.lsrk
 
@@ -104,7 +106,7 @@ pub fn base_bit(edit words: Slice[u64], id, op: u32) -> u32:
 
 ## codec.lsrk
 
-SHA-256 `e5926a145972ccad0d7f0d56e65469b86874b6b774c67433e2b31d3ebfd66090`
+SHA-256 `6ee1dfc4ef0bfb280d0450f7986aea5e3e9d4f16520041bb215b471e0755e96f`
 
 ```text
 pub fn base_hex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -115,25 +117,29 @@ pub fn base_decode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 
 ## json.lsrk
 
-SHA-256 `bfe2324e629efa76a68ca5e17d666894f38a8427869354fc3163a33784789704`
+SHA-256 `1cdad7801f96e7e20d440570ff66ab8e7babac65ee701c3767fb6f7d66044730`
 
 ```text
 from "fields.lsrk" import BaseJsonStep
 from "text.lsrk" import base_validate, base_scalar, base_encode_scalar
 from "radix.lsrk" import base_hex4
-from "number.lsrk" import base_float, base_digits, base_display
+from "number.lsrk" import base_display
+from "pull.lsrk" import base_read_number, base_pull
 pub fn base_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 pub fn base_accept(s: Slice[u8]) -> bool:
 pub fn base_json(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn base_json_pretty(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 pub fn base_unquote(s: Slice[u8], start: u32, edit next: Slice[u32], edit dst: Slice[u8]) -> i64:
 ```
 
 ## digest.lsrk
 
-SHA-256 `9d24c79b130aff81634ff3a956a4be6397d3c815ffb6c8a47b086b5b265facf5`
+SHA-256 `cd918dac09720eb44aa3b1908ff9f7ed2fc095d8a64ea2445b3819802812bfb8`
 
 ```text
+pub fn crypto_digest(sha: u32,data: Slice[u8],edit dst: Slice[u8]) -> u32:
 pub fn base_sha256(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn base_sha384(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 pub fn base_sha512(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 ```
 
@@ -167,4 +173,25 @@ SHA-256 `74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1`
 ```text
 pub fn base_fnv64(prior: u64, s: Slice[u8]) -> u64:
 pub fn base_crc32(prior: u32, s: Slice[u8], castagnoli: bool) -> u32:
+```
+
+## pull.lsrk
+
+SHA-256 `6d08792197af6500f63fb64651ecef451917f33e2292b40236879c1ee4d7c049`
+
+```text
+from "text.lsrk" import base_scalar
+from "radix.lsrk" import base_hex4
+pub fn base_read_number(s: Slice[u8], start: u32, edit state: Slice[u32]) -> u32:
+pub fn base_pull(s: Slice[u8], edit state: Slice[u32]) -> u32:
+```
+
+## ignore.lsrk
+
+SHA-256 `15e84762643dbc569e186334d8a90a72925142ae123790d683b381355207e74b`
+
+```text
+from "radix.lsrk" import base_hex4
+pub fn base_ignore(s: Slice[u8], start: u32, edit stack: Slice[u8]) -> i64:
+pub fn base_skip_field(s: Slice[u8], edit state: Slice[u32], edit stack: Slice[u8]) -> i64:
 ```
