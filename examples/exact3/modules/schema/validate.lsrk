@@ -336,7 +336,11 @@ fn ms_validate(s: Slice[u8], schema: u32, edit dst: Slice[u8], edit n: u32) -> b
 @export_abi
 pub fn ms_module_schema_validate(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not ms_rows(s) or s[4]!=27: return -2
+	if not ms_rows(s): return -2
+	var shape: u32=27
+	if s[4]==7: shape=42
+	let lease=schema_lease(s:, shape:)
+	if lease.end==0: return -2
 	var n: u32=0
-	if not ms_validate(s:, schema: 0, edit dst:, edit n:): return -1
+	if not ms_validate(s:, schema: lease.schema, edit dst:, edit n:): return -1
 	return as_i64(n)

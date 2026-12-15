@@ -150,7 +150,7 @@ if not bench:
     for inc in ['vectors_toml.inc','regressions.inc','inputs.inc']:
         shutil.copyfile(root/'oracle'/inc,examples/inc)
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
-    (examples/'surface_private.inc').write_text('include!("scheme.inc");\nfn schema_wire(m:&ModuleSchema)->String{ serde_json::to_string(m).unwrap() }')
+    (examples/'surface_private.inc').write_text('include!("scheme.inc");\nfn schema_wire(m:&ModuleSchema)->String{ serde_json::to_string(m).unwrap() }\nfn pinned_declaration(text:&str)->Result<String,String>{export::export_declaration_json(&ModuleSchema::from_toml(text)?)}')
     surface,control=observed(d,cargo,'run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     (scratch/'vectors.jsonl').write_text(raw)
@@ -177,7 +177,7 @@ if not bench:
     exports=set(re.findall(r'(?m)^pub fn ms_(\w+)\(',body))
     assert exports==set(jobs(vectors)), exports.symmetric_difference(jobs(vectors))
     # Enforce at least one tested entry for each private implementation.
-    definition=r'(?m)^(?:pub )?fn (ms_\w+)\('
+    definition=r'(?m)^(?:pub )?fn ((?:ms_|schema_)\w+)\('
     own=set(re.findall(definition,body))
     parts={job:select(body,job) for job in sorted(exports)}
     reachable=set().union(*(set(re.findall(definition,part)) for part in parts.values()))
@@ -294,7 +294,7 @@ if not bench:
     assert stage['unicode_scalars']==0x110000-0x800
     try:
         install(src,orig,root/'oracle/adapter')
-        (examples/'surface_private.inc').write_text('use exact_module_schema::{schema_wire, local::valid_scheme};')
+        (examples/'surface_private.inc').write_text('use exact_module_schema::{schema_wire, pinned_declaration, local::valid_scheme};')
         for name in ("tests.rs","local/tests.rs"):
             assert (src/name).read_bytes()==(orig/name).read_bytes()
         for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs","closure.rs","k.rs","k/rows.rs"):
