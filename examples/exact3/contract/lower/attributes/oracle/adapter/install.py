@@ -9,8 +9,12 @@ def project(lower):
 def install(lower):
     project(lower)
     shutil.copy(here/'scroll_bounds.rs',lower/'scroll_bounds.rs')
-    tables=lower/'tables.rs'
-    code=tables.read_text()
-    begin=code.index('pub(crate) fn is_div')
-    end=code.index('\n}',begin)+2
-    tables.write_text(code[:begin]+'pub(crate) fn is_div(tag:&str)->bool {cl_ffi::cl_tables_is_div(tag.as_bytes()).unwrap()}\n'+code[end:])
+    shutil.copy(here/'tables.rs',lower/'tables.rs')
+    attrs=lower/'attrs.rs'
+    code=attrs.read_text()
+    attrs.write_text(code[:code.index('pub(super) fn check_owner_clearance')]+(here/'attrs.rs').read_text())
+    handlers=lower/'handlers.rs'
+    code=handlers.read_text()
+    handlers.write_text(code[:code.index('pub(crate) fn unheard_toggle')]+(here/'toggle.rs').read_text()+code[code.index('impl Lowerer'):])
+    with (lower/'attribute_projection.rs').open('a') as f:
+        f.write((here/'checks.rs').read_text())

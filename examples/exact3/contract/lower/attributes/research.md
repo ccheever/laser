@@ -16,3 +16,11 @@ on refusal. An early run failed 10 of 16 groups on all three arms. Fixed
 StyleId names use flex_direction while authored names use flex-direction.
 The corrected 16 groups passed native, forced checks, Pilot and Wasm.
 The compiler retained 153 checks and certified 304 for this join.
+
+The next 50 tests exercised cell limits, ordering and split versus bare
+description lists, implied runs and the pan, clearance and toggle errors.
+K computes row membership in reverse preorder and emits sibling run lengths
+in a forward pass. Rust lends tree offsets and materializes Node values.
+The first integration build failed with E0277 at tables.rs:50 because
+child_lists_mut lends a slice. Write back the selected Vec fields directly.
+The scroll-only overlay passed 205 lower tests and 25 core-eval tests.

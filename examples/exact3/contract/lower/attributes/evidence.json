@@ -6,26 +6,62 @@
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
   },
   "laser_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
-  "source_sha256": "e5ee508e539bf4f8b8bc1066e22cffe0417c2a8cf3a3ecad1787acca7e60ff85",
-  "vectors_sha256": "8f3e4a686163c2ae9d0f930f50c3e40487a29ba2f99224b8e8f5e79fb2f34ab9",
+  "source_sha256": "9480a00be8649289daa43a89262de02fd1a162ebe06e6dcff9c72bf8b35a9c2c",
+  "vectors_sha256": "459768a1334e02fbf5a38b1206f4d9352ada3dfda3f2d8407fc8a24812e19693",
   "rung1": {
     "commands": [
       "laser verify attributes.lsrk --lean",
+      "laser build attributes.lsrk --release --lean --static-lib libattributes.a --emit-abi abi",
+      "rustc --crate-name cl_ffi --crate-type=rlib --edition=2024 -O observed.rs -L . -l static=attributes -o libcl_ffi.rlib",
       "rustc --version"
     ],
-    "approved": 308,
+    "approved": 304,
     "residual": 153
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib attribute_cases:: -- --nocapture --test-threads=1",
       "laser test suite.lsrk",
-      "laser test fault.lsrk"
+      "laser test fault.lsrk",
+      "laser test fault.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_attributes_scroll_0 --wasm-export laser_test_cl_attributes_scroll_8 --wasm-export laser_test_cl_attributes_scroll_16 --wasm-export laser_test_cl_attributes_scroll_24 --wasm-export laser_test_cl_attributes_scroll_32 --wasm-export laser_test_cl_attributes_scroll_40 --wasm-export laser_test_cl_attributes_scroll_48 --wasm-export laser_test_cl_attributes_scroll_56 --wasm-export laser_test_cl_attributes_scroll_64 --wasm-export laser_test_cl_attributes_scroll_72 --wasm-export laser_test_cl_attributes_scroll_80 --wasm-export laser_test_cl_attributes_div_0 --wasm-export laser_test_cl_attributes_div_8 --wasm-export laser_test_cl_attributes_div_16 --wasm-export laser_test_cl_attributes_div_24 --wasm-export laser_test_cl_attributes_div_32",
+      "node ./oracle/wasm.js 16"
     ],
-    "tests": 5,
+    "tests": 16,
     "vectors": {
+      "scroll": 87,
       "div": 40
     },
-    "refused": 1
+    "refused": 2,
+    "wasm": 16
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "cargo test --offline --locked -p contract-lower --lib --message-format=json --no-run"
+    ],
+    "results": {
+      "contract-lower": {
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "reached": [
+          "cl_scroll_bounds",
+          "cl_scroll_bounds_bounded_column",
+          "cl_scroll_bounds_stacks"
+        ]
+      },
+      "exact-core-eval": {
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0,
+        "reached": [
+          "cl_scroll_bounds_bounded_column",
+          "cl_scroll_bounds_stacks"
+        ]
+      },
+      "bypasses_refused": 6
+    }
   }
 }

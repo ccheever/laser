@@ -1,0 +1,62 @@
+@export_abi
+pub fn cl_check_layout_pan(a: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if not cl_tags_valid(a): return CL_TAGS_BAD
+  let p=cl_tags_get(a:,name:b"pancancel",last:false)
+  if p==CL_NONE or (cl_attributes_has(a:,name:b"pan") and not cl_attributes_has(a:,name:b"gesture")): return 0
+  return cl_attributes_error(p:,msg:b"lower-layout-pan-cancel\x00`pancancel` needs a layout `pan` handler on the same element. Keep a gesture program on a separate element.",edit dst:)
+
+@export_abi
+pub fn cl_check_owner_clearance(a: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_tags_valid(a): return CL_TAGS_BAD
+  let ignore=cl_tags_get(a:,name:b"-exact-safe-area-ignore",last:false)
+  let safe=cl_tags_get(a:,name:b"-exact-safe-area",last:false)
+  let key=cl_attributes_has(a:,name:b"navigationKey")
+  if ignore!=CL_NONE:
+    var conflict=safe!=CL_NONE or cl_attributes_has(a:,name:b"navigationBack")
+    if key and a[ignore]==1:
+      let s=a.take(cl_tags_after(a:,p:ignore)).tail(cl_tags_start(a:,p:ignore))
+      let parsed=cl_values_ignore(s:,plan:false)
+      if parsed!=SC_NONE and (parsed&32)!=0: conflict=true
+    if conflict: return cl_attributes_error(p:ignore,msg:b"lower-attr-value\x00Use one safe-area property on a route or descendant. Only descendants can align",edit dst:)
+  if key or safe==CL_NONE: return 0
+  var p: u32=0
+  while p<a.len:
+    if cl_tags_named(a:,p:,name:b"role") and cl_attributes_word(a:,p:,word:b"tabpanel"): return 0
+    p=cl_tags_after(a:,p:)
+  return cl_attributes_error(p:safe,msg:b"lower-attr-value\x00`-exact-safe-area` turns off a content owner's clearance of its chrome, so it goes on a route (a box with `navigationKey`) or a `tabpanel`; elsewhere pad with `var(--exact-safe-area-inset-*)`",edit dst:)
+
+// Explicit binding dispatch before valued target lookup. The editor uses
+// the same special cases as the builder. Zero continues to tag resolution.
+pub fn cl_attrs(tag,name: Slice[u8]) -> u32:
+  if not cl_text(tag) or not cl_text(name): return CL_NONE
+  if cl_same(a:name,b:b"decorations"): return 1
+  if cl_same(a:name,b:b"atoms"): return 2
+  if cl_same(a:name,b:b"atomFaces"): return 3
+  if cl_same(a:name,b:b"keep-mounted"): return 4
+  if cl_same(a:name,b:b"navigationTabAccessory"): return 5
+  if cl_same(a:name,b:b"window") and cl_same(a:tag,b:b"link"): return 6
+  return 0
+
+pub fn cl_compile_positional_prop(text,number: bool) -> bool:
+  return text and number
+
+// TRANSFER_FIELDS schema order. Append only after the field is admitted,
+// before lowering its code. The final set check follows the last binding.
+pub fn cl_attributes_transfer_field(name: Slice[u8],seen: u32) -> u32:
+  var id=CL_NONE
+  if cl_same(a:name,b:b"text"): id=0
+  if cl_same(a:name,b:b"html"): id=1
+  if cl_same(a:name,b:b"type"): id=2
+  if cl_same(a:name,b:b"data"): id=3
+  if cl_same(a:name,b:b"pictures"): id=4
+  if cl_same(a:name,b:b"files"): id=5
+  if cl_same(a:name,b:b"names"): id=6
+  if id==CL_NONE: return CL_NONE
+  if (seen&(as_u32(1)<<id))!=0: return CL_NONE-1
+  return id
+
+pub fn cl_attributes_transfer_valid(seen: u32) -> bool:
+  if (seen&96)!=0: return seen==96
+  if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
+  return (seen&12)==0 or (seen&12)==12

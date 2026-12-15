@@ -1,3 +1,5 @@
 shared.lsrk
 tables.lsrk
 scroll_bounds.lsrk
+attrs.lsrk
+handlers.lsrk

@@ -1,7 +1,7 @@
 """Generate Rust observations in scratch, compare the pinned replay and audit K."""
 from pathlib import Path
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
-assert __debug__
+if not __debug__: sys.exit("Python assertions required")
 here=Path(__file__).resolve().parent
 src=here.parent
 root=src.parent
@@ -85,12 +85,23 @@ assert passed==total>0 and '3-arm parity' in parity
 if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
-faults=[('b"row"','b"roW"','div'),('if not explicit: shrink=true','if not explicit: shrink=false','scroll')]
+faults=[
+    ('b"row"','b"roW"','div'),
+    ('if not explicit: shrink=true','if not explicit: shrink=false','scroll'),
+    ('b"caption"','b"cap"','tag'),
+    ('n<=65534.0','n<65534.0','content'),
+    ('if not found: return 0','if found: return 0','body'),
+    ('name:b"pancancel"','name:b"nocancel"','explicit'),
+    ('b"popover"','b"popovers"','toggle'),
+]
+mutant=body
 for old,new,group in faults:
-    assert old in body
-    (work/'fault.lsrk').write_text(library(body.replace(old,new,1))+tests)
-    failed=run('fault_'+group,laser,'test','fault.lsrk',negative=True)
-    assert 'FAIL test_cl_attributes_'+group in failed,failed[-1500:]
+    assert old in mutant,old
+    mutant=mutant.replace(old,new,1)
+(work/'fault.lsrk').write_text(library(mutant)+tests)
+failed=run('seeded',laser,'test','fault.lsrk',negative=True)
+for old,new,group in faults:
+    assert 'FAIL test_cl_attributes_'+group in failed,(group,failed[-1500:])
 entries=build()
 portable=source+tests.replace('pub fn test_cl_attributes_', '@export_abi\npub fn test_cl_attributes_')
 (work/'portable.lsrk').write_text(portable)
