@@ -56,6 +56,46 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 9 tests on all three K arms,
-20 refused mutations, 7 integration passes and 0 ignored.
+[Evidence](evidence.json) records 11 tests on all three K arms,
+21 refused mutations, 7 integration passes and 0 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
+
+## Round 2
+
+**N2 and N4.** The frozen trace calls `EmptyStore.read` with 1,023,
+1,024 and 1,025 bytes and `read_many` with `ok`, each such key, then
+an empty key. A 1,025-byte second key returns KeyOutOfBounds with the
+original length before the final error. The K replay uses `sapi_empty`
+for the batch. The `empty-hidden-error` mutation now fails that test.
+The public Rust calls run again in `full_trace_through_adapter`.
+The API and native owner use `sapi_`, `Sapi` and `SAPI_` to avoid
+session/api. The README gives the vendor migration. No downstream
+snapshot changed.
+
+The additional tests cover malformed key lists, prefix order, UTF-8,
+formatting and packed row offsets. The native owner test denies heap
+growth for each arena, retries and checks lengths, zero fill and
+preservation of earlier bytes. As noted in N7, an aggregate key list
+larger than the u32 loan can produce Full.
+
+**N3 and N5.** The common check requires K_PIN and EXACT3_PIN for a
+full run, records both and captures `rustc --version`. It locates rlibs
+through Cargo artifact messages. The stage runner terminates the
+process group on timeout. A seeded mutation has 60 seconds and must
+produce a failing test. Timeouts fail the check. A one-second probe
+of a ten-second sleep exited 124. The reference and integration stages
+each have a 600-second limit.
+
+### Mutation sweep
+
+I ran `kmutate` with its default seed and up to 40 edits per implementation
+file, including the K adapter. Each copy joined the source and tests with
+the frozen Rust vectors and ran all three K test arms. The owner
+probe also built the generated ABI and ran the C allocation test.
+
+I reran the edits that passed after adding the new tests. Of 105 seeds,
+101 returned a nonzero exit code and 3 timed out.
+[The survivor list](mutation-survivors.tsv) explains the remaining
+1 equivalent edit. The
+30-second sweep timeout is separate from the check's seeded tests. The
+three timeouts removed an arena push from its growth loop.
