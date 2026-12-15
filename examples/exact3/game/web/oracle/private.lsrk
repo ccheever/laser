@@ -485,3 +485,32 @@ pub fn test_leaf_tokens() -> bool:
 	if gw_shape(edit dst: b.as_mut_slice(), op: 15, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=9 or not b.as_slice().eq_at(0,b"{record:["): return false
 	if gw_shape(edit dst: b.as_mut_slice(), op: 4, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'U64'"): return false
 	return true
+
+pub fn test_tables() -> bool:
+	facets fuel
+	let ops: Slice[u8]=b"\x01\x01\x02\x03\x01\x02\x03\x01\x02\x03\x04\x05\x06\x00"
+	let slots: Slice[u8]=b"\x00\x01\x01\x01\x02\x02\x02\x03\x03\x03\x04\x00\x00\x00"
+	for i in 0..<ops.len:
+		if gw_table(i)!=as_u32(ops[i])+256*as_u32(slots[i]): return false
+	var b: FixedArray[u8, 12]=fixed_new()
+	if gw_namespace(edit dst: b.as_mut_slice(), slot: 0)!=7 or not b.as_slice().eq_at(0,b"actions"): return false
+	if gw_namespace(edit dst: b.as_mut_slice(), slot: 1)!=12 or not b.as_slice().eq_at(0,b"publications"): return false
+	if gw_namespace(edit dst: b.as_mut_slice(), slot: 2)!=10 or not b.as_slice().eq_at(0,b"messagesIn"): return false
+	if gw_namespace(edit dst: b.as_mut_slice(), slot: 3)!=11 or not b.as_slice().eq_at(0,b"messagesOut"): return false
+	if gw_namespace(edit dst: b.as_mut_slice(), slot: 4)!=GW_BAD: return false
+	var ends: FixedArray[u32, 4]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	ends[3]=3
+	var order: FixedArray[u32, 3]=fixed_new()
+	if gw_validate(slot: 0, keys: b"abc", ends: ends.as_slice(), edit sorted: order.as_mut_slice())!=0: return false
+	if gw_validate(slot: 0, keys: b"aba", ends: ends.as_slice(), edit sorted: order.as_mut_slice())!=8589934597: return false
+	if gw_validate(slot: 0, keys: b"  a", ends: ends.as_slice(), edit sorted: order.as_mut_slice())!=3: return false
+	if gw_validate(slot: 0, keys: b"ab", ends: ends.as_slice(), edit sorted: order.as_mut_slice())!=255: return false
+	if gw_validate(slot: 0, keys: b"abc", ends: ends.as_slice().take(0), edit sorted: order.as_mut_slice())!=255: return false
+	if gw_validate(slot: 0, keys: b"abc", ends: ends.as_slice(), edit sorted: order.as_mut_slice().take_mut(2))!=255: return false
+	ends[3]=1
+	if gw_validate(slot: 0, keys: b"abc", ends: ends.as_slice(), edit sorted: order.as_mut_slice())!=255: return false
+	ends[3]=2
+	if gw_validate(slot: 0, keys: b"abc", ends: ends.as_slice(), edit sorted: order.as_mut_slice())!=8589934595: return false
+	return gw_payload_reason(1)==6 and gw_payload_reason(2)==7

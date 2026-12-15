@@ -8,7 +8,7 @@ game/web/src/exports.rs,142,src,partial,3,session.lsrk panic.lsrk,Poison visibil
 game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk,Stamp queue timing reset stage status and byte writers. Rust owns typed session callbacks allocations and dependency effects
 game/web/src/panic.rs,114,src,complete,3,panic.lsrk,K requests atomic claim hook lock downcast formatting or raised reads and owns receipt and overflow. Host performs effects
 game/web/src/reload.rs,187,src,complete,3,reload.lsrk session.lsrk,K selects effects and failures for adoption fork save and reconcile. Host lends staged bytes and typed Session
-game/web/src/schema.rs,151,src,partial,3,schema.lsrk names.lsrk diagnostics.lsrk,Validation table slots payloads and diagnostics in K. Typed builder and assembly in Rust
+game/web/src/schema.rs,151,src,complete,3,tables.lsrk schema.lsrk page.lsrk names.lsrk diagnostics.lsrk,K validates names and payloads and orders table and module assembly. Host holds borrowed actions typed shape vectors and stdout
 game/web/src/schema/names.rs,100,src,complete,3,names.lsrk diagnostics.lsrk,K orders registration and child visits and owns scoped keys sorted handles collision actions and diagnostics. Host lends Shape and its dependency equality
 game/web/src/schema/page.rs,104,src,complete,3,page.lsrk schema.lsrk names.lsrk,K selects tree events caps Unicode labels commands sidecar entries and page order. Host lends authoring and shape nodes
 game/web/tests/capabilities.rs,129,test,replayed,3,session.lsrk,Default and overridden renderer creation. GPU capability forwarding remains a dependency
