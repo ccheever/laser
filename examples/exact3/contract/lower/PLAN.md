@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc. The 28 directories in [GROUPS.tsv](GROUPS.tsv) partition
 186 files and 76,949 lines including tests and build code. The count follows
 the assignment's newline split. Each directory has one writer. The lead
-writes foundation, types.lsrk and the aggregate files at this level. Put
+writes foundation, tags, types.lsrk and the aggregate files at this level. Put
 each other group's source, join order, oracle, check, evidence, coverage
 rows and research in its own directory. Integrate by Rust path. Preserve the
 unmodified Rust tests. A group can start with constructed input rows when
@@ -16,8 +16,11 @@ cases replay, including those needing entry. No credit for declarations.
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
 is the sole source of shared declarations. Bring layout changes to the lead.
-It has only public plain integer records, so native consumers can import
-individual names at dc92ac9b. Stage siblings under scratch, e.g.
+Native consumers import individual names. The 378c10b8 probe constructs
+each record and checks each field in a separate importing module.
+All 143 records and 647 fields passed across three arms. Use native
+record imports in place of a declaration join wherever calls cross with
+scalars or slices. Stage siblings under scratch, e.g.
 `from "types.lsrk" import ClOperand`. Scalar and slice functions can cross
 that boundary. Keep private invariants behind checked functions. Never
 expose an unchecked row as a live job. For calls taking records, sums or
@@ -165,3 +168,18 @@ function names. No ABI pointer survives a call.
   CL_NONE. `cl_rename_entry` writes old and new lengths then both strings.
   `cl_press_refusal` writes the diagnostic and returns its length, 0
   for acceptance and CL_NONE on bad input or insufficient space.
+
+
+## Group build input
+
+The root check reads GROUPS.tsv in dependency order. A group runs its
+own check.sh with the Rust tree, compiler and scratch locations inherited.
+List ordered production files in group-relative sources.txt. A base.txt
+can name additional modules from base snapshot 004. Names are relative
+to vendor/base. The shared prefix already supplies fields, text, checksum,
+radix and cursor. Keep tests under oracle. Record declaration imports
+work unchanged for scalar and slice exports. The aggregate target joins
+the sources exactly once, omitting resolved imports. A cross-module
+record parameter or result raises LSR0203. The portable backend refuses
+all imports. Minimal probes and exact diagnostics are in the lane's
+BLOCKERS.md.
