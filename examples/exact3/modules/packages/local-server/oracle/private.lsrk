@@ -312,3 +312,28 @@ pub fn test_ls_serve_once() -> bool:
 		if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: true)!=7: return false
 		if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: false)!=0: return false
 	return true
+
+pub fn test_ls_capture_order() -> bool:
+	if ls_capture(phase: 0, read: 5, decision: 0)!=0: return false
+	if ls_capture(phase: 0, read: 3, decision: 0)!=1: return false
+	if ls_capture(phase: 0, read: 6, decision: 0)!=3: return false
+	if ls_capture(phase: 1, read: 3, decision: 0)!=2: return false
+	if ls_capture(phase: 1, read: 3, decision: 12)!=3: return false
+	if ls_capture(phase: 2, read: 3, decision: 0)!=3: return false
+	return ls_capture(phase: 3, read: 3, decision: 0)==0
+
+fn ls_check_callback_text(tag: u32, quoted: Slice[u8], value: u64, want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=ls_callback_text(tag:, quoted:, value:, edit dst: buf.as_mut_slice())
+	return base_compare(a: buf.as_slice().take(n), b: want)==0
+
+pub fn test_ls_callback_text() -> bool:
+	facets fuel
+	if not ls_check_callback_text(tag: 1, quoted: b"x", value: 0, want: b"callback path x must begin with '/'"): return false
+	if not ls_check_callback_text(tag: 2, quoted: b"x", value: 0, want: b"callback path x must not contain '..' segments"): return false
+	if not ls_check_callback_text(tag: 3, quoted: b"x", value: 0, want: b"callback path x holds a character outside RFC 3986 path characters"): return false
+	if not ls_check_callback_text(tag: 4, quoted: b"", value: 513, want: b"redirect URI may reach 513 bytes; the bound is 512"): return false
+	if not ls_check_callback_text(tag: 6, quoted: b"", value: 0, want: b"OAuth expected_state nonce must not be empty"): return false
+	if not ls_check_callback_text(tag: 7, quoted: b"", value: 0, want: b"timed out waiting for OAuth callback"): return false
+	return ls_check_callback_text(tag: 8, quoted: b"", value: 65535, want: b"exact-local-server-65535")
