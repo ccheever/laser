@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/player/src/handoff.rs,202,src,untouched,0,,pending
-game/player/src/lib.rs,530,src,untouched,0,,pending
+game/player/src/lib.rs,530,src,partial,2,player.lsrk,stretch only
 game/player/src/output.rs,544,src,untouched,0,,pending
 game/player/tests/handoff_and_music.rs,388,test,untouched,0,,pending
 game/player/tests/player.rs,665,test,untouched,0,,pending

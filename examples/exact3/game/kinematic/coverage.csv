@@ -6,7 +6,7 @@ game/kinematic/src/character.rs,1108,src,untouched,0,,pending
 game/kinematic/src/character/placement.rs,91,src,untouched,0,,pending
 game/kinematic/src/lib.rs,451,src,untouched,0,,pending
 game/kinematic/src/refusal.rs,89,src,untouched,0,,pending
-game/kinematic/src/touching.rs,697,src,untouched,0,,pending
+game/kinematic/src/touching.rs,697,src,partial,2,touching.lsrk,Pair low endpoint only
 game/kinematic/tests/allocations.rs,343,test,untouched,0,,pending
 game/kinematic/tests/common/script.rs,246,test,untouched,0,,pending
 game/kinematic/tests/kinematic/bodies.rs,540,test,untouched,0,,pending
