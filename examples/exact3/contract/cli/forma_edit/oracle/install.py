@@ -35,8 +35,12 @@ def install():
     p=src/'forma_history.rs'
     s=p.read_text()
     p.write_text(s[:s.index('        if edit.order {')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
+    replace('rows','plain','')
+    replace('rows','attr_at',(ad/'attributes.rs').read_text())
     p=src/'forma_rows.rs'
     s=p.read_text().replace('all[r.line as usize - 1].replace_range(from..close, &r.value);','rewrite(&mut all[r.line as usize - 1],from,close,&r.value);').replace('all[a.span.line as usize - 1].replace_range(from..close, value);','rewrite(&mut all[a.span.line as usize - 1],from,close,value);')
+    s=s[:s.index('    // The row, or the shorthand')]+'''    let a=style_attribute(decl,row)
+'''+s[s.index('        .ok_or_else(|| Refusal::at(format!("`style'): ]
     assert s.count('rewrite(&mut all')==2
     s=s[:s.index('    if property != row')]+(ad/'row_check.rs').read_text()+s[s.index('\n}',s.index('    if property != row')):]
     s=s[:s.index('    let digest = contract::plan_digest')]+(ad/'order.rs').read_text()+s[s.index('    let newline = text.ends_with'):]

@@ -3,7 +3,7 @@ contract/cli/src/forma_contract.rs,812,src,partial,2,contract.lsrk lines.lsrk hi
 contract/cli/src/forma_history.rs,712,src,partial,2,history.lsrk compare.lsrk requests.lsrk comments.lsrk,Pair validation and scans and ordered state changes with border conflicts and comment preservation. Rust owns reads and JSON assembly.
 contract/cli/src/forma_ops.rs,372,src,partial,2,packet.lsrk ops.lsrk requests.lsrk,All eleven design operations and digest maps and field access. Rust retains app parameter resolution and folding.
 contract/cli/src/forma_param_lines.rs,219,src,partial,2,param_lines.lsrk,Validation and line edits over a borrowed component list. Rust parses syntax.
-contract/cli/src/forma_rows.rs,304,src,partial,2,rows.lsrk placements.lsrk,Row classification plus digest and duplicate checks and descending splices. Rust retains syntax lookup and lowering.
+contract/cli/src/forma_rows.rs,304,src,partial,2,rows.lsrk placements.lsrk,Row classification plus digest and duplicate checks and descending splices. K selects written attributes and classifies expressions. Rust lends parsed attributes and lowered ids.
 contract/cli/tests/it/forma_rows_bound.rs,474,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
 contract/cli/tests/it/forma_rows_check.rs,1130,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
 contract/cli/tests/it/forma_rows_shorthand.rs,130,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.

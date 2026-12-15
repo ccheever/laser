@@ -62,3 +62,39 @@ pub fn test_cli_fe_dynamic_window() -> bool:
 	if cli_fe_window(s: bytes, offset: 2, needle: word): return false
 	if cli_fe_window(s: bytes, offset: 0xffffffff, needle: b""): return false
 	return cli_fe_window(s: bytes, offset: bytes.len, needle: b"")
+
+pub fn test_cli_fe_written_place() -> bool:
+	var xs: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<3:
+		xs[3*i+1]=2
+		xs[3*i+2]=9
+	xs[3]=1
+	xs[6]=1
+	if cli_attr_at(spans: xs.as_slice(), line: 2, col: 9)!=2: return false
+	if cli_attr_at(spans: xs.as_slice(), line: 2, col: 8)!=0: return false
+	if cli_attr_at(spans: xs.as_slice().take(8), line: 2, col: 9)!=-2: return false
+	xs[6]=2
+	if cli_attr_at(spans: xs.as_slice(), line: 2, col: 9)!=-2: return false
+	return cli_plain(tag: 1, child: 0) and cli_plain(tag: 2, child: 0) and cli_plain(tag: 3, child: 1) and not cli_plain(tag: 3, child: 2) and not cli_plain(tag: 0, child: 1)
+
+pub fn test_cli_fe_written_style() -> bool:
+	var a: FixedArray[u32, 21]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[0]=9
+	ids[1]=8
+	ids[2]=8
+	for i in 0..<3:
+		a[i*7]=1
+		a[i*7+2]=1
+		a[i*7+4]=2
+		a[i*7+5]=2
+		a[i*7+6]=1
+	a[15]=1
+	if cli_style_attr(names: b"xy", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())!=2: return false
+	if cli_style_attr(names: b"xy", row: b"z", attrs: a.as_slice(), ids: ids.as_slice())!=3: return false
+	a[16]=8
+	if cli_style_attr(names: b"x:hover y", row: b"z", attrs: a.as_slice(), ids: ids.as_slice())!=2: return false
+	a[7]=0
+	a[0]=0
+	if cli_style_attr(names: b"x:hover y", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())!=0: return false
+	return cli_style_attr(names: b"x", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())==-2
