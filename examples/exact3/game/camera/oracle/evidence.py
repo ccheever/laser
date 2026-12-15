@@ -11,5 +11,5 @@ data=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],host=pl
     rung1=dict(command='laser verify --lean --target=TARGET --json and laser build --lean --release',
         native64=verify('native64'),wasm32=verify('wasm32')),
     rung2=dict(command='cargo build --offline --locked -p exact-game-camera, python3 oracle/record.py, cmp, laser test',
-        vectors=len((w/'rect.tsv').read_text().splitlines()),tests=1,mutants_refused=1))
+        vectors=len((w/'rect.tsv').read_text().splitlines()),tests=(w/'tests.lsrk').read_text().count('pub fn test_cam_'),rig_calls=sum(bool(l) for l in (w/'rigs.tsv').read_text().splitlines()),mutants_refused=2))
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

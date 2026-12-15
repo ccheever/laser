@@ -1,0 +1,67 @@
+use exact_game_core::{
+    math::{Pose, Quat, Vec2, Vec3},
+    Camera, Lens, Shot,
+};
+
+pub fn v(p: Vec3) -> [u32; 3] {
+    [p.x, p.y, p.z].map(f32::to_bits)
+}
+pub fn q(p: Quat) -> [u32; 4] {
+    [p.x, p.y, p.z, p.w].map(f32::to_bits)
+}
+pub fn lens(l: Lens) -> [u32; 5] {
+    let (tag, x, y) = match l {
+        Lens::Orthographic { height, .. } => (0, height, 0.),
+        Lens::Perspective { fov_y, near, .. } => (1, fov_y, near),
+        _ => unreachable!(),
+    };
+    [
+        tag,
+        x.to_bits(),
+        y.to_bits(),
+        l.shift().x.to_bits(),
+        l.shift().y.to_bits(),
+    ]
+}
+pub fn shot(s: Shot) -> Vec<u32> {
+    let p = s.camera.pose;
+    [
+        v(p.translation).as_slice(),
+        &q(p.rotation),
+        &v(p.scale),
+        &lens(s.camera.lens),
+        &[s.cut as u32, s.moving as u32],
+    ]
+    .concat()
+}
+pub fn vec3(a: &[u32]) -> Vec3 {
+    Vec3::new(f(a[0]), f(a[1]), f(a[2]))
+}
+pub fn quat(a: &[u32]) -> Quat {
+    Quat {
+        x: f(a[0]),
+        y: f(a[1]),
+        z: f(a[2]),
+        w: f(a[3]),
+    }
+}
+pub fn unpack(a: &[u32]) -> Shot {
+    let pose = Pose {
+        translation: vec3(a),
+        rotation: quat(&a[3..]),
+        scale: vec3(&a[7..]),
+    };
+    let lens = if a[10] == 0 {
+        Lens::orthographic(f(a[11]))
+    } else {
+        Lens::perspective(f(a[11]), f(a[12]))
+    };
+    Shot::new(
+        Camera::new(pose, lens.with_shift(Vec2::new(f(a[13]), f(a[14])))),
+        a[15] != 0,
+        a[16] != 0,
+    )
+}
+pub fn f(x: u32) -> f32 {
+    f32::from_bits(x)
+}

@@ -1,0 +1,35 @@
+// Each row describes a call or completion and an observed response window.
+fn cam_replay(data: Slice[u8]) -> u32:
+	facets fuel
+	var state: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var i: u32=0
+	var n: u32=0
+	while i<data.len:
+		n=n+1
+		let op=data.read_u32_le(i)
+		let count=data.read_u32_le(i+4)
+		let status=data.read_u32_le(i+8)
+		let offset=data.read_u32_le(i+12)
+		let size=data.read_u32_le(i+16)
+		i=i+20
+		var a: FixedArray[u32, 50]=fixed_new()
+		var points: FixedArray[u32, 64]=fixed_new()
+		var length: u32=0
+		for j in 0..<count:
+			let x=data.read_u32_le(i)
+			if j<50: a[j]=x
+			else:
+				points[length]=x
+				length=length+1
+			i=i+4
+		if op==5:
+			for k in 0..<200: state[k]=0
+		let result=cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op:, a: a.as_slice(), points: points.as_slice().take(length))
+		if result!=status: return n
+		if status<100:
+			for k in 0..<200: state[k]=dst[k]
+		for k in 0..<size:
+			if state[offset+k]!=data.read_u32_le(i): return n
+			i=i+4
+	return 0

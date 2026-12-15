@@ -6,18 +6,19 @@
   "rung1": {
     "command": "laser verify --lean --target=TARGET --json and laser build --lean --release",
     "native64": {
-      "approved": 301,
-      "residual": 46
+      "approved": 581,
+      "residual": 520
     },
     "wasm32": {
-      "approved": 301,
-      "residual": 46
+      "approved": 581,
+      "residual": 520
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera, python3 oracle/record.py, cmp, laser test",
     "vectors": 77,
-    "tests": 1,
-    "mutants_refused": 1
+    "tests": 2,
+    "rig_calls": 93,
+    "mutants_refused": 2
   }
 }

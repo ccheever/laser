@@ -10,6 +10,12 @@ args=['-Ldependency='+p for p in sorted({str(Path(f).parent) for f in libs})]
 for name in ['exact_game_core','exact_game_camera']:
     args+=['--extern',name+'='+next(f for f in libs if Path(f).name.startswith('lib'+name) and f.endswith('.rlib'))]
 os.environ['VIEWS']=str(w/'views.rs')
-subprocess.run(['rustc','--edition=2021','oracle/rect.rs',*args,'-o',w/'rect'],check=True)
-with (w/'rect.tsv').open('w') as f:
-    subprocess.run([w/'rect'],check=True,stdout=f)
+import shutil
+os.environ['CARGO_PKG_NAME']='exact-game-camera'
+for src in ['pack.rs','rigs.rs','rect.rs']:
+    shutil.copy('oracle/'+src,w)
+shutil.copy(root/'camera/tests/common/script.rs',w)
+for name in ['rect','rigs']:
+    subprocess.run(['rustc','--edition=2021',w/(name+'.rs'),*args,'-o',w/name],check=True)
+    with (w/(name+'.tsv')).open('w') as f:
+        subprocess.run([w/name],check=True,stdout=f)

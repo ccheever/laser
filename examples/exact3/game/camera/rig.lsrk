@@ -1,0 +1,151 @@
+// Operations 1..4 are step, project, project with a previous shot, cut.
+// Host requests return with the phase to resume after completion.
+fn cam_ask(edit s: CamState, phase, slot, request: u32) -> u32:
+	s.phase=phase
+	s.slot=slot
+	return request
+
+fn cam_done(edit s: CamState, shot: CamShot, cut, moving, hook: bool) -> u32:
+	var result=shot
+	result.cut=cut and (not hook or s.fault!=24)
+	result.moving=moving and (not hook or s.fault!=25)
+	s.reply=result
+	return cam_validate(result.lens)
+
+fn cam_publish(edit s: CamState, op: u32, a: Slice[u32], shot: CamShot, moving, hook: bool) -> u32:
+	s.has=true
+	s.last=shot
+	var motion=moving
+	var cut=s.pending or shot.cut
+	var apply=hook
+	if op==1:
+		s.pending=false
+	else:
+		cut=a[33]!=0
+		if s.kind==1:
+			motion=a[34]!=0
+			apply=false
+	return cam_done(edit s:, shot:, cut:, moving: motion, hook: apply)
+
+fn cam_reset(edit s: CamState) -> bool:
+	s.has=false
+	s.pending=true
+	s.empty=false
+	s.ready=false
+	s.tracking=false
+	s.vel=gm_v3_zero()
+	s.yaw=0.0
+	s.pitch=0.0
+	s.dist=0.0
+	s.projected=false
+	s.outside=0
+	s.mixing=false
+	s.elapsed=0
+	s.span=0
+	s.nodes=0
+	s.sticky=false
+	return true
+
+fn cam_cut(edit s: CamState) -> u32:
+	if s.kind<=3:
+		if s.kind!=1: s.sampled=false
+		s.projected=false
+		if s.fault!=17:
+			let _=cam_reset(edit s:)
+		else if s.kind!=1: s.ready=false
+		s.pending=true
+		return 0
+	if s.kind==4 or s.kind==5:
+		if s.phase!=0: return 0
+		s.pending=true
+		s.has=false
+		if s.kind==4: s.sampled=false
+		if s.kind==5:
+			s.mixing=false
+			s.elapsed=0
+			s.span=0
+		return cam_ask(edit s:, phase: 1, slot: 0, request: 18)
+	if s.phase==0:
+		let _=cam_reset(edit s:)
+		s.cursor=0
+	if s.cursor>=s.count: return 0
+	let index=s.cursor
+	s.cursor=index+1
+	return cam_ask(edit s:, phase: 1, slot: index, request: 18)
+
+fn cam_fallback(s: CamState) -> CamShot:
+	if s.kind==1: return cam_shot(p: s.offset, q: s.rot, l: s.lens)
+	if s.kind==2: return cam_shot(p: GMV3(x: 0.0, y: 0.0, z: s.requested), q: gm_identity(), l: s.lens)
+	var lens=s.lens
+	if lens.mode==0:
+		lens.size=s.lo
+		lens.shift=gm_v2_zero()
+	return cam_shot(p: gm_v3_zero(), q: s.rot, l: lens)
+
+fn cam_hold(edit s: CamState, a: Slice[u32]) -> u32:
+	s.empty=true
+	if s.phase==0 and s.kind>=4 and (not s.has or (s.kind==4 and s.fault==11)):
+		return cam_ask(edit s:, phase: 90, slot: 0, request: 16)
+	var held=s.last
+	if not s.has:
+		if s.kind<=3: held=cam_fallback(s)
+		else: held=cam_input(a)
+		if s.kind!=4 or s.fault!=11:
+			s.last=held
+			s.has=true
+	return cam_done(edit s:, shot: held, cut: false, moving: false, hook: false)
+
+// Only a step consumes the last projection. Repeated resizes use the same lag.
+fn cam_prepare(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
+	if op==4: return cam_cut(edit s:)
+	if op==1 and s.phase==0 and s.projected:
+		if s.kind==3:
+			s.ready=true
+			s.focus=s.shown
+			s.height=s.shown_h
+			s.prev=s.want
+			s.goal=s.want_h
+		s.projected=false
+	let room=cam_room(t)
+	if room!=0:
+		if room!=1 or op!=1: return room
+		return cam_hold(edit s:, a:)
+	if op==1 and (s.empty or s.phase==91):
+		if s.kind<=3:
+			let _=cam_reset(edit s:)
+		else if s.kind==4 or s.kind==5:
+			s.empty=false
+			s.has=false
+			s.pending=true
+			s.mixing=false
+			s.elapsed=0
+			s.span=0
+			if s.kind!=4 or s.fault!=12:
+				return cam_ask(edit s:, phase: 92, slot: 0, request: 18)
+		else:
+			if s.phase==0:
+				let _=cam_reset(edit s:)
+				s.cursor=0
+			if s.cursor<s.count:
+				let index=s.cursor
+				s.cursor=index+1
+				return cam_ask(edit s:, phase: 91, slot: index, request: 18)
+			s.phase=0
+	if s.phase==92: s.phase=0
+	return 9
+
+fn cam_matches(s: CamState, t: CamTick, tick: u64) -> bool:
+	return s.sampled and t.same and s.rev==t.revision and s.sample_tick==tick
+
+fn cam_sample(edit s: CamState, t: CamTick, tick: u64) -> bool:
+	s.sampled=true
+	s.rev=t.revision
+	s.sample_tick=tick
+	return true
+
+fn cam_advance(edit s: CamState) -> bool:
+	if s.elapsed!=0xffffffff: s.elapsed=s.elapsed+1
+	if s.elapsed>=s.span:
+		s.mixing=false
+		return false
+	return true
