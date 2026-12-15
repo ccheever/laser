@@ -633,3 +633,34 @@ pub fn test_gc_pages_block_levels() -> bool:
 	if gc_pages_blocks_drop(edit p: p.as_mut_slice(), h: b)!=0: return false
 	if gc_pages_blocks_drop(edit p: p.as_mut_slice(), h:)!=33: return false
 	return p[0]==p[2]
+
+// Under a second branch, the first tail is interior to a leaf. The
+// next retires a leaf but must keep its sibling and the full height.
+pub fn test_gc_pages_block_siblings() -> bool:
+	facets fuel
+	var p: FixedArray[u64, 3460]=fixed_new()
+	if gc_pages_blocks_drop(edit p: p.as_mut_slice().take_mut(2), h: 0)!=4294967296: return false
+	let h=gc_pages_blocks_new(edit p: p.as_mut_slice(), size: 129)
+	for i in 0..<2114:
+		let step=gc_pages_block_write(edit p: p.as_mut_slice(), h:, slot: i, op: 1)
+		if step.action==0 or step.action==4: return false
+	let interior=gc_pages_block_write(edit p: p.as_mut_slice(), h:, slot: 2113, op: 2)
+	if interior.action!=1 or interior.trim!=0: return false
+	let retired=gc_pages_block_write(edit p: p.as_mut_slice(), h:, slot: 2112, op: 2)
+	if retired.action!=1 or retired.trim!=1 or gc_paged_map_depth(p: p.as_slice(), h:)!=3: return false
+	if gc_pages_blocks_drop(edit p: p.as_mut_slice(), h:)!=36: return false
+	return p[0]==p[2]
+
+// The other loan's width cannot validate an invalid handle. A stale
+// offset may name words that happen to hold a matching width.
+pub fn test_gc_pages_block_handles() -> bool:
+	var p: FixedArray[u64, 148]=fixed_new()
+	var stale: FixedArray[u64, 7]=fixed_new()
+	var path: FixedArray[u32, 23]=fixed_new()
+	let h=gc_pages_blocks_new(edit p: p.as_mut_slice(), size: 200)
+	stale[6]=64
+	let left=gc_pages_blocks_next(left: stale.as_slice(), right: p.as_slice(), now: h, was: h, shared: false, edit path: path.as_mut_slice())
+	if left.kind!=3 or path[0]!=0: return false
+	let right=gc_pages_blocks_next(left: p.as_slice(), right: stale.as_slice(), now: h, was: h, shared: false, edit path: path.as_mut_slice())
+	if right.kind!=3 or path[0]!=0: return false
+	return gc_pages_blocks_drop(edit p: p.as_mut_slice(), h:)==1

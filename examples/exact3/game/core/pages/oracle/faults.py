@@ -14,7 +14,7 @@ else:
     src+=''.join(read(o/(f+'.lsrk')) for f in ('replay','map_replay','edges','order','boundaries'))
     src+=subprocess.check_output(['python3','generate.py'],cwd=o,text=True)
 tests=re.findall(r'^pub fn (test_gc_pages_\w+)\(\) -> (bool|u32):',src,re.M)
-assert len(tests)>=(10 if projection else 51)
+assert len(tests)>=(10 if projection else 53)
 src+='\npub fn verify_pages() -> u32:\n\tfacets fuel\n'
 for i,(name,ty) in enumerate(tests,1):
     cond='not '+name+'()' if ty=='bool' else name+'()!=0'
