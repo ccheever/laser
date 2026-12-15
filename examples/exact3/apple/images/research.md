@@ -90,7 +90,7 @@ mutations concerned ordinary, nested and shown text. Explicit tests of
 all three and unknown generation now reject those mutations. The
 [negative integration](oracle/integration.py) returns refusal directly
 instead of entering the K scroll step. The unmodified scroll-end test
-fails as required. Native input order remains unverified.
+fails as required. The unmodified native configuration remains blocked.
 
 [observed] In [the paired run](oracle/paired.json), 100 exports took a
 median 5.76 ms in Rust and 15.97 ms via K. The paired median change was
@@ -163,3 +163,41 @@ portable indices cannot represent a single span beyond u32. Allocation
 failure at a typed Rust boundary can still abort. The captured engine,
 subscriber and callback lifetimes remain Rust responsibilities. These
 limitations rule out a whole-crate replacement.
+
+## Evidence at the admission checkpoint
+
+[observed] The [evidence file](evidence.json) records rustc 1.100.1,
+compiler and source pins, commands and counts. The portable program
+including dependencies verified 72 of 110 functions. Lean approved
+330 of 587 sites. The 257 residual sites retain run-time checks.
+The separate native owner test covers reuse after destroy, empty
+access, a wrapped queue that grows, and dimension insertion and removal.
+No proof of the ABI or the whole session follows from those checks.
+
+[observed] The Rust harness compares 28 export inputs, all three consumer
+files and 273 runtime records. A native observer independently reproduced
+202 scene records from that set. All 60 tests passed in the optimized
+build, sanitizer build, Pilot and Wasm. The deterministic generator ran
+one million export transformations, one million UTF-8 subranges and one
+million entry text comparisons including the exact rejection text.
+Seven named source faults failed K replay. Disabling the export, text,
+shown admission, scroll or size operation individually in a separate
+binary failed the corresponding unmodified Rust test in each case.
+
+[observed] The archived kmutate sample covers all eight implementation
+files with 40 faults apiece where available and 17 in the owner. Of
+297 edits, 296 were refused. For the [remaining edit](mutation-survivors.tsv)
+the extra assignment in the ring growth loop is immediately overwritten.
+The sample leaves other mutations untested. The normal check
+verifies the archived source locations. The long audit repeats the run.
+An earlier shell invocation finished writing all admission results and
+then hit an unexpected end of file after the driver changed during its
+run. The stable driver was run separately.
+
+[observed] The default suite passed 14 cases. With native reports the
+image suite passed 16 unit cases plus one gesture test. The real
+exact-apple-development suite passed 14 cases. Names and outcomes match
+the original Cargo runs. The two image suites overlap. The adapter
+also links retained Rust code and real dependencies. It is thin only
+for the specific K operations listed in [coverage](coverage.csv).
+No claim that every dependent case invokes an image operation.

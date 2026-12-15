@@ -29,3 +29,29 @@ def verify(folder=Path('oracle')):
 if __name__=='__main__':
     import sys
     print(verify(Path(sys.argv[1])))
+
+def inventory(tree,site):
+    """Check line accounting and the unmodified fixtures before any diagnostic edits."""
+    with Path('coverage.csv').open() as f:
+        rows=list(csv.DictReader(f))
+    crate=tree/'apple/images'
+    names={str(p.relative_to(tree)) for p in crate.rglob('*.rs')}
+    assert {r['rust_path'] for r in rows}==names and len(rows)==len(names)
+    totals={}
+    for row in rows:
+        path=tree/row['rust_path']
+        source=path.read_bytes()
+        assert int(row['rust_lines'])==len(source.splitlines()),path
+        assert all(Path(p).is_file() for p in row['k_paths'].split())
+        copy=(site/path.relative_to(crate)).read_bytes()
+        if row['kind']=='test':
+            assert source==copy,path
+        if path.name in ['export.rs','entries.rs','scene_bridge.rs']:
+            marker=b'#[cfg(test)]' if path.name=='export.rs' else b'#[cfg(all(test,'
+            assert source[source.index(marker):]==copy[copy.index(marker):],path
+        entry=totals.setdefault(row['rung'],dict(files=0,lines=0,status={}))
+        entry['files']+=1
+        entry['lines']+=len(source.splitlines())
+        by_status=entry['status']
+        by_status[row['status']]=by_status.get(row['status'],0)+1
+    return totals

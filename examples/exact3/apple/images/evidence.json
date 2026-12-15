@@ -65,7 +65,7 @@
       "$BUILD/probe_reference input_order_tests:: --include-ignored --test-threads=1",
       "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/apple/images/src/lib.rs -o $BUILD/probe_mixed",
       "$BUILD/probe_mixed input_order_tests:: --include-ignored --test-threads=1",
-      "RUSTFLAGS=\"--cfg exact_native\" rustc --version"
+      "rustc --version"
     ]
   },
   "counts": {
@@ -111,6 +111,24 @@
       }
     },
     "3": {
+      "coverage": {
+        "3": {
+          "files": 8,
+          "lines": 3388,
+          "status": {
+            "complete": 2,
+            "partial": 4,
+            "replayed": 2
+          }
+        },
+        "0": {
+          "files": 2,
+          "lines": 769,
+          "status": {
+            "partial": 2
+          }
+        }
+      },
       "default": {
         "images": 14,
         "ignored": 2

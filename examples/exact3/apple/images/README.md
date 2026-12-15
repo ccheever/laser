@@ -2,9 +2,9 @@
 
 Experimental interface for exact-apple-images. The [coverage table](coverage.csv)
 distinguishes implemented paths from targets. Keep shipping Rust in place.
-Run `RUST_TREE=/path/to/exact3 ./check.sh` with LASER, LASER_LEAN_CHECK,
-K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR from the port environment.
-From this directory in a sourced lane shell, run
+The port environment supplies LASER, LASER_LEAN_CHECK, RUSTUP_TOOLCHAIN,
+K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR. Use a sourced
+lane shell and run these commands from this directory.
 
 ```sh
 export RUST_TREE="$LANE_ROOT/rust"
@@ -90,5 +90,6 @@ configuration limits and tests that fail at the pin.
 Handwritten scaffolding in oracle includes 531 Rust lines for the harness
 and 978 Rust lines in adapter fragments, plus 130 Python lines assembling
 the adapter. These counts exclude the original Rust fragments still in
-use, generated bindings, scripts driving tests and K test cases. None of
-the scaffolding counts toward port coverage.
+use and generated bindings. The test driver and supporting scripts add
+620 Python lines, 33 shell lines and 12 JavaScript lines. Another 276
+lines are K test cases. None of the scaffolding counts toward coverage.

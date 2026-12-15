@@ -101,7 +101,7 @@ tree=Path(env['RUST_TREE']).resolve()
 def integrate():
     site=integration.stage(tree,work)
     install(site)
-    counts={}
+    counts={'coverage':audit.inventory(tree,site)}
     for native in [False,True]:
         counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
     counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
@@ -114,6 +114,7 @@ def integrate():
     for name,prefix in [('split','supplemental_'),('fixtures','(?!supplemental_)')]:
         statuses=re.findall(r'^test input_order_tests::'+prefix+r'.* \.\.\. (ok|FAILED)$',log,re.M)
         counts['supplemental_native'][name]=dict(passed=statuses.count('ok'),failed=statuses.count('FAILED'))
+    env.pop('RUSTFLAGS',None)
     return counts
 if mode=='probe':
     import native_probe
