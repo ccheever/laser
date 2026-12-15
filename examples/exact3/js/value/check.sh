@@ -8,7 +8,7 @@ mkdir -p "$d"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
 export PATH="$d:$PATH"
 ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld/wasm-ld" "$d/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
-cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk project.lsrk tree.lsrk rows.lsrk layout.lsrk slab.lsrk writer.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
+cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk project.lsrk tree.lsrk rows.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
 build_native() {
     "$LASER" build "$d/value.lsrk" --target=native64 --release --lean --emit-abi "$d" --static-lib "$d/libjv.a" --json > "$d/native.json"
 }
@@ -25,6 +25,11 @@ bash oracle/link.sh harvest
 "$d/run_harvest" "$d/vectors"
 python3 oracle/replay.py
 cat "$d/value.lsrk" "$d/batches.lsrk" > "$d/check.lsrk"
+pids=()
+for group in writer reader shapes; do
+    "$LASER" test "$d/$group.lsrk" --target=native64 --json > "$d/$group.json" &
+    pids+=("$!")
+done
 "$LASER" test "$d/check.lsrk" --target=native64 --json | tee "$d/tests.json"
 python3 oracle/mutate.py
 "$LASER" verify "$d/value.lsrk" --lean --target=native64 --json > "$d/verify.json"
@@ -32,6 +37,8 @@ build_native
 bash oracle/link.sh value
 "$d/run_value" "$d/vectors" | tee "$d/diff.log"
 bash oracle/sanitize.sh | tee "$d/san.log"
+for pid in "${pids[@]}"; do wait "$pid"; done
+cat "$d"/{writer,reader,shapes}.json
 bash oracle/adapter/test.sh > "$d/adapter.log" 2>&1
 cat types.lsrk index.lsrk > "$d/index.lsrk"
 "$LASER" build "$d/index.lsrk" --target=wasm32 --release --lean -o "$d/index.wasm"

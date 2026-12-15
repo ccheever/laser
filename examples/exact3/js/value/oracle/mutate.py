@@ -23,6 +23,8 @@ edits = [
     ('mask', 'cell.null=true', 'cell.null=false', 9, b'Hello'),
     ('projection', 'v.count>row.maximum', 'v.count<row.maximum', 17, b'1.25'),
     ('graphql', 'b"the GraphQL operation failed"', 'b"unavailable"', 17, b'[{}]'),
+    ('equality', 'if pair.ty==pair.id: continue', 'if pair.ty==pair.id: return false', 18, b''),
+    ('clone', 'if not nodes.push(v)', 'if not nodes.push(jv_node(JV_NULL))', 11, b''),
     ('cache', 'if size<64', 'if size<128', 7, b''),
 ]
 src=(d/'value.lsrk').read_text()
@@ -31,7 +33,7 @@ for row in records():
     op,a,b,w=row
     if op and len(a)+len(b)+len(w)<4000:
         for label,_,_,x,needle in edits:
-            if x==op and needle in a+b and label not in small:
+            if x==op and (x!=18 or w==bytes([1])) and needle in a+b and label not in small:
                 small[label]=row
 results=[]
 for label,old,new,op,_ in edits:
