@@ -116,6 +116,41 @@ in 6b6558325, 09de71660 and 8b7073e51. The joined implementation and
 the command, exit status and counts were identical to the archive run.
 No macOS arm64 system was available.
 
+### Final check on compiler 91ed8193
+
+The entire check ran again from a clean archive of 12cbe182a with the new
+compiler and Lean checker. It includes all test additions above. All 178
+files retained the same hashes. The K-only build also passed with the Rust
+tree and lane variables unset. The two checks agreed on all results in
+the table, both vector digests, generated comparisons, 36 fixed mutations,
+nine bypasses and Lean counts. Ten rustc commands differ in the order of
+the same dependency arguments. The evidence records the actual invocations.
+
+### Independent mutations for the second audit
+
+I used kmutate with seed 1 and 40 edits per file on all 14 local
+implementation files. Each copy joined its own K and used the committed
+vectors. The tests grew during the campaign. The first ten files used
+9d7587d8. A compiler rollout interrupted the records run and the following
+unchanged baseline failed its Lean check. I discarded that records run
+and used the matched 91ed8193 tools for records, translate, collect and
+errors. The unchanged baseline then passed 452 cases.
+
+Of 560 faults, 546 were refused immediately, 13 survived and one timed
+out. Replaying the timeout in dashes failed test_cp_held_shadow.
+New checks rejected six survivors. They exercise empty and populated
+gradients, zero-area pixel writes with a negative width, the first failed
+restore after a pixel write, rectangle and circle arenas with space for
+only a Move, and allocation of an empty clear path. Moving the clear
+edge arena to its caller shifted four sampled statements by one line.
+I reapplied those four edits as well and all four failed tests.
+
+[The complete list of initial exceptions](oracle/second-audit-faults.tsv)
+identifies the tests and the [seven equivalences](mutation-survivors.tsv).
+The new horizontal edge case is equivalent because the scan skips both
+orders before computing a slope. In total 553 edits were rejected. This
+sample does not establish exhaustive branch coverage.
+
 ## First audit and initial response
 
 The audit found four wrong pixels in the native translation path. Commit
