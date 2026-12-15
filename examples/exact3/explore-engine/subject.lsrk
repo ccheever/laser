@@ -219,6 +219,7 @@ pub fn ee_state_key(inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if base_validate(inputs)!=as_u64(inputs.len): return 4294967295
 	if inputs.len==0: return 0
+	if inputs[inputs.len-1]!=0: return 0
 	let n=inputs.len-1
 	if n>dst.len: return n
 	for i in 0..<n:
@@ -365,6 +366,7 @@ pub fn ee_bind(edit rows: Slice[u64], edit sessions: Slice[u64], ticket, session
 
 @export_abi
 pub fn ee_end(edit rows: Slice[u64], policy: u32) -> bool:
+	if rows.len==0: return false
 	if policy!=0: return false
 	rows[0]=0
 	return true

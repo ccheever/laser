@@ -54,7 +54,7 @@ def rustc(name):
     run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
 
 raw=join.source()
-if profile!='dev': raw=raw.split('// The embedded document')[0]
+if profile!='dev': raw=raw.split('// Caller supplies one byte')[0]
 source=work/'ee.lsrk'
 source.write_text(raw)
 group['audit']=join.audit(raw)
@@ -88,8 +88,8 @@ extra=run(work/'private')
 private_snapshot=Path('oracle/internal.txt')
 if 'record' in sys.argv: private_snapshot.write_text(extra)
 assert private_snapshot.read_text()==extra,'Private Rust output drift'
-vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+vectors+extra
-group.update(public_cases=snapshot.read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
+vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()+vectors+extra
+group.update(public_cases=snapshot.read_text().count('pub fn test_'),edges=Path('oracle/edges.lsrk').read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
 # After both immutable snapshots agree, run the two unfiltered Cargo
 # suites serially alongside the K replays. Wait even on a replay failure.
 import atexit

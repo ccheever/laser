@@ -89,6 +89,8 @@ pub fn test_ee_audit_timer() -> bool:
 	return ee_timer(edit clock: c.as_mut_slice(), present: true, due: 1, serial: 2)
 
 pub fn test_ee_audit_toml() -> bool:
+	var events: FixedArray[u32, 7826]=fixed_new()
+	var text: FixedArray[u8, 600]=fixed_new()
 	var s: FixedArray[u8, 600]=fixed_new()
 	var b: FixedArray[u8, 8]=fixed_new()
 	s[0]=35
@@ -96,7 +98,7 @@ pub fn test_ee_audit_toml() -> bool:
 		s[i]=97
 	let suffix=b"\n[[finding]]\nname='alpha'\nhost='keep'\nschedule='A'\ncontrol='B'\n"
 	let n=ee_copy(edit dst: s.as_mut_slice().tail_mut(600-suffix.len), text: suffix)
-	return ee_findings(s: s.as_slice(), row: 0, field: 0, edit dst: b.as_mut_slice())==5 and b.as_slice().eq_at(0,b"alpha")
+	return ee_findings(s: s.as_slice(), row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())==5 and b.as_slice().eq_at(0,b"alpha")
 
 pub fn test_ee_audit_error() -> bool:
 	var m: FixedArray[u64, 512]=fixed_new()
@@ -118,3 +120,30 @@ pub fn test_ee_audit_restore() -> bool:
 	for i in 0..<image.len:
 		if m[as_u32(d[3])+i]!=as_u64(image[i]): return false
 	return true
+
+pub fn test_ee_audit_config() -> bool:
+	if ee_config(app: 9, policy: 1)!=25 or ee_config(app: 0, policy: 0)!=0: return false
+	return ee_config(app: 10, policy: 0)==4294967295 and ee_config(app: 0, policy: 2)==4294967295
+
+pub fn test_ee_audit_utf8() -> bool:
+	var b: FixedArray[u8, 16]=fixed_new()
+	b[0]=37
+	if ee_cannot_take(transition: b"\x80", lacks: b"a", edit dst: b.as_mut_slice())!=0: return false
+	if ee_cannot_take(transition: b"a", lacks: b"\xed\xa0\x80", edit dst: b.as_mut_slice())!=0: return false
+	if ee_compile_error(app: b"\xc0\x80", detail: b"a", edit dst: b.as_mut_slice())!=0: return false
+	if ee_compile_error(app: b"a", detail: b"\x80", edit dst: b.as_mut_slice())!=0: return false
+	if ee_cannot_take(transition: b"a", lacks: b"b", edit dst: b.as_mut_slice().take_mut(15))!=16 or b[0]!=37: return false
+	return ee_cannot_take(transition: b"a", lacks: b"b", edit dst: b.as_mut_slice())==16 and b.as_slice().eq_at(0,b"Cannot take a: b")
+
+pub fn test_ee_audit_scalars() -> bool:
+	let size: f32=1.0
+	if ee_measure(text: b"a\xe2\x82\xac", size:)!=2.0: return false
+	if ee_measure(text: b"\xf0\x9f\xa7\xad", size:)!=1.0: return false
+	if ee_measure(text: b"\xf0\x9f\xa7", size:)!=-1.0: return false
+	return ee_measure(text: b"", size:)==0.0
+
+pub fn test_ee_audit_wrap() -> bool:
+	var m: FixedArray[u64, 96]=fixed_new()
+	m[33]=18446744073709551614
+	if not ee_action_taken(edit m: m.as_mut_slice(), action: 0) or m[33]!=18446744073709551615: return false
+	return ee_action_taken(edit m: m.as_mut_slice(), action: 0) and m[33]==0

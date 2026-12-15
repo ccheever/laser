@@ -29,6 +29,7 @@ pub fn ee_timer_name(failed, refuse: bool, edit dst: Slice[u8]) -> u32:
 // and displayed serial. A suspended poll cannot consume an arm.
 @export_abi
 pub fn ee_activity(edit clock: Slice[u64], suspended: bool, verdict: u32) -> bool:
+	if clock.len<4: return false
 	if verdict==0:
 		clock[0]=0
 		if suspended: clock[0]=1
@@ -36,6 +37,7 @@ pub fn ee_activity(edit clock: Slice[u64], suspended: bool, verdict: u32) -> boo
 
 @export_abi
 pub fn ee_timer(edit clock: Slice[u64], present: bool, due, serial: u64) -> bool:
+	if clock.len<4: return false
 	if clock[0]!=0: return false
 	let fresh=present and (clock[1]==0 or clock[2]!=due or clock[3]!=serial)
 	clock[1]=0
@@ -51,7 +53,7 @@ pub fn ee_holds(due, serial, saved, id: u64) -> bool:
 
 @export_abi
 pub fn ee_configure(clock: Slice[u64], current: bool) -> bool:
-	return clock[0]==0 and current
+	return clock.len>=4 and clock[0]==0 and current
 
 // Fixed Plan record of two numbers and two booleans. Keep all 64 bits
 // until conversion. Preserve the low sticky bit on large sequence numbers.

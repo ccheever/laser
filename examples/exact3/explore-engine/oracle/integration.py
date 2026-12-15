@@ -39,7 +39,7 @@ def record(work,rust,stock,adapter):
     for source in sorted(Path('.').glob('*.lsrk')):
         samples.extend(results.classify(work/(source.stem+'.tsv'),source))
     refused=sum(r['result']=='refused' for r in samples)
-    report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=3,
+    report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=8,
                            refused=refused,equivalent=len(samples)-refused,samples=samples)
     for src in Path('oracle/adapter').glob('*.rs'):
         assert src.read_bytes()==(work/'workspace/explore-engine/src'/src.name).read_bytes()
