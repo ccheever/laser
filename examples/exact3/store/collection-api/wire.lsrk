@@ -34,6 +34,9 @@ fn ca_get_blob(edit h: Slice[u64], s: Slice[u8], edit r: CaReader, text: bool) -
 	let raw=rest.take(n)
 	r.pos=r.pos+n
 	if text and not ca_utf8(raw): return as_u64(ca_fail(edit h:, code: CA_TEXT))
+	// A borrowed decode returns lengths and byte offsets. No packet
+	// writer or validator follows these handles past the ABI call.
+	if h[6]==4294967295: return as_u64(ca_pair(edit h:, a: as_u64(n), b: as_u64(r.pos-n)))
 	return as_u64(ca_bytes(edit h:, s: raw))
 
 fn ca_write_int(edit dst: Slice[u8], edit w: CaWriter, v: u64, width: u32) -> bool:

@@ -53,7 +53,7 @@ impl Refusal {
     pub fn remedy(&self) -> &'static str {
         use std::sync::OnceLock;
         static INTERN: [OnceLock<String>; 29] = [const { OnceLock::new() }; 29];
-        let mut h = vec![0; 8];
+        let mut h = crate::transport::Words::new(8);
         let v = self.lower(&mut h);
         let tag = h[v as usize] as usize;
         let mut dst = [0; 128];

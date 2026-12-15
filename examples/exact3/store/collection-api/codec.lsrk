@@ -97,7 +97,11 @@ fn ca_write_typed(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, kind: u3
 fn ca_wire_read(kind: u32, s: Slice[u8], edit h: Slice[u64]) -> u64:
 	if not ca_init(edit h:): return 0
 	var r=CaReader(pos: 0, end: s.len)
-	let v=ca_read_typed(edit h:, s:, edit r:, kind:)
+	var reader=kind
+	if kind>=100:
+		reader-=100
+		h[6]=4294967295
+	let v=ca_read_typed(edit h:, s:, edit r:, kind: reader)
 	h[2]=as_u64(r.pos)
 	return v
 

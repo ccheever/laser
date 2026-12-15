@@ -2,7 +2,10 @@ use crate::{transport::Raw, *};
 
 fn accepted<T: Record + Raw>(v: &T, d: &Descriptor) -> Result<(), Invalid> {
     let spec = d.ca_spec();
-    let mut h = vec![0; 8];
+    let mut h = crate::transport::Words::new(8);
+    if T::TAG <= 2 {
+        h = crate::transport::Words::short();
+    }
     let root = v.lower(&mut h) as u32;
     let top = h.len();
     h.resize(top + spec.len() * 3 + 128, 0);
