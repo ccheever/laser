@@ -72,3 +72,11 @@ translates command words, lends growable storage and materializes Rendered.
 K returns allocation requests before advancing the clock. Limits and work
 tests pass on the original global allocators. Explicit storage duplication
 and additional limits from u32 slice lengths remain experimental costs.
+
+The observing test build recorded two differences after the assertion suite
+already passed. In heard.txt line 268 filter reads were 122 vs Rust 121,
+and work.txt line 8 had 132 vs 130. The original constructor stops at
+the first filtered sound **by ID**. Searching insertion order produced
+the same audio but different work. Count through the lowest filtered ID.
+All six traces now compare byte for byte. The observer is separate from
+the Cargo run and checks progress, refusal, order and output digests.

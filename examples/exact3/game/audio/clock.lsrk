@@ -58,7 +58,9 @@ pub fn ga_room(buses, commands, ticks, frames: u32, edit sizes: Slice[u64]) -> u
 	sizes[1]=as_u64(buses)*512
 	sizes[2]=as_u64(commands)*as_u64(GA_CMD)
 	sizes[3]=as_u64(frames)*2
-	sizes[4]=as_u64(buses)*as_u64(ticks)*4
+	let entries=as_u64(buses)*%as_u64(ticks)
+	if entries>(GA_MAX>>2): return 0
+	sizes[4]=entries<<2
 	sizes[5]=(as_u64(commands)+256)*20
 	return 6
 
@@ -88,10 +90,15 @@ pub fn ga_mixer(edit m: Slice[u64], buses, bank: Slice[u64], rate, seed: u32, pl
 	if plain:
 		m[2]=1
 	else:
+		// Rust probes in SoundId order, independently of insertion order.
+		var first: u64=0xffffffffffffffff
 		for i in 0..<ns:
 			let a=ga_prepare(a: bank, p: i*GA_ROW, rate: m[0], fade: m[27], seed: m[1])
-			m[18]=m[18]+1
-			if a.low!=ga_nil or a.high!=ga_nil: break
+			if a.low!=ga_nil or a.high!=ga_nil:
+				let id=bank[i*GA_ROW]
+				if id<first: first=id
+		for i in 0..<ns:
+			if bank[i*GA_ROW]<=first: m[18]=m[18]+1
 	let reset=ga_reset_listener(edit m:)
 	let nb=buses.len/GA_ROW
 	m[28]=as_u64(nb)
@@ -117,7 +124,7 @@ pub fn ga_reserve(edit m: Slice[u64], from_tick, to: u64, hz: u32, edit info: Sl
 	let frames=ga_sub(a: ga_start(m:, tick: to, after: false), b: m[11])
 	let n=to-from_tick
 	var size=GA_MAX
-	if frames<=(GA_MAX/8) and n<=(GA_MAX/16): size=ga_max(a: frames*8, b: n*16)
+	if frames<=(GA_MAX/8) and n<=(GA_MAX/16): size=ga_max(a: frames<<3, b: n<<4)
 	info[0]=frames
 	info[1]=size
 	info[2]=2147483647

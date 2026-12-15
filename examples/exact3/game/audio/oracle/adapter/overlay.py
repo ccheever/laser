@@ -24,6 +24,8 @@ lib=method(read('lib'),'fixed','''match k::ga_fixed(x).unwrap() {
     value=>value
 }''').replace('self.0 as f32 / ONE','k::ga_ratio(self.0).unwrap()')
 lib+='\nextern crate audio_ffi as k;\n'
+lib=lib[:lib.index('impl Voice {')]+bridge('builders')+lib[lib.index('/// The entity that hears'):]
+lib=lib[:lib.index("pub struct Shot<'w>")]+bridge('shot')+lib[lib.index('/// A way a piece'):]
 put('lib',lib)
 modal=method(read('modal'),'synthesize_modal_impact','''
     let shape=crate::k::ga_impact(params.rate,params.duration_s).unwrap();
@@ -51,6 +53,8 @@ c=method(c,'of','''match owner {
     Owner::Entity(e)=>VoiceKey::Entity(*e),
     Owner::Instance{scope,key}=>VoiceKey::Instance(k::ga_key_of(scope.0 as _,scope.1 as _,key).unwrap())
 }''')
+c=method(c,'from_delivery','deliver(delivered)')
+c=c[:c.index('fn poses(')]+bridge('world')+c[c.index('impl VoiceKey {'):]
 put('command',c)
 put('wire',bridge('wire')+tests('wire'))
 exec((here/'bank.py').read_text())
