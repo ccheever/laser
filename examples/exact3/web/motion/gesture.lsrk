@@ -130,7 +130,8 @@ fn wm_drag(edit s: Slice[u64],node,g,q: u32,now,raw: f64,edit b: Slice[u64]) -> 
 			s[q+5+axis]=f64_to_bits(v.x)
 	let next=wm_f(s:,i: q+5+axis)
 	if channel!=2: pos=wm_cues(edit s:,g:,begin: kind==0,prev:,next:,edit b:)
-	let tracked=wm_hold_value(edit s:,q:,now:)
+	if s[q+9]==s[g+47]:
+		let tracked=wm_hold_value(edit s:,q:,now:)
 	pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: s[g+2],k: kind)
 	pos=wm_present(s:,node:,g:,q:,edit b:,pos:)
 	if channel==2 and kind!=0: return pos
@@ -146,7 +147,7 @@ fn wm_end_drag(edit s: Slice[u64],node,g,q: u32,now: f64,cancel: bool,edit b: Sl
 	if s[g+48]==1 and s[g+2]==0: axis=1
 	let fit=wm_speed(s:,at: q+36,now:)
 	let v=motion_program_velocity(p: as_u32(s[g+2]),ch: as_u32(s[g+48]),x: fit.x,y: fit.y)
-	if not cancel:
+	if not cancel and s[q+9]==s[g+47]:
 		b[9]=f64_to_bits(v.x)
 		b[10]=f64_to_bits(v.y)
 	let speed=f64_from_bits(b[9+axis])
@@ -234,6 +235,32 @@ fn wm_apply_event(edit s: Slice[u64],g: u32,e: Slice[u64],edit b: Slice[u64]) ->
 	if s[g+48]==4 and s[g+2]==2: raw=raw*(180.0/COLOR_PI)
 	return wm_drag(edit s:,node:,g:,q:,now:,raw:,edit b:)
 
+// Keep a program's presentation independent of a later manual takeover.
+// A stale gesture still emits its own values but cannot write the new hold.
+fn wm_dispatch_event(edit s: Slice[u64],g: u32,e: Slice[u64],edit b: Slice[u64]) -> u32:
+	if s[g+1]>=5: return wm_apply_event(edit s:,g:,e:,edit b:)
+	let node=wm_find(s:,id: e[1])
+	let q=wm_slot(node:,p: as_u32(s[g+2]))
+	let pair=s[g+1]>=3
+	let active=s[g+37]==2
+	let stale=active and (s[q+9]!=s[g+47] or (pair and s[q+WM_SLOT+9]!=s[g+48]))
+	let rotate=active and pair and s[g+77]!=0 and s[q+2*WM_SLOT+9]!=s[g+77]
+	var saved: FixedArray[u64,12]=fixed_new()
+	let width=1+2*as_u32(wm_flag(pair))
+	for i in 0..<width:
+		if (i<2 and stale) or (i==2 and rotate):
+			for j in 0..<4:
+				let k=q+i*WM_SLOT+5+j
+				saved[4*i+j]=s[k]
+				s[k]=s[g+80+4*i+j]
+	let n=wm_apply_event(edit s:,g:,e:,edit b:)
+	for i in 0..<width:
+		for j in 0..<4:
+			let k=q+i*WM_SLOT+5+j
+			s[g+80+4*i+j]=s[k]
+			if (i<2 and stale) or (i==2 and rotate): s[k]=saved[4*i+j]
+	return n
+
 fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 	let now=f64_from_bits(a[2])
 	let phase=a[3]
@@ -279,7 +306,7 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 			if e[0]<id or e[0]>=id+s[g+123]: continue
 			let prior=b[pos-1]
 			b[pos-1]=1
-			let size=wm_apply_event(edit s:,g:,e: e.as_slice(),edit b: b.tail_mut(pos-1))
+			let size=wm_dispatch_event(edit s:,g:,e: e.as_slice(),edit b: b.tail_mut(pos-1))
 			if b[pos-1]!=1:
 				for k in 0..<size:
 					b[k]=b[pos-1+k]
@@ -287,6 +314,15 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 			b[pos-1]=prior
 			pos+=size-1
 			break
+	// Clear playback for every Began and Present, including companions.
+	let count_rows=(pos-1)/12
+	for i in 0..<count_rows:
+		let row=1+12*i
+		if b[row]==1 or (b[row]==0 and b[row+4]==0):
+			let node=wm_find(s:,id: b[row+2])
+			if node<wm_program(s:,i: 0) and s[node]==b[row+2]:
+				let q=wm_slot(node:,p: as_u32(b[row+3]))
+				s[q+25]=0
 	return pos
 
 fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b: Slice[u64]) -> u32:

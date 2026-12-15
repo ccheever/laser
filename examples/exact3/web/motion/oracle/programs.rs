@@ -188,3 +188,36 @@ fn zz_diagnostics() {
         Err(GestureError::ContactLimitExceeded)
     ));
 }
+
+#[test]
+fn zz_takeover() {
+    use PointerPhase::*;
+    for pair in [false, true] {
+        let mut m = Motion::new();
+        m.observe(93, [0., 0., 0.25, 0.5, 1., 0., 1.], None, 0.)
+            .unwrap();
+        let program = if pair {
+            GestureProgram::photo_transform(93, [10., 20.], 0.5, 4.)
+        } else {
+            GestureProgram::default_swipe(93, CommitDirection::Positive)
+        };
+        m.register_gesture_program(program).unwrap();
+        let step = |m: &mut Motion, phase, x, t| {
+            m.gesture_pointer(PointerSample::new(1, phase, x, 20., t), &[93])
+                .unwrap()
+        };
+        step(&mut m, Down, 40., 0.);
+        step(&mut m, Move, 60., 0.01);
+        step(&mut m, Move, 90., 0.02);
+        let value = Value::new(110., 10.);
+        let (serial, _) = m
+            .begin(93, Property::Translate, value, 0.025)
+            .unwrap()
+            .unwrap();
+        step(&mut m, Move, 130., 0.03);
+        step(&mut m, Up, 130., 0.04);
+        assert!(m.live(serial));
+        assert_eq!(m.engine.value(93, Property::Translate), Some(value));
+        assert!(m.end(serial, None, 0.05).unwrap());
+    }
+}

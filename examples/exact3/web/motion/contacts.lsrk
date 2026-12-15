@@ -2,7 +2,8 @@ fn wm_photo_publish(edit s: Slice[u64],node,g,q: u32,now: f64,edit b: Slice[u64]
 	var pos=start
 	for i in 0..<2:
 		let at=q+i*WM_SLOT
-		let saved=wm_hold_value(edit s:,q: at,now:)
+		if s[q+9]==s[g+47] and s[q+WM_SLOT+9]==s[g+48]:
+			let saved=wm_hold_value(edit s:,q: at,now:)
 		let next=wm_event(edit b:,pos:,tag: 1,pid: s[g],id: s[node],prop: as_u64(i),k: 0)
 		for c in 0..<4:
 			b[pos+6+c]=s[at+5+c]
@@ -89,7 +90,8 @@ fn wm_photo(edit s: Slice[u64],node,g,q: u32,e: Slice[u64],now: f64,edit b: Slic
 			s[q+6]=f64_to_bits(fy+u*pair.y+v*pair.x)
 			if s[g+77]!=0:
 				s[r+5]=f64_to_bits(wm_f(s:,i: r+5)+d*57.29577951308232)
-				let saved=wm_hold_value(edit s:,q: r,now:)
+				if s[r+9]==s[g+77]:
+					let saved=wm_hold_value(edit s:,q: r,now:)
 				pos=wm_event(edit b:,pos:,tag: 1,pid: s[g],id: s[node],prop: 2,k: 0)
 				b[7]=s[r+5]
 		return wm_photo_publish(edit s:,node:,g:,q:,now:,edit b:,start: pos)
@@ -101,26 +103,33 @@ fn wm_photo(edit s: Slice[u64],node,g,q: u32,e: Slice[u64],now: f64,edit b: Slic
 	let start=pos
 	for i in 0..<2:
 		let at=q+i*WM_SLOT
-		let speed=wm_speed(s:,at: at+36,now:)
-		for c in 0..<4:
-			s[at+21+c]=0
+		let live=s[at+9]==s[g+47+i]
+		if live:
+			for c in 0..<4:
+				s[at+21+c]=0
 		if not cancel:
-			s[at+21]=f64_to_bits(color_clamp(v: speed.x,lo: -10000.0,hi: 10000.0))
-			s[at+22]=f64_to_bits(color_clamp(v: speed.y,lo: -10000.0,hi: 10000.0))
-			s[at+1]=s[at+5]
-			s[at+2]=s[at+6]
-			if i==0 and s[g+178]!=0:
-				for j in 0..<2:
-					s[at+1+j]=f64_to_bits(color_clamp(v: wm_f(s:,i: at+5+j),lo: wm_f(s:,i: g+174+2*j),hi: wm_f(s:,i: g+175+2*j)))
-			if i==1: s[at+1]=f64_to_bits(color_clamp(v: wm_f(s:,i: at+5),lo: wm_f(s:,i: g+44),hi: wm_f(s:,i: g+45)))
 			let next=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: as_u64(i),k: 2)
 			b[pos+5]=3
-			b[pos+6]=s[at+1]
-			b[pos+7]=s[at+2]
-			b[pos+8]=s[at+21]
-			b[pos+9]=s[at+22]
+			b[pos+6]=s[at+5]
+			b[pos+7]=s[at+6]
+			if i==0:
+				b[pos+10]=s[at+3]
+				b[pos+11]=s[at+4]
+				if s[g+178]!=0:
+					for j in 0..<2:
+						b[pos+6+j]=f64_to_bits(color_clamp(v: wm_f(s:,i: at+5+j),lo: wm_f(s:,i: g+174+2*j),hi: wm_f(s:,i: g+175+2*j)))
+			else: b[pos+6]=f64_to_bits(color_clamp(v: wm_f(s:,i: at+5),lo: wm_f(s:,i: g+44),hi: wm_f(s:,i: g+45)))
+			if live:
+				let speed=wm_speed(s:,at: at+36,now:)
+				b[pos+8]=f64_to_bits(color_clamp(v: speed.x,lo: -10000.0,hi: 10000.0))
+				b[pos+9]=f64_to_bits(color_clamp(v: speed.y,lo: -10000.0,hi: 10000.0))
+				s[at+1]=b[pos+6]
+				s[at+2]=b[pos+7]
+				s[at+21]=b[pos+8]
+				s[at+22]=b[pos+9]
 			pos=next
-		let ended=wm_program_finish(edit s:,q: at,g:,cancel:)
+		if live:
+			let ended=wm_program_finish(edit s:,q: at,g:,cancel:)
 	let r=scale+WM_SLOT
 	if s[g+77]!=0 and s[r+9]==s[g+77]:
 		let speed=wm_speed(s:,at: r+36,now:)

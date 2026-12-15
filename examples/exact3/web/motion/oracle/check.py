@@ -142,7 +142,7 @@ def replay(body):
     stage['commands'].extend([
         'Instrument each oracle/behavior.tsv edit once at its source line via oracle/mutate.py',
         '$LASER build $TMPDIR/mutations.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-shim $TMPDIR/mutations.c -o $TMPDIR/mutations.wasm',
-        'For each i in 0..32 run WM_FAULT=i node oracle/wasm.mjs $CARGO_TARGET_DIR/'+wasm_rel+' $TMPDIR/mutations.wasm'])
+        'For each i in 0..33 run WM_FAULT=i node oracle/wasm.mjs $CARGO_TARGET_DIR/'+wasm_rel+' $TMPDIR/mutations.wasm'])
     stage['refused'].extend(k for k,v in results.items() if v)
     stage['survived']=[k for k,v in results.items() if not v]
     assert not stage['survived'],stage['survived']
@@ -153,7 +153,7 @@ def integrate():
     stage=evidence['rung3']={'commands':[]}
     run_tests(run,cargo,rust,work,env,False)
     stage['adapter_tests']=13
-    stage['additional_tests']=4
+    stage['additional_tests']=5
     consumer=rust/'web/tests/motion-gesture-e2e.test.mjs'
     e=dict(env,CARGO_TARGET_DIR=str(work/'k'))
     stage['commands'].append('CARGO_TARGET_DIR=$TMPDIR/k bun test $RUST_TREE/web/tests/'+consumer.name)

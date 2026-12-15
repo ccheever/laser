@@ -30,3 +30,4 @@ gesture.lsrk	swipe threshold	projected>=knee	projected>=knee+500.0
 gesture.lsrk	edge refusal	f64_from_bits(a[6])>=0.0	f64_from_bits(a[6])>= -1.0
 gesture.lsrk	DSL rollback	s[56]=last	s[56]=last+1
 abi.lsrk	input bound	text.take(as_u32(m[6])).take(len)	text.take(len)
+gesture.lsrk	manual takeover	s[k]=saved[4*i+j]	s[k]=0
