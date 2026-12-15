@@ -1,0 +1,95 @@
+// 0 actions name params* writes* body*
+// 1 derives body* owner? unsettled! ty name
+// 2 bindings expr* kind! id!
+// 3 regions parent? arm? kind! subject* key* arms*
+// 4 handlers args* event$
+// 5 args expr*
+// 6 timers name gate* key*
+// 7 sequences name gate* key* tracks* bpm* from* count_in* clock* clock_out*
+// 8 surface_args expr*
+// 9 route_guards predicate*
+// 10 slots name ty init* owner? persist! late!
+// 11 resource_pages resource cursor_ty query_key_expr* next_expr*
+// 12 resources name ty each* args* gate*
+// 13 nodes parent? arm? bindings* handlers* surface?
+// 14 arms region
+// 15 looks node bindings*
+// 16 surfaces args*
+// 17 types kind! elem? fields*
+// 18 fields ty
+// 19 mutations name slot
+// 20 writes slot
+// 21 params name ty
+// 22 component_defs arm props*
+// 23 component_uses def parent? arm? args*
+// 24 component_use_frames slot_arm?
+// 25 list_maxima maximum!
+const CL_TERM_WIDTH: Slice[u8]=b"\x07\x06\x04\x09\x03\x02\x05\x11\x02\x02\x07\x06\x08\x07\x01\x03\x02\x04\x01\x02\x01\x02\x03\x05\x01\x01\x02"
+const CL_TERM_ARITY: Slice[u8]=b"\x00\x04\x01\x01\x01\x01\x02\x02\x02\x02\x02\x01\x02\x02\x02\x01\x01\x01\x02\x02\x01\x01\x02\x01\x01\x03\x02\x02\x02\x04\x04\x01\x01\x02\x02\x02\x03\x03\x01\x02\x02\x02\x02\x02\x01\x01\x01\x01\x03\x02\x02\x05\x01\x01\x01\x03\x01\x01\x01\x03\x02\x01\x01"
+// Plan projection. Each directory entry holds start and row count.
+// Fields and widths are listed beside the projection in oracle/adapter/plan.rs.
+const CL_TERM_NONE: u32=4294967295
+const CL_TERM_MAX: u64=18446744073709551615
+const CL_TERM_PLAN: u64=5629499534213120
+const CL_TERM_ONE: u32=10
+
+fn cl_term_count(p: Slice[u32], table: u32) -> u32:
+  return p[table*2+1]
+
+fn cl_term_row(p: Slice[u32], table: u32, i: u32) -> u32:
+  return p[table*2]+i*as_u32(CL_TERM_WIDTH[table])
+
+fn cl_term_u(m: Slice[u64], i: u32) -> u32:
+  return as_u32(m[i])
+
+fn cl_term_input(tag: u32, id: u32) -> u64:
+  return (as_u64(tag)<<48)|as_u64(id)
+
+fn cl_term_tag(x: u64) -> u32:
+  return as_u32(x>>48)
+
+// Cells 0 and 10 are canonical zero and one quantities. 20..127
+// carry job cursors. 128..159 absorb a failed small reservation until
+// the enclosing operation sees the sticky capacity status at 21.
+fn cl_term_alloc(edit m: Slice[u64], n: u32) -> u32:
+  facets fuel
+  let at=as_u32(m[20])
+  if n>m.len-at:
+    m[21]=2
+    return 128
+  let end=at+n
+  for i in at..<end: m[i]=0
+  m[20]=as_u64(end)
+  return at
+
+fn cl_term_begin(edit m: Slice[u64], buckets: u32) -> bool:
+  facets fuel
+  if m.len<160: return false
+  for i in 0..<160: m[i]=0
+  m[5]=0
+  m[8]=10
+  m[15]=1
+  m[20]=160
+  m[23]=10
+  m[24]=as_u64(buckets)
+  let _=cl_term_alloc(edit m:, n: buckets)
+  return m[21]==0
+
+// A single chained index, separated by namespace. Equality checks both
+// full-width keys. Values are generation-local cell addresses or marks.
+fn cl_term_entry(edit m: Slice[u64], space: u32, x: u64, y: u64) -> u32:
+  facets fuel
+  let h=(x*%11400714819323198485)^(y*%6364136223846793005)^as_u64(space)
+  let slot=160+as_u32((h^(h>>32))%m[24])
+  var a=as_u32(m[slot])
+  while a!=0:
+    if m[21]!=0: return 128
+    if m[a+1]==as_u64(space) and m[a+2]==x and m[a+3]==y: return a+4
+    a=as_u32(m[a])
+  let at=cl_term_alloc(edit m:, n: 5)
+  m[at]=m[slot]
+  m[at+1]=as_u64(space)
+  m[at+2]=x
+  m[at+3]=y
+  m[slot]=as_u64(at)
+  return at+4
