@@ -232,3 +232,26 @@ fn lo_process_test_holder_path(input, parent, path: Slice[u8], valid: bool) -> b
 	if op!=18 or state[7]!=24 or state[8]!=as_u64(parent.len): return false
 	if not input.eq_at(24,parent): return false
 	return state[27]==as_u64(path.len) and bytes.as_slice().eq_at(192,path)
+
+pub fn test_lo_process_exact_initial_loan() -> u32:
+	facets no_gc, fuel
+	var first: FixedArray[u64,48]=fixed_new()
+	var second: FixedArray[u64,48]=fixed_new()
+	var exact: FixedArray[u8,234]=fixed_new()
+	var short: FixedArray[u8,233]=fixed_new()
+	if lo_process_test_reply(edit s: first.as_mut_slice(), edit b: exact.as_mut_slice(), action: 0, result: 0, error: 0, count: 0)!=18: return 1
+	if first[4]!=40 or first[27]!=17: return 2
+	if lo_process_test_reply(edit s: second.as_mut_slice(), edit b: short.as_mut_slice(), action: 0, result: 0, error: 0, count: 0)!=0: return 3
+	if second[11]!=3 or second[6]!=258: return 4
+	return 0
+
+pub fn test_lo_process_typed_map_value() -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,64]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	let r=result.as_mut_slice()
+	let b=stack.as_mut_slice()
+	if not lo_process_read_holder(src: b"{\x22pid\x22:0,\x22expires\x22:0}", edit result: r, edit stack: b): return false
+	if r[0]!=0 or r[1]!=0: return false
+	if lo_process_read_holder(src: b"{\x22pid\x22:0,\x22expires\x22:null}", edit result: r, edit stack: b): return false
+	return r[2]==75 and r[3]==23
