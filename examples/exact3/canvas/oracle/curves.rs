@@ -33,6 +33,7 @@ fn curves() {
         emit("curve", &data, &out);
     }
     for a in [
+        [0., 0., 1., 1., 0., f64::from_bits(0x3e4fffffffffffff), f64::from_bits(0x3e50000000000000), 0.],
         [0., 0., 10., 10., 0., 0., FRAC_PI_2, 0.],
         [0., 0., 10., 10., 0., 0., TAU, 0.],
         [2., 3., 1., 7., 0.5, -2., 1.5, 1.],

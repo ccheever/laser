@@ -5,10 +5,10 @@ fn canvas_sincos(v: f64) -> SvgTrig:
 	let pair=base_m_sincos(v)
 	return SvgTrig(s: SvgDD(h: pair.y,l: 0.0),c: SvgDD(h: pair.x,l: 0.0))
 
-fn canvas_endpoint(v: f64) -> SvgTrig:
-	if (f64_to_bits(v)&0x7fffffffffffffff)<0x3e50000000000000:
-		return SvgTrig(s: SvgDD(h: v,l: 0.0),c: SvgDD(h: 1.0,l: 0.0))
-	return canvas_sincos(v)
+fn canvas_unit_acos(dot: f64) -> f64:
+	if dot>1.0: return 0.0
+	if dot< -1.0: return BASE_M_PI
+	return base_m_arc(x: dot,cosine: true)
 
 fn canvas_hypot(x,y: f64) -> f64:
 	return f64_from_bits(base_hypot(x: f64_to_bits(x),y: f64_to_bits(y)))

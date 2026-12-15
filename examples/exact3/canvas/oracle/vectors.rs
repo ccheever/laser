@@ -212,7 +212,8 @@ fn lists() {
     for code in 0..90 {
         if let Some(op) = Op::from_code(code) {
             let mut w = Writer::new();
-            w.op(op, &vec![1.; op.arity().unwrap_or(0)]);
+            let values: Vec<_> = (0..op.arity().unwrap_or(0)).map(|i| (i+1) as f64).collect();
+            w.op(op, &values);
             let data = w.finish();
             structural(&data, &[1]);
             emit("write", &data[8..], &data);

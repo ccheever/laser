@@ -555,7 +555,10 @@ fn canvas_replay_trig(s,want: Slice[u8]) -> bool:
 @export_abi
 fn test_canvas_private_trig() -> bool:
 	facets no_gc, fuel
-	let r=canvas_endpoint(f64_from_bits(0x8000000000000000))
+	if canvas_unit_acos(f64_from_bits(0x3ff0000000000001))!=0.0: return false
+	if canvas_unit_acos(f64_from_bits(0xbff0000000000001))!=BASE_M_PI: return false
+	if canvas_unit_acos(1.0)!=0.0 or canvas_unit_acos(-1.0)!=BASE_M_PI: return false
+	let r=canvas_sincos(f64_from_bits(0x8000000000000000))
 	return f64_to_bits(r.s.h)==0x8000000000000000 and r.c.h==1.0
 
 fn canvas_replay_detached(s,want: Slice[u8]) -> bool:
