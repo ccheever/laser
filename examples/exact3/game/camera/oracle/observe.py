@@ -66,3 +66,5 @@ for label,subject in [('stock',library('exact_game_camera')),('port',port)]:
             for name in traces: assert stats[path.stem][name]==traces[name], (path,name)
         print(label,path.stem,len(traces),flush=True)
 (w/'traces.json').write_text(json.dumps(stats,indent=2)+'\n')
+import bypass
+bypass.check(w,game,rustc,common)
