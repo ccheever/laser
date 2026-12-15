@@ -61,3 +61,14 @@ fn sf_resume(action: SfAction, failed: bool, error: u64) -> SfAction:
 	if action.op==SF_SYNC_PARENT:
 		return SfAction(op: 0, name: action.name, to: action.to, error: 0, failed: false)
 	return SfAction(op: SF_SYNC_PARENT, name: action.to, to: action.to, error: 0, failed: false)
+
+// A host failure and an access denial may carry identical reason bytes.
+@export_abi
+fn sf_equal(a, b: u32, x, y: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=sf_reply(status: a, length: 0, reason: x)
+	let second=sf_reply(status: b, length: 0, reason: y)
+	if first.status==6 or first.status!=second.status or x.len!=y.len: return false
+	for i in 0..<x.len:
+		if x[i]!=y[i]: return false
+	return true

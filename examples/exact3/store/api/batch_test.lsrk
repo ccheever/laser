@@ -47,6 +47,6 @@ pub fn test_sa_defaults_and_capacity() -> bool:
 	var tiny: FixedArray[u8, 7]=fixed_new()
 	var batch=sa_batch()
 	if sa_submit(edit batch:, edit data: tiny.as_mut_slice(), key: b"a", value: b"b", deleted: false)!=SA_FULL: return false
-	if batch.used!=0 or batch.remaining!=SA_MAX_BATCH_BYTES: return false
+	if batch.status!=SA_FULL or batch.used!=0 or batch.remaining!=SA_MAX_BATCH_BYTES: return false
 	let r=sa_empty_many(keys: b"\x01\x00\x00\x00a\x01\x00\x00\x00b", edit dst: tiny.as_mut_slice())
 	return r.status==SA_FULL and not sa_utf8(b"\xc0\x80")
