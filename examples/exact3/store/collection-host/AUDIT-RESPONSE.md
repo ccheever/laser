@@ -33,7 +33,9 @@ I reproduced the five stock substitutions in scratch copies.
 | F5 | coverage | ch_source |
 
 All five traces were empty on the substituted call. The control
-observed successful calls on all 23 paths.
+observed successful calls on all 23 paths. Because F3 stops on
+coverage, I also replaced begin_page and cancel_page separately.
+Both failed at the missing ch_source call for the replaced method.
 
 ### 2. Queue service conditions
 
@@ -61,7 +63,7 @@ all bytes and length, so a row can never equal an upper cut. The
 check reverses the upper comparison to test the reachable branches.
 The equality edit has a separate line in mutation-survivors.tsv.
 
-The stale collection files were replaced from 49a000de2. All 146
+The stale collection files were replaced from 74a884c05. All 153
 vendored K files match their upstream copies. The base text file
 matches both 005 and the current 006. The check disables Cargo LTO
 for portable linking of the adapter test executables.

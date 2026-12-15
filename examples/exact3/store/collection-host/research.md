@@ -228,9 +228,9 @@ grant. They do not measure storage throughput.
 
 ## Worker and dependencies
 
-The 146 K files vendored from Laser 49a000de2 compare byte for byte
+The 153 K files vendored from Laser 74a884c05 compare byte for byte
 with the sibling ports. There are 3 store API files, 4 files from
-store/files, 78 web files, 30 collection files, 30 collection API files
+store/files, 85 web files, 30 collection files, 30 collection API files
 and base/text.lsrk from snapshot 006 (also identical to 005). The
 source join in oracle/order uses the store constants, UTF-8 helpers
 and selected collection API files. The units
@@ -474,3 +474,18 @@ so the following ca_vec fails before any read of the missing
 bounds. A12 is recorded separately as an equivalent reviewer edit.
 Replaying all 14 reviewer edits independently rejected the other
 13, including the zero-id cancellation edit in the unit itself.
+
+The first clean check at 9b4c84852 reached the worker test build
+and failed on compiler 9d7587d8 with
+`error: wasm32 Lean certify gate failed (609/938 sites Lean-certified)`.
+Both test_ch_input_0 and test_ch_input_1 reported
+`Lean cutpoint check failed. Function not proved.` The reduced case
+with one bounded loop and one call passes with 30 slice arguments
+and fails with 31. Binding the fixture loop end to a local did not
+fix the original case. The generator now emits an explicit zero check
+and write for every byte in each short sample. It keeps all 18 Rust
+observations and leaves the production loops unchanged. The worker
+test module built with LEAN 703/1092 and ran 15/15 tests on Node.
+The source and view test module built with LEAN 1595/2779 and ran
+14/14. These counts include the fixtures. The table above measures
+the implementation joins separately.
