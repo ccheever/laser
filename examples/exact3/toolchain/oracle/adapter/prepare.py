@@ -11,6 +11,9 @@ def prepare(original,tree,work):
     base=tree/'toolchain'
     for path in ['toolchain/src','toolchain/tests']:
         shutil.copytree(original/path,tree/path,dirs_exist_ok=True)
+    shutil.copyfile(original/'toolchain/pack.py',base/'pack.py')
+    assert (original/'toolchain/tests/pack_test.py').read_bytes()==(base/'tests/pack_test.py').read_bytes()
+    assert (original/'toolchain/tests/archive.rs').read_bytes()==(base/'tests/archive.rs').read_bytes()
     shutil.copyfile(here/'payload.rs',base/'src/payload.rs')
     shutil.copyfile(work/'xtc.rs',base/'src/xtc.rs')
     with (base/'src/lib.rs').open('a') as f:

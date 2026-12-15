@@ -103,8 +103,9 @@ bindings in scratch and verifies that the audit detects each omission. See
 and [signing](signing/README.md) for checkpoint loans, root checks and
 role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, tar writing, extraction, manifest encoding and validation and bootstrap arguments. Every completed call records a fingerprint of the
 linked archive and overlay sources. The original archive, target and origin tests also run one case at a time.
-[Recorded call counts](archive/oracle/case-replay.json) distinguish
-the Python retention test from the other 38 archive and target cases.
+[Recorded call counts](archive/oracle/case-replay.json) cover all
+39 archive and target cases, including 15 K calls from the Python
+retention suite.
 The [origin audit](origin/oracle/case-replay.json) covers both unit
 tests and all eight recovery cases. See [origin](origin/README.md)
 for staging, directory cleanup, sequence and time ownership. A stale executable from another
@@ -134,11 +135,11 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,963 | 511 |
+| oracle | 1,963 | 522 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
-| archive/oracle | 2,625 | 700 |
+| archive/oracle | 2,686 | 763 |
 | origin/oracle | 938 | 282 |
 | client/oracle | 1,239 | 325 |
 | catalog/oracle | 795 | 200 |

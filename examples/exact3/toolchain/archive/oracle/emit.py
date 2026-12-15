@@ -5,6 +5,13 @@ def lit(data):
 def check_case(row):
     k,*args=row
     yes=str(args[-1]).lower()
+    if k=='retain':
+        integer,n,rows,result=args
+        text=str(n) if n!=-(1<<63) else '(-9223372036854775807-1)'
+        return f'return xtc_archive_retention(integer: {str(integer).lower()},keep: {text},rows: {rows})=={result}'
+    if k=='live':
+        hashes,name,tag=args
+        return f'return xtc_archive_live(hashes: {lit(hashes)},name: {lit(name)})=={tag}'
     if k=='parts':
         u,ids=args
         return f'return xtc_test_parts(usage: {u},expected: {lit(ids)})'

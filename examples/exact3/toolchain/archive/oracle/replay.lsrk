@@ -47,6 +47,9 @@ fn xtc_test_archive_limit(raw: Slice[u8], limit: u64, zipped, expected: Slice[u8
 
 pub fn test_xtc_archive_private() -> bool:
 	facets no_gc, fuel
+	if xtc_archive_retention(integer: false,keep: 1,rows: 2)!=-1: return false
+	if xtc_archive_live(hashes: b"short",name: b"")!=2: return false
+	if xtc_archive_live(hashes: b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",name: b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.tar.bz")!=0: return false
 	var bytes: FixedArray[u8,64]=fixed_new()
 	if xtc_parts_for(usage: 7,edit ids: bytes.as_mut_slice())!=255: return false
 	if xtc_parts_for(usage: 4,edit ids: bytes.as_mut_slice().take_mut(1))!=255: return false

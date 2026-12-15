@@ -13,7 +13,7 @@ local_require_origin payload payload_step storage_step
 apart_step place_step resolve_step entered_step resolve_reason
 marker_slots marker_bound marker_encode marker_decode cache_digest
 transport_name transport_step transport_route transport_policy transport_ca transport_timeout transport_url http_step http_attempt roots_step roots_text bundle_step bundle_reason pem_certificates pem_error http_error http_validate_origin_url
-archive_digest archive_entry archive_hex archive_safe archive_executable archive_compress archive_windows archive_plan bootstrap archive_manifest archive_pin archive_tar archive_json unpack_step parts_install parts_for parts_directory
+archive_retention archive_live archive_digest archive_entry archive_hex archive_safe archive_executable archive_compress archive_windows archive_plan bootstrap archive_manifest archive_pin archive_tar archive_json unpack_step parts_install parts_for parts_directory
 trust_bridge_decode trust_bridge_encode catalog_anchor catalog_step catalog_number catalog_digest catalog_validity catalog_title catalog_line
 client_confirm client_step client_exchange update_age update_receipt update_text trust_bridge_head
 origin_scan origin_stage origin_marker origin_merge origin_clock
@@ -23,13 +23,14 @@ http_reason release_pin release_time release_observe release_signed_message rele
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_participants','xtc_unpack','trust_publish_install','trust_publish_origin','xtc_origin','xtc_client','cache_update','app_exchange','trust_bridge','update','xtc_catalog','catalog','xtc_publish','ledger','publish_main','publish','qualification']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_retention','xtc_participants','xtc_unpack','trust_publish_install','trust_publish_origin','xtc_origin','xtc_client','cache_update','app_exchange','trust_bridge','update','xtc_catalog','catalog','xtc_publish','ledger','publish_main','publish','qualification']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     # Cargo can reuse a test executable from a different overlay with
     # the same workspace-relative paths. Bind every call to this graph.
     digest=hashlib.sha256((bindings.parent/'libxtc.a').read_bytes())
     for f in sorted(src.rglob('*.rs')):
         digest.update(str(f.relative_to(src)).encode()+b'\0'+hashlib.sha256(f.read_bytes()).digest())
+    digest.update((src.parent/'pack.py').read_bytes())
     fingerprint=digest.hexdigest()
     data=bindings.read_text()
     names=set()

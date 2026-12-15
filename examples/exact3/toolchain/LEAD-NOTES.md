@@ -197,3 +197,11 @@ ledger, bridge or signer operations in isolation. The ordinary Unix
 suite never opens a populated signing ledger, creates a publication
 stage through the publisher or calls binary main. Keep those missing
 calls in the aggregate audit. Windows startup remains a simulated path.
+
+### Archive retention
+
+The previously unreached hourly test now reaches both retention
+operations through the original Python suite. Keep the pack.py adapter
+inside the scratch tree. The shipping file and both test files stay
+unchanged. The integration harness verifies their test hashes and
+requires the two operation counts in the hourly case.

@@ -8,6 +8,8 @@ from prepare import prepare
 base=prepare(original,tree,work)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
+retention=['rustc','--edition=2021','src/xtc_retention.rs','-L',str(work),'-l','static=xtc','-o',str(work/'xtc-retention')]
+subprocess.run(retention,cwd=base,check=True)
 from skip import probe
 controls=probe(work,base/'src/xtc.rs',required,fingerprint)
 env=os.environ.copy()
@@ -58,6 +60,7 @@ for crate in ['exact-toolchain',dependent]:
     if crate=='exact-toolchain':
         from collections import Counter
         summary['binding_controls']=controls
+        summary['retention_bridge']='rustc --edition=2021 src/xtc_retention.rs -L $WORK -l static=xtc -o $WORK/xtc-retention'
         if result.returncode==0:
             from cases import collect
             try:

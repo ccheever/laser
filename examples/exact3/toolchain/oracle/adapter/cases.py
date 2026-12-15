@@ -55,6 +55,10 @@ def collect(work,base,env,text,required,fingerprint,suites=None):
             if result.returncode or 'test result: ok. 1 passed; 0 failed;' not in output:
                 raise RuntimeError(f'{suite} {test} failed\n'+output[-800:])
             counts[test]=audit(path,required,fingerprint)['symbols']
+        if suite=='archive':
+            retention=counts['hourly_origin_retains_complete_records_and_shared_parts']
+            if retention.get('xtc_archive_retention')!=8 or retention.get('xtc_archive_live')!=7:
+                raise ValueError('unexpected K retention calls '+str(retention))
         if suite in ('trust_recovery_edges','trust_publish_origin_tests') or (suite,number) in ROTATION:
             for test,calls in counts.items():
                 if not any(k.startswith('xtc_origin_') for k in calls):

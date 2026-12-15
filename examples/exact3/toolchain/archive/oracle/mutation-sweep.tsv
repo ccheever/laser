@@ -65,3 +65,9 @@ archive/wire.lsrk	28	1	i!=0	true	refused	6	if i!=0: p=xtc_put(edit dst:,at: p,s:
 archive/wire.lsrk	51	1	or	and	refused	6	if component>=12 or items.len%4!=0 or parts.len%4!=0: return 0
 archive/wire.lsrk	63	1	p==0	true	refused	5	if p==0: return 0
 archive/wire.lsrk	67	1	or	and	SURVIVED	6	if n==0 or n>16: return 0
+archive/retention.lsrk	5	1	or	and	refused	7	if not integer or keep<1: return -1
+archive/retention.lsrk	5	1	not integer or keep<1	true	refused	7	if not integer or keep<1: return -1
+archive/retention.lsrk	6	1	keep<as_i64(rows)	true	refused	8	if keep<as_i64(rows): return keep
+archive/retention.lsrk	14	1	!=	==	refused	6	if hashes.len%64!=0: return 2
+archive/retention.lsrk	17	1	hashes.eq_at(i*64,name.take(64))	true	refused	7	if hashes.eq_at(i*64,name.take(64)): return 1
+archive/retention.lsrk	17	1	hashes.eq_at(i*64,name.take(64))	false	refused	8	if hashes.eq_at(i*64,name.take(64)): return 1

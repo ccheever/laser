@@ -217,5 +217,19 @@
  ["p>as_u64(dst.len): return 0\n\treturn p","p>=as_u64(dst.len): return 0\n\treturn p"],
  ["return 160+6*bytes+24*","return 16+1*bytes+24*"],
  ["value: rows[i*4+2])","value: rows[i*4+2]^1)"],
- ["if wrote<0: return as_u64(dst.len)+1","if wrote<0: return as_u64(dst.len)"]
+ ["if wrote<0: return as_u64(dst.len)+1","if wrote<0: return as_u64(dst.len)"],
+ ["not integer or keep<1","integer or keep<1"],
+ ["or keep<1: return -1","or keep<2: return -1"],
+ ["or keep<1: return -1","or keep<0: return -1"],
+ ["if keep<as_i64(rows)","if keep>as_i64(rows)"],
+ ["return as_i64(rows)","return as_i64(rows)+1"],
+ ["hashes.len%64!=0: return 2","hashes.len%64==0: return 2"],
+ ["hashes.len%64!=0: return 2","hashes.len%64!=0: return 1"],
+ ["name.len!=71 or not name.eq_at","name.len!=72 or not name.eq_at"],
+ ["not name.eq_at(64,b\".tar.gz\")","name.eq_at(64,b\".tar.gz\")"],
+ ["hashes.len/64:","hashes.len/65:"],
+ ["hashes.eq_at(i*64,name.take(64))","hashes.eq_at(i*63,name.take(64))"],
+ ["hashes.eq_at(i*64,name.take(64))","not hashes.eq_at(i*64,name.take(64))"],
+ ["name.take(64)): return 1","name.take(64)): return 0"],
+ ["name.take(64)): return 1\n\treturn 0","name.take(64)): return 1\n\treturn 1"]
 ]

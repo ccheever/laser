@@ -97,7 +97,11 @@ def harvest():
     print(sum(r['ok']+r['refused'] for r in results),'generated archive comparisons',flush=True)
     assert run(2,[exe,'limits']).strip()=='3 exact entry-count comparisons'
     report['rungs']['2']['entry_counts']=[4095,4096,4097]
-    return run(2,[exe],trace=True).encode()
+    from retention_cases import vectors
+    retained=vectors(tree)
+    report['rungs']['2']['retention_cases']=len(retained.splitlines())
+    report['rungs']['2']['pack_sha256']=sha((tree/'toolchain/pack.py').read_bytes())
+    return run(2,[exe],trace=True).encode()+retained
 
 def trial(rows,only=None):
     tests=['test_xtc_archive_private']

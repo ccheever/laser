@@ -282,3 +282,13 @@ xtc_publish_floor checks the previous signer checkpoint against a
 candidate. Success permits signing. The old file stays authoritative
 until the rename and directory sync complete. A signer operation keeps
 exclusive access throughout. No record layout changed.
+
+### Local archive retention
+
+xtc_archive_retention takes an integer type tag, a signed limit and
+a row count. It refuses a bad limit before any record access and gives
+the exact length of the retained prefix after validation. Original
+records arrive sorted by descending sequence and name. xtc_archive_live
+borrows the retained hashes and one raw archive name. Zero requests
+removal, one keeps the archive and two refuses a malformed hash loan.
+The driver owns the paths and performs each requested unlink once.

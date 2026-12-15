@@ -1298,3 +1298,29 @@ independent samples. All six publisher cases reached K. The joined
 overlay passed 96 tests with 87,844 calls to 110 of 123 bindings.
 It wrote one receipt and checked two. Every one of the 123 single
 omissions, a complete skip and a stale artifact failed the audit.
+
+## Closing the hourly retention gap
+
+The Rust test only started pack_test.py. A helper linked to the same
+K library now accepts the retention count and archive name loans from
+a scratch pack.py. The Python record loader remains the original.
+The sidecar uses the generated bindings after instrumentation. The
+fingerprint includes the scratch Python implementation. The harness
+checks byte identity of both test files. No Rust or Python test was
+added to the original count.
+
+The hourly case ran 27 Python tests with two existing platform skips.
+It made eight limit and seven membership calls. All 31 archive and
+eight target cases reached K in isolation. The run recorded 25,089
+archive calls and 7,401 target calls. The full toolchain run passed
+96 cases with 87,879 calls to 112 of 125 bindings. Early success in
+any single binding, a stale artifact and a complete skip were detected.
+The 13 previously uncalled bindings remain uncalled.
+
+The new standalone corpus contributes 55 limit decisions and 123
+archive membership decisions from the original packer. All 1,696
+archive vectors plus the private suite passed the three execution
+modes and Wasm. The 14 added targeted edits each failed their chosen
+assertion. All six sampled changes to the retention source were refused.
+This resolves the earlier Python-only gap. Windows PATH lookup and
+junctions still need their native hosts.

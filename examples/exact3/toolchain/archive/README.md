@@ -225,3 +225,21 @@ orders and commits no additional whitespace. Rust still decodes
 manifest bytes during extraction. The oracle compares typed values
 serialized by the pinned serde_json crate with the exact output
 bytes, including integer limits, separators and control characters.
+
+## Local pack retention
+
+The Rust archive test starts the unchanged Python test suite. Its
+scratch copy of pack.py retains the original record loader and sorting.
+The driver asks K to reject invalid limits before loading records.
+After validation K selects the prefix to retain. For each archive name
+K compares all retained core and part digests before the driver unlinks
+an unreferenced file. The driver removes records before listing blobs.
+The 64-byte digest loan preserves duplicates, so a shared part is kept
+if any retained record references it. A malformed loan stops deletion.
+
+The native helper links the same instrumented K archive and bindings as
+the Rust tests. The audit checks for eight limit and seven membership
+calls from the hourly test. The original pack.py is also the standalone
+reference on freshly populated directories. Its observations include
+noninteger and nonpositive limits, a shared runtime, orphaned cores,
+a limit above the record count, empty origins and malformed filenames.
