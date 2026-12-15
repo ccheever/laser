@@ -566,3 +566,22 @@ absent. Checks of the staged tree found byte-identical copies of all
 and the original test sections of the substituted modules. The seven
 open groups still need to deliver their implementations. This limits
 the integration evidence to the exact paths in the two coverage tables.
+
+## Bidi, visual order and CSS
+
+[observed] The pinned compiler accepts the linked opening stack and
+the separate forward walk over matched openings. These avoid a tree
+of start and end positions. The walk still has linear work to find
+the next match, including when it finds none. The charged visits are
+checked against the scheduled Rust future. The replay counts pending
+polls and the remaining credit, plus visual steps and previous-level
+reads. The visual adapter still copies a typed result on completion.
+That conversion and the cost between two charges need separate profiling.
+
+[observed] The original CSS sample let a tab and hyphen condition change
+without a test failing. Added a run of tabs followed by ASCII and
+Unicode hyphens, punctuation, Latin, Hebrew and CJK. A mutation that
+removed every sequence visit stopped making progress. The first
+mutant process was terminated. A replay now rejects zero progress before
+completion. The repeated campaign completed without a timeout. The
+adapter is limited to the paths in [bidi coverage](bidi/coverage.csv).

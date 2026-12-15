@@ -338,3 +338,35 @@ and `RuntimeError: flow/check.sh exited 1`. Both read methods had the
 same publication guard. Selecting by the six-word or seven-word stride
 now checks each independently. The focused run refused the two changes
 with 17 and 5 failing tests respectively. No assertion was relaxed.
+
+## Bidi and CSS
+
+The original paragraph stores parallel vectors of Option levels, class,
+isolate links, ranges and checkpoints. The K adapter uses word buffers
+for the explicit stack, sequences and visual jobs. The first-strong
+scan, isolate and run indexing, compact LTR path and Rust-owned output
+vectors still require replacement. They share borrowed typed data with
+the itemizer, preparation and editor. Flow projection and segmentation
+also keep the host shaper. Reproduce the remaining direct API limits
+with `laser check` on the following files in oracle/limits.
+
+* [columns.lsrk](oracle/limits/columns.lsrk) gives LSR0102, "a record
+  element type needs edit rows: Slice[Row] or a read-only SlabView[Row]".
+  The Rust borrowed slices cannot be exposed directly as a plain shared
+  record slice. Use indices or a validated view with a matching owner.
+* [loan.lsrk](oracle/limits/loan.lsrk) gives LSR1001, "record
+  `TeBorrowed` field `body` stores a second-class view type". A
+  suspended job cannot hold a callback's borrowed UTF-8 or glyph data.
+  The owner must keep the data and re-lend it on each request.
+* [request.lsrk](oracle/limits/request.lsrk) gives LSR0005, "expected
+  type; found `fn`". A call to a Rust shaper or an arbitrary caller
+  predicate needs a request and reply interface.
+* [writable.lsrk](oracle/limits/writable.lsrk) gives LSR0105, "expected
+  `MutSlice[u32]`, found `Slice[u32]`". The sequence cursor accepts
+  the full writable loan and a checked logical row count.
+
+The first adapter build reported an unclosed delimiter from the match
+expression, E0599 on as_mut_flattened, then E0463 for exact_text. The
+stager now uses the closing brace, as_flattened_mut and both search
+paths. The test-name guard subsequently caught three te_record tests
+leaking from Cargo's cache. The probe build now has a separate target.
