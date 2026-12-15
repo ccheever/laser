@@ -12,3 +12,5 @@ reader.lsrk	parent>=events.len to > in base_toml_get	At equality the next guard 
 reader.lsrk	result<0 to <= in bt_read	bt_parse returns at least 16 words including the root or a negative error. Zero is impossible.
 map.lsrk	kind>6 to >=6 in base_toml_new	Kind 6 (array of tables) is refused by the constructor before the payload switch. The tests include this refusal and insertion under a parsed array of tables.
 encode.lsrk	offset>dst.len to >=	At equality the extra assignment writes the existing value of offset. Both versions pass an empty output suffix.
+reader.lsrk	header==0 to !=0 in duplicate handling at 715	Both branches execute only the same assignment of 1 when conflict is zero.
+reader.lsrk	last return true to false in bt_calendar at 814	The sole caller discards this flag. All calendar words have already been written.
