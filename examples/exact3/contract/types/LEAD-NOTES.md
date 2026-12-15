@@ -304,3 +304,21 @@ iterations reached all exports. The full group check is running
 with 8,153 vectors after a bounded-list case was added. The ten-group
 benchmark used 8,135 component observations before that addition.
 Both runs use the same production K and adapter bytes.
+
+## 11:41 Pacific
+
+Checkpoint 5f7594c48 includes the private Cargo archive fix. The
+eight-group integrated rerun now passes with the original lower
+ignores. Four repository checks passed separately after exceeding
+the shared 60-second limit. The ten-group build with RUST_TREE
+pointing to a nonexistent directory passed both targets and all
+8,153 component observations. No schema requests. The nine-group
+archive passed collections and started static data.
+
+## 11:42 Pacific
+
+Components passed the complete group check. The four files advanced
+to rung 3. There are now 59 files and 19,837 lines at rung 3.
+The remaining eight files belong to facts, holes and driver. Two
+concurrent runs confirmed the private Cargo archive copies agree
+across all six libraries. No stale archives were used.

@@ -403,7 +403,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| components | 4 | 2,926 | Component verification and derives |
 | facts | 3 | 2,077 | Refinement domains, evaluation and proofs |
 | holes | 2 | 2,466 | Hole collection and suggestions |
 | driver | 3 | 2,343 | Check publication, scope and integration tests |

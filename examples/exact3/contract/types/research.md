@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. The first nine groups cover 55 files at rung 3.
-Four groups remain. The sections below follow the work in time
+Keep shipping Rust. The first ten groups cover 59 files at rung 3.
+Three groups remain. The sections below follow the work in time
 order. See [the coverage report](REPORT.md) for current totals and
 each group's research file for the isolated comparisons.
 

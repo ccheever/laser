@@ -1,7 +1,7 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data, checks, calls and patterns passed rung 3.**
-The first six groups together passed the type, analyzer and lower suites. Keep shipping
+**Lead, algebra, events, routes, collections, data, checks, calls, patterns and components passed rung 3.**
+The eight-group integrated retry passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
@@ -9,8 +9,8 @@ evidence.
 |---|---:|---:|
 | 0 | 8 | 6,886 |
 | 1 | 0 | 0 |
-| 2 | 4 | 2,926 |
-| 3 | 55 | 16,911 |
+| 2 | 0 | 0 |
+| 3 | 59 | 19,837 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -1108,3 +1108,46 @@ of each completed group. It rejected six independent in-memory
 edits to checks/coverage.csv, including a duplicate, a missing row,
 the wrong kind, another group's source, a lowered rung and a test
 marked complete. The unchanged inventory passed.
+
+The ten-group build with RUST_TREE set to a nonexistent directory
+passed native and Wasm on 91ed8193. Both recorded 7,115 approved
+and 6,538 residual checks. Direct replay against that Wasm build
+matched all 8,153 component observations. The standalone component
+check rejected all 255 directed changes with vector mismatches.
+
+The offline repository check at 11:35 reported ETIMEDOUT in
+budgets, caps tests, issues and LLP references. The first step
+exhausted the common time budget. The runner ended with
+`5 check(s) failed in 60.13s.` Checking each command separately
+preserves the individual results without changing the runner.
+
+Every underlying repository command passed individually on the same
+checkout. Budgets passed all seven categories, the caps tests passed
+22/22, issue format passed, and ref-check reported 310 LLP documents,
+2,120 references in 49,096 files, zero errors and zero unchecked.
+The standalone budget scan took 87 seconds and reference validation
+took 165 seconds on this shared host.
+
+After isolating the release archives, rerunning oracle/combined.py
+on the eight-group archive with only the archive fix passed native
+and Wasm, the million generated inputs, 41 suppressed lead exports
+and the contract-types, contract-analyze and contract-lower suites.
+All test identities and results matched Rust (78, 2 and 205 passed,
+respectively, with the same three ignores in lower). This targeted
+rerun does not replace the last full aggregate evidence.
+
+## Components at rung 3
+
+Compiler 91ed8193 passed 8,153 observations and
+1,375 tests on each native, sanitizer, Pilot and Wasm run. All
+255 directed faults failed a comparison. Native proof approved
+550 sites and kept 1,131 checks. One million generated
+iterations compared 31 exports. The application detected all 31
+suppressions over 1,949 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 720
+sampled mutations, 712 failed checks, 1 timed out in Wasm and
+7 were equivalent. See [evidence](components/evidence.json),
+[audit](components/oracle/mutation-audit.tsv) and [measurements](components/research.md).
+
+Two concurrent invocations of the repaired Cargo reference step each
+selected six private archives. Their SHA-256 digests agreed byte for byte.

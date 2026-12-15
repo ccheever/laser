@@ -1,0 +1,2409 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "entry": "./check.sh",
+  "commands": [],
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/json.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
+    "vendor/num/vendor/base/006/text.lsrk": "006",
+    "vendor/route/vendor/base/text.lsrk": "006"
+  },
+  "inputs": {
+    "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "../algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+    "eligibility.lsrk": "1f9785301e6a86d6d078f7d8e90041d39553b8aaa8927064f65c7a1f54ca18fe",
+    "reach.lsrk": "2209227e8443468186b4b90281c3453d9103b7926d7bc690f7c4cf3b2628357d",
+    "closed.lsrk": "47957e75878765d3b0220601794b97df7c48406271bdfbc9b74f9ba4f98e8aa5",
+    "dependencies.lsrk": "2453d31dbe36dbe15142e343601738ba5adbe1b98fe24a7ad3f143db298b5f3c",
+    "derives.lsrk": "42e35f65613646ab6070fef44b2f3bf3b5b252d429cd98176ea5e96a008d7217",
+    "binding.lsrk": "cdd3a993eae1cc5ada999960d21b748acd86cc37d1bd08bc3c038d0ec8341036",
+    "provisional.lsrk": "d98f46ef79e1f8a99a53d74801f81c13fd530c9c49194327b159a0ce6d71dd02",
+    "uses.lsrk": "831717df2919c3b2f123358cb5bf023ff638e8fc6ebd986009cf85f43d0f1ca6",
+    "precedence.lsrk": "0b9aaa57e18e58e521cf805d18983dea82502b7711a7f30b124e9fef2085d228",
+    "view.lsrk": "5b121b7ee395c2a0b77bc26a92b3d49a8331f983e31bae0fc3a189e5e9d1ba55",
+    "free.lsrk": "c8d185fec841ee345ce5c3e76d2e8218213e2e2c5dd2887f21fa63b83457bd5f",
+    "initializers.lsrk": "c22c6870a7341135906465836b858b555e6c5964eb6f55455f5e505230b13cc8",
+    "state.lsrk": "302b494af42fa7684385039eb0603e9aad57fea8be86f732ea17f5759822745e",
+    "pipeline.lsrk": "2fb5dd638259ed59b607a61929f577a71e0f91f485b949d90a33f1493fc52813",
+    "declarations.lsrk": "7a182bba8d978ea0a4d968ad43af092389412a9bf1e928e4148187d5397bde08",
+    "captures.lsrk": "628d2e316a2685af2cf20a7323e5fb338ea8bce87a830ab47f4f98df5461455b",
+    "signatures.lsrk": "54cb349ab98276a4a5f8ebd3758172daccacce3933ac4746a4c5eeedc3cc1cd8",
+    "handlers.lsrk": "ef1a7def63ac9061162f1a87655135f11fbb84cde965b0bdbd8fcb4443e98197",
+    "../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "../algebra/ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7",
+    "../checks/cycles.lsrk": "f7293cbfc5d92f7a9762d33ffb4c36a6e2b88055bda204f0da731c7ede8029b1",
+    "../events/roster.lsrk": "ea993e1d75eaed15d65717159e397990b86f92095a08109a051906da26894bb2",
+    "../calls/schedule.lsrk": "ae18974d39fd698ab2c2e5dd16adfa9818c2bea4d5af6ee041aada745d5b5449"
+  },
+  "reference": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --version)",
+      "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort --cfg record_vectors $WORK/reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib -o $WORK/harvest)",
+      "(cd $WORK && ./harvest)"
+    ]
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER build $WORK/faults0.lsrk --release --lean --target=wasm32 -o $WORK/faults0.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault0_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault1_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault2_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault3_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault4_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault5_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault6_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault7_ ct_components_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault8_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault9_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault10_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault11_ ct_components_candidate)",
+      "(cd $WORK && $LASER build $WORK/faults12.lsrk --release --lean --target=wasm32 -o $WORK/faults12.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault12_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault13_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault14_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault15_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault16_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault17_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault18_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault19_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault20_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault21_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault22_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm components ./components/oracle/vectors.tsv fault23_ ct_components_candidate)",
+      "(cd $WORK && $LASER build $WORK/faults24.lsrk --release --lean --target=wasm32 -o $WORK/faults24.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault24_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault25_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault26_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault27_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault28_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault29_ ct_components_candidate)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault30_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault31_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault32_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault33_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault34_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm components ./components/oracle/vectors.tsv fault35_ ct_components_closed)",
+      "(cd $WORK && $LASER build $WORK/faults36.lsrk --release --lean --target=wasm32 -o $WORK/faults36.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault36_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault37_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault38_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault39_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault40_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault41_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault42_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault43_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault44_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault45_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault46_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm components ./components/oracle/vectors.tsv fault47_ ct_components_closed)",
+      "(cd $WORK && $LASER build $WORK/faults48.lsrk --release --lean --target=wasm32 -o $WORK/faults48.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault48_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault49_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault50_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault51_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault52_ ct_components_closed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault53_ ct_components_dependencies)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault54_ ct_components_dependencies)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault55_ ct_components_dependencies)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault56_ ct_components_dependencies)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault57_ ct_components_dependencies)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault58_ ct_components_dependencies)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm components ./components/oracle/vectors.tsv fault59_ ct_components_dependencies)",
+      "(cd $WORK && $LASER build $WORK/faults60.lsrk --release --lean --target=wasm32 -o $WORK/faults60.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault60_ ct_components_dependencies)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault61_ ct_components_settle)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault62_ ct_components_settle)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault63_ ct_components_settle)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault64_ ct_components_settle)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault65_ ct_components_literal)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault66_ ct_components_literal)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault67_ ct_components_literal)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault68_ ct_components_literal)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault69_ ct_components_literal)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault70_ ct_components_strict)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm components ./components/oracle/vectors.tsv fault71_ ct_components_strict)",
+      "(cd $WORK && $LASER build $WORK/faults72.lsrk --release --lean --target=wasm32 -o $WORK/faults72.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault72_ ct_components_strict)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault73_ ct_components_strict)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault74_ ct_components_strict)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault75_ ct_components_strict)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault76_ ct_components_derive_error)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault77_ ct_components_derive_error)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault78_ ct_components_derive_error)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault79_ ct_components_derive_error)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault80_ ct_components_binding ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault81_ ct_components_binding)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault82_ ct_components_binding)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm components ./components/oracle/vectors.tsv fault83_ ct_components_binding)",
+      "(cd $WORK && $LASER build $WORK/faults84.lsrk --release --lean --target=wasm32 -o $WORK/faults84.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault84_ ct_components_binding)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault85_ ct_components_binding)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault86_ ct_components_binding)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault87_ ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault88_ ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault89_ ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault90_ ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault91_ ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault92_ ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault93_ ct_components_computed)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault94_ ct_components_provisional)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm components ./components/oracle/vectors.tsv fault95_ ct_components_provisional)",
+      "(cd $WORK && $LASER build $WORK/faults96.lsrk --release --lean --target=wasm32 -o $WORK/faults96.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault96_ ct_components_provisional)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault97_ ct_components_provisional)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault98_ ct_components_provisional)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault99_ ct_components_provisional)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault100_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault101_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault102_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault103_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault104_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault105_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault106_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm components ./components/oracle/vectors.tsv fault107_ ct_components_uses)",
+      "(cd $WORK && $LASER build $WORK/faults108.lsrk --release --lean --target=wasm32 -o $WORK/faults108.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault108_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault109_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault110_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault111_ ct_components_uses)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault112_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault113_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault114_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault115_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault116_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault117_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault118_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm components ./components/oracle/vectors.tsv fault119_ ct_components_prefer)",
+      "(cd $WORK && $LASER build $WORK/faults120.lsrk --release --lean --target=wasm32 -o $WORK/faults120.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault120_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault121_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault122_ ct_components_prefer)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault123_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault124_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault125_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault126_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault127_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault128_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault129_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault130_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm components ./components/oracle/vectors.tsv fault131_ ct_components_view)",
+      "(cd $WORK && $LASER build $WORK/faults132.lsrk --release --lean --target=wasm32 -o $WORK/faults132.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault132_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault133_ ct_components_argument)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault134_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault135_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault136_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault137_ ct_components_view)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault138_ ct_components_free)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault139_ ct_components_free)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault140_ ct_components_free)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault141_ ct_components_free)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault142_ ct_components_free)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm components ./components/oracle/vectors.tsv fault143_ ct_components_free)",
+      "(cd $WORK && $LASER build $WORK/faults144.lsrk --release --lean --target=wasm32 -o $WORK/faults144.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault144_ ct_components_path ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault145_ ct_components_path)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault146_ ct_components_path)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault147_ ct_components_path)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault148_ ct_components_path)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault149_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault150_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault151_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault152_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault153_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault154_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm components ./components/oracle/vectors.tsv fault155_ ct_components_initial)",
+      "(cd $WORK && $LASER build $WORK/faults156.lsrk --release --lean --target=wasm32 -o $WORK/faults156.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault156_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault157_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault158_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault159_ ct_components_initial)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault160_ ct_components_state)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault161_ ct_components_state)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault162_ ct_components_state)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault163_ ct_components_state)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault164_ ct_components_state)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault165_ ct_components_state)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault166_ ct_components_state)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm components ./components/oracle/vectors.tsv fault167_ ct_components_curry)",
+      "(cd $WORK && $LASER build $WORK/faults168.lsrk --release --lean --target=wasm32 -o $WORK/faults168.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault168_ ct_components_curry)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault169_ ct_components_curry)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault170_ ct_components_curry)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault171_ ct_components_curry)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault172_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault173_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault174_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault175_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault176_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault177_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault178_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults168.wasm components ./components/oracle/vectors.tsv fault179_ ct_components_pipeline)",
+      "(cd $WORK && $LASER build $WORK/faults180.lsrk --release --lean --target=wasm32 -o $WORK/faults180.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault180_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault181_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault182_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault183_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault184_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault185_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault186_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault187_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault188_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault189_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault190_ ct_components_pipeline)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults180.wasm components ./components/oracle/vectors.tsv fault191_ ct_components_pipeline)",
+      "(cd $WORK && $LASER build $WORK/faults192.lsrk --release --lean --target=wasm32 -o $WORK/faults192.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault192_ ct_components_probe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault193_ ct_components_probe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault194_ ct_components_probe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault195_ ct_components_probe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault196_ ct_components_duplicates)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault197_ ct_components_duplicates)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault198_ ct_components_declare)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault199_ ct_components_declare)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault200_ ct_components_declare)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault201_ ct_components_declare)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault202_ ct_components_declare)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults192.wasm components ./components/oracle/vectors.tsv fault203_ ct_components_declare)",
+      "(cd $WORK && $LASER build $WORK/faults204.lsrk --release --lean --target=wasm32 -o $WORK/faults204.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault204_ ct_components_declare)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault205_ ct_components_hides)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault206_ ct_components_hides)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault207_ ct_components_hides)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault208_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault209_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault210_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault211_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault212_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault213_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault214_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults204.wasm components ./components/oracle/vectors.tsv fault215_ ct_components_captures)",
+      "(cd $WORK && $LASER build $WORK/faults216.lsrk --release --lean --target=wasm32 -o $WORK/faults216.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault216_ ct_components_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault217_ ct_components_expanded)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault218_ ct_components_expanded)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault219_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault220_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault221_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault222_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault223_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault224_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault225_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault226_ ct_components_signature)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults216.wasm components ./components/oracle/vectors.tsv fault227_ ct_components_control)",
+      "(cd $WORK && $LASER build $WORK/faults228.lsrk --release --lean --target=wasm32 -o $WORK/faults228.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault228_ ct_components_control)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault229_ ct_components_control)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault230_ ct_components_control)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault231_ ct_components_control)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault232_ ct_components_control)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault233_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault234_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault235_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault236_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault237_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault238_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults228.wasm components ./components/oracle/vectors.tsv fault239_ ct_components_payload)",
+      "(cd $WORK && $LASER build $WORK/faults240.lsrk --release --lean --target=wasm32 -o $WORK/faults240.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault240_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault241_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault242_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault243_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault244_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault245_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault246_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault247_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault248_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault249_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault250_ ct_components_payload)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults240.wasm components ./components/oracle/vectors.tsv fault251_ ct_components_unify)",
+      "(cd $WORK && $LASER build $WORK/faults252.lsrk --release --lean --target=wasm32 -o $WORK/faults252.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults252.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults252.wasm components ./components/oracle/vectors.tsv fault252_ ct_components_unify)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults252.wasm components ./components/oracle/vectors.tsv fault253_ ct_components_unify)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults252.wasm components ./components/oracle/vectors.tsv fault254_ ct_components_unify)",
+      "(cd $WORK && $LASER verify $WORK/cases.lsrk --lean --json --target=wasm32)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o test.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/test.wasm)"
+    ],
+    "vectors": 8153,
+    "tests": 1375,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      "placed",
+      "navigation",
+      "aria",
+      "colon",
+      "exact",
+      "literal",
+      "handler",
+      "attr-id",
+      "root",
+      "interior",
+      "image",
+      "attr",
+      "appearance",
+      "native",
+      "named",
+      "link",
+      "label",
+      "roots",
+      "element",
+      "style",
+      "hole",
+      "ambient",
+      "resolved",
+      "persist",
+      "untyped",
+      "effect",
+      "body",
+      "action-prop",
+      "free",
+      "candidate",
+      "absent",
+      "parents",
+      "blocked",
+      "ancestor",
+      "bad",
+      "context",
+      "slots",
+      "reachable",
+      "many",
+      "unknown",
+      "use-context",
+      "missing-prop",
+      "slot",
+      "stateful",
+      "nested",
+      "cycle",
+      "depth",
+      "taint",
+      "prune",
+      "gate",
+      "route",
+      "repeat",
+      "chosen",
+      "graph-source",
+      "graph-target",
+      "graph-order",
+      "graph-transpose",
+      "graph-group",
+      "graph-size",
+      "graph-self",
+      "graph-reader",
+      "round",
+      "failed-infer",
+      "unchanged",
+      "patch",
+      "skip-complete",
+      "skip-arrow",
+      "none",
+      "empty-list",
+      "condition",
+      "strict-refuse",
+      "strict-self",
+      "strict-incomplete",
+      "strict-slot",
+      "strict-read",
+      "strict-publish",
+      "cycle-error",
+      "generic-error",
+      "none-error",
+      "list-error",
+      "wrapper",
+      "plain",
+      "binding-call",
+      "binding-name",
+      "binding-inject",
+      "binding-remedy",
+      "binding-explanation",
+      "computed-child",
+      "computed-call",
+      "computed-kind",
+      "computed-prop",
+      "computed-action",
+      "computed-result",
+      "computed-lookup",
+      "router",
+      "first-state",
+      "dirty",
+      "reader",
+      "round-limit",
+      "pending",
+      "prop-lookup",
+      "use-unknown",
+      "use-root",
+      "omit",
+      "missing",
+      "use-action",
+      "skip-action",
+      "arg-index",
+      "unknown-name",
+      "first-unknown",
+      "meant",
+      "typo",
+      "child-file",
+      "child-line",
+      "call-target",
+      "call-signature",
+      "call-prop",
+      "call-provide",
+      "keep-site",
+      "consequence",
+      "independent",
+      "explanation",
+      "data-child",
+      "view-style",
+      "view-section",
+      "otherwise",
+      "postorder",
+      "view-error",
+      "view-list",
+      "view-match",
+      "view-let",
+      "for-diagnostic",
+      "match-diagnostic",
+      "argument",
+      "each-refine",
+      "match-refine",
+      "element-refine",
+      "view-unknown",
+      "free-bind",
+      "free-push",
+      "free-pop",
+      "free-match",
+      "free-selector",
+      "free-next",
+      "initializers-hygiene",
+      "initializers-longest",
+      "initializers-base",
+      "initializers-dotted",
+      "initializers-found",
+      "initializers-scope",
+      "initializers-call",
+      "initializers-record",
+      "initializers-fn",
+      "initializers-status",
+      "initializers-action",
+      "initializers-prefer",
+      "initializers-skip",
+      "initializers-resource",
+      "initializers-derive",
+      "initializers-mutation",
+      "state-explicit",
+      "state-list",
+      "state-option",
+      "state-rewrite",
+      "state-fit",
+      "state-revisit",
+      "state-conflict",
+      "state-arity",
+      "state-empty",
+      "state-captures",
+      "state-expected",
+      "state-argument",
+      "pipeline-first",
+      "pipeline-props",
+      "pipeline-injects",
+      "pipeline-resources",
+      "pipeline-mutations",
+      "pipeline-states",
+      "pipeline-instance",
+      "pipeline-router",
+      "pipeline-actions",
+      "pipeline-derive",
+      "pipeline-source",
+      "pipeline-calls",
+      "pipeline-second",
+      "pipeline-late",
+      "pipeline-body",
+      "pipeline-writes",
+      "pipeline-answer",
+      "pipeline-placeholder",
+      "pipeline-uses",
+      "pipeline-finish",
+      "pipeline-complete",
+      "pipeline-limit",
+      "pipeline-slot",
+      "pipeline-frame",
+      "declarations-previous",
+      "declarations-current",
+      "declarations-line",
+      "declarations-prop",
+      "declarations-inject",
+      "declarations-resource",
+      "declarations-mutation",
+      "declarations-infer",
+      "declarations-parameter",
+      "declarations-function",
+      "declarations-call",
+      "declarations-rename",
+      "captures-key",
+      "captures-known",
+      "captures-suppress",
+      "captures-reported",
+      "captures-ordinary",
+      "captures-bound",
+      "captures-target",
+      "captures-loose",
+      "captures-transfer",
+      "signatures-header",
+      "signatures-component",
+      "signatures-start",
+      "signatures-finish",
+      "signatures-empty",
+      "signatures-shape",
+      "signatures-reads",
+      "signatures-literal",
+      "signatures-complete",
+      "signatures-pages",
+      "handlers-type",
+      "handlers-first",
+      "handlers-dynamic",
+      "handlers-select",
+      "handlers-event",
+      "handlers-supplied",
+      "handlers-bound",
+      "handlers-check",
+      "handlers-range",
+      "handlers-file",
+      "handlers-key",
+      "handlers-time",
+      "handlers-hover",
+      "handlers-field",
+      "handlers-drop",
+      "handlers-pan",
+      "handlers-geometry",
+      "handlers-release",
+      "handlers-type-bound",
+      "handlers-extra",
+      "handlers-record",
+      "handlers-arity",
+      "handlers-tail",
+      "handlers-given",
+      "handlers-limit",
+      "handlers-advice",
+      "handlers-radio",
+      "handlers-checked"
+    ],
+    "sha256": "d6fa36ec434f74f7f9688d3be68d18a7c39359857c58ccf704b172f4df554672",
+    "faults": {
+      "placed": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "db885ff2c281ab5fea48d3e2cac63bf2fa59ed34e4729e848c51bd8e074b86f0"
+      },
+      "navigation": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "23fbaa4dabf40f94e00f176cdb1a42d479379aa70ddaf4a2351dc41a6136d691"
+      },
+      "aria": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "886fc8e6845dbdc5fe45fda0899d282583f8c02f4736616c4bb7159bf6409440"
+      },
+      "colon": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "074df2524d655ee0a78e7c46e172aa12f515fc330fe6c120a935fe53f6f0c33e"
+      },
+      "exact": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "683bea2f7dff9e8069b9d1c06a9bf75413c97a85b6e13cdbc7e3211fcef087ec"
+      },
+      "literal": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "465ce997b42cc5fe1167888ab446de73b031b2dbdc4d5993f687c99432a3828d"
+      },
+      "handler": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "1dfcd0ce8e0276b4edd6caff6c60d8a58c452488abea1f15c678d153462a7973"
+      },
+      "attr-id": {
+        "exports": [
+          "ct_components_attr"
+        ],
+        "sha256": "66a4df84e886053d64249b921abb430b94a7dd1db1e5d284c2621a7eabad8966"
+      },
+      "root": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "55117a2b7a92c7e42a0bc4eacfee6bae994fb4ba5464ca88d261416ab71c47c2"
+      },
+      "interior": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "0cf05edcd17f3774070abeb14d99f435904e0428d637fb79efd46ee926f130b8"
+      },
+      "image": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "69e7d48ec7e928273ff9b5843ceadc7481f9745a2de26be938656e8de34e8f0b"
+      },
+      "attr": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "7106600d76879e6112935bee34ffa0acd87fc601c2808f07f5d303b0d485dace"
+      },
+      "appearance": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "100b2b7ac4f78554c9315bb29d46e888a2fb74e538a000b22a54ccac7b33e2f7"
+      },
+      "native": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "60896b7d79258429f93c11068b6e359606b4bbcd2425667e4f8c9adb7d52a152"
+      },
+      "named": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "fced8693ecb763f3c24cc6f51cb286563778c29111f935c61e464d617db29177"
+      },
+      "link": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "530a575b764c988b59837729f33bb7d3bb49b69be72e1659462e47720fc4203b"
+      },
+      "label": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "712071864554a9e6d026d9674a311bf983e10390ac381ac41cf6806684b023f5"
+      },
+      "roots": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "fc593a7b50f4750bbfd9b2c357aeb03d47efb8ac38dbb71674bc81789787fece"
+      },
+      "element": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "b2380ae2a0f1a47bc539ec3d58c261ddce2c0ec988f64684d4a425389fd207e6"
+      },
+      "style": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "3421c534bebaadfd452059c8717ebf6054e929454742cc4080dfdb8196b222cf"
+      },
+      "hole": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "2a38c9929e6e22a9ba4d0628116b2b6bc4740a98f7b6373f2ac20fc1631da666"
+      },
+      "ambient": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "2e33d7f98e8367da8298e89a91b013320a9eaaa71c7d558d57c80b16278814d1"
+      },
+      "resolved": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "fa22f9fc3646d3f84ffbe7e99ec30266479f0287045d5e244bfbdd7a8fce508f"
+      },
+      "persist": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "1db8e1e9b37001da46d1f64c7dfad324f74d0363339f40f42a44b41caa7ceb3d"
+      },
+      "untyped": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "df4a1828c259d1cefd33fb5b66261ee795e90aedb11f5a98d88eaab88aec75c0"
+      },
+      "effect": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "e51579f6816b4b168c72889f1916a3dd49832f6b560608e7fb247fd4478193f5"
+      },
+      "body": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "a33d99b3132833098a646c27fd6ac2afc73d3ccc2986011f688300602c111936"
+      },
+      "action-prop": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "b815249af985998b11b21f41162fe1c53e52ff8f4ee64e4ea744cdec4d97a5ad"
+      },
+      "free": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "9cd6bdcaa92759352434a4f6a3f37b96aba4e1934b05e0a83b001c19a8b6241e"
+      },
+      "candidate": {
+        "exports": [
+          "ct_components_candidate"
+        ],
+        "sha256": "7272f179cf5eb979b332d90e2dfdf256559eb53481f833c2f2777d9e5d08b683"
+      },
+      "absent": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "c2d754fea21980cd39a1b6537ece8e0ce608bf8d39a3e2ed7d618474a7691fed"
+      },
+      "parents": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "3ab729a902443ddefcdf4a05abe8686800ba54f99be66c9ae23c784b5784d7fe"
+      },
+      "blocked": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "7ec526ddb4ae29a65745bce097735ce292b0966d6f974493c11b8d6296d5ea34"
+      },
+      "ancestor": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "894f7cf44eaf397f125b5295d21a7d727790f495f139e243c88941b6ea7f95f0"
+      },
+      "bad": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "ad1ff26b658be8d58b1cf4eb101959b4a2cdc10d0d86a7a3e3330f7e226b8656"
+      },
+      "context": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "13315c61c35973c8184ce7965554dc04c71ec79131d61693fb329ad5c8f7b79f"
+      },
+      "slots": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "1ff7a0b3509634b3f0db8556153614db0e3e01b8b6dd2261e473642a508133be"
+      },
+      "reachable": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "597b3416f8ebd9bf8092a93e4b31c494907b298274fa882cc3bbc687881e4101"
+      },
+      "many": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "3be4aea55d1c3f6aad2d3b64475a0614cd6099f30dd1b3a3263db86157d921ec"
+      },
+      "unknown": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "1699f53612ebfd1b3889da4306a51a1213991781d1e772f7b11904ac16e8a953"
+      },
+      "use-context": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "64f224ce8326eadf19b173f178be3728623f4d988248684250e2a23045a867aa"
+      },
+      "missing-prop": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "32be2bb0249df686596fdd2f2e5bfe06bb3782621d964a6f73f884e85d9cb4ce"
+      },
+      "slot": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "3f5cf642ccc73ecabd2a418f6815690cf497f514e8c142b1f5507f4df75c46c9"
+      },
+      "stateful": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "2f7f8450f0db30e2070b2eea805ed7a69008c1805c9c8682b8a37572fdc3d12c"
+      },
+      "nested": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "302a1217b890ce4e8f53eec804d95918ba51721640cbff55dc23b1d9931eb3d0"
+      },
+      "cycle": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "ad08d8deacef1768265a7ee1a4b69c87bca5c1a48bdf3d1694b8b47843b0bc6f"
+      },
+      "depth": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "d41dde89050cd41c3863e00b021624558a30fa6bb02ad24468f8e9120b355663"
+      },
+      "taint": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "3831e070ea7bbccc2d4fb78b171c5c8795b73c50ab10ff1c4252747329dd8a4f"
+      },
+      "prune": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "8e81ddefbe903a002ad1b283f513db841ac807d36f31fdcf8d6bfd7c3600332b"
+      },
+      "gate": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "6d279e8598a47e74ebe7c0f1f918678875c3fde4827db63b852e281c4e6a0d9d"
+      },
+      "route": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "b46fe2dd49933d356a270863061d708beb6209382b6892fafc561d52f50a022a"
+      },
+      "repeat": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "ca16de5b1f605856271ee5d14e74adf0f51725a2fb46a8bafde0eec7eac0c1b7"
+      },
+      "chosen": {
+        "exports": [
+          "ct_components_closed"
+        ],
+        "sha256": "b7cf54346b96a86493be14e278945ad83d7c42e0811bff79bc29a32d0ce8165c"
+      },
+      "graph-source": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "8b32cb8db154201d324a3d01ea5fd202408439a4843d4ea47c932008a2c9eacc"
+      },
+      "graph-target": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "554397a1989de91b78cbb7e30325a5ae37ed0dcd9578ddf32dbd59edf605256a"
+      },
+      "graph-order": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "6c87d46909672fb71497135a1ec6ad067bddb0302f0e72968be36e3dd2267aec"
+      },
+      "graph-transpose": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "6ca7826b3efd2d95887a5fff54cd63a112e652507ede3fb20b5921c39baec649"
+      },
+      "graph-group": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "dd423faad43068e892fa3ff743f226468be4671219f7173865e866d42498fad9"
+      },
+      "graph-size": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "6140ab57ecb08ec88396fb7fcb960d622a18800c2e1fde74dc70ac73995d4c14"
+      },
+      "graph-self": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "829c227265482256a0a950a64e6c9fa816839b47d45ac098aa537c4f94854712"
+      },
+      "graph-reader": {
+        "exports": [
+          "ct_components_dependencies"
+        ],
+        "sha256": "f6c53f338c3a8bcc85b3abf1c8e5af05e76f8699781ecce59d238528ddb1dba5"
+      },
+      "round": {
+        "exports": [
+          "ct_components_settle"
+        ],
+        "sha256": "1cb1f6564e959bcc3d6542fab337898c68dd23c5038ff6ac786512f398ad0bde"
+      },
+      "failed-infer": {
+        "exports": [
+          "ct_components_settle"
+        ],
+        "sha256": "7bf8c2f06440794496a6caada85ea829024005896230e67f8fdae8be84b49168"
+      },
+      "unchanged": {
+        "exports": [
+          "ct_components_settle"
+        ],
+        "sha256": "7c6c4ffde0811b53461fc89e295857741ee39e4f21b3a14b8a6271efa72cb09f"
+      },
+      "patch": {
+        "exports": [
+          "ct_components_settle"
+        ],
+        "sha256": "8d7558148860a23cfe4644912792ffef5b1bf665b355d26180ed21a6fa30a8fc"
+      },
+      "skip-complete": {
+        "exports": [
+          "ct_components_literal"
+        ],
+        "sha256": "a3aef211a85d14974e3fc32506d565d4c35e25248f185ba23f96277cd7aab6d1"
+      },
+      "skip-arrow": {
+        "exports": [
+          "ct_components_literal"
+        ],
+        "sha256": "5ec542850c31db29b4e059c1e9a6c70bdb1597933d8a31d4f44c0906b0cce0d0"
+      },
+      "none": {
+        "exports": [
+          "ct_components_literal"
+        ],
+        "sha256": "0de6f4f18005aa79a7c00b8d17055789bcac6df14350b43040536d733ead02af"
+      },
+      "empty-list": {
+        "exports": [
+          "ct_components_literal"
+        ],
+        "sha256": "e5d12362a2d493683087b6b902475f63627f301fe431940fa59611eddc35b8a9"
+      },
+      "condition": {
+        "exports": [
+          "ct_components_literal"
+        ],
+        "sha256": "c24231a5d60e4efc81fcbf9aea90c884a7f71d427ad5b22835b788f68cce2279"
+      },
+      "strict-refuse": {
+        "exports": [
+          "ct_components_strict"
+        ],
+        "sha256": "6c5cb576d98e5f6dd52016027653ab86c962e4d35f16d7e5728bd65020cfc34b"
+      },
+      "strict-self": {
+        "exports": [
+          "ct_components_strict"
+        ],
+        "sha256": "f136a19f0d428251ae21b4f63336c8fd4edb5bc2e2c5234b5fd40d32144ccf8e"
+      },
+      "strict-incomplete": {
+        "exports": [
+          "ct_components_strict"
+        ],
+        "sha256": "b2342739beab2d5da8f0b73458916d915542b79aa2bcdd791363408728614db0"
+      },
+      "strict-slot": {
+        "exports": [
+          "ct_components_strict"
+        ],
+        "sha256": "dc51111e25c8b26db8f0aafc4537d7cbf6abd850687d9940b872e5b96eb3179b"
+      },
+      "strict-read": {
+        "exports": [
+          "ct_components_strict"
+        ],
+        "sha256": "704bae71b115c3d4d356cc521a3b882aa4c811b96c6635ed86f0cd58b306274d"
+      },
+      "strict-publish": {
+        "exports": [
+          "ct_components_strict"
+        ],
+        "sha256": "d98839bbe7f7a5a2ee560eba2fb763339f6ac715bbe124d069317d4ab9e38c44"
+      },
+      "cycle-error": {
+        "exports": [
+          "ct_components_derive_error"
+        ],
+        "sha256": "f9f0f8b6df175f0972fbb29866fea485f2b7123e89b352796f08cf7280b5cca9"
+      },
+      "generic-error": {
+        "exports": [
+          "ct_components_derive_error"
+        ],
+        "sha256": "b9f77959a0ad5c39fb19a295c2b45fca1398ddf659d985b488b7779ad5513d04"
+      },
+      "none-error": {
+        "exports": [
+          "ct_components_derive_error"
+        ],
+        "sha256": "324c68823cadb7d3f5417d2ceaad6a0b2de42c0def15a7bef42c1af4d6067d8b"
+      },
+      "list-error": {
+        "exports": [
+          "ct_components_derive_error"
+        ],
+        "sha256": "d240c21d13389157e66bf34be4d9002e94e3c4ee4155b252bb9414d1ff77ad64"
+      },
+      "wrapper": {
+        "exports": [
+          "ct_components_binding",
+          "ct_components_computed"
+        ],
+        "sha256": "a582ce1425a6fe93116d31bf48a86004c78b17bf0989975f65e91d3781397d0d"
+      },
+      "plain": {
+        "exports": [
+          "ct_components_binding"
+        ],
+        "sha256": "12de3c8212a7d8f9e238ef53b8046897ddd9501242bccae17ddd2e24934c9808"
+      },
+      "binding-call": {
+        "exports": [
+          "ct_components_binding"
+        ],
+        "sha256": "866bc7d6d1e1f1364f613a1a9903b8a227713e3b089289993f9b21254492c02f"
+      },
+      "binding-name": {
+        "exports": [
+          "ct_components_binding"
+        ],
+        "sha256": "ce029bbd859ac8640748b2f5942792654981bd1706ec83e955a81da25d4bf2d6"
+      },
+      "binding-inject": {
+        "exports": [
+          "ct_components_binding"
+        ],
+        "sha256": "8571bfd259e2d9bfc711fc23617a160be79ab9a871c49de94e2caf037867d926"
+      },
+      "binding-remedy": {
+        "exports": [
+          "ct_components_binding"
+        ],
+        "sha256": "a2e42a1b8185139833e3854a71958cb73404c1044b768ebac285e35317bebf69"
+      },
+      "binding-explanation": {
+        "exports": [
+          "ct_components_binding"
+        ],
+        "sha256": "07b288aae00a39cdafe060129cbab913582a58a831562b7f2623041bf4494859"
+      },
+      "computed-child": {
+        "exports": [
+          "ct_components_computed"
+        ],
+        "sha256": "13dcc7efda7abd5e3cf912e869c84cf92574e56781af0fca8e068778876bf085"
+      },
+      "computed-call": {
+        "exports": [
+          "ct_components_computed"
+        ],
+        "sha256": "b34c9d4b07991a82ddce9cf3c6c0ae2c1a613100f3099b0925ebd49f3425f596"
+      },
+      "computed-kind": {
+        "exports": [
+          "ct_components_computed"
+        ],
+        "sha256": "4052fa1c32ff9c378aa3672c071513aa2974f89d5386b4285d0a33b129e72616"
+      },
+      "computed-prop": {
+        "exports": [
+          "ct_components_computed"
+        ],
+        "sha256": "5497443f2414c567aa25b3efc5ab6f930365cd1e354eccf82842918975d5dd1f"
+      },
+      "computed-action": {
+        "exports": [
+          "ct_components_computed"
+        ],
+        "sha256": "2541452d2bb3ff435daab06dd5f40e40304994393d5e07467e62ca9c1c967a72"
+      },
+      "computed-result": {
+        "exports": [
+          "ct_components_computed"
+        ],
+        "sha256": "4a6036dea43a8f12061c893a12d04d4535404695c1fe4f15cd01083515314e04"
+      },
+      "computed-lookup": {
+        "exports": [
+          "ct_components_computed"
+        ],
+        "sha256": "3ab8baf90defda81be27a150a56b125d48e710a433fb294f8b21b1bae2f9258e"
+      },
+      "router": {
+        "exports": [
+          "ct_components_provisional"
+        ],
+        "sha256": "973449fb456ae2008a99e96e53bdf740c08a4c1ba52b99afb3def942864bbdfd"
+      },
+      "first-state": {
+        "exports": [
+          "ct_components_provisional"
+        ],
+        "sha256": "f56672ec3732419087e2f24e4bf5988a7cfcb98193c39ff74cedc640fde42005"
+      },
+      "dirty": {
+        "exports": [
+          "ct_components_provisional"
+        ],
+        "sha256": "7aa11015fd221be2d430f2a6de1b2238e4dfb8ace9f5c8abefdb54ec0ffd702a"
+      },
+      "reader": {
+        "exports": [
+          "ct_components_provisional"
+        ],
+        "sha256": "1f3340fce68a0fe303ca12ab345b2c6af3960468a2f726de190739f1e4123b9b"
+      },
+      "round-limit": {
+        "exports": [
+          "ct_components_provisional"
+        ],
+        "sha256": "f9c70c213b51b569062e4e44accfc263cd13f82ad9b9e8193b4b5bd2aa9c1509"
+      },
+      "pending": {
+        "exports": [
+          "ct_components_provisional"
+        ],
+        "sha256": "002a52dcd48547c6933617259126bfb9b6d73cd41e375c8d8dee1c0cdda6da14"
+      },
+      "prop-lookup": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "c2d669ae1061861b57621a761ae7c2a7e6766e9b906f175ddf048e2b9d3aedbc"
+      },
+      "use-unknown": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "fb1bbbd2bbc2760cd3efd6bb25044b4c54cd221f425d5064226beeaadb0ec569"
+      },
+      "use-root": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "6064574bcb4c4dbac1bbcb0b6a2cd7b2e517b13e098d1cac051fe906283fd568"
+      },
+      "omit": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "582d2f86f9e309172092f3828e6150b79fd15c3b871b6b231fc0075808d7c1eb"
+      },
+      "missing": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "cfc6b2c6bc9793a10c58182a3fc474ec01e4b8d7468629c64a771af484683f9e"
+      },
+      "use-action": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "1165940a5786992b93f158c64cc1c1f0792a231f66122149c1f2cbf5eccc0663"
+      },
+      "skip-action": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "3fa8c67d690ff1e5dc655db5bdc4e5056c396869f432c7a4f33c454d3009e81a"
+      },
+      "arg-index": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "d868ea94d79104931031f4dbc81a150c3c516c0d60d52d2b377c3baafe4c68e1"
+      },
+      "unknown-name": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "008bb8b1452dd4dbd10fe9ca57143ae0309b67b2ea8a7589da5bb5b7c755a857"
+      },
+      "first-unknown": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "e9ee7490f094cd8d57e4e2d20924a4736fa84e5f89fc38dd242406842cbb2dd0"
+      },
+      "meant": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "a4f2db6f28b724dd23e1c6cb021709aeab53b390a359f37aa97668955edaf16d"
+      },
+      "typo": {
+        "exports": [
+          "ct_components_uses"
+        ],
+        "sha256": "6c9ba7e0dba87b1827d789fae06ff38d633cf90ffa33abed17f8a01cf8072558"
+      },
+      "child-file": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "f38b5f1c2e738285ad8782b94e13953f1d45f3e04c5d3ebca88f1bdbc1f149e7"
+      },
+      "child-line": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "d7e6821435ffba460f04b8440505c82d31a270f80086ae211f79736e1f5068dd"
+      },
+      "call-target": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "a26a733fd310be708d1a379d3f4ba0cf3208977e51b3bbdb1b2ac58aeeecf382"
+      },
+      "call-signature": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "3de81960d9bac6c7af865cfcfc503e83fde6d1cbcb7491c3f6ab62b47826a155"
+      },
+      "call-prop": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "ca13e244c87ab65fe1cc14b0fab46919021801155e070cce93a62ed6c17102c8"
+      },
+      "call-provide": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "0c941d94fca936e99a3a75fe2d23275eff5da71bba203bcff52263c09f3c38b4"
+      },
+      "keep-site": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "72e86c332781976aad60369ae84d6db9bdf45d1853f9c1ea57400189c2985049"
+      },
+      "consequence": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "5c11e2a1f928f63d1aa96907d0ef35d16c383b3937946f5eb31d356bce64f71e"
+      },
+      "independent": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "7d5f1166beff8b45365a24ea5b1fa45537f153e8f963511f97a96d5cc2b6a44e"
+      },
+      "explanation": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "0fe1786c1f373a643f0863b624c1e75ecbf1d3d2b23d7b11ae6c0902b779d683"
+      },
+      "data-child": {
+        "exports": [
+          "ct_components_prefer"
+        ],
+        "sha256": "ec6981f60a1168a660994f6992a4ac6cdf9fd97dbca7e3853ca5760e0eaf12f5"
+      },
+      "view-style": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "4b6d0d7116e8326ee129d3dd8b265710532f8de9b607aeb61fe736ee567e00ce"
+      },
+      "view-section": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "b83a289c3a840c23f5da4eb9345421171305647fcabb4911e7f5b43e78f75bd5"
+      },
+      "otherwise": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "61bfd559a25166e76d941f4a83dd94e6ea587b0f756b7848e7e09de3de7d602e"
+      },
+      "postorder": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "d33da6a9d7752e5811db703703a618be84cb64ae0053e2b370f270b3655bb370"
+      },
+      "view-error": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "d62790d1891d581b2d6c0d5bee0739c34edb558b79588f99022e3bf59fe0aa81"
+      },
+      "view-list": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "3995d6a557100fa3c982c2821197fa8b6b2df950941586eb872bfc876506b740"
+      },
+      "view-match": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "78f07f61901e583dffc4a71e630359edefb43a45eaabf366dd21145f2ba941c6"
+      },
+      "view-let": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "227bf1ab1e0e558603d0a02ee0fcfaef4ea898d85b7e9555ef206380becf607c"
+      },
+      "for-diagnostic": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "d1127a56e5ecaf785b4db006162db6a78bfc9b1f485bb1fb0a51511fd6a9d438"
+      },
+      "match-diagnostic": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "5788fa04fae95d4bee1f41591294a388592c759f2d8eccc62d77805540b7bea3"
+      },
+      "argument": {
+        "exports": [
+          "ct_components_argument"
+        ],
+        "sha256": "8af849de690f28df501a9b149cc46a5d7f22ff01d317a417076f74c7fdfa6c5e"
+      },
+      "each-refine": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "b3e1c8cdf84b4927639246e83301f31ed5443e90f6648324482e7a4ce995cbf2"
+      },
+      "match-refine": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "61274ec38534ec68d0eb0de608dc54320fbe135a39dad8cd11174a31a7832af4"
+      },
+      "element-refine": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "7c2e5f029fcf2116ebccc87d9fa7d41781b5db3144c70ea8656f8e9632ddfa03"
+      },
+      "view-unknown": {
+        "exports": [
+          "ct_components_view"
+        ],
+        "sha256": "891350b5c1f6954af19c4d5da71225bc8352dd6f2e8dd7cdb908f0bf9183bef7"
+      },
+      "free-bind": {
+        "exports": [
+          "ct_components_free"
+        ],
+        "sha256": "ccbc860b28cd7c8cb6e1b9b05176a3a9eb13f8237ff4b4a31580dc50c6a8b0a1"
+      },
+      "free-push": {
+        "exports": [
+          "ct_components_free"
+        ],
+        "sha256": "c86dbcea9475f4e8bb27e1da80c17f25a9208aea790705e5c87159bc605fc8a1"
+      },
+      "free-pop": {
+        "exports": [
+          "ct_components_free"
+        ],
+        "sha256": "4d80dc24f57920f3eb1b0711408777057118efbc191d1c3b1883c74100dc46b6"
+      },
+      "free-match": {
+        "exports": [
+          "ct_components_free"
+        ],
+        "sha256": "676dc546063a023ef6c5317d8f9c9637a675deda4915436e44b4fe73d7e637b3"
+      },
+      "free-selector": {
+        "exports": [
+          "ct_components_free"
+        ],
+        "sha256": "7e15bda597afb74df39a0568691fa3866757f2015922880417509130de7c4a48"
+      },
+      "free-next": {
+        "exports": [
+          "ct_components_free"
+        ],
+        "sha256": "19efff048b1d2577b85af7a87cabd55a9f47df98e7ad7de05be56e75d754257a"
+      },
+      "initializers-hygiene": {
+        "exports": [
+          "ct_components_path",
+          "ct_components_initial"
+        ],
+        "sha256": "9e9eddb2454aec06636a2d7c22bb6584c7b458940c38e448f6daa1f784663a2a"
+      },
+      "initializers-longest": {
+        "exports": [
+          "ct_components_path"
+        ],
+        "sha256": "c56e0b46290453d2d852f2250d1c3a00e99f5f9bd2248e022b530a756407317d"
+      },
+      "initializers-base": {
+        "exports": [
+          "ct_components_path"
+        ],
+        "sha256": "ec9a6ea4891c6116c4f108fe2a96b0eed2f5d1abd676a08a18ebee15410ad97e"
+      },
+      "initializers-dotted": {
+        "exports": [
+          "ct_components_path"
+        ],
+        "sha256": "61c21746a7a34eb779ebde1141c63c5c6ded1d997d9aca24f6edeca9c1b241fc"
+      },
+      "initializers-found": {
+        "exports": [
+          "ct_components_path"
+        ],
+        "sha256": "e1ee29683b328a3d1b36ee42884de601d4f793782d95b2ee14426190c66f4026"
+      },
+      "initializers-scope": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "5bcd2e9972ff626ca4ec9a211c5d82871bb83dc7b44950bbebe9cc263979da46"
+      },
+      "initializers-call": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "bcd8c3d4b32875dddbcce8a1f1143f611e176e3ce742e457206fca5c2988a072"
+      },
+      "initializers-record": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "0bc6c06598ca1329969dc0792b273c5ed3ac6d25540ddf1c1f8abb6159cbdf68"
+      },
+      "initializers-fn": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "df828a8afd5ea6098486611c7d4316862a6ba05bd6732fa1817af230e4d429af"
+      },
+      "initializers-status": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "772ff4ade838a79d948b65662f2f244f6c78dac849ead96721075013ae4d6190"
+      },
+      "initializers-action": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "ca185bab642421c07114a83b45c0a10682ea99ad866e9534428c916d9f86f1d5"
+      },
+      "initializers-prefer": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "0ec38bd726302f55ab9261606d337182dd92b11169257871d60709aeb261af29"
+      },
+      "initializers-skip": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "d0a0020cbfaa3710d5a48fd6015fd3c2bbfa7e0bf6c10727e0f4dbc259ce02ac"
+      },
+      "initializers-resource": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "6afe50c8428168acabe3be4f997db96c3ed19ca02278fb322e1a3ed565f1e186"
+      },
+      "initializers-derive": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "6b4d0a6b1860ec22e3384d7ca0210ba331f73b1d34c0e47b1b1e2ecf7c07977a"
+      },
+      "initializers-mutation": {
+        "exports": [
+          "ct_components_initial"
+        ],
+        "sha256": "e87a4e35802105d6bc948434c830f6de2bcd9ca65a385081b5c63b222e9851ee"
+      },
+      "state-explicit": {
+        "exports": [
+          "ct_components_state"
+        ],
+        "sha256": "a0aeff4f6df251bcc4987c5facc200a2c885a092b5c13a682cd91178a1f701c6"
+      },
+      "state-list": {
+        "exports": [
+          "ct_components_state"
+        ],
+        "sha256": "090a1fde2c3b66cb80d59ab5b56165b732b5fa22668c50c04d35f2369869d03d"
+      },
+      "state-option": {
+        "exports": [
+          "ct_components_state"
+        ],
+        "sha256": "e20afa30fc95dd44785a2caa86eb0c87ec9ed3239095d4e63872d30d9fb00062"
+      },
+      "state-rewrite": {
+        "exports": [
+          "ct_components_state"
+        ],
+        "sha256": "dee7dad5c29e40d69944fb64e89acb8b48f072d5594ecd927ddd32452bc59cd8"
+      },
+      "state-fit": {
+        "exports": [
+          "ct_components_state"
+        ],
+        "sha256": "f1399ca634fb81d256cf19907048f0234b252c401c7c63114a917dd6da15b222"
+      },
+      "state-revisit": {
+        "exports": [
+          "ct_components_state"
+        ],
+        "sha256": "55c14a31c98381049c13674cbf94d43f485d34e22ed0e965d3084e86bcea5f2a"
+      },
+      "state-conflict": {
+        "exports": [
+          "ct_components_state"
+        ],
+        "sha256": "c609387499d72139f9f8d48de9d3bd4305444ed79131056d8d10c198645920d7"
+      },
+      "state-arity": {
+        "exports": [
+          "ct_components_curry"
+        ],
+        "sha256": "977abc0f60295200fab4a1195f289aee2808ac38aa524367d9c3ccc87b7fe8b1"
+      },
+      "state-empty": {
+        "exports": [
+          "ct_components_curry"
+        ],
+        "sha256": "971d8937cde1ad1d0a6b5c82c80fb72a903ba85c53449033cddb837717ba42ee"
+      },
+      "state-captures": {
+        "exports": [
+          "ct_components_curry"
+        ],
+        "sha256": "1054050c4a330cbcd4b4299c02593ac1d914f5d82e3d2250a1d3ed8d3d2c510d"
+      },
+      "state-expected": {
+        "exports": [
+          "ct_components_curry"
+        ],
+        "sha256": "8f826a1d12da36f1efff15d9791c1cc783f8223b2bc9e72a93a59336b557806a"
+      },
+      "state-argument": {
+        "exports": [
+          "ct_components_curry"
+        ],
+        "sha256": "fbd3c37e197cc589fbf3b95584d3825836cfc2bda1c19f8acdf0dfbc36eefe98"
+      },
+      "pipeline-first": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "d0634079d2c0e5c22b3ed5bccb03d5653a073ed6d3a4258fc7dd66463f37ac6d"
+      },
+      "pipeline-props": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "dff2e5934397fc367b222eeffaeb104622259b0b6e867e831171668ac8ef6835"
+      },
+      "pipeline-injects": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "c2d4cc0a83315d9aa21e4c051a7061f218dc1fc85c50bb2a3ee65a77003e4ac7"
+      },
+      "pipeline-resources": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "32349cb6ea56d5c76eeccc3ff6b2d27f5b4734a108394ce7ff99826ab958031c"
+      },
+      "pipeline-mutations": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "1d33936659eed72bb2e9094b997f88cde01b5bc86c11140152148824f9260fa2"
+      },
+      "pipeline-states": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "f674f0a4def9ec2a07491a0dc35b7a4028f9b3158edba792cb4763af1dd8e103"
+      },
+      "pipeline-instance": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "dc2110eeb7d4f9165e204fc64b5daffb86d96d8dfecbb342828aa3e7d8b7a1f2"
+      },
+      "pipeline-router": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "f5d2c2e88e14cb8983d78d35775809d3abf3b54ebfc32759ff2ac02ecaf6af3c"
+      },
+      "pipeline-actions": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "190257c67f35c2cbbb04339f879e93d8ac73bbbac198ced29386d09ac782b439"
+      },
+      "pipeline-derive": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "f266d4ef10036e3f48e2e47e359da121fa5ab47c4d1e75414a1b4542866ba654"
+      },
+      "pipeline-source": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "686453b7c83790e644386d2dce8f9990bb85d01123b4b6910ef1e71a8daa2c0d"
+      },
+      "pipeline-calls": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "bb00555382b765582af88c063d080630ed76ac0d345b5ad15b2a989f5e60b27d"
+      },
+      "pipeline-second": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "b337c423d93ddc63563b4ea30fac3a4755decd69456d65f1b16964829744d30d"
+      },
+      "pipeline-late": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "6e328c853e1142714ba5b948a3318ac19508627f31b28a8bf42c25cd6997e0a1"
+      },
+      "pipeline-body": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "ed9db5632c41848ef4a8d523b10ae71cccbc2651ffb56a813c793939c680e102"
+      },
+      "pipeline-writes": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "7b326c6a7b0ee7d077effa2fbbf92257aa32b663343087bd1bf6805604acb2b4"
+      },
+      "pipeline-answer": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "d86b0d18a94842d2af99252e7ba76d5e888c0372774659f79f4df61331a99569"
+      },
+      "pipeline-placeholder": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "a5875d393005f3e954689b0a0e0867150aac52cca18bbf47a181e392e00999eb"
+      },
+      "pipeline-uses": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "6d2a7482bdf1b03bd432d5e126ce5e801bc734c6405c7cbdc25832071ab75e46"
+      },
+      "pipeline-finish": {
+        "exports": [
+          "ct_components_pipeline"
+        ],
+        "sha256": "dc254c7ef7ea3fd14b89d895cd49b734b400cc2bbf2af9d754b678103ab1d269"
+      },
+      "pipeline-complete": {
+        "exports": [
+          "ct_components_probe"
+        ],
+        "sha256": "a459c92f5efbc2078a7f704df9b5034d3b921c6c17ae8449b1e8a5fc93dec118"
+      },
+      "pipeline-limit": {
+        "exports": [
+          "ct_components_probe"
+        ],
+        "sha256": "8755d9aad668f4430ff8b62813193cf231f34c789d615e9cdc33251640d34132"
+      },
+      "pipeline-slot": {
+        "exports": [
+          "ct_components_probe"
+        ],
+        "sha256": "fc4b4bbb9aa23bfe905b26f9326e3195205cae0f4a8b5195715df70c400ba737"
+      },
+      "pipeline-frame": {
+        "exports": [
+          "ct_components_probe"
+        ],
+        "sha256": "8ab3d8f344eda5e2668a42652f2f68f0fd804e69a14229bd1e22e034d76d90da"
+      },
+      "declarations-previous": {
+        "exports": [
+          "ct_components_duplicates"
+        ],
+        "sha256": "c95f694d374022a901be483c63b1a040290cb15ee5e23f82d5e7cac079242887"
+      },
+      "declarations-current": {
+        "exports": [
+          "ct_components_duplicates"
+        ],
+        "sha256": "4fd6efc8dedd99721f09bc2822f639c28146da418429bb7fc91cab41f95f94dc"
+      },
+      "declarations-line": {
+        "exports": [
+          "ct_components_declare"
+        ],
+        "sha256": "4d55a321761c4917ac34e23125a282bfaaf97287004fc90b41e3639df0e7fb3d"
+      },
+      "declarations-prop": {
+        "exports": [
+          "ct_components_declare"
+        ],
+        "sha256": "baec7f9257d457a25c7b776a206a5544dde6a90c21c7e6d2c5f6edfbc176468a"
+      },
+      "declarations-inject": {
+        "exports": [
+          "ct_components_declare"
+        ],
+        "sha256": "124e11ffa3672aa56ec73b42a5d9f33c2b62c1819b7ed14d50e00cdb8b00e9f5"
+      },
+      "declarations-resource": {
+        "exports": [
+          "ct_components_declare"
+        ],
+        "sha256": "12af230faee0036c0e882af0575aae826041a45afcc49c143379a48cf5509f85"
+      },
+      "declarations-mutation": {
+        "exports": [
+          "ct_components_declare"
+        ],
+        "sha256": "3358e92d573486f42454633a7f98d7dc2c813a5af7da5fbb87be1950929e11fa"
+      },
+      "declarations-infer": {
+        "exports": [
+          "ct_components_declare"
+        ],
+        "sha256": "26d95684801872c146421dbd8feeead4a06104041a6791bdbb4874f56ed325bf"
+      },
+      "declarations-parameter": {
+        "exports": [
+          "ct_components_declare"
+        ],
+        "sha256": "4b3430dc4aea4f82bd3378827e2c5307072601f9c2bf1e628310e98dedf598ac"
+      },
+      "declarations-function": {
+        "exports": [
+          "ct_components_hides"
+        ],
+        "sha256": "12ac526ed7a17ee50fc95d7f752ada9e6be48d8ef939ededc6e80c76f406f17c"
+      },
+      "declarations-call": {
+        "exports": [
+          "ct_components_hides"
+        ],
+        "sha256": "b24c12452a4c41a33f4c45e954d9b5e70c9aa591509452557a71995e9c3e4982"
+      },
+      "declarations-rename": {
+        "exports": [
+          "ct_components_hides"
+        ],
+        "sha256": "dc73da96e005b5684a6d979cab6f9276be3a0007cded9e8380d813065776965b"
+      },
+      "captures-key": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "92db420be46ef6f195377c7d704b86e93a3b4adf066a1eb79bbee9e5a8b9fc3e"
+      },
+      "captures-known": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "8529f66cd1fabcf15ae846186419b3c5e06a435e1be8fec3837f9375ab3bcbb2"
+      },
+      "captures-suppress": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "25134f4a7e4ef79f75c6e053631be013b5d318d958648d79ad9b756dc20a3bf9"
+      },
+      "captures-reported": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "135e9472ff6cca5ee9ef3dad289969e02b2ecc4ea5bd4c7bcf937fb67a038c64"
+      },
+      "captures-ordinary": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "8964550092549631f0e34b8b63d18e123cef36215dc6fd6016749c57eb7e6aa6"
+      },
+      "captures-bound": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "255b9c0ed42763bb8314d86e72dd07c63ab522a4dd081c3a481a70879408cdc2"
+      },
+      "captures-target": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "67fb9763ea2de0027202ac75598895d3cbf26f8dfc0bae5fe826e56a91609938"
+      },
+      "captures-loose": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "5ca62cdb171a22a4e3b8902935048b0742265f8de897049a93e420db8d331ed0"
+      },
+      "captures-transfer": {
+        "exports": [
+          "ct_components_captures"
+        ],
+        "sha256": "b186ac4fa9f30bc9606a096669886a6f81061183a3d3865d03bcfb28c94edc46"
+      },
+      "signatures-header": {
+        "exports": [
+          "ct_components_expanded"
+        ],
+        "sha256": "d054e39cc2061f7afd8177bd9c7bcf6455c45de0f35265284de04cdeb7aa3499"
+      },
+      "signatures-component": {
+        "exports": [
+          "ct_components_expanded"
+        ],
+        "sha256": "aa931ad6953c00e1271779bc558e8dd57926bae81e37350e8d1f15cad9ebdd27"
+      },
+      "signatures-start": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "0b58ebbaaba6355546b35a448bea2faabf9d870327934fe1b4447b48a101e583"
+      },
+      "signatures-finish": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "aed3a4e1194463715fc1e641c1930b869414bf4a1dc19611f2f3c65821dbcba1"
+      },
+      "signatures-empty": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "e272b376668992315e5bffcc2c25cd1e3e658a89967a923932b81e07921d915c"
+      },
+      "signatures-shape": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "cb88fa1d7bc925ca07a4f75646ffc677434701592bae77309767be324de668e0"
+      },
+      "signatures-reads": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "e06d9f89af4d000df257611c07926b8a4770c2da208507ebf2b3641395e72a3b"
+      },
+      "signatures-literal": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "a43e4d543f9f7881ad83f1058ede4fbb58f19bfb95abd1ff7b0783144f9fb3d8"
+      },
+      "signatures-complete": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "6dab08aedf9cfdb767181d3b601213bef08c63cf144c66b4fdfa675eca3e67d6"
+      },
+      "signatures-pages": {
+        "exports": [
+          "ct_components_signature"
+        ],
+        "sha256": "ac8b577383cec9ada76ffb92d6853e024e3744c868b3dea405f9045d7ba60b21"
+      },
+      "handlers-type": {
+        "exports": [
+          "ct_components_control"
+        ],
+        "sha256": "538b7c8f4cdce915dbf1005d79211a0fad27cd61f9ced396bfc43b87b03640e3"
+      },
+      "handlers-first": {
+        "exports": [
+          "ct_components_control"
+        ],
+        "sha256": "9b7e5bede62512ad3b583c0963eac07b84eb0be06e577ef701087f44b2ce192b"
+      },
+      "handlers-dynamic": {
+        "exports": [
+          "ct_components_control"
+        ],
+        "sha256": "aa11ba037f766c964ce42c4fb08c66ce7eae562745e8cdcf87f2f2477b1c544b"
+      },
+      "handlers-select": {
+        "exports": [
+          "ct_components_control"
+        ],
+        "sha256": "968b637a952e16dfdc20ecb931ca24ab75dccd18d77b69031be40fb5cffe9eeb"
+      },
+      "handlers-event": {
+        "exports": [
+          "ct_components_control"
+        ],
+        "sha256": "65368c4d5ad3573b985f6ea128a962b8fb3dc3083d8959e597fa4663c462334c"
+      },
+      "handlers-supplied": {
+        "exports": [
+          "ct_components_control"
+        ],
+        "sha256": "edea135b5e761d72ffd1b71c090ca09493048eea395d6dc0de1a388b7353e1e1"
+      },
+      "handlers-bound": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "9520344ce3793fe16a8115cfeaa0e3520acf88f838b04479e565ea1d6ff1ad1d"
+      },
+      "handlers-check": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "a006916afed852a239677fa850568f0685fc9324b345ffa4b178beca6d32dc02"
+      },
+      "handlers-range": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "9e0f1f1fcf38703155984eb1df269d6425c54ce68866e551134b841639d29fb7"
+      },
+      "handlers-file": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "7ee87f31df978bb132465f11ceab91d0c72f22cc3d495433f7ca2bfab92d1561"
+      },
+      "handlers-key": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "7fa83bcf304946f0b033269f5447edc56edc55019a0857027d98eb0458a9323f"
+      },
+      "handlers-time": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "4636cce39279074901972d6bd58d9069cf1ad1a9d42532dfeaeb99365cbbd637"
+      },
+      "handlers-hover": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "d7908d07303834fb3c5f5700b4c71c235e6cc492f9396f2c41bde094e974a710"
+      },
+      "handlers-field": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "42d6955c5995d807138b257ef03f34d41270485d214221af5eff66102b486e00"
+      },
+      "handlers-drop": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "3e3f03b2049d9d4f71c92d164d0c83b102b84cf20e8e5a5aed8114d040603541"
+      },
+      "handlers-pan": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "eddb0556d62ce0425b225810261006a895ddef8b286a145514d67d823e57c364"
+      },
+      "handlers-geometry": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "f158c4a20ed71e9d889206dfa20f71ce42d1595eeaeff71728eb847014625952"
+      },
+      "handlers-release": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "967c0b6aad5e74ec86dfedeabf12bc9c1db623a8d9573224fa4265fffefca56c"
+      },
+      "handlers-type-bound": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "1afb1f014abd5741025852b854559cd05219a0d82e82ca6df21335bd4e105fda"
+      },
+      "handlers-extra": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "45fcca3eefea5370abcab2642737f63c4f474c27699f75221a529eb24c229707"
+      },
+      "handlers-record": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "851fafe815659dd4faeba83e99dd0d26f0e8788353ed30dd7aed07df748a4986"
+      },
+      "handlers-arity": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "57ba260992034e94203030442debf4c6158a1eca8b55f29bcaacddeda60e349b"
+      },
+      "handlers-tail": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "ca68da50d71ee7f3df1fdf04aea822ed79aab0f74f929f40d1a956b0b9d48253"
+      },
+      "handlers-given": {
+        "exports": [
+          "ct_components_payload"
+        ],
+        "sha256": "ae0bd11c1d75e0e0867ed609db94b757366ff4979930226608468775e3e93d22"
+      },
+      "handlers-limit": {
+        "exports": [
+          "ct_components_unify"
+        ],
+        "sha256": "dbc0ca8911d74541eb20da5efa1eb9df47b61f6a8124e83297959090184f057a"
+      },
+      "handlers-advice": {
+        "exports": [
+          "ct_components_unify"
+        ],
+        "sha256": "2c8f6249ccc1260c4641a6e81ba73466418b7f31ef8b93019429ea6e3a1f46cc"
+      },
+      "handlers-radio": {
+        "exports": [
+          "ct_components_unify"
+        ],
+        "sha256": "4f444b1d46ca3c461e6861539634db2409ec550640aa654b1120e24d845b8655"
+      },
+      "handlers-checked": {
+        "exports": [
+          "ct_components_unify"
+        ],
+        "sha256": "c823e98b837bf9dfc62804e71920d61e94eecfe4cc266c5add1e181055c79089"
+      }
+    }
+  },
+  "wasm": {
+    "approved": 8962,
+    "residual": 1168,
+    "passed": 1375
+  },
+  "rung1": {
+    "commands": [
+      "(cd $WORK && $LASER verify $WORK/components.lsrk --lean --json)",
+      "(cd $WORK && $LASER build $WORK/components.lsrk --release --lean --static-lib $WORK/libcomponents.a --emit-abi $WORK/abi)",
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name components_ffi -O $WORK/abi/components.rs -Lnative=$WORK -lstatic=components -o $WORK/libcomponents_ffi.rlib)"
+    ],
+    "native": {
+      "approved": 550,
+      "residual": 1131
+    }
+  },
+  "bypass": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name components_ffi -O $WORK/probe.rs -Lnative=$WORK -lstatic=components -o $WORK/libprobe.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib -o $WORK/before)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/adapted/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern components_ffi=$WORK/libprobe.rlib -o $WORK/after)",
+      "(cd $WORK && ./before)",
+      "(cd $WORK && ./after)",
+      "CT_SUPPRESS=ct_components_attr ./after",
+      "CT_SUPPRESS=ct_components_candidate ./after",
+      "CT_SUPPRESS=ct_components_closed ./after",
+      "CT_SUPPRESS=ct_components_dependencies ./after",
+      "CT_SUPPRESS=ct_components_settle ./after",
+      "CT_SUPPRESS=ct_components_literal ./after",
+      "CT_SUPPRESS=ct_components_strict ./after",
+      "CT_SUPPRESS=ct_components_derive_error ./after",
+      "CT_SUPPRESS=ct_components_binding ./after",
+      "CT_SUPPRESS=ct_components_computed ./after",
+      "CT_SUPPRESS=ct_components_provisional ./after",
+      "CT_SUPPRESS=ct_components_uses ./after",
+      "CT_SUPPRESS=ct_components_prefer ./after",
+      "CT_SUPPRESS=ct_components_view ./after",
+      "CT_SUPPRESS=ct_components_argument ./after",
+      "CT_SUPPRESS=ct_components_free ./after",
+      "CT_SUPPRESS=ct_components_path ./after",
+      "CT_SUPPRESS=ct_components_initial ./after",
+      "CT_SUPPRESS=ct_components_state ./after",
+      "CT_SUPPRESS=ct_components_curry ./after",
+      "CT_SUPPRESS=ct_components_pipeline ./after",
+      "CT_SUPPRESS=ct_components_probe ./after",
+      "CT_SUPPRESS=ct_components_duplicates ./after",
+      "CT_SUPPRESS=ct_components_declare ./after",
+      "CT_SUPPRESS=ct_components_hides ./after",
+      "CT_SUPPRESS=ct_components_captures ./after",
+      "CT_SUPPRESS=ct_components_expanded ./after",
+      "CT_SUPPRESS=ct_components_signature ./after",
+      "CT_SUPPRESS=ct_components_control ./after",
+      "CT_SUPPRESS=ct_components_payload ./after",
+      "CT_SUPPRESS=ct_components_unify ./after"
+    ],
+    "observations": 1949,
+    "mismatches": [
+      {
+        "export": "ct_components_attr",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_candidate",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_closed",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_dependencies",
+        "exit": -6
+      },
+      {
+        "export": "ct_components_settle",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_literal",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_strict",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_derive_error",
+        "exit": -6
+      },
+      {
+        "export": "ct_components_binding",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_computed",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_provisional",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_uses",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_prefer",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_view",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_argument",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_free",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_path",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_initial",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_state",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_curry",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_pipeline",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_probe",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_duplicates",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_declare",
+        "exit": -6
+      },
+      {
+        "export": "ct_components_hides",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_captures",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_expanded",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_signature",
+        "exit": -6
+      },
+      {
+        "export": "ct_components_control",
+        "exit": 0
+      },
+      {
+        "export": "ct_components_payload",
+        "exit": -6
+      },
+      {
+        "export": "ct_components_unify",
+        "exit": 0
+      }
+    ]
+  },
+  "generated": {
+    "commands": [
+      "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/generated/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_types=$WORK/stock-archives/libcontract_types.rlib --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern components_ffi=$WORK/libcomponents_ffi.rlib -o $WORK/roster)",
+      "(cd $WORK && ./roster)"
+    ],
+    "entries": [
+      "ct_components_attr",
+      "ct_components_candidate",
+      "ct_components_closed",
+      "ct_components_dependencies",
+      "ct_components_settle",
+      "ct_components_literal",
+      "ct_components_strict",
+      "ct_components_derive_error",
+      "ct_components_binding",
+      "ct_components_computed",
+      "ct_components_provisional",
+      "ct_components_uses",
+      "ct_components_prefer",
+      "ct_components_view",
+      "ct_components_argument",
+      "ct_components_free",
+      "ct_components_path",
+      "ct_components_initial",
+      "ct_components_state",
+      "ct_components_curry",
+      "ct_components_pipeline",
+      "ct_components_probe",
+      "ct_components_duplicates",
+      "ct_components_declare",
+      "ct_components_hides",
+      "ct_components_captures",
+      "ct_components_expanded",
+      "ct_components_signature",
+      "ct_components_control",
+      "ct_components_payload",
+      "ct_components_unify"
+    ],
+    "setup": "b882cd71bdfa724c3939d0a8f73be252582c5cc46e21bbc53e3e268772a0f6a9",
+    "per_entry": 1000000,
+    "generator": "323d0ea981498836810e876a748dea4ccf1b8bd196357529195b4f84be3ddbbe"
+  },
+  "rung3": {
+    "commands": [
+      "(cd $RUST_TREE && cargo test --offline --locked -p contract-types -p contract-analyze)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-types)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)"
+    ],
+    "bypassed": [
+      "closed.rs",
+      "component.rs",
+      "component/derives.rs",
+      "uses.rs"
+    ],
+    "adapter": {
+      "closed.rs": "74edaeb7ca822d47e44fda05fa561dc2351eb51ae055333680084d2ab9883ff6",
+      "derives.rs": "b784f0d8847a7bf097066df48dee67982c43b7a0be12ff79a71ec905b5a29511",
+      "component.rs": "0e9bc4f1fd6ac36a6e870ae4de554500ba6acd403a4215934e3b9ad01650085a",
+      "cp.rs": "18cb6689b6a42556d6586cdb095e2b1907764b94fba00a8db9672744fb6db6fd",
+      "uses.rs": "235db166dd779d29b3ca72e5ae0e38b7bd4a996184fea2389e8d5f1f9e135bb8"
+    },
+    "contract-types": 78,
+    "contract-analyze": 2
+  }
+}
