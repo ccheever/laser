@@ -230,3 +230,9 @@ impl W {
 ''')
 p=src/'near.rs'
 p.write_text(p.read_text().replace('use crate::wide::{clamp, Few, W};','use crate::wide::W;'))
+p=src/'near.rs'
+t=body(p.read_text(),'fn eq(','port_ffi::co_facet_equal(3,3).unwrap()')
+t=body(t,'fn fmt(','''let mut name=[0;5];
+let n=port_ffi::co_facet_name(&mut name).unwrap();
+f.write_str(std::str::from_utf8(&name[..n as usize]).unwrap())''')
+p.write_text(t)

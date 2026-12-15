@@ -153,3 +153,10 @@ fn co_wide_case(op: u32,words: Slice[u8],ok: bool) -> bool:
 	for i in 0..<3:
 		if dst[i]!=words.read_u64_le(48+i*8): return false
 	return true
+
+pub fn test_co_facet_marker() -> bool:
+	var text: FixedArray[u8,5]=fixed_new()
+	if not co_facet_equal(a: 3,b: 3) or co_facet_equal(a: 3,b: 1): return false
+	if co_facet_name(edit dst: text.as_mut_slice())!=5: return false
+	let s=text.as_slice()
+	return s.eq_at(0,b"Facet")
