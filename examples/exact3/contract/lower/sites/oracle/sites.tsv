@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+sites.lsrk	19	1	or	and	refused	20	if tag==2 or tag==3 or tag==5 or (tag==6 and omissions): mask=1
+sites.lsrk	20	1	tag!=4	true	refused	11	if tag!=4: mask+=2
+sites.lsrk	76	1	!=	==	refused	17	if parent!=CL_NONE:
+sites.lsrk	131	1	start>text.len or size>text.len-start	false	refused	12	if start>text.len or size>text.len-start: return false
+sites.lsrk	176	1	bindings.len%2!=0	true	refused	11	if bindings.len%2!=0: return CL_NONE
+sites.lsrk	182	1	bindings[2*i]!=1 or id>=256	false	refused	9	if bindings[2*i]!=1 or id>=256: continue
+sites.lsrk	213	1	!=	==	refused	14	if bindings.len%4!=0 or attrs.len%3!=0: return CL_NONE
+sites.lsrk	238	1	and	or	refused	15	if dst[j*4]==kind and dst[j*4+2]==id:

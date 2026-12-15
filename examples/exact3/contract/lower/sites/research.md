@@ -28,3 +28,22 @@ updates and last-writer order using plan projections of event IDs and
 literal status. The adapter supplies the plan and syntax API results
 and materializes the Rust collections. The public Rust types still
 determine their field layout.
+
+## Selection choices and authored arms
+
+K receives result subtrees in postorder. The condition, lexical names,
+subjects and opaque expression identities stay attached to their syntax
+rows. K checks tree depth, turns written leaves into candidate zero,
+offsets right-hand candidates, concatenates inputs in preorder, and
+produces a separate Boolean tree for each guard. A single ID-copy helper
+fixed a Lean cutpoint refusal on four consecutive copies. A flat open
+addressed table stores the last authored ordinal per coordinate tuple.
+An absent attribute bypasses lookup. The next-step functions order
+builder and expression calls. Scope switching, state folding, expression
+assembly, style and anatomy lookups and PlanBuilder are separate crate
+operations. The hosted adapter calls their original APIs.
+
+The arm writer validates framing before committing 34 bytes. A short
+parameter load expands to a double negation and a Boolean load compares
+against true. The number payloads use raw bits. The schema projections
+are local to this group. No other module's types are redefined.

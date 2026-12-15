@@ -12,6 +12,7 @@ env['CARGO_PROFILE_TEST_DEBUG'] = '0'
 laser = env['LASER']
 sys.path.insert(0, str(src.parent/'oracle'))
 from join import library
+sys.path.pop(0)
 
 def run(name, *args, cwd=work, refusal=False):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -31,9 +32,12 @@ def harvest():
     tests = (lower/'sites/region_tests.rs').read_text()
     fixtures = re.findall(r'const \w+: &str = r#".*?"#;', tests, re.S)
     assert len(fixtures)==2
-    (lower/'sites_vectors.rs').write_text('\n'.join(fixtures)+'\n'+(oracle/'vectors.rs').read_text())
+    root = re.search(r'const ROOT: &str = .*?;', (lower/'selection.rs').read_text()).group()
+    shutil.copyfile(oracle/'adapter/projection.rs',lower/'sites_projection.rs')
+    (lower/'selection_vectors.rs').write_text(root+'\n'+(oracle/'selection_vectors.rs').read_text())
+    (lower/'sites_vectors.rs').write_text('\n'.join(fixtures)+'\n#[path="selection_vectors.rs"] mod selection_vectors;\n'+(oracle/'vectors.rs').read_text())
     with (lower/'lib.rs').open('a') as f:
-        f.write('\n#[cfg(test)] mod sites_vectors;\n')
+        f.write('\n#[cfg(test)] mod sites_vectors;\n#[cfg(test)] mod sites_projection;\n')
     raw = run('reference', *cargo, cwd=copy)
     return ''.join(line+'\n' for line in re.findall(r'VECTOR (.*)', raw))
 
