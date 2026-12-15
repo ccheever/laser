@@ -1,38 +1,6 @@
-// Tangent only enters the pan cone test, for 0 < angle < pi/2.
-// libm 0.2.16 k_tan polynomial, with at most one quadrant reduction.
+// Pan lock angles are validated by the spec before arbitration.
 fn motion_arena_tan(angle: f64) -> f64:
-	var x=angle
-	var y=0.0
-	let odd=x>COLOR_PI*0.25
-	if odd:
-		let d=x-COLOR_PI*0.5
-		x=d-6.123233995736766e-17
-		y=(d-x)-6.123233995736766e-17
-	let big=(f64_to_bits(motion_magnitude(x))>>32)>=0x3fe59428
-	if big:
-		if odd:
-			x= -x
-			y= -y
-		x=(COLOR_PI*0.25-x)+(3.061616997868383e-17-y)
-		y=0.0
-	let z=x*x
-	let w=z*z
-	let p=0.0005880412408202641+w*(0.00007817944429395571-w*0.000018558637485527546)
-	let q=0.0002464631348184699+w*(0.00007140724913826082+w*0.00002590730518636337)
-	let u=0.13333333333320124+w*(0.021869488294859543+w*(0.0035920791075913124+w*p))
-	let v=z*(0.05396825397622605+w*(0.0088632398235993+w*(0.0014562094543252903+w*q)))
-	let s=z*x
-	let r=y+z*(s*(u+v)+y)+s*0.3333333333333341
-	let t=x+r
-	if big:
-		if odd: return 1.0+2.0*(x+(r-t*t/(t-1.0)))
-		return 1.0-2.0*(x+(r-t*t/(t+1.0)))
-	if not odd: return t
-	let h=color_high(t)
-	let tail=r-(h-x)
-	let a= -1.0/t
-	let b=color_high(a)
-	return b+a*(1.0+b*h+b*tail)
+	return f64_from_bits(base_tan(f64_to_bits(angle)))
 
 fn motion_arena_shift_pan(edit a: Slice[u64],r: u32,old,next: MotionPoint,now: f64) -> unit:
 	let dx=f64_from_bits(a[r+33])+(old.x-f64_from_bits(a[r+31]))

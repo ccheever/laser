@@ -279,37 +279,8 @@ fn motion_arena_centroid(a: Slice[u64],mask: u64) -> MotionPoint:
 	return MotionPoint(x: x/count,y: y/count)
 
 // libm 0.2.16 hypot.rs. Split each square before adding small to large.
-fn motion_arena_square(x: f64) -> MotionPoint:
-	let c=x*134217729.0
-	let h=x-c+c
-	let l=x-h
-	let hi=x*x
-	return MotionPoint(x: hi,y: h*h-hi+2.0*h*l+l*l)
-
 fn motion_arena_hypot(dx,dy: f64) -> f64:
-	var x=motion_magnitude(dx)
-	var y=motion_magnitude(dy)
-	if f64_to_bits(x)<f64_to_bits(y):
-		let tmp=x
-		x=y
-		y=tmp
-	let ex=f64_to_bits(x)>>52
-	let ey=f64_to_bits(y)>>52
-	if ey==2047: return y
-	if ex==2047 or y==0.0: return x
-	if ex-ey>64: return x+y
-	var z=1.0
-	if ex>1533:
-		z=f64_from_bits(0x6bb0000000000000)
-		x=x*f64_from_bits(0x1430000000000000)
-		y=y*f64_from_bits(0x1430000000000000)
-	else if ey<573:
-		z=f64_from_bits(0x1430000000000000)
-		x=x*f64_from_bits(0x6bb0000000000000)
-		y=y*f64_from_bits(0x6bb0000000000000)
-	let a=motion_arena_square(x)
-	let b=motion_arena_square(y)
-	return z*f64_sqrt(b.y+a.y+b.x+a.x)
+	return f64_from_bits(base_hypot(x: f64_to_bits(dx),y: f64_to_bits(dy)))
 
 fn motion_arena_geometry(a: Slice[u64],mask: u64) -> MotionFour:
 	let i=motion_arena_low(a:,mask:)
@@ -319,7 +290,7 @@ fn motion_arena_geometry(a: Slice[u64],mask: u64) -> MotionFour:
 	let u=f64_from_bits(a[j+3])
 	let v=f64_from_bits(a[j+4])
 	let span=motion_arena_hypot(dx: u-x,dy: v-y)
-	return MotionFour(x: (x+u)*0.5,y: (y+v)*0.5,z: span,w: color_atan2(y: v-y,x: u-x))
+	return MotionFour(x: (x+u)*0.5,y: (y+v)*0.5,z: span,w: f64_from_bits(base_atan2(y: f64_to_bits(v-y),x: f64_to_bits(u-x))))
 
 fn motion_arena_wrap_pi(delta: f64) -> f64:
 	let d=motion_clock_remainder(elapsed: delta+COLOR_PI,period: 2.0*COLOR_PI)-COLOR_PI
