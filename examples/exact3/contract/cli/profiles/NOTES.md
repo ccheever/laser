@@ -27,3 +27,9 @@ group of contract/lower. The positive wakelock script now runs through the proje
 in oracle/vendor/projection, independently of the group build. The
 test parser still needs to handle the six refusal inputs. The profile
 API does not consume those steps.
+
+The final suite comparison found no new failures. All 27 assigned cases
+and all 19 dependent tests passed in both suites. Cargo still returned
+101 with 115 adapted failures and 116 stock failures. A five-second
+forma_limits timing assertion accounts for the difference. See the
+two suite entries in evidence.json for the original output.

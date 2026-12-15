@@ -232,3 +232,29 @@ stock suite is independent of the K compiler.
 After the projection merge, the combined repository check again hit
 its 60-second limit. The four individual commands passed again. This
 checkout had 299 LLP documents, 1,978 references and 43,427 files.
+
+## Full suite comparison
+
+| Unmodified tests | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| contract, stock | 2,275 | 116 | 4 |
+| contract, K adapter | 2,276 | 115 | 4 |
+| exact-agent-mcp, stock | 19 | 0 | 0 |
+| exact-agent-mcp, K adapter | 19 | 0 | 0 |
+
+The sorted test-name hashes agree in both packages. Every adapter
+failure was present on stock. One timing assertion in
+`forma_limits::a_megabyte_value_is_refused_before_it_is_read`
+took 8.92075977 seconds on stock against a five-second limit and passed
+on the adapted run. The host was heavily loaded. I draw no performance
+conclusion from that difference. All 27 assigned tests passed in both
+runs. Byte comparisons confirmed the original test files and the two
+inline test modules remained intact.
+
+Both Cargo commands exited 101. The reporting stage exits 1 and retains
+all 116 and 115 failure names and output blocks. Thirteen format-7
+refusals appeared in each log, including routes.activate.idle. Other
+failures include runner table refusals and assertion mismatches. The
+red crate gate precludes rung 3. The four affected modules are replaced
+in the scratch tree. This suite does not exercise the later projection
+through the adapter. That observation uses the separate replay above.
