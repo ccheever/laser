@@ -121,3 +121,20 @@ The unchanged parent joined check passed all ten steps in scratch,
 including both owner builds and the native link. The library had 5,838
 Lean approvals and 5,694 residual checks. The shipping types file and
 the other groups' files are unchanged.
+
+## Full check on Update 5
+
+[Evidence](evidence.json) records Laser 91ed8193, Exact3 fa6a2bcc and
+rustc 1.100.1. The independent Rust harvest matched all 1,199 rows.
+Native release, ASan/UBSan, Pilot and Wasm32 each passed 188/188.
+The generator compared 1,048,576 cases for each of four operations.
+All 52 permanent mutations were refused. The deliberate Rust binding
+substitution produced 142 failures with 142 skipped-call panics.
+
+Both normal exact-core-plan runs passed 457/458. The unmodified
+app_and_declared_fixture_plans failed on both. The census outputs
+were identical at 83 apps, 103 plans and 16 fixtures. The reference
+ledger expects 81, 101 and 16. Both exact-core-cost runs passed 35
+with 17 ignored. All per-test outcomes matched. The adapter exercised
+29 guarded entries in core-plan and 26 in core-cost. The full check
+exits 1 for the census. Coverage stays at rung 2.

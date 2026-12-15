@@ -424,3 +424,43 @@ Nine alternating process pairs agreed on checksum 101753344 for
 was 0.148, with quartiles 0.121 and 0.189. Both median peak resident
 sizes were 2,032 KiB. These results measure only this lookup on the
 shared macOS arm64 host.
+
+The separate std ownership probe passed on stock and adapted Cargo
+artifacts. The adapted trace recorded acquire and all six IntoPlan
+implementations. Arc::clone retained the original allocation across
+a PlanRef::make_mut split. A weak pointer still upgraded after the
+session's handle was dropped. It stopped upgrading after the external
+clone was dropped. The K session has no event to observe that last
+drop. K's exclusive slot leases cannot substitute for the public
+shared alias. The shared protocol would also have to include engine
+holders and the timers code outside this group's files.
+
+The unmodified stock and adapted exact-core-plan suites both passed
+457/458. Their full outcome multisets and census files matched. The
+ledger SHA-256 starts 7158f7fd. Both sides included 83 apps and 103
+plans against the expected 81 and 101, with 16 fixtures on each side.
+The test app_and_declared_fixture_plans still fails at census.rs:344.
+The adapted tests exercised 29 guarded entries including binding.
+
+Stock and adapted exact-core-cost each passed all 35 active tests,
+with 17 ignored. The test outcomes matched. Both ran serially to
+isolate the process-wide counters. The adapted suite exercised 26
+guarded entries including the binding callback.
+
+Restoring the original Rust callback in a private copy caused 142
+failures with 142 skipped-call panics. The clean overlay was restored.
+Only build.rs, lib.rs, the three source modules and the generated
+cp_port.rs differ from the stock crate. The original tests and the
+entire dependent crate are unchanged.
+
+All 1,199 rows matched the fresh Rust harvest. Native release, the
+sanitizer build, Pilot and Node Wasm32 passed 188/188 each. Rust
+agreed on all 1,112,064 Unicode scalar whitespace classifications.
+The four generated streams each ran 1,048,576 cases with the same
+acceptance and refusal totals as the pre-audit run. Both trunc and
+round agreed on 68/68 libm and platform results. All 52 permanent
+mutations were rejected. Production Lean approved 293 sites and kept
+140 checks. The suite had 4,351 approvals and 154 residual checks.
+The standalone links and columns libraries had 126/58 and 298/195
+approved/residual sites. A clean archive built and replayed without
+a Rust tree. The full check exits 1 on the original census.
