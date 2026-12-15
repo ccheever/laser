@@ -1,9 +1,50 @@
 # Response to the independent tiles audit
 
-The audit reviewed 57ddbe47c. The following changes are on the lane branch.
-The next review belongs to the coordinator. [Evidence](evidence.json)
-records the local run and [coverage](coverage.csv) records the claim for
-each file.
+The first audit reviewed 57ddbe47c. Round two reviewed the fixes
+through 183c98f92 and confirmed all five earlier findings were resolved.
+The review found no output difference from Rust. Its remaining test,
+vendoring and environment findings are addressed below. [Evidence](evidence.json)
+records the local run and [coverage](coverage.csv) lists the supported
+rung for each file.
+
+## Second audit
+
+### G1. Four surviving edits
+
+I ran the four substitutions against the previous replay before adding
+tests. The edited programs passed all their affected three-arm cases.
+After the changes every one failed a test. All 18 second-round edits
+and a second hit-limit fault are in [the mutation list](oracle/mutations.tsv).
+
+| Edit | Old affected tests passing | New regression in [the K replay](oracle/replay.lsrk) |
+|---|---:|---|
+| A4, refuse the last hit early | 1/1 | test_last_listed_hit requests the final 11 words at 720,885, writes hit 65,536, checks its first and last words and refuses hit 65,537. |
+| A7, count the exclusive right edge | 2/2 | test_exclusive_chunk_seams counts columns before, at and after x = 8, and at adjacent negative and zero seams. |
+| A12, store the order tag as the key | 10/10 | test_sprite_order_key checks the first and last visible sprite with Key(-37), then reuses the buffer for Y and checks both keys are cleared. |
+| A17, write a separator past capacity | 18/18 | test_separator_capacity spells two single-cell rows into one, two and three bytes. It checks the short-buffer code, the newline, untouched bytes beyond the window and the complete output. |
+
+### G2. Vendoring
+
+I refreshed the three named copies in collide and core and three more
+in 2d that changed by merge 49a000de2. I compared the 61 game files to
+that revision. All 14 base files, including the full libm group and
+license, match snapshot 006. Tiles was absent from STALE-BASE.tsv.
+The check now runs the published base verifier before joining. An
+intentional edit to a scratch copy of text.lsrk failed that check.
+
+### G3. Offline dependencies
+
+The review machine lacked allocator-api2 0.2.22, needed by Cargo's
+development targets. It is cached here. Replay can now link the stock
+fixture with rustc using library artifacts identified by Cargo JSON.
+The separate `./check.sh skips` command uses the same approach for all
+three drivers and needs neither GPU test targets nor wasm-ld. These
+commands leave the full unfiltered Cargo gate in place. The library-only
+replay passed all 138 tests here and its bypass run detected 52 of 52,
+including the eight example calls the reviewer could not test. Cargo's
+normal and build dependency tree for those libraries excludes allocator-api2.
+
+## First audit
 
 ## 1. Signed zeros in chunk reports
 
@@ -110,11 +151,11 @@ A mismatch prints the case and input.
 
 The [join](modules) selects the unchanged base snapshot 006 text
 declarations and the updated collision wide arithmetic. I checked the
-64 vendored files against the merged source tree, including the base
+original 64 vendored files at the first refresh, including the base
 libm routines and license. No generated table is read from Rust at K
 build time.
 
-## Local rerun
+## First audit rerun
 
 The full run recorded compiler 2f0700f0 and rustc 1.100.1. All 134
 tests passed on each of the three arms and on wasm32. All 91 deliberate
