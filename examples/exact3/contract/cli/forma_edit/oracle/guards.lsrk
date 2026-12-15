@@ -266,6 +266,9 @@ pub fn test_cli_fe_decreasing_columns() -> bool:
 
 pub fn test_cli_fe_state_columns() -> bool:
 	if cli_fe_header(s: b"!hover", state: b"hover"): return false
+	if cli_fe_header(s: b":other", state: b"hover"): return false
+	if cli_fe_header(s: b":hov", state: b"hover"): return false
+	if cli_fe_header(s: b" ", state: b"hover"): return false
 	if not cli_fe_header(s: b":hover: // note", state: b"hover"): return false
 	var attr: FixedArray[u32, 7]=fixed_new()
 	var dst: FixedArray[u8, 128]=fixed_new()

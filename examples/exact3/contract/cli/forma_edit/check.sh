@@ -11,7 +11,7 @@ export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
-if [[ -n "$RUST_TREE" ]]; then export RUST_TREE="$(cd "$RUST_TREE" && pwd)"; fi
+if [[ "${1:-}" != --k-only && "${1:-}" != audit && -n "$RUST_TREE" ]]; then export RUST_TREE="$(cd "$RUST_TREE" && pwd)"; fi
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 if [[ "${1:-}" == audit ]]; then
