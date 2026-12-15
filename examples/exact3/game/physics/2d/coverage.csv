@@ -32,7 +32,7 @@ game/physics/2d/tests/compounds.rs,179,test,replayed,1,assembly.lsrk body/admit.
 game/physics/2d/tests/constraints.rs,152,test,replayed,1,solver/row.lsrk,"All 5 cases via native adapter, contact and joint solve."
 game/physics/2d/tests/continuation.rs,552,test,untouched,0,,Native suite ran including the blocking matrix. Saved-field and preflight checks can finish entirely in Rust.
 game/physics/2d/tests/cost_laws.rs,205,test,replayed,1,body.lsrk step.lsrk,"All 5 cases via native adapter, active and idle stepping."
-game/physics/2d/tests/drawn.rs,47,test,untouched,0,,The two awaited controls fail in both builds. The server also requires a driver.
+game/physics/2d/tests/drawn.rs,47,test,untouched,0,,Both wide ranges passed. Two awaited controls fail in both builds. The driver and judge remain Rust.
 game/physics/2d/tests/durable_save.rs,144,test,replayed,1,body/admit.lsrk geometry.lsrk,"All 5 cases via native adapter, save continuation including the ignored printer."
 game/physics/2d/tests/earlier_rows.rs,72,test,untouched,0,,Both tests called K. A stock and adapted failure at line 48 prevents completing the archived cases.
 game/physics/2d/tests/kinematic.rs,6,test,replayed,1,authored.lsrk body/admit.lsrk,All 6 direct cases via native adapter. No claim of three-build replay for the complete scenes.

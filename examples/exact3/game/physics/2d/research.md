@@ -336,3 +336,56 @@ gm_v2_dot starts at positive zero, with each product rounded before the
 addition. An exact cancellation is positive zero, and the difference of
 two distinct finite binary32 numbers is at least the smallest subnormal.
 No negative-zero speed reaches the addition involving that bias.
+
+## Integrated results on the refreshed pin
+
+The check ran in stages with a fresh scratch tree. The independent stock
+run used `./check.sh reference`. The other stages were `./check.sh latest`,
+`./check.sh extra`, `./check.sh differential`, `./oracle/sample.sh`,
+`./check.sh isolated` and `./check.sh report`. The report verifies the
+combined source hash, staged K contents, trace and Rust vector hash.
+The adapter and stock results match in each of its 16 groups, including
+the failing assertions. The final report exited 1.
+
+The latest integrated run passed 305 planar cases and all 20 Wharf cases.
+It failed the reserved flags fixture, and the default planar suite ignored
+119 cases. The isolated contacts and scheduling runs each had 45 passes
+and the same clamp-control failure. The admission tests gave 50 passes,
+the reserved flags failure and one ignored case. The separate tracing run
+saw K in 249 of 279 cases and recorded 65 of 74 ABI entries. Some helpers
+are called internally by p2_update and p2_query_vertex. The trace observes
+entry through a binding only. Counts from these overlapping runs must
+not be added to the default test totals.
+
+The ignored unit run gave 91 passes and seven failures in both builds.
+Six are the unconfigured sweep tests described above. The configured
+runner passed all 66 invocations on each side and reproduced the 40
+captured files exactly. The other failure is the expected-panic control.
+The ten ignored scene tests passed. The four additional drawn cases gave
+two passes and the same two failures on each side. All nine release
+checks and all three profile checks, including the missing-row control,
+passed in each build.
+
+The full drawn test ran the recorded 200,000 within-domain and 20,000
+outside-domain scenes in each build. The unmodified checks passed with
+zero cause-count differences from the record. The within-domain
+summaries contained 793 scenes flagged by stock and 795 by the adapter.
+The only differences after removing elapsed durations were that total
+and the Slow count and seed list. Stock had seven over-threshold scenes,
+the adapter nine. No outside-domain scenes were flagged. The reference
+excludes an ordinary one-second timing finding from awaited counts and
+includes a stopped worker. See physics/core/tests/drawn/awaited.rs.
+The full difference remains in evidence.json. These results do not
+establish equal runtime or a causal attribution of the timing difference.
+
+Across 19 implementation files kmutate selected 108 changes, refused
+105 and left the three documented equivalents. The default 40-change
+sample was used on solver/row.lsrk. Most other files have four or fewer.
+The hand-seeded tests and samples cannot rule out untested behavior.
+
+The first repository check exceeded its 60-second budget. The four
+component checks passed separately. After merging the coordinator,
+`npm run check` passed in 37.68 seconds, including 22 caps tests and
+271 LLP documents. The crate remains partial. Cross-target validation
+covers the numerical library, not a self-contained engine or the full
+architecture digest.
