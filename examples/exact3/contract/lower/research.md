@@ -828,3 +828,11 @@ The 3b5476346 integration reached 205 lower and 177 dependent passes.
 The five additional ignored cases and probes run separately.
 The placement checkpoint caught all twelve mutations. The separate
 style checkpoints account for 634 changed rules in total.
+
+Upstream remained at 74a884c05 at 16:42 UTC. The 218-file choice
+overlay passed 205 lower, 177 origin, three limit and two session
+cases and all five supplemental probes. Its lower trace includes
+state_base, state_choices, state_choose, state_part, state_press and
+state_refusal. There were no state calls in the other eight traces.
+The evidence header refers to that tested adapter snapshot. The
+newer layout and placement work still needs integration replay.
