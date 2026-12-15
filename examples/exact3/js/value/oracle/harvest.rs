@@ -119,28 +119,7 @@ fn shape(s: &Shape) -> Vec<u8> {
     b
 }
 fn dag(p: &Plan, root: TypesId) {
-    let mut b = vec![];
-    for ty in &p.types {
-        match ty.kind {
-            TypeKind::Unit => b.push(0),
-            TypeKind::Bool => b.push(1),
-            TypeKind::Number => b.push(2),
-            TypeKind::String => b.push(3),
-            TypeKind::Option | TypeKind::List => {
-                b.push(if ty.kind == TypeKind::Option { 8 } else { 4 });
-                put(&mut b, ty.elem.unwrap().0 as usize);
-            }
-            TypeKind::Record => {
-                b.push(5);
-                put(&mut b, ty.fields.len as usize);
-                for f in ty.fields.iter() {
-                    let field = p.field(f);
-                    put(&mut b, field.ty.0 as usize);
-                    blob(&mut b, p.str(field.name).as_bytes());
-                }
-            }
-        }
-    }
+    let b=plan::table(p);
     let mut memo = js::PlanShapes::new(p);
     let r = memo.shape(root);
     save(
@@ -322,6 +301,45 @@ fn open<'a>(bytes: &'a [u8], l: &'a SlabLayout) -> Result<SlabView<'a>, String> 
     Ok(v)
 }
 
+mod plan;
+fn projects(){
+    use exact_plan::builder::PlanBuilder;
+    use js::declared::Error;
+    case("declared-projection");
+    for mode in ["graphql","json"]{
+        let mut builder=PlanBuilder::new(0,0);
+        let num=builder.primitive(TypeKind::Number);
+        let flag=builder.primitive(TypeKind::Bool);
+        let opt=builder.option(flag);
+        let tags=builder.string_enum(&["ok".to_string(),"new".to_string()]);
+        let list=builder.list_with_maximum(tags,std::num::NonZeroU32::new(2));
+        let ty=builder.record("Sample",&[("n",num),("tags",list),("flag",opt)]);
+        let source=builder.source("demo",&[],ty);
+        builder.fetch(source,"GET","https://example.org","https://example.org",&[],&[],mode,"","/result/0");
+        let p=builder.plan();
+        let row=&p.fetches[0];
+        for s in [
+            r#"{"result":[{"n":1.25,"tags":["ok"],"extra":false}]}"#,
+            r#"{"result":[{"n":53502.14512882624,"tags":[]}]}"#,
+            r#"{"result":[{"n":1.7976931348623158e308,"tags":[]}]}"#,
+            r#"{"result":[{"n":2,"tags":["unknown"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["ok","new","ok"]}]}"#,
+            r#"{"result":[{"n":"no"}]}"#,
+            r#"{"errors":[{"message":"denied","extensions":{"code":"bad"}}]}"#,
+            r#"{"errors":[{}]}"#,r#"{"result":[]}"#,"[1,]",
+        ]{
+            let mut w=vec![];
+            match js::declared::project(p,row,ty,s.as_bytes()){
+                Ok(v)=>{w.push(0);w.extend(v.to_bytes());}
+                Err(Error::Shape(m))=>{w.push(1);w.extend(m.as_bytes());}
+                Err(Error::Data(m,c))=>{w.push(2);blob(&mut w,c.as_bytes());w.extend(m.as_bytes());}
+                Err(Error::Unavailable(m))=>{w.push(3);w.extend(m.as_bytes());}
+            }
+            save(17,&plan::source(p,row,ty),s.as_bytes(),&w);
+        }
+    }
+}
+
 fn main() {
     VECTORS
         .set(Mutex::new(BufWriter::new(
@@ -419,6 +437,15 @@ fn main() {
         let body=(0..20).map(|i|format!(r#"{{"id":"r{i} a row long enough to be kept, well past the 64 bytes","n":{}}}"#, i+n)).collect::<Vec<_>>().join(",");
         let _ = reuse(&format!(r#"{{"tag":0,"value":[{body}]}}"#), &sh, &cache).unwrap();
     }
+    case("cache-boundaries");
+    let cache = fresh();
+    let row = format!(r#"{{"id":"{}","n":-0}}"#, "x".repeat(64));
+    let a = format!(r#"{{"value":[{row}]}}"#);
+    let dup = format!(r#"{{"value":[{row}],"value":[]}}"#);
+    for x in [&a[..],&a,&dup,"{}", &a, "{", &a, &a] {
+        let _ = reuse(x,&sh,&cache);
+    }
+    projects();
     json::run();
     decode::run();
     rows::run();
