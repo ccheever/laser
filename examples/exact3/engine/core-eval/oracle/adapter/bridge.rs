@@ -2,6 +2,18 @@ mod k {
     include!(concat!(env!("S"), "/out/ce.rs"));
 }
 fn dec(s: &mut &[u8]) -> Value {
+    unpack(s, None)
+}
+// When decoding an in-place update, map unchanged wire spans to the
+// original Rust handles. K performs both normalization and bit comparison.
+fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
+    if let Some(old) = original {
+        let bytes = val(old);
+        if k::ce_equal(&bytes, &s[..bytes.len()], true).unwrap() == 1 {
+            *s = &s[bytes.len()..];
+            return old.clone();
+        }
+    }
     fn take<'a>(s: &mut &'a [u8], n: usize) -> &'a [u8] {
         let (a, b) = s.split_at(n);
         *s = b;
@@ -13,13 +25,29 @@ fn dec(s: &mut &[u8]) -> Value {
         1 => Value::Bool(take(s, 1)[0] != 0),
         3 => Value::NONE,
         4 => Value::Unit,
-        5 => Value::some(dec(s)),
+        5 => Value::some(unpack(
+            s,
+            match original {
+                Some(Value::Option(Some(v))) => Some(v.as_ref()),
+                _ => None,
+            },
+        )),
         _ => {
             let n = u32::from_le_bytes(take(s, 4).try_into().unwrap()) as usize;
             if t == 2 {
                 return Value::str(std::str::from_utf8(take(s, n)).unwrap());
             }
-            let xs = (0..n).map(|_| dec(s)).collect();
+            let xs = (0..n)
+                .map(|i| {
+                    unpack(
+                        s,
+                        match original {
+                            Some(Value::Record(xs) | Value::List(xs)) => xs.get(i),
+                            _ => None,
+                        },
+                    )
+                })
+                .collect();
             match t {
                 13 => Value::record(xs),
                 14 => Value::list(xs),
@@ -384,6 +412,9 @@ fn execute(
     let mut aux = vec![0; 1 << 19];
     let mut text = vec![0; 1 << 20];
     let mut schema = vec![0; 1 << 20];
+    // Keys are the actual offsets assigned by ce_accept. Preserve the host
+    // allocation when K returns its input handle (e.g. an all-kept filter).
+    let mut handles = std::collections::BTreeMap::<u32, Value>::new();
     let mut reply = seq(locals);
     loop {
         let tag = k::ce_drive(
@@ -402,7 +433,12 @@ fn execute(
         let pc = state[10] as usize;
         let op = state[11] as u8;
         let arg = state[12] as u32;
-        let read = |i: usize| dec(&mut &h[mem[i] as usize..]);
+        let read = |i: usize| {
+            handles
+                .get(&mem[i])
+                .cloned()
+                .unwrap_or_else(|| dec(&mut &h[mem[i] as usize..]))
+        };
         let off = state[3] as usize;
         let args = |n: usize| (off..off + n).map(read).collect::<Vec<_>>();
         let operand = || steps[state[7] as usize - 1].operand;
@@ -412,8 +448,13 @@ fn execute(
                 .map(u32::from)
                 .unwrap_or(BAD)
         };
-        reply = val(&match tag {
-            0 => return Ok(dec(&mut &h[arg as usize..state[13] as usize])),
+        let response = match tag {
+            0 => {
+                return Ok(handles
+                    .get(&arg)
+                    .cloned()
+                    .unwrap_or_else(|| dec(&mut &h[arg as usize..state[13] as usize])))
+            }
             102 => Value::str(p.str(exact_plan::StrId(arg))),
             106 | 162 => {
                 if tag == 106 && state[2] != 0 {
@@ -551,7 +592,11 @@ fn execute(
                 continue;
             }
             e => return Err(trap(e, pc, op, arg)),
-        });
+        };
+        reply = val(&response);
+        if tag != 162 {
+            handles.insert(state[8] as u32, response);
+        }
     }
 }
 pub const ONE_NAN: u64 = 0x7ff8000000000000;
@@ -570,14 +615,9 @@ pub fn same(a: &Value, b: &Value) -> bool {
     k::ce_same(&val(a), &val(b), shared).unwrap()
 }
 pub fn one_nan(v: Value) -> Value {
-    let original = val(&v);
-    let mut data = original.clone();
+    let mut data = val(&v);
     assert!(k::ce_one_nan(&mut data).unwrap());
-    if data == original {
-        v
-    } else {
-        dec(&mut &data[..])
-    }
+    unpack(&mut &data[..], Some(&v))
 }
 #[derive(Clone, Copy)]
 pub enum ValueError {

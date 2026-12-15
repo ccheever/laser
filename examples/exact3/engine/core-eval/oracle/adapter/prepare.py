@@ -68,3 +68,5 @@ with (root/'eval/lib.rs').open('a') as out:
     out.write('#[cfg(test)] mod linked_literals {use crate as exact_core_eval;\n')
     out.write('const _: &[&[crate::Step]]=&[\n'+',\n'.join(bodies)+'];}\n')
 (root/'literal_count').write_text(str(len(bodies)))
+(root/'eval/tests').mkdir(exist_ok=True)
+shutil.copy(home/'abi.rs',root/'eval/tests/zz_abi.rs')
