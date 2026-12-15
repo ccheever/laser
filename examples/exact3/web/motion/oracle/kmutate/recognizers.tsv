@@ -1,3 +1,7 @@
 file	line	class	was	became	result	seconds	source
+recognizers.lsrk	7	1	==	!=	refused	6	if actions==0: return 1
 recognizers.lsrk	8	1	actions==1	true	refused	9	if actions==1: return wm_event(edit b:,pos: 1,tag: 3,pid: 0,id: s[g+63],prop: 0,k: 5)
-recognizers.lsrk	35	1	phase==2	true	refused	11	if phase==2: s[q+1+c]=0
+recognizers.lsrk	15	1	<	<=	refused	6	if phase<2:
+recognizers.lsrk	16	1	phase==0	false	refused	8	if phase==0:
+recognizers.lsrk	33	1	<	<=	refused	1	for c in 0..<4:
+recognizers.lsrk	35	1	phase==2	true	refused	8	if phase==2: s[q+1+c]=0

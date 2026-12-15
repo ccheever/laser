@@ -1,3 +1,7 @@
 file	line	class	was	became	result	seconds	source
-session.lsrk	63	1	false	true	SURVIVED	15	let v=MotionValue(x:,y:,z: 0.0,w: 0.0,oklab: false)
-session.lsrk	91	1	==	!=	refused	9	if s[4]!=0 and s[5]==a[1]:
+session.lsrk	56	1	<	<=	refused	1	for i in 0..<n:
+session.lsrk	63	1	false	true	SURVIVED	5	let v=MotionValue(x:,y:,z: 0.0,w: 0.0,oklab: false)
+session.lsrk	77	1	motion_finite(v.x) and motion_finite(v.y)	true	refused	6	if motion_finite(v.x) and motion_finite(v.y): return MotionPoint(x: v.x,y: v.y)
+session.lsrk	84	1	==	!=	refused	5	if a[3]!=0 or s[4]==0 or s[5]!=a[1]: s[6]=0
+session.lsrk	84	1	a[3]!=0 or s[4]==0 or s[5]!=a[1]	false	refused	8	if a[3]!=0 or s[4]==0 or s[5]!=a[1]: s[6]=0
+session.lsrk	91	1	==	!=	refused	8	if s[4]!=0 and s[5]==a[1]:
