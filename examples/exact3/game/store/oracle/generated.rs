@@ -18,6 +18,8 @@ mod k {
 mod original;
 include!(env!("STORE_NATIVE_MODS"));
 
+mod bytes;
+
 const SEED: u32 = 0x1183_0043;
 struct Stream(u32);
 impl Stream {
@@ -117,6 +119,8 @@ fn main() {
     let other = [adapted::mask(64, &b), adapted::mask(512, &b)];
     let mut bytes = Vec::with_capacity(2048);
     let (mut entities, mut tables, mut entity_ok, mut table_ok) = (0, 0, 0, 0);
+    let mut bytes_seed = Stream(SEED ^ 0x1193_0003);
+    let (mut messages, mut receipts, mut byte_cases) = (0, 0, 0);
     for case in 0..n {
         let state = random.0;
         let offset = (random.next() % 8) as usize;
@@ -222,8 +226,14 @@ fn main() {
             each,
         );
         assert_eq!(lhs, rhs, "Table case={case} state={state} kind={which} within={mask:?} len={len} each={each:?} offset={offset} input={bytes:?}");
+        let (text, receipt) = bytes::compare(case, &mut bytes_seed, &bytes);
+        messages += u32::from(text);
+        receipts += u32::from(receipt);
+        byte_cases += 1;
         tables += 1;
         table_ok += u32::from(lhs.1.is_ok());
     }
-    println!("{SEED},{entities},{entity_ok},{tables},{table_ok}");
+    println!(
+        "{SEED},{entities},{entity_ok},{tables},{table_ok},{byte_cases},{messages},{receipts}"
+    );
 }

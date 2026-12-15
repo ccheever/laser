@@ -2,6 +2,7 @@
 import csv
 import json
 import os
+import re
 from pathlib import Path
 
 
@@ -14,12 +15,22 @@ def compare(lane, work, game, run):
         f'#[path={json.dumps(str(game/"store/src"/(unit+".rs")))}] mod native_{unit};\n'
         for unit in ('component', 'page')))
     os.environ['STORE_NATIVE_MODS'] = str(modules)
+    advice = (lane/'rust/game/store/src/refusal.rs').read_text()
+    table = advice[advice.index('macro_rules! refusals'):advice.index('/// What took a refused hold')]
+    tags = re.findall(r'^    \w+\(read_id:.*?= "(E[0-9]+)":', table, re.M)
+    sentences = work/'sentences.rs'
+    sentences.write_text(table+'\nconst CODES: &[&str] = &'+json.dumps(tags)+';\n')
+    os.environ['STORE_SENTENCES'] = str(sentences)
     run('cargo', 'rustc', '--manifest-path', 'oracle/Cargo.toml', '--offline', '--locked',
         '--release', '--target-dir', target, '--bin', 'store-generated', '--',
         '-L', 'native='+str(work), '-l', 'static=gs', '-l', 'static=directory', '-l', 'static=slab')
     samples = 1_000_000
     raw = run(target/'release/store-generated', str(samples))
-    seed, entities, good, tables, decoded = map(int, next(csv.reader(raw.splitlines())))
+    seed, entities, good, tables, decoded, byte_cases, messages, receipts = map(int, next(csv.reader(raw.splitlines())))
     assert entities == tables == samples and 0 < good < entities and 0 < decoded < tables
-    return dict(seed=seed, entity=dict(inputs=entities, accepted=good, refused=entities-good),
+    assert byte_cases == samples and 0 < messages < receipts < byte_cases
+    return dict(seed=seed, row_hash=byte_cases,
+                advice=dict(inputs=byte_cases, accepted=messages, refused=byte_cases-messages),
+                receipts=dict(inputs=byte_cases, accepted=receipts, refused=byte_cases-receipts),
+                entity=dict(inputs=entities, accepted=good, refused=entities-good),
                 table=dict(inputs=tables, accepted=decoded, refused=tables-decoded))
