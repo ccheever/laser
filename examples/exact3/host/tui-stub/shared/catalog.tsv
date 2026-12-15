@@ -21,3 +21,4 @@ LatestBinarySlot	latest_binary_slot	TuiLatestBinarySlotRow
 LazyTokioRuntime	lazy_tokio_runtime	TuiLazyTokioRuntimeRow
 ListenerCommands	listener_commands	TuiListenerCommandsRow
 ServeEvent	serve_event	TuiServeEventRow
+UpgradeConfig	upgrade_config	TuiUpgradeConfigRow
