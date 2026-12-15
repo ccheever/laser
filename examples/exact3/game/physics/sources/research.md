@@ -29,3 +29,25 @@ sample. Rust was faster in eight of nine pairs. Combined peak RSS was
 2,473,984 bytes. Both paths read the same 112-byte rows and write into 48
 bytes on the stack. The result includes the K ABI and subject to host
 load, does not isolate allocation or justify shipping replacement.
+
+## Names, scratch and publication
+
+The original private Rust helpers produced 117 signed-cell feature
+observations, eight assignments and nine scratch charges. K replay also
+checks malformed saved contacts and reference transitions. The initial
+40-fault sample on slots missed the two tests for distinct live features
+and distinct occupied numbers. A two-feature contact now exercises both.
+The chosen packed five-word name row avoids retaining any pointer. The
+adapter still owns the PagedMap backing and materializes scratch rows for
+lookups. The scans are linear, validation is quadratic and this can regress
+large active sets. No integrated timing claim.
+
+The binding API returns the first refusal before proceeding to the next
+world read. The revision flags separate snapshot reuse, replacement,
+material changes and dirty publication. Kind, commit and tier operations
+return decisions to a driver for foreign providers and resources. The
+driver retains world access, registrations, open callbacks and relocation
+of Rust objects. The private checks exercise refusal and publication
+decisions. Only the integrated tests exercise whole edit and retry paths.
+An early adapter build failed with Rust E0382 (consumed collider Ref).
+Borrowing it for the sensor read fixed the build.

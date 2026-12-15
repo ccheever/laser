@@ -1,0 +1,9 @@
+// Publish the new balance only on success. On capacity refusal the second
+// word carries the exact required size. Overflow has no such size.
+@export_abi
+pub fn ps_scratch(limit: u32, count, stride: u64, edit balance: Slice[u64]) -> u32:
+	var total: FixedArray[u64, 1]=fixed_new()
+	let status=pc_limits_scratch_bytes(limit:, used: balance[0], count:, stride:, edit total: total.as_mut_slice())
+	balance[1]=total[0]
+	if status==0: balance[0]=total[0]
+	return status

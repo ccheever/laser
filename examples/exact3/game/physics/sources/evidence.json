@@ -40,6 +40,12 @@
       "ignored": 0
     },
     {
+      "command": "cargo test --locked --offline -p exact-game-physics-sources --lib",
+      "exit": 0,
+      "passed": 2,
+      "ignored": 0
+    },
+    {
       "command": "$LASER test mutant.lsrk",
       "exit": 1,
       "refused_by": [
@@ -83,16 +89,64 @@
         "test_ps_batch_320",
         "test_ps_batch_384"
       ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_feature_0",
+        "test_ps_feature_1",
+        "test_ps_feature_2"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_assign_0",
+        "test_ps_assign_2",
+        "test_ps_assign_6"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_fan_names"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_invalid_rows"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_reference_release"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_scratch_1",
+        "test_ps_scratch_2",
+        "test_ps_scratch_3"
+      ]
     }
   ],
   "window_vectors": 905,
-  "k_sha256": "543bc18e9195f0de0a687651a7895d4ff29bed7feba56c2b25595366da57780a",
+  "k_sha256": "ebd2107282dfb4ec3d40807f8fa4bbd23ee69192ac080722edb57ed49369e658",
   "vectors_sha256": "facb9e411145c5079ef869b42a0c2ae8c90ce4ff0783b25643a83fa5f8d4a792",
   "lean": {
-    "approved": 90,
-    "residual": 27
+    "approved": 130,
+    "residual": 109
   },
-  "three_arm_tests": 15,
+  "three_arm_tests": 44,
   "wasm_rows": 905,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

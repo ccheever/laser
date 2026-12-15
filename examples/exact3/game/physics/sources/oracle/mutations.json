@@ -1,7 +1,46 @@
 [
- ["if m.tag==2:", "if m.tag==3:"],
- ["half*chord", "one*chord"],
- ["if planar: t.z=0.0", "if planar: t.z=1.0"],
- ["gm_min(a: a.lo.x", "gm_max(a: a.lo.x"],
- ["far+one", "far+far"]
+  [
+    "if m.tag==2:",
+    "if m.tag==3:"
+  ],
+  [
+    "half*chord",
+    "one*chord"
+  ],
+  [
+    "if planar: t.z=0.0",
+    "if planar: t.z=1.0"
+  ],
+  [
+    "gm_min(a: a.lo.x",
+    "gm_max(a: a.lo.x"
+  ],
+  [
+    "far+one",
+    "far+far"
+  ],
+  [
+    "c+offset+4096",
+    "c+offset+4095"
+  ],
+  [
+    "if next>last:",
+    "if next>=last:"
+  ],
+  [
+    "if seen: continue",
+    "if not seen: continue"
+  ],
+  [
+    "if gap or ps_find",
+    "if not gap or ps_find"
+  ],
+  [
+    "return users-1",
+    "return users+1"
+  ],
+  [
+    "if status==0: balance",
+    "if status!=0: balance"
+  ]
 ]

@@ -58,3 +58,33 @@ def adapter():
     replace('lib.rs','#![forbid(unsafe_code)]','#![deny(unsafe_code)]\n#[allow(unsafe_code, dead_code)] pub mod k;')
     wire=(root/'wire.rs').read_text().split('fn vector',1)[1]
     (src/'windows.rs').write_text((root/'adapter/windows.rs').read_text()+'\nfn vector'+wire)
+    shutil.copyfile(root/'adapter/slots.rs',src/'slots.rs')
+    scratch()
+    import transaction
+    transaction.install()
+
+def private():
+    src=crate/'src'
+    shutil.copyfile(root/'private.rs',src/'private.rs')
+    with (src/'slots.rs').open('a') as f: f.write('\n#[cfg(test)] #[path="private.rs"] mod port_vectors;\n')
+    os.environ['PS_PRIVATE']=str(work/'private.lsrk')
+
+def body(file, signature, code):
+    path=crate/'src'/file
+    src=path.read_text()
+    pos=src.index('{',src.index(signature))
+    depth=1
+    end=pos+1
+    while depth:
+        depth+=(src[end]=='{')-(src[end]=='}')
+        end+=1
+    path.write_text(src[:pos+1]+'\n'+code+'\n'+src[end-1:])
+
+def scratch():
+    body('selection.rs','pub fn add(','''        let mut b=[self.used,0];
+        let limit=self.limits.max_scratch_bytes;
+        match k::ps_scratch(limit,count,stride,&mut b).unwrap() {
+            0=>{self.used=b[0];Ok(())},
+            1=>Err(StepError::Overflow("scratch bytes")),
+            _=>Err(StepError::Capacity{field:"max_scratch_bytes",required:b[1],limit:limit.into()}),
+        }''')

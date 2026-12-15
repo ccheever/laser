@@ -1,0 +1,146 @@
+fn ps_check_feature(x, y: i32, ord: u32, expected: bool, a, b: i64) -> bool:
+	var buf: FixedArray[i64, 2]=fixed_new()
+	let ok=ps_feature(x:, y:, ordinal: ord, edit block: buf.as_mut_slice())
+	return ok==expected and buf[0]==a and buf[1]==b
+
+fn ps_check_assign(first, last, key, expected, next, high, added: u64) -> bool:
+	facets fuel
+	var map: FixedArray[u64, 15]=fixed_new()
+	for i in 0..<3:
+		map[i*5]=as_u64(i)+1
+		map[i*5+2]=1
+		map[i*5+3]=as_u64(i)
+		map[i*5+4]=1
+	map[13]=5
+	var k: FixedArray[u64, 3]=fixed_new()
+	k[0]=key
+	k[2]=1
+	var state: FixedArray[u64, 3]=fixed_new()
+	state[0]=first
+	state[1]=first
+	var extra: FixedArray[u64, 5]=fixed_new()
+	let got=ps_assign(rows: map.as_slice(), added: extra.as_slice().take(0), key: k.as_slice(), last:, edit state: state.as_mut_slice())
+	if got!=expected or state[0]!=next or state[1]!=high or state[2]!=added: return false
+	if added==0: return true
+	extra[0]=key
+	extra[2]=1
+	extra[3]=got
+	let again=ps_assign(rows: map.as_slice(), added: extra.as_slice(), key: k.as_slice(), last:, edit state: state.as_mut_slice())
+	return got==again and state[2]==0 and state[0]==next
+
+fn ps_check_scratch(limit: u32, used, count, stride: u64, status: u32, needed, after: u64) -> bool:
+	var b: FixedArray[u64, 2]=fixed_new()
+	b[0]=used
+	let got=ps_scratch(limit:, count:, stride:, edit balance: b.as_mut_slice())
+	return got==status and b[0]==after and b[1]==needed
+
+pub fn test_ps_fan_names() -> bool:
+	facets fuel
+	var pairs: FixedArray[u32, 16]=fixed_new()
+	var ids: FixedArray[u32, 5]=fixed_new()
+	var picks: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<5:
+		ids[i]=2147483649+i
+		pairs[2*i+1]=ids[i]
+	pairs[0]=2147483648
+	pairs[2]=ids[1]
+	pairs[4]=ids[1]
+	pairs[6]=ids[0]
+	if ps_contact(features: pairs.as_slice(), named: ids.as_slice(), side: 0, edit picks: picks.as_mut_slice())!=2: return false
+	if picks[0]!=1 or picks[1]!=0: return false
+	if ps_contact(features: pairs.as_slice(), named: ids.as_slice(), side: 1, edit picks: picks.as_mut_slice())!=5: return false
+	pairs[9]=2147483648
+	if ps_contact(features: pairs.as_slice(), named: ids.as_slice(), side: 1, edit picks: picks.as_mut_slice())!=4: return false
+	pairs[9]=4294967295
+	return ps_contact(features: pairs.as_slice(), named: ids.as_slice(), side: 1, edit picks: picks.as_mut_slice())==5
+
+pub fn test_ps_reference_release() -> bool:
+	let n=ps_refs(users: 1, retain: true)
+	let m=ps_refs(users: n, retain: false)
+	return n==2 and m==1 and ps_refs(users: m, retain: false)==0 and ps_rows(contacts: 2, assigned: 1, far: 1)==4
+
+pub fn test_ps_patch_order() -> bool:
+	facets fuel
+	var raw: FixedArray[u64, 10]=fixed_new()
+	var picks: FixedArray[u32, 6]=fixed_new()
+	raw[2]=1
+	raw[4]=1
+	raw[5]=1
+	raw[8]=1
+	let n=ps_patches(words: raw.as_slice(), edit picks: picks.as_mut_slice())
+	return n==3 and picks[0]==0 and picks[1]==1 and picks[2]==2
+
+pub fn test_ps_invalid_rows() -> bool:
+	facets fuel
+	var patch: FixedArray[u64, 5]=fixed_new()
+	var far: FixedArray[u64, 5]=fixed_new()
+	var parts: FixedArray[u64, 19]=fixed_new()
+	parts[0]=5
+	parts[1]=9
+	parts[2]=4294967293
+	patch[3]=4294967293
+	patch[4]=1
+	far[0]=1
+	far[2]=2147483647
+	far[3]=4294967295
+	far[4]=1
+	parts[7]=1
+	parts[9]=2147483647
+	for i in 1..<4: parts[i*3+9]=4294967296
+	if not ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	if ps_valid(owner: 8, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	if ps_valid(owner: 9, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[3]=4294967293
+	if not ps_valid(owner: 9, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[1]=5
+	if ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[1]=9
+	patch[4]=2
+	if ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	patch[4]=1
+	parts[2]=4294967294
+	patch[3]=4294967294
+	if ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[2]=0
+	patch[3]=0
+	far[3]=2147483648
+	if ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	far[3]=2147483649
+	if not ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[10]=1
+	parts[12]=2147483647
+	far[4]=2
+	if ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[9]=4294967296
+	far[4]=1
+	if ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[9]=2147483648
+	far[2]=2147483648
+	parts[12]=4294967296
+	if ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	parts[9]=0
+	far[2]=0
+	parts[7]=0
+	far[0]=0
+	return not ps_valid(owner: 5, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice())
+
+pub fn test_ps_two_live_features() -> bool:
+	facets fuel
+	var patch: FixedArray[u64, 5]=fixed_new()
+	var far: FixedArray[u64, 10]=fixed_new()
+	var parts: FixedArray[u64, 19]=fixed_new()
+	parts[1]=9
+	patch[4]=1
+	far[0]=1
+	far[3]=2147483649
+	far[4]=1
+	far[6]=2
+	far[8]=2147483650
+	far[9]=1
+	parts[7]=1
+	parts[11]=2
+	parts[15]=4294967296
+	parts[18]=4294967296
+	if not ps_valid(owner: 0, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
+	far[8]=2147483649
+	return not ps_valid(owner: 0, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice())

@@ -1,6 +1,6 @@
 import hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
 from pathlib import Path
-from overlay import work, game, log, capture, root, crate, overlay
+from overlay import private, adapter, work, game, log, capture, root, crate, overlay
 from join import joined
 env=os.environ
 laser=env['LASER']
@@ -47,6 +47,9 @@ def harvest():
     tiers=['-p','exact-game-physics-2d','-p','exact-game-physics-3d']
     cargo(*tiers,'--test','source_ground','--','--include-ignored','--test-threads=2')
     cargo(*tiers,'--lib','--','harvest::boundaries','sources::mutations::','--test-threads=2')
+    private()
+    cargo('-p','exact-game-physics-sources','--lib')
+    assert (work/'private.lsrk').read_bytes()==(root/'private.lsrk').read_bytes()
     return b''.join(sorted(set(row for path in log.iterdir() for row in rows(path.read_bytes()))))
 def suite(data):
     cases=list(rows(data))
@@ -54,7 +57,7 @@ def suite(data):
     for i in range(0,len(cases),64):
         literal=''.join('\\x%02x'%b for b in b''.join(cases[i:i+64]))
         txt+=f'\npub fn test_ps_batch_{i}() -> bool:\n\treturn ps_replay(b"{literal}")\n'
-    return txt
+    return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()
 def build(src):
     (work/'ps.lsrk').write_text(src)
     v=json.loads(run(laser,'verify','ps.lsrk','--lean','--json'))
