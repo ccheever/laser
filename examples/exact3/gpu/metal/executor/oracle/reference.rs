@@ -179,7 +179,7 @@ fn main() {
             answer.unwrap_or(0)
         );
     }
-    for minimum in [0, 16666667, 20000000, u64::MAX] {
+    for minimum in [0, 16666666, 16666667, 16666668, 20000000, u64::MAX] {
         for held in [true, false] {
             for target in [8, 9, 10, 1000008, 1000009, 1000010, 250000009, 250000010] {
                 let mut e = Executor {

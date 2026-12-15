@@ -1,0 +1,55 @@
+# Android tool experiment
+
+## World names
+
+The comparison covers the private Cargo name predicate through the public world_stem entry. K trims Unicode scalars with base snapshot 006, validates every byte, strips the prefix once and returns offsets into the immutable caller input. Rust still materializes owned results and formats errors. No allocation or release crosses this call. Caller-local storage follows the reserve-before-publish pattern of directory.lsrk and layout_graph.lsrk. No example source was copied.
+
+[Paired samples](oracle/bench.json) include Rust result allocation and formatting on both sides. Each arm ran 330,000 calls per sample. K was slower on all six pairs. Process high-water RSS includes the executable, startup and allocator, so this comparison cannot isolate a per-call allocation cost. It says nothing about integrated APK performance. No optimization was attempted.
+
+The short prefix check first trapped on a one-byte name. The revised guard and the invalid UTF-8 test protect different boundaries. See the [mutation run](oracle/world.tsv). The Rust oracle uses actual test literals and also compares a seeded million strings against the native ABI, including the full public error. Pilot and the two native test builds compare the packed result on the smaller committed corpus. The compiler pin comes from the environment because the generated binding header names the working tree.
+
+## Dependencies
+
+base/text.lsrk is unchanged from snapshot 006. No local substitute is needed for the world name algorithm. App JSON, workspace TOML, package discovery, generation and file effects remain Rust at this checkpoint.
+
+## APK isolation
+
+All three portable builds and wasm32 replay 106 more vectors. Native differential runs one million iterations with mutated APK and shader bytes and generated text. The oracle links the original library for public world names. It also compiles private Rust functions and the original test ZIP, ELF and shader constructors verbatim with parent visibility in a temporary module. Those are isolated comparisons. The CLI cases include all flags, missing values, overrides and native-view conflicts. The generated corpus does not cover every grammar or every CLI combination. The signer oracle initially found a single-letter digest in the word certificate. It now measures the actual digest after its label.
+
+K owns ZIP32 bounds, local and central field agreement, UTF-8, ELF PT_LOAD constraints, signing block framing, entry exclusions and byte accounting. It uses fixed scratch slots for the six admitted names and commits seven u64 outputs on success. Ordinary failure identifies the diagnostic, entry span or segment. Rust renders diagnostics and retains the call to inspect the signed APK. The package, media, DEX numbering and argv routines operate independently of SDK state. The selected game functions parse shader and asset framing and distinct signer digests. Rust still drives the game and hybrid scans and owns most of the release checks. Vendor directories contain the available Exact3 production sources and shared declarations. Only listed joined modules participate in the build.
+
+The scratch overlay links the generated bindings at runtime, replacing selected functions by name. The unmodified APK scheduling assertion fails on the original and the overlay. No test has been skipped to obtain a green check. Files with any incomplete logic stay partial. No test row claims whole-file replay.
+
+## Host transitions and text
+
+The 263-case replay adds byte comparisons for the two Activity variants, their labels and manifests, Hello arguments, release hashes, resource paths, Kotlin strings and lower-case hex. SHA-256 and quoting use the unchanged base snapshot. The build joins the files and normalizes indentation and module imports only in scratch. Neither the Rust tree nor its templates are needed for the K build. SDK rust-src, delivery and Gradle requests use operation codes with explicit completions. Refusal stops the driver. Private tests check the next operation on failure and a malformed completion. These are synchronous operations. A caller can drop unpublished work between calls. There is no claim about asynchronous cancellation or recovering a published filesystem change.
+
+The ledger row ABI is three rows of seven counters. K checks multiples before measured limits and reports every excess bit in a row. TOML and diagnostic construction remain in Rust. The build sequence has an isolated K transition check. Rust still owns the live build orchestration. In particular the brief's end state for dependency ownership is not met. The collected dependency sources have not been linked into a unified plan, delivery or module owner. No substitute emulates an absent decoder or cryptographic check.
+
+## DEX class definitions
+
+K validates supported versions, file and container sizes, endian, the three referenced tables, every class and descriptor index, canonical ULEB128, modified UTF-8, surrogate pairs, UTF-16 counts and descriptor grammar. A successful call publishes one dotted UTF-8 name. The Rust adapter still owns the set and checks duplicate insertion across definitions and DEX entries. It lends a full DEX-sized scratch buffer. That choice avoids a fixed limit but costs memory and is not an allocation-parity claim.
+
+Forty-two DEX vectors and one million deterministic single-byte mutations compared to the original collect_dex_classes. The native comparison checks errors and the resulting set. The portable vectors compare status and individual decoded bytes. Malformed-table coverage includes DEX 041. The SHA, DEX and template work has no separate speed comparison.
+
+## Inspection and app selection
+
+K checks launchable badging, manifest attribute spans, signature schemes, export lists, driver and Naga symbols, dynamic palette presence and raw WGSL markers. The adapter reads the SDK reports, renders errors and still extracts some diagnostic text. The joined module includes the unchanged schema Android manifest merger and plan node predicates. Rust lowers the plan nodes and module records to their input arrays. The dependent implementations are called at run time. The caller still decodes the plan and selects modules.
+
+The app.json reader uses the snapshot 006 pull scanner, key comparison and unquoting. It selects only a root worlds field, respects last-wins duplicates including escaped keys, and checks the sole surface rule before publishing offsets. The original errors include sorted object keys or JSON values, so Rust still renders them on failure. The portable comparison records status and output bytes. Native additionally compares a million generated JSON inputs to serde_json and parse_worlds_value. Depth, extreme numbers and the entire invalid JSON language have not been qualified. Vendoring the four shared type and schema inputs requires joining modules with types and functions together. No types were forked.
+
+## Build driver and vectors
+
+The scratch build_with now requests its steps from K. It holds filesystem and SDK handles, the closure and the pending outputs. K selects the optional Hello and delivery branches, stops at the first failed operation, and permits publication only after verification. Rust still owns cleanup through TempDir, individual SDK operations, the signing command and their arguments. The operation-order tests inject a failed completion at each step. A normal run does not exercise signing on hardware.
+
+K checks vector frames with an open-addressed index of byte offsets. This admits site zero and u32::MAX, resolves aliases only backwards and preserves the first error for invalid duplicate records. Tests include every prefix of 13 streams and 12,000 byte changes plus recorded cases. The host lends scratch sized by the shortest record. The class and APK integration still depends on Rust for canonical vector baking.
+
+Other comparisons extract the Rust JDK major check, SDK library filename rule, product switch, Gradle preconditions and pin merge. The 16 combinations of optional Gradle files use real files in scratch. The first pin keeps its original provenance. Runtime product names come from K and are cached in Rust to satisfy static lifetimes. K received separate edit annotations on each writable slice after LSR1003 rejected the grouped parameters.
+
+## Game and delivery cases
+
+K scans the signed game package and returns the library and both shader payload offsets in canonical order, together with all eight counters. Duplicate entries, malformed DEX, duplicate classes, missing entries, compressed entries and malformed Vulkan bundles use separate refusal codes. Canonical lengths, MUTF-8 and descriptor grammar make the original string bytes usable for equality. An index stores the offsets and resolves collisions by byte comparison. Only the single-file lookup uses this index. The hybrid scan still combines names across multiple DEX files in a Rust set.
+
+The native harness checks 100,000 byte changes to the original game package fixture against the Rust function, including complete diagnostics and the returned payloads. The portable corpus adds 23 game archives. The caller lends an APK-sized buffer and one slot per 16 bytes plus one, which can over-reserve for large APKs. The full SDK assembly is outside this measurement. A Rust world_stem adapter seeded to return a zero span is required to fail the native comparison.
+
+The delivery cases use the original signed-root test fixture with a current and an expired root, along with absent and malformed files and both products. The portable cases compare terminal stages. Ring, bootstrap validation, wall clock and serialization still run in Rust. The ledger cases include all 21 individual alignment and 21 overspend errors. In one development run a concurrent Cargo build changed exact_svg_parse during the overlay doctest (E0460). Run reference and overlay sequentially in the normal driver.

@@ -1,0 +1,76 @@
+fn dt_gate_test_path(index: u32, program: bool, path: Slice[u8]) -> u32:
+	var dst: FixedArray[u8,80]=fixed_new()
+	var n: u32=0
+	if program:
+		n=dt_gate_program(index:, edit dst: dst.as_mut_slice())
+	else:
+		n=dt_gate_input(index:, edit dst: dst.as_mut_slice())
+		if dt_gate_walk(index)!=(index<2): return 1
+	if n!=path.len or not dst.as_slice().eq_at(0,path): return 2
+	return 0
+
+fn dt_gate_test_order(names, sizes, want: Slice[u8]) -> u32:
+	var ends: FixedArray[u32,64]=fixed_new()
+	var ids: FixedArray[u32,64]=fixed_new()
+	var p: u32=0
+	for i in 0..<sizes.len:
+		p+=as_u32(sizes[i])
+		ends[i]=p
+	let n=dt_gate_order(names:, ends: ends.as_slice().take(sizes.len), edit ids: ids.as_mut_slice())
+	if n!=want.len: return 3
+	for i in 0..<n:
+		if ids[i]!=as_u32(want[i]): return 4
+	return 0
+
+fn dt_gate_test_frame(name, data: Slice[u8], present: bool, want: Slice[u8]) -> u32:
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=dt_gate_frame(name:, data:, present:, edit dst: dst.as_mut_slice())
+	if n!=as_u64(want.len) or not dst.as_slice().eq_at(0,want): return 5
+	return 0
+
+fn dt_gate_test_digest(data, want: Slice[u8]) -> u32:
+	var payload: FixedArray[u8,65]=fixed_new()
+	if dt_gate_hash(data:, newline: false, edit dst: payload.as_mut_slice())!=64: return 6
+	if not payload.as_slice().eq_at(0,want): return 7
+	if dt_gate_checksum(data:, expected: want): return 8
+	payload[64]=10
+	if not dt_gate_checksum(data:, expected: payload.as_slice()): return 9
+	payload[0]=0
+	if dt_gate_checksum(data:, expected: payload.as_slice()): return 10
+	return 0
+
+pub fn test_dt_gate_steps() -> u32:
+	for i in 0..<4:
+		if dt_gate_publish(mode: 2, completed: i)!=i+1: return 1
+	if dt_gate_publish(mode: 2, completed: 4)!=0: return 2
+	if dt_gate_publish(mode: 0, completed: 0)!=0: return 3
+	if dt_gate_publish(mode: 1, completed: 0)!=5: return 4
+	if dt_gate_publish(mode: 1, completed: 1)!=6: return 5
+	if dt_gate_publish(mode: 1, completed: 2)!=0: return 6
+	if dt_gate_same(left: b"old", right: b"new"): return 7
+	if dt_gate_same(left: b"old", right: b"ol"): return 8
+	if not dt_gate_same(left: b"ok", right: b"ok"): return 9
+	var small: FixedArray[u8,1]=fixed_new()
+	small[0]=9
+	if dt_gate_program(index: 17, edit dst: small.as_mut_slice())!=0: return 10
+	if dt_gate_input(index: 40, edit dst: small.as_mut_slice())!=0: return 11
+	if dt_gate_hash(data: b"", newline: true, edit dst: small.as_mut_slice())!=65: return 12
+	if dt_gate_input(index: 6, edit dst: small.as_mut_slice())!=23: return 13
+	if dt_gate_program(index: 0, edit dst: small.as_mut_slice())!=16: return 14
+	if dt_gate_frame(name: b"x", data: b"", present: true, edit dst: small.as_mut_slice())!=18: return 15
+	if small[0]!=9: return 16
+	return 0
+
+pub fn test_dt_gate_wide_length() -> u32:
+	var data: FixedArray[u8,257]=fixed_new()
+	var dst: FixedArray[u8,274]=fixed_new()
+	data[256]=37
+	if dt_gate_frame(name: b"", data: data.as_slice(), present: true, edit dst: dst.as_mut_slice())!=274: return 1
+	if dst[8]!=1 or dst[9]!=1 or dst[10]!=1 or dst[11]!=0 or dst[273]!=37: return 2
+	return 0
+
+pub fn test_dt_gate_exact_fit() -> u32:
+	var path: FixedArray[u8,16]=fixed_new()
+	if dt_gate_program(index: 0, edit dst: path.as_mut_slice())!=16: return 1
+	if not path.as_slice().eq_at(0,b"counter.contract"): return 2
+	return 0

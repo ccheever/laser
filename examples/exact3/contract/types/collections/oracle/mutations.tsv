@@ -17,7 +17,7 @@ local	choose a distinct local name	choose another local name
 site	if kind==2: offset=1	if kind==2: offset=0
 section	for section in 0..<7:	for section in 0..<6:
 double	if kind==3: offset=2	if kind==3: offset=1
-src	p[r+2]==src	p[r+2]!=src
+src	p[r+2]==src and ct_ag_eq(a: name,b: pool.tail	p[r+2]!=src and ct_ag_eq(a: name,b: pool.tail
 line	p[j+1]<=p[2]	p[j+1]<p[2]
 owner	p[j]!=owner	p[j]==owner
 name	p[j+1]!=1 or p[j+2]==0	p[j+1]!=1 or p[j+2]!=0
@@ -27,3 +27,48 @@ id	if mode==5 and not ct_ag_eq	if mode==5 and ct_ag_eq
 lookup-status	p[j+4])*2+1	p[j+4])*2+2
 lookup-id	b: b"id"	b: b"ID"
 lookup-add	p[j+1]!=1 or p[j+2]==0	p[j+1]!=2 or p[j+2]==0
+virtualized	kind==2: return flags|9	kind==1: return flags|9
+literal-height	kind==3: return flags|18	kind==2: return flags|18
+literal-estimate	kind==3: return flags|36	kind==2: return flags|36
+window-container	name,b: b"list"	name,b: b"List"
+window-read	(dst[p[r+2]]&1)==0	(dst[p[r+2]]&1)!=0
+one-window	(dst[decl]&4)!=0	(dst[decl]&4)==0
+window-reference	p[r+2]==src and ct_ag_eq(a: name,b: a.tail	p[r+2]!=src and ct_ag_eq(a: name,b: a.tail
+registration-empty	if p[0]==0 and p[3]==0	if p[0]==0 or p[3]==0
+member-source	p[5+2*i]!=p[6+2*i]	p[5+2*i]==p[6+2*i]
+write-owner	h[p[j]]=p[j+1]	h[p[j]]=0
+write-duplicate	h[p[other]]!=owner	h[p[other]]==owner
+result-count	status=2	status=1
+declared-name	code: j+1,fmt: b"`$a` is already visible	code: j+2,fmt: b"`$a` is already visible
+write-target	p[1]==0:\n\t\treturn ct_ag_msg(code: 1,fmt: b"`$a` is not	p[1]!=0:\n\t\treturn ct_ag_msg(code: 1,fmt: b"`$a` is not
+write-shadow	if p[2]==1: return 0xf0	if p[2]==2: return 0xf0
+write-shadow-text	hides the collection	hid the collection
+write-served	write to an origin collection	write to the collection
+write-conflict	for i in 5..<10:	for i in 5..<9:
+write-host	CS_HOST_COMMANDS,word: name)!=CS_NONE	CS_HOST_COMMANDS,word: name)==CS_NONE
+write-standard	return ct_shadow_standard(name:)	return not ct_shadow_standard(name:)
+write-status	CT_COL_STATUS,word: name)!=CS_NONE	CT_COL_STATUS,word: name)==CS_NONE
+write-arity	if p[10]!=1:	if p[10]==1:
+write-remove	if p[14]==1 or p[14]==2	if p[14]==1 and p[14]==2
+write-add	code: 7+as_u32(base)	code: 7
+write-put	if not ctor or base	if not ctor and base
+write-delegate	return 0xf000000200000000	return 0xf000000300000000
+set-field	if ct_ag_eq(a: field,b: key)	if not ct_ag_eq(a: field,b: key)
+set-call	if p[10]==0:	if p[10]==1:
+set-first	if p[26]==0 and	if p[26]!=0 and
+set-key	p[14]!=1 and p[14]!=2	p[14]!=1 or p[14]!=2
+set-stray	if p[26+j]==0	if p[26+j]!=0
+set-empty	code: 13,fmt: b"name at least	code: 12,fmt: b"name at least
+set-delegate	return 0xf000000400000000	return 0xf000000300000000
+placement-read	p[8+i]==p[node+6]	p[8+i]!=p[node+6]
+placement-repeat	h[base]!=0 and h[base]!=2	h[base]!=0 and h[base]!=1
+placement-slot	if p[owner+4]==1	if p[owner+4]!=1
+placement-second	remove this second placement	remove the other placement
+placement-site	if id!=0:\n\t\tlet at=p[9+	if id==0:\n\t\tlet at=p[9+
+placement-exclusive	h[base]==0 and (kind==2	h[base]!=0 and (kind==2
+stack-predicate	if tag==2 and p[node+3]!=0	if tag==2 and p[node+3]==0
+stack-name	term: node+4): return 2	term: node+4): return 1
+stack-identity	field: b"id",entry: node	field: b"key",entry: node
+stack-method	p[node+9]),b: b"stack"	p[node+9]),b: b"STACK"
+stack-fallback	if arm!=0: return repeat	if arm!=0: return 0
+stack-shadow	if tag==3 and ct_place_same	if tag==3 and not ct_place_same

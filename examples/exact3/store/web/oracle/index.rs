@@ -1,3 +1,7 @@
+include!("run_block_vectors.rs");
+include!("answer_vectors.rs");
+include!("reader_vectors.rs");
+include!("cursor_vectors.rs");
 use crate::{
     codecs::{case, status},
     journal::Files,
@@ -232,6 +236,10 @@ fn point_vectors() {
 }
 
 pub fn vectors() {
+    block_vectors();
+    answer_vectors();
+    reader_vectors();
+    cursor_vectors();
     pointer_vectors();
     builder_vectors();
     cache_vectors();

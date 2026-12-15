@@ -1,0 +1,7 @@
+fn mark(edit s: Slice[u8]) -> unit:
+	if s.len>0: s[0]=1
+	return
+pub fn test_mark() -> bool:
+	var a: FixedArray[u8, 4]=fixed_new()
+	mark(edit s: a.as_mut_slice())
+	return a[0]==1

@@ -1,0 +1,29 @@
+// Decode the canonical bytes of one child response. Validate the whole
+// value. A bad unit takes precedence over a wrong number of coordinates.
+@export_abi
+pub fn lc_controls_client_frame(s: Slice[u8], edit dst: Slice[i32]) -> i32:
+	facets fuel
+	if dst.len<6: return -1
+	if base_validate(s)!=as_u64(s.len): return -2
+	var state: FixedArray[u32, 135]=fixed_new()
+	let tag=base_pull(s:, edit state: state.as_mut_slice())
+	if tag==0 or tag>=16: return -2
+	var n: u32=0
+	var bad=false
+	while true:
+		let depth=state[1]
+		let step=base_pull(s:, edit state: state.as_mut_slice())
+		if step>=16: return -2
+		if step==0: break
+		if tag==1 and depth==1 and step!=2:
+			if step==9:
+				if state[6]!=0 or state[5]>2147483647: bad=true
+			else:
+				if step!=10 or state[6]!=0xffffffff or state[5]<2147483648: bad=true
+			if n<6: dst[n]=as_i32(state[5])
+			n+=1
+	if tag==7: return 0
+	if tag!=1: return -3
+	if bad: return -4
+	if n!=6: return -5
+	return 1

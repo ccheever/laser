@@ -100,3 +100,30 @@ def declared(body):
     called = set(re.findall(r"\b((?:[Kk]s|ks_|num_|base_)[A-Za-z0-9_]*)\s*\(",code))
     if called-names:
         raise ValueError("unresolved K calls "+", ".join(sorted(called-names)))
+
+
+def publish_joined(report):
+    """Keep the lead's group evidence tied to the current full run."""
+    import json
+    assert not report["failures"] and report["rung3"]["stock"] == report["rung3"]["overlay"]
+    assert report["rung2"]["passed"] == len(report["wasm32"]["tests"])
+    with open("GROUPS.tsv") as f:
+        lead = {r["group"] for r in csv.DictReader(f,delimiter="\t") if r["state"]=="lead"}
+    outputs = {}
+    for name, entry in report["groups"].items():
+        if name not in lead or not entry["sources"]:
+            continue
+        assert entry["check"]=="passed" and entry["exit"]==0
+        local = entry["focused"]
+        assert local["tests"]>0 and local["arms"]==report["rung2"]["arms"]
+        with (Path(name)/"oracle/mutations.tsv").open() as f:
+            faults = [row[0] for row in csv.reader(f,delimiter="\t")]
+        assert local["refused"]==faults and faults
+        assert report["setup"]["group_vectors"][name]==report["rung3"]["group_vectors"][name]
+        # Shared comparisons and proofs ran once on the combined library.
+        # Preserve the exact focused job log alongside that shared replay.
+        group = dict(report, groups={name:entry}, invocation="./check.sh (crate root)", group=name)
+        group["rung2"] = dict(report["rung2"], refused=[name+"/"+s for s in faults])
+        outputs[Path(name)/"evidence.json"] = json.dumps(group,indent=2)+"\n"
+    for path,text in outputs.items():
+        path.write_text(text)

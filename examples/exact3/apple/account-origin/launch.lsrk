@@ -1,0 +1,169 @@
+// Slots 0..5 are mandatory, slot 6 covers the unsplit scope line.
+// The remaining slots carry only nonempty scopes. Errors -1 to -7
+// identify the first absent field, -8 a global control byte.
+@export_abi
+pub fn ao_record(s: Slice[u8],edit fields: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return -9
+	for i in 0..<s.len:
+		if s[i]==13 or s[i]==0: return -8
+	if fields.len<7: return -10
+	var pos: u32=0
+	for i in 0..<7:
+		let n=gr_find(s: s.tail(pos),c: 10)
+		if (n==0 and i!=6) or gr_control(s.tail(pos).take(n)): return -1-as_i64(i)
+		let end=pos+n
+		fields[i]=ao_span(start: pos,end:)
+		if i==6: break
+		if end==s.len: return -2-as_i64(i)
+		pos=end+1
+	let last=as_u32(fields[6]>>32)
+	var count: u32=7
+	while pos<last:
+		if s[pos]==32:
+			pos+=1
+			continue
+		if count>=fields.len: return -10
+		let n=gr_find(s: s.tail(pos).take(last-pos),c: 32)
+		fields[count]=ao_span(start: pos,end: pos+n)
+		pos+=n
+		count+=1
+	return as_i64(count)
+
+// Resume only after OAuth validates the six fields and scope list.
+// Preserve first occurrence order and always include the access grant.
+@export_abi
+pub fn ao_grants(s: Slice[u8],secret,scopes: u64,edit grants: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var pos=as_u32(scopes>>32)
+	var count: u32=0
+	// At least one byte per explicit grant, plus an implicit final grant.
+	// The six mandatory fields guarantee room for that final iteration.
+	for turn in 0..<s.len:
+		var item=secret
+		let implicit=pos==s.len
+		if not implicit:
+			pos+=1
+			let n=gr_find(s: s.tail(pos),c: 10)
+			if n==0: return -11
+			item=ao_span(start: pos,end: pos+n)
+			if sec_name(name: s.tail(pos).take(n),app: true)!=0:
+				if grants.len==0: return -10
+				grants[0]=item
+				return -12
+			pos+=n
+		let start=as_u32(item)
+		let size=as_u32(item>>32)-start
+		var found=false
+		for i in 0..<count:
+			let other=grants[i]
+			let off=as_u32(other)
+			if gr_eq(a: s.tail(off).take(as_u32(other>>32)-off),b: s.tail(start).take(size)):
+				found=true
+				break
+		if not found:
+			if count>=grants.len: return -10
+			grants[count]=item
+			count+=1
+		if implicit: return as_i64(count)
+	return -10
+
+// The host lends one contiguous byte bank. Ends describe six fields,
+// then scopes, then grants. Empty scopes still require the seventh line.
+@export_abi
+pub fn ao_write(data: Slice[u8],ends: Slice[u32],scopes: u32,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len<6 or scopes>ends.len-6: return -1
+	var start: u32=0
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>data.len: return -1
+		let text=data.tail(start).take(end-start)
+		if not gr_utf8(text): return -1
+		if i!=0:
+			if pos>=dst.len: return -2
+			var sep: u8=10
+			if i>6 and i<6+scopes: sep=32
+			dst[pos]=sep
+			pos+=1
+		if text.len>dst.len-pos: return -2
+		pos=gr_put(edit dst:,p: pos,s: text)
+		if i==5 and scopes==0:
+			if pos>=dst.len: return -2
+			dst[pos]=10
+			pos+=1
+		start=end
+	if start!=data.len: return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn ao_launch(has_list: bool,edit product: Slice[u64]) -> bool:
+	product[0]=1
+	product[1]=2
+	return has_list
+
+// Input spans come only from a successful ao_record on these bytes.
+// OAuth takes a length-prefixed scope list.
+@export_abi
+pub fn ao_validate(s: Slice[u8],fields: Slice[u64],edit wire: Slice[u8],edit tmp: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit endpoint: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 7..<fields.len:
+		let span=fields[i]
+		let off=as_u32(span)
+		let wrote=ao_encode(s: s.tail(off).take(as_u32(span>>32)-off),edit dst: wire.tail_mut(n))
+		if wrote<0: return 10
+		n+=as_u32(wrote)
+	let issuer=s.take(as_u32(fields[0]>>32))
+	let auth=s.tail(as_u32(fields[1])).take(as_u32(fields[1]>>32)-as_u32(fields[1]))
+	let token=s.tail(as_u32(fields[2])).take(as_u32(fields[2]>>32)-as_u32(fields[2]))
+	let client=s.tail(as_u32(fields[3])).take(as_u32(fields[3]>>32)-as_u32(fields[3]))
+	let callback=s.tail(as_u32(fields[4])).take(as_u32(fields[4]>>32)-as_u32(fields[4]))
+	let secret=s.tail(as_u32(fields[5])).take(as_u32(fields[5]>>32)-as_u32(fields[5]))
+	var urls: FixedArray[u32,2]=fixed_new()
+	let tag=oa_config(issuer:,auth:,token:,callback:,client:,secret:,scopes: wire.take(n),edit tmp:,edit decoded:,edit mapped:,edit endpoint:,edit urls: urls.as_mut_slice())
+	if tag>=8: return 0
+	return tag
+
+// Render the whole public refusal, including the offending grant span.
+// A positive code is an OAuth validation issue. A negative code is ours.
+@export_abi
+pub fn ao_explain(code: i64,bad: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code>0:
+		let prefix=gr_put(edit dst:,p: 0,s: b"invalid_config. ")
+		if prefix==gr_NONE: return gr_NONE
+		let size=oa_help(tag: as_u32(code),edit dst: dst.tail_mut(prefix))
+		if size==gr_NONE: return gr_NONE
+		return prefix+size
+	var p=gr_put(edit dst:,p: 0,s: b"the sign-in record ")
+	if code== -8:
+		p=gr_put(edit dst:,p:,s: b"contains forbidden control bytes")
+	else if code== -11:
+		p=gr_put(edit dst:,p:,s: b"contains an empty grant line")
+	else:
+		if code== -12:
+			p=gr_put(edit dst:,p:,s: b"contains invalid grant `")
+			p=gr_put(edit dst:,p:,s: bad)
+		else:
+			p=gr_put(edit dst:,p:,s: b"has no `")
+			if code== -1: p=gr_put(edit dst:,p:,s: b"issuer")
+			if code== -2: p=gr_put(edit dst:,p:,s: b"authorizationEndpoint")
+			if code== -3: p=gr_put(edit dst:,p:,s: b"tokenEndpoint")
+			if code== -4: p=gr_put(edit dst:,p:,s: b"clientId")
+			if code== -5: p=gr_put(edit dst:,p:,s: b"callback")
+			if code== -6: p=gr_put(edit dst:,p:,s: b"secret")
+			if code== -7: p=gr_put(edit dst:,p:,s: b"scopes")
+		p=gr_put(edit dst:,p:,s: b"`")
+	return gr_put(edit dst:,p:,s: b"; rebuild the app from its manifest")
+
+// Request record decoding, open admission, platform list detection, publish.
+// On either refusal the caller transfers the original error unchanged.
+@export_abi
+pub fn ao_opening(previous: u32,success,android: bool) -> u32:
+	if not success: return 0
+	if previous==0: return 1
+	if previous==1: return 2
+	if previous==2 and not android: return 3
+	return 4

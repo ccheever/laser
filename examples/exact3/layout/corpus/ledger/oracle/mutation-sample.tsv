@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+ledger/floor.lsrk	42	1	<	<=	refused	0	if length==0 or set_id>1 or span.len<2 or as_u64(flags.len)<length: return -1
+ledger/floor.lsrk	66	1	last<first or first<next	false	refused	12	if last<first or first<next: return lcl_bad(tag: 4, start: i, end:, edit span:)
+ledger/ledger.lsrk	8	1	==	!=	refused	13	if end>offset and s[end-1]==13: end-=1
+ledger/ledger.lsrk	32	1	!=	==	refused	12	if pos[1]!=0: return -1
+ledger/main.lsrk	28	1	!=	==	refused	11	if base_validate(verb)!=as_u64(verb.len) or base_validate(arg)!=as_u64(arg.len): return -2
+ledger/main.lsrk	43	1	n<0	false	refused	11	if n<0: return -1
+ledger/reduce.lsrk	13	1	!=	==	refused	14	if children.len%2!=0 or base_validate(text)!=as_u64(text.len): return -2
+ledger/reduce.lsrk	13	1	or	and	refused	24	if children.len%2!=0 or base_validate(text)!=as_u64(text.len): return -2
+ledger/representatives.lsrk	6	1	base_validate(line)!=as_u64(line.len)	false	refused	12	if base_validate(line)!=as_u64(line.len): return -2
+ledger/representatives.lsrk	46	1	pos[1]!=0	false	refused	13	if pos[1]!=0: return -1
+ledger/shape.lsrk	21	1	mode==1	false	refused	17	if mode==1:
+ledger/shape.lsrk	85	1	mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0])	false	refused	14	if mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0]):

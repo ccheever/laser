@@ -123,6 +123,24 @@ fn tables() -> Vec<(u32, Vec<u8>)> {
         2,
         layout(2, &[2, 16, 0, 0, 22, 30, 0, 0, 1, 1, 3, 1, 85, 1, 1, 2, 0]),
     ));
+    // Exact edge probes exposed by kmutate. Each goes through the original
+    // private parsers before becoming a portable vector.
+    for cov in [0x8000, 0x8001] {
+        l.push((1, words(&[1,0,0,1,0,22,cov,0,1,0,0,0,41,42,1])));
+    }
+    l.push((1, vec![0,1,0,0,0,0,0]));
+    l.push((2, words(&[2,0,0,0,0])));
+    l.push((2,layout(9,&[1,1,65535,65535])));
+    l.push((2,layout(9,&[1,1,65535])));
+    l.push((2,layout(2,&[1,10,0,0,0,3,0])));
+    l.push((2,layout(2,&[1,10,0,0,0,1,1,10])));
+    l.push((2,layout(7,&[1,0])));
+    l.push((2,layout(7,&[2,12,18,2,0,26,1,1,3,1,64,1,2,1,4,2,0,0])));
+    l.push((4,layout(8,&[1,10,1,16,0,1,1,41,1,1,42])));
+    let mut reverse = layout(8, &[1,65535,0,0]);
+    reverse.resize(22 + 65535, 0);
+    reverse.extend(words(&[1,1,42]));
+    l.push((4, reverse));
     let mut edge = layout(4, &[1, 6, 65535, 1, 1, 45]);
     edge.resize(22 + 65535, 0);
     edge.extend(words(&[1, 1, 97]));
@@ -151,6 +169,22 @@ fn check(tag: u32, d: &[u8], a: &mut [u64], mut record: Option<&mut Vec<u8>>, fu
             4 + u32::from(barrier_unsafe.is_some()) + 2 * u32::from(hyphen_right_unsafe.is_some());
         assert!(ok, "rejected {tag} {d:?}");
         assert_eq!(a[6144], flags as u64, "{tag} {d:?}");
+        if !full && record.is_none() {
+            for gid in [0, 3, 45, 65535, d.last().copied().unwrap_or(0) as u16] {
+                for (bank, value) in [
+                    (0,Some(touched.contains(gid))),
+                    (2,barrier_unsafe.as_ref().map(|set| set.contains(gid))),
+                    (3,hyphen_right_unsafe.as_ref().map(|set| set.contains(gid))),
+                    (4,Some(space_left_pairs.contains(&gid))),
+                    (5,Some(space_right_pairs.contains(&gid))),
+                ] {
+                    if let Some(expected)=value {
+                        assert_eq!(a[bank*1024+(gid as usize>>6)]>>(gid&63)&1,expected as u64,
+                            "table={tag} gid={gid} bank={bank} {d:?}");
+                    }
+                }
+            }
+        }
         if full || record.is_some() {
             for gid in 0..=u16::MAX {
                 let banks = [
@@ -287,16 +321,20 @@ fn main() {
         seed as usize
     };
     let mut generated = 0;
+    let groups = [1,2,4].map(|want| rows.iter()
+        .filter(|(tag,d)| *tag==want && d.len()<1024).collect::<Vec<_>>());
     for i in 0..1_000_000 {
-        let (tag, src) = &rows[next() % (rows.len() - 1)];
-        let mut d = src.clone();
-        if i % 2 == 0 {
-            d.truncate(next() % (d.len() + 1));
-        } else {
-            let j = next() % d.len();
-            d[j] ^= 1 << (next() % 8);
+        for group in &groups {
+            let (tag, src) = group[next() % group.len()];
+            let mut d = src.clone();
+            if i % 2 == 0 {
+                d.truncate(next() % (d.len() + 1));
+            } else {
+                let j = next() % d.len();
+                d[j] ^= 1 << (next() % 8);
+            }
+            check(*tag, &d, &mut a, None, false);
         }
-        check(*tag, &d, &mut a, None, false);
         let mut d = maps[next() % maps.len()].clone();
         if !d.is_empty() {
             let j = next() % d.len();
@@ -308,5 +346,5 @@ fn main() {
         cmap(&d, next() as u32 % 0x110000, None);
         generated += 1;
     }
-    println!("generated {generated}");
+    println!("generated_kern {generated} generated_gpos {generated} generated_gsub {generated} generated_cmap {generated}");
 }

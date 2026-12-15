@@ -1,0 +1,158 @@
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
+from "text.lsrk" import base_compare
+
+// 0 recorded, 1 fresh verification, 2 explicit replacement, 3 usage.
+@export_abi
+pub fn dt_gate_mode(argc: u32, arg: Slice[u8]) -> u32:
+	if argc==0: return 0
+	if argc!=1: return 3
+	if arg.len==8 and arg.eq_at(0,b"--record"): return 1
+	if arg.len==9 and arg.eq_at(0,b"--refresh"): return 2
+	return 3
+
+fn dt_gate_copy(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len>=name.len:
+		for i in 0..<name.len: dst[i]=name[i]
+	return name.len
+
+@export_abi
+pub fn dt_gate_program(index: u32, edit dst: Slice[u8]) -> u32:
+	if index==0: return dt_gate_copy(name: b"counter.contract", edit dst:)
+	if index==1: return dt_gate_copy(name: b"actions/refused-atomic.contract", edit dst:)
+	if index==2: return dt_gate_copy(name: b"routes/forged.contract", edit dst:)
+	if index==3: return dt_gate_copy(name: b"routes/refused-continuation.contract", edit dst:)
+	if index==4: return dt_gate_copy(name: b"timers/after-refused.contract", edit dst:)
+	if index==5: return dt_gate_copy(name: b"timers/change-before-press.contract", edit dst:)
+	if index==6: return dt_gate_copy(name: b"timers/gated-after.contract", edit dst:)
+	if index==7: return dt_gate_copy(name: b"timers/remove-before-press.contract", edit dst:)
+	if index==8: return dt_gate_copy(name: b"timers/rename-before-press.contract", edit dst:)
+	if index==9: return dt_gate_copy(name: b"timers/wait-idle-order.contract", edit dst:)
+	if index==10: return dt_gate_copy(name: b"mutations/then-refused.contract", edit dst:)
+	if index==11: return dt_gate_copy(name: b"mutations/then-timer-race.contract", edit dst:)
+	if index==12: return dt_gate_copy(name: b"mutations/queue-then.contract", edit dst:)
+	if index==13: return dt_gate_copy(name: b"rows/mutation-rows-reset.contract", edit dst:)
+	if index==14: return dt_gate_copy(name: b"records/build-copy.contract", edit dst:)
+	if index==15: return dt_gate_copy(name: b"components/hidden-resets-state.contract", edit dst:)
+	if index==16: return dt_gate_copy(name: b"trace/tasks.contract", edit dst:)
+	return 0
+
+// The first two inputs request directory enumeration. Remaining indices
+// request individual files, including sidecars even when absent.
+@export_abi
+pub fn dt_gate_input(index: u32, edit dst: Slice[u8]) -> u32:
+	if index==0: return dt_gate_copy(name: b"Contract", edit dst:)
+	if index==1: return dt_gate_copy(name: b"difftest/src", edit dst:)
+	if index==2: return dt_gate_copy(name: b"Contract.lean", edit dst:)
+	if index==3: return dt_gate_copy(name: b"lean-toolchain", edit dst:)
+	if index==4: return dt_gate_copy(name: b"lakefile.toml", edit dst:)
+	if index==5: return dt_gate_copy(name: b"lake-manifest.json", edit dst:)
+	var program: FixedArray[u8,64]=fixed_new()
+	let n=dt_gate_program(index: (index-6)/2, edit dst: program.as_mut_slice())
+	if n==0: return 0
+	let corpus=b"corpus/"
+	let side=b".test"
+	var extra: u32=0
+	if index%2!=0: extra=side.len
+	let size=corpus.len+n+extra
+	if dst.len<size: return size
+	for i in 0..<corpus.len: dst[i]=corpus[i]
+	for i in 0..<n-9: dst[corpus.len+i]=program[i]
+	for i in 0..<extra: dst[corpus.len+n-9+i]=side[i]
+	for i in n-9..<n: dst[corpus.len+extra+i]=program[i]
+	return size
+
+fn dt_gate_less(names: Slice[u8], ends: Slice[u32], a, b: u32) -> bool:
+	var x: u32=0
+	var y: u32=0
+	if a!=0: x=ends[a-1]
+	if b!=0: y=ends[b-1]
+	let order=base_compare(a: names.tail(x).take(ends[a]-x), b: names.tail(y).take(ends[b]-y))
+	return order<0 or (order==0 and a<b)
+
+fn dt_gate_sift(names: Slice[u8], ends: Slice[u32], start, n: u32, edit ids: Slice[u32]) -> u32:
+	var i=start
+	let top=ids[start]
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and dt_gate_less(names:, ends:, a: ids[j], b: ids[j+1]): j+=1
+		if not dt_gate_less(names:, ends:, a: top, b: ids[j]): break
+		ids[i]=ids[j]
+		i=j
+	return i
+
+@export_abi
+pub fn dt_gate_order(names: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> u32:
+	requires ids.len>=ends.len
+	let n=ends.len
+	for i in 0..<n: ids[i]=i
+	for i in 0..<n/2:
+		let start=n/2-1-i
+		let top=ids[start]
+		let hole=dt_gate_sift(names:, ends:, start:, n:, edit ids:)
+		ids[hole]=top
+	for i in 1..<n:
+		let end=n-i
+		let top=ids[end]
+		ids[end]=ids[0]
+		ids[0]=top
+		let hole=dt_gate_sift(names:, ends:, start: 0, n: end, edit ids:)
+		ids[hole]=top
+	return n
+
+fn dt_gate_length(n, at: u32, edit dst: Slice[u8]) -> u32:
+	for i in 0..<8:
+		dst[at+i]=as_u8((as_u64(n)>>(8*i))&255)
+	return at+8
+
+@export_abi
+pub fn dt_gate_frame(name, data: Slice[u8], present: bool, edit dst: Slice[u8]) -> u64:
+	var n=as_u64(name.len)+9
+	if present: n+=as_u64(data.len)+8
+	if n>as_u64(dst.len): return n
+	let p=dt_gate_length(n: name.len, at: 0, edit dst:)
+	for i in 0..<name.len: dst[p+i]=name[i]
+	let flag=p+name.len
+	dst[flag]=0
+	if present:
+		dst[flag]=1
+		let start=dt_gate_length(n: data.len, at: flag+1, edit dst:)
+		for i in 0..<data.len: dst[start+i]=data[i]
+	return n
+
+@export_abi
+pub fn dt_gate_hash(data: Slice[u8], newline: bool, edit dst: Slice[u8]) -> u32:
+	var size: u32=64
+	if newline: size+=1
+	if dst.len<size: return size
+	var digest: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: data, edit dst: digest.as_mut_slice())!=32: return 0
+	if base_hex(s: digest.as_slice(), edit dst:)!=64: return 0
+	if newline: dst[64]=10
+	return size
+
+@export_abi
+pub fn dt_gate_checksum(data, expected: Slice[u8]) -> bool:
+	var text: FixedArray[u8,65]=fixed_new()
+	let n=dt_gate_hash(data:, newline: true, edit dst: text.as_mut_slice())
+	return n==expected.len and expected.eq_at(0,text.as_slice())
+
+@export_abi
+pub fn dt_gate_same(left, right: Slice[u8]) -> bool:
+	return left.len==right.len and left.eq_at(0,right)
+
+// A successful completion authorizes exactly the next publication step.
+// An interrupted replacement leaves the old checksum, so loading fails.
+@export_abi
+pub fn dt_gate_publish(mode, completed: u32) -> u32:
+	if mode==0: return 0
+	if mode==1:
+		if completed==0: return 5
+		if completed==1: return 6
+		return 0
+	if mode==2 and completed<4: return completed+1
+	return 0
+
+@export_abi
+pub fn dt_gate_walk(index: u32) -> bool:
+	return index<2

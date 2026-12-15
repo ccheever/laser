@@ -1,0 +1,143 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "vendor/scene/types.lsrk",
+    "vendor/scene/revision.lsrk",
+    "vendor/scene/presented_stack.lsrk",
+    "vendor/scene/entry_index.lsrk",
+    "navigation/vendor/route/project.lsrk",
+    "navigation/wire.lsrk",
+    "navigation/entries.lsrk"
+  ],
+  "reference": {
+    "native": {
+      "passed": 67,
+      "failed": 0,
+      "ignored": 1
+    },
+    "portable": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "tab_root": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "rung1": {
+    "native": {
+      "approved": 337,
+      "residual": 273
+    },
+    "wasm32": {
+      "approved": 337,
+      "residual": 273
+    }
+  },
+  "arms": 3,
+  "tests": 13,
+  "vectors": 586,
+  "wasm": 586,
+  "native": {
+    "cases": 1000000,
+    "accepted": 600000,
+    "rejected": 400000
+  },
+  "transitions": {
+    "cases": 100000,
+    "enabled": 89780,
+    "incoming": 13912
+  },
+  "faults": [
+    [
+      "!=AH_ENTRIES_TAIL_MAGIC",
+      "==AH_ENTRIES_TAIL_MAGIC"
+    ],
+    [
+      "n>(data.len-8)/36",
+      "n>=(data.len-8)/36"
+    ],
+    [
+      "0x001bffff",
+      "0x001fffff"
+    ],
+    [
+      "flags=flags|4",
+      "flags=flags|2"
+    ],
+    [
+      "if size>as_u64(dst.len)",
+      "if size>=as_u64(dst.len)"
+    ],
+    [
+      "if found!=rows.len or",
+      "if found==rows.len or"
+    ],
+    [
+      "a.column!=b.column",
+      "a.column==b.column"
+    ],
+    [
+      "if scene_back_guarded(stack)",
+      "if not scene_back_guarded(stack)"
+    ],
+    [
+      "if has_top and top==raw[at]",
+      "if has_top and top!=raw[at]"
+    ],
+    [
+      "if top.back_guarded==0",
+      "if top.back_guarded!=0"
+    ],
+    [
+      "if effects[i]==1",
+      "if effects[i]==2"
+    ],
+    [
+      "if order[i]!=i+1",
+      "if false"
+    ],
+    [
+      "if row.column<8",
+      "if row.column<0"
+    ],
+    [
+      "if old==0: continue",
+      "if old!=0: continue"
+    ]
+  ],
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libnav.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o entries.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test predictive_back --test regressions_1241 --test tab_bar --no-fail-fast",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features back-to-first-tab --test predictive_back back_at_a_secondary_root",
+    "cargo test --offline --locked -p exact-android --lib nav_extra_boundaries",
+    "$LASER test replay.lsrk",
+    "node $WORK/checks/navigation/examples/exact3/android/hybrid/navigation/oracle/wasm.js $WORK/navigation/entries.wasm $WORK/checks/navigation/examples/exact3/android/hybrid/navigation/oracle/vectors.txt",
+    "cargo rustc --offline --locked --message-format=json --config profile.dev.package.exact-android.opt-level=3 -p exact-android --example entr -- -L $WORK/navigation -l static=nav",
+    "$CARGO_TARGET_DIR/debug/examples/entr stress",
+    "$LASER test fault.lsrk for each navigation fault",
+    "rustc --version"
+  ],
+  "mechanical": {
+    "results": {
+      "wire": {
+        "tried": 64,
+        "refused": 64,
+        "source": "archived kmutate report"
+      },
+      "entries": {
+        "tried": 64,
+        "refused": 64,
+        "source": "archived kmutate report"
+      }
+    },
+    "reproduce": "./check.sh audit"
+  }
+}
