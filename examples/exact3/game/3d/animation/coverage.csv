@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/animated_wasm.rs,27,example,untouched,0,,Interface published
 game/3d/src/animate.rs,736,src,partial,2,upload.lsrk pose.lsrk rig.lsrk,"K checks capacity and bake sections, stages weights and material, pairs clips, selects sample keys and composes the rig. Owner and view tables, revision bookkeeping and callback routing still in Rust."
 game/3d/src/animate_clock.rs,180,src,complete,2,clock.lsrk,"All seven operations and state endpoints. 434 real clock pairs, same-tick replacement, backward ticks, restart and phase boundaries."
-game/3d/src/animate_draw.rs,151,src,untouched,0,,Interface published
+game/3d/src/animate_draw.rs,151,src,complete,2,shader.lsrk placement.lsrk upload.lsrk,"K produces both fragment variants, the expanded vertex, projected skinned and rigid bounds and depth. All shader bytes and 12 projection cases matched. Host supplies renderer handles and world matrices."
 game/3d/src/animate_upload.rs,115,src,partial,2,upload.lsrk palette.lsrk,"K owns stage selection, packing, coalescing, refresh and marked slot decisions. View lookup and evaluator callbacks still use the Rust host."
 game/3d/src/model_animated.rs,182,src,untouched,0,,Interface published
 game/3d/src/palette_bytes.rs,10,src,complete,2,palette.lsrk,13 destination lengths compared with Rust and a 49-row extra-capacity case. Partial rows and untouched bytes checked.

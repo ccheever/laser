@@ -8,6 +8,7 @@ def install(src):
     path.write_text(s[:s.index('impl ClockPair {')]+(here/'clock.rs').read_text()+'\n'+s[s.index('#[cfg(test)]'):])
     shutil.copyfile(here/'palette.rs',src/'palette_bytes.rs')
     shutil.copyfile(here/'upload.rs',src/'animate_upload.rs')
+    shutil.copyfile(here/'draw.rs',src/'animate_draw.rs')
     path=src/'animate.rs'
     s=path.read_text().replace('dirty: Vec<usize>','dirty: Vec<u32>').replace('queued != i','queued as usize != i')
     s=s.replace('staged: Vec<u8>,','staged: Vec<u8>, words: Vec<u32>,').replace('staged: Vec::new(),','staged: Vec::new(), words: Vec::new(),')
@@ -81,7 +82,7 @@ def install(src):
     }
     """+s[s.index('    fn register('):]
     path.write_text(s)
-    return ['animate_clock.rs','palette_bytes.rs','animate_upload.rs','animate.rs']
+    return ['animate_clock.rs','palette_bytes.rs','animate_upload.rs','animate_draw.rs','animate.rs']
 
 def scenes(run,work,game):
     trace=work/'animation-entries.tsv'
@@ -115,7 +116,7 @@ def scenes(run,work,game):
         entries[test].add(entry)
     assert sum('clock::tests::' in t for t in entries)==2
     assert all(any(t.startswith(prefix) for t in entries) for prefix in names)
-    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind'}<=set().union(*entries.values())
+    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind','g3_animation_fragment','g3_animation_shader','g3_animation_report'}<=set().union(*entries.values())
     failure=sorted(entries.pop(paused))
     assert failure
     return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)},

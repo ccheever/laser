@@ -44,6 +44,15 @@ fn answers(name: &str, src: Vec<u8>, cases: &[&[(u32, u64, f32)]]) {
 }
 
 pub fn run() {
+    let mut placed = vec![];
+    for change in ["weighted", "hinge", "mirror", "scale"] {
+        let raw = reference::changed(&animation_scene::record(), change);
+        let (mut rows, skin) = reference::matrices(&raw, 0.375);
+        rows.extend(skin);
+        crate::draw::sample(&mut placed, &raw, &rows);
+    }
+    std::fs::write("placed.bin", placed).unwrap();
+    crate::draw::shaders();
     let mut rig = Vec::new();
     for (change, stride) in [
         ("weighted", 0),

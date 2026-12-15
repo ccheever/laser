@@ -8,9 +8,9 @@ Animation was reserved at 09:01.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 65 | 17,833 | 15 sources, 45 tests and five examples |
+| Awaiting evidence | 64 | 17,682 | 14 sources, 45 tests and five examples |
 | 1 only | 0 | 0 | No rows at this rung |
-| 2 only | 6 | 1,267 | Four animation sources, cluster slack and the model setup example |
+| 2 only | 7 | 1,418 | Five animation sources, cluster slack and the model setup example |
 | 3, integrated | 71 | 18,273 | 22 sources (7,064), 47 test files (11,155) and two examples (54). |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -831,3 +831,19 @@ The paused-owner assertion still fails identically in stock and overlay.
 The independent pose sweep first missed seven changes. Range, header,
 unchanged scratch and motionless cases brought that down to one.
 The ledger awaits the full dependent check for the new entries.
+
+## Animation drawing
+
+The native, sanitized, pilot and Wasm runs passed all 20 replay batches,
+with all 134 directed changes refused and no exhausted fuel. Lean
+reported 736 approvals and 772 residual checks per target. This includes
+all 17,529 expanded shader bytes and 12 placements, with separate
+missing-part and short matrix checks. All 282 native early returns
+were refused. All 40 passing original animation cases passed again,
+including direct shader, fragment and placement witnesses. The existing
+stock divergence is unchanged. The aggregate rerun is still pending.
+
+The initial shader test used the reserved name `out` and failed LSR0002.
+The placement replay initially failed its Lean cutpoint check on the
+three conversion loops. Giving the float and camera conversions separate
+helpers resolved it.

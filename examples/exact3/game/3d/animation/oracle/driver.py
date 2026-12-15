@@ -2,9 +2,19 @@
 from pathlib import Path
 import shutil
 base=Path('animation/oracle').resolve()
-vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0),'rig':(5,0)}
+vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0),'rig':(5,0),'placed':(12,0),'expanded':(1,0)}
 
 def harvest(run,work,src,flags,update):
+    draw=(src/'animate_draw.rs').read_text()
+    model=(src/'model_draw.rs').read_text()
+    (work/'draw_body.rs').write_text(
+        model[model.index('fn material_text('):model.index('pub(super) fn report(')]+
+        draw[draw.index('pub(super) fn text('):draw.index('pub(super) fn frame(')]+
+        'fn report(model:AnimatedModel,part:usize,rows:&[Matrix],view:&ViewMath,world:Matrix)->Option<Option<Placed>>{\n'+
+        draw[draw.index('    let part_record ='):])
+    for f in ['text.rs','lit.wgsl','model.wgsl','model_sampling.wgsl','animate.wgsl']:
+        shutil.copy(src/f,work)
+    shutil.copy(base/'draw.rs',work)
     raw=(src/'animate.rs').read_text()
     (work/'rig_body.rs').write_text(
         'impl Host { fn bind(&mut self,model:exact_game_asset::animation::AnimatedModel)->Result<(),Refused>{let i=0;\n'+
@@ -18,7 +28,7 @@ def harvest(run,work,src,flags,update):
     blend=(tests/'animation_blends.rs').read_text()
     (work/'fixtures.rs').write_text(
         'mod animation_scene {\n'+scene[scene.index('pub fn record()'):scene.index('pub fn setup(')].replace('../arm.hex','arm.hex')+
-        '}\nmod reference {\n'+ref[:ref.index('pub fn matrices(')]+'}\n'+
+        '}\nmod reference {\n'+ref[:ref.index('pub fn frozen(')]+'}\n'+
         blend[blend.index('fn record()'):blend.index('fn picture(')])
     shutil.copy(base/'pose.rs',work)
     upload=(src/'animate_upload.rs').read_text()
@@ -165,10 +175,38 @@ mutations += [
  ('weights[dst+k]=b[start+k]','weights[dst+k]=b[start]'),
  ('if old_stride>stride','if old_stride<stride'),
  ('remaining: as_u64(spans[6]-40)','remaining: as_u64(spans[6]-39)'),
- ('part>=(spans[10]-spans[9])/8','part>(spans[10]-spans[9])/8'),
+ ('part>=(spans[10]-spans[9])/8 or bytes.len','part>(spans[10]-spans[9])/8 or bytes.len'),
  ('or bytes.len<80: return 1','or bytes.len<89: return 1'),
  ('weight= -1.0','weight= -2.0'),
  ('p: 68, v: f32_to_bits','p: 64, v: f32_to_bits'),
  ('p: 72, v: f32_to_bits','p: 68, v: f32_to_bits'),
  ('p: 76, v: 0','p: 76, v: 1'),
+]
+mutations += [
+ ('if cull: at=gd_copy','if not cull: at=gd_copy'),
+ ('src: b"animated_front_"','src: b"animated_front"'),
+ ('src: b"animated_both_"','src: b"broken_both_"'),
+ ('if depth==0: return i+1','if depth==0: return i'),
+ ('to: b"animated_vertex"','to: b"animated_vertices"'),
+ ('to: b"@builtin(vertex_index) vertex: u32,','to: b"@builtin(vertex_index) vertex: i32,'),
+ ('to: b"exact_world(pose, deformation.position)"','to: b"exact_world(pose, at)"'),
+ ('to: b"deformation.normal * vec3f"','to: b"normal * vec3f"'),
+ ('to: b"out.animated_mirror = deformation.mirror;','to: b"out.animated_mirror = 0u;'),
+ ('if cull: return gd_replacen','if not cull: return gd_replacen'),
+ ('src: b"fn "','src: b"fn_"'),
+ ('cull: i==1','cull: i==0'),
+ ('src: deform)','src: b"")'),
+ ('entry: b"lit_cutout", used: n','entry: b"lit_blended", used: n'),
+ ('entry: b"lit_depth", used: n','entry: b"lit_other", used: n'),
+ ('a: rows.tail(node*12)','a: rows.tail((node+1)*12)'),
+ ('let joint=count+as_u32(b[weight+i])','let joint=as_u32(b[weight+i])'),
+ ('let scale=ga_float(b:, p: weight+4+i*4)','let scale=ga_float(b:, p: weight+4)'),
+ ('dst[j]=dst[j]+p[j]*scale','dst[j]=dst[j]-p[j]*scale'),
+ ('if x<bounds[0]','if x>bounds[0]'),
+ ('if y<bounds[1]','if y>bounds[1]'),
+ ('if x>bounds[2]','if x<bounds[2]'),
+ ('if y>bounds[3]','if y<bounds[3]'),
+ ('bounds[4]=bounds[4]+f32_from_bits','bounds[4]=bounds[4]-f32_from_bits'),
+ ('rows.len/12<count+b.read_u32_le(16)','rows.len/12<=count+b.read_u32_le(16)'),
+ ('let code=g3_animation_project(world:, local:', 'let code=g3_animation_project(world: rows, local:'),
 ]

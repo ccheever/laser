@@ -1,6 +1,20 @@
 fn check_animation() {
     check_animation_upload();
     check_animation_rig();
+    let mut name = [0; 17];
+    assert_eq!(
+        k::g3_animation_fragment(b"ok", true, &mut name).unwrap(),
+        17
+    );
+    assert_eq!(&name, b"animated_front_ok");
+    assert_eq!(
+        k::g3_animation_shader(b"", b"", &mut [], &mut [], &mut []).unwrap(),
+        u32::MAX
+    );
+    assert_eq!(
+        k::g3_animation_report(&[], &[], 0, &[], &[], &[], &mut []).unwrap(),
+        2
+    );
     let mut spans = [0; 15];
     assert_eq!(k::g3_animation_open(&[], 0, &mut spans).unwrap(), 820);
     assert_eq!(

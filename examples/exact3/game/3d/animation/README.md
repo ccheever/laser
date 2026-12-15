@@ -46,3 +46,18 @@ compacts rigid nodes in ascending order and publishes the stride.
 `g3_animation_material` writes only the four words at offset 64.
 The source of the five binding vectors is the original Rust loop and
 material method applied to the test suite's altered rigs.
+
+## Draw paths
+
+The shader expander reads the model vertex body, adds the deformation
+input and emits the two facing variants for each installed fragment.
+It uses the vendored data replacement and base search routines. A short
+destination returns u32 maximum. The adapter publishes only a completed
+result. Rust and K matched across all 17,529 output bytes from the
+13,397-byte model shader with the 1,571-byte deformation block.
+
+Projection reads the selected part and weights from the retained bake,
+evaluates its rigid row or four weighted joint rows, and projects through
+the render-core view. A part behind the camera and an absent part are
+different outcomes. The observer uses the original projection loop and
+four geometry variants under three cameras.

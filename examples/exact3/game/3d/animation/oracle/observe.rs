@@ -42,6 +42,8 @@ fn observe(pair: &clocks::ClockPair, previous: FrameClips, current: FrameClips) 
         put(id(a) | id(b) << 1 | u32::from(p.previous.is_some()) << 2 | flags(&p) << 3);
     }
 }
+mod text;
+mod draw;
 mod rig;
 mod pose;
 fn main() {

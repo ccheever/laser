@@ -1,6 +1,7 @@
 // Borrowed ABI storage. K computes every world and joint matrix in one call.
 #[derive(Default)]
 struct Scratch {
+    report: Vec<f32>,
     words: Vec<u32>,
     poses: Vec<f32>,
     world: Vec<f32>,

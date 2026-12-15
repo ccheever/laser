@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache laser_test_g3_animated_shaders laser_test_g3_animated_entry laser_test_g3_animation_placement laser_test_g3_rig_capacity_edges",
       "exit": 0
     },
     {
@@ -172,7 +172,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -309,7 +309,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -433,7 +433,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -555,7 +555,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -677,7 +677,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -700,10 +700,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -718,10 +720,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -736,10 +740,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -754,10 +760,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -772,10 +780,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -790,10 +800,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -808,10 +820,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -826,10 +840,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -844,10 +860,12 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -862,14 +880,16 @@
             "test_g3_animation_arm",
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
+            "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
             "test_g3_invalid_pose_headers",
-            "test_g3_missing_clips"
+            "test_g3_missing_clips",
+            "test_g3_rig_capacity_edges"
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1031,7 +1051,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1187,7 +1207,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1316,7 +1336,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1390,7 +1410,8 @@
             "if nodes.len<=n or spans[6]<40"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1401,7 +1422,8 @@
             "if src>count or size>=count-src"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1412,7 +1434,8 @@
             "or size>=room-base-dst"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1423,7 +1446,8 @@
             "nodes[b.read_u32_le(binding)]=0"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1434,11 +1458,12 @@
             "weights[dst+k]=b[start]"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1457,7 +1482,8 @@
             "if old_stride<stride"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1468,18 +1494,20 @@
             "remaining: as_u64(spans[6]-39)"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
           "check": "test_g3_refuse_102",
           "target": "g3_animation_material",
           "mutation": [
-            "part>=(spans[10]-spans[9])/8",
-            "part>(spans[10]-spans[9])/8"
+            "part>=(spans[10]-spans[9])/8 or bytes.len",
+            "part>(spans[10]-spans[9])/8 or bytes.len"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1490,7 +1518,8 @@
             "or bytes.len<89: return 1"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1501,7 +1530,8 @@
             "weight= -2.0"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1512,7 +1542,8 @@
             "p: 64, v: f32_to_bits"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1523,7 +1554,8 @@
             "p: 68, v: f32_to_bits"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
           ]
         },
         {
@@ -1534,7 +1566,334 @@
             "p: 76, v: 1"
           ],
           "cases": [
-            "test_g3_animated_bindings"
+            "test_g3_animated_bindings",
+            "test_g3_rig_capacity_edges"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_108",
+          "target": "g3_animation_fragment",
+          "mutation": [
+            "if cull: at=gd_copy",
+            "if not cull: at=gd_copy"
+          ],
+          "cases": [
+            "test_g3_animated_entry",
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_109",
+          "target": "g3_animation_fragment",
+          "mutation": [
+            "src: b\"animated_front_\"",
+            "src: b\"animated_front\""
+          ],
+          "cases": [
+            "test_g3_animated_entry",
+            "test_g3_animated_shaders"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_110.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_110",
+          "target": "g3_animation_fragment",
+          "mutation": [
+            "src: b\"animated_both_\"",
+            "src: b\"broken_both_\""
+          ],
+          "cases": [
+            "test_g3_animated_entry",
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_111",
+          "target": "g3_shader_braces",
+          "mutation": [
+            "if depth==0: return i+1",
+            "if depth==0: return i"
+          ],
+          "cases": [
+            "test_g3_animated_entry",
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_112",
+          "target": "g3_shader_vertex",
+          "mutation": [
+            "to: b\"animated_vertex\"",
+            "to: b\"animated_vertices\""
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_113",
+          "target": "g3_shader_vertex",
+          "mutation": [
+            "to: b\"@builtin(vertex_index) vertex: u32,",
+            "to: b\"@builtin(vertex_index) vertex: i32,"
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_114",
+          "target": "g3_shader_vertex",
+          "mutation": [
+            "to: b\"exact_world(pose, deformation.position)\"",
+            "to: b\"exact_world(pose, at)\""
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_115",
+          "target": "g3_shader_vertex",
+          "mutation": [
+            "to: b\"deformation.normal * vec3f\"",
+            "to: b\"normal * vec3f\""
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_116",
+          "target": "g3_shader_vertex",
+          "mutation": [
+            "to: b\"out.animated_mirror = deformation.mirror;",
+            "to: b\"out.animated_mirror = 0u;"
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_117",
+          "target": "g3_shader_variant",
+          "mutation": [
+            "if cull: return gd_replacen",
+            "if not cull: return gd_replacen"
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_118",
+          "target": "g3_shader_entry",
+          "mutation": [
+            "src: b\"fn \"",
+            "src: b\"fn_\""
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_119",
+          "target": "g3_shader_entry",
+          "mutation": [
+            "cull: i==1",
+            "cull: i==0"
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_120.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_120",
+          "target": "g3_animation_shader",
+          "mutation": [
+            "src: deform)",
+            "src: b\"\")"
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_121",
+          "target": "g3_animation_shader",
+          "mutation": [
+            "entry: b\"lit_cutout\", used: n",
+            "entry: b\"lit_blended\", used: n"
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_122",
+          "target": "g3_animation_shader",
+          "mutation": [
+            "entry: b\"lit_depth\", used: n",
+            "entry: b\"lit_other\", used: n"
+          ],
+          "cases": [
+            "test_g3_animated_shaders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_123",
+          "target": "g3_animation_deform",
+          "mutation": [
+            "a: rows.tail(node*12)",
+            "a: rows.tail((node+1)*12)"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_124",
+          "target": "g3_animation_deform",
+          "mutation": [
+            "let joint=count+as_u32(b[weight+i])",
+            "let joint=as_u32(b[weight+i])"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_125",
+          "target": "g3_animation_deform",
+          "mutation": [
+            "let scale=ga_float(b:, p: weight+4+i*4)",
+            "let scale=ga_float(b:, p: weight+4)"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_126",
+          "target": "g3_animation_deform",
+          "mutation": [
+            "dst[j]=dst[j]+p[j]*scale",
+            "dst[j]=dst[j]-p[j]*scale"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_127",
+          "target": "g3_animation_project",
+          "mutation": [
+            "if x<bounds[0]",
+            "if x>bounds[0]"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_128",
+          "target": "g3_animation_project",
+          "mutation": [
+            "if y<bounds[1]",
+            "if y>bounds[1]"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_129",
+          "target": "g3_animation_project",
+          "mutation": [
+            "if x>bounds[2]",
+            "if x<bounds[2]"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_130.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_130",
+          "target": "g3_animation_project",
+          "mutation": [
+            "if y>bounds[3]",
+            "if y<bounds[3]"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_131",
+          "target": "g3_animation_project",
+          "mutation": [
+            "bounds[4]=bounds[4]+f32_from_bits",
+            "bounds[4]=bounds[4]-f32_from_bits"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_132",
+          "target": "g3_animation_report",
+          "mutation": [
+            "rows.len/12<count+b.read_u32_le(16)",
+            "rows.len/12<=count+b.read_u32_le(16)"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_133",
+          "target": "g3_animation_report",
+          "mutation": [
+            "let code=g3_animation_project(world:, local:",
+            "let code=g3_animation_project(world: rows, local:"
+          ],
+          "cases": [
+            "test_g3_animation_placement"
           ]
         }
       ],
@@ -1549,18 +1908,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 570,
-        "residual": 678
+        "approved": 736,
+        "residual": 772
       },
       "wasm32": {
-        "approved": 570,
-        "residual": 678
+        "approved": 736,
+        "residual": 772
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 16,
+        "passed": 20,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1570,9 +1929,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 16
+        "wasm": 20
       },
-      "mutations_refused": 108
+      "mutations_refused": 134
     }
   },
   "base_snapshots": {
@@ -1601,7 +1960,9 @@
       "animation/palette.lsrk",
       "animation/upload.lsrk",
       "animation/pose.lsrk",
-      "animation/rig.lsrk"
+      "animation/rig.lsrk",
+      "animation/shader.lsrk",
+      "animation/placement.lsrk"
     ]
   },
   "vectors": {
@@ -1611,6 +1972,8 @@
     "arm": 8,
     "mix": 5,
     "crowd": 3,
-    "rig": 5
+    "rig": 5,
+    "placed": 12,
+    "expanded": 1
   }
 }

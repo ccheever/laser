@@ -20,3 +20,6 @@
 ../vendor/game/math/mix.lsrk
 ../vendor/game/math/shaders/definitions.lsrk
 ../vendor/game/math/shader_fns.lsrk
+../vendor/base/006/text.lsrk
+../vendor/game/render-core/values/view.lsrk
+../vendor/game/render-core/values/project.lsrk
