@@ -1166,3 +1166,16 @@ fingerprint at both ends. Retain the option of using a separate
 pinned compiler for historical runs. The combined runner now checks
 the compiler and checker before capturing each receipt, and compares
 reported hashes to the joined build at capture and publication.
+
+### History
+
+The 12:38 snapshot repeated the two 12:18 free-function audit
+failures quoted above at core/tests/hier/reads.rs:476:55.
+
+```text
+integrated/game/core/src/history.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+Keep the restoration of lib-before-audit.rs before Cargo tests.
+The 12:38 overlay predates that fix.
