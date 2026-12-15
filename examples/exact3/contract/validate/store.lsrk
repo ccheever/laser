@@ -63,16 +63,6 @@ fn vl_eq(h: Slice[u32],a,b: u32) -> bool:
 		if h[a+1+i]!=h[b+1+i]: return false
 	return true
 
-fn vl_less(h: Slice[u32],a,b: u32) -> bool:
-	facets no_gc, fuel
-	let limit58=h[a]
-	for i in 0..<limit58:
-		if i>=h[b]: return false
-		let x=h[a+1+i]
-		let y=h[b+1+i]
-		if x!=y: return x<y
-	return h[a]<h[b]
-
 fn vl_is(h: Slice[u32],a: u32,t: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if h[a]!=t.len: return false

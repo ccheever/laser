@@ -142,7 +142,7 @@ projection, fresh storage, proof work, certificate conversion and answer
 checks. These samples do not isolate the cost of each step. The small
 input exercises neither large elimination frontiers nor cache reuse.
 
-## Second audit response on Laser 9d7587d8
+## Second audit response on Laser 9d7587d8 and 91ed8193
 
 [observed] The audit of f871cbfb9 found one wrong answer class (a later
 row's overflow hid an early Farkas witness, 1,485 of 100,000 generated
@@ -179,3 +179,11 @@ writes it twice (JSON for the K checker, then words), linear in its size;
 a cache lookup hashes 131 words and walks one chain instead of scanning
 every record. The release baseline below predates these changes and was
 not rerun.
+
+Compiler 91ed8193 replaced 9d7587d8 at 18:17 CET on 2026-12-15, during
+a full check. Verify runs that overlapped the rollout rejected the
+vendored base_scale10 and every caller (fail-closed); the same join
+verified unchanged a few minutes later, twice, with no cutpoint failure.
+The whole check was then rerun on 91ed8193; evidence.json holds that run.
+Lean certified 2,906 of 5,765 sites on each target; the rest stay dynamic
+checks.

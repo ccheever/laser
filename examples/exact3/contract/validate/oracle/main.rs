@@ -202,6 +202,42 @@ fn main() {
     e.root.actions.clear();
     e.root.derives.clear();
     vector(&f, &e, &p, true);
+    appended_vectors();
+}
+
+// Added after the kmutate pass on 91ed8193. They come last so that the
+// numbers of earlier vectors stay put.
+fn appended_vectors() {
+    // Two actions: each body is found by its own name, not the first row.
+    let src = "component App\n  state count = 0\n  action inc\n    count = count + 1\n  action dec\n    count = count - 2\n  view\n    text \"hello\"\n";
+    let f = contract_syntax::parse(src).unwrap();
+    let e = contract_syntax::expand(&f).unwrap();
+    let p = contract::compile(src).unwrap();
+    for sharing in [true, false] {
+        vector(&f, &e, &p, sharing);
+    }
+    // A derive whose plan constant differs: the mismatch prints two Numbers.
+    let src = "component App\n  state count = 0\n  derive d = 1\n  action go\n    count = 0\n  view\n    text \"hello\"\n";
+    let f = contract_syntax::parse(src).unwrap();
+    let e = contract_syntax::expand(&f).unwrap();
+    let mut p = contract::compile(src).unwrap();
+    let code = p.code.to_mut();
+    let at = code.windows(8).position(|w| w == 1f64.to_le_bytes()).unwrap();
+    code[at..at + 8].copy_from_slice(&2f64.to_le_bytes());
+    vector(&f, &e, &p, true);
+    // The then-branch jumps to the first instruction after it: an empty
+    // else-branch, whose join equals the branch target.
+    let (f, e, mut p) = read_only_plan_with_injected_store();
+    for bytes in [
+        vec![1, 1, 30, 13, 0, 0, 0, 3, 29, 13, 0, 0, 0, 4, 36, 40],
+        vec![1, 1, 30, 13, 0, 0, 0, 3, 29, 12, 0, 0, 0, 4, 36, 40],
+    ] {
+        p.code.to_mut().clear();
+        p.code.to_mut().extend_from_slice(&bytes);
+        p.derives[0].body.len = bytes.len() as u32;
+        p.actions[0].body.len = bytes.len() as u32;
+        vector(&f, &e, &p, true);
+    }
 }
 
 use contract_validate::dag;

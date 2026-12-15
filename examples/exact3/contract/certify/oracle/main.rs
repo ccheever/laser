@@ -423,6 +423,53 @@ fn main() {
     for allowed in ["only writes x", "writes none"] {
         case(&format!("component A\n  state x = 0\n  action go\n    x = 1\n  after \"go\" \"frame\"\n    {allowed}\n  view\n    text \"a\"\n"),50000,false);
     }
+    generated_systems();
+}
+
+// Added after the kmutate pass on 91ed8193 and kept last so the numbers
+// of earlier vectors stay put: linear systems drawn as oracle/fuzz.rs
+// draws them, from a fixed seed, so the mutation check reaches the
+// solver's normalization and pivot arithmetic.
+struct SystemRng(u64);
+impl SystemRng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: usize) -> usize {
+        (self.next() % n as u64) as usize
+    }
+    fn big(&mut self) -> i128 {
+        match self.below(8) {
+            0 => 0,
+            1 => self.below(7) as i128 - 3,
+            2 => [i128::MAX, i128::MIN, i128::MAX - 1, i128::MIN + 1][self.below(4)],
+            3 => (self.next() as i64) as i128,
+            4 => (self.next() as i128) << 64 | self.next() as i128,
+            5 => [9007199254740991, -9007199254740991, 1 << 62, 1 << 100][self.below(4)],
+            _ => self.below(41) as i128 - 20,
+        }
+    }
+}
+fn generated_systems() {
+    let mut r = SystemRng(0x9e37_79b9_7f4a_7c15);
+    let vars = ["x", "y", "z", "b"];
+    for _ in 0..200 {
+        let rows: Vec<LinearIneq> = (0..r.below(7))
+            .map(|_| LinearIneq {
+                terms: (0..r.below(4)).map(|_| (vars[r.below(4)].to_string(), r.big())).collect(),
+                rhs: r.big(),
+            })
+            .collect();
+        let left = match r.below(4) {
+            0 => r.below(20),
+            1 => usize::MAX,
+            _ => 50000,
+        };
+        linear(rows, left);
+    }
 }
 
 fn nan_capture() {

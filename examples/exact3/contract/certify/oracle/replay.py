@@ -87,7 +87,32 @@ def native(p,base,cases,mutations):
                         assert bufs[-1].raw[:n.value]==expected,(idx,size,n.value)
                 args[0].n=262144
         if i:raise AssertionError('survived '+name)
-        return f'{len(cases)} native vectors'
+        # The smallest workspace that answers each vector. K's footprint is
+        # part of its answer (a refusal below it), so oracle/workspace.txt
+        # pins it and oracle/mutate.py requires the answer at that size.
+        def answers(data,expected,cap):
+            if p=='cc':c.memset(c.addressof(bufs[-2]),0,8)
+            args[0].n=cap
+            b=c.create_string_buffer(data)
+            status=run(Slice(c.addressof(b),len(data)),*args,c.byref(n))
+            assert status==0
+            if n.value==0xffffffff:return False
+            assert bufs[-1].raw[:n.value]==expected,('workspace',cap)
+            return True
+        minima=[]
+        for data,expected in cases:
+            lo,hi=1,262144
+            while lo<hi:
+                m=(lo+hi)//2
+                if answers(data,expected,m):hi=m
+                else:lo=m+1
+            minima.append(lo)
+        args[0].n=262144
+        Path('workspace.txt').write_text(''.join(f'{m}\n' for m in minima))
+        pinned=Path(__file__).parent/'workspace.txt'
+        if not pinned.exists() or pinned.read_text()!=Path('workspace.txt').read_text():
+            raise AssertionError('workspace minima differ from oracle/workspace.txt; the new ones are in '+str(Path('workspace.txt').resolve()))
+        return f'{len(cases)} native vectors, {len(minima)} workspace minima'
 
     print(replay_one((0,('reference','',''))),flush=True)
     with ThreadPoolExecutor(max_workers=2) as pool:

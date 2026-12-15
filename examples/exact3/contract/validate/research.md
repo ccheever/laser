@@ -101,7 +101,7 @@ in [noise.csv](oracle/noise.csv). These are shared-host samples. They
 suggest a slowdown but do not separate the projection, copy, allocation
 and K execution costs or establish a portable memory advantage.
 
-## Second audit response on Laser 9d7587d8
+## Second audit response on Laser 9d7587d8 and 91ed8193
 
 [observed] The audit of f871cbfb9 found DagArena answers that differed
 from Rust for IDs no node had yet (10 reproductions), 64-bit IDs
@@ -115,8 +115,8 @@ Rust reads it, so a forward reference stays a reference until Rust would
 index its tables, and then K raises Rust's panic text. Plan names, types,
 write sets and code ranges are resolved in K in the order PlanIdx reads
 them. The generated differential compiles components with the real
-compiler and corrupts their plans; its last run compared 1,000,064 plans,
-386,318 of them Rust panics, with no difference. The vendored syntax
+compiler and corrupts their plans; its last run compared 1,000,448 plans,
+399,266 of them Rust panics, with no difference. The vendored syntax
 text and type display were one revision behind their owner, which had
 moved to base radix; the check now compares every vendored file with its
 owner and every base file with the newest snapshot.
@@ -125,3 +125,11 @@ Costs [inferred, not measured on this pin]: two words per ID in every
 operand and result row, and a lookup per child where the earlier port
 dereferenced eagerly. The release baseline below predates these changes
 and was not rerun.
+
+Compiler 91ed8193 replaced 9d7587d8 at 18:17 CET on 2026-12-15, during
+a full check. Verify runs that overlapped the rollout rejected the
+vendored base_scale10 and every caller (fail-closed); the same join
+verified unchanged a few minutes later, twice, with no cutpoint failure.
+The whole check was then rerun on 91ed8193; evidence.json holds that run.
+Lean certified 1,135 of 2,252 sites on each target; the rest stay dynamic
+checks.

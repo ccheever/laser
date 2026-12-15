@@ -23,8 +23,10 @@ Run ./check.sh for correctness and ./check.sh bench for paired release samples.
 
 vl_run accepts the typed projection in oracle/adapter/project.rs. The
 first 80 u32 words carry context and input roots. Zero is the absent
-handle. Lists store a count and consecutive u32 items. Payload bits of
-numbers travel unchanged. K validates text, owns node identity, size
+handle. Words 32 to 59 are unused. After a failed allocation vl_alloc
+latches word 2 and returns 32, and the run ends in a refusal whatever
+is written there. Lists store a count and consecutive u32 items.
+Payload bits of numbers travel unchanged. K validates text, owns node identity, size
 accounting, lookup, evaluation, comparison and error priority. Inputs
 are typed values with valid word offsets and disjoint loans. Raw word
 graphs with corrupt offsets are outside that contract.

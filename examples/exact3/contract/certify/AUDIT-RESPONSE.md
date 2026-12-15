@@ -3,7 +3,8 @@
 The audit (AUDIT.md, reviewer neon, laser f871cbfb9, compiler 2f0700f0)
 refuted the port. Every finding below is fixed or, where Rust still does
 work, the coverage row says so. The fixes were rechecked on compiler
-9d7587d8 (update 4), after merging origin/port/exact3. The independent
+9d7587d8 (update 4), after merging origin/port/exact3, and the whole
+check rerun on 91ed8193, the pin rolled out during that work. The independent
 re-audit is still to come; nothing here is a review of my own work.
 
 Vector numbers are zero-based lines of oracle/vectors.txt.
@@ -19,7 +20,7 @@ Vector numbers are zero-based lines of oracle/vectors.txt.
 | C-F4, stale base copies and no debug table | Vendored base refreshed to snapshot 006; analyze, certify-validator, types and syntax copies refreshed from their owners. check.py stage 1 compares every vendored file with its owner and every base file with the newest snapshot, prints the snapshot it equals and fails otherwise. It also runs oracle/debug_table.rs. | evidence.json `rungs.1.vendored`, `rungs.1.debug_escape_table`. |
 | C-F5, Debug text formatted in Rust | Unchanged: the adapter still formats `format!("{c:?}")` and `format!("{p:?}")`, which K hashes into the cache key. | coverage.csv keeps lib.rs partial and names this remainder. |
 | C-F5, serde_json decoding the certificate | K now publishes each certificate as words after its own checker accepts the JSON; the adapter assembles the Certificate fields without serde. serde_json is only a dev-dependency of the comparison example. | All vectors with certificates, the public comparison, and the 1,000,000 generated property certifications (their certificates are compared word for word). |
-| C-F5, O(N^2) session cache and growth by re-running | The cache keeps a hash index at the end of the buffer, rebuilt in one pass when the adapter grows it, so a lookup walks one short chain. A full cache answers 0xFFFFFFFD and the adapter grows only the cache, once per doubling. | test_cc_publication (refusal, hit, growth with every record still reachable), and the generated differential, which certifies every property twice through one session (24,199 cache hits in the last run). |
+| C-F5, O(N^2) session cache and growth by re-running | The cache keeps a hash index at the end of the buffer, rebuilt in one pass when the adapter grows it, so a lookup walks one short chain. A full cache answers 0xFFFFFFFD and the adapter grows only the cache, once per doubling. | test_cc_publication (refusal, hit, growth with every record still reachable), and the generated differential, which certifies every property twice through one session (24,238 cache hits in the last run). |
 | C-F5, op 2 sentinel conflation | Op 2 is now serde_json::from_slice::<Certificate> followed by validate: a status word, 0 with `[obligation,steps]` or 1 with the error text, and the result word 0xFFFFFFFE where serde refuses the document. u32::MAX is only ever a request for space. | The `json_cases` vectors (accepted, padded, trailing garbage, envelope-shaped, unknown fields, wrong version, negative version, duplicate key, empty, `{`, `[]`, `null`, `{}`, lone surrogate, 200 brackets, truncated) and 1,000,000 generated certificate documents. |
 
 ## The steer's lessons
