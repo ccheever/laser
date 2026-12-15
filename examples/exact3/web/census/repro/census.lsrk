@@ -1,0 +1,8 @@
+// Projection clears document_handlers directly. A caller that sends
+// records only cannot distinguish a retained page from a new document.
+pub fn test_web_census_projection_reset() -> bool:
+	var ids: FixedArray[u32,1]=fixed_new()
+	let data=b"\x01\x09\x00\x00\x00\x06\x00\x00\x00handler 0script\x04\x00\x00\x00\x00\x00\x00\x00\x00"
+	if web_census_entries(data: data.take(24),destination: 2,edit order: ids.as_mut_slice())!=1: return false
+	if web_census_entries(data:,destination: 2,edit order: ids.as_mut_slice())!=0: return false
+	return web_census_entries(data:,destination: 1,edit order: ids.as_mut_slice())==1

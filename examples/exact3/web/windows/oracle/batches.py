@@ -14,6 +14,11 @@ def inventory(tree):
         yield [word for test in tests[i:i+6] for word in ['--test',test]]
     yield ['--doc']
 
+def failed_names(part):
+    # A failing test can include a nested Cargo transcript in its stdout.
+    # Only libtest's outer status lines belong to the enclosing target.
+    return re.findall(r'^test (.+) \.\.\. FAILED$',part.split('\nfailures:\n',1)[0],re.M)
+
 def execute(work,tree,env,runner,stage):
     host=subprocess.check_output(['rustc','-vV'],text=True).split('host: ')[1].splitlines()[0]
     env=env.copy()
@@ -38,7 +43,7 @@ def execute(work,tree,env,runner,stage):
             p,f,g=map(int,results[-1])
             counts.update(passed=p,failed=f,ignored=g,targets=1)
             if f or 'test result: FAILED.' in part:
-                names.extend(re.findall(r'^test (.+) \.\.\. FAILED$',part,re.M))
+                names.extend(failed_names(part))
                 errors.append(part)
         if code and not counts['failed']:errors.append(body)
         print('batch',i,code,dict(counts),flush=True)

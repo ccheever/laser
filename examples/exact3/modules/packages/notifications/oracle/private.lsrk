@@ -12,3 +12,129 @@ pub fn test_nt_wire_bounds() -> bool:
   if nt_valid(b"\x01"): return false
   if nt_is(s: b"", at: 0, word: b""): return false
   return nt_case(edit dst: dst.as_mut_slice(), p: 0, value: b"AB")==NT_FULL
+
+pub fn test_nt_door_stream() -> bool:
+  var s: FixedArray[u64, 2]=fixed_new()
+  if nt_batch(edit state: s.as_mut_slice(), op: 31)!=1: return false
+  if nt_batch(edit state: s.as_mut_slice(), op: 34)!=1: return false
+  s[0]=128
+  if nt_batch(edit state: s.as_mut_slice(), op: 34)!=128: return false
+  s[0]=127
+  if nt_batch(edit state: s.as_mut_slice(), op: 31)!=128: return false
+  if nt_batch(edit state: s.as_mut_slice(), op: 31)!=0: return false
+  if s[1]!=2: return false
+  return nt_batch(edit state: s.as_mut_slice(), op: 34)==0
+
+pub fn test_nt_opaque_order() -> bool:
+  var s: FixedArray[u64, 2]=fixed_new()
+  if nt_fifo(edit state: s.as_mut_slice(), op: 1)!=1: return false
+  if nt_fifo(edit state: s.as_mut_slice(), op: 2)!=1: return false
+  if nt_fifo(edit state: s.as_mut_slice(), op: 2)!=0: return false
+  let a=b"\x01\x00\x00\x00b\x00\x00\x00\x00"
+  if nt_rank(old: a, key: b"b")!=1 or nt_rank(old: a, key: b"a")!=-1: return false
+  return nt_rank(old: a, key: b"c")==-2
+
+pub fn test_nt_action_types() -> bool:
+  let tags=b"\x02\x02\x03\x00\x01"
+  if not nt_payload(tags:, positional: false, size: 4): return false
+  if nt_payload(tags:, positional: true, size: 4): return false
+  if nt_payload(tags: b"\x02\x02\x03\x03\x01", positional: false, size: 5): return false
+  var d: FixedArray[u8, 192]=fixed_new()
+  if nt_layout(kind: 1, edit dst: d.as_mut_slice())<0 or not nt_is(s: d.as_slice(), at: 6, word: b"content_available"): return false
+  if nt_real(name: b"subscribePush", edit dst: d.as_mut_slice())<0: return false
+  return nt_is(s: d.as_slice(), at: 0, word: b"DeferredToGa")
+
+pub fn test_nt_malformed_schedule() -> bool:
+  var dst: FixedArray[u8, 32]=fixed_new()
+  if nt_reduce(code: 1, scheduled: b"", id: b"1", edit dst: dst.as_mut_slice())!=0: return false
+  if nt_reduce(code: 1, scheduled: b"{}", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 1, scheduled: b"[}", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 1, scheduled: b"{]", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 1, scheduled: b"[]", id: b"", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 9, scheduled: b"[]", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_safe_path(b"%0Z") or nt_safe_path(b"%Z0"): return false
+  return nt_safe_path(b"%30")
+
+pub fn test_nt_lookup_and_release() -> bool:
+  var dst: FixedArray[u8, 4]=fixed_new()
+  let old=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+  if nt_table(op: 2, old:, key: b"a", value: b"", edit dst: dst.as_mut_slice())!=1 or dst[0]!=98: return false
+  var state: FixedArray[u64, 2]=fixed_new()
+  state[1]=1
+  if nt_fifo(edit state: state.as_mut_slice(), op: 3)!=1: return false
+  return state[1]==0
+
+pub fn test_nt_dispatch_stops() -> bool:
+  if nt_dispatch(completed: 0, dead: true, queued: false, failed: false)!=3: return false
+  if nt_dispatch(completed: 1, dead: false, queued: true, failed: false)!=4: return false
+  if nt_dispatch(completed: 2, dead: false, queued: false, failed: false)!=5: return false
+  if nt_dispatch(completed: 5, dead: false, queued: false, failed: true)!=8: return false
+  return nt_dispatch(completed: 5, dead: false, queued: false, failed: false)==6
+
+pub fn test_nt_copy_without_field() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  return nt_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)==NT_FULL
+
+pub fn test_nt_action_limits() -> bool:
+  var dst: FixedArray[u8, 64]=fixed_new()
+  if nt_quote(edit dst: dst.as_mut_slice(), p: 65, text: b"a")!=NT_FULL: return false
+  if nt_quote(edit dst: dst.as_mut_slice(), p: 63, text: b"")!=NT_FULL: return false
+  if nt_action(id: b"", action: b"", foreground: true, has_url: false, url: b"", data: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+  if nt_operation(name: b"actions", real: true, stimulus: true)!=4: return false
+  if nt_transition(op: 2, a: true, b: false)!=4: return false
+  return nt_check(op: 3, dead: false, a: b"Aa0-Zz9_Aa0-Zz9_Aa0-Zz9_Aa0-Zz9_", b: b"", x: 0, y: 0, flag: true)==0
+
+pub fn test_nt_scoped_limits() -> bool:
+  var dst: FixedArray[u8, 32]=fixed_new()
+  for i in 0..<11:
+    if nt_scoped_identifier(session: 1, generation: 1, id: b"x", edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+  let n=nt_scoped_identifier(session: 18446744073709551615, generation: 0, id: b"", edit dst: dst.as_mut_slice())
+  return n==29 and base_compare(a: dst.as_slice().take(29), b: b"exact.18446744073709551615.0.")==0
+
+pub fn test_nt_signed_hex() -> bool:
+  return nt_safe_path(b"/%+a") and not nt_safe_path(b"/%+g")
+
+pub fn test_nt_batch_limits() -> bool:
+  var state: FixedArray[u64, 2]=fixed_new()
+  if nt_batch(edit state: state.as_mut_slice().take_mut(1), op: 31)!=0: return false
+  state[0]=129
+  return nt_batch(edit state: state.as_mut_slice(), op: 31)==0 and state[0]==129
+
+pub fn test_nt_remove_and_read() -> bool:
+  let pair=b"\x01\x00\x00\x00x\x01\x00\x00\x00y"
+  var dst: FixedArray[u8, 20]=fixed_new()
+  if nt_table(op: 1, old: pair, key: b"x", value: b"", edit dst: dst.as_mut_slice())!=0: return false
+  if nt_table(op: 1, old: pair, key: b"z", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+  if nt_table(op: 2, old: pair, key: b"z", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+  if nt_table(op: 6, old: b"", key: b"", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+  if nt_table(op: 9, old: pair, key: b"", value: b"", edit dst: dst.as_mut_slice())!=5 or dst[4]!=121: return false
+  if nt_table(op: 3, old: pair, key: b"", value: b"", edit dst: dst.as_mut_slice())!=5 or dst[4]!=120: return false
+  for i in 1..<10:
+    if nt_table(op: 0, old: pair.take(i), key: b"", value: b"", edit dst: dst.as_mut_slice())!=-2: return false
+  return nt_table(op: 8, old: b"\xff", key: b"", value: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_nt_record_limits() -> bool:
+  if nt_valid(b"\x02\x00\x00\x00x") or nt_valid(b"\x01\x00\x00\x00\xff"): return false
+  var dst: FixedArray[u8, 8]=fixed_new()
+  if nt_append(edit dst: dst.as_mut_slice(), p: 8, value: b"")!=8: return false
+  if nt_append(edit dst: dst.as_mut_slice(), p: 8, value: b"x")!=NT_FULL: return false
+  if nt_append(edit dst: dst.as_mut_slice(), p: 9, value: b"")!=NT_FULL: return false
+  if nt_end(edit dst: dst.as_mut_slice(), mark: 4, p: 8)!=8: return false
+  if nt_end(edit dst: dst.as_mut_slice(), mark: 4, p: 7)!=NT_FULL: return false
+  if nt_end(edit dst: dst.as_mut_slice(), mark: 1, p: 9)!=NT_FULL: return false
+  if nt_end(edit dst: dst.as_mut_slice(), mark: 2, p: 1)!=NT_FULL: return false
+  if nt_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)!=NT_FULL: return false
+  if nt_begin(4294967292)!=NT_FULL: return false
+  return nt_size(NT_FULL)==-1
+
+pub fn test_nt_port_digits() -> bool:
+  if nt_port(s: b"+9", plus: true)!=9 or nt_port(s: b"+9", plus: false)!=65536: return false
+  if nt_port(s: b"90", plus: true)!=90 or nt_port(s: b"90", plus: false)!=90: return false
+  if nt_port(s: b"1:", plus: true)!=65536 or nt_port(s: b"1/", plus: false)!=65536: return false
+  if nt_port(s: b"65535", plus: true)!=65535 or nt_port(s: b"65537", plus: true)!=65536: return false
+  return nt_port(s: b"", plus: true)==65536 and nt_port(s: b"+", plus: true)==65536
+
+pub fn test_nt_ascii_fields() -> bool:
+  if nt_skip(s: b"\x00\x00\x00\x00\x00\x00\x00\x00", at: 0, count: 1)!=4: return false
+  if nt_eq(a: b"a", b: b"b"): return false
+  return nt_eq(a: b"AZ", b: b"az")

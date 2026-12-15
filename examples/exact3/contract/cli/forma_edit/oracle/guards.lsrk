@@ -181,3 +181,24 @@ pub fn test_cli_fe_component_projection() -> bool:
 	if cli_fe_component(total: 3, names: b"C\xc3\xa9", spans: spans.as_slice(), component: b"C", name: b"x").header!=CLI_FE_NONE: return false
 	spans[0]=1
 	return cli_fe_component(total: 3, names: b"CCx", spans: spans.as_slice(), component: b"C", name: b"x").header==CLI_FE_NONE
+
+pub fn test_cli_fe_kept_malformed() -> bool:
+	var log: FixedArray[u64, 1]=fixed_new()
+	var req: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if cli_owned_kept(paths: b"", split: 1, whole: false, session: 0, generation: 1, log: log.as_slice().take(0), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_owned_kept(paths: b"", split: 0, whole: false, session: 0, generation: 1, log: log.as_slice(), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_owned_kept(paths: b"\x02\x00\x00\x00z", split: 5, whole: true, session: 0, generation: 1, log: log.as_slice().take(0), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_owned_kept(paths: b"\x02\x00\x00\x00z", split: 0, whole: false, session: 0, generation: 1, log: log.as_slice().take(0), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_owned_kept(paths: b"\xff\xff\xff\xff", split: 0, whole: false, session: 0, generation: 1, log: log.as_slice().take(0), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_owned_kept(paths: b"\x01\x00\x00\x00z", split: 5, whole: true, session: 0, generation: 1, log: log.as_slice().take(0), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())==6
+
+pub fn test_cli_fe_empty_spelling() -> bool:
+	var rows: FixedArray[u32, 13]=fixed_new()
+	var result: FixedArray[u32, 2]=fixed_new()
+	rows[6]=1
+	if cli_param_names(s: b"f", rows: rows.as_slice().take(12), edit choices: result.as_mut_slice())!=-2: return false
+	if cli_param_names(s: b"f", rows: rows.as_slice(), edit choices: result.as_mut_slice())!=2: return false
+	if result[0]!=4 or result[1]!=CLI_FE_NONE: return false
+	rows[7]=1
+	return cli_param_names(s: b"f", rows: rows.as_slice(), edit choices: result.as_mut_slice())==-2

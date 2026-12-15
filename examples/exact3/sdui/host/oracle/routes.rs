@@ -19,6 +19,30 @@ fn main(){
     let bars=lower_chart(ChartMark::from_u8(1).unwrap(),2,"a",&points,NumFmt::Plain,100.,100.).unwrap();
     println!("scrub {:?} {:?} {} {}",bars.scrub_lookup(0.),ChartMark::from_u8(6),
         encode_hit_targets_wire(&bars.hit_targets),encode_base64(&bars.wire));
+    // Compare the audited inputs through both public call paths.
+    for (mark,fmt,xy) in [
+        (ChartMark::Line,NumFmt::Plain,[(0.,1.),(-0.,2.)]),
+        (ChartMark::Bar,NumFmt::Fixed2,[(1.,0.),(2.,-0.)]),
+    ] {
+        let pts=xy.map(|(x,y)|SeriesPoint{x,y});
+        let c=lower_chart(mark,3,"s",&pts,fmt,300.,150.).unwrap();
+        println!("domain {mark:?} {:?}",[c.x_min,c.x_max,c.y_min,c.y_max].map(f32::to_bits));
+        let error=lower_chart(mark,3,&"s".repeat(65519),&pts,fmt,300.,150.).unwrap_err();
+        println!("label {error}");
+    }
+    let mut targets=bars.hit_targets.clone();
+    targets[1].x=f32::NAN;
+    println!("nan neighbor {:?}",scrub_nearest(&targets,targets[0].x).map(|t|t.point_idx));
+    let mut sc=ProjectedScene{profile:"sandboxed",revision:1,nodes,..Default::default()};
+    sc.nodes[0].action=ProjectedAction::Local{assignment_count:65536,emit_action:None};
+    println!("assignment {:?}",sc.to_prj1_bytes(None,0).unwrap());
+    for (previous,current) in [(0.,-0.),(f64::NAN,f64::NAN)] {
+        sc.nodes[0].number_value=Some(previous);
+        let mut next=sc.clone();
+        next.revision=2;
+        next.nodes[0].number_value=Some(current);
+        println!("delta {:?} {:?}",next.to_prj1_bytes(Some(&sc),1).unwrap(),next.to_json_bytes());
+    }
     let h=exact_sdui_host_create(277,18,700.);
     assert!(!h.is_null());
     unsafe {

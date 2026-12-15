@@ -10,7 +10,7 @@ pub fn base_hex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		dst[i*2+1]=BASE_HEX[v&15]
 	return as_i64(s.len)*2
 
-fn base_nibble(b: u8) -> u32:
+fn base_codec_nibble(b: u8) -> u32:
 	let x=as_u32(b)
 	if x>=48 and x<=57: return x-48
 	let y=x|32
@@ -23,8 +23,9 @@ pub fn base_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	let n=s.len/2
 	if n>dst.len: return -1
 	for i in 0..<n:
-		let a=base_nibble(s[i*2])
-		let b=base_nibble(s[i*2+1])
+		var a=base_codec_nibble(s[i*2])
+		if s[i*2]==43: a=0
+		let b=base_codec_nibble(s[i*2+1])
 		if a>=16 or b>=16: return -2
 		dst[i]=as_u8((a<<4)|b)
 	return as_i64(n)

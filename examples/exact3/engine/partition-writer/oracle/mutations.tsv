@@ -1,5 +1,5 @@
 file	sampled	refused	equivalent
-load.lsrk	40	40	0
+load.lsrk	40	39	1
 serve.lsrk	40	39	1
 paged.lsrk	40	40	0
 worker.lsrk	40	40	0

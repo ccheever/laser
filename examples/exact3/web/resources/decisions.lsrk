@@ -1,0 +1,99 @@
+// All arguments are facts of the current node and binding. The caller
+// retains lowered expressions, so skipped reads register no factories.
+// Return values: 0 normal, 1 elided, 2 modal presentation, 3 head,
+// 4 inert key, 5 text and 6 dataset.
+@export_abi
+pub fn web_resource_property(id: u32, tag: Slice[u8], unreachable_destructive, split, owned, defaulted, modal, head, outlet, pane, joined, dev_router, navigate, controlled, native_view, list_node, heading, dataset: u8) -> i32:
+	facets no_gc, fuel
+	if base_validate(tag)!=as_u64(tag.len): return -2
+	if (id==68 and unreachable_destructive==1) or (split==1 and owned==1) or defaulted==1: return 1
+	if split==0 and id==60 and modal==1: return 2
+	let inert=id==51 and outlet==1 and pane==1
+	let select=tag.len==6 and tag.eq_at(0,b"select")
+	if head==0 and not inert:
+		if (id==51 or id==52) and (joined==1 or dev_router==1 or navigate==1): return 1
+		if id==17 and select and controlled==0: return 1
+		if id==33: return 1
+		if (id==34 or id==35) and native_view==1: return 1
+		if id==264 and list_node==1: return 1
+		if id==15 and (select or (tag.len==8 and tag.eq_at(0,b"progress"))): return 1
+		if heading==1 and (id==21 or id==30 or id==270): return 1
+	if dataset==1: return 6
+	if head==1: return 3
+	if inert: return 4
+	if id==0: return 5
+	return 0
+
+// A default button role can disappear, but an editable author's
+// explicit role is retained. A controlled check must remain writable.
+@export_abi
+pub fn web_resource_omit(id: u32, value: Slice[u8], pressable, editable_button, written, control, omitted, controlled: u8) -> bool:
+	if id==21:
+		if (pressable==1 or (editable_button==1 and written==0)) and value.len==8 and value.eq_at(0,b"\"button\""): return true
+		if control==1 and value.len==13 and value.eq_at(0,b"\"progressbar\""): return true
+	return omitted==1 and (id!=4 or controlled==0)
+
+@export_abi
+pub fn web_resource_route_local(index: u32, delayed: u8, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if delayed>1: return -3
+	if base_validate(value)!=as_u64(value.len): return -2
+	var pos: u32=0
+	if not web_resources_put(edit dst:, edit pos:, s: b"routeLocal("): return -1
+	let n=base_digits(bits: as_u64(index), is_signed: false, edit dst: dst.tail_mut(pos))
+	if n<0: return -1
+	pos+=as_u32(n)
+	if not web_resources_put(edit dst:, edit pos:, s: b",k"): return -1
+	if delayed==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b",()=>"): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: value): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b")"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_resource_arm_action(baked, dead_length, selected, literal, empty: u8) -> u8:
+	if baked==0 or dead_length==1 or selected==0:
+		if literal==1: return 0
+		return 1
+	if literal==1 and empty==1: return 0
+	return 2
+
+@export_abi
+pub fn web_resource_region_skip(shared_url, split, template, selected, empty: u8) -> bool:
+	return (shared_url==1 or split==1 or template==1) and selected==1 and empty==1
+
+@export_abi
+pub fn web_resource_each_used(each, lazy, retained: u8) -> bool:
+	return each==1 and lazy==0 and retained==0
+
+@export_abi
+pub fn web_resource_pane_query(resources: u32, pane: u8) -> bool:
+	return resources!=0 and pane==1
+
+@export_abi
+pub fn web_resource_failure(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	if code==0:
+		if not web_resources_put(edit dst:, edit pos:, s: b"resource routes or mutations"): return -1
+	else if code==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b"resource needs a declared source"): return -1
+	else if code==2:
+		if not web_resources_put(edit dst:, edit pos:, s: b"resource source argument count"): return -1
+	else if code==3:
+		if not web_resources_put(edit dst:, edit pos:, s: b"resource request needs constant string arguments"): return -1
+	else if code==4:
+		if not web_resources_put(edit dst:, edit pos:, s: b"A heading role needs constant heading metadata"): return -1
+	else if code==5:
+		if not web_resources_put(edit dst:, edit pos:, s: b"Heading levels need constant numbers"): return -1
+	else if code==6:
+		if not web_resources_put(edit dst:, edit pos:, s: b"Heading level must be 1 to 6"): return -1
+	else if code==7:
+		if not web_resources_put(edit dst:, edit pos:, s: b"resource region beyond keyed each and option match"): return -1
+	else if code==8:
+		if not web_resources_put(edit dst:, edit pos:, s: b"event arguments exceed action parameters"): return -1
+	else if code==9:
+		if not web_resources_put(edit dst:, edit pos:, s: b"resource binding projection"): return -1
+	else:
+		return -3
+	return as_i64(pos)

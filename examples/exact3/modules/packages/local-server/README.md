@@ -123,12 +123,17 @@ Host information, test paths and thread scheduling can differ.
   successes and host refusal in the reference and the K overlay.
   On a Mac with xcrun, the gate also invokes the normally ignored Swift
   test separately against the same integrated auth-session test binary.
+* `./check.sh integrate` builds the library and runs the original Rust
+  suites, the reducer limit example and the adapter controls. It also
+  substitutes a correct Rust answer for nativeListenerPort in scratch.
+  The JNI test must still pass and the per-invocation check must reject
+  the substitution. See [the audit response](AUDIT-RESPONSE.md).
 * `./check.sh build` needs no Rust source. `./check.sh replay` checks the
   committed vectors and private tests. `./check.sh probe` runs them on Wasm.
 * `./check.sh scan` samples each implementation file using only the tests
   whose call graph reaches that file. For a split run on the same sources,
   `./check.sh collect` reruns the other checks and reads the scratch scan
-  reports. It checks the compiler pin, sample size, hash of the selected
+  reports. It checks the compiler pin and binary digest, sample size, hash of the selected
   program and each affected line. Every survivor needs an explanation.
   The sample is 40 faults each for wake and FFI, up to five elsewhere. Use the default command for a clean audit.
 * `./check.sh bench` measures a fixed mixed Host corpus. The rule is
@@ -145,17 +150,25 @@ A dash denotes no captured call. The five standalone negative controls
 deliberately use broken implementations. The matching positive cases
 supply the same inputs to the K-backed implementation.
 
+For the four C exports and five JNI exports, the generated test binding
+records a separate ordered sequence for each call. Each sequence must
+contain the expected dispatch and decisions. Nested exports contribute
+to their enclosing call, with separate stacks on concurrent threads.
+The evidence groups matching sequences with a count under
+`rung3.exact-pkg-local-server.entries`. The three wake argument operations
+also have distinct counts under `wake_arguments`.
+
 ## Physical source lines
 
 The local implementation has 1,070 K lines. Unchanged vendor files add
-10,390 K lines. Scaffolding is excluded from coverage.
+10,834 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
 | Rust adapter in oracle/adapter | 1,933 |
-| Rust oracle, generator and benchmark | 1,080 |
+| Rust oracle, generator, trace helper and benchmark | 1,111 |
 | K comparison and private tests | 573 |
-| Python drivers, including integration | 476 |
+| Python drivers, including integration | 580 |
 | JavaScript Wasm runner | 11 |
 | check.sh | 12 |
 
