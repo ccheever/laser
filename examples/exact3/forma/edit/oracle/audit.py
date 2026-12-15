@@ -40,3 +40,9 @@ if len(counts)==len(files):
         writer.writeheader()
         writer.writerows(rows)
     Path('edit/oracle/mutation-audit.json').write_text(json.dumps(counts,indent=2)+'\n')
+    def key(row):
+        return tuple(row[k] for k in ('file','line','was','became'))
+    survived=Counter(key(r) for r in rows if r['result']=='SURVIVED')
+    with open('edit/mutation-survivors.tsv') as f:
+        reasons=Counter(key(r) for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip())
+    assert survived==reasons,(survived-reasons,reasons-survived)

@@ -24,21 +24,21 @@ fn forma_edit_probe(src, p, roles, text, back, error: Slice[u8], mode: u32) -> b
 	if res[6]!=as_u64(1-mode): return false
 	return dst.as_slice().eq_at(0,text) and inv.as_slice().eq_at(0,back)
 
-fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8]) -> bool:
+fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8], width: u32) -> bool:
 	facets no_gc, fuel
 	var scan: FixedArray[u32,256]=fixed_new()
 	var words: FixedArray[u32,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var tape: FixedArray[u8,2048]=fixed_new()
-	var heads: FixedArray[u32,1]=fixed_new()
+	var heads: FixedArray[u32,7]=fixed_new()
 	var rows: FixedArray[u32,256]=fixed_new()
 	var err: FixedArray[u8,2048]=fixed_new()
 	let size=forma_parse(src:, edit lines: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: tape.as_mut_slice())
 	if (size>>32)!=0: return false
 	let t=tape.as_slice().take(as_u32(size))
-	let count=forma_edit_names(t:, roles:, edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice())
+	let count=forma_edit_names(t:, roles:, edit heads: heads.as_mut_slice().take_mut(width), edit rows: rows.as_mut_slice())
 	if count==FORMA_SHORT: return false
-	let got=forma_edit_resolve(t:, roles:, name:, heads: heads.as_slice(), rows: rows.as_slice(), edit err: err.as_mut_slice())
+	let got=forma_edit_resolve(t:, roles:, name:, heads: heads.as_slice().take(width), rows: rows.as_slice(), edit err: err.as_mut_slice())
 	let line=expected.read_u32_le(0)
 	if line==0:
 		let message=expected.tail(4+4).take(expected.read_u32_le(4))
@@ -90,7 +90,9 @@ fn forma_edit_replay(s: Slice[u8]) -> bool:
 			let name=row.tail(b+4).take(row.read_u32_le(b))
 			let c=b+4+name.len
 			let value=row.tail(c+4).take(row.read_u32_le(c))
-			if not forma_edit_declaration_probe(src:, roles:, name:, value:, expected: row.tail(c+4+value.len)): return false
+			let expected=row.tail(c+4+value.len)
+			if not forma_edit_declaration_probe(src:, roles:, name:, value:, expected:, width: 1): return false
+			if not forma_edit_declaration_probe(src:, roles:, name:, value:, expected:, width: 7): return false
 		else if tag==3:
 			let names=row.tail(5).take(row.read_u32_le(1))
 			let i=names.len+5
@@ -213,3 +215,56 @@ pub fn test_forma_edit_condition_slot() -> bool:
 		slots[1]=10
 	if not forma_edit_take_pair(p:, edit slots:, key: b"x", value: b"a"): return false
 	return not forma_edit_take_pair(p:, edit slots:, key: b"x", value: b"a")
+
+@export_abi
+pub fn test_forma_edit_block_gaps() -> bool:
+	let s=b"theme\n  a = 1px\n\n  b = 2px\n  \nexports\n"
+	var lines: Arena[FormaEditLine]=arena_new(0)
+	if not forma_edit_split(src: s, edit lines:): return false
+	let block=forma_edit_block(src: s, lines:, last: lines.len-1, name: b"theme")
+	return block.first==1 and block.second==4
+
+@export_abi
+pub fn test_forma_edit_staged_conditions() -> bool:
+	// Lists at 72 and 80 name x=a and x=b. A second assignment must
+	// distinguish the first staged child from a different child.
+	var p: FixedArray[u8,119]=fixed_new()
+	p[0]=1
+	p[4]=1
+	p[12]=72
+	p[72]=1
+	p[76]=88
+	p[80]=1
+	p[84]=96
+	p[88]=104
+	p[92]=109
+	p[96]=104
+	p[100]=114
+	p[104]=1
+	p[108]=120
+	p[109]=1
+	p[113]=97
+	p[114]=1
+	p[118]=98
+	var r=forma_edit_empty(a: 0, b: 0)
+	var full=false
+	r.origin=0
+	if forma_edit_same(p: p.as_slice(), t: b"", list: 80, r:, edit full:): return false
+	if not forma_edit_same(p: p.as_slice(), t: b"", list: 72, r:, edit full:): return false
+	// A short grammar row ends right at the first requested pair.
+	var tape: FixedArray[u8,24]=fixed_new()
+	tape[0]=24
+	r.row=0
+	r.origin=FORMA_SHORT
+	if forma_edit_same(p: p.as_slice(), t: tape.as_slice(), list: 72, r:, edit full:): return false
+	return not full
+
+@export_abi
+pub fn test_forma_edit_private_refusal() -> bool:
+	var res: FixedArray[u64,7]=fixed_new()
+	for mode in 4..<7:
+		if forma_edit_refused(n: 32, mode:, edit result: res.as_mut_slice())!=6: return false
+		if res[3]!=0: return false
+		if forma_edit_refused(n: FORMA_SHORT, mode:, edit result: res.as_mut_slice())!=2: return false
+	if forma_edit_refused(n: FORMA_EDIT_RETRY, mode: 0, edit result: res.as_mut_slice())!=7: return false
+	return res[3]==0

@@ -1,8 +1,8 @@
-import hashlib, json, os, sys
+import csv, hashlib, importlib.util, json, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path("oracle").resolve()))
 import check as c
-from production import assembly, sources, blob
+from production import assembly, sources, blob, through
 from design import chunks
 import faults
 group=Path('edit')
@@ -37,6 +37,24 @@ def harvest(stock):
 def replay():
     return (local/'replay.lsrk').read_text()+chunks((local/'edit.txt').read_text(),'EDIT','forma_edit_replay',blob)
 
+def adapters():
+    # Match the lead runner's dependency order. A still-unported sibling
+    # supplies its Rust API. Every landed adapter runs before our own.
+    result=[]
+    with open('GROUPS.tsv') as f:
+        for row in csv.DictReader(f,delimiter='\t'):
+            name=row['group']
+            path=Path(name)/'oracle/prepare.py'
+            if path.is_file():
+                spec=importlib.util.spec_from_file_location(name+'_setup',path)
+                module=importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                if hasattr(module,'bypass'):
+                    result.append((Path(name),module.bypass))
+            if name=='edit': break
+    assert result[-1][0]==group
+    return result
+
 def main():
     if mode==['harvest']: return harvest(stock_tree())
     if mode==['compare']: return harvest(c.work/'integrated')
@@ -69,7 +87,9 @@ def main():
             return c.wasm()
         import subprocess
         sys.exit(subprocess.call([c.laser,'test',program,'--pilot-fuel','50000000','--json']))
-    c.build(body)
+    assert mode in ([], ['warm'], ['bench']), mode
+    production=body if mode else through('edit')
+    c.build(production)
     if mode==['warm']:
         c.stage=report['rung3']
         return c.suites(stock_tree())
@@ -84,19 +104,24 @@ def main():
     harvest(stock)
     tests=replay()
     program=c.work/'replay.lsrk'
-    c.write(program,body+tests)
+    c.write(program,production+tests)
     result=json.loads(c.run(c.laser,'test',program,'--pilot-fuel','50000000','--json'))
     assert result['ok'] and result['arms']==c.arms and result['passed']>0
-    c.stage.update(arms=c.arms,passed=result['passed'],refused=[])
+    c.stage.update(arms=c.arms,passed=result['passed'],refused=[],
+                   fuel_exhausted=result['fuel_exhausted'],
+                   mutation_source_sha256=hashlib.sha256(body.encode()).hexdigest())
+    assert result['fuel_exhausted']==0
     faults.run(c,group,body,tests,result['passed'])
     c.stage=report['wasm32']
     c.wasm()
     c.stage=report['rung3']
-    from prepare import bypass
-    c.integrate(stock,[(group,bypass)])
+    providers=adapters()
+    c.stage['adapters']=['core']+[str(d) for d,_ in providers]
+    c.integrate(stock,providers)
     harvest(c.work/'integrated')
     assert c.compiler_pin()==report['compiler_pin'] and c.tools()==report['tool_sha256']
     report['edit_rung3']=True
+    print('edit passed',report['rung2']['vectors'],len(report['rung2']['refused']),'named mutations',flush=True)
 
 try:
     main()

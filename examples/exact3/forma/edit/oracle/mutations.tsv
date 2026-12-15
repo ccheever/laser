@@ -24,3 +24,5 @@ edit	inverse_only	an inverse is the restores	an inverse expects restores
 loans	loan_tag	tag>11	tag>12
 loans	inverse_order	count-1-i	count-1
 params	condition_reuse	slots[slot]=0	slots[slot]=pair
+edit	private_refusal	if mode>=4: return 6	if mode>=5: return 6
+document	block_gaps	else if not forma_edit_blank(src:, r:):	else if true:
