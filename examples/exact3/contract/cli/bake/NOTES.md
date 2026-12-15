@@ -13,6 +13,6 @@ targets. The current driver still supplies those operations. See the three
 minimal dependency callers in repro/ for the missing kernel names.
 The check uses the lead's stock scratch-copy helper and compiler.py.
 
-The pin fails 116 contract tests on the stock local run, including
+The latest stock run fails 115 contract tests, including
 six runner cases in this group. No changes were made to Rust tests
 or the lead's aggregate ledger.

@@ -1,6 +1,6 @@
 # Contract CLI bake group
 
-Work is blocked short of rung 3. The group has 15 K writers in 12
+Work is blocked short of rung 3. The group has 19 K writers in 16
 implementation files. The Rust pin is fa6a2bcc and the compiler is
 9d7587d8. The full commits and commands are in evidence.json.
 
@@ -17,12 +17,17 @@ that still runs in Rust. See coverage.csv for details.
 
 ## Checks
 
-* 632 Rust vectors passed native optimized, ASan/UBSan, Pilot and
-  Wasm. All 18 named faults failed a three-way replay assertion.
-  Both builds recorded 766 Lean approvals and 629 residual checks.
-* Of 480 kmutate faults, 455 were refused in the retained campaigns
-  and another 18 on retest. Seven output-equivalent changes are
-  explained in mutation-survivors.tsv.
+* 1,116 Rust vectors and 73 guards passed all three arms of laser
+  test, 1,189 in total. WebAssembly passed the same 1,116 answers and
+  additional invalid input and storage checks. Each build recorded
+  846 Lean approvals and 656 residual checks.
+* The generated run compared 21,000,000 native results in 1,000,000
+  seeded rounds. All 19 adapter bypasses and 22 named K faults failed
+  the required comparisons. Counts cover individual calls including
+  repeated inputs.
+* The mutation audit rejected 627 of 640 changes immediately and
+  five more after adding boundary tests. All eight equivalent
+  changes are explained in mutation-survivors.tsv.
 * The MIDI shape baseline on 100,000 calls had medians of 5.07 ms
   Rust and 52.92 ms K. The Rust allocator recorded zero bytes during
   both timed loops. K borrowed 441 input and 256 output bytes. The
@@ -31,15 +36,10 @@ that still runs in Rust. See coverage.csv for details.
 
 ## Integration
 
-The full check exited 1. Both stock and adapted contract runs passed
-2,275 tests, failed 116 and ignored four. The failure lists were
-identical. The six failures in scope also matched by location and
-panic text after ignoring thread IDs and test ordering. Both runs
-passed all 19 tests in the exact-agent-mcp dependent. The assigned
-test files and tests/support/core_runner.rs in the adapted tree
-compared byte for byte with the pin.
+The current stock run passed 2,276 contract tests, failed 115 and
+ignored four. The dependent passed all 19 tests. The adapter run is still in progress.
 
-| Scoped tests | Passed in each run | Failed in each run |
+| Scoped tests | Stock passes | Stock failures |
 |---|---:|---:|
 | bake module | 4 | 0 |
 | MIDI | 5 | 0 |
@@ -56,7 +56,7 @@ providers and unreplayed paths.
 
 Rust still executes the session and its callbacks, materializes
 component frames and style operations, shapes text and drives layout.
-The missing style-tree, patch and layout integrations block the
+The missing theme, style tree and text measurement providers block the
 remaining three source files. The compiler, grants, test JSON and
 live runner dependencies prevent full K replay of the three test
 files. The scoped methods, state owners and check recipes are in

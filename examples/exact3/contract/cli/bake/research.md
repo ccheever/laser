@@ -253,3 +253,22 @@ The native and Wasm builds each recorded 846 Lean approvals out of
 1,502 checks. Remaining sites keep runtime checks. The compiler's
 record imports do not replace the join of functions sharing private
 helpers and in-module state. No shared record is copied into the join.
+
+## Mutation audit of the expanded port
+
+[The current campaign](oracle/steer-audit.tsv) seeded 40 changes in
+each of 16 local implementation files. The nine files used by complete
+rows rejected 359 of 360 on the first pass. Across all files 627 of
+640 were refused and none timed out. The seven earlier equivalent
+changes survived again. Changing the list cap test to inclusive also
+survived. It writes 32 over an existing count of 32.
+
+The other five revealed gaps in boundary coverage. Env clamps extreme
+lengths before loaning them to the dimension writer. Component argument
+and slot IDs in the probe coincided. The text failure cases lacked a
+valid final empty reason in the Wasm tests. Added raw inputs distinguish
+all five changes. The [recheck](oracle/steer-recheck.tsv) runs every
+possible column for repeated tokens, so two mask edits each have two
+rows. All eight remaining changes match [the explanations](mutation-survivors.tsv).
+The expanded Wasm tests were also rerun directly against the full
+check's module after adding these inputs.
