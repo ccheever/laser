@@ -1,19 +1,19 @@
-import json, os, platform, re, shlex, subprocess, sys, tempfile
+import shutil, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
-lane = Path(os.environ["LANE_ROOT"])
-rust = lane / "rust"
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
 laser = os.environ["LASER"]
-work = Path(tempfile.mkdtemp(dir=lane / "scratch", prefix="grid-"))
+work = Path(tempfile.mkdtemp(dir=target, prefix="grid-"))
 os.environ["GRID_REF"] = str(rust / "layout/grid")
 evidence = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler=re.search(r"Current pin: ([0-9a-f]+)", (Path(os.environ["KPORT"]) / "COMPILER.md").read_text())[1],
+                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
                 host=platform.platform(), commands=[], rung3=None)
 
 def run(*args, cwd=root, reject=False, **kw):
     args = list(map(str, args))
-    cmd = shlex.join(args).replace(str(work), "$WORK").replace(str(lane), "$LANE_ROOT").replace(laser, "$LASER")
+    cmd = shlex.join(args).replace(str(work), "$WORK").replace(laser, "$LASER").replace(str(target), "$CARGO_TARGET_DIR").replace(str(root), "$GRID").replace(str(rust), "$RUST_TREE")
     evidence["commands"].append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
@@ -22,8 +22,12 @@ def run(*args, cwd=root, reject=False, **kw):
         raise RuntimeError(cmd)
     return p.stdout
 
-def harness():
-    raw = run("cargo", "build", "--offline", "--locked", "--release", "-p", "exact-layout-grid",
+def harness(bench=False):
+    crates=["exact-layout-grid"]
+    if bench:
+        crates.append("exact-layout-block")
+    packages=[arg for crate in crates for arg in ("-p",crate)]
+    raw = run("cargo", "build", "--offline", "--locked", "--release", *packages,
               "--message-format=json", cwd=rust)
     deps = {}
     for line in raw.splitlines():
@@ -32,39 +36,143 @@ def harness():
                 if f.endswith(".rlib"):
                     deps[Path(f).stem[3:].split("-")[0]] = Path(f)
     return ["--edition=2021", "-O", "-Cpanic=abort", "-Clto=thin", *["-Ldependency="+str(d) for d in sorted({f.parent for f in deps.values()})],
-            *["--extern="+n+"="+str(deps[n]) for n in ["exact_layout_grid", "exact_layout"]]]
+            *["--extern="+n+"="+str(deps[n]) for n in ["exact_layout"]+[c.replace("-","_") for c in crates]]]
 
-def literal(h):
-    return 'b"' + ''.join('\\x'+h[i:i+2] for i in range(0,len(h),2)) + '"'
 
-def main():
-    run("rustc", root/"oracle/harvest.rs", *harness(), "-o", work/"harvest", cwd=rust)
+from replay import fixtures, replay
+
+def source():
+    base=Path('vendor/base/002')
+    text=(base/'text.lsrk').read_text().split('// Case data')[0]
+    num=(base/'number.lsrk').read_text()
+    text+='\n@export_abi\npub fn base_integer'+num.split('pub fn base_integer')[1].split('@export_abi')[0]
+    text+=Path('shared.lsrk').read_text()
+    for name in ['identifier','table','template','area','resolve','edge','query','debug']:
+        text+='\n'+Path('names',name+'.lsrk').read_text().replace('from "shared.lsrk" import GdLine','')
+    return text
+
+def harvest(flags):
+    fixtures(work)
+    run("rustc", root/"oracle/harvest.rs", *flags, "-o", work/"harvest", cwd=rust)
     raw = run(work/"harvest")
     (root/"oracle/vectors.tsv").write_text(raw)
     rows = raw.splitlines()
-    suite = ["pub fn test_gd_identifiers() -> bool:", "\tfacets no_gc, fuel"]
-    for row in rows:
-        op, name, expected = row.split("\t")
-        suite.append(f"\tif gd_valid_name({literal(name)})!={expected}: return false")
-    suite.append("\treturn true\n")
-    prod = Path("names/identifier.lsrk")
-    proof = json.loads(run(laser, "verify", prod, "--lean", "--json"))
-    assert proof["lean_certify_ok"]
-    a = proof["lean_approved_sites"]
-    evidence["rung1"] = dict(approved=a, residual=proof["lean_total_sites"]-a)
-    raw = prod.read_text()
-    for change in [False, True]:
-        text = raw.replace("if first: return false", "if first: return true") if change else raw
-        src = work / ("mutation.lsrk" if change else "test.lsrk")
-        src.write_text(text+"\n"+"\n".join(suite))
-        result = json.loads(run(laser, "test", src, "--json", reject=change))
-        if change:
-            assert result["failed"]
-        else:
-            assert result["ok"] and result["passed"] == 1
-            evidence["rung2"] = dict(arms=result["arms"], vectors=len(rows), passed=result["passed"])
-    evidence["rung2"]["mutations_refused"] = 1
-    (root/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    suite = list(replay(rows))
+    print(len(rows),len(suite),flush=True)
+    return rows,suite
 
-if __name__ == "__main__":
+def differentials(rows, suite):
+    src = work/"replay.lsrk"
+    src.write_text(source()+Path("oracle/private.lsrk").read_text()+"\n".join(suite))
+    result = json.loads(run(laser, "test", src, "--json"))
+    assert result["ok"] and result["passed"] == len(suite)+2
+    print(result, flush=True)
+    return dict(vectors=sum(not row.startswith("case\t") for row in rows),
+                fixtures=7, tests=result["passed"], arms=result["arms"],
+                vector_sha256=hashlib.sha256(Path('oracle/vectors.tsv').read_bytes()).hexdigest())
+
+def mutations(suite):
+    rejected=[]
+    src=work/"mutant.lsrk"
+    prod=source()
+    helpers=Path("oracle/private.lsrk").read_text().replace("pub fn test_gd_", "fn gd_private_")
+    for row in Path("oracle/mutations.tsv").read_text().splitlines():
+        name,old,new=row.split("\t")
+        test=next(code for code in suite if "_"+name in code.splitlines()[0])
+        assert prod.count(old)==1,old
+        src.write_text(prod.replace(old,new)+helpers+test)
+        raw=run(laser,"test",src,"--json",reject=True)
+        assert json.loads(raw)["failed"]==1,raw
+        print("Rejected",name,old,flush=True)
+        rejected.append(row)
+    return rejected
+
+def build():
+    abi=work/"abi"
+    src=work/"names.lsrk"
+    src.write_text(source()+Path("names/owner.lsrk").read_text())
+    if shutil.which("llvm-ar"):
+        (work/"ar").symlink_to(shutil.which("llvm-ar"))
+        os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
+    proof=json.loads(run(laser,"build",src,"--owner","GdNames","--lean","--release",
+                         "--emit-abi",abi,"--static-lib",abi/"libgd.a","--json"))
+    assert proof["verification_mode"]=="lean4"
+    sites=proof["lean_ir"]
+    evidence["rung1"]=dict(approved=sites["approved"],residual=sites["total"]-sites["approved"],
+                           owner=proof["owner"],source_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    print(evidence["rung1"],flush=True)
+    return abi
+
+def native_checks(abi,flags):
+    for f in ["shared.lsrk","names/edge.lsrk","oracle/imports.lsrk"]:
+        shutil.copy(f,work)
+    imports=json.loads(run(laser,"test",work/"imports.lsrk","--json"))
+    assert imports["ok"] and imports["passed"]==1
+    lib=work/"libgd_native.rlib"
+    run("rustc","--edition=2021","-O","-Cpanic=abort","--crate-type=rlib","--crate-name=gd_native",
+        abi/"names.rs","-Lnative="+str(abi),"-lstatic=gd","-o",lib,cwd=rust)
+    info=dict(native_imports=imports["passed"])
+    for name in ["owner","probe"]:
+        exe=work/name
+        run("rustc",root/"oracle"/(name+".rs"),*flags,"--extern=gd_native="+str(lib),"-o",exe,cwd=rust)
+        info[name]=int(run(exe).strip())
+        assert info[name]>0
+    return info
+
+def targets(rows):
+    wasm=work/"valid.wasm"
+    run(laser,"build","names/identifier.lsrk","--target=wasm32","--lean","--release","-o",wasm)
+    count=int(run("node","oracle/wasm.js",wasm).strip())
+    assert count==sum(r.startswith("valid\t") for r in rows)
+    src=work/"table.lsrk"
+    src.write_text(source()+Path("oracle/private.lsrk").read_text())
+    proof=json.loads(run(laser,"verify",src,"--target=wasm32","--lean","--json"))
+    assert proof["lean_certify_ok"]
+    blocked=run(laser,"build",src,"--target=wasm32","--lean","--release","-o",work/"table.wasm",reject=True)
+    assert "LaserArena" in blocked
+    divergence=run(laser,"test","oracle/arena-limit.lsrk",reject=True)
+    assert "pilot=Ok(1)" in divergence and "test_gd_refusal 0 0" in divergence
+    return dict(wasm_identifiers=count,wasm_table_error=blocked.splitlines()[:2],
+                arena_limit_error=divergence.splitlines()[0].strip())
+
+def integration(abi):
+    from integration import overlay
+    dst=overlay(rust,abi,work)
+    info={"bypassed":["layout/grid/src/named_lines.rs"]}
+    for crate in ["exact-layout-grid","exact-layout-block"]:
+        extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
+        log=run("cargo","test","--offline","--locked","-p",crate,*extra,cwd=dst)
+        (work/(crate+".log")).write_text(log)
+        cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
+        passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))
+        assert passed and not failed
+        if crate=="exact-layout-block":
+            assert "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement ... ok" in log
+        else:
+            assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
+        info[crate]=dict(passed=passed,failed=failed,ignored=ignored)
+        print(crate,info[crate],flush=True)
+    return info
+
+def main():
+    if sys.argv[1:] not in ([],["bench"],["build"]):
+        raise SystemExit("Usage: ./check.sh [build|bench]")
+    abi=build()
+    if sys.argv[1:]==["build"]:
+        print(abi)
+        return
+    flags=harness(sys.argv[1:]==["bench"])
+    if sys.argv[1:]==["bench"]:
+        from bench import benchmark
+        benchmark(run,flags,root,rust,abi,work)
+        return
+    rows,suite=harvest(flags)
+    evidence["targets"]=targets(rows)
+    evidence["native"]=native_checks(abi,flags)
+    evidence["rung2"]=differentials(rows,suite)
+    evidence["rung2"]["rejected"]=mutations(suite)
+    evidence["rung3"]=integration(abi)
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+if __name__=="__main__":
     main()
