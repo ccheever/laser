@@ -1,15 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/hier.rs,820,src,untouched,0,,tree
-game/core/src/hier/affine.rs,279,src,untouched,0,,tree
 game/core/src/hier/api.rs,241,src,untouched,0,,tree
 game/core/src/hier/copy.rs,146,src,untouched,0,,tree
 game/core/src/hier/validate.rs,187,src,untouched,0,,tree
-game/core/src/pose.rs,81,src,untouched,0,,tree
 game/core/src/tests/hier.rs,109,test,untouched,0,,tree
-game/core/src/tests/old_step.rs,355,test,untouched,0,,tree
-game/core/tests/fallback_contract.rs,1166,test,untouched,0,,tree
 game/core/tests/hier/breaks.rs,302,test,untouched,0,,tree
-game/core/tests/hier/compose.rs,466,test,untouched,0,,tree
 game/core/tests/hier/copy.rs,179,test,untouched,0,,tree
 game/core/tests/hier/follow.rs,312,test,untouched,0,,tree
 game/core/tests/hier/history.rs,328,test,untouched,0,,tree
