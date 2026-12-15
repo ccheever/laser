@@ -361,6 +361,18 @@ def joined_probe():
         assert build['ok'] and build['verification_mode']=='lean4'
         result[name]=dict(command='laser '+' '.join(cmd[1:]),approved=build['lean_approved'],
                           residual=build['lean_total']-build['lean_approved'])
+    cmd=[laser,'build','combined.lsrk','--release','--lean','--target=wasm32','-o','loop.wasm','--json']
+    build=json.loads(run(cmd,d))
+    assert build['ok'] and build['verification_mode']=='lean4'
+    result['wasm']=dict(command='laser '+' '.join(cmd[1:]),approved=build['lean_approved'],
+                        residual=build['lean_total']-build['lean_approved'])
+    replay=json.loads(run([laser,'test','combined.lsrk','--json'],d))
+    assert replay['ok'] and replay['passed'] and len(replay['arms'])==3
+    result['test']=dict(command='laser test combined.lsrk --json',passed=replay['passed'],arms=replay['arms'])
+    run(['node','../oracle/records.js',d/'loop.wasm'])
+    result['records_command']='node ../oracle/records.js loop.wasm'
+    for name,script in [('process','oracle/wasm.js'),('text','../oracle/process.js')]:
+        result[name]=int(run(['node',script,d/'loop.wasm',vectors]))
     template=Path('oracle/joined_probe.rs').read_text()
     body=Path('oracle/adapter/configuration.rs').read_text()
     (d/'probe.rs').write_text(template.replace('// DRIVER',body))
