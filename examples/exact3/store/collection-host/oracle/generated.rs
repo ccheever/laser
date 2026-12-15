@@ -1,5 +1,7 @@
 #![allow(dead_code, unused_imports)]
 extern crate exact_collection_host as stock;
+#[cfg(ch_calls)]
+include!("calls.rs");
 mod schema {
     include!(env!("SCHEMA"));
 }
@@ -269,29 +271,8 @@ fn direct_reads(compare: bool) {
     let mut port = source::Source::open(store()).unwrap();
     let mut a = original_view::ViewPort::default();
     let mut b = view::ViewPort::default();
-    let mut coverage = 1u32.to_be_bytes().to_vec();
-    Vec::<Value>::new().write(&mut coverage).unwrap();
-    Cut::Low.write(&mut coverage).unwrap();
-    true.write(&mut coverage).unwrap();
-    let span = Span {
-        prefix: vec![],
-        lo: Cut::Low,
-        hi: Cut::High,
-    };
-    let mut begin = 1u32.to_be_bytes().to_vec();
-    span.write(&mut begin).unwrap();
+    let (coverage, begin, batch) = requests();
     let ticket = rust.begin_page(17, &begin).unwrap();
-    let batch = encode(
-        &schema::SCHEMA,
-        &Batch {
-            source: 1,
-            seq: 1,
-            state: SourceState::Keep,
-            durability: Durability::Strict,
-            deltas: vec![],
-        },
-    )
-    .unwrap();
     let mut failed = 0;
     for (op, data) in [
         (4, vec![]),
@@ -382,6 +363,11 @@ fn probe(stock: bool) {
     let id = 1u32.to_be_bytes();
     let mut key = id.to_vec();
     vec![Value::Unsigned(1)].write(&mut key).unwrap();
+    let (coverage, begin, batch) = requests();
+    let ticket = original::Source::open(store())
+        .unwrap()
+        .begin_page(17, &begin)
+        .unwrap();
     macro_rules! read {
         ($src:expr,$view:expr) => {{
             let mut s = $src;
@@ -392,6 +378,14 @@ fn probe(stock: bool) {
                 s.read(4, &id).err(),
                 v.read(s.engine(), 17, 7, &demand).err(),
                 v.read(s.engine(), 17, 15, &[0; 8]).err(),
+                s.coverage(&coverage).err(),
+                s.begin_page(17, &begin).err(),
+                s.cancel_page(17, &ticket).err(),
+                applied(s.apply(17, &batch, false, &mut false))
+                    .1
+                    .unwrap()
+                    .err(),
+                v.take(s.engine()).err(),
             ] {
                 println!("{}", e.unwrap_or("ok"));
             }
@@ -408,6 +402,33 @@ fn probe(stock: bool) {
             view::ViewPort::default()
         );
     }
+}
+
+fn requests() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
+    let mut coverage = 1u32.to_be_bytes().to_vec();
+    Vec::<Value>::new().write(&mut coverage).unwrap();
+    Cut::Low.write(&mut coverage).unwrap();
+    true.write(&mut coverage).unwrap();
+    let mut begin = 1u32.to_be_bytes().to_vec();
+    Span {
+        prefix: vec![],
+        lo: Cut::Low,
+        hi: Cut::High,
+    }
+    .write(&mut begin)
+    .unwrap();
+    let batch = encode(
+        &schema::SCHEMA,
+        &Batch {
+            source: 1,
+            seq: 1,
+            state: SourceState::Keep,
+            durability: Durability::Strict,
+            deltas: vec![],
+        },
+    )
+    .unwrap();
+    (coverage, begin, batch)
 }
 
 fn replacement(keys: impl IntoIterator<Item = u64>, case: u32) -> Batch {
@@ -514,6 +535,8 @@ fn large_inputs() {
 
 fn main() {
     match std::env::args().nth(1).as_deref() {
+        #[cfg(ch_calls)]
+        Some("--calls") => return calls(),
         Some("--read-vectors") => return direct_reads(false),
         Some("--pages") => return page_vectors(),
         Some("--large") => return large_inputs(),
