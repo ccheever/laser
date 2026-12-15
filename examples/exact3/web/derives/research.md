@@ -9,14 +9,10 @@ Both scope and journal mutations failed. The initial Rust harness takes
 the private functions verbatim from derive.rs and events.rs, with the
 original JS. This leaves linkage to the full crate to the integrated run.
 
-[Raw samples](baseline.csv) follow the README protocol. Nine paired
-samples ranged from 420 to 846 ms in Rust and 26 to 167 ms via K.
-The host allocates 512 bytes per K result, converts it to an owned
-String, and validates UTF-8. The largest result fits that allocation.
-K itself uses no heap for emission. Rust allocates an owned string
-and intermediate replacements. The comparison includes their cost.
-Shared-machine noise, the different allocation strategies and the
-absence of integrated measurements preclude a speed claim.
+The host allocates 512 bytes per K runtime result, converts it to an
+owned String, and validates UTF-8. The largest result fits. K itself
+uses no heap for runtime emission. Rust allocates an owned string and
+intermediate replacements. The comparison includes their cost.
 
 The import of WebSpan from the frozen declaration file avoids copying
 the type. Explicit labels make byte writer chains long, but keeping
@@ -28,15 +24,17 @@ All 127 leaf cases match the original writers in an isolated plan
 fixture. They include every combination of the six flags, exact output
 bytes and the exact error for each missing or duplicate work and DOM
 hook. The K test repeats each successful write with one byte too little.
-The three-arm run with runtime tests took 570 seconds on the shared host.
 The 4 KiB helper scratch holds only a fixed template with finite edits.
 Neither the supplied code nor its resource indices need to fit there.
 Shared base text snapshot 006 provides UTF-8 validation. The constant
-hooks in bindings and shapes are local until those groups land.
+hooks from bindings and shapes are embedded as literal matches. The
+Rust harness reads the original hook spellings on every replay.
 
 Node and arm triples replace parent references. The caller supplies facts
 from projection, active and bindings. K walks ancestry and removes slots
-on any incompatible use. These functions have build evidence only.
+on any incompatible use. The passive-list tests compare selection on
+four real plans in both release modes. They still use Rust for access
+and the lifetime of the slot set.
 
 ## Visit writes
 
@@ -52,7 +50,7 @@ locale. The new replay includes every function and all nonempty
 functions with one argument missing, in both graph modes. The graph
 fixture uses the Rust stack walker and closure verbatim. A separate
 native check compares one million deterministic text mixtures.
-The six mutations now each run an affected case. The first attempt
+The nine targeted mutations each run an affected case. The first attempt
 at a scope mutation ran only the unscoped, unjournaled fast path,
 so that mutation escaped until the selector was corrected.
 
@@ -106,8 +104,8 @@ fixtures. They cannot resolve individual allocations.
 integrated optimization pass, profile matching separately from shifting
 and the ABI. Preserve cardinality, failure order and the ability of
 a later hook to see earlier changes. Include expression lowering and
-program packing in the graph comparison. Full publication, sustained
-memory and production optimization settings remain unmeasured. No
+program packing in the graph comparison. These microbenchmarks exclude full publication. Sustained memory
+and production optimization settings remain unmeasured. No
 replacement or performance parity follows from these samples.
 
 ## Author assessment

@@ -62,11 +62,27 @@ def harvest():
     code += extract.leaf(src, w)
     code += extract.visit(root)
     code += extract.validation(derive)
+    code += Path('oracle/bench.rs').read_text()
     (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
     run('rustc', '--edition=2021', '-O', w/'oracle.rs', '-L', w, '-lstatic=webderives',
         '-o', w/'oracle', env=dict(env, ABI=str(abi)))
     if mode == 'bench':
-        print(run(w/'oracle', 'bench'))
+        samples=run(w/'oracle', 'bench')
+        Path('baseline.csv').write_text(samples)
+        print(samples)
+        import csv, statistics
+        rows=list(csv.DictReader(samples.splitlines()))
+        summary={}
+        for name in ['runtime','leaf','graph']:
+            matched=[r for r in rows if r['workload']==name]
+            assert len(matched)==9
+            info=summary[name]={}
+            for lang in ('k','control'):
+                ratios=[int(row[lang+'_ns'])/int(row['rust_ns']) for row in matched]
+                info[lang+'_over_rust']=[min(ratios),statistics.median(ratios),max(ratios)]
+            for lang in ('rust','k'):
+                info[lang+'_peak_rss_bytes']=[int(run('python3','-B','oracle/memory.py',w/'oracle',name+'/'+lang)) for _ in range(3)]
+        Path('baseline.json').write_text(json.dumps(dict(host=data['host'],compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=data['rustc'],results=summary),indent=2)+'\n')
         return
     result = run(w/'oracle')
     body=Path('oracle/calls.rs').read_text()+'\n'+extract.function(derive,'field_view')+'\n'+extract.function(derive,'call')
@@ -167,11 +183,19 @@ def joined():
 
 def main():
     global stage
-    assert mode in ('k','harvest','check','bench','replay','mutate')
+    assert mode in ('k','harvest','check','bench','replay','mutate','publication')
     if mode=='mutate':
         mutations()
         return
     build()
+    if mode=='publication':
+        import integrate,compare,publication
+        integrate.install()
+        compare.collect('stock-pages')
+        compare.collect('linked-pages')
+        compare.verify()
+        publication.main()
+        return
     stage = data['rung2'] = dict(commands=[])
     if mode != 'k':
         data['rustc'] = run('rustc', '--version').strip()
@@ -189,14 +213,21 @@ def main():
     joined()
     failures=[]
     if mode=='check':
-        import integrate,results
+        import integrate,results,compare,stock_vectors
+        for name in ('results.json','full.json','stock.json'):
+            (w/name).unlink(missing_ok=True)
+        data['rung2']['stock_crate']=stock_vectors.collect()
         integrate.install()
         result=integrate.suite()
         if not result['focused']['exit']:
+            compare.collect('stock-pages')
+            compare.collect('linked-pages')
+            data['publications']=compare.verify()
             integrate.full_web()
             if result['dependent']['exit']:integrate.control()
         data['rung3']=results.collect(w)
         failures=results.verify(data['rung3'])
+        data['comparison']=results.compare_failures(data['rung3'])
     Path('evidence.json').write_text(json.dumps(data, indent=2)+'\n')
     if failures:raise SystemExit('Failed Cargo runs: '+', '.join(failures))
 

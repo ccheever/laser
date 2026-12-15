@@ -1,46 +1,84 @@
 # Web derives
 
-This group implements the derives row of [the web plan](../PLAN.md).
-The table specifies the target interface. [Coverage](coverage.csv) tracks
-what actually runs. There are no external public Rust symbols in this group.
+This [web group](../PLAN.md) has three partial sources. The
+[ledger](coverage.csv) credits rung 2 only to the behaviors backed by
+the 107 stock-crate answers below. All six test rows stay at rung 1.
+The code has no public API outside the crate. The tables cover every
+crate-visible Rust item, including the items still waiting for an owner.
 
-| Rust item in derive.rs | K counterpart | State owner |
+## Derives
+
+| Rust in derive.rs | K entry or data | Responsibility |
 |---|---|---|
-| equality | web_derives_equality | Expressions owns the Equal helper |
-| RUNTIME, runtime | WEB_DERIVES_RUNTIME, web_derive_emit | K owns the JS template and scope and journal edits |
-| page_view, scalar_page_item, length_input | web_derives_view, web_derives_scalar_page, web_derives_length | K selects views and item kinds from plan projections and expression frames |
-| resource_input | web_derives_resource | K selects the resource field |
-| inputs, dependencies | web_derives_inputs, web_derives_dependencies | K owns traversal, field paths and sorted unique reads |
-| BodyChecks, read_may_refuse | WebDerivesChecks, web_derives_read | Plan retains the per-body read and candidate results for its generation |
-| call | web_derives_call | K constructs invocations and definitions. Plan retains definitions by authored id |
-| validation | web_derives_validation | K owns rank lists, edit edges, helper requests and emitted validators |
-| needs_transaction | web_derives_transaction | Plan retains the standalone decision |
-| validator_disjoint_on_route, route_validators, validates | web_derives_disjoint, web_derives_validators, web_derives_validates | K selects roots against the current route's write set. Plan invalidates it on route change |
-| string_checks, validation_candidate, scalar_may_refuse | web_derives_strings, web_derives_candidate, web_derives_scalar | K owns decisions from bytecode, guard and lowering facts |
+| equality | Pending | Expressions provides the Equal helper source |
+| RUNTIME, runtime | WEB_DERIVES_RUNTIME, web_derive_emit | K holds the JS and applies scope and journal edits |
+| page_view, scalar_page_item, length_input | web_derives_view, web_derives_length | K checks the length suffix and prints the view. Rust resolves types, lexical frames and scalar items |
+| resource_input | web_derives_resource | K prints selected resource and mutation fields. Rust supplies pagination |
+| inputs | web_derives_input, web_derives_parameter, web_derives_project, web_derives_inputs | K chooses parameter, nested body or call, prints field projections and deduplicates by byte order. Rust owns pending bodies, seen ranges and lexical values |
+| dependencies | Pending | Active provides transitive reads. Rust builds the set |
+| BodyChecks, read_may_refuse | web_derives_checks | K decides read risk. Rust retains the read and candidate cells for each body |
+| call | web_derives_call, web_derives_definition | K prints calls and definitions. Rust resolves owner, capture and lowering, and retains definitions |
+| validation | web_derives_validation | K writes the validation map, ranks and edit lists. Rust selects rows and requests helpers |
+| needs_transaction | web_derives_standalone, web_derives_transaction | Rust enumerates bodies and caches the K decision |
+| validator_disjoint_on_route, route_validators, validates | web_derives_checks, web_derives_writes, web_derives_disjoint, web_derives_validates | K follows mutation continuations and tests reads against writes. Rust enumerates roots and caches each route's facts |
+| string_checks, validation_candidate, scalar_may_refuse | web_derives_checks, web_derives_range, web_derives_bounded | K checks bytecode and action ranges. Rust supplies walks, guards, lowering and call classes |
 
-| Rust item in leaf_updates.rs | K counterpart | State owner |
+## Leaf updates
+
+| Rust in leaf_updates.rs | K entry | Responsibility |
 |---|---|---|
-| flat_controls, slots, enabled | web_derives_flat, web_derives_leaves, web_derives_enabled | K filters writable slots by node, region and drawing reads. Plan retains the result |
-| indices | web_derives_indices | K intersects reads with the cached selection and translates to resource order |
-| turn, wire, runtime | web_leaf_updates_emit | K owns template selection, instrumentation, journaling and exact hook cardinality |
+| flat_controls, slots, enabled | web_derives_flat, web_derives_shape_code, web_derives_leaves, web_derives_enabled | K walks arm ancestry and filters slots. Rust supplies use sites, writable reads and node facts, and caches the result |
+| indices | web_derives_indices | Rust unions active reads. K intersects them with selected slots and translates to resource order |
+| turn, wire, runtime | web_leaf_updates_emit, web_derives_hook_error | K emits the template and applies exact hook counts, instrumentation and journal edits. Rust supplies selections |
 
-| Rust item in visit_writes.rs | K counterpart | State owner |
+## Visit writes
+
+| Rust in visit_writes.rs | K entry | Responsibility |
 |---|---|---|
-| Excluded, indices | WebDerivesExcluded, web_derives_excluded_indices | Plan retains the exclusion result including failure. K selects reached positions |
-| first_sensitive_field | web_derives_first_sensitive | A separate expression probe provides possible strings. K classifies sites in declaration order |
-| addresses | web_visit_writes | K owns the value graph, propagation, and ordered sinks. Address payloads provides event attachments |
+| Excluded, indices | web_derives_excluded_indices | Rust caches exclusions including failure. K selects reached positions |
+| first_sensitive_field | web_derives_field, web_derives_first_sensitive | K classifies input tokens. The linked adapter calls the token classifier during Rust's finite walk. The batch interface takes decoded alternatives |
+| addresses | web_visit_writes | K owns the operand stack, callback and branch joins, value edges and graph closure. Rust enumerates sites, assigns vertices, attaches payloads and publishes ordered sinks |
 
-All work is synchronous. Plan inputs and expression results are borrowed
-for one call. K owns temporary storage, releases it on return, and transfers
-a successful result once to the caller. Byte writers use the plan's i64
-length convention. Discard scratch on refusal and retry with a larger
-destination only for capacity. A trap discards the entire attempt.
+All calls are synchronous. K borrows immutable facts and exclusive output
+buffers. Private arenas end with the call. Only a nonnegative writer
+length publishes bytes. Discard scratch on refusal, retry capacity with a
+larger buffer, and discard the attempt on a trap. The adapter assumes an
+admitted plan. Its assertions and unwraps do not provide a general host
+error boundary. [NOTES.md](NOTES.md) gives the slice contracts and the
+remaining cross-group requests.
 
-Run `./check.sh` with the compiler and scratch environment in
-[PORTING.md](../../PORTING.md) and RUST_TREE set to the reference root.
-The baseline workload will alternate optimized Rust and K on the same
-four combinations of scoped and journaled derive runtime emission. Compare
-all bytes before sampling and record raw wall times and buffer sizes.
+## Reproduction
+
+Set the environment in [PORTING.md](../../PORTING.md), including RUST_TREE,
+the compiler and Rust pins, and the cache and Cargo directories. Run from
+this directory. The script uses disposable copies under CARGO_TARGET_DIR.
+
+* `./check.sh` builds, harvests and compares, exercises mutations, joins
+  expressions and runs Cargo. It writes [evidence](evidence.json) before
+  exiting nonzero for the outstanding web and routes failures. See
+  `oracle/*-failure.txt` and the per-test call traces.
+* `./check.sh k` needs no Rust checkout. It uses committed vectors.
+  `./check.sh replay` also rebuilds the extracted Rust oracles and runs
+  kmutate and the expression join. This rewrites evidence for these stages
+  only. The full check adds the crate and publisher results.
+* `./check.sh bench` writes baseline.csv and baseline.json.
+  `./check.sh publication` builds both publishers and runs the paired
+  publication benchmark.
+
+The stock oracle appends test-only accessors and a test to scratch
+copies. Original production and test bodies remain intact. It gets four
+runtime, 59 turn, wire and instrumentation, and 44 autofill answers from
+the real crate without reading expected answers. The other 533 vectors
+use extracted private Rust bodies or related fixtures. The linked
+publisher comparison uses a separate stock tree with no additions.
+The adapter still contains Rust orchestration. None of the rows has
+passed the integrated gate.
+
+Line counts exclude generated code, data and logs. The nine K sources
+have 1,276 lines. The adapter directory has 688 lines of Rust and Python.
+The rest of the oracle has 2,069 lines of source, including test drivers
+and installation code. The shell entry point has nine lines. Only the K
+implementation contributes to the port.
 
 ## Measurement protocol
 
@@ -54,3 +92,10 @@ emissions across the four configurations, 256 leaf helper emissions
 across 64 flag settings and 10,000 closures of a two-store slot chain.
 Keep both implementations experimental pending integrated publication
 timings and memory evidence. An interval crossing one is inconclusive.
+
+For publication, optimize exact-static-web at level 3 in the test profile
+and leave other dependencies at their test settings. Run each original
+test binary in a fresh process, verify each page against the unmodified
+stock export and include startup, temporary files and output copying.
+Warm runs trace entry to K. Measured runs leave tracing off. Each pair
+includes a second stock run and reports per-process peak resident bytes.

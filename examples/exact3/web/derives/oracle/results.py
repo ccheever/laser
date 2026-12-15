@@ -56,10 +56,30 @@ def verify(summary):
                 assert calls[case],case
     return [name for name,entry in summary.items() if entry['exit'] or entry['failed']]
 
+def compare_failures(summary):
+    lead=Path('../oracle/failures/stock-exact-static-web.txt')
+    web=[e for name,e in summary.items() if name.startswith('web')]
+    totals={k:sum(e[k] for e in web) for k in ('passed','failed','ignored')}
+    totals['targets']=sum(e['command'].count('--test ') for e in web)
+    failed=set(case for e in web for case in e.get('failures',[]))
+    info=dict(integration_tests=totals)
+    if lead.is_file():
+        known=set(names(lead.read_text()))
+        info.update(lead_log=str(lead), also_in_lead_stock=len(failed & known),
+                    absent_from_lead_stock=sorted(failed-known))
+    if 'stock-routes' in summary:
+        info['same_routes_failures']=summary['dependent']['failures']==summary['stock-routes'].get('failures',[])
+    return info
+
 if __name__=='__main__':
     work=Path(os.environ['TMPDIR'])
     evidence=Path('evidence.json')
     data=json.loads(evidence.read_text())
+    import compare
+    data['rung2']['stock_crate']=json.loads((work/'stock-vectors.json').read_text())
+    data['publications']=compare.verify()
     data['rung3']=collect(work)
+    data['comparison']=compare_failures(data['rung3'])
+    print(data['comparison'])
     evidence.write_text(json.dumps(data,indent=2)+'\n')
     print('Nonzero runs',verify(data['rung3']))
