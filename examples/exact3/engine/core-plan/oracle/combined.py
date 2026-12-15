@@ -83,9 +83,19 @@ def group_base(landed, base):
 
 def freeze(work, base):
     """Keep the original group-to-base relative paths throughout the full run."""
-    replica = work / "engine/core-plan"
+    # sites runs the repository gate from the fifth parent of its
+    # directory. Give it the real package and entry point. Node resolves
+    # the entry point before selecting the working tree for its checks.
+    repo = base.parents[2]
+    if (ROOT / "sites/check.sh").is_file():
+        for path in ["package.json", "scripts/check.mjs"]:
+            if not (repo / path).is_file():
+                raise ValueError(f"missing repository gate {repo / path}")
+            (work / path).parent.mkdir(exist_ok=True)
+            (work / path).symlink_to(repo / path)
+    replica = work / "examples/exact3/engine/core-plan"
     shutil.copytree(ROOT, replica, ignore=shutil.ignore_patterns("__pycache__", "target", ".git"))
-    frozen = work / "base"
+    frozen = work / "examples/exact3/base"
     shutil.copytree(base / "snapshot", frozen / "snapshot")
     shutil.copyfile(base / "refresh.py", frozen / "refresh.py")
     os.environ["CP_BASE_DIR"] = str(frozen)
@@ -277,7 +287,7 @@ def execute(log, label, command, cwd, **details):
     group = label == "index" or label.endswith("/check.sh")
     if group:
         # Only the disposable replica may lose its previous evidence.
-        assert cwd.is_relative_to(Path(env["TMPDIR"]) / "engine/core-plan")
+        assert cwd.is_relative_to(Path(env["TMPDIR"]) / "examples/exact3/engine/core-plan")
         # Groups patch different workspaces with the same package names.
         # A target from another copy can select a stale build script or
         # replace an rlib while rustdoc is still reading its dependencies.

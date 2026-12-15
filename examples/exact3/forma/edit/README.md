@@ -1,6 +1,8 @@
 # Forma checked edits
 
-Run `./check.sh` with the environment in ../PLAN.md. See [coverage.csv](coverage.csv)
+Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `CARGO_TARGET_DIR`,
+`LASER_CACHE_DIR` and `RUST_TREE` (or `EXACT3_BASE`) set, as
+`$KPORT/env.sh` sets them. See [coverage.csv](coverage.csv)
 for the seven assigned rows and [NOTES.md](NOTES.md) for the packet layout.
 
 | Rust surface | K counterpart | Owner and lifetime |
@@ -35,29 +37,38 @@ Record peak process RSS and repeated Rust controls. No shipping switch.
 
 ## Checks
 
-From this directory run `./check.sh` to verify the joined library,
-regenerate and compare stock answers, run three-arm replay and named
-faults, execute Wasm in Node, and run both Rust suites before and
-after substitution. This writes [evidence.json](evidence.json).
-The stronger full-width dependent tests run separately with ignored
-tests enabled. The run uses the lead's locked two-member workspace
-projection. All Cargo commands run offline.
+From any checkout, `edit/check.sh` (no argument) verifies the joined
+library with Lean for native64 and wasm32, regenerates the stock
+answers and compares them, replays every vector on the three `laser
+test` arms (optimized native, ASan plus UBSan with forced checks,
+Pilot), reruns the named faults, executes the Wasm build in Node, runs
+the crate's and one dependent's Rust suites before and after the edit
+bodies are bypassed, and drives one million generated comparisons per
+probe entry through the adapter. It writes [evidence.json](evidence.json)
+only when every stage passed. It needs no lane path: tools and trees
+come from the variables above, scratch goes under `CARGO_TARGET_DIR`,
+and no tracked file is rewritten in place. On macOS it keeps the first
+`clang` whose `-fuse-ld=lld` sanitizer link runs and otherwise uses
+the Xcode clang with the system linker; Linux is unchanged.
 
-Use `./check.sh audit` for the independent kmutate sample,
-`./check.sh test` for focused three-arm replay and `./check.sh bench`
-for [paired measurements](baseline.json). Only `./check.sh harvest`
-replaces the reference vectors. Run the commands sequentially because
-the benchmark, harvest and suite runner share staging directories.
-The production source can also be assembled from the forma directory
-with `python3 oracle/production.py edit` without a Rust tree.
+`edit/check.sh compile` assembles and verifies the K with no Rust tree
+present. `edit/check.sh test` is the three-arm replay alone,
+`edit/check.sh audit` the kmutate sample of every implementation file
+(see [mutation-survivors.tsv](mutation-survivors.tsv)), `edit/check.sh
+probe N` the adapter probe with N comparisons per entry and
+`edit/check.sh bench` the [paired measurements](baseline.json). Only
+`edit/check.sh harvest` replaces the reference vectors. Run them one
+at a time: they share staging directories under `CARGO_TARGET_DIR`.
 
 ## Scaffolding
 
-The Rust adapter has 397 lines. Another 191 lines serialize the shared
-operation packet for both adapter and oracle. The Rust harvest and role
-probes have 631 lines, with 57 more for timing. The K replay harness
-has 280 lines. The Python drivers have 298 lines and the shell launcher
-has 18. These counts exclude the lead's shared build machinery,
+The Rust adapter has 438 lines (oracle/adapter). Another 199 lines
+serialize the shared operation packet for both adapter and oracle. The
+Rust harvest, guard vectors, generated-input probe and role probes have
+1,935 lines (harvest.rs 579, guards.rs 863, generated.rs 437, roles.rs
+56), with 57 more for timing. The K replay harness has 579 lines. The
+Python drivers have 536 lines and the shell launcher has 35. These
+counts (`wc -l`) exclude the lead's shared build machinery,
 the sibling projection codecs, generated bindings, generated test
 wrappers and copies of stock tests. None count as ported source.
 

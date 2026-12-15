@@ -5,7 +5,7 @@ from pathlib import Path
 
 def source():
     root=Path('../../markdown').resolve()
-    names='offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection entry'.split()
+    names='offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection stream entry'.split()
     parts=[]
     for name in names:
         text=Path('vendor/markdown/md_'+name+'.lsrk').read_text()

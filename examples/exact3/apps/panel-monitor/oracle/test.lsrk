@@ -97,3 +97,130 @@ pub fn test_panel_main_completions() -> bool:
 	if base_compare(a: b.as_slice().take(d), b: b"panel.plan does not decode: bad")!=0: return false
 	let e=panel_main_text(step: 6, path: b"out", detail: b"denied", edit dst: b.as_mut_slice())
 	return base_compare(a: b.as_slice().take(e), b: b"out: denied")==0
+
+pub fn test_panel_graph_limits() -> bool:
+	var ring: FixedArray[u64, 243]=fixed_new()
+	var short: FixedArray[u64, 242]=fixed_new()
+	var pixels: FixedArray[u32, 6240]=fixed_new()
+	if panel_add(edit ring: short.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: short.as_mut_slice(), source: b"load-history", edit pixels: pixels.as_mut_slice())!=-1: return false
+	ring[0]=120
+	if panel_add(edit ring: ring.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: ring.as_mut_slice(), source: b"load-history", edit pixels: pixels.as_mut_slice())!=-1: return false
+	ring[0]=119
+	ring[1]=121
+	if panel_add(edit ring: ring.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: ring.as_mut_slice(), source: b"load-history", edit pixels: pixels.as_mut_slice())!=-1: return false
+	ring[1]=120
+	if not panel_add(edit ring: ring.as_mut_slice(), busy: 0x3ff0000000000000, full: 0): return false
+	if ring[0]!=0 or ring[1]!=120: return false
+	if panel_picture(edit ring: ring.as_mut_slice(), source: b"load-history", edit pixels: pixels.as_mut_slice())!=6240: return false
+	if pixels[238]!=255 or pixels[239]!=255 or pixels[237]!=0: return false
+	if panel_picture(edit ring: ring.as_mut_slice(), source: b"load-history", edit pixels: pixels.as_mut_slice())!=0: return false
+	return panel_dimensions()==15728666
+
+pub fn test_panel_read_completion() -> bool:
+	for i in 0..<7:
+		if panel_read(index: i, ok: true)!=i+1 or panel_read(index: i, ok: false)!=i+257: return false
+	if panel_read(index: 7, ok: true)!=0: return false
+	let order=b"\x00\x06\x01\x07\x02\x03\x08\x04\x05"
+	for i in 0..<9:
+		if panel_slot(i)!=as_u32(order[i]): return false
+	return panel_slot(9)==9
+
+pub fn test_panel_build_exact() -> bool:
+	var b: FixedArray[u8, 7]=fixed_new()
+	var bigger: FixedArray[u8, 64]=fixed_new()
+	if panel_build(step: 1, ok: false, edit dst: bigger.as_mut_slice())!=5: return false
+	if panel_build(step: 3, ok: false, edit dst: b.as_mut_slice())!=1797: return false
+	return panel_build(step: 2, ok: true, edit dst: b.as_mut_slice())==1795
+
+pub fn test_panel_failure_text() -> bool:
+	var b: FixedArray[u8, 120]=fixed_new()
+	let request=b"POST /leave HTTP/1.1"
+	if panel_post(step: 0, ok: true, line: b"")!=1: return false
+	if panel_post(step: 6, ok: true, line: b"")!=7: return false
+	if panel_host(step: 3, present: true)!=0: return false
+	if panel_callback(keyboard: true, ok: true)!=1 or panel_callback(keyboard: true, ok: false)!=2: return false
+	if panel_callback(keyboard: false, ok: true)!=3 or panel_callback(keyboard: false, ok: false)!=4: return false
+	let a=panel_message(code: 0, request:, detail: b"", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(a), b: b"FLIPCTL_SOCKET")!=0: return false
+	let c=panel_message(code: 1, request:, detail: b"", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(c), b: b"FLIPCTL_SOCKET is not set: the app runs outside the system interface")!=0: return false
+	let d=panel_message(code: 2, request:, detail: b"oops", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(d), b: b"the system interface did not take POST /leave: oops")!=0: return false
+	let e=panel_message(code: 3, request:, detail: b" 404\x0d\x0a", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(e), b: b"the system interface answered POST /leave with \x60404\x60")!=0: return false
+	let f=panel_message(code: 4, request:, detail: b" bad \x0a", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(f), b: b"the system interface answered the keyboard with \x60 bad\x60")!=0: return false
+	let g=panel_message(code: 5, request:, detail: b"no", edit dst: b.as_mut_slice())
+	return base_compare(a: b.as_slice().take(g), b: b"exact: no")==0
+
+pub fn test_panel_memory_boundaries() -> bool:
+	var b: FixedArray[u8, 12]=fixed_new()
+	if panel_memory(s: b"MemTotal: 17", total: true)!=17.0: return false
+	if panel_copy(edit dst: b.as_mut_slice(), pos: 12, text: b"")!=12: return false
+	if panel_copy(edit dst: b.as_mut_slice(), pos: 12, text: b"a")!=0xffffffff: return false
+	if panel_dec(edit dst: b.as_mut_slice(), pos: 12, n: 7, width: 1)!=0xffffffff: return false
+	if panel_rounded(edit dst: b.as_mut_slice(), pos: 0, value: 4503599627370496.0)!=0xffffffff: return false
+	if panel_seconds(18446744073709551616.0)!=0xffffffffffffffff: return false
+	if panel_seconds(9223372036854775808.0)!=0x8000000000000000: return false
+	if panel_call(s: b"unknown", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_call(s: b"\xff", edit dst: b.as_mut_slice())!=-2: return false
+	for i in 2..<4:
+		if panel_file(i:, edit dst: b.as_mut_slice())!=12: return false
+		if base_compare(a: b.as_slice(), b: b"proc/meminfo")!=0: return false
+	return true
+
+pub fn test_panel_bad_utf8() -> bool:
+	var b: FixedArray[u8, 96]=fixed_new()
+	var panel: FixedArray[u64, 9]=fixed_new()
+	var ring: FixedArray[u64, 243]=fixed_new()
+	if panel_stats(cpu: b"\x80", load: b"", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"", edit ring: ring.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: panel.as_mut_slice()): return false
+	if panel_stats(cpu: b"", load: b"", total_file: b"", available_file: b"\x80", uptime: b"", thermal: b"", hostname: b"", edit ring: ring.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: panel.as_mut_slice()): return false
+	if panel_stats(cpu: b"", load: b"", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"\x80", edit ring: ring.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: panel.as_mut_slice()): return false
+	return ring[1]==0
+
+pub fn test_panel_forward_error() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	let n=panel_main_text(step: 8, path: b"out", detail: b"disconnected", edit dst: b.as_mut_slice())
+	return base_compare(a: b.as_slice().take(n), b: b"disconnected")==0
+
+pub fn test_panel_field_edges() -> bool:
+	var b: FixedArray[u8, 1]=fixed_new()
+	if panel_field(body: b"!x\x22:null", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\xff", key: b"x", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_field(body: b"{}", key: b"\xff", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_field(body: b"\x22", key: b"", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22:", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22:null", key: b"x", edit dst: b.as_mut_slice())!=-2: return false
+	if panel_field(body: b"\x22x\x22:nul", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22:\x22z\x22", key: b"x", edit dst: b.as_mut_slice())!=1 or b[0]!=122: return false
+	if panel_field(body: b"\x22x\x22:\x22\x5c", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22=\x22\x22", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	return panel_field(body: b"\x22x!:null", key: b"x", edit dst: b.as_mut_slice())==-1
+
+pub fn test_panel_request_edges() -> bool:
+	var b: FixedArray[u8, 128]=fixed_new()
+	var title: FixedArray[u8, 21]=fixed_new()
+	var text: FixedArray[u8, 27]=fixed_new()
+	var short: FixedArray[u8, 2]=fixed_new()
+	var exact: FixedArray[u8, 3]=fixed_new()
+	if panel_encode(s: b"abc", edit dst: short.as_mut_slice())!=-1: return false
+	if panel_encode(s: b" ", edit dst: short.as_mut_slice())!=-1: return false
+	if panel_encode(s: b" ", edit dst: exact.as_mut_slice())!=3: return false
+	if panel_encode(s: b"\x80", edit dst: exact.as_mut_slice())!=-2: return false
+	if panel_encode(s: b"\x80", edit dst: short.as_mut_slice())!=-2: return false
+	if panel_encode(s: b"0AZaz9-._~", edit dst: b.as_mut_slice())!=10: return false
+	if panel_encode(s: b"/:@[\x60{", edit dst: b.as_mut_slice())!=18: return false
+	if panel_request(keyboard: true, title: b"a", text: b"", edit dst: short.as_mut_slice())!=-1: return false
+	if panel_request(keyboard: true, title: b"\xff", text: b"", edit dst: title.as_mut_slice())!=-2: return false
+	if panel_request(keyboard: true, title: b"", text: b"", edit dst: title.as_mut_slice())!=-1: return false
+	if panel_request(keyboard: true, title: b"", text: b"\xff", edit dst: text.as_mut_slice())!=-2: return false
+	if panel_request(keyboard: true, title: b"", text: b"\xff", edit dst: b.as_mut_slice())!=-2: return false
+	if panel_reply(keyboard: false, status: b"\xff", body: b"", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_reply(keyboard: false, status: b"x 200", body: b"\xff", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_reply(keyboard: false, status: b"200", body: b"", edit dst: b.as_mut_slice())!=-5: return false
+	if panel_reply(keyboard: false, status: b"x 20", body: b"", edit dst: b.as_mut_slice())!=-5: return false
+	if panel_reply(keyboard: false, status: b"x 200", body: b"", edit dst: b.as_mut_slice())!=0: return false
+	return panel_reply(keyboard: false, status: b"x 200x", body: b"", edit dst: b.as_mut_slice())==-5

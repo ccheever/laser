@@ -72,9 +72,9 @@ code = file.read_text()
 start = code.index("    let before: Vec<&str> = src.lines()")
 assert code[start:].count("pub fn") == 0
 file.write_text(code[:start] + """    let (raw, events) = crate::parser::parse_cst_events(src);
-    let rows = crate::cst_build::build_rows(src, &raw, events);
+    let (leaves, rows) = crate::cst_build::build_rows(src, &raw, events);
     let report = syntax_ffi::cs_measure_edit_geometry(
-        src.as_bytes(), wrapped.as_bytes(), &rows, crate::parse(slipped).is_ok(),
+        src.as_bytes(), wrapped.as_bytes(), &leaves, &rows, crate::parse(slipped).is_ok(),
     ).unwrap();
     EditGeometryReport {
         wrap_diff_lines: report.wrap_diff_lines as usize,

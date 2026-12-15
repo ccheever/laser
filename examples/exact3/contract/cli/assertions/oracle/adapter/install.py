@@ -19,7 +19,7 @@ def install(work,rust):
         (tree/src/(name+'.rs')).write_text(body+f'\n// Native library {digest}\n')
     write('route_pages',(here/'pages.rs').read_text())
     vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
-    vn=vn.replace('fn rendered(', (here/'value.rs').read_text()+'\nfn rendered(')
+    vn+='\n'+(here/'value.rs').read_text()
     vn=vn.replace('name == "#locale" || name == "#format"','cli_k::cli_assert_slot(name.as_bytes()).unwrap()')
     vn=vn.replace('pub(crate) derive_cache: BTreeMap<u32, Value>,','index: Vec<u32>, derive_cache: Vec<Value>,')
     vn=vn.replace('derive_cache: BTreeMap::new(),','index: vec![0;plan.derives.len()+1], derive_cache: Vec::new(),')
@@ -31,6 +31,23 @@ def install(work,rust):
     vn=splice(vn,'pub fn why_path_json','struct ProvenanceCtx','query.rs')
     vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
     vn+='\n'+(here/'edges.rs').read_text()
+    vn=splice(vn,'fn collect_ident_refs','fn stmts_assign','matches.rs')
+    vn+='\n'+(here/'refs_input.rs').read_text()
+    i=vn.index('fn collect_why_matches')
+    j=vn.index('fn find_symbol_callers',i)
+    names=vn[i:j]
+    for owner,member in [('router.slot','r.name')]+[('c.name',x+'.name') for x in ('p','inj','b','st','d','r','m','a')]:
+        old=member+' == query || format!("{}.{}", '+owner+', '+member+') == query'
+        assert names.count(old)==1,old
+        names=names.replace(old,f'why_selected(1,&{owner},&{member},query)')
+    names=names.replace('api == query || format!("{api}.{ep}") == query','why_selected(2,api,ep,query)')
+    for bare in ('f.name','s.name','e.name','ename','st.name','d.name','src.name','router.slot','c.name'):
+        old='if '+bare+' == query'
+        assert names.count(old)==1,old
+        names=names.replace(old,f'if why_selected(0,"",&{bare},query)')
+    assert '== query' not in names
+    vn=vn[:i]+names+vn[j:]
+    vn=vn.replace('use exact_plan::{Code, Plan, SlotsId, Value};','use exact_plan::{Plan, SlotsId, Value};')
     write('vnext',vn)
     sc=read('assert_scenarios')
     sc=splice(sc,"fn format_snapshot","fn value_is_finite","diff.rs")

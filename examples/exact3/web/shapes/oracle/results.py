@@ -37,6 +37,19 @@ def message_differences(linked,stock):
     return sorted(name for name in errors(linked) if name not in left or left[name]!=right.get(name))
 
 
+def restore_stock(work):
+    tree=work/'stock-tree'
+    rust=Path(os.environ['RUST_TREE'])
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    shutil.rmtree(tree/'web/src')
+    shutil.copytree(rust/'web/src',tree/'web/src')
+    shutil.copyfile(rust/'web/build.rs',tree/'web/build.rs')
+    shutil.copyfile(rust/'web/Cargo.toml',tree/'web/Cargo.toml')
+    (tree/'web/build-shapes.rs').unlink(missing_ok=True)
+    return tree
+
+
 def report(work, linked):
     """A matching stock failure still fails the integration gate."""
     packages=('exact-static-web','exact-web-routes-check')
@@ -53,13 +66,7 @@ def report(work, linked):
         if not targets or not failed:
             continue
         # Use an unmodified copy, including build.rs and the entire web source.
-        tree=work/'stock-tree'
-        rust=Path(os.environ['RUST_TREE'])
-        if not tree.exists():
-            shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-        shutil.rmtree(tree/'web/src')
-        shutil.copytree(rust/'web/src',tree/'web/src')
-        shutil.copyfile(rust/'web/build.rs',tree/'web/build.rs')
+        tree=restore_stock(work)
         cmd=runner()+['cargo','test','--offline','--locked','--no-fail-fast',
                       '--manifest-path',str(tree/'Cargo.toml'),'-p',package,
                       *(word for target in targets for word in target.split()),

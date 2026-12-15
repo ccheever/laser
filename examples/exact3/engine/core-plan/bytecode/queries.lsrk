@@ -130,33 +130,78 @@ fn cp_never_wakes(p: Slice[u32], text, pool: Slice[u8], edit dst: Slice[u64]) ->
 		at+=5
 	return not cp_any_command(p:, text:, pool:, kind: 5, cursor: 0, edit dst:)
 
-// A Rust set of names carries no string-pool identity. Choose the first
-// matching index even when pending state excludes an earlier resource.
-fn cp_bytecode_name_index(p: Slice[u32], text: Slice[u8], id: u32) -> u32:
+// A name set has no string-pool identity. Stable merging puts the
+// earliest index first among equal byte strings, including unused rows.
+// Reuse the traversal stack. Each string already costs two descriptor
+// words, enough space for both merge windows beyond the read flags.
+fn cp_bytecode_names(p: Slice[u32], text: Slice[u8], base, n: u32, edit w: Slice[u32]) -> u32:
 	facets fuel
-	for i in 0..<id:
-		if cp_bytecode_same(p:, text:, a: i, b: id): return i
-	return id
+	for i in 0..<n:
+		w[base+i]=i
+	var src=base
+	var dst=base+n
+	var width: u32=1
+	while width<n:
+		var lo: u32=0
+		while lo<n:
+			var mid=lo+width
+			if mid>n: mid=n
+			var end=mid+width
+			if end>n: end=n
+			var left=lo
+			var right=mid
+			for k in lo..<end:
+				var take_left=right==end
+				if left<mid and right<end:
+					let a=p[0]+2*w[src+left]
+					let b=p[0]+2*w[src+right]
+					let x=text.tail(p[a])
+					let y=text.tail(p[b])
+					let cmp=base_compare(a: x.take(p[a+1]), b: y.take(p[b+1]))
+					take_left=cmp<=0
+				if take_left:
+					w[dst+k]=w[src+left]
+					left+=1
+				else:
+					w[dst+k]=w[src+right]
+					right+=1
+			lo=end
+		let tmp=src
+		src=dst
+		dst=tmp
+		width=width*2
+	return src
 
-fn cp_bytecode_sorted(p: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u64]) -> bool:
+fn cp_bytecode_publish_names(p: Slice[u32], text: Slice[u8], d, r: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
 	facets fuel
-	let a=p[0]+2*id
-	let left=text.tail(p[a])
-	var j=as_u32(dst[0])
-	while j>0:
-		let b=p[0]+2*as_u32(dst[j])
-		let right=text.tail(p[b])
-		let cmp=base_compare(a: left.take(p[a+1]), b: right.take(p[b+1]))
-		if cmp==0: return true
-		if cmp>0: break
-		j-=1
-	let n=as_u32(dst[0])
-	if not cp_bytecode_append(edit dst:, value: as_u64(id)): return false
-	var k=n
-	while k>j:
-		dst[k+1]=dst[k]
-		k-=1
-	dst[j+1]=as_u64(cp_bytecode_name_index(p:, text:, id:))
+	let base=d+r
+	var any=false
+	for i in 0..<r:
+		let at=p[8]+9*i
+		if w[d+i]==1 and p[at+4]<2:
+			any=true
+		else:
+			w[d+i]=0
+	if not any: return true
+	let n=(p[1]-p[0])/2
+	let sorted=cp_bytecode_names(p:, text:, base:, n:, edit w:)
+	var marks=base
+	if sorted==base: marks=base+n
+	for i in 0..<n:
+		w[marks+i]=0
+	for i in 0..<r:
+		if w[d+i]==1: w[marks+p[p[8]+9*i]]=1
+	var i: u32=0
+	while i<n:
+		let first=w[sorted+i]
+		var wanted=w[marks+first]
+		i+=1
+		while i<n:
+			let id=w[sorted+i]
+			if not cp_bytecode_same(p:, text:, a: first, b: id): break
+			wanted=wanted|w[marks+id]
+			i+=1
+		if wanted!=0 and not cp_bytecode_append(edit dst:, value: as_u64(first)): return false
 	return true
 
 fn cp_surface_resource_reads(p: Slice[u32], text, pool: Slice[u8], edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
@@ -192,11 +237,7 @@ fn cp_surface_resource_reads(p: Slice[u32], text, pool: Slice[u8], edit w: Slice
 			if id<r:
 				if ins.op==8: w[d+id]=w[d+id]|1
 				if ins.op==43 or ins.op==53: w[d+id]=2
-	for i in 0..<r:
-		let at=p[8]+9*i
-		if w[d+i]==1 and p[at+4]<2:
-			if not cp_bytecode_sorted(p:, text:, id: p[at], edit dst:): return false
-	return true
+	return cp_bytecode_publish_names(p:, text:, d:, r:, edit w:, edit dst:)
 
 // The external predicate returns a flag for every command of one body.
 // A hit suppresses later bodies. Observe all replies even after a hit.

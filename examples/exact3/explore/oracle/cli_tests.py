@@ -51,6 +51,8 @@ def process_cases(stock, copy, work, env):
         ('failed',b'',b'failed \x01\n"\t\\\r\xff',1),
         ('invalid-utf8',b'\xff',b'',0),
         ('empty',b'',b'',0),
+        ('reversed',b'MUTANTS_FOUND 1\nMUTANT x',b'',0),
+        ('reversed-invalid',b'MUTANTS_FOUND x\nMUTANT x',b'',0),
         ('missing-count',b'MUTANT found\n',b'',0),
         ('missing-value',b'MUTANT found\nMUTANTS_FOUND ',b'',0),
         ('non-number',b'MUTANT found\nMUTANTS_FOUND -1\n',b'',0),
@@ -69,6 +71,12 @@ def process_cases(stock, copy, work, env):
             executable.chmod(0o755)
         a,b=[sp.run([work/k,'mutants'],cwd=folder,env=env,capture_output=True)
              for folder,k in [(stock,'stockcli'),(copy,'kcli')]]
-        if (a.returncode,a.stdout)!=(b.returncode,b.stdout) or not a.stdout:
+        if label=='reversed':
+            def panic(p):
+                return p.returncode!=0 and not p.stdout and b'panicked at' in p.stderr
+            if not (panic(a) and panic(b) and a.returncode==b.returncode and
+                    a.stderr.splitlines()[2:3]==b.stderr.splitlines()[2:3]):
+                failures.append([label,[(p.returncode,p.stderr[:300].decode()) for p in (a,b)]])
+        elif (a.returncode,a.stdout)!=(b.returncode,b.stdout) or not a.stdout:
             failures.append([label,[(p.returncode,p.stdout[:500].decode()) for p in (a,b)]])
     return [x[0] for x in inputs],failures

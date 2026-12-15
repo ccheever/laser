@@ -17,19 +17,31 @@ pub fn test_gc_fixed_limits() -> bool:
 	if gc_fixed_open(edit store:, edit cells:, slots: 2, n: 1): return false
 	if gc_fixed_commit(edit store:, edit cells:, slots: 2): return false
 	let closed=gc_fixed_stage(edit store:, edit cells:, saved:, widths: b"\x01", column: 42, k: 0, bytes: b"\x00")
-	if closed.status!=6: return false
+	if closed.at!=0 or closed.column!=42 or closed.status!=6: return false
+	if not gc_fixed_fits(store: store.take(6), cells:, slots: 715827882): return false
+	if gc_fixed_fits(store: store.take(6), cells:, slots: 715827883): return false
+	if not gc_fixed_open(edit store:, edit cells:, slots: 1, n: 0): return false
+	let past=gc_fixed_stage(edit store:, edit cells:, saved:, widths: b"\x01", column: 42, k: 0, bytes: b"")
+	if past.status!=GC_STAGE_PAST or past.at!=0 or past.column!=42: return false
+	if not gc_fixed_commit(edit store:, edit cells:, slots: 1): return false
+	for i in 0..<cells.len:
+		cells[i]=97
 	if not gc_fixed_open(edit store:, edit cells:, slots: 1, n: 1): return false
+	if cells[4]!=0 or cells[3]!=97: return false
 	let entity=gc_staging_entity(store:, k: 0)
 	let short=gc_fixed_stage(edit store:, edit cells:, saved:, widths: b"\x01\x04", column: 42, k: 0, bytes: b"\x00")
-	if short.status!=8: return false
+	if short.at!=0 or short.column!=42 or short.status!=8: return false
 	let unknown=gc_fixed_stage(edit store:, edit cells:, saved:, widths: b"\x02", column: 42, k: 0, bytes: b"\x01\x00")
-	if unknown.status!=8: return false
+	if unknown.at!=0 or unknown.column!=42 or unknown.status!=8: return false
 	let missing=gc_fixed_stage(edit store:, edit cells:, saved:, widths: b"", column: 42, k: 0, bytes: b"")
-	if missing.status!=8: return false
+	if missing.at!=0 or missing.column!=42 or missing.status!=8: return false
 	let ok=gc_fixed_stage(edit store:, edit cells:, saved:, widths: b"\x01", column: 42, k: 0, bytes: b"\x01")
 	if ok.status!=0 or cells[4]!=1: return false
+	if gc_fixed_commit(edit store:, edit cells: cells.take_mut(6), slots: 1): return false
+	if cells[4]!=1 or store[3]!=1: return false
 	if not gc_fixed_commit(edit store:, edit cells:, slots: 1): return false
 	if cells[4]!=0: return false
+	cells[4]=1
 	if gc_fixed_get(store:, cells:, slots: 1, slot: 1, entity:, edit dst:)!=0: return false
 	if gc_fixed_get(store:, cells:, slots: 1, slot: 0, entity:, edit dst: dst.take_mut(1))!=0: return false
 	if gc_fixed_get(store:, cells: cells.take(6), slots: 1, slot: 0, entity:, edit dst:)!=0: return false
@@ -38,3 +50,22 @@ pub fn test_gc_fixed_limits() -> bool:
 	let fresh=gc_world_spawn(edit store:, bytes: b"")
 	if fresh.index!=entity.index or fresh.generation==entity.generation: return false
 	return gc_fixed_get(store:, cells:, slots: 1, slot: 0, entity: fresh, edit dst:)==0
+
+
+// An absent cell publishes no payload. Its pending bytes may belong
+// to a cancelled batch and must stay out of the live bank.
+pub fn test_gc_fixed_unused_payload() -> bool:
+	facets no_gc, fuel
+	var main: FixedArray[u32, 40]=fixed_new()
+	var values: FixedArray[u32, 7]=fixed_new()
+	let store=main.as_mut_slice()
+	let cells=values.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	if not gc_fixed_open(edit store:, edit cells:, slots: 1, n: 1): return false
+	cells[4]=8
+	cells[5]=77
+	cells[6]=99
+	if not gc_staging_cancel(edit store:): return false
+	if not gc_fixed_open(edit store:, edit cells:, slots: 1, n: 1): return false
+	if not gc_fixed_commit(edit store:, edit cells:, slots: 1): return false
+	return cells[1]==0 and cells[2]==0 and cells[3]==0
