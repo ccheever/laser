@@ -8,3 +8,8 @@ link failed with `clang: error: invalid linker name in argument '-fuse-ld=lld'`
 and the wasm link with `posix_spawn failed: No such file or directory`.
 The game toolchain supplies both linkers. Clang needs a versioned wasm-ld
 name, supplied locally by oracle/env.sh. Timing is reserved for the hub.
+
+[observed] Control lookup uses the Rust declaration order for physical
+numbers and a separately sorted byte index for exact matching. The K
+test rejected an inserted plus in each of the 150 names. Suggestions use
+one edit-distance row and three scores, including lexical rank.
