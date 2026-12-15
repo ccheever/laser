@@ -23,7 +23,9 @@ fn string(write: impl FnMut(&mut [u8]) -> Result<k::NumWrite, k::LaserError>) ->
     try_string(write).unwrap()
 }
 
-fn try_string(mut write: impl FnMut(&mut [u8]) -> Result<k::NumWrite, k::LaserError>) -> Result<String, fmt::Error> {
+fn try_string(
+    mut write: impl FnMut(&mut [u8]) -> Result<k::NumWrite, k::LaserError>,
+) -> Result<String, fmt::Error> {
     let mut buf = vec![0; 64];
     let mut w = write(&mut buf).unwrap();
     if w.status == 1 {
@@ -45,8 +47,9 @@ impl fmt::Display for ParseFloatError {
             Some(fmt::Alignment::Center) => 2,
             _ => 0,
         };
-        let width = f.width().unwrap_or(0) as u32;
-        let precision = f.precision().unwrap_or(u32::MAX as usize) as u32;
+        let width = u32::try_from(f.width().unwrap_or(0)).map_err(|_| fmt::Error)?;
+        let precision =
+            u32::try_from(f.precision().unwrap_or(u32::MAX as usize)).map_err(|_| fmt::Error)?;
         let fill = f.fill() as u32;
         f.write_str(&try_string(|buf| {
             k::num_error(buf, self.0, 0, width, precision, align, fill)
@@ -131,7 +134,9 @@ pub struct Fixed(pub f64, pub usize);
 impl fmt::Display for Fixed {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let frac = u32::try_from(self.1).map_err(|_| fmt::Error)?;
-        f.write_str(&try_string(|buf| k::num_format(buf, self.0.to_bits(), 3, frac))?)
+        f.write_str(&try_string(|buf| {
+            k::num_format(buf, self.0.to_bits(), 3, frac)
+        })?)
     }
 }
 impl fmt::Debug for Fixed {
