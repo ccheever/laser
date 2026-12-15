@@ -4,18 +4,18 @@
   "group_round_trips": 3,
   "combined": {
     "command": "laser build combined.lsrk --release --lean --static-lib libloop.a --emit-abi mainabi --json",
-    "approved": 1297,
-    "residual": 1157
+    "approved": 1422,
+    "residual": 1275
   },
   "nested": {
     "command": "laser build nested.lsrk --release --lean --symbol-prefix nested_ --static-lib libnested.a --emit-abi nestedabi --json",
-    "approved": 1497,
-    "residual": 1184
+    "approved": 1629,
+    "residual": 1310
   },
   "digest": {
     "command": "laser build digest.lsrk --release --lean --static-lib libdigest.a --emit-abi hashabi --json",
     "approved": 142,
     "residual": 17
   },
-  "probe": "Record probe and three joined include traversals passed."
+  "probe": "Record probe and five joined traversals passed, including 1100 aliases."
 }
