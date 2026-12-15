@@ -167,6 +167,33 @@ pub fn theme_rows(p:&Plan)->Vec<u32> {
     p.theme.iter().flat_map(|r|[r.name.0,r.value.0,r.role.0,r.kind as u32,r.slices.len]).collect()
 }
 
+// Only copy fields, in row order. A timer contributes gate then key
+// before the next row. The plan provider visits all gates before keys.
+pub fn code_columns(p: &Plan) -> (Vec<u32>, Vec<u32>) {
+    let mut counts = Vec::new();
+    let mut columns = Vec::new();
+    macro_rules! rows {
+        ($name:ident, $($field:ident),+) => {{
+            counts.push(u32::try_from(p.$name.len()).unwrap());
+            for row in p.$name.iter() {
+                $(columns.extend([row.$field.offset, row.$field.len]);)+
+            }
+        }};
+    }
+    rows!(slots, init);
+    rows!(derives, body);
+    rows!(args, expr);
+    rows!(actions, body);
+    rows!(timers, gate, key);
+    rows!(sequences, gate, key, tracks, bpm, from, count_in, clock, clock_out);
+    rows!(regions, subject, key);
+    rows!(surface_args, expr);
+    rows!(bindings, expr);
+    rows!(route_guards, predicate);
+    rows!(resource_pages, query_key_expr, next_expr);
+    (counts, columns)
+}
+
 // Used only by the stock diagnostic_labels Cargo example. The linked
 // application calls style_catalogue, theme_words and presentation_flags
 // in K. Never supply those application answers from the reference.

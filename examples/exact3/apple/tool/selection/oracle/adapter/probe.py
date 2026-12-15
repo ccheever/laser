@@ -60,13 +60,21 @@ def verify():
         # Trace the successful return from the K function, not Rust wrapper entry.
         instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
                               lambda m: m[1] + ' eprintln!("K ' + m[2] + '");', generated)
+        marker = "pub fn at_selection_code_pairs("
+        start = instrumented.index("{", instrumented.index(marker)) + 1
+        instrumented = instrumented[:start] + """
+    if std::env::var("AT_BYPASS").as_deref() == Ok("selection_code_pairs") {
+        dst.fill(0);
+        return Ok(columns.len() as u32);
+    }
+""" + instrumented[start:]
         (scratch / "at_bridge.rs").write_text(instrumented)
         roster = (parent / "roster.rs").read_text()
         start = roster.index("    let out = serde_json::from_slice")
         end = roster.index(".map(|rows| rows.into_iter()",start)
         roster = roster[:start] + "    let error = drawer_error(bytes);\n    let rows = drawer_roster(bytes)" + roster[end:]
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_wire_origin","selection_origin_facts","selection_origin_kind","selection_origin_recipe","selection_origin_arguments","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
+        names = ["selection_code_pairs","selection_wire_origin","selection_origin_facts","selection_origin_kind","selection_origin_recipe","selection_origin_arguments","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":

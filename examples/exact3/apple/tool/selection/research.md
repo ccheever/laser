@@ -1313,3 +1313,15 @@ interned. It compares the bytes on every hit. Three immutable strings
 and their slice views live for the program lifetime because constructor
 and features return static references. No adapter stores a recipe or
 assigns feature flags. The process cache is adapter storage only.
+
+## Typed code traversal
+
+The read-only Rust projection copies each table row once. For example
+it lends both gate and key together for every timer. The original
+Plan::each_code instead visits all gates before all keys. The K plan
+provider performs that walk. Only the private linked checkout replaces
+the callback in the copied core-plan adapter. The vendored source
+and reference input remain unmodified. New oracle rows record both
+the input columns and the output of the original walk. The independent
+boundary test sets the high bits of both words and checks every table,
+including the two absent from the 63 original inputs.

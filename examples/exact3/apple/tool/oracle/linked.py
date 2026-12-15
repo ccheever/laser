@@ -79,6 +79,19 @@ def install_selection(tool):
             (overlay.work / "joined/selection-bodies.json").write_text(
                 json.dumps(record, indent=2) + "\n")
         target.write_text(source)
+    # Keep the provider unmodified. Only the disposable adapter switches
+    # from the reference Plan::each_code to the K plan provider.
+    fixture = tool / "examples/at_core_tables.in"
+    original = fixture.read_text()
+    scan = "plan.each_code(&mut |c| p.extend([c.offset, c.len]));"
+    assert original.count(scan) == 1
+    projection = """let (counts, columns) = super::code_columns(plan);
+        let first = p.len();
+        p.resize(first + columns.len(), 0);
+        let total = crate::at_bridge::at_selection_code_pairs(
+            &counts, &columns, &mut p[first..]).expect("K code pairs");
+        assert_eq!(total as usize, columns.len());"""
+    fixture.write_text(original.replace(scan, projection))
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)
 

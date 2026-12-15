@@ -231,6 +231,9 @@ fn wake_cases(bound:&Plan) {
 // Development admission can provide plans the shipping reader refuses.
 fn typed_case(p:&Plan,opened:Option<&exact_plan::collection::CollectionPlan>) {
     let t=views::bytecode::Tables::new(p);
+    let (counts, columns)=views::code_columns(p);
+    let pairs=&t.p[t.p[26] as usize..t.p[27] as usize];
+    println!("{}",json!({"unit_counts":counts,"unit_columns":columns,"unit_answer":pairs}));
     let headers:Vec<_>=p.fetches.iter().flat_map(|r|[r.headers.start,r.headers.len]).collect();
     let parts:Vec<_>=p.fetch_parts.iter().flat_map(|r|[r.name.0,r.value.0]).collect();
     let sites:Vec<_>=opened.into_iter().flat_map(|o|o.declaration().sites.iter())

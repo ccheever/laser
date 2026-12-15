@@ -39,10 +39,10 @@ suspension inputs were replayed with the baseline failure below.
 ## Current checks on 335a4d45
 
 The five build commands before catalogue passed. The combined build includes 237
-sources and all 97 editable shared records. The later argument build
-passed 4,671 selection checks per native arm and on Wasm. Lean approved
-8,249 of 13,210 joined sites. The five linked filters passed 158 tests.
-See targeted_arguments in selection/evidence.json.
+sources and all 97 editable shared records. The later code range build
+passed 4,735 selection checks per native arm and on Wasm. Lean approved
+8,262 of 13,240 joined sites. The five linked filters passed 158 tests.
+See targeted_code_pairs in selection/evidence.json.
 The separate controls check matched 240 vectors and 127 plans per
 target, one million generated events and one million handler lists.
 It rejected all nine directed changes, 87 of 88 automatic changes
@@ -685,3 +685,24 @@ Pilot and Wasm. All 21 mutations were rejected, with zero timeouts.
 There is no non-Unix runtime result. The first generated K test used
 the reserved name out and failed with “LSR0002 expected binding name”.
 Renaming its scratch buffer fixed the build. See catalogue/evidence.json.
+
+## Typed code ranges
+
+The argument-era combined run passed its 4,671 selection checks and
+158 linked tests. Only diagnostics and symbols failed. The Swift ceiling
+and the stale mutations.json identity are unchanged. See
+joined-update6-arguments.json. A separate stamp sweep with the stronger
+matrix refused 406 of 432 changes, up from 363. The 26 survivors are
+listed under targeted_stamp_arguments.
+
+The following typed traversal kept all 4,666 rows and added 63 comparisons
+against Plan::each_code. Fourteen plans require reordering. The original
+plans have no route guard or resource page rows, so a private sixth
+check supplies two rows for each of all eleven tables. The native arms
+and Wasm each passed 4,735 checks. The first harvest hit AssertionError
+in scene_tables.validate because the new helper followed the checked
+suffix of views.rs. Moving it before the unchanged table fixed that
+assertion. The five linked filters passed 158 tests. All 109 bypasses
+were detected. The probe observed 5,287 calls to the new export.
+The linked projection no longer uses the Rust each_code callback.
+The remaining Rust opener and style name tables keep selection.rs partial.

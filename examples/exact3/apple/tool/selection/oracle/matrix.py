@@ -8,6 +8,7 @@ import registry_tests
 import parent_tests
 import viewport_tests
 import wake_tests
+import unit_tests
 import wire_tests
 import kind_tests
 import tier_tests
@@ -91,6 +92,7 @@ def checker():
         functions.extend(body)
         functions.append("return 0; }")
         lines.append(f"if({key}())return 1;")
+    isolated_case("pairs", unit_tests.comparison(unit_tests.boundaries()))
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "publish" in r or "fetch_calls" in r:
             lines.extend(fetch_tests.comparison(r))
@@ -142,6 +144,9 @@ def checker():
             continue
         if "svg_roots" in r:
             lines.extend(svg_tests.comparison(r))
+            continue
+        if "unit_counts" in r:
+            isolated_case("pairs",unit_tests.comparison(r))
             continue
         if "typed_rows" in r or "wake_rows" in r:
             lines.extend(wake_tests.comparison(r))

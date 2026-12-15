@@ -107,3 +107,46 @@ pub fn at_selection_typed_links(nodes, bindings: Slice[u8], meta, sources, resou
 		let needs=at_selection_classify_account(p:, text: names, pool:, headers:, parts:)
 		r.requests=1+at_selection_bit(flag: needs)
 	return at_required_result(r:, edit result:)
+
+// Project typed plan rows into the very same each_code walk used after
+// decoding bytes. The caller lends one count for each table with Code
+// fields, then the Code cells in row order, each as two u32 words.
+// The schema, rather than the adapter, selects the column and row order.
+fn at_typed_code_table(id: u32, columns, counts: Slice[u32], edit cursor: Slice[u32], edit tables: Arena[PlanTable], edit cells: Arena[u64]) -> bool:
+	facets fuel
+	let fields=plan_codec_fields(id)
+	let n=fields.len
+	var codes: u32=0
+	for i in 0..<n:
+		if PLAN_CODEC_LAYOUT[fields.start+i*2]==10: codes+=1
+	var rows: u32=0
+	if codes!=0:
+		if cursor[0]>=counts.len: return false
+		rows=counts[cursor[0]]
+		cursor[0]+=1
+		if rows>(columns.len-cursor[1])/2/codes: return false
+	let first=cells.len
+	for row in 0..<rows:
+		for i in 0..<n:
+			var word: u64=0
+			if PLAN_CODEC_LAYOUT[fields.start+i*2]==10:
+				let j=cursor[1]
+				word=as_u64(columns[j])|(as_u64(columns[j+1])<<32)
+				cursor[1]+=2
+			if not cells.push(word): return false
+	let source=PlanBytes(offset: 0, len: 0)
+	return tables.push(PlanTable(first:, rows:, width: n, lent: false, source:, wire_size: 0))
+
+@export_abi
+pub fn at_selection_code_pairs(counts, columns: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if columns.len>dst.len: return PLAN_NONE
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var codes: Arena[PlanCode]=arena_new(0)
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	for id in 0..<PLAN_TABLE_COUNT:
+		if not at_typed_code_table(id:, columns:, counts:, edit cursor: cursor.as_mut_slice(), edit tables:, edit cells:): return PLAN_NONE
+	if cursor[0]!=counts.len or cursor[1]!=columns.len: return PLAN_NONE
+	if not plan_each_code(tables:, cells:, data: b"", edit dst: codes): return PLAN_NONE
+	return at_wire_unit_pairs(codes:, start: 0, edit work: dst)

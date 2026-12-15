@@ -658,3 +658,15 @@ Neither failure edits the loan. A positive answer counts the constructor
 and zero or two NUL-separated argument fields with no trailing NUL.
 The caller owns both buffers. The Rust adapter interns the returned
 bytes to satisfy the original static reference lifetimes.
+
+### Typed code ranges
+
+at_selection_code_pairs takes a row count for each code-bearing table
+in schema order and a flat loan of offset and length pairs in row order.
+Those tables are slots, derives, args, actions, timers, sequences,
+regions, surface_args, bindings, route_guards and resource_pages.
+K reads the schema tags, builds temporary plan rows and calls the same
+plan_each_code as the decoded input path. The result counts u32 words
+in table, field, row order. PLAN_NONE means short output or malformed
+columns. The caller retains the input and output loans. The temporary
+cells, descriptors and range arena end with the call.
