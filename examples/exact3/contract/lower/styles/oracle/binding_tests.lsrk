@@ -77,6 +77,7 @@ fn cl_styles_test_decor_json(selected, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,512]=fixed_new()
   if expected.len>dst.len: return false
+  if cl_styles_decor_json_size(selected)!=as_u64(expected.len): return false
   for i in 0..<expected.len:
     dst[i]=173
     if cl_styles_decor_json(selected:, edit dst: dst.as_mut_slice().take_mut(i))!=as_u64(CL_NONE): return false
@@ -242,6 +243,7 @@ fn cl_styles_test_atom_json(input, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,768]=fixed_new()
   if expected.len>dst.len: return false
+  if cl_styles_atom_json_size(input)!=as_u64(expected.len): return false
   for i in 0..<expected.len:
     dst[i]=173
     if cl_styles_atom_json(selected: input, edit dst: dst.as_mut_slice().take_mut(i))!=as_u64(CL_NONE): return false

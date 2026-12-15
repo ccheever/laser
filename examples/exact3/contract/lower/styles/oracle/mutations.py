@@ -479,15 +479,15 @@ seeds += [
     ('decor_bind','if reply!=2: return CL_TAGS_BAD\n  if not cl_type_publish', 'if reply==2: return CL_TAGS_BAD\n  if not cl_type_publish'),
 ]
 seeds += [
-    ('decor_json','value: as_u32(rows[p]))\n    n=cl_put','value: as_u32(rows[p])+1)\n    n=cl_put'),
-    ('decor_json','if p!=0: n=cl_put(edit dst:, pos: n, part: b",")','if p==0: n=cl_put(edit dst:, pos: n, part: b",")'),
-    ('decor_json','if pos!=0: n=cl_put(edit dst:, pos: n, part: b",")','if pos==0: n=cl_put(edit dst:, pos: n, part: b",")'),
+    ('decor_json','value: as_u32(rows[p]))\n    n=cl_styles_json_piece','value: as_u32(rows[p])+1)\n    n=cl_styles_json_piece'),
+    ('decor_json','if p!=0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")','if p==0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")'),
+    ('decor_json','if pos!=0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")','if pos==0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")'),
     ('decor_json','if kind!=2 or rows.len-p<8:', 'if kind==2 or rows.len-p<8:'),
-    ('decor_json','let size=base_quote(s: rows.tail(p).take(length)', 'let size=base_quote(s: rows.tail(p).take(0)'),
-    ('decor_json','let size=base_quote(s: selected.tail(pos).take(key)', 'let size=base_quote(s: selected.tail(pos).take(0)'),
+    ('decor_json','let size=cl_styles_json_quote(measure:, s: rows.tail(p).take(length)', 'let size=cl_styles_json_quote(measure:, s: rows.tail(p).take(0)'),
+    ('decor_json','let size=cl_styles_json_quote(measure:, s: selected.tail(pos).take(key)', 'let size=cl_styles_json_quote(measure:, s: selected.tail(pos).take(0)'),
     ('decor_json','bits:, single: false, json: true, edit dst: dst.tail_mut(n)','bits:, single: false, json: false, edit dst: dst.tail_mut(n)'),
     ('decor_json','part: b"null")\n      else:', 'part: b"NaN")\n      else:'),
-    ('decor_json','return as_u64(cl_put(edit dst:, pos: n, part: b"}"))','return as_u64(cl_put(edit dst:, pos: n, part: b"]"))'),
+    ('decor_json','return as_u64(cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"}"))','return as_u64(cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]"))'),
 ]
 
 seeds += [
@@ -603,13 +603,13 @@ seeds += [
 ]
 
 seeds += [
-    ('atom_json','if comma: n=cl_put','if not comma: n=cl_put'),
-    ('atom_json','if field==1: n=cl_put','if field==0: n=cl_put'),
-    ('atom_json','if field==2: n=cl_put','if field==3: n=cl_put'),
-    ('atom_json','if field==3: n=cl_put','if field==4: n=cl_put'),
-    ('atom_json','if field==4: n=cl_put','if field==5: n=cl_put'),
-    ('atom_json','if field==5: n=cl_put','if field==6: n=cl_put'),
-    ('atom_json','if field==6: n=cl_put','if field==5: n=cl_put'),
+    ('atom_json','if comma: n=cl_styles_json_piece','if not comma: n=cl_styles_json_piece'),
+    ('atom_json','if field==1: n=cl_styles_json_piece','if field==0: n=cl_styles_json_piece'),
+    ('atom_json','if field==2: n=cl_styles_json_piece','if field==3: n=cl_styles_json_piece'),
+    ('atom_json','if field==3: n=cl_styles_json_piece','if field==4: n=cl_styles_json_piece'),
+    ('atom_json','if field==4: n=cl_styles_json_piece','if field==5: n=cl_styles_json_piece'),
+    ('atom_json','if field==5: n=cl_styles_json_piece','if field==6: n=cl_styles_json_piece'),
+    ('atom_json','if field==6: n=cl_styles_json_piece','if field==5: n=cl_styles_json_piece'),
     ('atom_json','if border==1:\n      let width=selected','if border==0:\n      let width=selected'),
     ('atom_json','bits: width, single: false, json: true','bits: width, single: false, json: false'),
     ('atom_json','starts[5]=starts[2]','starts[5]=CL_NONE'),
@@ -1057,8 +1057,8 @@ seeds += [
     ('atom_json','return as_u64(n)+as_u64(size)','return as_u64(n)+as_u64(size)-1'),
     ('atom_json','n+=as_u32(length)\n      comma=true','n+=as_u32(length)-1\n      comma=true'),
     ('decor_json','n+=as_u32(size)\n      p+=length','n+=as_u32(size)-1\n      p+=length'),
-    ('decor_json','n+=as_u32(size)\n    n=cl_put(edit dst:, pos: n, part: b":")','n+=as_u32(size)-1\n    n=cl_put(edit dst:, pos: n, part: b":")'),
-    ('decor_json','n+=as_u32(size)\n    n=cl_put(edit dst:, pos: n, part: b"]")','n+=as_u32(size)-1\n    n=cl_put(edit dst:, pos: n, part: b"]")'),
+    ('decor_json','n+=as_u32(size)\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b":")','n+=as_u32(size)-1\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b":")'),
+    ('decor_json','n+=as_u32(size)\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]")','n+=as_u32(size)-1\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]")'),
 ]
 
 seeds += [
@@ -1115,4 +1115,14 @@ seeds += [
     ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(length)+4+as_u64(count)'),
     ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(b)+4+as_u64(count)'),
     ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(b)+as_u64(length)+4'),
+]
+
+seeds += [
+    ('atom_json','var count=as_u64(s.len)+2','var count=as_u64(s.len)+1'),
+    ('atom_json','x>=32 and x!=34 and x!=92','x>=32 and x!=92'),
+    ('atom_json','x>=32 and x!=34 and x!=92','x>=32 and x!=34'),
+    ('atom_json','count+=as_u64(size)-3','count+=as_u64(size)-2'),
+    ('atom_json','length=cl_styles_json_number_size(bits: width, at: n)','length=cl_styles_json_number_size(bits: width, at: n)+1'),
+    ('decor_json','n+=width\n    else:\n      n=cl_decimal','n+=width-1\n    else:\n      n=cl_decimal'),
+    ('decor_json','size=cl_styles_json_number_size(bits:, at: n)','size=cl_styles_json_number_size(bits:, at: n)+1'),
 ]

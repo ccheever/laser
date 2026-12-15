@@ -91,19 +91,12 @@ pub fn table(
 }
 
 pub fn render(selected: &[u8]) -> String {
-    let mut capacity = selected.len().saturating_add(32).max(350);
-    let mut dst = vec![];
-    loop {
-        dst.resize(capacity, 0);
-        let n = cl_ffi::cl_styles_decor_json(selected, &mut dst).unwrap();
-        crate::tags::record("decor_json");
-        assert_ne!(n, u64::MAX);
-        if n != u64::from(u32::MAX) {
-            dst.truncate(n as usize);
-            return String::from_utf8(dst).unwrap();
-        }
-        let next = capacity.saturating_mul(2).min(u32::MAX as usize);
-        assert!(next > capacity, "decoration table exceeds the ABI");
-        capacity = next;
-    }
+    let size = cl_ffi::cl_styles_decor_json_size(selected).unwrap();
+    crate::tags::record("decor_json_size");
+    assert!(size < u64::from(u32::MAX));
+    let mut dst = vec![0; size as usize];
+    let n = cl_ffi::cl_styles_decor_json(selected, &mut dst).unwrap();
+    crate::tags::record("decor_json");
+    assert_eq!(size, n);
+    String::from_utf8(dst).unwrap()
 }

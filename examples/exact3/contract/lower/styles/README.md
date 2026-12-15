@@ -664,7 +664,8 @@ return. The all-ones result indicates unavailable space or bad input.
 
 ### Decoration JSON
 
-Use cl_styles_decor_json on the result of the scope plan. Each selected
+Use cl_styles_decor_json_size on the result of the scope plan. Lend
+that many bytes to cl_styles_decor_json with the same input. Each selected
 entry contains a counted UTF-8 name and counted row bytes. Lengths are
 u32 little endian. Each row begins with a style ID byte and a kind
 byte. A string (1) is a counted UTF-8 field. A number (2) is the
@@ -678,6 +679,13 @@ result buffer. The u64 result is the number of bytes, or the u32
 maximum to request more space. The u64 maximum rejects malformed
 input. Discard any partial bytes on either refusal. Release the buffer
 after copying the completed payload into the expression generation.
+
+Both JSON size functions use the same parsers as their writers.
+They count valid UTF-8 bytes directly and pass control bytes, quotes
+and backslashes through base_quote. A finite number goes through
+base_display in JSON mode using a local scratch buffer. Reject
+either maximum value from a size call before allocating the output.
+Check the writer returned exactly the planned count before publishing.
 
 ### Atom declaration forms
 
@@ -827,7 +835,8 @@ maximum u32. Keep those inputs unchanged and lend both exact buffers
 to cl_styles_atom_gather. Check that the returned counts agree before
 publishing either buffer. The maximum u32 alone reports a short buffer.
 
-cl_styles_atom_json consumes one row per selected local name. Each
+Call cl_styles_atom_json_size on the kind rows. Lend its exact byte
+count to cl_styles_atom_json with the same rows. Each
 row starts with the form tag, a border presence byte and eight
 little-endian binary64 bits, followed by counted gap, icon size,
 normalized form, local name, padding and role. Empty optional values

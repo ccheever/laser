@@ -455,6 +455,7 @@ mod json_output {
         atom_projection(&mut input, row.as_object().unwrap(), &name);
         let mut expected = Value::Array(vec![row]).to_string();
         let mut dst = vec![0; expected.len()];
+        assert_eq!(k::cl_styles_atom_json_size(&input).unwrap(), expected.len() as u64);
         let n = k::cl_styles_atom_json(&input, &mut dst).unwrap();
         assert_eq!(n, expected.len() as u64, "{name:?} {number}");
         assert_eq!(dst, expected.as_bytes());
@@ -471,6 +472,7 @@ mod json_output {
         input.extend(number.to_le_bytes());
         expected = json!({(name.clone()): [[id, text], [id, number]]}).to_string();
         dst.resize(expected.len(), 0);
+        assert_eq!(k::cl_styles_decor_json_size(&input).unwrap(), expected.len() as u64);
         let n = k::cl_styles_decor_json(&input, &mut dst).unwrap();
         assert_eq!(n, expected.len() as u64, "{name:?} {number}");
         assert_eq!(dst, expected.as_bytes());
@@ -482,9 +484,11 @@ mod json_output {
         atom.extend([1, 0, 0, 0, b'x']);
         atom.extend(key);
         atom.extend([0; 8]);
+        assert_eq!(k::cl_styles_atom_json_size(&atom).unwrap(), u64::MAX);
         assert_eq!(k::cl_styles_atom_json(&atom, dst).unwrap(), u64::MAX);
         let mut decor = key.to_vec();
         decor.extend([0; 4]);
+        assert_eq!(k::cl_styles_decor_json_size(&decor).unwrap(), u64::MAX);
         assert_eq!(k::cl_styles_decor_json(&decor, dst).unwrap(), u64::MAX);
     }
 }
