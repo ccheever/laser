@@ -92,8 +92,12 @@ fn la_calc_validate(program: Slice[u32]) -> LaCalcInfo:
 	facets fuel
 	let n=program.len/8
 	var info=LaCalcInfo(error: LA_CALC_BAD, power: 0, nodes: n, reads: false, invalid: false)
-	if n==0 or n>LA_CALC_NODES or (program.len%8)!=0: return info
-	var powers: FixedArray[u32, 64]=fixed_new()
+	if n==0 or (program.len%8)!=0: return info
+	// A binary constructor checks additive dimensions before checking
+	// the aggregate size. Each of its two inputs can already have 64 nodes.
+	if n>129: return info
+	if n>LA_CALC_NODES and (program[0]&255)<5: return info
+	var powers: FixedArray[u32, 129]=fixed_new()
 	var depth: u32=0
 	for i in 0..<n:
 		let at=(n-1-i)*8
@@ -111,15 +115,15 @@ fn la_calc_validate(program: Slice[u32]) -> LaCalcInfo:
 			depth=depth-count
 			var result=info
 			if tag<=4:
-				result=la_calc_value_compare(function: tag-2, powers: powers.as_slice().tail(depth).take(count), nodes: n)
+				result=la_calc_value_compare(function: tag-2, powers: powers.as_slice().tail(depth).take(count), nodes: count+1)
 			else:
 				if count!=2: return info
-				result=la_calc_value_binary(op: tag-5, a: as_i32(powers[depth+1]), b: as_i32(powers[depth]), nodes: n)
+				result=la_calc_value_binary(op: tag-5, a: as_i32(powers[depth+1]), b: as_i32(powers[depth]), nodes: 3)
 			if result.error!=0: return result
 			power=result.power
 		powers[depth]=as_u32(power)
 		depth+=1
-	if depth==1:
+	if depth==1 and n<=LA_CALC_NODES:
 		info.error=0
 		info.power=as_i32(powers[0])
 	return info
