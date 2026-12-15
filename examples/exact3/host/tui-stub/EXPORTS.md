@@ -64,3 +64,4 @@ The VM or platform supplies the actual completion.
 | reload_socket.lsrk | TuiReloadSocketRow | tui_reload_socket_create, tui_reload_socket_find, tui_reload_socket_edit | fd, closed, read_buffer, write_queue, cursor |
 | kernel_metrics_entry.lsrk | TuiKernelMetricsEntryRow | tui_kernel_metrics_entry_create, tui_kernel_metrics_entry_find, tui_kernel_metrics_entry_edit | name, is_vm, generation, last_us, last_error |
 | control_msg.lsrk | TuiControlMsgRow | tui_control_msg_create, tui_control_msg_find, tui_control_msg_edit | TuiControl |
+| hot_reload_ctx.lsrk | TuiHotReloadCtxRow | tui_hot_reload_ctx_create, tui_hot_reload_ctx_find, tui_hot_reload_ctx_edit | enabled, generation, staging, status, hot_obj, bag, listeners, unsubscribe, disposer_queue, commits, promise_table, timers, next_request, event_tx, wake, metrics |

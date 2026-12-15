@@ -274,6 +274,27 @@
       "boundary_refusals": 1,
       "approved": 3,
       "residual": 3
+    },
+    "hot_reload_ctx": {
+      "inputs": "e99ff2a2bc80b790d49ae51af85721f0ecd6e26c1ee1beafa7b6974ec3f25d99",
+      "commands": [
+        "laser test hot_reload_ctx_test.lsrk --json",
+        "laser build hot_reload_ctx_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm",
+        "laser test invalid.lsrk (requires)",
+        "laser test invalid.lsrk (weakened requires)"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "per_arm": 1,
+      "wasm": 1,
+      "mutations": 24,
+      "boundary_refusals": 1,
+      "approved": 3,
+      "residual": 3
     }
   }
 }
