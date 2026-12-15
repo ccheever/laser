@@ -381,3 +381,21 @@ and inert combinations across audit modes. Forty existing repair outputs
 also check the separate pending-string API. This brings the probes
 to 826 alongside the harvested hooks. No production K changed for
 these additions.
+
+## Integration on 9d7587d8 with the evaluator
+
+[observed] The focused 90 and ten private cases passed. The full
+run had 1,037 passes, 47 failures, 250 ignored and 3,825,967 logged
+returns. The routes dependent had 85 passes, six failures, 21 ignored
+and 93,573 returns. The negative controls detected 55 premature
+returns and 37 suppressed trace entries. Both Cargo exits were 101.
+The wrapper also failed its initial six-edit sample on the admission
+trigger. The subsequent direct and widened replays caught that edit.
+
+[observed] The stock rerun reproduced 46 web failures and six dependent
+failures at the same assertion sites. The extra shadow failure at
+web/tests/shadow.rs line 246 returned None where the test expected
+a paired box-shadow rebuild diagnostic. The exact stock binary passed
+that case alone 50 times and in 20 two-thread runs of all 19 shadow
+tests. This failure remains unexplained. It must stay distinct from
+the stock failures even if it is intermittent.
