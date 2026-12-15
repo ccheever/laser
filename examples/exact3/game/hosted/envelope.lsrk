@@ -1,0 +1,66 @@
+const HW_MAGIC: Slice[u8]=b"EXACT3HW\x02"
+
+fn hw_elapsed(now, mark: u64) -> u64:
+	if now<mark: return 0
+	return now-mark
+
+@export_abi
+pub fn hw_size(a, b, c, d: u64) -> u64:
+	if a>4294967295 or b>4294967295 or c>4294967295 or d>4294967295: return 0
+	return 43+a+b+c+d
+
+fn hw_section(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	let _=gh_put(edit b: dst, pos:, n: 4, word: as_u64(s.len))
+	let _=gh_copy(edit b: dst, pos: pos+4, src: s)
+	return pos+4+s.len
+
+@export_abi
+pub fn hw_write(w: Slice[u64], at: u64, sim, settings, queue, record: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let n=hw_size(a: as_u64(sim.len), b: as_u64(settings.len), c: as_u64(queue.len), d: as_u64(record.len))
+	if n>as_u64(dst.len): return 0
+	var mark=at
+	if w[HW_AWAY]!=0: mark=w[HW_SINCE]
+	let _=gh_copy(edit b: dst, pos: 0, src: HW_MAGIC)
+	let _=gh_put(edit b: dst, pos: 9, n: 8, word: mark)
+	let _=gh_put(edit b: dst, pos: 17, n: 8, word: w[HW_DURATION])
+	dst[25]=as_u8(w[HW_ORIGIN])
+	dst[26]=as_u8(w[HW_FOCUS])
+	let b=hw_section(edit dst:, pos: 27, s: sim)
+	let c=hw_section(edit dst:, pos: b, s: settings)
+	let d=hw_section(edit dst:, pos: c, s: queue)
+	return hw_section(edit dst:, pos: d, s: record)
+
+fn hw_word(src: Slice[u8], pos: u32) -> u64:
+	return as_u64(src.read_u32_le(pos))|(as_u64(src.read_u32_le(pos+4))<<32)
+
+// Decode in stages. An earlier external decoder can reject its section
+// before a malformed later length. The staged world publishes only at 11.
+@export_abi
+pub fn hw_load(edit w: Slice[u64], bytes: Slice[u8], now: u64, edit span: Slice[u32], step: u32, reading: bool) -> u32:
+	if step==0:
+		if bytes.len<27 or not bytes.eq_at(0, HW_MAGIC): return 12
+		if bytes[25]>3 or bytes[26]>1: return 12
+		w[HW_ORIGIN]=as_u64(bytes[25])
+		w[HW_FOCUS]=as_u64(bytes[26])
+		w[HW_RETURN]=1
+		w[HW_DURATION]=hw_sat(a: hw_word(src: bytes, pos: 17), b: hw_elapsed(now:, mark: hw_word(src: bytes, pos: 9)))
+		w[HW_HAPTICS]=0
+		span[1]=27
+	if step<=3:
+		let at=span[1]
+		if bytes.len-at<4: return 12
+		let n=bytes.read_u32_le(at)
+		let start=at+4
+		if n>bytes.len-start: return 12
+		span[0]=start
+		span[1]=start+n
+		return step+1
+	if step==4:
+		if span[1]!=bytes.len: return 12
+		return 5
+	if step==5: return 6
+	if step==6: return 7
+	if step==7 and w[HW_FOCUS]==0: return 8
+	if step<=8 and not reading: return 9
+	return 11
+

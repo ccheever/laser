@@ -50,7 +50,8 @@ def main():
         if mode=='record':data.write_text(raw)
         assert raw==data.read_text(),'oracle changed'
     rows=data.read_text()
-    code=P('observer.lsrk').read_text()
+    from join import join
+    code=join()
     (work/'hosted.lsrk').write_text(code)
     (work/'suite.lsrk').write_text(code+'\n'+replay(rows)+P('oracle/edge.lsrk').read_text())
     test=run(laser,'test','suite.lsrk',log='test.log')

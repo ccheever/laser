@@ -1,0 +1,208 @@
+const GR_HISTORY_CAP: u32=256
+const GR_SPILL_BYTES: u64=1048576
+const GR_CHECKPOINT_BYTES: u64=67108864
+
+@export_abi
+pub fn gr_history_start(copied: u64) -> GrHeld:
+	return GrHeld(archive: 0, spilled: 0, copied: 0, copied_at: copied, over: 0, code: 0)
+
+// A charge is the size of the record alone. The chunk adds a count and
+// one length per record after the archive crosses its threshold.
+@export_abi
+pub fn gr_history_after(held: GrHeld, added, copied, limit: u64, due: bool) -> GrHeld:
+	var h=held
+	if h.code!=0: return h
+	h.archive=h.archive+added
+	if h.over==0 and due:
+		var alone: u64=0
+		if copied>h.copied_at: alone=copied-h.copied_at
+		h.copied=h.copied+alone
+		h.copied_at=copied
+		if alone>limit: h.over=1
+	return h
+
+@export_abi
+pub fn gr_history_spill(held: GrHeld, sink, success: bool, length: u64) -> GrHeld:
+	var h=held
+	if h.code!=0 or h.archive<=GR_SPILL_BYTES: return h
+	if not sink:
+		h.code=515
+	else if not success:
+		h.code=516
+	else:
+		h.spilled=h.spilled+length
+		h.archive=0
+	return h
+
+@export_abi
+pub fn gr_read_chunk(data: Slice[u8], read, digest: u64) -> u32:
+	if read!=as_u64(data.len): return 517
+	if digest!=gr_digest(data): return 517
+	return 0
+
+@export_abi
+pub fn gr_intersects(first, end, from_tick, to_tick: u64) -> bool:
+	return first<to_tick and end>from_tick
+
+@export_abi
+pub fn gr_sink_read(src: Slice[u8], offset: u64, edit dst: Slice[u8]) -> u32:
+	if offset>=as_u64(src.len): return 0
+	let pos=as_u32(offset)
+	var n=src.len-pos
+	if dst.len<n: n=dst.len
+	for i in 0..<n:
+		dst[i]=src[pos+i]
+	return n
+
+@export_abi
+pub fn gr_archive_bytes(hashed, emitted: bool, frames: u32, payload: u64) -> u64:
+	// Tick, two option markers, chain, frame count and tag/length per frame.
+	var size=22+(6*as_u64(frames))+payload
+	if hashed: size+=8
+	if emitted: size+=8
+	return size
+
+@export_abi
+pub fn gr_archive_write(edit dst: Slice[u8], tick, hash, emitted, chain: u64, hashed, digest: bool, frames: u32, data: Slice[u8]) -> u32:
+	var at=gd_put(edit dst:, at: 0, kind: 4, bits: tick)
+	var flag: u64=0
+	if hashed: flag=1
+	at=gd_put(edit dst:, at:, kind: 0, bits: flag)
+	if hashed: at=gd_put(edit dst:, at:, kind: 4, bits: hash)
+	flag=0
+	if digest: flag=1
+	at=gd_put(edit dst:, at:, kind: 0, bits: flag)
+	if digest: at=gd_put(edit dst:, at:, kind: 4, bits: emitted)
+	at=gd_put(edit dst:, at:, kind: 4, bits: chain)
+	at=gd_len(edit dst:, at:, size: as_u64(frames))
+	return gd_copy(edit dst:, at:, src: data)
+
+@export_abi
+pub fn gr_archive_open(src: Slice[u8]) -> GrArchive:
+	var r=gd_reader()
+	let tick=gd_read(edit r:, src:, kind: 4)
+	var a=GrArchive(tick:, hash: 0, emitted: 0, chain: 0, hashed: 0, digest: 0, frames: 0, pos: 0, code: 0, at: 0, why: 0)
+	if r.code==0: a.hashed=as_u32(gd_read(edit r:, src:, kind: 0))
+	if r.code==0 and a.hashed!=0: a.hash=gd_read(edit r:, src:, kind: 4)
+	if r.code==0: a.digest=as_u32(gd_read(edit r:, src:, kind: 0))
+	if r.code==0 and a.digest!=0: a.emitted=gd_read(edit r:, src:, kind: 4)
+	if r.code==0: a.chain=gd_read(edit r:, src:, kind: 4)
+	if r.code==0: a.frames=gd_length(edit r:, src:, count: true)
+	a.pos=r.pos
+	a.code=r.code
+	a.at=r.at
+	a.why=r.why
+	return a
+
+// Zero requests the outer count. One and two read a record or frame.
+// For the latter the caller decodes the loan before checking the tag.
+@export_abi
+pub fn gr_archive_span(src: Slice[u8], pos, request: u32) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	if request==0:
+		r.tag=gd_length(edit r:, src:, count: true)
+		return r
+	if request==2: r.ty=gd_read(edit r:, src:, kind: 2)
+	if r.code==0: r.tag=gd_blob(edit r:, src:, text: false)
+	return r
+
+@export_abi
+pub fn gr_archive_end(pos, size: u32, previous, tick: u64, ordered: bool) -> u32:
+	if pos!=size: return 5
+	if ordered and tick<=previous: return 7
+	return 0
+
+@export_abi
+pub fn gr_archive_tag(tag: u64) -> u32:
+	if tag==21: return 1
+	if tag==22: return 2
+	if tag>=256 and tag<=511: return 3
+	return 0
+
+// Borrow the directory as four words per chunk. Return one read request
+// at a time. Only overlapping ranges touch the sink.
+@export_abi
+pub fn gr_chunk(chunks: Slice[u64], start: u32, memory, from_tick, to_tick: u64) -> GrChunk:
+	let count=chunks.len/4
+	for i in start..<count:
+		let at=i*4
+		var end=memory
+		if i+1<count: end=chunks[at+4]
+		if gr_intersects(first: chunks[at], end:, from_tick:, to_tick:):
+			return GrChunk(index: i+1, request: 1, offset: chunks[at+1], length: chunks[at+2], digest: chunks[at+3])
+	return GrChunk(index: count, request: 0, offset: 0, length: 0, digest: 0)
+
+@export_abi
+pub fn gr_publish_chunk(edit chunks: Slice[u64], tick, offset: u64, data: Slice[u8]) -> bool:
+	if chunks.len<4: return false
+	chunks[0]=tick
+	chunks[1]=offset
+	chunks[2]=as_u64(data.len)
+	chunks[3]=gr_digest(data)
+	return true
+
+@export_abi
+pub fn gr_in_span(tick, start, end: u64) -> bool:
+	return tick<end and tick>=start
+
+@export_abi
+pub fn gr_history_at(start, end, tick: u64) -> u32:
+	if tick<start or tick>end: return 979
+	return 0
+
+// Requests 1 inspect the next record, 2 queue its frames, 3 step once.
+@export_abi
+pub fn gr_play(tick, to: u64) -> GrPlay:
+	var q=GrPlay(tick:, to:, steps: 0, next: 0, request: 0)
+	if tick<to: q.request=1
+	return q
+
+@export_abi
+pub fn gr_play_result(state: GrPlay, present: bool, value: u64) -> GrPlay:
+	var q=state
+	if state.request==1:
+		q.request=3
+		if present and value==state.tick: q.request=2
+	else if state.request==2:
+		q.next=state.next+1
+		q.request=3
+	else if state.request==3:
+		if value==state.tick:
+			q.request=993
+			return q
+		q.tick=value
+		q.steps=state.steps+1
+		q.request=0
+		if value<q.to: q.request=1
+	return q
+
+// In-memory sink append. The caller supplies the newly reserved suffix.
+@export_abi
+pub fn gr_sink_write(edit suffix: Slice[u8], data: Slice[u8]) -> u32:
+	return gd_copy(edit dst: suffix, at: 0, src: data)
+
+@export_abi
+pub fn gr_history_retain(tick, from_tick: u64) -> bool:
+	return tick>from_tick
+
+@export_abi
+pub fn gr_history_completed(data: Slice[u8], read, digest: u64, success, unchecked: bool) -> u32:
+	if not success or read!=as_u64(data.len): return 517
+	if unchecked: return 0
+	return gr_read_chunk(data:, read:, digest:)
+
+// The retained tick directory is owned by Keeper. An over-budget copy
+// releases every checkpoint except the first, once. Otherwise request
+// the due checkpoint only if it is absent.
+@export_abi
+pub fn gr_history_keep(already_over, due, over, present: bool) -> u32:
+	if already_over or not due: return 0
+	if over: return 1
+	if present: return 0
+	return 2
+
+@export_abi
+pub fn gr_history_export(start, last: u64, crashed: bool) -> u64:
+	if crashed: return last
+	return start

@@ -4,7 +4,7 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "lean": "7/13 CheckIr sites approved by Lean, 6 residual",
+  "lean": "1143/2069 CheckIr sites approved by Lean, 926 residual, output writes completed",
   "commands": [
     "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --bin vectors",
     "laser test suite.lsrk",
@@ -14,5 +14,9 @@
   "tests": [
     "3-arm parity test suite.lsrk: 2/2 passed (Native -O3 == ASan/UBSan == Pilot) in 725.38 ms"
   ],
-  "vectors": 25
+  "vectors": 25,
+  "integration_preview": {
+    "command": "cargo test --offline --locked -p exact-game-hosted --features dev-observer",
+    "passed": 46
+  }
 }
