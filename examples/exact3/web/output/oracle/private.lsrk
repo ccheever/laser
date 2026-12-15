@@ -272,3 +272,27 @@ pub fn test_web_output_agent_packet() -> bool:
 	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice().tail_mut(227))!=-1 or meta[0]!=1: return false
 	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=30: return false
 	return meta[0]==0 and meta[1]==28 and dst.as_slice().eq_at(0,name) and dst.as_slice().eq_at(28,b"{}")
+
+pub fn test_web_output_rename_detail() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let detail=b"Cannot publish staging directory: busy"
+	let n=web_output_error(op: 12, help: false, name: b"", detail: b"busy", edit dst: dst.as_mut_slice())
+	if n!=as_i64(detail.len) or not dst.as_slice().eq_at(0,detail): return false
+	let help=b"Choose a new output destination in a writable parent and retry"
+	let m=web_output_error(op: 12, help: true, name: b"", detail: b"busy", edit dst: dst.as_mut_slice())
+	return m==as_i64(help.len) and dst.as_slice().eq_at(0,help)
+
+pub fn test_web_output_all_distinct() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var jobs: FixedArray[u32,2]=fixed_new()
+	var counts: FixedArray[u64,2]=fixed_new()
+	var sizes: FixedArray[u64,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	jobs[0]=1
+	counts[0]=12
+	counts[1]=21
+	if web_output_collect(revisions: b"ab", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())!=2: return false
+	if sizes[0]!=21 or sizes[1]!=12: return false
+	if web_output_collect(revisions: b"a", ends: ends.as_slice().take(1), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())!=-3: return false
+	return web_output_collect(revisions: b"", ends: ends.as_slice().take(0), jobs: jobs.as_slice().take(0), counts: counts.as_slice().take(0), policy: 1, edit sizes: sizes.as_mut_slice())==0

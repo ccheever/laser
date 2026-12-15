@@ -46,8 +46,9 @@ def collect(dest,files):
     import collections
     accepted=set()
     for line in Path('mutation-survivors.tsv').read_text().splitlines()[1:]:
-        file,line,_,_=line.split('\t')
-        accepted.add((file,line,"<","<="))
+        file,line,change,_=line.split('\t')
+        was,became=change.split(" to ")
+        accepted.add((file,line,was,became))
     result={}
     unknown=[]
     with Path('oracle/mutations.tsv').open('w') as out:

@@ -398,7 +398,59 @@ module, the input size for the config and 128 bytes of extra space for
 a document reduced this to 4.56 with observations at 4.07 and 5.12.
 The Rust control ratio was 0.99. Median peak RSS was 3,342,336 bytes
 for K and 3,129,344 for Rust. Each run retains the checked growth path.
-See oracle/update6-before/first-merge-baseline.json and baseline.json.
+See oracle/update6-before/first-merge-baseline.json and
+oracle/update6-before/reserved-baseline.json.
 The two runs were successive on a shared machine. The earlier 3.81
 comparison used a different adapter. The current regression precludes
 adoption even if the full suites pass in a future environment.
+
+## Guard and timing follow-up
+
+[observed] The original test and implementation hashes allowed nine
+mutation results to carry over. Three changes survived the first sweep
+of the five edited files. One returned the rename repair when the caller
+requested the error. Another rejected a valid all-distinct schedule.
+The new tests exercise the rename detail and repair separately, then
+equal, excessive and empty job counts. Repeating those two sweeps
+rejected all six changes. The one remaining result.lsrk mutation skips
+an early return on a negative output position. Input and row validation
+have already completed. All subsequent writers propagate the exact
+negative position before touching storage, including the final suffix.
+The earlier delivery key comparison remains equivalent as well. The
+combined ledger has 40 refusals, two equivalent changes and no timeouts.
+The first results remain in oracle/update6-before/first-edited-sweep.tsv.
+
+[observed] All 272 reference cases and 22 private cases passed on three
+Laser arms and Wasm. The original 292-case run and the 294-case rerun
+used identical production source. The updated sanitize helper now
+supports part writes. Each release target has 1,210 approved and 740
+residual checks. The native differential includes a million scripts,
+a million HTML documents, a million delivery maps using the same inputs,
+a million synthetic measurement batches and 100,000 inventory inputs.
+The delivery maps exercise replacement of existing reserved paths,
+prefix keys and ordinary document bytes against attach_prepared. These
+counts overlap. They describe shared generated inputs.
+
+[observed] On the post-merge archive the optimized attachment run gave
+4.29 times the Rust time at the paired median. Second and eighth ratios
+were 3.80 and 5.19. The control ratio was 0.94. K and Rust median peak
+RSS were 3,047,424 and 2,949,120 bytes. See baseline.json. Each pair
+constructs and frees the maps in both implementations. The comparison
+includes the adapter and the shipping Rust implementation.
+
+[observed] In publication-baseline.json the complete three-file libtest
+passed before timing and in each measured invocation. Median elapsed
+times were 96.27 ms for Rust, 118.86 for mixed and 127.14 for the control.
+Paired median mixed/Rust was 1.02 with second and eighth ratios at 0.81
+and 1.70. The control median ratio was 1.31 with observations at 0.78
+and 1.57. Median RSS was 16,367,616 bytes for Rust, 14,516,224 for mixed
+and 15,679,488 for the control. The Cargo test profile is unoptimized.
+Timing includes process startup. Other targets were active on this host.
+The optimized section remains slower and the integrated result remains
+unresolved.
+
+[observed] npm run check timed out at 60 seconds during reference checking.
+All four commands passed individually. The budget checker covered seven
+categories. All 22 cap tests and the issue format check passed. The
+reference checker validated 2,233 references and 328 LLP documents.
+See oracle/gate-steer.txt.
