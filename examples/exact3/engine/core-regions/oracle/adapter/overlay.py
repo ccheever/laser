@@ -142,3 +142,8 @@ def apply(src):
         }
     }
 """)
+    install(template,False)
+    replace(template,"                    for (slot, body) in &self.initializers[next]", "                    Ok(core::mem::take(&mut frame.initializing))",
+        "                    let bodies=&self.initializers[next];\n"+snippet("init").replace("FRAME","frame").replace("INIT","frame.initializing"))
+    from adapter.forest import wire
+    wire(template,replace)

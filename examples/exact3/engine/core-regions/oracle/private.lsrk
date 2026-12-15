@@ -335,3 +335,39 @@ pub fn test_cr_walk_stack() -> bool:
 	var dst: FixedArray[u8, 14]=fixed_new()
 	if cr_child_path(prefix: b"/9", position: 104, edit dst: dst.as_mut_slice())!=6: return false
 	return cr_equal(a: dst.as_slice(), b: b"/9/104")
+
+pub fn test_cr_fill_tree() -> bool:
+	var parents: FixedArray[u32, 3]=fixed_new()
+	parents[0]=CR_NONE
+	parents[2]=1
+	var uses: FixedArray[u32, 2]=fixed_new()
+	uses[0]=2
+	var marks: FixedArray[u8, 3]=fixed_new()
+	if cr_fill_callers(parents: parents.as_slice(), uses: uses.as_slice(), edit marked: marks.as_mut_slice())!=3: return false
+	if marks[0]!=1 or marks[1]!=1 or marks[2]!=1: return false
+	if not cr_keep_scope(stateful: false, callers: marks.as_slice(), arm: 1): return false
+	uses[1]=CR_NONE
+	if cr_fill_callers(parents: parents.as_slice(), uses: uses.as_slice(), edit marked: marks.as_mut_slice())!=0: return false
+	if cr_keep_scope(stateful: false, callers: marks.as_slice(), arm: 1): return false
+	if cr_held(code: b"\x07\x00\x00\x00\x00\x28", unsettled: b"\x01"): return false
+	if not cr_held(code: b"\x06\x00\x00\x00\x00\x28", unsettled: b""): return false
+	if cr_shape(carrier: false, kind: 1, count: 1): return false
+	return cr_sole(children: 2, branch: 4, keyed: true)==CR_NONE and cr_sole(children: 1, branch: 4, keyed: true)==4
+
+pub fn test_cr_leaf_plan() -> bool:
+	var offsets: FixedArray[u32, 4]=fixed_new()
+	offsets[1]=1
+	offsets[2]=1
+	offsets[3]=2
+	var edges: FixedArray[u32, 8]=fixed_new()
+	edges[0]=1
+	edges[2]=1
+	edges[3]=2
+	edges[5]=17
+	var work: FixedArray[u32, 9]=fixed_new()
+	if not cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 17, edit work: work.as_mut_slice()): return false
+	if cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 18, edit work: work.as_mut_slice()): return false
+	if cr_leaf_step(stateful: false, children: false, count: 1, kind: 1, id: 0, target: 17, when_arm: true, external: true)!=0: return false
+	if cr_leaf_field(literal: false, style: false)!=0: return false
+	if cr_binding(text: true, cached: true, prior: 1, size: 2, offset: 1, len: 2)!=2: return false
+	return cr_binding(text: false, cached: true, prior: 1, size: 2, offset: 1, len: 2)==1
