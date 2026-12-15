@@ -26,6 +26,16 @@ let last=std::cell::RefCell::new(vec!["dropped".into()]);
 let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
 out!(owned_kept(root,(vec!["src".into(),"Cargo.toml".into(),"absent".into()],true),&last));
 out!(owned_kept(root,(vec!["z".into(),"z".into(),"Cargo.toml".into()],false),&last),last.borrow());
+let mut planned=exact_forma::Planned{files:vec![],changed:vec![],class:exact_forma::Class::Live,
+    diff:String::new(),synthetic:vec![],values:vec![]};
+let files=vec![("x.contract".to_string(),b.into(),"digest".into()),("d.forma".into(),"".into(),"".into())];
+let restore_ops=vec![("x.contract".to_string(),inverse(a,b)),("skip".into(),inverse(a,b))];
+out!(plan(root,"d.forma",&files,&[],&restore_ops,true,&mut planned),planned);
+let set=ContractOp::SetState{style:"S".into(),state:"hover".into(),row:"opacity".into(),value:"0.5".into()};
+out!(plan(root,"d.forma",&files,&[("missing".into(),set.clone())],&[],true,&mut planned));
+let pos=crate::forma_rows::AtRow{line:2,col:3,sha256:contract::plan_digest(b.as_bytes()),
+    row:"color".into(),state:None,value:"\"green\"".into()};
+out!(plan(root,"d.forma",&files,&[("x.contract".into(),set),("x.contract".into(),ContractOp::SetRowAt(pos))],&[],true,&mut planned),planned);
 // MODULE history
 let a="style S\n  :hover\n    opacity=0.3\n";
 let b="style S\n  :hover\n    opacity=0.7\n";

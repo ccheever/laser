@@ -1,0 +1,59 @@
+// One row carries four normal, four first and four second tangent
+// impulses. Only active slots participate in the finite check.
+@export_abi
+fn p3_receipt(joint: bool, count: u32, src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if count>4 or src.len<12 or dst.len<17: return false
+	for k in 0..<17: dst[k]=0
+	var support: u32=0
+	for i in 0..<count:
+		for j in 0..<3:
+			let at=4*j+i
+			let word=src[at]
+			if (word&0x7f800000)==0x7f800000: return false
+			let x=f32_from_bits(word)
+			dst[at]=f32_to_bits(pc_norm_zero(x:))
+		if f32_from_bits(src[i])>0.0: support=support+1
+	dst[12]=count
+	if not joint:
+		dst[12]=3*count
+		dst[13]=count
+		dst[14]=1
+		dst[15]=support
+		if support>0: dst[16]=1
+	return true
+
+@export_abi
+fn p3_hot_impulse(prior, current: Slice[u32]) -> bool:
+	facets fuel
+	if prior.len!=current.len: return true
+	for i in 0..<current.len:
+		if prior[i]!=current[i]: return true
+	return false
+
+// The low bit keeps a touching-set change. The second bit emits the
+// ordered end and begin pair for a discontinuous contact.
+@export_abi
+fn p3_observation(was, present, discontinuous: bool) -> u32:
+	if was!=present: return 1
+	if was and discontinuous: return 2
+	return 0
+
+@export_abi
+fn p3_commit_size(base, removed, added, limit: u64, edit required: Slice[u64]) -> u32:
+	if removed>base: return 1
+	let rest=base-removed
+	if added>(~as_u64(0))-rest: return 1
+	let size=rest+added
+	required[0]=size
+	if not pc_capacity(required: size, limit:): return 2
+	return 0
+
+@export_abi
+fn p3_diagnostics(clamps, hits, degraded, failures: u64, edit dst: Slice[u64]) -> bool:
+	let top=~as_u64(0)
+	if hits>top-clamps: return false
+	dst[0]=clamps+hits
+	dst[1]=top
+	if failures<=top-degraded: dst[1]=degraded+failures
+	return true

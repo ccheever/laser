@@ -1,0 +1,18 @@
+fn ca_check_mark(kind: u32, bytes: Slice[u8]) -> bool:
+	var heap: FixedArray[u64, 80]=fixed_new()
+	let h=heap.as_mut_slice()
+	let v=ca_wire_read(kind:, s: bytes, edit h:)
+	if h[1]!=0 or h[2]!=as_u64(bytes.len): return false
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if ca_wire_write(kind:, h:, v:, edit dst: dst.as_mut_slice())!=(as_u64(bytes.len)<<32): return false
+	for i in 0..<bytes.len:
+		if dst[i]!=bytes[i]: return false
+	var w=CaWriter(pos: 9-bytes.len, error: 0)
+	if ca_write_typed(h:, edit dst: dst.as_mut_slice(), edit w:, kind:, v:): return false
+	return w.error==CA_FULL and w.pos==8
+
+pub fn test_ca_mark_and_delta_edit_writers() -> bool:
+	// Empty prefix, Low..High, followed by Coverage::Hole or Loaded.
+	if not ca_check_mark(kind: 8, bytes: b"\x00\x00\x00\x00\x00\x03\x00"): return false
+	if not ca_check_mark(kind: 8, bytes: b"\x00\x00\x00\x00\x00\x03\x01"): return false
+	return ca_check_mark(kind: 9, bytes: b"\x03\x00\x00\x00\x00\x00\x03\x01")

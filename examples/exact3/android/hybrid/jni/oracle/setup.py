@@ -1,0 +1,152 @@
+TARGETS = ["--lib", *[v for t in ("fields_1246","deadlines","jvm_regressions","defect_ime_composition","defect_rtl_bidi_composition") for v in ("--test",t)]]
+WASM_TEST_FLAGS=["--wasm-ld-arg=-zstack-size=524288"]
+
+def enable(pkg):
+    lib=pkg/"src/lib.rs"
+    src=lib.read_text().replace('#[cfg(target_os = "android")]\nmod jni;', '#[cfg(any(test,target_os = "android"))]\nmod jni;')
+    lib.write_text(src)
+    j=pkg/"src/jni.rs"
+    j.write_text(j.read_text().replace("#[cfg(exact_core_product)]","#[cfg(any(test,exact_core_product))]").replace("#[cfg(exact_layout_motion)]","#[cfg(any(test,exact_layout_motion))]"))
+    win=pkg/"src/jni/window.rs"
+    win.write_text(win.read_text().replace("#![cfg(exact_core_product)]","#![cfg(any(test,exact_core_product))]"))
+
+    j.write_text(j.read_text().replace('#[cfg(all(feature = "tier2-text", exact_tier2_text))]\npub(crate) mod tier2;', '#[cfg(any(test, all(feature = "tier2-text", exact_tier2_text)))]\npub(crate) mod tier2;'))
+    tier=pkg/"src/jni/tier2.rs"
+    tier.write_text(tier.read_text().replace('#[no_mangle]', '#[cfg(all(feature = "tier2-text", exact_tier2_text))]\n#[no_mangle]'))
+
+def extra(pkg,oracle):
+    with (pkg/"tests/defect_ime_composition.rs").open("a") as out:
+        out.write("\n#[test] fn ah_ime_host(){check_field_host_ime_contracts(&repo_root());}\n")
+    with (pkg/"src/jni.rs").open("a") as out:
+        out.write("\n#[cfg(test)] mod calls {\n"+(oracle/"calls.rs").read_text()+"\n}\n")
+
+def cut(s,a,b):
+    start=s.index(a)
+    return s[start:s.index(b,start)]
+
+def replace(s,before,after):
+    assert before in s,before
+    return s.replace(before,after)
+
+def reference(j,g,w,l,t):
+    # Move the original expressions unchanged to a callable boundary.
+    # Supply the same scalar operands the platform call received.
+    clamp=cut(j,"now_ms.max(0) as u64",",")
+    hinge=cut(w,"hinge_x_dp.max(0) as u32",",")
+    bits=cut(g,"u32::from(avail.can_move_up)",";")
+    clock=cut(l,"now.max(engine.now())",").is_ok()")
+    curve=cut(l,"curve < 0"," {")
+    sdk=cut(t,"if failed || sdk <= 0","\n}")
+    active=cut(l,"!engine.is_active(id as u64, Property::Layout)"," {")
+    count=cut(l,"length(env, out) != 4"," {")
+    return """
+    struct Move{can_move_up:bool,can_move_down:bool}
+    struct Clock(u64);
+    impl Clock{ fn now(&self)->f64{ f64::from_bits(self.0) } }
+    fn original_select(op:u32,a:u64,b:u64)->u64{
+        match op{
+            1=>{let now_ms=a as i64; """+clamp+"""},
+            2=>{let hinge_x_dp=a as i32; u64::from("""+hinge+""")},
+            3=>{let avail=Move{can_move_up:a!=0,can_move_down:b!=0};u64::from("""+bits+""")},
+            4=>{let engine=Clock(b);let now=f64::from_bits(a);("""+clock+""").to_bits()},
+            5=>{let curve=a as i32;if """+curve+"""{0}else{1}},
+            6=>{let failed=b!=0;let sdk=a as i32;("""+sdk+""") as u64},
+            7=>{let active=a!=0;let length=|_:(),_:()|b as i32;
+                let env=();let out=();if """+active.replace("engine.is_active(id as u64, Property::Layout)","active").replace("out.is_null()","false")+"""{return 0;}
+                if """+count+"""{return 0;} 1},
+            _=>unreachable!()
+        }
+    }
+    """
+
+def patch(pkg,oracle,capture):
+    src=pkg/"src"
+    paths=[src/name for name in ("jni.rs","jni/raw.rs","jni/gestures.rs","jni/window.rs","jni/layout.rs","jni/tier2.rs")]
+    j,r,g,w,l,t=[p.read_text() for p in paths]
+    units=cut(j,"let units: Vec<u16> =","\n    let Ok(len)")
+    safe=cut(r,"let safe: String =","\n    let text = CString")
+    frame=cut(j,"let mut frame = Vec::with_capacity(4 + aborted.len()", "    new_byte_array(env, &frame)")
+    flat=cut(w,"let mut flat = Vec::with_capacity(intents.len()", "    new_string_array(env, &flat)")
+    if capture:
+        helper=(oracle/"trace.rs").read_text()+reference(j,g,w,l,t)
+        helper+="pub fn original_units(s:&str)->Vec<u16>{"+units+"units}\n"
+        helper+="pub fn original_safe(message:&str)->String{"+safe+"safe}\n"
+        helper+="pub fn original_frame(aborted:Vec<u64>)->Vec<u8>{"+frame+"frame}\n"
+        helper+="fn original_intents(intents:Vec<WindowIntent>)->Vec<String>{"+flat+"flat}\n"
+    else:
+        helper=(oracle/"adapter/convert.rs").read_text()
+    j=replace(j,units,"let units=vm::units(s);")
+    j=replace(j,frame,"let frame=vm::frame(aborted);\n")
+    r=replace(r,safe,"let safe=super::vm::safe(message);")
+    w=replace(w,flat,"let flat=super::vm::intents(intents);\n")
+    for x in ("hinge_x_dp","hinge_w_dp","hinge_y_dp","hinge_h_dp"):
+        w=replace(w,x+".max(0) as u32","super::vm::select(2,"+x+" as u32 as u64,0) as u32")
+    for x in ("c.node","c.wire_id()","bits","lid"):
+        g=replace(g,x+".to_string()","super::vm::decimal("+x+" as u64)")
+    g=replace(g,cut(g,"u32::from(avail.can_move_up)",";"),"super::vm::select(3,avail.can_move_up as u64,avail.can_move_down as u64)")
+    j=replace(j,"loader_now_ms.max(0) as u64","vm::select(1,loader_now_ms as u64,0)")
+    j=replace(j,"now_ms.max(0) as u64","vm::select(1,now_ms as u64,0)")
+    w=replace(w,"now_ms.max(0) as u64","super::vm::select(1,now_ms as u64,0)")
+    l=replace(l,"now.max(engine.now())","f64::from_bits(super::vm::select(4,now.to_bits(),engine.now().to_bits()))")
+    l=replace(l,"curve < 0","super::vm::select(5,curve as u32 as u64,0)==0")
+    l=replace(l,"if !engine.is_active(id as u64, Property::Layout) || out.is_null() {","let active=engine.is_active(id as u64,Property::Layout); if super::vm::select(7,active as u64,4)==0 || out.is_null() {")
+    l=replace(l,"length(env, out) != 4","super::vm::select(7,active as u64,length(env,out) as u32 as u64)==0")
+    t=replace(t,cut(t,"if failed || sdk <= 0","\n}"),"super::vm::select(6,sdk as u32 as u64,failed as u64) as i32")
+    j+="\npub(crate) mod vm {\n"+helper+"\n}\n"
+    for p,s in zip(paths,[j,r,g,w,l,t]):
+        p.write_text(s)
+
+def prepare(pkg,oracle):
+    from pathlib import Path
+    import os
+    copy=(oracle/"adapter/convert.rs").read_text().replace("use crate::ah_k as k;","")
+    Path(os.environ["TMPDIR"],"convert.rs").write_text(copy)
+    enable(pkg)
+    patch(pkg,oracle,True)
+    extra(pkg,oracle)
+    return TARGETS
+
+def trace_counts(work):
+    p=work/"trace.txt"
+    rows=p.read_text().splitlines()
+    unique=sorted(set(rows))
+    p.write_text("\n".join(unique)+"\n")
+    return dict(observed=len(rows),unique=len(unique))
+
+def install(pkg,oracle):
+    enable(pkg)
+    patch(pkg,oracle,False)
+    return {
+        "ah_jni_string":("0","exact_android","ah_vm_strings"),
+        "ah_jni_decimal":("0","exact_android","ah_vm_numbers"),
+        "ah_jni_select":("0","exact_android","ah_vm_policy"),
+        "ah_jni_aborted":("0","exact_android","ah_vm_numbers"),
+        "ah_jni_window_intent":("0","exact_android","ah_vm_numbers"),
+    }
+
+OP_BYPASSES={"ah_jni_string@2":("0","exact_android","ah_vm_strings")}
+for op in range(1,8):
+    OP_BYPASSES["ah_jni_select@"+str(op)]=("0","exact_android","ah_vm_policy")
+
+CHANGES=[
+    ("n>dst.len or ids.len>(dst.len-n)/8","n>dst.len or ids.len>=(dst.len-n)/8"),
+    ("v:as_u32(total&0xffffffff)","v:as_u32(total&0xfffffffe)"),
+    ("as_u32(ids[i]>>32)","as_u32(ids[i]>>33)"),
+    ("if target: dst[7]=2","if not target: dst[7]=2"),
+    ("if flag: dst[5]=49","if flag: dst[5]=50"),
+    ('let name=b"close"','let name=b"cl0se"'),
+    ("if a>=0x8000000000000000: return 0","if a>0x8000000000000000: return 0"),
+    ("if op==3: return a|(b<<1)","if op==3: return a|(b<<2)"),
+    ("f64_from_bits(a)>f64_from_bits(b)","f64_from_bits(a)>=f64_from_bits(b)"),
+    ("or b!=0: return 29","or b!=0: return 28"),
+    ("if b!=4: return 0","if b!=5: return 0"),
+    ("if c==0xffffffff: return -1","if c==0xffffffff: return -2"),
+    ("if c==0: dst[n]=32","if c==0: dst[n]=63"),
+    ("else if c<128: dst[n]","else if c<=128: dst[n]"),
+    ("else if c<65536:","else if c<=65536:"),
+    ("if dst.len-n<4: return -2","if dst.len-n<=4: return -2"),
+    ("v:55296+(body>>10)","v:55296+(body>>11)"),
+    ("v:56320+(body&1023)","v:56320+(body&511)"),
+    ("while x>=10:","while x>10:"),
+    ("if n>dst.len: return 0","if n>=dst.len: return 0"),
+]

@@ -17,10 +17,27 @@ lead = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lead)
 
 
+def poisoned(source):
+    """Make every generated K call fail while the crate's POISON flag is set."""
+    pattern = re.compile(r'(?m)^(pub fn \w+\([^\n]*\) -> Result<[^\n]*, LaserError> \{)$')
+    calls = len(pattern.findall(source))
+    assert calls>0
+    return pattern.sub(r'\1\n    if crate::poisoned() { return Err(LaserError::Fail(99)); }',source), calls
+
+
 def bindings(run):
     env = dict(os.environ,BINDINGS=str(w/'sanitize.rs'),URL_BINDINGS=str(w/'url.rs'))
     run('rustc','--edition=2021','-O','--crate-name','web_sanitize_k','--crate-type=rlib',
         'oracle/adapter/bindings.rs','-L',w,'-lstatic=sanitize','-o',w/'libweb_sanitize_k.rlib',env=env)
+    poison = w/'poison'
+    poison.mkdir(exist_ok=True)
+    counts = {}
+    for name in ['sanitize.rs','url.rs']:
+        text, counts[name] = poisoned((w/name).read_text())
+        (poison/name).write_text(text)
+    run('rustc','--edition=2021','-O','--cfg','poison','--crate-name','web_sanitize_k','--crate-type=rlib',
+        'oracle/adapter/bindings.rs','-L',w,'-lstatic=sanitize','-o',poison/'libweb_sanitize_k.rlib',
+        env=dict(env,BINDINGS=str(poison/'sanitize.rs'),URL_BINDINGS=str(poison/'url.rs')))
     run('rustc','--edition=2021','oracle/adapter/constants.rs','-L',w,'-o',w/'constants')
     (w/'constants.rs').write_text(run(w/'constants'))
 

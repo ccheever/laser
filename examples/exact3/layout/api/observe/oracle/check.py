@@ -64,6 +64,9 @@ def replay():
 \t\tlet reason=as_u32(cases[i*2+1])
 \t\tif la_layout_job_unfinished(flags)!=reason: return false
 \t\tif la_in_turn(flags)!=(reason==5): return false
+\t\tif la_finished(flags:, allowed: 0)!=(reason==0): return false
+\t\tfor allow in 1..<8:
+\t\t\tif la_finished(flags:, allowed: as_u32(1)<<allow)!=(reason==0 or reason==allow): return false
 \t\tlet bit=as_u32(1)<<reason
 \t\tif not la_finished(flags:, allowed: bit): return false
 \t\tif reason!=0 and la_finished(flags:, allowed: 255-bit): return false

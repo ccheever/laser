@@ -41,7 +41,7 @@ and measurements. There are no assigned Exact3 source files.
 | [libm](libm/README.md) | libm 0.2.16 and Rust methods | 76 raw-word entries, no allocation | [36,784 vectors](snapshot/006/libm/evidence.json) |
 | [TOML](snapshot/006/toml/reader.lsrk) | toml 1.2.3 | toml, toml_sorted, toml_get, toml_position. Caller owns text and event words | [1,356 documents and generated comparisons](snapshot/006/toml/evidence.json) |
 | table | HashMap get, insert, remove | map64, map_bytes, bit. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands and 16,384 bit operations, oracle/table.rs |
-| vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 native operations, 7 four-build tests with a [test heap on Wasm](CHECKS.md#vector-replay-on-wasm) |
+| vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 native operations, 7 four-build tests including [stock Wasm](CHECKS.md#vector-replay-on-wasm) |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | one million generated decodes per codec and all hex pairs |
 | pull | serde_json slice deserializer | pull, read_number. Caller owns immutable input and state | 1,015,754 documents, 1,000,038 numeric inputs and bulk replay |
 | ignore | serde::de::IgnoredAny | ignore, skip_field. Caller lends one byte per skipped nesting level | 1,015,754 documents |
@@ -69,8 +69,8 @@ CARGO_TARGET_DIR supplied by the environment. Put LLVM 22 tools,
 wasm-ld, rustc, Cargo, Python 3 and Node on PATH. No Exact3 Rust source
 is read. Set RUSTUP_TOOLCHAIN=1.100.1. Cargo runs offline and locked.
 Set K_PIN or LASER_PIN to the compiler commit. The runner records
-the executable SHA-256 and rustc version. The published run used
-2f0700f0. See [the audit response](AUDIT-RESPONSE.md) for changes.
+the executable SHA-256 and rustc version. The current run uses 91ed8193.
+See [the audit response](AUDIT-RESPONSE.md) for the earlier 2f0700f0 run.
 
 The full command regenerates evidence.json. The Rust vector producer
 reads the tests from the installed serde_json 1.0.157 source found by
@@ -84,6 +84,8 @@ directory under base-check. `./check.sh allchars` runs only the full
 scalar sweep. Use `./check.sh bench` for compare256 and
 `./check.sh bench-merge` for the stable permutation benchmark.
 Use `./check.sh bench-json` for the wide-object comparison.
+Run `./check.sh session-numbers` separately to compare direct number
+conversion with one and two default serde_json Value reads on 006.
 See [supplementary checks](CHECKS.md) for the libm, TOML, Unicode
 database and kmutate reruns.
 
@@ -95,11 +97,11 @@ also requires them. A missing normal dependency always fails the stage.
 
 | Scaffolding excluding manifests and generated data | Lines |
 | --- | ---: |
-| Rust oracle, generators and measurement tools | 3,376 |
+| Rust oracle, generators and measurement tools | 3,556 |
 | Three-arm K regression cases | 469 |
-| Bulk, Unicode, typed JSON and fault helpers, TOML cases | 176 |
+| Bulk, Unicode, typed JSON and fault helpers, TOML and session cases | 196 |
 | Import consumer | 104 |
-| Python runners and audits, Node tests, shell entry | 1,003 + 54 + 6 |
+| Python runners and audits, Node tests, shell entry | 1,038 + 55 + 6 |
 | Wasm test heap, vendor refresh helper | 32 + 68 |
 | Rust integration adapter | 0 |
 
@@ -211,10 +213,9 @@ limit is dst capacity in elements. Trace words carry the resulting
 length below status 0 success, 1 empty pop, 2 invalid source, 3 full or
 4 allocation failure. An extension rolls back before the next command.
 Return final count or -1 before mutation for missing trace space.
-Use a hosted target for ordinary Arena builds. The runner records
-the stock Wasm compiler error, then uses the pinned runtime's Arena
-functions and a test-only heap to exercise both exports on Wasm.
-This does not provide a freestanding allocator to consumers.
+Stock Wasm on 91ed8193 supports Arena growth. After calling an
+export that can grow memory, recreate any JavaScript views over
+the Wasm buffer before reading the results.
 
 ## Codec
 

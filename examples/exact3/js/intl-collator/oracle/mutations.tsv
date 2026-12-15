@@ -23,3 +23,13 @@ for j in 0..<63:	for j in 0..<62:
 value<10234	value<10235
 (test>>32)>(best>>32)	(test>>32)>=(best>>32)
 if (v&1024)==0: return best	return best
+return earlier	return boundary
+blocked=rank	blocked=blocked
+index>=gap	index>gap
+cp<55204	cp<55203
+p<=0x02000000	p<0x02000000
+if l<r: return 1	if r<l: return 1
+ext==120 or n<2 or n>8	ext==120 or n<3 or n>8
+if stop-start>chars.len-n:	if stop-start>=chars.len-n:
+if stop-start>16:	if stop-start>=16:
+if l!=0 and r!=0 and l!=r:	if false:

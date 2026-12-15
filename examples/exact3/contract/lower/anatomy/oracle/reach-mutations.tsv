@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reach.lsrk	7	1	tokens.len%3!=0	false	refused	43	if tokens.len%3!=0: return 4294967295
+reach.lsrk	7	1	tokens.len%3!=0	true	refused	23	if tokens.len%3!=0: return 4294967295
+reach.lsrk	7	1	!=	==	refused	58	if tokens.len%3!=0: return 4294967295
+reach.lsrk	11	1	true	false	refused	27	while true:
+reach.lsrk	11	1	true	false	refused	24	while true:
+reach.lsrk	12	1	<	<=	refused	1	for i in 0..<tokens.len/3:
+reach.lsrk	14	1	tokens[p]!=current	false	refused	37	if tokens[p]!=current: continue
+reach.lsrk	14	1	tokens[p]!=current	true	refused	22	if tokens[p]!=current: continue
+reach.lsrk	14	1	!=	==	refused	50	if tokens[p]!=current: continue
+reach.lsrk	15	2	+	-	refused	60	let start=tokens[p+1]
+reach.lsrk	15	3	1	0	refused	64	let start=tokens[p+1]
+reach.lsrk	16	2	+	-	refused	51	let count=tokens[p+2]
+reach.lsrk	17	1	>	>=	refused	35	if start>edges.len or count>edges.len-start: return 4294967295
+reach.lsrk	17	1	start>edges.len or count>edges.len-start	false	refused	60	if start>edges.len or count>edges.len-start: return 4294967295
+reach.lsrk	17	1	start>edges.len or count>edges.len-start	true	refused	44	if start>edges.len or count>edges.len-start: return 4294967295
+reach.lsrk	17	1	>	>=	refused	49	if start>edges.len or count>edges.len-start: return 4294967295
+reach.lsrk	17	1	or	and	refused	44	if start>edges.len or count>edges.len-start: return 4294967295
+reach.lsrk	17	2	-	+	refused	54	if start>edges.len or count>edges.len-start: return 4294967295
+reach.lsrk	18	1	<	<=	refused	1	for j in 0..<count:
+reach.lsrk	19	2	+	-	refused	64	let child=edges[start+j]
+reach.lsrk	20	1	child==name	false	refused	51	if child==name: continue
+reach.lsrk	20	1	==	!=	refused	55	if child==name: continue
+reach.lsrk	20	1	child==name	true	refused	36	if child==name: continue
+reach.lsrk	21	1	false	true	refused	51	var seen=false
+reach.lsrk	22	1	<	<=	refused	1	for k in 0..<used:
+reach.lsrk	23	1	==	!=	refused	52	if dst[k]==child:
+reach.lsrk	23	1	dst[k]==child	false	refused	49	if dst[k]==child:
+reach.lsrk	23	1	dst[k]==child	true	refused	57	if dst[k]==child:
+reach.lsrk	24	1	true	false	refused	62	seen=true
+reach.lsrk	26	1	seen	true	refused	41	if seen: continue
+reach.lsrk	26	1	seen	false	refused	52	if seen: continue
+reach.lsrk	27	1	used>=dst.len or top>=todo.len	false	refused	132	if used>=dst.len or top>=todo.len: return 4294967295
+reach.lsrk	27	1	>=	>	refused	147	if used>=dst.len or top>=todo.len: return 4294967295
+reach.lsrk	27	1	or	and	refused	172	if used>=dst.len or top>=todo.len: return 4294967295
+reach.lsrk	27	1	used>=dst.len or top>=todo.len	true	refused	37	if used>=dst.len or top>=todo.len: return 4294967295
+reach.lsrk	27	1	>=	>	refused	61	if used>=dst.len or top>=todo.len: return 4294967295
+reach.lsrk	31	3	1	0	refused	44	top+=1
+reach.lsrk	33	1	==	!=	refused	57	if top==0: return used
+reach.lsrk	33	1	top==0	true	refused	33	if top==0: return used
+reach.lsrk	33	1	top==0	false	refused	47	if top==0: return used

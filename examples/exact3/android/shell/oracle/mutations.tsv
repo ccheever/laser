@@ -1,4 +1,44 @@
 file	line	class	was	became	result	seconds	source
+activity.lsrk	8	1	step==1	false	refused	1	if step==1: return 2
+activity.lsrk	9	1	==	!=	refused	1	if step==2:
+activity.lsrk	9	1	step==2	true	refused	1	if step==2:
+activity.lsrk	9	1	step==2	false	refused	1	if step==2:
+activity.lsrk	10	1	failed	true	refused	1	if failed: return 3
+activity.lsrk	19	1	>=	>	refused	1	if step>=16: return 0
+activity.lsrk	24	1	text.len>dest.len	true	refused	1	if text.len>dest.len: return 0xffffffff
+activity.lsrk	33	1	==	!=	refused	1	if refusal==0: return 0
+activity.lsrk	33	1	refusal==0	true	refused	1	if refusal==0: return 0
+activity.lsrk	34	1	insets	false	refused	1	if insets:
+activity.lsrk	35	1	==	!=	refused	1	if refusal==1: return ash_reason_copy(text: b"Supply nonnegative WindowInsets sides.", edit dest:)
+activity.lsrk	35	1	refusal==1	false	refused	1	if refusal==1: return ash_reason_copy(text: b"Supply nonnegative WindowInsets sides.", edit dest:)
+activity.lsrk	35	1	refusal==1	true	refused	1	if refusal==1: return ash_reason_copy(text: b"Supply nonnegative WindowInsets sides.", edit dest:)
+activity.lsrk	37	1	refusal==1	true	refused	1	if refusal==1: return ash_reason_copy(text: b"Supply nonnegative SurfaceHolder extents.", edit dest:)
+activity.lsrk	37	1	refusal==1	false	refused	1	if refusal==1: return ash_reason_copy(text: b"Supply nonnegative SurfaceHolder extents.", edit dest:)
+activity.lsrk	37	1	==	!=	refused	1	if refusal==1: return ash_reason_copy(text: b"Supply nonnegative SurfaceHolder extents.", edit dest:)
+activity.lsrk	47	1	==	!=	refused	1	if handle==0: return 3
+activity.lsrk	48	1	not has_text	false	refused	1	if not has_text: return 2
+activity.lsrk	53	1	and	or	refused	1	return handle!=0 and present
+activity.lsrk	58	1	kinds<n	true	refused	1	if kinds<n: n=kinds
+activity.lsrk	58	1	<	<=	SURVIVED	1	if kinds<n: n=kinds
+activity.lsrk	59	1	<	<=	SURVIVED	1	if intensity<n: n=intensity
+activity.lsrk	60	1	<	<=	SURVIVED	1	if sharpness<n: n=sharpness
+activity.lsrk	60	1	sharpness<n	false	refused	1	if sharpness<n: n=sharpness
+activity.lsrk	69	1	step==1	false	refused	1	if step==1:
+activity.lsrk	69	1	==	!=	refused	1	if step==1:
+activity.lsrk	70	1	not present	false	refused	1	if not present: return 3
+activity.lsrk	73	1	==	!=	refused	1	if held[0]==0: return 0
+activity.lsrk	81	1	step==0	false	refused	1	if step==0: return 1
+activity.lsrk	81	1	==	!=	refused	1	if step==0: return 1
+activity.lsrk	82	1	not	(removed)	refused	1	if not ok: return 0
+activity.lsrk	82	1	not ok	true	refused	1	if not ok: return 0
+activity.lsrk	83	1	step==2	true	refused	1	if step==2: return 3
+activity.lsrk	90	1	step==0 and failed	true	refused	1	if step==0 and failed: return 1
+activity.lsrk	90	1	step==0 and failed	false	refused	1	if step==0 and failed: return 1
+activity.lsrk	91	1	step==1 and live	true	refused	1	if step==1 and live: return 2
+activity.lsrk	91	1	step==1 and live	false	refused	1	if step==1 and live: return 2
+activity.lsrk	91	1	and	or	refused	1	if step==1 and live: return 2
+activity.lsrk	92	1	step<3	false	refused	1	if step<3: return 3
+activity.lsrk	92	1	<	<=	refused	1	if step<3: return 3
 boundary.lsrk	6	1	index>=ash_table.len	true	refused	1	if index>=ash_table.len: return 256
 boundary.lsrk	6	1	index>=ash_table.len	false	refused	1	if index>=ash_table.len: return 256
 boundary.lsrk	13	1	<	<=	refused	0	for i in 0..<ash_table.len:
@@ -636,6 +676,46 @@ queue.lsrk	56	1	id<0 or id>=32	true	refused	1	if id<0 or id>=32: return 32
 queue.lsrk	56	1	id<0 or id>=32	false	refused	1	if id<0 or id>=32: return 32
 queue.lsrk	56	1	<	<=	refused	1	if id<0 or id>=32: return 32
 queue.lsrk	56	1	or	and	refused	1	if id<0 or id>=32: return 32
+storage.lsrk	11	1	op==1	true	refused	1	if op==1:
+storage.lsrk	14	1	>=	>	refused	1	if id>=32: return false
+storage.lsrk	16	1	!=	==	refused	1	let held=(state[2]&bit)!=0
+storage.lsrk	19	1	not held	true	refused	1	if not held: return false
+storage.lsrk	23	1	op==3	true	refused	1	if op==3:
+storage.lsrk	24	1	not	(removed)	refused	1	if not held: return false
+storage.lsrk	39	1	tag>8	false	refused	1	if tag>8: return false
+storage.lsrk	44	1	true	false	refused	1	return true
+storage.lsrk	48	1	==	!=	refused	1	if (action&2)==0: return true
+storage.lsrk	48	1	true	false	refused	1	if (action&2)==0: return true
+storage.lsrk	48	1	(action&2)==0	true	refused	1	if (action&2)==0: return true
+storage.lsrk	49	1	cell[0]==0xffffffffffffffff	false	refused	1	if cell[0]==0xffffffffffffffff: return false
+storage.lsrk	49	1	==	!=	refused	1	if cell[0]==0xffffffffffffffff: return false
+storage.lsrk	52	1	(action&4)!=0	false	refused	1	if (action&4)!=0: cell[1]=1
+storage.lsrk	54	1	true	false	refused	1	return true
+storage.lsrk	60	1	==	!=	refused	1	if step==0: return 1
+storage.lsrk	61	1	not	(removed)	refused	1	if not found: return 0
+storage.lsrk	61	1	not found	false	refused	1	if not found: return 0
+storage.lsrk	62	1	==	!=	refused	1	if step==1 and (roles&1)!=0: return 2
+storage.lsrk	62	1	step==1 and (roles&1)!=0	true	refused	1	if step==1 and (roles&1)!=0: return 2
+storage.lsrk	62	1	and	or	refused	1	if step==1 and (roles&1)!=0: return 2
+storage.lsrk	63	1	step<=2 and (roles&2)!=0	false	refused	1	if step<=2 and (roles&2)!=0: return 3
+storage.lsrk	68	1	step==0	true	refused	1	if step==0: return 1
+storage.lsrk	69	1	==	!=	refused	1	if step==1 and waking: return 2
+storage.lsrk	69	1	and	or	refused	1	if step==1 and waking: return 2
+storage.lsrk	74	1	not replied	true	refused	1	if not replied:
+storage.lsrk	75	1	tag==8	true	refused	1	if tag==8: return 1
+storage.lsrk	75	1	==	!=	refused	1	if tag==8: return 1
+storage.lsrk	83	1	==	!=	refused	1	return seq==0
+storage.lsrk	86	1	!=	==	refused	1	return seq!=0
+storage.lsrk	92	1	select(s[9+i])	true	refused	0	if select(s[9+i]): mask=mask|(1<<i)
+storage.lsrk	111	1	>	>=	SURVIVED	1	if remaining>65536: return 65536
+storage.lsrk	127	1	or	and	refused	1	if id>=32 or action>3: return false
+storage.lsrk	127	1	>	>=	refused	1	if id>=32 or action>3: return false
+storage.lsrk	134	1	==	!=	refused	1	if action==3:
+storage.lsrk	134	1	action==3	true	refused	1	if action==3:
+storage.lsrk	144	1	false	true	refused	1	if index>=64: return false
+storage.lsrk	144	1	>=	>	refused	1	if index>=64: return false
+storage.lsrk	145	1	(page[0]&(as_u64(1)<<index))==0	false	refused	1	if (page[0]&(as_u64(1)<<index))==0: return false
+storage.lsrk	145	1	(page[0]&(as_u64(1)<<index))==0	true	refused	1	if (page[0]&(as_u64(1)<<index))==0: return false
 view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
 view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
 view.lsrk	4	1	>	>=	SURVIVED	1	if b>a: return b

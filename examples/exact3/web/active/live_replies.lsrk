@@ -1,0 +1,245 @@
+@export_abi
+pub fn web_active_replies_patch(sites: u32, src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if sites==0: return web_active_wrap(prefix: b"", text: src, suffix: b"", edit dst:)
+	return web_events_replace(src:, hook: b"if(row.text!==undefined){", value: b"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){", edit dst:)
+
+@export_abi
+pub fn web_active_replies_transport(streams, launch: u32, src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if streams==0: return web_active_wrap(prefix: b"", text: src, suffix: b"", edit dst:)
+	if launch!=0: return -11
+	return web_events_replace(src:, hook: b"/*request.send*/", value: b"if(eventStreams[entry.resource]){startEvents(entry,eventStreams[entry.resource]);continue;}/*request.send*/", edit dst:)
+
+@export_abi
+pub fn web_active_replies_enabled(sites, streams: u32) -> bool:
+	return sites!=0 or streams!=0
+
+@export_abi
+pub fn web_active_replies_content(sites: Slice[u32], site: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_active_reply_text(selected: web_active_index(ids: sites, key: site)>=0, text:, edit dst:)
+
+@export_abi
+pub fn web_active_reply_text(selected: bool, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if selected: return web_active_wrap(prefix: b"reader:true,text:", text:, suffix: b"", edit dst:)
+	return web_active_wrap(prefix: b"text:", text:, suffix: b"", edit dst:)
+
+// The two sets grow independently. Check both capacities before writing either.
+// The low bit publishes a site and bit one publishes a code.
+@export_abi
+pub fn web_active_select_reader(site, offset, size, ns, nc: u32, edit sites, edit codes: Slice[u32]) -> i64:
+	facets fuel
+	if ns>sites.len or nc>codes.len/2: return -3
+	let fresh=web_active_index(ids: sites.take(ns), key: site)<0
+	var add=true
+	for i in 0..<nc:
+		if codes[i*2]==offset and codes[i*2+1]==size: add=false
+	if (fresh and ns==sites.len) or (add and nc==codes.len/2): return -1
+	var result: i64=0
+	if fresh:
+		var i=ns
+		while i>0 and sites[i-1]>site:
+			sites[i]=sites[i-1]
+			i-=1
+		sites[i]=site
+		result=1
+	if add:
+		codes[nc*2]=offset
+		codes[nc*2+1]=size
+		result+=2
+	return result
+
+@export_abi
+pub fn web_active_reads_live_markdown(inputs, codes: Slice[u32]) -> bool:
+	for i in 0..<codes.len/2:
+		for j in 0..<inputs.len/2:
+			if codes[2*i]==inputs[2*j] and codes[2*i+1]==inputs[2*j+1]: return true
+	return false
+
+@export_abi
+pub fn web_active_replies_read(tag, streams, keyed: u32) -> i64:
+	if tag>2: return -10
+	if streams!=0 and keyed!=0: return -12
+	if tag==2: return 1
+	return 0
+
+// Candidate names arrive in plan order. Validate uniqueness before asking
+// the plan owner for details of the selected resource or action.
+@export_abi
+pub fn web_active_replies_match(name, data: Slice[u8], ends: Slice[u32], action: u32) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var at: u32=0
+	var found: i64=-1
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>data.len: return -3
+		if base_validate(data.tail(at).take(end-at))!=as_u64(end-at): return -2
+		if end-at==name.len and data.eq_at(at,name):
+			if found>=0:
+				if action==0: return -13
+				return -19
+			found=as_i64(i)
+		at=end
+	if found>=0: return found
+	if action==0: return -13
+	return -18
+
+@export_abi
+pub fn web_active_replies_fetch(paged, present, keep, args, body, params, pointer: u32, method, headers: Slice[u8], ends: Slice[u32], specified: u32, idle: u64) -> i64:
+	facets fuel
+	if paged!=0: return -14
+	if present==0: return -15
+	if keep!=0 or args!=0 or method.len!=3 or not method.eq_at(0,b"GET") or body!=0 or params!=0 or pointer!=0: return -16
+	var at: u32=0
+	let accept=b"accept"
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>headers.len: return -3
+		if end-at==6:
+			var same=true
+			for j in 0..<6:
+				if (headers[at+j]|32)!=accept[j]: same=false
+			if same: return -16
+		at=end
+	if specified==0: return 60000
+	if idle<100 or idle>3600000: return -17
+	return as_i64(idle)
+
+@export_abi
+pub fn web_active_replies_callback(id, params, refresh: u32) -> i64:
+	return web_active_action_code(id: as_i64(id), params:, refresh:)
+
+@export_abi
+pub fn web_active_replies_error(code: i64, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==-10: return web_events_copy(s: b"web_live_markdown must be a boolean", edit dst:)
+	if code==-11: return web_events_copy(s: b"Event streams cannot start as speculative requests", edit dst:)
+	if code==-12: return web_events_copy(s: b"event_streams requires scalar resources", edit dst:)
+	if code==-13: return web_active_wrap(prefix: b"event_streams.", text: name, suffix: b" must select one declared resource", edit dst:)
+	if code==-14: return web_active_wrap(prefix: b"", text: name, suffix: b" is paginated and needs one reply per page", edit dst:)
+	if code==-15: return web_active_wrap(prefix: b"", text: name, suffix: b" needs a declared HTTP source", edit dst:)
+	if code==-16: return web_active_wrap(prefix: b"", text: name, suffix: b" needs a fixed GET without keep, pointer or an Accept override", edit dst:)
+	if code==-17: return web_active_wrap(prefix: b"", text: name, suffix: b" idle_ms must be between 100 and 3600000", edit dst:)
+	if code==-18: return web_active_wrap(prefix: b"Missing stream action ", text: name, suffix: b"", edit dst:)
+	if code==-19: return web_active_wrap(prefix: b"Stream action ", text: name, suffix: b" must be unique, take no arguments and never refresh resources", edit dst:)
+	return -3
+
+// Stream rows use name ID, idle milliseconds, event, open and end.
+// Action indexes use zero for absence and id+1 for presence.
+@export_abi
+pub fn web_active_replies_insert(n, name, idle, event, opened, closed: u32, edit streams: Slice[u32]) -> i64:
+	facets fuel
+	if n>streams.len/5 or idle<100 or idle>3600000 or event==0: return -3
+	var i: u32=0
+	while i<n and streams[5*i]<name: i+=1
+	var next=n
+	if i==n or streams[5*i]!=name:
+		if n==streams.len/5: return -1
+		var j=n*5
+		while j>i*5:
+			j-=1
+			streams[j+5]=streams[j]
+		next+=1
+	streams[i*5]=name
+	streams[i*5+1]=idle
+	streams[i*5+2]=event
+	streams[i*5+3]=opened
+	streams[i*5+4]=closed
+	return as_i64(next)
+
+@export_abi
+pub fn web_active_replies_actions(streams: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if streams.len%5!=0: return -3
+	var n: u32=0
+	for j in 0..<streams.len/5:
+		for k in 2..<5:
+			let id=streams[5*j+k]
+			if id==0: continue
+			if n==dst.len: return -1
+			dst[n]=id-1
+			n+=1
+	return as_i64(n)
+
+// Resolve callbacks again in current resource order after baking.
+@export_abi
+pub fn web_active_stream_row(streams: Slice[u32], name: u32) -> i64:
+	for i in 0..<streams.len/5:
+		if streams[5*i]==name: return as_i64(i)
+	return -1
+
+@export_abi
+pub fn web_active_stream_label(index: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos=web_events_copy(s: b"event_streams:", edit dst:)
+	let _=web_active_decimal(x: index, edit dst:, edit pos:)
+	return pos
+
+// Three end offsets per selected resource, including absent callbacks.
+@export_abi
+pub fn web_live_replies_emit(streams, names, ends: Slice[u32], bodies: Slice[u8], sites: u32, module: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if streams.len%5!=0: return -3
+	var pos: i64=0
+	var at: u32=0
+	var index: u32=0
+	if streams.len!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const eventStreams={")
+		for i in 0..<names.len:
+			let row=web_active_stream_row(streams:, name: names[i])
+			if row<0: continue
+			let p=5*as_u32(row)
+			let _=web_active_decimal(x: i, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b":{idle:")
+			let _=web_active_decimal(x: streams[p+1], edit dst:, edit pos:)
+			for j in 0..<3:
+				if index==ends.len or ends[index]<at or ends[index]>bodies.len: return -3
+				if j==0: let _=web_events_put(edit dst:, edit pos:, s: b",event:")
+				if j==1: let _=web_events_put(edit dst:, edit pos:, s: b",open:")
+				if j==2: let _=web_events_put(edit dst:, edit pos:, s: b",end:")
+				let n=ends[index]-at
+				if streams[p+2+j]==0:
+					if n!=0: return -3
+					let _=web_events_put(edit dst:, edit pos:, s: b"null")
+				else:
+					if base_validate(bodies.tail(at).take(n))!=as_u64(n): return -2
+					let _=web_events_put(edit dst:, edit pos:, s: b"()=>{")
+					let _=web_events_put(edit dst:, edit pos:, s: bodies.tail(at).take(n))
+					let _=web_events_put(edit dst:, edit pos:, s: b"}")
+				at=ends[index]
+				index+=1
+			let _=web_events_put(edit dst:, edit pos:, s: b"},")
+		let _=web_events_put(edit dst:, edit pos:, s: b"};\x0a")
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_ACTIVE_EVENT_STREAM)
+	if index!=ends.len or at!=bodies.len: return -3
+	if sites!=0:
+		let marker=b"/*reader*/"
+		let start=base_find(s: WEB_ACTIVE_LIVE_MARKDOWN, needle: marker, start: 0)
+		if start<0: return -3
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_ACTIVE_LIVE_MARKDOWN.take(as_u32(start)))
+		if pos<0: return pos
+		let n=base_encode64(s: module, edit dst: dst.tail_mut(as_u32(pos)))
+		if n<0: return n
+		pos+=n
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_ACTIVE_LIVE_MARKDOWN.tail(as_u32(start)+marker.len))
+	return pos
+
+// Preserve all three outcomes, including a missing optional callback.
+// The owner checks errors in event, open, end order after plan access.
+@export_abi
+pub fn web_active_reply_candidates(data: Slice[u8], ends, present: Slice[u32], actions: Slice[u8], action_ends: Slice[u32], edit ids: Slice[i64]) -> bool:
+	facets fuel
+	if ends.len!=3 or present.len!=3 or ids.len!=3: return false
+	if present[0]==0: return false
+	var at: u32=0
+	for i in 0..<3:
+		let end=ends[i]
+		if end<at or end>data.len: return false
+		ids[i]=-1
+		if present[i]!=0:
+			ids[i]=web_active_replies_match(name: data.tail(at).take(end-at), data: actions, ends: action_ends, action: 1)
+		at=end
+	return at==data.len

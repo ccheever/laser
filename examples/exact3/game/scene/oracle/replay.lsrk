@@ -225,6 +225,14 @@ fn gs_replay_lantern(data: Slice[u8]) -> bool:
 fn gs_replay_sidecars(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gs_near_limits(): return false
+	let wire=b"\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00abc"
+	let empty=gs_label(data: wire, cursor: 0)
+	let word=gs_label(data: wire, cursor: empty.end)
+	if empty.begin!=16 or empty.end!=16 or word.begin!=20 or word.end!=23: return false
+	if gs_label(data: wire, cursor: word.end).end!=GS_NONE: return false
+	if gs_label(data: wire, cursor: GS_NONE).begin!=GS_NONE: return false
+	if gs_label(data: wire.take(22), cursor: empty.end).end!=GS_NONE: return false
+	if gs_label(data: b"\x00\x01\x00\x00\x00\xff", cursor: 1).end!=GS_NONE: return false
 	var at: u32=0
 	while at<data.len:
 		let n=data.read_u32_le(at)
@@ -262,7 +270,7 @@ fn gs_fill_offsets(offsets: Slice[u32], row, length: u32) -> bool:
 // Exercise the private readers directly at exact, short and impossible bounds.
 fn gs_wire_limits() -> bool:
 	facets fuel
-	var bytes: FixedArray[u8, 48]=fixed_new()
+	var bytes: FixedArray[u8, 52]=fixed_new()
 	var cells: FixedArray[u64, 40]=fixed_new()
 	if gs_decode(data: bytes.as_slice().take(20), edit cells: cells.as_mut_slice())!=10: return false
 	if gs_decode(data: bytes.as_slice().take(20), edit cells: cells.as_mut_slice().tail_mut(1))!=GS_NONE: return false
@@ -280,6 +288,7 @@ fn gs_wire_limits() -> bool:
 	if not gs_pairs(edit r:, data: bytes.as_slice(), edit cells: cells.as_mut_slice(), kind: 4): return false
 	if not gs_part_fields(edit r:, data: bytes.as_slice(), edit cells: cells.as_mut_slice()): return false
 	if r.pos!=41 or r.count!=18: return false
+	if not gs_hole_cases(): return false
 	if gs_encode(cells: cells.as_slice().take(1), edit dst: bytes.as_mut_slice())!=GS_NONE: return false
 	for kind in 0..<4:
 		cells[0]=as_u64(kind)
@@ -580,6 +589,7 @@ fn gs_near_limits() -> bool:
 	ends[2]=9
 	if gs_nearest(keys: keys.as_slice(), labels: b"catcatcat", ends: ends.as_slice(), wanted: b"cat", edit scratch: row.as_mut_slice())!=0: return false
 	let names=b"catbatmat"
+	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"met", edit scratch: row.as_mut_slice())!=1: return false
 	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"mat", edit scratch: row.as_mut_slice())!=1: return false
 	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"cat", edit scratch: row.as_mut_slice())!=0: return false
 	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"carxx", edit scratch: row.as_mut_slice())!=GS_NONE: return false
@@ -593,3 +603,22 @@ fn gs_near_limits() -> bool:
 		if i==2: ends[2]=9
 		if gs_nearest(keys: keys.as_slice(), labels: b"catbatma\xff", ends: ends.as_slice(), wanted: b"bat", edit scratch: row.as_mut_slice())!=GS_NONE: return false
 	return true
+
+fn gs_hole_cases() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 52]=fixed_new()
+	var cells: FixedArray[u64, 40]=fixed_new()
+	if gs_holes(data: bytes.as_slice().take(4), at: 0)!=4: return false
+	if gs_part_end(data: b"", at: GS_NONE)!=GS_NONE: return false
+	bytes[29]=1
+	for tag in 0..<3:
+		bytes[41]=as_u8(tag)
+		let end=gs_holes(data: bytes.as_slice(), at: 29)
+		var expected: u32=49
+		if tag==1: expected=45
+		if end!=expected: return false
+		var reader=GsReader(pos: 0, count: 0)
+		if not gs_part_fields(edit r: reader, data: bytes.as_slice(), edit cells: cells.as_mut_slice()): return false
+		if reader.pos!=expected: return false
+	bytes[41]=3
+	return gs_holes(data: bytes.as_slice(), at: 29)==GS_NONE

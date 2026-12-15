@@ -1,0 +1,7 @@
+// Only for isolated integration. Web's joined ABI exposes web_expr_script.
+from "number_rows.lsrk" import web_expr_script
+
+@export_abi
+pub fn web_resource_finish(script, head, helpers, encoder: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_expr_script(script:, head:, helpers:, encoder:, edit dst:)

@@ -9,3 +9,10 @@ walk.lsrk	107	back: 0	back: 1	The operand mode reads only cur.front. Neither cs_
 walk.lsrk	107	offset: 0	offset: 1	The operand mode never reads cur.offset.
 walk.lsrk	269	reverse: false	reverse: true	The cursor here has mode 1 (cs_children) or 3 (cs_scoped_operands). Only mode 0 passes reverse to cs_walk_pop, so the flag is never read.
 walk.lsrk	292	CsWalk(stack: 0)	CsWalk(stack: 1)	The initial value is overwritten on both branches (mode 5 and else) before it is read.
+spans.lsrk	92	add>=n-at	add>n-at	When add equals n-at the original returns n and the mutant returns at+add, which is the same value n.
+spans.lsrk	130	width>=n-width	width>n-width	When 2*width equals n the mutant runs one more merge pass at width n. That pass is a single run covering all n entries, so it copies with no comparison and flips the buffer, and the copy-back after the loop restores the same order. The next test (n>=0) then stops. No overflow: width stays at most n.
+spans.lsrk	153	n>1	n>=1	For a one-entry list the mutant runs one merge pass, which copies the entry to scratch, and the copy-back returns it. The result is the same entry. test_cs_walk_rekey_single checks that the entry survives whatever scratch holds.
+spans.lsrk	153	n>1	n>0	The same as n>=1 for unsigned n: only n=1 differs, and that case copies the entry out and back.
+spans.lsrk	240	cursor.width>=n-cursor.width	cursor.width>n-cursor.width	As at line 130 in the host-driven sort: one extra pass at width n has a single run, so it requests no comparison, copies and flips. The copy-back into order at the end keeps the same indices.
+spans.lsrk	257	phase=3	phase=4	Phase 3 means done. No code tests phase==3: phases 0, 1 and 2 are tested and anything else returns the live count, so 3 and 4 behave the same. test_cs_walk_opaque_order re-enters a finished empty cursor with reply 1 to refuse 2.
+spans.lsrk	292	phase=3	phase=4	The same as line 257, at the end of the key-removal pass. Re-entry with reply 1 refuses phase 2.

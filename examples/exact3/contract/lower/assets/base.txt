@@ -4,3 +4,6 @@ number
 json
 order
 table
+../plan/semantics/sources
+../kernel/style/words
+../num/utf8

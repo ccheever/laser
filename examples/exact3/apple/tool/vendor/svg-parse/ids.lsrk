@@ -1,0 +1,65 @@
+fn svg_lookup(table: Slice[u8], id: u32) -> u32:
+	if id<table.len and table[id]==49: return id
+	return SVG_BAD
+
+@export_abi
+fn svg_node(id: u32) -> u32:
+	certify no_alloc
+	return svg_lookup(table: SVG_NODES,id:)
+
+@export_abi
+fn svg_prop(id: u32) -> u32:
+	certify no_alloc
+	return svg_lookup(table: SVG_PROPS,id:)
+
+@export_abi
+fn svg_style(id: u32) -> u32:
+	certify no_alloc
+	return svg_lookup(table: SVG_STYLES,id:)
+
+@export_abi
+fn svg_tag(id: u32,edit dst: Slice[u8]) -> u32:
+	certify no_alloc
+	if id==SVG_NODE_Svg: return svg_put(edit dst:,pos: 0,text: b"svg")
+	if id==SVG_NODE_SvgGroup: return svg_put(edit dst:,pos: 0,text: b"g")
+	if id==SVG_NODE_SvgPath: return svg_put(edit dst:,pos: 0,text: b"path")
+	if id==SVG_NODE_SvgPolyline: return svg_put(edit dst:,pos: 0,text: b"polyline")
+	if id==SVG_NODE_SvgPolygon: return svg_put(edit dst:,pos: 0,text: b"polygon")
+	if id==SVG_NODE_SvgCircle: return svg_put(edit dst:,pos: 0,text: b"circle")
+	if id==SVG_NODE_SvgLine: return svg_put(edit dst:,pos: 0,text: b"line")
+	if id==SVG_NODE_SvgRect: return svg_put(edit dst:,pos: 0,text: b"rect")
+	if id==SVG_NODE_SvgEllipse: return svg_put(edit dst:,pos: 0,text: b"ellipse")
+	if id==SVG_NODE_SvgViewport: return svg_put(edit dst:,pos: 0,text: b"svg")
+	if id==SVG_NODE_SvgDefs: return svg_put(edit dst:,pos: 0,text: b"defs")
+	if id==SVG_NODE_SvgLinearGradient: return svg_put(edit dst:,pos: 0,text: b"linearGradient")
+	if id==SVG_NODE_SvgRadialGradient: return svg_put(edit dst:,pos: 0,text: b"radialGradient")
+	if id==SVG_NODE_SvgStop: return svg_put(edit dst:,pos: 0,text: b"stop")
+	if id==SVG_NODE_SvgUse: return svg_put(edit dst:,pos: 0,text: b"use")
+	if id==SVG_NODE_SvgSymbol: return svg_put(edit dst:,pos: 0,text: b"symbol")
+	if id==SVG_NODE_SvgClipPath: return svg_put(edit dst:,pos: 0,text: b"clipPath")
+	if id==SVG_NODE_SvgText: return svg_put(edit dst:,pos: 0,text: b"text")
+	if id==SVG_NODE_SvgTSpan: return svg_put(edit dst:,pos: 0,text: b"tspan")
+	if id==SVG_NODE_SvgMarker: return svg_put(edit dst:,pos: 0,text: b"marker")
+	if id==SVG_NODE_SvgMask: return svg_put(edit dst:,pos: 0,text: b"mask")
+	if id==SVG_NODE_SvgPattern: return svg_put(edit dst:,pos: 0,text: b"pattern")
+	if id==SVG_NODE_SvgForeignObject: return svg_put(edit dst:,pos: 0,text: b"foreignObject")
+	if id==SVG_NODE_SvgFilter: return svg_put(edit dst:,pos: 0,text: b"filter")
+	if id==SVG_NODE_SvgFe: return svg_put(edit dst:,pos: 0,text: b"fe")
+	return 0
+
+@export_abi
+fn svg_element(id: u32) -> bool:
+	certify no_alloc
+	var tag: FixedArray[u8,16]=fixed_new()
+	return id!=SVG_NODE_Svg and svg_tag(id:,edit dst: tag.as_mut_slice())!=0
+
+@export_abi
+fn svg_role(s: Slice[u8]) -> bool:
+	certify no_alloc
+	var start: u32=0
+	let names=SVG_ROLES
+	for i in 0..<names.len:
+		if names[i]==124:
+			if s.len==i-start and svg_equal(s: names,i: start,word: s): return true
+			start=i+1
+	return false

@@ -1,0 +1,52 @@
+// A decoded schema has a wire nesting limit. A declaration provided
+// by the caller can be deeper and supplies three words per level.
+fn gd_traverse(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], root: u32, edit stack: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var sp: u32=0
+	var p=root
+	while true:
+		r.steps=r.steps+1
+		let kind=as_u32(nodes[p])
+		var n: u32=0
+		var fields: u32=0
+		if kind<12:
+			if not gd_leaf(edit r:, src:, kind:): return false
+		if kind==14:
+			n=as_u32(gd_read(edit r:, src:, kind: 0))
+		if kind==12 or kind==13:
+			n=as_u32(nodes[p+2])
+			if kind==12: n=as_u32(gd_read(edit r:, src:, kind: 3))
+			if r.code!=0: return false
+			let least=nodes[p+13]
+			if r.fault!=6:
+				if least==0: n=0
+				let at=r.pos
+				if gd_sat_mul(a: as_u64(n), b: least)>as_u64(src.len-at):
+					return gd_error(edit r:, code: 1, at:, why: 0)
+		if kind>=15:
+			if kind==16:
+				p=gd_variant(edit r:, src:, nodes:, p:)
+				if r.code!=0: return false
+			n=as_u32(nodes[p+2])
+			fields=1
+		if r.code!=0: return false
+		if n>0:
+			if stack.len-sp<3:
+				r.code=8
+				return false
+			stack[sp]=p+8
+			stack[sp+1]=n
+			stack[sp+2]=fields
+			sp+=3
+		let frames=sp/3+1
+		for j in 0..<frames:
+			if sp==0: return true
+			let left=stack[sp-2]
+			if left==0:
+				sp-=3
+				continue
+			p=stack[sp-3]
+			if stack[sp-1]==1: stack[sp-3]=as_u32(nodes[p+4])
+			stack[sp-2]=left-1
+			break
+	return false

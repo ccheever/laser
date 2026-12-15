@@ -25,7 +25,34 @@ fn es_install(s: Slice[u8], edit catalogue: Slice[u8]) -> u32:
 
 @export_abi
 fn es_parse(s: Slice[u8], edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
-	return style_parse(s:, edit buf:, edit t:)
+	facets fuel
+	let end=style_parse(s:, edit buf:, edit t:)
+	// Value deserialization admits only finite numbers, including in
+	// unused fields and entries overwritten by a later duplicate. It
+	// also refuses a lone surrogate escape, which the shared parser marks
+	// with byte 255, and a 128th nested container (serde_json's
+	// recursion limit). The shared parser leaves both to its caller.
+	var number: FixedArray[u32, 8]=fixed_new()
+	var a: u32=4
+	while a<end:
+		let c=buf[t[a]]
+		if c==45 or (c>=48 and c<=57):
+			if base_read_number(s: buf.take(t[a+1]), start: t[a], edit state: number.as_mut_slice())>=16: return 0
+		else if c==34:
+			let lo=t[a]
+			let hi=t[a+1]
+			for i in lo..<hi:
+				if buf[i]==255: return 0
+		else if c==91 or c==123:
+			var depth: u32=1
+			var up=t[a+3]
+			for step in 0..<128:
+				if up==0: break
+				depth+=1
+				up=t[up+3]
+			if depth>=128: return 0
+		a+=4
+	return end
 
 fn es_field(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> u32:
 	if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0

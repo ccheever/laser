@@ -1,0 +1,69 @@
+// Clip source order is retained. A duplicate name hash is an error
+// even when the bytes of the name differ.
+@export_abi
+pub fn ab_clip_name(name: Slice[u8], index: u32, edit ids: Slice[u64]) -> bool:
+	if name.len==0 or index>=ids.len: return false
+	let id=ga_hash(name)
+	for i in 0..<index:
+		if ids[i]==id: return false
+	ids[index]=id
+	return true
+
+// Validate unused samplers too. A bad component reports its row
+// separately from an unsupported kind, before channel lookup.
+@export_abi
+pub fn ab_sampler_check(d: Slice[u32], bin: Slice[u8], last: u32, edit state: Slice[u32]) -> u32:
+	if d.len<14 or state.len<2: return 255
+	if last>state[0]: state[0]=last
+	if d[1]!=3 and d[1]!=4: return 1
+	if not ab_output_kind(components:d[1], kind:d[2], normalized:d[3]!=0): return 1
+	let count=d[0]
+	var bits: FixedArray[u32,4]=fixed_new()
+	for i in 0..<count:
+		state[1]=i
+		let code=ab_components(d:, bin:, index:i, channel:0, vector:true, edit bits:bits.as_mut_slice())
+		if code!=0: return code
+	return 0
+
+@export_abi
+pub fn ab_channel_node(sources: Slice[u32], source: u32) -> u32:
+	return ab_find_source(sources:, index:source)
+
+@export_abi
+pub fn ab_claim_channel(node,track: u32, edit used: Slice[u32]) -> bool:
+	if node>=used.len or track>=3: return false
+	let mask: u32=1<<track
+	if (used[node]&mask)!=0: return false
+	used[node]=used[node]|mask
+	return true
+
+fn ab_cubic_check(kind: u32, keys: Slice[u32]) -> bool:
+	if keys.len<28 or keys[14]<=keys[0]: return true
+	var lanes: FixedArray[f32,16]=fixed_new()
+	for j in 0..<4:
+		lanes[j]=f32_from_bits(keys[2+j])
+		lanes[j+4]=f32_from_bits(keys[16+j])
+		lanes[j+8]=f32_from_bits(keys[6+j])
+		lanes[j+12]=f32_from_bits(keys[10+j])
+	let bound=gcx_cubic_bound(kind:, ticks:keys[14]-keys[0], v:lanes.as_slice())
+	return bound.status==0
+
+@export_abi
+pub fn ab_check_channel(track,length: u32, keys: Slice[u32]) -> bool:
+	if length==0 or length>GCX_MAX_LENGTH or keys.len==0 or keys.len%14!=0: return false
+	var kind: u32=2
+	if track==1: kind=3
+	let n=keys.len/14
+	var previous: u32=0
+	var lanes: FixedArray[f32,12]=fixed_new()
+	for i in 0..<n:
+		let r=keys.tail(14*i)
+		for j in 0..<12: lanes[j]=f32_from_bits(r[2+j])
+		if gcx_check_key(kind:, tick:r[0], length:, previous:, first:i==0, interp:r[1], lanes:lanes.as_slice())!=0: return false
+		if r[1]==2 and not ab_cubic_check(kind:, keys:r): return false
+		previous=r[0]
+	return true
+
+@export_abi
+pub fn ab_marker(tick,length: u32, name: Slice[u8]) -> bool:
+	return tick<=length and name.len!=0

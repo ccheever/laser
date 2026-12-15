@@ -39,9 +39,13 @@ fn doc_bad_string(s: Slice[u8],start: u32) -> u64:
   while i<s.len:
     let unit=doc_unit(s:,at: i)
     if unit==0:
+      if s[i]<32: return doc_fail(code: 29,p: i)
+      if s.len-i>=2 and s[i]==92 and s[i+1]!=117: return doc_fail(code: 28,p: i+2)
       if s.len-i>=7 and s[i]==92 and s[i+1]==117:
         let high=doc_quad(s:,at: i+2)
         if high>=55296 and high<56320 and s[i+6]!=92: return doc_fail(code: 27,p: i+7)
+        if high>=55296 and high<56320 and s.len-i>=8 and s[i+7]!=117: return doc_fail(code: 27,p: i+8)
+        if high>=56320 and high<=57343: return doc_fail(code: 30,p: i+6)
       break
     i=as_u32(unit>>32)
   return doc_fail(code: 6,p: s.len)
@@ -174,6 +178,9 @@ fn doc_reason(code: u32,edit dst: Slice[u8]) -> u32:
   if code==13: return doc_put(edit dst:,p: 0,s: b"recursion limit exceeded")
   if code==14: return doc_put(edit dst:,p: 0,s: b"invalid number")
   if code==25: return doc_put(edit dst:,p: 0,s: b"invalid kept document manifest")
+  if code==29: return doc_put(edit dst:,p: 0,s: b"control character (\\u0000-\\u001F) found while parsing a string")
+  if code==30: return doc_put(edit dst:,p: 0,s: b"lone leading surrogate in hex escape")
+  if code==28: return doc_put(edit dst:,p: 0,s: b"invalid escape")
   if code==27: return doc_put(edit dst:,p: 0,s: b"unexpected end of hex escape")
   if code==26: return doc_put(edit dst:,p: 0,s: b"invalid unicode code point")
   return DOC_BAD

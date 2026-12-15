@@ -1,0 +1,12 @@
+// Ordered by (table, site, field). A payload is local to its page.
+// A binding borrows [start,end) in the dependency arena. Handler writes
+// end at middle. Slot and control spans index owned UTF-8 bytes instead.
+pub record WebActiveEntry:
+	table: u32
+	site: u32
+	field: u32
+	payload: u32
+	start: u32
+	middle: u32
+	end: u32
+	event: u32

@@ -3,14 +3,27 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import shutil
 
 
 def generated(s, r, src, run, deps, evidence):
     args = ['rustc', '--edition=2021', '-O', '-Coverflow-checks=yes', *deps,
             '--extern', f'grbindings={s}/libgrbindings.rlib', '-L', f'dependency={s}']
-    lib = s/'liboverlay.rlib'
-    run(*args, '--crate-name', 'overlay', '--crate-type=rlib', src/'lib.rs', '-o', lib, cwd=r)
-    run(*args, '--extern', f'overlay={lib}', s/'generated.rs', '-o', s/'generated', cwd=r)
+    libraries = []
+    for name, source in [('reference', r/'src'), ('overlay', src)]:
+        probe = s/('probe-'+name)
+        shutil.copytree(source,probe)
+        with (probe/'lib.rs').open('a') as root:
+            root.write('\n'+Path('oracle/adapter/private.rs').read_text())
+        lib = s/f'lib{name}.rlib'
+        run(*args, '--crate-name', name, '--crate-type=rlib', probe/'lib.rs', '-o', lib, cwd=r)
+        libraries.extend(['--extern',f'{name}={lib}'])
+    run(*args, *libraries, s/'generated.rs', '-o', s/'generated', cwd=r)
+    evidence['rust_bypasses'] = []
+    for caller in ('hex','name','unhex','unname'):
+        output=run(s/'generated',caller,negative=True)
+        assert f'missing K call in {caller}' in output, output[-1000:]
+        evidence['rust_bypasses'].append(caller)
     trace = s/'generated.tsv'
     os.environ['GR_REPLAY_TRACE'] = str(trace)
     evidence['generated'] = run(s/'generated').strip()

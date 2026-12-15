@@ -17,7 +17,7 @@ fn intl_significand(edit a: Slice[u8], value: Slice[u8], patterns: Slice[u8], ed
 	if first==at: first=319
 	var exp: u32=0
 	var next_exp: u32=0
-	var next_power: u32=0
+	let original=first
 	var pattern: u64=0
 	var next_pattern: u64=0
 	if patterns.len>=2:
@@ -31,7 +31,6 @@ fn intl_significand(edit a: Slice[u8], value: Slice[u8], patterns: Slice[u8], ed
 			if adjust>power: return 0
 			if first+power>319:
 				next_exp=power-adjust
-				next_power=power
 				next_pattern=row+1
 				break
 			exp=power-adjust
@@ -53,7 +52,9 @@ fn intl_significand(edit a: Slice[u8], value: Slice[u8], patterns: Slice[u8], ed
 					if j<first: first=j
 					break
 				a[j]=0
-	if next_pattern!=0 and first+next_power==319:
+	// Promotion requires a carry into the next divisor, which can
+	// differ from the power at which that pattern first appears.
+	if next_pattern!=0 and first<original and first+next_exp==319:
 		pattern=next_pattern
 		exp=next_exp
 	point=320-exp

@@ -519,3 +519,31 @@ adapter. The larger unit run is in progress. Both evidence files
 retain the previous run's input digests. Reader and census coverage
 await the live replay. See units/research.md for the standalone
 comparisons, the missed cases and the four separate timeout retries.
+
+## Price events in the combined library
+
+The full Linux check on 111bd8f6a passed with compiler 91ed8193.
+The evidence copy matched 344 tracked files by Git object ID before
+publication. Native and Wasm each had 1,914 approved and 1,778 residual
+sites. Each K mode passed 78 scheduler, 49 process and 1,449 unit
+batches. There were 777 distinct scheduler inputs and 1,954 Wasm calls.
+The common module replayed 256 path index cases and 193 event traces.
+All 89 records and 503 fields passed. A joint adapter passed 17 original
+cases and two contracts. It made 507 selection calls and 45 dependency
+queries. Both bypasses failed their controls. The five process service
+walks included a chain of 1,100 aliases.
+
+This checkpoint predates workspace discovery and copied declarations.
+The first standalone replay of those changes reached the Wasm lookup
+timeout recorded in units/research.md. The compact lookup trial passed
+on its own. Coverage remains unchanged until the expanded group passes.
+
+## Vendored TOML reader
+
+vendor/toml holds reader, position, diagnostic, render, projection and
+map from examples/exact3/base/toml at c0653f73d unchanged (see
+vendor/toml/SOURCE). units/decode.lsrk uses schema 4 for Unit. These
+are not part of snapshot 006, whose 13-word reader under
+vendor/base/toml stays with the process services archive. The two
+layouts never share a module. Replace with the snapshot that
+publishes the 16-word reader when it lands.

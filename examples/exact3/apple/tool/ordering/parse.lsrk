@@ -1,0 +1,76 @@
+// Spans are byte offsets and lengths into the transferred input.
+const at_ordering_limit: u32=4194304
+const at_ordering_env: Slice[u8]=b"EXACT_APPLE_ORDER_FILE"
+
+fn at_ordering_until(s: Slice[u8], pos: u32, delim: u8) -> u32:
+	for i in pos..<s.len:
+		if s[i]==delim: return i
+	return s.len
+
+record AtOrderingTrim:
+	start: u32
+	end: u32
+	space: bool
+
+// Decode replacement characters on malformed map bytes. Order files
+// have already passed whole-input UTF-8 validation here.
+fn at_ordering_scalar(s: Slice[u8], pos: u32) -> u64:
+	let item=base_scalar(s:, at: pos)
+	if as_u32(item)!=0xffffffff: return item
+	let width=as_u32(item>>32)
+	if width==0: return (as_u64(s.len)<<32)|65533
+	return (as_u64(pos+width)<<32)|65533
+
+fn at_ordering_trim(s: Slice[u8], lo, hi: u32) -> AtOrderingTrim:
+	facets fuel
+	var start=hi
+	var end=hi
+	var space=false
+	var i=lo
+	while i<hi:
+		let item=at_ordering_scalar(s: s.take(hi), pos: i)
+		let next=as_u32(item>>32)
+		if not base_whitespace(as_u32(item)):
+			if start==hi: start=i
+			else if i!=end: space=true
+			end=next
+		i=next
+	return AtOrderingTrim(start:, end:, space:)
+
+@export_abi
+pub fn at_ordering_size(n: u64) -> i64:
+	if n==0: return -1
+	if n>as_u64(at_ordering_limit): return -2
+	return 0
+
+// On failure discard scratch. For malformed lines the first pair
+// instead describes the complete trimmed line for the diagnostic.
+@export_abi
+pub fn at_validated_order_file_parse_bytes(s: Slice[u8], edit spans: Slice[u32]) -> i64:
+	facets fuel
+	let size=at_ordering_size(as_u64(s.len))
+	if size!=0: return size
+	if at_ordering_until(s:, pos: 0, delim: 0)!=s.len: return -3
+	if base_validate(s)!=as_u64(s.len): return -4
+	var pos: u32=0
+	var count: u32=0
+	while pos<s.len:
+		let last=at_ordering_until(s:, pos:, delim: 10)
+		let line=at_ordering_trim(s:, lo: pos, hi: last)
+		pos=last+1
+		if line.start==line.end or s[line.start]==35: continue
+		var lo=line.start
+		for i in line.start..<line.end:
+			if s[i]==58: lo=i+1
+		let name=at_ordering_trim(s:, lo:, hi: line.end)
+		if name.start==name.end or name.space:
+			if spans.len<2: return -7
+			spans[0]=line.start
+			spans[1]=line.end-line.start
+			return -5
+		if count>=spans.len/2: return -7
+		spans[2*count]=name.start
+		spans[2*count+1]=name.end-name.start
+		count+=1
+	if count==0: return -6
+	return as_i64(count)

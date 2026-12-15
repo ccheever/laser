@@ -113,8 +113,9 @@ pub fn web_bindings_constant_limits() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
 	layout[1]=2
 	layout[2]=1
+	memo[0]=99
 	if web_bindings_constant(code: b"\x03\x28", plan: data.as_slice(), rows: layout.as_slice().take(3), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
-	if dst[0]!=3: return false
+	if dst[0]!=3 or memo[0]!=0: return false
 	data[8]=1
 	layout[1]=6
 	layout[3]=6
@@ -128,3 +129,26 @@ pub fn web_bindings_constant_limits() -> bool:
 pub fn test_web_bindings_constant_limits() -> bool:
 	facets fuel
 	return web_bindings_constant_limits()
+
+@export_abi
+pub fn web_bindings_version_limits() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	dst[0]=91
+	ends[0]=2
+	ends[1]=1
+	if web_bindings_versions(text: b"ab", ends: ends.as_slice(), navigation: false, edit dst: dst.as_mut_slice())!= -2: return false
+	ends[1]=3
+	if web_bindings_versions(text: b"ab", ends: ends.as_slice(), navigation: false, edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=1
+	ends[1]=2
+	if web_bindings_versions(text: b"abc", ends: ends.as_slice(), navigation: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_versions(text: b"\xc3\xa9", ends: ends.as_slice(), navigation: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if dst[0]!=91: return false
+	if web_bindings_versions(text: b"ba", ends: ends.as_slice(), navigation: false, edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0]==2 and dst[1]==1
+
+pub fn test_web_bindings_version_limits() -> bool:
+	facets fuel
+	return web_bindings_version_limits()
