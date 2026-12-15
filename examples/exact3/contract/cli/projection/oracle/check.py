@@ -2,6 +2,7 @@
 import json, os, re, subprocess, platform, shutil, sys, statistics, shlex
 from pathlib import Path
 from join import join
+import decl
 from link import prepare
 from replay import cases,literal
 from wasm import flags
@@ -110,6 +111,8 @@ def main():
         path=f+'.tsv'
         evidence[f+'_vectors']=compare(path,(work/path).read_text())
     evidence['accepted']=sum(x.endswith('\tok') for x in (work/'inputs.tsv').read_text().splitlines())
+    evidence['declarations_replay']=decl.check(work,run,artifacts,(work/'inputs.tsv').read_text())
+    assert evidence['declarations_replay']['refused']==evidence['inputs_vectors']-evidence['accepted']
     tests=quote()+''.join(cases(work))
     (work/'replay.lsrk').write_text(src+tests)
     out=run(2,'replay',laser,'test','replay.lsrk','--pilot-fuel','200000000','--json')
