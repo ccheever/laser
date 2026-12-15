@@ -163,3 +163,7 @@ brute scan before writing requests, identities, distance bits and work
 counts. K repeats the ExactEach fault and checks that it exceeds the
 bound. This replay covers selection.rs. General batch callbacks and
 arbitrary edit histories remain partial.
+
+Scaffolding excluded from coverage totals includes 1,426 physical lines
+under oracle/adapter including patch context, and 4,636 other lines
+under oracle including generators, tests, launchers and mutation tables.

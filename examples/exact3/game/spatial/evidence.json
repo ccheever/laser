@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-spatial",
   "command": "bash check.sh",
@@ -14,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 975,
-        "residual": 724,
-        "total": 1699,
-        "functions": 287
+        "approved": 1010,
+        "residual": 756,
+        "total": 1766,
+        "functions": 290
       },
       "wasm_checks": 227,
       "wasm_lean": {
-        "approved": 1258,
-        "total": 2016,
-        "residual": 758
+        "approved": 1293,
+        "total": 2083,
+        "residual": 790
       },
       "wasm_scope": "Geometry, root streams and order. Also replays a Rust batch using growing arenas.",
       "digest_wasm": {
@@ -77,10 +77,11 @@
         "bash oracle/sqrt.sh",
         "laser test boundaries.lsrk --target=native64",
         "bash oracle/refused_query.sh",
+        "bash oracle/selection.sh",
         "bash oracle/turn.sh spatial",
         "bash oracle/generated.sh"
       ],
-      "harvest_checks": 14,
+      "harvest_checks": 15,
       "three_arm_tests": 150,
       "runtime_mutations_rejected": 18,
       "native_comparisons": [
@@ -120,8 +121,10 @@
         "mutations_rejected": 1
       },
       "persistent_graph": {
-        "three_arm_tests": 6,
-        "mutations_rejected": 3
+        "three_arm_tests": 8,
+        "mutations_rejected": 5,
+        "reference_diagnostics": 1,
+        "adapter_edge_cases": 2
       },
       "search": {
         "three_arm_tests": 11,
@@ -160,15 +163,31 @@
         "debug_cases": 13
       },
       "sqrt": "sqrt, 400000 exact libm matches, 0 platform differences, max 0 ULP",
-      "additional_boundary_tests": 47,
+      "additional_boundary_tests": 53,
       "fault_injection_controls": 2,
       "refused_query_mutant_rejected": 2,
       "cycle_mutant_rejected": 1,
-      "total_three_arm_tests_excluding_controls": 699,
+      "selection": {
+        "three_arm_tests": 9,
+        "harvest": 2,
+        "work": [
+          "1000 at 1 a cell, batch false: 2025 exact of 3165 entries, 5000 cells, bound 13200",
+          "1000 at 1 a cell, batch true: 2025 exact of 3165 entries, 1125 cells, bound 5450",
+          "1000 at 16 a cell, batch false: 3157 exact of 9040 entries, 1539 cells, bound 6278",
+          "1000 at 16 a cell, batch true: 3157 exact of 9040 entries, 362 cells, bound 3924",
+          "64000 at 1 a cell, batch false: 2010 exact of 3146 entries, 5000 cells, bound 13200",
+          "64000 at 1 a cell, batch true: 2010 exact of 3146 entries, 1075 cells, bound 5350",
+          "64000 at 16 a cell, batch false: 3106 exact of 8768 entries, 1800 cells, bound 6800",
+          "64000 at 16 a cell, batch true: 3106 exact of 8768 entries, 396 cells, bound 3992",
+          "64000 at 16 a cell, batch false: 8768 exact of 8768 entries, 1800 cells, bound 6800"
+        ],
+        "mutations_rejected": 1
+      },
+      "total_three_arm_tests_excluding_controls": 716,
       "portable_repeats": [
         "test_space_answers_every0"
       ],
-      "total_mutations_rejected": 57,
+      "total_mutations_rejected": 60,
       "libm": "libm v0.2.16",
       "trig": [
         "sinf, 1000014 exact libm matches, 59 platform differences, max 1 ULP",
@@ -220,7 +239,7 @@
         "oracle/adapter/near.rs",
         "oracle/adapter/live.patch"
       ],
-      "cargo_passes_including_repeats": 201,
+      "cargo_passes_including_repeats": 203,
       "primary_cargo_passes": {
         "spatial": 123,
         "steer": 65

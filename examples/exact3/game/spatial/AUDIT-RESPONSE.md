@@ -1,5 +1,52 @@
 # Independent audit response for spatial
 
+## Closed audit round on compiler update 5
+
+**R2-1. Runtime evidence.** The new music and spatial checks use fresh
+git archives on Darwin arm64 with the Update 5 compiler and Lean checker.
+The normal Rust tests and the steering dependent run before the separate
+adapter driver. The disabled-entry run still has to fail with an actual
+binding marker. The additional graph driver checks a real World, matched
+panic payloads and full-width identifiers. A direct Linux rerun remains
+unavailable here.
+
+**R2-2. Large indices.** A new K test first observed status 5 for the
+largest u32 index. Each public ID now selects a bucket in a sparse
+directory. The bucket links and free list store offsets into a loan of
+fourteen-word rows. Adjacency and query results retain public IDs and
+generations. Growth rebuilds the lookup chains without moving cell
+references. The portable capacity limit applies to actual storage words.
+There is no cutoff on the numeric value of an ID.
+
+The K regression covers both sides of the old cutoff, u32::MAX, slot
+reuse and a collision chain. The public adapter test adds 45 entities
+with deliberately colliding keys. It checks both directions of every
+edge, visits more results than fit in the stack buffer, clones the graph,
+removes the copy's leaves and verifies the original. The slot-as-ID
+mutation fails `test_space_sparse_graph_ids`. The largest-ID stress case
+is adapter-only. Running it against the dense Rust implementation would
+require at least 96 GiB of vector headers.
+
+**R2-3. Refusal messages.** On stock Rust the seven-case diagnostic
+driver passed. Before the fix the adapter produced a generic assertion
+for five inputs. K now chooses the first nonfinite corner in min, max
+order before testing the axes. The adapter maps the status to the same
+panic macro and Vec3 debug formatting the host uses. The release driver
+and the integrated driver run [the same test](oracle/graph_edges.rs).
+A separate build with exact_delivery_refusals also matched the short
+messages. Changing the maximum refusal to the minimum refusal fails
+`test_space_graph_corner_order`.
+
+**R2-4. World access.** The reference view reads the index. The adapter
+continues to accept the World borrow without consulting it.
+
+**Other checks.** Both vendored base files still equal snapshot 006.
+The fresh full-lattice replay compares the 200 requests for each test
+in selection.rs, including ExactEach. It uses the regular single-run
+layout and is credited at rung 2. General packed callbacks, revision
+history and engine state remain partial. [Coverage](coverage.csv) and
+[run evidence](evidence.json) give the scope of each claim.
+
 ## Second review on compiler 9d7587d8
 
 | Finding | Change and check |

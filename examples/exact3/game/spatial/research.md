@@ -1,5 +1,36 @@
 # Spatial findings
 
+## Compiler update 5 and closed audit
+
+The original numeric entity bound disappeared when the overlap graph
+switched to a sparse slot table. The two-entity churn measurement held
+848 bytes through the measured 10,000 cycles. Stock Rust held 2,240.
+After 16 warm-up iterations neither made another Rust allocation on
+that thread and neither retained bytes after drop. The extra 24 bytes
+over the previous adapter pay for the key and two links in each slot.
+Actual loan lengths retain the u32 ABI limit.
+
+The warm selection driver allocates all 64,000 boxes before any request.
+The regular lattice lets it recover a cell's run directly. The grouped
+pass sorts home keys and advances each ring once across open fronts.
+For sixteen entries per cell at the large size, the same 3,106 exact
+computations required 1,800 cell reads individually and 396 in a batch.
+Forcing every offer to take the exact path raised the first count to
+8,768, above the bound of 6,800. Disabling the injected fault failed the
+three-arm test. The baseline answers come from a debug capture after
+the upstream brute scan checked each request.
+
+The seed 3 sample used all 34 implementation inputs. Of 96 edits, the
+initial join refused 57, including four invalid loop operators. Another
+36 failed focused checks. These include two failures under injected
+storage refusals. The three equivalences in shape and roots are in the
+ledger. The earlier seed totals below belong to their own runs.
+
+Three alternating rounds for 100,000 offset boxes on Darwin arm64 took
+2.424–3.996 ms in K and 1.442–4.780 ms in Rust. Both checksums were
+1083172401384368 in each round. Peak combined RSS was 1,966,080 bytes.
+This is a shared-host microbenchmark of the placement function.
+
 ## Compiler update 4 and the second review
 
 On Darwin arm64 the queue of spatial jobs and the nearest home groups
