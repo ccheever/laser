@@ -123,6 +123,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
+| `./effects/check.sh` | Compare glow owners, timelines, atmosphere values and shader edits |
 | `./clusters/check.sh bench` | Measure the pinned 141 point and spot cases repeated 1,024 times |
 | `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
 | `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
@@ -134,7 +135,7 @@ command index in [evidence.json](evidence.json). The overlay adds a local
 FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
-sun modules and eight cluster modules. It feeds observed light rows,
+sun modules, the cluster cases and the glow and surface suites. It feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
 records each successful K entry seen on their test threads. A second
@@ -158,10 +159,10 @@ The default gate runs a separate compiler invocation per mutation.
 
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
-Effects currently add 220.
-The root, sun, cluster and effects oracles outside the adapters contain 3,759
-Rust, 1,228 Python, 1,215 K and 14 JavaScript lines. The adapters contain
-1,965 Rust and 551 Python lines including templates and observers.
+Effects currently add 501.
+The root, sun, cluster and effects oracles outside the adapters contain 3,959
+Rust, 1,283 Python, 1,446 K and 14 JavaScript lines. The adapters contain
+2,263 Rust and 593 Python lines including templates and observers.
 The four shell drivers have 38 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

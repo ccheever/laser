@@ -276,3 +276,21 @@ pinned private methods, replacing the change iterator with one supplied
 owner and optional value. The 200 edits include colliding prefixes,
 reused entity indexes and final releases. K matched the checked hash of
 each entire 128-byte payload and the original 4,429 shader bytes.
+
+## Surface effects
+
+World atmosphere changes are coalesced at seal. A dropped non-owner
+cannot clear the current value. A per-view table combines finite growth
+deadlines and unbounded animated surfaces. An explicit presence bit
+preserves a finite zero. In the private-method observer a model supplies
+only its grow endpoint and animated flag. Actual ModelLook computation
+remains with the models group. The source methods supply selection,
+forgetting and maximum semantics. For splices, the stock text function
+receives a supplied payload index and small kept snippets containing
+each replacement anchor. End-to-end renderer checks use the real shaders.
+The K port uses gd_decimal with the unchanged base 006 number provider.
+
+The Rust FFI can present GrowTrack::new and end_tick at runtime. Neither
+is const-evaluable through an external function. The K interface is
+usable at runtime. Do not infer that the adapter accepts dependent
+code that builds these tracks in a Rust const context.

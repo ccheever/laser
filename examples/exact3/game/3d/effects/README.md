@@ -47,3 +47,19 @@ source and deadline function, math supplies the mix definitions and
 data supplies search and replacement. The standalone gate checks all
 three native arms and Wasm. The root check also captures per-test
 native entry names for the nine development glow cases.
+
+## Surface storage and checks
+
+The atmosphere bank has 32 payload words and three control words for
+ownership and pending changes. Sealing a world batch emits at most one
+update. The view bank retains growth deadlines and animated parts with
+their full owner keys. Removing a view compacts just its records, leaving
+world records and other views intact. The adapter forwards model inputs
+from the ModelLook methods owned by the models group. Growth currently
+uses runtime ABI calls in place of the original Rust const functions.
+
+Shader construction takes two loans that alternate for 18 passes.
+The renderer supplies kept WGSL snippets. K formats the payload index,
+chooses each splice and signals missing anchors and retries. The oracle
+compares 16 combinations of the three options and model presence. The
+typed render operations stay in the disposable adapter.

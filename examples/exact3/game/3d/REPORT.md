@@ -10,9 +10,9 @@ Each Rust file appears in one assignment.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 109 | 31,052 | 31 sources, 70 tests and eight examples |
+| Awaiting evidence | 108 | 30,556 | 30 sources, 70 tests and eight examples |
 | 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
-| 2 only | 1 | 254 | Glow track arithmetic and packing |
+| 2 only | 2 | 750 | Glow and effects in differential replay |
 | 3, integrated | 31 | 5,645 | Eight complete sources (1,820) and 23 replayed test files (3,825) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -234,9 +234,26 @@ provider resolved it. The live adapter is awaiting integrated verification.
 
 The branch merged 3b5476346 and the pinned compiler is now 9d7587d8.
 The earlier receipts and benchmarks identify their original compiler.
-One pre-update scratch run was stopped partway through isolated
-mutations because the compiler had changed. It earns no credit.
+Two pre-update scratch runs were superseded, one during isolated
+mutations and one after its release command. Neither supplies a receipt.
 The manager sweep reported `40 seeded, 37 refused, 0 timed out, 3 SURVIVED`.
 It missed the separate view and position preconditions and the inclusive
 stage 2 and 0x3fffffff source limits. The new checks use independent short
 loans and the exact maximum. A fresh sweep and joined run are pending.
+
+
+A standalone probe of the complete glow adapter ran all nine original
+development tests and observed 14 distinct native entries. Its 123
+lead binding refusals and the associated pre-update run are historical.
+The four-group build on update 4 passed with 1,115 approved and 746
+residual sites per target, unchanged from the corresponding glow build.
+
+The update 4 effects gate verified 441 sites with 275 residual checks
+per target. All 29 tests passed on three arms and Wasm and all 56 directed
+edits were refused. It checked 16 atmospheres, 20 growth endpoints, 192
+owner and view changes and 16 shader combinations. The first Rust harness
+failed with E0277, `cannot add i32 to u32`. Typing the fixture lane as
+u32 fixed the generator. The adapter uses runtime calls for GrowTrack
+construction and end_tick, so it cannot serve Rust const evaluation.
+The two affected source files remain partial until integrated results
+are available. The combined receipt at the top predates update 4.

@@ -61,6 +61,12 @@ fn main() {
         let name = std::str::from_utf8(&buf[..n]).unwrap();
         println!("glow {} {name}", k::g3_glow_list(i).unwrap());
     }
+    for i in 0..=1 {
+        let mut buf = [0u8; 48];
+        let n = k::g3_effects_name(i, &mut buf).unwrap() as usize;
+        let name = std::str::from_utf8(&buf[..n]).unwrap();
+        println!("atmo {} {name}", k::g3_effects_list(i).unwrap());
+    }
     for i in 0..=k::g3_list_count().unwrap() {
         let mut buf = [0u8; 32];
         let n = k::g3_list_name(i, &mut buf).unwrap() as usize;

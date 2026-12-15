@@ -222,6 +222,8 @@ def integrate(run,work,tree):
     cluster_tests["extra"]=extras(run,work,game)
     from effects.oracle.adapter.overlay import scenes as glow
     glow_entries=glow(run,work,game)
+    from effects.oracle.adapter.overlay import surface_scenes
+    surface_entries=surface_scenes(run,work,game)
     counts={}
     for line in output.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
@@ -271,7 +273,7 @@ def integrate(run,work,tree):
     cluster_tests["recordings"]=recordings(run,work,game)
     cluster_tests['example']=page(run,work,game)
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
-                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,sun_tests=len(sun_tests),sun_entries=entries,
+                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),

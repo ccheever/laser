@@ -22,7 +22,8 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'owners.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'owners.rs','-o','owners')
     run('./owners')
-    for name in ('tracks','clocks','drawn','owners','deadlines','text'):
+    surface(run,work,src,flags)
+    for name in ('tracks','clocks','drawn','owners','deadlines','text','air','dead','splices'):
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+80].hex()+'\n' for i in range(0,len(data),80)))
@@ -41,6 +42,11 @@ def cases(info,literal):
         data=bytes.fromhex((base/(name+'.hex')).read_text())
         code+=literal('G3_GLOW_'+name.upper(),data)
     info['vectors'].update(owner_edits=200,deadlines=36,glow_shader_bytes=len(data))
+    for name in ('air','dead','splices'):
+        code+=literal('G3_'+name.upper(),bytes.fromhex((base/(name+'.hex')).read_text()))
+    code+=literal('G3_ANCHORS',(base/'anchors.txt').read_bytes())
+    info['vectors'].update(atmospheres=16,growth=20,deadline_edits=192,shader_combinations=16)
+    code+=(base/'surface.lsrk').read_text()+'\n'
     return code+(base/'glow.lsrk').read_text()+'\n'+(base/'owners.lsrk').read_text()
 
 mutations=[
@@ -77,4 +83,53 @@ mutations += [
     ('to: b"var c = lit_glow(m)"','to: b"var c = lit_glow(n)"'),
     ('if gd_find(src: src.tail(first+pat.len), pat:)!=GD_NONE','if gd_find(src: src.tail(first+pat.len), pat:)==GD_NONE'),
     ('part: G3_GLOW_SUFFIX','part: G3_GLOW_CHANNEL'),
+]
+
+def surface(run,work,src,flags):
+    # Keep private logic verbatim, feeding one owner at a time. Typed
+    # handles and kept shader snippets are inputs to the splice.
+    t=(src/'effects.rs').read_text()
+    copy=lambda a,b:t[t.index(a):t.index(b,t.index(a))]
+    out='''const WGSL:&str="var s: FxSurface;\nif (pat == 8u) {\nrim: f32,\n}\ns.rim = m[7].w;\nif ((flags & 512u) != 0u) {\ns.rim = o[3].z;\n}";
+'''
+    out+=copy('#[derive(Default)]','pub(crate) struct Hooks').replace('atmo: Option<PayloadId>', 'index: u32')
+    out+=copy('fn apply_translucency','impl Effects {')+'impl Effects {\n'
+    out+=copy('    pub(crate) fn text(', '    pub(crate) fn sync(').replace('self.atmo.expect("effects registered").index()','self.index').replace('crate::text::shader!("timber.wgsl")','"timber\\n"')
+    out+='fn atmosphere(&mut self,owner:&Owner,value:Option<&Atmosphere>)->bool{let mut changed=false;\n'
+    out+=copy('                match value {','\n            }\n            if changed')+'\nchanged }\n'
+    out+='fn model(&mut self,view:Option<ViewId>,owner:&Owner,look:Option<&Probe>){\n'
+    out+=copy('            self.deadlines\n                .retain','\n        }\n    }\n\n    pub(crate) fn note_record')+'\n}\n'
+    out+=copy('    pub(crate) fn note_record','#[cfg(test)]')
+    (work/'surface_reference.rs').write_text(out)
+    for name in ['anchors.txt','surface.rs']: shutil.copy(base/name,work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'surface.rs','-o','surface')
+    run('./surface')
+
+mutations += [
+    ('G3GrowTrack(start_tick:, duration_ticks:, from_scale:, to_scale:)','G3GrowTrack(start_tick:, duration_ticks:, from_scale: to_scale, to_scale:)'),
+    ('ticks: track.duration_ticks, bits: 0','ticks: 0, bits: 0'),
+    ('if tag>11: return G3SurfacePattern','if tag>=11: return G3SurfacePattern'),
+    ('if tag>3: return G3SurfaceEffect','if tag>=3: return G3SurfaceEffect'),
+    ('return gd_fnv1a(b"Atmosphere")','return gd_fnv1a(b"atmosphere")'),
+    ('return g3_values_name(name: b"Atmosphere"','return g3_values_name(name: b"atmosphere"'),
+    ('wind_x: f32_to_bits(0.85)','wind_x: f32_to_bits(0.8)'),
+    ('dst[12]=a.rim_r','dst[12]=a.rim_b'),
+    ('if f32_from_bits(a.tick_hz)>1.0','if f32_from_bits(a.tick_hz)>0.0'),
+    ('if enabled: return flags|option','if enabled: return flags&option'),
+    ('if step==3 and not have_light','if step==3 and have_light'),
+    ('if overlay: return 1','if not overlay: return 1'),
+    ('if owner[i]!=key[i]: return 1','if owner[i]==key[i]: return 1'),
+    ('if changed==0 or op==3','if changed!=0 or op==3'),
+    ('if model: n=2','if model: n=1'),
+    ('bank[1]=end-n','bank[1]=end'),
+    ('if bank[at+2]==1 and bank[at+3]==view','if bank[at+2]==1 and bank[at+3]!=view'),
+    ('active: animated, end: 0xffffffffffffffff','active: animated, end: 0'),
+    ('if end>maximum: maximum=end','if end<maximum: maximum=end'),
+    ('held[16])>0.0 and f32_from_bits(held[18])','held[16])>0.0 or f32_from_bits(held[18])'),
+    ('if previous!=0: n=as_u64(previous)*2','if previous!=0: n=as_u64(previous)*3'),
+    ('n: as_u64(index))','n: as_u64(index)+1)'),
+    ('(stage==4 and not models)','(stage==4 and models)'),
+    ('stage==9 and models and (flags&4)!=0','stage==9 and models and (flags&4)==0'),
+    ('part: G3_FX_TRANSLUCENCY','part: timber'),
+    ('if (flags&1)!=0: at=gd_text','if (flags&1)==0: at=gd_text'),
 ]
