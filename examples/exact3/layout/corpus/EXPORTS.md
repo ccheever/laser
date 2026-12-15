@@ -62,3 +62,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_capture_put(edit rows: Arena[LcCapture], seed: u64, mode, first, count, limit: u32) -> bool`
 * `pub fn lc_capture_find(edit rows: Arena[LcCapture], seed: u64) -> u32`
 * `pub fn lc_capture_relocate(edit rows: Arena[LcCapture], seed: u64, first, limit: u32) -> bool`
+
+## Browser and Client request session
+
+[shared/session.lsrk](shared/session.lsrk) Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child.
+
+* `from "shared.lsrk" import LcRequest, LcCompletion`
+* `pub fn lc_browser_session(job: u64) -> LcRequest`
+* `pub fn lc_browser_send(edit req: LcRequest, first, count, limit: u32) -> bool`
+* `pub fn lc_browser_stop(edit req: LcRequest) -> bool`
+* `pub fn lc_browser_ack(edit req: LcRequest, reply: LcCompletion) -> bool`

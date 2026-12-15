@@ -10,7 +10,8 @@
     "shared/frames.lsrk": "e07607c448bdb20431a4efc0ce3b783060c3e922f53b57d42bad61c155de4e0c",
     "shared/nodes.lsrk": "3cec27d24d779fd79b6ceb940cfbd3343fc473a2cf201e57a5881e1ccb55fc24",
     "shared/properties.lsrk": "279c6f6b6774cac0b80f8582c759b4c3c43db1405e449cb79fbbd67a4c5297ad",
-    "shared/readings.lsrk": "72fce9938fa4166dfdfa8f8d8887321ec94b8a922fba7802e2022c1b7dbe4ed9"
+    "shared/readings.lsrk": "72fce9938fa4166dfdfa8f8d8887321ec94b8a922fba7802e2022c1b7dbe4ed9",
+    "shared/session.lsrk": "662c7bb2a2dd7100fb4681b91b6acc062b7911a9bb49edc9bdac7597017ac912"
   },
   "commands": [
     "laser test $TMPDIR/replay.lsrk --json",
@@ -24,18 +25,18 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 10,
+    "passed": 12,
     "failed": 0
   },
   "native": {
-    "approved": 89,
-    "total": 131,
-    "residual": 42
+    "approved": 102,
+    "total": 145,
+    "residual": 43
   },
   "wasm32": {
-    "approved": 89,
-    "total": 131,
-    "residual": 42
+    "approved": 102,
+    "total": 145,
+    "residual": 43
   },
-  "wasm_tests": 10
+  "wasm_tests": 12
 }

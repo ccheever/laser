@@ -5,3 +5,4 @@ cases	Vec<(String, Node)>	Append names and root IDs in order, find the first mat
 frames	Frame and interval lists	Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists.
 readings	Reading, Emitted and Seeds	Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame.
 captures	Capture and Expected batches	Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key.
+session	Browser and Client request session	Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child.
