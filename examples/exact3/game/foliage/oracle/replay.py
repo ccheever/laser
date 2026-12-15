@@ -15,6 +15,8 @@ def unit(spec):
     blocks = []
     for name in names.split(','):
         pattern = r'^(?:pub )?(?:fn|record) ' + re.escape(name) + r'(?=[:(])[^\n]*\n(?:\t[^\n]*\n)+'
+        if name.isupper():
+            pattern = r'^const ' + re.escape(name) + r':[^\n]*\n'
         block, = re.findall(pattern, text, re.M)
         blocks.append(block)
     return '\n'.join(blocks)
