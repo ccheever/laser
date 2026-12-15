@@ -872,3 +872,19 @@ width, 177 origin, 110 CLI library, 12 CLI termination and one extra
 surface test. The invoked_pass flag was true for lower, CLI and the
 extra surface case. It was false for origin and width. Group driver
 success here does not imply a termination call in the dependent.
+
+## Joining 0b618a2e6
+
+The 17:12 UTC merge supplied the expression and values manifests,
+updates to params, transforms and warnings_layout, and initial
+ledgers in anatomy, graphics, warnings_content and warnings_navigation.
+The assembler selected 277 distinct inputs across 38,455 lines. The
+inventory accounts for 186 Rust files and 76,949 lines. Two partial
+values files have no verification rung yet. The initial ledgers do
+not publish production paths. No frozen declaration changes.
+
+Expressions takes the Plan assembly files, the contract types width
+projection and its other dependencies in manifest order. The existing
+base and vendor path checks admitted these copies without changes.
+The live checked occurrence map and shared builder are still required
+for the whole visitor. See LEAD-NOTES.md for the handoff contract.
