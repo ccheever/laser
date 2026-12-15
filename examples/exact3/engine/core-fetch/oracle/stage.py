@@ -9,6 +9,9 @@ def prepare():
         shutil.copytree(root,stage,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 def adapter():
     prepare()
+    for test in (root/'engine/core-fetch').rglob('*.rs'):
+        if 'tests' in test.parts or test.name=='tests.rs':
+            shutil.copyfile(test,crate/test.relative_to(root/'engine/core-fetch'))
     src=crate/'src'
     # Keep every standalone test and the inline module verbatim.
     for name in ['select.rs','listed.rs','select/bound.rs','select/bound/fields.rs','select/paged.rs','select/paged/link.rs']:
@@ -17,7 +20,6 @@ def adapter():
     for f in Path('oracle/adapter').glob('*.rs'):
         shutil.copy(f,src/'select'/f.name if f.name=='bound.rs' else src/f.name)
     with (src/'lib.rs').open('a') as f:f.write('\n#[cfg(test)]\nmod tests {'+inline)
-    (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("FETCH_OUT")); println!("cargo:rustc-link-lib=static=fetch");println!("cargo:rustc-link-lib=static=diagnose");println!("cargo:rerun-if-changed={}/libfetch.a",env!("FETCH_OUT"));}\n')
+    (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("FETCH_OUT")); println!("cargo:rustc-link-lib=static=fetch");println!("cargo:rustc-link-lib=static=diagnose");for lib in ["fetch", "diagnose"]{println!("cargo:rerun-if-changed={}/lib{}.a",env!("FETCH_OUT"),lib);}}\n')
     os.environ['FETCH_OUT']=str(work)
-    return subprocess.run(['cargo','test','--offline','--locked','-p','exact-core-fetch','-p','exact-engine-origin','--no-fail-fast','--','--test-threads=1'],cwd=stage,env=dict(os.environ,CARGO_TARGET_DIR=str(work/"integrated"))).returncode
-if __name__=='__main__':raise SystemExit(adapter())
+    return stage

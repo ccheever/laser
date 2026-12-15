@@ -1,3 +1,4 @@
+#[cfg(test)]
 use super::*;
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Counts {

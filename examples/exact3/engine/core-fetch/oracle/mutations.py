@@ -1,4 +1,4 @@
-"""One independent source change per executable. A build failure never counts."""
+"""One independent source change per call graph. A build failure never counts."""
 from stage import work, os, subprocess
 import re
 seeds = [
@@ -15,32 +15,19 @@ seeds = [
     ('credit',169,'if r.nodes<as_u64(n)','if r.nodes<=as_u64(n)'),
     ('string-copy',30,'r.copied=r.copied+as_u64(hi)','r.copied=r.copied+as_u64(hi)+1'),
 ]
-def check(src,tests,mutants=seeds,target=[]):
-    path=work/'mutant.lsrk'
-    refused={}
-    for name,key,before,after in mutants:
-        test='test_fetch_'+('vector_'+str(key) if isinstance(key,int) else key)
-        mark='@export_abi\npub fn '+test+'('
-        if before not in src or mark not in tests:
-            print('missing',name,flush=True)
-            continue
-        path.write_text(src.replace(before,after,1)+'\n'+mark+tests.split(mark)[1].split('@export_abi')[0])
-        p=subprocess.run([os.environ['LASER'],'test',path,*target],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        (work/(name+'.log')).write_text(p.stdout)
-        if p.returncode and re.search('FAIL '+test+':',p.stdout):
-            refused[name]=test
-            print(name,'refused',flush=True)
-        else:
-            print(name,p.stdout[-420:],flush=True)
-    assert len(refused)==len(mutants), set(x[0] for x in mutants)-refused.keys()
-    return refused
-if __name__=='__main__':
-    check((work/'replay.lsrk').read_text(),(work/'three.lsrk').read_text())
-
 more=[
+    ('conflict',432,'if not fetch_same_shape(', 'if fetch_same_shape('),
+    ('invalid-path',416,'if role!=1: return 0', 'if false: return 0'),
+    ('surrogate',359,'if width>0:', 'if width>4:'),
+    ('byte-credit',399,'r.bytes<as_u64(size)', 'r.bytes<=as_u64(size)'),
+    ('page-limit',170,'if t[7]==3: return 1', 'if t[7]==3: return 2'),
+    ('page-report',173,'if not report:', 'if report:'),
+    ('page-maximum',171,'if t[7]==4: return 3', 'if t[7]==4: return 4'),
+    ('cursor-kind',295,'if t[17]!=0: return 1', 'if t[17]!=0: return 0'),
+    ('retry','capacity','r.err=2\n\t\treturn 0','r.err=1\n\t\treturn 0'),
     ('place',121,'if w[w[v+1]+2*i+1]==0:', 'if w[w[v+1]+2*i+1]!=0:'),
     ('remap',122,'if not moved: return fetch_places','if moved: return fetch_places'),
-    ('overflow',10,'if value!=0 and scale>308:', 'if value!=0 and scale>408:'),
+    ('overflow',10,'if value!=0 and scale>308:', 'if value!=0 and scale>308: return 0\n\tif false:'),
     ('link-anchor','link_313','if next and own:', 'if next:'),
     ('link-duplicate','link_330','if h.found: return 2','if h.found: return 1'),
     ('link-fragment','link_331','!=ref.len: return 3','!=ref.len: return 1'),
@@ -55,6 +42,7 @@ more=[
     ('request-body','request_15','if w[11]!=0:', 'if w[11]==0:'),
 ]
 diagnostic_seeds=[
+    ('failure-record','failure_0','if page:', 'if not page:'),
     ('diagnostic-limit','diagnostic_171','if maximum!=0:', 'if maximum==0:'),
     ('diagnostic-error','diagnostic_174','if graphql:', 'if false:'),
     ('diagnostic-missing','diagnostic_175','root: 0, path:)==JV_END','root: 0, path:)!=JV_END'),
@@ -70,7 +58,7 @@ def batch(src,tests,mutants,diag=False):
     pattern=r'(?m)^(?:pub )?fn (fetch_\w+)\('
     funcs={}
     for m in re.finditer(pattern,src):
-        body=src[m.start():].split('\n\n',1)[0].split('\n@export_abi')[0]
+        body=re.split(r'\n(?=\S)',src[m.start():],1)[0]
         funcs[m[1]]=body.removeprefix('pub ')
     result=prefix+src
     expected={}

@@ -8,7 +8,7 @@ def harvest():
     pin=root/'engine/core-fetch/src'
     # Keep all Rust implementation bodies intact. In this caller-only copy
     # redirect fixture calls through observers. Integration uses clean tests.
-    (src/'lib.rs').write_text((pin/'lib.rs').read_text()+'\n#[cfg(test)] mod harvest;\n#[cfg(test)] mod wire;\n')
+    (src/'lib.rs').write_text((pin/'lib.rs').read_text()+'\n#[cfg(test)] mod harvest;\n#[cfg(test)] mod wire;\n#[test] fn z_boundaries(){ harvest::boundaries(); harvest::mapped_edges() }\n')
     (src/'select.rs').write_text((pin/'select.rs').read_text()+"""
 #[cfg(test)]
 pub(crate) fn observe_rows(s:&[u8],sel:&Selection,path:&[String])->Option<Value>{
@@ -36,7 +36,7 @@ pub(crate) fn observe_rows(s:&[u8],sel:&Selection,path:&[String])->Option<Value>
         (src/f).write_text(text)
     path=work/'answers.bin'
     path.unlink(missing_ok=True)
-    subprocess.run(['cargo','test','--offline','--locked','-p','exact-core-fetch','--lib','--','--test-threads=1'],cwd=tree,env=dict(os.environ,FETCH_VECTORS=str(path),FETCH_REQUESTS=str(work/'requests.jsonl')),check=True)
+    subprocess.run(['cargo','test','--offline','--locked','-p','exact-core-fetch','--lib','--','--test-threads=1'],cwd=tree,env=dict(os.environ,FETCH_VECTORS=str(path),FETCH_FAILURES=str(work/'failures.jsonl'),FETCH_REQUESTS=str(work/'requests.jsonl')),check=True)
 def cases():
     with (work/'answers.bin').open('rb') as f:
         def part(n):return f.read(int.from_bytes(n,'little'))

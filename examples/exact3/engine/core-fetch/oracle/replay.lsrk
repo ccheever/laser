@@ -65,6 +65,12 @@ pub fn fetch_replay(s, words, text, expected, checks: Slice[u8], edit w: Slice[u
 		if index<24:
 			if t[index]!=as_u64(expected_word): return index+1
 			continue
+		if index>=2000002:
+			if fetch_continuation(v:, t: t.as_slice(), cursor: index==2000003)!=expected_word: return 34
+			continue
+		if index>=2000000:
+			if fetch_page(v:, t: t.as_slice(), report: index==2000001)!=expected_word: return 35
+			continue
 		if index>=1000000:
 			if as_u32(b[as_u32(t[15])+(index-1000000)])!=expected_word: return 31
 			continue
