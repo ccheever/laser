@@ -253,6 +253,7 @@ pub fn st_ambiguity(text: Slice[u8], fields: Slice[u64], edit dst: Slice[u8]) ->
 	var start: u32=0
 	for i in 0..<fields.len/2:
 		let end=as_u32(fields[2*i])
+		if fields[2*i+1]>0xffffffff: return -2
 		let past=as_u32(fields[2*i+1])
 		if start>end or end>past or past>text.len: return -2
 		let name=text.tail(start).take(end-start)

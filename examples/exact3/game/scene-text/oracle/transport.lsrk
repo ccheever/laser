@@ -342,3 +342,68 @@ pub fn test_st_responses() -> u32:
 	if st_response(kind: 2, ok: false, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-3: return 7
 	if st_response(kind: 8, ok: true, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-2: return 8
 	return 0
+
+pub fn test_st_wide_graph() -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,12]=fixed_new()
+	var members: FixedArray[u64,2]=fixed_new()
+	var arity: FixedArray[u32,2]=fixed_new()
+	var memo: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	arity[1]=2
+	nodes[6]=5
+	nodes[8]=1
+	let empty=arity.as_slice().take(0)
+	for i in 0..<6:
+		nodes[6]=5
+		nodes[7]=0
+		nodes[8]=1
+		members[1]=0
+		if i==0: members[1]=4294967296
+		if i==1: nodes[7]=4294967296
+		if i==2: nodes[8]=4294967297
+		if i==3:
+			nodes[6]=7
+			nodes[7]=4294967296
+		if i==4:
+			nodes[6]=7
+			nodes[7]=1
+		let depth=st_structure(nodes: nodes.as_slice(), members: members.as_slice(), arity: arity.as_slice(), columns: empty, tools: empty, lists: 0)
+		let status=st_shape_size(nodes: nodes.as_slice(), members: members.as_slice(), root: 1, scanned: false, edit memo: memo.as_mut_slice(), edit work: work.as_mut_slice())
+		if i<5 and (depth!= -1 or status!=2): return i+1
+		if i==5 and (depth!=1 or status!=0 or memo[1]!=18): return 6
+	return 0
+
+pub fn test_st_wide_counts() -> u32:
+	facets no_gc, fuel
+	var result: FixedArray[u64,6]=fixed_new()
+	var edges: FixedArray[u64,4]=fixed_new()
+	var faults: FixedArray[u32,1]=fixed_new()
+	edges[0]=4294967296
+	if st_expand(own: 0, edges: edges.as_slice(), flags: 0, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=ST_NONE: return 1
+	edges[0]=3
+	edges[2]=4294967295
+	if st_expand(own: 0, edges: edges.as_slice(), flags: 0, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=ST_NONE: return 2
+	edges[2]=4294967294
+	if st_expand(own: 0, edges: edges.as_slice(), flags: 0, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=1 or result[0]!=4294967295: return 3
+	edges[0]=1
+	edges[1]=1
+	edges[2]=0x8000000000000000
+	if not st_path_charge(steps: edges.as_slice(), previous: 0, refused: false, unbounded: false, edit result: result.as_mut_slice()) or result[0]!=0xffffffffffffffff: return 4
+	if st_sat_mul(a: 0, b: 0xffffffffffffffff)!=0 or st_sat_mul(a: 2, b: 0x7fffffffffffffff)!=0xfffffffffffffffe: return 5
+	edges[0]=0
+	edges[1]=4294967296
+	var dst: FixedArray[u8,8]=fixed_new()
+	if st_ambiguity(text: b"", fields: edges.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return 6
+	return 0
+
+pub fn test_st_header_order() -> u32:
+	facets no_gc, fuel
+	var frame: FixedArray[u32,8]=fixed_new()
+	frame[3]=42
+	if st_header(s: b"op 4294967296 0 -\x0a", edit frame: frame.as_mut_slice())!= -2 or frame[3]!=42: return 1
+	if st_header(s: b"op 4294967296 x -\x0a", edit frame: frame.as_mut_slice())!= -1: return 2
+	if st_header(s: b"op 4294967296 0 - 8\x0a", edit frame: frame.as_mut_slice())!= -1: return 3
+	if st_header(s: b"op 18446744073709551615 1 -\x0a", edit frame: frame.as_mut_slice())!= -1: return 4
+	if st_header(s: b"op 67108864 0 -\x0a", edit frame: frame.as_mut_slice())!=6 or frame[3]!=67108864: return 5
+	return 0
