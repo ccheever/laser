@@ -35,3 +35,43 @@ The table uses medians of elapsed batch times divided by 2,048 for the
 two absolute times. The change column takes the median of paired ratios
 before rounding. The two separate builds support a reduction in the cost
 of projection. Only the comparisons with shipping Rust were paired.
+
+## Joined checks
+
+The [native overlay](handoffs.json) passed 65 grid tests, 192 enabled
+block tests, 2,396 support comparisons, 56 pool cases and 35 release
+traces. The two additional ignored block tests gave one pass in each
+arm and the same failure on uncached seed 1. The 1,024 [extra layouts](mixed.json)
+also matched.
+
+| Workload | Median paired change | Ranks 4 and 12 | Peak bytes, Rust / K |
+|---|---:|---:|---:|
+| [Ordinary grid](joined-solve.csv) | +36.84% | +35.81 to +44.76% | 3817472 / 3948544 |
+| [Lanes with one credit](lane-resume.csv) | +145.07% | +139.12 to +225.73% | 4112384 / 4276224 |
+| [Lanes with full budget](lane-cold.csv) | +25.23% | +22.51 to +101.84% | 3997696 / 4177920 |
+
+Each row includes 15 pairs and separate RSS launches. The same-code
+control on the ordinary solve had ranks 4 and 12 of −3.54% and
++102.17%. The machine ran other work concurrently. The joined timings
+cannot establish the effect of this one change.
+
+## Missing root
+
+The [first random sample](sample-before.tsv) missed one of four
+mutations. Removing the out-of-range root check returned zero instead
+of preserving the caller's unspent child budget. The harvested walks
+always start at a present root. An [extra test](root-case.lsrk)
+asks for node 1 in a one-node tree with seven children left to visit.
+It expects a false decision and all seven credits, encoded as 14.
+The [same four mutations](sample-after.tsv) were then refused.
+This separate sample is outside the main coverage counts.
+
+After the two patches, run the following in the scratch copy.
+
+```sh
+cat oracle/baselines/natural-loans/resumed/root-case.lsrk >> geometry/oracle/replay.lsrk
+python3 oracle/recheck.py geometry
+kmutate geometry/natural.lsrk --root . --max 4 --seed 1 --jobs 2 \
+  --run 'source "$LANE_ROOT/lane-env.sh" && python3 oracle/recheck.py geometry' \
+  --out "$LANE_ROOT/scratch/resume-sample-after.tsv"
+```
