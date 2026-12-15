@@ -51,7 +51,8 @@ runner stages copies under `$CARGO_TARGET_DIR/apple_auth` (WORK in
 the log), keeps compiled bindings there and compares regenerated Rust
 answers with committed K calls. A successful run atomically writes
 `$CARGO_TARGET_DIR/apple_auth/evidence.json`. The checked-in evidence
-is a snapshot. No step rewrites the checkout. `./check.sh bench` prints raw pairs without changing evidence.
+is a snapshot. No step rewrites the checkout. Use `./check.sh bench`
+to print raw pairs without changing evidence.
 
 ## Host protocol
 
@@ -94,11 +95,24 @@ Terminal 20 publishes, 21 returns the original error. Request 18 and
 terminal 22 support the original private test's query transfer. The
 host never dereferences an empty result and keeps a guard for unwinding.
 
+## Borrowed buffer limits
+
+Lengths cross the slice ABI as u32. K takes u64 lengths for
+`aa_workspace` and `aa_text_room` and returns zero for an unrepresentable
+request. The sheet returns Space before borrowing an oversized input.
+Cancellation still wins for an oversized callback passed to `answer`.
+A successful callback must fit the ABI. Fallible name construction
+checks the capacity before formatting. The infallible text helper
+panics on a zero capacity. Scalar tests cover both sides of the limits
+and u64::MAX without allocating multi-gigabyte buffers. Allocation
+failure and parity beyond this ABI remain unverified.
+
 ## Verification and scope
 
 Run `env -u RUST_TREE ./check.sh k` to verify and build the native
 library and wasm32 module without a reference checkout. This writes
-`k-only.json` in WORK. The release build has no Rust source input. To assemble just the K
+[`k-only.json`](oracle/k-only.json) in WORK. The release build has no
+Rust source input. To assemble just the K
 library, run the following from this directory with a writable TMPDIR.
 
 ```sh
