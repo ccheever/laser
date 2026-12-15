@@ -19,7 +19,14 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
-        if name=="catalogue":
+        if name=="measure":
+            start=cursor
+            advance(8)
+            for _ in range(word()):
+                span()
+                advance(4)
+            advance(cursor-start+24)
+        elif name=="catalogue":
             advance(4*word())
             advance(4*word())
         elif name=="traits":
