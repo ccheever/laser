@@ -1,0 +1,128 @@
+// One node per first variable declaration. Each live named side is
+// one edge. Reuse the side's link word for back edges after SCCs.
+fn forma_xgraph(tab: Slice[u32],order: Slice[u32],edit g: Slice[u32],edit links: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<g.len: g[i]=0
+	var edges: u32=0
+	for i in 0..<order.len:
+		let p=order[i]
+		if tab[p+5]>256: continue
+		let to=tab[p+4]
+		if to==0: continue
+		let v=tab[p]
+		if v==to: g[v*10+6]=1
+		links[i]=g[v*10]
+		g[v*10]=i+1
+		edges+=1
+	return edges
+
+// Iterative Tarjan traversal. A vertex keeps the next edge as part of
+// its frame. Its low-link is final only when the frame is popped.
+fn forma_xscc(tab,order,links: Slice[u32],n: u32,edit g: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let stack=10*(n+1)
+	let call=stack+n
+	var count: u32=0
+	var size: u32=0
+	for root in 1..<n+1:
+		if g[10*root+2]!=0: continue
+		g[call]=root
+		var depth: u32=1
+		while depth!=0:
+			let v=g[call+depth-1]
+			let a=10*v
+			if g[a+2]==0:
+				count+=1
+				g[a+2]=count
+				g[a+3]=count
+				g[a+4]=1
+				g[stack+size]=v
+				size+=1
+			if g[a]!=0:
+				let edge=g[a]-1
+				g[a]=links[edge]
+				let w=tab[order[edge]+4]
+				let b=10*w
+				if g[b+2]==0:
+					g[call+depth]=w
+					depth+=1
+				else if g[b+4]!=0 and g[b+2]<g[a+3]: g[a+3]=g[b+2]
+				continue
+			depth-=1
+			if depth!=0:
+				let parent=g[call+depth-1]*10
+				if g[a+3]<g[parent+3]: g[parent+3]=g[a+3]
+			if g[a+2]!=g[a+3]: continue
+			let cyclic=g[stack+size-1]!=v or g[a+6]!=0
+			while size!=0:
+				size-=1
+				let w=g[stack+size]
+				g[10*w+4]=0
+				if cyclic: g[10*w+5]=1
+				if w==v: break
+	return count
+
+fn forma_xfailed(s: Slice[u8],order: Slice[u32],edit tab: Slice[u32],edit g: Slice[u32],edit links: Slice[u32],base: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<order.len:
+		let p=order[i]
+		let v=tab[p]
+		let a=v*10
+		if tab[p+5]>256 or tab[p+3]==0:
+			let row=forma_entry(s:,field: 0,i: v-1)
+			if s.read_u32_le(row+8)!=0 and g[a+7]==0:
+				g[a+7]=p
+				g[base+n]=v
+				n+=1
+			continue
+		if g[a+5]!=0: tab[p+4]=0
+		let to=tab[p+4]
+		if to!=0:
+			links[i]=g[10*to+1]
+			g[10*to+1]=i+1
+	return n
+
+// Preserve the first failing target at the first distance that reaches
+// the variable. Different sides can fail on the same breadth-first wave.
+fn forma_xspread(s: Slice[u8],tab,order,links: Slice[u32],edit g: Slice[u32],base,n: u32) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var end=n
+	// A nonempty wave consumes at least one winner. Each variable
+	// enters the queue once, regardless of the number of sides.
+	for wave in 0..<order.len:
+		if start==end: break
+		var size=end
+		for j in start..<end:
+			let id=g[base+j]
+			var e=g[10*id+1]
+			while e!=0:
+				let p=order[e-1]
+				e=links[e-1]
+				let v=tab[p]
+				let a=10*v
+				if g[a+7]!=0: continue
+				let earlier=g[a+8]
+				if earlier==0:
+					g[base+size]=v
+					size+=1
+				if earlier==0 or forma_xsidecmp(s:,tab:,a: tab[p+1],b: tab[earlier+1])<0: g[a+8]=p
+		for j in end..<size:
+			let at=10*g[base+j]
+			g[at+7]=g[at+8]
+		start=end
+		end=size
+	return end
+
+@export_abi
+pub fn forma_import_cycles(s: Slice[u8],order: Slice[u32],edit tab: Slice[u32],edit g: Slice[u32],edit links: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if g.len<10+12*n or links.len<order.len: return FORMA_SHORT
+	let edges=forma_xgraph(tab:,order:,edit g:,edit links:)
+	if edges!=0:
+		let ids=forma_xscc(tab:,order:,links:,n:,edit g:)
+	let base=10*(n+1)
+	let failed=forma_xfailed(s:,order:,edit tab:,edit g:,edit links:,base:)
+	return forma_xspread(s:,tab:,order:,links:,edit g:,base:,n: failed)

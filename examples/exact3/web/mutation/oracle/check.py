@@ -1,4 +1,5 @@
 """Stage shared declarations and test only this group's production K."""
+import vectors, suites
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -63,12 +64,17 @@ def stage():
         print(p.name,'matches snapshot',latest.name)
         shutil.copy(p,work)
     path = work/'webmutation.lsrk'
-    path.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
+    files=[Path(f) for f in Path('order').read_text().splitlines()]
+    for f in files:
+        if f.parts[:2]==('vendor','plan'): assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes()
+    unit=re.sub(r'(?m)^from .* import .*\n','','\n'.join(p.read_text() for p in files))
+    sanitize=Path('../sanitize/sanitize.lsrk').read_text()
+    path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')])
     return path
 
-def replay(source):
+def replay(source,extra=""):
     path = work/'replay.lsrk'
-    cases = tests()
+    cases = tests()+"\n"+extra
     path.write_text(source+'\n'+cases)
     data=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000'))
     print(data,flush=True)
@@ -78,6 +84,29 @@ def replay(source):
 
 def main():
     path=stage()
+    if mode=='matrix':
+        import matrix
+        rows=matrix.prepare(work,item,run)
+        print('generated boundary cases',len(rows),flush=True)
+        Path('oracle/matrix.json.gz').write_bytes(vectors.gzip.compress(json.dumps(rows).encode(),mtime=0))
+        (work/'matrix.json').write_text(json.dumps(matrix.compare(work,run)))
+        return
+    if mode=='mutate':
+        import mutants
+        print(mutants.audit(path.read_text(),tests()+'\n'+vectors.tests(vectors.load()+vectors.matrix_rows(),lit),int(sys.argv[2]) if len(sys.argv)>2 else 5))
+        return
+    if mode in ('capture','fixtures','replay','integration','full'):
+        if mode=='capture':
+            results=suites.suites(work,True,run)
+            assert all(not r['exit'] and r['passed'] for r in results.values())
+        if mode in ('capture','fixtures'):
+            print(vectors.harvest(work,True),flush=True)
+        if mode in ('integration','full'):
+            data=suites.suites(work,False,run,mode=='full')
+            assert all(not r['exit'] and r['passed'] for r in data.values())
+        else:
+            replay(path.read_text(),vectors.tests(vectors.load()+vectors.matrix_rows(),lit))
+        return
     if mode not in ('k','test'):
         report['rustc']=run('rustc','--version').strip()
         harvest()
@@ -86,7 +115,7 @@ def main():
     for target in ['native64','wasm32']:
         args=['--emit-abi',work,'--static-lib',work/'libwebmutation.a'] if target=='native64' else ['--target=wasm32','-o',work/'webmutation.wasm']
         log=run(laser,'build',path,'--release','--lean',*args)
-        a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+        a,t=map(int,re.search(r'(?:LEAN |^  )(\d+)/(\d+)',log,re.M).groups())
         report[target]=dict(approved=a,residual=t-a)
     if mode=='k': return
     if mode=='bench':

@@ -3,8 +3,8 @@
   "wasm_suite": {
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
     "run": "node oracle/wasm-tests.mjs replay.wasm <count>",
-    "passed": 157,
-    "bytes": 402902
+    "passed": 226,
+    "bytes": 529680
   },
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -12,14 +12,14 @@
   "host": "Darwin arm64",
   "rung1": {
     "command": "laser verify web.lsrk --lean",
-    "approved": 1740,
-    "residual": 1091
+    "approved": 2201,
+    "residual": 1325
   },
   "differential": {
-    "vectors": 237,
+    "vectors": 284,
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 157,
+    "passed": 226,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -29,11 +29,11 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 13803.181
+    "elapsed_ms": 21371.181
   },
   "range_sweep": {
     "output": "1000000 cases, 227385 shifts\n",
-    "peak_rss_bytes": 2899968
+    "peak_rss_bytes": 2785280
   },
   "build": "laser build web.lsrk --release --lean --emit-abi abi --static-lib libweb.a",
   "wasm": {
@@ -49,65 +49,7 @@
     "shifts": "cargo build --offline --locked -p exact-static-web + rustc -O shift.rs",
     "paint": "cargo test --offline --locked -p exact-static-web --lib web_edits_capture",
     "range_vectors": 101,
-    "paint_vectors": 136
-  },
-  "mutations": {
-    "bytes": {
-      "command": "kmutate bytes.lsrk --root . --max 5 --run './check.sh replay' --out bytes.tsv",
-      "tried": 5,
-      "refused": 5
-    },
-    "omission": {
-      "command": "kmutate omission.lsrk --root . --max 5 --run './check.sh replay' --out omission.tsv",
-      "tried": 5,
-      "refused": 5
-    },
-    "paint_edit": {
-      "command": "kmutate paint_edit.lsrk --root . --max 5 --run './check.sh replay' --out paint_edit.tsv",
-      "tried": 5,
-      "refused": 5
-    },
-    "paint_parts": {
-      "command": "kmutate paint_parts.lsrk --root . --max 5 --run './check.sh replay' --out paint_parts.tsv",
-      "tried": 5,
-      "refused": 5
-    },
-    "paint_ranges": {
-      "command": "kmutate paint_ranges.lsrk --root . --max 12 --run './check.sh replay' --out paint_ranges.tsv",
-      "tried": 12,
-      "refused": 12
-    },
-    "proof": {
-      "command": "kmutate proof.lsrk --root . --max 5 --run './check.sh replay' --out proof.tsv",
-      "tried": 5,
-      "refused": 5
-    }
-  },
-  "feed": {
-    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --exact tokens::feed_probe::repeat_feed_shadow",
-    "binaries": 1,
-    "passed": 1,
-    "failed": 0,
-    "ignored": 0,
-    "targets": [],
-    "failures": {},
-    "exit": 0
-  },
-  "negative": {
-    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test paint_edits -- --exact paint_preparation_visits_only_changed_style_records",
-    "binaries": 1,
-    "passed": 0,
-    "failed": 1,
-    "ignored": 0,
-    "targets": [
-      "--test paint_edits"
-    ],
-    "failures": {
-      "paint_preparation_visits_only_changed_style_records": "web/tests/paint_edits.rs:68:9"
-    },
-    "output": "oracle/failures/negative-shift.txt",
-    "exit": 101,
-    "fault": "if first!=before.len or first!=after.len: return 0"
+    "paint_vectors": 183
   },
   "integration": {
     "linked-scoped": {
@@ -118,7 +60,7 @@
       "ignored": 0,
       "targets": [],
       "failures": {},
-      "outcome": "ok"
+      "exit": 0
     },
     "linked-routes": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
@@ -138,32 +80,7 @@
         "tabs::routes_tabs_script_cost": "web/tests/routes/tabs.rs:415:5"
       },
       "output": "oracle/failures/linked-routes.txt",
-      "outcome": "FAILED"
-    },
-    "stock-routes": {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
-      "binaries": 1,
-      "passed": 85,
-      "failed": 6,
-      "ignored": 21,
-      "targets": [
-        "--test routes"
-      ],
-      "failures": {
-        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason": "web/tests/routes/awaited.rs:12:85",
-        "declared_split::declared_split_byte_record": "web/tests/routes/declared_split.rs:92:5",
-        "keyboard::seeded_keyboard_hostless_comparison": "web/tests/routes/keyboard.rs:193:13",
-        "reference_server_refuses_the_seeded_root_fallback": "web/tests/routes/check.rs:551:5",
-        "routes_publication_awaits_named_lowering": "web/tests/routes/awaited.rs:12:85",
-        "tabs::routes_tabs_script_cost": "web/tests/routes/tabs.rs:415:5"
-      },
-      "output": "oracle/failures/stock-routes.txt",
-      "outcome": "FAILED",
-      "comparison": {
-        "only_linked": [],
-        "only_stock": [],
-        "different_locations": []
-      }
+      "exit": 101
     },
     "linked-web": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
@@ -251,7 +168,32 @@
         "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes": "web/tests/root-static.rs:251:13"
       },
       "output": "oracle/failures/linked-web.txt",
-      "outcome": "FAILED"
+      "exit": 101
+    },
+    "stock-routes": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "binaries": 1,
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "targets": [
+        "--test routes"
+      ],
+      "failures": {
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason": "web/tests/routes/awaited.rs:12:85",
+        "declared_split::declared_split_byte_record": "web/tests/routes/declared_split.rs:92:5",
+        "keyboard::seeded_keyboard_hostless_comparison": "web/tests/routes/keyboard.rs:193:13",
+        "reference_server_refuses_the_seeded_root_fallback": "web/tests/routes/check.rs:551:5",
+        "routes_publication_awaits_named_lowering": "web/tests/routes/awaited.rs:12:85",
+        "tabs::routes_tabs_script_cost": "web/tests/routes/tabs.rs:415:5"
+      },
+      "output": "oracle/failures/stock-routes.txt",
+      "exit": 101,
+      "comparison": {
+        "only_linked": [],
+        "only_stock": [],
+        "different_locations": []
+      }
     },
     "stock-web": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test authored_data --test browser_fixture --test cold-entries --test delivery --test delivery-cold-scroll --test dimensions --test draft --test duo_lab_publication --test events --test feed --test form --test list_decl --test llp1184_regressions --test mode_pins --test omitted --test paint_edits --test products --test refusals --test root-static --test route_requests --test scope_publications --test token_edits --test turn-correctness --test viewport -- --exact a_literal_popover_fits_its_byte_ceiling accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases changing_modes_refuse_incompatible_binding_shapes_by_name cold_and_prunes_only_route_invariant_guards cold_entries_match_full_publications_in_chromium cold_entry_browser_subset cold_scroll_publications control_publication_matches_main_bytes counter_closure_ratchet covered_members_fixture_publishes draft_is_emitted_before_publication events_unchanged_pages_keep_all_main_artifacts feed_closure_and_handwritten_bytes inherited_rows_awaiting_live_pin_projection_are_named long_list_fixture_writes_both_declarations_and_zero_extra_script_logic mode_delivery_is_selected_by_computed_pins_across_region_arms modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite plain_lengths_match_the_complete_prior_publications products_documents_are_snapshots_without_script publish_route_requests r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors refused_reply_and_failure_settle_their_work refused_turns_hostless_product regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact regressions::unwritten_child_lengths_keep_their_publications release_publications_keep_every_byte release_recorder_changes_only_selected_rows release_refuses_navigation_with_a_windowed_row_without_a_site repairs::total_pin_publications resident_publications_select_optional_paint_helpers scalar_cold_counter_selects_its_fixed_helper seeded_active_browser_steps seeded_carrier_without_the_startup_script_refuses_the_routed_case seeded_client_hangup_keeps_the_next_request_alive seeded_feed_hostless_forced_refresh seeded_idle_client_does_not_block_server_shutdown seeded_products_zero_ceiling seeded_short_resource_recovery_leaves_the_reply_pending seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check seeded_text_geometry snapshot_constant_data_preserves_delivery standalone_form_and_static_items_keep_their_script_bounds static_long_list_emits_declarations_and_zero_script static_mode_pins_fold_to_the_engines_css_without_release_script viewport_bytes_and_seeded_growth window::window_mode_script_bytes words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
@@ -339,7 +281,7 @@
         "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes": "web/tests/root-static.rs:251:13"
       },
       "output": "oracle/failures/stock-web.txt",
-      "outcome": "FAILED",
+      "exit": 101,
       "comparison": {
         "only_linked": [],
         "only_stock": [],
@@ -347,22 +289,158 @@
       }
     }
   },
+  "feed": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --exact tokens::feed_probe::repeat_feed_shadow",
+    "binaries": 1,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "targets": [],
+    "failures": {},
+    "exit": 0
+  },
+  "bypass": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web (--lib or --test paint_edits) -- <test>",
+    "controls": [
+      "web_edits_capture",
+      "paint_preparation_visits_only_changed_style_records",
+      "inherited_paint_dial_lowers_only_its_readers_in_candidate_order"
+    ],
+    "skips": {
+      "literal": {
+        "test": "paint_preparation_visits_only_changed_style_records",
+        "outcome": "test failed"
+      },
+      "serialize": {
+        "test": "paint_preparation_visits_only_changed_style_records",
+        "outcome": "test failed"
+      },
+      "part_rule": {
+        "test": "web_edits_capture",
+        "outcome": "harvest differed"
+      },
+      "surface_paint": {
+        "test": "web_edits_capture",
+        "outcome": "harvest differed"
+      },
+      "direct_omitted_color": {
+        "test": "web_edits_capture",
+        "outcome": "harvest differed"
+      },
+      "literal_color": {
+        "test": "web_edits_capture",
+        "outcome": "harvest differed"
+      },
+      "eligible": {
+        "test": "web_edits_capture",
+        "outcome": "harvest differed"
+      },
+      "changed_paint": {
+        "test": "web_edits_capture",
+        "outcome": "harvest differed"
+      },
+      "apply": {
+        "test": "paint_preparation_visits_only_changed_style_records",
+        "outcome": "test failed"
+      },
+      "record": {
+        "test": "paint_preparation_visits_only_changed_style_records",
+        "outcome": "test failed"
+      },
+      "finish": {
+        "test": "paint_preparation_visits_only_changed_style_records",
+        "outcome": "test failed"
+      },
+      "delta": {
+        "test": "paint_preparation_visits_only_changed_style_records",
+        "outcome": "test failed"
+      },
+      "author_color": {
+        "test": "inherited_paint_dial_lowers_only_its_readers_in_candidate_order",
+        "outcome": "test failed"
+      }
+    }
+  },
+  "negative": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test paint_edits -- --exact paint_preparation_visits_only_changed_style_records",
+    "binaries": 1,
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "targets": [
+      "--test paint_edits"
+    ],
+    "failures": {
+      "paint_preparation_visits_only_changed_style_records": "web/tests/paint_edits.rs:68:9"
+    },
+    "output": "oracle/failures/negative-shift.txt",
+    "exit": 101,
+    "fault": "if first!=before.len or first!=after.len: return 0"
+  },
   "semantic_mutations": {
     "command": "laser test seeded.lsrk --json per oracle/targeted.py",
     "failed_tests_by_seed": {
       "coalesce": 1,
-      "unique_readers": 1,
+      "unique_readers": 2,
       "render": 1,
       "delta": 1,
       "code": 2,
       "account": 4,
       "tables": 1,
       "union": 1,
-      "direct": 1,
+      "direct": 2,
       "ordered_color": 1,
-      "selector": 7,
+      "selector": 18,
       "shift_key": 1
     },
     "refused": 12
-  }
+  },
+  "mutations": {
+    "omission": {
+      "command": "kmutate omission.lsrk --root . --jobs 2 --run './check.sh focus omission' --out omission.tsv",
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "paint_edit": {
+      "command": "kmutate paint_edit.lsrk --root . --jobs 2 --run './check.sh focus paint_edit' --out paint_edit.tsv",
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "paint_parts": {
+      "command": "kmutate paint_parts.lsrk --root . --jobs 2 --run './check.sh focus paint_parts' --out paint_parts.tsv",
+      "tried": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "paint_ranges": {
+      "command": "kmutate paint_ranges.lsrk --root . --jobs 2 --run './check.sh shifts' --out paint_ranges.tsv",
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "proof": {
+      "command": "kmutate proof.lsrk --root . --jobs 2 --run './check.sh focus proof' --out proof.tsv",
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "shadow": {
+      "command": "kmutate shadow.lsrk --root . --jobs 2 --run './check.sh focus shadow' --out shadow.tsv",
+      "tried": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "bytes": {
+      "command": "kmutate bytes.lsrk --root . --jobs 2 --run './check.sh focus bytes' --out bytes.tsv",
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    }
+  },
+  "run_notes": [
+    "The first concurrent mutation sweep stopped at an unchanged-copy failure. The corrected sweep was run separately on all seven production files. Omission, paint_edit and proof were sampled again with added tests.",
+    "The final replay and wasm_suite include the extra guard tests. The semantic seeds ran with both the earlier 224-test suite and the final tests. Counts are for the final suite. The production program was byte-identical."
+  ]
 }

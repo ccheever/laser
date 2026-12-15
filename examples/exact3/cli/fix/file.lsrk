@@ -1,0 +1,166 @@
+// The host supplies a typed edit loan for this resolved identity. The
+// spelling on the original edit can be an alias, so link every edit to
+// the same empty name in the private diagnostic tree.
+fn xcli_f_read_string(g: Slice[u8], edit r: DgReader, edit p: DgState, edit b: Slice[u8]) -> u64:
+	facets fuel
+	let field=dg_part(s: g, edit r:)
+	if r.bad: return 0
+	return dg_copy(edit p:, edit b:, v: g.tail(as_u32(field)).take(dg_len(field)))
+
+fn xcli_f_nodes(g: Slice[u8], edit t: Slice[u64], edit b: Slice[u8]) -> i64:
+	facets fuel
+	if not dg_init(edit t:): return -1
+	if g.len<4: return -2
+	var p=dg_state()
+	var r=dg_reader()
+	let size=g.read_u32_le(0)
+	r.i=4
+	var link: u32=8
+	for i in 0..<size:
+		let file=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
+		if file==0: return -1
+		t[link]=as_u64(file)
+		link=file+8
+		let revision=xcli_f_read_string(g:, edit r:, edit p:, edit b:)
+		if r.bad or g.len-r.i<4: return -2
+		if p.err!=0: return -1
+		let rev=dg_append(edit p:, edit t:, edit b:, n: file, key: b"revision", kind: 1, val: revision)
+		if rev==0: return -1
+		let list=dg_append(edit p:, edit t:, edit b:, n: file, key: b"replacements", kind: 3, val: 0)
+		if list==0: return -1
+		let count=g.read_u32_le(r.i)
+		r.i+=4
+		for j in 0..<count:
+			if g.len-r.i<16: return -2
+			let lo=xcli_p_wide(g:, i: r.i)
+			let hi=xcli_p_wide(g:, i: r.i+8)
+			r.i+=16
+			let value=xcli_f_read_string(g:, edit r:, edit p:, edit b:)
+			if r.bad: return -2
+			if p.err!=0: return -1
+			let row=dg_add(edit p:, edit t:, parent: list, key: 0, kind: 4, val: 0)
+			if row==0: return -1
+			let a=dg_append(edit p:, edit t:, edit b:, n: row, key: b"start", kind: 2, val: lo)
+			if a==0: return -1
+			let z=dg_append(edit p:, edit t:, edit b:, n: row, key: b"end", kind: 2, val: hi)
+			if z==0: return -1
+			let text=dg_append(edit p:, edit t:, edit b:, n: row, key: b"text", kind: 1, val: value)
+			if text==0: return -1
+	if r.i!=g.len: return -2
+	return as_i64(t[8])
+
+fn xcli_f_part(plan: Slice[u8], edit r: DgReader, edit d: Slice[u8], edit p: u32) -> unit:
+	let value=dg_part(s: plan, edit r:)
+	if not r.bad: xcli_p_b(edit d:, edit p:, s: plan.tail(as_u32(value)).take(dg_len(value)))
+
+fn xcli_f_pair(plan: Slice[u8], edit r: DgReader, edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_f_part(plan:, edit r:, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"..")
+	xcli_f_part(plan:, edit r:, edit d:, edit p:)
+
+fn xcli_f_refused(plan: Slice[u8], edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	var r=dg_reader()
+	while r.i<plan.len:
+		if r.i!=0: xcli_p_b(edit d:, edit p:, s: b"; ")
+		let tag=plan[r.i]
+		r.i+=1
+		let name=dg_part(s: plan, edit r:)
+		if tag==83:
+			let expected=dg_part(s: plan, edit r:)
+			xcli_f_part(plan:, edit r:, edit d:, edit p:)
+			return true
+		xcli_f_pair(plan:, edit r:, edit d:, edit p:)
+		if tag==82:
+			xcli_p_b(edit d:, edit p:, s: b" is outside 0..")
+			xcli_f_part(plan:, edit r:, edit d:, edit p:)
+			xcli_p_b(edit d:, edit p:, s: b" or splits a character")
+		else:
+			xcli_p_b(edit d:, edit p:, s: b" and ")
+			xcli_f_pair(plan:, edit r:, edit d:, edit p:)
+			xcli_p_b(edit d:, edit p:, s: b" overlap")
+	return false
+
+fn xcli_f_bad_type(kind: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_p_b(edit d:, edit p:, s: b"it is ")
+	if kind==1: xcli_p_b(edit d:, edit p:, s: b"a directory")
+	else if kind==2: xcli_p_b(edit d:, edit p:, s: b"a symbolic link that resolves to nothing")
+	else if kind==3: xcli_p_b(edit d:, edit p:, s: b"a FIFO")
+	else if kind==4: xcli_p_b(edit d:, edit p:, s: b"a socket")
+	else if kind==5 or kind==6: xcli_p_b(edit d:, edit p:, s: b"a device")
+	else: xcli_p_b(edit d:, edit p:, s: b"not a regular file")
+
+fn xcli_f_io(missing: bool, description: Slice[u8], edit d: Slice[u8], edit p: u32) -> unit:
+	if missing: xcli_p_b(edit d:, edit p:, s: b"there is no file at this path")
+	else: xcli_p_b(edit d:, edit p:, s: description)
+
+@export_abi
+pub fn xcli_fix_io(missing: bool, description: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var p: u32=0
+	xcli_f_io(missing:, description:, edit d: dst, edit p:)
+	if p>dst.len: return -1
+	return as_i64(p)
+
+// Steps are metadata, read, replace, rehearse. State words retain the
+// request, result length, outcome, reason, parsed plan length and byte
+// count. A short loan causes no new effects. A retry reuses the reply.
+// Output tags 0 and 1 return a revision. Tags 2 and 3 return a reason.
+@export_abi
+pub fn xcli_fix_file(g, bytes, description: Slice[u8], dry, unix: bool, kind: u32, links: u64, error: u32, edit state: Slice[u64], edit t: Slice[u64], edit b: Slice[u8], edit plan: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<6: return -1
+	let op=state[0]
+	if op>4 or error>3: return -2
+	if op==0:
+		if error!=0: return -2
+		state[0]=1
+		return 1
+	var p: u32=0
+	var tag: u64=2
+	var reason: u64=1
+	if error==3:
+		if op<3: return -2
+		reason=2
+		xcli_p_b(edit d: dst, edit p:, s: description)
+	else if error!=0:
+		if op!=1: tag=3
+		xcli_f_io(missing: error==1, description:, edit d: dst, edit p:)
+	else if op==1:
+		if kind!=0:
+			xcli_f_bad_type(kind:, edit d: dst, edit p:)
+		else if unix and links>1:
+			xcli_p_b(edit d: dst, edit p:, s: b"it has ")
+			var digits: FixedArray[u8, 24]=fixed_new()
+			let n=base_digits(bits: links, is_signed: false, edit dst: digits.as_mut_slice())
+			xcli_p_b(edit d: dst, edit p:, s: digits.as_slice().take(as_u32(n)))
+			xcli_p_b(edit d: dst, edit p:, s: b" hard links, and replacing it would part them")
+		else:
+			state[0]=2
+			return 2
+	else if op==2:
+		let head=xcli_f_nodes(g:, edit t:, edit b:)
+		if head<0: return head
+		var w=dg_writer()
+		let ready=dg_plan_file(edit t:, b:, first: as_u32(head), bytes:, edit w:, edit dst: plan)
+		if w.full: return -1
+		if ready:
+			if not dg_publish(t:, b:, first: as_u32(head), bytes:, edit w:, edit dst: plan): return -1
+			if w.full: return -1
+			state[4]=as_u64(w.pos)
+			state[5]=as_u64(plan.read_u32_le(155))
+			state[0]=3
+			if dry: state[0]=4
+			return as_i64(state[0])
+		reason=3
+		if xcli_f_refused(plan: plan.take(w.pos), edit d: dst, edit p:): reason=2
+	else:
+		if state[4]<159 or state[4]>as_u64(plan.len): return -2
+		tag=op-3
+		reason=0
+		xcli_p_b(edit d: dst, edit p:, s: plan.tail(84).take(71))
+	if p>dst.len: return -1
+	state[0]=5
+	state[1]=as_u64(p)
+	state[2]=tag
+	state[3]=reason
+	return 0

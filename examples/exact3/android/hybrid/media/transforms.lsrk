@@ -1,0 +1,19 @@
+fn ah_media_angle(x: Slice[u32],p: u32) -> u32:
+	var a=x[p+13]
+	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
+	return base_fmodf(x:a,y:0x43b40000)
+
+fn ah_media_visible(x: Slice[u32],p: u32) -> bool:
+	for i in 8..<13:
+		if (x[p+i]&0x7fffffff)!=0: return true
+	return (ah_media_angle(x:,p:)&0x7fffffff)!=0
+
+// 0 stop, 1 ask the engine for a live href, 2 publish its destination,
+// 3 press the original target. The fence is checked before the lookup.
+@export_abi
+pub fn ah_transforms_press_or_external_href(fenced,stale,blocked: bool,outcome: u32) -> u32:
+	if fenced or stale or blocked: return 0
+	if outcome==0: return 1
+	if outcome==1: return 2
+	if outcome==3: return 3
+	return 0

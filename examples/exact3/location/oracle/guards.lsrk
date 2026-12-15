@@ -295,6 +295,36 @@ pub fn test_loc_utf_boundaries() -> bool:
   if base_case(s: b"123456789", upper: false, edit dst: b.as_mut_slice())!=-1: return false
   return base_follow(s: b"a", start: 0) and base_follow(s: b"'a", start: 0) and not base_follow(s: b"!", start: 0)
 
+// Each guard of the shared text snapshot which this crate links has a case on both sides.
+pub fn test_loc_base_edges() -> bool:
+  facets no_gc, fuel
+  if base_compare(a: b"xy", b: b"x")!=1 or base_compare(a: b"x", b: b"xy")!=-1: return false
+  if base_validate(b"\xf0\x80\x80\x80")!=0x100000000 or base_validate(b"\xf0\x90\x80\x80")!=4: return false
+  if base_validate(b"\xf4\x90\x80\x80")!=0x100000000 or base_validate(b"\xf4\x8f\xbf\xbf")!=4: return false
+  var ends: FixedArray[u32, 2]=fixed_new()
+  if base_split(s: b"a,b", sep: 44, edit ends: ends.as_mut_slice())!=2 or ends[0]!=1 or ends[1]!=3: return false
+  if base_split(s: b"a,b,c", sep: 44, edit ends: ends.as_mut_slice())!=-1: return false
+  if base_split(s: b"a,b,c,d", sep: 44, edit ends: ends.as_mut_slice())!=-1: return false
+  if base_split(s: b"ab", sep: 44, edit ends: ends.as_mut_slice())!=1 or ends[0]!=2: return false
+  if base_row(data: BASE_PAIRS, stride: 21, x: 0)!=0 or base_row(data: BASE_PAIRS, stride: 21, x: 66)!=21: return false
+  var b: FixedArray[u8, 8]=fixed_new()
+  if base_emit(edit dst: b.as_mut_slice(), at: 5, x: 2048)!=8 or b[5]!=224 or b[7]!=128: return false
+  if base_emit(edit dst: b.as_mut_slice(), at: 6, x: 2048)!=6: return false
+  if base_encode_scalar(x: 0xd7ff, at: 0, edit dst: b.as_mut_slice())!=3 or base_encode_scalar(x: 0xd800, at: 0, edit dst: b.as_mut_slice())!=-2: return false
+  if base_encode_scalar(x: 0xdfff, at: 0, edit dst: b.as_mut_slice())!=-2 or base_encode_scalar(x: 0xe000, at: 0, edit dst: b.as_mut_slice())!=3: return false
+  if base_encode_scalar(x: 0x10ffff, at: 0, edit dst: b.as_mut_slice())!=4 or base_encode_scalar(x: 0x110000, at: 0, edit dst: b.as_mut_slice())!=-2: return false
+  if not base_lowercase(97) or base_lowercase(65) or not base_uppercase(65) or base_uppercase(97): return false
+  var c: FixedArray[u32, 3]=fixed_new()
+  if base_char_case(x: 0xd7ff, upper: false, edit dst: c.as_mut_slice())!=1 or c[0]!=0xd7ff: return false
+  if base_char_case(x: 0xd800, upper: false, edit dst: c.as_mut_slice())!=-2 or base_char_case(x: 0xdfff, upper: false, edit dst: c.as_mut_slice())!=-2: return false
+  if base_char_case(x: 0xe000, upper: false, edit dst: c.as_mut_slice())!=1 or c[0]!=0xe000: return false
+  if base_char_case(x: 0x10ffff, upper: true, edit dst: c.as_mut_slice())!=1 or c[0]!=0x10ffff: return false
+  if base_char_case(x: 0x110000, upper: true, edit dst: c.as_mut_slice())!=-2: return false
+  if base_char_case(x: 49, upper: false, edit dst: c.as_mut_slice())!=1 or c[0]!=49: return false
+  if base_char_case(x: 65, upper: false, edit dst: c.as_mut_slice())!=1 or c[0]!=97: return false
+  if base_char_case(x: 97, upper: true, edit dst: c.as_mut_slice())!=1 or c[0]!=65: return false
+  return base_char_case(x: 223, upper: true, edit dst: c.as_mut_slice())==2 and c[0]==83 and c[1]==83
+
 pub fn test_loc_callback_result() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()

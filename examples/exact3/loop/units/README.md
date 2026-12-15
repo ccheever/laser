@@ -31,8 +31,8 @@ is 1 and absence is 0xffffffff. Price queries assume at least one price
 in a validated row. The option flag selects measured price first. A file
 result is the UTF-8 length after `loop/tables/units/` before `.toml`,
 or 0xffffffff for no match. The adapter borrows that range. The host
-still owns discovery, TOML and JSON, command construction, dependency
-selection, budget reports and failure text.
+still owns table discovery, TOML and JSON decoding, dependency
+selection and report publication.
 
 The two timing data paths reachable under loop/tables/ are local string
 constants until replay publishes the common predicate. No timing data
@@ -46,8 +46,8 @@ offline Cargo. Builds and temporary indexed copies stay in scratch.
 Only stable Rust observations are frozen. Live replay includes the two
 test-generated temporary paths whose names change each run. Each
 fixture has a separate Cargo target. Read [evidence.json](evidence.json)
-for the commands. The adapter covers four original table tests, four original
-schedule resource tests and the contract. See [the study](research.md) for two failures of
+for the commands. The adapter covers seven original table tests, four original
+schedule resource tests, the contract and the registry integration test. See [the study](research.md) for two failures of
 the wider unmodified suite. Reproduce that diagnostic separately with
 `bash check.sh stock`. It returns nonzero on any failed suite.
 
@@ -60,10 +60,11 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 2,367 Rust lines of capture and
-measurement, 726 lines of adapters and their local contracts, 30 lines
-of query contract, 2,328 Python lines, 1,052 JavaScript lines and 133 Bash
-lines. Shared projection code is included once in measurement.
+Scaffolding outside the K port totals 3,853 Rust lines of capture and
+measurement, 1,300 lines of adapters and their local contracts, 39 lines
+of query contract, 3,773 Python lines, 1,817 JavaScript lines and 208 Bash
+lines. The capacity test adds five K lines. Shared projection code is
+included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
 ## Active budget sweep
@@ -87,8 +88,9 @@ new total. At 1 + 6i the first three words per row i give the start
 when active, nesting depth and completed coverage. The remaining words
 and tree are private. The caller must pass the initialized state.
 The Rust overlay projects the active rows into the iterator shape that
-the existing report consumes. Rust still constructs path and copy events,
-emits errors, sums workspace prices and publishes the final distribution.
+the existing report consumes. K computes the workspace sum, path ranges,
+path and copy events, warnings and diagnostic order. Rust publishes
+the final distribution.
 
 Use `bash check.sh price-fault` for the sweep-specific mutation oracle.
 The second timed workload runs complete 512-event batches over 128
@@ -245,11 +247,11 @@ Use lookup in the automatic mutation command with one worker.
 
 The stock integration test checks the registry row for changes under
 modules/packages and modules/schema. Run the same case through the
-debug adapter and then bypass price events. The test binary uses the
-debug bypass because Cargo compiles the library without cfg(test)
+debug adapter and then bypass price events, path ranges and event
+generation in turn. The test binary uses the debug bypass because
+Cargo compiles the library without cfg(test)
 for integration tests. Only the scratch overlay has that switch.
-The replay covers the single case. Rust still builds the event stream
-and assembles the JSON selections.
+The replay covers the single case. Rust assembles the JSON selections.
 
 ## Workspace budget
 
@@ -271,8 +273,8 @@ lo_units_command_step owns step splitting, Unicode trimming, literal
 validation, the three allowed scripts, numeric Cargo assignments, the
 harness separator and the order of Bun file checks. It calls the K
 flag parser and checks test filename suffixes before asking for a
-covered file in the checkout. The adapter still calls the Rust
-covered_path operation and is_file for that request. The separate
+covered file in the checkout. The adapter calls the K path
+validator below and uses the host is_file operation for that request. The separate
 Bun checks for game scope still use the Rust steps parser.
 
 Lend a valid UTF-8 command shorter than 0xffffffff bytes, n u64
@@ -306,8 +308,8 @@ no list of commands.
 Both calls return zero for no warning. Otherwise they return the
 required length and write only when the loan is large enough. A
 non-UTF-8 command returns all ones. The path caller probes with an
-empty list before collecting active indices. The host still orders
-path diagnostics, and the original walk supplies path and copy events.
+empty list before collecting active indices. K orders
+path diagnostics and supplies path and copy events.
 
 ```bash
 (cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin' --max 500 --jobs 1 --timeout 40)
@@ -322,8 +324,8 @@ and the second contains arguments starting with the executable.
 The result is 0 for refusal or 1 for acceptance. A low word of 2
 asks for Cargo manifest and membership resolution. Its high word
 counts the arguments after the subcommand and before the first
-double dash. The adapter asks Rust to resolve just that prefix.
-The shell parser and the check of how steps are joined remain in Rust.
+double dash. The adapter gives that prefix to the membership query below.
+The shell parser remains in Rust. K checks the join spans below.
 
 ```bash
 kmutate scope.lsrk --root . --run 'bash check.sh scope' --max 500 --jobs 1 --timeout 40
@@ -360,4 +362,215 @@ resume with one. K orders these calls and short-circuits on failure.
 
 ```bash
 kmutate route.lsrk --root . --run 'bash check.sh route' --max 500 --jobs 1 --timeout 40
+```
+
+## Written and resolved paths
+
+lo_units_covered_step uses the main action and completion layout,
+operation 2 and 18 u64 state words. Bind the checkout root and unit to
+the job. Input is a borrowed UTF-8 word. Keep the initialized byte
+loan and state between calls. Op 37 with flag 1 canonicalizes the
+bound root. With flag 3 it canonicalizes the byte path at the input
+span in the loan. Retain the successful answer and return its byte
+count. Op 1 requests at least size bytes of initialized storage. Keep
+the old prefix, copy the retained result into the output span and
+complete with its byte count. Each canonicalization runs once.
+
+Op 20 asks whether the unit reads the UTF-8 input span. Flag 5 checks
+the normalized spelling, flag 6 the suffix of the resolved path. The
+result word carries a Boolean. Report errors in the error word.
+A zero op and status zero publish the canonical target in the output
+span. Any refusal maps to an absent path. Capacity is limited to u32
+byte offsets. The wrapper still calls the receipt group's Rust reads
+query and the operating system. The blocking command caller checks the
+file type. The game scope caller needs only a covered path.
+
+```bash
+(cd .. && kmutate units/covered.lsrk --root . --run 'bash units/check.sh covered' --max 500 --jobs 1 --timeout 40)
+```
+
+## Command chains
+
+lo_units_chain walks the parsed steps of one game command. Use bun
+false for step validation and true for the file checks that follow.
+Start at action zero with the original UTF-8 command and empty tables.
+A reply of two requests shell parsing from the artifacts group. Resume
+with three if parsing failed. Otherwise resume with two and lend the
+same tables for the remaining calls. Each pair of row words holds
+the join span or all ones for None and a span of argument indices.
+Words contains byte spans of arguments. All byte spans reference text.
+Each span has its start in the high word and count in the low word.
+
+Zero rejects and one accepts. Otherwise the high word gives the
+one-based step to validate. A nonzero low word requests the Bun file
+at that zero-based argument index. Resume with the token on success
+or one on refusal. The step callback includes the original assignments.
+
+```bash
+kmutate chain.lsrk --root . --run 'bash check.sh chain' --max 500 --jobs 1 --timeout 40
+```
+
+## Cargo workspace selection
+
+lo_units_membership receives the number of manifest arguments, the
+first spelling if any and the canonical checkout root. Action zero
+returns zero for refusal or two to ask the artifacts group for a
+relative manifest. Resume with one and its normalized path. An empty
+path denotes failure. The high word of a reply gives the required byte
+count. Low word four requests a larger destination. Retry with action
+one. Low word three asks the host to canonicalize the bytes written.
+
+Resume with action two and the canonical answer or an empty slice.
+Lend a table of workspace pairs, a table of member pairs and the
+package spans. A workspace contains its manifest span and a span of
+words in the member table. Each member contains its manifest and
+package name. All string spans refer to the same pool. K compares
+the resolved bytes with the normalized path under the root. It takes
+the first matching workspace and checks every requested package there.
+Zero rejects, one accepts. The caller retains all loans and performs
+the artifacts option projection.
+
+```bash
+kmutate membership.lsrk --root . --run 'bash check.sh membership' --max 500 --jobs 1 --timeout 40
+```
+
+## Budget path ranges
+
+lo_units_ranges receives pairs of u64 words. The first is a byte span
+in the path pool. The second uses bit zero for a declaration, bit one
+for a package directory and bit two for a package with inputs. Lend
+one package row per package in insertion order, followed by declared
+paths. Names can repeat. The same package has one directory.
+
+K needs 3 + 8n words and returns that size without writing on shortage.
+On success it writes the count of distinct paths, selected paths and
+visited nodes including implicit prefixes. Next are six words per
+distinct path in component order. These give the first input ordinal,
+the half-open start and end in the selected names, one plus the owner
+ordinal or zero, flags and the exclusive end of a new owner span or
+zero. The flags retain bits zero and two after inheritance and add bit
+three for an included path. The remaining words are private scratch.
+
+The group check compares both frozen and freshly harvested inputs.
+Run the sweep separately on index_order.lsrk and index_ranges.lsrk.
+
+```sh
+kmutate "$FILE" --root . --run 'bash check.sh index' --max 500 --jobs 1 --timeout 40
+```
+
+## Path pricing events
+
+lo_units_event_kind takes the gate and this unit's path pairs. It
+returns zero to skip, one for the workspace rule, or two to request
+package selection. Only two requests the dependency closure. K
+retains timing files that a workspace unit also declares explicitly.
+
+lo_units_endpoints takes the ordinary path count, total count, unit
+rows, path pairs, owner spans and path text. Each unit row contains
+the raw gate and two spans of words, first in the path table and
+then in the owner table. The owner span must be empty unless the
+kind is two. A path pair contains a text span and a half-open range.
+Owner spans contain ranges in selection order. Each range packs its
+start in the high word and its exclusive end in the low word.
+
+Reserve 6 + 2 times the sum of total count, path pairs and owner
+ranges. A shorter loan returns the required word count unchanged.
+The first three words hold steps, path checks and the event count.
+The next total count plus two words give offsets for each position
+including the final close. Event words begin at 6 + 2 times total
+count. Each word is twice the original unit index plus one for an
+entry or zero for an exit. Preserve order within one position.
+
+```bash
+kmutate endpoints.lsrk --root . --run 'bash check.sh endpoints' --max 500 --jobs 1 --timeout 40
+```
+
+## Timing input declarations
+
+lo_units_timing_inputs borrows a unit id, path and command spans and
+a byte pool. Commands include check, prepare, build_prepare, tool_build
+and requires in that order. Lend writable scratch as long as the longest
+command. All ones reports insufficient scratch. Zero accepts. Otherwise
+the return value is the required length of the UTF-8 diagnostic, written
+only when the destination has room. No scratch data persists across calls.
+
+A literal path declares exactly that input. K also searches the path
+components and command words for references. Repeated slashes, dot
+components and a leading ./ may therefore create a reference without
+making a declaration. K lists missing declarations once in byte order.
+
+Run the mutation sweep once per scanner source.
+
+```bash
+for FILE in timing_paths.lsrk timing_words.lsrk; do
+    kmutate "$FILE" --root . --run 'bash check.sh timing' --max 500 --jobs 1 --timeout 40
+done
+```
+
+## Game and GPU workspace probes
+
+lo_units_workspace_step accepts operation one, a canonical Unix root
+and 21 state words. Keep the same root throughout. Word 16 is the
+accepted workspace bit set, game then GPU. Word 17 selects the current
+workspace. Word 18 retains root length. The other two words retain
+request and response lengths. Use the first 16 words according to PLAN.
+
+Operation 37 requests the canonical spelling of the supplied path.
+Report error two only for NotFound. A success retains the returned
+path bytes. Other errors retain a UTF-8 reason and report error one.
+Operation 20 requests the metadata callback using the supplied list
+of arguments separated by zero bytes. Keep the parsed workspace at
+the handle on success. On failure retain the UTF-8 reason and report
+error one. Report the retained length on either operation. A subsequent
+grant resizes the slab to the requested byte count, keeps its prefix
+and copies exactly the retained response to the output span. Never
+repeat the operation when granting. Commit only handles in the final
+successful mask. A refusal with error two or three supplies a diagnostic
+in the result span. Error three preserves the original process stop.
+
+K supplies both manifest names and all arguments. The process module
+supplies lo_process_reason. The standalone harness stages its policy
+source without the import used only by the rest of that group. The
+joined build consumes the production module itself.
+
+Run this sweep from the parent directory so the copy has the
+process policy module.
+
+```bash
+(cd .. && kmutate units/workspaces.lsrk --root . --run 'bash units/check.sh workspaces' --max 500 --jobs 1 --timeout 40)
+```
+
+## Path diagnostic order
+
+lo_units_warning_order takes packed UTF-8 path spans and a text pool.
+Reserve twice the number of spans. A short loan returns that required
+size without writing. On success it returns the same size and publishes
+the permutation in the first half. Ties preserve input order, including
+duplicate names with distinct diagnostics. The second half is scratch.
+
+```bash
+kmutate warning_order.lsrk --root . --run 'bash check.sh warning_order' --max 500 --jobs 1 --timeout 40
+```
+
+## Copied declarations
+
+lo_units_copies borrows the same n price rows as lo_units_price_start
+and one shared byte pool. Each unit also has four words holding its id,
+optional source, optional package and gate. The gate uses the catalog's
+low two bits with bit two set for a whole-table reader. Each of the m
+declarations has file, suffix, check, package and preparation spans.
+Use all ones for an absent string. An empty string has a real offset.
+Lend 1 + 8n initialized state words and 2 + 4n + 2m result words.
+
+The first two results give the number of steps and the visit count.
+Starting at word 2 + 2n + 2m, each visit has the original copied unit
+ordinal and the total price. Only a zero status publishes the visits.
+One indicates a missing row or storage, two and three are active sweep
+errors, and four means an invalid copied source prefix length. Whole
+table readers stay active across all visits.
+
+Run the automatic sweep on each of copy_keys.lsrk and copies.lsrk.
+
+```bash
+kmutate "$FILE" --root . --run 'bash check.sh copies' --max 500 --jobs 1 --timeout 40
 ```

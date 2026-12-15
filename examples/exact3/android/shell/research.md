@@ -338,3 +338,19 @@ supplemental thermal run passed 30 cases with the NDK test doubles.
 The [nine clock samples](oracle/bench-audit.csv) agreed on the checksum.
 Median time per million translations was 0.395 ms in Rust and 0.826 ms
 through K. Both carriers were 16 bytes.
+
+## Second review on compiler 91ed8193
+
+The signed launch offset spans −(2⁶⁴−1) through 2⁶⁴−1. Offsets −1 and
+2⁶⁴−1 share a low word. Their sign bits distinguish both equality and
+the value displayed by Debug. The [response](AUDIT-RESPONSE.md) gives
+the failing inputs, the new public comparisons and the result propagation
+check for union. The original sanitizer startup hang did not recur.
+
+A clean archive of 1dccb8465 passed with 440 Lean approvals,
+469 residual sites and 461 emitted checks. All 54 groups passed on
+each of four targets. Stock and mixed suites matched on 242 shell and
+80 dependent tests. The separate thermal fixture passed 30 cases.
+The [nine paired samples](oracle/bench-debug.csv) agreed on all checksums.
+Median time per million wall translations was 0.396 ms in Rust and
+0.834 ms through K. The measurement excludes formatting.

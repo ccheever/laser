@@ -1,0 +1,151 @@
+pub fn test_web_pages_order() -> bool:
+	var offsets: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,5]=fixed_new()
+	var tmp: FixedArray[u32,5]=fixed_new()
+	for i in 0..<6:
+		offsets[i]=i
+	let s=b"cbaca"
+	let n=web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if n!=3 or ids[0]!=2 or ids[1]!=1 or ids[2]!=0: return false
+	let count=web_pages_push(s:, offsets: offsets.as_slice(), existing: 1, edit ids: ids.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if count!=2: return false
+	offsets[2]=55
+	return web_pages_enumerate(s:, offsets: offsets.as_slice(), edit ids: ids.as_mut_slice(), edit tmp: tmp.as_mut_slice())== -2
+
+pub fn test_web_pages_dropped() -> bool:
+	var offsets: FixedArray[u32,6]=fixed_new()
+	offsets[1]=2
+	offsets[2]=4
+	offsets[3]=8
+	offsets[4]=10
+	offsets[5]=15
+	var lost: FixedArray[u32,3]=fixed_new()
+	let n=web_pages_continuity(s: b"/a/b/x/1/a/x/:y", offsets: offsets.as_slice(), previous: 3, redirects: 4, edit dropped: lost.as_mut_slice())
+	if n!=1 or lost[0]!=1: return false
+	if web_pages_matches(pattern: b"/x/:id", url: b"/x/"): return false
+	if web_pages_matches(pattern: b"/x", url: b"/x/y"): return false
+	return web_pages_matches(pattern: b"/", url: b"/?k=v") and web_pages_matches(pattern: b"/x/:id", url: b"/x/y?q=1")
+
+pub fn test_web_pages_redirect() -> bool:
+	var buf: FixedArray[u8,10]=fixed_new()
+	let n=web_pages_redirect(pattern: b"/a\xc3\xa9", edit dst: buf.as_mut_slice())
+	if n!=10 or not buf.as_slice().eq_at(0,b"/%61%C3%A9"): return false
+	if web_pages_redirect(pattern: b"/abc", edit dst: buf.as_mut_slice().take_mut(9))!= -1: return false
+	if web_pages_redirect(pattern: b"\xff", edit dst: buf.as_mut_slice())!= -2: return false
+	if web_pages_host(present: true, value: b"exact-path")!=1: return false
+	if web_pages_host(present: true, value: b"patterns")!=0: return false
+	if web_pages_host(present: true, value: b"")!= -3: return false
+	return web_pages_host(present: false, value: b"")==0
+
+pub fn test_web_pages_entry_retry() -> bool:
+	var offsets: FixedArray[u32,2]=fixed_new()
+	offsets[1]=1
+	if web_pages_entry(s: b"/", offsets: offsets.as_slice(), url: b"/", count: 4, limit: 4)!=0: return false
+	if web_pages_entry(s: b"/", offsets: offsets.as_slice(), url: b"/a", count: 4, limit: 4)!= -1: return false
+	if web_pages_entry(s: b"/", offsets: offsets.as_slice(), url: b"/a", count: 4, limit: 5)!=1: return false
+	if web_pages_known(b"\x01\x02\x04\x00")!=1: return false
+	if web_pages_limit(present: true, unsigned: true, value: 4096)!=4096: return false
+	if web_pages_limit(present: true, unsigned: true, value: 4097)!= -2: return false
+	if web_pages_limit(present: false, unsigned: false, value: 0)!=512: return false
+	if web_pages_limit(present: true, unsigned: false, value: 0)!= -1: return false
+	if web_pages_limit(present: true, unsigned: true, value: 0)!= -2: return false
+	var dst: FixedArray[u8,12]=fixed_new()
+	if web_pages_file(index: 12, edit dst: dst.as_mut_slice())!=12: return false
+	return dst.as_slice().eq_at(0,b"head/12.html")
+
+pub fn test_web_pages_mount() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	if web_head_emit(enabled: true, fragment: true, split: true, title: b"1", edit dst: dst.as_mut_slice())!=0: return false
+	if web_head_emit(enabled: true, fragment: false, split: false, title: b"1", edit dst: dst.as_mut_slice())!= -1: return false
+	if web_pages_patch(enabled: true, fragment: true, template: b"/*head.patch-end*/", edit dst: dst.as_mut_slice())!=0: return false
+	return web_pages_patch(enabled: false, fragment: true, template: b"\xff", edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_pages_closure() -> bool:
+	var edges: FixedArray[u32,6]=fixed_new()
+	edges[0]=1
+	edges[1]=2
+	edges[2]=0
+	edges[3]=1
+	edges[4]=2
+	edges[5]=0
+	var marks: FixedArray[u8,4]=fixed_new()
+	marks[0]=1
+	if not web_pages_closure(edges: edges.as_slice(), edit marks: marks.as_mut_slice()): return false
+	if marks[1]!=1 or marks[2]!=1 or marks[3]!=0: return false
+	edges[1]=4
+	return not web_pages_closure(edges: edges.as_slice(), edit marks: marks.as_mut_slice())
+
+pub fn test_web_pages_proof_cycle() -> bool:
+	var headers: FixedArray[u32,15]=fixed_new()
+	var reads: FixedArray[u32,3]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var work: FixedArray[u32,8]=fixed_new()
+	reads[1]=1
+	headers[4]=1
+	headers[8]=1
+	headers[9]=2
+	headers[13]=2
+	headers[14]=3
+	if web_native_route_prove(headers: headers.as_slice(), reads: reads.as_slice(), slots: slots.as_slice(), location: false, edit work: work.as_mut_slice())!=0: return false
+	slots[3]=2
+	if web_native_route_prove(headers: headers.as_slice(), reads: reads.as_slice(), slots: slots.as_slice(), location: false, edit work: work.as_mut_slice())!=4294967313: return false
+	slots[3]=4
+	if web_native_route_prove(headers: headers.as_slice(), reads: reads.as_slice(), slots: slots.as_slice(), location: false, edit work: work.as_mut_slice())!=18: return false
+	headers[0]=1
+	headers[1]=2
+	if web_native_route_prove(headers: headers.as_slice(), reads: reads.as_slice(), slots: slots.as_slice(), location: false, edit work: work.as_mut_slice())!=4294967297: return false
+	return web_native_route_prove(headers: headers.as_slice(), reads: reads.as_slice(), slots: slots.as_slice(), location: false, edit work: work.as_mut_slice().take_mut(7))==254
+
+pub fn test_web_pages_scripts() -> bool:
+	if not web_pages_candidate(router: true, selected: true, build: true, pattern: b"/:x", pages: b"@static"): return false
+	if web_pages_candidate(router: true, selected: true, build: true, pattern: b"/:x", pages: b""): return false
+	if web_pages_probe(failed: false, sent: true, command: true, changed: b"\x01", router: 0)!= -2: return false
+	if web_pages_probe(failed: false, sent: false, command: false, changed: b"\x01\x01", router: 0)!=2: return false
+	if web_pages_split(fixed: false, tab: false, activation: true, shape: true, stripped: true, literal: true): return false
+	return web_pages_settle(proof: 0, skip: 0, candidate: true, targets: true, tab: true, fresh: false)==2
+
+pub fn test_web_pages_bad_origin() -> bool:
+	var offsets: FixedArray[u32,2]=fixed_new()
+	offsets[0]=1
+	offsets[1]=1
+	return web_pages_entry(s: b"/", offsets: offsets.as_slice(), url: b"", count: 0, limit: 1)== -2
+
+pub fn test_web_pages_commit() -> bool:
+	var bytes: FixedArray[u8,3]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var state: FixedArray[u64,2]=fixed_new()
+	state[1]=1
+	if web_pages_admit(url: b"/ab", edit bytes: bytes.as_mut_slice().take_mut(2), edit ends: ends.as_mut_slice().take_mut(2), edit state: state.as_mut_slice())!= -4: return false
+	if state[0]!=0 or ends[1]!=0: return false
+	if web_pages_admit(url: b"/ab", edit bytes: bytes.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(2), edit state: state.as_mut_slice())!=1: return false
+	if web_pages_admit(url: b"/ab", edit bytes: bytes.as_mut_slice(), edit ends: ends.as_mut_slice(), edit state: state.as_mut_slice())!=0: return false
+	if web_pages_admit(url: b"/", edit bytes: bytes.as_mut_slice(), edit ends: ends.as_mut_slice(), edit state: state.as_mut_slice())!= -1: return false
+	if web_pages_admit(url: b"\xff", edit bytes: bytes.as_mut_slice(), edit ends: ends.as_mut_slice(), edit state: state.as_mut_slice())!= -2: return false
+	return state[0]==1 and ends[1]==3 and ends[2]==0 and bytes.as_slice().eq_at(0,b"/ab")
+
+pub fn test_web_pages_dispatch() -> bool:
+	if web_pages_field(id: 1, title: 1, description: 2, status: 3)!=1: return false
+	if web_pages_field(id: 2, title: 1, description: 2, status: 3)!=2: return false
+	if web_pages_field(id: 3, title: 1, description: 2, status: 3)!=3: return false
+	if web_pages_field(id: 0, title: 1, description: 2, status: 3)!=0: return false
+	if web_pages_populate(enabled: false, count: 3, limit: 2)!=0: return false
+	if web_pages_populate(enabled: true, count: 3, limit: 2)!= -1: return false
+	if web_pages_populate(enabled: true, count: 2, limit: 2)!=1: return false
+	if web_pages_statuses(table: false, redirect: false, present: true, status: 204)!= -2: return false
+	if web_pages_statuses(table: true, redirect: true, present: true, status: 204)!= -1: return false
+	if web_pages_statuses(table: true, redirect: false, present: false, status: 204)!= -1: return false
+	return web_pages_statuses(table: true, redirect: false, present: true, status: 204)==204
+
+pub fn test_web_pages_priority() -> bool:
+	var due: FixedArray[u32,4]=fixed_new()
+	due[1]=10
+	due[2]=8
+	due[3]=8
+	if web_pages_timer(due: due.as_slice(), change: b"\x01\x00\x00\x00", gate: b"\x01\x01\x01\x01")!=2: return false
+	if web_pages_timer(due: due.as_slice(), change: b"\x01\x00\x00\x00", gate: b"\x01\x00\x00\x00")!= -1: return false
+	if web_pages_probe(failed: true, sent: true, command: true, changed: b"", router: 0)!= -1: return false
+	if web_pages_probe(failed: false, sent: false, command: true, changed: b"", router: 0)!= -3: return false
+	if web_pages_visible(in_list: false, key: true, width: true, inactive: true)!=2: return false
+	if web_pages_visible(in_list: false, key: true, width: false, inactive: true)!=0: return false
+	if web_pages_handler(navigate: true, navigation: true)!=1: return false
+	return web_pages_handler(navigate: false, navigation: false)==2

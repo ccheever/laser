@@ -10,7 +10,7 @@ pub fn run() {
     };
     let bits = modes();
     let alphabet = b"0123456789abcdefABCDEF./:\0\\_ xyz";
-    let mut hits = [0; 4];
+    let mut hits = [0; 11];
     let mut bytes = [0; 129];
     for i in 0..1_000_000 {
         let n = next() as usize % bytes.len();
@@ -33,9 +33,78 @@ pub fn run() {
             &bits[next() as usize % bits.len()],
             false,
         ) as usize;
+        let pieces = [
+            "b",
+            "Z",
+            "a",
+            "B",
+            "A",
+            "_α",
+            "é",
+            "é",
+            "😀",
+            "éà",
+            "ff",
+            "ß",
+            "ss",
+            "z",
+            "K",
+            "CON",
+            "?",
+            "xx",
+            "/",
+            "x.y",
+            "x",
+            "NUL",
+            "ı",
+            "I",
+            "Z.",
+            "🚀",
+            "c",
+            "/",
+            ".complete.json",
+            "foo",
+            "bin",
+            "exact-",
+        ];
+        let mut pick = || pieces[next() as usize % pieces.len()];
+        let (a, b, c, d) = (pick(), pick(), pick(), pick());
+        let path = format!("{a}/{b}");
+        let other = format!("{c}/{d}");
+        let mix = &[a, b, c, &path, &other];
+        let start = next() as usize % 4;
+        hits[4] += super::windows_case(&mix[start..], false) as usize;
+        hits[5] += super::manifest::random(&mut next) as usize;
+        hits[6] += super::transaction::random(&mut next) as usize;
+        hits[7] += super::bootstrap::random(&mut next) as usize;
+        hits[8] += super::pin::random(&mut next) as usize;
+        super::tar_cases::random(&mut next);
+        hits[9] += 1;
+        super::wire::random(
+            u64::from_le_bytes(bytes[..8].try_into().unwrap()) ^ (i as u64).rotate_right(5),
+            s,
+            &path,
+            &other,
+        );
+        hits[10] += 1;
     }
-    for (kind, ok) in ["path", "hex", "mode", "digest"].into_iter().zip(hits) {
-        assert!(ok > 0 && (kind == "digest" || ok < 1_000_000));
+    for (kind, ok) in [
+        "path",
+        "hex",
+        "mode",
+        "digest",
+        "windows",
+        "manifest",
+        "participants",
+        "bootstrap",
+        "pin",
+        "tar",
+        "wire",
+    ]
+    .into_iter()
+    .zip(hits)
+    {
+        assert!(ok > 0 && (matches!(kind, "digest" | "tar" | "wire") || ok < 1_000_000));
         println!(
             "{}",
             json!({"kind":kind,"seed":seed,"ok":ok,"refused":1_000_000-ok})

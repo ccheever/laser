@@ -26,9 +26,19 @@ pub(crate) fn status(r: gd_ffi::GDReader) -> Result<(), DecodeError> {
         5 => UnknownVariant { ty, tag },
         6 => TooLong {
             capacity: at,
-            len: r.why as usize,
+            len: usize::try_from(r.ty.max(u64::from(r.why))).unwrap(),
         },
         7 => Reshaped { ty },
         other => panic!("unexpected K status {other}"),
     })
+}
+
+pub(crate) fn index(n: usize) -> u32 {
+    if !gd_ffi::gd_limit(n as u64).unwrap() {
+        panic!(
+            "a length fits in 32 bits: {:?}",
+            u32::try_from(n).unwrap_err()
+        );
+    }
+    u32::try_from(n).expect("K checked the wire range")
 }

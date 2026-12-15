@@ -54,9 +54,15 @@ def exercise(c, group, targets):
         lib, = libs
         c.run(["rustc","--edition=2021","-O",str(example),"--extern","libm="+lib,
                "-L", str(work), "-l", "static=fields", "-o","round"],work,env=env)
-        checked,mismatches,max_ulp=map(int,c.run([str(work/"round")],work).split())
-        assert checked>=1_000_000
-        math=dict(checked=checked,platform_mismatches=mismatches,max_ulp=max_ulp)
+        for row in c.run([str(work/"round")],work).splitlines():
+            *label, checked, mismatches, max_ulp=row.split()
+            assert int(checked)>=1_000_000
+            metrics=dict(checked=int(checked),platform_mismatches=int(mismatches),max_ulp=int(max_ulp))
+            if label:
+                math[label[0]]=metrics
+            else:
+                math=metrics
+        assert math
     bins = {a["target"]["name"]:a["executable"] for a in records
             if a.get("executable") and a["profile"]["test"]}
     c.LOG.append(" ".join(cmd))

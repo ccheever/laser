@@ -30,6 +30,7 @@ def tests(rows):
     from replay import query_cases
     cases.append(query_cases())
     cases.append(Path('oracle/private.lsrk').read_text())
+    cases.append(Path('oracle/boundaries.lsrk').read_text())
     for i,(op,flags,src,result,*args) in enumerate(rows):
         pins,placement=args if op==12 else ("","")
         nodes,slots=args if op==13 else (0,0)
@@ -73,7 +74,13 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','harvest','combined')
+    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames')
+    if mode=='frames':
+        from frames import verify
+        return verify(run,evidence)
+    if mode=='limits':
+        from limits import verify
+        return verify(run,evidence)
     if mode=='combined':
         import combined
         return
@@ -81,6 +88,9 @@ def main():
     if mode=='build': return
     if not env.get('RUST_TREE'): raise ValueError('RUST_TREE is required for Rust comparisons')
     evidence.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
+    if mode=="constant-bench":
+        from constant_bench import measure
+        return measure(run,evidence)
     if mode=="bench":
         from measure import measure
         return measure(run,evidence)
@@ -143,7 +153,13 @@ def main():
         ('let zero=(bits&0x7fffffffffffffff)==0','let zero=bits==0'),
         ('count-ready-1','count-ready-0'),('if depth>=64: return 0','if depth>=63: return 0'),
         ('if status==106 and id<slots','if status==105 and id<slots'),
-        ('if status==107 and id<plan','if status==105 and id<plan')]:
+        ('if status==107 and id<plan','if status==105 and id<plan'),
+        ('if id!=depth: return 0','if id==depth: return 0'),
+        ('if facts.len==0: return -10','if facts.len==0: return -11'),
+        ('kept(\'n','made(\'n'),('if b==37: return flags','if b==38: return flags'),
+        ('if id==47: bits+=8','if id==48: bits+=8'),
+        ('if kind==1: return tag==2 and payload==0','if kind==1: return true'),
+        ('if retained or (flags&4)!=0','if not retained or (flags&4)!=0')]:
         assert old in body
         mutated=body.replace(old,new,1)
         source=work/'mutated.lsrk'

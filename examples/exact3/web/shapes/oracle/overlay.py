@@ -43,7 +43,7 @@ def prepare(work, capture, run, generated=False):
     else:
         joined=work/'together'
         bridge=joined/'adapter.rs'
-        bridge.write_text(Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/style.rs').read_text())
+        bridge.write_text(Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
             '-L','native='+str(joined),'-l','static=together',bridge,'-o',
             work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(joined/'webjoined.rs')))
@@ -51,22 +51,34 @@ def prepare(work, capture, run, generated=False):
         library(work,run)
         lib.write_text(lib.read_text()+'\nextern crate shapes_bridge; extern crate shapes_markdown;\n')
     if generated:
-        code=Path('oracle/adapter/bridge.rs').read_text()+"""
+        from combined import library_unit
+        unit,_=library_unit(work,run)
+        code=Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/url.rs').read_text()+"""
 pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
     k::web_shapes_emit(1,&[0],&[0,0,b.len() as u32],b,out).unwrap()
 }
 """
         (work/'probe.rs').write_text(code)
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
-            '-L','native='+str(work),'-l','static=shapes',work/'probe.rs','-o',
-            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
+            '-L','native='+str(unit),'-l','static=together',work/'probe.rs','-o',
+            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(unit/'webjoined.rs')))
         from markdown import library
         library(work,run)
         lib.write_text(lib.read_text()+'\n#[cfg(test)] extern crate shapes_bridge; #[cfg(test)] extern crate shapes_markdown;\n')
-    build=web/'build.rs'
+    # A stock control and the adapter can reuse one Cargo target. Give
+    # their build scripts different paths so a cached stock script cannot
+    # omit the adapter's link search path in another workspace.
+    shutil.copyfile(rust/'web/build.rs',web/'build.rs')
+    manifest=(rust/'web/Cargo.toml').read_text()
+    assert manifest.count('[package]')==1
+    (web/'Cargo.toml').write_text(manifest.replace('[package]','[package]\nbuild = "build-shapes.rs"',1))
+    build=web/'build-shapes.rs'
     build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
-    println!("cargo:rustc-link-search={}",env!("TMPDIR"));
-    println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",env!("TMPDIR"));'''))
+    println!("cargo:rerun-if-env-changed=TMPDIR");
+    let dir=std::env::var("TMPDIR").unwrap();
+    println!("cargo:rustc-link-search={}",dir);
+    println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",dir);
+    println!("cargo:rerun-if-changed={}/libshapes_markdown.rlib",dir);'''))
     install(web/'src',capture)
     arms(web/"src",capture)
     from patch import factories,markup,rows,shapes,views,bindings
@@ -81,6 +93,13 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
             f.write('\n#[cfg(test)] mod generated { use super::record_region_link;\n')
             for name in ['adapter/pieces.rs','adapter/content.rs','generated.rs']:
                 f.write((Path('oracle')/name).read_text().replace('exact_markdown::','crate::shapes_markdown::')+'\n')
+            shapes=(rust/'web/src/shapes.rs').read_text()
+            h=shapes.index('fn hooks(')
+            f.write(shapes[h:shapes.index('\n}',h)+2]+'\n'+stock_kept(shapes))
+            raw=(rust/'web/src/markup-row.rs').read_text()
+            path=raw[raw.index('fn path('):raw.index('// A forwarded list')]
+            path=path.replace('plan: &Plan, code: Code','input: Vec<Instruction>').replace('ops(plan, code)','input.into_iter()')
+            f.write(Path('oracle/generate-path.rs').read_text().replace('// PATH',path))
             f.write('}\n')
     if capture:
         with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())
@@ -243,6 +262,11 @@ def edges(work,run):
     run(work/'edges',env=dict(os.environ,WEB_SHAPES_TRACE=str(trace)))
     return ''.join(s+'\n' for s in sorted(set(line.split('\t',1)[1] for line in trace.read_text().splitlines())))
 
+def stock_kept(s):
+    kept=s[s.index('const KEPT:'):s.index('pub(crate) const SCOPE')]+s[s.index('const REGION:'):s.rindex('fn selected(')]
+    kept=kept.replace('plan: &Plan','selected:bool, flat:bool').replace('selected(plan)','selected').replace('plan.facts.flat_view.get()','flat')
+    return kept
+
 def boundaries(work,run):
     rust=Path(os.environ['RUST_TREE'])/'web/src'
     def function(s,name):
@@ -257,7 +281,8 @@ def boundaries(work,run):
     (work/'env.rs').write_text(function(s,'environment')+function(s,'inputs'))
     i=s.index('let value = if site.stringify')
     (work/'site.rs').write_text('{'+s[i:s.index('let read =',i)]+'format!("{count}return {value}")}')
-    (work/'hooks.rs').write_text(function(s,'hooks'))
+    kept=stock_kept(s)
+    (work/'hooks.rs').write_text(function(s,'hooks')+kept+Path('oracle/keep-cases.rs').read_text())
     (work/'replace.rs').write_text('pub(crate) '+function((rust/'events.rs').read_text(),'replace_once'))
     i=s.index('for rows in siblings.values_mut()')
     (work/'runs.rs').write_text('{'+s[i:s.index('\n        out\n',i)]+'}')

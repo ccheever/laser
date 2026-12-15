@@ -1,39 +1,58 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
       "$LASER build $TMPDIR/webimages.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebimages.a",
       "$LASER build $TMPDIR/webimages.lsrk --release --lean --target=wasm32 -o $TMPDIR/webimages.wasm",
-      "$LASER build $TMPDIR/imageplan.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libimageplan.a"
+      "$LASER build $TMPDIR/imageplan.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libimageplan.a",
+      "$LASER build $TMPDIR/imageplan.lsrk --release --lean --target=wasm32 -o $TMPDIR/imageplan.wasm"
     ],
+    "base_modules": {
+      "digest.lsrk": "006",
+      "fields.lsrk": "006",
+      "json.lsrk": "006",
+      "number.lsrk": "006",
+      "pull.lsrk": "006",
+      "radix.lsrk": "006",
+      "text.lsrk": "006"
+    },
     "base": "006",
-    "sha256": "e23b83d24b1b0cad103a5a0fbed070c6975c4e45fbc10fe7092ea8b989d3281e",
+    "unique_declarations": 118,
+    "sha256": "21d3fa1e90867272e4bcc33dddf6b6f6dc83ae80c6b4c164617c8c6095911b3d",
     "native": {
-      "approved": 1215,
-      "residual": 675
+      "approved": 1287,
+      "residual": 706
     },
     "wasm32": {
-      "approved": 1215,
-      "residual": 675
+      "approved": 1287,
+      "residual": 706
     },
     "plan": {
-      "approved": 232,
-      "residual": 93,
-      "sha256": "16b25036e90f7ac1e131a020b876c59eaa15e338cd17e0893f079695fc8aba57"
+      "approved": 510,
+      "residual": 182,
+      "sha256": "f3e3ae13477dc26c3ea63f7c63db7c09fd4ea10d4835cd435e9ca038120cf0bb"
+    },
+    "plan_wasm": {
+      "approved": 510,
+      "residual": 182
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
       "python3 -B oracle/tree.py",
+      "cargo test --offline --locked --no-run --message-format=json --manifest-path $TMPDIR/stock/Cargo.toml -p exact-static-web --lib",
+      "rustc --edition=2021 -O $TMPDIR/generated.rs @$TMPDIR/deps.args -L $TMPDIR -lstatic=imageplan -lstatic=webimages -o $TMPDIR/generated",
+      "$TMPDIR/generated $TMPDIR/resources.tsv",
       "rustc --edition=2021 -O $TMPDIR/headers.rs -o $TMPDIR/headers",
       "$TMPDIR/headers",
       "rustc --edition=2021 -O $TMPDIR/native.rs -L $TMPDIR -lstatic=webimages -o $TMPDIR/compare",
       "$TMPDIR/compare generate",
       "node oracle/wasm.mjs $TMPDIR/webimages.wasm",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
+      "$LASER test $TMPDIR/resource_tests.lsrk --pilot-fuel 50000000 --json",
       "./check.sh seeds",
       "./check.sh mutations"
     ],
@@ -41,6 +60,28 @@
     "fixtures": {
       "vectors": 268,
       "sha256": "bab4494c19ea8f44aa6f4ef772affac4211a5fab0703337d006c871ad91f5871"
+    },
+    "generated_entries": {
+      "cache_hits": 3431020,
+      "collections": 1000000,
+      "literal": {
+        "accepted": 493769,
+        "refused": 506231
+      },
+      "paths": {
+        "accepted": 1000000,
+        "refused": 0
+      },
+      "quotes": 1000000,
+      "resource": {
+        "accepted": 672922,
+        "refused": 327078
+      },
+      "seed": 23569
+    },
+    "resources": {
+      "vectors": 60,
+      "sha256": "a17a4009b32d8531439e261c72605a478a0b27214ee11f9d5aba5fc2896d6046"
     },
     "flow": {
       "vectors": 6,
@@ -62,7 +103,7 @@
     "wasm": 1085,
     "replay": {
       "ok": true,
-      "passed": 29,
+      "passed": 34,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -72,9 +113,31 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 30459.416
+      "elapsed_ms": 16146.918
+    },
+    "resource_replay": {
+      "ok": true,
+      "passed": 8,
+      "failed": 0,
+      "pilot_fuel": 50000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 3965.338
     },
     "refused": [
+      "installed refusal",
+      "link length",
+      "key order",
+      "key lookup",
+      "cache permutation",
+      "duplicate key",
+      "path containment",
+      "digest equality",
       "commit shape",
       "facts capacity",
       "digest capacity",
@@ -115,6 +178,12 @@
     "kmutate": {
       "seed": 41,
       "files": {
+        "resource": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "rechecked": []
+        },
         "bytes": {
           "seeded": 40,
           "refused": 38,
@@ -139,29 +208,23 @@
           "equivalent": 1,
           "rechecked": []
         },
+        "index": {
+          "seeded": 40,
+          "refused": 36,
+          "equivalent": 4,
+          "rechecked": []
+        },
         "assets": {
           "seeded": 40,
           "refused": 40,
           "equivalent": 0,
-          "rechecked": [
-            [
-              "155",
-              "or",
-              "and"
-            ]
-          ]
+          "rechecked": []
         },
         "flow": {
           "seeded": 40,
           "refused": 39,
           "equivalent": 1,
-          "rechecked": [
-            [
-              "347",
-              "last==WEB_IMAGES_FAILED",
-              "false"
-            ]
-          ]
+          "rechecked": []
         },
         "walk": {
           "seeded": 40,
@@ -181,29 +244,31 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung3": {
     "commands": [
-      "rustc --crate-name image_k --edition=2021 --crate-type=rlib -O $TMPDIR/webimages.rs -L native=$TMPDIR -lstatic=webimages -o $TMPDIR/libimage_k.rlib",
-      "rustc --crate-name image_plan --edition=2021 --crate-type=rlib -O $TMPDIR/imageplan.rs -L native=$TMPDIR -lstatic=imageplan -o $TMPDIR/libimage_plan.rlib",
+      "rustc --crate-name image_k --edition=2021 --crate-type=rlib -O $TMPDIR/webimages_trace.rs -L native=$TMPDIR -lstatic=webimages -o $TMPDIR/libimage_k.rlib",
+      "rustc --crate-name image_plan --edition=2021 --crate-type=rlib -O $TMPDIR/imageplan_trace.rs -L native=$TMPDIR -lstatic=imageplan -o $TMPDIR/libimage_plan.rlib",
       "cargo metadata --offline --locked --no-deps --format-version 1 --manifest-path $TMPDIR/checkout/Cargo.toml",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --lib -- --include-ignored --skip export_site_for_browser_test img_dims:: media::tests:: image_hint_tests:: assets::conditional_photos",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test root-assets",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-session-verify",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --lib",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247 --test resource_reuse --test root --test root-assets",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test viewport_copies --test wprops",
-      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --doc"
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --lib -- --include-ignored --skip export_site_for_browser_test img_dims:: media::tests:: image_hint_tests:: assets::conditional_photos",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test root-assets",
+      "rustc --edition=2021 --test oracle/probes.rs -L $TMPDIR --extern image_plan=$TMPDIR/libimage_plan.rlib --extern image_k=$TMPDIR/libimage_k.rlib -o $TMPDIR/abi_probes",
+      "$TMPDIR/abi_probes",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-session-verify",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --lib",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247 --test resource_reuse --test root --test root-assets",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test viewport_copies --test wprops",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --doc"
     ],
     "targets": [
       "account_admission",
@@ -297,11 +362,11 @@
       "passed": 11,
       "failed": 0,
       "ignored": 0,
+      "summaries": 1,
       "exits": [
         0
       ],
       "calls": 394,
-      "summaries": 1,
       "observed": {
         "assets::conditional_photos_visit_each_instruction_once\twalk": 1,
         "img_dims::tests::seeded_tx_authoring_shorthands_compile\tcollect": 1,
@@ -362,11 +427,11 @@
       "passed": 5,
       "failed": 0,
       "ignored": 0,
+      "summaries": 1,
       "exits": [
         0
       ],
       "calls": 408,
-      "summaries": 1,
       "observed": {
         "dynamic_asset_flow_preserves_local_fallbacks_suffixes_fields_and_components\tcollect": 8,
         "dynamic_asset_flow_preserves_local_fallbacks_suffixes_fields_and_components\tdims": 5,
@@ -406,21 +471,413 @@
         "seeded_asset_symlink_cannot_publish_bytes_outside_the_app\tcollect": 1
       }
     },
+    "binding_calls": {
+      "assets::conditional_photos_visit_each_instruction_once": [
+        "plan_code_iter",
+        "web_assets_walk"
+      ],
+      "img_dims::tests::seeded_tx_authoring_shorthands_compile": [
+        "plan_is_literal",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_dims",
+        "web_assets_index",
+        "web_assets_urls",
+        "web_img_dims_binding",
+        "web_media_hooks",
+        "web_media_next",
+        "web_media_read",
+        "web_media_row",
+        "web_media_runtime",
+        "web_media_wire"
+      ],
+      "img_dims::tests::seeded_tx_img_dims_decoders": [
+        "web_img_dims_decode"
+      ],
+      "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache": [
+        "plan_is_literal",
+        "web_assets_advance",
+        "web_assets_begin",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_commit",
+        "web_assets_dims",
+        "web_assets_fingerprint",
+        "web_assets_index",
+        "web_assets_inspect",
+        "web_assets_install",
+        "web_assets_lookup",
+        "web_assets_stamp",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_img_dims_write",
+        "web_media_hooks",
+        "web_media_next",
+        "web_media_read",
+        "web_media_row",
+        "web_media_runtime",
+        "web_media_wire"
+      ],
+      "media::tests::hello_emits_zero_media_runtime": [
+        "plan_is_literal",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_dims",
+        "web_assets_index",
+        "web_assets_urls",
+        "web_img_dims_binding",
+        "web_media_read"
+      ],
+      "media::tests::video_hashes_local_assets_and_wires_controlled_playback_runtime": [
+        "plan_is_literal",
+        "web_assets_advance",
+        "web_assets_begin",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_commit",
+        "web_assets_dims",
+        "web_assets_fingerprint",
+        "web_assets_index",
+        "web_assets_inspect",
+        "web_assets_install",
+        "web_assets_stamp",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_media_after_patch",
+        "web_media_hooks",
+        "web_media_literal",
+        "web_media_next",
+        "web_media_quote",
+        "web_media_read",
+        "web_media_row",
+        "web_media_runtime",
+        "web_media_wire"
+      ],
+      "projection::props::image_hint_tests::authored_image_hints_and_defaults": [
+        "plan_code_iter",
+        "plan_is_literal",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_dims",
+        "web_assets_index",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_assets_walk",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_media_read"
+      ],
+      "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading": [
+        "plan_code_iter",
+        "plan_is_literal",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_dims",
+        "web_assets_index",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_assets_walk",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_media_read"
+      ],
+      "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused": [
+        "plan_code_iter",
+        "plan_is_literal",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_dims",
+        "web_assets_index",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_assets_walk",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_media_hooks",
+        "web_media_next",
+        "web_media_read",
+        "web_media_row",
+        "web_media_runtime",
+        "web_media_wire"
+      ],
+      "dynamic_asset_flow_preserves_local_fallbacks_suffixes_fields_and_components": [
+        "plan_code_iter",
+        "plan_is_literal",
+        "web_assets_advance",
+        "web_assets_begin",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_commit",
+        "web_assets_dims",
+        "web_assets_error",
+        "web_assets_fingerprint",
+        "web_assets_index",
+        "web_assets_inspect",
+        "web_assets_install",
+        "web_assets_resource",
+        "web_assets_stamp",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_assets_walk",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_img_dims_write",
+        "web_media_hooks",
+        "web_media_next",
+        "web_media_read",
+        "web_media_row",
+        "web_media_runtime",
+        "web_media_wire"
+      ],
+      "local_asset_urls_reach_the_published_file_from_nested_routes": [
+        "plan_is_literal",
+        "web_assets_advance",
+        "web_assets_begin",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_commit",
+        "web_assets_dims",
+        "web_assets_fingerprint",
+        "web_assets_index",
+        "web_assets_inspect",
+        "web_assets_install",
+        "web_assets_stamp",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_img_dims_write",
+        "web_media_hooks",
+        "web_media_next",
+        "web_media_read",
+        "web_media_row",
+        "web_media_runtime",
+        "web_media_wire"
+      ],
+      "local_assets_keep_their_bytes_and_build_identity": [
+        "plan_is_literal",
+        "web_assets_advance",
+        "web_assets_begin",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_commit",
+        "web_assets_dims",
+        "web_assets_fingerprint",
+        "web_assets_index",
+        "web_assets_inspect",
+        "web_assets_install",
+        "web_assets_stamp",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_img_dims_write",
+        "web_media_read"
+      ],
+      "local_font_uses_the_published_asset_and_authored_weight_range": [
+        "plan_is_literal",
+        "web_assets_advance",
+        "web_assets_begin",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_commit",
+        "web_assets_dims",
+        "web_assets_fingerprint",
+        "web_assets_index",
+        "web_assets_inspect",
+        "web_assets_install",
+        "web_assets_stamp",
+        "web_assets_url_for",
+        "web_assets_urls",
+        "web_images_name",
+        "web_img_dims_binding",
+        "web_media_read"
+      ],
+      "seeded_asset_symlink_cannot_publish_bytes_outside_the_app": [
+        "web_assets_advance",
+        "web_assets_begin",
+        "web_assets_binding",
+        "web_assets_collect",
+        "web_assets_error"
+      ],
+      "file_identity": [
+        "web_assets_link",
+        "web_assets_reuse"
+      ],
+      "path_outputs": [
+        "web_assets_hashed_path",
+        "web_assets_url"
+      ],
+      "resource_rows": [
+        "web_assets_resource"
+      ]
+    },
+    "skipped_entries": {
+      "plan_code_iter": {
+        "case": "assets::conditional_photos_visit_each_instruction_once",
+        "exit": 101
+      },
+      "plan_is_literal": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_assets_advance": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_assets_begin": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_assets_binding": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_assets_collect": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_assets_commit": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_assets_dims": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_assets_error": {
+        "case": "dynamic_asset_flow_preserves_local_fallbacks_suffixes_fields_and_components",
+        "exit": 101
+      },
+      "web_assets_fingerprint": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 0
+      },
+      "web_assets_hashed_path": {
+        "case": "path_outputs",
+        "exit": 101
+      },
+      "web_assets_index": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_assets_inspect": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_assets_install": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_assets_link": {
+        "case": "file_identity",
+        "exit": 101
+      },
+      "web_assets_lookup": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_assets_resource": {
+        "case": "dynamic_asset_flow_preserves_local_fallbacks_suffixes_fields_and_components",
+        "exit": 0
+      },
+      "web_assets_reuse": {
+        "case": "file_identity",
+        "exit": 101
+      },
+      "web_assets_stamp": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_assets_url": {
+        "case": "path_outputs",
+        "exit": 101
+      },
+      "web_assets_url_for": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 0
+      },
+      "web_assets_urls": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_assets_walk": {
+        "case": "assets::conditional_photos_visit_each_instruction_once",
+        "exit": 101
+      },
+      "web_images_name": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_img_dims_binding": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_img_dims_decode": {
+        "case": "img_dims::tests::seeded_tx_img_dims_decoders",
+        "exit": 101
+      },
+      "web_img_dims_write": {
+        "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
+        "exit": 101
+      },
+      "web_media_after_patch": {
+        "case": "media::tests::video_hashes_local_assets_and_wires_controlled_playback_runtime",
+        "exit": 0
+      },
+      "web_media_hooks": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_media_literal": {
+        "case": "media::tests::video_hashes_local_assets_and_wires_controlled_playback_runtime",
+        "exit": 0
+      },
+      "web_media_next": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_media_quote": {
+        "case": "media::tests::video_hashes_local_assets_and_wires_controlled_playback_runtime",
+        "exit": 0
+      },
+      "web_media_read": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_media_row": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_media_runtime": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 0
+      },
+      "web_media_wire": {
+        "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
+        "exit": 101
+      }
+    },
     "exact-session-verify": {
       "passed": 114,
       "failed": 6,
       "ignored": 16,
+      "summaries": 12,
       "exits": [
         101
       ],
       "calls": 6,
-      "summaries": 11,
       "output": "oracle/failures/exact-session-verify.txt"
     },
     "exact-static-web": {
       "passed": 1034,
       "failed": 50,
       "ignored": 250,
+      "summaries": 88,
       "exits": [
         101,
         101,
@@ -441,7 +898,6 @@
         0
       ],
       "calls": 930967,
-      "summaries": 88,
       "output": "oracle/failures/exact-static-web.txt"
     },
     "failed_suites": [
@@ -458,13 +914,8 @@
     },
     "traced_unit_cases": 9,
     "traced_root_cases": 5,
-    "doc_retry": {
-      "exact-session-verify": {
-        "command": "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-session-verify --doc",
-        "exit": 0,
-        "output": "oracle/failures/doc-retry-exact-session-verify.txt"
-      }
-    }
+    "doc_retry": {},
+    "storage_retry": {}
   },
   "failure": "Integration failures ['exact-session-verify', 'exact-static-web']"
 }

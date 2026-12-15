@@ -1,3 +1,11 @@
 parts
 layout
 size
+windows
+manifest
+participant
+bootstrap
+pin
+unpack
+ustar
+wire

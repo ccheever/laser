@@ -40,3 +40,33 @@ def self_test():
         except AssertionError:
             continue
         raise ValueError(bad)
+
+
+def coverage(rust, overlay, required):
+    """Check the roster against the pin and all original tests against the overlay."""
+    import csv
+    from pathlib import Path
+    with Path("coverage.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    crate = rust/"js/ibex"
+    actual = {file.relative_to(rust).as_posix()
+              for part in ("src", "tests") for file in (crate/part).rglob("*.rs")}
+    assert len(rows) == len(actual) and {r["rust_path"] for r in rows} == actual
+    total = tests = 0
+    claims = set()
+    for row in rows:
+        path = Path(row["rust_path"])
+        original = (rust/path).read_bytes()
+        lines = original.count(b"\n")
+        assert lines == int(row["rust_lines"]), path
+        total += lines
+        if row["kind"] == "test":
+            assert row["status"] in ("untouched","replayed")
+            assert original == (overlay/path).read_bytes(), path
+            tests += 1
+        elif row["rung"] == "3":
+            claims.add(path.relative_to("js/ibex/src").as_posix())
+        for module in row["k_paths"].split():
+            assert Path(module).is_file(), module
+    assert claims == set(required), claims ^ set(required)
+    return dict(rows=len(rows), lines=total, unchanged_test_files=tests)

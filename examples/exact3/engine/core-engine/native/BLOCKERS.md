@@ -159,15 +159,27 @@ Native64 Lean verification approved 6,684 of 14,062 sites and retained
 7,378 runtime checks.
 See AUDIT-RESPONSE.md for the cross-group coverage and schema changes.
 
-## Worker shutdown timeout
+## Packet limit and downstream copies
+
+The transfer adapter reports a capacity error when its length-prefixed
+input pool exceeds the u32 range. The unit test checks sizes at and
+past that boundary without allocating four GiB. A multi-gigabyte
+end-to-end comparison remains untested. The loan includes framing
+overhead that the Rust output string does not include.
+
+The older copies in engine/origin and explore-engine are outside this
+group's edit scope. NOTES.md lists the three files each owner needs to
+refresh together. At 0b618a2e6 host/linux has the removed-child fix.
+
+## Worker shutdown timeout on compiler Update 3
 
 The unmodified dependent command `cargo test --offline --locked -p exact-engine-worker`
 hit the same intermittent failure noted by the lead at 9a723f226. It
 returned exit 101. The original test uses a five-millisecond receive
 timeout. I repeated the same command after fixture restoration without
 changing the library, test or timeout. All 41 passed on the repeat.
-The initial output is in evidence.json and the repeat is recorded
-separately in worker-repeat.json.
+The initial failure is shown below. The historical retry in
+worker-repeat.json identifies its original compiler pin.
 
 ```text
 failures:

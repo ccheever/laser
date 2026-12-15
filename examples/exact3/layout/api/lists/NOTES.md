@@ -70,11 +70,12 @@ the count unchanged. Rust Released::is_empty still tests the count.
 The graph consumes inline edges directly. Free a copied cursor with
 la_child_forget or pass it to la_released_take_directory.
 
-## Compiler update 4
+## Compiler update 5
 
-The lists gate checks its own compiler pin and the toolchain environment.
-In integration 49a000de2 the API root still recorded 2f0700f0. Please
-update the shared oracle pin to 9d7587d8 when checking the aggregate.
+The lists gate and API root at 513a16a27 now agree on 91ed8193.
+Detached copies honor BASE_SNAPSHOTS from the parent. F9 changes only
+the panic emitted for a missing point. The K lookup still returns
+zero on failure, leaving the output loan untouched.
 No change to the source order or public record layout is needed.
 
 For strict writer checks use the existing push, hold and shift wrappers.

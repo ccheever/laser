@@ -73,9 +73,13 @@ are listed in PLAN.md and GROUPS.tsv.
   The new K scheduler calls
   the corresponding Rust operations in the scratch overlay. BorderGrid
   carries a private resolver and the root settings store is a plan-owned
-  trait object. These two setters still need typed plan support. The saved-image
-  state machine leaves decoding and resource conformance to core-plan.
-  The cold and repeated takes in the adapter also require its real store.
+  trait object. These two setters still need typed plan support. K now decodes
+  saved images and checks resource conformance. The Rust boot interface
+  requires typed Value and BTreeMap materialization. Plan K owns value
+  decoding and encoding. The bridge still visits sorted Rust entries
+  and projects typed values into the plan's postorder transport. The
+  admitted plan's name bytes and table words, and each individual
+  postorder transport, must fit a u32 slice loan.
 * The row-pair owner now uses the scene matcher. The Rust bridge
   still supplies host numbering and indexes. The scene packet copies
   the held rows before matching. The layout queue transfers are in K
