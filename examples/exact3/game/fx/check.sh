@@ -5,5 +5,6 @@ cd "$(dirname "$0")"
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/fx-work" PYTHONDONTWRITEBYTECODE=1
 if [[ ${1:-} == bench ]]; then export TMPDIR="$CARGO_TARGET_DIR/fx-bench"; fi
+if [[ ${1:-} == reading ]]; then export TMPDIR="$CARGO_TARGET_DIR/fx-reading"; fi
 mkdir -p "$TMPDIR"
 exec python3 oracle/run.py "$@"

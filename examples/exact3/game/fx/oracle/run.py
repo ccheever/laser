@@ -50,6 +50,19 @@ run(laser,'build','fx.lsrk','--lean','--release','--target=wasm32','-o','fx.wasm
 run('node',root/'shaders/emit.mjs')
 section['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
 if sys.argv[1:]==['build']: sys.exit()
+if sys.argv[1:]==['reading']:
+    # Other exports in the vendored data module include the C keyword signed.
+    api=(work/'native/fx.h').read_text()
+    exports=re.findall(r'^uint32_t laser_fx_(?:digest|frame_report)\(.*?;',api,re.M)
+    assert len(exports)==2
+    (work/'native/reading.h').write_text('\n'.join(exports)+'\n')
+    run('clang','-std=c11','-ffp-contract=off','-O3','-Inative',root/'examples/reading.c',
+        'native/fx.c','-lm','-o','example')
+    output=run('./example')
+    wasm=run('node',root/'oracle/reading.mjs')
+    assert output.splitlines()[0]=='digest '+wasm.splitlines()[0]
+    print(output,end='')
+    sys.exit()
 if sys.argv[1:]==['integration']:
     from integrate import integrated
     section=report['rung3']={}
