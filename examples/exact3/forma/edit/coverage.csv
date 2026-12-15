@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/edit.rs,1288,src,partial,2,roles.lsrk,role spelling only
-forma/src/edit/batch.rs,623,src,untouched,0,,edit
-forma/src/edit/declarations.rs,134,src,untouched,0,,edit
-forma/src/edit/params.rs,155,src,untouched,0,,edit
-forma/tests/it/edit.rs,1259,test,untouched,0,,edit
-forma/tests/it/edit_params.rs,333,test,untouched,0,,edit
-forma/tests/it/limits_sweep.rs,518,test,untouched,0,,edit
+forma/src/edit.rs,1288,src,complete,3,edit.lsrk loans.lsrk packet.lsrk roles.lsrk document.lsrk tokens.lsrk rename.lsrk,All operations and undo. K requests sibling checks and compares typed rename projections before publication.
+forma/src/edit/batch.rs,623,src,complete,3,batch.lsrk edit.lsrk document.lsrk,Stable row IDs and batch eligibility. Inline Rust tests retained.
+forma/src/edit/declarations.rs,134,src,complete,3,declarations.lsrk roles.lsrk,Indexed declaration lookup with exact and role chains and ordered ambiguity messages.
+forma/src/edit/params.rs,155,src,complete,3,params.lsrk document.lsrk,Condition matching and parameter edits including respelling and block removal.
+forma/tests/it/edit.rs,1259,test,replayed,3,edit.lsrk document.lsrk tokens.lsrk declarations.lsrk rename.lsrk,20 unmodified tests plus captured API calls.
+forma/tests/it/edit_params.rs,333,test,replayed,3,edit.lsrk params.lsrk,8 unmodified tests plus captured API calls.
+forma/tests/it/limits_sweep.rs,518,test,replayed,3,edit.lsrk batch.lsrk packet.lsrk,19 unmodified tests including native scale and provider cases.

@@ -1,0 +1,55 @@
+"""Run carried_tests.rs verbatim with the real engine pipe and small engine value projections."""
+from pathlib import Path
+import os, shutil, subprocess
+from install import overlay
+
+def run(tree,dest,target):
+    carrier=tree/"engine/carrier/src"
+    source=(tree/"session/src/carried.rs").read_text()
+    api=(tree/"engine/api/src/lib.rs").read_text()
+    protocol=(carrier/"lib.rs").read_text()
+    work=dest/"pipe"
+    work.mkdir(exist_ok=True)
+    shutil.copy(carrier/"process.rs",work)
+    shutil.copytree(carrier/"process",work/"process",dirs_exist_ok=True)
+    shutil.copy(tree/"session/src/carried_tests.rs",work)
+    shutil.copy(dest/"channel.rs",work)
+    pre='''
+use std::sync::{Arc,Mutex,Condvar};
+use std::collections::BTreeMap;
+use std::process::Command;
+use std::time::{Instant,Duration};
+use serde::{Serialize,Deserialize};
+mod process;
+use process::{Carrier,Heard};
+type Ticket=u64;
+type HostWake=Arc<dyn Fn()+Send+Sync>;
+type Starts=Box<dyn Fn()->Command+Send>;
+type ModuleAsk=Box<dyn FnMut(Asked)+Send>;
+type DurableCompletion=();
+#[derive(Clone,Debug,PartialEq,Deserialize)]
+struct CapabilityInfo {session:u64,generation:u64,owner:u64,ticket:u64,kind:String}
+mod ses_bindings {include!("channel.rs");}
+'''
+    pre+=api[api.index("/// How a request failed before a usable reply"):api.index("/// A durable capability's logical work item")]
+    pre+=protocol[protocol.index("pub const MARK"):protocol.index("/// An app's data source")]
+    dirs=sorted(set(p.parent for p in (target/"debug/build").glob("*/*/out/lib*.*lib")))
+    dirs+=sorted(set(p.parent for p in (target/"debug/build").glob("*/*/out/libserde_derive-*")))
+    args=["rustc","-Awarnings","--edition=2021","--test","pipe.rs","-L",str(dest),"-lstatic=carrier"]
+    for d in dirs: args.extend(["-L","dependency="+str(d)])
+    for dep in ["serde","serde_json"]:
+        path=next(p for d in dirs for p in d.glob("lib"+dep+"-*.rlib"))
+        args.extend(["--extern",dep+"="+str(path)])
+    failures=[]
+    for label,s in [("original",source),("linked",overlay(source))]:
+        body=s[s.index("/// Development observation"):s.index("    /// Open a hostless")]+"}\n"
+        (work/"pipe.rs").write_text(pre+body+'#[path="carried_tests.rs"] mod tests;\n')
+        subprocess.run(args+["-o",label],cwd=work,check=True)
+        print(label,flush=True)
+        if subprocess.run(["./"+label,"--test-threads=1"],cwd=work).returncode:
+            failures.append(label)
+    if failures: raise RuntimeError(failures)
+
+if __name__=="__main__":
+    target=Path(os.environ["CARGO_TARGET_DIR"])
+    run(Path(os.environ["RUST_TREE"]),target/"probe",target)

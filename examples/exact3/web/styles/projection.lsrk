@@ -1,0 +1,118 @@
+// Plan order is already stable. The producer gives the census a destination
+// for each row and commits the markup key only after a successful write.
+// 0 omit, 1 markup elsewhere, 2 constant, 3 dynamic, 4/5 deferred gap.
+@export_abi
+pub fn web_styles_node(id: u32, keep, pointer, pattern, split, window: bool) -> u32:
+	if id==211 or not keep: return 0
+	if web_styles_part(id)!=0 or pointer or (pattern and web_styles_pattern_length(id)): return 1
+	if split: return 3
+	if window and id==28: return 4
+	if window and id==29: return 5
+	return 2
+
+@export_abi
+pub fn web_styles_gaps(row, column: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(row)!=as_u64(row.len) or base_validate(column)!=as_u64(column.len): return -2
+	if row.len>=8 and column.len>=11 and row.eq_at(0,b"row-gap:") and column.eq_at(0,b"column-gap:"):
+		if web_styles_equal(a: row.tail(8), b: column.tail(11)):
+			let n=web_styles_put(edit dst:, pos: 0, s: b"gap:")
+			return web_styles_put(edit dst:, pos: n, s: row.tail(8))
+	let n=web_styles_put(edit dst:, pos: 0, s: row)
+	return web_styles_put(edit dst:, pos: n, s: column)
+
+@export_abi
+pub fn web_styles_paired(colors: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<colors.len:
+		if colors[i]==1: return true
+	return false
+
+fn web_styles_unsigned(v: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let end=num_unsigned(edit dst:, pos: as_u64(pos), v: as_u64(v))
+	if end>as_u64(dst.len): return -1
+	return as_i64(end)
+
+fn web_styles_control_target(site: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n=web_styles_put(edit dst:, pos:, s: b"[data-exact-control=\"")
+	n=web_styles_unsigned(v: site, pos: n, edit dst:)
+	return web_styles_put(edit dst:, pos: n, s: b"\"]")
+
+// 1 hover, 2 keyboard focus, 3 active, 4 placeholder, 5 number input.
+@export_abi
+pub fn web_styles_control(site, state, id: u32, world: bool, value, css: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state<1 or state>5: return -3
+	if base_validate(value)!=as_u64(value.len) or base_validate(css)!=as_u64(css.len): return -2
+	var n: i64=0
+	if state==5:
+		if id!=146 or not web_styles_equal(a: css, b: b"number"): return 0
+		if not web_styles_equal(a: value, b: b"textfield") and not web_styles_equal(a: value, b: b"none"): return 0
+		for i in 0..<2:
+			n=web_styles_put(edit dst:, pos: n, s: b"input")
+			n=web_styles_control_target(site:, pos: n, edit dst:)
+			n=web_styles_put(edit dst:, pos: n, s: b"[type=number]::-webkit-")
+			if i==0: n=web_styles_put(edit dst:, pos: n, s: b"inner")
+			else: n=web_styles_put(edit dst:, pos: n, s: b"outer")
+			n=web_styles_put(edit dst:, pos: n, s: b"-spin-button{-webkit-appearance:none;margin:0}")
+		return n
+	n=web_styles_control_target(site:, pos: n, edit dst:)
+	if state==4:
+		n=web_styles_put(edit dst:, pos: n, s: b"::placeholder{")
+		n=web_styles_put(edit dst:, pos: n, s: css)
+		return web_styles_put(edit dst:, pos: n, s: b"opacity:1}")
+	if world and state==2 and id==203 and not web_styles_equal(a: value, b: b"none") and not web_styles_equal(a: value, b: b"hidden"):
+		n=web_styles_put(edit dst:, pos: n, s: b">canvas[data-exact-world]:focus-visible{outline:none}")
+		n=web_styles_control_target(site:, pos: n, edit dst:)
+	n=web_styles_put(edit dst:, pos: n, s: b":not(:disabled,[aria-disabled=true])")
+	if state==1: n=web_styles_put(edit dst:, pos: n, s: b":hover")
+	else if state==2 and world: n=web_styles_put(edit dst:, pos: n, s: b":is(:focus-visible,:has(>canvas[data-exact-world]:focus-visible))")
+	else if state==2: n=web_styles_put(edit dst:, pos: n, s: b":focus-visible")
+	else if world and id==172: n=web_styles_put(edit dst:, pos: n, s: b":has(>canvas[data-world-pressed])")
+	else: n=web_styles_put(edit dst:, pos: n, s: b":active")
+	n=web_styles_byte(edit dst:, pos: n, c: 123)
+	var end=css.len
+	while end!=0 and css[end-1]==59:
+		end-=1
+	n=web_styles_put(edit dst:, pos: n, s: css.take(end))
+	return web_styles_put(edit dst:, pos: n, s: b"!important}")
+
+@export_abi
+pub fn web_styles_faces(name, authored, url: Slice[u8], found: bool, weight, high, stretch, wide: u32, italic: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(authored)!=as_u64(authored.len) or base_validate(url)!=as_u64(url.len): return -2
+	if not found:
+		var why=web_styles_put(edit dst:, pos: 0, s: b"Place the local font ")
+		why=web_styles_put(edit dst:, pos: why, s: authored)
+		return web_styles_put(edit dst:, pos: why, s: b" under assets/")
+	var n=web_styles_put(edit dst:, pos: 0, s: b"@font-face{font-family:")
+	n=web_styles_escape(css: name, context: 2, edit dst:, pos: n)
+	n=web_styles_put(edit dst:, pos: n, s: b";src:url(")
+	n=web_styles_escape(css: url, context: 2, edit dst:, pos: n)
+	n=web_styles_put(edit dst:, pos: n, s: b");font-weight:")
+	n=web_styles_unsigned(v: weight, pos: n, edit dst:)
+	if weight!=high:
+		n=web_styles_byte(edit dst:, pos: n, c: 32)
+		n=web_styles_unsigned(v: high, pos: n, edit dst:)
+	n=web_styles_put(edit dst:, pos: n, s: b";font-stretch:")
+	n=web_styles_number(v: u32_to_f64(stretch)/10.0, pos: n, compact: false, edit dst:)
+	if stretch!=wide:
+		n=web_styles_put(edit dst:, pos: n, s: b"% ")
+		n=web_styles_number(v: u32_to_f64(wide)/10.0, pos: n, compact: false, edit dst:)
+	n=web_styles_put(edit dst:, pos: n, s: b"%;font-style:")
+	if italic: n=web_styles_put(edit dst:, pos: n, s: b"italic")
+	else: n=web_styles_put(edit dst:, pos: n, s: b"normal")
+	return web_styles_put(edit dst:, pos: n, s: b";font-display:swap}")
+
+@export_abi
+pub fn web_styles_stack_member(first: bool, kind: u32, present: bool, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	var n: i64=0
+	if not first: n=web_styles_byte(edit dst:, pos: 0, c: 44)
+	if kind!=0: return web_styles_put(edit dst:, pos: n, s: text)
+	if not present: return -3
+	return web_styles_escape(css: text, context: 2, edit dst:, pos: n)

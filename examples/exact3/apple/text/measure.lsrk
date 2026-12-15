@@ -1,0 +1,53 @@
+// Definite zero is positive. Soft min-content uses negative zero.
+// Offer discriminants are independent of the Rust enum layout.
+@export_abi
+pub fn apple_text_offer(kind: u32, bits: u32, whitespace: u32) -> u32:
+	if kind==0:
+		if (bits&2147483647)==0: return 0
+		return bits
+	if kind==1 and whitespace!=1 and whitespace!=2: return 2147483648
+	return 2139095040
+
+@export_abi
+pub fn apple_text_span(offset: u32, size: u32) -> u64:
+	return as_u64(offset) | (as_u64(size)<<32)
+
+// Flags are independent measurements by the host, in declaration order:
+// one run, equal strut, no inline, no edges, max height, no exclusions,
+// default atoms. No hash hit can override a failed guard.
+@export_abi
+pub fn apple_text_label(bytes: u64, flags: u32) -> bool:
+	return flags==127 and bytes<=256
+
+@export_abi
+pub fn apple_text_store(width: u32, height: u32, baseline: u32, ways: u32) -> u32:
+	if (width&2139095040)==2139095040: return 0
+	if (height&2139095040)==2139095040: return 0
+	if (baseline&2139095040)==2139095040: return 0
+	if ways==8: return 2
+	return 1
+
+@export_abi
+pub fn apple_text_budget(count: u32, prepare: bool) -> u32:
+	if prepare:
+		if count<1: return 1
+		if count>5000: return 5000
+		return count
+	if count<12: return 12
+	if count>2000: return 2000
+	return count
+
+// Lower and upper overscan are inclusive. A row below the window
+// ends a sorted second pass. A row above it skips just this row.
+@export_abi
+pub fn apple_text_visible(y: u32, height: u32, scroll: u32, viewport: u32) -> u32:
+	let top=f32_from_bits(y)
+	let delta=f32_from_bits(scroll)
+	var low=delta-100.0
+	if not (low>0.0): low=0.0
+	var view=f32_from_bits(viewport)
+	if not (view>200.0): view=200.0
+	let high=delta+view+100.0
+	if top+f32_from_bits(height)<low: return 0
+	if top>high: return 2
+	return 1

@@ -93,10 +93,17 @@ fn bench() {
 }
 
 pub fn run() {
+    if std::env::args().nth(1).as_deref() == Some("generated") {
+        return generated();
+    }
+    if std::env::args().nth(1).as_deref() == Some("bulk") {
+        return bulk();
+    }
     if std::env::args().nth(1).is_some() {
         return bench();
     }
     traces();
+    codec_vectors();
     for (i, c) in keys().iter().take(6).enumerate() {
         let pair = expired_pair_key(c.ticket, c.generation);
         let ticket = c.ticket.to_le_bytes();

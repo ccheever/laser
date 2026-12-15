@@ -1,0 +1,33 @@
+// Inputs of the first two initial_tests cases. The stock kernel probe
+// records the comparison outcomes and the full scalar payloads.
+fn ce_initial_case(row: Slice[u8]) -> bool:
+	facets fuel
+	if row.len!=112: return false
+	var s=sc_initial()
+	var p=sc_paragraph(s)
+	if row.read_u32_le(104)!=0: s.stretch=s.stretch+1.0
+	p.clamp+=row.read_u32_le(108)
+	let changed=sc_paragraph(s)
+	if changed.strut.stretch!=s.stretch or p.strut.size!=s.size: return false
+	if s.variations.a!=s.variations.b or s.features.a!=s.features.b: return false
+	if f32_to_bits(s.size)!=row.read_u32_le(0) or s.weight!=row.read_u32_le(4) or s.style!=row.read_u32_le(8): return false
+	if f32_to_bits(s.stretch)!=row.read_u32_le(12) or s.optical!=row.read_u32_le(16) or s.family!=row.read_u32_le(20): return false
+	if s.has_line!=(row.read_u32_le(24)!=0) or f32_to_bits(s.spacing)!=row.read_u32_le(28): return false
+	if as_u32(s.numeric)!=row.read_u32_le(32) or as_u32(s.ligatures)!=row.read_u32_le(36) or s.bold!=(row.read_u32_le(40)!=0): return false
+	if p.markup!=row.read_u32_le(44) or p.direction!=row.read_u32_le(48) or p.align!=row.read_u32_le(52): return false
+	if p.clamp!=row.read_u32_le(56) or p.overflow!=row.read_u32_le(60) or p.wrap!=row.read_u32_le(64): return false
+	if p.white!=row.read_u32_le(68) or p.wrap_style!=row.read_u32_le(72) or f32_to_bits(p.indent)!=row.read_u32_le(76): return false
+	if p.hyphens!=row.read_u32_le(80) or p.trim!=row.read_u32_le(84) or p.edge!=row.read_u32_le(88): return false
+	if sc_control(node:8,kind:b"",role:b"",has_value:false)!=row.read_u32_le(92): return false
+	let base=sc_initial()
+	if (s.stretch==base.stretch)!=(row.read_u32_le(96)!=0): return false
+	let plain=sc_paragraph(base)
+	return (p.clamp==plain.clamp)==(row.read_u32_le(100)!=0)
+
+@export_abi
+fn test_ce_initial_values() -> bool:
+	facets fuel
+	let rows=INITIAL_VECTORS
+	for i in 0..<4:
+		if not ce_initial_case(rows.tail(i*112).take(112)): return false
+	return true

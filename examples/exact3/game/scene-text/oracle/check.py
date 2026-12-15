@@ -63,6 +63,10 @@ if mode!='replay':
         wasm_paths=int(run('node',here/'oracle/wasm.mjs'))
     if mode=='k': sys.exit(0)
     assert 'RUST_TREE' in env
+    if mode=='measurements':
+        from adapter.overlay import integrate
+        integrate(here,out,root,run,env,timings=True)
+        sys.exit(0)
     build=run('cargo','build','--offline','--locked','--release','--message-format=json','-p','exact-game-scene-text',cwd=game)
     dirs={Path(f).parent for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[])}
     env['ST_ABI']=str(out/'abi/st.rs')
@@ -85,6 +89,14 @@ if mode!='replay':
     scene=(src/'scene.rs').read_text()
     walk=scene[scene.index('        let n = self.infos.len();'):scene.index('        for (i, u, chain) in found')]
     walk=walk.replace('chain(&names, to - from + 1)', 'chain(&names, to - from + 1), to-from+1')
+    env['ST_BOUNDS']=str(out/'bounds.rs')
+    fold=scene[scene.index('            let (mut depth, mut made'):scene.index('            self.infos[i].widest = widest;')]
+    fold=fold[:fold.index('                    let message = format!')]+ 'indices.push(u as u32);'+fold[fold.index('                    refused = true;'):]
+    ceiling=scene[scene.index('            if made > EXPANSION'):scene.index('                let message = format!',scene.index('            if made > EXPANSION'))]
+    held=scene[scene.index('            let info = &mut self.infos[i];',scene.index('            if made > EXPANSION')):scene.index('                let message = format!',scene.index('            if held > PATHS_HELD'))]
+    hold=scene[scene.index('    fn hold(&self, i:'):scene.index('    /// The chain of includes from part')]
+    body='impl Check{fn reference(&mut self,i:usize)->([u64;6],Vec<u32>,bool,[u64;3]){let mut indices=vec![];let mut large=false;let mut excess=false;'+fold+ceiling+'large=true;refused=true;}'+held+'excess=true;self.infos[i].refused=true;}let h=self.hold(i);([depth as u64,made,refused as u64,widest.map_or(u32::MAX as u64,|x|x as u64),self.visits.get(),large as u64],indices,excess,[held-self.held,h,self.held.saturating_add(h)])}'+hold+'}'
+    (out/'bounds.rs').write_text(body)
     env['ST_CYCLES']=str(out/'cycles.rs')
     (out/'cycles.rs').write_text('impl Graph {fn original(&self)->(Vec<usize>,Vec<(usize,usize,String,usize)>) {\n'+walk+'(post,found)}}')
     private+=scene[scene.index('fn chain(names:'):]
@@ -92,12 +104,34 @@ if mode!='replay':
     private+='use std::collections::HashMap;use reference::CheckedPart;\n'+bake[bake.index('fn emitting('):bake.index("impl<'a> Baker<'a>")]
     value=(src/'value.rs').read_text()
     private+=value[value.index('pub(crate) fn digits('):value.index('/// Why an integer')]
+    color=value[value.index('    fn color('):value.index('    /// `turn(z,')]
+    condition=color.split('(V::Color(hex), Node::Leaf(1)) if ')[1].split(' => hex')[0]
+    private+='fn color_reference(hex:&str,n:u32,leaf:bool,force:bool)->(i64,Vec<u8>){let n=if force{4}else{n};if !leaf || !('+condition+'){return (-(n as i64),vec![])}'+color[color.index('        let byte ='):color.index('                self.put')]+ '(n as i64,b)},Err(_)=>(-1,vec![])}}'
     desc=(src/'desc.rs').read_text()
+    env['ST_SHAPE']=str(out/'shape.rs')
+    (out/'shape.rs').write_text("impl View<'_>{"+desc[desc.index('    pub fn node('):desc.index('    pub fn hz(')]+"} impl Calc<'_>{"+bake[bake.index('    fn shape_size('):bake.index('    fn record_id(')]+"}")
     private+='use exact_game_core::authoring::{Node,Description};\n'+desc[desc.index("fn well_formed"):desc.index("impl Desc {")]
+    with (out/'shape.rs').open('a') as f:
+        f.write("impl View<'_>{"+desc[desc.index('    pub fn type_name('):desc.index('    /// Fields as')]+desc[desc.index('    pub fn fills('):desc.index('\n}\n\n/// Under the seed')]+"}\n")
+        f.write("struct KView<'a>(&'a View<'a>); impl KView<'_>{fn node(&self,i:u32)->&Node{self.0.node(i)}"+Path('oracle/adapter/type.rs').read_text()+Path('oracle/adapter/fit.rs').read_text()+"}\n")
     render=(src/'describe.rs').read_text()
     private+='fn render_string(input:&str)->String{'+render[render.index('            let mut s = String::from'):render.index('        Node::Option(item)')].replace('r.str()?','input')
     dev=(src/'development.rs').read_text()
     private+='fn command_result(topic:&str,tag:u32,checked:Vec<u8>)->String{'+dev[dev.index('    let bytes = variant.tag'):dev.index('    let topic = q')].replace('variant.tag','tag').replace('checked.bytes','checked')+'let topic=q(topic);'+dev[dev.index('    format!',dev.index('    let topic = q')):dev.index('#[cfg(all(test')]
+    row=dev[dev.index('            let form = match'):dev.index('        }\n    }\n    format!')]
+    row=row.replace('commands.push(format!','return format!').replace('));',');').replace('tool.path','tool').replace('variant.name','name').replace('command_fields(desc, variant.node)','fields')
+    private+='fn panel_row(tool:&str,name:&str,f:u32,fields:&str)->String{ use exact_game_core::authoring::Form; let form=[Form::Named,Form::Positional,Form::Unit][f as usize];'+row+'}\n'
+    inspect=(src/'inspect.rs').read_text()
+    private+=resident[resident.index('pub(crate) fn opt'):resident.index('/// An answer that refuses')]
+    private+='fn project_row(path:&str,identity:&str,file:&str,text:Option<&str>,canonical:&str)->String{let mut out=Vec::new();'+inspect[inspect.index('    let (p, f, text)'):inspect.index('    crate::describe::members')].replace('&file.0','file')+'out.pop().unwrap()}\n'
+    fmt=render[render.index('        out.push(format!'):render.index('    });\n    out.join')]
+    fmt=fmt.replace('q(&m.name)','q(name)').replace('q(desc.type_name(m.node))','q(ty)').replace('q(&m.unit)','q(unit)').replace('shape(desc, m.node)','shape').replace('hints(desc, m.node)','hints')
+    private+='fn control(name:&str,ty:&str,unit:&str,variants:&str,effective:Option<&str>,raw:Option<&str>,source:bool,shape:&str,children:&str,hints:&str)->String{let mut out=vec![];'+fmt+'out.pop().unwrap()}\n'
+    tick=value[value.index("        let (whole, frac) = number.split_once"):value.index("        let signed = neg &&")]
+    tick=tick[:tick.index("            let message")]+"            return (3,0);\n"+tick[tick.index("        }\n        let frac"):]
+    tick=tick[:tick.index("        let past =")]+"        let past = || (2,0);\n"+tick[tick.index("        if self.near.has"):]
+    tick=tick.replace("self.desc.hz()","hz").replace("self.near.has(Seed::DurationProduct)","early").replace("return Ok(ticks);","return (0,ticks);")
+    private+='fn ticks(number:&str,unit:&str,hz:u32,early:bool)->(u32,u128){'+tick+'(1,ticks)}\n'
     env['ST_VALUES']=str(src.parent/'tests/values.rs')
     (out/'private.rs').write_text('use std::fmt;\n'+private)
     env['ST_PRIVATE']=str(out/'private.rs')
@@ -122,13 +156,27 @@ if mode!='replay':
     lex=run('./probe','lex')
     if mode=='record': Path('oracle/lex.hex').write_text(lex)
     assert lex==Path('oracle/lex.hex').read_text()
+    colors=int(run("./probe","gencolors"))
+    assert colors>=1000000
+    expansions=int(run("./probe","genbounds"))
+    assert expansions>=1000000
+    controls=int(run("./probe","gencontrols"))
+    assert controls>=1000000
+    projections=int(run("./probe","genprojection"))
+    assert projections>=1000000
+    panels=int(run("./probe","genpanel"))
+    assert panels>=1000000
+    near_queries=int(run("./probe","gennear"))
+    assert near_queries>=1000000
+    durations=int(run("./probe","genexact"))
+    assert durations>=1000000
     structures=int(run("./probe","genstructure"))
     assert structures>=1000000
     grammar=int(run('./probe','gengrammar'))
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['cycles','shapes','edits','grammar','transport','near','numbers']:
+    for name in ['colors','bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -149,7 +197,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('colors','st_colors'),('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -160,13 +208,34 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('panel','s: b"exact.dev/"','s: b"exact.dec/"'),
+    ('transport','op.len==5 and op.eq_at','op.len>=5 and op.eq_at'),
+    ('colors','dst[3]=255','dst[3]=254'),
+    ('transport','proposed>ceiling and not unchecked','proposed>=ceiling and not unchecked'),
+    ('grammar','not faults and start==0','faults and start==0'),
+    ('exact','if unit==2: skip=3','if unit==2: skip=2'),
+    ('exact','single: single and not through','single: false'),
     ('cycles', 'if total>=8: shown=6', 'if total>8: shown=6'),
+    ('shapes', 'if tag==3: size=5', 'if tag==3: size=4'),
     ('shapes', 'if base_control(x):', 'if x==0:'),
     ('shapes', 'if ok: return base_hex', 'if not ok: return base_hex'),
     ('shapes', 'if key==path.len: return key', 'if key==path.len: return 0'),
     ('shapes', 'if paths[i]>ST_TYPE_PATH', 'if paths[i]>=ST_TYPE_PATH'),
     ('shapes', 'if tag==5: d+=1', 'if tag==6: d+=1'),
     ('shapes', 'v: tag)\n\tif base_hex', 'v: 0)\n\tif base_hex'),
+    ('bounds','size>=max_made','size>max_made'),
+    ('bounds','proposed>ST_PATHS_HELD','proposed>=ST_PATHS_HELD'),
+    ('reports','if i>0 and not st_emit(edit dst:, edit n:, s: b"\\x0a")','if i>1 and not st_emit(edit dst:, edit n:, s: b"\\x0a")'),
+    ('controls','shape==16 and index<count','shape==16 and index<=count'),
+    ('controls','not source or not written','not source and not written'),
+    ('types','a==0 or a>b','a==0 or a>=b'),
+    ('types','if k==1: return st_emit','if k==9: return st_emit'),
+    ('projection','if role==3:', 'if role==4:'),
+    ('projection','a.len==b.len and a.eq_at(0,b)','a.len==b.len'),
+    ('panel','tool and tags[i]!=6','tool and tags[i]==6'),
+    ('panel','if success: return -1-as_i64(stage)','if success: return -1'),
+    ('reasons','if why==5: return st_emit(edit dst:, edit n:, s: b"variant")','if why==9: return st_emit(edit dst:, edit n:, s: b"variant")'),
+    ('edits', 'next==3 and job[1]>=files','next==3 and job[1]>files'),
     ('edits', 'if not bare: sep=2', 'if bare: sep=2'),
     ('edits', 'if tag==17: return 4', 'if tag==17: return 6'),
     ('grammar', 'depth>ST_ENTITY_NESTING', 'depth>=ST_ENTITY_NESTING'),
@@ -181,9 +250,12 @@ mutants=[
     ('transport', 'if c<32:', 'if c<=32:'),
     ('transport', 'if not held: return true', 'if held: return true'),
     ('transport', 'flag==0 or flag==7', 'flag==0 and flag==7'),
+    ('transport','job[2]<1023','job[2]<1022'),
+    ('transport','last==2 and status==2','last==2 and status==1'),
     ('transport', 'if job[1]==3', 'if job[1]==0'),
     ('transport', 'if s.len/2>dst.len: return -3', 'if s.len/2>=dst.len: return -3'),
     ('transport', 'if failed or last>6', 'if failed and last>6'),
+    ('near', 'winner[i]=candidate[i]', 'winner[i]=0'),
     ('near', 'state[2]<cost', 'state[2]>cost'),
     ('near', 'next>ST_ROWS_HELD', 'next>=ST_ROWS_HELD'),
     ('numbers', 'carry!=0', 'carry==0'),
@@ -194,7 +266,7 @@ mutants=[
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
 for family,before,after in mutants:
-    tests=re.sub(r'(?m)^pub fn test_(paths|lex|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
+    tests=re.sub(r'(?m)^pub fn test_(colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
     mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))
@@ -204,6 +276,6 @@ integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

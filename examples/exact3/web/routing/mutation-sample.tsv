@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	30	1	<	<=	refused	3	if s.len<5 or name.len>s.len-5: return s.len
+bytes.lsrk	86	1	key.len==0 or n>as_i64(dst.len)	false	refused	3	if key.len==0 or n>as_i64(dst.len): return -3
+document.lsrk	15	1	false	true	refused	3	var reads=false
+document.lsrk	22	1	<	<=	refused	4	while i<count:
+expressions.lsrk	21	1	or	and	refused	3	if c==226 and end-i>=3 and dst[i+1]==128 and (dst[i+2]==168 or dst[i+2]==169):
+expressions.lsrk	63	1	not stack.push(web_routing_frame_new(root))	false	refused	7	if not stack.push(web_routing_frame_new(root)): return -1
+facts.lsrk	33	1	==	!=	refused	2	if (flags&2048)!=0 and (flags&4096)==0 and (flags&8192)!=0 and (flags&16384)==0 and (flags&32768)!=0: return 1
+facts.lsrk	87	1	!=	==	refused	4	let excluded=count>1 or (not ordinary and nodes[j+2]!=0)
+gates.lsrk	53	1	words.len==0 or words.len%4!=0	false	refused	3	if words.len==0 or words.len%4!=0: return -3
+gates.lsrk	91	1	==	!=	refused	6	if (x.tag==6 and y.tag==3 and y.b==0) or (y.tag==6 and x.tag==3 and x.b==0):
+href.lsrk	7	1	left<right and raw[left]==32	false	refused	2	while left<right and raw[left]==32: left+=1
+href.lsrk	55	1	and	or	refused	2	if params==0 and redirects==0 and tabs==0: return 0
+launch.lsrk	6	1	offsets.len==0 or offsets[0]!=0	true	refused	2	if offsets.len==0 or offsets[0]!=0: return false
+launch.lsrk	110	1	!=	==	refused	2	if rows.len%4!=0: return -3
+names.lsrk	33	1	and	or	refused	2	while i<end and text[i]!=47: i+=1
+names.lsrk	36	1	or	and	refused	3	if part==stop or text[part]!=58: continue
+navigation.lsrk	23	1	p<0	false	refused	4	if p<0: return p
+navigation.lsrk	36	1	literal	true	refused	4	if literal:
+publication.lsrk	7	1	true	false	refused	4	if pattern.len==1: return true
+publication.lsrk	15	1	<=	<	refused	3	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false
+scripts.lsrk	11	1	or	and	refused	3	if script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END):
+scripts.lsrk	39	1	not web_routing_valid(s)	true	refused	6	if not web_routing_valid(s): return -2
+session.lsrk	69	1	>=	>	refused	3	"if phase==2 and left>=width and dst.eq_at(i,b""/*}"") and dst.eq_at(i+3,name) and dst.eq_at(i+3+name.len,b""*/""):"
+session.lsrk	146	1	not	(removed)	refused	3	if not web_routing_valid(s) or not web_routing_valid(blur): return -2
+startup.lsrk	9	1	not web_routing_valid(cold) or not web_routing_valid(refused)	false	refused	3	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2
+startup.lsrk	45	1	early	true	refused	4	if early:
+transport.lsrk	159	1	t.startup==1	false	refused	3	if t.startup==1:
+transport.lsrk	214	1	p<0	false	refused	3	if p<0:

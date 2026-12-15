@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-validate.lsrk	10	1	not mac_dimension(width)	false	refused	7	if not mac_dimension(width): return 1
-validate.lsrk	13	1	not	(removed)	refused	6	if not mac_dimension(min_height): return 4
-validate.lsrk	14	1	>	>=	refused	5	if min_width>width or min_height>height: return 5
-validate.lsrk	34	1	!=	==	refused	7	if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
-validate.lsrk	34	1	!=	==	refused	6	if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
-validate.lsrk	58	1	<	<=	SURVIVED	7	if names.len-at<4: return false
-validate.lsrk	58	1	names.len-at<4	true	refused	7	if names.len-at<4: return false
-validate.lsrk	75	1	not visible	false	refused	7	if not visible: return false
+validate.lsrk	5	1	<	<=	refused	4	return bits!=0 and bits<0x7ff0000000000000
+validate.lsrk	5	1	and	or	refused	4	return bits!=0 and bits<0x7ff0000000000000
+validate.lsrk	10	1	not mac_dimension(width)	false	refused	5	if not mac_dimension(width): return 1
+validate.lsrk	10	1	not	(removed)	refused	4	if not mac_dimension(width): return 1
+validate.lsrk	12	1	not	(removed)	refused	4	if not mac_dimension(min_width): return 3
+validate.lsrk	12	1	not mac_dimension(min_width)	false	refused	4	if not mac_dimension(min_width): return 3
+validate.lsrk	13	1	not	(removed)	refused	4	if not mac_dimension(min_height): return 4
+validate.lsrk	13	1	not mac_dimension(min_height)	true	refused	3	if not mac_dimension(min_height): return 4
+validate.lsrk	14	1	>	>=	refused	4	if min_width>width or min_height>height: return 5
+validate.lsrk	14	1	>	>=	refused	4	if min_width>width or min_height>height: return 5
+validate.lsrk	14	1	or	and	refused	4	if min_width>width or min_height>height: return 5
+validate.lsrk	20	1	at<s.len	false	refused	4	while at<s.len:
+validate.lsrk	23	1	not base_whitespace(as_u32(item))	true	refused	5	if not base_whitespace(as_u32(item)): return false
+validate.lsrk	23	1	not base_whitespace(as_u32(item))	false	refused	4	if not base_whitespace(as_u32(item)): return false
+validate.lsrk	30	1	base_validate(name)!=as_u64(name.len) or mac_blank(name)	false	refused	4	if base_validate(name)!=as_u64(name.len) or mac_blank(name): return 1
+validate.lsrk	31	1	identifier.len==0	false	refused	4	if identifier.len==0: return 2
+validate.lsrk	32	1	<	<=	refused	0	for i in 0..<identifier.len:
+validate.lsrk	34	1	!=	==	refused	4	if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
+validate.lsrk	34	1	!=	==	refused	4	if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
+validate.lsrk	34	1	not mac_alnum(c) and c!=45 and c!=46 and c!=95	false	refused	5	if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
+validate.lsrk	45	1	or	and	refused	4	if mac_alnum(c) or c==45 or c==46:
+validate.lsrk	46	1	n<as_u64(dst.len)	false	refused	4	if n<as_u64(dst.len): dst[as_u32(n)]=c
+validate.lsrk	48	1	==	!=	refused	5	if n==start: return mac_append(edit dst:, n:, value: b"app")
+validate.lsrk	48	1	n==start	false	refused	4	if n==start: return mac_append(edit dst:, n:, value: b"app")
+validate.lsrk	48	1	n==start	true	refused	4	if n==start: return mac_append(edit dst:, n:, value: b"app")
+validate.lsrk	58	1	<	<=	SURVIVED	5	if names.len-at<4: return false
+validate.lsrk	58	1	names.len-at<4	true	refused	6	if names.len-at<4: return false
+validate.lsrk	58	1	false	true	refused	4	if names.len-at<4: return false
+validate.lsrk	61	1	size==0 or size>names.len-at	false	refused	4	if size==0 or size>names.len-at: return false
+validate.lsrk	61	1	>	>=	refused	4	if size==0 or size>names.len-at: return false
+validate.lsrk	61	1	==	!=	refused	4	if size==0 or size>names.len-at: return false
+validate.lsrk	61	1	false	true	refused	3	if size==0 or size>names.len-at: return false
+validate.lsrk	69	1	workspace and base_control(scalar)	false	refused	4	if workspace and base_control(scalar): return false
+validate.lsrk	70	1	base_whitespace(scalar)	false	refused	5	if base_whitespace(scalar):
+validate.lsrk	75	1	not visible	false	refused	4	if not visible: return false
+validate.lsrk	75	1	not	(removed)	refused	4	if not visible: return false
+validate.lsrk	76	1	mac_contains(names: names.take(prev), value: name)	false	refused	5	if mac_contains(names: names.take(prev), value: name): return false
+validate.lsrk	83	1	not store and names.len!=0	true	refused	4	if not store and names.len!=0: return false
+validate.lsrk	83	1	not store and names.len!=0	false	refused	4	if not store and names.len!=0: return false
+validate.lsrk	83	1	and	or	refused	4	if not store and names.len!=0: return false

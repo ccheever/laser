@@ -390,3 +390,33 @@ list at tree_contextual.rs:81 has two extra entries in the actual set,
 miswiring::a_template_location_names_its_path expected an error but
 received a plan. The harness compared identical panic messages for all
 three. Keep the three original assertions and the stock comparison.
+
+## Twentieth merge at 49a000de2
+
+### expr
+
+Accepted the updated audit results and restored the group to done.
+The lead refreshed the three outdated vendor files at 39a698bc3.
+The root verifier runs before the join, and the twentieth run printed
+“4 files match 006, copied 0”. The archived check also stages
+base/refresh.py and the published snapshots where expr expects them.
+Updated PLAN.md for tag 3. Read both text range IDs from the expression
+log before recording the else token and two zeroes in the cursor map.
+No shared record changes are needed.
+
+## Twenty-first merge at 49a000de2
+
+No new shared record requests. The ten lead rows remain in the root
+coverage.csv. Use the per-group tables for the other landed rows.
+
+### expr
+
+The lead now imports the new side records through cs_p_expr_effects.
+The joint test reads both range IDs from a retired default and checks
+the hint and the replacement against the expression text pool.
+
+### decl
+
+cs_p_decl_loan preserves number spellings for typed list bounds.
+Keep the existing token format. The joined test exercises the
+maximum, overflow, decimal, zero and short-buffer cases.

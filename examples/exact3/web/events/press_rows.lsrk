@@ -1,0 +1,82 @@
+// Each row carries notfound, pattern start/end, path start/end.
+// Return source indices in input order followed by aliases and single.
+// -1 retries the entire private draft, including the index map.
+@export_abi
+pub fn web_events_press_rows(data: Slice[u8], rows: Slice[u32], redirects: u32, edit sources: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%5!=0 or redirects>1: return -3
+	let count=rows.len/5
+	if sources.len<count+2: return -1
+	for i in 0..<count:
+		let at=i*5
+		if rows[at]>1: return -3
+		for j in 0..<2:
+			let begin=rows[at+1+j*2]
+			let end=rows[at+2+j*2]
+			if end<begin or end>data.len: return -3
+			let part=data.tail(begin).take(end-begin)
+			if base_validate(part)!=as_u64(part.len): return -2
+		sources[i]=0xffffffff
+	var pos: i64=0
+	if redirects==1:
+		let _=web_events_put(edit dst:, edit pos:, s: b"let rows=[")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const rows=[")
+	var emitted: u32=0
+	var distinct: u32=0
+	for pass in 0..<2:
+		for i in 0..<count:
+			let at=i*5
+			if rows[at]!=pass: continue
+			if emitted>0:
+				let _=web_events_put(edit dst:, edit pos:, s: b",")
+			if pass==1:
+				let _=web_events_put(edit dst:, edit pos:, s: b"[null,")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"[[")
+				let _=web_events_pattern(data:, start: rows[at+1], end: rows[at+2], edit dst:, edit pos:)
+			let path=data.tail(rows[at+3]).take(rows[at+4]-rows[at+3])
+			let index=web_events_address(data:, rows:, sources:, path:, emitted:)
+			if index==emitted:
+				distinct+=1
+				let _=web_events_quote(s: path, edit dst:, edit pos:)
+			else:
+				let _=web_events_dec(n: index, edit dst:, edit pos:)
+			sources[i]=index
+			emitted+=1
+			let _=web_events_put(edit dst:, edit pos:, s: b"]")
+			if pass==1: break
+	let _=web_events_put(edit dst:, edit pos:, s: b"];")
+	sources[count]=as_u32(emitted>distinct)
+	sources[count+1]=as_u32(distinct==1)
+	return pos
+
+fn web_events_pattern(data: Slice[u8], start, end: u32, edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	var begin=start
+	var j=start
+	while true:
+		if j==end or data[j]==47:
+			if begin!=start:
+				let _=web_events_put(edit dst:, edit pos:, s: b",")
+			if j>begin and data[begin]==58:
+				let _=web_events_put(edit dst:, edit pos:, s: b"null")
+			else:
+				let _=web_events_quote(s: data.tail(begin).take(j-begin), edit dst:, edit pos:)
+			if j==end: break
+			begin=j+1
+		j+=1
+	let _=web_events_put(edit dst:, edit pos:, s: b"],")
+	return pos>=0
+
+fn web_events_address(data: Slice[u8], rows, sources: Slice[u32], path: Slice[u8], emitted: u32) -> u32:
+	facets fuel
+	let count=rows.len/5
+	var index=emitted
+	for j in 0..<count:
+		if sources[j]==0xffffffff: continue
+		let begin=rows[j*5+3]
+		if rows[j*5+4]-begin==path.len and data.eq_at(begin,path):
+			index=sources[j]
+			break
+	return index

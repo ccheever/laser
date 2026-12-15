@@ -13,9 +13,9 @@ ev=dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'], exact3=os.e
         rungs={},passed=False)
 def save():
     report.write_text(json.dumps(ev,indent=2)+'\n')
-def run(rung,*cmd,cwd=work,fail=False):
+def run(rung,*cmd,cwd=work,fail=False,observe=False):
     def short(s):
-        return s.replace(os.environ['CARGO_TARGET_DIR']+'/release','$CARGO_TARGET_DIR/release').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$CRATE')
+        return s.replace(os.environ['CARGO_TARGET_DIR']+'/release','$CARGO_TARGET_DIR/release').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$CRATE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     group=ev['rungs'].setdefault(str(rung),[])
     row=dict(command=short(shlex.join(map(str,cmd))),cwd=short(str(cwd)))
     group.append(row)
@@ -24,7 +24,7 @@ def run(rung,*cmd,cwd=work,fail=False):
     p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
     (work/f'{rung}-{len(group)}.log').write_text(p.stdout)
     row['exit']=p.returncode
-    if bool(p.returncode)!=fail:
+    if not observe and bool(p.returncode)!=fail:
         row['output']=short(p.stdout[-2600:])
         save()
         sys.exit(row['output'] or 'unexpected exit')
@@ -33,8 +33,12 @@ def run(rung,*cmd,cwd=work,fail=False):
 cargo=['--offline','--locked','--release']
 def record():
     run(2,'python3','oracle/harvest.py',cwd=root)
-    row,data=run(2,'cargo','run',*cargo,'-q','-p','exact-sdui-host','--example','sh_record',cwd=work/'reference')
+    row,data=run(2,'cargo','run',*cargo,'-q','-p','exact-sdui-host','--example','sh_record',cwd=work/'stock')
     (work/'recorded.lsrk').write_text(data)
+    row['fixture_frames']={name:int(n) for name,n in re.findall(r'^// (\w+) frames (\d+)$',data,re.M)}
+    tests=Path(os.environ['RUST_TREE'])/'sdui/host/tests'
+    cases=[name for path in tests.glob('*.rs') for name in re.findall(r'#\[test\]\s+fn (\w+)\(',path.read_text())]
+    assert cases and sorted(row['fixture_frames'])==sorted(cases)
     row['observations']=data.count(': return false')
     if mode==['record']: return
     if data!=Path('oracle/vectors.lsrk').read_text():
@@ -44,26 +48,40 @@ if mode==['record'] or full or bench:
     if mode==['record']: sys.exit()
 if full:
     row,log=run(1,'python3','../../base/refresh.py','vendor/base',cwd=root)
-    row['snapshots']=log.replace(str(root),'$CRATE').splitlines()
+    row['snapshots']=log.replace(str(root),'$CRATE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').splitlines()
     for path in sorted(Path('vendor').rglob('*.lsrk')):
         if path.parts[1]!='base': assert path.read_bytes()==(Path('../..')/path.relative_to('vendor')).read_bytes(),path
 from join import joined
-code=joined()
+code=joined(True)
 (work/'host.lsrk').write_text(code)
 tests=Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
+if mode in (['sample'],['replay']): tests+='\n'+Path('oracle/edges.lsrk').read_text()
 (work/'suite.lsrk').write_text(code+'\n'+tests)
+if mode==['sample']:
+    names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
+    run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
+    row,log=run('sample','node',root/'oracle/wasm.mjs',*names)
+    row['passed']=log.count('passed')
+    assert row['passed']==len(names)>0
+    ev['passed']=True
+    save()
+    sys.exit()
 def replay(name,fail=False):
     row,log=run(2,laser,'test',name+'.lsrk','--pilot-fuel','200000000','--json',fail=fail)
     row['results']=json.loads(log)
     return row['results']
 if not bench:
     replay('suite')
-    if mode==['replay']: sys.exit()
+    if mode==['replay']:
+        ev['passed']=True
+        save()
+        sys.exit()
     for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
         old,new,test=line.split('\t')
         assert new!=old and code.count(old)==1,old
         (work/'fault.lsrk').write_text(code.replace(old,new)+'\n'+tests)
         result=replay('fault',True)
+        ev['rungs']['2'][-1]['mutation']=[old,new,test]
         assert test in str(result['failures']),result
     run(1,laser,'verify','host.lsrk','--lean','--target=native64')
 row,log=run(1,laser,'build','host.lsrk','--release','--lean','--target=native64','--emit-abi','abi','--static-lib','abi/libhost.a')
@@ -72,14 +90,15 @@ row.update(approved=n,residual=total-n)
 if not bench:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
     row,log=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
+    n,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    row.update(approved=n,residual=total-n)
     row,log=run('wasm','node',root/'oracle/wasm.mjs',*names)
     row['passed']=log.count('passed')
     assert row['passed']==len(names)>0
 
 if bench:
-    from resource import getrusage,RUSAGE_CHILDREN
     os.environ['SH_ABI']=str(work/'abi')
-    ref=work/'reference'
+    ref=work/'stock'
     shutil.copyfile('oracle/bench.rs',ref/'sdui/host/examples/sh_bench.rs')
     run('bench','cargo','rustc',*cargo,'-p','exact-sdui-host','--example','sh_bench','--','-Lnative='+str(work/'abi'),cwd=ref)
     row,log=run('bench',Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/sh_bench')

@@ -60,7 +60,24 @@ def cases():
         r.append(f'if {call})!={n}: return false')
         r.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
         result+=f'pub fn test_ai_debug_{i}() -> bool:\n\t'+'\n\t'.join(r)+'\n'
-    return result+'''pub fn test_ai_archive_selection() -> bool:
+    return result+'''pub fn test_ai_debug_packet() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	var packet: FixedArray[u8,256]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	ends[2]=1
+	ends[3]=1
+	if ai_debug(ticket: 1, session: 2, generation: 3, owner: 4, kind: 0, forced: false, text: b"a", ends: ends.as_slice().take(1), body: b"", edit dst: packet.as_mut_slice())!=-2: return false
+	if ai_debug(ticket: 1, session: 2, generation: 3, owner: 4, kind: 0, forced: false, text: b"a", ends: ends.as_slice().take(4), body: b"", edit dst: packet.as_mut_slice())!=-2: return false
+	ends[1]=0
+	if ai_debug(ticket: 1, session: 2, generation: 3, owner: 4, kind: 0, forced: false, text: b"a", ends: ends.as_slice().take(3), body: b"", edit dst: packet.as_mut_slice())!=-2: return false
+	ends[1]=2
+	if ai_debug(ticket: 1, session: 2, generation: 3, owner: 4, kind: 0, forced: false, text: b"a", ends: ends.as_slice().take(3), body: b"", edit dst: packet.as_mut_slice())!=-2: return false
+	ends[1]=1
+	if ai_debug(ticket: 1, session: 2, generation: 3, owner: 4, kind: 0, forced: false, text: b"a", ends: ends.as_slice().take(3), body: b"", edit dst: packet.as_mut_slice())<1: return false
+	return ai_debug(ticket: 1, session: 2, generation: 3, owner: 4, kind: 4, forced: false, text: b"a", ends: ends.as_slice().take(3), body: b"", edit dst: packet.as_mut_slice())==-2
+pub fn test_ai_archive_selection() -> bool:
 	if apple_links_create(deferred: true)!=0 or apple_links_create(deferred: false)!=1: return false
 	let seek=apple_links_select(flags: 1, action: 6, preferences: false)
 	return seek==561 and apple_links_select(flags: seek, action: 5, preferences: false)==529
