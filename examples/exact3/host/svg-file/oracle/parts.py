@@ -2,13 +2,14 @@ from pathlib import Path
 import re
 def joined():
     files=["vendor/base/text"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
-    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css".split()
+    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values".split()
     return "\n".join(Path(x+".lsrk").read_text() for x in files)
 def collect(lib,xml):
     sniff=lib[lib.index("fn sniffing_reads"):lib.index("fn a_wordmark")]
     tests=xml[xml.index("fn template_only"):xml.index("fn the_root_tag")]
     attrs=lib[lib.index("fn the_natural_size"):lib.index("fn sniffing_reads")]
     body=Path("oracle/harvest.rs").read_text()
+    body+=lib[lib.index("fn length_pixels"):lib.index("/// A minimal lowered")]
     for part in [sniff,tests]:
         body+="\n#[test]\n"+part.rsplit("#[test]",1)[0]
     body+="\n#[test]\nfn dimensions(){\n"
@@ -21,12 +22,17 @@ def lit(raw):
 def make_cases(log):
     cases=[Path("oracle/replay.lsrk").read_text()]
     counts={}
-    for tag in ("VECTOR","XML","SIZE","CSS"):
+    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE"):
         vectors=re.findall(tag+r" ([^\n]*)",log)
         counts[tag]=len(vectors)
         assert vectors
         Path("oracle/"+(tag.lower()+"_cases.txt" if tag=="CSS" else tag.lower()+"s.txt")).write_text("\n".join(vectors)+"\n")
         for i,row in enumerate(vectors):
+            if tag=="VALUE":
+                name,value,parent,want=row.split(":")
+                expr=f"svg_value_case(name: {lit(name)},value: {lit(value)},parent: {parent},want: {lit(want)})"
+                cases.append(f'@export_abi\npub fn test_svg_value_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
+                continue
             if tag=="CSS":
                 s,t,key,classes,work,left,want=row.split(":")
                 expr=f"svg_css_case(s: {lit(s)},tag: {lit(t)},id: {lit(key)},classes: {lit(classes)},work: {work},left: {left},want: {lit(want)})"

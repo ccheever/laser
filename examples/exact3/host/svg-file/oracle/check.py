@@ -47,7 +47,7 @@ def check(source, reject=False):
 results["rung2"]=check(code)
 run(laser,"build",d/"cases.lsrk","--release","--lean","--target=wasm32","-o",d/"svg.wasm")
 results["wasm"]=int(run("node","oracle/wasm.js",d/"svg.wasm"))
-seeds=[("score+=256","score+=128"),("picks[as_u32(found)]=i","picks[as_u32(found)]=0"),("left-=cost","left-=0"),("j-=10","j-=9"),("left-=lengths[i]","left-=0"),("return 16\n\tq.open","return 15\n\tq.open"),("cost>q.left","cost>=q.left"),("x<=983039","x<983039"),("return 38","return 39"),("factor=inch/mm","factor=inch/cm"),("h=w/(x/y)","h=w*(x/y)"),('b"<svg:svg"','b"<svg:none"'),("s[p]==47","s[p]==48"),("n=4096","n=4097")]
+seeds=[("parent<550","parent<=550"),("italic","plain"),("bits)/100.0","bits)/10.0"),("k<192","k<3"),("x=x*16+c","x=x*10+c"),("score+=256","score+=128"),("picks[as_u32(found)]=i","picks[as_u32(found)]=0"),("left-=cost","left-=0"),("j-=10","j-=9"),("left-=lengths[i]","left-=0"),("return 16\n\tq.open","return 15\n\tq.open"),("cost>q.left","cost>=q.left"),("x<=983039","x<983039"),("return 38","return 39"),("factor=inch/mm","factor=inch/cm"),("h=w/(x/y)","h=w*(x/y)"),('b"<svg:svg"','b"<svg:none"'),("s[p]==47","s[p]==48"),("n=4096","n=4097")]
 for a,b in seeds:
     assert a in code
     check(code.replace(a,b),True)

@@ -41,3 +41,15 @@ all rules instead of indexing candidates by bucket. Class membership
 is linear. This can cost more on large unmatched sheets. On work
 exhaustion during candidate selection a different visitation order may
 leave different unused credit. The public error remains the same.
+
+## Presentation values
+
+The strings, comments, escapes, comma parsing and identifier subset used
+by values.rs run in K. The generic name mapping is a local stand-in for
+kernel/style/theme/typeface. The 31 font vectors include escaped numbers,
+unterminated quotes, generic names and malformed lists. The 37 presentation
+vectors include relative-weight boundaries and numeric formatting. All 231
+K checks passed on all three arms and Wasm, with 19 rejected mutations.
+There is no general CSS token stream API or proof of equivalence for
+arbitrary mixtures of escapes and non-ASCII input. The public integration
+suite exercises a small fraction of the family grammar.
