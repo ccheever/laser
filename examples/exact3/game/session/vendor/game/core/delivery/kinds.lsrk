@@ -1,0 +1,11 @@
+// A span names bytes in the registration's immutable name table.
+// Invalid names have no id, even when their bytes share a valid prefix.
+record GcDeliveryName:
+	id: u64
+	valid: u32
+
+@export_abi
+pub fn gc_cue_kind_named(name: Slice[u8]) -> GcDeliveryName:
+	if not gd_utf8(name): return GcDeliveryName(id: 0, valid: 0)
+	let kind=GcCueKind(id: gd_fnv1a(name), name: GcSpan(first: 0, count: name.len))
+	return GcDeliveryName(id: kind.id, valid: 1)

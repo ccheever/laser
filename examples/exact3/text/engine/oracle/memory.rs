@@ -27,3 +27,12 @@ pub fn peak(f: impl FnOnce()) -> usize {
     assert_eq!(base, LIVE.load(Relaxed));
     HIGH.load(Relaxed) - base
 }
+
+#[no_mangle]
+extern "C" fn te_track_alloc(size: usize) {
+    HIGH.fetch_max(LIVE.fetch_add(size, Relaxed) + size, Relaxed);
+}
+#[no_mangle]
+extern "C" fn te_track_free(size: usize) {
+    assert!(LIVE.fetch_sub(size, Relaxed) >= size);
+}

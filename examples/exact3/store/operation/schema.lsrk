@@ -91,6 +91,20 @@ fn op_const(edit dst: Slice[u8], edit n: u32, prefix, name: Slice[u8], value: u3
 	let ident=op_copy_id(edit dst:, edit n:, name:, upper: true)
 	let val=op_emit(edit dst:, edit pos: n, name: b": u32=", value: as_u64(value))
 
+// The checker, cache and packed ABI are specialized together. A changed
+// capacity requires an explicit layout revision before emitting either file.
+fn op_capacity(name: Slice[u8]) -> u32:
+	if name.len==6 and name.eq_at(0, b"params"): return 8
+	if name.len==5 and name.eq_at(0, b"slots"): return 8
+	if name.len==12 and name.eq_at(0, b"instructions"): return 96
+	if name.len==5 and name.eq_at(0, b"stack"): return 12
+	if name.len==5 and name.eq_at(0, b"reads"): return 8
+	if name.len==4 and name.eq_at(0, b"sets"): return 8
+	if name.len==6 and name.eq_at(0, b"fields"): return 8
+	if name.len==13 and name.eq_at(0, b"literal_bytes"): return 256
+	if name.len==9 and name.eq_at(0, b"key_arity"): return 4
+	return 65536
+
 fn op_map(data: Slice[u8], edit p: u32, edit dst: Slice[u8], edit n: u32, limits: bool, edit abi: Slice[u8], edit m: u32) -> bool:
 	facets no_gc, fuel
 	var seen: FixedArray[u8,256]=fixed_new()
@@ -103,6 +117,7 @@ fn op_map(data: Slice[u8], edit p: u32, edit dst: Slice[u8], edit n: u32, limits
 		let v=op_decimal(data:, edit cursor: p)
 		if v>65535: return false
 		if limits:
+			if v!=op_capacity(name:): return false
 			let bound=op_const(edit dst:, edit n:, prefix: b"const OP_MAX_", name:, value: v)
 		else:
 			if v>255: return false

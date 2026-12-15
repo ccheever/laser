@@ -1,4 +1,3 @@
-source "$LANE_ROOT/lane-env.sh"
 set -euo pipefail
 run() { python3 oracle/evidence.py "$@"; }
 run 0 python3 oracle/seeds.py

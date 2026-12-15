@@ -175,10 +175,11 @@ pub struct Checked {
 impl Checked {
     pub fn new(bytes: Vec<u8>) -> Result<Self, Refusal> {
         let mut ret = Self {
-            bytes,
+            bytes: alloc::vec![0; bytes.len()],
             view: [0; 586],
             cache: [0; 97],
         };
+        result(ffi::op_checked(&bytes, &mut ret.bytes, &mut ret.cache).unwrap())?;
         result(ffi::op_describe(&ret.bytes, &mut ret.cache, &mut ret.view).unwrap())?;
         Ok(ret)
     }

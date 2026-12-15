@@ -1,0 +1,20 @@
+from "shared.lsrk" import LbBandEdges
+from "edges.lsrk" import lb_band_pack
+
+// Empty projected intervals are free even if width is zero. Saturate
+// each coordinate before comparing, as in LayoutUnit.
+@export_abi
+fn lb_band_project(ox, oy, top, bottom, width: i32, direction: u32, low, high: i32) -> u64:
+	facets no_gc
+	certify no_alloc
+	if lu_add(a: oy,b: top)>=lu_add(a: oy,b: bottom):
+		return lb_band_pack(left: 0,right: width)
+	let edges=LbBandEdges(left: low,right: high)
+	var left=lu_sub(a: edges.left,b: ox)
+	if left<0: left=0
+	var right=lu_sub(a: edges.right,b: ox)
+	if right>width: right=width
+	if width==0:
+		if direction==0: right=left
+		else: left=right
+	return lb_band_pack(left:,right:)

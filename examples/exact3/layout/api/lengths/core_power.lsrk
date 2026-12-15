@@ -1,0 +1,39 @@
+// Specialization of libm 0.2.16 pow for the exact_core_no_std branch.
+// See libm-LICENSE.txt. The base is 10 and the exponent is an integer.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+const LA_LENGTHS_NO_STD: bool=false
+
+fn la_lengths_core_power(exponent: i32) -> f64:
+	if exponent>308: return f64_from_bits(0x7ff0000000000000)
+	if exponent< -323: return 0.0
+	let y=i32_to_f64(exponent)
+	// Split log2(10) with the low 32 bits of the first factor cleared.
+	let pl=y*f64_from_bits(0x3e72f346e2bf924b)
+	let product=y*f64_from_bits(0x400a934f00000000)
+	let k=f64_to_i32_sat(f64_round(product+pl))
+	let ph=product-i32_to_f64(k)
+	let h=f64_from_bits(f64_to_bits(pl+ph)&0xffffffff00000000)
+	let u=h*f64_from_bits(0x3fe62e4300000000)
+	let v=((pl-(h-ph))*f64_from_bits(0x3fe62e42fefa39ef))+(h*f64_from_bits(0xbe205c610ca86c39))
+	let z=u+v
+	let w=v-(z-u)
+	let a=f64_from_bits(0x3fc555555555553e)
+	let b=f64_from_bits(0xbf66c16c16bebd93)
+	let c=f64_from_bits(0x3f11566aaf25de2c)
+	let d=f64_from_bits(0xbebbbd41c5d26bf1)
+	let e=f64_from_bits(0x3e66376972bea4d0)
+	let t=z*z
+	let poly=z-(t*(a+(t*(b+(t*(c+(t*(d+(t*e)))))))))
+	let r=((z*poly)/(poly-2.0))-(w+(z*w))
+	let x=1.0-(r-z)
+	if k< -1022:
+		let scaled=x*f64_from_bits(as_u64(as_u32(k+1077))<<52)
+		return scaled*f64_from_bits(0x3c90000000000000)
+	return x*f64_from_bits(as_u64(as_u32(k+1023))<<52)
+
+fn la_lengths_core_fraction(p: LaAuthoredPercentage) -> f64:
+	return i64_to_f64(la_percentage_coefficient(p))*la_lengths_core_power(p.exponent)

@@ -1,0 +1,34 @@
+// The core catalogue numbers hosts as UIKit, Painted, AppKit.
+// Side facts belong to the same committed snapshot as kind and flags.
+@export_abi
+fn scene_tier(host, kind, flags: u32, paint, clip: bool, rank: u64, isolated: u32) -> u32:
+	if host>2 or kind>22: return 4294967295
+	if host==1:
+		if kind==0 or kind==2 or kind==7 or kind==22:
+			if paint: return 1
+			return 0
+		if kind==1 or kind==3 or kind==5 or kind==6 or kind==19 or kind==21: return 1
+		return 2
+	if paint or clip or rank!=1 or isolated!=0 or (flags&4)!=0: return 2
+	if kind==0 or kind==7 or kind==22: return 0
+	return 2
+
+// Changes are pairs of table and node. The high bit denotes a removal.
+// Iterate in schema order and preserve duplicate IDs and order within a table.
+@export_abi
+fn scene_raising(changes: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if changes.len%2!=0: return -2
+	let count=changes.len/2
+	var used: u32=0
+	for k in 0..<6:
+		var table: u32=8
+		if k>=2: table=9
+		if k>=4: table=11
+		if k%2!=0: table=table|0x80000000
+		for j in 0..<count:
+			if changes[j*2]==table:
+				if used>=ids.len: return -1
+				ids[used]=changes[j*2+1]
+				used+=1
+	return as_i64(used)

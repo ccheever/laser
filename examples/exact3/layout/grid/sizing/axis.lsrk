@@ -1,0 +1,294 @@
+const GD_SZ_INITIALIZE: u32=0
+const GD_SZ_COLLECT: u32=1
+const GD_SZ_BASELINES: u32=2
+const GD_SZ_BEGIN: u32=3
+const GD_SZ_INTRINSIC: u32=4
+const GD_SZ_COMMIT: u32=5
+const GD_SZ_SUMMARIZE: u32=6
+const GD_SZ_MAXIMIZE: u32=7
+const GD_SZ_FLEX: u32=8
+const GD_SZ_INTRINSIC_FLEX: u32=9
+const GD_SZ_EXPAND: u32=10
+const GD_SZ_ALIGN: u32=11
+const GD_SZ_DONE: u32=12
+const GD_SZ_NONE: u32=0
+const GD_SZ_MIN_ONLY: u32=1
+const GD_SZ_FULL: u32=2
+const GD_SZ_NIL: u32=4294967295
+
+record GdSzState:
+	axis: GdAxisSizing
+	first: i64
+	definite: bool
+	basis: i32
+	lower: i32
+	upper: i32
+	min_content: bool
+	align: u32
+	phase: u32
+	index: u32
+	covered: i64
+	active: u32
+	active_index: u32
+	flags: u32
+	flexible: bool
+	has_span: bool
+	key: u32
+	serial: u32
+	node: u32
+	stage: u32
+	limit_steps: u32
+	spreading: bool
+	spread: GdSzSpread
+	sum: i64
+	growth: u32
+	next_growth: u32
+	autos: u32
+	free: i64
+	prefix: u32
+	distributed: i64
+	grown: i64
+	offset: i64
+	searching: bool
+	search: GdSzSearch
+	fraction: GdSzFraction
+	carry: f32
+
+fn gd_axis_sizing_new(first: i64, count: u32, gap: i32, definite: bool, basis, lower, upper: i32, min_content: bool, align: u32) -> GdSzState:
+	let axis=GdAxisSizing(slot: 0, tracks: 0, count:, gap:, ratio_minimum: 0, has_fit: 0, fit_start: 0, fit_end: 0, inner: 0, cyclic_percentages: 0)
+	let empty=GdRange(start: 0, end: 0)
+	let search=gd_sz_find_new(span: empty, target: 0, gaps: 0)
+	let spread=gd_sz_spread_new(span: empty, stage: 0, target: 0, gap: 0, flexible: false, group: 0)
+	return GdSzState(axis:, first:, definite:, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: 0.0)
+
+fn gd_sz_max(a,b: i32) -> i32:
+	if a>b: return a
+	return b
+
+fn gd_sz_min(a,b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn gd_sz_limit(t: GdTrack) -> i32:
+	if t.has_limit==1: return gd_sz_max(a: t.base, b: t.limit)
+	return t.base
+
+fn gd_sz_gaps(gap: i32, n: u32) -> i64:
+	if n<2: return 0
+	return as_i64(gap)*%as_i64(n-1)
+
+fn gd_sz_total(s: GdSzState) -> i64:
+	let a=s.axis
+	return s.sum+gd_sz_gaps(gap: a.gap, n: s.active)
+
+fn gd_axis_sizing_needs_definite_pass(s: GdSzState) -> bool:
+	let a=s.axis
+	return not s.definite and (a.cyclic_percentages!=0 or lu_narrow(gd_sz_total(s))!=a.inner)
+
+fn gd_axis_sizing_area(tracks: Arena[GdTrack], span: GdRange) -> GdArea:
+	let a=tracks[span.start]
+	let b=tracks[span.end-1]
+	return GdArea(start: a.start, size: lu_narrow(b.start-a.start+as_i64(b.base)))
+
+record GdSzEdges:
+	present: bool
+	first: i64
+	last: i64
+
+fn gd_axis_sizing_track_span(tracks: Arena[GdTrack]) -> GdSzEdges:
+	if tracks.len==0: return GdSzEdges(present: false, first: 0, last: 0)
+	let a=tracks[0]
+	let b=tracks[tracks.len-1]
+	return GdSzEdges(present: true, first: a.start, last: b.start+as_i64(b.base))
+
+// The sentinel lies outside the range of a saturated LayoutUnit.
+const GD_SZ_MISSING: i64=-9223372036854775808
+fn gd_axis_sizing_positioned_edge(s: GdSzState, tracks: Arena[GdTrack], line: i64, start: bool) -> i64:
+	if line<s.first or tracks.len==0: return GD_SZ_MISSING
+	let i=as_u64(line)-%as_u64(s.first)
+	if (start and i<as_u64(tracks.len)) or i==0:
+		let t=tracks[as_u32(i)]
+		return as_i64(lu_narrow(t.start))
+	var at=tracks.len-1
+	if not start:
+		if i>as_u64(tracks.len): return GD_SZ_MISSING
+		at=as_u32(i)-1
+	let t=tracks[at]
+	return as_i64(lu_narrow(t.start+as_i64(t.base)))
+
+fn gd_sz_summarize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
+	let a=s.axis
+	if s.index==a.count:
+		s.free=0
+		if s.definite:
+			let free=as_i64(s.basis)-gd_sz_total(s)
+			if free>0: s.free=free
+		s.index=0
+		s.phase=GD_SZ_MAXIMIZE
+		return true
+	let i=s.index
+	var t=tracks[i]
+	if not s.definite and not s.min_content:
+		t.base=gd_sz_limit(t)
+		tracks[i]=t
+	s.sum=lu_sum(a: s.sum, b: t.base, subtract: false)
+	if gd_sz_limit(t)>t.base: s.growth=s.growth+1
+	if t.max_tag==1: s.autos=s.autos+1
+	let w=gd_sz_weight(t)
+	if w.lo!=0 or w.hi!=0:
+		s.fraction=gd_sz_include(a: s.fraction, b: gd_sz_fraction(n: as_i64(t.base), d: w))
+	s.index=i+1
+	return true
+
+fn gd_sz_maximize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
+	let a=s.axis
+	if s.free==0 or s.growth==0:
+		s.index=0
+		s.phase=GD_SZ_EXPAND
+		if not s.flexible: s.index=a.count
+		else:
+			if s.definite:
+				s.search=gd_sz_find_new(span: GdRange(start: 0, end: a.count), target: as_i64(s.basis), gaps: gd_sz_gaps(gap: a.gap, n: s.active))
+				s.searching=true
+				s.phase=GD_SZ_FLEX
+			else:
+				if s.min_content: s.fraction=gd_sz_fraction(n: 0, d: lu_wide(0))
+				else: s.phase=GD_SZ_INTRINSIC_FLEX
+		return true
+	if s.index==a.count:
+		s.free=s.free-s.grown
+		s.grown=0
+		s.prefix=0
+		s.distributed=0
+		s.index=0
+		s.growth=s.next_growth
+		s.next_growth=0
+		return true
+	let i=s.index
+	s.index=i+1
+	var t=tracks[i]
+	let room=lu_sub(a: gd_sz_limit(t), b: t.base)
+	if room>0:
+		s.prefix=s.prefix+1
+		let end=gd_sz_share(total: s.free, prefix: lu_wide(as_u64(s.prefix)), weight: lu_wide(as_u64(s.growth)))
+		let inc=gd_sz_min(a: lu_narrow(end-s.distributed), b: room)
+		s.distributed=end
+		t.base=lu_add(a: t.base, b: inc)
+		tracks[i]=t
+		s.sum=lu_sum(a: s.sum, b: inc, subtract: false)
+		s.grown=s.grown+as_i64(inc)
+		if gd_sz_limit(t)>t.base: s.next_growth=s.next_growth+1
+	return true
+
+record GdSzFlexItem:
+	span: GdRange
+	target: i32
+
+fn gd_sz_flex(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates: Arena[u32], edit flexes: Arena[GdSzFlexItem]) -> bool:
+	facets no_gc, fuel
+	if s.searching:
+		var f=s.search
+		let status=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: s.definite)
+		s.search=f
+		if status==2: return false
+		if status==1:
+			s.searching=false
+			if s.definite:
+				s.fraction=f.fraction
+				s.phase=GD_SZ_EXPAND
+			else: s.fraction=gd_sz_include(a: s.fraction, b: f.fraction)
+	else:
+		if flexes.len==0: s.phase=GD_SZ_EXPAND
+		else:
+			let at=flexes.len-1
+			let item=flexes[at]
+			flexes.pop()
+			let span=item.span
+			let a=s.axis
+			s.search=gd_sz_find_new(span:, target: as_i64(item.target), gaps: gd_sz_gaps(gap: a.gap, n: span.end-span.start))
+			s.searching=true
+	return true
+
+fn gd_sz_expand(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
+	var a=s.axis
+	if s.index<a.count:
+		let index=s.index
+		var t=tracks[index]
+		let w=gd_sz_weight(t)
+		if w.lo!=0 or w.hi!=0:
+			var carry=s.carry
+			let base=gd_sz_expand_weight(edit carry:, q: s.fraction, w:, base: t.base)
+			s.carry=carry
+			s.sum=lu_sum(a: s.sum, b: lu_sub(a: base, b: t.base), subtract: false)
+			t.base=base
+			tracks[index]=t
+		s.index=index+1
+		return true
+	let total=gd_sz_total(s)
+	let used=lu_narrow(total)
+	var size=used
+	if s.definite: size=s.basis
+	if a.ratio_minimum!=0: size=gd_sz_max(a: size, b: used)
+	a.inner=gd_sz_min(a: gd_sz_max(a: size, b: s.lower), b: s.upper)
+	s.axis=a
+	s.free=as_i64(a.inner)-total
+	s.index=0
+	s.offset=0
+	s.prefix=0
+	s.distributed=0
+	s.phase=GD_SZ_ALIGN
+	return true
+
+// Quantize the shared gutter before multiplying by the active index.
+fn gd_sz_spacing(align: u32, free, i, count: i64) -> i64:
+	if align==1: return free
+	if align==2: return free/2
+	if free<=0: return 0
+	if align==3 and count>1: return i*%(free/(count-1))
+	if align==4 and count>0: return free/(2*%count)+i*%(free/count)
+	if align==5: return (i+1)*%(free/(count+1))
+	return 0
+
+fn gd_sz_position(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
+	let a=s.axis
+	let i=s.index
+	var t=tracks[i]
+	if t.collapsed==0 and s.active_index>0: s.offset=s.offset+as_i64(a.gap)
+	t.start=s.offset+gd_sz_spacing(align: s.align, free: s.free, i: as_i64(s.active_index), count: as_i64(s.active))
+	if s.align==6 and t.max_tag==1 and s.free>0:
+		let inc=(s.free-s.distributed)/as_i64(s.autos-s.prefix)
+		t.base=lu_add(a: t.base, b: lu_narrow(inc))
+		s.distributed=s.distributed+inc
+		s.prefix=s.prefix+1
+	s.offset=s.offset+as_i64(t.base)
+	if t.collapsed==0: s.active_index=s.active_index+1
+	s.index=i+1
+	tracks[i]=t
+	return true
+
+fn gd_sz_finish(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates: Arena[u32], edit flexes: Arena[GdSzFlexItem]) -> bool:
+	facets no_gc, fuel
+	if s.phase==GD_SZ_SUMMARIZE: return gd_sz_summarize(edit s:, edit tracks:)
+	if s.phase==GD_SZ_MAXIMIZE: return gd_sz_maximize(edit s:, edit tracks:)
+	if s.phase==GD_SZ_FLEX or s.phase==GD_SZ_INTRINSIC_FLEX: return gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:)
+	if s.phase==GD_SZ_EXPAND: return gd_sz_expand(edit s:, edit tracks:)
+	if s.index==tracks.len: s.phase=GD_SZ_DONE
+	else: return gd_sz_position(edit s:, edit tracks:)
+	return true
+
+fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bool, basis, lower, upper: i32, align: u32) -> i64:
+	facets no_gc, fuel
+	var s=gd_axis_sizing_new(first: 0, count: tracks.len, gap:, definite:, basis:, lower:, upper:, min_content: false, align:)
+	s.active=tracks.len
+	s.phase=GD_SZ_SUMMARIZE
+	var candidates: Arena[u32]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	if definite:
+		for i in 0..<tracks.len:
+			let t=tracks[i]
+			let w=gd_sz_weight(t)
+			if w.lo!=0 or w.hi!=0: s.flexible=true
+	while s.phase!=GD_SZ_DONE:
+		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:): return GD_SZ_MISSING
+	let a=s.axis
+	return as_i64(a.inner)

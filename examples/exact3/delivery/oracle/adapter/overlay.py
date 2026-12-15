@@ -110,3 +110,9 @@ def install(rust, dst):
     write("boot",read("boot")+(here/"boot_bytes.rs").read_text())
     from files import install_files
     install_files(body,here,read,write)
+    from startup import install_startup
+    install_startup(body,here,read,write)
+    from lifecycle import install_lifecycle
+    install_lifecycle(body,here,read,write)
+    from handoff import install_handoff
+    install_handoff(body,here,read,write)

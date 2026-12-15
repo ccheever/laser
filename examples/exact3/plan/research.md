@@ -182,3 +182,98 @@ after the K size query. All three K outputs match Cargo's stock files
 passed with both build modules bypassed and the K runtime adapter in
 place. The combined scanner rejects repeated definitions and unresolved
 plan_ or base_ calls before passing the sources to the compiler.
+
+## Joining the expanded groups at 4c2a6677
+
+An initial build failed with eight LSR0102 diagnostics for
+PLAN_CODE_LAYOUT in the decoding and assembler paths. The code check
+generated the constant in its private directory. The lead snapshot
+contains the 854 bytes emitted by plan_write_check_code. The full gate
+compares its size and digest to the code check receipt. Drop the lead
+copy when code publishes its own production layout.
+
+The two K builds succeeded with RUST_TREE, KPORT and LANE_ROOT unset.
+Both approved 2,380 of 3,408 sites. Thirty of the 48 eligible records
+are used here. The page now uses values/scalar.lsrk and PlanValue.
+The initial isolated import omitted PLAN_NONE and PLAN_INLINE_CAP and
+reported LSR0102. Taking those constants from types.lsrk along with the
+two record imports restored the separate build (80 of 99 approved).
+
+Envelopes now use plan_schema_read for canonicalization and the index,
+plan_schema_is and plan_schema_count for lookup, plan_schema_codec and
+plan_schema_width for known field sizes and plan_digest before hashing.
+The large outer format and kernel loans only need a validated read
+cursor. The pinned collection input has its own 8192-slot job buffer.
+The six field families keep variable-length ranges on the caller's
+input and publish new arena entries only after the group is complete.
+
+## Envelope boundaries
+
+The shared reader discards underscore-prefixed prose for hashing. The
+Rust Envelope, however, denies unknown fields before generation. A fresh
+Rust case with a root _note refused publication. The envelope job now
+counts the original validated root members as well as the compact ones.
+The expanded corpus has 24 accepted and 64 refused schemas. It includes
+each missing root member, operation counts 0, 1, 256 and 257, the region
+boundary, malformed JSON, unknown fields, wrong types and byte overflow.
+All 89 tests passed on three arms. A separate run covered short and exact
+output loans and unchanged end offsets on refusal. The earlier 426 runtime
+field traces and all seven field mutations passed against the real schema.
+
+## Expanded join at a4758abd
+
+The code writer now publishes the complete 61-opcode layout. Its
+854 bytes differ from the earlier projection. The lead removed the
+old copy and compares both byte count and hash with the writer's
+fresh output. The code check still omits base_validate from its
+isolated generator source. A check of types, entry, reader and
+code/generate reported zero diagnostics. The combined checker scans
+for unresolved names before compiling and supplies the source in the
+private copy. The code and lead copies of base number are identical.
+
+Both native builds approved 3,056 of 4,371 sites with 1,315 residuals.
+The imported build uses 32 names. Page field queries moved into
+values/fields.lsrk and the separate import trial covers them. The
+group order also includes the K number and shape operations. Each
+group has its own integration adapter and suite. Coverage combines
+their successful receipts by path. It does not imply a run with all
+the Rust adapters linked simultaneously.
+
+## Kernel and loan probes
+
+The build script consumes only the List node and two kernel properties
+for the body guard. The Rust projection produces the same file as the
+original full input. Across 26 variants the K kernel function matched
+seven successful suffixes and 19 refusals on all three arms. Four
+mutations of the ordinal, kind and output choice were refused. Three
+private loan tests and six mutations exercise rollback and invalid
+borrowed descriptors beyond what the Rust types allow.
+
+In an isolated missing-callee probe the compiler checked and built the
+function that called an absent base_validate. The test then failed with
+a Pilot binary operand type mismatch and both native results false.
+After prepending snapshot 002 text the test passed on all three arms.
+See BLOCKERS.md for the two-function reproducer.
+
+## Keeping coverage attached to the right merge
+
+The 4c2a6677 run took longer than a merge interval. The five individual
+checks passed and the adapted suites passed 164, 32 and three tests.
+The final aggregate failed when it saw build/check_code.rs at rung 3
+in the next merge and rung 2 in the running check. The captured
+manifests and receipts verified all 41 paths when paired. Subsequent
+cycles take a git archive of the plan directory from the checkout
+root before running the full check. This leaves every coverage claim
+attached to the sources that the check saw.
+
+## Whole declaration blocks
+
+The collection harvest exercised 940 calls in 64 ordinary test cases.
+The 251 successful collection calls supplied 32 distinct declaration
+blocks including 235 ordinary, three projected, nine flat served and
+four extended served occurrences. The largest holds 65,536 field names
+and occupies 262,272 bytes. The native K replay matched all 251 with
+the name, declaration and optional served suffix in a single loan.
+The group gate also exercises every field separately on three arms.
+The additional whole-block three-arm job is long-running. A successful
+declaration replay alone earns no claim for checking the body.

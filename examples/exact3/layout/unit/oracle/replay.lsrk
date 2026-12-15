@@ -48,6 +48,10 @@ fn lu_replay_call(op: u8,row: Slice[u8]) -> bool:
 	let b=row.read_u64_le(8)
 	let x=as_i32(a)
 	let y=as_i32(b)
+	if op==24:
+		let span=lu_snap(raw: 0,delta: LU_MAX,num: as_i64(a),den: as_i64(b))
+		let edge=lu_snap_edge(raw: 0,num: as_i64(a),den: as_i64(b))
+		return span.valid==0 and edge.valid==0
 	if op==1: return lu_from_raw(x)==y
 	if op==2: return lu_raw(x)==y
 	if op==6: return f64_to_bits(lu_pixels(x))==b
@@ -69,7 +73,11 @@ fn lu_replay_call(op: u8,row: Slice[u8]) -> bool:
 		return edge.valid==1 and edge.origin==as_i64(d)
 	if op==23:
 		var dst: FixedArray[u8,80]=fixed_new()
-		let info=lu_conversion(index: as_u32(a),edit dst: dst.as_mut_slice())
+		var info=LuConversionSite(site: 0,source: 0,rounding: LU_INVALID_BUFFER)
+		if true:
+			let full=dst.as_mut_slice()
+			let exact=full.take_mut(as_u32(c)+%as_u32(d))
+			info=lu_conversion(index: as_u32(a),edit dst: exact)
 		if info.site!=as_u32(c) or info.source!=as_u32(d) or info.rounding!=as_u32(b): return false
 		let len=info.site+%info.source
 		for j in 0..<len:

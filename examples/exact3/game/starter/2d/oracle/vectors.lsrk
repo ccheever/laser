@@ -1,0 +1,2 @@
+pub fn test_st_default() -> bool:
+	return st_default()==4

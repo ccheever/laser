@@ -1,0 +1,85 @@
+// A development template contains two-byte fields. A percent sign precedes
+// a decimal slot, a hash precedes a 16-digit hex slot and @ precedes UTF-8.
+// The templates are part of this library. No host format string is evaluated.
+fn gs_render(template: Slice[u8], fields: Slice[u64], payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var pos: u32=0
+	var digits: FixedArray[u8, 20]=fixed_new()
+	while i<template.len:
+		let tag=template[i]
+		i+=1
+		if (tag!=35 or (i<template.len and template[i]==91)) and tag!=37 and tag!=64:
+			if pos>=dst.len: return GD_NONE
+			dst[pos]=tag
+			pos+=1
+		else:
+			if i>=template.len or template[i]<48: return GD_NONE
+			let index=as_u32(template[i])-48
+			if index>=fields.len: return GD_NONE
+			i+=1
+			let bits=fields[index]
+			if tag==64:
+				let at=as_u32(bits)
+				let n=as_u32(bits>>32)
+				if at>payload.len or n>payload.len-at: return GD_NONE
+				let text=payload.tail(at).take(n)
+				if not gd_utf8(text): return GD_NONE
+				pos=gd_copy(edit dst:, at: pos, src: text)
+			else:
+				if tag==35:
+					digits[0]=48
+					digits[1]=120
+					var number=bits
+					for j in 0..<16:
+						let digit=as_u8(number&15)
+						if digit<10: digits[17-j]=48+digit
+						else: digits[17-j]=87+digit
+						number=number>>4
+					pos=gd_copy(edit dst:, at: pos, src: digits.as_slice().take(18))
+				else:
+					let count=base_digits(bits:, is_signed: false, edit dst: digits.as_mut_slice())
+					if count<0: return GD_NONE
+					pos=gd_copy(edit dst:, at: pos, src: digits.as_slice().take(as_u32(count)))
+			if pos==GD_NONE: return GD_NONE
+	return pos
+
+@export_abi
+pub fn gs_sentence(code: u32, fields: Slice[u64], payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if code==700 and fields.len==2:
+		return gs_render(template: b"the scene bundle has format %0, and this build reads format %1; bake the content again with this build's tool", fields:, payload:, edit dst:)
+	if code==701 and fields.len==2:
+		return gs_render(template: b"the scene bundle's durations were baked at %0 ticks a second, and this build runs at %1; bake the content again at the build's rate", fields:, payload:, edit dst:)
+	if code==702 and fields.len==1:
+		return gs_render(template: b"the scene bundle carries the schema of #0, and this build has no saved column, parameter record or row type of that id; register it, or bake the content again with this build's tool", fields:, payload:, edit dst:)
+	if code==703 and fields.len==2:
+		return gs_render(template: b"the scene bundle's schema of #0 does not evolve to this build's: @1; keep the field, give an added field `#[data(default)]`, or bake the content again", fields:, payload:, edit dst:)
+	if code==704 and fields.len==2:
+		return gs_render(template: b"prefab #0 of the scene bundle takes the parameter record #1, which this build does not list; list it in the game's `authoring::Authored`, or bake the content again", fields:, payload:, edit dst:)
+	if code==705 and fields.len==4:
+		return gs_render(template: b"node %1 of part #0 in the scene bundle has a row of column #2 this build's reader refuses: @3; change the value in the scene, or bake the content again", fields:, payload:, edit dst:)
+	if code==706 and fields.len==4:
+		return gs_render(template: b"a hole of column #2 at node %1 of part #0 in the scene bundle @3; bake the content again with this build's tool", fields:, payload:, edit dst:)
+	if code==707 and fields.len==3:
+		return gs_render(template: b"parameter field %2 of prefab #0 in the scene bundle can hold more than the place in column #1 it fills; give the field a capacity no larger, or the component one no smaller", fields:, payload:, edit dst:)
+	if code==708 and fields.len==3:
+		return gs_render(template: b"the row #1 of the table of #0 in the scene bundle is refused by this build's reader: @2; change the row, or bake the content again", fields:, payload:, edit dst:)
+	if code==709 and fields.len==1:
+		return gs_render(template: b"the scene bundle is not one a bake writes: @0; bake the content again", fields:, payload:, edit dst:)
+	if code==710 and fields.len==2:
+		return gs_render(template: b"the scene bundle has no @1 of id #0; spawn one the content declares, by its name", fields:, payload:, edit dst:)
+	if code==711 and fields.len==3:
+		return gs_render(template: b"prefab #0 takes the parameter record #1, and the spawn gives #2; pass the record the prefab declares", fields:, payload:, edit dst:)
+	if code==712 and fields.len==1:
+		return gs_render(template: b"the key `@0` is not a key path; write segments of letters, digits and `_` joined by `.`, and keys joined by `/`", fields:, payload:, edit dst:)
+	if code==713 and fields.len==2:
+		return gs_render(template: b"a spawn of #0 would key an entity #1, a key path an entity holds; spawn it under another key, or despawn the entity that holds it", fields:, payload:, edit dst:)
+	if code==714 and fields.len==2:
+		return gs_render(template: b"the world has no room for the %1 entities #0 makes; despawn entities first", fields:, payload:, edit dst:)
+	if code==715 and fields.len==2:
+		return gs_render(template: b"#0 writes column #1, which is not a saved column the game writes; take it out of the scene", fields:, payload:, edit dst:)
+	if code==716 and fields.len==4:
+		return gs_render(template: b"node %1 of #0 has a row of column #2 that does not decode with these parameters: @3; pass parameters its components hold", fields:, payload:, edit dst:)
+	if code==717 and fields.len==3:
+		return gs_render(template: b"the table of `@0` has no row `@1`@2; ask for a row the table holds, or write it", fields:, payload:, edit dst:)
+	return GD_NONE

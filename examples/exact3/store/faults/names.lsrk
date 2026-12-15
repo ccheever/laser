@@ -1,32 +1,6 @@
-// Canonical UTF-8 paths. In component order a separator sorts before
-// any non-separator. Projected map keys use ordinary byte order.
-fn sf_order(b: Arena[u8], p,n,q,m: u32, paths: bool) -> u32:
-	facets no_gc, fuel
-	for i in 0..<n:
-		if i==m: return 2
-		let x=b.at(p+i)
-		let y=b.at(q+i)
-		if x==y: continue
-		if paths and x==47: return 0
-		if paths and y==47: return 2
-		if x<y: return 0
-		return 2
-	if n<m: return 0
-	return 1
-
-fn sf_parent(b: Arena[u8], p,n: u32) -> u32:
-	facets no_gc, fuel
-	var i=n
-	while i>0:
-		i-=1
-		if b.at(p+i)==47:
-			if i==0: return 1
-			return i
-	return 0
-
 fn sf_names(b: Arena[u8], e: sfEntry, p,n: u32) -> bool:
 	facets no_gc, fuel
-	return sf_order(b: b, p: e.p, n: e.n, q: p, m: n, paths: false)==1 or (e.kind==2 and sf_order(b: b, p: e.old, n: e.m, q: p, m: n, paths: false)==1)
+	return sf_order(b: b, p: e.p, n: e.n, q: p, m: n, paths: true)==1 or (e.kind==2 and sf_order(b: b, p: e.old, n: e.m, q: p, m: n, paths: true)==1)
 
 fn sf_change(b: Arena[u8], edit pending: Arena[sfEntry], edit stuck: Arena[sfEntry], e: sfEntry) -> bool:
 	facets no_gc, fuel
@@ -36,7 +10,7 @@ fn sf_change(b: Arena[u8], edit pending: Arena[sfEntry], edit stuck: Arena[sfEnt
 	for i in 0..<total:
 		let s=stuck.at(i)
 		let shares=sf_names(b: b, e: s, p: e.p, n: e.n) or (e.kind==2 and sf_names(b: b, e: s, p: e.old, n: e.m))
-		if shares and sf_order(b: b, p: s.p, n: sf_parent(b: b, p: s.p, n: s.n), q: e.p, m: parent, paths: false)==1:
+		if shares and sf_order(b: b, p: s.p, n: sf_parent(b: b, p: s.p, n: s.n), q: e.p, m: parent, paths: true)==1:
 			if not pending.push(s): return false
 		else:
 			stuck[left]=s
@@ -53,7 +27,7 @@ fn sf_recent(b: Arena[u8], entries: Arena[sfEntry], p,n: u32) -> u32:
 		let e=entries.at(i)
 		if sf_names(b: b, e: e, p: p, n: n):
 			if e.kind==0 and e.id==SF_NONE: return 2
-			if e.kind==2 and sf_order(b: b, p: e.p, n: e.n, q: p, m: n, paths: false)==1: return 2
+			if e.kind==2 and sf_order(b: b, p: e.p, n: e.n, q: p, m: n, paths: true)==1: return 2
 			return 1
 	return 0
 
@@ -61,7 +35,7 @@ fn sf_folder(b: Arena[u8], names: Arena[sfName], p,n: u32) -> bool:
 	facets no_gc, fuel
 	for i in 0..<names.len:
 		let a=names.at(i)
-		if a.id==SF_NONE and sf_order(b: b, p: p, n: n, q: a.p, m: a.n, paths: false)==1: return true
+		if a.id==SF_NONE and sf_order(b: b, p: p, n: n, q: a.p, m: a.n, paths: true)==1: return true
 	return false
 
 fn sf_set(b: Arena[u8], edit names: Arena[sfName], v: sfName, remove,paths: bool) -> bool:
@@ -78,7 +52,7 @@ fn sf_set(b: Arena[u8], edit names: Arena[sfName], v: sfName, remove,paths: bool
 					names[j-1]=item
 				names.pop()
 			else:
-				names[i]=v
+				names[i]=sfName(p: a.p,n: a.n,id: v.id)
 			return true
 		if order==0:
 			at=i
@@ -93,23 +67,23 @@ fn sf_set(b: Arena[u8], edit names: Arena[sfName], v: sfName, remove,paths: bool
 	names[at]=v
 	return true
 
-fn sf_under(b: Arena[u8], p,n,q,m: u32) -> bool:
-	facets no_gc, fuel
-	if n<m or sf_order(b: b, p: p, n: m, q: q, m: m, paths: false)!=1: return false
-	return n==m or m==0 or b.at(p+m)==47 or (m==1 and b.at(q)==47)
-
 fn sf_entry(edit b: Arena[u8], edit names: Arena[sfName], e: sfEntry) -> bool:
 	facets no_gc, fuel
 	if e.kind!=2: return sf_set(b: b, edit names: names, v: sfName(p: e.p,n: e.n,id: e.id), remove: e.kind==1, paths: true)
 	var moved: Arena[sfName]=arena_new(0)
 	for i in 0..<names.len:
 		let a=names.at(i)
-		if sf_under(b: b, p: a.p, n: a.n, q: e.old, m: e.m) and not moved.push(a): return false
+		let tail=sf_strip(b: b,p: a.p,n: a.n,q: e.old,m: e.m)
+		if tail.n!=SF_NONE and not moved.push(a): return false
 	for i in 0..<moved.len:
 		let a=moved.at(i)
 		if not sf_set(b: b, edit names: names, v: a, remove: true, paths: true): return false
 		let p=b.len
-		if not sf_copy(edit b: b, p: e.p, n: e.n) or not sf_copy(edit b: b, p: a.p+e.m, n: a.n-e.m): return false
+		let tail=sf_strip(b: b,p: a.p,n: a.n,q: e.old,m: e.m)
+		if tail.n==0 or b.at(tail.p)!=47:
+			if not sf_copy(edit b: b, p: e.p, n: e.n): return false
+			if e.n>0 and b.at(e.p+e.n-1)!=47 and not b.push(47): return false
+		if not sf_copy(edit b: b, p: tail.p, n: tail.n): return false
 		if not sf_set(b: b, edit names: names, v: sfName(p: p,n: b.len-p,id: a.id), remove: false, paths: true): return false
 	return true
 
@@ -126,7 +100,7 @@ fn sf_directory(edit b: Arena[u8], edit names: Arena[sfName], edit pending: Aren
 	let total=pending.len
 	for i in 0..<total:
 		let e=pending.at(i)
-		if sf_order(b: b, p: e.p, n: sf_parent(b: b, p: e.p, n: e.n), q: p, m: n, paths: false)!=1:
+		if sf_order(b: b, p: e.p, n: sf_parent(b: b, p: e.p, n: e.n), q: p, m: n, paths: true)!=1:
 			pending[left]=e
 			left+=1
 		else:
