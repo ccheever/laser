@@ -31,3 +31,92 @@ unpublished work with unknown charge. No loan escapes.
 Run ./check.sh with the environment in [PORTING.md](../../../PORTING.md)
 and RUST_TREE pointing at the pinned Exact3 tree. Build output goes under
 CARGO_TARGET_DIR. The harness and Rust adapter are excluded from coverage.
+
+## Joining and running
+
+Use sources.txt after walk in the lead's join. The standalone harness
+takes the transitive subset of shared, base and walk declarations for
+its ABI. The production graph uses the whole declared prerequisites.
+The checked-in slots.lsrk is the required subset of the vendored
+motion sources. The build checks that selection without Rust.
+
+* `./check.sh build` verifies and builds the standalone library and
+  the lead's graph on native64 and wasm32. It requires the pinned K
+  environment, including K_PIN and EXACT3_PIN.
+* `./check.sh` also needs Rust 1.100.1, the offline Cargo cache, Node,
+  a C compiler and kmutate. It regenerates and checks the stock
+  vectors, replays them, compares the full harvested corpus, runs the
+  bypass controls and both Rust suites, then tests two mutations per
+  source. It writes evidence.json here and in the printed work directory.
+* `./check.sh bench` runs the paired optimized timeline workload.
+  On Linux use GNU time. The work directory holds bench.json. The checked-in sample is one run.
+* `SC_SAMPLE=10 bash oracle/mutate.sh names.lsrk` widens the sample
+  for one implementation. Omit the file argument for all ten.
+
+## Calling the passes
+
+Use checked tree rows and ranges as in PLAN.md. A text range and a list
+range share the same index space. Each editable occurrence has a private
+slot. The pass reads validated text and never retains or frees a caller's
+storage. Supply a four-word meta loan containing the range count, byte
+cursor, current unit and zero. Byte cursors are local u32 offsets into
+one loan. Retain the document owner's u64 total across loans. On return
+the fourth word counts four-word log records. Mark each newly allocated
+range as text (kind 0) in the owner's side table. Resize text storage
+and the kind table together. Arena work stacks are local to K.
+
+The table contains four words per entry, namespace, key text ID, target
+text ID and unit. Use namespaces 0 through 6 in Kind order for visible
+names and 7 through 13 for unseen names with declared spelling as target.
+Foreign shapes use 14 with file as target, in owner order. Builtins,
+shapes, modules and data bindings use 15 through 18 with key as target.
+The two lookup exports return table indices or CS_NONE for absence.
+Clock resolution with own=true reads the File's timelines instead.
+
+The clock and rescope statuses are 0 for success, 1 for a quoted clock,
+2 for an unknown style identifier and 3 for ambiguous animation. Log 6
+carries kind, missing name and span. Logs 10 through 13 carry message,
+span and zero, including the nonfatal foreign shape refusal at 12.
+With ask enabled, rescope status 4 puts a roster query text ID in
+meta[3]. Read it before discarding the attempt. Append the boolean
+reply byte and start again from the original generation. Reusing the
+reply prefix avoids invoking a callback twice.
+
+Collectors return the log count. Each record carries a channel, text
+ID and two zeros. Summary channels 0 through 3 are bindings, member
+bindings, calls and sources. The legacy collector puts member bindings
+in 0, adds 4 for named types and uses 5 for ordered command visits on
+a Component. Only the command stream retains duplicates.
+
+The notfound predicate returns 0 or 1. The view pass returns a count
+of parser requests, each holding an Each row, source text, home text and
+route span. Append a fresh parse to the same private store. Pass that
+request, File ID (CS_NONE if parsing failed) and first new row ID to
+cs_notfound_reply. It returns the inserted node ID, CS_NONE for no
+screen or CS_SC_NOMEM on search exhaustion. The home value is written
+after parsing. The Rust adapter delegates parsing to the existing
+sibling parser. This group does not replace that parser.
+
+For the editing, collection and query passes, CS_NONE means insufficient
+storage unless specified otherwise. The standalone literal role entry
+accepts UTF-8 bytes and returns the count of triples of start, exclusive
+end and role bits (1 for name, 2 for other). CS_NONE also covers malformed
+UTF-8 here.
+
+## Accounting
+
+The ten production sources total 2,092 K lines, including 521 selected
+motion lines. The test harness has 894 source lines under oracle/ plus
+8 in check.sh. The separate adapter has 387 lines under oracle/adapter/,
+including its schema-driven generator. This excludes vectors, generated
+bindings and generated projections. Only the five Rust paths in the
+ledger count for this group.
+
+Rust still supplies public containers, the caller's roster predicate,
+command callback and sibling APIs. The adapter projects fields used by
+these passes, leaves inert fields with the original Rust values, and
+converts K's completed rows, ordered events and diagnostics back to the
+public types. The integration copy retains the original test modules
+and removes the five production implementations. STATUS_CALLS is a
+constant checked against the Rust spelling list. Kind::what calls K
+each time and interns its result for the static Rust return lifetime.

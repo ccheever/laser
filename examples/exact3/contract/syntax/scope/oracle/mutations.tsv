@@ -1,21 +1,21 @@
 file	line	class	was	became	result	seconds	source
-agenda.lsrk	110	1	false	true	refused	5	if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
-agenda.lsrk	491	1	not child.present	true	refused	5	if not child.present: break
-animation.lsrk	28	1	true	false	refused	2	return true
+agenda.lsrk	110	1	false	true	refused	6	if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+agenda.lsrk	491	1	not child.present	true	refused	6	if not child.present: break
+animation.lsrk	28	1	true	false	refused	6	return true
 animation.lsrk	61	1	and	or	refused	4	if t.form==0 and t.roles==3:
 clock.lsrk	7	1	false	true	refused	4	if name.len>lower.len: return false
 clock.lsrk	67	1	p.status!=0	true	refused	3	if p.status!=0: return true
-common.lsrk	45	1	false	true	refused	5	if a==CS_NONE or b==CS_NONE: return false
-common.lsrk	91	1	not cs_sc_copy(edit p:,edit buf:,start:ranges[2*t],end:ranges[2*t+1])	false	refused	3	if not cs_sc_copy(edit p:,edit buf:,start:ranges[2*t],end:ranges[2*t+1]): return CS_NONE
+common.lsrk	45	1	false	true	refused	3	if a==CS_NONE or b==CS_NONE: return false
+common.lsrk	91	1	not cs_sc_copy(edit p:,edit buf:,start:ranges[2*t],end:ranges[2*t+1])	false	refused	2	if not cs_sc_copy(edit p:,edit buf:,start:ranges[2*t],end:ranges[2*t+1]): return CS_NONE
 motion.lsrk	61	1	n==1	false	refused	4	if n==1: return set.one
-motion.lsrk	144	1	tokens.len>dst.len/3	false	refused	5	if tokens.len>dst.len/3: return CS_NONE
-names.lsrk	27	1	word.len==n and CS_SCOPE_STATUS.eq_at(i,word)	true	refused	7	if word.len==n and CS_SCOPE_STATUS.eq_at(i,word): return true
-names.lsrk	68	1	or	and	refused	7	if msg==CS_NONE or not cs_sc_event(edit p:,edit log:,op:12,a:msg,b:span,c:0): p.status=CS_NONE
-notfound.lsrk	6	1	cs_sc_word(id:cs_sc_get(id:a,n:0,rows:,cells:),ranges:,buf:,word:name)	true	refused	3	if cs_sc_word(id:cs_sc_get(id:a,n:0,rows:,cells:),ranges:,buf:,word:name): return a
-notfound.lsrk	67	1	link or tag==3 or tag==5 or tag==6 or tag==9 or tag==10 or tag==11	false	refused	3	if link or tag==3 or tag==5 or tag==6 or tag==9 or tag==10 or tag==11:
-scope.lsrk	61	1	and	or	refused	5	if j>start and cs_sc_order(a:edges[j-1],b:item,rows:,cells:,ranges:,buf:)==0:
-scope.lsrk	81	1	cs_sc_has(ns:1,key:,table:,ranges:,buf:)	false	refused	3	if cs_sc_has(ns:1,key:,table:,ranges:,buf:): return CS_NONE
+motion.lsrk	144	1	tokens.len>dst.len/3	false	refused	3	if tokens.len>dst.len/3: return CS_NONE
+names.lsrk	27	1	word.len==n and CS_SCOPE_STATUS.eq_at(i,word)	true	refused	8	if word.len==n and CS_SCOPE_STATUS.eq_at(i,word): return true
+names.lsrk	68	1	or	and	refused	8	if msg==CS_NONE or not cs_sc_event(edit p:,edit log:,op:12,a:msg,b:span,c:0): p.status=CS_NONE
+notfound.lsrk	6	1	cs_sc_word(id:cs_sc_get(id:a,n:0,rows:,cells:),ranges:,buf:,word:name)	true	refused	6	if cs_sc_word(id:cs_sc_get(id:a,n:0,rows:,cells:),ranges:,buf:,word:name): return a
+notfound.lsrk	67	1	link or tag==3 or tag==5 or tag==6 or tag==9 or tag==10 or tag==11	false	refused	6	if link or tag==3 or tag==5 or tag==6 or tag==9 or tag==10 or tag==11:
+scope.lsrk	61	1	and	or	refused	6	if j>start and cs_sc_order(a:edges[j-1],b:item,rows:,cells:,ranges:,buf:)==0:
+scope.lsrk	81	1	cs_sc_has(ns:1,key:,table:,ranges:,buf:)	false	refused	6	if cs_sc_has(ns:1,key:,table:,ranges:,buf:): return CS_NONE
 slots.lsrk	58	1	<	<=	refused	0	for j in 0..<words:
 slots.lsrk	508	1	motion_word_time(word).present	false	refused	3	if motion_word_time(word).present: return motion_slots_fill(state: bits, role: 0)
-summary.lsrk	81	1	==	!=	refused	8	if job.op==CS_SC_PARAM or job.op==CS_SC_OUTER:
-summary.lsrk	124	1	not	(removed)	refused	6	if not cs_sc_queue(edit jobs:,op:0,id:root,aux:0): return CS_NONE
+summary.lsrk	81	1	==	!=	refused	6	if job.op==CS_SC_PARAM or job.op==CS_SC_OUTER:
+summary.lsrk	124	1	not	(removed)	refused	5	if not cs_sc_queue(edit jobs:,op:0,id:root,aux:0): return CS_NONE

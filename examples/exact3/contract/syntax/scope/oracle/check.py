@@ -68,7 +68,7 @@ def timings():
             log=Path(exe+'.ns')
             with log.open('wb') as stdout:
                 cmd=['./'+exe,'bench']
-                if sys.platform=='linux':cmd=['/usr/bin/time','-f','%M','-o',exe+'.rss']+cmd
+                if sys.platform=='linux':cmd=['time','-f','%M','-o',exe+'.rss']+cmd
                 p=sp.Popen(cmd,stdout=stdout)
                 _,code,ru=os.wait4(p.pid,0)
                 p.returncode=os.waitstatus_to_exitcode(code)
@@ -82,7 +82,7 @@ ev['compiler']=re.search(r'git=(\w+)',run(laser,'--version')).group(1)
 assert ev['compiler']==env['K_PIN']
 ev['exact3']=env['EXACT3_PIN']
 run('python3','-B',oracle/'vendor.py')
-ev['base']=run('python3','-B',src.parents[2]/'base/refresh.py',src.parent/'vendor/base').strip().splitlines()[-1]
+ev['base']=run('python3','-B',src.parents[2]/'base/refresh.py',src.parent/'vendor/base').strip().splitlines()[-1].rsplit(': ',1)[-1]
 code=join()
 Path('scope.lsrk').write_text(code)
 stage='rung1'

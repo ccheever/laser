@@ -496,4 +496,3 @@ fn cs_sc_expr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], 
       if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:child.value,aux:0): return false
       if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
   return true
-
