@@ -1,0 +1,44 @@
+pub fn test_gc_history_display_bounds() -> bool:
+	var short: FixedArray[u8, 6]=fixed_new()
+	if gc_history_display(edit dst: short.as_mut_slice(), tag: 6, a: 10, b: 0, text: b"")!=GD_NONE: return false
+	if gc_history_display(edit dst: short.as_mut_slice(), tag: 0, a: 0, b: 0, text: b"\xff")!=GD_NONE: return false
+	if gc_history_display(edit dst: short.as_mut_slice(), tag: 11, a: 0, b: 0, text: b"")!=GD_NONE: return false
+	return gc_history_display(edit dst: short.as_mut_slice(), tag: 0, a: 0, b: 0, text: b"detail")==6
+
+pub fn test_gc_history_private_guards() -> bool:
+	var serial: u64=18446744073709551614
+	let last=gc_history_issue(edit serial:)
+	let exhausted=gc_history_issue(edit serial:)
+	if last.stamp!=GC_HISTORY_NONE or exhausted.stamp!=0 or serial!=last.stamp: return false
+	if gc_history_equal(a: 0, b: 1) or not gc_history_equal(a: 1, b: 1): return false
+	if gc_sim_confirmed_through(0)!=GC_HISTORY_NONE or gc_sim_confirmed_through(1)!=0: return false
+	if gc_history_charge(bytes: 3, cost: 5, budget: 8).status!=0: return false
+	let high=gc_history_charge(bytes: 3, cost: 6, budget: 8)
+	if high.status!=5 or high.value!=9: return false
+	if gc_history_charge(bytes: 1, cost: GC_HISTORY_NONE, budget: 8).status!=6: return false
+	if gc_history_charge(bytes: 0, cost: GC_HISTORY_NONE, budget: GC_HISTORY_NONE).status!=0: return false
+	if gc_history_admit(paused: true, fork: true, left: 0).status!=8: return false
+	if gc_history_admit(paused: false, fork: true, left: 0).status!=5: return false
+	if gc_history_admit(paused: false, fork: false, left: 0).status!=0: return false
+	if gc_history_admit(paused: false, fork: true, left: 1).value!=0: return false
+	if gc_history_after_tick(holding: true, confirmed: 5, next: 7)!=5: return false
+	return gc_history_after_tick(holding: false, confirmed: 5, next: 7)==7
+
+pub fn test_gc_history_private_order() -> bool:
+	if gc_history_delivery_gate(same: false, sealed: true, staged: true)!=9: return false
+	if gc_history_delivery_gate(same: true, sealed: true, staged: false)!=10: return false
+	if gc_history_delivery_gate(same: true, sealed: false, staged: true)!=10: return false
+	if gc_history_delivery_gate(same: true, sealed: false, staged: false)!=0: return false
+	if gc_history_whole(store: true, changing: true)!=2: return false
+	if gc_history_whole(store: false, changing: true)!=1: return false
+	if gc_history_whole(store: false, changing: false)!=0: return false
+	if not gc_history_keep_input(enqueued: 5, through: 4) or gc_history_keep_input(enqueued: 4, through: 4): return false
+	if not gc_history_restore_input(enqueued: 4, confirmed: 4) or gc_history_restore_input(enqueued: 3, confirmed: 4): return false
+	if not gc_history_same_view(current: true, origin: false, prior: 2, captured: 3, now: 3, edits: 5, saved: 5): return false
+	if not gc_history_same_view(current: false, origin: true, prior: 3, captured: 3, now: 3, edits: 5, saved: 5): return false
+	if gc_history_same_view(current: false, origin: true, prior: 2, captured: 3, now: 3, edits: 5, saved: 5): return false
+	if gc_history_same_view(current: true, origin: false, prior: 0, captured: 3, now: 4, edits: 5, saved: 5): return false
+	if gc_history_same_view(current: true, origin: false, prior: 0, captured: 3, now: 3, edits: 5, saved: 6): return false
+	let aborted=gc_history_frame(left: 4, go: false, ticked: false, paused: false, reported: true)
+	let paused=gc_history_frame(left: 4, go: true, ticked: true, paused: true, reported: false)
+	return aborted.last and not aborted.present and not aborted.rig and paused.last and paused.present

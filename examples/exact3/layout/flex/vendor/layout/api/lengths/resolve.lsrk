@@ -28,7 +28,9 @@ fn la_resolve_length(value: LaLengthValue, basis: LaOptionalUnit, table: LaCalcT
 	if value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
 		if not basis.present: return none
 		return la_length_answer(diagnostic: 0, present: true, raw: la_authored_percentage_against(p: value.percent, basis: basis.raw))
-	if value.tag!=LA_LENGTH_VALUE_CALC or word>=table.count or word>=rows.len/7: return invalid
+	if value.tag!=LA_LENGTH_VALUE_CALC: return invalid
+	if word>=table.count or word>=rows.len/7:
+		return la_length_answer(diagnostic: LA_LENGTHS_BAD_ID, present: false, raw: 0)
 	let expr=la_lengths_read_expr(data: rows, at: word*7)
 	if la_lengths_invalid(expr):
 		if not table.compare: return invalid
@@ -114,6 +116,9 @@ fn la_resolve_stretch(margin: LaLengthSides, trimmed: u8, writing: LaWriting, ax
 	if raw<edges: raw=edges
 	return la_length_answer(diagnostic: 0, present: true, raw:)
 
+fn la_lengths_host_terminal(request: u32) -> bool:
+	return request==0 or request==9
+
 // Keep the core request order even when Auto padding skips a slot.
 fn la_lengths_host_root(block: LaHostBlock, edit style: LaHostStyle, table: LaCalcTable, rows: Slice[u32]) -> LaHostAction:
 	facets fuel
@@ -122,7 +127,7 @@ fn la_lengths_host_root(block: LaHostBlock, edit style: LaHostStyle, table: LaCa
 	var ready: u32=0
 	for i in 0..<8:
 		let a=la_host_block_root_style(block:, edit style:, ready:, replies:)
-		if a.request==0 or a.request==9: return a
+		if la_lengths_host_terminal(a.request): return a
 		let v=la_resolve_length(value: a.length, basis: LaOptionalUnit(present: true, raw: a.basis), table:, rows:)
 		ready=a.request
 		if ready==1: replies.top=v

@@ -22,12 +22,12 @@ def join():
     sources = [API/p for p in SOURCES] + [HERE/p for p in Path("SOURCES").read_text().splitlines()]
     return "\n".join(p.read_text() for p in sources)+"\n"
 
-def rust(work=RUST, env=None):
-    data = run("cargo","build","--offline","--locked","--release","-p","exact-layout",
+def rust(work=RUST, env=None, debug=False):
+    data = run("cargo","build","--offline","--locked",*([] if debug else ["--release"]),"-p","exact-layout",
                "--message-format=json", cwd=work,env=env)
     lib = next(Path(f) for d in map(json.loads,data.splitlines()) if d["reason"]=="compiler-artifact"
                and d["target"]["name"]=="exact_layout" for f in d["filenames"] if f.endswith(".rlib"))
-    return ["--edition=2024","-Copt-level=3","-Cpanic=abort","--extern",f"exact_layout={lib}",
+    return ["--edition=2024",*([] if debug else ["-Copt-level=3","-Cpanic=abort"]),"--extern",f"exact_layout={lib}",
             *[f"-Ldependency={Path(f).parent}" for d in map(json.loads,data.splitlines()) for f in d.get("filenames",[]) if f.endswith(".rlib")]]
 
 def vectors():
@@ -154,4 +154,9 @@ if __name__=="__main__":
     try: main()
     finally:
         if len(sys.argv)==1:
-            (OUT/"evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+            report=json.dumps(e,indent=2)+"\n"
+            (OUT/"evidence.json").write_text(report)
+            # The lead removes the report in its disposable group before
+            # running. Never replace an existing checkout snapshot.
+            if not Path("evidence.json").exists():
+                Path("evidence.json").write_text(report)

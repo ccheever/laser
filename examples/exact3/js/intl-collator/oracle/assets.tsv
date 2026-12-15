@@ -4,4 +4,4 @@ shifted=(d.flags&256)!=0	shifted=(d.flags&256)==0
 while rank!=0 and j!=0:	while rank==0 and j!=0:
 if (v&255)==202: return (v>>8)&15	if (v&255)==202: return 10
 let count=len-1	let count=len
-if ext==117 and len==2 and keys==tag.len: keys=pos	if ext==117 and len==2 and keys==tag.len: keys=tag.len
+if next-end==3: result.numeric=true	if next-end!=3: result.numeric=true

@@ -144,3 +144,28 @@ probe compares both placeholders and both storage sizes on the full
 attribute and style inventories. The ledger is in mutation-survivors.tsv
 at the crate root. The additional malformed input test killed the UTF-8
 guard removal in the previous words audit.
+
+## Computed list refusal
+
+The Rust projection copies the expression variants, names, function body
+links and span handles. K searches bindings, hides caller locals at a
+function boundary and follows at most eight calls. K enumerates choices
+with a bit mask, carrying parenthesis depth and word state across text
+segments. The 65th possible spelling forces refusal even when every
+spelling is one word. A literal arm is exempt. For a template K compares
+the spelling to the template's own split. The work stack avoids recursive
+K calls. The reference forms whole strings and their cross product.
+Repeated prefix visits and graph projection are unmeasured costs. The
+existing word benchmark does not measure this path. Keep shipping Rust.
+
+The oracle exercised 297 additional cases including both forms of choice,
+call chains, a recursive function, shadowing, interpolations, the 63, 64
+and 65 spelling boundary and products of independent branches. On the
+first bad-input probe, the checker reported LSR0105 for a read-only
+stack view. The probe now lends a bounded mutable view with take_mut.
+
+All 13 new computed-list seeds were refused by laser test. Both default
+Rust suites invoked computed_list, sides and sides_literal through the
+116-file library. The adapter now requires all three markers in each
+suite. The trailing tab on an accepted vector denotes the empty fifth
+field. It is included in the vector digest.

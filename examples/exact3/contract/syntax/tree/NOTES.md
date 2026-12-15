@@ -4,7 +4,11 @@
 
 No shared declaration change requested. The brief counts 2,796 source
 lines by wc -l. The shared table counts 2,806, one more per file.
-The group ledger follows the brief. Join lex before tree, then follow
+The group ledger follows the brief. R6 in the audit instructions asks
+for each path once across the port. Please remove the ten tree placeholder
+rows from the root coverage.csv and adjust the 93-path assertion in
+oracle/join.py to use GROUPS.tsv plus the per-group ledgers. The group
+cannot edit the shared ledger or launcher. Join lex before tree, then follow
 sources.txt. The production join needs no Rust files.
 
 ## Building and editing a document

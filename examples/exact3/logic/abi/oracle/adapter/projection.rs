@@ -13,7 +13,7 @@ impl<'a> View<'a> {
         self.word() != 0
     }
     pub fn span(&self, s: u64) -> &'a [u8] {
-        let at = s as u32 as usize;
+        let at = (s & u64::from(u32::MAX)) as usize;
         &self.data[at..at + (s >> 32) as usize]
     }
     pub fn bytes(&mut self) -> &'a [u8] {
@@ -155,7 +155,7 @@ impl<'a> View<'a> {
         Ok(Answer::Later(r))
     }
     pub fn scope(&mut self) -> String {
-        let n = self.word() as usize;
+        let n = usize::try_from(self.word()).expect("validated count");
         let names = &self.words.as_slice()[..n];
         let size = k::labi_grants(names, self.data, &mut []).unwrap();
         let mut dst = vec![0; size as usize];
@@ -252,6 +252,7 @@ fn diagnostic(code: u32, x: u64, y: u64, view: &mut View<'_>) -> String {
     }
 }
 pub(super) fn simple(op: u32, b: &[u8]) -> Result<Vec<u8>, String> {
+    u32::try_from(b.len()).map_err(|_| message(20))?;
     let n = k::labi_simple(op, b, &mut []).map_err(error)?;
     if n == 0 {
         return Err(message(20));
@@ -261,6 +262,9 @@ pub(super) fn simple(op: u32, b: &[u8]) -> Result<Vec<u8>, String> {
     Ok(dst)
 }
 pub(super) fn encode(mode: u32, fields: Fields) -> Result<Vec<u8>, String> {
+    if fields.oversized {
+        return Err(message(20));
+    }
     let call = |dst: &mut [u8]| k::labi_encode(mode, &fields.f, &fields.b, dst).map_err(error);
     let status = call(&mut [])?;
     if status >> 32 != 0 {
@@ -290,6 +294,9 @@ fn decode_with<'a>(
     mut reader: Option<&mut Reader<'_>>,
     observe: impl Fn(),
 ) -> Result<View<'a>, String> {
+    if keys.oversized || u32::try_from(data.len()).is_err() {
+        return Err(message(20));
+    }
     let mut fields = vec![0; 64];
     loop {
         let status = k::labi_decode(mode, data, &keys.f, &keys.b, &mut fields).map_err(error)?;
@@ -301,7 +308,7 @@ fn decode_with<'a>(
         if status & 0x80000000 != 0 {
             observe()
         }
-        fields.truncate((status as u32 & 0x7fffffff) as usize);
+        fields.truncate((status & 0x7fffffff) as usize);
         let mut v = View {
             data,
             words: fields.into_iter(),

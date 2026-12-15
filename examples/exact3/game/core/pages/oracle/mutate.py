@@ -7,6 +7,13 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('stale_block','if a==0 or b==0 or left[a+6]','if a==0 and b==0 or left[a+6]','block_handles'),
+    ('live_sibling','if p[top+2]==1:','if true:','block_siblings'),
+    ('leaf_size','if size>128: return 64','if size>=128: return 64','blocks'),
+    ('retain_leaf','if level==0 and child!=old: r.action=3','if level==0 and child!=old: r.action=1','blocks'),
+    ('loan_charge','stack[52]=stack[52]+1','stack[52]=stack[52]+2','block_loan'),
+    ('tail_shift','if dst.block!=tail/dst.width: kind=3','if dst.block==tail/dst.width: kind=3','block_loan'),
+    ('trim_block','if p[node+2]!=0: break','if true: break','block_levels'),
     ('slot_order','command==1 and present: return 3','command==1 and present: return 4','typed_slots'),
     ('spelling','if previous: result.right=2','if previous: result.right=1','observation'),
     ('first_pair','if side==0 or held: return result','if side==0: return result','observation'),

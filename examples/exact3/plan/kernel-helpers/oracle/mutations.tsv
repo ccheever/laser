@@ -142,3 +142,6 @@ events	exactViewport,exactDelivery	exactViewport,exactDeliveryX
 unset:12	if m.tag==1:	if m.tag==3:
 paint:10	kh_fallback(row:,col:col+1)	kh_fallback(row:,col:col)
 field:3	image,canonical,robots	image,robots,canonical
+frames:1	motion_keyframes_parse(s:,linked:true	motion_keyframes_parse(s:,linked:false
+frames:2	frames[j]=offset	frames[j]=0.0
+frames:5	if not sel.present: return motion_parse_reason(code: 35	if false: return motion_parse_reason(code: 35
