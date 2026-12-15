@@ -19,6 +19,7 @@ fn main() {
     reachability();
     schema_json();
     projections();
+    relations();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -204,4 +205,49 @@ fn projections() {
     let mut t=two_slice_schema();
     t.providers[0].targets=all_targets(&[Target::Ios]);
     check(&t,"default","right",Target::Ios);
+}
+
+fn fields(values:impl IntoIterator<Item=String>)->String {
+    values.into_iter().map(|s|format!("{:08x}{s}",s.len())).collect()
+}
+
+fn relations() {
+    use PredicateOp::*;
+    use PredicateTerm::*;
+    use std::collections::BTreeMap;
+    let mut pred=ResponsePredicate{name:"duration".into(),operation:"startRecording".into(),
+        lhs:RequestField{field:"sampleRateHz".into()},op:Le,rhs:ReplyField{field:"durationMs".into()},admission:false};
+    let run=|p:&ResponsePredicate,a:serde_json::Value,b:serde_json::Value|{
+        let req=BTreeMap::from([("sampleRateHz".to_owned(),a)]);
+        let result=evaluate_response_predicate(p,&req,&b);
+        vector("evaluate_response_predicate",(p,&req,&b).ms_bytes(),Ok((result as u32).to_string()));
+    };
+    for op in [Eq,Ne,Lt,Le,Gt,Ge] {
+        pred.op=op;
+        for (a,b) in [(json!(0),json!(1)),(json!(2),json!(1)),(json!(1),json!(1.0)),
+                      (json!(u64::MAX),json!(i64::MAX)),(json!(null),json!(null)),
+                      (json!({"a":[-0.0,"a"]}),json!({"a":[0.0,"a"]}))] {
+            run(&pred,a,json!({"durationMs":b}));
+        }
+        run(&pred,json!(0),json!(false));
+    }
+    let mut protocol=ProtocolSchema{schema:sample_media_schema(),response_predicates:vec![pred.clone()]};
+    let check=|p:&ProtocolSchema|vector("protocol_schema_validate",p.ms_bytes(),Ok(fields(p.validate().err().unwrap_or_default())));
+    check(&protocol);
+    for (a,b) in [(IntLit{value:1},IntLit{value:1}),(BoolLit{value:true},StrLit{value:"s".into()}),
+                  (RequestField{field:"format".into()},ReplyField{field:"takeId".into()}),
+                  (RequestField{field:"x".into()},ReplyField{field:"y".into()})] {
+        pred.lhs=a;
+        pred.rhs=b;
+        run(&pred,json!(1),json!(null));
+        protocol.response_predicates.push(pred.clone());
+    }
+    pred.operation="missing".into();
+    protocol.response_predicates.insert(1,pred);
+    check(&protocol);
+    for name in ["startRecording","setGain","missing"] {
+        let selected=protocol.predicates_for(name);
+        let mask=protocol.response_predicates.iter().map(|p|if selected.iter().any(|x|std::ptr::eq(p,*x)) {'1'} else {'0'}).collect();
+        vector("protocol_schema_predicates_for",(&protocol.response_predicates,name).ms_bytes(),Ok(mask));
+    }
 }

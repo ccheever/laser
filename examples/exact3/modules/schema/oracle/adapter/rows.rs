@@ -137,3 +137,21 @@ product!(29, ProtocolSchema,schema,response_predicates);
 product!(30, closure::SurfaceEntry,package_id,provider,slice,symbol_kind,view_commands,symbol_name,target_schema_digest);
 product!(31, closure::ArtifactSurfaceSet,artifact_kind,artifact_id,entries,surface_digest);
 product!(32, local::Release,target,surface,grants,implementations,swift_pins,protocol_routes);
+
+impl Loan for serde_json::Value {
+    fn lend(&self,b:&mut Vec<u8>) {
+        use serde_json::Value::*;
+        match self {
+            Null => row(b,0,|_|{}),
+            String(v) => v.lend(b),
+            Bool(v) => v.lend(b),
+            Number(v) => {
+                if let Some(u)=v.as_u64() { u.lend(b); }
+                else if let Some(i)=v.as_i64() { i.lend(b); }
+                else { v.as_f64().unwrap().lend(b); }
+            }
+            Array(v) => v.lend(b),
+            Object(v) => row(b,8,|b| for kv in v { kv.lend(b); }),
+        }
+    }
+}

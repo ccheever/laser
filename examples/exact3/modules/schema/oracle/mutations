@@ -22,3 +22,8 @@ reachable_types	if not shadow:	if false:
 schema_json	first-party app-local	third-party app-local
 target_schema_digest	schema_version	schema_revised
 target_schema_digest	if not ms_equal(s:, a: ms_at(s:, p: row, i: 1), b: slice): continue	if false: continue
+protocol_schema_predicates_for	b: name): dst[n]=49	b: name): dst[n]=48
+protocol_schema_validate	if ty!=2 and ty!=3:	if ty==2 or ty==3:
+evaluate_response_predicate	return a<=b	return a>=b
+evaluate_response_predicate	if left==MS_NONE or right==MS_NONE: return false	if left==MS_NONE or right==MS_NONE: return true
+evaluate_response_predicate	==(op==0)	==(op==1)

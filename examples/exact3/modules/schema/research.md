@@ -95,3 +95,14 @@ edits, nested types and three lookup errors. The K and Rust JSON projections
 agree on these inputs. All 178 vectors matched Wasm and three native test
 arms. Base number and JSON files are unchanged from snapshot 002. Joining
 removes sibling import statements because definitions are already present.
+
+## Relational predicates
+
+The evaluator resolves request and reply terms from typed rows. It compares
+integers without a float round trip, compares ordered terms in binary64 and
+treats missing data as failure even for inequality. Object equality uses
+the ordering supplied by the reference BTreeMap. The validation writer
+returns length-delimited errors in predicate and side order. A field mask
+preserves repeated predicates. The 51 added vectors exercise public calls
+with constructed values. There are no inline predicate tests at this pin.
+The TOML reader is still Rust.

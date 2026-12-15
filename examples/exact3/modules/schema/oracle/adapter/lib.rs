@@ -22,3 +22,13 @@ pub use rows::Loan;
 pub fn index(answer: Result<String, String>) -> Option<usize> {
     answer.ok().map(|v| v.parse().unwrap())
 }
+
+pub fn fields(mut text:&str) -> Vec<String> {
+    let mut rows=Vec::new();
+    while !text.is_empty() {
+        let n=usize::from_str_radix(&text[..8],16).unwrap();
+        rows.push(text[8..8+n].to_string());
+        text=&text[8+n..];
+    }
+    rows
+}

@@ -18,3 +18,5 @@ vendor/base/json.lsrk
 fields.lsrk
 json.lsrk
 projection.lsrk
+format.lsrk
+predicates.lsrk

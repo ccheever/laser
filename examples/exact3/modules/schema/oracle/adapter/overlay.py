@@ -94,3 +94,19 @@ pub fn target_schema_digest(schema: &ModuleSchema,provider_name:&str,slice_name:
     k::call(k::ms_target_schema_digest,&(schema,provider_name,slice_name,target).ms_bytes())
 }
 ''' + dg.read_text().split('/// Inputs hashed')[1].split('\n',1)[1])
+    pred=src/'predicates.rs'
+    body=pred.read_text().split('fn is_numeric_type')[0]
+    body=replace(body,'predicates_for','''    pub fn predicates_for(&self,operation:&str)->Vec<&ResponsePredicate> {
+        let mask=k::call(k::ms_protocol_schema_predicates_for,&(&self.response_predicates,operation).ms_bytes()).unwrap();
+        assert_eq!(mask.len(),self.response_predicates.len());
+        self.response_predicates.iter().zip(mask.as_bytes()).filter_map(|(p,&v)|(v==b'1').then_some(p)).collect()
+    }''')
+    body=replace(body,'validate','''    pub fn validate(&self)->Result<(),Vec<String>> {
+        let result=k::call(k::ms_protocol_schema_validate,&self.ms_bytes()).unwrap();
+        if result.is_empty() {Ok(())} else {Err(k::fields(&result))}
+    }''')
+    pred.write_text(body+'''use crate::k::{self,Loan};
+pub fn evaluate_response_predicate(pred:&ResponsePredicate,request:&BTreeMap<String,Json>,reply:&Json)->bool {
+    k::call(k::ms_evaluate_response_predicate,&(pred,request,reply).ms_bytes()).unwrap()=="1"
+}
+''')
