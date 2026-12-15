@@ -20,11 +20,11 @@ the separately recorded upstream failures too. The bench command reports
 raw samples for export generation and the full queue fixture. The optional
 long audit repeats the mutation sample with kmutate in addition to all
 regular checks. Normal checks verify the archived fault locations and
-outcomes and independently execute seven specific K mutations.
+outcomes and independently execute targeted K mutations and adapter bypasses.
 
-This is a mixed experimental port. The build plan and export rewriting
-have complete counterparts. Entries, session and scene have integrated
-K paths but retain Rust implementations for the operations below.
+This is a mixed experimental port. K owns build scheduling, export rewriting and
+entry decisions. The Rust entry host implements the requested effects.
+Session ownership and scene conversion are still mixed.
 The native configuration without reports cannot compile at the pin.
 
 ## Public interface and ownership
@@ -40,21 +40,21 @@ Rows with several suffixes identify every member of that family.
 | Target | scene target revision, node and generation borrowed for a call |
 | resident_image_session | create chooses failure handling. Rust keeps turns on success. Resident owns the session until free. |
 | ImageScene (CoreImageScene), producer, ImageProducer::new and snapshot, CoreImageScene::new | scene initializes K flight and generation state. The Rust producer owns snapshots. |
-| take, take_with_access, take_paired_with_access, project_live | take_step, images, map, accessible and tint. scene_collect_pairs handles paired rows. Producer publishes at most one outstanding revision. Caller releases the returned revision. |
+| take, take_with_access, take_paired_with_access, project_live | take_step, projection, images, map, accessible, tint and scene_for_image. scene_collect_pairs handles paired rows. Producer publishes at most one outstanding revision. Caller releases the returned revision. |
 | acknowledge, acknowledge_dialogs, set_presented_dialogs, refuse | flight_step checks session, revision and generation before committing. Engine owns dialog commands until transfer. |
 | sizes, applied_size | batch, apply_sizes and size_map. Scene owns accepted dimensions by node. |
-| dispatch_shown, scroll_target | dispatch, inner, scroll_target, visible and scroll_row resolve inner revision, current target and subtree before engine delivery. |
+| dispatch_shown, scroll_target | dispatch, shown_input, inner, scroll_target, visible, scroll_cursor and scroll_row resolve inner revision, current target and subtree before engine delivery. |
 | LifecyclePublisher::Publication, SCOPED_INPUT, run, take, acknowledge, refuse | borrowed engine, scene revision, unscoped input, same take and flight operations |
-| exact_images_create, exact_images_create_inputs, exact_images_create_styled, exact_images_create_styled_inputs | open and create choose opening and error handling. Rust selects measurement and consumes the registry once. |
-| create_dialogs, create_inputs_dialogs, create_styled_dialogs, create_styled_inputs_dialogs | open and create with Rust dialog selection |
-| back_guards::{create, create_inputs, create_styled, create_styled_inputs} | open and create with Rust back guard selection |
-| exact_images_take, exact_images_take_accessible, exact_images_take_paired, exact_images_take_accessible_paired | take_step with accessibility and pairing switches |
-| exact_images_free, exact_images_acknowledge, exact_images_refuse, acknowledge_dialogs, set_presented_dialogs | release and flight_step. Host owns raw pointer conversion and dialog callback. |
-| exact_images_sizes, exact_images_snapshot_source | size_start, size_source and size_result validate and dispatch sizes. Rust lends the source row until apply. |
-| exact_images_run, run_shown, drain_input, exact_images_wake, deliver_alert | run_step orders front, parked and later work. Drain before wake or live alert. |
+| exact_images_create, exact_images_create_inputs, exact_images_create_styled, exact_images_create_styled_inputs | constructor, open and create choose measurement, opening and error handling. The selected Rust factory consumes the registry once. |
+| create_dialogs, create_inputs_dialogs, create_styled_dialogs, create_styled_inputs_dialogs | constructor requests the dialog carrier after successful creation |
+| back_guards::{create, create_inputs, create_styled, create_styled_inputs} | constructor requests the guard carrier after successful creation |
+| exact_images_take, exact_images_take_accessible, exact_images_take_paired, exact_images_take_accessible_paired | publication, take_step and finish_take select the mode and transfer or record failure |
+| exact_images_free, exact_images_acknowledge, exact_images_refuse, acknowledge_dialogs, set_presented_dialogs | release, flight_step, finish_entry, dialog_list and presented. Host casts pointers and invokes validated callbacks. |
+| exact_images_sizes, exact_images_snapshot_source | size_start, size_source, size_result and source_slot validate and dispatch sizes. Rust lends the source row until apply. |
+| exact_images_run, run_shown, drain_input, exact_images_wake, deliver_alert | run_step, query_posted, ignore and flush order front, parked and later work. Drain before wake or live alert. |
 | scroll (scrolled) | scroll_step validates before draining, preserves dropped observations |
-| exact_images_shown_identity, exact_images_press, exact_images_text, exact_images_native | capture, identity, live, read, post and reserve. Rust stores the shown credential and event objects. |
-| exact_images_clock_shown_submit, exact_images_clock_shown_text_with_capture, exact_images_clock_shown_field_edit_queued | submit, secure and edit_queued preserve receiver checks, privacy and node generation |
+| exact_images_shown_identity, exact_images_press, exact_images_text, exact_images_native | input_step, capture, identity, live, read, post, reserve and transfer. Rust stores the shown credential and event objects. |
+| exact_images_clock_shown_submit, exact_images_clock_shown_text_with_capture, exact_images_clock_shown_field_edit_queued | field_step, submit, secure, field_search and edit_queued preserve receiver checks, privacy and node generation |
 | snapshot::{Held, ExactPixelRect}, revision, observation | shared Apple consumer instantiated by exports. Snapshot owns applied scene, revision owns borrowed arrays. |
 
 Generated consumer functions have prefix `exact_` in Rust. The build step
@@ -87,9 +87,17 @@ The [order file](order) lists the portable inputs. The separate native
 owner joins types, storage and owner. See [research](research.md) for
 configuration limits and tests that fail at the pin.
 
-Handwritten scaffolding in oracle includes 531 Rust lines for the harness
-and 978 Rust lines in adapter fragments, plus 130 Python lines assembling
+The K constructor tags encode each of the twelve signatures. The selected
+factory and optional carrier run once. The host maps ABI payloads to typed
+operations and reports the result to K. Dialog delivery validates the entire
+sequence before calling out. Entry code owns no session across calls.
+The generated shared Apple consumer still uses Rust bodies for most
+operations. The two Rust source files covering that ownership and
+projection remain partial.
+
+Handwritten scaffolding in oracle includes 588 Rust lines for the harness
+and 1,466 Rust lines in adapter fragments, plus 176 Python lines assembling
 the adapter. These counts exclude the original Rust fragments still in
 use and generated bindings. The test driver and supporting scripts add
-620 Python lines, 33 shell lines and 12 JavaScript lines. Another 276
+666 Python lines, 45 shell lines and 12 JavaScript lines. Another 498
 lines are K test cases. None of the scaffolding counts toward coverage.

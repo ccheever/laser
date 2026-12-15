@@ -105,7 +105,7 @@ No performance substitution is justified.
 
 [observed] The [build order](order) joins unchanged Apple types and
 revision requests, Apple input policies, engine API types and model,
-scene types and row matching, and base snapshot 006 text. The check
+scene types, symbol style and row matching, and base snapshot 006 text. The check
 compares the vendored bytes to this checkout. Scene producer code is
 also vendored for reference. Its trace over numeric table identifiers
 does not provide the image producer's typed walk or snapshot interface.
@@ -124,7 +124,7 @@ the joins.
 | Image size and image API | session.lsrk and scene_bridge.lsrk implement range, batch and applied size decisions. Rust constructs ImageSize and invokes the engine. No separate engine/api/images K API was present. |
 | Image scene projection | scene_bridge.lsrk implements the local enum mapping, finite-field check, accessibility, image flags, tint and identity rules. The adapter moves typed rows across the two generated Rust scene variants. The tested variants avoid serde_json entirely on this path. No full scene/images K producer was present. |
 | Image list pairing | The unmodified K scene matcher consumes the adapter's contiguous packet. The adapter extracts the rows and materializes Replace values. |
-| Apple entry and session plumbing | entries.lsrk and session.lsrk select outcomes and next operations. Real Rust constructors, private stamps, native payload types, carrier selection, callbacks, loader and consumer operations remain. The original code retained by the assembly scripts is also Rust. |
+| Apple entry and session plumbing | entries.lsrk, entry_flow.lsrk, events.lsrk and session.lsrk select factories, carriers, outcomes and next operations. Rust calls the selected dependency factories, compares private stamps, constructs native payloads and invokes callbacks. The loader and most shared consumer operations still use Rust. |
 
 [inferred] A scoped foreign call or a typed request and completion ABI
 would reduce repeated scalar unpacking. A direct foreign function declaration
@@ -166,8 +166,9 @@ limitations rule out a whole-crate replacement.
 
 ## Evidence at the admission checkpoint
 
-[observed] The [evidence file](evidence.json) records rustc 1.100.1,
-compiler and source pins, commands and counts. The portable program
+[observed] These earlier measurements predate the expanded entry and scene
+checks. The current [evidence file](evidence.json) supersedes them.
+At that checkpoint the portable program
 including dependencies verified 72 of 110 functions. Lean approved
 330 of 587 sites. The 257 residual sites retain run-time checks.
 The separate native owner test covers reuse after destroy, empty
@@ -202,10 +203,10 @@ also links retained Rust code and real dependencies. It is thin only
 for the specific K operations listed in [coverage](coverage.csv).
 No claim that every dependent case invokes an image operation.
 
-## Final paired baseline
+## Earlier paired baseline
 
 [observed] After integrating the K matcher and text admission, the
-[final 11 pairs](oracle/final-paired.json) gave the following results.
+[admission checkpoint pairs](oracle/final-paired.json) gave the following results.
 Times are medians. Changes and ranges use within-pair elapsed ratios
 relative to Rust. The ranges are the observed extrema, not confidence
 intervals. Peak RSS is in bytes. Export RSS is a separate process run
@@ -222,3 +223,98 @@ as unresolved. These peaks include the harness and runtime. No isolated
 allocation savings can be inferred. Keep Rust for both workloads. A
 later integrated profile should separate arena growth, symbol lookup
 and boundary copying from process startup and engine work.
+
+## Compiler update 4 and entry integration
+
+[observed] The merged checkout includes the compiler pinned at 9d7587d8.
+The two K builds have no duplicate top-level names or Slice[i64] uses.
+Checking both joins found no unbound call. The dimension checks compare
+floating inputs directly. Reorder geometry and styles retain their bits.
+No arithmetic on fractional literals is needed. Equality at a variable
+needle occurs in the export parser and vector comparisons. Equal-length
+mismatches, including the last byte of a name, exercise the corrected
+comparison. An exact two-byte normalization budget succeeds, a one-byte
+budget refuses and a short output preserves the required count. See
+[capacity cases](oracle/build_cases.lsrk). Both deployment and test
+paths ran on wasm32. The largest fixed array in the implementation join
+has 1,024 elements.
+
+[observed] The entry body can use a closed table of twelve constructors.
+The K request names the factory and then, on success, the carrier. A
+tagged field reply distinguishes submit from captured text, including
+receiver and secure-field checks, a failed probe and the reserve action.
+The dialog validator from apple/inputs checks the whole list before any
+callback. K owns the pending prefix search, transfer order, four publication
+modes, acknowledgement and refusal routing, wake and alert sequencing.
+The host still performs the captured-session library calls and converts
+typed completions. The original macro signatures and feature gates stay
+in place. No factory choice comes from parsing a Rust body into a K table.
+
+[observed] The session now chooses whether to query posted inputs, loan
+a source row or an empty string, transfer a revision or record failure.
+The scene selects the payload conversion, revision rewrite, projection
+continuation, paired source and scroll cursor. The unchanged scene symbol
+helper produces all 18 style words. Twenty additional Rust records cover
+five palette lengths with and without a tint and both source kinds.
+Table field transport still depends on the generated Rust variants.
+The image index uses an arena and numeric node keys. A tight arena test
+exercises allocation refusal before any output row is changed.
+
+[inferred] The request protocol kept loans scoped to individual calls.
+A fieldless sum and a reply record made the input state transitions
+testable without storing a borrow. The generated bindings still leave
+a large handwritten host for typed payloads. In lib.rs the consumer
+includes and shared owner declarations occupy 27 of 570 lines. In
+scene_bridge.rs the mixed producer and conversion span 119 of 676 lines.
+These are interface ranges, not an estimate of K completion. The lane
+blocker file lists the exact ranges and five minimal examples. No new
+language change is necessary for the closed decisions. The remaining
+integration requires compatible captured and typed scene owners.
+
+## Current evidence
+
+[observed] The integrated [check](evidence.json) ran on the compiler
+above and rustc 1.100.1. Lean approved 374 of 633 sites and verified
+95 of 134 functions. The other 259 checks remain active. The separate
+native owner passed its lifecycle test. The 85 cases passed under
+optimization, ASan with UBSan, Pilot and Wasm. All 34 export records
+and all three build outputs matched. Of the 293 runtime records, 222
+were also observed with native reports. The three generators each ran
+one million comparisons, including refusals. Test counts for the
+original suites and the separate upstream failures remain as at the
+admission checkpoint. The integration harness now rejects eleven
+independent bypasses. Eleven targeted source mutations failed replay.
+
+[observed] The [mutation driver](oracle/mutate.sh) uses the copy under
+test for all ten implementation files. The complete build and export
+sets contain 50 and 141 edits. The owner has 17, and each remaining
+file has a sample of 40. The final records contain 487 refusals and
+[one equivalent edit](mutation-survivors.tsv). The count does not
+include earlier attempts. An earlier export scan timed out when its
+mutated cursor never advanced. The bounded range removed this hang.
+Short buffers, a distinct anchor of the same length, a five-byte name
+and result packing now catch the other export changes. The scene sample
+initially missed four changes. A nine-word flight buffer, a node beyond
+the last key and a one-byte index budget now reject all four. The
+regular check verifies the archived edits against the K source and
+runs the targeted mutations. Use the long audit for fresh kmutate runs.
+
+## Paired measurements on update 4
+
+[observed] The new [paired samples](oracle/steer-paired.json) use the
+same rotation and warmups. Times are arm medians. Changes are medians
+of within-pair ratios minus one. Ranges are observed minima and maxima.
+Peak RSS in bytes uses separate runs for export and the median of
+eleven process peaks for the integrated fixture.
+
+| Workload | Rust ms | K path ms | Paired change and range | Rust repeat and range | Rust RSS | K path RSS |
+|---|---:|---:|---|---|---:|---:|
+| 100 snapshot exports | 4.200 | 14.380 | +242.0% (+180.3 to +261.8%) | −0.2% (−3.6 to +93.4%) | 3,096,576 | 2,801,664 |
+| Full queue fixture | 97.351 | 95.722 | +0.9% (−14.8 to +26.2%) | −1.0% (−6.5 to +20.4%) | 42,532,864 | 42,139,648 |
+
+[inferred] Every export pair regressed. The queue arm medians and paired
+changes have opposite signs. The repeat spread overlaps the measured
+effect, so parity is unresolved. The mixed build still shares engine
+work and includes process startup. The measured RSS difference cannot
+be attributed to one allocator. Keep shipping Rust. Profile export
+name lookup and copies separately before revisiting the integrated cost.

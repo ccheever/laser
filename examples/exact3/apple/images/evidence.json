@@ -34,6 +34,10 @@
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if count==cap => if count!=cap)",
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (not aim_finite(offset) => aim_finite(offset))",
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if role!=1: return as_u64(first) => if role==1: return as_u64(first))",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if s.len!=10: return EA_OUT_OF_ORDER => if false: return EA_OUT_OF_ORDER)",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (as_u64(lazy[i]),clear: false): return false => as_u64(lazy[i]),clear: false): return true)",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (as_u64(lazy[i]),clear: false => as_u64(lazy[i]),clear: true)",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (var found=false\n\t\tvar deferred => var found=true\n\t\tvar deferred)",
       "$BUILD/compare fuzz"
     ],
     "3": [
@@ -53,6 +57,12 @@
       "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
       "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --test --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/negative_tree/apple/images/src/lib.rs -o $BUILD/negative",
       "SKIP_export=1 $BUILD/negative --exact export::tests::seeded_missing_and_duplicate_native_export_anchors_are_refused",
+      "SKIP_constructor=1 $BUILD/negative --exact report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+      "SKIP_publication=1 $BUILD/negative --exact report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+      "SKIP_finish_take=1 $BUILD/negative --exact report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+      "SKIP_projection=1 $BUILD/negative --exact report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+      "SKIP_ack=1 $BUILD/negative --exact report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+      "SKIP_input=1 $BUILD/negative --exact scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post",
       "SKIP_read=1 $BUILD/negative --exact scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post",
       "SKIP_shown=1 $BUILD/negative --exact scroll_tests::companion_press_precedes_later_engine_inputs_even_at_capacity",
       "SKIP_scroll=1 $BUILD/negative --exact scroll_tests::image_scrollend_batch_keeps_surviving_targets_only",
@@ -70,19 +80,19 @@
   },
   "counts": {
     "1": {
-      "verified_fns": 72,
-      "total_fns": 110,
-      "lean_approved_sites": 330,
-      "lean_total_sites": 587,
+      "verified_fns": 95,
+      "total_fns": 134,
+      "lean_approved_sites": 374,
+      "lean_total_sites": 633,
       "owner_smoke": 1,
-      "residual": 257
+      "residual": 259
     },
     "2": {
       "build_files": 3,
-      "native_scene": 202,
-      "three_arm": 60,
-      "wasm": 60,
-      "runtime": 273,
+      "native_scene": 222,
+      "three_arm": 85,
+      "wasm": 85,
+      "runtime": 293,
       "refused": [
         "if code==as_u64(data.len): return 0",
         "exact_images_",
@@ -90,18 +100,24 @@
         "if code>=6",
         "if count==cap",
         "not aim_finite(offset)",
-        "if role!=1: return as_u64(first)"
+        "if role!=1: return as_u64(first)",
+        "if s.len!=10: return EA_OUT_OF_ORDER",
+        "as_u64(lazy[i]),clear: false): return false",
+        "as_u64(lazy[i]),clear: false",
+        "var found=false\n\t\tvar deferred"
       ],
-      "exports": 28,
+      "exports": 34,
       "generated": 1000000,
       "source_spans": 1000000,
       "entry_text": 1000000,
       "archived_mutations": {
         "refused": {
           "admission.lsrk": 40,
-          "build.lsrk": 40,
+          "build.lsrk": 50,
           "entries.lsrk": 40,
-          "export.lsrk": 40,
+          "entry_flow.lsrk": 40,
+          "events.lsrk": 40,
+          "export.lsrk": 141,
           "owner.lsrk": 17,
           "scene_bridge.lsrk": 40,
           "session.lsrk": 40,
@@ -116,8 +132,8 @@
           "files": 8,
           "lines": 3388,
           "status": {
-            "complete": 2,
-            "partial": 4,
+            "complete": 3,
+            "partial": 3,
             "replayed": 2
           }
         },
@@ -141,6 +157,12 @@
       },
       "bypass_refused": {
         "export": "export::tests::seeded_missing_and_duplicate_native_export_anchors_are_refused",
+        "constructor": "report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+        "publication": "report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+        "finish_take": "report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+        "projection": "report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+        "ack": "report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number",
+        "input": "scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post",
         "read": "scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post",
         "shown": "scroll_tests::companion_press_precedes_later_engine_inputs_even_at_capacity",
         "scroll": "scroll_tests::image_scrollend_batch_keeps_surviving_targets_only",
