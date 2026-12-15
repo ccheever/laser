@@ -185,3 +185,13 @@ the boundary used more peak heap despite fewer allocations.
 [inferred] Reusing document storage and charging against measured
 high-water marks could reduce backing costs in a later integration.
 These single-workload samples do not predict end-to-end parsing speed.
+
+[observed] The shared WORKAROUNDS.md arrived while the corpus ran.
+A scan of the joined module found 336 distinct declarations with
+no duplicates and no unresolved calls outside the known builtins.
+The evidence writer checks both conditions. No variable-needle eq_at,
+signed i64 slices, arena loans or f32 constants remained. The slow
+Pilot sweep agrees with entry 13 about repeated slice copies. Its
+first two shards each used arrays of 75,010 raw and 132,055 logical
+u32 words and took roughly 14 to 15 minutes each. That time is for
+the three-arm process and excludes the initial Rust harvest.
