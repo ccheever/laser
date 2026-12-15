@@ -68,7 +68,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_particle_builders laser_test_g3_particle_payloads laser_test_g3_particle_placement laser_test_g3_particle_rows laser_test_g3_particle_register laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_surface_limits laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text laser_test_g3_glow_stale_span",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_particle_builders laser_test_g3_particle_payloads laser_test_g3_particle_placement laser_test_g3_particle_rows laser_test_g3_particle_register laser_test_g3_emitter_edit_limits laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_surface_limits laser_test_g3_stale_deadline laser_test_g3_shader_reservations laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text laser_test_g3_glow_stale_span",
       "exit": 0
     },
     {
@@ -220,7 +220,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -360,7 +360,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -483,7 +483,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -611,7 +611,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -679,6 +679,7 @@
           "cases": [
             "test_g3_deadlines",
             "test_g3_effects_contract",
+            "test_g3_stale_deadline",
             "test_g3_surface_limits"
           ]
         },
@@ -692,6 +693,7 @@
           "cases": [
             "test_g3_deadlines",
             "test_g3_effects_contract",
+            "test_g3_stale_deadline",
             "test_g3_surface_limits"
           ]
         },
@@ -718,6 +720,7 @@
           "cases": [
             "test_g3_deadlines",
             "test_g3_effects_contract",
+            "test_g3_stale_deadline",
             "test_g3_surface_limits"
           ]
         },
@@ -731,6 +734,7 @@
           "cases": [
             "test_g3_deadlines",
             "test_g3_effects_contract",
+            "test_g3_stale_deadline",
             "test_g3_surface_limits"
           ]
         },
@@ -744,11 +748,12 @@
           "cases": [
             "test_g3_deadlines",
             "test_g3_effects_contract",
+            "test_g3_stale_deadline",
             "test_g3_surface_limits"
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -767,7 +772,8 @@
             "if previous!=0: n=as_u64(previous)*3"
           ],
           "cases": [
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -794,7 +800,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -821,7 +828,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -848,7 +856,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -875,7 +884,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -902,7 +912,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -935,6 +946,7 @@
             "if count>4096: return 4095"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders",
             "test_g3_particle_payloads",
             "test_g3_particle_rows"
@@ -948,11 +960,12 @@
             "f32_to_bits(4001.0)"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders"
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -982,6 +995,7 @@
             "if hi<lo and hi!=hi"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders"
           ]
         },
@@ -993,6 +1007,7 @@
             "e.end_b=args[5]"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders"
           ]
         },
@@ -1004,6 +1019,7 @@
             "if f32_from_bits(args[0])<1.0: e.tick_hz"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders"
           ]
         },
@@ -1015,6 +1031,7 @@
             "gm_floor(seconds)"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
             "test_g3_particle_rows"
           ]
@@ -1027,6 +1044,7 @@
             "if exponent<150: return mantissa>>(151-exponent)"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
             "test_g3_particle_rows"
           ]
@@ -1080,7 +1098,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1147,6 +1165,7 @@
             "if dst.len<=40 or spawn.tag>3"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
             "test_g3_particle_rows"
           ]
@@ -1159,6 +1178,7 @@
             "dst[31]=e.count"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
             "test_g3_particle_rows"
           ]
@@ -1171,6 +1191,7 @@
             "dst[3]=0x3f800000"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
             "test_g3_particle_rows"
           ]
@@ -1183,6 +1204,7 @@
             "dst[33]=y"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
             "test_g3_particle_rows"
           ]
@@ -1210,7 +1232,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1332,7 +1354,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1456,7 +1478,7 @@
           ]
         }
       ],
-      "passed": 46,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1479,7 +1501,7 @@
           ]
         }
       ],
-      "passed": 37,
+      "passed": 40,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1501,7 +1523,7 @@
     "2": {
       "test": {
         "ok": true,
-        "passed": 36,
+        "passed": 39,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1511,7 +1533,7 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 36
+        "wasm": 39
       },
       "mutations_refused": 101
     }

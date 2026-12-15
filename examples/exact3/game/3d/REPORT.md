@@ -2,17 +2,16 @@
 
 The lead owns values, sun, clusters, effects and geometry. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-The first three groups now have evidence on every row. Eight other
-groups have no landed work in this checkout. The effects group has
-integrated glow and surface effects. The particle renderer has passed the joined check.
-One effects case still needs the joined geometry adapter.
+Values, sun, clusters and effects have evidence on every row. Eight other
+groups have no landed work in this checkout. Geometry has integrated
+primitives. Architectural and organic geometry remain in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 99 | 27,372 | 26 sources, 66 tests and seven examples |
+| Awaiting evidence | 97 | 26,476 | 26 sources, 64 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 4 | 1,478 | Primitive and architectural shapes, the shared arch module and standalone cluster slack calculations |
-| 3, integrated | 39 | 8,523 | Twelve sources (3,541), 26 test files (4,943) and one example (39) |
+| 2 only | 3 | 1,091 | Architectural shapes, the shared arch module and standalone cluster slack calculations |
+| 3, integrated | 42 | 9,806 | Thirteen sources (3,928), 28 test files (5,839) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -437,3 +436,16 @@ primitive binding in that mutation restored a unique target. All
 98 edits were refused. The separate joined ABI probe rejected 192
 early returns. The placement sweep now refuses 38 of 40. Its two
 remaining equivalent changes are in effects/mutation-survivors.tsv.
+
+## Joined primitives and effects
+
+The 07:38 run passed 232 3D tests and five sky tests with 31 ignored.
+Every one of the twelve effect entries and all ten shape tests returned
+through K. The two heightfield probes also used K. Architectural tests
+still used the stock builders in this run. All 184 early-return edits
+were refused. Native64 and wasm32 each had 1,732 Lean approvals and
+1,056 residuals. Values, geometry, clusters, effects and sun passed
+30, 12, 52, 39 and 43 batches with 21, 62, 75, 101 and 21 directed
+faults refused respectively. The matching geometry receipt is saved
+as geometry/oracle/receipts/height.json. The newer standalone geometry
+receipt includes architectural primitives. Effects is marked done.
