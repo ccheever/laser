@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/conformance/src/generate.rs,165,src,untouched,0,,Pending
+store/conformance/src/generate.rs,165,src,partial,2,generate.lsrk,SplitMix draws only
 store/conformance/src/lib.rs,449,src,untouched,0,,Pending
 store/conformance/src/tests.rs,402,test,untouched,0,,Pending
 store/conformance/tests/answers.rs,63,test,untouched,0,,Pending
