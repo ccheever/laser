@@ -44,6 +44,7 @@ def run(*args, cwd=work, quiet=False, refusal=False):
 
 def cargo():
     log = run('cargo','test','--offline','--locked','-p',package,
+              *(['--config',f'profile.dev.package."{package}".opt-level=3'] if bench else []),
               *(['--no-run'] if bench or 'record' in sys.argv else []),
               '--message-format=json',cwd=tree,quiet=True)
     links = work / 'deps'
@@ -90,7 +91,7 @@ def replay(tests):
     out=run(laser,'test','replay.lsrk')
     n=int(re.search(r'(\d+)/(\d+) passed',out)[1])
     assert n and n==combined.count('pub fn test_')
-    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','-o','app.wasm')
+    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z,stack-size=1048576','-o','app.wasm')
     count=int(run('node',root/'oracle/wasm.js',quiet=True))
     assert count==n,(count,n)
     data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[])
@@ -105,6 +106,10 @@ libs=cargo()
 source='\n'.join(Path(p).read_text() for p in Path('oracle/order').read_text().split())
 (work/'app.lsrk').write_text(source)
 native()
-exec(Path('oracle/cases.py').read_text())
+if bench:
+    rust('bench',root/'oracle/bench.rs',link=True)
+    print(run('./bench',quiet=True),end='')
+else:
+    exec(Path('oracle/cases.py').read_text())
 if not bench:
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

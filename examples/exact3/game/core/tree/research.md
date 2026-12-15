@@ -77,3 +77,28 @@ compare raw IEEE results. Returning f32 directly in an output slice keeps
 the sign of the arithmetic NaN. Packed storage still uses the canonical
 conversion. A direct negative-NaN round trip through f32_to_bits lost the
 sign in all three arms. See the reproducer in the lane blockers.
+
+## Joining landed providers
+
+After the merge at e1c90be60 the pose group supplies affine and frame
+operations. Tree dropped its interim affine.lsrk. The bridge now converts
+the compact 23-word row to GcPoseFrame. Keep-world asks the pose owner
+for both matrices, checks inversion and finite values and publishes only
+after success. Pose owns the specialized game/math code. The step uses
+mask bits in the original HierFault order.
+
+Links is five required Option<Entity> fields in tag order 0 through 4.
+The game data reader in delivery supplies Boolean and little-endian reads.
+Tree checks the supplied wire tags, distinguishes absence from a forged
+dead id, and emits the same logical row and allocation charges. The
+private wire probe covers reordered fields, truncated handles, invalid
+booleans, unknown and missing fields. The store has already admitted the
+column and its schema before the second pass. Formatting uses gd_decimal
+and gd_copy from the base join. All ten diagnostic strings are taken
+from Rust Display and compared as bytes.
+
+One mutation experiment failed to compile because the seeded edit used
+a u32 as a u64. The diagnostic was `[LSR0105] type mismatch: expected
+u64, found u32`. Giving the faulty value the right width let the test
+reject it at run time. The mutation driver requires a named failing
+test for each variant and refuses build failures.

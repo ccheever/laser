@@ -49,19 +49,4 @@ impl Table {
     pub(crate) fn get(&self, key: &[u8]) -> Option<Vec<u8>> {
         self.call(2, key, &[])
     }
-    pub(crate) fn keys(&self) -> Vec<Vec<u8>> {
-        fields(&self.call(3, &[], &[]).unwrap())
-            .map(|x| x.to_vec())
-            .collect()
-    }
-    pub(crate) fn drain<T: serde::de::DeserializeOwned>(&mut self) -> Vec<T> {
-        let values = self.call(9, &[], &[]).unwrap();
-        if values == [255] {
-            return vec![];
-        }
-        self.edit(5, &[], &[]);
-        fields(&values)
-            .map(|v| serde_json::from_slice(v).unwrap())
-            .collect()
-    }
 }

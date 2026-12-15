@@ -2,13 +2,13 @@
 
 K validates scalar and geometry inputs, computes all direct steering modes, advances the path cursor, reduces blends and selects and combines neighbours. Direct calls lend 22 words and receive seven velocity and quaternion words. A school reduction uses ten u64 words and a blend uses sixteen. K selects in distance order before sorting the surviving indices. Plane codes 0, 1 and 2 mean spatial, XY and XZ. The debug fault number follows Rust declaration order.
 
-Rust supplies the public const builders, random calls, error delivery, pose column and query view. It retains the result and projection buffers, applies the selected permutation and calls spatial search. The digest example still opens a Rust Game and Sim. Its native output is tested. The Wasm evidence covers the K operations only.
+Rust supplies the public const builders, random calls, error delivery, pose column and query view. It retains the result and projection buffers, applies the selected permutation and calls spatial search. The digest example still opens a Rust Game and Sim. Both native and wasm32 hosts run the 600-tick example. K supplies the seed and tick count, hashes each tick and formats the native output. The Wasm game links the freestanding C emitted for the K ABI. The separate compiler-built Wasm suite runs the differential vectors.
 
 ## Reproduction
 
-Run `./check.sh` here after sourcing the lane environment. It builds the pinned original Cargo package offline, regenerates Rust vectors, verifies the joined K modules with Lean for native64 and wasm32, runs three-arm replay, checks Wasm in Node, tests every mutation and installs a fresh source overlay in scratch. The Rust test files are compared to the pin. Run `./check.sh bench` for 11 paired optimized samples and combined process RSS. The scripts use the installed macOS 26.5 SDK and APFS cloning.
+Run `./check.sh` here after sourcing the lane environment. It builds the pinned original Cargo package offline, regenerates Rust vectors, verifies the joined K modules with Lean for native64 and wasm32, runs three-arm replay, checks Wasm in Node, tests every mutation and installs a fresh source overlay in scratch. The Rust test files are compared to the pin. Run `./check.sh bench` for 11 paired optimized samples and combined process RSS. Use RUST_TREE for the pinned checkout, CARGO_TARGET_DIR and LASER_CACHE_DIR for scratch output, and LASER and LASER_LEAN_CHECK for the tools. The overlay copies the source into scratch. On this Mac the linker uses the 26.5 SDK. Run `./check.sh build` with RUST_TREE unset to check the two K library builds in isolation.
 
-The oracle and check driver contain 428 physical lines and the adapter contains 245. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
+The oracle and check driver contain 614 physical lines and the adapter contains 434. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
 
 ## Interface
 
@@ -21,8 +21,8 @@ The last column describes the owner. An entry marked host remains in the origina
 | behaviours · `flee` | `st_chase` | Caller lends path, samples and candidates, K returns steer and cursor |
 | behaviours · `pursue` | `st_chase` | Caller lends path, samples and candidates, K returns steer and cursor |
 | behaviours · `evade` | `st_chase` | Caller lends path, samples and candidates, K returns steer and cursor |
-| behaviours · `wander` | `st_wander` | Caller lends path, samples and candidates, K returns steer and cursor |
-| behaviours · `follow` | `st_follow` | Caller lends path, samples and candidates, K returns steer and cursor |
+| behaviours · `wander` | `st_random_request + st_wander` | Caller lends path, samples and candidates, K returns steer and cursor |
+| behaviours · `follow` | `st_waypoint + st_follow` | Caller lends path, samples and candidates, K returns steer and cursor |
 | behaviours · `avoid` | `st_avoid` | Caller lends path, samples and candidates, K returns steer and cursor |
 | behaviours · `blend_weighted` | `st_candidate + st_blend` | Caller lends path, samples and candidates, K returns steer and cursor |
 | behaviours · `blend_priority` | `st_candidate + st_blend` | Caller lends path, samples and candidates, K returns steer and cursor |
@@ -34,7 +34,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | lib · `Plane::forward` | `st_plane_forward` | Caller owns limits, pose and returned steering |
 | lib · `Fault` | `StLimits.fault` | Caller owns limits, pose and returned steering |
 | lib · `Limits` | `StLimits` | Caller owns limits, pose and returned steering |
-| lib · `Limits::new` | `st_limits_new` | Caller owns limits, pose and returned steering |
+| lib · `Limits::new` | `st_limits + st_limits_new` | Caller owns limits, pose and returned steering |
 | lib · `Limits::in_plane` | Host, planned `st_limits_in_plane` | Rust retains this interface and its storage |
 | lib · `Limits::with_plane` | Host, planned `st_limits_with_plane` | Rust retains this interface and its storage |
 | lib · `Limits::max_speed` | `StLimits.speed` | Caller owns limits, pose and returned steering |
@@ -52,9 +52,11 @@ The last column describes the owner. An entry marked host remains in the origina
 | school · `SchoolRule::with_weights` | Host, planned `st_school_rule_with_weights` | Rust retains this interface and its storage |
 | school · `SchoolRule::with_filter` | Host, planned `st_school_rule_with_filter` | Rust retains this interface and its storage |
 | school · `SchoolWork` | `st_selection count` | K owns reduction. Rust retains spatial and pose storage |
-| school · `school_each` | `st_school_k + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
-| school · `school_each_buffered` | `st_school_k + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
-| school · `school_each_counted` | `st_school_k + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+| school · `school_each` | `st_school_plan + st_slot + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+| school · `school_each_buffered` | `st_school_plan + st_slot + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+| school · `school_each_counted` | `st_school_plan + st_slot + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+| examples · `steer_digest` | `st_demo + st_digest_tick + st_print_digest` | Rust runs the fixture and writes bytes |
+| examples · `steer_digest_wasm` | `st_demo + st_digest_tick` | Rust runs the fixture and exports the result |
 
 ## Delivery wire format
 

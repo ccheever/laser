@@ -1,0 +1,86 @@
+// Pinned Kind and Role data. Decode authored overrides in K.
+const PAINTED_ROLES: Slice[u8]=b"\x00\x01\x03\x03\x04\x00\x1f\x00\x0e\x4c\x39\x11\x45\x00\x00\x00\x00\x38\x00\x00\x00\x00\x00"
+const PAINTED_CONTROL: Slice[u8]=b"\x00\x00\x00\x01\x01\x00\x00\x00\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00"
+const PAINTED_CONTENT: Slice[u8]=b"\x00\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x01\x00\x00\x00\x01\x00\x00\x01\x00\x00\x01\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x01"
+
+fn painted_colour_name(edit dst: Slice[u8], edit w: PaintedWriter, tag: u32) -> bool:
+	facets no_gc, fuel
+	if tag==1: return painted_bytes(edit dst:, edit w:, s: b"Canvas")
+	if tag==2: return painted_bytes(edit dst:, edit w:, s: b"CanvasText")
+	if tag==3: return painted_bytes(edit dst:, edit w:, s: b"LinkText")
+	if tag==4: return painted_bytes(edit dst:, edit w:, s: b"GrayText")
+	if tag==5: return painted_bytes(edit dst:, edit w:, s: b"Highlight")
+	if tag==6: return painted_bytes(edit dst:, edit w:, s: b"HighlightText")
+	if tag==7: return painted_bytes(edit dst:, edit w:, s: b"AccentColor")
+	if tag==8: return painted_bytes(edit dst:, edit w:, s: b"AccentColorText")
+	if tag==9: return painted_bytes(edit dst:, edit w:, s: b"Field")
+	if tag==10: return painted_bytes(edit dst:, edit w:, s: b"FieldText")
+	if tag==11: return painted_bytes(edit dst:, edit w:, s: b"ButtonFace")
+	if tag==12: return painted_bytes(edit dst:, edit w:, s: b"ButtonText")
+	if tag==13: return painted_bytes(edit dst:, edit w:, s: b"-exact-label")
+	if tag==14: return painted_bytes(edit dst:, edit w:, s: b"-exact-secondary-label")
+	if tag==15: return painted_bytes(edit dst:, edit w:, s: b"-exact-tertiary-label")
+	if tag==16: return painted_bytes(edit dst:, edit w:, s: b"-exact-quaternary-label")
+	if tag==17: return painted_bytes(edit dst:, edit w:, s: b"-exact-placeholder")
+	if tag==18: return painted_bytes(edit dst:, edit w:, s: b"-exact-separator")
+	if tag==19: return painted_bytes(edit dst:, edit w:, s: b"-exact-opaque-separator")
+	if tag==20: return painted_bytes(edit dst:, edit w:, s: b"-exact-link")
+	if tag==21: return painted_bytes(edit dst:, edit w:, s: b"-exact-background")
+	if tag==22: return painted_bytes(edit dst:, edit w:, s: b"-exact-secondary-background")
+	if tag==23: return painted_bytes(edit dst:, edit w:, s: b"-exact-tertiary-background")
+	if tag==24: return painted_bytes(edit dst:, edit w:, s: b"-exact-grouped-background")
+	if tag==25: return painted_bytes(edit dst:, edit w:, s: b"-exact-secondary-grouped-background")
+	if tag==26: return painted_bytes(edit dst:, edit w:, s: b"-exact-tertiary-grouped-background")
+	if tag==27: return painted_bytes(edit dst:, edit w:, s: b"-exact-fill")
+	if tag==28: return painted_bytes(edit dst:, edit w:, s: b"-exact-secondary-fill")
+	if tag==29: return painted_bytes(edit dst:, edit w:, s: b"-exact-tertiary-fill")
+	if tag==30: return painted_bytes(edit dst:, edit w:, s: b"-exact-quaternary-fill")
+	if tag==31: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-red")
+	if tag==32: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-orange")
+	if tag==33: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-yellow")
+	if tag==34: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-green")
+	if tag==35: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-mint")
+	if tag==36: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-teal")
+	if tag==37: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-cyan")
+	if tag==38: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-blue")
+	if tag==39: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-indigo")
+	if tag==40: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-purple")
+	if tag==41: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-pink")
+	if tag==42: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-brown")
+	if tag==43: return painted_bytes(edit dst:, edit w:, s: b"-exact-system-gray")
+	if tag==44: return painted_bytes(edit dst:, edit w:, s: b"-exact-symbol")
+	return false
+
+fn painted_property(edit dst: Slice[u8], edit w: PaintedWriter, index: u32) -> bool:
+	facets no_gc, fuel
+	if index==0: return painted_bytes(edit dst:, edit w:, s: b"background-color")
+	if index==1: return painted_bytes(edit dst:, edit w:, s: b"border-top-color")
+	if index==2: return painted_bytes(edit dst:, edit w:, s: b"border-right-color")
+	if index==3: return painted_bytes(edit dst:, edit w:, s: b"border-bottom-color")
+	if index==4: return painted_bytes(edit dst:, edit w:, s: b"border-left-color")
+	if index==5: return painted_bytes(edit dst:, edit w:, s: b"color")
+	if index==6: return painted_bytes(edit dst:, edit w:, s: b"-exact-tint-color")
+	if index==7: return painted_bytes(edit dst:, edit w:, s: b"color")
+	return false
+
+// Scan colour rows in published key order, then properties in schema order.
+fn painted_colours(colour: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if colour.len%36!=0: return -2
+	let count=colour.len/36
+	for i in 0..<count:
+		for j in 0..<8:
+			let tag=colour.read_u32_le(i*36+4+j*4)
+			if tag==0: continue
+			var w=PaintedWriter(pos: 0, full: false)
+			let a=painted_bytes(edit dst:, edit w:, s: b"painted does not present platform colour role \x60")
+			let name=painted_colour_name(edit dst:, edit w:, tag:)
+			let b=painted_bytes(edit dst:, edit w:, s: b"\x60 for ")
+			let prop=painted_property(edit dst:, edit w:, index: j)
+			let c=painted_bytes(edit dst:, edit w:, s: b" (node ")
+			let id=painted_number(edit w:, edit dst:, value: colour.read_u32_le(i*36))
+			let d=painted_bytes(edit dst:, edit w:, s: b"); select a reader for that role")
+			if w.full: return -1
+			if not name or not prop: return -2
+			return -as_i64(w.pos)-2
+	return 0
