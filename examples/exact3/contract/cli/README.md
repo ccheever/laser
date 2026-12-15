@@ -59,7 +59,10 @@ suite has failures, so expect a nonzero exit. The second command
 prints nine paired samples for the 604-byte quoted line. Run it even
 after a failed integration. Logs stay under
 `$CARGO_TARGET_DIR/contract-check`, called `$WORK` in the evidence.
-`$CLI` denotes this directory. The harness overwrites its own scratch
+`$CLI` denotes this directory. The gallery checks treat a path containing
+`target` as a cache. Set Cargo's target directory so its parent is outside
+`target` and `node_modules`. The harness keeps integration fixtures in
+a sibling `contract-fixtures` directory. It overwrites its own scratch
 copy and leaves the reference tree intact.
 
 For a native K-only build, stage shared.lsrk, render/*.lsrk and
@@ -68,8 +71,8 @@ vendor/base/{fields,number,text}.lsrk as siblings. Run
 there and repeat for cap and excerpt. The Wasm driver joins shared,
 fields, text, number, excerpt, cap and diff in that order.
 
-Scaffolding excluded from coverage totals 932 lines under oracle/
-(466 Rust, 319 Python, 93 K, 54 JavaScript), 174 more under
+Scaffolding excluded from coverage totals 939 lines under oracle/
+(466 Rust, 326 Python, 93 K, 54 JavaScript), 174 more under
 oracle/adapter/ (109 Rust and 65 Python) and 10 in check.sh. Data,
 vendored sources and generated bindings are separate. See
 [research.md](research.md) for limitations, timing and allocation counts.

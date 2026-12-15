@@ -3,3 +3,7 @@ overlap.lsrk batch.lsrk
 graph_store.lsrk
 runs.lsrk member_ops.lsrk
 table.lsrk
+rounds.lsrk
+vendor/data/text.lsrk examples.lsrk readings.lsrk
+front.lsrk
+meter.lsrk

@@ -18,9 +18,14 @@ pub(crate) fn find<E: Engine>(e: &mut E, id: &str) -> u32 {
     }
 }
 pub(crate) fn event<E: Engine>(e: &mut E, v: Event) {
-    verdict(1, e.post(v));
-    accepted(e.run());
-    verdict(2, e.run());
+    let mut event = Some(v);
+    for i in 0.. {
+        match ffi::ec_event(i).unwrap() {
+            u32::MAX => break,
+            1 => verdict(1, e.post(event.take().unwrap())),
+            stage => verdict(stage, e.run()),
+        }
+    }
 }
 pub(crate) fn work<E: Engine>(e: &mut E, method: &str, suffix: &str) -> E::Capability {
     let mut ws = e.take_work();
@@ -103,27 +108,38 @@ pub(crate) fn present<E: Engine>(e: &mut E, s: &mut Snapshot, sample: &mut Sampl
         )
         .unwrap();
         [sample.bytes, sample.changed, sample.revisions] = totals.map(|x| x as usize);
+        let mut ops = [0; 6];
+        let n = ffi::ec_publication(op, &mut ops).unwrap();
+        for step in &ops[..n as usize] {
+            match step {
+                b'0' => sample.publications.push(0),
+                b'a' => s.apply(result.as_ref().unwrap()).unwrap(),
+                b'p' => sample.publications.push(k as usize),
+                b'k' => {
+                    let again = sample.phase(&label(b'K'), || e.take_revision().unwrap());
+                    assert_eq!(
+                        ffi::ec_batch(again.is_some(), true, true, 0, 0, &mut totals).unwrap(),
+                        0,
+                        "a take before its acknowledgement"
+                    );
+                }
+                b'c' => {
+                    let h = &result.as_ref().unwrap().header;
+                    sample.phase(&label(b'A'), || {
+                        accepted(e.acknowledge(Acknowledgement::new(
+                            h.session,
+                            h.revision,
+                            h.generation,
+                        )))
+                    });
+                }
+                b'f' => sample.frames.push((s.tables(), e.url())),
+                _ => unreachable!(),
+            }
+        }
         if op == 0 {
-            sample.publications.push(0);
             return;
         }
-        let r = result.unwrap();
-        s.apply(&r).unwrap();
-        sample.publications.push(k as usize);
-        if op == 2 {
-            let again = sample.phase(&label(b'K'), || e.take_revision().unwrap());
-            assert_eq!(
-                ffi::ec_batch(again.is_some(), true, true, 0, 0, &mut totals).unwrap(),
-                0,
-                "a take before its acknowledgement"
-            );
-            sample.publications.push(0);
-        }
-        let h = r.header;
-        sample.phase(&label(b'A'), || {
-            accepted(e.acknowledge(Acknowledgement::new(h.session, h.revision, h.generation)))
-        });
-        sample.frames.push((s.tables(), e.url()));
         completed += 1;
     }
     panic!("publication never settles; bound the fill");

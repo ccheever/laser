@@ -1,0 +1,14 @@
+@export_abi
+pub fn test_ibx_abort() -> bool:
+	if ibx_abort(done: 0, aborted: false, supplied: false)!=1: return false
+	if ibx_abort(done: 1, aborted: true, supplied: false)!=0: return false
+	if ibx_abort(done: 1, aborted: false, supplied: true)!=2: return false
+	if ibx_abort(done: 1, aborted: false, supplied: false)!=3: return false
+	if ibx_abort(done: 2, aborted: false, supplied: true)!=4: return false
+	if ibx_abort(done: 3, aborted: false, supplied: false)!=4: return false
+	if ibx_abort(done: 4, aborted: false, supplied: false)!=5: return false
+	if ibx_abort(done: 5, aborted: true, supplied: false)!=0: return false
+	if ibx_abort(done: 5, aborted: false, supplied: false)!=6: return false
+	if ibx_abort(done: 6, aborted: false, supplied: false)!=7: return false
+	if ibx_abort(done: 7, aborted: false, supplied: false)!=8: return false
+	return ibx_abort(done: 8, aborted: true, supplied: true)==0

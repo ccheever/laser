@@ -2,6 +2,7 @@ use exact_pkg_background::*;
 use serde_json::json;
 
 fn main() {
+    native_vectors();
     reducer();
     redirects();
     println!(
@@ -245,4 +246,152 @@ fn reducer() {
     ] {
         println!("{}", json!(["ids", durable, registered_sync_ids(&durable)]));
     }
+}
+
+fn err(e: BackgroundError) -> serde_json::Value {
+    match e {
+        BackgroundError::Destroyed => json!("Destroyed"),
+        BackgroundError::InvalidConstraint(msg) => json!({"InvalidConstraint":msg}),
+        BackgroundError::UnknownTask(id) => json!({"UnknownTask":id}),
+        _ => panic!("{e:?}"),
+    }
+}
+
+fn native_vectors() {
+    use native::{HeadlessWakeBudget, NativeBackgroundHost};
+    let b = HeadlessWakeBudget::default();
+    println!("{}", json!(["default", [b.max_duration_ms, b.max_items]]));
+    let mut seed = 42u64;
+    for (session, limit, items, id) in [
+        (10, 5000, 4, "drain-1"),
+        (20, 25000, 64, "drain-b"),
+        (1, 25000, 64, "notes-sync"),
+        (u64::MAX, u64::MAX, 4, "ß\n"),
+        (0, 0, 0, "a"),
+        (2, 999, 64, "outbox"),
+    ] {
+        let mut host = NativeBackgroundHost::new(
+            session,
+            1,
+            HeadlessWakeBudget {
+                max_duration_ms: limit,
+                max_items: items,
+            },
+        );
+        let mut log = vec![json!([["new", session, 1, [limit, items]], null])];
+        log.push(json!([["session"], host.session_id()]));
+        log.push(json!([["generation"], host.generation()]));
+        log.push(json!([["dead"], host.is_destroyed()]));
+        log.push(json!([["scoped", "outbox"], host.scoped_task_id("outbox")]));
+        for (account, task, ms) in [("acct-1", id, 30000), ("acct-2", "drain-2", 30000)] {
+            if task != id && session != 10 {
+                continue;
+            }
+            register(&mut log, &mut host, account, task, ms, session != 1);
+        }
+        log.push(json!([["ids"], host.active_task_ids()]));
+        for (pending, cost, expiry) in [
+            (5, 500, Some(2)),
+            (10, 500, None),
+            (3, 100, None),
+            (6, 100, Some(2)),
+            (0, 0, Some(0)),
+            (4, 0, Some(4)),
+            (5, 0, Some(4)),
+            (4, u64::MAX, None),
+            (3, 5000, None),
+            (1, 5000, None),
+            (3, 1, Some(0)),
+        ]
+        .into_iter()
+        .chain((0..3).map(|_| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (
+                (seed % 30) as usize,
+                (seed >> 32) % 4000,
+                Some((seed % 6) as usize),
+            )
+        })) {
+            let res = host
+                .run_headless_wake(id, pending, cost, expiry)
+                .map_err(err);
+            log.push(json!([["wake", id, pending, cost, expiry], res]));
+        }
+        log.push(json!([["history"], host.wake_history()]));
+        let res = host.cancel_account_schedules("acct-1").map_err(err);
+        log.push(json!([["cancelAccount", "acct-1"], res]));
+        log.push(json!([["ids"], host.active_task_ids()]));
+        let res = host.run_headless_wake(id, 1, 100, None).map_err(err);
+        log.push(json!([["wake", id, 1, 100, null], res]));
+        host.destroy();
+        log.push(json!([["destroy"], null]));
+        log.push(json!([["dead"], host.is_destroyed()]));
+        log.push(json!([["history"], host.wake_history()]));
+        log.push(json!([["ids"], host.active_task_ids()]));
+        log.push(json!([
+            ["wake", "drain-2", 1, 100, null],
+            host.run_headless_wake("drain-2", 1, 100, None).map_err(err)
+        ]));
+        println!("{}", json!(["host", log]));
+    }
+    let mut host = NativeBackgroundHost::new(2, 3, b);
+    let mut log = vec![json!([
+        ["new", 2, 3, [b.max_duration_ms, b.max_items]],
+        null
+    ])];
+    for (account, id, ms) in [
+        (" \t", "", 0),
+        ("a", "\u{3000}", 0),
+        ("a", "\n", 20000),
+        ("a", "x", 14999),
+        ("a", "x", u64::MAX),
+        ("a", "z", 15000),
+        ("b", "a", 15000),
+        ("a", "b", 16000),
+        ("a", "a", 18000),
+        ("b", "b", 19999),
+        ("a", "a\n", 30000),
+    ] {
+        register(&mut log, &mut host, account, id, ms, true);
+        log.push(json!([["ids"], host.active_task_ids()]));
+    }
+    for _ in 0..2 {
+        log.push(json!([
+            ["cancelAccount", "a"],
+            host.cancel_account_schedules("a").map_err(err)
+        ]));
+        log.push(json!([["ids"], host.active_task_ids()]));
+    }
+    for _ in 0..3 {
+        log.push(json!([["schedule",["","unregisterSync",{"taskId":"b"}]],host.unregister_sync("b").map_err(err)]));
+        host.destroy();
+        log.push(json!([["destroy"], null]));
+    }
+    register(&mut log, &mut host, "a", "x", 20000, false);
+    log.push(json!([
+        ["cancelAccount", "a"],
+        host.cancel_account_schedules("a").map_err(err)
+    ]));
+    println!("{}", json!(["host", log]));
+}
+
+fn register(
+    log: &mut Vec<serde_json::Value>,
+    host: &mut native::NativeBackgroundHost,
+    acct: &str,
+    id: &str,
+    ms: u64,
+    d: bool,
+) {
+    let reg = SyncRegistration {
+        task_id: id.into(),
+        min_interval_ms: ms,
+        constraints: TaskConstraints {
+            unmetered: false,
+            charging: false,
+            discretionary: d,
+        },
+    };
+    let res = host.register_sync(acct, reg).map(|()| true).map_err(err);
+    log.push(json!([["schedule",[acct,"registerSync",{"taskId":id,"minIntervalMs":ms,"charging":false,"unmetered":false,"discretionary":d}]],res]));
 }
