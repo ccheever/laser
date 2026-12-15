@@ -50,13 +50,13 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 307/307 native and wasm32 | 7,613 operations in 249 traces, 57 private tests and one provider test |
+| Session owner | 309/309 native and wasm32 | 7,712 operations in 250 traces, 58 private tests and one provider test |
 | Session portable subset | Node passed | 229 launch and modal cases |
 | Native session adapter | 7,613/7,613 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 102 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 4,668/7,503 on the
+Lean certified 672/1,344 sites on the index trace, 4,719/7,587 on the
 session trace and 7,525/14,756 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -681,3 +681,12 @@ session arena. The native three-arm run passed 309/309. The
 additional 99 operations include closing a pending set before
 drain, reopening, and waking the same id again. The 19:39 UTC
 fetch found no newer group or compiler changes.
+
+The op 108 replay passed 309/309 on native and wasm32 and
+the portable test passed in Node. The 8,192 generated batches
+matched across 3,179,046 calls. They included 2,393,019 pops,
+552,358 duplicate offers and 215,079 deferrals. The first run
+recorded the boot and queue counts under one deferred key, so
+the boot count overwrote the queue count in JSON. The checker
+now separates them. A second run of the same seed with op 111
+reported the queue counts above.

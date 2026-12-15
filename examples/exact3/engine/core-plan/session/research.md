@@ -1250,3 +1250,8 @@ and all space for that batch before changing any bits. Closing pops
 through the header and leaves anchors and any suspended walk in
 place. The Rust drop guard also closes the set on early return.
 The small fixed-capacity case exercises refusal before a retry.
+
+With seed da7a55c014fd the 8,192 generated turns sampled domains
+of 1 to 1,024 bindings and variable loans up to 12 indices. Alternate
+turns closed while work could still be pending. All 3,179,046 calls
+matched, including 215,079 deferrals and 552,358 duplicate offers.
