@@ -212,3 +212,26 @@ for case,field in [('KeepSchoolProjection','keep'),('CheckAllSchoolPoses','check
     t=t.replace('is_fault!(r.limits, '+case+')','plan.'+field+'!=0')
 t=t.replace('pose.0 == entity.generation','port_ffi::st_slot(true,pose.0,entity.generation).unwrap()').replace('pose.0 == n.entity.generation','port_ffi::st_slot(true,pose.0,n.entity.generation).unwrap()')
 p.write_text(t)
+
+# The private projection accessor has no const callers. Public const
+# builders and the public const Plane::normal keep their original types.
+p=src/'lib.rs'
+t=p.read_text().replace('pub(crate) const fn effective_plane','pub(crate) fn effective_plane')
+p.write_text(body(t,'fn effective_plane(','''
+    let plane=match self.plane {None=>0,Some(Plane::Xy)=>1,Some(Plane::Xz)=>2};
+    #[cfg(debug_assertions)] let fault=self.fault as u32;
+    #[cfg(not(debug_assertions))] let fault=0;
+    match port_ffi::st_limits(self.max_speed.to_bits(),self.turn_rate.to_bits(),self.hz,plane,fault).unwrap().effective {
+        0=>None,1=>Some(Plane::Xy),2=>Some(Plane::Xz),_=>unreachable!()
+    }'''))
+p=src/'school.rs'
+t=p.read_text().replace('use exact_game_core::data::{shared_sort_by_with, SortScratch};','')
+t=body(t,'fn scan_all(',Path('oracle/adapter/scan.rs').read_text())
+t=t.replace('let (mut returned, mut visits) = (0u64, 0u64);','let mut totals=[0u64;2];')
+t=t.replace('''        if cfg!(debug_assertions) {
+            returned += found.len() as u64;
+        }''','''        let returned=found.len() as u64;''')
+t=t.replace('visits += found.len() as u64;', '''assert!(port_ffi::st_work(&mut totals,returned,found.len() as u64).unwrap(),"attempt to add with overflow");''')
+t=t.replace('    (returned, visits)\n}', '    (totals[0],totals[1])\n}')
+assert 'visits +=' not in t and 'returned +=' not in t
+p.write_text(t)

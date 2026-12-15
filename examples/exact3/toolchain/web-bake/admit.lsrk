@@ -1,0 +1,273 @@
+// Admission (interpreter.rs admit): one pass of wasmparser's Parser over
+// the artifact, as Parser::parse_all frames it, reading every import,
+// memory and table row before wasmi sees the module. The first failure
+// wins, so framing errors anywhere precede validation errors.
+// @ref LLP 0041#parallel-handoff — K decides admission and its refusal.
+
+// Admission results. Status 1 leaves the failure in the reader.
+const WB_ADMIT_OK: u32=0
+const WB_ADMIT_INVALID: u32=1
+const WB_ADMIT_IMPORTS: u32=2
+const WB_ADMIT_START: u32=3
+const WB_ADMIT_MEMORY: u32=4
+const WB_ADMIT_TABLE: u32=5
+const WB_ADMIT_SIZE: u32=6
+
+// Limits of a table or memory type. ty is the table element type.
+record WbLim:
+	ty: u32
+	flags: u32
+	min: u64
+	max: u64
+	has_max: bool
+
+fn wb_lim0() -> WbLim:
+	return WbLim(ty: 0, flags: 0, min: 0, max: 0, has_max: false)
+
+// read_header_version: magic, then the 32-bit version word.
+fn wb_header(s: Slice[u8], edit r: WbRd) -> u32:
+	facets fuel
+	if not wb_has(edit r:, n: 4): return 0
+	let magic=s.read_u32_le(0)
+	if magic!=0x6d736100:
+		let _=wb_fail(edit r:, code: WE_MAGIC, at: 0, x: as_u64(magic), y: 0)
+		return 0
+	r.pos=4
+	let v=wb_u32le(s:, edit r:)
+	if r.code!=0: return 0
+	let kind=v>>16
+	if kind!=0 and kind!=1:
+		let _=wb_fail(edit r:, code: WE_VERSION, at: 4, x: as_u64(v), y: 0)
+		return 0
+	return v
+
+// TableType::from_reader.
+fn wb_tabletype(s: Slice[u8], edit r: WbRd) -> WbLim:
+	facets fuel
+	var l=wb_lim0()
+	l.ty=wb_reftype(s:, edit r:)
+	let at=r.pos
+	l.flags=wb_u8(s:, edit r:)
+	if r.code!=0: return l
+	if (l.flags&0xf8)!=0:
+		let _=wb_fail(edit r:, code: WE_TABLE_FLAGS, at:, x: 0, y: 0)
+		return l
+	let wide=(l.flags&4)!=0
+	l.min=wb_var(s:, edit r:, wide:)
+	if (l.flags&1)!=0:
+		l.has_max=true
+		l.max=wb_var(s:, edit r:, wide:)
+	return l
+
+// MemoryType::from_reader. Bit 3 of flags carries a page size.
+fn wb_memtype(s: Slice[u8], edit r: WbRd) -> WbLim:
+	facets fuel
+	var l=wb_lim0()
+	let at=r.pos
+	l.flags=wb_u8(s:, edit r:)
+	if r.code!=0: return l
+	if (l.flags&0xf0)!=0:
+		let _=wb_fail(edit r:, code: WE_MEMORY_FLAGS, at:, x: 0, y: 0)
+		return l
+	let wide=(l.flags&4)!=0
+	l.min=wb_var(s:, edit r:, wide:)
+	if (l.flags&1)!=0:
+		l.has_max=true
+		l.max=wb_var(s:, edit r:, wide:)
+	if (l.flags&8)!=0:
+		let page=wb_u32(s:, edit r:)
+	return l
+
+// GlobalType::from_reader: the value type, then 1 if mutable.
+// With shared (shared-everything-threads, on in admission's parser)
+// flags up to 3 are accepted.
+fn wb_globaltype(s: Slice[u8], edit r: WbRd, shared: bool, edit mutable: bool) -> u32:
+	facets fuel
+	let t=wb_valtype(s:, edit r:)
+	let flags=wb_u8(s:, edit r:)
+	if r.code!=0: return 0
+	if shared and flags>3:
+		let _=wb_fail(edit r:, code: WE_GLOBAL_FLAGS, at: r.pos-1, x: 0, y: 0)
+		return 0
+	if not shared and flags>1:
+		let _=wb_fail(edit r:, code: WE_MUTABILITY, at: r.pos-1, x: 0, y: 0)
+		return 0
+	mutable=(flags&1)==1
+	return t
+
+// Table::from_reader: an optional 0x40 0x00 prefix announces an
+// initializer expression after the type.
+fn wb_table(s: Slice[u8], edit r: WbRd, edit init: u32) -> WbLim:
+	facets fuel
+	init=0
+	if wb_has(edit r:, n: 1) and s[r.pos]==0x40:
+		r.pos+=1
+		let zero=wb_u8(s:, edit r:)
+		if r.code!=0: return wb_lim0()
+		if zero!=0:
+			let _=wb_fail(edit r:, code: WE_TABLE_ENCODING, at: r.pos-1, x: 0, y: 0)
+			return wb_lim0()
+		init=r.pos
+	let l=wb_tabletype(s:, edit r:)
+	if init!=0 and r.code==0:
+		init=r.pos
+		let _=wb_skip_expr(s:, edit r:)
+	return l
+
+// TypeRef::from_reader for one import.
+fn wb_typeref(s: Slice[u8], edit r: WbRd) -> bool:
+	facets fuel
+	let at=r.pos
+	let kind=wb_u8(s:, edit r:)
+	if r.code!=0: return false
+	if kind==0:
+		let f=wb_u32(s:, edit r:)
+	else:
+		if kind==1:
+			let t=wb_tabletype(s:, edit r:)
+		else:
+			if kind==2:
+				let m=wb_memtype(s:, edit r:)
+			else:
+				if kind==3:
+					var mutable=false
+					let g=wb_globaltype(s:, edit r:, shared: true, edit mutable:)
+				else:
+					if kind==4:
+						let attr=wb_u8(s:, edit r:)
+						if r.code!=0: return false
+						if attr!=0: return wb_fail(edit r:, code: WE_TAG_ATTR, at: r.pos-1, x: 0, y: 0)
+						let f=wb_u32(s:, edit r:)
+					else:
+						return wb_fail(edit r:, code: WE_LEADING, at:, x: as_u64(kind), y: as_u64(WB_DESC_KIND))
+	return r.code==0
+
+// The import rows. All rows must parse before any import is refused.
+fn wb_import_rows(s: Slice[u8], edit r: WbRd, count: u32, edit msg: Slice[u8], edit mlen: u32) -> u32:
+	facets fuel
+	var n=wb_put(edit dst: msg, at: 0, s: b"Imports ")
+	for i in 0..<count:
+		var len: u32=0
+		let m=wb_rstr(s:, edit r:, edit len:)
+		if r.code!=0: return WB_ADMIT_INVALID
+		let mlen0=len
+		let name=wb_rstr(s:, edit r:, edit len:)
+		if r.code!=0: return WB_ADMIT_INVALID
+		if i>0: n=wb_put(edit dst: msg, at: n, s: b", ")
+		let mt=s.tail(m)
+		n=wb_put(edit dst: msg, at: n, s: mt.take(mlen0))
+		n=wb_put(edit dst: msg, at: n, s: b".")
+		let nt=s.tail(name)
+		n=wb_put(edit dst: msg, at: n, s: nt.take(len))
+		if not wb_typeref(s:, edit r:): return WB_ADMIT_INVALID
+	if r.pos<r.end:
+		let _=wb_err(edit r:, code: WE_SECTION_MISMATCH)
+		return WB_ADMIT_INVALID
+	if count==0: return WB_ADMIT_OK
+	if n==WB_BAD: return WB_ADMIT_INVALID
+	mlen=n
+	return WB_ADMIT_IMPORTS
+
+fn wb_memory_rows(s: Slice[u8], edit r: WbRd, count: u32) -> u32:
+	facets fuel
+	for i in 0..<count:
+		let m=wb_memtype(s:, edit r:)
+		if r.code!=0: return WB_ADMIT_INVALID
+		if (m.flags&0x0e)!=0 or not m.has_max or m.min>m.max or m.max>1024: return WB_ADMIT_MEMORY
+	if r.pos<r.end:
+		let _=wb_err(edit r:, code: WE_SECTION_MISMATCH)
+		return WB_ADMIT_INVALID
+	return WB_ADMIT_OK
+
+fn wb_table_rows(s: Slice[u8], edit r: WbRd, count: u32, edit total: u64) -> u32:
+	facets fuel
+	r.wide=true
+	for i in 0..<count:
+		var init: u32=0
+		let t=wb_table(s:, edit r:, edit init:)
+		if r.code!=0: return WB_ADMIT_INVALID
+		var max: u64=0xffffffffffffffff
+		if t.has_max: max=t.max
+		let all: u64=0xffffffffffffffff
+		if max>all-total: total=all
+		else: total=total+max
+		if (t.flags&6)!=0 or total>WB_TABLE: return WB_ADMIT_TABLE
+	if r.pos<r.end:
+		let _=wb_err(edit r:, code: WE_SECTION_MISMATCH)
+		return WB_ADMIT_INVALID
+	return WB_ADMIT_OK
+
+// The code section as the Parser frames it: a count and bodies, each
+// delimited by the section length, then no trailing bytes.
+fn wb_code_frame(s: Slice[u8], edit r: WbRd, len: u32) -> bool:
+	facets fuel
+	let start=r.pos
+	let count=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	if r.pos-start>len: return wb_fail(edit r:, code: WE_EOF, at: start, x: 0, y: 0)
+	var rem=len-(r.pos-start)
+	for i in 0..<count:
+		let b=r.pos
+		let size=wb_u32(s:, edit r:)
+		let at=wb_bytes(edit r:, n: size)
+		if r.code!=0: return false
+		if r.pos-b>rem: return wb_fail(edit r:, code: WE_EOF, at: b, x: 0, y: 0)
+		rem=rem-(r.pos-b)
+	if rem>0: return wb_err(edit r:, code: WE_TRAILING_CODE)
+	return true
+
+// Admits the artifact. Status 1 leaves the failure in r, status 2 the
+// import list in msg[0..mlen).
+fn wb_admit(s: Slice[u8], edit r: WbRd, edit msg: Slice[u8], edit mlen: u32) -> u32:
+	facets fuel
+	r=wb_rd(start: 0, end: s.len)
+	if as_u64(s.len)>WB_VALUE: return WB_ADMIT_SIZE
+	let v=wb_header(s:, edit r:)
+	if r.code!=0: return WB_ADMIT_INVALID
+	let module=(v>>16)==0
+	var memories: u64=0
+	var tables: u64=0
+	while r.pos<s.len:
+		let id_pos=r.pos
+		let id=wb_u8(s:, edit r:)
+		if r.code!=0: return WB_ADMIT_INVALID
+		if (id&0x80)!=0:
+			let _=wb_fail(edit r:, code: WE_SECTION_ID, at: id_pos, x: 0, y: 0)
+			return WB_ADMIT_INVALID
+		let len=wb_u32(s:, edit r:)
+		if r.code!=0: return WB_ADMIT_INVALID
+		if module and id==10:
+			if not wb_code_frame(s:, edit r:, len:): return WB_ADMIT_INVALID
+		else:
+			let start=wb_bytes(edit r:, n: len)
+			if r.code!=0: return WB_ADMIT_INVALID
+			var sub=wb_rd(start:, end: start+len)
+			if id==0:
+				var nlen: u32=0
+				let name=wb_rstr(s:, edit r: sub, edit len: nlen)
+				if sub.code!=0:
+					r=sub
+					return WB_ADMIT_INVALID
+			else:
+				if module and id<=13:
+					let count=wb_u32(s:, edit r: sub)
+					if id==8 or id==12:
+						if sub.code==0 and sub.pos<sub.end:
+							var which: u64=0
+							if id==12: which=1
+							let at=sub.pos
+							let _=wb_fail(edit r: sub, code: WE_CONTENT, at:, x: which, y: 0)
+					if sub.code!=0:
+						r=sub
+						return WB_ADMIT_INVALID
+					if id==8: return WB_ADMIT_START
+					var status=WB_ADMIT_OK
+					if id==2: status=wb_import_rows(s:, edit r: sub, count:, edit msg:, edit mlen:)
+					if id==5:
+						memories=memories+as_u64(count)
+						status=wb_memory_rows(s:, edit r: sub, count:)
+					if id==4: status=wb_table_rows(s:, edit r: sub, count:, edit total: tables)
+					if status==WB_ADMIT_INVALID: r=sub
+					if status!=WB_ADMIT_OK: return status
+	if memories!=1: return WB_ADMIT_MEMORY
+	return WB_ADMIT_OK

@@ -91,7 +91,7 @@ fn jv_read_number(s: Slice[u8], edit c: JvCursor, edit v: JvNode) -> u32:
 		v.tag=JV_FLOAT
 		if (v.bits&0x7ff0000000000000)==0x7ff0000000000000: return 12
 		return 0
-	let f=jv_read_decimal(s: text, single: false)
+	let f=base_read_decimal(s: text, single: false)
 	if f.status!=0 or (f.bits&0x7ff0000000000000)==0x7ff0000000000000: return 12
 	v.tag=JV_FLOAT
 	v.bits=f.bits
@@ -329,8 +329,17 @@ fn jv_error_text(edit buf: Arena[u8], s: Slice[u8], c: JvCursor, code: u32) -> b
 		col=col-as_u64(c.back)
 	else:
 		col=0
+	return jv_diagnostic(edit buf:, code:, line:, col:)
+
+fn jv_diagnostic(edit buf: Arena[u8], code: u32, line, col: u64) -> bool:
 	if not jv_message(edit buf:, code:): return false
 	if not jv_append(edit buf:, s: b" at line "): return false
 	if not jv_uint(edit buf:, x: line): return false
 	if not jv_append(edit buf:, s: b" column "): return false
 	return jv_uint(edit buf:, x: col)
+
+@export_abi
+fn jv_display(code: u32, line, col: u64, edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_diagnostic(edit buf:, code:, line:, col:): return JV_END
+	return jv_publish(dst_in: buf, status: 0, edit dst:)

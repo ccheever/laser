@@ -385,9 +385,9 @@ impl<'a> FnWitnessBuilder<'a> {
                         }
                     }
                 }
-                IrStmt::FixedAsSlice { dst, array, .. } => {
-                    if let (Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. }, Some(&dlv)) = (
-                        self.f.locals[array.0 as usize].ty,
+                IrStmt::FixedAsSlice { dst, .. } => {
+                    if let (Some(len), Some(&dlv)) = (
+                        s.fixed_view_len(&self.f.locals, self.records),
                         self.vmap.len_var.get(dst),
                     ) {
                         out.push(format!("(flen {dlv} {len})"));

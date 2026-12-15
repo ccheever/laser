@@ -3396,6 +3396,52 @@
   false
  ],
  [
+  "cache",
+  [
+   [
+    1,
+    0,
+    true,
+    "home",
+    null,
+    true,
+    false
+   ],
+   [
+    1,
+    0,
+    true,
+    "item",
+    null,
+    true,
+    true
+   ]
+  ],
+  [
+   0,
+   4294967295
+  ],
+  "home",
+  [
+   0,
+   1
+  ],
+  [],
+  {
+   "0": 0,
+   "4294967295": 0
+  },
+  false,
+  {
+   "0": 0,
+   "4294967295": 0
+  },
+  true,
+  {
+   "Ok": "const scopeKey=\"f359df2efa6d29d4\";function routePath(node){const path=[];for(;node&&node!==r;node=node.parentElement){if(!node.dataset?.k)return [];path.unshift(node.dataset.k);}return path;}const coldStack=regionState.stack,coldTop=coldStack.at(-1),coldTab=coldStack[0][1];for(const [id,visit] of coldStack.entries()){visit[0]=id;visit[3]=coldTab;}const coldRouter={stack:coldStack,next:coldStack.length};function coldPrior(router){const I=Number.isSafeInteger,Q=new Set(),d={url:coldTop[2]};if(router&&I(router.next)&&router.next>=0&&router.next<9007199254740991&&(Array.isArray(router.stack)&&[router.stack]||[]).every(s=>Array.isArray(s)&&s.length&&s.every(e=>Array.isArray(e)&&I(e[0])&&e[0]>=0&&e[0]<router.next&&!Q.has(e[0])&&Q.add(e[0])))&&Q.size&&router.stack.at(-1)?.[2]===d.url){return router;}}function regionFragment(event){if(!event.hashChange)return false;const depart=regionState.depart;if(depart?.pending===navigation.currentEntry){navigation.addEventListener('navigatesuccess',()=>{if(event.signal.aborted||regionState.depart!==depart)return;regionState.depart=null;regionState.native=true;try{history.replaceState(history.state,'',regionState.entry+new URL(event.destination.url).hash);if(depart.state!==undefined)navigation.updateCurrentEntry({state:depart.state});}finally{regionState.native=false;}},{once:true,signal:event.signal});}return true;}function regionCapture(event){const entry=navigation.currentEntry,state=entry.getState();regionState.entry=location.pathname+location.search;const depart=regionState.depart={key:entry.key,state};const {scope,router,visitState,focus,focusVisit,focusFrame,scroll,kept,...host}=state||{};const compatible=typeof scope==='string'&&scope.startsWith(scopeKey);const record={...host,scope:compatible?scope:scopeKey+crypto.randomUUID()};const prior=compatible&&coldPrior(router);const visit=(prior||coldRouter).stack.at(-1)[0];const path=routePath(document.activeElement),fields=path.length?{focus:path,focusVisit:visit,focusFrame:null}:{};const restore=()=>{if(navigation.currentEntry===entry&&regionState.depart===depart){regionState.depart=null;navigation.updateCurrentEntry({state:state??null});}};event.signal.addEventListener('abort',restore,{once:true});try{if(fields.focus||fields.scroll)navigation.updateCurrentEntry({state:Object.assign(record,fields)});record.router=prior||coldRouter;navigation.updateCurrentEntry({state:record});depart.record=record;return true;}catch(error){if(!event.cancelable){restore();throw error;}event.preventDefault();restore();return false;}}"
+  }
+ ],
+ [
   "scalar",
   "routes nav\n  home \"/\" render=build\n    item \"/b\" render=build\ncomponent App\n  state first = \"\"\n  state second = \"\"\n  action writeBoth\n    first = \"A\"\n    second = \"B\"\n  view\n    column\n      if top(nav).name == \"home\"\n        button press=writeBoth\n          text first\n        text second\n        link href=path(\"item\")\n          text \"Item\"\n      if top(nav).name == \"item\"\n        text \"Item\"\n",
   "const {routeRows,paramNames,queryNames}={\"paramNames\":[],\"queryNames\":[],\"routeRows\":[{\"name\":\"home\",\"notfound\":false,\"parent\":null,\"parts\":[]},{\"name\":\"item\",\"notfound\":false,\"parent\":0,\"parts\":[\"b\"]}]};function urlRefuse(reason,detail,fix){throw{reason,detail,fix}}function urlDecode(text){if(/%(?![0-9a-fA-F]{2})/.test(text))urlRefuse('Escape','percent escape','write two hexadecimal digits after every percent sign');if(/[^\\x21-\\x7e]/.test(text))urlRefuse('Syntax','raw URL byte','percent-encode spaces, controls and non-ASCII text');try{return decodeURIComponent(text);}catch{urlRefuse('Utf8','escaped bytes','encode valid UTF-8 text');}}const routePathname=row=>'/'+row.parts.join('/');function routeURL(raw,external=false){const hash=raw.indexOf('#'),fragment=hash<0?'':new URL('http://x/'+raw.slice(hash)).hash.slice(1);if(hash>=0)raw=raw.slice(0,hash);const q=raw.indexOf('?'),path=q<0?raw:raw.slice(0,q),query=q<0?'':raw.slice(q+1);let values=new Map();for(const pair of query?query.split('&'):[]){const equal=pair.indexOf('='),name=equal<0?pair:pair.slice(0,equal);let key,keyError;try{key=urlDecode(name);}catch(error){if(external)continue;keyError=error;}if(external&&(!key||!key.startsWith('_')))continue;if(equal<0)urlRefuse('Syntax',pair,'write each query parameter as name=value');if(keyError)throw keyError;const value=urlDecode(pair.slice(equal+1));if(values.has(key))urlRefuse('Duplicate',key,'supply each parameter exactly once');values.set(key,value);}const context=values.get('_context'),outlets=[...values].filter(([k])=>k.startsWith('_outlet.'));values.delete('_context');for(const [name]of outlets){if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name.slice(8)))urlRefuse('Syntax',name,'use a declared outlet name');values.delete(name);}if(!path.startsWith('/')||path[1]==='/'||/[?#\\\\]/.test(path))urlRefuse('Syntax','path','use an origin-relative path without a fragment or backslash');let segments=path==='/'?[]:path.slice(1).split('/').map(urlDecode);let row=routeRows.find(r=>r.parts.length===segments.length&&r.parts.every((p,i)=>p===segments[i]));if(!row)urlRefuse('UnknownRoute',path,'open a URL the app declares');const params={};const ordered=[...values].sort(([a],[b])=>a<b?-1:a>b?1:0);for(const [name]of ordered)if(true)urlRefuse('UnknownParameter',name,'use a parameter declared on this destination');if(context!==undefined){const child=routeURL(context);urlRefuse('Placement',child.row.name,'choose a context allowed by the destination');}for(const [name,value]of outlets){routeURL(value);urlRefuse('Placement',name.slice(8),'declare this outlet on its owning destination');}return {row,params,url:routePathname(row,params),fragment};}let coldAddress;try{coldAddress=routeURL(location.pathname+location.search,true);if(coldAddress.url!==location.pathname+location.search)history.replaceState(history.state,'',coldAddress.url+location.hash);}catch(refusal){r.textContent=JSON.stringify(refusal);return;}let s0=\"\";Object.defineProperty(regionState.slots,0,{get:()=>s0});let s1=\"\";Object.defineProperty(regionState.slots,1,{get:()=>s1});const n3=r.querySelector('[data-k=\"n3\"]');const n2=r.querySelector('[data-k=\"n2\"]');const read=()=>[s0,s1],restore=v=>{[s0,s1]=v};let edits=[];const write=(i,v)=>edits.push([i,v]);function turn(body){const saved=read();edits=[];try{body();for(const [i,v]of edits){switch(i){case 0:s0=v;break;case 1:s1=v;break;}}if(read().some((v,i)=>v!==saved[i]))render();return 'Accepted';}catch(error){restore(saved);turn.error=error;return 'CommitRefused';}}function render(){const v0=String(s1);const v1=String(s0);if(!n3.firstChild)n3.append(document.createTextNode(''));if(n3.firstChild.data!==v0)n3.firstChild.data=v0;if(!n2.firstChild)n2.append(document.createTextNode(''));if(n2.firstChild.data!==v1)n2.firstChild.data=v1;}r.querySelector('[data-k=\"n1\"]').onclick=e=>{e.stopPropagation();turn(()=>{write(0,\"A\");write(1,\"B\");});};"
@@ -4162,6 +4208,21 @@
   false,
   false,
   false
+ ],
+ [
+  "cache",
+  [],
+  [],
+  "home",
+  [],
+  null,
+  {},
+  false,
+  {},
+  true,
+  {
+   "Ok": "const scopeKey=\"f95e099353c09733\";const regionRoots=[[\"home\",\"/\"],[\"detail\",\"/detail\"]];function routePath(node){const path=[];for(;node&&node!==r;node=node.parentElement){if(!node.dataset?.k)return [];path.unshift(node.dataset.k);}return path;}const coldStack=regionState.stack,coldTop=coldStack.at(-1),coldTab=coldStack[0][1];const coldTabs=regionRoots.map(([name,url],id)=>[name,[[id,name,url,name,coldTop[4].map(()=>''),'']]]);const routeTab=(tabs,name)=>tabs.find(t=>t?.[0]===name);const coldSelected=routeTab(coldTabs,coldTab),coldRoot=coldSelected[1][0];let coldNext=coldTabs.length;for(const visit of coldStack){visit[0]=visit===coldStack[0]&&(visit===coldTop||visit[2]===coldRoot[2])?coldRoot[0]:coldNext++;visit[3]=coldTab;}coldSelected[1]=coldStack;const coldRouter={tab:coldTab,tabs:coldTabs,stack:coldStack,next:coldNext};function coldPrior(router){const I=Number.isSafeInteger,Q=new Set(),d={url:coldTop[2]};if(router&&I(router.next)&&router.next>=0&&router.next<9007199254740991&&(Array.isArray(router.tabs)&&router.tabs.map(t=>t?.[1])||[]).every(s=>Array.isArray(s)&&s.length&&s.every(e=>Array.isArray(e)&&I(e[0])&&e[0]>=0&&e[0]<router.next&&!Q.has(e[0])&&Q.add(e[0])))&&Q.size&&routeTab(router.tabs,router.tab)?.[1]?.at(-1)?.[2]===d.url){return {...router,stack:routeTab(router.tabs,router.tab)[1]};}}function regionFragment(event){if(!event.hashChange)return false;const depart=regionState.depart;if(depart?.pending===navigation.currentEntry){navigation.addEventListener('navigatesuccess',()=>{if(event.signal.aborted||regionState.depart!==depart)return;regionState.depart=null;regionState.native=true;try{history.replaceState(history.state,'',regionState.entry+new URL(event.destination.url).hash);if(depart.state!==undefined)navigation.updateCurrentEntry({state:depart.state});}finally{regionState.native=false;}},{once:true,signal:event.signal});}return true;}function regionCapture(event){const entry=navigation.currentEntry,state=entry.getState();regionState.entry=location.pathname+location.search;const depart=regionState.depart={key:entry.key,state};const {scope,router,visitState,focus,focusVisit,focusFrame,scroll,kept,...host}=state||{};const compatible=typeof scope==='string'&&scope.startsWith(scopeKey);const record={...host,scope:compatible?scope:scopeKey+crypto.randomUUID()};const prior=compatible&&coldPrior(router);const visit=(prior||coldRouter).stack.at(-1)[0];const path=routePath(document.activeElement),fields=path.length?{focus:path,focusVisit:visit,focusFrame:null}:{};const restore=()=>{if(navigation.currentEntry===entry&&regionState.depart===depart){regionState.depart=null;navigation.updateCurrentEntry({state:state??null});}};event.signal.addEventListener('abort',restore,{once:true});try{if(fields.focus||fields.scroll)navigation.updateCurrentEntry({state:Object.assign(record,fields)});record.router=prior||coldRouter;navigation.updateCurrentEntry({state:record});depart.record=record;return true;}catch(error){if(!event.cancelable){restore();throw error;}event.preventDefault();restore();return false;}}"
+  }
  ],
  [
   "scalar",
@@ -4931,6 +4992,42 @@
   false,
   false,
   false
+ ],
+ [
+  "cache",
+  [
+   [
+    1,
+    0,
+    true,
+    "home",
+    null,
+    false,
+    false
+   ]
+  ],
+  [
+   0,
+   4294967295
+  ],
+  "home",
+  [
+   0
+  ],
+  [],
+  {
+   "0": 0,
+   "4294967295": 0
+  },
+  false,
+  {
+   "0": 0,
+   "4294967295": 0
+  },
+  true,
+  {
+   "Ok": "const scopeKey=\"4d1378db46e5f46f\";function routePath(node){const path=[];for(;node&&node!==r;node=node.parentElement){if(!node.dataset?.k)return [];path.unshift(node.dataset.k);}return path;}const coldStack=regionState.stack,coldTop=coldStack.at(-1),coldTab=coldStack[0][1];for(const [id,visit] of coldStack.entries()){visit[0]=id;visit[3]=coldTab;}const coldRouter={stack:coldStack,next:coldStack.length};function coldPrior(router){const I=Number.isSafeInteger,Q=new Set(),d={url:coldTop[2]};if(router&&I(router.next)&&router.next>=0&&router.next<9007199254740991&&(Array.isArray(router.stack)&&[router.stack]||[]).every(s=>Array.isArray(s)&&s.length&&s.every(e=>Array.isArray(e)&&I(e[0])&&e[0]>=0&&e[0]<router.next&&!Q.has(e[0])&&Q.add(e[0])))&&Q.size&&router.stack.at(-1)?.[2]===d.url){return router;}}function regionFragment(event){if(!event.hashChange)return false;const depart=regionState.depart;if(depart?.pending===navigation.currentEntry){navigation.addEventListener('navigatesuccess',()=>{if(event.signal.aborted||regionState.depart!==depart)return;regionState.depart=null;regionState.native=true;try{history.replaceState(history.state,'',regionState.entry+new URL(event.destination.url).hash);if(depart.state!==undefined)navigation.updateCurrentEntry({state:depart.state});}finally{regionState.native=false;}},{once:true,signal:event.signal});}return true;}function regionCapture(event){const entry=navigation.currentEntry,state=entry.getState();regionState.entry=location.pathname+location.search;const depart=regionState.depart={key:entry.key,state};const {scope,router,visitState,focus,focusVisit,focusFrame,scroll,kept,...host}=state||{};const compatible=typeof scope==='string'&&scope.startsWith(scopeKey);const record={...host,scope:compatible?scope:scopeKey+crypto.randomUUID()};const prior=compatible&&coldPrior(router);const visit=(prior||coldRouter).stack.at(-1)[0];const path=routePath(document.activeElement),fields=path.length?{focus:path,focusVisit:visit,focusFrame:null}:{};const restore=()=>{if(navigation.currentEntry===entry&&regionState.depart===depart){regionState.depart=null;navigation.updateCurrentEntry({state:state??null});}};event.signal.addEventListener('abort',restore,{once:true});try{if(fields.focus||fields.scroll)navigation.updateCurrentEntry({state:Object.assign(record,fields)});record.router=prior||coldRouter;navigation.updateCurrentEntry({state:record});depart.record=record;return true;}catch(error){if(!event.cancelable){restore();throw error;}event.preventDefault();restore();return false;}}"
+  }
  ],
  [
   "plan",

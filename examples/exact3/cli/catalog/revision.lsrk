@@ -1,0 +1,69 @@
+// Metadata queries are read-only. The caller keeps a fresh transcript for
+// this invocation. Replay it in order and ask for the first missing reply.
+// Each completed read carries a success bit followed by a framed byte value.
+fn xcli_cr_reply(log: Slice[u8], edit r: DgReader) -> u64:
+	facets fuel
+	if r.i>=log.len or log[r.i]>1:
+		r.bad=true
+		return 0
+	let ok=log[r.i]
+	r.i+=1
+	let part=dg_part(s: log, edit r:)
+	if r.bad or ok==0: return 0
+	return dg_trim(b: log, a: part, left: true)
+
+fn xcli_cr_request(op: u32, base, arg: Slice[u8], edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	xcli_p_u(edit d:, edit p:, x: op)
+	xcli_p_b(edit d:, edit p:, s: base)
+	xcli_p_b(edit d:, edit p:, s: arg)
+	if p>d.len: return -1
+	return as_i64(p)
+
+fn xcli_cr_watch(path: Slice[u8], edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_p_b(edit d:, edit p:, s: b"cargo:rerun-if-changed=")
+	xcli_p_b(edit d:, edit p:, s: path)
+	xcli_p_b(edit d:, edit p:, s: b"\n")
+
+@export_abi
+pub fn xcli_metadata(root: Slice[u8], windows, msvc: bool, log: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	var r=dg_reader()
+	xcli_p_u(edit d: dst, edit p:, x: 0)
+	if log.len==0: return xcli_cr_request(op: 1, base: b"rev-parse\x00HEAD", arg: b"", edit d: dst)
+	let rev=xcli_cr_reply(log:, edit r:)
+	if r.bad: return -2
+	if rev!=0:
+		xcli_p_b(edit d: dst, edit p:, s: b"cargo:rustc-env=EXACT_SOURCE_REVISION=")
+		xcli_p_b(edit d: dst, edit p:, s: log.tail(as_u32(rev)).take(dg_len(rev)))
+		xcli_p_b(edit d: dst, edit p:, s: b"\n")
+		if r.i==log.len: return xcli_cr_request(op: 1, base: b"symbolic-ref\x00--quiet\x00HEAD", arg: b"", edit d: dst)
+		let branch=xcli_cr_reply(log:, edit r:)
+		if r.bad: return -2
+		for i in 0..<3:
+			if i==2 and branch==0: break
+			if r.i==log.len:
+				let cmd=b"rev-parse\x00--path-format=absolute\x00--git-path\x00"
+				if i==0: return xcli_cr_request(op: 1, base: cmd, arg: b"HEAD", edit d: dst)
+				if i==1: return xcli_cr_request(op: 1, base: cmd, arg: b"packed-refs", edit d: dst)
+				return xcli_cr_request(op: 1, base: cmd, arg: log.tail(as_u32(branch)).take(dg_len(branch)), edit d: dst)
+			let location=xcli_cr_reply(log:, edit r:)
+			if r.bad: return -2
+			if location==0: continue
+			let path=log.tail(as_u32(location)).take(dg_len(location))
+			if r.i==log.len: return xcli_cr_request(op: 2, base: path, arg: b"", edit d: dst)
+			let exists=xcli_cr_reply(log:, edit r:)
+			if r.bad: return -2
+			if exists!=0: xcli_cr_watch(path:, edit d: dst, edit p:)
+	if r.i!=log.len: return -2
+	if windows:
+		xcli_p_b(edit d: dst, edit p:, s: b"cargo:rustc-link-arg-bin=exact=")
+		if msvc: xcli_p_b(edit d: dst, edit p:, s: b"/STACK:8388608\n")
+		else: xcli_p_b(edit d: dst, edit p:, s: b"-Wl,--stack,8388608\n")
+	xcli_p_b(edit d: dst, edit p:, s: b"cargo:rerun-if-changed=")
+	xcli_p_b(edit d: dst, edit p:, s: root)
+	if root.len>0 and root[root.len-1]!=47: xcli_p_b(edit d: dst, edit p:, s: b"/")
+	xcli_p_b(edit d: dst, edit p:, s: b"tables/operations.toml\n")
+	if p>dst.len: return -1
+	return as_i64(p)
