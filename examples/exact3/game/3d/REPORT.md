@@ -4,14 +4,15 @@ The lead owns values, sun, clusters, effects and geometry. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
 The first three groups now have evidence on every row. Eight other
 groups have no landed work in this checkout. The effects group has
-integrated glow and surface effects. Particle integration is in progress.
+integrated glow and surface effects. The particle renderer has passed the joined check.
+One effects case still needs the joined geometry adapter.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 102 | 28,953 | 28 sources, 67 tests and seven examples |
+| Awaiting evidence | 100 | 27,850 | 27 sources, 66 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 3 | 1,154 | Primitive shapes, particles and standalone cluster slack calculations |
-| 3, integrated | 37 | 7,266 | Eleven sources (2,992), 25 test files (4,235) and one example (39) |
+| 2 only | 3 | 1,000 | Primitive shapes, heightfields in the arch module and standalone cluster slack calculations |
+| 3, integrated | 39 | 8,523 | Twelve sources (3,541), 26 test files (4,943) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -384,3 +385,26 @@ changes on these reruns are covered by the effects survivor ledger.
 A first emitter sweep caught 34 of 40. The new cases exercise exact
 argument lengths, an invalid world-space flag, the binary32 value
 2^64 and unused components of a point spawn.
+
+## Particle integration and heightfields
+
+The combined run ending at 07:24 passed 237 release tests with 31
+ignored. All five wave0 cases, all three unit cases and three of four
+effects integration cases reached K. The remaining cone, ring and
+torus case reached four K entries in the separate geometry probe.
+The joined run refused all 162 early returns. Native64 and wasm32
+each had 1,486 Lean approvals and 922 residual checks. Values, clusters,
+effects and sun passed 30, 52, 36 and 43 batches respectively with
+21, 75, 101 and 21 directed faults rejected.
+
+The first heightfield fault run caught a bad final neighbour as
+`Trap(Overflow ... integer overflow: -35 outside Scalar(U32))`.
+A direct endpoint assertion now catches that edit before a bad
+address is computed. All 62 directed refusals then passed. The
+12 geometry batches include six grids, 1,519 samples and twelve
+error cases. Each target reported 417 approvals and 182 residuals.
+
+At 07:26 the shared ref advanced to 49a000de2. No new group or
+request landed. Three new and five updated core sources brought
+the unchanged vendor set to 320. The next joined check includes
+the primitive and heightfield adapter.

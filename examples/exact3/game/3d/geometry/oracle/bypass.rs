@@ -1,4 +1,5 @@
 fn check_geometry() {
+    check_height();
     assert_eq!(k::g3_vertex_layout(2).unwrap(), 0x10401);
     let v = k::g3_vertex_new(0, 0, 0, 0, 0, 0).unwrap();
     assert_eq!(v.rgba, u32::MAX);
@@ -65,4 +66,43 @@ fn check_geometry() {
             .vertex_count,
         25
     );
+}
+
+fn check_height() {
+    assert_eq!(k::g3_shape_height_limit().unwrap(), 1048576);
+    let mut s = [0; 10];
+    let one = 1f32.to_bits();
+    assert_eq!(
+        k::g3_shape_try_heightfield_bounds(0, 0, one, one, 0, 2, 0, false, &mut s)
+            .unwrap()
+            .tag,
+        1
+    );
+    assert_eq!(
+        k::g3_shape_heightfield(0, 1, one, one, &mut s).unwrap().tag,
+        8
+    );
+    assert_eq!(
+        k::g3_shape_heightfield(1, 1, one, one, &mut s).unwrap().tag,
+        0
+    );
+    let mut h = [0; 4];
+    for i in 0..4 {
+        let q = k::g3_shape_height_next(&s).unwrap();
+        assert_eq!((q.op, q.first), (1, i));
+        assert_eq!(
+            k::g3_shape_height_accept(i, one, &mut s, &mut h).unwrap(),
+            0
+        );
+    }
+    assert_eq!(h, [one; 4]);
+    let mut v = [0; 28];
+    let mut ix = [0; 6];
+    assert_eq!(
+        k::g3_shape_height_finish(&s, &h, &mut v, &mut ix)
+            .unwrap()
+            .index_count,
+        6
+    );
+    assert_eq!(ix, [0, 2, 1, 1, 2, 3]);
 }

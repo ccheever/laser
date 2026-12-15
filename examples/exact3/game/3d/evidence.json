@@ -713,6 +713,30 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_emitter_burst ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_check ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_count ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_edit ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_encode ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_stream ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_encode ./bypass",
       "exit": 101
     },
@@ -1021,6 +1045,66 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_particle_blend ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particle_shape ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particle_spawn ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_draw ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_forget ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_key ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_register ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_report ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_space ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_symbol ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_until ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_name ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_room_begin ./bypass",
       "exit": 101
     },
@@ -1168,12 +1252,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1258,
-        "residual": 829
+        "approved": 1486,
+        "residual": 922
       },
       "wasm32": {
-        "approved": 1258,
-        "residual": 829
+        "approved": 1486,
+        "residual": 922
       }
     },
     "2": {
@@ -2651,6 +2735,9 @@
           "g3_material_surface_fx",
           "g3_material_sway",
           "g3_override_default",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_list",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_new",
@@ -2682,6 +2769,10 @@
           "g3_effects_space",
           "g3_effects_sync",
           "g3_effects_text",
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_emitter_stream",
           "g3_encode",
           "g3_environment_day",
           "g3_fill_new",
@@ -2713,6 +2804,13 @@
           "g3_material_surface_fx",
           "g3_material_sway",
           "g3_override_default",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_list",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_new",
@@ -2755,7 +2853,18 @@
           "g3_sun_new",
           "g3_sun_shadows"
         ],
-        "wave0_effects_and_particles::alpha_particle_emitters_render_back_to_front_on_gpu": [],
+        "wave0_effects_and_particles::alpha_particle_emitters_render_back_to_front_on_gpu": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_list"
+        ],
         "wave0_effects_and_particles::calm_atmosphere_water_and_view_surface_fx_drive_wants_frame_and_forget_view": [
           "g3_atmosphere_default",
           "g3_atmosphere_words",
@@ -2779,9 +2888,44 @@
           "g3_override_default",
           "g3_solid_new"
         ],
-        "wave0_effects_and_particles::particles_effective_durations_recompute_per_view_and_forget_view": [],
-        "wave0_effects_and_particles::particles_refuse_invalid_emitter_before_mutating_prior_state": [],
-        "wave0_effects_and_particles::particles_refuse_non_finite_kinematics_colours_sizes_and_spawn": []
+        "wave0_effects_and_particles::particles_effective_durations_recompute_per_view_and_forget_view": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_emitter_stream",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_forget",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_report",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_3d_until",
+          "g3_particles_list"
+        ],
+        "wave0_effects_and_particles::particles_refuse_invalid_emitter_before_mutating_prior_state": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_report",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_3d_until",
+          "g3_particles_list"
+        ],
+        "wave0_effects_and_particles::particles_refuse_non_finite_kinematics_colours_sizes_and_spawn": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_particle_spawn",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_list"
+        ]
       },
       "sun_tests": 17,
       "sun_entries": {
@@ -3726,9 +3870,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "cc01ea0be2f954443ff89cb3b60e64fa89d8a94e46d87bfcf0b77eb90e24844f",
+      "archive_sha256": "b5ee7ec00d481e87f1d4b963131cbdac0976fa954708c0d9f29ac7ac88ac0717",
       "live_fits": 161,
-      "early_returns_refused": 141
+      "early_returns_refused": 162
     }
   },
   "base_snapshots": {
@@ -3749,7 +3893,7 @@
   "group_checks": {
     "clusters": {
       "command": 0,
-      "sha256": "d4e7786d37c190285263f536e92c1782e537b0e35fe284cf66e0e15a80e45bf6",
+      "sha256": "369a60d41545606eec00cc5817bd4c19850eb3de06aa03e802d31945b9e5d30f",
       "rungs": {
         "1": {
           "native64": {
@@ -3764,7 +3908,7 @@
         "2": {
           "test": {
             "ok": true,
-            "passed": 51,
+            "passed": 52,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -3774,7 +3918,7 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 51
+            "wasm": 52
           },
           "mutations_refused": 75
         }
@@ -3782,22 +3926,22 @@
     },
     "effects": {
       "command": 1,
-      "sha256": "d888396e97c6d5abe62c856a1b9ac253ad3e7637328d14237828463494763c5e",
+      "sha256": "2bf9c70dff67c88f9291961540f1a7f5b2005b03ebb57f93228c3fecac2819e7",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 441,
-            "residual": 275
+            "approved": 723,
+            "residual": 368
           },
           "wasm32": {
-            "approved": 441,
-            "residual": 275
+            "approved": 723,
+            "residual": 368
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 29,
+            "passed": 36,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -3807,9 +3951,9 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 29
+            "wasm": 36
           },
-          "mutations_refused": 56
+          "mutations_refused": 101
         }
       }
     },
@@ -3910,6 +4054,9 @@
       "effects/effects.lsrk",
       "effects/deadlines.lsrk",
       "effects/surface_shader.lsrk",
+      "effects/emitter.lsrk",
+      "effects/particles.lsrk",
+      "effects/placement.lsrk",
       "sun/shadow_quality.lsrk",
       "sun/cascade.lsrk",
       "sun/templates.lsrk",

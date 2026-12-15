@@ -68,7 +68,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_particle_builders laser_test_g3_particle_payloads laser_test_g3_particle_placement laser_test_g3_particle_rows laser_test_g3_particle_register laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_particle_builders laser_test_g3_particle_payloads laser_test_g3_particle_placement laser_test_g3_particle_rows laser_test_g3_particle_register laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_surface_limits laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text laser_test_g3_glow_stale_span",
       "exit": 0
     },
     {
@@ -87,6 +87,7 @@
             "test_g3_glow_nonfinite",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -102,6 +103,7 @@
             "test_g3_glow_nonfinite",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -116,6 +118,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -130,6 +133,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -144,6 +148,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -158,6 +163,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -214,7 +220,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -260,7 +266,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -272,7 +279,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -284,7 +292,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -296,7 +305,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -308,7 +318,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -320,7 +331,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -348,7 +360,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -471,7 +483,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -557,7 +569,8 @@
           ],
           "cases": [
             "test_g3_air",
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -569,7 +582,8 @@
           ],
           "cases": [
             "test_g3_air",
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -581,7 +595,8 @@
           ],
           "cases": [
             "test_g3_air",
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -596,7 +611,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -626,7 +641,8 @@
             "if not overlay: return 1"
           ],
           "cases": [
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -637,7 +653,8 @@
             "if owner[i]==key[i]: return 1"
           ],
           "cases": [
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -648,7 +665,8 @@
             "if changed!=0 or op==3"
           ],
           "cases": [
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -660,7 +678,8 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -672,7 +691,8 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -684,7 +704,8 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -696,7 +717,8 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -708,7 +730,8 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -720,11 +743,12 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_surface_limits"
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -928,7 +952,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1056,7 +1080,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1186,7 +1210,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1308,7 +1332,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1432,7 +1456,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1455,7 +1479,7 @@
           ]
         }
       ],
-      "passed": 35,
+      "passed": 37,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1477,7 +1501,7 @@
     "2": {
       "test": {
         "ok": true,
-        "passed": 34,
+        "passed": 36,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1487,7 +1511,7 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 34
+        "wasm": 36
       },
       "mutations_refused": 101
     }

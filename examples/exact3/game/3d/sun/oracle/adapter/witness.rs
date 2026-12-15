@@ -21,7 +21,7 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
-    if test.starts_with("shapes::") {
+    if test.starts_with("shapes::") || test.starts_with("arch_heightfield::") {
         if let Some(path) = std::env::var_os("G3_GEOMETRY_ENTRIES") {
             std::fs::OpenOptions::new()
                 .create(true)

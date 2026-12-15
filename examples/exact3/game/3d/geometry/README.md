@@ -36,3 +36,14 @@ count in remaining. Status 1 refuses a size, 2 the radius ordering,
 3 the turn count, 4 the torus counts and 5 an unknown type. Supply the
 two sized loans to the corresponding builder. An invalid or short call
 returns an empty shape without publishing a partial mesh.
+
+### Heightfields
+
+The caller lends ten words to g3_shape_try_heightfield_bounds or
+g3_shape_heightfield. On success words 7 and 8 give the required
+vertex and index capacities. The sample buffer needs one word per
+vertex. Iterate g3_shape_height_next and g3_shape_height_accept using
+the requested coordinates and index. A rejected sample stops the
+build. After the final acceptance g3_shape_height_finish computes
+the skirt depth, finite differences, normals and triangle indices.
+The sample callback stays with the caller.

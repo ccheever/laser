@@ -15,23 +15,32 @@ def install(src,entries):
     file.write_text('use exact_game_core::math::Vec3;\nuse exact_game_render_core::VertexFormat;\n'
         +'pub(crate) const LAYOUT:[VertexFormat;3]=['+','.join('VertexFormat::'+v for v in layout)+'];\n'
         +decl+(here/'shapes.rs').read_text())
-    return ['shapes.rs']
+    file=src/'arch/mod.rs'
+    t=file.read_text()
+    limit,=[v for kind,_,v in entries if kind=='height_limit']
+    t=t[:t.index('#[derive(Clone, Copy, Debug)]\nenum HeightfieldError')]
+    t=t.replace('MAX_HEIGHTFIELD_VERTICES: usize = 1_048_576;',f'MAX_HEIGHTFIELD_VERTICES: usize = {limit};')
+    file.write_text(t+(here/'height.rs').read_text())
+    return ['shapes.rs','arch/mod.rs']
 
 def scenes(run,work,game):
     trace=work/'geometry-entries.tsv'
     os.environ['G3_GEOMETRY_ENTRIES']=str(trace)
     try:
         output=run('cargo','test','--offline','--locked','-p','exact-game-3d','--test','suite',
-                   '--','shapes::','--test-threads=2',cwd=game,merged=True)
+                   '--','shapes::','arch_heightfield::','--test-threads=2',cwd=game,merged=True)
     finally:
         del os.environ['G3_GEOMETRY_ENTRIES']
-    matches=re.findall(r'(?m)^test (shapes::\w+)(?: - should panic)? \.\.\. ok$',output)
+    matches=re.findall(r'(?m)^test ((?:shapes|arch_heightfield)::\w+)(?: - should panic)? \.\.\. ok$',output)
     entries={name:set() for name in matches}
-    assert len(entries)==10 and ' ... ignored' not in output,matches
+    assert len(entries)==16 and ' ... ignored' not in output,matches
     for line in trace.read_text().splitlines():
         test,entry=line.split('\t')
         entries[test].add(entry)
-    assert all(entries.values()),entries
+    assert all(es for name,es in entries.items() if name.startswith('shapes::')),entries
+    assert any({'g3_shape_heightfield','g3_shape_height_next','g3_shape_height_accept',
+                'g3_shape_height_finish'}<=es for es in entries.values())
+    assert any('g3_shape_try_heightfield_bounds' in es for es in entries.values())
     all_counts=entries['shapes::turned_primitives_close_at_every_segment_count']
     assert {'g3_shape_capsule','g3_shape_sphere','g3_shape_cylinder'}<=all_counts
     assert 'g3_shape_cuboid' in entries['shapes::every_primitive_is_closed_and_turns_out']
