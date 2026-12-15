@@ -111,9 +111,8 @@ This is sampled evidence. It does not cover every branch or topology.
 
 [observed] Shared WebWindow and WebWindowSelection import unchanged.
 The remaining flags travel in K masks and separate raw floats. A join
-of embed, facts and windows checked as five modules. The full join with
-the other available groups stops on duplicate NumWidth definitions even
-with windows excluded. See NOTES.md. The only local dependency
+of embed, facts and windows checked as five modules. An earlier join stopped on duplicate NumWidth definitions
+even with windows excluded. The new resolver coalesces those copies. See NOTES.md. The only local dependency
 substitutes are wire-level projections of kernel style metrics and plan
 opcode and binding IDs. The schema checks and linked products constrain
 these. CSS dimension parsing, scoped expression evaluation, node
@@ -163,7 +162,7 @@ thresholds runs in the oracle only. Node measured 937 raw bytes and 452
 Brotli bytes on the wasm helper, within the 952 and 453 byte limits.
 The original fixture cost remains a Rust test.
 
-[observed] On 91ed8193 the native and wasm builds each verified 4,441
+[observed] Before updating color, 91ed8193 verified 4,441
 of 5,754 sites. The 1,313 residual sites keep their checks. The previous
 build on 9d7587d8 included fewer selection fields, so those totals are
 not a controlled compiler comparison. The mutation sample archived in
@@ -213,3 +212,23 @@ the too-stiff spring from the Rust refusal case in a timing slot, then
 changes the tag to easing while leaving that data in place. The same
 fault is refused. See oracle/failures/height-mutant.txt for the first
 pass. All 18 entries in oracle/kmutate.tsv have a refusal on this pin.
+
+
+## Upstream color refresh
+
+[observed] The earlier motion copy used a color module that still
+declared ColorTriple in common.lsrk. Refreshing only the three files
+named by the lead left missing color declarations and an old color_utf8
+call (oracle/failures/vendor-refresh.txt). The upstream color join now
+places those records in types.lsrk, shares the numeric parser, and calls
+num_js for formatting. The replacement removed the old private color
+decimal parser. Every vendored color and num K source now compares
+equal to the same-named upstream source. The joint graph uses the
+default color/platform.lsrk like edits. This group exercises no
+standalone color extrema and claims no platform color comparison.
+
+[observed] Native and wasm builds after this change approved 4,347
+of 5,562 sites apiece. The 1,215 residual checks remain active.
+All 251 replay tests passed. The 39-group unit containing windows
+assembled with 497 source entries. Both targets passed laser verify
+with Lean. The three omissions and reason for each are in NOTES.md.

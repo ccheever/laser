@@ -1,20 +1,5 @@
 // The corresponding bits are R G B L C H a b W K. Missing alpha
 // crosses every conversion. Whiteness and blackness are COLOR_HWB-only.
-record ColorEndpoint:
-	x: f64
-	y: f64
-	z: f64
-	alpha: f64
-	chroma: f64
-	source: u32
-	missing: u32
-
-record ColorMixedColor:
-	x: f64
-	y: f64
-	z: f64
-	alpha: f64
-
 fn color_kind(space,index: u32) -> u32:
 	facets no_gc
 	if space==COLOR_LAB or space==COLOR_OKLAB:
@@ -61,7 +46,7 @@ fn color_fill(v,other: f64,missing,prior,bit: u32) -> f64:
 fn color_blend(x,y,aa,ba,alpha,t: f64,method: u32,written,hue: bool) -> f64:
 	facets no_gc
 	if hue:
-		let h=color_hue(h1: x,h2: y,method:,written:)
+		let h=color_adjust_hue(h1: x,h2: y,method:,written:)
 		return color_wrap(v: x+(h-x)*t,period: 360.0)
 	let p=x*aa
 	let v=p+(y*ba-p)*t
@@ -91,7 +76,8 @@ fn color_blend_endpoints(a,b: ColorEndpoint,t: f64,space,method: u32) -> ColorMi
 @export_abi
 fn color_interpolation(first,space,method,last: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	certify no_alloc, no_trap
+	certify no_alloc
+	if not num_utf8(first) or not num_utf8(space) or not num_utf8(method) or not num_utf8(last): return 0
 	if not color_spells(s: first,lo: 0,hi: first.len,word: b"in"): return 0
 	var number=color_keyword_space(s: space,lo: 0,hi: space.len)
 	if number==COLOR_INVALID:
@@ -108,3 +94,62 @@ fn color_interpolation(first,space,method,last: Slice[u8]) -> u32:
 	if color_spells(s: method,lo: 0,hi: n,word: b"decreasing"): return number|1024|96
 	return 0
 
+@export_abi
+fn color_oklab() -> ColorInterpolation:
+	return ColorInterpolation(space: COLOR_OKLAB,hue: COLOR_SHORTER)
+
+@export_abi
+fn color_own(space: u32) -> u32:
+	if color_is_hdr(space) or space>COLOR_HWB: return COLOR_INVALID
+	return space
+
+@export_abi
+fn color_interpolation_css(how: ColorInterpolation,edit output: Slice[u8]) -> u32:
+	if how.hue>COLOR_DECREASING: return 0
+	var buf: FixedArray[u8,32]=fixed_new()
+	let n=color_name(index: color_own(how.space),edit output: buf.as_mut_slice())
+	if n==0: return 0
+	let name=buf.as_slice().take(n)
+	return color_write_method(name:,hue: how.hue,edit output:)
+
+fn color_endpoint(w: ColorWide,space: u32) -> ColorEndpoint:
+	var t=color_components(w)
+	var chroma=0.0
+	if w.space!=space:
+		let step=color_run(t: color_linear_srgb(w),space:,encode: true)
+		t=color_result(step)
+		// HSL and HWB use encoded RGB range before conversion.
+		chroma=step.param
+	return ColorEndpoint(x: t.x,y: t.y,z: t.z,alpha: w.alpha,chroma:,source: w.space,missing: w.missing)
+
+@export_abi
+fn color_mix(a,b: ColorWide,t: f64,how: ColorInterpolation) -> ColorMixedColor:
+	certify no_alloc
+	requires a.space<=17 and b.space<=17 and a.missing<=15 and b.missing<=15
+	requires (how.space<=12 or how.space==16 or how.space==17) and how.hue<=3
+	let left=color_endpoint(w: a,space: how.space)
+	let right=color_endpoint(w: b,space: how.space)
+	let c=color_blend_endpoints(a: left,b: right,t:,space: how.space,method: how.hue)
+	let v=color_to_linear_srgb(space: how.space,v: ColorTriple(x: c.x,y: c.y,z: c.z))
+	return ColorMixedColor(x: v.x,y: v.y,z: v.z,alpha: c.alpha)
+
+// Rust MixSpace discriminants differ from Space after Rec2020.
+// This is also the forward adapter mapping for MixSpace::own.
+@export_abi
+fn color_mix_tag(index: u32) -> u32:
+	if index<=6: return index
+	if index==7: return COLOR_LAB
+	if index==8: return COLOR_OKLAB
+	if index==9: return COLOR_XYZ50
+	if index==10: return COLOR_XYZ65
+	if index==11: return COLOR_HSL
+	if index==12: return COLOR_HWB
+	if index==13: return COLOR_LCH
+	if index==14: return COLOR_OKLCH
+	return COLOR_INVALID
+
+@export_abi
+fn color_mix_index(space: u32) -> u32:
+	for i in 0..<15:
+		if color_mix_tag(i)==space: return i
+	return COLOR_INVALID
