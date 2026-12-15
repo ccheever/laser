@@ -11,7 +11,6 @@ path = "vectors.rs"
 
 [dependencies]
 toml = "=1.2.3"
-toml-test-data = "=2.14.1"
 
 [[bin]]
 name = "compare"

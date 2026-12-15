@@ -191,4 +191,3 @@ fn plan_semantics_looks(tables: Arena[PlanTable], cells: Arena[u64], data: Slice
 	if e.field==3: return plan_semantics_bad(table: PLAN_NONE, row: e.row, field: 3)
 	if e.field==2: return plan_semantics_bad(table: PLAN_TABLE_LOCALES, row: e.row, field: 0)
 	return plan_semantics_bad(table: PLAN_TABLE_LOCALES, row: e.row, field: e.field-2)
-

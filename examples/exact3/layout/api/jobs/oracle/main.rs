@@ -2,8 +2,10 @@ use exact_layout::*;
 use std::task::Poll as FuturePoll;
 
 include!("fixtures.rs");
+include!("pair.rs");
 fn main() {
     jobs::vectors();
+    pair_vectors();
     let registry = SolverRegistry::new(|_, _| Err(LayoutRefusal::UnlinkedSolver("block")));
     let fixture = include_str!(env!("JOBS_TEST"));
     for solver in [

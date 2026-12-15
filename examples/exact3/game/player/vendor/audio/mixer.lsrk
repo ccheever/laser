@@ -363,7 +363,9 @@ pub fn ga_bus_match(id, target: u64) -> bool:
 
 @export_abi
 pub fn ga_queue_room(m: Slice[u64], count: u32) -> u64:
-	return (ga_count(m:, field: 0)+as_u64(count))*as_u64(GA_CMD)
+	let n=ga_count(m:, field: 0)+as_u64(count)
+	if n>as_u64(GD_NONE/GA_CMD): return GA_MAX
+	return n*as_u64(GA_CMD)
 
 // Complete the reservation and publish the header only after a full render.
 // A failed loan follows the seeded allocation path without touching output.
@@ -384,4 +386,12 @@ pub fn ga_render_finish(edit m: Slice[u64], bank, q: Slice[u64], data: Slice[u8]
 	header[5]=m[28]
 	for i in 0..<3:
 		header[6+i]=m[29+i]
+	return 0
+
+// Each completion supplies one borrowed bus id. At end of input the
+// adapter turns the missing-bus refusal into the public API panic.
+@export_abi
+pub fn ga_bus_query(id, target, index, count: u64) -> u32:
+	if index>=count: return 463
+	if ga_bus_match(id:, target:): return 1
 	return 0

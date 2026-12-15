@@ -152,3 +152,135 @@ pub fn resolve_flexible_lengths(
         diagnostic(status),
     )
 }
+
+// The K ABI takes raw counts and canonicalizes unused payloads in keys.
+use core::{cmp::Ordering, fmt, hash::{Hash, Hasher}};
+
+trait Key {
+    fn key(&self) -> k::LuKey;
+}
+macro_rules! comparable {
+    ($($ty:ty),+) => {$(
+        impl PartialEq for $ty {
+            fn eq(&self, other: &Self) -> bool {
+                k::lu_equal(&self.key(), &other.key()).unwrap()
+            }
+        }
+        impl Eq for $ty {}
+    )+};
+}
+comparable!(LayoutUnit, LayoutSum, LayoutPos, LayoutSize, LayoutPoint, LayoutRect,
+            LayoutSides, Available, Rounding, UnitDiagnostic, DistributionRule);
+
+macro_rules! hashable {
+    ($($ty:ty),+) => {$(
+        impl Hash for $ty {
+            fn hash<H: Hasher>(&self, state: &mut H) {
+                state.write_u64(k::lu_hash(&self.key(), 0).unwrap());
+            }
+        }
+    )+};
+}
+hashable!(LayoutUnit, LayoutSum, LayoutPos, LayoutSize, LayoutPoint, LayoutRect,
+          LayoutSides, Available);
+
+macro_rules! scalar {
+    ($ty:ident, $default:ident, $raw:ty) => {
+        impl Default for $ty {
+            fn default() -> Self { Self(k::$default().unwrap()) }
+        }
+        impl Key for $ty {
+            fn key(&self) -> k::LuKey { k::lu_scalar_key(self.0.into()).unwrap() }
+        }
+        impl Ord for $ty {
+            fn cmp(&self, other: &Self) -> Ordering {
+                match k::lu_order(self.0.into(), other.0.into()).unwrap() {
+                    -1 => Ordering::Less,
+                    0 => Ordering::Equal,
+                    1 => Ordering::Greater,
+                    _ => unreachable!(),
+                }
+            }
+        }
+        impl PartialOrd for $ty {
+            fn partial_cmp(&self, other: &Self) -> Option<Ordering> { Some(self.cmp(other)) }
+        }
+        impl fmt::Debug for $ty {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.debug_tuple(stringify!($ty)).field(&(self.key().a as $raw)).finish()
+            }
+        }
+    };
+}
+scalar!(LayoutUnit, lu_default_unit, i32);
+scalar!(LayoutSum, lu_default_wide, i64);
+scalar!(LayoutPos, lu_default_wide, i64);
+
+macro_rules! geometry {
+    ($ty:ident, $record:ident, $key:ident, $default:ident, $($field:ident => $word:ident),+) => {
+        impl Key for $ty {
+            fn key(&self) -> k::LuKey {
+                k::$key(k::$record { $($field: self.$field.0),+ }).unwrap()
+            }
+        }
+        impl Default for $ty {
+            fn default() -> Self {
+                let v = k::$default().unwrap();
+                Self { $($field: LayoutUnit(v.$field)),+ }
+            }
+        }
+        impl fmt::Debug for $ty {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                let v = self.key();
+                f.debug_struct(stringify!($ty))
+                    $(.field(stringify!($field), &LayoutUnit(v.$word as i32)))+
+                    .finish()
+            }
+        }
+    };
+}
+geometry!(LayoutSize, LuSize, lu_size_key, lu_default_size, width=>a, height=>b);
+geometry!(LayoutPoint, LuPoint, lu_point_key, lu_default_point, x=>a, y=>b);
+geometry!(LayoutRect, LuRect, lu_rect_key, lu_default_rect, x=>a, y=>b, width=>c, height=>d);
+geometry!(LayoutSides, LuSides, lu_sides_key, lu_default_sides, top=>a, right=>b, bottom=>c, left=>d);
+
+impl Key for Available {
+    fn key(&self) -> k::LuKey {
+        let (tag, raw) = match self {
+            Self::Definite(v) => (0, v.0),
+            Self::MinContent => (1, 0),
+            Self::MaxContent => (2, 0),
+        };
+        k::lu_available_fields(tag, raw).unwrap()
+    }
+}
+impl Default for Available {
+    fn default() -> Self {
+        let v = k::lu_default_available_key().unwrap();
+        match v.a {
+            0 => Self::Definite(LayoutUnit(v.b as i32)),
+            1 => Self::MinContent,
+            2 => Self::MaxContent,
+            _ => unreachable!(),
+        }
+    }
+}
+impl fmt::Debug for Available {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let v = self.key();
+        match v.a {
+            0 => f.debug_tuple("Definite").field(&LayoutUnit(v.b as i32)).finish(),
+            1 => f.write_str("MinContent"),
+            2 => f.write_str("MaxContent"),
+            _ => unreachable!(),
+        }
+    }
+}
+macro_rules! tag {
+    ($($ty:ty),+) => {$(
+        impl Key for $ty {
+            fn key(&self) -> k::LuKey { k::lu_scalar_key(*self as i64).unwrap() }
+        }
+    )+};
+}
+tag!(Rounding, UnitDiagnostic, DistributionRule);

@@ -14,6 +14,9 @@ def harvest(work, workspace, run):
         ("write", "native/names.rs", "writes"),
         ("made", "native/names.rs", "made"),
         ("account", "native/names.rs", "account"),
+        ("model", "fault.rs", "model"),
+        ("read", "native/names.rs", "reads"),
+        ("metadata", "native/names.rs", "metadata"),
     ]
     for key,target,source in observers:
         if source:
@@ -25,7 +28,7 @@ def harvest(work, workspace, run):
         paths.append(trace)
     output=run("rung2","cargo","test","--offline","--locked","--release",
                "-p","exact-store-file-host","--features","observe","--lib","fh_core_","--","--test-threads=1",cwd=root)
-    assert "6 passed; 0 failed; 0 ignored" in output, output
+    assert "9 passed; 0 failed; 0 ignored" in output, output
     return "".join(path.read_text() for path in paths)
 
 
@@ -38,10 +41,18 @@ def adapt(package):
     fault=package/"src/fault.rs"
     src=splice(fault.read_text(),"impl Kind {","#[derive(Clone)]\npub(super) struct Fault")
     src=splice(src,"    pub fn step(","\n}\n\nfn image(")
+    assert src.count("use exact_store_faults::{Files, Image};")==1
+    src=src.replace("use exact_store_faults::{Files, Image};","use exact_store_faults::Image;")
+    src+="\n"+Path("core/oracle/adapter/model.rs").read_text()
     fault.write_text(src+"\n"+Path("core/oracle/adapter/fault.rs").read_text())
 
     names=package/"src/native/names.rs"
     src=splice(names.read_text(),"#[inline(always)]\npub(super) fn tally(","/// The file operations counted")
+    src=splice(src,"/// A whole file read by name:", "/// A test fails the first operation")
+    src=splice(src,"pub(super) fn random_bits()", '#[cfg(any(target_os = "linux", target_os = "android"))]')
+    src+="\n"+Path("core/oracle/adapter/read.rs").read_text()
+    src=splice(src,"    /// A read of a file", "    /// Takes the exclusive lease")
+    src+="\n"+Path("core/oracle/adapter/metadata.rs").read_text()
     src=splice(src,"    /// Every file operation answers","    pub fn armed(")
     src=splice(src,"    pub fn check(&self)", "    pub fn fresh(")
     src=splice(src,"    /// A call begins:","    /// Every sync,")
@@ -50,6 +61,7 @@ def adapt(package):
     assert src.count("file.write_all_at(b, at)")==1
     src=src.replace("file.write_all_at(b, at)","fh_positioned(file, at, b)")
     for old,new in [
+        ("name.parent().ok_or(io::ErrorKind::InvalidInput)?", "fh_parent(name)?"),
         ("_n.io.renames += 1;", "_n.fh_work(11, 0, 0);"),
         ("_n.io.unlinks += 1;", "_n.fh_work(9, 0, 0);"),
         ("_n.io.directory_syncs += 1;", "_n.fh_work(22, 0, 0);"),

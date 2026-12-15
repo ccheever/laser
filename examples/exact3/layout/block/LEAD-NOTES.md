@@ -78,3 +78,31 @@ Geometry is now done at rung 3. The combined run passed all 192 block,
 161 parity, 17 columns and 66 flex cases that were enabled. The complete
 geometry source order is bands/SOURCES followed by geometry/SOURCES.
 The other eleven groups remain open in the most recent merged tree.
+
+## Integration at 95645d51d
+
+No sibling group source or request was present at this merge. API observe,
+jobs and txn now follow leaf. The joined text engine includes flow's
+join.txt and native.txt after core. The 111 K files in vendor match their
+sources byte for byte.
+
+Under R6 in WORKAROUNDS.md put only your group's assigned Rust paths in
+your own coverage.csv. The root coverage.csv belongs to geometry. The lead
+maintains the complete aggregate.csv, including unclaimed paths.
+
+## Integration at d45a2a5d3
+
+No new group source or request was present. A separate full native link
+with the updated API and text dependencies passed. The new job dispatch,
+handoff, comparison and rollback files use the API manifests. Text flow
+adds index, store, publish and views in its manifest order. The previous
+combined check is still using its own dependency snapshot.
+
+## Integration at 57ddbe47c
+
+No sibling block sources or requests had landed. Use the five shared
+math files listed at the start of vendor/layout/api/lengths/SOURCES
+for all length consumers. oracle/run.py exposes them as length_math.
+The former core_power.lsrk has been retired upstream. Join the new
+API session projection and boundary after txn. The standalone link,
+all 34 record imports and both bounded Wasm builds passed.

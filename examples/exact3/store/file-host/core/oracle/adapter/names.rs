@@ -63,6 +63,9 @@ impl Names {
             _ => 4,
         };
         let flags = fh_k::fh_names_state(&mut n, op, kind, super::handles::exhausted(e)).unwrap();
+        self.fh_latch_payload(&n, flags, e);
+    }
+    fn fh_latch_payload(&mut self, n: &fh_k::FhNames, flags: u32, e: &io::Error) {
         if flags & 2 != 0 {
             let text = format!(
                 "the native writer stopped after a failed file operation ({e}); reopen the store"
@@ -174,7 +177,8 @@ impl Names {
                 match step.op {
                     5 => {
                         if !self.exists(from)? {
-                            return Err(io::ErrorKind::NotFound.into());
+                            // Only an actual negative lookup means the stage is absent.
+                            return Err(io::Error::from_raw_os_error(2));
                         }
                     }
                     9 => self.unlink(&from.to_owned())?,
@@ -194,7 +198,7 @@ impl Names {
                     }
                     17 => self.barrier(borrowed.or(owned.as_ref()).unwrap())?,
                     11 => self.rename(&from.to_owned(), &to.to_owned())?,
-                    22 => self.directory(to.parent().ok_or(io::ErrorKind::InvalidInput)?)?,
+                    22 => self.directory(fh_parent(to)?)?,
                     other => panic!("invalid publication effect {other}"),
                 }
                 Ok(0)
@@ -203,7 +207,7 @@ impl Names {
                 Ok(n) => (n, 0),
                 Err(e) => {
                     let code = e.raw_os_error().unwrap_or(match e.kind() {
-                        io::ErrorKind::NotFound => 2,
+                        io::ErrorKind::NotFound if step.op != 5 => 2,
                         io::ErrorKind::StorageFull => 28,
                         io::ErrorKind::PermissionDenied => 13,
                         _ => 5,
@@ -354,5 +358,15 @@ impl Names {
     ) -> io::Result<T> {
         self.fh_check(4)?;
         op(self)
+    }
+}
+
+fn fh_parent(path: &Path) -> io::Result<&Path> {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let raw = path.as_os_str().as_bytes();
+    match fh_k::fh_parent_len(raw).unwrap() {
+        u32::MAX => Err(io::ErrorKind::InvalidInput.into()),
+        n => Ok(Path::new(OsStr::from_bytes(&raw[..n as usize]))),
     }
 }

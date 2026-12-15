@@ -1,167 +1,118 @@
-# Contract types coordination
+# Contract types integration
 
-**In progress.** The leader took the records group in 5f3292e7 and
-published all 67 assignments. At ff3c572c6 there are no other landed
-group sources or layout requests. See GROUPS.tsv for readiness and
-LEAD-NOTES.md for the integration log. The report below the first
-checkpoint heading describes the original three-file slice.
+**Algebra in progress.** The lead now owns the open groups one
+at a time. Ten lead files and four algebra files passed their respective
+rung 3 checks. Next are tagged and finite enum rules.
+Full assembly and the remaining groups are pending. Keep shipping Rust.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 58 | 25,659 |
+| 0 | 53 | 24,332 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 9 | 1,064 |
-| 4 | 0 | 0 |
-
-Nine providers passed 1,473 vectors in 185 tests per arm and Wasm.
-All 113 directed mutations were refused. Both joined targets approved
-956 Lean sites and retained 847 residual. The unmodified suites passed
-78 types, 2 analyze and 205 lower tests with three ignored. The
-placeholder workload took 324.32% longer. The integrated checker
-took 36.92% longer and requested 211,012 bytes versus 166,300.
-No adoption. See research.md for mutation audit results and retries.
-
-### Eight-provider checkpoint
-
-Eight providers passed 1,332 vectors across 151 native, sanitizer,
-Pilot and Wasm tests. All 95 targeted mutations failed. Joined builds
-approved 781 sites with 615 residual each. The 40-layout import proof
-and all 285 active overlay tests passed on compiler 378c10b8 and
-rustc 1.100.1. The strings workload regressed by 416.64%. The first
-metadata check failed on missing public docs and the harvester on
-E0451. Both are fixed. Additional kmutate audits are in progress.
-
-### Seven-provider checkpoint
-
-Seven providers passed 1,037 vectors in 113 three-arm and Wasm
-tests. The suite rejected 79 mutations. Both joined targets have 613
-sites approved by Lean and 479 residual. The overlay passed 78 types,
-2 analyze and 205 lower tests with the same three ignores. The compiler
-hash at the start of the seven-provider run already matches 378c10b8.
-The new runner also checks the hash and pin at exit. The shadow batch
-regressed by 300.98%. Shipping Rust remains in place.
-
-### Six-provider checkpoint
-
-The six providers passed 917 vectors across 92 native, sanitizer,
-Pilot and Wasm cases, plus 69 rejected mutations. Lean approved 544
-sites with 408 residual on each joined target. All 285 active overlay
-tests passed. Literal replay first gave 32/34 on an incorrect currency
-message. The benchmark then reported assertion left == right failed
-on the Debug form of empty surface arguments. Both are corrected and
-retested. The latest checker regression was +32.67%.
-
-### Five-provider checkpoint
-
-The new sink and surface argument providers passed 136 operations,
-10 three-arm and Wasm cases, and 16 mutations. Together with URL and
-frames this is 659 vectors, 58 cases per arm and 54 mutations. The
-40-record import probe passed separately. The joined native and Wasm
-graphs have 309 approved Lean sites and 253 residual each. All three
-integrated suites still pass with 285 tests and three ignores. The
-only change outside replaced bodies in the scratch checkout selects
-the new empty surface storage constructor. No reference tree edits.
-
-At first the new equality mutation survived all ten tests. The
-reverse empty-map comparison caught it. LSR0108 required named
-arguments to base_compare. LSR0202 caught a mutation that removed
-the only use of base_whitespace. Keeping the call and excluding
-U+205F made the mutation a semantic check. The new diagnostics
-workload took 537.55% longer with the adapter and requested 57,242
-bytes per batch against 7,798. Keep Rust.
-
-## First checkpoint
-
-**Lead group complete. Crate assembly blocked.** Branch
-`lane/contract-types-lead` contains the frozen interface and one writer
-per file in dbd669ef. That commit precedes the first K body. The latest
-local coordinator merge is 4c2a6677. The lead owns URL policy and
-origins, ordered frame storage and lookup, all four frame constructors
-and record member selection. No shipping change.
-
-The files named here are relative to examples/exact3/contract/types
-in the Laser checkout. See PLAN.md for dependencies and publication,
-README.md for API and host boundaries, coverage.csv for all 67
-assignments and evidence.json for commands, hashes and results.
-
-| Highest rung | Files | Rust lines from the brief |
-|---|---:|---:|
-| 0 | 64 | 26,326 |
-| 1 | 0 | 0 |
-| 2 | 0 | 0 |
-| 3 | 3 | 397 |
+| 3 | 14 | 2,391 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
-The three rung 3 files are src/url.rs (292), src/frame.rs (50)
-and src/frames.rs (55). They also passed rungs 1 and 2. At rung 0
-there are 59 source files (24,339 lines) and five test files (1,987).
-The four harvested scope fixtures are insufficient to claim a replay
-of scope_tests.rs. Running Rust suites through the lead adapter confers
-no evidence rung on the remaining files.
+## Scope and coordination
+
+Paths are relative to examples/exact3/contract/types. The initial
+interface and ownership plan landed in dbd669ef before K bodies.
+Commit 5f3292e7 published GROUPS.tsv at 00:57:42 Pacific, within the
+first minute of the new assignment. It combined the initial 397 lines
+with records (1,238 lines), the open group with the most direct consumers.
+All groups can start with the frozen schema. Commit b60484f5f marked
+the lead done. See PLAN.md for assembly and LEAD-NOTES.md for merge
+decisions. Under WORKAROUNDS R6 each file has one coverage writer.
+Root coverage.csv holds the ten lead rows. inventory.tsv retains all
+67 paths, kinds and line counts, including all paths outside the first group.
+Each group runs its own check.sh before the combined assembly.
+
+The ten replacements are url, frame, frames, sink, surface_arguments,
+literals, shadows, strings, placeholder and records under src/. K owns
+the decisions, ordering, storage layouts, index and refusal behavior.
+The Rust adapter lends storage, holds typed objects, calls external
+inference and materializes results. The unported driver retains the
+shape and scope stores. See README.md for the exact boundary. The
+scratch driver selects the empty surface loan at the existing capture
+site. All tests and the reference checkout remain unchanged.
 
 ## Verification
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, Laser
-  dc92ac9bdf9c69cb80b57c2959c232341494323a, arm64 macOS.
-* `./check.sh build` from scratch with a cold cache and without
-  LANE_ROOT, KPORT or RUST_TREE produced two native archives, ABI
-  bindings and the joined Wasm module. Lean approved 236 sites in production Wasm with
-  154 residual. Native URL had 153 approved and 67 residual. Native
-  frames had 114 approved and 117 residual. These graphs overlap.
-* `./check.sh` regenerated 347 URL and 176 frame vectors from Rust.
-  All 25 URL and 23 frame tests passed in optimized native, native
-  ASan/UBSan and Pilot, plus Node Wasm. All 38 mutations failed tests.
-  The URL checks include 172 short output refusals followed by retry.
-* The stock and scratch overlay suites passed 78 contract-types, two
-  contract-analyze and 205 contract-lower tests, 285 total. Three
-  full-width lower tests are ignored by the pinned suite. No test
-  bodies or assertions were changed. The adapter preserves the Rust
-  enclosing scope and shape stores and marshals all three lead files.
-* The inventory exactly matches the brief. The frozen schema SHA-256
-  remains 8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a.
-  The vendored syntax and plan schemas match the checkout byte for byte.
-* The offline repository gate passed all seven budget categories,
-  22 of 22 caps tests, issue formatting and LLP validation with 1,049
-  references and zero errors or unchecked references. The offline
-  npm log contains no network fetches.
+  378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe, rustc 1.100.1 on
+  macOS arm64. evidence.json records observed versions, source
+  hashes, commands, arm names and counts.
+* `./check.sh build` from outside the checkout without RUST_TREE,
+  EXACT3_BASE, KPORT, LANE_ROOT or pre-existing caches produced native
+  archives and ABI bindings plus joined native and Wasm builds.
+  Lean approved 1,161 sites with 1,020 residual on each
+  joined target. Residual checks stay in the generated code.
+* Two native consumers imported all 40 unchanged records and read
+  153 fields. The 40 schema tests passed on optimized native,
+  ASan/UBSan and Pilot. The schema SHA-256 is
+  8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a.
+  A scratch-only group exercised group check isolation, source
+  ordering and rejection of duplicate definitions and missing calls.
+  It also rejected a duplicate claim, a wrong writer and a wrong
+  line count. All 47 vendored K files match their providers.
+* The native base 005 whitespace predicate agrees with pinned Rust
+  on all 1,112,064 Unicode scalar values. Both classified 25 as whitespace.
+* `./check.sh` used a fresh target and cache with no LANE_ROOT
+  and the lane's pinned Rust copy supplied as EXACT3_BASE. Cargo
+  supplied the reference artifact paths through its JSON messages.
+  The suite replayed 1,715 Rust vectors in 232 tests per arm on
+  optimized native, ASan/UBSan, Pilot and Node Wasm. All 137 directed
+  changes failed tests. The record cases include first-match queries,
+  compiler records, positional copies, write keys, update conflicts
+  and nominal hints.
+* The original suites through the K adapter passed 78 contract-types,
+  two contract-analyze and 205 contract-lower tests. The three ignored
+  lower tests match the pinned baseline. This provides evidence for
+  the ten replaced files. All five standalone Rust test files remain
+  at rung 0 because their full inputs require other groups.
+* The separate kmutate audit seeded 400 changes across all ten files.
+  Builds or replays refused 391. Two exceeded the Wasm time budget
+  and seven have per-change equivalence arguments. See
+  oracle/mutation-audit.tsv and mutation-survivors.tsv.
+* The clean build ran on macOS arm64. This lane has no independent
+  Linux replay. The offline repository check covers file budgets,
+  their regression suite, issue formatting and LLP references.
 
-## Performance
+## Timings and memory
 
-`./check.sh bench` compares the adapter against optimized shipping Rust
-and a second Rust control with 21 paired rounds per workload. Raw
-samples are in oracle/bench-integrated.txt. research.md records the
-timing rules, repeat runs, host costs and limits.
+`./check.sh bench` ran 21 rotating triples per workload against
+optimized shipping Rust and a repeat Rust control. Nine workloads
+regressed. The integrated check of 32 slots and 16 actions took
+40.46% longer (paired 95% interval +35.28% to +41.68%). Requested
+bytes rose from 166,300 in 1,732 allocations to 211,060 in 2,039.
+The 128-field construction and update fixture took 38.15% longer.
+Warm field queries were inconclusive at +7.24% [−2.37%, +56.32%].
+They made no allocation requests on either side. The allocator trace
+excludes stack and peak memory. The unported passes still run in Rust.
+See oracle/bench-syntax.txt for raw samples and research.md for
+controls and all intervals.
 
-| Workload | Median time change and 95% interval | Requested bytes, Rust to K adapter |
-|---|---:|---:|
-| mixed-url-admission | +305.77% [+299.52, +350.65] | 55 to 411 per eight |
-| frame-find-64 | +64.08% [+58.55, +76.36] | 0 to 0 warm, 4,412 to 3,660 setup |
-| checker-actions-32 | +21.41% [+20.85, +21.76] | 166,300 to 203,124 per check |
+## Blockers
 
-These are allocator requests, excluding stack and peak RSS. The checker
-workload uses 32 slots and 16 actions, exercising frame operations.
-Timing of dependent URL consumers and full K assembly remains open.
-Keep Rust on all workloads.
-
-## Remaining work and blockers
-
-The 13 assigned group outputs are missing from the coordinator merge.
-BLOCKERS.md lists the missing APIs, file and line totals by group and
-compiler reproducers. The groups are algebra, records, events, routes,
-collections, data, checks, calls, patterns, components, facts, holes
-and driver. Full assembly also needs syntax tree, expansion and
-hygiene operations and the remaining plan value APIs. The coordinator
-can join independently owned groups in PLAN.md order, replace the
-local field projection with the records index and rerun the combined
-gate. The brief excludes other agents and reviewers, so Astra 6.3,
-Fable and Neon seats remain open. Rung 4 belongs to the coordinator.
+* The latest lane instructions assign unstaffed groups to this lead.
+  BLOCKERS.md lists pending work separately from compiler limits.
+* Full assembly still needs syntax expansion, hygiene and Plan value
+  operations. The lead uses the upstream argument renderer and spelling
+  comparisons directly on borrowed inputs. Plan performs shadow-name
+  lookup over a K roster checked against every Stdlib::ALL entry.
+* Native record, sum, handle and arena signatures and explicit target
+  builds still need joining. The shared declaration import suffices
+  on native scalar and slice interfaces. Reproducers and compiler
+  diagnostics are in BLOCKERS.md.
+* The lane brief excludes reviewers and remote commands. The Astra
+  6.3, Fable and Neon seats remain open. Only the coordinator can
+  grant rung 4. No adoption or production changes.
 
 ## Failures and exceptions
 
-These earlier diagnostics were resolved for the lead group. The small
-compiler reproductions remain in BLOCKERS.md.
+The following earlier failures and the network exception are retained
+for the coordinator. Small compiler reproductions are in BLOCKERS.md.
 
 * `12/24 passed` on a URL replay exposed literal escape bytes in two
   diagnostics. Corrected the K literals and retained the Rust answers.
@@ -189,3 +140,37 @@ compiler reproductions remain in BLOCKERS.md.
   Its log shows `http fetch GET 200 https://registry.npmjs.org/npm`.
   This was outside the brief's network restriction. No install ran.
   Subsequent repository checks force offline mode and disable the notifier.
+* `LSR0108` required named arguments to base_compare. `LSR0202`
+  caught a mutation that removed the only use of base_whitespace.
+  Preserving the call and excluding U+205F kept the change semantic.
+  A surviving equality change prompted a reverse empty-map case.
+* Literal replay gave `32/34` on the wrong currency message and the
+  benchmark gave `assertion left == right failed` on an empty surface
+  Debug view. Corrected the message and representation. `LSR1013`
+  on rebinding a diagnostic slice led to per-branch writers.
+* Strings metadata lacked public documentation and the first
+  harvester failed `E0451` on private fields. Field initialization
+  and public docs were corrected. Explicit local counts resolved Lean
+  cutpoints on the string loops. Placeholder code first reported
+  `use an explicit return, binding or assignment`. Consuming the
+  result and splitting the Wasm test loop resolved both checks.
+* `error[E0432]` on the import of `super::RECORD_FIELD_WORK` in
+  url.rs exposed reuse of the variable holding the two test blocks.
+  The overlay now asserts the original bytes for both. `error[E0433]:
+  cannot find ct_ty in the crate root` and `missing documentation for
+  a module` were resolved with the correct path and module docs.
+  `could not parse bitcode object file` was resolved by Thin LTO.
+  The first records Wasm test and unchanged audit copy failed the
+  Lean cutpoint check at ct_rc_ctor. Extracting ct_rc_offset fixed it.
+* Two early native audit mutations stalled. I stopped the affected
+  attempts by PID. The remaining six modules use a bounded Wasm
+  audit. The first shadow audit after the Plan change accepted
+  malformed component and declaration-kind ranges. Both changes
+  now fail the transport tests. See research.md for the separate
+  timeout counts and the comparison limits.
+* The first syntax join reported `mixed indentation`. The staged
+  copy now normalizes leading spaces to tabs. Original syntax files
+  are unchanged. The first literal audit after this change accepted
+  six faults. The first repair still let `exponent<1023` become
+  `false`. Adding 0.5 to the private classifier test closed that gap.
+  The latest literal and URL audit samples each refused all 40.

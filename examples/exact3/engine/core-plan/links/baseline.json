@@ -1,0 +1,125 @@
+{
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "workload": "carried_kind",
+  "queries": 2097152,
+  "pairs": [
+    {
+      "k": {
+        "ns": 2569000,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "rust": {
+        "ns": 22287000,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "rust": {
+        "ns": 24169708,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "k": {
+        "ns": 2689833,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "k": {
+        "ns": 2572375,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "rust": {
+        "ns": 15046958,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "rust": {
+        "ns": 32892958,
+        "checksum": 101753344,
+        "peak_kib": 2048
+      },
+      "k": {
+        "ns": 9855292,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "k": {
+        "ns": 23387291,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "rust": {
+        "ns": 45476917,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "rust": {
+        "ns": 27818459,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "k": {
+        "ns": 15539083,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "k": {
+        "ns": 9798167,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "rust": {
+        "ns": 30343833,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "rust": {
+        "ns": 17987583,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "k": {
+        "ns": 3456166,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    },
+    {
+      "k": {
+        "ns": 2563750,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      },
+      "rust": {
+        "ns": 39217333,
+        "checksum": 101753344,
+        "peak_kib": 2032
+      }
+    }
+  ],
+  "median_ratio": 0.192141768018527,
+  "quartiles": [
+    0.1132792098957805,
+    0.192141768018527,
+    0.41858600817565117
+  ]
+}

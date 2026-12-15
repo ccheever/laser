@@ -55,6 +55,16 @@ manifests and is outside this behavioral run. Both normally ignored
 model tests are invoked separately, including the 200-session test
 and a replay with seed 7.
 
+The adapter checks a compiled Notebook declaration against the plan
+selector and drives consecutive stamped writes through a retained and
+a staged point. A second link instruments the generated native K
+function entries. The driver records the first visit per process and
+requires every named os_ function in the joined owner and time source
+to be reached through the Rust executables. It excludes vendor symbols
+and does not infer path coverage from a function visit. Node exercises
+the portable command and string exports directly, including an exact
+fill and the next allocation past capacity.
+
 Mutation names, target tests, search strings and replacements are in
 [mutations.tsv](oracle/mutations.tsv). Each refusal requires an actual
 failed assertion with the same returned value in all three engines.
@@ -66,6 +76,31 @@ hit respectively. The private checks cover the numbered refusal codes.
 The finite suite cannot guarantee coverage of every interaction,
 including all possible callback schedules, message combinations or
 memory failures.
+
+## Independent fault campaign
+
+The [per-file totals](mutation-results.tsv) use the default kmutate
+seed and sample of up to 40 faults per production file. The unchanged
+command passed for each file. The message literals offered no candidates.
+Of 460 seeded edits, 349 produced a nonzero command exit initially and
+110 survived. The remaining edit changed the search loop in fold.lsrk
+from size greater than one to size at least one. With size one, half
+is zero and the loop never shrinks. It reached the 180 second timeout.
+A kmutate exit can include a compiler rejection or trap. The separate
+38 hand-written mutations require a wrong returned answer.
+
+[Four equivalent changes](mutation-survivors.tsv) affect an unused
+constant, an empty range and two numerical endpoints. The other 106
+survivors now have [recorded tests](oracle/rechecks.tsv). For repeated
+operators on the same line the report gives no column. I reapplied each
+possible occurrence in a fresh copy. All 128 placements were rejected
+after adding the new inputs. The first mixed-key probe used a positive
+number which happened to give the same order even without the type
+comparison. A negative number exposed the difference. The replay table
+drops the test_os_ prefix and identifies traps separately. A trap here
+is an observable change in the faulty program. The unchanged K returns
+normally. Wasm allocation probes distinguish refusing before a write
+from a later bounds trap and check a zero-length allocation at capacity.
 
 ## Representation and ownership
 
@@ -89,12 +124,17 @@ lifetimes stay at that boundary. The host can inspect private fixture
 shapes only in tests. Session handles are trusted internal plumbing.
 The native and Wasm command surfaces should be kept behind validated
 callers. Process failure, deliberate malformed internal handles and
-allocation exhaustion were not injected. The iterative VM traversal
+native allocation exhaustion were not injected. The iterative VM traversal
 budgets 256 levels for admitted plan data.
 
 ## Dependencies and local helpers
 
-- Snapshot 002 supplies base_validate and base_compare. Vendored num
+The unchanged plan, num and core-eval sources in vendor match revision
+`e1c90be60`. The later merge extracted the same length comparison in
+core-eval into ce_value_len. The vendored version retains the inline
+comparison used in the fault campaign.
+
+- Snapshot 004 supplies base_validate and base_compare. Vendored num
   records and decimal supply num_read_decimal for the launch seed.
   Decimal grammar and bit rounding come from that implementation.
 - The coordinator merge supplied engine/core-eval. The join selects
@@ -103,8 +143,11 @@ budgets 256 levels for admitted plan data.
   arena's key comparator and iterative traversal. Identity is offset
   equality. Core-eval takes serialized byte slices, while origin rows
   retain child handles and the set cache must preserve identity.
-- The frozen plan types are vendored unchanged. The merged plan tree
-  has no collection order or notebook selector. os_order_field,
+- The frozen plan types are vendored unchanged. The merged envelope
+  reader takes a serialized stream and sticky error state. This adapter
+  gets the already decoded declaration and field ids. The plan overview
+  names a Notebook selector but there is no corresponding K definition
+  in this checkout. os_order_field,
   os_notebook and bridge commands 45 and 50 implement the needed
   declaration checks locally. Callers project admitted field metadata.
 - Local heap vectors support growing storage, rotations, row sharing
@@ -141,12 +184,12 @@ establish a proof of behavioral equivalence or complete bounds elimination.
 
 [The 11 raw pairs](oracle/bench.csv) alternate implementation order over
 the same 72 inputs repeated 10,000 times per sample. Both accepted 360,000
-out of 720,000 calls each time. Median wall validation took 1.548 ms in
-optimized Rust and 1.933 ms in K including the binding. The median paired
-ratio was 1.25. Both kernels use scalar temporaries. Linux VmHWM was
-2,120 KiB for the combined process including the input vector. This
-shared-host sample cannot separate process memory by implementation
-or predict throughput and peak memory of an integrated collection.
+out of 720,000 calls each time. Median wall validation took 2.301 ms in
+optimized Rust and 2.928 ms in K including the binding. The median paired
+ratio was 1.27. Both kernels use scalar temporaries. The wait4 process
+high-water mark was 24,304 KiB on Linux. That figure can include inherited
+memory before exec. It cannot separate the two implementations or predict
+throughput and peak memory of an integrated collection.
 
 A repeated run after a successful integration failed during fixture
 setup with `[Errno 17] File exists: '../../starter/3d/game'`. Python's

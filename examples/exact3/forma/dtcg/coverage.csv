@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/import/dtcg.rs,945,src,untouched,0,,dtcg
+forma/src/import/dtcg/kinds.rs,492,src,untouched,0,,dtcg
+forma/src/import/dtcg/pen.rs,804,src,untouched,0,,dtcg
+forma/src/import/dtcg/plan.rs,547,src,untouched,0,,dtcg
+forma/src/import/dtcg/resolve.rs,75,src,untouched,0,,dtcg
+forma/tests/it/import_pen.rs,1109,test,untouched,0,,dtcg

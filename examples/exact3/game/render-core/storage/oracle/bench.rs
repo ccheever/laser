@@ -53,8 +53,12 @@ fn measure(arm: usize) -> u64 {
             let mut data = [0; ROWS * 4];
             let mut runs = [0u64; 2];
             let mut fill = [0; 4];
-            let mut m = rc_native::rc_mirror_new(1, &[0; 4], &mut fill).unwrap();
-            rc_native::rc_mirror_prepare(&mut m, &mut data, &fill, ROWS as u32, 0, false).unwrap();
+            let mut m = rc_native::RcMirror::default();
+            if arm == 2 {
+                m = rc_native::rc_mirror_new(1, &[0; 4], &mut fill).unwrap();
+                rc_native::rc_mirror_prepare(&mut m, &mut data, &fill, ROWS as u32, 0, false)
+                    .unwrap();
+            }
             let mut sum = 0;
             for frame in 0..FRAMES {
                 if arm == 1 {

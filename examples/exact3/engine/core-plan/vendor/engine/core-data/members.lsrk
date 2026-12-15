@@ -47,3 +47,20 @@ fn cd_collect_members(edit rows: Arena[CdMember], edit state: CdLand, edit value
 			return false
 		if not row.visited: state.touched+=1
 	return true
+
+// A parameter is local to this evaluation. The other Scope requests
+// pass their original index, site and tag through to the outer scope.
+@export_abi
+pub fn cd_parameter(index, count: u32) -> u32:
+	if index>=count: return CD_NONE
+	return index
+
+fn cd_scope_request(args: Arena[u64], site, kind, index: u32, edit request: Slice[u64]) -> bool:
+	if request.len!=3 or kind>10: return false
+	request[0]=as_u64(site)
+	request[1]=as_u64(kind)
+	request[2]=as_u64(index)
+	if kind!=0: return true
+	if cd_parameter(index:, count: args.len)==CD_NONE: return false
+	request[2]=args.at(index)
+	return true

@@ -43,13 +43,17 @@ pub fn plan_semantics_lookup(data, text, name, other: Slice[u8], op, start, len,
 	if op==6:
 		var list=PlanCode(offset: 0, len: 0)
 		var key=list
-		if result.len<2 or not plan_resource_each(tables:, cells:, data:, each: range, edit list:, edit key:): return PLAN_NONE
+		if result.len<2: return PLAN_NONE
+		if not plan_resource_each(tables:, cells:, data:, each: range, edit list:, edit key:):
+			if list.offset==PLAN_NONE: return 4294967294
+			return PLAN_NONE
 		result[0]=as_u64(list.offset)|(as_u64(list.len)<<32)
 		result[1]=as_u64(key.offset)|(as_u64(key.len)<<32)
 		return 2
 	if op==7:
 		let handler=PlanHandlersRow(event: PlanEventKind(wire: as_u8(event)), action: 0, args: range)
 		let s=plan_view_event_name(tables:, cells:, data:, spans:, text:, code: other, handler:)
+		if s.offset==PLAN_NONE and s.len==1: return 4294967294
 		if s.offset==PLAN_NONE or result.len<1: return PLAN_NONE
 		for i in 0..<spans.len:
 			let t=spans.at(i)
@@ -83,7 +87,7 @@ pub fn plan_semantics_lookup(data, text, name, other: Slice[u8], op, start, len,
 // Materialize a projection of the edited table before interning. Table
 // and text then have independent backing, as in the session owner.
 @export_abi
-pub fn plan_semantics_edit(data, text, name, extension, package, binds, agent: Slice[u8], ends: Slice[u32], op, i: u32, edit scratch: Slice[u8], edit output: Slice[u8], edit result: Slice[u32]) -> u32:
+pub fn plan_semantics_edit(data, text, name, extension, package, binds, agent: Slice[u8], ends: Slice[u32], op: u32, i: u64, edit scratch: Slice[u8], edit output: Slice[u8], edit result: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var tables: Arena[PlanTable]=arena_new(0)
 	var cells: Arena[u64]=arena_new(0)
@@ -94,8 +98,9 @@ pub fn plan_semantics_edit(data, text, name, extension, package, binds, agent: S
 	let n=spans.len
 	var pool=PlanStrings(id: 1, epoch: 0, pooled: n, count: n)
 	if op==1:
+		if i>65535: return PLAN_NONE
 		var t=plan_rows_new(PLAN_LAYOUT_HATCHES)
-		if not plan_add_hatch(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, word: name, platforms: i): return PLAN_NONE
+		if not plan_add_hatch(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, word: name, platforms: as_u32(i)): return PLAN_NONE
 		let row=plan_hatches_read(t:, cells:, data:, id: 0)
 		result[0]=row.word.index
 		result[1]=row.platforms
@@ -113,15 +118,21 @@ pub fn plan_semantics_edit(data, text, name, extension, package, binds, agent: S
 	else if op==3:
 		var t=tables.at(PLAN_TABLE_MODULES)
 		if not plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MODULES, limit: PLAN_NONE): return PLAN_NONE
-		if not plan_set_module_substitute(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, i:, json: name): return PLAN_NONE
-		let row=plan_modules_read(t:, cells:, data:, id: i)
-		result[0]=row.substitute.index
+		if not plan_set_module_substitute(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, i:, json: name):
+			if i<as_u64(t.rows): return PLAN_NONE
+			result[1]=1
+		else:
+			let row=plan_modules_read(t:, cells:, data:, id: as_u32(i))
+			result[0]=row.substitute.index
 	else:
 		var t=tables.at(PLAN_TABLE_TOOLS)
 		if not plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TOOLS, limit: PLAN_NONE): return PLAN_NONE
-		if not plan_set_tool_face(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, i:, json: name): return PLAN_NONE
-		let row=plan_tools_read(t:, cells:, data:, id: i)
-		result[0]=row.face.index
+		if not plan_set_tool_face(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, i:, json: name):
+			if i<as_u64(t.rows): return PLAN_NONE
+			result[1]=1
+		else:
+			let row=plan_tools_read(t:, cells:, data:, id: as_u32(i))
+			result[0]=row.face.index
 	let count=spans.len-n
 	if output.len<owned.len or count>5: return PLAN_NONE
 	result[6]=0

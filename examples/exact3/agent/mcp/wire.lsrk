@@ -132,20 +132,18 @@ fn mcp_decoded(s: Slice[u8], p: u32) -> u32:
 		n+=1
 	return n
 
+// base_integer checks each multiply and add before accepting the token.
+// Callers that distinguish a missing or invalid argument check mcp_unsigned.
 fn mcp_uint(s: Slice[u8], p: u32) -> u64:
-	facets fuel
-	let end=mcp_end(s:, p:)
-	var x: u64=0
-	for i in p..<end:
-		if s[i]<48 or s[i]>57: return 0
-		x=x*%10+%(as_u64(s[i])-48)
-	return x
+	if p==0: return 0
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: s.tail(p).take(mcp_width(s:, p:)), is_signed: false, edit dst: bits.as_mut_slice())!=0: return 0
+	return bits[0]
 
 fn mcp_unsigned(s: Slice[u8], p: u32) -> bool:
-	let end=mcp_end(s:, p:)
-	for i in p..<end:
-		if s[i]<48 or s[i]>57: return false
-	return p!=0
+	if p==0: return false
+	var bits: FixedArray[u64,1]=fixed_new()
+	return base_integer(s: s.tail(p).take(mcp_width(s:, p:)), is_signed: false, edit dst: bits.as_mut_slice())==0
 
 // Measure the entire output even after capacity runs out. Only a fitting
 // prefix of exactly the returned length may be published by the caller.

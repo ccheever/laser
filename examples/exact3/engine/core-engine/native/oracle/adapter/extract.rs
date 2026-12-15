@@ -45,20 +45,12 @@ pub fn extract(
             s => return Err(format!("navigation entry refused {s}")),
         }
     }
-    let text = |h| (h != 0).then(|| p.read(h).to_owned());
+    if u[9] != 0 {
+        u[9] = p.text(std::str::from_utf8(&symbol[..u[9] as usize]).unwrap());
+    }
     Ok(NavUpdate {
-        facts: u[3],
+        row: u,
+        pool: p.pool,
         children,
-        name: text(u[7]),
-        scrolls: u[4] != 0,
-        disabled: u[8] != 0,
-        symbol: (u[9] != 0).then(|| String::from_utf8(symbol[..u[9] as usize].to_vec()).unwrap()),
-        route: (u[10] != 0).then(|| NavRoute {
-            node: u[0],
-            mode: u[11],
-            key: (u[12] != 0).then_some((u64::from(u[13]) << 32) | u64::from(u[14])),
-            back: text(u[15]),
-            scroll_selector: text(u[16]),
-        }),
     })
 }

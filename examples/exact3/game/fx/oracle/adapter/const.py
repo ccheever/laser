@@ -13,6 +13,7 @@ def lower(body):
     def emit(line):
         out.append(line)
     def expr(s):
+        s=s.replace('edit ','')
         s=s.replace(' and ',' && ').replace(' or ',' || ').replace('not ','!')
         s=re.sub(r'\b(?:edit )?(\w+): (?=[^,)])','',s)
         s=re.sub(r'\b(\w+):(?=[,)])',r'\1',s)

@@ -1,3 +1,9 @@
+from "types.lsrk" import CpColumnLink
+from "types.lsrk" import CpLower
+from "text.lsrk" import base_scalar, base_validate, base_whitespace
+from "integral.lsrk" import base_trunc, base_round
+from "number.lsrk" import base_float
+
 // The catalogue, terminal and optional column callbacks are separate.
 // Return a dispatch decision before invoking a lower-priority operation.
 @export_abi
@@ -33,9 +39,10 @@ fn cp_links_columns(tabbed: bool) -> CpColumnLink:
 	return CpColumnLink(store: 0, kind: 0, flags: 0, state: 0, admit:, publish: 0)
 
 fn cp_links_view_number(s: Slice[u8]) -> u32:
-	let d=base_read_decimal(s:, single: true)
-	let bits=as_u32(d.bits)
-	if d.status!=0 or (bits&0x7fffffff)>=0x7f800000: return 0xffffffff
+	var pair: FixedArray[u64, 1]=fixed_new()
+	if base_float(s:, single: true, edit dst: pair.as_mut_slice())!=0: return 0xffffffff
+	let bits=as_u32(pair[0])
+	if (bits&0x7fffffff)>=0x7f800000: return 0xffffffff
 	return bits
 
 fn cp_links_sep(c: u8) -> bool:
@@ -68,11 +75,13 @@ pub fn cp_links_view_box(s: Slice[u8]) -> u64:
 // Output tags 0..4 are clear, boolean, number, text and other.
 @export_abi
 pub fn cp_links_operand(outer, inner: u32) -> u32:
-	var tag=outer
-	if tag==6: tag=inner
-	if tag==5: return 0
-	if tag>4: return 4
-	return tag
+	if outer==5: return 0
+	if outer==6:
+		if inner==0 or inner>6: return 255
+		if inner>=5: return 4
+		return inner
+	if outer>6: return 255
+	return outer
 
 // After set_column succeeds, command 1 sets SVG intrinsic size, 2 rows,
 // 3 column span and 4 row span. An absent value clears the corresponding
@@ -84,6 +93,7 @@ pub fn cp_publish(column, operand: u32, accepted: bool, bits: u64, text: Slice[u
 	var present: u32=0
 	var a: u32=0
 	var b: u32=0
+	if operand==3 and base_validate(text)!=as_u64(text.len): return 1
 	if column==122:
 		command=1
 		if accepted and operand==3:
@@ -99,7 +109,7 @@ pub fn cp_publish(column, operand: u32, accepted: bool, bits: u64, text: Slice[u
 		let value=f64_from_bits(bits)
 		let integer=f64_to_i64_sat(value)
 		if command==2:
-			if value>=1.0 and f64_round(value)==value:
+			if value>=1.0 and base_trunc(bits)==bits:
 				present=1
 				a=1024
 				if integer<1024: a=as_u32(integer)
@@ -165,7 +175,7 @@ fn cp_links_range(now, minimum, maximum: u32) -> u32:
 	if value>high: value=high
 	let scale: f32=1000000.0
 	let fraction=(value-low)/(high-low)
-	return as_u32(f64_to_i32_sat(f64_round(f32_to_f64(fraction*scale))))
+	return as_u32(f64_to_i32_sat(f64_from_bits(base_round(f64_to_bits(f32_to_f64(fraction*scale))))))
 
 @export_abi
 pub fn cp_links_flags(flags, focusable, disabled, focus, off, index_tag: u32) -> u32:
@@ -231,3 +241,126 @@ pub fn cp_links_state(data: Slice[u8], flags, focusable, disabled: u32, edit dst
 	dst[1]=bits
 	dst[2]=cp_links_range(now:, minimum:, maximum:)
 	return 0
+
+// Lazy plan scan. The two-word cursor is private to a scan. Start with
+// [0,0] and reply 0. Stop at the first success. A binding reply is
+// 0 absent, 1 carried, 2 another rule. All other replies are 0 or 1.
+// Result 0 no, 1 yes, 2 window, 3 binding, 4 dynamic type, 5 range,
+// 6 invalid cursor or reply. cursor[1] identifies the requested row.
+@export_abi
+pub fn cp_links_scan(authored_only: bool, bindings, nodes, reply: u32, edit cursor: Slice[u32]) -> u32:
+	if cursor.len<2: return 6
+	let step=cursor[0]
+	var i=cursor[1]
+	if step>5 or (reply>1 and (step!=3 or reply!=2)): return 6
+	if step<2:
+		if step==1 or i!=0 or reply!=0: return 6
+		if not authored_only:
+			cursor[0]=2
+			return 2
+	if step==2:
+		if authored_only or i!=0: return 6
+		if cp_links_needs_columns(windowed: reply==1, authored: false, range_control: false): return 1
+	if step==3 or step==4:
+		if i>=bindings: return 6
+		if step==3 and reply==2:
+			cursor[0]=4
+			return 4
+		if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
+		i+=1
+	if step!=5:
+		if i<bindings:
+			cursor[0]=3
+			cursor[1]=i
+			return 3
+		if authored_only: return 0
+		i=0
+	else:
+		if authored_only or i>=nodes: return 6
+		if cp_links_needs_columns(windowed: false, authored: false, range_control: reply==1): return 1
+		i+=1
+	if i>=nodes: return 0
+	cursor[0]=5
+	cursor[1]=i
+	return 5
+
+// A request occupies the low word. The high word is the count to
+// charge. Resume with the last request and its reply. A normal link
+// stops after charging deferred panels. A tab link keeps that charge
+// in used, removes it from missing, then counts unwrapped panels.
+@export_abi
+pub fn cp_links_admission(tabbed: bool, last, reply: u32) -> u64:
+	if last==0 and reply==0: return 1
+	if last==1 and reply==0: return 2
+	if last==2:
+		if reply==1: return 3
+		if reply==0: return 4
+	if last==3:
+		let n=cp_links_admit(tabbed:, authored: true, deferred: reply, unwrapped: 0)
+		return (n<<32)|4
+	if last==4 and reply==0:
+		if cp_links_columns(tabbed).admit==1: return 5
+		return 0
+	if tabbed:
+		if last==5 and reply==0: return 6
+		if last==6:
+			let n=cp_links_admit(tabbed:, authored: false, deferred: 0, unwrapped: reply)
+			return n|7
+		if last==7 and reply==0: return 0
+	return 8
+
+// Borrow one immutable link. Each slot indexes the operation-specific
+// table. Admission is the only slot that differs between the two links.
+@export_abi
+pub fn cp_links_column_link(tabbed: bool, edit dst: Slice[u32]) -> u32:
+	if dst.len<6: return 1
+	let v=cp_links_columns(tabbed)
+	dst[0]=v.store
+	dst[1]=v.kind
+	dst[2]=v.flags
+	dst[3]=v.state
+	dst[4]=v.admit
+	dst[5]=v.publish
+	return 0
+
+// Column rules carry their schema ordinal and their exact kind. A
+// missing callback result is 255. No payload is published on a miss.
+@export_abi
+pub fn cp_links_column_result(prop, linked: bool, id, kind: u32, edit dst: Slice[u32]) -> u32:
+	if dst.len<3 or id>65535 or (kind>3 and kind!=255): return 2
+	if not cp_column(prop:, linked:, kind:): return 1
+	let rule=CpLower(tag: 8, field: id, payload: kind)
+	dst[0]=as_u32(rule.tag)
+	dst[1]=rule.field
+	dst[2]=rule.payload
+	return 0
+
+// First write. The loan selector points at the outer value (0) or
+// its direct child (1). Neither an Option nor a type mismatch causes
+// recursive unwrapping. The turn owns the uncommitted store.
+@export_abi
+pub fn cp_links_begin_write(column, kind, outer, inner: u32, edit dst: Slice[u32]) -> u32:
+	if column>65535 or kind>=4 or dst.len<4: return 1
+	let operand=cp_links_operand(outer:, inner:)
+	if operand==255: return 1
+	var child: u32=0
+	if outer==6: child=1
+	dst[0]=column
+	dst[1]=kind
+	dst[2]=operand
+	dst[3]=child
+	return 0
+
+// Completion of the first write. Reply 0 means unset, 1 accepted,
+// 2 fault. Return 0/1 to finish, 2 to propagate the original fault,
+// 3 on invalid transport or 4..7 for one more write. That write is
+// terminal. A fault on either call belongs to the same core turn.
+@export_abi
+pub fn cp_links_after_write(reply, column, operand: u32, bits: u64, text: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if reply==2: return 2
+	if reply>2: return 3
+	if cp_publish(column:, operand:, accepted: reply==1, bits:, text:, edit dst:)!=0: return 3
+	let action=dst[0]
+	if action==0: return reply
+	dst[0]=reply
+	return action+3

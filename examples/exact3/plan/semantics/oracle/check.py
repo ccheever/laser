@@ -5,18 +5,19 @@ from pathlib import Path
 src = Path.cwd()
 env = os.environ
 laser = env['LASER']
-rust = Path(env['RUST_TREE'])
+rust = Path(env['RUST_TREE']).resolve() if 'RUST_TREE' in env else None
 target = Path(env['CARGO_TARGET_DIR'])
 work = Path(tempfile.mkdtemp(prefix='semantics.', dir=env['TMPDIR']))
 print(work, flush=True)
-result = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
+result = dict(exact3_pin=env.get('EXACT3_PIN', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+              compiler_pin=env.get('K_PIN') or env['LASER_PIN'],
+              compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
               host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
 
 def clean(s):
     for path,token in [(work,'$WORK'),(src,'$SRC'),(src.parent,'$PLAN'),(rust,'$RUST_TREE'),
                        (target,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
-        s=s.replace(str(path),token)
+        if path is not None: s=s.replace(str(path),token)
     return s
 
 def run(rung,*args,cwd=work,reject=False):
@@ -55,6 +56,12 @@ def build(name,code,wasm=False):
         run(1,laser,'build',path,'--release','--lean','--target=wasm32','-o',name+'.wasm')
 
 def replay(name,code,tests,edits):
+    assert gzip.decompress((src/'oracle'/(name+'.txt.gz')).read_bytes())==tests.encode(),name
+    groups={'validation':['base','topology','validate'],'edits':['design','lookups']}
+    for group in [name]+groups.get(name,[]):
+        extra = src/'oracle'/('guard_'+group+'.lsrk')
+        if extra.exists():
+            tests+=extra.read_text()
     path=name+'test.lsrk'
     (work/path).write_text(code+tests)
     run(2,laser,'test',path,'--json')
@@ -65,11 +72,25 @@ def replay(name,code,tests,edits):
         run(2,laser,'test',path,reject=True)
         result['rungs']['2'][-1]['edit']=[old,new]
 
+def build_rust():
+    global libraries, exact_plan
+    log=run(2,'cargo','build','--offline','--locked','--release','-p','exact-plan','--message-format=json',cwd=rust)
+    messages=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
+    artifacts=[(m['target']['name'],Path(f)) for m in messages if m.get('reason')=='compiler-artifact'
+               for f in m['filenames'] if f.endswith('.rlib')]
+    libraries=[p for _,p in artifacts]
+    exact_plan,=[p for name,p in artifacts if name=='exact_plan']
+    assert all(p.is_file() for p in libraries)
+    result['rlibs']=len(libraries)
+    run(2,'rustc','--edition=2021','-O',src.parent/'oracle/debug_table.rs','-o','debugtable')
+    debug=run(2,'./debugtable')
+    assert debug.strip()==(src.parent/'debug.lsrk').read_text().strip()
+    result['unicode_scalars']=0x110000-0x800
+
 def compile_rust(name,*flags):
-    release=target/'release'
-    deps=sorted(set(p.parent for p in release.rglob('*.rlib')))
+    deps=sorted({p.parent for p in libraries})
     run(2,'rustc','--edition=2021','-Copt-level=3','-Clto=thin','-Ccodegen-units=1','-Cpanic=abort',work/(name+'.rs'),
-        '--extern','exact_plan='+str(release/'libexact_plan.rlib'),
+        '--extern','exact_plan='+str(exact_plan),
         *['-Ldependency='+str(d) for d in deps],*flags,'-o',work/name,cwd=rust)
 
 def prepare_tables():
@@ -125,6 +146,7 @@ def component_tests(code):
 def integrated():
     from adapter.overlay import prepare
     tree=prepare(work,rust)
+    assert all((tree/p.relative_to(rust)).read_bytes()==p.read_bytes() for p in (rust/'plan/tests').rglob('*.rs'))
     for path in [rust,tree]:
         for crate in ['exact-plan','exact-plan-analysis']:
             log=run(3,'cargo','test','--offline','--locked','-p',crate,cwd=path)
@@ -140,6 +162,28 @@ def integrated():
     shutil.copy(work/'probes.rs',tree/'plan/examples')
     actual=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example','probes',cwd=tree)
     assert actual.endswith(expected)
+    stock=work/'stock'
+    shutil.copytree(rust,stock,symlinks=True)
+    for path in (stock,tree):
+        (path/'plan/examples').mkdir(exist_ok=True)
+        shutil.copy(src/'oracle/adapter/refusals.rs',path/'plan/examples')
+        answers=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example','refusals',cwd=path)
+        assert answers.endswith("12 refusals, ownership precedence, empty slice, and interned suffix agree\n")
+    result['panic_cases']=12
+    # Rebuild the same drivers against the adapter and compare their
+    # entire outputs with the release reference. Only scratch examples change.
+    result['runtime_replays']={}
+    for name in ('sources','validate','edits'):
+        example='replay_'+name
+        folder=tree/'plan/examples'/example
+        folder.mkdir()
+        shutil.copy(work/(name+'.rs'),folder/'main.rs')
+        for part in ('projection','fields','labels','sample','waits','settled','settled_case','pages','ranges'):
+            shutil.copy(work/(part+'.rs'),folder)
+        answers=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example',example,cwd=tree)
+        stock_output=run(2,'./'+name)
+        assert answers.endswith(stock_output),name
+        result['runtime_replays'][name]=hashlib.sha256(stock_output.encode()).hexdigest()
     result['extra_output_lines']=len(expected.splitlines())
     result['extra_sha256']=hashlib.sha256(expected.encode()).hexdigest()
 
@@ -181,6 +225,17 @@ def validation_tests(code):
     helpers=query[query.index('{'):query.index('// Case 1:')]
     (work/'settled_case.rs').write_text(helpers+'let (p,_,_,_,_)=include!("settled.rs"); vector(&p);}')
     shutil.copy(src/'oracle/settled.rs',work)
+    pages=text.split('fn paginated_resources_negotiate_and_validate_before_loading() {')[1]
+    setup=pages.split('    let plain =')[0]+'    builder.resource_pages'+pages.split('    builder.resource_pages')[1].split('    let bytes =')[0]
+    faults=pages[pages.index('    refuse(|bad|'):pages.index('    let mut orphan')]
+    faults+='''refuse(|bad| bad.resources[0].placeholder_value.len=1);
+        refuse(|bad| bad.types[0].kind=TypeKind::Bool);
+        refuse(|bad| bad.resources[0].each=ArgsRange{start:0,len:2});
+        refuse(|bad| bad.resource_pages[0].query_key_expr.offset=0);
+        refuse(|bad| {bad.resources[0].source=StrId(u32::try_from(bad.strings.len()).unwrap()); bad.strings.push("exactPage");});
+        refuse(|bad| {bad.list_maxima.clear();bad.resource_pages[0].max_pages=0;});'''
+    (work/'pages.rs').write_text('{'+setup+'vector(&plan); let refuse=|f:fn(&mut Plan)|{let mut bad=plan.clone();f(&mut bad);if bad.resource_pages[0].next_expr.len==u32::MAX {assert!(Plan::decode(&bad.encode()).is_err());} else {vector(&bad);}};'+faults+'}')
+    shutil.copy(src/'oracle/adapter/labels.rs',work)
     shutil.copy(src/'oracle/validate.rs',work)
     compile_rust('validate')
     cases=run(2,'./validate').split('---\n')[1:]
@@ -200,9 +255,9 @@ def source_tests(code):
 
 def full():
     lead=join('../types','../entry','../vendor/base/text','../reader','../writer','../debug','../pool')
-    rows=join('../schema/wire','../schema/rows','oracle/typed')
+    rows=join('../schema/wire','../schema/rows','../generated/constants','../generated/typed')
 
-    deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/slots values/scalar values/shared values/text values/value texts/hour texts/common texts/strings texts/locales'
+    deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/slots values/scalar values/shared values/text values/value texts/hour texts/requests texts/common texts/strings texts/locales'
     code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design','diagnostics')
     if sys.argv[1:]!=['build']:
         code+=prepare_tables()+join('oracle/adapter/components','oracle/adapter/validation','oracle/adapter/edits','oracle/adapter/diagnostics')
@@ -223,20 +278,30 @@ def full():
     integrated()
 
 def mutation_receipt():
-    path=src/'oracle/component-mutations.tsv'
-    with path.open() as file:
-        rows=list(csv.DictReader(file,delimiter='\t'))
-    with (src/'mutation-survivors.tsv').open() as file:
-        explanations=list(csv.DictReader(file,delimiter='\t'))
-    source=(src/'components.lsrk').read_text().splitlines()
-    for r in rows:
-        assert r['source']==source[int(r['line'])-1].strip()
     def key(r):
         return tuple(r[k] for k in ('file','line','was','became'))
-    assert {key(r) for r in rows if r['result']=='SURVIVED'}=={key(r) for r in explanations if r['reason']}
-    assert len(rows)==40 and all(r['result'] in ('refused','SURVIVED') for r in rows)
-    result['kmutate_receipt']=dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-        sampled=len(rows), refused=sum(r['result']=='refused' for r in rows), equivalent=len(explanations))
+    with (src/'mutation-survivors.tsv').open() as file:
+        explanations=list(csv.DictReader(file,delimiter='\t'))
+    survivors=[]
+    receipts={}
+    implementations=(src/'order').read_text().split()
+    assert set(implementations)=={p.name for p in src.glob('*.lsrk')}
+    for name in implementations:
+        source=(src/name).read_text().splitlines()
+        path=(src/'oracle/mutations'/name).with_suffix('.tsv')
+        with path.open() as file:
+            rows=list(csv.DictReader(file,delimiter='\t'))
+        assert len(rows)==40
+        for r in rows:
+            assert r['file']=='semantics/'+name and r['source']==source[int(r['line'])-1].strip()
+            assert r['result'] in ('refused','SURVIVED')
+            if r['result']=='SURVIVED':
+                survivors.append(key(r))
+        receipts[name]=dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+            sampled=len(rows), refused=sum(r['result']=='refused' for r in rows))
+    assert sorted(survivors)==sorted(key(r) for r in explanations if r['reason'])
+    result['kmutate_receipt']=dict(files=receipts, sampled=sum(r['sampled'] for r in receipts.values()),
+        refused=sum(r['refused'] for r in receipts.values()), equivalent=len(explanations))
 
 def main():
     narrow=join('../types','../vendor/base/text','paths','sources')
@@ -244,7 +309,7 @@ def main():
     if sys.argv[1:]==['build']: return full()
     result['rustc']=run(2,'rustc','--version').strip()
     assert result['rustc'].startswith('rustc 1.100.1 ')
-    run(2,'cargo','build','--offline','--locked','--release','-p','exact-plan',cwd=rust)
+    build_rust()
     tests=(rust/'plan/tests/format.rs').read_text().split('fn font_sources_are_portable_local_relative_paths()')[1].split('///')[0]
     cases=re.findall(r'build\((".*?")\)',tests)+re.findall(r'^        (".*"),$',tests,re.M)
     assert len(cases)==14
@@ -266,8 +331,15 @@ def main():
     result['wasm']=checks
     full()
     mutation_receipt()
+    assert result['compiler_sha256']==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     assert result['diagnostics']==45 and result['components']==174 and result['edits']==8
-    result['files']={'plan/src/components.rs':3,'plan/src/lib.rs':3}
+    with (src/'coverage.csv').open() as file:
+        coverage=list(csv.DictReader(file))
+    result['files']={row['rust_path']:int(row['rung']) for row in coverage}
+    assert len(coverage)==2 and result['files']=={'plan/src/components.rs':3,'plan/src/lib.rs':3}
+    for row in coverage:
+        assert int(row['rust_lines'])==(rust/row['rust_path']).read_bytes().count(b'\n')
+    result['coverage']=coverage
     result['mutations_rejected']=sum('edit' in x for x in result['rungs']['2'])
     result['ok']=True
 
@@ -275,4 +347,11 @@ try:
     main()
 finally:
     if not sys.argv[1:]:
-        (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+        report=json.dumps(result,indent=2)+'\n'
+        (work/'evidence.json').write_text(report)
+        # The lead removes evidence in its scratch copy before launching us.
+        # Exclusive creation preserves any existing file in a checkout.
+        if result['ok'] and not (src/'evidence.json').exists():
+            with (src/'evidence.json').open('x') as out:
+                out.write(report)
+        print(work/'evidence.json', flush=True)

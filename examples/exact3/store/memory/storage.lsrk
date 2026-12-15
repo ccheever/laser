@@ -2,7 +2,7 @@
 // arena. Only a new directory needs a header. Reads grow on demand.
 @export_abi
 fn sm_plan(meta: Slice[u64], op: u32, x, y: u64, edit sizes: Slice[u32]) -> u32:
-	if x>4294967295 or y>4294967295: return SA_FULL
+	if x>4294967295 or y>4294967295: return SAPI_FULL
 	var db=meta[0]
 	var leases: u64=0
 	var stage: u64=0
@@ -16,7 +16,7 @@ fn sm_plan(meta: Slice[u64], op: u32, x, y: u64, edit sizes: Slice[u32]) -> u32:
 		stage=db
 		if stage<32: stage=32
 	if op==8 or op==9 or op==11: stage=meta[4]
-	if db>4294967295 or leases>4294967295 or stage>4294967295: return SA_FULL
+	if db>4294967295 or leases>4294967295 or stage>4294967295: return SAPI_FULL
 	sizes[0]=as_u32(db)
 	sizes[1]=as_u32(leases)
 	sizes[2]=as_u32(stage)

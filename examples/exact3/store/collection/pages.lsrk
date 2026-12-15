@@ -7,3 +7,136 @@ pub fn col_offer(at, lo, hi: Slice[u8], prefix, unique: bool) -> bool:
 @export_abi
 pub fn col_omit(order, current: Slice[u8], stamp, capture: u64) -> bool:
 	return stamp<=capture and col_eq(a: order,b: current)
+
+// One immutable key per supplied primary. Slots store byte handles, so
+// growing the backing loan cannot invalidate probes in an active page.
+@export_abi
+pub fn col_seen_begin(n: u32,edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:) or n>2147483643: return false
+	let slots=2*n+1
+	let table=ca_alloc(edit h:,n: slots)
+	if table==0: return false
+	for i in 0..<slots: h[table+i]=0
+	h[5]=as_u64(slots)
+	h[6]=0
+	return true
+
+// 0 missing, 1 present, 2 inserted, 3 grow and retry.
+@export_abi
+pub fn col_seen(edit h: Slice[u64],key: Slice[u8],insert: bool) -> u32:
+	if h.len<9 or h[5]==0: return 3
+	let slots=as_u32(h[5])
+	var hash: u32=2166136261
+	for i in 0..<key.len: hash=(hash^as_u32(key[i]))*%16777619
+	var at=hash%slots
+	for i in 0..<slots:
+		let p=as_u32(h[8+at])
+		if p==0:
+			if not insert: return 0
+			if h[0]+2+as_u64(key.len)/8>as_u64(h.len): return 3
+			let saved=ca_bytes(edit h:,s: key)
+			if saved==0: return 3
+			h[8+at]=as_u64(saved)
+			h[6]+=1
+			return 2
+		if col_blob_same(h:,p:,s: key): return 1
+		at+=1
+		if at==slots: at=0
+	return 0
+
+// Batch state survives all delta callbacks. The bound collection slot is
+// word 6 and a hole anywhere in the batch constrains final publication.
+@export_abi
+pub fn col_apply_begin(spec: Slice[u32],edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:): return false
+	let d=ca_catalog(edit h:,spec:)
+	if d==0: return false
+	h[5]=as_u64(d)
+	h[7]=0
+	return true
+
+// Commands 1 put, 2 record removal, 3 retire this span, 4 retire the
+// collection, 5 validate and replace. 8 and 9 are binding refusals.
+@export_abi
+pub fn col_apply_delta(edit h: Slice[u64],source,id,kind,issuer,target: u32,hole: bool) -> u32:
+	let d=as_u32(h[5])
+	let c=ca_bound(edit h:,d:,source:,id:)
+	if c==0: return 8
+	h[6]=as_u64(ca_slot(h:,list: as_u32(h[d+1]),id:))
+	if kind<=2: return kind
+	if kind==3:
+		if not hole: return 3
+		h[7]=1
+		return 4
+	if issuer!=source or target!=id: return 9
+	return 5
+
+// Effects are deferred until the last mark. Word 0 counts slots and
+// word 1 is the drain cursor. Word 2 identifies the borrowed position.
+@export_abi
+pub fn col_apply_push(edit log: Slice[u32],effect: u32) -> bool:
+	if log.len<4 or log[0]>=log.len-3: return false
+	log[3+log[0]]=effect
+	log[0]+=1
+	return true
+
+@export_abi
+pub fn col_apply_drain(edit log: Slice[u32],holes,checked,hidden: bool) -> u32:
+	if log.len<4 or log[1]>=log[0]: return 0
+	log[2]=log[1]
+	if holes and not checked: return 5
+	let effect=log[3+log[1]]
+	log[1]+=1
+	if holes and hidden: return 6
+	return effect
+
+@export_abi
+pub fn col_page_offer(spec: Slice[u32],meta: Slice[u64],bytes,lo,hi: Slice[u8],unique: bool,edit h: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return 9
+	var cursor: FixedArray[u32,2]=fixed_new()
+	let order=col_in_values(edit h:,meta:,bytes:,edit cursor: cursor.as_mut_slice())
+	let primary=col_in_values(edit h:,meta:,bytes:,edit cursor: cursor.as_mut_slice())
+	let prefix=col_in_values(edit h:,meta:,bytes:,edit cursor: cursor.as_mut_slice())
+	if prefix==0: return as_u32(h[1])
+	let pos=ca_pair(edit h:,a: as_u64(order),b: as_u64(primary))
+	if pos==0: return CA_FULL
+	let key=ca_position_key(edit h:,c:,pos:)
+	if key==0:
+		if h[1]==as_u64(CA_FULL): return CA_FULL
+		if h[1]==as_u64(CA_LENGTH): return 4
+		return 9
+	if h[key]>as_u64(dst.len): return 4
+	let n=as_u32(h[key])
+	for i in 0..<n: dst[i]=ca_byte(h:,p: key,i:)
+	let matches=ca_starts(h:,v: order,prefix:)
+	if not col_offer(at: dst.take(n),lo:,hi:,prefix: matches,unique:): return 9
+	return 0
+
+// Probe coverage only for a newer row. Ticket history is probed only
+// after that row is known not to be live.
+@export_abi
+pub fn col_page_protect(phase: u32,present: bool,stamp,capture,generation,live: u64,protected: bool) -> u32:
+	if phase==0:
+		if present and stamp>capture: return 1
+		return 2
+	if phase==1:
+		if generation==live: return 3
+		return 2
+	if protected: return 3
+	return 4
+
+@export_abi
+pub fn col_run_bounds(id: u32,generation: u64,prefix,lo,hi: Slice[u8],edit lower: Slice[u8],edit upper: Slice[u8]) -> u32:
+	let n=col_order_prefix(id:,prefix:,generation:,edit dst: lower)
+	if n==0: return 0
+	if not col_copy(edit dst: upper,at: 0,src: lower.take(n)): return 0
+	if not col_copy(edit dst: lower,at: n,src: lo): return 0
+	if not col_copy(edit dst: upper,at: n,src: hi): return 0
+	return n
+
+@export_abi
+pub fn col_page_strip(order,prefix: Slice[u8]) -> bool:
+	if order.len<prefix.len: return false
+	return col_eq(a: prefix,b: order.take(prefix.len))

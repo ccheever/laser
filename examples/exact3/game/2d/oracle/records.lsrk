@@ -16,5 +16,46 @@ fn g2_check_digit(s: Slice[u8]) -> bool:
 	if s.len==28: return code==212
 	if code!=0: return false
 	for i in 0..<7:
-		if info[i]!=g2_w(s:, i: 7+i): return false
+		if i==0 and info[i]!=g2_w(s:, i: 7+i): return false
+		if i!=0 and not g2_same_float(a: info[i], b: g2_w(s:, i: 7+i)): return false
 	return true
+
+@export_abi
+pub fn test_g2_number_builder() -> bool:
+	var w: FixedArray[u32, 13]=fixed_new()
+	var value: FixedArray[u32, 4]=fixed_new()
+	value[1]=0x80000000
+	value[2]=0x3f000000
+	value[3]=0xffedcba9
+	if g2_number_edit(op: 0, value: value.as_slice().take(3), edit row: w.as_mut_slice()): return false
+	if g2_number_edit(op: 0, value: value.as_slice(), edit row: w.as_mut_slice().take_mut(12)): return false
+	if not g2_number_edit(op: 0, value: value.as_slice(), edit row: w.as_mut_slice()): return false
+	for i in 0..<4:
+		if w[i]!=value[i]: return false
+	for i in 4..<13:
+		if i==9 or i==11:
+			if w[i]!=1: return false
+		else:
+			if w[i]!=0: return false
+	for i in 1..<12:
+		var count: u32=1
+		if i==1 or i==11: count=2
+		value[0]=i+7
+		if not g2_number_edit(op: i, value: value.as_slice().take(count), edit row: w.as_mut_slice()): return false
+		var at=i
+		if i==1: at=0
+		if w[at]!=value[0]: return false
+		if count==2 and w[at+1]!=value[1]: return false
+	return not g2_number_edit(op: 12, value: value.as_slice(), edit row: w.as_mut_slice())
+
+@export_abi
+pub fn test_g2_number_requests() -> bool:
+	if g2_number_register(shared: true)!=3 or g2_number_register(shared: false)!=0x303: return false
+	if g2_number_drop(at: 0, reply: 0)!=3 or g2_number_drop(at: 4, reply: 0)!=7: return false
+	if g2_number_drop(at: 3, reply: 3)!=0x100000004 or g2_number_drop(at: 4, reply: 2)!=5: return false
+	if g2_number_drop(at: 5, reply: 1)!=0 or g2_number_drop(at: 6, reply: 4)!=0: return false
+	if g2_number_drop(at: 0xfffffffc, reply: 0)!=0xffffffff or g2_number_drop(at: 0xfffffffd, reply: 0)!=0: return false
+	if g2_number_plan(present: false, size: 0, blend: 0, colour: 0)!=0: return false
+	if g2_number_plan(present: true, size: 0, blend: 0, colour: 0)!=212: return false
+	if g2_number_plan(present: true, size: 0x3f800000, blend: 0, colour: 0xfeffffff)!=204: return false
+	return g2_number_plan(present: true, size: 0x3f800000, blend: 0, colour: 0xff000000)==1

@@ -45,3 +45,4 @@ vendor/plan/values/page_debug
 vendor/plan/values/bridge
 lib
 request_socket_native
+fetch_template_native

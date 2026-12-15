@@ -5,7 +5,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_TARGET_DIR="$out/scratch-target"
 export GC_HASH_LOG="$out/hash-seed.txt" GC_SCRATCH_LOG="$out/hash-loans"
 cd "$out/scratch-source/game"
-cat core/tests/paged.rs "$here/seed.rs" "$here/../restore/seed.rs" > "$out/hash-seed.rs"
+cat core/tests/paged.rs "$here/seed.rs" "$here/../restore/seed.rs" "$here/../writes/seed.rs" > "$out/hash-seed.rs"
 cargo build --offline --locked -p exact-game-core -p exact-game-store --message-format=json > "$out/hash-libs.jsonl"
 mapfile -t libs < <(python3 - "$out/hash-libs.jsonl" <<'PY'
 import json, sys

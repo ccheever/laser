@@ -1,0 +1,25 @@
+pub fn test_gp_producer_boundaries() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,54]=fixed_new()
+	var dst: FixedArray[u32,128]=fixed_new()
+	if gp_pair(src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	src[6]=1
+	src[7]=1
+	if gp_work(src: src.as_slice().take(18),edit dst: dst.as_mut_slice().tail_mut(123))!=5: return false
+	src[7]=0
+	src[11]=1
+	src[3]=1
+	src[12]=524289
+	if gp_work(src: src.as_slice().take(18),edit dst: dst.as_mut_slice().tail_mut(123))!=4: return false
+	src[6]=0
+	src[16]=1
+	if gp_work(src: src.as_slice().take(18),edit dst: dst.as_mut_slice().tail_mut(123))!=3: return false
+	src[5]=16
+	if gp_work(src: src.as_slice().take(18),edit dst: dst.as_mut_slice().tail_mut(123))!=4: return false
+	var staging: u32=3
+	if gp_placed(status: 2,format: 1,x: 0,y: 0,charge: 10,edit staging:,edit dst: dst.as_mut_slice().tail_mut(126))!=2: return false
+	if gp_placed(status: 0,format: 1,x: 65535,y: 65535,charge: 10,edit staging:,edit dst: dst.as_mut_slice().tail_mut(126))!=0 or staging!=13: return false
+	if gp_placed(status: 0,format: 1,x: 0,y: 0,charge: 1,edit staging:,edit dst: dst.as_mut_slice())!=3: return false
+	if gp_placed(status: 0,format: 2,x: 0,y: 0,charge: 1,edit staging:,edit dst: dst.as_mut_slice().tail_mut(126))!=3: return false
+	if gp_placed(status: 0,format: 0,x: 65536,y: 0,charge: 1,edit staging:,edit dst: dst.as_mut_slice().tail_mut(126))!=3: return false
+	return gp_placed(status: 0,format: 0,x: 0,y: 65536,charge: 1,edit staging:,edit dst: dst.as_mut_slice().tail_mut(126))==3

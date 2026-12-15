@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/build.rs,452,build,partial,3,build_sections.lsrk build_driver.lsrk build_dynamic.lsrk build_storage.lsrk build_codec.lsrk,K emits the full generate result. Rust reads JSON and owns build I/O.
+kernel/style/build.rs,452,build,partial,3,build_input.lsrk build_shape.lsrk build_host.lsrk build_sections.lsrk build_driver.lsrk build_dynamic.lsrk build_storage.lsrk build_codec.lsrk vendor/kernel/schema,K reads JSON and emits the complete module and directs host requests. Parse refusal lacks serde detail and the reader limits nesting to 64.
 kernel/style/build/codec.rs,285,src,complete,3,build_codec.lsrk build_sections.lsrk build_defaults.lsrk debug.lsrk debug_data.lsrk vendor/kernel/schema vendor/num,K emits all expressions and the header path and selects grid dispatch.
 kernel/style/build/cold.rs,314,src,complete,3,build_storage.lsrk build_templates.lsrk build_codec.lsrk build_validate.lsrk build_defaults.lsrk vendor/kernel/schema,K emits cold and ordinary storage with separate declarations and inherited colors.
 kernel/style/build/rare.rs,116,src,complete,3,build_storage.lsrk build_templates.lsrk build_codec.lsrk build_validate.lsrk build_defaults.lsrk vendor/kernel/schema,K selects storage paths and emits rare storage and copy clauses.
@@ -9,8 +9,8 @@ kernel/style/src/control.rs,180,src,untouched,0,,Group properties_text
 kernel/style/src/corner.rs,325,src,untouched,0,,Group shapes
 kernel/style/src/corner/tests.rs,136,test,untouched,0,,Group shapes
 kernel/style/src/decorations.rs,260,src,untouched,0,,Group properties_text
-kernel/style/src/error.rs,423,src,partial,3,error.lsrk error_names.lsrk debug.lsrk debug_data.lsrk,All domain conversions and both Display methods. Rust retains trait derivations and transport.
-kernel/style/src/generated.rs,32,src,partial,3,generated.lsrk vendor/kernel/schema,SafeArea::bits runs in K. The generated runtime and other reexports remain Rust.
+kernel/style/src/error.rs,423,src,complete,3,error.lsrk error_traits.lsrk error_names.lsrk debug.lsrk debug_data.lsrk,KsError by value with borrowed static payload. K owns conversions and equality and requests primitive formatting for Debug. Display uses the compact K writer.
+kernel/style/src/generated.rs,32,src,partial,3,generated.lsrk masks.lsrk transfer.lsrk diff.lsrk blocks.lsrk vendor/kernel/schema,SafeArea::bits and patch clear copy and changed-mask decisions run in K. Block storage tested separately at rung 2. Rust holds typed payloads and relative rows. Other methods and reexports pending.
 kernel/style/src/gradient.rs,1180,src,untouched,0,,Group gradients
 kernel/style/src/gradient/placed.rs,146,src,untouched,0,,Group gradients
 kernel/style/src/gradient/tests.rs,675,test,untouched,0,,Group gradients

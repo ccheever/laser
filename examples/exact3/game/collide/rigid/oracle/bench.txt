@@ -1,32 +1,15 @@
 inclusive_cell_count 1048576 calls per sample, input bytes 65536, no heap in kernels
 pair,rust_ns,k_ns,checksum
-0,1213250,1858084,10950273049600
-1,1099500,1882833,10950273049600
-2,1098500,4148000,10950273049600
-3,901500,1612875,10950273049600
-4,920292,1606417,10950273049600
-5,907084,1605917,10950273049600
-6,1000209,1579583,10950273049600
-7,5238875,1509458,10950273049600
-8,2366792,1830042,10950273049600
-9,1392208,3160833,10950273049600
-10,2295000,3278292,10950273049600
-11,1100750,2075417,10950273049600
-        0.17 real         0.03 user         0.00 sys
-             2048000  maximum resident set size
-                   0  average shared memory size
-                   0  average unshared data size
-                   0  average unshared stack size
-                 336  page reclaims
-                   0  page faults
-                   0  swaps
-                   0  block input operations
-                   0  block output operations
-                   0  messages sent
-                   0  messages received
-                   0  signals received
-                   0  voluntary context switches
-                  43  involuntary context switches
-           737824505  instructions retired
-           119322809  cycles elapsed
-             1458512  peak memory footprint
+0,963250,1677917,10950273049600
+1,994083,1609292,10950273049600
+2,971792,2551084,10950273049600
+3,981875,1640291,10950273049600
+4,1007583,1632291,10950273049600
+5,959708,1883583,10950273049600
+6,1201083,1612375,10950273049600
+7,954625,1610791,10950273049600
+8,964083,1620750,10950273049600
+9,957667,1611333,10950273049600
+10,962834,1610833,10950273049600
+11,964833,1611458,10950273049600
+2064384 maximum resident set size (bytes)

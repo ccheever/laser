@@ -117,3 +117,15 @@ fn la_table_drain(edit meta: Slice[u64], edit pool: Slice[u64]) -> u64:
 	meta[at]=1
 	meta[LA_PG_TOP]=257
 	return LA_PAGE_SOME|257
+
+// Pages::nodes uses only the two low words of the slot. Keep the
+// full iteration cursor so a caller can switch projections between rows.
+@export_abi
+fn la_pages_nodes(meta, pool: Slice[u64], edit reply: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let value=la_table_next(meta:, pool:, edit reply:)
+	if (value>>32)!=1: return value
+	let low=reply[1]
+	reply[1]=low&0xffffffff
+	reply[2]=low>>32
+	return value

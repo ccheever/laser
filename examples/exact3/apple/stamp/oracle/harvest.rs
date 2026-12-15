@@ -1,0 +1,141 @@
+use exact_apple_stamp::manifest_impact::*;
+use std::hint::black_box;
+use std::time::Instant;
+
+fn lit(data: impl AsRef<[u8]>) -> String {
+    let mut s = String::from("b\"");
+    for &b in data.as_ref() {
+        match b {
+            32..=126 if b != b'"' && b != b'\\' => s.push(b as char),
+            _ => s.push_str(&format!("\\x{b:02x}")),
+        }
+    }
+    s.push('"');
+    s
+}
+
+fn vector(group: &str, check: String) {
+    println!("{group}\t{check}");
+}
+
+fn lookup(scope: u32, key: &str) -> u32 {
+    match scope {
+        0 => top_level(key),
+        1 => app_key(key),
+        2 => host_platform(key),
+        3 => host_ios_key(key),
+        _ => None,
+    }
+    .map_or(0, |tag| tag as u32 + 1)
+}
+
+fn impacts() -> Vec<(u32, String)> {
+    let mut cases = Vec::new();
+    let mut seed: u32 = 42017;
+    for (i, table) in [
+        TOP_LEVEL_IMPACT,
+        APP_KEY_IMPACT,
+        HOST_PLATFORM_IMPACT,
+        HOST_IOS_KEY_IMPACT,
+    ]
+    .iter()
+    .enumerate()
+    {
+        let scope = i as u32;
+        for &(key, _) in *table {
+            cases.push((scope, key.to_owned()));
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let mut changed = key.to_owned();
+            changed.insert(seed as usize % (key.len() + 1), '!');
+            cases.push((scope, changed));
+        }
+        for key in ["", "z", "é", "a", "app", "ios", "host", "urlSchemes", "\0"] {
+            cases.push((scope, key.into()));
+        }
+    }
+    // Unknown keys in seeded_unknown_manifest_key_fails_closed_at_every_scope.
+    let tests = include_str!(env!("AST_CASES"));
+    for (scope, key) in [
+        (0, "unexpected_top_key"),
+        (1, "rogue"),
+        (2, "plan9"),
+        (3, "rogueIosFlag"),
+    ] {
+        assert!(tests.contains(&format!("\"{key}\"")));
+        cases.push((scope, key.into()));
+    }
+    cases
+}
+
+fn bench(arm: &str) {
+    let cases = impacts();
+    let start = Instant::now();
+    let mut sum = 0u64;
+    for _ in 0..2500 {
+        for (scope, key) in &cases {
+            let result = if arm == "rust" {
+                lookup(black_box(*scope), black_box(key))
+            } else {
+                ast::ast_impact(black_box(*scope), black_box(key.as_bytes())).unwrap()
+            };
+            sum += black_box(result) as u64;
+        }
+    }
+    println!(
+        "{} {} {}",
+        start.elapsed().as_nanos(),
+        cases.len() * 2500,
+        sum
+    );
+}
+
+fn main() {
+    if let Some(arm) = std::env::args().nth(1) {
+        return bench(&arm);
+    }
+    for (scope, table) in [
+        TOP_LEVEL_IMPACT,
+        APP_KEY_IMPACT,
+        HOST_PLATFORM_IMPACT,
+        HOST_IOS_KEY_IMPACT,
+    ]
+    .iter()
+    .enumerate()
+    {
+        for (i, &(key, tag)) in table.iter().enumerate() {
+            vector(
+                "manifest_impact",
+                format!(
+                    "ast_table_matches(scope: {scope}, i: {i}, tag: {}, name: {})",
+                    tag as u32 + 1,
+                    lit(key)
+                ),
+            );
+        }
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_table_matches(scope: {scope}, i: {}, tag: 0, name: {})",
+                table.len(),
+                lit("")
+            ),
+        );
+    }
+    vector(
+        "manifest_impact",
+        format!(
+            "ast_table_matches(scope: 4, i: 0, tag: 0, name: {})",
+            lit(CORE_ADMISSION_DIGEST)
+        ),
+    );
+    for (scope, key) in impacts() {
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_impact(scope: {scope}, key: {})=={}",
+                lit(&key),
+                lookup(scope, &key)
+            ),
+        );
+    }
+}

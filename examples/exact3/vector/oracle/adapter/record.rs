@@ -20,7 +20,7 @@ impl Tape<'_> {
             0 => Paint::None,
             1 => Paint::Current,
             2 | 3 => Paint::Color { light, dark },
-            4 => Paint::Row(light as u16),
+            4 => Paint::Row(u16::try_from(light).unwrap()),
             _ => unreachable!(),
         }
     }
@@ -37,7 +37,7 @@ impl Tape<'_> {
     }
     fn node(&mut self) -> Node {
         let p = self.word();
-        let parent = (p != 65535).then_some(p as u16);
+        let parent = (p != 65535).then_some(u16::try_from(p).unwrap());
         let k = self.word();
         let transform = (self.word() != 0).then(|| std::array::from_fn(|_| self.f()));
         let opacity = self.f();

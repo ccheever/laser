@@ -4,118 +4,116 @@
   "maximum": 40,
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "totals": {
+    "seeded": 545,
+    "refused": 534,
+    "equivalent": 11
+  },
   "files": [
     {
       "file": "base/bounded.lsrk",
       "sha256": "b694602a426c9441cb5b23fc7d2543c9bc068ba35a0a8245f420b9552c464e45",
       "seeded": 40,
       "refused": 40,
-      "equivalent": 0,
-      "initial_survivors": 8
+      "equivalent": 0
     },
     {
       "file": "base/column_stats.lsrk",
-      "sha256": "ce9a9e2f49564b4662bc80968c7312290d02e248e311943166c7b6cdf6e24c96",
+      "sha256": "230c8c88531c09433663d97921670417ccee342b39daaa5d2e9ffbcff83c3ff7",
       "seeded": 40,
-      "refused": 39,
-      "equivalent": 1,
-      "initial_survivors": 9
+      "refused": 40,
+      "equivalent": 0
     },
     {
       "file": "base/component.lsrk",
       "sha256": "187d1cdbe7f7253686adf1ff7ad117151b007d90e8224fab15b513e61af44fc3",
       "seeded": 40,
       "refused": 39,
-      "equivalent": 1,
-      "initial_survivors": 8
+      "equivalent": 1
     },
     {
       "file": "base/counters.lsrk",
       "sha256": "46e9cdd168182b8bcb59df633af21938823c08ae7273cfde8f1afaec2934c566",
       "seeded": 36,
       "refused": 36,
-      "equivalent": 0,
-      "initial_survivors": 11
+      "equivalent": 0
     },
     {
       "file": "base/owner.lsrk",
       "sha256": "831f34cdee0198d283c848279f5311ea665c73e52fa1862d0f85acfce09046b4",
       "seeded": 40,
       "refused": 40,
-      "equivalent": 0,
-      "initial_survivors": 5
+      "equivalent": 0
     },
     {
       "file": "base/page/bounded.lsrk",
       "sha256": "3dbd7aa69d72dd220d0da09b3d07c668c92910de168bca5ce94d0d82499a5de7",
       "seeded": 23,
       "refused": 23,
-      "equivalent": 0,
-      "initial_survivors": 3
+      "equivalent": 0
+    },
+    {
+      "file": "base/page/decode.lsrk",
+      "sha256": "1c45ea86612642e11e539041b42a89eee68de3701838ec313d79a54560b489b1",
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
     },
     {
       "file": "base/page/layout.lsrk",
       "sha256": "16452d197efe84dbe1124fa0c69ef72e09600d33eaf3ae2bad603c015324f033",
       "seeded": 40,
       "refused": 38,
-      "equivalent": 2,
-      "initial_survivors": 9
+      "equivalent": 2
     },
     {
       "file": "base/page/owner.lsrk",
-      "sha256": "29b6ac80fc9c7e3dd49b05ac743b6972a0113a3103529507b35a29e8f38b1d3c",
+      "sha256": "907710a41d3528bd7f1f9b87ed1b79182f13275cca507b3949381016182cceed",
       "seeded": 6,
       "refused": 6,
-      "equivalent": 0,
-      "initial_survivors": 0
+      "equivalent": 0
     },
     {
       "file": "base/page/slab.lsrk",
-      "sha256": "0a295569ef7e5a87a3446fe35802d5e7a763889b62927005f5556fb0eeda7fba",
+      "sha256": "861d01f19e849c4cb030581273ca2ce02624b4d44cf5465b4d5cc1dc1a987d86",
       "seeded": 40,
       "refused": 40,
-      "equivalent": 0,
-      "initial_survivors": 11
+      "equivalent": 0
     },
     {
       "file": "base/page/table.lsrk",
       "sha256": "75b61490757586354ee6d8606c55356f629d3c262a2c5276bc5d20a92893764a",
       "seeded": 40,
       "refused": 37,
-      "equivalent": 3,
-      "initial_survivors": 11
+      "equivalent": 3
     },
     {
       "file": "base/present_work.lsrk",
       "sha256": "35d887219713b549a468b7f56d8def33446676c17c856a8990fdb56c14717d18",
       "seeded": 40,
       "refused": 40,
-      "equivalent": 0,
-      "initial_survivors": 0
+      "equivalent": 0
     },
     {
       "file": "base/reduce.lsrk",
       "sha256": "a30e6837e16a7ed11e515228f994c1f993d81655363773bf56d9f5147ec7ca8d",
       "seeded": 40,
       "refused": 38,
-      "equivalent": 2,
-      "initial_survivors": 4
+      "equivalent": 2
     },
     {
       "file": "base/ties.lsrk",
       "sha256": "1c90baea24f6ce5c801757a53b5a3002b59262132542a8d8435d0c4133c5eda3",
       "seeded": 40,
       "refused": 39,
-      "equivalent": 1,
-      "initial_survivors": 11
+      "equivalent": 1
     },
     {
       "file": "base/work.lsrk",
       "sha256": "b8753cde15edc2f0adbdf868a181205e350a82e938449cc8de5521fc684f6a66",
       "seeded": 40,
       "refused": 40,
-      "equivalent": 0,
-      "initial_survivors": 11
+      "equivalent": 0
     }
   ]
 }

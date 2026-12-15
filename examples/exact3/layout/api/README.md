@@ -8,27 +8,28 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At ff3c572c6, nine ledgers cover 61 files. Each writer records only its
-own paths. The joined build checks the assignments, rejects duplicate
-claims and reports all 61 paths in combined.reported_coverage. Missing
-claims count as untouched. Budget helpers have tests, but jobs owns the
-job.rs coverage row. The table summarizes the writers'
-claims before independent review.
+At 57ddbe47c all 12 groups report coverage. Each writer records only
+its own paths. The joined build checks the assignments, rejects duplicate
+claims and reports all 61 paths in combined.reported_coverage. The
+inventory counts the final empty segment in each file. Some group ledgers
+use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 21 | 3 | 2 | 0 |
-| 2 | 0 | 5 | 0 | 0 |
-| 1 | 4 | 0 | 0 | 0 |
-| 0 | 0 | 2 | 0 | 24 |
+| 3 | 38 | 7 | 6 | 0 |
+| 2 | 0 | 3 | 3 | 0 |
+| 1 | 0 | 0 | 0 | 0 |
+| 0 | 0 | 4 | 0 | 0 |
 
-[Lengths](lengths/coverage.csv), [text](text/coverage.csv),
-[lists](lists/coverage.csv), [views](views/coverage.csv) and
-[leaf](leaf/coverage.csv) report integrated coverage for their source
-files. [Graph](graph/coverage.csv) and [tree](tree/coverage.csv) retain
-partial claims. [Scene](scene/coverage.csv) has four verified source
-files. The replayed test files are tests/line_records.rs and tests/leaf.rs.
-Observe, jobs and txn still need to land.
+These are the individual writers' claims. Core, [tree](tree/coverage.csv),
+[graph](graph/coverage.csv), [jobs](jobs/coverage.csv) and
+[txn](txn/coverage.csv) retain partial rows. [Lengths](lengths/coverage.csv),
+[text](text/coverage.csv), [lists](lists/coverage.csv),
+[scene](scene/coverage.csv), [views](views/coverage.csv),
+[leaf](leaf/coverage.csv) and [observe](observe/coverage.csv) report
+complete sources and any assigned tests as replayed. See LEAD-NOTES.md
+for integration failures. The previous combined evidence predates this
+merge. A group claim does not imply a passing combined rerun.
 
 ## Lead delivery
 
@@ -70,6 +71,70 @@ operation and a passing test in an otherwise Rust subsystem.
   In the adapter Rust lends a calculation table and style fields. The K
   lengths group resolves every request. The tree and leaf callbacks still
   come from Rust. A joined test also runs the K scroll projection.
+
+### Isolated answers in the full join
+
+[boundary.lsrk](boundary.lsrk) coordinates jobs, graph, lists, observe
+and txn for non-root layout, measure and intrinsic answers. For n questions lend
+2n u64 words. The first n store the answer kind and fragment ID, and the
+second n hold a presence bit above the space ID. la_session_box borrows
+the provider's live fragment and canonical old and new summary slices.
+It compares through observe, validates the node, space and epoch through
+jobs, and takes its own hold. On equality it retains the observation's
+space plus both optional edges before handing the result to txn. A failed
+retain leaves the cursor and references unchanged.
+
+For an intrinsic question, la_session_intrinsic compares the two signed
+sizes against the saved observation. Kind 2 uses the second word for
+the full new epoch. The rest of the input stays in the observation.
+These answers need no reference counts or FIFO space on cancellation.
+
+On mismatch the newest answer must be released first. The earlier
+accepted answers follow in their original order. la_session_cancel
+also handles a refusal while awaiting diff or publication. When txn
+requests release, call la_session_release until the action changes.
+If the FIFO is full, grow it and retry. The session reserves all needed
+entries before releasing the space edges and the fragment. On install
+la_session_transfer hands the receiver two words per answer, fragment
+then space for a box, kind then epoch for an intrinsic. The receiver owns the box references. Action zero means the
+transfer is complete. No second transfer or cancellation can succeed.
+
+[projection.lsrk](projection.lsrk) prepares the comparison inputs.
+la_session_style projects the four style words. la_session_store_flow
+fills 17 words per placement. la_session_summary reads a live graph
+fragment and its placements, returning the exact size of the compact
+summary. It returns zero on missing data and leaves short output alone.
+The 26 fixed words and variable placement records exclude inactive
+payloads. The joined replay reconstructs physical storage from 205
+recorded Rust observation pairs and checks each word and comparison.
+
+[observation.lsrk](observation.lsrk) owns the retained observation
+snapshots for existing nodes. For a live observation, call la_session_save
+before changing the row. Supply one 74-word slot per 16-word journal
+entry. The journal index identifies its snapshot. A result of 0 skips
+a new or already saved node, 1 publishes and 2 leaves the loans unchanged.
+A clone keeps standing and transient answers and resets pending matches.
+If any hold fails, the session undoes its entire acquisition prefix.
+
+At the top of the log, la_session_finish_save either restores the saved
+observation on rollback or releases its holds on commit. It checks the
+key including generation and reserves space for the complete ordered
+release batch. On failure keep the loans and retry. The caller still
+routes the appropriate undo action and supplies the current observation.
+
+After journaling, la_session_install can consume answers directly into
+the same active row. It validates the question kinds, spaces and final
+layout IDs. It releases transient questions before standing questions,
+preserves the standing count and replaces the separate accepted hold.
+The intrinsic input takes its new epoch. If any graph reservation fails,
+the row and answer loans both remain available. On success no second
+transfer is allowed.
+
+The caller supplies a frame provider and lends the two compact summaries
+to la_session_box. Root installation, the bookmark store
+and a complete session driver are outside this slice. Its private tests
+cover reference ownership, refusal and retry. These tests add no new
+Rust coverage row.
 
 ## State and publication
 
@@ -1070,7 +1135,10 @@ wasm32-unknown-unknown. Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
 LASER_CACHE_DIR and RUST_TREE to their absolute locations in the environment.
 The shared environment also works alone. In that case the script uses
 EXACT3_BASE, a fresh temporary build directory, a local cache and two
-Cargo jobs. Cargo uses the preloaded registry in offline mode. Run from this directory.
+Cargo jobs. Cargo uses the preloaded registry in offline mode. The root sets LASER_WASM_CC to oracle/wasm-cc.sh. This passes
+-mbulk-memory to the selected Clang so an overlapping copy in the jobs
+group lowers to memory.copy. The joined Wasm needs bulk memory and the
+check rejects any runtime imports. Run from this directory.
 
 ```bash
 ./check.sh
@@ -1123,6 +1191,12 @@ queries use zero. The stock generator replays those identities, assigns
 sequential payloads and adds cases for equal hashes on distinct keys.
 This checks the table protocol after the caller supplies hash and equality.
 The adapter tests also use the original generic keys and values.
+For consuming iteration K packs the remaining length above the last token.
+la_map_pairs_next advances that state and returns zero after exhaustion.
+For map equality la_map_equal checks the length and chooses the next key
+to compare. Its caller reports the result of looking up that key and
+comparing the typed value. Tags 15–17 test iteration, equality against a
+changed clone and an unchanged clone. Pair digests ignore bucket order.
 
 The page corpus is regenerated by oracle/storage/session.rs. The checked
 digest in pages.sha256 fixes all ten words per operation. They carry the
@@ -1154,14 +1228,14 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 
 | Files | Lines |
 |---|---:|
-| check.sh | 25 |
+| check.sh, oracle/wasm-cc.sh | 34 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1070 |
-| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs | 573 |
+| oracle/*.py excluding bench.py | 1240 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 804 |
 | oracle/adapter sources | 1140 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1310 |
-| core/tests.lsrk | 317 |
+| core/tests.lsrk | 330 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements

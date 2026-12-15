@@ -59,11 +59,11 @@ assuming an entire Rust owner has moved.
 | Family | K decides and writes | Still held outside K |
 |---|---|---|
 | Sort and encoding | Range boundaries, finite Y, raw key and rekey, blending refusal, UV, quad, every payload byte and the kind directory | Rust value projections and panic transport |
-| Images | Atlas acceptance, flat fill, cell and rectangle placement, layer sizes and coordinates, sample reads, late placement rewrite | Sprite builders, pixel allocations, shelf, registration, waits, view and upload lifetimes |
+| Images | Atlas acceptance, flat fill, cell and rectangle placement, layer sizes and coordinates, sample reads, wait and cancel policy, late placement rewrite | Sprite builders, pixel allocations, shelf, registration, wait map, view and upload lifetimes |
 | Text | Inline byte validation and copying, set validation order, packed atlas placement and blit, sorted rows, replacement, raster, formatting, kerning, layout, parts and report digest | Rust look values, Vec backing, glyph pictures, retained labels and cache |
 | HUD | Safe-area anchor, validation, key, layout and complete glyph payloads, shared clip keys, counts and compaction | Rust keeps parallel opaque ids, held owners and forgotten views, invokes renderer before releasing old clips |
-| Sprite and shape | Geometry, ordering policy, glyph reuse, cache digest, parallax, alpha cutout, record description and local bounds | Changes traversal, view projection, rim records, storage, callbacks and draw |
-| Shader | One word of feature flags, exact WGSL emission, text, pixel, cutout, depth and layer predicate patches | Host supplies the output window, installs extensions and orders callbacks |
+| Sprite and shape | Geometry, ordering policy, glyph reuse, cache digest, parallax, camera bytes, alpha cutout, record description and local bounds | Changes traversal, view projection, rim records, storage, callbacks and draw |
+| Shader | One word of feature flags, callback order, exact WGSL emission, text, pixel, cutout, depth and layer predicate patches | Host supplies the output window, installs extensions and executes callbacks |
 | Particles | Installation checks and grid, generation comparison, sticky prefix admission and both credits, generation bytes, latest deadline, dirty writes, display clock and pending cursor | Rust groups scope rows and executes requests, retains history, calls FX evaluation, synchronizes payloads and draws |
 | Refusals | Delivery code, arity, argument tags and ordered words | Rust retains text handles, formats debug panics and raises the error |
 | Examples | Hash, lower-case hexadecimal line, length-prefixed packet encoding | Page memory, scene runners, host console and graphics |
@@ -91,11 +91,23 @@ the Rust inventory and keeps all overlay changes in that directory.
 - `./check.sh quick` adds Rust fixture harvesting, direct three-arm
   tests, exact WGSL byte checks and execution of the Wasm tests.
 - `./check.sh` also refuses seeded mutants, exercises both Cargo
-  packages and the two ignored timing fixtures, and replays sampled
+  packages and the two ignored timing fixtures. It runs the original picture
+  arrival example on the native host with and without the waiting
+  configuration, then replays sampled
   calls with the original encoder. Only the full command writes
   [evidence](evidence.json). The negative runs intentionally return a
   failing test status. Every seed must make its own Pilot test return
   false, with the three-arm runner reporting failure.
+- `./oracle/sweep.sh` runs the independent kmutate sample on every
+  module. It runs each unchanged suite first, then uses the Lean Wasm
+  build and Node to run every vector test that can call the selected
+  module. The output tables include line numbers and seed outcomes.
+  To recheck survivors after adding cases, run
+  `python3 oracle/retry.py "$tables"/*.tsv` with the reported directory.
+  It tests each matching token because kmutate omits the column.
+  [Equivalent edits](mutation-survivors.tsv) have an argument for each
+  exemption. A column is specified when the argument is local to just
+  one comparison. Treat timeouts as unresolved outcomes.
 - `./check.sh bench` updates the raw paired sort samples. Keep the
   [first pairs](oracle/order-first.csv) as a baseline.
 
@@ -103,15 +115,24 @@ For private methods the harness builds a scratch copy of the original
 modules and adds probes. See [research](research.md) for the cases
 using projections or allocator doubles. The adapter replaces bodies
 only in a separate scratch tree. It checks test bytes against the
-reference. The visit table identifies test-thread entry into a K
+reference. Each row of oracle/visits.tsv contains package, file, case
+and a comma-separated list of observed bindings. A dash means no binding
+was observed. The visit table identifies test-thread entry into a K
 binding. Merely registering a pipeline does not demonstrate that all
 of a test's meaningful inputs entered K.
 
 ## Scaffolding
 
-There are 1,501 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 2,634 lines, check.sh 18
-and the adapter 1,324, including Rust, Python and the binding trace.
+There are 1,546 lines of local implementation K across 21 modules.
+The oracle, replay checks and drivers take 3,178 lines, check.sh 18
+and the adapter 1,394, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
+
+Arithmetic NaN results compare by class. Other arithmetic results compare
+bit for bit, including signed zero. Encoded words and payload bytes always
+compare exactly, including NaN payloads. The build reads K_PIN or LASER_PIN
+and EXACT3_PIN from the environment and records rustc --version. The test
+driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
+without optimization to check the large local arrays.

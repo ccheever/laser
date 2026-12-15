@@ -45,82 +45,72 @@ minimum, whichever is larger. See [the retry loop](oracle/compare.rs).
 
 ## Rebuild and replay
 
-From this crate in any Laser checkout, set `LASER`, `LASER_LEAN_CHECK`,
-`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to absolute paths. For comparison
-and benchmarking set `RUST_TREE` to the pinned Exact3 checkout. The
-compiler revision defaults to dc92ac9b. Supply `K_PIN` when testing
-another compiler. The full check needs the offline Cargo cache, rustc,
-Clang, wasm-ld, Node, npm, shasum and Python 3.8 or later.
+Run the following commands in this crate in a Laser clone. Set `LASER`
+and `LASER_LEAN_CHECK` to the compiler and Lean checker. Set `RUST_TREE`
+to the pinned Exact3 tree or let it default to `EXACT3_BASE`. The
+environment supplies `K_PIN` (or `LASER_PIN`), `EXACT3_PIN` and
+`RUSTUP_TOOLCHAIN`. The check reads the required toolchain version from
+the tree and records the actual Rust and Cargo versions, compiler pin and
+compiler binary digest in [evidence.json](evidence.json). The full check
+needs the offline Cargo cache, Clang, wasm-ld, Node, npm, shasum, Git
+and Python 3.9 or later.
 
 ```bash
-./check.sh k      # native and Wasm libraries and standalone K tests, no Rust tree
-./check.sh        # full differential, mutations, integration and repository gate
-./check.sh bench  # one pair of optimized measurements, including process RSS
+./check.sh k      # native and Wasm libraries and private tests without a Rust tree
+./check.sh        # differential, mutations, integration and repository gate
+./check.sh bench  # one pair of optimized timings and process RSS
 ```
 
-[check.sh](check.sh) runs the following stages under
-`$CARGO_TARGET_DIR/shapes-check`. A successful
-run writes [evidence.json](evidence.json) here. The benchmark prints one
-pair of samples and leaves the evidence alone.
+Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to retain results in
+specific directories. Otherwise the script creates temporary build
+storage. The joined library, generated ABI and logs live under
+`$CARGO_TARGET_DIR/shapes-check`. [join.sh](oracle/join.sh) always
+assembles the same committed K sources. [model.lsrk](model.lsrk) owns
+the declarations. [layout-unit](vendor/unit/SNAPSHOT) supplies raw
+values and pixel scale. [roots.lsrk](vendor/base/libm/roots.lsrk)
+is an unchanged copy of the shared libm implementation at the
+[recorded revision](vendor/base/libm/SNAPSHOT).
 
-1. [reference.py](oracle/reference.py) copies unchanged shapes and unit
-   crates with their pinned Cargo entries and runs the seven original
-   tests. [harvest.sh](oracle/harvest.sh) builds the Rust-only mode of
-   [compare.rs](oracle/compare.rs). The original test functions run with
-   both query names intercepted to record the arguments. The harness
-   asks unmodified Rust for all answers. For a single edge call it also
-   queries a one-unit band at that cursor, saturating at the upper bound.
-2. The [32 checked-in calls](oracle/fixtures.jsonl) cover all seven cases.
-   Each JSON line contains width, top, bottom, row words, xy words, mask
-   bytes, both next-edge answers and ordered gap pairs. The expanded
-   corpus includes extreme values, seeded random inputs and benchmark
-   inputs. Regenerate it in `cases.jsonl` under that directory with the same command.
-   [vectors.py](oracle/vectors.py) encodes every line in little-endian
-   form for [K replay](oracle/vectors.lsrk) under `laser test`.
-3. Seven K tests exercise private behavior and arithmetic. The harness
-   runs 74 source mutations on macOS arm64, including two specific
-   to its rounding rule, and 72 elsewhere. Lean verifies library and test builds for both targets.
-   [The adapter](oracle/adapter/lib.rs) replaces the entire shapes source
-   directory in a second scratch workspace. It reuses only the public
-   Rust data declarations, marshals rows, and calls K for constructor
-   defaults and both queries. It grows backing storage on capacity
-   refusal. Inputs beyond the K slice limit cannot fit the Rust adapter
-   and cause a panic. The Rust signatures have no refusal channel.
-   The original test files and all layout-block tests stay unchanged.
-4. Native and Node replay the corpus in normal and forced builds.
-   Both start at zero capacity, grow on refusal and check both canaries.
-   The release driver additionally compares three million polygons
-   with Pythagorean edge slopes. The repository gate runs offline.
+### Reference and checks
 
-[The layout-unit snapshot](vendor/unit/SNAPSHOT) identifies the merged
-commit containing the unchanged [vendored file](vendor/unit/lib.lsrk).
-The shared shape records are in [model.lsrk](model.lsrk). The join order
-is in [check.sh](check.sh). Use the joined `library.lsrk` in the output directory for the library
-alone. Its core needs no host operations beyond access to the loans.
-
-## Rounding and reuse
-
-[The standalone function](hypot.lsrk) implements correctly rounded
-binary64 `sh_hypot(a,b)`. Join it with [its tests](hypot_vectors.lsrk)
-to reuse it independently. The polygon query follows the platform
-being compared. On macOS arm64, [darwin.lsrk](darwin.lsrk) reproduces
-the measured intermediate rounding of the system library. On other
-build hosts [portable.lsrk](portable.lsrk) uses the correctly rounded
-function. Both targets in one run follow the same choice. The archived
-Linux x86-64 stream used Zig libc. Other C libraries can differ, so
-rerun the differential before claiming support on a new host.
-
-[The stream check](oracle/hypot_check.py) verifies 3,000,042 slopes
-against two archived Rust results and 100,000 more finite pairs against
-integer arithmetic. See [research.md](research.md) for the generator,
-platform differences and limits. No Rust data generation is needed to
-build either K library.
+1. [reference.py](oracle/reference.py) runs the unchanged Rust tests
+   and builds two copies in a locked, offline dependency closure. The
+   numerical oracle calls libm 0.2.16 for hypot and sqrt. The unmodified
+   package supplies separate platform measurements. [link.py](oracle/link.py)
+   reads Cargo artifact messages to locate every rlib.
+2. [The driver](oracle/compare.rs) captures all 32 calls from the seven
+   test functions, checks the [original inputs](oracle/fixtures.jsonl)
+   and [eight audit polygons](oracle/polygons.jsonl), then adds boundary
+   and seeded inputs. Each JSON line holds width, band bounds, row
+   words, point coordinates, mask bytes, both edge answers and ordered
+   free segments. [vectors.py](oracle/vectors.py) encodes the full
+   stream into temporary test batches for three-arm [K replay](oracle/vectors.lsrk).
+   The library itself needs no generated tables.
+3. Native and Wasm release and forced replays compare all returned
+   integers, retry from zero and protect both ends of the work loan.
+   The native release driver adds two targeted polygon families and
+   [direct arithmetic checks](oracle/hypot_check.rs). NaNs compare by
+   class. All other float results compare bit for bit, including signed
+   zero. Platform differences are measured separately from K equality.
+4. [The mutation gate](oracle/mutations.py) requires a successful Lean
+   build followed by an execution assertion for each edit. The wider
+   kmutate campaign, original line numbers and recheck commands appear
+   in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+5. [The adapter](oracle/adapter/lib.rs) replaces the shapes source
+   directory in a separate scratch workspace, retaining only public Rust
+   type declarations. K supplies constructor defaults and both queries.
+   Rust allocates the buffers and retries on refusal. A trap, malformed
+   input or unrepresentable u32 size panics because the Rust signatures
+   provide no refusal channel. The original shape and layout-block tests
+   remain unchanged. The repository gate runs offline in a Git clone.
+   A source export lacks the index needed by npm checks, so evidence
+   names that skipped step.
 
 ## Scaffolding excluded from coverage
 
-The adapter contains 89 Rust lines plus the 75-line shared
+The adapter has 89 Rust lines plus the 75-line shared
 [batch encoder](oracle/batch.rs). Its workspace and runner add 75 lines.
-The other oracle files contain 1,275 lines of code, including 722 Rust
-lines. The top-level driver has 77 lines. These counts exclude data,
+The other oracle files contain 1,418 code lines, including 814 Rust
+lines. The top-level driver has 92 lines. Counts exclude vector data,
 generated bindings, copied declarations and vendored K. The
-[ledger](coverage.csv) counts the four assigned files alone.
+[ledger](coverage.csv) counts only the four assigned Rust files.

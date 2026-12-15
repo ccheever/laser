@@ -1,5 +1,21 @@
 # Audit response for engine/style/api
 
+## Final round at 95645d51d
+
+### F9. Vendored low-surrogate bound
+
+The original five tests passed when the vendored reader's upper bound
+changed from 57343 to 57344. The style parser normally normalizes the
+escapes before calling the shared reader. The collector now passes the
+raw JSON strings to serde_json and records acceptance and decoded bytes
+for a fixed lead surrogate followed by DBFF, DC00, DFFF or E000.
+
+test_style_surrogate_bounds replays all four inputs through base_unquote
+and base_accept. The two inner code units must succeed and consume the
+entire token. The outer two must fail. The mutation list now targets
+the vendored comparison directly. The snapshot remains unchanged.
+The reported mutation failed one test. All 29 style mutations were refused.
+
 ## F7. Serde input and K values
 
 The new differential vectors failed on the previous reader. The pinned
@@ -32,7 +48,8 @@ previously successful case. The equivalence is recorded separately.
 
 ## F2, F5 and F6. Reproduction
 
-The shared driver forces Rust 1.100.1 and verifies rustc -V. Evidence
+The shared driver takes the deployed pin from K_PIN or LASER_PIN,
+forces Rust 1.100.1 and verifies rustc -V. Evidence
 records the actual compiler version and the Laser binary SHA-256 as
 well as pins. It uses the supplied tools, RUST_TREE, output directories
 and Cargo cache. Offline builds require the pinned dependencies in that

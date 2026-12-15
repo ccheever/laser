@@ -26,13 +26,13 @@ identity = json.loads((oracle / "identity.json").read_text())
 
 
 def compiler_pin():
+    for key in ("K_PIN","LASER_PIN","COMPILER_PIN"):
+        if os.environ.get(key):
+            return os.environ[key]
     if os.environ.get("KPORT"):
         path = Path(os.environ["KPORT"]) / "compiler-pin"
         if path.is_file():
             return path.read_text().strip()
-    for key in ("LASER_PIN", "COMPILER_PIN"):
-        if os.environ.get(key):
-            return os.environ[key]
     if tools() == identity["tool_sha256"]:
         return identity["compiler_pin"]
     return "sha256:" + hashlib.sha256(Path(laser).read_bytes()).hexdigest()
@@ -302,7 +302,7 @@ def suites(folder, env=None):
     return counts
 
 
-def integrate(stock):
+def integrate(stock, adapters=()):
     target = workspace("integrated")
     src = target / "forma/src"
     original = (src / "selectors.rs").read_text()
@@ -360,6 +360,8 @@ fn main() {
     packages.append('\nname = "laser-forma"\nversion = "0.1.0"\n\n')
     write(lock, "[[package]]".join([sections[0]]+sorted(packages)).rstrip()+"\n")
     stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs", "syntax.rs", "component.rs", "fmt.rs"]
+    for group, patch in adapters:
+        stage["bypassed"].extend(patch(sys.modules[__name__],src,group))
     original_counts = suites(stock)
     integrated_counts = suites(target, dict(FORMA_ABI=str(abi)))
     assert original_counts == integrated_counts

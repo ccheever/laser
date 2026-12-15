@@ -86,10 +86,10 @@ canvas	fields[2]=physical/4	fields[2]=physical/2
 canvas	dst[1]=0	dst[1]=1
 canvas	primary: true	primary: false
 canvas	if rtl: return	if not rtl: return
-canvas	if c!=SEAM_NONE: fields[2]	if c==0: fields[2]
-canvas	fields[4]=bits[0]	fields[4]=0
-canvas	if status!=200:	if status==200:
-canvas	if refused:	if not refused:
+canvas_capture	if c!=SEAM_NONE: fields[2]	if c==0: fields[2]
+canvas_capture	fields[4]=bits[0]	fields[4]=0
+canvas_capture	if status!=200:	if status==200:
+canvas_capture	if refused:	if not refused:
 normalized	hash^as_u64(dst[i])	hash|as_u64(dst[i])
 normalized	b"-subdomains"	b"-domain"
 normalized	p: n-1,s: b",\x22seal	p: n-1,s: b",\x22Seal
@@ -122,3 +122,13 @@ retirement	return left==right	return left!=right
 process	flags=flags|SEAM_STREAM|SEAM_SOCKET	flags=flags|SEAM_STREAM
 secrets	action==9 or action==10	action==9 and action==10
 listen	b"exactListen: maxConnections is 1 to 64"	b"other"
+request_preload	if end==SEAM_NONE: return 5	if end==SEAM_NONE: return 4
+canvas	if named: dst[0]=6	if named: dst[0]=5
+store/socket	b" exceeds 256 operations"	b" wrong count"
+store/presence	if mode==3 and	if mode==2 and
+encoding	return seam_fetch_number(bits:,mode: 2,at: 0,edit dst:)	return seam_fetch_number(bits:,mode: 1,at: 0,edit dst:)
+request	if tag==2: limit=65536	if tag==2: limit=65537
+auth	if not present: return SEAM_NONE	if present: return SEAM_NONE
+fetch_template_native	if index==JV_END: return absent	if index!=JV_END: return absent
+grants	if accepted: return 1	if not accepted: return 1
+grants	if code==1: return gr_process_message	if code!=0: return gr_process_message

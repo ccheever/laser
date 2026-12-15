@@ -87,6 +87,7 @@ impl Samples {
             &mut dst,
         )
         .unwrap();
+        assert_ne!(n, u32::MAX, "poll sequence overflow");
         e.seq = w[2];
         e.next_ms = f64::from_bits(w[1]);
         e.value = Value::from_bytes(&dst[..n as usize]).ok()?;

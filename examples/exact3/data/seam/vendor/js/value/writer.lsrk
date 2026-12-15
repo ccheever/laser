@@ -139,3 +139,23 @@ fn jv_encode_rows(spec, s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], e
 	let done52=jv_patch(edit buf:, at: 52, x: as_u64(units), width: 4)
 	let done56=jv_patch(edit buf:, at: 56, x: size, width: 8)
 	return true
+
+// Check machine-sized counts before the host packs a single u32.
+// Directory mismatch precedes every size or row error.
+@export_abi
+fn jv_extent(count, entries: u64, directory: bool, stride: u32, edit dst: Slice[u8]) -> u32:
+	var why: Arena[u8]=arena_new(0)
+	if directory and entries!=count:
+		if not jv_append(edit buf: why, s: b"TypedSlab directory count differs from row count"): return JV_END
+	else:
+		if count>4294967295:
+			if not jv_append(edit buf: why, s: b"TypedSlab row count exceeds u32"): return JV_END
+		else:
+			let width=24+as_u64(stride)
+			if count>(as_u64(JV_SIZE)-64)/width:
+				if not jv_append(edit buf: why, s: b"TypedSlab section size overflow"): return JV_END
+			else:
+				if count*width+64>4294967295:
+					if not jv_append(edit buf: why, s: b"TypedSlab section exceeds u32"): return JV_END
+	if why.len!=0: return jv_publish(dst_in: why, status: 1, edit dst:)
+	return jv_publish(dst_in: why, status: 0, edit dst:)

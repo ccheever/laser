@@ -19,8 +19,16 @@ def groups():
         for path in item["paths"].split(","):
             assert path not in paths,path
             paths.add(path)
-    assert paths=={row["rust_path"] for row in csv.DictReader((src/"coverage.csv").open())}
-    return [r["group"] for r in entries if r["group"]!="lead" and (src/r["group"]).is_dir()]
+        ledger=src/"coverage.csv" if name=="lead" else src/name/"coverage.csv"
+        with ledger.open() as f:
+            rows=[r["rust_path"] for r in csv.DictReader(f)]
+        assert sorted(rows)==sorted(item["paths"].split(",")),name
+    assert len(paths)==94
+    return [r["group"] for r in entries if r["group"]!="lead" and r["state"]!="open"]
+
+def ledgers():
+    groups()
+    return [src/"coverage.csv",*sorted(src.glob("*/coverage.csv"))]
 
 def sources(group):
     folder=src/group

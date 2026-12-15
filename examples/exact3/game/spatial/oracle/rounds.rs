@@ -10,9 +10,9 @@ pub fn capture(){
         let c=[sample(),sample(),sample()];
         let r=(i%8) as i64;
         for v in c{emit(v as u32);}
-        emit(r as u32);
+        emit(u32::try_from(r).unwrap());
         let n=view.ring_size(c,r);
-        emit(n as u32);
+        emit(u32::try_from(n).unwrap());
         let mut count=0;
         view.ring(c,r,|k|{count+=1;for v in k {emit(v as u32);}});
         assert_eq!(n,count);
@@ -28,7 +28,7 @@ pub fn capture(){
             while walk.step(&view,0,&mut budget,&mut jobs,&mut fallback){}
             assert!(fallback.is_empty());
         }
-        emit(jobs.len() as u32);
+        emit(u32::try_from(jobs.len()).unwrap());
         for (lo,hi) in jobs{for v in lo.into_iter().chain(hi){emit(v as u32);}}
     }
 }

@@ -1,0 +1,167 @@
+fn cl_assets_lower(c: u8) -> u8:
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn cl_assets_ci(a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if a.len!=b.len: return false
+  for i in 0..<a.len:
+    if cl_assets_lower(a[i])!=cl_assets_lower(b[i]): return false
+  return true
+
+fn cl_assets_prefix(s,p: Slice[u8]) -> bool:
+  return p.len<=s.len and s.eq_at(0,p)
+
+fn cl_assets_scheme(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    let c=cl_assets_lower(s[i])
+    if c>=97 and c<=122: continue
+    if i==0: return false
+    if c==58: return true
+    if c!=43 and c!=45 and c!=46 and (c<48 or c>57): return false
+  return false
+
+// 1 outside, 2/3 wrong case for assets/deck, 0 permitted.
+@export_abi
+pub fn cl_bundled_outside(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(s): return CL_NONE
+  if s.len==0 or s[0]==47 or cl_assets_scheme(s): return 0
+  var mark=false
+  var escape=false
+  var count: u32=0
+  var start: u32=0
+  var reason: u32=1
+  while true:
+    var end=start
+    while end<s.len and s[end]!=47:
+      if s[end]==92: escape=true
+      if s[end]==46: mark=true
+      end+=1
+    let part=s.tail(start).take(end-start)
+    if cl_same(a: part,b: b".."): escape=true
+    if part.len!=0 and not cl_same(a: part,b: b"."):
+      if count==0:
+        if cl_same(a: part,b: b"assets") or cl_same(a: part,b: b"deck"):
+          reason=0
+        else if cl_assets_ci(a: part,b: b"assets"):
+          reason=2
+        else if cl_assets_ci(a: part,b: b"deck"):
+          reason=3
+      count+=1
+    if end==s.len: break
+    mark=true
+    start=end+1
+  if not escape and (not mark or (count>1 and reason==0)): return 0
+  if reason==0: return 1
+  return reason
+
+@export_abi
+pub fn cl_bundled_svg_path(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  while s.len-i>=2 and s.eq_at(i,b"./"): i+=2
+  let path=s.tail(i)
+  if not cl_assets_prefix(s: path,p: b"assets/") and not cl_assets_prefix(s: path,p: b"deck/"): return CL_NONE
+  if not cl_assets_ci(a: path.tail(path.len-4),b: b".svg"): return CL_NONE
+  if not plan_is_portable_asset_path(path): return CL_NONE
+  return i
+
+@export_abi
+pub fn cl_bundled_raster(s: Slice[u8]) -> bool:
+  if cl_assets_prefix(s:,p: b"\x89PNG\x0d\x0a\x1a\x0a") or cl_assets_prefix(s:,p: b"\xff\xd8\xff"): return true
+  if cl_assets_prefix(s:,p: b"GIF87a") or cl_assets_prefix(s:,p: b"GIF89a"): return true
+  if cl_assets_prefix(s:,p: b"BM") or cl_assets_prefix(s:,p: b"II*\x00"): return true
+  if cl_assets_prefix(s:,p: b"MM\x00*") or cl_assets_prefix(s:,p: b"\x00\x00\x01\x00"): return true
+  if s.len<12: return false
+  if s.eq_at(0,b"RIFF") and s.eq_at(8,b"WEBP"): return true
+  if not s.eq_at(4,b"ftyp"): return false
+  return s.eq_at(8,b"avif") or s.eq_at(8,b"avis") or s.eq_at(8,b"heic") or s.eq_at(8,b"heix") or s.eq_at(8,b"hevc") or s.eq_at(8,b"hevx") or s.eq_at(8,b"mif1") or s.eq_at(8,b"msf1")
+
+// Inlined image literals in visit order, one exclusive end per literal.
+// Publish normalized byte ranges once, even for files that do not exist.
+@export_abi
+pub fn cl_image_svg_paths(s: Slice[u8], ends: Slice[u32], edit ranges: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var n: u32=0
+  for j in 0..<ends.len:
+    let end=ends[j]
+    if end<i or end>s.len: return CL_NONE
+    let raw=s.tail(i).take(end-i)
+    if not cl_text(raw): return CL_NONE
+    let skip=cl_bundled_svg_path(raw)
+    if skip!=CL_NONE:
+      let path=raw.tail(skip)
+      var seen=false
+      for k in 0..<n:
+        let at=ranges[2*k]
+        if ranges[2*k+1]==path.len and s.eq_at(at,path): seen=true
+      if not seen:
+        if n>=ranges.len/2: return CL_NONE
+        ranges[2*n]=i+skip
+        ranges[2*n+1]=path.len
+        n+=1
+    i=end
+  if i!=s.len: return CL_NONE
+  return n
+
+// Positional source, src or poster. A zero result skips the expression.
+@export_abi
+pub fn cl_bundled_source(tag,attr: Slice[u8], positional: bool) -> u32:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_text(attr): return CL_NONE
+  if positional and cl_same(a: tag,b: b"image"): return 1
+  let video=cl_same(a: tag,b: b"video")
+  if not video and not cl_same(a: tag,b: b"audio"): return 0
+  if not positional:
+    if cl_same(a: attr,b: b"poster"): return 4
+    if not cl_same(a: attr,b: b"src"): return 0
+  if video: return 2
+  return 3
+
+@export_abi
+pub fn cl_bundled_check(s: Slice[u8], native, refused: bool, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(s) or not cl_text(detail): return CL_NONE
+  var n=cl_put(edit dst:,pos: 0,part: b"image source `")
+  n=cl_put(edit dst:,pos: n,part: s)
+  n=cl_put(edit dst:,pos: n,part: b"` on native hosts: ")
+  if refused: n=cl_put(edit dst:,pos: n,part: b"the SVG parser refuses this file: ")
+  n=cl_put(edit dst:,pos: n,part: detail)
+  if refused:
+    n=cl_put(edit dst:,pos: n,part: b". To fix it, correct the SVG or use a raster image")
+  else:
+    n=cl_put(edit dst:,pos: n,part: b". To fix it, rewrite the named construct as static SVG shapes or use a raster image; use inline SVG for animation")
+  if n>=2147483647: return CL_NONE
+  if native and refused: return n|0x80000000
+  return n
+
+@export_abi
+pub fn cl_bundled_refusal(what,s: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let reason=cl_bundled_outside(s)
+  if reason==CL_NONE or not cl_text(what): return CL_NONE
+  if reason==0: return 0
+  var n=cl_put(edit dst:,pos: 0,part: what)
+  n=cl_put(edit dst:,pos: n,part: b" `")
+  n=cl_put(edit dst:,pos: n,part: s)
+  if reason==1:
+    var start: u32=0
+    for i in 0..<s.len:
+      if s[i]==47 or s[i]==92: start=i+1
+    n=cl_put(edit dst:,pos: n,part: b"` is outside assets/, the folder every host ships the app's pictures and media from; move the file under assets/ and write \x22assets/")
+    n=cl_put(edit dst:,pos: n,part: s.tail(start))
+    return cl_put(edit dst:,pos: n,part: b"\x22")
+  n=cl_put(edit dst:,pos: n,part: b"` spells the ")
+  if reason==2:
+    n=cl_put(edit dst:,pos: n,part: b"assets")
+  else:
+    n=cl_put(edit dst:,pos: n,part: b"deck")
+  n=cl_put(edit dst:,pos: n,part: b"/ folder in another case, which a case-sensitive file system (Linux, a web server) does not find; write it \x22")
+  if reason==2:
+    n=cl_put(edit dst:,pos: n,part: b"assets")
+  else:
+    n=cl_put(edit dst:,pos: n,part: b"deck")
+  return cl_put(edit dst:,pos: n,part: b"/\xe2\x80\xa6\x22 in lowercase")

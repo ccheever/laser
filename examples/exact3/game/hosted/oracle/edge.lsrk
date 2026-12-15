@@ -1,0 +1,8 @@
+pub fn test_hw_saturate() -> bool:
+	var log: FixedArray[u64, 3]=fixed_new()
+	log[0]=1024
+	log[1]=18446744073709551615
+	log[2]=18446744073709551614
+	for i in 0..<2:
+		if hw_timing(edit log: log.as_mut_slice(), clear: false)!=1: return false
+	return log[0]==1024 and log[1]==18446744073709551615 and log[2]==18446744073709551615
