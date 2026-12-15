@@ -38,3 +38,55 @@ def inventory():
                      "vendor/device/table.lsrk",*sorted(Path("core").glob("*.lsrk"))):
         pins[str(filename)] = hashlib.sha256(Path(filename).read_bytes()).hexdigest()
     return dict(files=len(source),lines=sum(source.values()),groups=counts,sha256=pins)
+
+
+def combined_coverage(groups, checks):
+    """Reconcile group-local claims without inventing rows for missing groups."""
+    rust = Path(os.environ["RUST_TREE"])
+    by_rung = {}
+    by_status = {}
+    failures = []
+
+    def add(table, key, lines):
+        count = table.setdefault(key, dict(files=0, lines=0))
+        count["files"] += 1
+        count["lines"] += lines
+
+    for group in groups:
+        name = group["group"]
+        expected = group["paths"].split(",")
+        path = Path("coverage.csv") if name=="core" else Path(name,"coverage.csv")
+        rows = {}
+        if checks[name]!="not landed":
+            if not path.is_file():
+                failures.append(f"{path} unavailable")
+            else:
+                with path.open() as f:
+                    for row in csv.DictReader(f):
+                        key = row["rust_path"]
+                        if key not in expected or key in rows:
+                            failures.append(f"{path} unexpected or repeated {key}")
+                        rows[key] = row
+                if set(rows)!=set(expected):
+                    failures.append(f"{path} missing {sorted(set(expected)-set(rows))}")
+        for key in expected:
+            length = len((rust/key).read_bytes().splitlines())
+            row = rows.get(key)
+            if row:
+                rung = int(row["rung"])
+                status = row["status"]
+                if int(row["rust_lines"])!=length or rung not in range(5):
+                    failures.append(f"{path} invalid line count or rung for {key}")
+                if status not in ("complete","replayed","partial","adapter","untouched"):
+                    failures.append(f"{path} invalid status for {key}")
+                if status=="untouched" and rung:
+                    failures.append(f"{path} untouched file with a positive rung for {key}")
+            else:
+                rung, status = 0, "not landed"
+            add(by_rung,str(rung),length)
+            add(by_status,status,length)
+    if failures:
+        raise ValueError("\n".join(failures))
+    assert sum(c["files"] for c in by_rung.values())==120
+    assert sum(c["lines"] for c in by_rung.values())==48021
+    return dict(by_rung=by_rung,by_status=by_status)

@@ -6,9 +6,11 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import shutil
 import sys
 
 from schema import generate
+from inventory import combined_coverage
 
 S = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"vulkan_join"
 S.mkdir(parents=True,exist_ok=True)
@@ -17,8 +19,8 @@ commands = []
 root = Path.cwd()
 
 
-def run(args, name, *, cwd=root, group=None):
-    env = dict(os.environ)
+def run(args, name, *, cwd=root, group=None, extra=None):
+    env = {**os.environ, **(extra or {})}
     if group:
         for var in ("S","TMPDIR"):
             env.pop(var,None)
@@ -26,11 +28,12 @@ def run(args, name, *, cwd=root, group=None):
         temp.mkdir(exist_ok=True)
         env["TMPDIR"] = str(temp)
     cmd = " ".join(map(str,args)).replace(str(S),"$JOIN").replace(laser,"$LASER")
+    cmd = cmd.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     print(cwd.name,cmd,flush=True)
     with (S/(name+".log")).open("w") as log:
         proc = subprocess.run(args,stdout=log,stderr=subprocess.STDOUT,cwd=cwd,env=env)
     output = (S/(name+".log")).read_text()
-    commands.append(dict(directory="$JOIN" if cwd==S else str(cwd.relative_to(root)),command=cmd,exit=proc.returncode))
+    commands.append(dict(directory=group or ("$JOIN" if cwd==S else str(cwd.relative_to(root))),command=cmd,exit=proc.returncode))
     if proc.returncode:
         print(output[-3500:],file=sys.stderr)
         raise SystemExit(proc.returncode)
@@ -99,6 +102,54 @@ def combine(rows):
                 approved=int(match[1]),sites=int(match[2]),sha256=hashlib.sha256(source.encode()).hexdigest())
 
 
+def exercise_archive():
+    # Link the worker test adapter against the combined archive. A group
+    # archive cannot satisfy this test if the joint export was omitted.
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    worker=target/"vulkan_workers"
+    core=target/"vulkan_core"
+    bridge=S/"libworker_bridge.rlib"
+    run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",
+         S/"abi/vulkan.rs","-L",f"native={S}","-lstatic=vulkan","-o",bridge],"archive-bridge")
+    run(["rustc","--edition=2024","--test",worker/"overlay/src/lib.rs","--cfg",'feature="surface-tests"',
+         "--extern",f"worker_bridge={bridge}","-o",S/"archive-tests"],"archive-threads")
+    log=run([S/"archive-tests","--test-threads=1"],"archive-test",
+            extra={"GV_TRACES":str(S/"archive-traces")})
+    assert (S/"archive-traces").read_bytes()==Path("workers/oracle/traces").read_bytes()
+    passed=int(re.search(r"test result: ok\. (\d+) passed",log)[1])
+    assert passed==json.loads(Path("workers/evidence.json").read_text())["native"]["passed_per_side"]
+    result=dict(threads=passed,android="target unavailable")
+    data=json.loads(Path("evidence.json").read_text())["integration"]["android"]
+    if not isinstance(data,dict):
+        return result
+    # The core checker left a private copy of the whole Exact3 workspace.
+    # Install the three additional worker adapters only in that copy.
+    triple=data["target"]
+    tree=core/"overlay"
+    source=tree/"gpu/vulkan/src"
+    for name in ("thread_join","kept"):
+        shutil.copyfile(f"workers/oracle/adapter/{name}.rs",source/(name+".rs"))
+    original=(Path(os.environ["RUST_TREE"])/"gpu/vulkan/src/cache.rs").read_text()
+    report=original[original.index("#[derive(Clone, Debug"):original.index("impl PipelineCacheReport")]
+    tests=original[original.index("#[cfg(test)]\n#[path"):]
+    (source/"cache.rs").write_text(Path("workers/oracle/adapter/cache.in").read_text()+"\n"+report+tests)
+    meta=S/"libworker_bridge.rmeta"
+    run(["rustc","--target",triple,"--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",
+         "--emit=metadata",S/"abi/vulkan.rs","-o",meta],"archive-android-bridge")
+    flags=f"--extern=gv_bridge={core}/libgv_bridge.rmeta --extern=worker_bridge={meta} -Ldependency={core} -Ldependency={S}"
+    env={"CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS":flags}
+    cargo=["cargo","check","--offline","--locked","--target",triple]
+    for workspace,package,options in [
+            ("gpu","exact-gpu-vulkan",["--features","frame-pacing,runtime-creation,borrowed-presentation"]),
+            ("game","exact-game-android",["--lib"]),
+            ("game","exact-game-android-surface-ffi",["--tests"])]:
+        run([*cargo,"--manifest-path",tree/workspace/"Cargo.toml","-p",package,*options],
+            "archive-"+package,extra=env)
+    result["android"]=dict(target=triple,executed=False,adapters=["kept","thread_join","cache"],
+                           interfaces=["exact-gpu-vulkan","exact-game-android --lib","exact-game-android-surface-ffi --tests"])
+    return result
+
+
 def main():
     with open("GROUPS.tsv") as f:
         rows = list(csv.DictReader(f,delimiter="\t"))
@@ -119,8 +170,16 @@ def main():
                 evidence=Path("evidence.json")
             else:
                 assert (path/"check.sh").is_file(),f"missing {path}/check.sh"
-                run(["./check.sh"],group,cwd=root/path,group=group)
-                evidence=path/"evidence.json"
+                # A checker may regenerate tracked evidence. Keep another
+                # writer's checkout clean and preserve sibling paths.
+                working = root
+                if group!="workers":
+                    working = S/"checkout"/"examples/exact3/gpu/vulkan"
+                    if working.exists():
+                        shutil.rmtree(working)
+                    shutil.copytree(root,working,ignore=shutil.ignore_patterns("__pycache__","target",".git"))
+                run(["./check.sh"],group,cwd=working/path,group=group)
+                evidence=working/path/"evidence.json"
             checks[group]=dict(exit=0)
             if evidence.is_file():
                 checks[group]["evidence_sha256"]=hashlib.sha256(evidence.read_bytes()).hexdigest()
@@ -131,8 +190,10 @@ def main():
     if failures:
         sys.exit("\n".join(failures))
     if full:
+        if "workers" in combined["order"]:
+            combined["archive_tests"]=exercise_archive()
         data = dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
-                    groups=checks,joined=combined,commands=commands)
+                    groups=checks,coverage=combined_coverage(rows,checks),joined=combined,commands=commands)
         Path("combined-evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 
 
