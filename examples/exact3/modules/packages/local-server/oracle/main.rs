@@ -1,5 +1,11 @@
 use exact_pkg_local_server::callback::host_is_loopback;
 fn main() {
+    for listener in [false, true] {
+        for wake in [false, true] {
+            let result = reference::readiness(listener, wake);
+            println!("ls_poll(failed: false, interrupted: false, windows: false, listener: {listener}, wake: {wake})=={result}");
+        }
+    }
     more();
     lifecycle();
     let tests = include_str!("../src/callback_tests.rs");
@@ -125,8 +131,11 @@ fn more() {
         "~",
         "é",
         "other",
+        "spoof",
     ] {
-        let s = if name == "other" {
+        let s = if name == "spoof" {
+            r"\\.\pipe\exacX-ok".to_owned()
+        } else if name == "other" {
             r"\\.\pipe\other".to_owned()
         } else {
             format!(r"\\.\pipe\exact-{name}")

@@ -250,3 +250,8 @@ pub fn test_ls_effects() -> bool:
 	if ls_operation(tag: 3, port: 1, edit name: dst.as_mut_slice())!=12: return false
 	if ls_refusal(non_loopback: true, edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"NON_LOOPBACK_REFUSED"): return false
 	return ls_refusal(non_loopback: false, edit dst: dst.as_mut_slice())==11 and dst.as_slice().eq_at(0,b"BIND_FAILED")
+
+// A wrong value with the right width must fail the oracle comparison.
+pub fn test_ls_wrong_map() -> bool:
+	facets fuel
+	return not ls_check_query(q: b"a=1", dup: false, want: b"\x01\x00\x00\x00a\x01\x00\x00\x002")
