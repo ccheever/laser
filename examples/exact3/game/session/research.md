@@ -547,3 +547,72 @@ handoff. The renderer assignments for assets, sync and frame remain
 open. The exact missing call and the unchanged-line estimate for each
 partial file are recorded in the lane's BLOCKERS.md. The mixed tests
 use the Rust providers at these boundaries.
+
+## Current measurements
+
+[observed] The final session join and the input snapshot use the pinned
+378c10b8 compiler and Rust 1.100.1. After two warmups per workload,
+15 rotating paired measurements agreed on their checksums. Positive
+percentages mean more time. The middle value is the median paired time
+change, with the third and thirteenth sorted pairs in parentheses.
+These ranges describe the shared machine during the run. The Rust
+repeat is a second execution of the shipping comparator. The arithmetic
+division reference is specific to the clock.
+
+| Workload and arm | Comparator | Change | Rust repeat |
+|---|---|---|---|
+| [clock](oracle/clock-update2.csv), K | shipping | +28.9% (+12.9 to +86.5%) | -0.8% (-24.6 to +0.9%) |
+| [clock](oracle/clock-update2.csv), K | Rust division | +77.2% (+62.4 to +91.6%) | same shipping control |
+| [clock](oracle/clock-update2.csv), adapter | shipping | +35.5% (+21.5 to +78.4%) | -0.8% (-24.6 to +0.9%) |
+| [clock](oracle/clock-update2.csv), adapter | Rust division | +88.4% (+70.3 to +227.7%) | same shipping control |
+| [moves](oracle/moves-update2.csv), K | shipping | +368.9% (+336.8 to +465.1%) | +1.5% (-12.2 to +21.3%) |
+| [pixels](oracle/moves-update2.csv), K | shipping | -93.4% (-95.1 to -91.2%) | -0.1% (-11.5 to +9.9%) |
+| [travel](oracle/stages-update2.csv), K | shipping | +55.1% (+46.5 to +280.5%) | +1.5% (-21.6 to +117.1%) |
+| [volumes](oracle/stages-update2.csv), K | shipping | -29.7% (-44.7 to +20.7%) | -6.5% (-35.4 to +12.7%) |
+
+[observed] Shipping clock, division clock and the public bridge each
+take 40 bytes. The K clock takes 32. Each InputEvent is 72 bytes.
+Short contact publication lends 1,548 bytes of key, order and optional
+event arrays, excluding padding between locals, live events and call
+frames. More than 16 existing moves can allocate extra storage. The
+original warm-path allocator tests still pass. The wheel stage costs
+184 versus 64 bytes, including capacity and temporary storage. The
+volume stage costs 658 versus 642 bytes of output and payload.
+Checksums cover the operations described in the timing plan. In
+particular, target-size validation remains an unequal-work comparison
+and a volume-only loop cannot price a complete settings restore.
+
+[observed] Report work under the original descending-colour tests follows.
+A seed that moves more than 20,480 slots must be rejected at 1,024.
+
+| Implementation | Tints | Comparisons | Moves | Total |
+|---|---:|---:|---:|---:|
+| Rust | 1,024 | 18,445 | 8,158 | 26,603 |
+| Rust | 8,192 | 196,624 | 65,496 | 262,120 |
+| K | 1,024 | 18,445 | 3,050 | 21,495 |
+| K | 8,192 | 196,624 | 24,548 | 221,172 |
+
+The seed moved 529,908 slots in Rust and
+523,776 in K. Both crossed the refusal threshold.
+All public result comparisons use the original tests. The smaller
+fixtures compare every returned byte.
+
+## Decision
+
+[observed] Fifteen source files are complete. Seven source files and
+two examples are partial. Two test files have full case coverage,
+including the full-size native report law. The 25 other tests and
+helpers remain uncredited for independent replay. The [receipt](evidence.json)
+separates Lean sites, three-arm results, Wasm clock rows, named witnesses,
+sampled faults and unmodified integration counts. All 18 local
+implementation samples are accounted for. One identical source-line
+comparison edit occurs twice in the sample.
+
+[inferred] Keep shipping Rust. The event adapter now drains and
+republishes all selected payloads. Its time and the clock and wheel
+regressions rule out adoption. First measure shared event storage,
+reusable wheel scratch and combined clock calls in the integrated
+system, preserving the order, refusal and allocation tests. Recheck
+the same worlds against equivalent optimized Rust and shipping Rust
+on a quiet machine. The incomplete providers prevent a whole-session
+parity result. These measurements support no language change.
