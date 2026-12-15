@@ -3,5 +3,5 @@ game/core/examples/physics_baseline.rs,18,example,complete,3,history/physics.lsr
 game/core/src/checkpoints.rs,292,src,partial,3,history/control.lsrk history/checkpoints.lsrk,Restore checks and view lineage decision and input filtering and charge integrated. Root retention and ordered release at rung 2. Rust still owns live game payloads.
 game/core/src/sim.rs,868,src,partial,3,history/control.lsrk history/sim.lsrk history/delivery.lsrk,Confirmation and admissions and frame selection and delivery and poison gates integrated. Private progress and outbox at rung 2. Rust retains callbacks and provider calls.
 game/core/src/sim/types.rs,181,src,partial,3,history/types.lsrk,Refusal and lifetime diagnostic formatting integrated. Stamps at rung 2. Rust retains derived traits and provider details.
-game/core/tests/edges.rs,1017,test,untouched,0,,24 mixed adapter tests passed. Selected frontier and fork vectors only. Includes save decoding and live game fixtures.
-game/core/tests/poison.rs,628,test,untouched,0,,14 mixed adapter tests passed. Interruptions and drop ordering projected. Store and frame faults require the real providers.
+game/core/tests/edges.rs,1017,test,partial,2,history/oracle/edges.lsrk history/oracle/edges.txt,Signed emission and Uneven refusal. Rust supplies original save loading and other fixture games.
+game/core/tests/poison.rs,628,test,partial,2,history/oracle/interruptions.lsrk history/oracle/vectors.txt,Brittle and Dialed interruption projections. Rust owns real unwinding and interrupted presentation.

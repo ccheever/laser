@@ -194,3 +194,23 @@ leaves the existing poison guard set. Private tests cover each dispatch
 arm with and without optional content, every failed continuation,
 the final representable tick, a held confirmation and backlog overflow.
 The overlay compiled with cargo check and all 165 three-arm cases passed.
+
+## Signed and Uneven edge fixtures
+
+The supplemental recorder reads the original signed module in edges.rs.
+For Signed it saves before ticking and loads the original twin. Both
+then report their message's sign and the emission digest. The K replay
+specializes the hook, encodes the argument with the data writer and
+runs the tick effects and delivery against both answers. The K test
+does not load a general save. The inputs include negative NaN, signaling
+NaN, signed zeros, infinities, finite extrema and subnormals. We compare
+the sign of the canonical argument's emitted value and its digest, never
+the host's choice of NaN payload. The Uneven vectors exercise both a
+valid false argument and a bool whose encoder writes 2. They check
+the refusal, queue publication and unchanged clock.
+
+The 13 observations passed native, forced ASan/UBSan, Pilot and Wasm.
+The sign-bit change and inverted publication guard failed the replay.
+These are partial replays of the two assigned test files together with
+the interruption observations. A complete case replay would also need
+the other registered games and original save and frame implementations.
