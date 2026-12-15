@@ -6,7 +6,7 @@ game/input/src/hub.rs,807,src,partial,0,hub.lsrk devices.lsrk events.lsrk axis.l
 game/input/src/index.rs,119,src,complete,3,index.lsrk,Channel groups ordered by target and row with last-match lookup under AcceptAmbiguous
 game/input/src/lib.rs,26,src,complete,3,modules api.lsrk types.lsrk,Joined public surface and ABI types
 game/input/src/refusal.rs,45,src,complete,3,refusal.lsrk errors.lsrk api.lsrk,"Stale raw, lost and unknown control with delivery argument clearing under exact_input_seed_refusal"
-game/input/src/validation_tests.rs,140,test,replayed,3,oracle/replay.lsrk tests/finite.lsrk tests/control.lsrk api.lsrk tests/audit.lsrk tests/base.lsrk tests/owner.lsrk,Private input probes and 10 original debug tests plus 1 conditional delivery test via adapter
+game/input/src/validation_tests.rs,140,test,replayed,3,oracle/replay.lsrk tests/finite.lsrk tests/control.lsrk api.lsrk tests/audit.lsrk tests/base.lsrk tests/owner.lsrk tests/boundaries.lsrk tests/base_edges.lsrk,Private input probes and 10 original debug tests plus 1 conditional delivery test via adapter
 game/input/tests/fixes.rs,371,test,replayed,3,oracle/replay.lsrk,15 original cases recorded and run through adapter
 game/input/tests/input.rs,1058,test,replayed,3,oracle/replay.lsrk,15 original cases recorded and run through adapter
 game/input/tests/latched.rs,145,test,replayed,3,oracle/replay.lsrk,8 original cases recorded and run through adapter
