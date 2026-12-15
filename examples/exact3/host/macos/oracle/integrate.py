@@ -5,6 +5,7 @@ import re
 import shutil
 from metadata import metadata
 from audit import audit
+from faults import instrument, exercised
 import subprocess
 
 
@@ -49,6 +50,7 @@ def overlay(rust, work):
             '    let worker_engine = crate::adapter::k::mac_worker(config.worker_engine, release, scroll, '
             'no_std, virtual_lists, config.workspace.is_some()).unwrap();\n')
     metadata(src,replace)
+    instrument(src)
     # Keep all test files and inline test modules byte-for-byte.
     for subdir in ('host/macos','cli'):
         for original in (rust/subdir).rglob('*.rs'):
@@ -84,7 +86,10 @@ def integration(rust, work, scratch):
                                      or line.startswith(('error:', 'error[', 'assertion failed:', 'push.evolution-refused:'))
                                      or 'The candidate failed the ' in line][:40]
             record['diagnostics']=[line[:400] for line in record['diagnostics']]
-        if package=="exact-macos": record["trace"]=audit(rust, work, log)
+        if package=="exact-macos":
+            record["trace"]=audit(rust, work, log)
+            record["bypass"]=exercised(work,tree,env,log)
+            if record["bypass"]["missing"]:record["status"]=1
         print(record, flush=True)
         results[package] = record
     return results
