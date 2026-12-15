@@ -75,3 +75,12 @@ The request driver and checked writers form the entry points together.
 compiler and dependency queries, checker's typed projections, span
 map, OS operations, backing storage and conversions to public
 Rust results. The Rust harness and adapter are scaffolding.
+
+The implementation has 1,192 lines across 13 K files, excluding
+vendors and tests. The harness has 1,082 lines including check.sh,
+the K refusal tests and the files directly in oracle with source
+extensions. The adapter directory has 1,146 lines, including 1,033
+lines of Rust and 113 of Python for building and running the suites.
+These counts exclude data, logs and generated bindings. Only the K
+implementation contributes to the port. See [research.md](research.md)
+for measurements, failure cases and limits.

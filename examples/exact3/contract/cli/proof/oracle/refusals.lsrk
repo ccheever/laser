@@ -88,3 +88,17 @@ pub fn test_cli_proof_shape_cycle() -> bool:
 	if cli_proof_descend(id: 30, child: 31, edit pending:): return false
 	if not cli_proof_descend(id: 30, child: 29, edit pending:): return false
 	return pending.len==1 and pending.at(0)==29
+
+pub fn test_cli_proof_unexpanded_nodes() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	var fault: FixedArray[u32,1]=fixed_new()
+	var w=cli_proof_new(root: 4, components: false)
+	let p=b"\x04\x00\x00\x00\x33\x00\x00\x00\x00\x34\x00\x00\x00\x00"
+	if cli_proof_walk(p:, start: 4, edit w:, edit dst: buf.as_mut_slice(), edit fault: fault.as_mut_slice())!=-17 or fault[0]!=4: return false
+	w.error=0
+	if cli_proof_walk(p:, start: 9, edit w:, edit dst: buf.as_mut_slice(), edit fault: fault.as_mut_slice())!=-18 or fault[0]!=9: return false
+	if cli_proof_diagnostic(code: -18, detail: b"", edit dst: buf.as_mut_slice().take_mut(26))!=-1: return false
+	if cli_proof_diagnostic(code: -18, detail: b"", edit dst: buf.as_mut_slice())!=27: return false
+	if not buf.as_slice().eq_at(0,b"`children` was not expanded"): return false
+	if cli_proof_diagnostic(code: -17, detail: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	return cli_proof_diagnostic(code: -20, detail: b"", edit dst: buf.as_mut_slice())==-2

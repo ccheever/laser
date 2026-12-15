@@ -95,8 +95,8 @@ def integrated(work,tree):
     summary['only_stock']=sorted(set(summary['stock']['failures'])-set(summary['adapt']['failures']))
     summary['only_adapt']=sorted(set(summary['adapt']['failures'])-set(summary['stock']['failures']))
     a,b=[(work/(s+'-public.log')).read_bytes().splitlines() for s in ('stock','adapt')]
-    summary['expected_public']=len(paths)*8
-    summary['public_differences']=[paths[i//8].name+' '+str(i%8) for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+    summary['expected_public']=len(paths)*8+4
+    summary['public_differences']=[(paths[i//8].name if i//8<len(paths) else 'missing path')+' '+str(i%8) for i,(x,y) in enumerate(zip(a,b)) if x!=y]
     (work/'integration.json').write_text(json.dumps(summary,indent=2))
     return summary
 

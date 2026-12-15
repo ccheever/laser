@@ -19,4 +19,16 @@ fn main() {
             writeln!(out, "{result:?}").unwrap();
         }
     }
+
+    // Missing file and parent, including a non-UTF-8 Unix path.
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let missing = Path::new(OsStr::from_bytes(b"no-such-proof-dir-\xff/absent.contract"));
+    for result in [
+        lean_path(missing, "app"),
+        lean_path_plain(missing, "app"),
+        lean_components_path(missing, "app"),
+        shared_expressions("", Some(missing)).map(|v| format!("{v:?}")),
+    ] {
+        writeln!(out, "{result:?}").unwrap();
+    }
 }
