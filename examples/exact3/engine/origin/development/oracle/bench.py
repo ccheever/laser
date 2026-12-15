@@ -5,9 +5,13 @@ import statistics
 import subprocess
 import sys
 
+sys.dont_write_bytecode = True
+from integrate import requests
+
 root = Path.cwd()
 work = Path(os.environ["CARGO_TARGET_DIR"]) / "origin_development"
 os.environ.update(EOD_ABI=str(work), TMPDIR=str(work))
+requests(work, (work / "development.lsrk").read_text())
 shutil.copy(root / "oracle/vectors.tsv", work)
 subprocess.run(["rustc", "--edition=2021", "-C", "opt-level=3", root / "oracle/bench.rs",
                 "-L", ".", "-l", "static=eod", "-o", "compare"], cwd=work, check=True)
@@ -21,7 +25,7 @@ def sample(arm):
     return ns, rss, count
 
 
-print("Running-plan equality, 100000 passes over all plan pairs, one warmup per arm")
+print("Windowed running-plan equality, 100000 passes over all plan pairs, one warmup per arm")
 print("round first rust_ns k_ns rust_rss_KiB k_rss_KiB equal")
 baseline = sample("rust")[2]
 assert sample("k")[2] == baseline

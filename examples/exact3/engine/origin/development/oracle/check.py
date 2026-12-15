@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from integrate import integrate
+from integrate import integrate, requests
 
 root = Path.cwd()
 oracle = root / "oracle"
@@ -33,12 +33,14 @@ mode = sys.argv[1:]
 evidence = dict(host=platform.platform(), compiler_pin=env["K_PIN"], rungs={})
 
 
-def run(*args, cwd=work, reject=False):
+def run(*args, cwd=work, reject=False, capture_status=False):
     label = " ".join(map(str, args)).replace(laser, "$LASER").replace(str(work), "$WORK").replace(str(root), ".")
     print(label, flush=True)
     result = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
     log = result.stdout + result.stderr
     (work / "last.log").write_text(log)
+    if capture_status:
+        return result.returncode, log
     if reject:
         if result.returncode and '"failed"' in result.stdout:
             report = json.loads(result.stdout)
@@ -103,6 +105,17 @@ def discover():
     return result
 
 
+def sweep():
+    requests(work, source())
+    flags = ["--edition=2021", "-C", "opt-level=3", "-L", ".", "-l", "static=eod", "-o", "sweep"]
+    run("rustc", oracle / "sweep.rs", *flags)
+    seed, equal, changed, multi = map(int, run("./sweep").split())
+    assert equal + changed >= 1_000_000 and equal and changed and multi
+    return dict(commands=["rustc oracle/sweep.rs " + " ".join(flags), "./sweep"],
+                seed=seed, equal=equal, changed=changed, multi_window_matches=multi,
+                pairs_per_entry=equal + changed)
+
+
 def setup():
     ref = Path(env["RUST_TREE"]).resolve()
     version = run("rustc", "--version").strip()
@@ -151,7 +164,7 @@ def replay(data):
         elif kind == "session":
             _, built, session, result = fields
             ok = str(result == "Ok(())").lower()
-            test("session_" + built, f"eod_same_session(built: {built}, session: {session})=={ok}")
+            test("session_" + built, f"eo_matches(session: {session}, built: {built})=={ok}")
         elif kind == "viewport":
             _, w, h, font = fields
             test("viewport", f"eod_expected_viewport(width: {w}, height: {h}, font: {font})")
@@ -161,17 +174,16 @@ def replay(data):
         elif kind == "invalid":
             test("truncated", "eod_open_next(request: eod_compiled(), ok: false, accounts: false)==1")
         elif kind == "open":
-            _, name, entry, session, stamps, paging, accounts, result = fields
+            _, name, entry, session, facts, selected, accounts, result = fields
             authored = str(entry == "test").lower()
             start = {"compiled": "eod_compiled()", "selected": "eod_compiled_selected()",
                      "normal": "eod_compiled_with_application(false)",
                      "test": "eod_compiled_with_application(true)"}[entry]
             ctor = 11 + 2 * (entry == "test") + (accounts == "true")
-            links = 1 if stamps == "true" else 2 if paging == "true" else 3
             ok = result == f"Ok({session})"
             assert ok or (session == "0" and result.startswith("Err("))
             test("open_" + name,
-                 f"eod_admitted_links(stamps: {stamps}, paging: {paging})=={links} and "
+                 f"eo_select(facts: {facts}, links: eo_for_admitted_plan({facts}))=={selected} and "
                  f"eod_requests(entry: {start}, authored: {authored}, accounts: {accounts}, "
                  f"expected: {ctor}, accepted: {str(ok).lower()})")
         else:
@@ -215,6 +227,9 @@ if mode == ["replay"]:
     check_vectors()
 elif mode == ["discover"]:
     print(discover())
+elif mode == ["sweep"]:
+    build()
+    print(sweep())
 elif mode == ["bench"]:
     build()
     subprocess.run([sys.executable, oracle / "bench.py"], check=True)
@@ -224,6 +239,7 @@ elif mode in ([], ["record"]):
     build()
     if not mode:
         check_vectors()
+        evidence["rungs"][2]["generated_comparisons"] = sweep()
         evidence["rungs"][2]["kmutate"] = discover()
     setup()
     data = run(*cargo, cwd=tree)
@@ -234,7 +250,15 @@ elif mode in ([], ["record"]):
         evidence.update(source_sha256=hashlib.sha256(source().encode()).hexdigest(),
                         vectors_sha256=hashlib.sha256(data.encode()).hexdigest())
         (work / "differential.json").write_text(json.dumps(evidence, indent=2) + "\n")
-        evidence["rungs"][3] = integrate(work, tree, crate, oracle, source(), cargo, data, run)
+        results = integrate(work, tree, crate, oracle, source(), cargo, data, run)
+        passed = all(results[k]["status"] == 0 for k in ("crate", "dependent", "stock"))
+        if passed:
+            evidence["rungs"][3] = results
+        else:
+            evidence["integration_attempt"] = results
         (root / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+        subprocess.run([sys.executable, oracle / "bypass.py"], check=True)
+        if not passed:
+            sys.exit("Rust tests failed. See evidence.json and the stock, crate and dependent logs.")
 else:
-    sys.exit("usage: check.sh [build|record|replay|discover|bench]")
+    sys.exit("usage: check.sh [build|record|replay|discover|sweep|bench]")
