@@ -1,0 +1,27 @@
+from "gm_transfers.lsrk" import gm_transfers_reserve, gm_transfers_budget, gm_transfers_run
+fn gm_test_reserve(len, align, cursor, cap, free, used: u64, a: u32, key, at, next, after, pos: u64) -> bool:
+	var p: FixedArray[u64, 5]=fixed_new()
+	let first=gm_transfers_reserve(length: len, alignment: align, cursor:, capacity: cap, active: cap!=0, bucket: false, free: 0, used: 0, edit plan: p.as_mut_slice())
+	if first==0: return a==0 and p[1]==at and p[2]==next and after==used
+	if first!=1 or p[0]!=key: return false
+	let second=gm_transfers_reserve(length: len, alignment: align, cursor:, capacity: cap, active: cap!=0, bucket: true, free:, used:, edit plan: p.as_mut_slice())
+	return second==a and p[0]==key and p[1]==at and p[2]==next and p[3]==after and p[4]==pos
+
+fn gm_test_budget(n: u32, free, used, held, quota, after: u64) -> bool:
+	facets fuel
+	var b: FixedArray[u64, 2]=fixed_new()
+	b[0]=free
+	b[1]=30
+	if not gm_transfers_budget(edit b: b.as_mut_slice(), event: 0, borrowed: used): return false
+	for i in 0..<n:
+		if not gm_transfers_budget(edit b: b.as_mut_slice(), event: 1, borrowed: 0): return false
+	let keep=gm_transfers_budget(edit b: b.as_mut_slice(), event: 2, borrowed: 0)
+	if keep!=(quota!=0) or b[0]!=held or b[1]!=quota: return false
+	let accept=gm_transfers_budget(edit b: b.as_mut_slice(), event: 3, borrowed: 0)
+	return accept==(after!=held) and b[0]==after
+
+fn gm_test_run(row, block, height, rows, first, p, n, bytes, y, h: u64) -> bool:
+	var run: FixedArray[u64, 5]=fixed_new()
+	if gm_transfers_run(row:, block:, height:, total: rows, first: rows, edit run: run.as_mut_slice()): return false
+	if not gm_transfers_run(row:, block:, height:, total: rows, first:, edit run: run.as_mut_slice()): return false
+	return run[0]==p and run[1]==n and run[2]==bytes and run[3]==y and run[4]==h

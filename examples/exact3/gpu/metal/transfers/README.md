@@ -10,3 +10,4 @@ The adapter retains SDK handles and the ordered maps. The remaining
 command visitor, discard set, blit operations, readbacks and snapshot
 publication are in Rust. Run ./check.sh for differential evidence and
 the parent check to exercise the native upload and readback tests.
+Scaffolding includes 134 Rust oracle lines and 82 Rust adapter lines plus the texture loop in overlay.py.
