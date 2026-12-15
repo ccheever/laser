@@ -144,3 +144,33 @@ or a reliable time advantage. Keep Rust.
 [decision] No independent assessment was solicited. The lane brief
 prohibits other agents, reviewers and remote commands. Astra 6.3, Fable
 and Neon are all open seats. No substitutes or review credit.
+
+### Integrated measurement
+
+[observed] Both warmups and all 24 timed runs reproduced the same
+[39 file hashes](publication.txt) by relative path. This includes
+generated input files in the browser fixture. Both original assertion
+sets passed. With eight pairs the median adapted / Rust ratio was
+1.322 (range 0.325–2.435). The repeated Rust control was 1.204
+(0.253–4.259). The median per-process peak RSS was 59,588,608 bytes
+for the mixed build and 58,957,824 for Rust. The highest peaks were
+61,636,608 and 60,506,112 bytes. These numbers include the runner and
+allocator and exclude separate child processes. The K path includes
+the copy and validation costs of the current adapter.
+
+[inferred] Rust control variance is large enough to swamp the measured
+differences. This is a possible integrated regression. The inputs
+exercise the storefront and three browser builds. They do not measure
+a user clicking or navigating in a browser. A separate optimization
+pass should profile draft allocation, repeated scans and cache lookup
+on a quiet machine before changing the compiler or the port. No
+adoption or proof of parity follows from these results.
+
+[observed] The expanded differential ran in a second scratch directory
+while Cargo continued the integration run. Its production SHA-256, pins,
+Lean counts and Rust version matched. The two runs share identical
+production source. The new cases change the test harness only. The
+evidence combines the expanded direct checks with the full Cargo run.
+A zsh log wrapper used the read-only name status after the first
+expanded mutation check. A fresh run of bash oracle/mutations.sh
+returned zero and again refused all 40 faults.
