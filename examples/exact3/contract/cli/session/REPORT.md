@@ -52,9 +52,10 @@ oracle/failures/first-attempts.txt. Do not promote this to rung 3.
 
 ## Repository checks
 
-npm run check reached the 60-second budget in reference validation.
-All four constituent checks passed separately, including 22 caps
-tests and the LLP reference validator. No reviewer was convened under
+npm run check timed out twice at its 60-second budget. Both separate
+runs of all four checks passed. The final run passed seven budget
+categories, 22 caps tests, issue formatting and validation of 2,169
+references in 328 LLP documents across 49,154 files. No reviewer was convened under
 the lane restrictions. The research remains a draft.
 
 ## Rust control
