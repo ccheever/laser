@@ -1,4 +1,10 @@
 fn gs_replay_cursor(data: Slice[u8]) -> bool:
+	if gs_paged_append(len: 3, rows: 128, levels: 0).first!=0: return false
+	if gs_paged_append(len: 3, rows: 64, levels: 7).first!=0: return false
+	let maximum=gs_paged_append(len: 4294967294, rows: 64, levels: 6)
+	if maximum.first!=GS_NONE or maximum.count!=6: return false
+	if gs_paged_path(index: 7, shift: 9, levels: 0)!=0: return false
+	if gs_paged_path(index: 4294967294, shift: 6, levels: 6)!=1073741793: return false
 	var edge: FixedArray[u64, 8]=fixed_new()
 	edge[0]=as_u64(3)<<62
 	edge[1]=1
