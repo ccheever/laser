@@ -114,6 +114,82 @@ fn check_grid() {
 }
 
 fn check_admission() {
+    let mut state = [0; 7];
+    assert_eq!(k::g3_room_begin(3, 2, 1, &mut state).unwrap(), 1);
+    assert_eq!(k::g3_room_complete(1, 0, &mut state).unwrap(), 2);
+    assert_eq!(k::g3_room_capacity(0, 132).unwrap(), 1096);
+    let mut frame = [0; 132];
+    frame[0] = 132;
+    frame[1] = 128;
+    frame[128] = 130;
+    frame[129] = 131;
+    let mut wire = [0; 1096];
+    assert_eq!(k::g3_room_frame(0, &mut frame, &mut wire).unwrap(), 40);
+    assert_eq!(&wire[..4], &36u32.to_le_bytes());
+    assert_eq!(
+        k::g3_room_stream(0, 1, &mut state, &mut frame, &mut wire).unwrap(),
+        1
+    );
+    assert_eq!(k::g3_lamp_registration(0).unwrap(), 127);
+    let mut buf = [0; 9];
+    assert_eq!(k::g3_lamp_name(1, &mut buf).unwrap(), 4);
+    assert_eq!(&buf[..4], b"Lamp");
+    assert_eq!(k::g3_lamp_report(0, &[], &[], 0, &mut []).unwrap(), 1);
+    let mut ids = [0; 3];
+    assert_eq!(k::g3_lamp_view(8, false, &mut ids).unwrap(), 0);
+    assert_eq!(ids, [1, 8, 0]);
+    let fault = k::g3_lamp_seed(true, 2).unwrap();
+    assert_eq!(fault.tag, 2);
+    assert_eq!(k::g3_lamp_plan(fault, false).unwrap(), 1);
+    assert_eq!(k::g3_lamp_limit(301).unwrap(), 256);
+    assert_eq!(
+        k::g3_lamp_work(&Default::default(), &Default::default(), 7, false)
+            .unwrap()
+            .visited,
+        7
+    );
+    assert_eq!(k::g3_lamp_capacity(0, 3, 1).unwrap(), 4);
+    assert_eq!(
+        k::g3_lamp_text(0, fault, b"abc", b"d", &mut buf).unwrap(),
+        4
+    );
+    assert_eq!(&buf[..4], b"abcd");
+    let len = k::g3_lamp_words(0, 1).unwrap();
+    assert_eq!(len, 21);
+    let mut bank = vec![0; len as usize];
+    let mut actions = [0];
+    assert!(k::g3_lamp_sync(
+        &[0; 8],
+        &[],
+        &[0, 0, 0, 0, 0, 0, 0, 0xff000000],
+        &mut bank,
+        &mut [],
+        &mut actions
+    )
+    .unwrap());
+    assert_eq!(&bank[..4], &[1, 1, 0, 1]);
+    assert_eq!(actions, [2]);
+    bank[16] = 1;
+    assert_eq!(k::g3_lamp_visit(&bank, 0, 5).unwrap().key, 1);
+    let mut pair = [0; 20];
+    pair[6] = 1f32.to_bits();
+    pair[16] = 1f32.to_bits();
+    pair[10] = 2f32.to_bits();
+    let mut pose = [0; 10];
+    assert_eq!(
+        k::g3_lamp_pose(&pair, 0.5f32.to_bits(), false, &mut pose).unwrap(),
+        2
+    );
+    assert_eq!(pose[0], 1f32.to_bits());
+    let mut light = [0; 16];
+    let matrix = [1., 0., 0., 3., 0., 1., 0., 1., 0., 0., 1., 9f32].map(f32::to_bits);
+    assert_eq!(k::g3_lamp_socket(2, &matrix, &mut light).unwrap(), 1);
+    assert_eq!(light[0], 3f32.to_bits());
+    let mut tile = [0; 10];
+    tile[8] = 4f32.to_bits();
+    tile[9] = 6f32.to_bits();
+    assert!(k::g3_lamp_tile(&mut bank, &mut [], 0, &tile, &[], &mut light).unwrap());
+    assert_eq!(light[13..15], tile[8..10]);
     let record = k::g3_lamp_new(1, 2, 3, 4, 5).unwrap();
     assert_eq!(
         [

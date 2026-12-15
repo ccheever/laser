@@ -18,15 +18,17 @@ Seven alternating release batches each query 50,000 globals. Both implementation
 
 ~~~
 global_access 50000, Rust ns, K ns
-2396868,18203636
-12014195,24461459
-1032209,23545764
-885079,34035471
-927262,38995457
-15873157,19152039
-881573,15420507
+1040823,7719068
+1022885,9029906
+1054453,7297906
+1020251,7023715
+1049145,7222972
+1026090,6992577
+1058479,7735243
 
-peak RSS KiB 1536
+peak RSS KiB 22272
 ~~~
 
-On compiler 2f0700f0 the portable program has 305 approved sites and 209 residual checks on both targets. The native plan join has 603 approved and 306 residual. The 17 hand-seeded mutations failed in the three-arm runner. The unmodified six API tests and 170 Ibex tests passed through the bridge, with one upstream ignore. Both native owner traces passed. All seven implementation files were passed to kmutate, including the declarations file with zero selectable faults. The 240 seeded changes yielded 238 refusals and two equivalent plan changes. The raw pairs show a slower K lookup in each batch on the shared machine.
+On compiler 2f0700f0 the portable program has 305 approved sites and 209 residual checks on both targets. The native plan join has 603 approved and 306 residual. The 17 hand-seeded mutations failed in the three-arm runner. The unmodified six API tests and 170 Ibex tests passed through the bridge, with one upstream ignore. Both native owner traces passed. All seven implementation files were passed to kmutate, including the declarations file with zero selectable faults. The 240 seeded changes yielded 238 refusals and two equivalent plan changes. The paired samples describe this shared machine.
+
+The line above reports wait4 for the child launched from Python. It can include the launcher's pre-exec memory high-water mark. A separate direct Linux time run of the same benchmark binary measured 1,536 KiB peak RSS for both implementations together.

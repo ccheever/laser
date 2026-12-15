@@ -1,0 +1,111 @@
+// Link only this probe to the instrumented copy of the generated bindings.
+// No changes to the adapter functions or to the Cargo test binaries.
+#[cfg(not(stock))]
+#[path = "adapter/digest.rs"]
+mod bridge;
+mod digest;
+#[cfg(stock)]
+use digest as bridge;
+use schema_rows::{self as host, schema as api};
+use serde_json::json;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+include!("build_helpers.rs");
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Byte(u8);
+impl host::Row for Byte {
+    const LAYOUT: &'static [u8] = b"1";
+    fn project(c: &[u64]) -> Self {
+        Byte(c[0] as u8)
+    }
+}
+fn main() {
+    let mut checked = Vec::new();
+    macro_rules! check {
+        ($target:literal, $actual:expr, $expected:expr) => {{
+            let expected = $expected;
+            let mut compare = || {
+                api::take_calls();
+                let value = $actual;
+                assert_eq!(value, expected, "{}", stringify!($actual));
+                assert!(
+                    api::take_calls().contains(&$target),
+                    "missing K call {} in {}",
+                    $target,
+                    stringify!($actual)
+                );
+            };
+            compare();
+            // Return a default directly from this binding, skipping its
+            // K call. Unrelated calls still execute.
+            let hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_| {}));
+            api::omit($target);
+            let rejected = catch_unwind(AssertUnwindSafe(&mut compare)).is_err();
+            api::omit("");
+            std::panic::set_hook(hook);
+            assert!(rejected, "skipped {}", $target);
+            checked.push(stringify!($actual));
+        }};
+    }
+    let v = json!({"opcodes":[{}],"tables":[{"A":1,"_p":2}]});
+    check!(
+        "value_digest",
+        bridge::digest(v.clone()),
+        digest::digest(v.clone())
+    );
+    check!(
+        "value_digest",
+        bridge::core_abi_digest(v.clone()),
+        digest::core_abi_digest(v.clone())
+    );
+    check!(
+        "value_digest",
+        bridge::table_digest(&v["tables"][0], &v["opcodes"]),
+        digest::table_digest(&v["tables"][0], &v["opcodes"])
+    );
+    check!(
+        "generate",
+        generate_source(include_bytes!("format.json")),
+        include_bytes!("compat.rs").to_vec()
+    );
+    check!("pascal", pascal("ɷ_x"), "꟝X");
+    check!("icon_path", icon_path("icons", "path"), true);
+    check!(
+        "codec",
+        matches!(parse_codec("idx:nodes"),Codec::Idx(n) if n=="nodes"),
+        true
+    );
+    check!("width", codec_width(&Codec::U16), 2);
+    let table: Table =
+        serde_json::from_value(json!({"name":"t","fields":[{"name":"n","codec":"u32"}]})).unwrap();
+    check!("row_width", row_width(&table), 4);
+    check!("wire", host::wire(2, 3), Some(2));
+    check!("span", host::span(1, 2, 3), 1..3);
+    check!("span", host::indices(1, 2, 3), 1..3);
+    check!("vocabulary", host::ordinal("aa\0bb\0", "bb"), Some(1));
+    check!("vocabulary", host::name("aa\0bb\0", 1), "bb");
+    check!("call", host::call(3, 1, 2, false, 0), 3);
+    check!("bit", host::bit(b"01", 1), true);
+    check!("remaining", host::empty(2), false);
+    check!(
+        "rows_step",
+        host::positions(3).take(4).collect::<Vec<_>>(),
+        vec![0, 1, 2]
+    );
+    let rows = host::Rows::<Byte>::lent(b"ab");
+    check!("rows_length", rows.len(), 2);
+    check!("wire_row", rows.get(1), Some(Byte(b'b')));
+    check!("rows_step", rows.iter().next_back(), Some(Byte(b'b')));
+    check!("rows_step", rows.iter().next(), Some(Byte(b'a')));
+    check!("remaining", rows.iter().size_hint(), (2, Some(2)));
+    check!(
+        "rows_unpack",
+        rows.clone().to_mut().clone(),
+        vec![Byte(b'a'), Byte(b'b')]
+    );
+    let mut owned = rows.clone();
+    owned.to_mut();
+    check!("wire", owned.get(1), Some(Byte(b'b')));
+    println!("{}", serde_json::to_string(&checked).unwrap());
+}

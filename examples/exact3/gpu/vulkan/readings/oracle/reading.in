@@ -1,0 +1,59 @@
+
+use std::time::{Instant,Duration};
+struct Stat{st_uid:u32,st_mode:rustix::fs::RawMode}
+fn stock(stat:Stat,uid:u32)->Result<(),String>{
+    let refuse=|what:String|what;
+    // CHECKS
+    Ok(())
+}
+fn check_mode(owner:u32,uid:u32,mode:u32)->u32{
+    let answer=stock(Stat{st_uid:owner,st_mode:mode as _},uid);
+    let q=[owner as u64,uid as u64,mode as u64];
+    let expected=match answer.as_ref().err().map(String::as_str){
+        None=>0,Some("belongs to another user")=>1,Some("is open to others")=>2,_=>unreachable!()
+    };
+    compare!(gv_readings_directory,q,q,expected).0
+}
+#[test]
+fn directory_decisions(){
+    for user in [0,1,u32::MAX]{
+        for owner in [0,1,u32::MAX]{
+            for mode in [0,1,2,4,8,16,32,63,64,0o700,0o2700,0o40700,0o40710,0o40702,0o40777]{
+                check_mode(owner,user,mode);
+            }
+        }
+    }
+}
+#[test]
+fn launch(){
+    let start=Instant::now();
+    for nanos in [0,1,999999,1000000,999999999,1000000000,1000000001,9876543210]{
+        for sub in [Duration::ZERO,Duration::from_nanos(nanos),Duration::new(1<<63,5),Duration::MAX]{
+            let opened=Duration::from_nanos(nanos/3);let total=Duration::from_nanos(nanos);
+            let mut q=[77;9];
+            for (i,d) in [sub,total,opened].into_iter().enumerate(){
+                q[i*2]=d.as_secs();q[i*2+1]=d.subsec_nanos() as u64;
+            }
+            let mut out=q;
+            out[6..].copy_from_slice(&spans(start,start+opened,sub,start+total).map(f64::to_bits));
+            compare!(gv_readings_spans,q,out,0);
+        }
+    }
+}
+#[test]
+fn thermal(){
+    if let Ok(value)=std::env::var("GV_THERMAL_CHILD"){
+        let (status,code)=value.split_once(',').unwrap();
+        discard_warm(status.parse().unwrap(),code.parse().unwrap());
+        return;
+    }
+    for status in [0,1,2,3,u32::MAX]{
+        for code in [1,17,255]{
+            let result=std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact","private::thermal","--nocapture"])
+                .env("GV_THERMAL_CHILD",format!("{status},{code}")).output().unwrap();
+            let q=[status as u64,code];
+            compare!(gv_readings_thermal,q,q,result.status.code().unwrap() as u32);
+        }
+    }
+}

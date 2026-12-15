@@ -1,0 +1,201 @@
+// A preorder tape. Each value takes six words: tag, exclusive subtree
+// end, key range, payload pair (text range, f64 bits or child count).
+// Slot zero is the absent value. Index 6 is always the root.
+fn ab_space(s: Slice[u8], pos: u32) -> u32:
+	for i in pos..<s.len:
+		let ch=s[i]
+		if ch!=32 and ch!=9 and ch!=10 and ch!=13: return i
+	return s.len
+
+fn ab_hex4(s: Slice[u8], pos: u32) -> u32:
+	if s.len-pos<4: return 0xffffffff
+	let value=base_hex4(s:, at:pos)
+	if value==65536: return 0xfffffffe
+	return value
+
+fn ab_string(s: Slice[u8], pos, start: u32, edit text: Slice[u8], edit pair: Slice[u32]) -> u32:
+	facets fuel
+	if pos>=s.len or s[pos]!=34: return 4
+	var p=pos+1
+	var n=start
+	while p<s.len:
+		let b=s[p]
+		p+=1
+		if b==34:
+			if base_validate(text.tail(start).take(n-start))!=as_u64(n-start): return 14
+			pair[0]=p
+			pair[1]=n
+			return 0
+		if b<32: return 15
+		if b!=92:
+			text[n]=b
+			n+=1
+			continue
+		if p==s.len: return 16
+		let e=s[p]
+		p+=1
+		if e==117:
+			var x=ab_hex4(s:, pos:p)
+			if x==0xffffffff: return 11
+			if x==0xfffffffe: return 12
+			p+=4
+			if x>=0xd800 and x<=0xdbff:
+				if s.len-p<2 or s[p]!=92 or s[p+1]!=117: return 17
+				let low=ab_hex4(s:, pos:p+2)
+				if low==0xffffffff: return 11
+				if low==0xfffffffe: return 12
+				if low<0xdc00 or low>0xdfff: return 18
+				p+=6
+				x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+			let end=base_encode_scalar(x:, at:n, edit dst:text)
+			if end<0: return 19
+			n=as_u32(end)
+			continue
+		if e==34 or e==92 or e==47: text[n]=e
+		else if e==98: text[n]=8
+		else if e==102: text[n]=12
+		else if e==110: text[n]=10
+		else if e==114: text[n]=13
+		else if e==116: text[n]=9
+		else: return 20
+		n+=1
+	return 13
+
+fn ab_digits_end(s: Slice[u8], pos: u32) -> u32:
+	for i in pos..<s.len:
+		if s[i]<48 or s[i]>57: return i
+	return s.len
+
+fn ab_number_end(s: Slice[u8], pos: u32) -> u32:
+	var p=pos
+	if s[p]==45: p+=1
+	if p<s.len and s[p]==48: p+=1
+	else:
+		let end=ab_digits_end(s:, pos:p)
+		if end==p: return 0
+		p=end
+	if p<s.len and s[p]==46:
+		p+=1
+		let frac=ab_digits_end(s:, pos:p)
+		if frac==p: return 0
+		p=frac
+	if p<s.len and (s[p]==101 or s[p]==69):
+		p+=1
+		if p<s.len and (s[p]==43 or s[p]==45): p+=1
+		let exp=ab_digits_end(s:, pos:p)
+		if exp==p: return 0
+		p=exp
+	return p
+
+fn ab_json_key(t: Slice[u32], text: Slice[u8], first, end: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	var i=first
+	while i<end:
+		let p=t[i+2]
+		if t[i+3]-p==key.len and text.eq_at(p,key): return i
+		i=t[i+1]
+	return 0
+
+fn ab_get(t: Slice[u32], text: Slice[u8], node: u32, key: Slice[u8]) -> u32:
+	if t[node]!=6: return 0
+	return ab_json_key(t:, text:, first:node+6, end:t[node+1], key:)
+
+// The stack contains offsets of incomplete containers. Pop as many
+// containers as close after a value, then consume the next field.
+@export_abi
+pub fn ab_json(s: Slice[u8], edit t: Slice[u32], edit text: Slice[u8]) -> u32:
+	facets fuel
+	if s.len>33554432: return 1
+	if text.len<s.len or t.len<12: return 255
+	var parents: FixedArray[u32, 65]=fixed_new()
+	var pair: FixedArray[u32, 2]=fixed_new()
+	var bits: FixedArray[u64, 1]=fixed_new()
+	var depth: u32=0
+	var p=ab_space(s:, pos:0)
+	var n: u32=0
+	var next: u32=6
+	for i in 0..<6: t[i]=0
+	while true:
+		let node=next
+		if node+6>t.len and node<=6000000: return 255
+		var start=n
+		if depth>0:
+			let parent=parents[depth-1]
+			if t[parent]==6:
+				if t[parent+4]>=512: return 5
+				let err=ab_string(s:, pos:p, start:n, edit text:, edit pair:pair.as_mut_slice())
+				if err!=0: return err
+				p=ab_space(s:, pos:pair[0])
+				n=pair[1]
+				if ab_json_key(t:, text:, first:parent+6, end:node, key:text.tail(start).take(n-start))!=0: return 6
+				if p>=s.len or s[p]!=58: return 4
+				p=ab_space(s:, pos:p+1)
+			t[parent+4]+=1
+		if depth>64 or node>6000000: return 3
+		if p==s.len: return 7
+		next+=6
+		t[node+1]=next
+		t[node+2]=start
+		t[node+3]=n
+		t[node+4]=0
+		t[node+5]=0
+		let b=s[p]
+		if b==91 or b==123:
+			var close: u8=93
+			t[node]=5
+			if b==123:
+				close=125
+				t[node]=6
+			p=ab_space(s:, pos:p+1)
+			if p>=s.len or s[p]!=close:
+				parents[depth]=node
+				depth+=1
+				continue
+			p+=1
+		else if b==34:
+			let err=ab_string(s:, pos:p, start:n, edit text:, edit pair:pair.as_mut_slice())
+			if err!=0: return err
+			t[node]=4
+			t[node+4]=n
+			t[node+5]=pair[1]
+			n=pair[1]
+			p=pair[0]
+		else if b==110 or b==116 or b==102:
+			if b==110:
+				if s.len-p<4 or not s.eq_at(p,b"null"): return 8
+				t[node]=0
+				p+=4
+			else if b==116:
+				if s.len-p<4 or not s.eq_at(p,b"true"): return 8
+				t[node]=2
+				p+=4
+			else:
+				if s.len-p<5 or not s.eq_at(p,b"false"): return 8
+				t[node]=1
+				p+=5
+		else if b==45 or (b>=48 and b<=57):
+			let finish=ab_number_end(s:, pos:p)
+			if finish==0: return 10
+			if base_float(s:s.tail(p).take(finish-p), single:false, edit dst:bits.as_mut_slice())!=0: return 21
+			if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000: return 22
+			t[node]=3
+			t[node+4]=as_u32(bits[0])
+			t[node+5]=as_u32(bits[0]>>32)
+			p=finish
+		else: return 9
+		p=ab_space(s:, pos:p)
+		while depth>0:
+			let parent=parents[depth-1]
+			if p==s.len: return 4
+			if s[p]==44:
+				p=ab_space(s:, pos:p+1)
+				break
+			if t[parent]==6 and s[p]!=125: return 4
+			if t[parent]==5 and s[p]!=93: return 4
+			p=ab_space(s:, pos:p+1)
+			t[parent+1]=next
+			depth-=1
+		if depth==0:
+			if p!=s.len: return 2
+			return 0
+	return 255

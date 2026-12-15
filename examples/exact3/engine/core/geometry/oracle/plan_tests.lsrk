@@ -1,0 +1,112 @@
+fn core_geometry_text(bytes: Slice[u8], words: Slice[u32], index: u32, data: Slice[u8], edit next: u32) -> bool:
+	facets no_gc, fuel
+	if index>=words[3]: return false
+	let at=4+3*index
+	let n=data.read_u32_le(next)
+	if words[at]!=1 or words[at+2]!=n: return false
+	next+=4
+	for i in 0..<n:
+		if bytes[words[at+1]+i]!=data[next+i]: return false
+	next+=n
+	return true
+
+fn core_geometry_execute(bytes: Slice[u8], words: Slice[u32], data: Slice[u8], pos: u32, edit next: u32) -> bool:
+	facets no_gc, fuel
+	let code=bytes.tail(words[1]).take(words[2]-words[1])
+	let constants=words.tail(4).take(words[3]*3)
+	var stack: FixedArray[u64, 32]=fixed_new()
+	var calls: FixedArray[u32, 32]=fixed_new()
+	var state: FixedArray[u32, 5]=fixed_new()
+	state[1]=data.read_u32_le(pos+8)
+	var count: u32=0
+	while true:
+		let status=core_vm_continue(code:, nodes: words[1]-words[0], constants:, arithmetic: data.read_u32_le(pos+4)!=0, stack_limit: as_u64(data.read_u32_le(pos+12)), depth_limit: as_u64(data.read_u32_le(pos+16)), edit state: state.as_mut_slice(), edit stack: stack.as_mut_slice(), edit calls: calls.as_mut_slice())
+		if status==CORE_VM_EMIT:
+			if not core_geometry_text(bytes:, words:, index: as_u32(stack[state[2]*2+1]), data:, edit next:): return false
+			count+=1
+			continue
+		if status!=data.read_u32_le(pos+24): return false
+		let tag=data.read_u32_le(pos+28)
+		if status==0:
+			if (state[2]==0)!=(tag==0): return false
+			if tag!=0:
+				let at=state[2]*2-2
+				if stack[at]!=as_u64(tag): return false
+				if tag==2 and stack[at+1]!=data.read_u64_le(pos+36): return false
+				if tag==1:
+					if not core_geometry_text(bytes:, words:, index: as_u32(stack[at+1]), data:, edit next:): return false
+					count+=1
+		return count==data.read_u32_le(pos+32)
+	return false
+
+fn core_geometry_v1(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 64]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let n=data.read_u32_le(pos)
+		let bytes=data.tail(pos+44).take(n)
+		var next=pos+44+n
+		let status=core_vm_sections(bytes:, arithmetic: data.read_u32_le(pos+4)!=0, edit words: words.as_mut_slice())
+		if status!=data.read_u32_le(pos+20): return false
+		if status==0 and not core_geometry_execute(bytes:, words: words.as_slice(), data:, pos:, edit next:): return false
+		pos=next
+	return pos==data.len
+
+fn core_geometry_interim(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return data.len==106 and core_geometry_v1(data)
+
+fn core_geometry_sections(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// The version corruption must be refused by the layout pass.
+	var words: FixedArray[u32, 64]=fixed_new()
+	var pos: u32=0
+	var count: u32=0
+	while pos<data.len:
+		let n=data.read_u32_le(pos)
+		let bytes=data.tail(pos+44).take(n)
+		var next=pos+44+n
+		let status=core_vm_load(bytes:, arithmetic: data.read_u32_le(pos+4)!=0, edit words: words.as_mut_slice())
+		if status!=data.read_u32_le(pos+20): return false
+		if status==0 and not core_geometry_execute(bytes:, words: words.as_slice(), data:, pos:, edit next:): return false
+		pos=next
+		count+=1
+	return pos==data.len and count==315
+
+fn core_geometry_traps(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_geometry_v1(data)
+
+fn core_geometry_layouts(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 64]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let n=data.read_u32_le(pos)
+		let bytes=data.tail(pos+44).take(n)
+		var next=pos+44+n
+		let status=core_vm_load(bytes:, arithmetic: false, edit words: words.as_mut_slice())
+		if status!=data.read_u32_le(pos+20): return false
+		if status==0 and not core_geometry_execute(bytes:, words: words.as_slice(), data:, pos:, edit next:): return false
+		pos=next
+	return pos==data.len
+
+@export_abi
+pub fn test_core_geometry_limits() -> bool:
+	facets no_gc, fuel
+	let budget=core_vm_default()
+	if core_vm_mount_limit(budget.steps)!=50000 or budget.stack!=1024 or budget.depth!=64: return false
+	if core_vm_mount_limit(131073)!=65536 or core_vm_mount_limit(1)!=0 or core_vm_mount_limit(4294967295)!=65536: return false
+	var state: FixedArray[u32, 5]=fixed_new()
+	state[1]=2
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	var stack: FixedArray[u64, 2]=fixed_new()
+	var calls: FixedArray[u32, 1]=fixed_new()
+	var constants: FixedArray[u32, 3]=fixed_new()
+	constants[0]=1
+	let code=b"\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00"
+	if core_vm_continue(code:, nodes: 1, constants: constants.as_slice(), arithmetic: false, stack_limit: 1, depth_limit: 0, edit state: state.as_mut_slice(), edit stack: tiny.as_mut_slice(), edit calls: calls.as_mut_slice())!=CORE_VM_STACK: return false
+	if state[1]!=2 or state[0]!=0: return false
+	if core_vm_continue(code:, nodes: 1, constants: constants.as_slice(), arithmetic: false, stack_limit: 1, depth_limit: 0, edit state: state.as_mut_slice(), edit stack: stack.as_mut_slice(), edit calls: calls.as_mut_slice())!=CORE_VM_EMIT: return false
+	return state[0]==2 and state[1]==0 and state[2]==0 and state[4]==0

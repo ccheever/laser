@@ -1,0 +1,28 @@
+// Validation uses the VM's object test (which includes non-callable
+// objects), the overlay string conversion result, or the feature flag.
+// Success is zero. On refusal supply the exact JS Error.message bytes.
+// A short loan and an unknown native leave the loan unchanged.
+fn tui_native_text(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<text.len: return 0xffffffff
+	for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn tui_admit(op: u32, available: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op==0 or op>14 or op==4 or op==6 or op==9 or op==13: return 0xffffffff
+	if available: return 0
+	if op==1: return tui_native_text(text: b"tui.hot.state(key, init) requires a function", edit dst:)
+	if op==2: return tui_native_text(text: b"tui.hot.onCommit(cb) requires a function", edit dst:)
+	if op==3: return tui_native_text(text: b"tui.hot.dispose(cb) requires a function", edit dst:)
+	if op==5: return tui_native_text(text: b"tui.hot.onStatus(cb) requires a function", edit dst:)
+	if op==12: return tui_native_text(text: b"tui.hot.setOverlay expects \"auto\", \"errors-only\", or \"off\"", edit dst:)
+	if op==10 or op==11: return tui_native_text(text: b"timer native not installed", edit dst:)
+	return tui_native_text(text: b"hot reload disabled in release build", edit dst:)
+
+@export_abi
+pub fn tui_kernel_mode(active: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if active: return tui_native_text(text: b"vm", edit dst:)
+	return tui_native_text(text: b"aot", edit dst:)

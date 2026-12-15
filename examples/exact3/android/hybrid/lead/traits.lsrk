@@ -1,0 +1,56 @@
+from "types.lsrk" import AhDecodedFieldHints
+
+// Exact3 LLP 1246.000 D2. Bits above the defined fields are reserved.
+const AH_CAP_MASK: u32=7
+const AH_KEYBOARD_SHIFT: u32=3
+const AH_KEYBOARD_MASK: u32=7
+const AH_RETURNKEY_SHIFT: u32=6
+const AH_RETURNKEY_MASK: u32=7
+const AH_CONTENT_SHIFT: u32=9
+const AH_CONTENT_MASK: u32=63
+const AH_CORRECTION_OFF_BIT: u32=32768
+const AH_SPELLING_OFF_BIT: u32=65536
+const AH_SECURE_BIT: u32=131072
+const AH_PLACEHOLDER_COLOURED_BIT: u32=262144
+
+@export_abi
+pub fn ah_fields_pack_traits(capitalization, keyboard, returnkey, content: u32, correction_off, spelling_off, secure, placeholder_coloured: bool) -> u32:
+	var word=capitalization&AH_CAP_MASK
+	word=word|((keyboard&AH_KEYBOARD_MASK)<<AH_KEYBOARD_SHIFT)
+	word=word|((returnkey&AH_RETURNKEY_MASK)<<AH_RETURNKEY_SHIFT)
+	word=word|((content&AH_CONTENT_MASK)<<AH_CONTENT_SHIFT)
+	if correction_off: word=word|AH_CORRECTION_OFF_BIT
+	if spelling_off: word=word|AH_SPELLING_OFF_BIT
+	if secure: word=word|AH_SECURE_BIT
+	if placeholder_coloured: word=word|AH_PLACEHOLDER_COLOURED_BIT
+	return word
+
+fn ah_fields_decoded(word, argb: u32) -> AhDecodedFieldHints:
+	let cap=word&AH_CAP_MASK
+	let kb=(word>>AH_KEYBOARD_SHIFT)&AH_KEYBOARD_MASK
+	let key=(word>>AH_RETURNKEY_SHIFT)&AH_RETURNKEY_MASK
+	let code=(word>>AH_CONTENT_SHIFT)&AH_CONTENT_MASK
+	var correction: u32=0
+	var spelling: u32=0
+	var privacy: u32=0
+	var coloured: u32=0
+	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+	if (word&AH_SECURE_BIT)!=0: privacy=1
+	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+	return AhDecodedFieldHints(capitalization: cap, keyboard: kb, returnkey: key, content: code, correction_off: correction, spelling_off: spelling, secure: privacy, placeholder_coloured: coloured, placeholder_color: argb)
+
+@export_abi
+pub fn ah_fields_unpack_traits(word, argb: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<9: return false
+	let h=ah_fields_decoded(word:, argb:)
+	dst[0]=h.capitalization
+	dst[1]=h.keyboard
+	dst[2]=h.returnkey
+	dst[3]=h.content
+	dst[4]=h.correction_off
+	dst[5]=h.spelling_off
+	dst[6]=h.secure
+	dst[7]=h.placeholder_coloured
+	dst[8]=h.placeholder_color
+	return true

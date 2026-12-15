@@ -1,0 +1,2 @@
+file	line	change	reason
+inflate.lsrk	10	> to >=	When n equals 5552 the assignment leaves n unchanged.

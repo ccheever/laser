@@ -1,7 +1,9 @@
 if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 source oracle/env.sh
 unset EXACT_BLESS
-export BINDINGS="$s/abi/port.rs" CARGO_NET_OFFLINE=true
+python3 oracle/observe.py "$s/abi/port.rs" "$s/probe.rs"
+export PROBE_ANSWERS="$s/adapter.answers"
+export BINDINGS="$s/probe.rs" CARGO_NET_OFFLINE=true
 ref="$RUST_TREE"
 dir=$(mktemp -d "$s/workspace.XXXXXX")
 mkdir "$dir/cli"

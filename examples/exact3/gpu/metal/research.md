@@ -249,11 +249,11 @@ against its providers' blob IDs.
 | ticks | 41 | 38 | 3 |
 | duration | 126 | 115 | 11 |
 | feedback | 210 | 209 | 1 |
-| memory | 136 | 136 | 0 |
+| memory | 162 | 162 | 0 |
 | counter | 18 | 18 | 0 |
 | probe | 29 | 27 | 2 |
 | sampling | 179 | 176 | 3 |
-| Total | 739 | 719 | 20 |
+| Total | 765 | 745 | 20 |
 
 ## Shared declarations on compiler update 3
 
@@ -273,3 +273,46 @@ the 50 declarations for ordinary consumers. A standalone owner using an
 import was refused. The same owner built after staging its declaration
 and implementation in one source. The lane's BLOCKERS.md records this
 and the refused private, floating, arena, edit and contract cases.
+
+## Retired resource observations
+
+The first memory driver observed one stable size per retired object.
+Reading the source again exposed a difference that the old vectors could
+not show. The two tuple projections in the sum evaluate the object twice.
+A recording resource now reports a different value at each call. On live
+objects the reference reads once. On a retired texture it sums the first
+size, and on a retired buffer it sums the second. The K owner issues the
+extra request before advancing to the next object. A view has no native
+size reads. The 40 snapshots and the private misuse test passed all
+three builds with these changing observations.
+
+## Rehearsing a new group
+
+In an isolated Git archive a temporary provider returned GmSpan to a
+link module between reports and native. An inferred local still needed
+an explicit type import. The first build reported LSR0203 for missing
+GmSpan. Adding the sibling import to the caller joined the temporary
+provider. Listing another module without reaching it from the entry
+then failed with `Unreachable production modules: ignored_landing`.
+These synthetic files are excluded from coverage and evidence.
+
+## Aggregate evidence after native integration
+
+The default driver builds the reports providers first, then checks the
+other landed groups in order and links the reachable graph. Before the
+Rust overlay it checks every Rust ABI declaration against the definitions
+in the archive. The first two groups yielded 74 such entries, including
+the two group checks and library dependencies. In a separate local test
+each omission and each repeated definition in the nm output was rejected,
+148 trials total. The unmodified upstream suites are the runtime gate.
+Their 15 negative controls include the nine detailed in
+[native research](native/research.md). The additional native results are
+in the [group evidence](native/evidence.json). Reports and native each
+have a separate coverage table.
+
+[The latest tick benchmark](oracle/merged-baseline.csv) used the same
+optimized conversion workload and 2,760,000 calls per sample. All 14
+checksums agreed. Median elapsed time was 25.82 ms for K and 6.83 ms
+for Rust. Median peak RSS was 6,946,816 and 6,963,200 bytes respectively.
+The time range was wide on the shared host. These are conversion times
+only. The run provides no frame-rate comparison. Keep shipping Rust.

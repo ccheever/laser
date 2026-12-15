@@ -9,15 +9,37 @@ fn request(op: u64) -> Request {
     x[0] = op;
     x
 }
+// The audit counts completed ABI calls once per operation per process.
+// Separate directories distinguish the worker and the real dependent.
+#[cfg(debug_assertions)]
+fn observed(op: u64) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEEN: AtomicU64 = AtomicU64::new(0);
+    let mask = 1 << op;
+    if SEEN.fetch_or(mask, Ordering::Relaxed) & mask == 0 {
+        if let Some(root) = std::env::var_os("EW_CALLS") {
+            std::fs::write(std::path::PathBuf::from(root).join(op.to_string()), []).unwrap();
+        }
+    }
+}
+
 fn dispatch(stage: u32, answer: u32) -> u32 {
-    k::ew_dispatch(stage, answer).unwrap()
+    let code = k::ew_dispatch(stage, answer).unwrap();
+    #[cfg(debug_assertions)]
+    observed(32 + u64::from(stage));
+    code
 }
 fn verdict(code: u32) -> Verdict {
     Verdict::ALL[code as usize]
 }
 
+fn index(id: u64) -> usize {
+    usize::try_from(id).expect("capacity overflow")
+}
+
 struct Queue<C> {
-    words: Vec<u64>,
+    words: [u64; 54],
+    rows: Vec<[u64; 11]>,
     slots: Vec<Option<(Sequence, Call<C>)>>,
 }
 
@@ -25,25 +47,24 @@ struct Queue<C> {
 #[cfg(test)]
 impl<C> Queue<C> {
     fn len(&self) -> usize {
-        self.words[1] as usize
+        index(self.words[1])
     }
     fn is_empty(&self) -> bool {
         self.len() == 0
     }
-    fn slot(&self, index: usize) -> usize {
-        let mut slot = self.words[16] as usize;
-        for _ in 0..index {
-            slot = self.words[32 + (slot - 1) * 11] as usize;
+    fn slot(&self, position: usize) -> usize {
+        let mut slot = index(self.words[16]);
+        for _ in 0..position {
+            slot = index(self.rows[slot][0]);
         }
         slot
     }
     fn swap(&mut self, a: usize, b: usize) {
         let (a, b) = (self.slot(a), self.slot(b));
         self.slots.swap(a, b);
-        for i in 1..11 {
-            self.words
-                .swap(32 + (a - 1) * 11 + i, 32 + (b - 1) * 11 + i);
-        }
+        let links = (self.rows[a][0], self.rows[b][0]);
+        self.rows.swap(a, b);
+        (self.rows[a][0], self.rows[b][0]) = links;
     }
 }
 #[cfg(test)]
@@ -69,6 +90,8 @@ impl<C> State<C> {
     fn step(&mut self, x: Request) -> (u32, Output) {
         let q = &mut self.queue;
         let mut y = [0; 7];
+        let mut width = 32;
+        let mut first = 0;
         loop {
             #[cfg(test)]
             let cap = q.words[0];
@@ -76,7 +99,7 @@ impl<C> State<C> {
             if self.seed == tests::Seed::Unbounded && !matches!(x[0], 0 | 15 | 16) {
                 q.words[0] = u64::MAX;
             }
-            let status = k::ew_step(&mut q.words, &x, &mut y).unwrap();
+            let status = k::ew_step(&mut q.words[..width], &x, &mut y).unwrap();
             #[cfg(test)]
             {
                 if self.seed == tests::Seed::Unbounded {
@@ -85,15 +108,37 @@ impl<C> State<C> {
                 self.active = (q.words[4] != 0).then_some(q.words[4]);
                 self.notified = q.words[7] != 0;
             }
-            if status != 34 {
-                return (status, y);
+            match status {
+                34 => {
+                    first = index(y[0]);
+                    q.words[32..43].copy_from_slice(&q.rows[first]);
+                    q.words[43..54].copy_from_slice(&q.rows[index(y[1])]);
+                    width = 54;
+                    continue;
+                }
+                46 => panic!("invalid worker loan"),
+                47 => panic!("attempt to add with overflow"),
+                48 => panic!("capacity overflow"),
+                _ => (),
             }
-            q.words.resize(y[1] as usize, 0);
-            q.slots.resize_with(y[0] as usize + 1, || None);
+            #[cfg(debug_assertions)]
+            observed(x[0]);
+            if first != 0 {
+                q.rows[first].copy_from_slice(&q.words[32..43]);
+            }
+            if status == 35 {
+                let slot = index(y[0]);
+                if slot == q.rows.len() {
+                    q.rows.push([0; 11]);
+                    q.slots.push(None);
+                }
+                q.rows[slot].copy_from_slice(&q.words[43..54]);
+            }
+            return (status, y);
         }
     }
     fn store(&mut self, y: Output, call: Call<C>) {
-        self.queue.slots[y[0] as usize] = Some((y[1], call));
+        self.queue.slots[index(y[0])] = Some((y[1], call));
         #[cfg(test)]
         tests::after_enqueue(self);
     }
@@ -107,7 +152,7 @@ impl<C> State<C> {
             match action {
                 40 => {
                     if y[0] != 0 {
-                        release.push(self.queue.slots[y[0] as usize].take().unwrap().1);
+                        release.push(self.queue.slots[index(y[0])].take().unwrap().1);
                     }
                     if y[4] != 0 {
                         unrun.push(y[1]);
@@ -205,7 +250,7 @@ fn publish<E: Engine>(
     let mut url = None;
     let mut effect = 0;
     loop {
-        effect = k::ew_effect(effect, take[0] as u32).unwrap();
+        effect = k::ew_effect(effect, u32::try_from(take[0]).unwrap()).unwrap();
         match effect {
             1 => revision = e.take_revision(),
             2 => work = e.take_work(),
@@ -221,8 +266,8 @@ fn publish<E: Engine>(
         Ok(Some(_)) => 1,
         Err(_) => 2,
     };
-    x[2] = work.len() as _;
-    x[3] = cancelled.len() as _;
+    x[2] = u64::try_from(work.len()).unwrap();
+    x[3] = u64::try_from(cancelled.len()).unwrap();
     let mut s = shared.state.lock().unwrap();
     if let Completion::Verdict(v) = completion {
         x[5] = v as _;
@@ -277,13 +322,13 @@ fn publish<E: Engine>(
 impl<C> Default for Published<C> {
     fn default() -> Self {
         let mut fields = [u64::MAX; 5];
-        k::ew_empty(&mut fields).unwrap();
+        assert_eq!(k::ew_empty(&mut fields).unwrap(), 0);
         Self {
             revision: match fields[0] { 0 => Ok(None), _ => unreachable!() },
             revision_through: fields[1],
-            work: Vec::with_capacity(fields[2] as usize),
-            cancelled: Vec::with_capacity(fields[3] as usize),
-            notifications: Vec::with_capacity(fields[4] as usize),
+            work: Vec::with_capacity(index(fields[2])),
+            cancelled: Vec::with_capacity(index(fields[3])),
+            notifications: Vec::with_capacity(index(fields[4])),
         }
     }
 }

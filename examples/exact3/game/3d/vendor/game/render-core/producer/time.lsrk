@@ -1,0 +1,22 @@
+fn rc_phase_byte(x: f32) -> u32:
+	let y=x*256.0
+	if not (y>0.0): return 0
+	if y>=2147483648.0: return 0x80000000|as_u32(f64_to_i32_sat(f32_to_f64(y-2147483648.0)))
+	return as_u32(f64_to_i32_sat(f32_to_f64(y)))
+
+@export_abi
+pub fn rc_displayed_tick(tick: u64, phase: u32, base: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if as_u64(base.len)+16!=as_u64(dst.len): return false
+	let p=f32_from_bits(phase)
+	var shown=tick
+	var part: u32=0
+	if tick!=0 and p!=1.0:
+		shown-=1
+		part=rc_phase_byte(p)
+	for i in 0..<base.len: dst[i]=base[i]
+	for i in 0..<8: dst[base.len+i]=as_u8((shown>>as_u64(8*i))&255)
+	for i in 0..<4:
+		dst[base.len+8+i]=as_u8((part>>(8*i))&255)
+		dst[base.len+12+i]=0
+	return true

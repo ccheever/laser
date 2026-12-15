@@ -1,0 +1,19 @@
+// The pending and published names can only be replaced by this protocol
+// when the entire file holds its witness. Never accept a matching prefix.
+@export_abi
+pub fn fh_marker(bytes: Slice[u8]) -> bool:
+	return bytes.len==25 and bytes.eq_at(0,b"exact-native-ancestor-v1\x0a")
+
+// Consume both iteration completions before classifying foreign entries.
+// Iterator errors have already aborted the read at the failed entry.
+@export_abi
+pub fn fh_foreign_entries(marked: bool, first: bool, second: bool) -> bool:
+	return not marked and (first or second)
+
+@export_abi
+pub fn fh_short_stage(size: u64, suffix: u64) -> bool:
+	return size+%suffix<=255
+
+@export_abi
+pub fn fh_prepare_parent(above: bool, published: bool) -> bool:
+	return above and not published

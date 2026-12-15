@@ -1,0 +1,365 @@
+fn lcg_container(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let id=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_pick(edit r:, list: b"\x48\x60\x7b\xa1\xe9"))
+	if lcg_chance(edit r:, n: 3):
+		let _=lcg_put(edit w:, id: id, key: 3, t: 1, a: 0)
+	if lcg_chance(edit r:, n: 3):
+		let _=lcg_put(edit w:, id: id, key: 18, t: 1, a: lcg_pick(edit r:, list: b"\x02\x05\x09"))
+		let _=lcg_put(edit w:, id: id, key: 16, t: 1, a: lcg_pick(edit r:, list: b"\x02\x05\x09"))
+	if lcg_chance(edit r:, n: 3):
+		let _=lcg_put(edit w:, id: id, key: 15, t: 1, a: lcg_pick(edit r:, list: b"\x02\x03\x07"))
+		let _=lcg_put(edit w:, id: id, key: 17, t: 1, a: lcg_pick(edit r:, list: b"\x02\x03\x07"))
+	if lcg_chance(edit r:, n: 5):
+		let _=lcg_put(edit w:, id: id, key: 22, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+		let _=lcg_put(edit w:, id: id, key: 19, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+		let _=lcg_put(edit w:, id: id, key: 4, t: 1, a: 0)
+	return id
+
+fn lcg_leaf(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let id=lcg_node(edit w:)
+	let width=lcg_pick(edit r:, list: b"\xff\x00\x11\x31\x25\x4b")
+	var t: i32=1
+	var a=width
+	if width==37 or width==75: t=3
+	if width==255:
+		t=0
+		a=0
+	let _=lcg_put(edit w:, id: id, key: 5, t: t, a: a)
+	let height=lcg_pick(edit r:, list: b"\xff\x00\x0d\x1a\x29")
+	if height==255:
+		let _=lcg_put(edit w:, id: id, key: 6, t: 0, a: 0)
+	else:
+		let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: height)
+	if lcg_chance(edit r:, n: 5):
+		let _=lcg_put(edit w:, id: id, key: 20, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+		let _=lcg_put(edit w:, id: id, key: 21, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+	if lcg_chance(edit r:, n: 5):
+		let _=lcg_put(edit w:, id: id, key: 15, t: 3, a: lcg_pick(edit r:, list: b"\x05\x0a\x0c"))
+		let _=lcg_put(edit w:, id: id, key: 17, t: 1, a: 2)
+	return id
+
+fn lcg_block(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let root=lcg_container(edit w:, edit r:)
+	let k=lcg_between(edit r:, low: 0, high: 12)/2
+	if lcg_chance(edit r:, n: 4):
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: lcg_pick(edit r:, list: b"\x00\x25\x64"))
+	let n=as_u32(lcg_pick(edit r:, list: b"\x01\x02\x02\x03\x04"))
+	for i in 0..<n:
+		let id=lcg_leaf(edit w:, edit r:)
+		if k==0:
+			let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: lcg_pick(edit r:, list: b"\x00\x0a\x0d\x14\x21")-13)
+			let _=lcg_put(edit w:, id: id, key: 13, t: 1, a: lcg_pick(edit r:, list: b"\x00\x09\x11\x1d")-9)
+		if k==1:
+			let _=lcg_put(edit w:, id: id, key: 6, t: 3, a: lcg_pick(edit r:, list: b"\x19\x32\x50"))
+			let child=lcg_node(edit w:)
+			let _=lcg_put(edit w:, id: child, key: 6, t: 1, a: 11)
+			let _=lcg_attach(edit w:, parent: id, child: child)
+		if k==2:
+			let _=lcg_put(edit w:, id: id, key: 7, t: 1, a: lcg_pick(edit r:, list: b"\x21\x34\x41"))
+			let _=lcg_put(edit w:, id: id, key: 9, t: 1, a: lcg_pick(edit r:, list: b"\x12\x2a"))
+			let _=lcg_put(edit w:, id: id, key: 8, t: 1, a: 25)
+			let _=lcg_put(edit w:, id: id, key: 10, t: 1, a: 9)
+		if k==3:
+			let _=lcg_put(edit w:, id: id, key: 14, t: 0, a: 0)
+			let _=lcg_put(edit w:, id: id, key: 12, t: 0, a: 0)
+			let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_pick(edit r:, list: b"\x13\x48\x96\xfa"))
+		if k==4:
+			let ratio=lcg_pick(edit r:, list: b"\x01\x03\x09")
+			let _=lcg_prop(edit w:, id: id, key: 58, t: 0, a: ratio, b: (ratio+3)/3)
+			let _=lcg_put(edit w:, id: id, key: 6, t: 0, a: 0)
+			if lcg_chance(edit r:, n: 2):
+				let child=lcg_node(edit w:)
+				let _=lcg_put(edit w:, id: child, key: 6, t: 1, a: 50)
+				let _=lcg_attach(edit w:, parent: id, child: child)
+		if k==5:
+			let _=lcg_put(edit w:, id: id, key: 14, t: 1, a: lcg_pick(edit r:, list: b"\x00\x0a\x15")-8)
+			let _=lcg_put(edit w:, id: id, key: 12, t: 3, a: 10)
+			if lcg_chance(edit r:, n: 3):
+				let _=lcg_put(edit w:, id: id, key: 5, t: 2, a: 1971)
+		if k==6:
+			let _=lcg_put(edit w:, id: id, key: 9, t: 0, a: 0)
+			let _=lcg_put(edit w:, id: id, key: 10, t: 0, a: 0)
+		let _=lcg_attach(edit w:, parent: root, child: id)
+	return root
+
+fn lcg_flex(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let root=lcg_container(edit w:, edit r:)
+	let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+	if not lcg_chance(edit r:, n: 3):
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: lcg_pick(edit r:, list: b"\x20\x43\x5a\x6f"))
+	let _=lcg_put(edit w:, id: root, key: 32, t: lcg_pick(edit r:, list: b"\x00\x00\x01\x02\x03"), a: 0)
+	let k=lcg_between(edit r:, low: 0, high: 5)
+	if k<=1:
+		let _=lcg_put(edit w:, id: root, key: 33, t: lcg_pick(edit r:, list: b"\x01\x01\x02"), a: 0)
+		let _=lcg_put(edit w:, id: root, key: 41, t: lcg_pick(edit r:, list: b"\x00\x06\x07\x09\x03"), a: 0)
+		let _=lcg_put(edit w:, id: root, key: 57, t: 1, a: lcg_pick(edit r:, list: b"\x02\x06\x0c"))
+		let gap=lcg_pick(edit r:, list: b"\x03\x08\x07")
+		if gap==7:
+			let _=lcg_put(edit w:, id: root, key: 44, t: 3, a: gap)
+		else:
+			let _=lcg_put(edit w:, id: root, key: 44, t: 1, a: gap)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: root, key: 39, t: lcg_pick(edit r:, list: b"\x01\x06\x07\x03\x04"), a: 0)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: root, key: 38, t: lcg_pick(edit r:, list: b"\x06\x07\x08\x05\x04\x02"), a: 0)
+	let n=as_u32(lcg_pick(edit r:, list: b"\x02\x02\x03\x04\x05"))
+	for i in 0..<n:
+		let id=lcg_leaf(edit w:, edit r:)
+		if k==0:
+			let _=lcg_put(edit w:, id: id, key: 36, t: 1, a: lcg_pick(edit r:, list: b"\x1f\x2a\x44\x55"))
+		if k==1:
+			let _=lcg_put(edit w:, id: id, key: 36, t: 3, a: lcg_pick(edit r:, list: b"\x19\x28\x32\x4b"))
+		if k==2:
+			let _=lcg_put(edit w:, id: id, key: 36, t: 1, a: lcg_pick(edit r:, list: b"\x4b\x63\x84"))
+			let _=lcg_put(edit w:, id: id, key: 35, t: 0, a: lcg_pick(edit r:, list: b"\x00\x02\x04\x08"))
+			let _=lcg_put(edit w:, id: id, key: 7, t: 1, a: lcg_pick(edit r:, list: b"\x00\x28\x41"))
+		if k==3:
+			let _=lcg_put(edit w:, id: id, key: 36, t: 1, a: lcg_pick(edit r:, list: b"\x00\x08\x0f"))
+			let _=lcg_put(edit w:, id: id, key: 34, t: 0, a: lcg_pick(edit r:, list: b"\x00\x01\x02\x04\x0c"))
+			let _=lcg_put(edit w:, id: id, key: 37, t: 0, a: lcg_between(edit r:, low: -2, high: 2))
+		if k==4:
+			let _=lcg_put(edit w:, id: id, key: 14, t: 0, a: 0)
+			let margin=lcg_pick(edit r:, list: b"\x04\x00\x0c")-4
+			if margin==0:
+				let _=lcg_put(edit w:, id: id, key: 11, t: 0, a: 0)
+			else:
+				let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: margin)
+			let _=lcg_put(edit w:, id: id, key: 40, t: lcg_pick(edit r:, list: b"\x03\x04\x07\x02"), a: 0)
+		if k==5:
+			let ratio=lcg_pick(edit r:, list: b"\x02\x03\x01")
+			var den: i32=2
+			if ratio==2: den=1
+			let _=lcg_prop(edit w:, id: id, key: 58, t: 0, a: ratio, b: den)
+			let _=lcg_put(edit w:, id: id, key: 6, t: 0, a: 0)
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_text(edit w:, id:, s: b"XXX XX", copies: 1)
+		let _=lcg_attach(edit w:, parent: root, child: id)
+	return root
+
+fn lcg_template(edit w: Slice[i32], edit r: Slice[u64], id: u32) -> bool:
+	facets fuel
+	let k=lcg_between(edit r:, low: 0, high: 6)
+	let p=lcg_put(edit w:, id:, key: 59, t: 0, a: 0)
+	if k==0:
+		let a=lcg_pick(edit r:, list: b"\x11\x1f\x39")
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: a, tag2: 0, b: 0)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: 24, tag2: 0, b: 0)
+	if k==1:
+		let fr=lcg_between(edit r:, low: 1, high: 3)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 6, a: 1, tag2: 0, b: 0)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 6, a: fr, tag2: 0, b: 0)
+	if k==2:
+		let min=lcg_pick(edit r:, list: b"\x00\x0d\x26")
+		let _=lcg_track(edit w:, p: p, kind: 1, tag: 3, a: min, tag2: 6, b: 1)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 0, a: 0, tag2: 0, b: 0)
+	if k==3 or k==4:
+		let at=lcg_alloc(edit w:, n: 2)
+		if w[1]!=0: return false
+		w[p+5]=as_i32(at)
+		w[p+6]=2
+		w[at]=k-3
+		w[at+1]=1
+		w[p+2]=k-2
+		if k==3:
+			w[p+3]=lcg_between(edit r:, low: 2, high: 3)
+			let a=lcg_pick(edit r:, list: b"\x13\x17\x28")
+			let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: a, tag2: 0, b: 0)
+		else:
+			w[p+3]=lcg_pick(edit r:, list: b"\x01\x00")
+			let a=lcg_pick(edit r:, list: b"\x19\x25\x31")
+			let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: 12, tag2: 0, b: 0)
+			let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: a, tag2: 0, b: 0)
+	if k==5:
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 1, a: 0, tag2: 0, b: 0)
+		let _=lcg_track(edit w:, p: p, kind: 1, tag: 0, a: 0, tag2: 2, b: 0)
+	if k==6:
+		let a=lcg_pick(edit r:, list: b"\x14\x28\x46")
+		let b=lcg_pick(edit r:, list: b"\x14\x1e\x4b")
+		let _=lcg_track(edit w:, p: p, kind: 2, tag: 3, a: a, tag2: 0, b: 0)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 5, a: b, tag2: 0, b: 0)
+	return w[1]==0
+
+fn lcg_px_pct(edit w: Slice[i32], id: u32, key, a, pct: i32) -> u32:
+	facets fuel
+	if a==pct: return lcg_put(edit w:, id:, key:, t: 3, a:)
+	return lcg_put(edit w:, id:, key:, t: 1, a:)
+
+fn lcg_grid(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let root=lcg_container(edit w:, edit r:)
+	let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+	let _=lcg_template(edit w:, edit r:, id: root)
+	if lcg_chance(edit r:, n: 2):
+		let p=lcg_put(edit w:, id: root, key: 60, t: 0, a: 0)
+		let a=lcg_pick(edit r:, list: b"\x0d\x1b")
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: a, tag2: 0, b: 0)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 0, a: 0, tag2: 0, b: 0)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: lcg_pick(edit r:, list: b"\x2a\x45\x6c"))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_px_pct(edit w:, id: root, key: 57, a: lcg_pick(edit r:, list: b"\x02\x07\x0a"), pct: 10)
+		let _=lcg_px_pct(edit w:, id: root, key: 44, a: lcg_pick(edit r:, list: b"\x03\x05\x08"), pct: 8)
+	if lcg_chance(edit r:, n: 3):
+		let rows=lcg_put(edit w:, id: root, key: 62, t: 0, a: 0)
+		let _=lcg_track(edit w:, p: rows, kind: 0, tag: 3, a: 16, tag2: 0, b: 0)
+		let _=lcg_track(edit w:, p: rows, kind: 0, tag: 3, a: 27, tag2: 0, b: 0)
+		let cols=lcg_put(edit w:, id: root, key: 61, t: 0, a: 0)
+		let _=lcg_track(edit w:, p: cols, kind: 0, tag: 3, a: 13, tag2: 0, b: 0)
+	if lcg_chance(edit r:, n: 3):
+		let axis=lcg_between(edit r:, low: 0, high: 1)
+		let _=lcg_put(edit w:, id: root, key: 63, t: axis, a: lcg_between(edit r:, low: 0, high: 1))
+	if lcg_chance(edit r:, n: 3):
+		let place=lcg_pick(edit r:, list: b"\x00\x02\x01")
+		if place==0:
+			let _=lcg_put(edit w:, id: root, key: 42, t: 1, a: 0)
+		else:
+			let _=lcg_put(edit w:, id: root, key: 42, t: 3, a: place)
+	if lcg_chance(edit r:, n: 4):
+		let _=lcg_put(edit w:, id: root, key: 39, t: lcg_pick(edit r:, list: b"\x06\x03"), a: 0)
+		let _=lcg_put(edit w:, id: root, key: 41, t: lcg_pick(edit r:, list: b"\x06\x08"), a: 0)
+	let explicit=lcg_chance(edit r:, n: 2)
+	let n=as_u32(lcg_pick(edit r:, list: b"\x02\x02\x03\x04"))
+	for i in 0..<n:
+		let id=lcg_leaf(edit w:, edit r:)
+		if explicit and lcg_chance(edit r:, n: 2):
+			let col=lcg_pick(edit r:, list: b"\x02\x03\x00")-2
+			if col==0:
+				let _=lcg_put(edit w:, id: id, key: 64, t: 0, a: 0)
+			else:
+				let _=lcg_put(edit w:, id: id, key: 64, t: 1, a: col)
+			let end=lcg_between(edit r:, low: 1, high: 2)
+			let _=lcg_put(edit w:, id: id, key: 65, t: end, a: 4-end)
+			let row=lcg_between(edit r:, low: 1, high: 3)
+			if row==3:
+				let _=lcg_put(edit w:, id: id, key: 66, t: 2, a: 2)
+			else:
+				let _=lcg_put(edit w:, id: id, key: 66, t: 1, a: row)
+			let last=lcg_pick(edit r:, list: b"\x00\x02\x01")
+			var value: i32=0
+			if last==1: value=4
+			if last==2: value=1
+			let _=lcg_put(edit w:, id: id, key: 67, t: last, a: value)
+		if lcg_chance(edit r:, n: 4):
+			let _=lcg_prop(edit w:, id: id, key: 43, t: 3, a: lcg_pick(edit r:, list: b"\x02\x01"), b: 1)
+		let _=lcg_attach(edit w:, parent: root, child: id)
+	return root
+
+fn lcg_positioned(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let root=lcg_container(edit w:, edit r:)
+	let d=lcg_between(edit r:, low: 0, high: 2)
+	if d==1:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+	if d==2:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+		let _=lcg_template(edit w:, edit r:, id: root)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: lcg_pick(edit r:, list: b"\x20\x40\x61"))
+	if lcg_chance(edit r:, n: 3):
+		let _=lcg_put(edit w:, id: root, key: 27, t: 1, a: 0)
+	let anchor=lcg_leaf(edit w:, edit r:)
+	let _=lcg_put(edit w:, id: anchor, key: 1, t: 1, a: 0)
+	let _=lcg_px_pct(edit w:, id: anchor, key: 23, a: lcg_pick(edit r:, list: b"\x00\x09\x18")-4, pct: 20)
+	let _=lcg_px_pct(edit w:, id: anchor, key: 26, a: lcg_pick(edit r:, list: b"\x00\x14\x1c")-13, pct: 15)
+	let id=lcg_leaf(edit w:, edit r:)
+	let _=lcg_put(edit w:, id: id, key: 1, t: 2, a: 0)
+	let k=lcg_between(edit r:, low: 0, high: 4)
+	if k==1:
+		let _=lcg_px_pct(edit w:, id:, key: 24, a: lcg_pick(edit r:, list: b"\x00\x09\x18")-9, pct: 15)
+		let _=lcg_px_pct(edit w:, id:, key: 25, a: lcg_pick(edit r:, list: b"\x00\x07\x20")-7, pct: 25)
+	if k==2:
+		let _=lcg_put(edit w:, id: id, key: 23, t: 3, a: 50)
+		let _=lcg_put(edit w:, id: id, key: 26, t: 3, a: 50)
+	if k==3:
+		let _=lcg_put(edit w:, id: id, key: 24, t: 1, a: 7)
+		let _=lcg_put(edit w:, id: id, key: 26, t: 1, a: 5)
+		let _=lcg_put(edit w:, id: id, key: 25, t: 1, a: 5)
+		let _=lcg_put(edit w:, id: id, key: 23, t: 1, a: 6)
+		let _=lcg_put(edit w:, id: id, key: 6, t: 0, a: 0)
+		let _=lcg_put(edit w:, id: id, key: 5, t: 0, a: 0)
+	if k==4:
+		let _=lcg_put(edit w:, id: id, key: 23, t: 1, a: -9)
+		let _=lcg_put(edit w:, id: id, key: 26, t: 1, a: -18)
+		let _=lcg_put(edit w:, id: id, key: 14, t: 0, a: 0)
+		let _=lcg_put(edit w:, id: id, key: 12, t: 0, a: 0)
+		let _=lcg_prop(edit w:, id: id, key: 58, t: 0, a: 5, b: 3)
+	let _=lcg_attach(edit w:, parent: root, child: anchor)
+	if lcg_chance(edit r:, n: 3):
+		let _=lcg_attach(edit w:, parent: anchor, child: id)
+	else:
+		let _=lcg_attach(edit w:, parent: root, child: id)
+	return root
+
+fn lcg_mixed(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let k=lcg_between(edit r:, low: 0, high: 2)
+	let root=lcg_container(edit w:, edit r:)
+	if k==1:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+	if k==2:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+		let p=lcg_put(edit w:, id: root, key: 59, t: 0, a: 0)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 6, a: 1, tag2: 0, b: 0)
+		let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: 27, tag2: 0, b: 0)
+	var id: u32=0
+	if k==2 or (k==0 and lcg_chance(edit r:, n: 2)):
+		id=lcg_flex(edit w:, edit r:)
+	else:
+		id=lcg_grid(edit w:, edit r:)
+	let width=lcg_pick(edit r:, list: b"\xff\x4b\x48\x00")
+	if width==255:
+		let _=lcg_put(edit w:, id: id, key: 5, t: 0, a: 0)
+	else:
+		let _=lcg_px_pct(edit w:, id:, key: 5, a: width, pct: 75)
+	if lcg_chance(edit r:, n: 3):
+		let middle=lcg_node(edit w:)
+		let _=lcg_put(edit w:, id: middle, key: 0, t: lcg_pick(edit r:, list: b"\x01\x0e"), a: 0)
+		let _=lcg_attach(edit w:, parent: middle, child: id)
+		let _=lcg_attach(edit w:, parent: root, child: middle)
+	else:
+		let _=lcg_attach(edit w:, parent: root, child: id)
+	if lcg_chance(edit r:, n: 2):
+		let sibling=lcg_leaf(edit w:, edit r:)
+		let _=lcg_put(edit w:, id: sibling, key: 0, t: lcg_pick(edit r:, list: b"\x02\x01\x0e"), a: 0)
+		let _=lcg_attach(edit w:, parent: root, child: sibling)
+	return root
+
+fn lcg_legacy_text(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let root=lcg_container(edit w:, edit r:)
+	let n=as_u32(lcg_pick(edit r:, list: b"\x01\x01\x02\x03"))
+	for i in 0..<n:
+		let id=lcg_node(edit w:)
+		let k=lcg_between(edit r:, low: 0, high: 4)
+		if k==0:
+			let _=lcg_text(edit w:, id:, s: b"XXXX XX X", copies: 1)
+		if k==1:
+			let _=lcg_text(edit w:, id:, s: b"XX XX XXX XX", copies: 1)
+		if k==2:
+			let _=lcg_text(edit w:, id:, s: b"XXXXXXX X", copies: 1)
+		if k==3:
+			let _=lcg_text(edit w:, id:, s: b"XX X XX", copies: 1)
+		if k==4:
+			let _=lcg_text(edit w:, id:, s: b"pX  XX  pX", copies: 1)
+		let width=lcg_pick(edit r:, list: b"\xff\x00\x17\x29\x3d\x32")
+		if width==255:
+			let _=lcg_put(edit w:, id: id, key: 5, t: 0, a: 0)
+		else:
+			let _=lcg_px_pct(edit w:, id:, key: 5, a: width, pct: 50)
+		let _=lcg_put(edit w:, id: id, key: 78, t: 0, a: lcg_pick(edit r:, list: b"\x08\x0a\x0d\x10\x14"))
+		if lcg_chance(edit r:, n: 2):
+			let _=lcg_put(edit w:, id: id, key: 79, t: 0, a: lcg_pick(edit r:, list: b"\x09\x10\x13\x1b"))
+		if lcg_chance(edit r:, n: 3):
+			let ratio=lcg_between(edit r:, low: 1, high: 3)
+			let _=lcg_prop(edit w:, id: id, key: 58, t: 0, a: ratio, b: (ratio+1)/2)
+		if lcg_chance(edit r:, n: 3):
+			let _=lcg_put(edit w:, id: id, key: 80, t: lcg_pick(edit r:, list: b"\x03\x01\x05"), a: 0)
+		if lcg_chance(edit r:, n: 3):
+			let _=lcg_put(edit w:, id: id, key: 81, t: lcg_pick(edit r:, list: b"\x04\x01\x05"), a: 0)
+		let _=lcg_attach(edit w:, parent: root, child: id)
+	return root

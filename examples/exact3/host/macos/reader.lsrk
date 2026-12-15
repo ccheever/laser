@@ -1,0 +1,26 @@
+@export_abi
+pub fn mac_reader(header, webview, worker: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if not webview:
+		if not header:
+			n=mac_append(edit dst:, n:, value: b"\n@inline(__always) func macReaderView(_ kind: UInt32, _ old: NSView?) -> NSView? { nil }\n@inline(__always) func closeMacReaders(_ host: SessionView) {}\n@inline(__always) func configureMacReader(\n  _ view: NSView, _ id: UInt32, _ node: ExactSceneNode, _ snapshot: Snapshot, _ host: SessionView,\n  _ testId: String?\n) -> Bool { false }\n")
+		return n
+	if header:
+		if worker:
+			n=mac_append(edit dst:, n:, value: b"uint32_t exact_worker_webview_policy(void *, uint64_t, const ExactSceneTarget *);\nint32_t exact_worker_webview_sizes(void *, uint64_t, const ExactSceneTarget *, uint32_t, float, float);\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"uint32_t exact_session_webview_policy(void *, uint64_t, const ExactSceneTarget *);\nbool exact_session_webview_sizes(void *, uint64_t, const ExactSceneTarget *, uint32_t, float, float);\n")
+		return n
+	if worker:
+		n=mac_append(edit dst:, n:, value: b"let macReaderPolicy = exact_worker_webview_policy\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"let macReaderPolicy = exact_session_webview_policy\n")
+	n=mac_append(edit dst:, n:, value: b"\n@MainActor func macReaderView(_ kind: UInt32, _ old: NSView?) -> NSView? {\n  guard kind == SceneKind.webview.rawValue else { return nil }\n  return old as? ExactWebViewReader ?? ExactWebViewReader(frame: .zero)\n}\n@MainActor func closeMacReaders(_ host: SessionView) {\n  for case let reader as ExactWebViewReader in host.views.values { reader.detach() }\n}\n@MainActor func configureMacReader(\n  _ view: NSView, _ id: UInt32, _ node: ExactSceneNode, _ snapshot: Snapshot, _ host: SessionView,\n  _ testId: String?\n) -> Bool {\n  guard let reader = view as? ExactWebViewReader else { return false }\n  guard let session = host.session, !host.retired else { reader.detach(); return true }\n  let sessionID = snapshot.header.session\n  var target = ExactSceneTarget(revision: snapshot.header.revision, node: id, generation: node.generation)\n  let doc = macReaderPolicy(session, sessionID, &target)\n  reader.setAccessibilityIdentifier(testId ?? \"\")\n  reader.setAccessibilityLabel(snapshot.name(id))\n  guard doc != 0 else { reader.detach(); return true }\n  let source = stringBytes {\n    exact_snapshot_side_text(snapshot.raw, SceneTable.webviewsource.rawValue, UInt64(id), $0)\n  }\n  reader.present(\n    session: sessionID, node: id, generation: node.generation, document: doc,\n    source: source, width: node.width,\n    policy: { [weak host, weak reader] in\n      guard let host, !host.retired, let reader, host.views[id] === reader,\n        let current = host.session else { return false }\n      return macReaderPolicy(current, sessionID, &target) == doc\n    },\n    resized: { [weak host, weak reader] width, height in\n      guard let host, !host.retired, let reader, host.views[id] === reader,\n        let current = host.session else { return true }\n      ")
+	if worker:
+		n=mac_append(edit dst:, n:, value: b"return exact_worker_webview_sizes(current, sessionID, &target, doc, width, height) >= 0")
+	else:
+		n=mac_append(edit dst:, n:, value: b"if exact_session_webview_sizes(current, sessionID, &target, doc, width, height) {\n        host.take()\n      }\n      return true")
+	n=mac_append(edit dst:, n:, value: b"\n    },\n")
+	n=mac_append(edit dst:, n:, value: b"    csp: \"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\", rules: \"[{\\\"trigger\\\":{\\\"url-filter\\\":\\\".*\\\"},\\\"action\\\":{\\\"type\\\":\\\"block\\\"}}]\")\n  return true\n}\n")
+	return n

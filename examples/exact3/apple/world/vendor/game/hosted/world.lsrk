@@ -1,0 +1,227 @@
+@export_abi
+pub fn hw_init(edit w: Slice[u64], hz: u32, devices: bool) -> u32:
+	if hz==0: return 1
+	for i in 0..<HW_WORLD: w[i]=0
+	w[HW_HZ]=as_u64(hz)
+	w[HW_RATE]=120
+	w[HW_OWED]=1
+	w[HW_SCALE]=4
+	w[HW_APPLIED]=4
+	w[HW_FOCUS]=1
+	w[HW_ORIGIN]=3
+	if not devices: return 2
+	return 0
+
+@export_abi
+pub fn hw_health(w: Slice[u64]) -> bool:
+	return w[HW_DETACHED]==0
+
+@export_abi
+pub fn hw_made(load_failed, healthy: bool) -> u32:
+	if not load_failed: return 0
+	if not healthy: return 2
+	return 1
+
+@export_abi
+pub fn hw_enabled(w: Slice[u64], hook: u32) -> bool:
+	return (w[HW_HOOKS]&(as_u64(1)<<hook))!=0
+
+// 0 post, 1 absence, 2 record, 3 pressure, 4 haptics, 5 sink,
+// 6 sound, 7 overlay, 8 text, 9 audio, 10 pin, 11 observer.
+@export_abi
+pub fn hw_install(edit w: Slice[u64], hook: u32) -> u32:
+	w[HW_HOOKS]=w[HW_HOOKS]|(as_u64(1)<<hook)
+	if hook==5: return 1
+	if (hook==7 or hook==8) and hw_enabled(w:, hook: 7) and hw_enabled(w:, hook: 8): return 2
+	return 0
+
+@export_abi
+pub fn hw_scale(edit w: Slice[u64], tier: u32) -> bool:
+	if w[HW_SCALE]==as_u64(tier): return false
+	w[HW_SCALE]=as_u64(tier)
+	w[HW_OWED]=1
+	return true
+
+@export_abi
+pub fn hw_pressure(edit w: Slice[u64], memory, thermal: u32) -> bool:
+	w[HW_MEMORY]=as_u64(memory)
+	w[HW_THERMAL]=as_u64(thermal)
+	w[HW_RATE]=as_u64(gh_pressure_max_hz(memory:, thermal:, ceiling: 120))
+	let _=hw_scale(edit w:, tier: gh_from_thermal(level: thermal))
+	return hw_enabled(w:, hook: 3)
+
+@export_abi
+pub fn hw_push(edit w: Slice[u64], edit fifo: Slice[u32], kind, intensity, sharpness: u32) -> bool:
+	let n=as_u32(w[HW_HAPTICS])
+	if n>=GH_MAX_PENDING_HAPTICS: return false
+	let i=n*3
+	fifo[i]=kind
+	fifo[i+1]=intensity
+	fifo[i+2]=sharpness
+	w[HW_HAPTICS]+=1
+	return true
+
+@export_abi
+pub fn hw_drain(edit w: Slice[u64], flush: bool) -> u32:
+	if flush and not hw_enabled(w:, hook: 5): return 0
+	let n=as_u32(w[HW_HAPTICS])
+	w[HW_HAPTICS]=0
+	return n
+
+@export_abi
+pub fn hw_unhex(text: Slice[u8], edit pin: Slice[u8]) -> u32:
+	facets fuel
+	var start=text.len
+	var end=text.len
+	var i: u32=0
+	while i<text.len:
+		let scalar=base_scalar(s: text, at: i)
+		if as_u32(scalar)==0xffffffff: return 2
+		let next=as_u32(scalar>>32)
+		if not base_whitespace(as_u32(scalar)):
+			if start==text.len: start=i
+			end=next
+		i=next
+	if end-start!=64: return 1
+	let rest=text.tail(start)
+	if base_unhex(s: rest.take(64), edit dst: pin)!=32: return 2
+	return 0
+
+@export_abi
+pub fn hw_pin(bundle, expected: Slice[u8]) -> bool:
+	var digest: FixedArray[u8, 32]=fixed_new()
+	let _=gm_sha256(s: bundle, edit dst: digest.as_mut_slice())
+	return gh_eq(a: digest.as_slice(), b: expected)
+
+// One request for each potentially failing effect. Resume with its number
+// only on success. Generation and format publish after the overlay call.
+@export_abi
+pub fn hw_bind(edit w: Slice[u64], edit life: Slice[u32], format, generation: u32, bundle: bool, done: u32) -> u32:
+	let first=w[HW_BOUND]==0
+	if done==0:
+		if not gs_supported(format): return 10
+		if not first and w[HW_FORMAT]!=as_u64(format): return 11
+		if (life[0]&16)!=0 or (not first and life[4]!=generation): return 12
+		if not first and w[HW_GENERATION]==as_u64(generation): return 0
+		if hw_enabled(w:, hook: 10):
+			if not bundle: return 13
+			return 1
+	if bundle:
+		if done<2: return 2
+		if done<3 and first: return 3
+		if done<4: return 4
+		if done<5 and first: return 5
+	if done<6:
+		if generation!=0: return 6
+		return 7
+	if done<8 and hw_enabled(w:, hook: 7): return 8
+	if first:
+		life[0]=0
+		life[4]=generation
+	w[HW_BOUND]=1
+	w[HW_FORMAT]=as_u64(format)
+	w[HW_GENERATION]=as_u64(generation)
+	w[HW_OWED]=1
+	return 0
+
+// Result 1 attach, 2 resize, 3 no-op. Stage lifecycle separately
+// until the session accepts the requested pixels and safe area.
+@export_abi
+pub fn hw_view(w: Slice[u64], facts, old: Slice[f32], edit pixels: Slice[u32], internal: bool) -> u32:
+	if w[HW_BOUND]==0: return 4
+	let v=GhView(x: facts[0], y: facts[1], scale: facts[2], top: facts[3], right: facts[4], bottom: facts[5], left: facts[6])
+	let physical=gh_pixels(v)
+	if physical.width==0: return 5
+	pixels[0]=physical.width
+	pixels[1]=physical.height
+	var same=w[HW_FACTS]!=0 and w[HW_SCALE]==w[HW_APPLIED]
+	for i in 0..<7:
+		if facts[i]!=old[i]: same=false
+	if same: return 3
+	let scaled=gh_scale_view_facts(tier: as_u32(w[HW_SCALE]), v:)
+	if scaled.size.width==0: return 5
+	pixels[2]=f32_to_bits(scaled.facts.scale)
+	pixels[3]=scaled.size.width
+	pixels[4]=scaled.size.height
+	if not internal and w[HW_FACTS]==0: return 1
+	return 2
+
+@export_abi
+pub fn hw_attached(edit w: Slice[u64], facts: Slice[f32], edit old: Slice[f32], width, height: u32) -> bool:
+	for i in 0..<7: old[i]=facts[i]
+	w[HW_FACTS]=1
+	w[HW_WIDTH]=as_u64(width)
+	w[HW_HEIGHT]=as_u64(height)
+	w[HW_APPLIED]=w[HW_SCALE]
+	w[HW_OWED]=1
+	return true
+
+@export_abi
+pub fn hw_lifecycle(edit life: Slice[u32], event, width, height, scale: u32, edit reason: Slice[u8], surface: bool) -> u32:
+	if not surface and event<2: return 1
+	let code=gd_event(edit state: life, event:, w: width, h: height, scale:, edit reason:)
+	if code>4: return 2
+	if event==4 or event==6 or event==11: return 3
+	return 0
+
+fn hw_stop(edit w: Slice[u64]) -> unit:
+	w[HW_SAMPLE]=0
+	w[HW_CREDIT]=0
+	return
+
+// Low bits request audio pause, interrupt, wake, whole, and audio dispatch.
+@export_abi
+pub fn hw_state(edit w: Slice[u64], bits, event: u32, at: u64) -> u32:
+	var effects: u32=0
+	if hw_enabled(w:, hook: 9): effects=16
+	if (bits&20)!=0 or event==11: effects=effects|1
+	if (bits&8)!=0: effects=effects|2
+	if (event==4 or event==6 or event==11) and w[HW_AWAY]==0:
+		w[HW_AWAY]=1
+		w[HW_SINCE]=at
+	if (event==5 or event==7) and (bits&12)==0 and w[HW_AWAY]!=0:
+		w[HW_AWAY]=0
+		w[HW_DURATION]=hw_sat(a: w[HW_DURATION], b: hw_elapsed(now: at, mark: w[HW_SINCE]))
+		w[HW_RETURN]=1
+		effects=effects|4
+	if bits!=1:
+		let _=hw_stop(edit w:)
+	if event==7: effects=effects|8
+	if event==11: w[HW_DETACHED]=1
+	w[HW_OWED]=1
+	return effects
+
+@export_abi
+pub fn hw_release(edit w: Slice[u64], holding: bool) -> bool:
+	if holding: w[HW_OWED]=1
+	return holding
+
+@export_abi
+pub fn hw_reply(edit w: Slice[u64], generation: u32, skipped, fault: bool) -> bool:
+	if w[HW_BOUND]==0 or w[HW_GENERATION]!=as_u64(generation): return false
+	if skipped: w[HW_SKIPPED]=1
+	if skipped or fault: w[HW_OWED]=1
+	return skipped or fault
+
+// Internal to capture.
+fn hw_save(edit w: Slice[u64], at: u64, commit: bool) -> bool:
+	if w[HW_SAVED]!=0 and at<w[HW_MARK]: return false
+	if commit:
+		w[HW_SAVED]=1
+		w[HW_MARK]=at
+	return true
+
+@export_abi
+pub fn hw_custom(edit w: Slice[u64], present: bool, length: u64) -> u32:
+	if not present: return 0
+	if length>65536: return 2
+	if w[HW_CUSTOM]==HW_MAX: return 3
+	w[HW_CUSTOM]+=1
+	return 1
+
+// Maximum representable loan, independent of the native pointer size.
+// A negative result is a refusal before any growth or narrowing.
+@export_abi
+pub fn hw_room(used, extra: u64) -> i64:
+	if used>4294967295 or extra>4294967295-used: return -1
+	return as_i64(used+extra)

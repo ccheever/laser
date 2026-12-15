@@ -1,0 +1,304 @@
+// Seeded comparisons against the pinned digest module and build functions.
+// Reference declarations and the literal Rust row module come from the pin.
+extern crate alloc;
+mod digest;
+include!("reference.rs");
+use schema_rows::schema as k;
+use serde_json::Value;
+use std::panic::catch_unwind;
+
+fn random(seed: &mut u64) -> u64 {
+    *seed = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    *seed >> 16
+}
+
+fn document(i: usize, r: usize) -> Vec<u8> {
+    let values = [
+        "null",
+        "true",
+        "false",
+        "1",
+        "-0.0",
+        "0.0",
+        r#""a""#,
+        r#""a\n\u0000""#,
+        "[]",
+        r#"{"_p":1,"a":[null,false]}"#,
+        "{}",
+        r#""\ud800\udfff""#,
+        r#""ɷ""#,
+        "5e-324",
+        "1.7976931348623157e308",
+        "-123.4e-8",
+    ];
+    let mut name = values[r % values.len()].to_owned();
+    if i == 0 {
+        name = format!("\"{}\"", "x".repeat(70000));
+    }
+    let ext = if r & 32 == 0 {
+        &name
+    } else {
+        values[(r >> 6) % values.len()]
+    };
+    let depth = if i < 140 { i } else { (r >> 10) % 6 };
+    let table = match (r >> 13) % 16 {
+        0 => "null".into(),
+        1 => "42".into(),
+        2 => r#"{"A":1,"_p":2}"#.into(),
+        3 => r#"{"opcodes":[1],"name":null,"z":0}"#.into(),
+        _ => format!(r#"{{"a":0,"_note":1,"name":{name}}}"#),
+    };
+    let ops = match (r >> 17) % 16 {
+        0 => "null".into(),
+        1 => "{}".into(),
+        2 => "[]".into(),
+        _ => format!(r#"[{{}},{{"format_extension":{ext},"Z":0,"_q":1}},null]"#),
+    };
+    let mut data = format!(
+        "{{\n\"tables\":[{table}],\"opcodes\":{ops},\"k\":{}{}{},\"_i\":{i}}}",
+        "[".repeat(depth),
+        r,
+        "]".repeat(depth)
+    )
+    .into_bytes();
+    if i >= 140 {
+        match i % 16 {
+            1 => data.insert(r % data.len(), (i / 16) as u8),
+            2 => data.truncate(r % data.len()),
+            3 => data.push(0xff),
+            4 => data = format!(r#"{{"a":0,"\u0061":{r},"_p":1}}"#).into_bytes(),
+            5 => data = format!("{r}e{}", (r % 750) as isize - 400).into_bytes(),
+            6 => data = format!(r#"["\u{:04x}",{i}]"#, r & 65535).into_bytes(),
+            _ => (),
+        }
+    }
+    data
+}
+
+fn compare_json(data: &[u8], counts: &mut [usize; 14]) {
+    let n = data.len() * 3 + 128;
+    let mut ends = vec![0; n];
+    let mut clean = vec![0; n];
+    let mut tmp = vec![0; n * 2];
+    let v = serde_json::from_slice::<Value>(data).ok();
+    let got = k::plan_schema_read(data, &mut ends, &mut clean).unwrap();
+    if let Some(x) = &v {
+        let mut clean_value = x.clone();
+        strip_prose(&mut clean_value);
+        let expected = serde_json::to_vec(&clean_value).unwrap();
+        assert!(
+            got == expected.len() as i64 && clean[..expected.len()] == expected,
+            "read {data:?}, size {got}"
+        );
+        counts[0] += 1;
+    } else {
+        assert_eq!(got, -2, "read {data:?}");
+        counts[1] += 1;
+    }
+    let fallback = serde_json::json!({"tables":[{"name":data.len()}],"opcodes":[{}]});
+    let value = v.as_ref().unwrap_or(&fallback);
+    let encoded = serde_json::to_vec(value).unwrap();
+    for mode in 0..3 {
+        // The raw ordinal ABI requires an existing table. A missing
+        // ordinal is distinct from a present table with value null.
+        let value_want = match mode {
+            0 => Some(digest::digest(value.clone())),
+            1 => catch_unwind(|| digest::core_abi_digest(value.clone())).ok(),
+            _ => value
+                .get("tables")
+                .and_then(|tables| tables.get(0))
+                .and_then(|t| catch_unwind(|| digest::table_digest(t, &value["opcodes"])).ok()),
+        };
+        let want = if v.is_some() { value_want } else { None };
+        let mut typed = encoded.clone();
+        let mut output = [123];
+        let code = k::plan_schema_value_digest(&mut typed, mode, &mut ends, &mut tmp, &mut output)
+            .unwrap();
+        assert_eq!(
+            (code, output[0]),
+            value_want.map_or((2, 123), |h| (0, h)),
+            "Value {mode} {encoded:?}"
+        );
+        counts[8 + mode as usize * 2 + usize::from(value_want.is_none())] += 1;
+        let mut answer = [123];
+        let status =
+            k::plan_schema_digest(data, mode, 0, &mut ends, &mut clean, &mut tmp, &mut answer)
+                .unwrap();
+        assert_eq!(
+            (status, answer[0]),
+            want.map_or((2, 123), |h| (0, h)),
+            "mode {mode} input {data:?}"
+        );
+        counts[2 + mode as usize * 2 + usize::from(want.is_none())] += 1;
+    }
+}
+
+fn codec_tag(c: Codec) -> u32 {
+    match c {
+        Codec::U8 => 1,
+        Codec::U16 => 2,
+        Codec::U32 => 3,
+        Codec::F64 => 4,
+        Codec::Str => 5,
+        Codec::Enum(_) => 6,
+        Codec::Idx(_) => 7,
+        Codec::Opt(_) => 8,
+        Codec::Range(_) => 9,
+        Codec::Code => 10,
+        Codec::Bytes => 11,
+        Codec::Bool => 12,
+        Codec::I32 => 13,
+    }
+}
+fn compare_build(i: usize, r: usize, counts: &mut [usize; 6]) {
+    let word = format!("a{i}_ɷ");
+    let names = format!("a\0{word}\0b\0");
+    let query = if r & 1 == 0 { &word } else { "missing" };
+    let expected = names.split_terminator('\0').position(|name| name == query);
+    let got = k::plan_schema_vocabulary(names.as_bytes(), query.as_bytes(), 0, true).unwrap();
+    assert_eq!(
+        got,
+        expected.map_or(u64::MAX, |x| x as u64),
+        "lookup {word:?}"
+    );
+    counts[4 + usize::from(expected.is_none())] += 1;
+    let tags = [
+        "u8",
+        "u16",
+        "u32",
+        "i32",
+        "f64",
+        "str",
+        "bool",
+        "code",
+        "bytes",
+        "enum:_a",
+        "idx:nodes",
+        "range:nodes",
+        "opt:bindings",
+        "idx:absent",
+        "bad",
+        "string",
+    ];
+    let mut tag = tags[r % tags.len()].to_owned();
+    if i % 17 == 0 {
+        tag = format!("enum:_x{i}");
+    }
+    let expected = if tag == "string" {
+        14
+    } else {
+        catch_unwind(|| codec_tag(parse_codec(&tag))).unwrap_or(0)
+    };
+    assert_eq!(
+        k::plan_schema_codec(tag.as_bytes()).unwrap(),
+        expected,
+        "codec {tag}"
+    );
+    counts[usize::from(expected == 0)] += 1;
+    let variants = match (r >> 8) % 16 {
+        0 => "[]",
+        1 => "123",
+        2 => r#"["x","x"]"#,
+        _ => r#"["x","y"]"#,
+    };
+    let mut raw=format!(r#"{{"formatVersion":7,"enums":{{"_a":{variants}}},"stdlib":[],"opcodes":[],"tables":[{{"name":"nodes","fields":[{{"name":"n{i}","codec":"{tag}"}}]}},{{"name":"bindings","fields":[{{"name":"b","codec":"u16"}}]}},{{"name":"list_maxima","fields":[],"format_extension":true}}]}}"#).into_bytes();
+    if i % 19 == 3 {
+        raw.insert(r % raw.len(), (i / 19) as u8);
+    }
+    let ok = serde_json::from_slice::<Value>(&raw)
+        .ok()
+        .and_then(|v| serde_json::from_value::<Schema>(v).ok())
+        .is_some_and(|schema| catch_unwind(|| validate(&schema)).is_ok());
+    let result = k::plan_schema_generate(
+        &raw,
+        0,
+        &mut [0; 1024],
+        &mut [0; 1024],
+        &mut [0; 1024],
+        &mut [0; 8192],
+    )
+    .unwrap();
+    assert!(
+        result != -1 && (result > 0) == ok,
+        "schema {raw:?}, Rust {ok}, K {result}"
+    );
+    counts[2 + usize::from(!ok)] += 1;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Sample([u64; 4]);
+impl rows::Row for Sample {
+    const WIDTH: usize = 15;
+    fn read(b: &[u8]) -> Self {
+        Self([
+            b[0] as u64,
+            u16::from_le_bytes(b[1..3].try_into().unwrap()) as u64,
+            u32::from_le_bytes(b[3..7].try_into().unwrap()) as u64,
+            u64::from_le_bytes(b[7..15].try_into().unwrap()),
+        ])
+    }
+}
+fn compare_rows(bytes: &'static [u8], r: usize, counts: &mut [usize; 4]) {
+    let layout = b"1248";
+    let mut rows = rows::Rows::<Sample>::lent(bytes);
+    assert_eq!(
+        k::plan_schema_rows_length(layout, bytes.len() as u32).unwrap() as usize,
+        rows.len()
+    );
+    let i = (r >> 6) % 5;
+    let expected = rows.get(i);
+    let mut cells = [0; 4];
+    let ok = k::plan_schema_wire_row(bytes, layout, i as u32, &mut cells).unwrap();
+    assert_eq!(ok.then_some(Sample(cells)), expected, "row {i} {bytes:?}");
+    counts[usize::from(!ok)] += 1;
+    // Materialization only accepts complete frames. Test insufficient
+    // destination credit as well as reading back every published cell.
+    let mut dst = [0; 16];
+    let credit = if r % 7 == 0 { 3 } else { 16 };
+    let n = k::plan_schema_rows_unpack(bytes, layout, &mut dst[..credit]).unwrap();
+    if rows.len() * 4 > credit {
+        assert_eq!(n, u32::MAX, "credit {bytes:?}");
+        counts[3] += 1;
+    } else {
+        assert_eq!(n as usize, rows.len(), "count {bytes:?}");
+        for (got, row) in dst.chunks_exact(4).zip(rows.to_mut()) {
+            assert_eq!(got, row.0, "cells {bytes:?}");
+        }
+        counts[2] += 1;
+    }
+}
+
+fn main() {
+    // Expected Rust panic paths are counted as refusals. Restore the
+    // normal hook on failure to print the very first differing input.
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut seed = 0x5c48_2026_1215_u64;
+    let mut json_counts = [0; 14];
+    let mut build_counts = [0; 6];
+    let mut row_counts = [0; 4];
+    static POOL: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    let pool = POOL.get_or_init(|| (0..1_000_060).map(|_| random(&mut seed) as u8).collect());
+    for i in 0..1_000_000 {
+        let r = random(&mut seed) as usize;
+        if let Err(e) = catch_unwind(std::panic::AssertUnwindSafe(|| {
+            compare_json(&document(i, r), &mut json_counts);
+            compare_build(i, r, &mut build_counts);
+            compare_rows(&pool[i..i + 15 * (r % 5)], r, &mut row_counts);
+        })) {
+            std::panic::set_hook(old);
+            eprintln!(
+                "iteration {i} seed {seed} first difference {:?}",
+                e.downcast_ref::<String>()
+            );
+            std::panic::resume_unwind(e);
+        }
+    }
+    std::panic::set_hook(old);
+    println!(
+        "{}",
+        serde_json::json!({"json":json_counts,"build":build_counts,"rows":row_counts})
+    );
+}

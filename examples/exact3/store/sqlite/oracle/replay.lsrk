@@ -147,3 +147,23 @@ fn sq_native_edges() -> bool:
 	let b=header.as_slice()
 	if sq_staged(b: b.take(71), journal: false): return false
 	return sq_staged(b:, journal: false)
+
+fn sq_marker_boundaries() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	if not sq_incarnation(b"0123456789abcdef0123456789abcdef"): return false
+	if sq_incarnation(b"/123456789abcdef0123456789abcdef"): return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=10: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")!=11: return false
+	if sq_result(edit s: s.as_mut_slice(), status: 2, data: b"")!=0: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 2, data: b"")!=0: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=10: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 3, data: b"")!=13: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 7, data: b"")!=2: return false
+	s[0]=12
+	s[3]=0
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"1")!=16: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 7, data: b"")!=12: return false
+	if sq_range(lo: b"", hi: b"", left: 0, right: 0, positive: false)!=3: return false
+	if sq_write(action: 4, key: 1, value: 1, local: 1, answer: false)!=10: return false
+	return sq_write(action: 4, key: 1, value: 1, local: 1, answer: true)==5

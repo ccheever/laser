@@ -30,11 +30,11 @@ pub fn idp_unpack(raw: Slice[u8], edit dst: Slice[u8], pitch, width: u32) -> u32
 	return dst.len
 
 @export_abi
-pub fn idp_pick(rgba: Slice[u8], rows: Slice[u32], width, height, x, y: u32) -> u64:
+pub fn idp_pick(rgba: Slice[u8], rows, index: Slice[u32], width, height, x, y: u32) -> u64:
 	if x>=width or y>=height: return 0
 	let code=idp_decode_id(rgba.read_u32_le((y*width+x)*4))
 	if code==0 or code>0xffffffff: return code
-	let slot=idp_get(rows:, id: as_u32(code))
+	let slot=idp_get(index:, id: as_u32(code))
 	if slot==4294967295: return 0x700000000|code
 	if rows.at(slot*4+1)==0: return 0x800000000|code
 	return as_u64(slot)+1
@@ -44,59 +44,94 @@ fn idp_bound(first, size, limit: u32) -> u32:
 	if end>as_u64(limit): return limit
 	return as_u32(end)
 
-// A bin contains the representative slot, count and exclusive bounds.
-// Bins are also reused across report rectangles. The mask is optional.
+// A scan accumulates by record slot, including across overlapping
+// report rectangles. Reduction is terminal and combines duplicate owners.
 @export_abi
-pub fn idp_scan(rgba, keys, mask: Slice[u8], rows: Slice[u32], edit bins: Slice[u64], width, height: u32, area: IdpRegion) -> u64:
+pub fn idp_scan(rgba, mask: Slice[u8], rows, index: Slice[u32], edit bins: Slice[u64], width, height: u32, area: IdpRegion) -> u64:
 	let x1=idp_bound(first: area.x, size: area.w, limit: width)
 	let y1=idp_bound(first: area.y, size: area.h, limit: height)
-	let n=rows.len/4
 	for y in area.y..<y1:
 		for x in area.x..<x1:
 			if mask.len>0:
 				if mask.read_u32_le((y*width+x)*4)==0: continue
 				bins[0]=bins.at(0)+1
-			let hit=idp_pick(rgba:, rows:, width:, height:, x:, y:)
+			let hit=idp_pick(rgba:, rows:, index:, width:, height:, x:, y:)
 			if hit==0: continue
 			if hit>0xffffffff: return hit
 			let slot=as_u32(hit-1)
-			for i in 0..<n:
-				let at=1+i*6
-				if bins.at(at+1)==0:
-					bins[at]=as_u64(slot)
-					bins[at+1]=1
-					bins[at+2]=as_u64(x)
-					bins[at+3]=as_u64(y)
-					bins[at+4]=as_u64(x)+1
-					bins[at+5]=as_u64(y)+1
-					break
-				if idp_compare(rows:, keys:, a: slot, b: as_u32(bins.at(at)))!=0: continue
-				bins[at+1]=bins.at(at+1)+1
-				if as_u64(x)<bins.at(at+2): bins[at+2]=as_u64(x)
-				if as_u64(y)<bins.at(at+3): bins[at+3]=as_u64(y)
-				if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1
-				if as_u64(y)>=bins.at(at+5): bins[at+5]=as_u64(y)+1
-				break
+			let at=1+slot*6
+			if bins.at(at+1)==0:
+				bins[at]=as_u64(slot)
+				bins[at+2]=as_u64(x)
+				bins[at+3]=as_u64(y)
+			bins[at+1]=bins.at(at+1)+1
+			if as_u64(x)<bins.at(at+2): bins[at+2]=as_u64(x)
+			if as_u64(y)<bins.at(at+3): bins[at+3]=as_u64(y)
+			if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1
+			if as_u64(y)>=bins.at(at+5): bins[at+5]=as_u64(y)+1
 	return 0
+
+fn idp_less(rows: Slice[u32], keys: Slice[u8], bins: Slice[u64], a, b: u32, by_count: bool) -> bool:
+	let i=1+a*6
+	let j=1+b*6
+	if by_count and bins.at(i+1)!=bins.at(j+1): return bins.at(i+1)>bins.at(j+1)
+	return idp_compare(rows:, keys:, a: as_u32(bins.at(i)), b: as_u32(bins.at(j)))<0
+
+fn idp_swap(edit bins: Slice[u64], a, b: u32) -> bool:
+	for k in 0..<6:
+		let i=1+6*a+k
+		let j=1+6*b+k
+		let t=bins.at(i)
+		bins[i]=bins.at(j)
+		bins[j]=t
+	return true
+
+fn idp_sift(rows: Slice[u32], keys: Slice[u8], edit bins: Slice[u64], root, size: u32, by_count: bool) -> bool:
+	var p=root
+	for depth in 0..<32:
+		if p>=size/2: break
+		var child=p*2+1
+		if child+1<size and idp_less(rows:, keys:, bins:, a: child, b: child+1, by_count:): child+=1
+		if not idp_less(rows:, keys:, bins:, a: p, b: child, by_count:): break
+		let moved=idp_swap(edit bins:, a: p, b: child)
+		p=child
+	return true
+
+fn idp_sort(rows: Slice[u32], keys: Slice[u8], edit bins: Slice[u64], size: u32, by_count: bool) -> u32:
+	let half=size/2
+	for i in 0..<half:
+		let heap=idp_sift(rows:, keys:, edit bins:, root: half-1-i, size:, by_count:)
+	for i in 0..<size:
+		let end=size-1-i
+		let moved=idp_swap(edit bins:, a: 0, b: end)
+		let heap=idp_sift(rows:, keys:, edit bins:, root: 0, size: end, by_count:)
+	return size
 
 @export_abi
 pub fn idp_order(rows: Slice[u32], keys: Slice[u8], edit bins: Slice[u64], by_count: bool) -> u32:
 	let n=rows.len/4
+	var active: u32=0
 	for i in 0..<n:
-		if bins.at(2+i*6)==0: return i
-		for j in 0..<i:
-			let b=1+(i-j)*6
-			let a=b-6
-			let x=bins.at(a+1)
-			let y=bins.at(b+1)
-			if by_count and x>y: break
-			if not by_count or x==y:
-				if idp_compare(rows:, keys:, a: as_u32(bins.at(a)), b: as_u32(bins.at(b)))<=0: break
-			for k in 0..<6:
-				let t=bins.at(a+k)
-				bins[a+k]=bins.at(b+k)
-				bins[b+k]=t
-	return n
+		if bins.at(2+i*6)==0: continue
+		let moved=idp_swap(edit bins:, a: active, b: i)
+		active+=1
+	let sorted=idp_sort(rows:, keys:, edit bins:, size: active, by_count: false)
+	var used: u32=0
+	for j in 0..<sorted:
+		let src=1+6*j
+		if used>0:
+			let dst=1+6*(used-1)
+			if idp_compare(rows:, keys:, a: as_u32(bins.at(dst)), b: as_u32(bins.at(src)))==0:
+				bins[dst+1]=bins.at(dst+1)+bins.at(src+1)
+				for k in 2..<4:
+					if bins.at(src+k)<bins.at(dst+k): bins[dst+k]=bins.at(src+k)
+					if bins.at(src+k+2)>bins.at(dst+k+2): bins[dst+k+2]=bins.at(src+k+2)
+				bins[src+1]=0
+				continue
+		let moved=idp_swap(edit bins:, a: used, b: j)
+		used+=1
+	if by_count: return idp_sort(rows:, keys:, edit bins:, size: used, by_count: true)
+	return used
 
 const idp_zero: f32=0.0
 const idp_half: f32=0.5

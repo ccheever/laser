@@ -1,0 +1,47 @@
+// A host font evaluator cannot be stored in a K record. Request
+// only the winning expression, and retry with its answer. The
+// previous draft stays private until all dependencies are available.
+const CORE_NEED_FONT: u32=35
+
+fn core_style_base(src: Slice[u32], edit tokens: Arena[CoreStyleEntry]) -> u32:
+	facets no_gc, fuel
+	if src.len%5!=0: return CORE_MALFORMED_STYLE
+	let n=src.len/5
+	for i in 0..<n:
+		let at=i*5
+		let v=CoreStyleValue(tag: src[at+1], a: src[at+2], b: src[at+3], c: src[at+4])
+		if not tokens.push(CoreStyleEntry(id: src[at], value: v)): return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+@export_abi
+pub fn core_style_compute(input, declarations: Slice[u32], flags: u32, attributes, env, parent, base: Slice[u32], edit fields: Slice[u32], edit dst: Slice[u32], edit steps: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if steps.len==0: return core_sir_abi_result(CORE_OUT_OF_BOUNDS)
+	var rules: Arena[CoreStyleRule]=arena_new(0)
+	var live: Arena[CoreStyleRule]=arena_new(0)
+	var attrs: Arena[u32]=arena_new(0)
+	var inherited: Arena[CoreStyleEntry]=arena_new(0)
+	var tokens: Arena[CoreStyleEntry]=arena_new(0)
+	let status=core_sir_abi_rows(src: input, edit rows: rules)
+	if status!=0: return core_sir_abi_result(status)
+	let inline_code=core_sir_abi_rows(src: declarations, edit rows: live)
+	if inline_code!=0: return core_sir_abi_result(inline_code)
+	for i in 0..<attributes.len:
+		if not attrs.push(attributes[i]): return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	let loaded=core_style_base(src: base, edit tokens: inherited)
+	if loaded!=0: return core_sir_abi_result(loaded)
+	let ir=CoreStyleIr(rules: CoreSpan(offset: 0, count: rules.len), subscriptions: CoreSpan(offset: 0, count: 0))
+	var work: u64=0
+	let code=core_style_cascade(ir:, rules:, live:, flags:, attrs:, env:, parent:, inherited:, edit fields:, edit tokens:, edit work:)
+	if code!=CORE_OK: return core_sir_abi_result(code)
+	let n=tokens.len
+	if n>dst.len/5: return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	steps[0]=work
+	for i in 0..<n:
+		let row=tokens.at(i)
+		dst[i*5]=row.id
+		dst[i*5+1]=row.value.tag
+		dst[i*5+2]=row.value.a
+		dst[i*5+3]=row.value.b
+		dst[i*5+4]=row.value.c
+	return as_u64(n)*5

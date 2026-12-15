@@ -1,0 +1,64 @@
+@export_abi
+pub fn mac_calls(header, worker, store, ibex, workspace, modules: bool, sources: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	let discard=mac_contains(names: sources, value: b"discardDraft")
+	let calls=ibex or store
+	if header:
+		if worker:
+			n=mac_append(edit dst:, n:, value: b"bool exact_worker_draft_ready(void *);\n")
+		if calls:
+			n=mac_append(edit dst:, n:, value: b"bool exact_mac_calls_idle(void *);\n")
+		if discard:
+			n=mac_append(edit dst:, n:, value: b"void exact_mac_calls_discard(void *, void *, void (*)(void *, bool), void (*)(void *));\n")
+		if calls:
+			n=mac_append(edit dst:, n:, value: b"void *exact_mac_calls_start(const uint8_t *, size_t, const uint8_t *, size_t, const char *, void *, void (*)(void *, bool), void (*)(void *));\nvoid exact_mac_calls_close(void *);\n")
+			if worker:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_mac_calls_pump(void *, void *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_mac_calls_pump(void *, void *);\n")
+		return n
+	if worker:
+		n=mac_append(edit dst:, n:, value: b"@MainActor func macEditsSettled(_ host: SessionView) -> Bool {\n  guard let session = host.session else { return false }\n  return exact_worker_draft_ready(session)\n}\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"@inline(__always) func macEditsSettled(_ host: SessionView) -> Bool { true }\n")
+	if store:
+		n=mac_append(edit dst:, n:, value: b"let macOpensStore = true\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"let macOpensStore = false\n")
+	if calls:
+		n=mac_append(edit dst:, n:, value: b"@MainActor func macLocalTurnsSettled(_ host: SessionView) -> Bool {\n  guard let worker = host.callsStorage as? MacCalls else { return false }\n  return macEditsSettled(host) && exact_mac_calls_idle(worker.raw)\n}\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"@MainActor @inline(__always) func macLocalTurnsSettled(_ host: SessionView) -> Bool { macEditsSettled(host) }\n")
+	if discard:
+		n=mac_append(edit dst:, n:, value: b"private final class MacDiscardReply: @unchecked Sendable {\n  let completion: @MainActor (Bool) -> Void\n  var ok = false\n  init(_ completion: @escaping @MainActor (Bool) -> Void) { self.completion = completion }\n  deinit {\n    // Release is guaranteed even on worker shutdown. A missing answer is a failure.\n    DispatchQueue.main.async { [completion, ok] in completion(ok) }\n  }\n}\n@MainActor func macDraftReady(_ host: SessionView) -> Bool {\n  guard let worker = host.callsStorage as? MacCalls else { return false }\n  return !worker.reviewing && !macWorkspaceComposing(host) && macLocalTurnsSettled(host)\n}\n@MainActor func pauseMacDraft(_ host: SessionView, _ paused: Bool) {\n  (host.callsStorage as? MacCalls)?.reviewing = paused\n  if !paused { host.take() }\n}\n@MainActor func discardMacDraft(_ host: SessionView, _ completion: @escaping @MainActor (Bool) -> Void) {\n  guard let worker = host.callsStorage as? MacCalls else { completion(false); return }\n  let reply = MacDiscardReply(completion)\n  exact_mac_calls_discard(worker.raw, Unmanaged.passRetained(reply).toOpaque(),\n    { context, failed in\n      if let context { Unmanaged<MacDiscardReply>.fromOpaque(context).takeUnretainedValue().ok = !failed }\n    },\n    { context in\n      if let context { Unmanaged<MacDiscardReply>.fromOpaque(context).release() }\n    })\n}\n")
+	else:
+		if workspace:
+			n=mac_append(edit dst:, n:, value: b"@MainActor func macDraftReady(_ host: SessionView) -> Bool { macEditsSettled(host) && !macWorkspaceComposing(host) }\n")
+		n=mac_append(edit dst:, n:, value: b"@inline(__always) func pauseMacDraft(_ host: SessionView, _ paused: Bool) {}\n@MainActor func discardMacDraft(_ host: SessionView, _ completion: @escaping @MainActor (Bool) -> Void) { completion(true) }\n")
+	if not calls:
+		n=mac_append(edit dst:, n:, value: b"@inline(__always) func startMacCalls(_ host: SessionView, _ plan: Data) -> Bool { true }\n")
+		if modules:
+			n=mac_append(edit dst:, n:, value: b"@MainActor func pumpMacCalls(_ host: SessionView) { host.pumpAppModules() }\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"@inline(__always) func pumpMacCalls(_ host: SessionView) {}\n")
+		return n
+	if worker:
+		n=mac_append(edit dst:, n:, value: b"let pumpMacSessionCalls = exact_worker_mac_calls_pump\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"let pumpMacSessionCalls = exact_mac_calls_pump\n")
+	n=mac_append(edit dst:, n:, value: b"func startMacCalls(_ host: SessionView, _ plan: Data) -> Bool {\n  if host.callsStorage is MacCalls { return true }\n")
+	if ibex:
+		n=mac_append(edit dst:, n:, value: b"  guard let bytes = (NSApp.delegate as? ExactMacAppDelegate)?.macDeliveryIbc else {\n    host.presentRefusal(\"Missing app.ibc. Rebuild the app with app.ts.\")\n    return false\n  }\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"  let bytes = Data()\n")
+	if store:
+		n=mac_append(edit dst:, n:, value: b"  guard let id = Bundle.main.bundleIdentifier,\n    let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first\n  else { host.presentRefusal(\"Cannot locate the app's Application Support folder.\"); return false }\n  let library = base.appendingPathComponent(id).appendingPathComponent(\"library\").path\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"  let library: String? = nil\n")
+	n=mac_append(edit dst:, n:, value: b"  return MacCalls.start(host, plan: plan, bytes: bytes, library: library)\n}\n")
+	if modules:
+		n=mac_append(edit dst:, n:, value: b"@MainActor func pumpMacCalls(_ host: SessionView) {\n  for _ in 0..<2 {\n    host.pumpAppModules()\n    (host.callsStorage as? MacCalls)?.pump(host)\n  }\n}\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"func pumpMacCalls(_ host: SessionView) { (host.callsStorage as? MacCalls)?.pump(host) }\n")
+	return n

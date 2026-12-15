@@ -20,3 +20,53 @@ fn cp_session_named(mounted: bool, text: Slice[u8], ends: Slice[u64], edit msg: 
 	if first!=text.len: return 8
 	msg[0]=found
 	return 0
+
+// A failed head is never settled. While a head request is pending the
+// consumer can keep seeing an older result, except for the stand-in.
+// Ask for a comparison only when both the cell and its stand-in matter.
+fn cp_session_resource_visible(mounted: bool, text: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg[0]>1 or msg[1]>1 or msg[2]>4: return 8
+	let pending=msg[0]!=0
+	msg[0]=0
+	if not mounted or msg[1]!=0: return 0
+	if not pending:
+		msg[0]=1
+		return 0
+	if msg[2]==0:
+		msg[0]=2
+		return 0
+	if msg[2]==1:
+		if f64_from_bits(msg[3])!=f64_from_bits(msg[4]): msg[0]=1
+		return 0
+	if msg[2]==2:
+		if msg[3]>as_u64(text.len): return 8
+		let split=as_u32(msg[3])
+		let value=text.take(split)
+		let fallback=text.tail(split)
+		if base_validate(value)!=as_u64(split) or base_validate(fallback)!=as_u64(fallback.len): return 8
+		if split!=fallback.len or not text.eq_at(split,value): msg[0]=1
+		return 0
+	if msg[2]==4:
+		if msg[3]>1 or msg[4]>1: return 8
+		if msg[3]!=msg[4]: msg[0]=1
+		return 0
+	// Other variants still use the host's structural Value equality.
+	if msg[3]>1: return 8
+	if msg[3]==0: msg[0]=1
+	return 0
+
+// A snapshot exposes only head failure. The list and visible-read
+// queries also see a failed page when the head has not failed.
+fn cp_session_failure_target(mounted: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<5:
+		if msg[i]>1: return 8
+	let head=msg[0]!=0
+	msg[0]=0
+	if not mounted: return 0
+	if head:
+		msg[0]=1
+		return 0
+	if msg[1]!=0 and msg[2]!=0 and msg[3]!=0 and msg[4]==0: msg[0]=2
+	return 0

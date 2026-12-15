@@ -158,8 +158,13 @@ PlanPage from fields.lsrk. The consumer imports plan_page_from_bits
 and plan_page_in_background from page_bits.lsrk and leaves the scalar
 ABI in the caller. page_user.lsrk exercises the same imports on Wasm
 and native. Private and nested records, boolean fields and sums still
-require a join. Use the standalone join for three-arm tests. Place vendor/base/text.lsrk from snapshot
-002 before reader.lsrk and include each other base module only once.
+require a join. Use the standalone join for three-arm tests. Use vendor/base snapshot 006 in the order
+fields, text, number, radix, pull, ignore, json, digest and table. The common
+build strips sibling imports and converts the two-space indentation
+of digest.lsrk into tabs in the temporary source. The root and
+schema copies match byte for byte. Standalone code and texts checks
+keep their original snapshots. The common join verifies the hashes
+of those older modules before selecting the shared copy.
 Nested Exact3 crates such as plan/observe have their own owners and gates.
 
 ## Joining generated accessors

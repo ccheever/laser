@@ -2,14 +2,12 @@
 
 ## For the lead
 
-No shared declaration change requested. The brief counts 2,796 source
-lines by wc -l. The shared table counts 2,806, one more per file.
-The group ledger follows the brief. R6 in the audit instructions asks
-for each path once across the port. Please remove the ten tree placeholder
-rows from the root coverage.csv and adjust the 93-path assertion in
-oracle/join.py to use GROUPS.tsv plus the per-group ledgers. The group
-cannot edit the shared ledger or launcher. Join lex before tree, then follow
-sources.txt. The production join needs no Rust files.
+No shared declaration change requested. The root ledger now covers lex
+and cursor only. Join lex before tree, then follow sources.txt. The
+production join needs no Rust files. The tuple table in schema.lsrk is
+authoritative. Row 180 holds a 64-bit usize value. The u32 fields for
+ResourceDecl.identity and RouteDecl.parent in shared.lsrk remain optional
+row handles. The two Stmt.Call counts occupy full cells directly.
 
 ## Building and editing a document
 
@@ -39,14 +37,18 @@ The schema uses shared type and variant order. Tuple and primitive wrapper
 rows 172 through 201 are indexed in schema.lsrk. Type and variant indexes
 are triples (little-endian u16 offset, u8 count). Field pairs encode kind
 and flags. Kinds 0, 1, 3, 4, 5, 6, 7 are word, u16, u8, bool, nonzero
-word, f64 bits and text. Kind 2 is a Span row. Values above 220 encode
+word, f64 bits and text. Kind 8 is a full usize cell. Kind 2 is a Span row. Values above 220 encode
 220 plus the number of unit variants. Other kinds identify rows. Flag 1
 allows absence and flag 2 selects a list. For a bulk loan cs_tree_load
 takes triples (0/1/row type, variant, item count) and commits all five
 lengths together. It leaves the root choice to the caller.
 
-Before combining documents, pass both ordered source-ID loans to
-cs_name_spans_extend. A result below 2^32 is the conflicting source.
+Before combining documents, call cs_tree_order_sources on an unordered
+left source-ID loan with an equal-sized scratch loan. Pass the sorted left
+and original right IDs to cs_name_spans_extend. A result below 2^32 is
+the first conflicting source in right-hand iteration order. Span keys and
+vNext pairs must be in BTreeMap order. Keep the ends of each string pair
+monotone and within the byte loan.
 On success, stage incoming rows with cs_tree_rebase_payload and each
 list with cs_tree_rebase_edges using the owning field, original destination
 row count and original range count. Rebuild ranges in order. Merge sorted

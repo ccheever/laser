@@ -275,6 +275,8 @@ def integration():
     assert any("CoreWindow2D_call_scroll_step" in k and n for k,n in entry["exact-core"]["generated_C_calls"].items())
 
 def inventory():
+    from base_snapshot import check_base
+    evidence["base_snapshot_005"]=check_base(src)
     rows=[]
     hashes={}
     for ledger in ledgers():

@@ -29,7 +29,12 @@ impl<F> super::Native<F> {
         (
             bytes,
             calls,
-            parts.list.len() >= self.store.options.list_runs,
+            k::sw_native_full(
+                true,
+                parts.list.len() as u32,
+                self.store.options.list_runs as u32,
+            )
+            .unwrap(),
         )
     }
 }
@@ -65,20 +70,16 @@ impl Parts {
             {
                 count = parts.len() as u32;
                 pinned = true;
-                let mut state = [0; 4];
-                let mut order = 0;
+                let mut state = [0; 3];
+                let mut last = &[][..];
                 loop {
-                    let action = k::sw_path(&mut state, count, order).unwrap();
-                    done = state[2];
-                    if action == 0 {
+                    let pos =
+                        k::sw_table_search(&mut state, count, &merge.after, last, false).unwrap();
+                    if pos == u32::MAX {
+                        done = state[1];
                         break;
                     }
-                    assert_eq!(action, 1);
-                    order = if parts[done as usize].last < merge.after {
-                        -1
-                    } else {
-                        1
-                    };
+                    last = &parts[pos as usize].last;
                 }
             }
         }
