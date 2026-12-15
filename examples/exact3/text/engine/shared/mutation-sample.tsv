@@ -27,3 +27,8 @@ shared/shape_wait.lsrk	30	1	not te_accept_ticket(reply, te_shape_ticket)	true	re
 shared/shape_wait.lsrk	30	1	not	(removed)	refused	4
 shared/shape_wait.lsrk	37	1	true	false	refused	57
 shared/shape_wait.lsrk	40	1	job.phase!=0	true	refused	185
+shared/breaks.lsrk	9	1	byte>4294967295	false	refused	3
+shared/breaks.lsrk	11	1	>	>=	refused	4
+shared/breaks.lsrk	15	1	last.byte==entry.byte	false	refused	4
+shared/breaks.lsrk	26	1	as_u64(rows.at(m).byte)<byte	false	refused	3
+shared/breaks.lsrk	26	1	as_u64(rows.at(m).byte)<byte	true	refused	3

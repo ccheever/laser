@@ -63,3 +63,13 @@ Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity,
 `te_wait_new`, `te_wait_reply`, `te_wait_cancel`
 
 Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
+
+## BreakPoint / CssBreak
+
+[shared/breaks.lsrk](shared/breaks.lsrk)
+
+`TeBreakEntry` (byte: u32, kind: u32, lookahead: u32, restart: u32)
+
+`te_break_store`, `te_break_lower`
+
+Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.

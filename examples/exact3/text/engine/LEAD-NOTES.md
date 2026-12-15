@@ -50,6 +50,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/flow.lsrk](shared/flow.lsrk) for `src/linebreak/css.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/linebreak/css.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `src/bidi.rs`, `src/bidi/sequence.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
+* Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/linebreak/css.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 
 ### itemize
 
@@ -65,6 +66,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
 * Import [shared/prepared_refs.lsrk](shared/prepared_refs.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity, borrowing and the sole final release. Each borrower must drop exactly once. The caller owns the core data.
 * Import [shared/shape_wait.lsrk](shared/shape_wait.lsrk) for `src/lines/prepare.rs`. Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
+* Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 
 ### paint
 
@@ -73,6 +75,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `src/lines/paint.rs`, `src/lines/paint/fast.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
 * Import [shared/prepared_refs.lsrk](shared/prepared_refs.lsrk) for `src/lines/paint.rs`, `src/lines/paint/ends.rs`, `src/lines/paint/fast.rs`, `src/lines/pieces.rs`, `src/lines/paint/alignment.rs`. Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity, borrowing and the sole final release. Each borrower must drop exactly once. The caller owns the core data.
 * Import [shared/shape_wait.lsrk](shared/shape_wait.lsrk) for `src/lines/paint.rs`. Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
+* Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/lines/paint.rs`, `src/lines/paint/fast.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 
 ### selection
 
@@ -81,6 +84,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `src/lines.rs`, `src/lines/hyphen.rs`, `src/lines/tests.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
 * Import [shared/prepared_refs.lsrk](shared/prepared_refs.lsrk) for `src/lines.rs`, `src/lines/hyphen.rs`, `src/lines/balance.rs`, `src/lines/tests.rs`. Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity, borrowing and the sole final release. Each borrower must drop exactly once. The caller owns the core data.
 * Import [shared/shape_wait.lsrk](shared/shape_wait.lsrk) for `src/lines.rs`, `src/lines/balance.rs`, `tests/css_text_and_shaping.rs`. Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
+* Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/lines.rs`, `src/lines/balance.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 
 ### walk
 
@@ -88,6 +92,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/lines/walk.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
 * Import [shared/prepared_refs.lsrk](shared/prepared_refs.lsrk) for `src/lines/walk.rs`. Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity, borrowing and the sole final release. Each borrower must drop exactly once. The caller owns the core data.
 * Import [shared/shape_wait.lsrk](shared/shape_wait.lsrk) for `src/lines/walk.rs`. Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
+* Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/lines/walk.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 
 ### edit
 
@@ -96,3 +101,4 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `src/edit.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
 * Import [shared/prepared_refs.lsrk](shared/prepared_refs.lsrk) for `src/edit.rs`. Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity, borrowing and the sole final release. Each borrower must drop exactly once. The caller owns the core data.
 * Import [shared/shape_wait.lsrk](shared/shape_wait.lsrk) for `src/edit.rs`. Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
+* Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/edit.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
