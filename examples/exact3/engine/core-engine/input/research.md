@@ -32,3 +32,19 @@ The reference body is optimized but its linked Cargo libraries are dev
 artifacts. There is no parity claim. The first log reader assumed the
 native summary also appeared on Wasm and raised AttributeError. The
 verification count now comes from laser verify --lean --json.
+
+## Mounted input
+
+The scratch bridge projects each ancestor into presence, layout,
+visibility, disabled, named, border-box and height facts. K rejects
+ambiguous names and owns eligibility. The original height regression
+passed with this replacement. Of the first 40 seeded gesture changes,
+39 failed. The survivor weakened the malformed row stride check. Added a
+two-word loan to the private replay. The mounted reader normally yields
+complete rows so production vectors alone would miss this case.
+
+The local drag bridge uses the native group's transfer implementation
+and loans its two property strings with explicit absence tags. Both
+unchanged local drag tests passed against K admission and drag dispatch.
+Composition decisions, scroll and observation kernels now compile in the
+same archive. A full differential for those kernels remains pending.

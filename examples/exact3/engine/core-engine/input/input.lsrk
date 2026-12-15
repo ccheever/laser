@@ -1,0 +1,215 @@
+// Event codes follow Event in the native build. NativeEvent and EventKind
+// use their own wire numbers. Verdict numbers follow exact_model::ALL.
+@export_abi
+pub fn ce_key_payload_bound(kind:u32,bytes:u64) -> bool:
+	return kind!=6 or bytes<=256
+
+@export_abi
+pub fn ce_input_posting(kind:u32,bytes,request:u64,key,hover,reorder:bool) -> u32:
+	if not ce_key_payload_bound(kind:,bytes:): return 16
+	if kind==6 and not key: return 5
+	if (kind==7 or kind==8) and not hover: return 5
+	if kind==17 and not reorder: return 16
+	if kind==28 and (request!=0 or bytes!=0): return 16
+	return 0
+
+@export_abi
+pub fn ce_input_password(s:Slice[u8]) -> bool:
+	let word=b"password"
+	if s.len!=word.len: return false
+	for i in 0..<word.len:
+		if (as_u32(s[i])|32)!=as_u32(word[i]): return false
+	return true
+
+@export_abi
+pub fn ce_input_secure_slot(textarea,dynamic:bool,control,initial:Slice[u8]) -> bool:
+	if textarea: return false
+	if dynamic: return ce_input_password(control)
+	return ce_input_password(initial)
+
+// A shown wrapper is peeled by the carrier. Return a mask instruction
+// for the inner event and the replacement length for each write.
+@export_abi
+pub fn ce_input_mask(tag:u32, edit dst:Slice[u8]) -> u32:
+	let mask=b"\"\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\""
+	if dst.len<mask.len: return 0
+	for i in 0..<mask.len: dst[i]=mask[i]
+	if tag==7: return 3
+	if tag==0 or tag==2: return 2
+	return 1
+
+@export_abi
+pub fn ce_input_displayed(mounted,recovering,accepted,dirty,router:bool) -> u32:
+	if not mounted or recovering or not accepted: return 0
+	if dirty and router: return 2
+	return 1
+
+@export_abi
+pub fn ce_input_navigable(kind:u32,revision,held:u64,present:bool,expected,actual:u32,disabled,native,refused,inert,field,accepts:bool) -> bool:
+	if revision==0 or revision>held or not present or expected!=actual: return false
+	if kind==31 or kind==35: return true
+	if disabled or (native and refused): return false
+	if not inert: return true
+	return (kind==2 or kind==4 or kind==5 or kind==6) and field and accepts
+
+// Terminal verdicts are below 32. Larger results select a session
+// operation. A missing session drops only observations.
+@export_abi
+pub fn ce_dispatch(tag:u32,mounted,router,guards:bool,session,observed:u64,generation,reported:u32) -> u32:
+	if not mounted:
+		if tag==7: return 4
+		return 17
+	if tag==3 or tag==4:
+		if not router: return 0
+		if tag==3 and guards: return 42
+	if tag==7:
+		if session!=observed: return 5
+		if generation!=reported: return 6
+	if tag==8: return 4
+	if tag>=9: return 16
+	return 32+tag
+
+@export_abi
+pub fn ce_input_clock(explicit,live:bool,bits:u64) -> bool:
+	if not explicit: return not live
+	return (bits&0x7fffffffffffffff)<0x7ff0000000000000 and f64_from_bits(bits)>=0.0
+
+@export_abi
+pub fn ce_input_text_kind(has_input,change:bool) -> u32:
+	if not has_input and change: return 1
+	return 37
+
+@export_abi
+pub fn ce_input_key_args(handler,first,second:bool) -> u32:
+	if not handler: return 0
+	if first: return 1
+	if second: return 2
+	return 3
+
+// Retry a rejected preview once as leave. Only leave bypasses the
+// live-disabled test. No payload is delivered before this selection.
+@export_abi
+pub fn ce_input_drag(kind:u32,request:u64,retry:bool) -> u32:
+	if request!=0: return 16
+	if retry:
+		if kind==36: return 69
+		return 4
+	if kind==32 or kind==36: return 49
+	if kind==33: return 68
+	if kind==34: return 90
+	if kind==35: return 69
+	return 4
+
+@export_abi
+pub fn ce_input_native(kind:u32,live,handler,field,image,native,key,hover:bool) -> u32:
+	if (kind==6 and not key) or ((kind==7 or kind==8) and not hover): return 16
+	if not live: return 4
+	if kind==7 or kind==8:
+		if not handler: return 4
+		return 34
+	if kind==4 or kind==5:
+		if not handler: return 0
+		return kind+31
+	if kind==18:
+		if not handler: return 0
+		return 41
+	if kind==38 and not image: return 4
+	if kind==23 and not native: return 4
+	if field: return 4
+	if not handler: return 0
+	if kind==21: return 39
+	if kind==22: return 40
+	if kind==23: return 38
+	if kind==38: return 64
+	return 4
+
+// The dialog owner restores prior commands and appends only haptics.
+@export_abi
+pub fn ce_input_dialog(kind:u32,added:bool,haptic:Slice[u8],edit keep:Slice[u32]) -> u32:
+	if kind!=2 or keep.len<haptic.len: return 0
+	var allow=not added
+	var count:u32=0
+	for i in 0..<haptic.len:
+		if haptic[i]==1:
+			keep[count]=i
+			count+=1
+		else:
+			allow=false
+	if allow: return 1
+	return 0
+
+@export_abi
+pub fn ce_app_scheme(attached:bool,app,local:u8) -> u8:
+	if attached: return app
+	return local
+
+@export_abi
+pub fn ce_take_host_commands(selected,flight:bool) -> bool:
+	return selected and not flight
+
+// Bit 0 transfers the flight, bit 1 the resolved tail.
+@export_abi
+pub fn ce_take_acknowledged_host_commands(selected,present:bool,session,revision:u64,generation:u32,held,stamp:u64,epoch:u32) -> u32:
+	if not selected: return 0
+	if present and session==held and revision==stamp and generation==epoch: return 3
+	return 2
+
+@export_abi
+pub fn ce_probe_window_position(mounted,resolved,observed:bool) -> bool:
+	return mounted and resolved and observed
+
+@export_abi
+pub fn ce_scroll_quiet_interval(scroll,handler,windows,position:bool) -> u32:
+	if not scroll or handler: return 0
+	if windows and position: return 1
+	return 2
+
+@export_abi
+pub fn ce_set_scroll_interactive(active:bool) -> unit:
+	return
+
+@export_abi
+pub fn ce_take_renewed_views() -> u32:
+	return 0
+
+@export_abi
+pub fn ce_install_field_policy(bits:u32) -> u32:
+	return bits|1
+
+@export_abi
+pub fn ce_install_field_submit(bits:u32) -> u32:
+	return bits|2
+
+@export_abi
+pub fn ce_install_key_receiver(bits:u32) -> u32:
+	return bits|4
+
+@export_abi
+pub fn ce_install_hover_receiver(bits:u32) -> u32:
+	return bits|8
+
+@export_abi
+pub fn ce_install_gesture_receiver() -> unit:
+	return
+
+@export_abi
+pub fn ce_native_decision(request:u64,node,generation,allowed:u32,edit dst:Slice[u64]) -> bool:
+	if dst.len<3: return false
+	dst[0]=request
+	dst[1]=(as_u64(generation)<<32)|as_u64(node)
+	dst[2]=as_u64(allowed)
+	return true
+
+@export_abi
+pub fn ce_live_alert_target(present:bool,generation,actual:u32) -> bool:
+	return present and generation==actual
+
+fn ce_input_dimension(bits:u32) -> bool:
+	return bits>0 and bits<0x7f800000
+
+@export_abi
+pub fn ce_set_image_intrinsic(mounted,resolved,image,present:bool,w,h:u32) -> u32:
+	if not mounted: return 17
+	if not resolved: return 4
+	if not image or (present and (not ce_input_dimension(w) or not ce_input_dimension(h))): return 16
+	return 0

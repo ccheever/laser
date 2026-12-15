@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/gesture_commit.rs,263,src,partial,2,gesture_commit.lsrk,Parser and records in K. Mounted height lookup still in Rust
+engine/core-engine/src/gesture_commit.rs,263,src,complete,1,gesture_commit.lsrk,Parser passed rung 2. Height checked against mounted rows in adapter pending vector capture
 engine/core-engine/src/host_commands.rs,326,src,untouched,0,,Rust owns all behavior
-engine/core-engine/src/input.rs,1496,src,untouched,0,,Rust owns all behavior
-engine/core-engine/src/input_scroll.rs,563,src,untouched,0,,Rust owns all behavior
+engine/core-engine/src/input.rs,1496,src,partial,1,input.lsrk,Admission and drag routing. Session writes and window effects remain Rust
+engine/core-engine/src/input_scroll.rs,563,src,partial,1,input_scroll.lsrk,Motion and settlement kernels. Engine and journal still Rust
 engine/core-engine/src/reorder.rs,563,src,untouched,0,,Rust owns all behavior
 engine/core-engine/src/routing_tests/local_drag.rs,182,test,untouched,0,,Rust owns all behavior
-engine/core-engine/src/submit.rs,880,src,untouched,0,,Rust owns all behavior
+engine/core-engine/src/submit.rs,880,src,partial,1,submit.lsrk,Shown checks composition decisions and flags. Rust still owns live holds and publication

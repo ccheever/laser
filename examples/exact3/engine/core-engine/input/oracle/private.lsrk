@@ -6,3 +6,30 @@ pub fn test_ce_input_short_loan() -> bool:
 	if ce_parse_core_gesture_commit(kind:25,appkit:true,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=255: return false
 	if ce_parse_core_gesture_commit(kind:25,appkit:false,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=0: return false
 	return a[0]==42
+
+@export_abi
+pub fn test_ce_input_height() -> bool:
+	var a:FixedArray[u32,9]=fixed_new()
+	if ce_input_height_release_allowed(prop:0,rows:a.as_slice()): return false
+	a[0]=3
+	if ce_input_height_release_allowed(prop:0,rows:a.as_slice().take(2)): return false
+	a[3]=51
+	a[4]=1
+	if not ce_input_height_release_allowed(prop:1,rows:a.as_slice().take(6)): return false
+	a[5]=4294967295
+	if ce_input_height_release_allowed(prop:1,rows:a.as_slice().take(6)): return false
+	a[4]=2
+	a[5]=0x80000000
+	a[6]=3
+	if not ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
+	a[6]=19
+	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
+	a[6]=11
+	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
+	a[6]=7
+	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
+	a[6]=3
+	a[5]=0x7f800000
+	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
+	if ce_input_height_release_allowed(prop:2,rows:a.as_slice()): return false
+	return ce_input_height_release_allowed(prop:0,rows:a.as_slice())

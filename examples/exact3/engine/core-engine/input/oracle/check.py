@@ -1,3 +1,4 @@
+from providers import native
 import os,sys,platform,hashlib,subprocess,re,shutil,json,resource,csv,tempfile
 from pathlib import Path as P
 from cases import replay,gesture_inputs
@@ -30,7 +31,7 @@ def build():
     stage['laser']=run(laser,'--version').strip()
     assert report['compiler'] in stage['laser']
     abi.mkdir(exist_ok=True)
-    src.write_text(production())
+    src.write_text(production()+native())
     report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ['native64','wasm32']:
         args=['-o',work/'input.wasm'] if arch=='wasm32' else ['--emit-abi',abi,'--static-lib',abi/'libinput.a']
@@ -43,7 +44,7 @@ def build():
         stage[arch]=dict(approved=approved,residual=residual)
 
 def production():
-    return re.sub('^from .* import .*$', '', '\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines()),flags=re.M)+'\n'
+    return P(os.environ.get("CE_HOME",".."),"types.lsrk").read_text()+"\n"+re.sub("^from .* import .*$", "", "\n".join(P(p).read_text() for p in P("join.list").read_text().splitlines()),flags=re.M)+"\n"
 
 def oracle(cargo):
     libs={}
@@ -65,7 +66,7 @@ def oracle(cargo):
     return work/'gesture'
 
 def replay_source():
-    return production()+replay(P('oracle/gesture.tsv').read_text())+P('oracle/private.lsrk').read_text()
+    return production()+native()+replay(P('oracle/gesture.tsv').read_text())+P('oracle/private.lsrk').read_text()
 
 def test():
     probe=work/'test.lsrk'
