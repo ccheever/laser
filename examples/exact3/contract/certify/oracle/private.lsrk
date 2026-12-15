@@ -3,3 +3,28 @@ pub fn test_cc_key_limits() -> bool:
 	var short: FixedArray[u8, 63]=fixed_new()
 	if cc_MAX_STEPS!=50000 or cc_VERSION!=1: return false
 	return not cc_key(text: b"x", edit dst: short.as_mut_slice()) and short[0]==0
+
+// An identifier with a domain but no local binding falls back to the
+// domain's finiteness. A call to an unrelated name cannot read old slots.
+pub fn test_cc_unbound_domain() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 384]=fixed_new()
+	h[1]=100
+	let name=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let d=cc_domain(edit h: h.as_mut_slice(), st: 80, name:, finite: 1, integral: 1, bounds: 0)
+	h[90]=8
+	h[91]=name
+	let v=cc_atom(edit h: h.as_mut_slice(), st: 80, e: 90)
+	if h[v]!=1 or h[3]!=0: return false
+	h[d+1]=0
+	let bad=cc_atom(edit h: h.as_mut_slice(), st: 80, e: 90)
+	if bad!=0 or h[3]==0: return false
+	h[3]=0
+	h[90]=12
+	h[93]=94
+	h[94]=1
+	h[95]=96
+	h[96]=8
+	h[97]=name
+	let call=cc_atom(edit h: h.as_mut_slice(), st: 80, e: 90)
+	return call==0 and cc_is(h: h.as_slice(), a: h[3], t: b"outside linear fragment")
