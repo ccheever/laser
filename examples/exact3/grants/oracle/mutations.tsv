@@ -1,0 +1,11 @@
+local.lsrk	return letter and not dash	return not dash	test_gr_service_type
+local.lsrk	if cloud: return false	if cloud: return true	test_gr_local_0
+local.lsrk	(v>>24)==127	(v>>24)==126	test_gr_local_1
+sha256.lsrk	if p>=56:	if p>56:	test_gr_nist
+sha256.lsrk	0123456789abcdef	0123456789abcdfe	test_gr_nist
+paths.lsrk	units>255	units>=255	test_gr_native_names
+paths.lsrk	if c==10: return 110	if c==10: return 116	test_gr_display
+process.lsrk	gr_eq(a: s,b: program)	false	test_gr_spawn
+process.lsrk	i==0 or not gr_digit(s[i])	not gr_digit(s[i])	test_gr_process_lines
+process.lsrk	if mode==4 and not gr_kept	if mode==4 and gr_kept	test_gr_process_lists
+presence.lsrk	value=value|8	value=value|0	test_gr_presence_words

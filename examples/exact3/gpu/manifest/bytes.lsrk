@@ -1,0 +1,81 @@
+// Low 32 bits carry the published byte count. High word 1 means error
+// text, 2 means the loan was too small and no prefix is published.
+const GM_SPACE: u64=8589934592
+const GM_BAD: u64=4294967296
+const GM_NONE: u32=4294967295
+
+fn gm_copy(edit dst: Slice[u8], at: u32, s: Slice[u8], p, n: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or n>dst.len-at: return GM_NONE
+	for i in 0..<n:
+		dst[at+i]=s.at(p+i)
+	return at+n
+
+fn gm_add(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gm_copy(edit dst:, at:, s: text, p: 0, n: text.len)
+
+fn gm_put(edit dst: Slice[u8], at: u32, v: u64, n: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or n>dst.len-at: return GM_NONE
+	for i in 0..<n:
+		dst[at+i]=as_u8(v>>(8*as_u64(i)))
+	return at+n
+
+fn gm_number(edit dst: Slice[u8], at, v: u32) -> u32:
+	facets no_gc, fuel
+	var power: u32=1000000000
+	var pos=at
+	for i in 0..<10:
+		if v>=power or power==1:
+			if pos>=dst.len: return GM_NONE
+			dst[pos]=as_u8(48+((v/power)%10))
+			pos+=1
+		power=power/10
+	return pos
+
+fn gm_err(end: u32) -> u64:
+	facets no_gc
+	if end==GM_NONE: return GM_SPACE
+	return GM_BAD+as_u64(end)
+
+fn gm_error(edit dst: Slice[u8], text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return gm_err(gm_add(edit dst:, at: 0, text:))
+
+fn gm_eq(s: Slice[u8], p: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if p>s.len or text.len>s.len-p: return false
+	for i in 0..<text.len:
+		if s.at(p+i)!=text.at(i): return false
+	return true
+
+fn gm_cmp(s: Slice[u8], a, b, n: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if s.at(a+i)<s.at(b+i): return 0
+		if s.at(a+i)>s.at(b+i): return 2
+	return 1
+
+fn gm_utf8(s: Slice[u8], p, n: u32) -> bool:
+	facets no_gc, fuel
+	var left: u32=0
+	var lo: u8=128
+	var hi: u8=191
+	for i in 0..<n:
+		let c=s.at(p+i)
+		if left>0:
+			if c<lo or c>hi: return false
+			left=left-1
+			lo=128
+			hi=191
+		else if c>=128:
+			if c<194 or c>244: return false
+			left=1
+			if c>=224: left=2
+			if c>=240: left=3
+			if c==224: lo=160
+			if c==237: hi=159
+			if c==240: lo=144
+			if c==244: hi=143
+	return left==0

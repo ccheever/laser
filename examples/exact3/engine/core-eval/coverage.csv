@@ -1,0 +1,15 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+engine/core-eval/src/bounds.rs,77,untouched,,,Rust owns all
+engine/core-eval/src/callback.rs,150,untouched,,,Rust owns all
+engine/core-eval/src/calls.rs,548,untouched,,,Rust owns all
+engine/core-eval/src/expressions.rs,351,untouched,,,Rust owns all
+engine/core-eval/src/format/locale.rs,480,untouched,,,Rust owns all
+engine/core-eval/src/format/mod.rs,702,untouched,,,Rust owns all
+engine/core-eval/src/lib.rs,1084,untouched,,,Rust owns all
+engine/core-eval/src/lists.rs,326,untouched,,,Rust owns all
+engine/core-eval/src/native_props.rs,348,untouched,,,Rust owns all
+engine/core-eval/src/record.rs,75,untouched,,,Rust owns all
+engine/core-eval/src/strings.rs,445,complete,strings.lsrk strings_test.lsrk,test_ce_* and strings_diff,Quadratic limit case via native differential. Borrowed destination and split endpoints.
+engine/core-eval/tests/format_locales.rs,264,untouched,,,Rust owns all
+engine/core-eval/tests/record.rs,58,untouched,,,Rust owns all
+engine/core-eval/tests/untrusted.rs,291,untouched,,,Rust owns all

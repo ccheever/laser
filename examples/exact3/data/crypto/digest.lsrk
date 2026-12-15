@@ -1,0 +1,15 @@
+const CRYPTO_SHA256: u32=256
+const CRYPTO_SHA384: u32=384
+const CRYPTO_SHA512: u32=512
+
+@export_abi
+pub fn crypto_digest(sha: u32,data: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if sha==CRYPTO_SHA256:
+    if dst.len<32: return 0
+    let h=sha256_digest(msg: data)
+    for i in 0..<32:
+      dst[i]=h[i]
+    return 32
+  if sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512: return 0
+  return crypto_sha512(prefix: b"", data:, short: sha==CRYPTO_SHA384,edit dst:)
