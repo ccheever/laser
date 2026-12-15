@@ -110,16 +110,20 @@ def main():
     evidence['wasm_tests']=wasm_suite(run,laser,src+tests)
     assert evidence['wasm_tests']==ok
     if mode=='k-only': return
-    assert mode in ('check','differential')
-    evidence['rustc']=run('rustc','--version')
-    assert harvest()==data, 'Rust results differ from the committed trace'
+    assert mode in ('check','differential','mutations')
+    if mode!='mutations':
+        evidence['rustc']=run('rustc','--version')
+        assert harvest()==data, 'Rust results differ from the committed trace'
     for i,(a,b) in enumerate(json.loads((root/'mutations.json').read_text())):
         assert a in src, a
         print(i+1,a,flush=True)
         (work/'mutant.lsrk').write_text(src.replace(a,b,1)+tests)
         run(laser,'test','mutant.lsrk',reject=True)
         evidence['commands'][-1]['change']=[a,b]
-    if mode=='differential': return
+    evidence['mutants_refused']=sum('change' in row for row in evidence['commands'])
+    if mode in ('mutations','differential'):
+        (work/'replay.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        return
     from integration import integrated
     try:
         passed=integrated(run,evidence)

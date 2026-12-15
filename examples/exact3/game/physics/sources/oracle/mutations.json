@@ -162,5 +162,13 @@
   [
     "if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1",
     "if true: count=count+1"
+  ],
+  [
+    "let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: false)",
+    "let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: true)"
+  ],
+  [
+    "dest=ps_pose(a: target, i: 0, planar: false)",
+    "dest=ps_pose(a: target, i: 0, planar: true)"
   ]
 ]

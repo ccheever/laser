@@ -158,3 +158,30 @@ digests. Median Rust time was 3,352,333 ns and median K time 7,214,292 ns
 for the same 102,800 operations. Rust won eight pairs and combined peak
 RSS was 2,473,984 bytes. Other lanes were active and individual samples
 varied considerably. The benchmark includes crossing the K ABI.
+
+## Mutation study
+
+The initial five kmutate samples each tried 40 faults. Refusals were
+37 windows, 38 slots, 39 transaction, 38 selection and 40 terrain.
+The second sample after expanding slots and transaction rejected 36
+and 38 respectively. There were no timeouts. The files in oracle/km
+record each sample when taken, including all original survivors.
+The initial samples preceded the toolchain refresh. The final two
+samples used the updated toolchain. These are 280 attempts, with
+overlap between samples.
+
+The five equivalent changes are described in mutation-survivors.tsv.
+Additional assertions cover all nine other survivors. They check two
+live features, two independent patch references, the high-water mark at
+equality, continuity in depth, a fixed frame with stale payloads, absence
+of both surface kinds, the input depth limit and a nonzero kinematic
+target depth. A planar collision projection must preserve full depth in
+binding checks. The 43 named faults include those nine regressions.
+Sampling is incomplete. A rejected mutant does not establish that every
+path in a module has a corresponding Rust observation.
+
+The integrated command began with 100 tests and 39 named faults. The
+final two regression cases and four named faults were checked in a
+separate portable replay with the same library and window-vector digests.
+Both runs are recorded. No Rust input or production K source changed
+between them.

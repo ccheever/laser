@@ -70,8 +70,8 @@ limitations and the observed test failures.
 ## Size and evidence
 
 The six implementation files have 793 physical lines, excluding vendor.
-The oracle has 620 lines of Rust including the benchmark and probe, 1,390
-lines of K checks and generated vectors, 586 lines of Python including the
+The oracle has 620 lines of Rust including the benchmark and probe, 1,411
+lines of K checks and generated vectors, 590 lines of Python including the
 overlay installers and their embedded Rust, and 25 lines of JavaScript.
 The five Rust adapter fragments add 480 lines. The slot replacement is
 substantial scaffolding. No harness, adapter, original Rust, or generated
@@ -81,3 +81,9 @@ The complete private suite also runs in Node. Compiler and reference pins,
 commands, approved and residual sites, outcomes and operand fingerprints
 live in evidence.json. The current compiler's benchmark samples are in
 oracle/baseline-current.txt.
+
+Use `./check.sh mutations` for the complete portable suite and named
+faults without Rust. This and the differential mode write replay.json
+in target/ps_audit. The committed evidence preserves the integrated
+run and a subsequent portable replay after adding two regression tests.
+The default command combines these checks in one fresh run.

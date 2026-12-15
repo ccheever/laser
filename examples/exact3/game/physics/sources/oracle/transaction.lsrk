@@ -160,3 +160,24 @@ pub fn test_ps_attempt_retry() -> bool:
 	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=0 or s[0]!=3: return false
 	if ps_finish(flags: 4, edit state: s.as_mut_slice()): return false
 	return ps_finish(flags: 9, edit state: s.as_mut_slice()) and ps_finish(flags: 4, edit state: s.as_mut_slice())
+
+pub fn test_ps_preserve_binding_depth() -> bool:
+	facets fuel
+	var motion: FixedArray[u32, 22]=fixed_new()
+	var now: FixedArray[u32, 10]=fixed_new()
+	var target: FixedArray[u32, 10]=fixed_new()
+	var offset: FixedArray[u32, 3]=fixed_new()
+	motion[0]=1
+	motion[1]=1
+	for i in 6..<10:
+		now[i]=0x3f800000
+		target[i]=now[i]
+		motion[i+2]=now[i]
+		motion[i+12]=now[i]
+	motion[4]=0x4a000001
+	if ps_check_binding(alive: true, friction: 0.0, restitution: 0.0, sensor: false, offset: offset.as_slice(), motion: motion.as_slice())!=4: return false
+	motion[4]=0
+	target[2]=0x40400000
+	if ps_agrees(attached: true, kind: 1, current: now.as_slice(), target: target.as_slice(), motion: motion.as_slice()): return false
+	motion[14]=target[2]
+	return ps_agrees(attached: true, kind: 1, current: now.as_slice(), target: target.as_slice(), motion: motion.as_slice())
