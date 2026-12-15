@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_sun_room laser_test_g3_sun_limits laser_test_g3_sun_fit_0 laser_test_g3_sun_fit_12 laser_test_g3_sun_fit_24 laser_test_g3_sun_fit_36 laser_test_g3_sun_fit_48 laser_test_g3_sun_fit_60 laser_test_g3_sun_fit_72 laser_test_g3_sun_fit_84 laser_test_g3_sun_fit_96 laser_test_g3_sun_fit_108 laser_test_g3_sun_fit_120 laser_test_g3_sun_fit_132 laser_test_g3_sun_fit_144 laser_test_g3_sun_fit_156 laser_test_g3_sun_fit_168 laser_test_g3_sun_fit_180 laser_test_g3_sun_fit_192",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_sun_text_0 laser_test_g3_sun_text_1 laser_test_g3_sun_text_2 laser_test_g3_sun_text_3 laser_test_g3_sun_text_4 laser_test_g3_sun_text_5 laser_test_g3_sun_text_6 laser_test_g3_sun_text_7 laser_test_g3_sun_text_8 laser_test_g3_sun_text_9 laser_test_g3_sun_text_10 laser_test_g3_sun_text_11 laser_test_g3_sun_text_12 laser_test_g3_sun_text_13 laser_test_g3_sun_text_14 laser_test_g3_sun_text_15 laser_test_g3_sun_text_17 laser_test_g3_sun_text_18 laser_test_g3_sun_text_19 laser_test_g3_sun_text_20 laser_test_g3_sun_room laser_test_g3_sun_limits laser_test_g3_sun_plans laser_test_g3_sun_shader_bounds laser_test_g3_sun_fit_0 laser_test_g3_sun_fit_12 laser_test_g3_sun_fit_24 laser_test_g3_sun_fit_36 laser_test_g3_sun_fit_48 laser_test_g3_sun_fit_60 laser_test_g3_sun_fit_72 laser_test_g3_sun_fit_84 laser_test_g3_sun_fit_96 laser_test_g3_sun_fit_108 laser_test_g3_sun_fit_120 laser_test_g3_sun_fit_132 laser_test_g3_sun_fit_144 laser_test_g3_sun_fit_156 laser_test_g3_sun_fit_168 laser_test_g3_sun_fit_180 laser_test_g3_sun_fit_192",
       "exit": 0
     },
     {
@@ -134,32 +134,104 @@
         "if slack<tolerance",
         "if slack>tolerance"
       ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if n>=2: at=",
+        "if n>2: at="
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if n>3: return 0xffffffff\n\tif baked",
+        "if n>=3: return 0xffffffff\n\tif baked"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if not high: return g3_sun_append",
+        "if high: return g3_sun_append"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if not found: return 0xffffffffffffffff",
+        "if found: return 0xffffffffffffffff"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "let angle = 0.0;",
+        "let angle = 1.0;"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "dst[at+2]=k/2",
+        "dst[at+2]=k/3"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if not local:",
+        "if local:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if unbiased: dst",
+        "if not unbiased: dst"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if index>=3: return 0",
+        "if index>3: return 0"
+      ]
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 285,
-        "residual": 67
+        "approved": 340,
+        "residual": 91
       },
       "wasm32": {
-        "approved": 285,
-        "residual": 67
+        "approved": 340,
+        "residual": 91
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 19,
+        "passed": 41,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "wasm": 19
+        "wasm": 41
       },
-      "mutations_refused": 11
+      "mutations_refused": 20
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -170,11 +242,16 @@
     ],
     "sources": [
       "sun/shadow_quality.lsrk",
-      "sun/cascade.lsrk"
+      "sun/cascade.lsrk",
+      "sun/templates.lsrk",
+      "sun/shader.lsrk",
+      "sun/plan.lsrk"
     ]
   },
   "vectors": {
     "room": 16,
-    "fits": 201
+    "fits": 201,
+    "shaders": 20,
+    "plans": 12
   }
 }

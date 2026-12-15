@@ -1,7 +1,10 @@
 use exact_game_3d::*;
 use std::io::{self, Write};
 include!("fit.rs");
+include!("shaders.rs");
 fn main() {
+    strings();
+    recording::plans();
     fits();
     let mut out = vec![];
     for x in [
