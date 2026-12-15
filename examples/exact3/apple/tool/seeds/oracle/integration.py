@@ -58,7 +58,7 @@ def wave_runs(binaries=None):
 
 def overlay():
     tool=tree/'apple/tool'
-    for name in ['wire.rs','seed_patches.rs']:
+    for name in ['wire.rs','names.rs','seed_patches.rs']:
         shutil.copyfile('oracle/adapter/'+name,tool/'src/build'/name)
     shutil.copyfile('oracle/adapter/build.rs',tool/'build.rs')
     for name in ['src/build/seed_patches_tests.rs','tests/wave1_host_fixes.rs','tests/wave2_host_fixes.rs']:

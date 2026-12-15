@@ -12,6 +12,8 @@ mod native {
     include!(concat!(env!("SEEDS_WORK"), "/abi/seeds.rs"));
 }
 use native::ffi::*;
+#[path = "names.rs"]
+pub(crate) mod names;
 #[path = "wire.rs"]
 mod wire;
 
@@ -90,9 +92,13 @@ fn render(
     cap: usize,
     call: impl Fn(&mut [u8]) -> std::result::Result<i64, LaserError>,
 ) -> Result<String> {
-    let mut dst = vec![0; cap];
+    let mut dst = vec![0; cap.min(16 * 1024 * 1024)];
     loop {
-        let n = call(&mut dst).expect("K seed call");
+        let n = match call(&mut dst) {
+            Ok(n) => n,
+            Err(LaserError::OverflowTrap) => return Err(failure_text(-(1 << 32)).into()),
+            Err(trap) => panic!("K seed call trapped: {trap:?}"),
+        };
         if n == -(1 << 32) {
             return Err(failure_text(n).into());
         }
@@ -112,10 +118,21 @@ fn render(
 }
 impl SeedRegistry {
     pub fn contains_seed(&self, seed: &str) -> bool {
-        at_seed_registry_contains_seed(&wire::wire(self), seed.as_bytes()).unwrap()
+        if let Some(frame) = wire::wire(self).filter(|_| seed.len() <= u32::MAX as usize) {
+            return at_seed_registry_contains_seed(&frame, seed.as_bytes()).unwrap();
+        }
+        names::paged(
+            Some(seed),
+            self.retired_seeds.len(),
+            |i| &self.retired_seeds[i],
+            65536,
+        )
+        .0
     }
     pub fn files(&self) -> BTreeSet<&str> {
-        let data = wire::wire(self);
+        let Some(data) = wire::wire(self) else {
+            return names::paged(None, self.patches.len(), |i| &self.patches[i].file, 65536).1;
+        };
         let mut slots = vec![0; self.patches.len()];
         let n = usize::try_from(at_seed_registry_files(&data, &mut slots).unwrap()).unwrap();
         // K has already ordered and deduplicated the file names. Reborrow
@@ -143,7 +160,7 @@ impl SeedRegistry {
         source: &str,
         s: SeedSelection<'_>,
     ) -> Result<String> {
-        let data = wire::wire(self);
+        let data = wire::wire(self).ok_or_else(|| failure_text(-(1 << 32)))?;
         let (seed, only) = selection(s);
         render(source.len() + 4096, |dst| {
             at_seed_registry_apply_to_source(
@@ -243,7 +260,10 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
                 &mut target,
             ),
         }
-        .expect("K stage");
+        .map_err(|err| match err {
+            LaserError::OverflowTrap => failure_text(-5),
+            other => panic!("K stage trapped: {other:?}"),
+        })?;
         match op {
             0 => {
                 if job[6] as usize == i {
@@ -278,7 +298,10 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
                     3 => &mut target,
                     _ => unreachable!(),
                 };
-                assert!(count > buffer.len(), "K requested a resize without progress");
+                assert!(
+                    count > buffer.len(),
+                    "K requested a resize without progress"
+                );
                 buffer.resize(count, 0);
                 Ok(0)
             }
@@ -299,6 +322,7 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
             }
             4 => fs::metadata(path(&target[..count])).map(|m| usize::from(m.is_dir())),
             6 => fs::create_dir(path(&target[..count])).map(|_| 0),
+            8 if arg == 4 => handle.as_mut().unwrap().read(&mut [0; 1]),
             8 => handle
                 .as_mut()
                 .unwrap()

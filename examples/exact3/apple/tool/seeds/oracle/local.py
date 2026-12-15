@@ -7,7 +7,7 @@ def run():
     shutil.copytree('oracle/bench',project,dirs_exist_ok=True)
     src=project/'src'
     src.mkdir(exist_ok=True)
-    for p in ['wire.rs','seed_patches.rs']:
+    for p in ['wire.rs','names.rs','seed_patches.rs']:
         shutil.copyfile('oracle/adapter/'+p,src/p)
     shutil.copyfile('oracle/adapter/build.rs',project/'build.rs')
     env=dict(os.environ,SEEDS_WORK=str(w),CARGO_TARGET_DIR=str(w/'quick'))
