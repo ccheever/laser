@@ -15,3 +15,7 @@ Experimental arithmetic for comparison only. No side-channel or production secur
 | RsaVerifyScheme, rsa_verify_der | sc_rsa | K decodes DER and verifies SHA-256 PSS or PKCS1 v1.5 |
 
 Run ./check.sh or ./check.sh bench after sourcing lane-env.sh. The baseline is AES-256-GCM sealing of the registry payload, alternating release runs with byte equality required.
+
+K implements all listed arithmetic. Never use these variable-time routines with production secrets. The Mach host adapter gets 32 random bytes from /dev/urandom, transports fixed-size keys and errors, and lends result storage. No ring or p256 call is made by the adapter. The original test still uses p256 to supply its independent public key. Failed authentication leaves the output unchanged. Other statuses authorize publication only on zero. A short loan (99) can be retried with larger storage. Drop local work on a trap. K uses fixed local scratch and never keeps a view after return.
+
+The oracle is 340 Rust lines plus 9 benchmark lines and the adapter is 246 Rust lines. Python orchestrates the build and Node runs the Wasm checks. Generated bindings stay in scratch. Run from this directory with the lane environment. The original crate remains the production implementation.

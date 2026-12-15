@@ -68,6 +68,8 @@ examples = crate/'examples'
 examples.mkdir(exist_ok=True)
 if not bench:
     evidence.unlink(missing_ok=True)
+    for fixture in ["rsa.der","pkcs.sig","pss.sig"]:
+        shutil.copyfile(oracle/fixture,examples/fixture)
     shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
     vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
     (oracle/'vectors.txt').write_text(vectors)
