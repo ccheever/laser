@@ -176,6 +176,8 @@ Import [shared/flight.lsrk](shared/flight.lsrk) for `src/present.rs`. Replace Fl
 
 Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/present.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
 
+Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/present.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
+
 ### queue
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/generation.rs`, `src/lib.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -198,6 +200,8 @@ Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/lib.rs`. Re
 
 Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/lib.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
 
+Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
+
 ### admission
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -215,3 +219,7 @@ Import [shared/shader.lsrk](shared/shader.lsrk) for `src/preflight.rs`, `src/pre
 ### readings
 
 Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `examples/reading/run.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.
+
+### clock
+
+Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.

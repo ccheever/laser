@@ -90,3 +90,9 @@ Replace Pending and Prepared handoff slots. Match a completion to its dispatch t
 Replace Dealt.turn and Returned. Only the first completion releases a waiting second call.
 
 `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`
+
+## [device_fault](shared/device_fault.lsrk)
+
+Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once.
+
+`GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`

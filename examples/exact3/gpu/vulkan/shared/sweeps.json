@@ -49,6 +49,31 @@
     "refused": 25,
     "seeded": 25
   },
+  "device_fault": {
+    "command": [
+      "kmutate",
+      "device_fault.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build device_fault_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs device_fault_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "daf0626d175c07e72854b9a7f28f2a2c78a4f516030a81e142fbfdb03b257555",
+    "refused": 21,
+    "seeded": 21
+  },
   "encoder": {
     "command": [
       "kmutate",
