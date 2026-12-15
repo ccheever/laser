@@ -21,7 +21,8 @@ fn gh_utf8(s: Slice[u8]) -> bool:
 	facets no_gc
 	return base_validate(s:)==as_u64(s.len)
 
-fn gh_origin(text: Slice[u8]) -> GhOrigin:
+@export_abi
+pub fn gh_origin(text: Slice[u8]) -> GhOrigin:
 	facets no_gc, fuel
 	let app=GhOrigin(rank: 3, body: 0)
 	if not gh_utf8(s: text): return GhOrigin(rank: 4, body: 0)

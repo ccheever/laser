@@ -1,10 +1,12 @@
 const GH_MAX_RECORD_BYTES: u64=65536
 
-fn gh_stage() -> GhBoundedText:
+@export_abi
+pub fn gh_stage() -> GhBoundedText:
 	facets no_gc
 	return GhBoundedText(used: 0, capacity: 0, full: false)
 
-fn gh_write_str(edit stage: GhBoundedText, edit dst: Slice[u8], text: Slice[u8]) -> bool:
+@export_abi
+pub fn gh_write_str(edit stage: GhBoundedText, edit dst: Slice[u8], text: Slice[u8]) -> bool:
 	facets no_gc
 	if as_u64(text.len)>GH_MAX_RECORD_BYTES-as_u64(stage.used) or text.len>dst.len-stage.used or not gh_utf8(s: text):
 		stage.full=true
@@ -21,22 +23,26 @@ fn gh_write_str(edit stage: GhBoundedText, edit dst: Slice[u8], text: Slice[u8])
 
 // The caller assigns equal keys to equal field values. In particular
 // these are exact identities, never hashes. Zero is also a valid key.
-fn gh_record() -> GhRecord:
+@export_abi
+pub fn gh_record() -> GhRecord:
 	facets no_gc
 	return GhRecord(has_fields: false, fields: 0, sequence: 0, length: 0)
 
-fn gh_whole(edit r: GhRecord) -> unit:
+@export_abi
+pub fn gh_whole(edit r: GhRecord) -> unit:
 	facets no_gc
 	r.has_fields=false
 	return
 
-fn gh_changed(r: GhRecord, fields: u64) -> bool:
+@export_abi
+pub fn gh_changed(r: GhRecord, fields: u64) -> bool:
 	facets no_gc
 	return not r.has_fields or r.fields!=fields
 
 // Error 1 names the supplied publication. Error 2 requires remount.
 // The writer runs only for a change and the old output survives refusal.
-fn gh_write(edit r: GhRecord, fields: u64, publication: Slice[u8], stage: GhBoundedText, src: Slice[u8], writer_ok: bool, edit dst: Slice[u8]) -> u32:
+@export_abi
+pub fn gh_write(edit r: GhRecord, fields: u64, publication: Slice[u8], stage: GhBoundedText, src: Slice[u8], writer_ok: bool, edit dst: Slice[u8]) -> u32:
 	facets no_gc
 	if not gh_changed(r:, fields:): return 0
 	if not writer_ok or stage.full or not gh_utf8(s: publication): return 1

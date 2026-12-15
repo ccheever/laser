@@ -85,3 +85,17 @@ after answering. The device payload and publication field parameters
 are opaque to host logic. Distinct event tokens preserve identity.
 The caller supplies physical classification, field equality and writer
 calls. The Rust host tests still enforce the actual types and payloads.
+
+## Replay
+
+[observed] All 125 test names supplied requests. The second pass
+answered 13358 operations plus 644 additional operations. Deduplicating
+identical streams gave 11648 operations in 1977 scripts. The first
+49 replay groups plus two base checks passed all three arms. Packing
+repeated sequences of one to four bytes reduced the size of K literals.
+K expands each group and checks the length before execution. The
+stamp fixture's order is checked by matching output pairs from Rust,
+including duplicate replies. No presentation or GPU work moves out
+of the fixture. The device payload and publication key are represented
+by identity. The comparison covers caller-visible behavior, not allocator
+failure or the representation of arbitrary Rust destructors.

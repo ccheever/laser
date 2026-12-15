@@ -66,3 +66,11 @@ record GhRecord:
 	fields: u64
 	sequence: u64
 	length: u32
+
+record GhMessage:
+	stamp: u64
+	tag: u32
+	released: bool
+	event: u64
+	start: u32
+	length: u32
