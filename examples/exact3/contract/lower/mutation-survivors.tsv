@@ -23,3 +23,4 @@ shared/occurrences.lsrk	58	scope<4294967295	scope<=4294967295	cl_occ_infer first
 shared/typed.lsrk	27	>=	>	cl_typed_emit rejects expr >= rows.len/5 before either call to the private dispatcher.
 shared/typed.lsrk	45	scope<4294967295	scope<=4294967295	cl_typed_emit calls cl_occ_find before any edit and the callee rejects the reserved scope.
 shared/typed.lsrk	91	scope<4294967295	scope<=4294967295	cl_typed_commit calls cl_typed_find before any edit and the callee rejects the reserved scope.
+shared/functions.lsrk	66	found!=0	false	Only the invalid-range or odd-table status can reach this guard. On the same arguments base_map_bytes rejects insertion before writing, so even after a successful push the following pop restores the old length and the absent handle is returned.

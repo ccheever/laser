@@ -62,3 +62,31 @@ Only expose verified results to the builder.
 This service accepts resolved operations supported by `cl_expr_code`
 or `cl_expr_fragment`. It depends on the checked producer for type,
 string and reference IDs and on the live builder for admission.
+
+## Function names
+
+Vendor [shared/functions.lsrk](shared/functions.lsrk) alongside the
+unchanged [base byte map](vendor/base/table.lsrk) as `table.lsrk`.
+Use a generation-local arena of `ClFunctionEntry`, an append-only name
+pool and a zeroed slice of u64 pairs for the index. The stable entry
+layout is `generation: u64`, then `start, length, first_decl, first_body,
+last_decl, shared_body: u32`. The two u32 fields of `ClFunctionRef`
+are `declaration` and `body`. They are handles into the owner's tables.
+
+* Call `cl_fn_add` once per declaration in source order. The declaration
+  and raw body must be present. Supply the rewritten body at the same
+  ordinal or the absent handle past the paired prefix. Returns a stable
+  index for the exact bytes. Duplicates retain the first raw pair and
+  replace only the last paired declaration and rewritten body.
+* `cl_fn_find` looks up an exact byte range and returns an entry ID or
+  the absent handle. An entry alone does not establish a paired body.
+  Use `cl_fn_select` with that ID and source 0 for the file, 1 for the
+  lowerer. A missing pair, unknown source, stale generation or invalid
+  ID yields two absent handles.
+* `cl_fn_index` rebuilds from an existing arena. Use it with a fresh
+  buffer of at least two words per distinct name. Keep the old buffer
+  until success. A full table refuses a new name without appending a
+  row. Rebuild with more space and retry that declaration.
+
+[The consumer tests](shared/functions_test.lsrk) cover collisions,
+unpaired tails, duplicate byte ranges and failed rebuilds.

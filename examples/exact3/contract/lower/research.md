@@ -1339,3 +1339,19 @@ The probes replayed each surviving change to a precondition or
 capacity branch individually. The other typed survivor removes a
 second copy of an index bound already enforced by the caller.
 [The equivalence ledger](mutation-survivors.tsv) records those cases.
+
+### Function lookup on 335a4d45
+
+`Lowerer.fns` zips declarations with rewritten bodies and collects
+into a map. Direct file lookup stops at the first matching declaration.
+[The K index](shared/functions.lsrk) keeps both answers, including the
+case where a declaration has no partner. Each value carries the
+declaration whose parameters belong to that body. The job owns the
+rows and lends the original name pool to base's byte map.
+
+`./check.sh shared` passed 11 sibling and 143 schema cases on each
+target, 15 contract refusals, three capacity tests and the three joined
+Wasm calls. Both 292-file builds approved 16,038 out of 25,528 sites.
+Of 40 mutations 37 failed directly and the contract probes rejected
+two more. The redundant invalid-argument check is in the equivalence
+ledger. Four partial rows with 4,561 group lines need the index.

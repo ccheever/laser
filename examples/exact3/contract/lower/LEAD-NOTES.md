@@ -968,3 +968,41 @@ Fourteen rows with 10,532 group lines still need occurrence integration.
 The typed emission service is published for eight rows with 5,790
 group lines. That total overlaps the occurrence count. The broader
 all-group check remains a separate gate.
+
+## Function names on 335a4d45
+
+Stage `shared/functions.lsrk` with `vendor/base/table.lsrk`. Import
+`ClFunctionEntry`, `ClFunctionRef`, `cl_fn_add`, `cl_fn_index`,
+`cl_fn_find` and `cl_fn_select`. Replace the map construction in
+`lib.rs:468–473` by adding file declarations in source order. Pass
+each raw body ID and the same ordinal's shared ID, using 4294967295
+after the zipped prefix ends. Keep the name bytes and the index live
+with the lowerer. See EXPORTS for resizing. On each call look up the
+name with `cl_fn_find`, then call `cl_fn_select` even on a miss.
+
+### expressions
+
+For `expr.rs` (1,352) use source 1. Test the returned declaration
+against 4294967295 instead of the three `contains_key` calls at
+513, 516 and 519. At 617 use that same declaration for parameters
+and the returned body for expansion. Preserve builtin precedence,
+depth accounting and parameter scope.
+
+### collections
+
+In `collection.rs` (912) line 330 replace `self.fns.get` with source 1
+and answer the constant-template request with both handles. On a
+missing pair leave the margin expression untouched.
+
+### styles
+
+In `states.rs` (807) line 554 return the body from source 1 to
+`computed_list` for the border-color check. Map the absent handle
+to no body. Do not follow a raw unpaired declaration.
+
+### graphics
+
+In `svg.rs` (1,490) line 419 pass the fold request's name slice to
+the index and use source 0. Return the first declaration and raw
+body as in `keyframes.rs:21`. Leave literal refusal and the authored
+span in the existing diagnostics path.
