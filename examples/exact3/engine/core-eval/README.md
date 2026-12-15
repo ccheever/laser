@@ -119,7 +119,7 @@ unmodified dependency. The evaluator adapter forwards operations to
 K and provides Rust symbols for existing linked literals. The shim
 owns borrowed buffers, values and the host’s Scope implementations.
 
-The oracle has 1,338 script, source, manifest and pin lines. The adapter
+The oracle has 1,345 script, source, manifest and pin lines. The adapter
 has 1,598 lines, including supplemental tests. check.sh adds 24 lines.
 The two lockfiles add 1,608 and 1,627 lines. These wc -l counts exclude
 generated files and the copied original test bodies. All scaffolding

@@ -8,6 +8,13 @@ assert len(paths)==1,paths
 print(paths.pop())
 PY
 }
-d="$CARGO_TARGET_DIR/${PROFILE:-release}/deps"
-rustc --edition=2021 -O oracle/main.rs -L "$S/out" -l static=ce -L "dependency=$d" --extern exact_plan="$(artifact exact_plan)" --extern exact_core_eval="$(artifact exact_core_eval)" -o "$S/oracle"
+# Cargo can place each dependency in its own output directory.
+mapfile -t search < <(python3 - "$S/libs.json" <<'PYTHON'
+import sys,json,os
+dirs={os.path.dirname(p) for a in map(json.loads,open(sys.argv[1])) for p in a.get("filenames",[])}
+for d in sorted(dirs):
+    print("-Ldependency="+d)
+PYTHON
+)
+rustc --edition=2021 -O oracle/main.rs -L "$S/out" -l static=ce "${search[@]}" --extern exact_plan="$(artifact exact_plan)" --extern exact_core_eval="$(artifact exact_core_eval)" -o "$S/oracle"
 "$S/oracle" "${1:-diff}" | tee "$S/direct.log"
