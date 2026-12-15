@@ -5,15 +5,16 @@
     "checks": {
       "state": "lead",
       "files": 3,
-      "lines": 732
+      "lines": 732,
+      "exit": 1
     },
     "archive": {
       "state": "open",
       "files": 1,
       "lines": 980,
+      "exit": 1,
       "evidence": {
         "path": "archive/evidence.json",
-        "sha256": "dcfec038daa8e0c88293daed0b94226c4f777a4ca55e6e99a0729378280f8a48",
         "command": "./archive/check.sh",
         "rungs": {
           "2": 1
@@ -25,22 +26,29 @@
           "2": 980
         },
         "lean": {
-          "approved": 1122,
-          "residual": 746
+          "approved": 1203,
+          "residual": 824
         },
-        "passed": 103,
-        "seeds_rejected": 15,
-        "wasm": 103,
+        "passed": 120,
+        "seeds_rejected": 33,
+        "wasm": 120,
         "generated": {
           "encoded": 1000000,
           "segments": 1000000,
           "valid": 502818,
           "invalid": 497182
         },
+        "pool_stress": {
+          "inserts": 1000000,
+          "spills": 593764,
+          "replacements": 406199,
+          "live": 37,
+          "pool_bytes": 46592
+        },
         "rung3": {
           "exact-session": {
-            "passed": 427,
-            "failed": 16,
+            "passed": 432,
+            "failed": 11,
             "ignored": 73,
             "only_with_k": [],
             "only_in_stock": []
@@ -52,7 +60,10 @@
             "only_with_k": [],
             "only_in_stock": []
           }
-        }
+        },
+        "reproduced_sha256": "101b714de2ed83a26374dbfa17f9bdc1feaf982993afc2f2005140c571b811a3",
+        "reproduced_path": "oracle/runs/archive.json",
+        "sha256": "ae44d8d80f8c711ea9b8e9ed7bb0274312796b2e9f33e75691c5030abb8991b7"
       }
     },
     "sources": {
@@ -62,7 +73,7 @@
       "exit": 0,
       "evidence": {
         "path": "sources/evidence.json",
-        "sha256": "ab7376546766fceb29e979cda8e60b28e60aafa7b16877b5a60474bde049e29e",
+        "sha256": "4b0e5028ec27b422a3c532ba04cce39a3e22289f57795cb7fb2afbc05c90a202",
         "command": "./sources/check.sh",
         "rungs": {
           "2": 3,
@@ -138,9 +149,9 @@
       "state": "open",
       "files": 5,
       "lines": 809,
+      "exit": 1,
       "evidence": {
         "path": "waits/evidence.json",
-        "sha256": "34e01aba17dc9039a157b6633037e03517e3c82bca37c1674a8f6075a0d8261d",
         "command": "./waits/check.sh",
         "rungs": {
           "2": 4,
@@ -156,8 +167,8 @@
           "0": 238
         },
         "lean": {
-          "approved": 3611,
-          "residual": 924
+          "approved": 3762,
+          "residual": 935
         },
         "tests": {
           "arms": [
@@ -165,10 +176,10 @@
             "native-asan-ubsan",
             "pilot"
           ],
-          "passed": 135,
+          "passed": 143,
           "failed": 0,
           "fuel_exhausted": 0,
-          "wasm32": 135
+          "wasm32": 143
         },
         "mutations": {
           "compile.lsrk": {
@@ -180,10 +191,14 @@
             "refused": 40
           },
           "observed.lsrk": {
-            "seeded": 40,
-            "refused": 39
+            "seeded": 96,
+            "refused": 95
           },
           "schedule.lsrk": {
+            "seeded": 77,
+            "refused": 76
+          },
+          "snapshot.lsrk": {
             "seeded": 40,
             "refused": 40
           }
@@ -203,16 +218,19 @@
           "ignored": 73,
           "new_failures": [],
           "missing_stock_failures": []
-        }
+        },
+        "reproduced_sha256": "1dfc986855f78513708d21c571ee1d630ec117f881144428b6ae8bd517ab76cc",
+        "reproduced_path": "oracle/runs/waits.json",
+        "sha256": "68b3527769bbfa7727d24aca1b3ef4c80804bad9320fe2e97c61717910900246"
       }
     },
     "carriers": {
       "state": "open",
       "files": 5,
       "lines": 2107,
+      "exit": 1,
       "evidence": {
         "path": "carriers/evidence.json",
-        "sha256": "8f52e63e2bee5fd8eb329569bd81806950c76807d8178c48f57581b13d25734a",
         "command": "./carriers/check.sh",
         "rungs": {
           "0": 3,
@@ -228,21 +246,47 @@
         },
         "lean": {
           "native64": {
-            "approved": 81,
-            "residual": 103
+            "approved": 99,
+            "residual": 104
           },
           "wasm32": {
-            "approved": 81,
-            "residual": 103
+            "approved": 99,
+            "residual": 104
           }
         },
-        "passed": 19,
-        "seeds_rejected": 1,
-        "wasm": 19,
+        "passed": 24,
+        "seeds_rejected": 14,
+        "wasm": 24,
         "generated": {
           "valid": 534673,
           "invalid": 465327
-        }
+        },
+        "integrated": false,
+        "rung3": {
+          "public": {
+            "exit": 0,
+            "matches": true
+          },
+          "exact-session": {
+            "exit": 101,
+            "only_in_stock": [],
+            "only_with_k": []
+          },
+          "exact-engine-js-carrier": {
+            "exit": 101,
+            "only_in_stock": [],
+            "only_with_k": []
+          },
+          "caltrain": {
+            "exit": 101
+          },
+          "hourly": {
+            "exit": 101
+          }
+        },
+        "reproduced_sha256": "b7716f928529dea7db2ed087df61f5f677887b1ddc1ba08e837a170da12811cd",
+        "reproduced_path": "oracle/runs/carriers.json",
+        "sha256": "a12675894e50ee18c4d043aab7d57fba2f4910b05e9008910086f238a7bb8a96"
       }
     },
     "transport": {
@@ -259,9 +303,10 @@
       "state": "lead",
       "files": 4,
       "lines": 3111,
+      "exit": 0,
       "evidence": {
         "path": "editing/evidence.json",
-        "sha256": "ff1f36e791dcf6ff1108fd3cb1c0b164989c5991f261b628bff18151e8decc47",
+        "sha256": "0556ae9755823f5fda60cfe2ae8b127efa473147e3356f283d2ebf0480e99a17",
         "command": "./editing/check.sh",
         "rungs": {
           "2": 3,
@@ -373,7 +418,7 @@
     }
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "joined": {
@@ -385,7 +430,7 @@
       "carriers",
       "editing"
     ],
-    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "ok": true,
     "shared": {
       "records": [
@@ -449,23 +494,40 @@
       "rust_abi": 49,
       "borrowed": 27
     },
-    "sha256": "bcbe980df7ba3c7c502acb8cfc792fa6300b18b87ff35db7d00009411847e159",
+    "sha256": "fd7ea31a13e65aa1bebdbd4819d9dc0bd0529da81093284b443deb4af0f9195e",
     "native64": {
-      "approved": 3105,
-      "residual": 2024
+      "approved": 3166,
+      "residual": 2104
     },
     "wasm32": {
-      "approved": 3105,
-      "residual": 2024
+      "approved": 3166,
+      "residual": 2104
     },
     "artifacts": {
-      "libsession.a": 428452,
-      "session.wasm": 363582
+      "libsession.a": 432492,
+      "session.wasm": 366693
     }
+  },
+  "joined_suite": {
+    "cases": {
+      "checks": 287,
+      "archive": 120,
+      "sources": 250,
+      "waits": 143,
+      "carriers": 24,
+      "editing": 69
+    },
+    "passed": 893,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 893
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "99166a2cf510805f28e26d6833666568609cac182954e2eddb1f195ca6f2030b",
+    "sha256": "1cd314b134f10c7e7c9973ead758d1a15aba1f90b7f7195141760934d90566a6",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3
@@ -485,12 +547,12 @@
         "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
       ],
       "native64": {
-        "approved": 247,
-        "residual": 252
+        "approved": 284,
+        "residual": 323
       },
       "wasm32": {
-        "approved": 247,
-        "residual": 252
+        "approved": 284,
+        "residual": 323
       }
     },
     "rung2": {
@@ -519,6 +581,10 @@
         "ses_fault_word",
         "ses_fault_slot",
         "ses_fault_order",
+        "ses_fault_save",
+        "ses_fault_header",
+        "ses_fault_view",
+        "ses_fault_release",
         "ses_body_parse",
         "ses_parse_expected",
         "ses_body_equal",
@@ -526,17 +592,17 @@
         "ses_body_storage",
         "ses_float_key"
       ],
-      "wasm": 283,
-      "passed": 283,
+      "wasm": 287,
+      "passed": 287,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "vectors": 273,
-      "sha256": "a0427b3acb395843b756f157378b39e0273c078e3f54b6b3e6cc56fcea1bf85b"
+      "vectors": 276,
+      "sha256": "2cde00551e6fb9889fff4b89f95be1edc250ba1ccfd75c561cab6f2b46575e12"
     },
-    "seeds_rejected": 24,
+    "seeds_rejected": 30,
     "adapter_groups": [
       "checks",
       "archive",
@@ -545,7 +611,7 @@
     ],
     "stock": {
       "exact-session": {
-        "passed": 433,
+        "passed": 432,
         "failed": 11,
         "ignored": 73,
         "exit": 101,
@@ -563,7 +629,7 @@
     },
     "rung3": {
       "exact-session": {
-        "passed": 433,
+        "passed": 432,
         "failed": 11,
         "ignored": 73,
         "exit": 101,

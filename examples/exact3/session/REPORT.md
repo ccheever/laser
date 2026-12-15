@@ -19,10 +19,13 @@ run the group checks in dependency order. See evidence.json for the
 aggregate, joined.json for the build and suite.json for the joined
 replay. checks/evidence.json retains unfiltered Cargo failure output.
 
-## Update 6 in progress
+## Integration status
 
-The 335a4d45 library linked with all six groups and the new stored
-responses. Editing is the last check in progress.
+The full command ran checks, archive, sources, waits, carriers and
+editing in order under 335a4d45. It returned 1. Sources and editing
+passed. Each of the other four groups has failing unfiltered Rust
+tests. The aggregate includes the completed stock retry documented
+below. No group was skipped and no file reached rung 3.
 
 ## Results
 
@@ -41,8 +44,8 @@ responses. Editing is the last check in progress.
   targeted faults and 24 skipped calls. Both oversized routing cases
   passed. Omitting close left a directory even though the test
   returned zero. The normal archive comparison found no changed
-  test outcomes. One million inserts ended
-  with 593,764 spills, 406,199 replacements and 37 live rows.
+  test outcomes. One million inserts ended with 593,764 spills,
+  406,199 replacements and 37 live rows.
   A million encodings and a million segment inputs matched Rust.
   Stock and archive-linked runs passed all 14 host-engine tests.
   Session totals and failing names matched the lead controls below.
@@ -54,8 +57,8 @@ responses. Editing is the last check in progress.
   14 Plan images and rejected eight omitted calls and nine Rust
   substitutions. Nine generated workloads ran one million trials
   each. The run rejected 14 audit changes and 291 of 293 sampled
-  mutations, with the two equivalent survivors
-  described in waits/mutation-survivors.tsv. Session and host-engine
+  mutations. The two equivalent changes are explained in
+  waits/mutation-survivors.tsv. Session and host-engine
   together reported 446 passes, 11 failures and 73 ignored. Both
   hourly web cases passed separately. The failure list matched the
   stock control. See [the waits run](oracle/runs/waits.json).
@@ -82,9 +85,9 @@ responses. Editing is the last check in progress.
   apiece. All 1,112,064 Unicode scalar values matched in both positions.
 * All 30 targeted K mutations and 22 skipped adapter calls were detected.
   The new payload sample detected seven of twelve changes initially
-  and all twelve after the boundary assertions. The earlier separate
-  kmutate sample refused 19 of 20. The equivalent
-  survivor is accounted for in checks/mutation-survivors.tsv.
+  and all twelve after the boundary assertions. The other five
+  checks files rejected 19 of 20 sampled mutations. The equivalent
+  change is explained in checks/mutation-survivors.tsv.
 * The 11 paired samples for owned failure messages gave a median
   paired overhead of 78.3% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
@@ -129,5 +132,12 @@ from the earlier control. No package was installed.
 BLOCKERS.md lists the failing areas, the remaining Rust ownership,
 the ABI size limit and a reduced compiler example. The comparison
 cannot establish whole-crate equivalence while these suites are red.
-The open groups still require their assigned writers and a combined
-resident check after their interfaces land.
+The next integration work is to connect the remaining twelve
+groups through the frozen records, remove the local digest stand-in
+once launch publishes it and repeat the resident tests through K.
+The current K workloads are slower than Rust. No shipping change is
+recommended.
+
+During an earlier comparison, two Cargo builds and mutation workers
+may briefly have exceeded the four-heavy-process limit. Later checks
+separated those jobs and kept Cargo at two build jobs.

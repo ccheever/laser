@@ -438,3 +438,21 @@ and login test lines for both binaries. This run changed both the
 compiler and the adapter since 513a16a27. It cannot isolate the cause
 of the earlier symbol count. The concurrency issue still reproduces
 and the supplementary targets gave the same counts as before.
+
+
+## Aggregate verification on 335a4d45
+
+The six groups ran in GROUPS.tsv order. I checked the implementation
+and dependency digests of joined.json against suite.json. I then
+verified each published report and reproduction against the digest
+in evidence.json. I included the completed retry of the failed stock
+link in the lead entry and ran `./check.sh --collect`. It returned
+1, as did the full command. Sources and editing passed. Each other
+group completed and retained its failing Rust results.
+
+The local evidence covers 23 published paths. Twelve groups have
+86 paths awaiting a first publication. Of the 23 paths, one is a
+complete source and four are replayed tests. Twelve are partial,
+including the waits integration test at rung 0. The remaining six
+are untouched. These counts give no credit for a host-side body
+executed by the comparison harness.

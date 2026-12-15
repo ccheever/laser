@@ -42,13 +42,17 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 7ed7c602af archive retains public projections, file operations
+The coordinator staffs the 15 open rows in GROUPS.tsv. At 7ed7c602af archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
 passed subsequently in both complete Linux session runs. The other
-12 group directories are absent. The lead retains checks, sources and editing.
+12 group directories are absent. They cover transport, jobs, selection,
+history, resident, host_edits, hosting, origin, launch, driver, inspect
+and commands. Their 86 files remain at rung 0. The launch group owns
+session/src/lib.rs, including digest. The sources group still uses
+ses_src_digest for that operation pending publication.
+The lead retains checks, sources and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
