@@ -339,6 +339,8 @@ mod holds;
 mod life;
 #[path = "../page/observations.rs"]
 mod page;
+#[path = "../slots/observations.rs"]
+mod slots;
 #[path = "../page/table.rs"]
 mod table;
 #[path = "../ties/observations.rs"]
@@ -356,6 +358,7 @@ pub fn all() {
     distances();
     walks();
     page::trace();
+    slots::trace();
     holds::trace();
     life::trace();
     query::trace();

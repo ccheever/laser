@@ -53,3 +53,7 @@ The current shared workarounds ask for one row per path. The seven base rows now
 ## Page snapshots
 
 The GsSlab session now exposes `gs_retain_table(ids: Slice[u32]) -> bool`. An empty page is GS_NONE. Slot zero is live. The K owner rolls back the whole acquired prefix if a slot is invalid or cannot take another reference, including when an id occurs twice. Publish the new table only on success. The single-page retain and release operations are unchanged.
+
+## Table directories
+
+Base provides a separate GsSlots owner in base/page/directory_owner.lsrk with transitions in directory.lsrk. Each table keeps page numbers and per-kind ids in K. Lookups return GS_NONE for a hole or an absent page. A directory may shrink only over holes. Export into a u32 loan, install into an empty directory, then ask GsSlab to retain before publishing. The root adapter forwards the existing table operations in page, column, column/codec, staged and paged. This is a lead-only scratch overlay. The group sources and frozen types remain unchanged.

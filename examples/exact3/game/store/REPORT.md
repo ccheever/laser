@@ -83,3 +83,7 @@ A new K operation acquires all page references for a snapshot together and rolls
 ## Clean checkout
 
 The same-host clean run of d59b79bac via EXACT3_BASE, with fresh targets and no lane identity, reproduced the fifth evidence.json byte for byte. It finished at 03:05 Pacific. The seventh sync at 03:00 brought no group checks, ledgers or requests. The updated snapshot owner compiled in the 408-declaration combined library. Store and core passed a separate release compile check and both release-enabled hash tests passed.
+
+## Directory owner
+
+GsSlots now stores the page ids. Four native and five bounded entries passed all arms on 130 observations from the Rust table and additional refusal cases. The bounded module ran five exports in Node. The dynamic module failed with `unknown type name 'LaserArena'`. The new bindings and the three existing native sessions passed direct tests. The joined library now has 415 declarations. All 11 manual directory changes and 62 sampled changes were refused after strengthening the rollback and capacity tests. The first rollback mutation had passed all four entries. The adapted release check first failed on paged.rs lines 49 and 264 with E0599 and E0608. It passed after both calls were forwarded. See research.md for the failure details. The base audit now covers 18 files, with 596 of 607 sampled changes refused and eleven equivalent changes. This result precedes completion of the new integrated run.

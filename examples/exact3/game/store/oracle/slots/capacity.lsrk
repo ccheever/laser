@@ -1,0 +1,7 @@
+pub fn test_gs_directory_header() -> bool:
+	var guard: FixedArray[u32, 2]=fixed_new()
+	if gs_slots_push(edit cells: guard.as_mut_slice().take_mut(0)): return false
+	if gs_slots_push(edit cells: guard.as_mut_slice().take_mut(1)): return false
+	if not gs_slots_push(edit cells: guard.as_mut_slice()): return false
+	if gs_slots_push(edit cells: guard.as_mut_slice()): return false
+	return guard.at(0)==1 and guard.at(1)==GS_NONE

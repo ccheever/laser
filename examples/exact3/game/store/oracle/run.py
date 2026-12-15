@@ -143,6 +143,7 @@ def check(bench):
     report['source_sha256'] = digest(production)
     phase = 'oracle'
     os.environ['PAGE_VECTORS'] = str(work/'page.csv')
+    os.environ['SLOTS_VECTORS'] = str(work/'slots.csv')
     os.environ['TIE_VECTORS'] = str(work/'ties.csv')
     os.environ['HOLD_VECTORS'] = str(work/'holds.csv')
     prepare(lane, work)
@@ -200,13 +201,13 @@ def check(bench):
     run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
     report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
     assert report['wasm_tests'] == len(tests)
-    for phase in ('page', 'holds', 'ties'):
+    for phase in ('page', 'slots', 'holds', 'ties'):
         report[phase] = check_owner(phase, work, run, verify, digest)
         print(phase, report[phase], flush=True)
     phase = 'rung3'
     report['rung3'] = integrated(lane, work, run)
     print(report['rung3'])
-    groups = [report[g] for g in ('page', 'holds', 'ties')]
+    groups = [report[g] for g in ('page', 'slots', 'holds', 'ties')]
     report['totals'] = dict(portable_rows=sum(counts.values()),
                             three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
                             bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),

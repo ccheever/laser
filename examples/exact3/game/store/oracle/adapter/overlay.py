@@ -1,5 +1,6 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
+from .directory import directory, directory_users
 from .ties import queue
 from .stats import counters, snapshots
 from .holds import holds
@@ -239,7 +240,8 @@ def install(lane, build):
         path = name + '.rs'
         (src/path).write_text(patch((stock/path).read_text()))
     (src/'holds.rs').write_text(holds((stock/'holds.rs').read_text(), replace, body))
-    (src/'page.rs').write_text(page((stock/'page.rs').read_text(), replace, body))
+    pages = page((stock/'page.rs').read_text(), replace, body)
+    (src/'page.rs').write_text(directory(pages, replace, body))
     (src/'lib.rs').write_text(life(src, stock, replace, body) + '''
 #[allow(unused_imports, dead_code)]
 mod k {
@@ -251,17 +253,20 @@ fn main() {
     println!("cargo:rustc-link-search=native={}", env!("STORE_BUILD"));
     println!("cargo:rustc-link-lib=static=gs");
     println!("cargo:rustc-link-lib=static=slab");
+    println!("cargo:rustc-link-lib=static=directory");
     println!("cargo:rustc-link-lib=static=holds");
     println!("cargo:rustc-link-lib=static=ties");
     println!("cargo:rerun-if-changed={}/libties.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libholds.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libslab.a", env!("STORE_BUILD"));
+    println!("cargo:rerun-if-changed={}/libdirectory.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libgs.a", env!("STORE_BUILD"));
 }
 ''')
     queries(src, stock, replace, body)
     paged(src, stock, replace, body)
     snapshots(src, replace)
+    directory_users(src, replace)
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):
