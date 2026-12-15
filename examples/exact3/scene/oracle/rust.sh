@@ -34,6 +34,8 @@ else
         ./harvest
         "$compiler" "${flags[@]}" "$src/oracle/placements.rs" -o placements
         ./placements
+        "$compiler" "${flags[@]}" "$src/oracle/rich.rs" -o rich
+        ./rich
         "$compiler" "${flags[@]}" --cfg test "$src/oracle/pairs.rs" -o pairs
         ./pairs
         "$compiler" "${flags[@]}" --cfg test --cfg scene_images "$src/oracle/pairs.rs" -o pairs-images

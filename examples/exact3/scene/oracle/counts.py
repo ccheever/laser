@@ -50,7 +50,9 @@ def counts(name,data):
             advance(4+n*8+8+(n+3)*80)
             result["selections"]+=(n+3)*4
             continue
-        if name=="measure":
+        if name=="rich":
+            advance(2*word()+12)
+        elif name=="measure":
             start=cursor
             advance(8)
             for _ in range(word()):

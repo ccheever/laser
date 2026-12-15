@@ -31,7 +31,7 @@ scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk,Coverage
 scene/src/snapshot_reference_tests.rs,149,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/symbol.rs,42,src,complete,2,symbol.lsrk,All eighteen words and optional presence
 scene/src/tests.rs,702,test,partial,2,walk_stub.lsrk shadow.lsrk motion.lsrk,Role and producer protocol plus two wire fixtures. Many integration cases remain Rust
-scene/src/text.rs,47,src,partial,2,text.lsrk,No_std measurement request and completion. Rich exact-schema styles and platform implementation remain external
+scene/src/text.rs,47,src,complete,2,text.lsrk vendor/schema/types.lsrk,Hosted and no_std measurement requests with ordered runs and explicit platform completion
 scene/src/walk_stub.rs,34,src,complete,2,walk_stub.lsrk,Tracked Facts counters and role parsing including diagnostics
 scene/tests/apply.rs,303,test,partial,2,snapshot.lsrk read.lsrk,Eleven apply and resolve cases. Excludes walked and refresh catalogue
 scene/tests/cfg_matrix.rs,149,test,untouched,0,,Platform source generation or platform test orchestration remains Rust

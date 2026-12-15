@@ -66,7 +66,7 @@ entry points where the prototype uses a different representation.
 | Authored roles | `scene_authored` distinguishes absence, unknown role and invalid UTF-8. `scene_role_error` emits the diagnostic for an unknown role. |
 | EXGL | `scene_encode_exgl`, `scene_decode_exgl`, `scene_decode_exgl64` and vendored `base_encode64` handle versions 1 to 3. A zero document version carries diagnostic text. |
 | Shadow and motion | `scene_encode_shadow`, `scene_decode_shadow`, `scene_motion` and `scene_effect_wire` convert between flat documents, binary and Base64. A negative length of -1 means short storage. Other negative values encode an error string length as `-2 - result`. |
-| Text measurement | `scene_measure_request` owns the no_std request ticket. The platform borrows the ordered UTF-8 and font-size packet. `scene_measure_complete` releases the ticket on cancellation or publishes width, height and baseline on success. |
+| Text measurement | `scene_measure_request` owns the no_std request ticket. Hosted requests use scene_measure_rich and the vendored ScMeasure records. The two paths share cancellation and completion. The platform borrows the ordered UTF-8 and font-size packet. `scene_measure_complete` releases the ticket on cancellation or publishes width, height and baseline on success. |
 | Schema projection | `scene_layout` computes field placement, extent, stride and padding. `scene_layout_record` and `scene_layout_field` check spans. `scene_vector_select` selects row handles, versions and typography suffixes. `scene_native_trait` reads the pinned command and field vocabularies. |
 
 The snapshot input has a 56-byte header followed by 20-byte node updates,

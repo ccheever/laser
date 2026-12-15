@@ -569,3 +569,30 @@ fn scene_replay_placements(b: Slice[u8]) -> bool:
 		if used==0: return false
 		i+=used
 	return i==b.len
+
+fn scene_replay_rich(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var metrics: FixedArray[u32, 3]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let n=b.read_u32_le(i)
+		i+=4
+		let tail=b.tail(i)
+		let packet=tail.take(n)
+		if scene_measure_rich(b: packet, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		i+=n
+		for j in 0..<n:
+			if dst[j]!=b[i+j]: return false
+		i+=n
+		for j in 0..<3:
+			metrics[j]=b.read_u32_le(i+4*j)
+		let ticket=state[1]
+		if scene_measure_complete(ticket:, cancel: false, metrics: metrics.as_slice(), edit state: state.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+		for j in 0..<3:
+			if result[j]!=b.read_u32_le(i+4*j): return false
+		i+=12
+		if scene_measure_rich(b: packet.take(n-1), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return i==b.len
