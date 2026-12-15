@@ -1,0 +1,77 @@
+record EaViewport:
+	width: f32
+	height: f32
+	font: f32
+
+record EaSafeAreaInsets:
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+record EaContentOwnerId:
+	node: u32
+	generation: u32
+
+record EaOwnerSample:
+	width: f32
+	height: f32
+	safe_area: EaSafeAreaInsets
+	cover: u32
+
+record EaScrollTerms:
+	reach: EaSafeAreaInsets
+	overlap: EaSafeAreaInsets
+	keyboard: EaSafeAreaInsets
+
+record EaScrollClearance:
+	padding: EaSafeAreaInsets
+	credit: EaSafeAreaInsets
+
+record EaSegmentRect:
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+
+record EaViewportFold:
+	posture: u8
+	cols: u8
+	rows: u8
+	separating: bool
+	hinge_x: f32
+	hinge_w: f32
+	hinge_y: f32
+	hinge_h: f32
+	segment_count: u8
+	a: EaSegmentRect
+	b: EaSegmentRect
+	c: EaSegmentRect
+	d: EaSegmentRect
+
+record EaLayoutRegions:
+	present: bool
+	a: EaSafeAreaInsets
+	b: EaSafeAreaInsets
+	c: EaSafeAreaInsets
+	d: EaSafeAreaInsets
+	e: EaSafeAreaInsets
+
+record EaLayoutEnv:
+	safe_area: EaSafeAreaInsets
+	width: f32
+	height: f32
+	regions: EaLayoutRegions
+	fold: EaViewportFold
+	keyboard_height: f32
+
+record EaViewportSample:
+	width: f32
+	height: f32
+	font: f32
+	safe_area: EaSafeAreaInsets
+	regions: EaLayoutRegions
+	keyboard_height: f32
+	fold: EaViewportFold
+	preferences: u32
+

@@ -1,5 +1,10 @@
+support/api.lsrk
+support/copy.lsrk
+vendor/api/viewport.lsrk
 vendor/core/types.lsrk
 vendor/core/fonts/range.lsrk
 vendor/core/geometry/env.lsrk
 vendor/core/geometry/driver.lsrk
 sample.lsrk
+resize.lsrk
+owner.lsrk

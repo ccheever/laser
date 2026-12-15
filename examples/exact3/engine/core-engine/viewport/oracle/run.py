@@ -1,3 +1,4 @@
+import workspace,vectors
 import csv, hashlib, json, os, platform, re, resource, shutil, subprocess, sys
 from pathlib import Path as P
 
@@ -21,7 +22,12 @@ def run(*cmd,cwd=None,negative=False):
     raise RuntimeError(f'{name} returned {p.returncode}\n{p.stdout[-3000:]}')
 
 def production():
-    return '\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())+'\n'
+    parts=[P(p).read_text() for p in P("join.list").read_text().splitlines()]
+    owner=P(os.environ.get("CE_HOME",".."))
+    state=(owner/"state/state.lsrk").read_text()
+    points=state[state.index("@export_abi\n"+"pub fn ce_state_points"):state.index("// A boxed environment")]
+    clock=next(s for s in (owner/"state/clock_arm.lsrk").read_text().splitlines() if s.startswith("const CE_STATE_MAX_CLOCK:"))
+    return "\n".join([*parts,points,clock])+"\n"
 
 def build():
     global stage
@@ -91,7 +97,7 @@ pub fn test_ce_viewport_short() -> bool:
     return tests
 
 def test():
-    tests=sample_tests()
+    tests=sample_tests()+vectors.traces()
     probe=work/'test.lsrk'
     code=production()+tests
     probe.write_text(code)
@@ -105,7 +111,7 @@ def test():
     stage['wasm']=int(run('node','../oracle/wasm_test.js',wasm))
     assert n==stage['wasm']
     stage['refused']=[]
-    for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID')]:
+    for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:')]:
         assert code.count(a)==1
         probe.write_text(code.replace(a,b))
         run(laser,'test',probe,negative=True)
@@ -122,6 +128,9 @@ def main():
     if 'bench' in sys.argv: return samples(True)
     stage=report['rungs'][2]={}
     compare('sample',samples())
+    trace,cases=workspace.harvest(rust,work,run)
+    compare("capture",trace)
+    stage["rust_cases"]=cases
     test()
     report['passed']=True
 
