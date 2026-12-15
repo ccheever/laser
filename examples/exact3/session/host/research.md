@@ -13,3 +13,19 @@ No private mutable record crosses modules. Lean residuals retain checks.
 per sample. Alternate order across nine pairs of Rust and K nanoseconds.
 Collect each process peak RSS separately. Validation is included on K's
 byte boundary. The shipping Rust input is already validated.
+
+[observed] The host harness adds real scratch stage files and a locked
+lease, reclaims an expired claim, attempts contention and releases a stale
+claim before its replacement. The clock and PID are not replayed as
+constants. The stage writer uses the captured name with a fixed time.
+The timing comparison uses serde_json with fixed clock values. Read-side
+deserialization, the complete error vocabulary, cross-process contention,
+native lifecycle callbacks and the full journal and registry are outside
+the evidence. The inline build test checks timing display and JSON in
+the overlay, with Rust still formatting the record. The generated
+bindings reuse unmodified diag SHA-256 and engine API verdicts. No
+existing location or style API kernel supplies the host wire model.
+
+[observed] K took more time in all nine splice pairs. The scratch adapter
+uses a single K call for each splice, and the benchmark records whole
+process peak RSS, not allocator bytes. No replacement conclusion follows.

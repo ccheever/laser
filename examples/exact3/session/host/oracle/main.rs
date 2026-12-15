@@ -1,3 +1,9 @@
+mod events {
+    include!(concat!(
+        env!("LANE_ROOT"),
+        "/laser/examples/exact3/session/host/oracle/events.rs"
+    ));
+}
 use exact_session_host::*;
 use sha2::{Digest, Sha256};
 fn b(s: impl AsRef<[u8]>) -> String {
@@ -14,6 +20,7 @@ fn case(name: &str, body: &str) {
     );
 }
 fn main() {
+    events::events();
     let mut cases = vec![
         (String::new(), String::new()),
         ("é日".into(), "ê日".into()),

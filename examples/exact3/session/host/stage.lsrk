@@ -1,0 +1,39 @@
+// Operations write, read, remove, advance. Requests 1..6 are exists,
+// create parent, write temporary, rename, read, best-effort unlink.
+// 0 completes and 7 propagates the last error. Stop after either result.
+pub fn host_stage(op, previous: u32, ok: bool) -> u32:
+	if previous==0:
+		if op==0: return 2
+		if op==1: return 5
+		if op==2: return 6
+		if op==3: return 1
+		return 7
+	if previous==1:
+		if ok: return 2
+		return 0
+	if previous==6: return 0
+	if not ok: return 7
+	if previous==2: return 3
+	if previous==3: return 4
+	if previous==4 or previous==5: return 0
+	return 7
+
+pub fn host_stage_path(name: Slice[u8], temp: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: name)
+	if temp:
+		let b=host_write(edit w:, edit dst:, s: b".open-stage.next")
+	else:
+		let c=host_write(edit w:, edit dst:, s: b".open-stage.json")
+	return host_result(w)
+
+pub fn host_stage_json(name: Slice[u8], started: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"{\"name\":")
+	let b=host_quote(edit w:, edit dst:, s: name)
+	let c=host_write(edit w:, edit dst:, s: b",\"started_at_ms\":")
+	let d=host_dec(edit w:, edit dst:, x: started)
+	let e=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)
