@@ -1,9 +1,9 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-painted",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
       "python3 $EXACT3/base/refresh.py vendor/base/006"
@@ -276,7 +276,7 @@
     "failed": 1,
     "ignored": 1,
     "dependent": "None at this pin",
-    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (18888331) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (19914405) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
     "skipped_k": {
       "read": "assertion or unwrap failed",
       "read_accessibility": "assertion or unwrap failed",

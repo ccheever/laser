@@ -135,6 +135,6 @@ with different scene representations remain untested.
 537 residual and 471 on wasm32 with
 537 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-1,043,583 ns in Rust and 2,046,042 ns in K. The separate single-sided
-processes peaked at 2,031,616 and 2,064,384 bytes of RSS
+1,419,750 ns in Rust and 9,859,542 ns in K. The separate single-sided
+processes peaked at 2,031,616 and 2,048,000 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

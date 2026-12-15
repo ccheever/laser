@@ -97,7 +97,7 @@ The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 173 Rust vectors and
 11 private cases through all three test arms
 and Wasm. All 39 hand-selected faults were refused.
-The separate kmutate runs refused 240 of 240 changes.
+The separate kmutate runs refused 240 of 240 changes initially.
 The negative controls detected 5 adapter bypasses.
 
 | Generated comparison | Inputs |
