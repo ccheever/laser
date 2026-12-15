@@ -85,6 +85,7 @@ fn lines(src: &str) -> Result<Vec<Line<'_>>> {
                         return Err(fail("mismatched delimiter"));
                     }
                 }
+                TokenKind::InvalidNumber => return Err(fail(crate::lexer::NUMBER_SUFFIX)),
                 TokenKind::Error | TokenKind::LBrace | TokenKind::RBrace | TokenKind::FatArrow => {
                     return Err(fail("unexpected token in K"));
                 }

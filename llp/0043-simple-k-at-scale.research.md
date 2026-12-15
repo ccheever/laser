@@ -296,3 +296,50 @@ plan limit left that seat open.
 [inferred] Try [one byte operation](0043.009-bundled-byte-function.rfc.md)
 first. Keep both calls and check the cost of losing inlining. An
 import should give the author a real function with a normal interface.
+
+## Decimal spellings
+
+[observed] Request 35 on port/exact3 at dafe3507f affects color,
+sdui-wire and svg-parse. At 1f70a6f, the lexer recognizes a
+decimal exponent only after a fractional part. A local f64 written
+as 1e-9 triggers LSR0105 and an unknown name e. The actual
+apple/stamp/vendor/vector/svg/affine.lsrk at aa1a78cb3 spells its
+f32 threshold 1.0e-12. K tokenizes each line and then the common
+parser tokenizes the lowered source again.
+
+[observed] A second difference affects answers. At 1f70a6f,
+the test below returned false under Pilot and both native builds.
+The [named coefficient trial](0041.001-floating-constants.rfc.md)
+already identified this decimal. Parsing directly at f32 width
+gives 0x3f800001, one step above the answer through f64. This
+decimal exceeds the exact midpoint 1.000000059604644775390625.
+The constant checker rejects it. Executable expressions still
+round twice. Also a local f64 of 1.0e999 passes check but produces
+an undeclared identifier inf in C. The common formatter writes
+the debug spelling of the f64 value, which loses the input token.
+
+```k
+pub fn test_round() -> bool:
+  let x: f32=1.0000000596046448
+  return f32_to_bits(x)==1065353217
+```
+
+[inferred] Compare a shared decimal scanner with a K rewrite and
+a diagnostic alone. Compare rounding directly at the selected
+width with refusing discrepancies as for constants. Changing a
+previously accepted answer needs a migration path. Keep zero
+signs, prove the midpoint cases independently of the compiler,
+and measure the effect on real modules and warm rebuilds. Preserve
+ordinary integer tokens, ranges, identifier boundaries and radix
+prefixes. A formatter must never convert a refused token into an
+accepted number.
+
+[observed] [Astra](reviews/0043-decimal218.astra.md) and
+[Neon](reviews/0043-decimal218.neon.md) agreed that quietly
+changing existing answers would hide a migration. Both asked for
+exact arithmetic near midpoint cases and testing the formatter.
+Fable's plan limit left the seat open.
+
+[inferred] Try the [shared literal rule](0043.010-decimal-spellings.rfc.md).
+Defer replacing the parser or changing the representation of
+syntax trees until measured costs warrant either change.

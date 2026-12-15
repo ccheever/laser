@@ -319,3 +319,75 @@ for(const n of [32,64]){
 "#);
     t.run("node", &["raw.js"], true);
 }
+
+// @ref LLP 0043.010#one-width-rule — ties at 1 + 2^-24 and
+// 1 + 3*2^-24 select the even significand in opposite directions.
+#[test]
+fn decimal_width_and_zero_sign_survive_codegen() {
+    let t = Trial::new("decimal");
+    let src = r#"const EVEN: f32=1.000000059604644775390625
+fn bits(x:f32) -> u32:
+  return f32_to_bits(x)
+fn high() -> f32:
+  return 1.000000178813934326171875
+
+@export_abi
+pub fn test_bits() -> bool:
+  let tiny:f32=1.401298464324817e-45
+  let z:f64= -0.0E-999999999999999999999
+  if bits(tiny)!=1 or f64_to_bits(z)!=0x8000000000000000: return false
+  if bits(EVEN)!=0x3f800000 or bits(high())!=0x3f800002: return false
+  if bits(f64_to_f32(1.0000000596046448))!=0x3f800000: return false
+  return bits(1.00000011920928955e0)==0x3f800001
+"#;
+    t.write("decimal.lsrk", src);
+    t.run(LASER, &["test", "decimal.lsrk"], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decimal.lsrk",
+            "--target=wasm32",
+            "--lean",
+            "--release",
+            "-o",
+            "decimal.wasm",
+        ],
+        true,
+    );
+    t.run(
+        "node",
+        &[
+            "-e",
+            r#"
+const moduleBytes = require('node:fs').readFileSync('decimal.wasm')
+const e = new WebAssembly.Instance(new WebAssembly.Module(moduleBytes)).exports
+const p = e.memory.grow(1)*65536
+if (e.laser_test_bits(p)!==0 || new Uint8Array(e.memory.buffer)[p]!==1) process.exit(1)
+"#,
+        ],
+        true,
+    );
+    t.write(
+        "decimal.lsrk",
+        &src.replace("1.00000011920928955e0", "1.0000000596046448"),
+    );
+    let log = t.run(
+        LASER,
+        &[
+            "build",
+            "decimal.lsrk",
+            "--target=wasm32",
+            "--lean",
+            "--release",
+            "-o",
+            "bad.wasm",
+        ],
+        false,
+    );
+    assert!(
+        log.contains("0x3f800000") && log.contains("0x3f800001"),
+        "{log}"
+    );
+    assert!(!t.0.join("bad.wasm").exists());
+}

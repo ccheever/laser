@@ -403,19 +403,23 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Float(v, sp) => {
                 // @ref LLP 0038.002#widening — a contextual f32 literal
                 // must acquire its input precision before a pure conversion.
-                if expected == Some(Ty::Scalar(ScalarTy::F32)) {
-                    if !v.is_finite() || v.abs() > f64::from(f32::MAX) {
-                        self.elab.err(
-                            "LSR0105",
-                            *sp,
-                            format!("float literal {v} does not fit `f32`"),
-                            Some("Use an f64 input or a smaller magnitude."),
-                        );
-                    }
-                    PureExpr::Float(f64::from(*v as f32), Ty::Scalar(ScalarTy::F32), *sp)
+                // @ref LLP 0043.010#one-width-rule — use the same token
+                // and width policy for a local, a return and a constant.
+                let ty = if expected == Some(Ty::Scalar(ScalarTy::F32)) {
+                    Ty::Scalar(ScalarTy::F32)
                 } else {
-                    PureExpr::Float(*v, Ty::Scalar(ScalarTy::F64), *sp)
-                }
+                    Ty::Scalar(ScalarTy::F64)
+                };
+                let value = match crate::constants::float_literal(self.elab.src, *v, ty, *sp) {
+                    Ok(ConstVal::F32(bits)) => f64::from(f32::from_bits(bits)),
+                    Ok(ConstVal::F64(bits)) => f64::from_bits(bits),
+                    Ok(_) => unreachable!("a floating literal only produces f32 or f64"),
+                    Err(failure) => {
+                        self.elab.err("LSR0105", *sp, failure.reason, None);
+                        0.0
+                    }
+                };
+                PureExpr::Float(value, ty, *sp)
             }
             Expr::Bool(b, sp) => PureExpr::Bool(*b, *sp),
             Expr::Byte(b, sp) => PureExpr::Byte(*b, *sp),
