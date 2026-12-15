@@ -71,8 +71,8 @@ def test(src,tests):
 
 def main():
     global d
-    if mode=='mutate':
-        mutations.campaign(d)
+    if mode in ('mutate','audit'):
+        mutations.campaign(d,mode)
         return
     if mode=='mutant':
         tmp=tempfile.TemporaryDirectory(dir=d)

@@ -42,22 +42,39 @@ def probe(d,laser,content):
     sp.run(['cc','-std=c11',d/'run.c',lib,'-lm','-o',d/'run'],check=True)
     sp.run([d/'run'],timeout=15,check=True)
 
-def campaign(d):
+def complete_files():
+    with P('coverage.csv').open() as f:
+        return {name for row in csv.DictReader(f) if row['status']=='complete'
+                for name in row['k_paths'].split()}
+
+def campaign(d,mode):
+    audit=mode=='audit'
+    selected=complete_files() if audit else {p.name for p in P('.').glob('*.lsrk')}
+    assert selected and all(P(p).is_file() for p in selected)
+    limits=[] if audit else ['--max','5']
     env=dict(os.environ,SURFACES_WEB=str(P('..').resolve()))
     cmd='./check.sh mutant'
     if env.get('LANE_ROOT'): cmd='. "$LANE_ROOT/lane-env.sh" && '+cmd
-    counts={}
-    survivors=[]
-    for file in sorted(P('.').glob('*.lsrk')):
+    paths=[]
+    for name in sorted(selected):
+        file=P(name)
         path=d/(file.stem+'-faults.tsv')
         path.unlink(missing_ok=True)
-        p=sp.run(['kmutate',file,'--root','.','--jobs','1','--max','5','--run',cmd,'--out',path],env=env)
+        p=sp.run(['kmutate',file,'--root','.','--jobs','1',*limits,'--run',cmd,'--out',path],env=env)
+        paths.append((file,path,p.returncode))
+    report(paths,mode)
+
+def report(paths,mode):
+    counts={}
+    survivors=[]
+    for file,path,code in paths:
         with path.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
-        assert rows and p.returncode==int(any(r['result']!='refused' for r in rows))
+        assert rows and all(r['file']==file.name for r in rows) and code==int(any(r['result']!='refused' for r in rows))
         counts[file.name]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
         survivors.extend(r for r in rows if r['result']!='refused')
-    result=dict(command='./check.sh mutate',files=counts,survivors=survivors)
-    P('mutations.json').write_text(json.dumps(result,indent=2)+'\n')
+    if mode=='audit': assert set(counts)==complete_files()
+    result=dict(command='./check.sh '+mode,files=counts,survivors=survivors)
+    P('audit.json' if mode=='audit' else 'mutations.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result)
     for row in survivors:
         key=f"{row['file']}\t{row['line']}\t{row['was']} to {row['became']}\t"
