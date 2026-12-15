@@ -49,8 +49,9 @@ file.write_text(s[:a]+'''{
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()'''+s[b:])
 method('expr','arrow','self.via_k(5,self.pos)')
 method('expr','record_expression','''let mut range=[0;2];
-        let count=self.expression_ranges.len().try_into().unwrap();
-        let id=syntax_ffi::cs_ex_occurrence(expr.expression_id().map_or(0,|v|v.get()),count,start as u32,self.pos as u32,&mut range).unwrap();
+        let count=self.expression_ranges.len().try_into().expect("source expression limit");
+        let id=syntax_ffi::cs_ex_occurrence(expr.expression_id().map_or(0,|v|v.get()),count,start.try_into().unwrap(),self.pos.try_into().unwrap(),&mut range).unwrap();
+        assert_ne!(id,0,"source expression limit");
         let pair=(self.tokens[range[0] as usize].span,self.tokens[range[1] as usize].span);
         if id>count {
             self.expression_ranges.push(pair);
@@ -89,6 +90,12 @@ method('slate','parse_slate_style_when','''let mut r=requests::Reply{arg:owner.t
         Ok(())''')
 retain('slate','eat_block_colon eat_block_colon_newline slate_type_decl is_slate_enum_eq_ahead slate_enum_eq_decl eat_tag_hash_id parse_slate_style_when')
 def drive(name,mode,init,result):
+    if mode==21:
+        method('vnext',name,'let mut r=requests::Reply{'+init+'..Default::default()}; let outcome=self.drive(21,&mut r); *children=r.body; out.extend(r.out); outcome.map(|_|())')
+        return
+    if mode==12:
+        method('vnext',name,'let mut r=requests::Reply{'+init+'..Default::default()}; let outcome=self.drive(12,&mut r); *attrs=r.attrs; *positional=r.pos; outcome.map(|_|())')
+        return
     method('vnext',name,'let mut r=requests::Reply{'+init+'..Default::default()};\n        self.drive('+str(mode)+',&mut r)?;\n        '+result)
 replace(file,'use super::*;', 'use super::*;\nuse super::requests;')
 drive('apply_optional_suffix',6,'span,ty:Some(ty),','Ok(r.ty.unwrap())')
@@ -97,13 +104,13 @@ drive('parse_enum_vocab',8,'name,span,','Ok(())')
 drive('parse_action_type',9,'span,','Ok(r.ty.unwrap())')
 drive('parse_component_inline_params',10,'name:comp_name.into(),','Ok(r.params)')
 drive('parse_directional_member',11,'name:c.name.clone(),arg:kw.into(),','c.props.extend(r.params); Ok(())')
-drive('parse_paren_element_args',12,'arg:tag.into(),attrs:std::mem::take(attrs),pos:std::mem::take(positional),','*attrs=r.attrs; *positional=r.pos; Ok(())')
+drive('parse_paren_element_args',12,'arg:tag.into(),attrs:std::mem::take(attrs),pos:std::mem::take(positional),','')
 drive('parse_component_call_args',13,'','Ok(r.attrs)')
 drive('skip_slashdash_node',14,'','r.child.unwrap()')
 for index,name in enumerate('node_hole node_empty view_rest_let node_section node_with_style'.split()):
     drive(name,[15,16,17,19,20][index],'span,' if index==1 else '','out.extend(r.out); Ok(())')
 drive('parse_view_let_header',18,'flag:in_braces,','Ok((r.name,r.value.unwrap(),r.span))')
-drive('finalize_element',21,'span,arg:word,flag:paren_touching,attrs,pos:positional,body:std::mem::take(children),','out.extend(r.out); Ok(())')
+drive('finalize_element',21,'span,arg:word,flag:paren_touching,attrs,pos:positional,body:std::mem::take(children),','')
 method('vnext','wrap_for_empty','requests::wrap(list,each_node,empty_body,span)')
 s=file.read_text()
 a=s.index('pub(super) fn format_unit_number')
