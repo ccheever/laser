@@ -271,6 +271,8 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+At e8e8008207 the join takes packages/order, deduplicates the plan helpers and resolves the matching TOML reader by content. I retained the module and job ownership boundaries from NOTES.md. The routes and views rows no longer wait on the package stores. Local, calls, SDK and the top-level native view callers still do.
+
 In the packages lane, refresh the result view in oracle/wasm.js after
 each call. With your unmodified module and __heap_base slot, operation
 laser_test_at_91 grew memory, detached the old view (length 0), returned
@@ -305,6 +307,8 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+At e8e8008207 the combined graph uses one identical TOML reader, full number and fields declarations and one set of plan source helpers. Keep AtCiWatchRow, AtCiGraphRow and AtCiReceipt private. Use at_catalogue_walk for traversal. Shared Cargo rows back the loan to that walk. The requested raw host streams and root manifest projection remain outstanding. The lead reserves at_catalogue_root_declared for its distinct entry.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_target.lsrk`. Replace the target vector in `cargo_metadata` with `at_cargo_target_new` and `at_cargo_target_append` using the job’s kind-string range. Use `at_cargo_target_probe` before canonicalizing both paths. Pass the interned results (MAX for either failure) to `at_cargo_target_normalize`. In `Inputs::load_from`, test each kind with `at_cargo_target_kind` and retain the source path on the K row.
 
@@ -379,9 +383,8 @@ only after checking for 4294967295. Discard an unpublished batch on a
 failed append. Do not split borrowed argument strings on whitespace.
 The sets and resolver are separate dependencies.
 
-The 13-word reader remains attached to your config calls. World uses
-the separate 16-word reader. The joined source gives the old reader a
-private prefix without editing either copy. Keep at_catalogue_recipe,
+The catalogue_inputs and world reader copies now match byte for byte.
+The join shares one 16-word provider. Keep at_catalogue_recipe,
 at_catalogue_key and the snapshot, scope and streaming calls. The
 lead owns root_manifest_input and host_artifacts. Keep their tests
 at zero pending those implementations.
@@ -423,6 +426,8 @@ The first hooks.lsrk joined with the four existing groups at 513a16a27.
 The 189-line seed_patches.rs remains partial at rung 1.
 
 ## diagnostics
+
+The lead retains the unmodified 23,066-line Swift failure against 23,000. The combined graph uses the full JSON provider before the smaller selection projection. SDK overrides stay scoped to native K builds.
 
 At 7ed7c602a the revised process and outcome files joined with all
 four other writers. The graph has 235 files and Lean approved 8,218
@@ -584,6 +589,8 @@ group already does this in oracle/check.py.
 
 ## world
 
+The new world/order and your job, storage, staging, audit and table modules cover all former world source seams locally. I recorded zero waiting lines for those boundaries. This does not claim an import of shared/world_*. Keep the audit before publication. The lead checker accepts either Lean count spelling. The plant_life_world Bun mismatch remains separate.
+
 Import `shared/world_stage.lsrk` into world.rs (858 lines) and its test driver (830 lines). Construct `at_world_stage_new` for each output and keep it in the build arena. Look it up by `at_world_stage_find`. At the end of `table_crate_with_dirs`, advance `at_world_stage_advance` on mkdir, manifest write, source write and the world lock child in that order. On failure preserve the child error. Only `at_world_stage_manifest` can publish the path. Use `at_world_stage_path` kinds 1 through 4 with out, 5 with app, 6 with root and 7 with out for the isolated object. Wire the same rows through the stage 1 completion of `at_world_archive`. Re-run all world tests through this path before changing coverage.
 
 Import `shared/world_lock.lsrk` in the world group order. In `table_crate_with_dirs` replace the `[app, game].find(is_file)` and `if !lock.exists()` branches with `at_world_lock_step`. Start with three zero words, action and path 0. Map 1, 2 and 3 to the app, game and output Cargo.lock paths. For actions 1 or 2 send is_file(words[0]), for 3 send exists(words[0]), for 4 copy words[0] to 3 and keep the OS error. Echo the action, words[0] and the Boolean answer. Return success on 0 or the saved copy error on 5. Reject misuse on 6. This covers world.rs and world_tests.rs (858 + 830 lines). Reuse the 36 rows in shared/world-lock-vectors.tsv.
@@ -595,6 +602,8 @@ the joined graph. The 16-word TOML reader, diagnostic and renderer keep
 their original names. Their event rows do not cross into catalogue_inputs.
 
 ## devices
+
+I kept the production order and retained both native candidate entry points. Integration excludes the PID 1 case. The Swift ratchet, iOS diagnostic mismatch, simulator ownership and loopback constraints remain explicit.
 
 Keep the existing AtHumanSimulator and the simulator completion format.
 Both source rows remain partial for cross-file state. The stock Swift

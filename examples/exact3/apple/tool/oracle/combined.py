@@ -43,15 +43,11 @@ def sources(group):
         yield from sorted(folder.glob("*.lsrk"))
 
 
-def scoped_toml(path, text):
-    # The two frozen reader ABIs have different event strides (13 and 16).
-    # Give the older one a namespace in the scratch source, retaining every
-    # token inside literals and comments and the original vendored modules.
-    if path not in (ROOT/"catalogue_inputs/config.lsrk",
-                    ROOT/"catalogue_inputs/vendor/base/toml/reader.lsrk"):
-        return text
-    token = r'//[^\n]*|b?"(?:\\.|[^"\\])*"|\b(?:bt_\w+|base_toml\w*)\b'
-    return re.sub(token,lambda m: "at_ci13_"+m[0] if m[0].startswith(("bt_","base_toml")) else m[0],text)
+def approvals(log):
+    match = re.search(r"(?:LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean)", log)
+    if not match:
+        raise ValueError("missing Lean approval counts")
+    return tuple(int(n) for n in match.groups() if n is not None)
 
 
 def graph(groups):
@@ -95,7 +91,7 @@ def graph(groups):
         projection = projections.get(digest)
         if projection is None:
             projection = declarations(path, data.decode())
-        for line in scoped_toml(path,projection).splitlines():
+        for line in projection.splitlines():
             match = IMPORT.fullmatch(line)
             if not match:
                 body.append(line)
@@ -142,7 +138,7 @@ def build(groups):
     (folder / "lean.log").write_text(run.stdout)
     if run.returncode:
         raise RuntimeError(run.stdout[:1800])
-    ok, total = map(int, re.search(r"LEAN (\d+)/(\d+)", run.stdout).groups())
+    ok, total = approvals(run.stdout)
     print(f"Joined {len(paths)} source files from {groups}, Lean {ok}/{total}", flush=True)
     return dict(groups=groups, order=paths, command="laser " + " ".join(cmd[1:]),
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
@@ -164,7 +160,7 @@ def wasm_build():
     (folder / "wasm.log").write_text(log)
     if p.returncode:
         raise RuntimeError(log[:1600])
-    a,n = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
+    a,n = approvals(log)
     smoke = subprocess.check_output(["node",ROOT/"oracle/joined_wasm.js","joined.wasm"],
                                     cwd=folder,text=True)
     print(f"Joined Wasm Lean {a}/{n} {smoke.strip()}",flush=True)

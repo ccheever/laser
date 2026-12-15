@@ -1052,3 +1052,22 @@ Published `catalogue_inputs::Package` for the same 1,487-line catalogue_inputs.r
 ## Cargo targets and source normalization
 
 Published `catalogue_inputs::Target` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 69 mutations refused. The combined `./check.sh targets` joined 352 files on native and wasm32, with 13579 Lean approvals and 7612 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Coordinator merge e8e8008207 and compiler 3214567e
+
+Five writers updated catalogue inputs, devices, diagnostics, packages
+and world. The 274-path aggregate remains 117,666 lines. Rung 0 has
+212 paths and 95,204 lines, rung 1 has 2 and 838, rung 2 has 60 and
+21,624. There are 22 complete, 25 replayed and 15 partial rows. Three
+partial integration tests need environmental or fixture work. They
+have no separate Rust-held source seam. World now implements the
+archive and audit boundaries in its own K. Its zero-waiting entries
+record that implementation, without claiming use of shared/world_*.
+
+The compiler guard rejected an interrupted resolve join. The first
+join after the merge failed with LSR0102 on base_toml_get, base_toml
+and base_toml_sorted and cascading LSR0105 errors at the i64 bounds.
+Both readers now have SHA-256 d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7.
+Retired the private prefix and shared their identical declarations.
+The clean native and Wasm build joined 368 files with 13,913 approvals
+and 7,800 residual sites per target. Both Lean summary formats parse.
