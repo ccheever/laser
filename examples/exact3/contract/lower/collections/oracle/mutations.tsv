@@ -279,3 +279,43 @@ flow.lsrk	354	1	text.len==0	true	refused	4	if text.len==0: return 0
 flow.lsrk	361	1	<	<=	refused	0	for i in 0..<count:
 flow.lsrk	372	1	not	(removed)	refused	4	if base and not defined: return 2
 flow.lsrk	400	1	n>33554432.0	false	refused	3	if n>33554432.0: n=33554432.0
+refusals.lsrk	4	1	==	!=	refused	1	if kind==1: return cl_put(edit dst:, pos:, part: b"string")
+refusals.lsrk	5	1	kind==2	false	refused	1	if kind==2: return cl_put(edit dst:, pos:, part: b"number")
+refusals.lsrk	6	1	kind==3	false	refused	1	if kind==3: return cl_put(edit dst:, pos:, part: b"bool")
+refusals.lsrk	6	1	==	!=	refused	1	if kind==3: return cl_put(edit dst:, pos:, part: b"bool")
+refusals.lsrk	13	1	code==1	false	refused	1	if code==1:
+refusals.lsrk	13	1	code==1	true	refused	1	if code==1:
+refusals.lsrk	19	1	code==3	false	refused	1	if code==3:
+refusals.lsrk	19	1	==	!=	refused	1	if code==3:
+refusals.lsrk	22	1	==	!=	refused	1	if code==4:
+refusals.lsrk	22	1	code==4	true	refused	1	if code==4:
+refusals.lsrk	26	1	row	false	refused	2	if row: n=cl_put(edit dst:, pos: n, part: b"horizontally")
+refusals.lsrk	29	1	row	false	refused	1	if row: n=cl_put(edit dst:, pos: n, part: b"estimated-item-width")
+refusals.lsrk	29	1	row	true	refused	1	if row: n=cl_put(edit dst:, pos: n, part: b"estimated-item-width")
+refusals.lsrk	33	1	==	!=	refused	1	if code==5:
+refusals.lsrk	39	1	code==7	false	refused	1	if code==7:
+refusals.lsrk	39	1	code==7	true	refused	1	if code==7:
+refusals.lsrk	42	1	code==8	true	refused	1	if code==8:
+refusals.lsrk	55	1	==	!=	refused	1	if code==11:
+refusals.lsrk	60	1	code==12	false	refused	1	if code==12:
+refusals.lsrk	60	1	==	!=	refused	1	if code==12:
+refusals.lsrk	65	1	code==13	false	refused	1	if code==13:
+refusals.lsrk	73	1	code==15	true	refused	1	if code==15:
+refusals.lsrk	73	1	code==15	false	refused	1	if code==15:
+refusals.lsrk	81	1	==	!=	refused	1	if code==18:
+refusals.lsrk	81	1	code==18	false	refused	1	if code==18:
+refusals.lsrk	84	1	code==19	true	refused	1	if code==19:
+refusals.lsrk	84	1	==	!=	refused	1	if code==19:
+refusals.lsrk	87	1	==	!=	refused	1	if code==20:
+refusals.lsrk	99	1	cl_same(a: tag, b: b"list")	true	refused	1	if cl_same(a: tag, b: b"list"):
+refusals.lsrk	99	1	cl_same(a: tag, b: b"list")	false	refused	1	if cl_same(a: tag, b: b"list"):
+refusals.lsrk	107	1	==	!=	refused	1	if code==23:
+refusals.lsrk	115	1	code==25	true	refused	1	if code==25:
+refusals.lsrk	115	1	==	!=	refused	1	if code==25:
+refusals.lsrk	115	1	code==25	false	refused	1	if code==25:
+refusals.lsrk	120	1	code==26	false	refused	1	if code==26:
+refusals.lsrk	126	1	code==28	true	refused	1	if code==28:
+refusals.lsrk	129	1	==	!=	refused	1	if code==29:
+refusals.lsrk	132	1	code==30	true	refused	1	if code==30:
+refusals.lsrk	138	1	code==32	false	refused	1	if code==32:
+refusals.lsrk	141	1	==	!=	refused	1	if code==33:

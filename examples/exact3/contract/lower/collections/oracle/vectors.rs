@@ -391,7 +391,18 @@ fn flow_vectors(rows: &mut BTreeSet<String>) {
             errors.iter().all(|e| e.id == "lower-reach-margin"),
             "{errors:?}"
         );
+        if let Some(e)=errors.first() {
+            rows.insert(json!(["notice",19,"reach-margin",false,e.message]).to_string());
+        }
         rows.insert(json!(["reach", value, if errors.is_empty() { 0 } else { 3 }]).to_string());
+    }
+    for (name, horizontal, attrs) in [
+        ("estimated-item-height",true,r#"height=384 display="flex" estimated-item-height=48"#),
+        ("estimated-item-width",false,"height=384 estimated-item-width=48"),
+    ] {
+        let errors = run(attrs);
+        assert_eq!(errors[0].id,"lower-collection-estimate");
+        rows.insert(json!(["notice",4,name,horizontal,errors[0].message]).to_string());
     }
     for (name, value, horizontal) in [
         ("display", "grid", false),
@@ -430,6 +441,15 @@ fn flow_vectors(rows: &mut BTreeSet<String>) {
             matches!(id, "" | "lower-collection-flow" | "lower-attr-value"),
             "{name} {errors:?}"
         );
+        if let Some(e)=errors.first() {
+            let code = match name {
+                "display"=>1,"flex-direction" if horizontal=>3,"flex-direction"=>2,
+                "scroll-restoration"=>5,"scroll-start"=>6,"flex-wrap"=>11,
+                "justify-content"=>12,"direction"=>13,"position" if value=="sticky"=>15,
+                "position"=>16,_=>0,
+            };
+            if code!=0 {rows.insert(json!(["notice",code,name,horizontal,e.message]).to_string());}
+        }
         rows.insert(json!(["axis", name, value, horizontal, id]).to_string());
     }
 }

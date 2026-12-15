@@ -36,7 +36,7 @@ original=(lower/'origin/work.rs').read_text()
 cases=re.findall(r'(?ms)^#\[test\]\nfn .*?^\}',original)
 assert cases and len(cases)==original.count('#[test]')
 (lower/'origin/work_abi.rs').write_text((adapter/'work.rs').read_text()+'\n'+'\n'.join(cases)+'\n')
-env=dict(os.environ,RUSTC_WRAPPER=str(adapter/'wrapper.py'),
+env=dict(os.environ,CARGO_TARGET_DIR=str(work/'hosted'),CARGO_PROFILE_TEST_DEBUG='0',RUSTC_WRAPPER=str(adapter/'wrapper.py'),
          CL_FFI=str(work/'libcl_ffi.rlib'),RUST_TEST_THREADS='2',
          RUSTDOCFLAGS=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib')
 def suite(package,*args):

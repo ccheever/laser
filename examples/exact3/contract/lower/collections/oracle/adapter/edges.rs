@@ -3,6 +3,9 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut notice=[0;512];
+    let n=k::cl_col_refusal(4,true,b"estimated-item-height",b"list",b"",0,0,&mut notice).unwrap();
+    assert_eq!(&notice[..n as usize],b"`estimated-item-height` estimates the other axis; this list scrolls horizontally, so its estimate is `estimated-item-width`");
     assert_eq!(k::cl_col_inset_order(10, true).unwrap(), 0x0204);
     assert_eq!(k::cl_col_point_flags(&[5, 3], &[0, 0]).unwrap(), 4);
     assert_eq!(

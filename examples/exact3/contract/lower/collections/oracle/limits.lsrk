@@ -274,3 +274,28 @@ pub fn test_cl_col_window_state() -> bool:
   var slots: FixedArray[u32,3]=fixed_new()
   key[0]=7
   return cl_declare_origin(events: key.as_slice().take(2), spans: rows.as_slice(), writes: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())==5
+
+fn cl_col_test_notice(code: u32, name: Slice[u8], horizontal: bool, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_col_refusal(code:, row: horizontal, name:, tag: b"list", ty: b"number", key: 1, keep: 2, edit dst: dst.as_mut_slice())
+  if n!=expected.len or n==0: return false
+  if not cl_same(a: dst.as_slice().take(n), b: expected): return false
+  if cl_col_refusal(code:, row: horizontal, name:, tag: b"list", ty: b"number", key: 1, keep: 2, edit dst: dst.as_mut_slice().take_mut(n-1))!=CL_NONE: return false
+  return cl_col_refusal(code:, row: horizontal, name:, tag: b"list", ty: b"number", key: 1, keep: 2, edit dst: dst.as_mut_slice().take_mut(n))==n
+
+pub fn test_cl_col_notice_edges() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  for i in 0..<36:
+    let n=cl_col_refusal(code: i, row: false, name: b"height", tag: b"box", ty: b"bool", key: 2, keep: 3, edit dst: dst.as_mut_slice())
+    if i==0 or i==17 or i==35:
+      if n!=CL_NONE: return false
+    else if n==0 or n>dst.len: return false
+  if not cl_col_test_notice(code: 22, name: b"", horizontal: false, expected: b"`reorderdrop` reorders a virtualized list's rows, and every host drags only those: write `list virtualized=true` with one `for`, and give each row a handle with `reorderFor` naming the list's `id`; on a list that is not virtualized it would never fire"): return false
+  let other=cl_col_refusal(code: 22, row: false, name: b"", tag: b"box", ty: b"", key: 0, keep: 0, edit dst: dst.as_mut_slice())
+  if other==CL_NONE or not cl_same(a: dst.as_slice().take(other), b: b"`reorderdrop` reorders a virtualized list's rows, and every host drags only those: write `list virtualized=true` with one `for`, and give each row a handle with `reorderFor` naming the list's `id`; on `box` it would never fire"): return false
+  let n=cl_col_refusal(code: 21, row: false, name: b"", tag: b"", ty: b"", key: 3, keep: 1, edit dst: dst.as_mut_slice())
+  if n==CL_NONE or not cl_same(a: dst.as_slice().take(n), b: b"`keep-mounted` names rows by the `for`'s key, a bool; these keys are strings and would name no row"): return false
+  if cl_col_refusal(code: 21, row: true, name: b"", tag: b"", ty: b"", key: 0, keep: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_col_refusal(code: 21, row: true, name: b"", tag: b"", ty: b"", key: 1, keep: 4, edit dst: dst.as_mut_slice())==CL_NONE

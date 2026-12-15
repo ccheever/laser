@@ -143,6 +143,15 @@ fn main() {
             Err(_) if !literal => 3,
             Err(_) => 5,
         };
+        let malformed = Attr {
+            name: "reach-margin".into(),
+            value: Expr::Str(format!("{}!", String::from_utf8_lossy(&m)),span),
+            span, written:true,
+        };
+        let want=reference::refusal(&malformed,active).as_bytes();
+        let mut dst=[0;512];
+        let n=k::cl_col_refusal(if active {19} else {18}, false, b"reach-margin", b"list", b"", 0, 0, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize],want,"refusal {SEED:x} {i}");
         lower.resize(m.len(), 0);
         let got = k::cl_col_reach(&m, literal, active, &mut lower);
         assert_eq!(got, Ok(expected), "reach {SEED:x} {i} {m:?}");
@@ -264,7 +273,7 @@ fn main() {
     }
     let (draft, subject) = indexes(&mut random);
     println!(
-        "seed={SEED:x} draft={draft} subject={subject} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }
