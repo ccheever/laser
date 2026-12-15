@@ -533,6 +533,34 @@ The map frees no row by itself. Each of these rows names other Rust as
 well: delivery.rs names the bootstrap, and region_drafts.rs names
 expression lowering.
 
+### route-table and diagnostic (published by their owners)
+
+Both seams are other crates' types, and each owner's K now exists
+(NEEDS.md has the entries):
+- route-table: examples/exact3/route, `route_run` and `route_again`
+  (table.rs and lib.rs complete at rung 3). routing should replace
+  `exact_route::Table` with `param_names` and `matches` x5 in
+  route_requests.rs. regions should replace `matches_pattern` in
+  literal_regions.rs. pages should replace `exact_route::canonical` x4
+  in static_pages.rs, from route's location.lsrk. Vendor the files
+  unchanged.
+- diagnostic: examples/exact3/diag (`dg_new`, `dg_set`, `dg_append`,
+  `dg_render`, `dg_range`). census, data, lower, pages and chunks build
+  diagnostics through `diagnostic::refusal` and `Diagnostic::new`; the
+  rows are listed in SEAMS.tsv.
+
+### The remaining seams
+
+| Seam | Owner of the K form | State |
+| --- | --- | --- |
+| census-maps | Not one type. `Census` aggregates 92 fields owned across groups (drawings, worlds, modules, motion, media, list windows, route selectors, the compile session and others). Each moves with its owning group, and the session part with contract. | open |
+| host-io | The host: file reads, tool runs and process status stay host primitives. K should only request them, as active/build.lsrk does for Cargo. | open, boundary |
+| js-ast, brotli, wasm-parse | External crates (Oxc, Brotli, wasmparser) with no Exact3 owner. NEEDS.md, External crates. | open |
+| engine | exact-core-engine (core-engine is partial at rung 2). exact-core-eval is complete at rung 3. | open, owner partial |
+| contract-session | contract (`SourceMap` via contract/cli `cli_source_map_*`; `CompileSession` not yet). | open |
+| version-sets, world-state | Group-internal storage (bindings.rs; world.rs and preview.rs). One group reads it, so it is the group's own K, not a shared type. | open |
+| write-graph, style-parts | Web types that cross two groups: visit_writes' `Graph` (derives with facts' address_check.rs) and the `Parts` of styles (bindings with viewport). They are next for shared/. | open |
+
 ## Joined build at a83fc42a5e (compiler 335a4d45), 2026-12-16
 
 Five groups are held (oracle/held.tsv): styles, windows, modules and
@@ -544,3 +572,42 @@ into one unit. It verifies and builds with Lean on native64 and wasm32:
 3,030,278-byte Wasm module. `./check.sh joined` exits 1 only for the
 five holds.
 
+## Joined build at 7c0eb90c38 (compiler 335a4d45), 2026-12-16
+
+With styles, windows, modules, history and css held, the other 37 landed
+groups joined with shared/. history also joined as a peer, because a
+joined group imports one of its files. The unit verified and built with
+Lean: native64 had 35,619 approved sites and 16,355 residual; wasm32 had
+35,660 and 16,314. 1,453 `pub fn web_*` were exported, and the 189 embed
+calls passed on the 4,210,166-byte Wasm module.
+
+The first run after the merge failed. nodes/bytes.lsrk imports
+`web_assets_url_for` from "images.lsrk", the name nodes' own check gives
+images' bytes.lsrk and paths.lsrk. The join instead found contract's
+unrelated images.lsrk under images/vendor, and verify stopped with
+LSR0203 and LSR0102. oracle/join.py now treats an import as satisfied
+when the unit already declares every imported name.
+
+### Holds after this merge
+
+Assembling each held group with the joined set found:
+- styles, modules, history and css now assemble with no conflicting
+  declaration. styles qualified its private motion closure, modules
+  changed preview.lsrk, and history and css follow from those.
+- windows now vendors color/math.lsrk unchanged from
+  examples/exact3/color. It conflicts only with **motion**:
+  motion/transitions.lsrk declares color_exp, color_log, color_pow,
+  color_cbrt, color_atan2 and color_sincos under the color crate's names.
+  Their bodies differ: they call base libm (`base_pow` and others).
+
+oracle/held.tsv therefore holds motion alone, and the joined build
+retries the other five (result below).
+
+### motion
+
+Change needed: give the six private functions in transitions.lsrk the
+group's prefix (`web_motion_color_pow` and the others) and call them by
+that name, or import color's math.lsrk unchanged as windows does. A
+declaration under another crate's name must be that crate's text.
+Exact failure: `windows/vendor/color/math.lsrk: color_pow differs from
+motion/transitions.lsrk`, with 6 conflicts in all.
