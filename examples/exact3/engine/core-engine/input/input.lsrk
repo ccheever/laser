@@ -1,3 +1,5 @@
+from "input_records.lsrk" import CeInputEffect
+
 // Event codes follow Event in the native build. NativeEvent and EventKind
 // use their own wire numbers. Verdict numbers follow exact_model::ALL.
 @export_abi
@@ -288,3 +290,68 @@ pub fn ce_input_link(appkit,named:bool,url,target:Slice[u8]) -> u32:
 pub fn ce_input_reuse(specified,value,key:bool) -> bool:
 	if specified: return value
 	return key
+
+// Only reorder omits surface, host and debug effects. Marshal the completed
+// schedule as (argument << 32 | operation) for the scalar host ABI.
+fn ce_input_all_effects(op:u32) -> bool:
+	return true
+
+fn ce_input_reorder_effect(op:u32) -> bool:
+	return op!=35 and op!=37 and op!=38 and op!=40
+
+fn ce_input_plan_effects(slots:Slice[u32],router:bool,root:u32,host,debug:bool,accept:fn(u32) -> bool,edit dst:Slice[u64]) -> u32:
+	requires dst.len>0
+	var effects:Arena[CeInputEffect]=arena_new(0)
+	var cursor:FixedArray[u32,3]=fixed_new()
+	while true:
+		let index=cursor[0]
+		let op=ce_input_delivery(failed:false,slots:,router:,root:,host:,debug:,edit cursor:cursor.as_mut_slice())
+		if op==0: break
+		if op<32: return 4294967295
+		if accept(op):
+			var arg:u32=0
+			if op==32: arg=index
+			if op==39: arg=cursor[2]
+			if not effects.push(CeInputEffect(op:,arg:)): return 4294967295
+	if effects.len>dst.len: return 4294967295
+	for i in 0..<effects.len:
+		let e=effects.at(i)
+		dst[i]=(as_u64(e.arg)<<32)|as_u64(e.op)
+	return effects.len
+
+@export_abi
+pub fn ce_input_delivery_batch(slots:Slice[u32],router:bool,root:u32,host,debug,reorder:bool,edit dst:Slice[u64]) -> u32:
+	if dst.len==0: return 4294967295
+	if reorder: return ce_input_plan_effects(slots:,router:,root:,host:,debug:,accept:ce_input_reorder_effect,edit dst:)
+	return ce_input_plan_effects(slots:,router:,root:,host:,debug:,accept:ce_input_all_effects,edit dst:)
+
+@export_abi
+pub fn ce_input_named(reorder:bool,name:Slice[u8],edit dst:Slice[u8]) -> u32:
+	if reorder: return ce_input_prefix(prefix:b"s:",name:,edit dst:)
+	return ce_input_prefix(prefix:b"exact:window:",name:,edit dst:)
+
+fn ce_input_prefix(prefix,name:Slice[u8],edit dst:Slice[u8]) -> u32:
+	if dst.len<prefix.len or dst.len-prefix.len<name.len: return 0
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<name.len: dst[prefix.len+i]=name[i]
+	return prefix.len+name.len
+
+@export_abi
+pub fn ce_input_refused(revisions:Slice[u64],revision:u64) -> bool:
+	var start:u32=0
+	var end=revisions.len
+	while start<end:
+		let mid=start+((end-start)/2)
+		let current=revisions[mid]
+		if current==revision: return true
+		if current<revision: start=mid+1
+		else: end=mid
+	return false
+
+@export_abi
+pub fn ce_input_haptic(name:Slice[u8]) -> bool:
+	return name.len==6 and name.eq_at(0,b"haptic")
+
+@export_abi
+pub fn ce_input_seek(name:Slice[u8],arity:u32) -> bool:
+	return arity==7 and name.len==14 and name.eq_at(0,b"scrollIntoView")

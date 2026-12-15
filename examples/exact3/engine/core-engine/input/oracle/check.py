@@ -149,11 +149,14 @@ def main():
     if 'k' not in sys.argv:
         stage['sweeps']={}
         for path in sorted(P('.').glob('*.lsrk')):
+            if path.name=="input_records.lsrk":
+                assert not re.search(r"\b(fn|owner|const)\b",path.read_text())
+                continue
             results=P('oracle/sweeps',path.stem+'.tsv')
             with results.open() as stream: faults=list(csv.DictReader(stream,delimiter='\t'))
             assert len(faults)==40 and all(row['source'] in path.read_text().splitlines()[int(row['line'])-1] for row in faults)
             refused=sum(f['result']=='refused' for f in faults)
-            stage['sweeps'][path.name]=dict(command='./oracle/sweep.sh '+path.name,
+            stage["sweeps"][path.name]=dict(compiler="335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",command='./oracle/sweep.sh '+path.name,
                 seeded=len(faults),refused=refused,survived=len(faults)-refused)
             for fault in faults:
                 if fault['result']!='refused':

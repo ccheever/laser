@@ -173,7 +173,7 @@ def bypass(work,flags,stage):
         ('ce_collect_host_commands','0','reveal_spacing_follows'),
         ('ce_input_password','false','secure_field_sites_mask'),
         ('ce_dispatch','4','local_card_drop'),
-        ('ce_input_delivery','15','local_card_drop'),
+        ('ce_input_delivery_batch','0','local_card_drop'),
         ('ce_input_navigable','false','local_preview_reaims'),
         ('ce_input_reorder_target','false','reorder_drop_validates'),
         ('ce_input_mask','1','secure_field_sites_mask'),

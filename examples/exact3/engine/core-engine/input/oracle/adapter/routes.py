@@ -30,7 +30,7 @@ def patch(text,body,span,part):
                 t.generation,item.as_ref().map_or(0,|i|i.node.generation),
                 item.as_ref().is_some_and(|i|i.node.flags & exact_scene::flag::DISABLED!=0),
                 item.as_ref().is_some_and(|i|i.node.kind==Kind::NativeView as u32),
-                self.receiver.refused.binary_search(&target.revision).is_ok(),scene.inert(t.node),
+                input_k::ce_input_refused(&self.receiver.refused,target.revision).unwrap(),scene.inert(t.node),
                 item.is_some_and(|i|i.node.kind==Kind::Field as u32),scene.accepts_target(t)).unwrap()
         })?;
         let handler=match kind {
@@ -68,7 +68,7 @@ def patch(text,body,span,part):
         }''','fn deliver_key(')
     text=span(text,'                let mut allowed = !dialog_cmds_added;', '                if !prior_commands.is_empty()', '''
                 let commands=session.drain_commands();
-                let tags:Vec<u8>=commands.iter().map(|c|u8::from(c.0=="haptic")).collect();
+                let tags:Vec<u8>=commands.iter().map(|c|u8::from(input_k::ce_input_haptic(c.0.as_bytes()).unwrap())).collect();
                 let mut keep=vec![u32::MAX;tags.len()];
                 let allowed=input_k::ce_input_dialog(2,dialog_cmds_added,&tags,&mut keep).unwrap()!=0;
                 let mut next=keep.into_iter().peekable();
@@ -90,7 +90,7 @@ def patch(text,body,span,part):
 
 def commit(text,body,span,part):
     for name in ['deliver_control_event','deliver_action_args','deliver_action']:
-        text=span(text,'        let mut did_route_change = false;', '\n    }','        self.ce_publish_action(id,changed,writes)','fn '+name+'(')
+        text=span(text,'        let mut did_route_change = false;', '\n    }','        self.ce_publish_action(false,id,changed,writes)','fn '+name+'(')
     text=text.replace('    fn open_link_target(',part('delivery')+'\n    fn open_link_target(')
     text=span(text,'        let named = cfg!(exact_host_appkit)','            Some((Some(format!("exact:window:','''
         let mode=input_k::ce_input_link(cfg!(exact_host_appkit),
@@ -106,4 +106,6 @@ def commit(text,body,span,part):
         if effects&1!=0 {''')
     text=text.replace('if did_reset && !self.plan.route_guards.is_empty() {','if effects&2!=0 {')
     text=text.replace('return Verdict::CommitRefused;', 'return Verdict::ALL[input_k::ce_input_delivery(true,&[],false,0,false,false,&mut [0;3]).unwrap() as usize];')
+    text=text.replace('format!("exact:window:{link_target}")','Self::ce_named(false,link_target)')
+    text=text.replace('name == "scrollIntoView" && n == 7','input_k::ce_input_seek(name.as_bytes(),n as u32).unwrap()')
     return text

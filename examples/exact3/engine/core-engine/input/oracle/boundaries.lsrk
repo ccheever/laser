@@ -403,3 +403,47 @@ pub fn test_ce_input_route_boundaries() -> bool:
 	if not ce_live_alert_target(present:true,generation:1,actual:1): return false
 	if ce_set_image_intrinsic(mounted:false,resolved:false,image:false,present:false,w:0,h:0)!=17: return false
 	return ce_input_link(appkit:false,named:false,url:b"",target:b"ablank")==0
+
+@export_abi
+pub fn test_ce_input_schedule() -> bool:
+	var slots:FixedArray[u32,3]=fixed_new()
+	slots[0]=4
+	slots[2]=4
+	var dst:FixedArray[u64,12]=fixed_new()
+	let normal=b"\x20\x21\x20\x20\x21\x22\x23\x24\x25\x26\x27\x28"
+	let reordered=b"\x20\x21\x20\x20\x21\x22\x24\x27"
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:true,root:4,host:true,debug:true,reorder:false,edit dst:dst.as_mut_slice())!=12: return false
+	for i in 0..<normal.len:
+		if as_u32(dst[i])!=as_u32(normal[i]): return false
+	if (dst[2]>>32)!=1 or (dst[3]>>32)!=2 or (dst[10]>>32)!=1: return false
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:true,root:4,host:true,debug:true,reorder:true,edit dst:dst.as_mut_slice())!=8: return false
+	for i in 0..<reordered.len:
+		if as_u32(dst[i])!=as_u32(reordered[i]): return false
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:false,root:0,host:false,debug:false,reorder:false,edit dst:dst.as_mut_slice())!=8: return false
+	if dst[3]!=34 or dst[6]!=39: return false
+	var short:FixedArray[u64,1]=fixed_new()
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:false,root:0,host:false,debug:false,reorder:false,edit dst:short.as_mut_slice())!=4294967295: return false
+	return short[0]==0
+
+@export_abi
+pub fn test_ce_input_command_bytes() -> bool:
+	var dst:FixedArray[u8,14]=fixed_new()
+	if ce_input_named(reorder:false,name:b"ab",edit dst:dst.as_mut_slice())!=0: return false
+	if ce_input_named(reorder:false,name:b"a",edit dst:dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b"exact:window:a"): return false
+	if ce_input_named(reorder:true,name:b"",edit dst:dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"s:"): return false
+	if not ce_input_haptic(b"haptic") or ce_input_haptic(b"haptics") or ce_input_haptic(b"ignore"): return false
+	if not ce_input_seek(name:b"scrollIntoView",arity:7) or ce_input_seek(name:b"scrollIntoView",arity:6) or ce_input_seek(name:b"scrollIntoView2",arity:7): return false
+	var r:FixedArray[u64,3]=fixed_new()
+	r[0]=2
+	r[1]=7
+	r[2]=18446744073709551615
+	if ce_input_refused(revisions:r.as_slice(),revision:3) or ce_input_refused(revisions:r.as_slice().take(0),revision:0): return false
+	for i in 0..<3:
+		if not ce_input_refused(revisions:r.as_slice(),revision:r[i]): return false
+	return true
+
+@export_abi
+pub fn test_ce_input_unrouted_dirty() -> bool:
+	if ce_input_displayed(mounted:true,recovering:false,accepted:true,dirty:true,router:false)!=1: return false
+	if ce_app_scheme(attached:false,app:2,local:1)!=1: return false
+	return ce_app_scheme(attached:true,app:2,local:1)==2

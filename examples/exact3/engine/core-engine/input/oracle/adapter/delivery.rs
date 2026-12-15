@@ -1,17 +1,18 @@
-    fn ce_publish_action(&mut self, id:exact_core::SlotId, changed:Vec<exact_plan::SlotsId>, writes:&mut Vec<Write>) -> Verdict {
+    pub(super) fn ce_publish_action(&mut self, reorder:bool, id:exact_core::SlotId, changed:Vec<exact_plan::SlotsId>, writes:&mut Vec<Write>) -> Verdict {
         let slots:Vec<_>=changed.iter().map(|slot|slot.0).collect();
         let route=self.plan.router;
-        let mut cursor=[0u32;3];
+
         let mut opened=None;
         let mut messages=Vec::new();
         #[cfg(all(feature="development",not(exact_core_no_std),not(exact_core_product)))]
         let (start,mut pcs)=(writes.len(),Vec::with_capacity(changed.len()));
-        loop {
-            let at=cursor[0] as usize;
-            let op=input_k::ce_input_delivery(false,&slots,route.is_some(),route.map_or(0,|r|r.0),
-                cfg!(not(exact_core_no_std)),cfg!(all(feature="development",not(exact_core_no_std),not(exact_core_product))),
-                &mut cursor).unwrap();
-            match op {
+        let mut effects=vec![0u64;slots.len()*2+7];
+        let count=input_k::ce_input_delivery_batch(&slots,route.is_some(),route.map_or(0,|r|r.0),
+            cfg!(not(exact_core_no_std)),cfg!(all(feature="development",not(exact_core_no_std),not(exact_core_product))),
+            reorder,&mut effects).unwrap();
+        for effect in &effects[..count as usize] {
+            let at=(effect>>32) as usize;
+            match *effect as u32 {
                 32=>{
                     let slot=changed[at];
                     let session=self.session.as_ref().unwrap();
@@ -33,10 +34,18 @@
                 38=>self.attach_write_sources(&mut writes[start..],&pcs),
                 39=>{
                     let (reset,windows)=opened.take().unwrap();
-                    self.apply_window_commit(cursor[2]!=0,reset,windows);
+                    self.apply_window_commit(at!=0,reset,windows);
                 }
                 40=>self.window.surface_messages.append(&mut messages),
-                code=>return Verdict::ALL[code as usize],
+                _=>unreachable!(),
             }
         }
+        Verdict::Accepted
+    }
+
+    pub(super) fn ce_named(reorder:bool,name:&str)->String{
+        let mut bytes=vec![0;name.len()+13];
+        let n=input_k::ce_input_named(reorder,name.as_bytes(),&mut bytes).unwrap();
+        bytes.truncate(n as usize);
+        String::from_utf8(bytes).unwrap()
     }
