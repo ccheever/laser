@@ -146,3 +146,23 @@ three-arm checks and 46 Wasm checks, rejected 37 mutations and passed
 167 syntax tests and one dependent test. The complete checks run in
 the group adapter. This does not establish a single integrated AST
 pipeline across all groups.
+
+### members fixture failure at 57ddbe47c
+
+The isolated members check passed both K builds but failed at
+`python3 oracle/driver.py release vectors vectors` before capture.
+
+```text
+error[E0277]: the trait bound `contract_syntax::params::ParamValue: Default` is not satisfied
+  --> layouts.rs:41:49
+   |
+41 | let item = ParamAttr { name: "x".into(), value: Default::default(), span: Default::default() };
+   |                                                 ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `contract_syntax::params::ParamValue`
+```
+
+Please seed the samples dictionary in members/oracle/fixtures.py with
+`"ParamValue": "ParamValue::Number(-1.25)"`. The params schema visits
+ParamAttr before ParamValue. The first constructor for ParamValue is
+emitted on line 44, after the fallback on line 41. Keep the existing
+schema order and both explicit ParamValue cases. Rerun ./check.sh and
+commit the evidence. The members integration remains unverified here.
