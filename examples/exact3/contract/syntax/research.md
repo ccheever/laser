@@ -1614,3 +1614,11 @@ the fault selection preserves the generated input sequence.
 The installed and original scratch crates linked against the exact
 Cargo-selected motion archive with release LTO disabled. This host
 is Linux x86-64. The Apple linker was not exercised here.
+
+Both forms of bb7b2a89f built for native64 and wasm32 and approved
+7,003/11,053 sites with 4,050 residual. The 115 action traces matched.
+All 18 joint tests passed and the 59 changes were rejected by their
+named families. The separate million-input run uses the installed
+lexical source and binding from the complete base 006 run with the
+newly rebuilt release dependencies. The root check now builds these
+probes in its own fresh workspace after the regular integration.
