@@ -137,3 +137,21 @@ The optimized native differential also compared every binary32 input
 to the unmodified default libm::sqrtf with exact word equality. All
 4,294,967,296 matched. This separate exhaustive test covers the NaN
 payloads that the game test accepts as equivalent.
+
+## Pilot limit
+
+The first 65,536 stream positions passed on Pilot for all 76 entries,
+4,980,736 comparisons in addition to the distinct replay suite. The
+CLI grants five million Pilot steps per test. Even summing the integer
+indices for one 200 million input test failed with
+
+```
+FAIL test_count: pilot=Err("Trap(FuelExhausted)") arm1=`test_count 0 1` arm2=`test_count 0 1`
+```
+
+The successful shards used 128 cases per test. The measured laser test
+time of 407.519 seconds for eight shards per function projects to 14.4
+days serially, excluding input generation and encoding. The remaining
+199,934,464 positions per entry have no Pilot result. See the continuation
+command in README.md. The long comparisons are sampling evidence, with
+the sole exhaustive bit claim restricted to native binary32 sqrt.
