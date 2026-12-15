@@ -1085,3 +1085,21 @@ pub fn test_pt_reply_wire() -> bool:
 pub fn test_pt_owners_clip_zero() -> bool:
 	let negative=f32_from_bits(0x80000000)
 	return f32_to_bits(pt_clip(x: negative,limit: 1))==0x80000000
+
+fn pt_trial_coord(x,y: f32, w,h: u32, scale: f32) -> u32:
+	var dst: FixedArray[u64,8]=fixed_new()
+	return pt_pointer(x:,y:,w:,h:,scale:,tick: 0,phase: 0,p: 2,edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_pt_gesture_view_limits() -> bool:
+	if pt_trial_coord(x: -33554432.0,y: 33554430.0,w: 1,h: 1,scale: 1.0)!=0: return false
+	if pt_trial_coord(x: 0.0,y: 33554432.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: 0.0,y: -33554436.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: -33554436.0,y: 0.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: 33554432.0,y: 0.0,w: 1,h: 1,scale: 1.0)!=4: return false
+	if pt_trial_coord(x: 0.0,y: 0.0,w: 4294967295,h: 4294967295,scale: 64.0)!=0: return false
+	if pt_trial_coord(x: 0.0,y: 0.0,w: 67108864,h: 1,scale: 1.0)!=5: return false
+	if pt_trial_coord(x: 0.0,y: 0.0,w: 1,h: 67108864,scale: 1.0)!=5: return false
+	var dst: FixedArray[u64,20]=fixed_new()
+	if pt_gesture(kind: 5,x: 0,y: 0,a: 0x4d000000,b: 0,w: 1,h: 1,scale: 0x3f800000,now: 2,steps: 2,hold: 0,limit: 2,release: true,edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==0x4c800000 and dst[1]==0
