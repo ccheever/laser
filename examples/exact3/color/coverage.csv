@@ -1,0 +1,5 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+color/src/lib.rs,1108,partial,common.lsrk syntax.lsrk parse.lsrk metadata.lsrk decimal.lsrk format.lsrk repair.lsrk write.lsrk transfer.lsrk,oracle/compare.rs,Rust still owns complete linear and pixel conversions
+color/src/mix.rs,447,partial,hue.lsrk mix.lsrk,oracle/compare.rs,Rust still owns complete mixing and interpolation API
+color/src/named.rs,166,complete,named.lsrk,oracle/compare.rs,148 keywords checked in three forms
+color/src/tests.rs,950,partial,tests.lsrk text_tests.lsrk,laser test,Five ported tests plus two focused checks
