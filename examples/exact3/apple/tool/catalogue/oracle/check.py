@@ -19,6 +19,7 @@ import recipe_tests
 import store_tests
 import prune_tests
 import machine_tests
+import lifecycle_tests
 import io_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
@@ -42,8 +43,11 @@ def stage_store(folder):
 def source():
     # Keep arena functions internal to K. A pub function flattened into
     # the root would also be exposed to the Wasm host.
-    parts = [Path(x).read_text() for x in Path("order").read_text().splitlines()
+    parts = [selected(Path(x).read_text(),"base_scalar base_validate") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
              if not x.startswith("../shared/")]
+    parts.insert(0,(root/"shared/publication.lsrk").read_text())
+    parts.insert(0,(root/"shared/restore.lsrk").read_text())
+    parts.insert(0,selected((root/"shared/building.lsrk").read_text(),"at_building_new at_building_release"))
     parts.insert(0,selected((root/"shared/lock.lsrk").read_text(),
                             "AtStoreLock at_lock_new at_lock_opened at_lock_acquired at_lock_take"))
     parts.insert(0,'from "store_rows.lsrk" import at_store_row, at_store_try_disable')
@@ -112,6 +116,9 @@ def cases():
     result.extend(prune_tests.boundaries())
     result.extend(machine_tests.boundaries())
     result.extend(io_tests.boundaries())
+    result.extend(lifecycle_tests.stream())
+    result.extend(lifecycle_tests.policy())
+    result.extend(lifecycle_tests.messages())
     return "\n".join(result), len(result)
 
 
@@ -290,7 +297,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "check.py once"
-        if unit in ("machine.lsrk","store_io.lsrk"):
+        if unit in ("machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -345,16 +352,17 @@ def main():
         return
     actual, adapter = rust(True)
     assert actual == data, "linked result does not match Rust"
-    import store_overlay
+    import store_overlay, store_controls
+    controls = store_controls.probe(work,tree)
     store_tests_run = store_overlay.check()
     matrix = mutations()
     compiler_guard.verify(pin)
     results = dict(**pin, exact3_pin=env["EXACT3_PIN"],
-                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction machine cache resolution and file operations. No application build.",
+                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction, machine cache resolution, file operations and complete cache lifecycle. No application build.",
                    library=lib, wasm=wasm, commands=[ref, adapter, "laser test catalogue_test.lsrk",
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,
-                   linked=len(actual.splitlines()), store_overlay=store_tests_run, kmutate=matrix, rung3=False)
+                   linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 
 

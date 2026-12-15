@@ -5,11 +5,6 @@ catalogue::load_recipes(targets)	map	apple/tool/src/build/catalogue.rs,apple/too
 catalogue_inputs::Inputs	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue::load_recipes(read)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue_inputs::Snapshot	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
-catalogue_store::Store	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
-catalogue_store::Publication	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
-catalogue_store::restore(build)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
-prebuilt::Building	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
-catalogue_store::lock(File)	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
 world::build_archive_with_options(product)	storage	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	open
 world::build_archive_with_options(lock)	object	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	open
 world::build_archive_with_options(staging)	object	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	open
@@ -47,6 +42,11 @@ catalogue_inputs::load_from(resolve)	callback	apple/tool/src/build/catalogue_inp
 catalogue_inputs::watch(path)	callback	apple/tool/src/build/catalogue_inputs.rs	1487	open
 native_views::local::Packages	object	apple/tool/src/build/native_views.rs,apple/tool/src/build/native_views/local.rs,apple/tool/src/build/native_views/routes.rs	1467	open
 world::manifest(toml::Value)	payload	apple/tool/src/build/world.rs,apple/tool/src/build/world_audit.rs	1450	open
+catalogue_store::Store	storage	apple/tool/src/build/catalogue.rs	1439	adopted
+catalogue_store::Publication	object	apple/tool/src/build/catalogue.rs	1439	adopted
+catalogue_store::restore(build)	callback	apple/tool/src/build/catalogue.rs	1439	adopted
+prebuilt::Building	object	apple/tool/src/build/catalogue.rs	1439	adopted
+catalogue_store::lock(File)	storage	apple/tool/src/build/catalogue.rs	1439	adopted
 catalogue::Catalogue	object	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::publish(open_store)	callback	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::publish_with_compiler(compile)	callback	apple/tool/src/build/catalogue.rs	1439	open
@@ -97,9 +97,6 @@ native_views::sdk::Graph::frameworks	map	apple/tool/src/build/native_views/sdk.r
 native_views::schema(TypeRef)	payload	apple/tool/src/build/native_views/calls.rs,apple/tool/src/build/native_views/views.rs	408	open
 native_views::schema(FieldDecl)	payload	apple/tool/src/build/native_views/calls.rs,apple/tool/src/build/native_views/views.rs	408	open
 native_views::walk_swift(sources)	storage	apple/tool/src/build/native_views.rs	326	open
-catalogue_store::Store::attempt(work)	callback	apple/tool/src/build/catalogue_store.rs	311	open
-catalogue_store::Store::install(pending)	storage	apple/tool/src/build/catalogue_store.rs	311	open
-catalogue_store::Publication::commit(checksums)	payload	apple/tool/src/build/catalogue_store.rs	311	open
 native_views::frameworks::Framework	object	apple/tool/src/build/native_views/frameworks.rs	296	open
 native_views::schema(StreamContract)	payload	apple/tool/src/build/native_views/calls.rs	269	open
 native_views::reuse(cache_flags)	storage	apple/tool/src/build/native_views/reuse.rs	239	open
@@ -108,3 +105,6 @@ native_views::sdk::Graph::packages	map	apple/tool/src/build/native_views/sdk.rs	
 native_views::sdk::Graph::bundles	map	apple/tool/src/build/native_views/sdk.rs	229	open
 native_views::sdk::entries(paths)	storage	apple/tool/src/build/native_views/sdk.rs	229	open
 catalogue_recipe_runner::run(queue)	object	apple/tool/src/build/catalogue_recipe_runner.rs	106	open
+catalogue_store::Store::attempt(work)	callback		0	adopted
+catalogue_store::Store::install(pending)	storage		0	adopted
+catalogue_store::Publication::commit(checksums)	payload		0	adopted

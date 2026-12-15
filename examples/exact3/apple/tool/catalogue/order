@@ -17,3 +17,7 @@ machine.lsrk
 ../shared/building.lsrk
 ../shared/lock.lsrk
 store_io.lsrk
+lifecycle.lsrk
+message.lsrk
+../vendor/base/text.lsrk
+stream.lsrk

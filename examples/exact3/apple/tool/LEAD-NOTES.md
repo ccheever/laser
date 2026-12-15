@@ -127,6 +127,18 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+The store row is complete at rung 2. The joined driver replaces the whole
+311-line file. The publication, builder, restore, staging and file records
+are adopted through the original catalogue caller. Use the same adapters
+for the 1,439-line catalogue row. Pass the token returned by
+`at_store_publish` to `at_store_restore` and `at_store_commit`, and return
+the builder file from `at_store_release`. The K commit steps replace
+`Store::attempt`, retain both digest byte loans through comparison, and
+release the pending path through `at_store_cleanup`. Those three private
+dependencies have no remaining waiting paths. The other five retain
+only catalogue.rs in the waiting weight. The store check does not
+complete that caller or the 1,479-line test file.
+
 Import `shared/lock.lsrk` for the `catalogue_store.rs` lock and its `catalogue.rs` publication caller (311 + 1,439 lines). `at_lock_new` reserves the path, `at_lock_opened` attaches the opaque file, `at_lock_acquired` marks it held, `at_lock_take` clears the slot on close or transfer, and `at_lock_find` locates it. `catalogue/store_io.lsrk` drives the host operations, including closing a file after a failed lock while keeping the first error. The row still needs the lifecycle check.
 
 Import AtBuilding from types.lsrk and at_building_new, at_building_find

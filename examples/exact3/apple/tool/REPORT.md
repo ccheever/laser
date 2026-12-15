@@ -14,9 +14,9 @@ exactly once across 34 groups in prerequisite order.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Six source files are complete at rung 2. They cover control_hooks.rs,
+Seven lead source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs, selection/fields.rs, selection/canvas.rs, selection.rs
-and catalogue_remote.rs. Catalogue.rs and catalogue_store.rs are partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
+plus catalogue_remote.rs and catalogue_store.rs. Catalogue.rs is partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
 other 249 paths and 107,990 lines are assigned to 31 open groups, 19
 marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
 Admission can use the haptics completion in PLAN.md. Catalogue can begin
@@ -28,8 +28,8 @@ on catalogue and argument selection, SDUI and row raster hooks.
 
 After merging 549c1a092f, 216 paths and 96,645 lines remain at rung 0.
 Rung 1 has 11 paths and 4,385 lines, one complete and ten partial.
-Rung 2 has 47 paths and 16,636 lines, 16 complete, 23 replayed and eight
-partial. Rungs 3 and 4 remain empty. The 18 partial paths total 9,703
+Rung 2 has 47 paths and 16,636 lines, 17 complete, 23 replayed and seven
+partial. Rungs 3 and 4 remain empty. The 17 partial paths total 9,392
 lines. See aggregate.csv and SEAMS.tsv. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
@@ -924,3 +924,21 @@ joined-building.json.
 ## File lock and store I/O
 
 The 1,750 waiting lines remain partial. Both shared cases passed natively and on Wasm. All 40 lock mutations were rejected. The store I/O sweep rejected 209 of 217 changes, including three on directed rerun. Eight equivalent changes are documented. The first simulated lock-failure fixture expected the close error. The original operation retains the lock error, so the fixture was corrected. The standalone check passed 251 native and Wasm cases, 235 linked comparisons and 10 regular Rust tests plus one explicit capacity test. Both 338-source joined builds recorded 13,423 approvals and 7,546 residuals and five Wasm calls passed. See `joined-store-lock.json`. The separate group failures recorded above remain open.
+
+## Store adoption at 549c1a092f
+
+The 311-line store is complete at rung 2. Eight dependencies moved to
+adopted, including three private to the store. The five shared ones each
+retain 1,439 waiting lines for catalogue.rs. No test-file promotion.
+The current standalone evidence records 265 native and Wasm comparisons,
+235 linked vectors, 10 regular store tests and one explicit capacity case.
+The filesystem comparison matched 22 observations, three diagnostics and
+16 paths. Skipping and then replacing each of 19 K entries produced 38
+rejections. Six directed reruns caught changed identifiers. The new three
+sources rejected 432 of 436 mutations with four equivalent changes.
+
+The 341-source native and Wasm graphs each recorded 13,487 approved and
+7,557 residual sites. Five Wasm calls passed. The seven joined Rust filters
+passed 169 tests including 13 dependent tests. The selection probe
+rejected 111 bypasses. See joined-store-lifecycle.json. This is scoped
+evidence. The group-wide failures above still preclude rung 3.
