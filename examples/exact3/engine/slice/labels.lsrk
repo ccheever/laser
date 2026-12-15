@@ -1,0 +1,68 @@
+// Header holds the number of published slots and the UTF-8 high water
+// mark. Rows retain stable indices into the engine's opaque handle bank.
+// Rebinding a label replaces only its ticket. -1 requests capacity, -2
+// rejects an invalid loan, and lookup misses return -3.
+fn slice_lookup(table: Slice[u64], bytes, name: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if table.len<2: return -2
+	if table[0]>as_u64((table.len-2)/3) or table[1]>as_u64(bytes.len): return -2
+	if base_validate(name)!=as_u64(name.len): return -2
+	let n=as_u32(table[0])
+	for i in 0..<n:
+		let row=2+3*i
+		if table[row]>table[1] or table[row+1]>table[1]-table[row]: return -2
+		let tail=bytes.tail(as_u32(table[row]))
+		let key=tail.take(as_u32(table[row+1]))
+		if base_compare(a: key, b: name)==0: return as_i64(i)
+	return -3
+
+pub fn slice_label(table: Slice[u64], bytes, name: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return slice_lookup(table:, bytes:, name:)
+
+pub fn slice_bind(edit table: Slice[u64], edit bytes: Slice[u8], name: Slice[u8], ticket: u64) -> i64:
+	facets no_gc, fuel
+	let found=slice_lookup(table:, bytes:, name:)
+	if found>=0:
+		table[4+3*as_u32(found)]=ticket
+		return found
+	if found!=-3: return found
+	let n=as_u32(table[0])
+	let at=as_u32(table[1])
+	let row=2+3*n
+	if table.len-row<3 or name.len>bytes.len-at: return -1
+	for i in 0..<name.len:
+		bytes[at+i]=name[i]
+	table[row]=as_u64(at)
+	table[row+1]=as_u64(name.len)
+	table[row+2]=ticket
+	table[1]=as_u64(at+name.len)
+	table[0]=as_u64(n+1)
+	return as_i64(n)
+
+// BTreeMap iteration in the reference selects the first matching label
+// in UTF-8 order, independently of insertion order.
+pub fn slice_cancel(table: Slice[u64], bytes: Slice[u8], ticket: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if table.len<2 or table[0]>as_u64((table.len-2)/3) or table[1]>as_u64(bytes.len): return -2
+	var best: u32=0
+	var length: u32=0
+	var seen=false
+	let count=as_u32(table[0])
+	for i in 0..<count:
+		let row=2+3*i
+		if table[row+2]!=ticket: continue
+		if table[row]>table[1] or table[row+1]>table[1]-table[row]: return -2
+		let start=as_u32(table[row])
+		let n=as_u32(table[row+1])
+		let tail=bytes.tail(start)
+		let current=bytes.tail(best)
+		if not seen or base_compare(a: tail.take(n), b: current.take(length))<0:
+			best=start
+			length=n
+			seen=true
+	if not seen: return base_digits(bits: ticket, is_signed: false, edit dst:)
+	if dst.len<length: return -1
+	for i in 0..<length:
+		dst[i]=bytes[best+i]
+	return as_i64(length)

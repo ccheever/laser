@@ -1,0 +1,9 @@
+history	word,b: b"loaded"	word,b: b"load"
+report	first==SC_NONE	first!=SC_NONE
+report	failed==0 and refused==0	failed!=0 and refused==0
+report	counts[status]+1	counts[status]+2
+drive	if history==2: return 2	if history==2: return 1
+drive	if inputs[next]<tick: return 13	if inputs[next]<tick: return 12
+drive	if loaded: return 1	if not loaded: return 1
+command	b"write"	b"wrote"
+command	n: emitted)	n: world)

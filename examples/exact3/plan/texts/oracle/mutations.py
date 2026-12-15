@@ -1,0 +1,39 @@
+# One wrong decision per scratch source. Only a failed test counts.
+changes=[
+    ('hour','return 23','return 12'),
+    ('escape','esc!=123','esc!=122'),
+    ('placeholder','x.offset-text.offset','x.offset-text.offset+1'),
+    ('fill','as_u64(x.len)>remaining','as_u64(x.len)>=remaining'),
+    ('format_tag','b" h23"','b" h24"'),
+    ('validate','formats!=rows.len','formats>rows.len'),
+    ('resolution','tag.len=n-1','tag.len=0'),
+    ('localized','if found!=PLAN_NONE: return found','if found!=PLAN_NONE: return PLAN_NONE'),
+    ('cycle','if format.len==0','if format.len!=0'),
+]
+changes += [
+    ('plural','if n<=2: return as_u32(n)','if n<=2: return 0'),
+    ('parse','s: b"few"): return 3','s: b"few"): return 4'),
+    ('name','b: b"many"','b: b"Many"'),
+    ('pseudo','literal*35','literal*55'),
+    ('compile','if not wildcard:', 'if wildcard:'),
+    ('duplicate','duplicate MF2 variant','repeated MF2 variant'),
+    ('selector','msg.numeric_plural=input.len!=0','msg.numeric_plural=input.len==0'),
+    ('references','if not names.push(msg.text_or_selector)', 'if not names.push(plan_texts_empty())'),
+    ('evaluate','if plural!=PLAN_NONE: return plural','if plural!=PLAN_NONE: return fallback'),
+    ('audit','kind: 4, locale:, key:', 'kind: 3, locale:, key:'),
+    ('mismatch','kind: 3, locale:, key:','kind: 4, locale:, key:'),
+]
+changes += [
+    ('record_length','as_u64(surface.len)+3','as_u64(surface.len)+2'),
+    ('marker','b"surface-arguments-v1','b"surface-arguments-v2'),
+    ('record_field','x: fields.at(i)): return false','x: surface): return false'),
+    ('truncation','record has no end','record ended'),
+    ('control','c<=159','c<=127'),
+    ('space','argument and plan_texts_space(c)','not argument and plan_texts_space(c)'),
+    ('duplicate_record','arguments twice, differently','arguments twice'),
+    ('bind_order','x.start+j), y: fields.at(y.start+j)','x.start+j), y: fields.at(x.start+j)'),
+    ('bind_arity','if n>known.len:', 'if n>=known.len:'),
+    ('bind_name','if not plan_texts_has_arg','if plan_texts_has_arg'),
+    ('deduplicate','y: issue.argument)==0: return true','y: issue.argument)==0: return false'),
+    ('surface_name','return issue.surface','return issue.argument'),
+]

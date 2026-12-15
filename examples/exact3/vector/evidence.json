@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 1022,
-          "residual": 176
+          "approved": 1824,
+          "residual": 367
         },
         "wasm32": {
-          "approved": 1022,
-          "residual": 176
+          "approved": 1824,
+          "residual": 367
         }
       }
     },
@@ -35,15 +35,17 @@
       "vectors": {
         "seed": 162,
         "wire": 79,
+        "lower": 602,
+        "numeric": 8,
         "overflow": 6,
         "encode": 89,
         "geometry": 182,
         "bake": 6,
         "refusal": 2
       },
-      "vectors_sha256": "a89594abaff71757c8f2658440cc6c7d90152b550d62d3ee4b24f0732ef0aaa9",
-      "three_arm_tests": 53,
-      "wasm_tests": 53,
+      "vectors_sha256": "c4c0171f9af396b8e5e77785d9f58060b8205d7667ad50b0f85ae2658d918967",
+      "three_arm_tests": 105,
+      "wasm_tests": 105,
       "native_differential": [
         "7168 dash checks",
         "20000 wire cases, 12278 canonical reencodings, Swift guards"
@@ -65,7 +67,12 @@
         "length",
         "alias",
         "refusal",
-        "diagnostic"
+        "diagnostic",
+        "align-axis",
+        "px",
+        "box",
+        "repeat",
+        "numeric"
       ]
     },
     "3": {
@@ -83,7 +90,8 @@
       },
       "bypassed": [
         "record.rs (wire, geometry, dash budget)",
-        "lib.rs (catalogue after lowering)"
+        "lib.rs (catalogue after lowering)",
+        "lower.rs (view box, aspect, length, dashes)"
       ]
     }
   }

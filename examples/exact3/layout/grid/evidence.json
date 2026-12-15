@@ -1,0 +1,28 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "rustc $LANE_ROOT/laser/examples/exact3/layout/grid/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$LANE_ROOT/scratch/target/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout_grid=$LANE_ROOT/scratch/target/release/libexact_layout_grid.rlib --extern=exact_layout=$LANE_ROOT/scratch/target/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib -o $WORK/harvest",
+    "$WORK/harvest",
+    "$LASER verify names/identifier.lsrk --lean --json",
+    "$LASER test $WORK/test.lsrk --json",
+    "$LASER test $WORK/mutation.lsrk --json"
+  ],
+  "rung3": null,
+  "rung1": {
+    "approved": 12,
+    "residual": 0
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 127,
+    "passed": 1,
+    "mutations_refused": 1
+  }
+}

@@ -1,5 +1,6 @@
 """Run in a lane-local copy. Never edit the Rust oracle."""
 from pathlib import Path
+import fcntl
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -21,6 +22,7 @@ os.environ["PATH"] = f'{dest}:' + os.environ["PATH"]
 report = dict(rust_pin=(pin/"exact3-pin").read_text().strip(),
               compiler_pin=(pin/"compiler-pin").read_text().strip(),
               host=platform.platform(), crate=package)
+os.environ.pop("EXACT_WEB_EDIT_TIMING",None)
 bench = sys.argv[1:] == ["bench"]
 evidence = root / ("bench.json" if bench else "evidence.json")
 phase = "setup"
@@ -63,6 +65,10 @@ def proof(path, target):
 
 def main():
     global phase
+    # The three overlays borrow one Cargo workspace. Serialize restoration
+    # as well as compilation so a dependent never sees an unrelated patch.
+    lock = (tmp / "workspace.lock").open("a")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     if not workspace.exists():
         run("cp", "-cR", lane/"rust", workspace)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
@@ -96,16 +102,16 @@ def main():
     assert cases > 0
     (dest/"vectors.lsrk").write_text(data)
     frozen = Path("oracle/vectors.txt")
-    if frozen.exists():
-        assert frozen.read_text()==data, "Rust vectors changed"
-    else:
-        frozen.write_text(data)
+    assert frozen.read_text()==data, "Rust vectors changed"
+    vectors=cases
+    data+="\n"+Path("oracle/private.lsrk").read_text()
+    cases=data.count("pub fn test_")
     suite = dest/"suite.lsrk"
     suite.write_text(src.read_text()+"\n"+data)
     v = json.loads(run(laser, "test", suite, "--json").stdout)
     assert v["ok"] and v["passed"] == cases and set(v["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     group = report[phase]
-    group.update(vectors=cases, vectors_sha256=digest(data), arms=v["arms"], rejected=[])
+    group.update(vectors=vectors, private=cases-vectors, vectors_sha256=digest(frozen.read_text()), arms=v["arms"], rejected=[])
     print(module, cases, "passed", flush=True)
     for row in Path("oracle/mutations.tsv").read_text().splitlines():
         old,new = row.split("\t")
@@ -123,6 +129,10 @@ def main():
     assert count == cases
     report[phase]["passed"] = count
     print("Wasm", count, "mutations", len(group["rejected"]))
+    phase="integration"
+    from adapter.integrate import integrate
+    report[phase]={}
+    integrate(cargo,workspace,lane,crate,dest,report[phase])
 
 
 try:
