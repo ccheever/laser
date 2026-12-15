@@ -13,6 +13,7 @@ fn gr_origin_reason(code: u32,s: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	if code==11: return gr_put(edit dst:,p:,s: b"`*` is allowed only as the whole leftmost label")
 	if code==12: return gr_format(edit dst:,p:,fmt: b"no default port for `$`",a: s.take(gr_find(s:,c: 58)),b: b"")
 	if code==14: return gr_put(edit dst:,p:,s: b"expected `scheme://*.domain`")
+	if code==16: return gr_put(edit dst:,p:,s: b"invalid international domain name")
 	if code==15: return gr_put(edit dst:,p:,s: b"relative URL without a base")
 	return gr_NONE
 

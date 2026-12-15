@@ -576,6 +576,11 @@ fn fixtures_and_seed() {
         "https://Ａ.example",
         "https://example。test",
         "custom://example.com:8080",
+        "https:example.test",
+        "http:/example.test/",
+        "https://xn--.test",
+        "https://xn--a.test",
+        "https://xn--bcher-kva.example",
     ] {
         origin(s);
     }
@@ -593,6 +598,16 @@ fn fixtures_and_seed() {
         "{\"x\":}",
         "{\"a\":",
         "{\n  \"version\":1,\n}",
+    ] {
+        policy(bad);
+    }
+    for bad in [
+        r#"{"version":1e999}"#,
+        r#"{"version":truX}"#,
+        r#"{"version":falsX}"#,
+        r#"{"version":nulX}"#,
+        r#"{"version":1e-999}"#,
+        r#"{"version":0e999}"#,
     ] {
         policy(bad);
     }
