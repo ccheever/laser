@@ -66,9 +66,17 @@ comparison, the bypass controls, and both Cargo suites. An independent
 production build needs only the K sources and compiler. The comparison
 also uses the pinned Rust tree, Cargo, Python 3, Node and the workspace’s pinned Bun.
 
+For eight additional provider bypasses, run
+`python3 oracle/providers.py "$out"` after the ordinary check. Set
+`out` to the build directory printed on its first line and use the same
+Rust tree and Cargo target. This checks the original supplied-content
+game through two commits. It compares both clients before bypassing a
+single generated call per trial. These results are separate from the
+48 bypasses in evidence.json.
+
 The production manifest contains 1,467 K lines. The adapter has 1,129 Rust
 lines and 66 script lines. Other oracle sources, including vector literals,
-replay and measurement, occupy 1,897 lines. None of the adapter or oracle
+replay and measurement, occupy 1,951 lines. None of the adapter or oracle
 lines count toward port coverage. The original Rust tests remain in place.
 Their input copies supply the recording harness. In an isolated workspace
 the overlay replaces the four implementation files, retaining the public

@@ -102,6 +102,14 @@ control initially reset the state instead of preserving it. That change
 itself invalidated history, so a no-op became the distinguishing fault.
 Flush between sequential control submissions isolates each bypass.
 
+The separate providers.py client uses the supplied-content game in the
+original frozen fixture. It compares pinned bundles, reopened hash,
+span and row counts, statistics and assembly bytes on two captures.
+Bypassing pin, page, resource_reply, count_span, resource, header, expand
+or ack individually breaks that equality or aborts the client. The
+first compilation lacked CARGO_PKG_NAME for the components macro.
+Setting the package name as in the main recorder fixed the invocation.
+
 The 27 K tests require equality on optimized native, sanitizer and Pilot.
 Twenty targeted changes require a named failed test. The additional
 kmutate check samples six faults on each of eleven files. Of the 66,
@@ -151,8 +159,8 @@ an uncompressed 2,184-byte Drift snapshot into 1,914 bytes with the same
 inputs and output on both paths. See README.md for the pairing protocol.
 On this shared Linux host the first nine-pair run in oracle/drift.txt
 had medians of 12.67 ms for Rust and 6.00 ms for K per 1,000 compactions.
-A repeat on the final library in oracle/drift-final.txt measured 24.73 ms
-and 13.12 ms respectively. Combined peak RSS was 10,752 KiB on both runs.
+A repeat on the final library in oracle/drift-final.txt measured 22.26 ms
+and 10.19 ms respectively. Combined peak RSS was 10,752 KiB on both runs.
 These measurements exclude capture, durable I/O and queue scheduling.
 Variation between runs and the combined process prevent a general speed
 or memory claim.
@@ -170,11 +178,11 @@ The final unfiltered Cargo runs passed 887 tests in exact-game-core with
 All six autosave and three frozen tests, plus the inline overflow test,
 ran on the adapter. The dependent's parallel rollout uses freeze and
 open. The integrated recording harness passed all ten cases, with zero
-differences from the stock trace directory. The lead join checked 146
+differences from the stock trace directory. The lead join checked 172
 sources with zero diagnostics. The receipt is for the archive group.
 
-The separate aggregate ledger command stopped on the Delivery receipt
-at an earlier compiler pin. Direct validation of the six archive rows
-against GROUPS.tsv, source lines, paths, pins, evidence and digests passed.
-The aggregate failure and the failed intermediate runs are in the lane
-report. The source join and the receipt aggregation are separate checks.
+The first aggregate ledger attempt stopped on the Delivery receipt at
+an earlier compiler pin. After the integration merge the group ledger
+accepted the individual receipts. Direct validation checks the six
+archive rows against GROUPS.tsv, source lines, paths, pins, evidence
+and digests. The lane report records the earlier failure.
