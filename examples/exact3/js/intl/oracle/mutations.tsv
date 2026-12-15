@@ -1,0 +1,9 @@
+catalogue	limit=3	limit=4
+catalogue	limit=0	limit=1
+catalogue	notation==0	notation<=1
+catalogue	if a!=b or code_a.len	if false or code_a.len
+catalogue	if code_a[i]!=code_b[i]	if code_a[i]==code_b[i]
+catalogue	if digits[end]>=5	if digits[end]>5
+catalogue	319-k)-scale	319-k)-0
+catalogue	end=padded	end=end
+catalogue	if exp==2047: return -2	if exp==2047: return -1
