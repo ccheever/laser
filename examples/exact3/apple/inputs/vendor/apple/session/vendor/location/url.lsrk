@@ -1,0 +1,247 @@
+// 0 = typed query, 1 = component, 2 = fragment, 3 = path, 4 = browser query.
+fn loc_escape_byte(c: u32, mode: u32) -> bool:
+  facets no_gc, fuel
+  if loc_alpha(c) or loc_digit(c) or c==45 or c==46 or c==95 or c==126: return false
+  if mode==0: return true
+  if mode==1: return c!=33 and c!=42 and c!=39 and c!=40 and c!=41
+  if c<33 or c>126 or c==34 or c==60 or c==62: return true
+  if mode==2: return c==96
+  if mode==4: return c==35 or c==39
+  return c==35 or c==63 or c==94 or c==96 or c==123 or c==125 or c==124
+
+fn loc_nibble(n: u32) -> u32:
+  facets no_gc, fuel
+  if n>15: return 0
+  if n<10: return n+48
+  return n+55
+
+fn loc_escaped(edit a: Slice[u32], dst: u32, s: u32, mode: u32) -> u32:
+  facets no_gc, fuel
+  let bound19=loc_len(a: a, s: s)
+  for i in 0..<bound19:
+    let c=loc_byte(a: a, s: s, i: i)
+    if loc_escape_byte(c: c, mode: mode):
+      let _=loc_add(edit a: a, s: dst, c: 37)
+      let _=loc_add(edit a: a, s: dst, c: loc_nibble(c>>4))
+      let _=loc_add(edit a: a, s: dst, c: loc_nibble(c&15))
+    else:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  return dst
+
+fn loc_encode(edit a: Slice[u32], s: u32, mode: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_room(edit a: a, n: loc_len(a: a, s: s), mult: 3)
+  return loc_escaped(edit a: a, dst: dst, s: s, mode: mode)
+
+fn loc_component(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_encode(edit a: a, s: s, mode: 1)
+
+fn loc_segment(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)==0 or loc_is(a: a, s: s, b: b".") or loc_is(a: a, s: s, b: b".."):
+    return loc_error(edit a: a, code: 9, detail: b"path segment", fix: b"a path parameter cannot be empty, `.` or `..`")
+  return loc_component(edit a: a, s: s)
+
+// Strict typed escapes, optional fragment IDs and lossy browser decoding
+// differ both on malformed percent triples and on invalid UTF-8.
+fn loc_decode(edit a: Slice[u32], s: u32, plus: bool, mode: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_buf(edit a: a, n: loc_len(a: a, s: s))
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let c=loc_byte(a: a, s: s, i: i)
+    i+=1
+    if c==37:
+      let hi=loc_hex(loc_byte(a: a, s: s, i: i))
+      let lo=loc_hex(loc_byte(a: a, s: s, i: i+1))
+      if hi<16 and lo<16:
+        let _=loc_add(edit a: a, s: dst, c: hi*16+lo)
+        i+=2
+        continue
+      if mode==0: return loc_error(edit a: a, code: 3, detail: b"percent escape", fix: b"write two hexadecimal digits after every percent sign")
+    if mode==0 and (c<33 or c>126):
+      return loc_error(edit a: a, code: 2, detail: b"raw URL byte", fix: b"percent-encode spaces, controls and non-ASCII text")
+    if plus and c==43:
+      let _=loc_add(edit a: a, s: dst, c: 32)
+    else:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  if loc_valid(a: a, s: dst): return dst
+  if mode==0: return loc_error(edit a: a, code: 4, detail: b"escaped bytes", fix: b"encode valid UTF-8 text")
+  if mode==1: return 0
+  let fixed=loc_room(edit a: a, n: loc_len(a: a, s: dst), mult: 3)
+  i=0
+  while i<loc_len(a: a, s: dst):
+    let n=loc_utf(a: a, s: dst, i: i)
+    if n<0:
+      let _=loc_add(edit a: a, s: fixed, c: 239)
+      let _=loc_add(edit a: a, s: fixed, c: 191)
+      let _=loc_add(edit a: a, s: fixed, c: 189)
+      i+=as_u32(-n)
+    else:
+      let bound81=as_u32(n)
+      for j in 0..<bound81:
+        let _=loc_add(edit a: a, s: fixed, c: loc_byte(a: a, s: dst, i: i+j))
+      i+=as_u32(n)
+  return fixed
+
+fn loc_fragment_id(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_decode(edit a: a, s: s, plus: false, mode: 1)
+
+fn loc_clean(edit a: Slice[u32], s: u32, left: bool) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var end=loc_len(a: a, s: s)
+  if left:
+    while start<end:
+      if loc_byte(a: a, s: s, i: start)>32: break
+      start+=1
+  while end>start:
+    if loc_byte(a: a, s: s, i: end-1)>32: break
+    end-=1
+  let dst=loc_buf(edit a: a, n: end-start)
+  for i in start..<end:
+    let c=loc_byte(a: a, s: s, i: i)
+    if c!=9 and c!=10 and c!=13:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  return dst
+
+fn loc_encode_fragment(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_encode(edit a: a, s: loc_clean(edit a: a, s: s, left: false), mode: 2)
+
+fn loc_fragment_of(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let t=loc_clean(edit a: a, s: s, left: true)
+  let i=loc_find(a: a, s: t, start: 0, c: 35)
+  return loc_encode(edit a: a, s: loc_sub(edit a: a, s: t, i: i+1, end: loc_len(a: a, s: t)), mode: 2)
+
+fn loc_search(edit a: Slice[u32], s: u32, name: u32) -> u32:
+  facets no_gc, fuel
+  let end=loc_find(a: a, s: s, start: 0, c: 35)
+  var i=loc_find(a: a, s: s, start: 0, c: 63)+1
+  while i<end:
+    var j=loc_find(a: a, s: s, start: i, c: 38)
+    if j>end: j=end
+    if i<j:
+      var k=loc_find(a: a, s: s, start: i, c: 61)
+      if k>j: k=j
+      if loc_eq(a: a, s: loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: k), plus: true, mode: 2), t: name):
+        return loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: k+1, end: j), plus: true, mode: 2)
+    i=j+1
+  return loc_buf(edit a: a, n: 0)
+
+fn loc_scheme(a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if not loc_alpha(loc_byte(a: a, s: s, i: 0)): return 0
+  let bound137=loc_len(a: a, s: s)
+  for i in 1..<bound137:
+    let c=loc_byte(a: a, s: s, i: i)
+    if c==58: return i
+    if not loc_alpha(c) and not loc_digit(c) and c!=43 and c!=45 and c!=46: return 0
+  return 0
+
+fn loc_slash(c: u32) -> bool:
+  facets no_gc, fuel
+  return c==47 or c==92
+
+fn loc_dots(a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var n: u32=0
+  while i<loc_len(a: a, s: s):
+    if loc_byte(a: a, s: s, i: i)==46:
+      i+=1
+    else:
+      if not loc_at(a: a, s: s, i: i, b: b"%2e", fold: true): return 0
+      i+=3
+    n+=1
+  return n
+
+fn loc_path_query(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let end=loc_find(a: a, s: s, start: 0, c: 35)
+  var q=loc_find(a: a, s: s, start: 0, c: 63)
+  if q>end: q=end
+  let dst=loc_room(edit a: a, n: loc_len(a: a, s: s)+1, mult: 3)
+  var i: u32=0
+  if loc_slash(loc_byte(a: a, s: s, i: 0)): i=1
+  while i<=q:
+    var j=i
+    while j<q and not loc_slash(loc_byte(a: a, s: s, i: j)): j+=1
+    let part=loc_sub(edit a: a, s: s, i: i, end: j)
+    let dots=loc_dots(a: a, s: part)
+    if dots==2:
+      var n=loc_len(a: a, s: dst)
+      while n>0 and loc_byte(a: a, s: dst, i: n-1)!=47: n-=1
+      if n>0: n-=1
+      let _=loc_set(edit a: a, p: dst, i: 0, v: n)
+    if dots!=1 and dots!=2:
+      let _=loc_add(edit a: a, s: dst, c: 47)
+      let _=loc_escaped(edit a: a, dst: dst, s: part, mode: 3)
+    else:
+      if j==q:
+        let _=loc_add(edit a: a, s: dst, c: 47)
+    i=j+1
+  if q+1<end:
+    let _=loc_add(edit a: a, s: dst, c: 63)
+    let _=loc_escaped(edit a: a, dst: dst, s: loc_sub(edit a: a, s: s, i: q+1, end: end), mode: 4)
+  return dst
+
+fn loc_absolute(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_byte(a: a, s: s, i: 0)==47: return s
+  let t=loc_buf(edit a: a, n: loc_len(a: a, s: s)+1)
+  let _=loc_add(edit a: a, s: t, c: 47)
+  return loc_append(edit a: a, s: t, t: s)
+
+fn loc_url_canonical(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_path_query(edit a: a, s: loc_clean(edit a: a, s: loc_absolute(edit a: a, s: s), left: true))
+
+fn loc_concat(edit a: Slice[u32], s: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_buf(edit a: a, n: loc_len(a: a, s: s)+loc_len(a: a, s: t))
+  let _=loc_append(edit a: a, s: dst, t: s)
+  return loc_append(edit a: a, s: dst, t: t)
+
+fn loc_location_of(edit a: Slice[u32], raw: u32) -> u32:
+  facets no_gc, fuel
+  let s=loc_clean(edit a: a, s: raw, left: true)
+  let k=loc_scheme(a: a, s: s)
+  var dst: u32=0
+  var i=k+1
+  if k==0:
+    dst=loc_url_canonical(edit a: a, s: s)
+  else:
+    if (k==4 and loc_at(a: a, s: s, i: 0, b: b"http", fold: true)) or (k==5 and loc_at(a: a, s: s, i: 0, b: b"https", fold: true)):
+      while loc_slash(loc_byte(a: a, s: s, i: i)): i+=1
+      while i<loc_len(a: a, s: s):
+        let c=loc_byte(a: a, s: s, i: i)
+        if loc_slash(c) or c==63 or c==35: break
+        i+=1
+      dst=loc_path_query(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: loc_len(a: a, s: s)))
+    else:
+      if loc_at(a: a, s: s, i: i, b: b"//", fold: false): i+=2
+      dst=loc_path_query(edit a: a, s: loc_absolute(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: loc_len(a: a, s: s))))
+  let f=loc_fragment_of(edit a: a, s: s)
+  if loc_len(a: a, s: f)==0: return dst
+  return loc_concat(edit a: a, s: loc_concat(edit a: a, s: dst, t: loc_lit(edit a: a, b: b"#")), t: f)
+
+fn loc_protocol(edit a: Slice[u32], s: u32, name: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let k=loc_scheme(a: a, s: s)
+  if k==0 or k!=loc_len(a: a, s: name) or loc_byte(a: a, s: t, i: 0)!=47 or loc_byte(a: a, s: t, i: 1)==47: return 0
+  for i in 0..<k:
+    if loc_lower(loc_byte(a: a, s: s, i: i))!=loc_lower(loc_byte(a: a, s: name, i: i)): return 0
+  var pos: u32=0
+  let bound238=loc_len(a: a, s: t)
+  for i in 0..<bound238:
+    if loc_byte(a: a, s: t, i: i)==35: return 0
+    if loc_at(a: a, s: t, i: i, b: b"%s", fold: false):
+      if pos!=0: return 0
+      pos=i
+  if pos==0: return 0
+  let prefix=loc_concat(edit a: a, s: loc_sub(edit a: a, s: t, i: 0, end: pos), t: loc_component(edit a: a, s: s))
+  return loc_url_canonical(edit a: a, s: loc_concat(edit a: a, s: prefix, t: loc_sub(edit a: a, s: t, i: pos+2, end: loc_len(a: a, s: t))))

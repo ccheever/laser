@@ -99,3 +99,98 @@ pub fn mac_pack_record(builder, recipe, archive: Slice[u8], edit dst: Slice[u8])
 	n=mac_append(edit dst:,n:,value:b"\",\"archive\":\"")
 	n=mac_append(edit dst:,n:,value:archive)
 	return mac_append(edit dst:,n:,value:b"\"}")
+
+// Serde's named Record accepts a four-element sequence or a map with
+// exactly one occurrence of each field. Inspect keys in source order,
+// before Value indexing would discard duplicates. Keep decoded strings
+// in a single loan. Slots hold the format and three (offset, length) pairs.
+@export_abi
+pub fn mac_pack_decode(s: Slice[u8], edit slots: Slice[u32], edit data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if slots.len!=7 or data.len<s.len: return 2
+	var st: FixedArray[u32,135]=fixed_new()
+	let open=base_pull(s:,edit state:st.as_mut_slice())
+	if open!=1 and open!=3: return 0
+	var used: u32=0
+	var seen: u32=0
+	var next: FixedArray[u32,1]=fixed_new()
+	for i in 0..<4:
+		var field=i
+		if open==3:
+			if base_pull(s:,edit state:st.as_mut_slice())!=5: return 0
+			let key=st[3]
+			if mac_matches(s:,offset:key,word:b"format"):
+				field=0
+			else if mac_matches(s:,offset:key,word:b"builder"):
+				field=1
+			else if mac_matches(s:,offset:key,word:b"recipe"):
+				field=2
+			else if mac_matches(s:,offset:key,word:b"archive"):
+				field=3
+			else:
+				return 0
+			let bit=as_u32(1)<<field
+			if (seen&bit)!=0: return 0
+			seen=seen|bit
+		let tag=base_pull(s:,edit state:st.as_mut_slice())
+		if field==0:
+			if tag!=9 or st[6]!=0 or st[5]>255: return 0
+			slots[0]=st[5]
+		else:
+			if tag!=6: return 0
+			let n=base_unquote(s:,start:st[3],edit next:next.as_mut_slice(),edit dst:data.tail_mut(used))
+			if n<0: return 0
+			slots[field*2-1]=used
+			slots[field*2]=as_u32(n)
+			used+=as_u32(n)
+	if base_pull(s:,edit state:st.as_mut_slice())!=open+1: return 0
+	if base_pull(s:,edit state:st.as_mut_slice())!=0: return 0
+	return 1
+
+fn mac_pack_equal(data: Slice[u8], at, size: u32, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if at>data.len or size>data.len-at or size!=value.len: return false
+	return data.eq_at(at,value)
+
+@export_abi
+pub fn mac_pack_matches(slots: Slice[u32], data, builder, recipe, archive: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if slots.len!=7 or slots[0]!=1: return false
+	if not mac_pack_equal(data:,at:slots[1],size:slots[2],value:builder): return false
+	if not mac_pack_equal(data:,at:slots[3],size:slots[4],value:recipe): return false
+	return mac_pack_equal(data:,at:slots[5],size:slots[6],value:archive)
+
+// Export creates a new pack and records the copied archive. Import
+// decodes before copying, then checks the staged bytes, leaving the
+// staged file in place even on mismatch. Failures never advance the job.
+// 1 mkdir, 2 read, 3 decode, 4 copy out, 5 compute record, 6 encode,
+// 7 compare, 8 write, 9 done, 10 bad manifest, 11 mismatch, 12 effect
+// failure, 13 copy in. An invalid completion returns zero.
+@export_abi
+pub fn mac_pack_step(importing: bool, previous: u32, ok: bool) -> u32:
+	facets no_gc
+	if previous==0:
+		if not ok: return 0
+		if importing: return 2
+		return 1
+	if previous==5:
+		if not ok: return 12
+		if importing: return 7
+		return 6
+	if importing:
+		if previous==3:
+			if not ok: return 10
+			return 13
+		if previous==7:
+			if not ok: return 11
+			return 9
+		if previous!=2 and previous!=13: return 0
+		if not ok: return 12
+		if previous==2: return 3
+		return 5
+	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
+	if not ok: return 12
+	if previous==1: return 4
+	if previous==4: return 5
+	if previous==6: return 8
+	return 9

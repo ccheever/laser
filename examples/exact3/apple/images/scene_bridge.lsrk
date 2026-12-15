@@ -149,13 +149,14 @@ pub fn aim_images(keys: Slice[u32], lazy: Slice[u8], edit nodes: Slice[u32]) -> 
 
 fn aim_index_images(edit index: Arena[AimDimension], keys: Slice[u32], lazy: Slice[u8], edit nodes: Slice[u32]) -> bool:
 	facets fuel
+	var slots: Arena[u32]=arena_new(0)
 	if keys.len!=lazy.len or nodes.len%3!=0: return false
 	for i in 0..<keys.len:
-		if not aim_size_map(edit rows: index,node: keys[i],dims: as_u64(lazy[i]),clear: false): return false
+		if not aim_size_map(edit rows: index,edit slots:,node: keys[i],dims: as_u64(lazy[i]),clear: false): return false
 	for i in 0..<nodes.len/3:
 		let p=i*3
 		let node=nodes[p]
-		let slot=aim_find(rows: index,node:)
+		let slot=aim_find(rows: index,slots:,node:)
 		var found=false
 		var deferred=false
 		if slot<index.len:

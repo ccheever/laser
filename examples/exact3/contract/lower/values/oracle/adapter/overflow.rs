@@ -7,14 +7,17 @@ pub(crate) struct Overflow<'a>(Vec<Case<'a>>, u32);
 impl<'a> Overflow<'a> {
     pub(crate) fn of(attrs: impl IntoIterator<Item = &'a Attr>, y: &'a str) -> Self {
         let data = Stream::new(attrs, y);
-        let mut size = 8;
+        let mut size: usize = 8;
         loop {
             let mut pairs = vec![0; size];
             let mut tmp = vec![0; size];
             let r = cl_ffi::cl_overflow(&data.text, data.end, &data.rows, &mut pairs, &mut tmp)
                 .unwrap();
             if r == u64::MAX - 1 {
-                size *= 2;
+                size = size
+                    .checked_mul(2)
+                    .filter(|n| u32::try_from(*n).is_ok())
+                    .expect("overflow scratch exceeds u32");
                 continue;
             }
             assert_ne!(r, u64::MAX);

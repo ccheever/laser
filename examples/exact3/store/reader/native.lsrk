@@ -169,7 +169,7 @@ const SR_REFRESH: u32=23
 const SR_REPLACE: u32=24
 
 @export_abi
-pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: Slice[u8], sizes: Slice[u32], attempts: u32, edit progress: Slice[u32], edit dst: Slice[u8]) -> u32:
+pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: Slice[u8], sizes: Slice[u32], attempts: u64, edit progress: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if progress.len<2 or progress[1]>1: return SR_INVALID
 	let again=progress[1]==1
@@ -202,7 +202,7 @@ pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: 
 	if again: return result
 	if progress[0]==SR_NONE: return SR_INVALID
 	progress[0]+=1
-	if result==SR_MISSING and progress[0]<attempts:
+	if result==SR_MISSING and as_u64(progress[0])<attempts:
 		progress[1]=1
 		return SR_REFRESH
 	return result

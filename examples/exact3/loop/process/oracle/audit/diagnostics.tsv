@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+diagnostics.lsrk	7	1	code==48	false	refused	11	if code==48: return lo_process_message(text: b"lease expired; retry the operation with a fresh lease", edit dst:)
+diagnostics.lsrk	7	1	==	!=	refused	12	if code==48: return lo_process_message(text: b"lease expired; retry the operation with a fresh lease", edit dst:)
+diagnostics.lsrk	9	1	code==107	false	refused	11	if code==107: return lo_process_message(text: b"interrupted: retry the command", edit dst:)
+diagnostics.lsrk	10	1	code==117	true	refused	12	if code==117: return lo_process_message(text: b"interrupted: the recorded process group was stopped and reaped; retry the command", edit dst:)
+diagnostics.lsrk	10	1	code==117	false	refused	11	if code==117: return lo_process_message(text: b"interrupted: the recorded process group was stopped and reaped; retry the command", edit dst:)
+diagnostics.lsrk	11	1	code==131	true	refused	11	if code==131: return lo_process_message(text: b"helper output is not UTF-8", edit dst:)
+diagnostics.lsrk	11	1	code==131	false	refused	11	if code==131: return lo_process_message(text: b"helper output is not UTF-8", edit dst:)
+diagnostics.lsrk	16	1	>	>=	refused	11	if text.len>dst.len: return text.len
