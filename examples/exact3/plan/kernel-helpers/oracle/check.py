@@ -26,7 +26,7 @@ def corpus():
         shutil.copytree(rust,ref,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=ref/"plan/kernel-helpers/examples"
     examples.mkdir(exist_ok=True)
-    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs")]:
+    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs"),Path("oracle/adapter/edit.rs")]:
         shutil.copyfile(f,examples/f.name)
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=ref)
     (work/"vectors.tsv").write_text(data)
@@ -43,7 +43,40 @@ def replay(rows):
         pre=""
         scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
         dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
-        if tag=="color":
+        if tag in ("pins","pairs","symbol"):
+            pre=f'let data={literal(data)}\n\tlet size=data.read_u32_le(0)\n\tlet p=data.tail(4+size)\n\tlet s=data.tail(4).take(size)\n\t'
+            if tag=="symbol":
+                pre+=dst+'let n=kh_icon_source(p:,id:1,text:s,edit dst:dst.as_mut_slice())\n\t'
+                call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+                value="true"
+            else:
+                pre+='var digits: FixedArray[u32,130]=fixed_new()\n\t'
+                call=f'kh_window_with(p:,base:5,pins:s,pairs:{str(tag=="pairs").lower()},edit digits:digits.as_mut_slice())'
+        elif tag in ("older","tuples","icon"):
+            call="kh_"+("icon_of" if tag=="icon" else tag)+"("+literal(data)+")"
+            if tag=="older": value=str(bool(int(value))).lower()
+        elif tag in ("parse","json","tokens","shape","structure","digest","batch","snapshot","notice"):
+            pre=dst+f'let p={literal(data)}\n\t'
+            if tag in ("shape","digest","batch","snapshot","notice"):
+                pre+='var tmp: FixedArray[u8,1024]=fixed_new()\n\t'
+            if tag in ("batch","snapshot","notice"):
+                mode=("batch","snapshot","notice").index(tag)
+                start=int(value)
+                writer=f'kh_batch(mode:{mode},shape:b"s",old:p.take({start}),fresh:p.tail({start}),edit tmp:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag=="parse":
+                pre+=scratch.replace("1536","4096").replace("256","512")
+                writer='kh_edit_parse(s:p,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag in ("shape","digest"):
+                writer=f'kh_{tag}(p:,edit tmp:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag=="structure":
+                writer='kh_structure(s:p,edit dst:dst.as_mut_slice())'
+            else:
+                fn="kh_tokens" if tag=="tokens" else "kh_edit_json"
+                writer=f'{fn}(p:,edit dst:dst.as_mut_slice())'
+            pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
+        elif tag=="color":
             pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
             pre+=f'if kh_face_color(raw:{literal(data)},edit dst:rgb.as_mut_slice())!={value}: return false\n\t'
             call='(as_u64(rgb[0])|(as_u64(rgb[1])<<32))'
@@ -137,6 +170,8 @@ def check():
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for i,r in enumerate(rows) for x in ('--wasm-export',f'laser_test_kh_{r[0]}_{i}')])
     evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(rows))))
     print(evidence['lean'],evidence['wasm'])
+    from integrate import integrate
+    evidence["integration"]=integrate(rust,work,run)
 try:
     check()
     evidence['pass']=True

@@ -88,3 +88,24 @@ lookup, but the Rust adapter still invokes the kernel's dynamic setter
 and materializes the typed StyleProps. Malformed JSON maps to one syntax
 status rather than serde_json's full source-location diagnostic. Exact
 rounding near integral thresholds needs more tests. Keep this row partial.
+
+## Design and first integration
+
+496 cases passed on all four executions, with 54 refused mutations and
+1,596 of 2,579 Lean sites approved. A first mutation changed the text pin
+boundary but ran a duplicate-axis case that still rejected. A second
+inverted name equality but tested a batch with both equal and unequal
+names, still rejected. The checks reported 1/1 passed on those mutants.
+Corrected the selected axis index and included both compatible and
+incompatible batches. All nine inline tests and 21 apple-stamp tests
+passed with K linked. The template icon tests reach K at run time.
+
+K owns icon rule validation via the unchanged schema parser, tuple digits,
+the design stream bytes, SHA-256, token comparison, edits, age and scrub
+wire data. Shape uses a local typeface parts reader. Rust Debug's handling
+of unusual control and nonprinting characters in a font name is not
+covered by JSON quoting. The adapter still calls Plan::structure for its
+specialized remapped bytes. The plan vendor lacks that projection.
+The adapter's plan packs all helper tables even for a single query.
+The Rust interface keeps original data declarations and inline tests.
+Only claimed functions are replaced in a partial module.

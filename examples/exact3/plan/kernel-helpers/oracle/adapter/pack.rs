@@ -62,6 +62,8 @@ pub fn plan(p:&Plan,units:&[Code])->Vec<u8>{
     for r in &p.theme_slices {w.words(&[r.value.0]);}
     w.start(17,p.keyframes.len());
     for r in &p.keyframes {w.words(&[r.name.0,r.css.0]);}
+    w.start(18,p.icons.len());
+    for r in &p.icons {w.words(&icon_of(r));}
     w.0
 }
 impl Wire{
@@ -86,4 +88,7 @@ impl Wire{
         self.blob(r.value.as_bytes());
         for x in &r.spans {self.blob(x.name.as_bytes());self.words(&[x.range.start,x.range.end]);}
     }
+}
+pub fn icon_of(r:&exact_plan::IconsRow)->[u32;5]{
+    [r.name.0,r.sf.0,r.view_box.0,r.path.raw_for_icon().0,r.svg.0]
 }

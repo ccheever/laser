@@ -31,3 +31,24 @@ faces:0	b"source,label,icon,title,color,backgroundColor,direction,ariaLabel"	b"s
 color:0	dst[1]=as_u32(b)	dst[1]=as_u32(a)
 color:1	dst[0]=as_u32(fixed)	dst[0]=0
 color:18	dst[0]=role	dst[0]=0
+icon:2	return sc_icon_rule(path)	return 1
+icon:3	return sc_icon_rule(path)	return 2
+symbol:10	id==KH_PropId_ImageSource	id!=KH_PropId_ImageSource
+pins:12	narrow and i>=64	narrow and i>=0
+pins:23	narrow and i>=64	narrow and i>64
+pairs:11	narrow and i>=64	i>=64
+pairs:6	digits[i*2+1]!=0	digits[i*2+1]>1
+pins:9	if not seen: return 0	if seen: return 0
+tuples:1	total=total*kh_radix	total=total+1*kh_radix
+tokens:1	i:at+2),edit dst:,pos:)	i:at+1),edit dst:,pos:)
+shape:2	b:italic)	b:false)
+digest:1	v:p.read_u32_le(at))	v:0)
+snapshot:1	if changed:	if not changed:
+batch:3,batch:1	if not kh_same_blob(p:old	if kh_same_blob(p:old
+batch:2	if old.read_u32_le(0)!=rows: return 0	if old.read_u32_le(0)!=rows: return 1
+batch:1	if mode==2:	if mode==2 or mode==0:
+older:3	p.read_u32_le(run+4)==KH_NO	p.read_u32_le(run+4)!=KH_NO
+older:2	q:p,b:at): return true	q:p,b:at): return false
+json:0	s:b"null")	s:b"NULL")
+parse:0	j[tokens]!=2	j[tokens]==2
+parse:11	b"forma-snapshot"	b"forma-snap"

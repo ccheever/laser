@@ -16,5 +16,5 @@ def library():
     ]:
         deps.extend('vendor/'+group+'/'+n for n in names.split())
     vendor=re.sub(r'(?m)^from .* import .*$', '', join(deps)).replace('@export_abi','')
-    local=join('schema types seam lib capabilities uses activation roles writer decorations'.split())
+    local=join('schema types seam lib capabilities uses activation roles writer decorations bridge design'.split())
     return reachable(vendor,local)
