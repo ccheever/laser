@@ -1,0 +1,155 @@
+{
+  "group": "session",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER build unit.lsrk --symbol-prefix applesession_ --release --lean --emit-abi ./abi --static-lib ./libapple_session.a --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O stock.rs -o stock",
+      "exit": 0
+    },
+    {
+      "command": "./stock",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test exercise.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O driver.rs -Lnative=. -lstatic=apple_session -o driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver apple_session_back",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_byte",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_drive",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_key",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_markdown",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_native",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_persist",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_read",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_rows",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_settings",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_strip",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_session_success",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2021 -O million.rs -Lnative=. -lstatic=apple_session -o million",
+      "exit": 0
+    },
+    {
+      "command": "./million",
+      "exit": 0
+    },
+    {
+      "command": "./million apple_session_location",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test faults.lsrk --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 244,
+    "residual": 82
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 375,
+  "native": {
+    "ok": true,
+    "passed": 375,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 3188.152
+  },
+  "wasm": 375,
+  "bypasses": [
+    "apple_session_back",
+    "apple_session_byte",
+    "apple_session_drive",
+    "apple_session_key",
+    "apple_session_markdown",
+    "apple_session_native",
+    "apple_session_persist",
+    "apple_session_read",
+    "apple_session_rows",
+    "apple_session_settings",
+    "apple_session_strip",
+    "apple_session_success",
+    "apple_session_location"
+  ],
+  "generated": {
+    "strip": 1000000,
+    "location": 1000000,
+    "read": 1000000,
+    "settings": 1000000,
+    "key": 1000000
+  },
+  "seeds": {
+    "refused": 12,
+    "failed_cases": 88
+  }
+}

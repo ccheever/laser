@@ -31,7 +31,8 @@ def providers():
     for name in unit.get('providers',[]):
         copy=here/'vendor'/name
         assert copy.read_bytes()==(root.parent/name).read_bytes(),name
-        files.append(copy.read_text())
+        # K permits a single indentation style per translation unit.
+        files.append(re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),copy.read_text(),flags=re.M))
     if 'base' in unit:
         import join
         directory=Path.cwd()
@@ -152,6 +153,9 @@ def exercise():
         run(['rustc','--edition=2021','-O','million.rs','-Lnative=.','-lstatic=apple_'+name,'-o','million'])
         report['generated']=json.loads(run(['./million']))
         assert min(report['generated'].values())>=1000000
+        if 'generated_bypass' in unit:
+            run(['./million',unit['generated_bypass']],negative=True)
+            report['bypasses'].append(unit['generated_bypass'])
     challenge(code,tests)
     (here/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(name,report['vectors'],'vectors',len(entries),'bypasses',report['seeds']['refused'],'seeds',flush=True)
