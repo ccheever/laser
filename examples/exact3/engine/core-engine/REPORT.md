@@ -707,3 +707,15 @@ pairs returned checksum 985408221561424. The bare enqueue comparison
 matched 1,536 calls, passed three tests per native arm and Wasm and
 rejected all six changes. The two builds reported 265 approvals and
 200 residuals. See engine/oracle/enqueue-comparison.json.
+
+## Joined check at e6a260708
+
+The joined run with sync lookups and event selection matched 551 engine
+observations and passed 244 tests on every native arm and Wasm. All 136
+changes were refused. The worker passed 41 and the library passed 90 with
+four ignored. Both stock and integrated contract compilation failed on
+the missing clipboard field. Exit 1 remains in evidence.json. Regenerating
+only the external fixture in scratch gave 327 passes and six ignored.
+This joined run predates the new admission and stacking reader changes.
+It omits individual group scripts. The latest npm run check passed
+22 tests and checked 1,840 references with zero errors.
