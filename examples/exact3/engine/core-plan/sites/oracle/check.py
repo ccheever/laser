@@ -68,9 +68,9 @@ def extended(src,traces):
     assert output.strip()==f'{len(extra)} tests passed'
 
 def main():
-    src=join()
+    src=join(native=True)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    (work/'query.lsrk').write_text(join(native=True))
+    (work/'query.lsrk').write_text(src)
     run(1,laser,'build','query.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcpsites.a')
     n=clock()
     if not n: return

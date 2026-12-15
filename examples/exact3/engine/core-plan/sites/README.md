@@ -46,7 +46,8 @@ pinned Exact3 checkout, with its pinned Rust toolchain on PATH.
 * `./check.sh quick` exercises the K targets, the committed sample and
   the clock reference. It leaves the full evidence untouched.
 * `./check.sh` also copies the Rust tree to scratch, runs the stock
-  packages, installs a test observer, replaces all four Rust modules for
+  packages, builds the observer with harvesting disabled, runs the test
+  binaries with harvesting enabled, replaces all four Rust modules for
   the integration run, checks the census and per-test outcomes, mutates
   all eight K files and compares every harvested reply in native K.
   Cargo uses offline locked builds. A failing upstream test still makes
@@ -81,7 +82,7 @@ existing callers. K site rows hold indices and no Rust references.
 ## File accounting
 
 The eight local production K files total 993 lines, excluding the
-vendor copies. The differential harness has 419 Rust lines, 376 Python
+vendor copies. The differential harness has 419 Rust lines, 387 Python
 lines, 197 K test lines and a 14-line JavaScript runner. The adapter has
 659 Rust lines, including 172 lines of projection code shared with the
 observer. Generated bindings are scratch output. None of the scaffolding

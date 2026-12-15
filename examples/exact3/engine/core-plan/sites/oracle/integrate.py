@@ -9,10 +9,19 @@ from overlay import prepare
 
 CMD=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-core-plan','-p','exact-core-cost','--','--test-threads=2']
 
+COMPILE=CMD[:CMD.index('--')]+['--no-run']
+
 def execute(rust,work,mode):
     dest=prepare(rust,work,mode)
     env=dict(os.environ,SITES_ABI=str(work/'abi'),EXACT_CORE_PLAN_CENSUS_OUTPUT=str(work/(mode+'.tsv')))
+    env.pop('CP_HARVEST',None)
     if mode=='probe':
+        # Build dependencies may run admission from Cargo build scripts.
+        # Let these finish before activating the test observer.
+        with (work/'compile.log').open('w') as stream:
+            result=subprocess.run(COMPILE,env=env,cwd=dest,stdout=stream,stderr=subprocess.STDOUT)
+        (work/'compile.exit').write_text(str(result.returncode))
+        result.check_returncode()
         traces=work/'traces'
         if traces.exists(): shutil.rmtree(traces)
         traces.mkdir()
@@ -27,6 +36,8 @@ def execute(rust,work,mode):
 def result(work,mode):
     data=(work/(mode+'.full.log')).read_text()
     report=dict(mode=mode,command=' '.join(CMD),cwd='$BUILD/overlay',exit=int((work/(mode+'.exit')).read_text()))
+    if mode=='probe' and (work/'compile.exit').exists():
+        report.update(precompile=' '.join(COMPILE),precompile_exit=int((work/'compile.exit').read_text()))
     outcomes=Counter()
     counts={}
     package=None

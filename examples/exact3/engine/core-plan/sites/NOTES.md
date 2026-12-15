@@ -1,13 +1,21 @@
 ## For the lead
 
 The four counts in coverage.csv follow the physical lengths accepted
-in LEAD-NOTES.md. No schema change requested. CpSite is sufficient.
+in LEAD-NOTES.md. Please include these four rung 2 rows on the
+next shared ledger refresh. The in-memory renderer reproduced them
+exactly. No schema change requested. CpSite is sufficient.
 
-Use join.txt in order. The combined build provides CpSite, base_validate,
-CE_WIDTH, SC_NONE and sc_flag. The last two come from native/vendor/join0.lsrk
-at 9a723f226. The sites manifest includes only sc_node and sc_computed
-from the schema vendor. The standalone join checks that selection against
-the source snapshots and includes the two common prerequisites itself.
+Use join.txt in order. The combined build provides CpSite, base_validate
+and CE_WIDTH. The sites manifest includes SC_NONE, sc_flag, sc_node and
+sc_computed. The standalone join checks this selection against the
+unchanged source snapshots.
+
+At aa1a78cb3 native/vendor/join0.lsrk has already dropped SC_NONE and
+sc_flag. Please skip removing a second copy in oracle/combined.py when
+the declaration is absent. Retain the identity check when it is present.
+The current check stops with "schema disagrees on SC_NONE". Also,
+links/join.txt supplies fields and number again. Please select a single
+provider for those two files. No schema edit is needed.
 
 ## Table contract
 

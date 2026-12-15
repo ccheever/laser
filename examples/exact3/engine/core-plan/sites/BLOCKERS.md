@@ -71,6 +71,28 @@ error: could not compile `exact-core-link` (example "seed_calls_ceil") due to 1 
 
 ## Combined graph
 
+At aa1a78cb3 the lead requests both common schema declarations in
+sites. They are restored in the manifest projection. The current native
+projection already omits both, so the shared join's attempt to compare
+two copies stops before compilation with
+
+```
+ValueError: native/vendor/join0.lsrk: schema disagrees on SC_NONE
+```
+
+A supplemental scratch diagnostic supplied the previous native
+projection to the comparison. I checked that removing the two shared
+declarations leaves the same nonblank lines as the current projection.
+That diagnostic reached the next duplicate
+
+```
+ValueError: base_Decimal defined in both vendor/base/004/fields.lsrk and links/vendor/base/004/fields.lsrk
+```
+
+The current lead recipe supplies the previously missing providers.
+See NOTES.md for the two remaining join requests. The following
+diagnostics apply to the earlier merge.
+
 At 9a723f226 with compiler 2f0700f0 the root oracle/combined.py
 joined the ten groups. The scratch command
 `$LASER verify combined.lsrk --lean` exited 1. The sites fragments
@@ -136,3 +158,17 @@ Lean certify gate failed on `query` (500 residual site(s)): cp_sites_diagnostic 
 I wanted to set the length once and copy the two fragments in place.
 Passing a prefix slice to cp_sites_message instead made the loop bounds
 explicit and removed that failure.
+
+## Shared ledger
+
+At aa1a78cb3 the read-only root command
+`python3 -B oracle/ledger.py` exits with
+
+```
+coverage.csv differs from the pin or group ledgers
+```
+
+Rendering the ledger in memory identifies 19 pending row updates.
+All four rendered sites rows agree with the group CSV including
+physical lengths and the group prefix on each K path. Only the lead
+writes the shared ledger.

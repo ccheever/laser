@@ -23,10 +23,10 @@ the Plan, provider implementations and physical backing for ABI loans.
 The standalone build selects base_scalar and base_validate from the
 unaltered base/004 text file, CE_WIDTH from the core-eval wire table
 and sc_node and sc_computed with their prerequisites from kernel/schema.
-The lead join takes its existing UTF-8 functions, wire table and common
-schema helpers. Both use a single frozen CpSite. The native import works
-with the unchanged types file beside the consumer. The replay and
-wasm32 test use a single joined source. No build reads a Rust table to
+The lead join supplies its UTF-8 functions and wire table. Sites now
+supplies the shared schema helpers. Both use a single frozen CpSite. The native import works
+with the unchanged types file beside the consumer. Both replay suites import the shared record by name on native and
+wasm32. The mutation copies join its declarations once. No build reads a Rust table to
 generate K. No libm function is needed. Frame heights carry raw IEEE
 bits and use exact casts and multiplication by 64.
 
@@ -98,7 +98,11 @@ directory: 'oracle/clock.tsv'`. The reference run supplied that file.
 The early Lean failures, duplicate dependency and the core-link
 example build errors are in BLOCKERS.md. The first cold Cargo pass
 also observed plans in build scripts. The warm pass isolates the
-test inputs. The checked-in observer excludes build-script executables.
+test inputs. A filename guard missed a build script called build_script_build.
+A cold recheck returned 2,585 plans and 1,452,997 replies and failed
+`assert d==expected`. The current harness builds test binaries with
+`cargo test --no-run` and CP_HARVEST unset, then enables harvesting
+only for the test execution.
 
 ## Verification
 

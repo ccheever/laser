@@ -48,9 +48,10 @@ error: test failed, to rerun pass `-p exact-core-plan --test census`
 
 The initial dependent exact-core-link fails to build the seed examples.
 Two Links initializers lack clipboard. The chosen dependent
-exact-core-cost passed all active tests. The ten-group verification
-also failed on missing definitions, integer types and Lean cutpoints
-in links, display and native. The exact errors and resolved earlier
+exact-core-cost passed all active tests. At aa1a78cb3 the combined build
+stops on the missing second SC_NONE declaration in the native projection.
+An independent diagnostic then found two providers for base_Decimal.
+The lead owns the join and the shared ledger. The exact errors and resolved earlier
 failures are in [BLOCKERS.md](BLOCKERS.md). No other group's files
 or pinned inputs were edited.
 
@@ -68,3 +69,9 @@ Run `./check.sh` for the whole gate. The recorded run used the same
 steps in stages, collecting Cargo results from scratch and mutation
 results from the individual logs. The recorded commands, pins, counts
 and failures are in [evidence.json](evidence.json).
+
+The repository check passed, including 271 LLP documents and 1,637
+references with no errors or unchecked references. The read-only lead
+ledger check reports `coverage.csv differs from the pin or group ledgers`.
+All four sites rows matched the lead renderer in memory. The shared
+ledger has 19 pending updates across groups and belongs to the lead.
