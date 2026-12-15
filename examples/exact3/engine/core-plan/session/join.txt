@@ -4,6 +4,7 @@ queues.lsrk
 commands.lsrk
 names.lsrk
 sites.lsrk
+canonical.lsrk
 timer_views.lsrk
 journal.lsrk
 frames.lsrk

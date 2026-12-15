@@ -659,3 +659,43 @@ pub fn test_cp_session_payload_bounds() -> bool:
 	msg[0]=3
 	msg[3]=0
 	return cp_session_payload(edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_canonical_boundaries() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	s.mounted=true
+	var msg: FixedArray[u64,10]=fixed_new()
+	var ends: FixedArray[u64,2]=fixed_new()
+	ends[0]=1
+	msg[0]=5
+	if cp_session_canonical(s:, bytes: b"x", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8 or msg[0]!=5: return false
+	ends[1]=2
+	if cp_session_canonical(s:, bytes: b"x", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[3]=3
+	if cp_session_canonical(s:, bytes: b"xy", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[3]=0
+	msg[2]=8
+	if cp_session_canonical(s:, bytes: b"xy", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0xffffffffffffffff
+	msg[2]=4
+	if cp_session_canonical(s:, bytes: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==29 and msg[1]==1 and msg[3]==0
+
+pub fn test_cp_canonical_timer_bits() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var timers: FixedArray[u64,4]=fixed_new()
+	timers[1]=0x1234
+	timers[2]=1
+	timers[3]=0x7ff8000000000032
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice().take(3), edit msg: msg.as_mut_slice())!=8: return false
+	timers[0]=2
+	msg[0]=18
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice(), edit msg: msg.as_mut_slice())!=8 or msg[0]!=18: return false
+	timers[0]=0
+	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==26 and msg[3]==timers[3] and msg[4]==0

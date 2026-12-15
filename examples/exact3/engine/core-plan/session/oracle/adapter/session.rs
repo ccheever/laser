@@ -820,3 +820,73 @@ impl Port {
         msg[0] as usize
     }
 }
+
+impl Port {
+    pub(super) fn canonical(
+        &self,
+        plan: &super::Plan,
+        state: Option<&super::State>,
+        options: super::hooks::CanonicalPlanOptions,
+        out: &mut Vec<u8>,
+        opaque: &mut Vec<&'static str>,
+        work_items: &mut usize,
+    ) {
+        let mut bytes = Vec::new();
+        let mut ends = Vec::new();
+        if let Some(state) = state {
+            for i in 0..plan.slots.len() {
+                if plan.router != Some(exact_plan::SlotsId(i as u32)) {
+                    bytes.extend_from_slice(&state.graph.slots[i].value.to_bytes());
+                }
+                ends.push(bytes.len() as u64);
+            }
+        }
+        let max_bytes = 29 + ends.len() * 12 + bytes.len();
+        let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
+        msg[1] = state.map_or(0, |s| s.settled_ms.to_bits());
+        msg[2] = options.force_opaque_seed as u64
+            | (options.omit_first_slot_seed as u64) << 1
+            | (options.quadratic_rescan_seed as u64) << 2;
+        msg[3] = state.and(plan.router).map_or(0, |id| id.0 as u64 + 1);
+        assert_eq!(
+            self.0
+                .borrow_mut()
+                .send(0, 58, &bytes, &ends, &mut msg)
+                .unwrap(),
+            0
+        );
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K canonical {} {} {}", msg[0], msg[1], msg[2]);
+        }
+        let size = usize::try_from(msg[0]).unwrap();
+        assert!(size <= max_bytes);
+        if msg[2] != 0 {
+            opaque.push("Core.seed_opaque");
+        }
+        *work_items += usize::try_from(msg[1]).unwrap();
+        out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+    }
+}
+
+impl Port {
+    pub(super) fn canonical_tail(&self, timers: &[super::timers::TimerSlot], out: &mut Vec<u8>) {
+        let mut rows = Vec::with_capacity(timers.len() * 2);
+        for slot in timers {
+            rows.extend([u64::from(slot.armed), slot.next_ms.to_bits()]);
+        }
+        let mut msg = vec![0; 3 + (16 + 9 * timers.len()).div_ceil(8)];
+        let mut host = self.0.borrow_mut();
+        assert_eq!(host.send(0, 59, &[], &rows, &mut msg).unwrap(), 0);
+        let size = usize::try_from(msg[0]).unwrap();
+        if size > (msg.len() - 3) * 8 {
+            msg.resize(3 + size.div_ceil(8), 0);
+            msg[0] = 0;
+            assert_eq!(host.send(0, 59, &[], &rows, &mut msg).unwrap(), 0);
+            assert_eq!(msg[0], size as u64);
+        }
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K modal-timer bytes {size}");
+        }
+        out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+    }
+}

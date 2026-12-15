@@ -508,7 +508,7 @@ fn timer_views() {
         .replace("ENABLE", if active { "true" } else { "false" });
         let p = Plan::decode(&contract::compile(&source).unwrap().encode()).unwrap();
         let trace = if active { "timer_on" } else { "timer_off" };
-        let s = launch(trace, &p, 1024.5, true).unwrap();
+        let mut s = launch(trace, &p, 1024.5, true).unwrap();
         let facts: Vec<_> = p
             .timers
             .iter()
@@ -531,6 +531,7 @@ fn timer_views() {
             }
             record(trace, 34, "", &facts, &[skip as u64], 0, &answer);
         }
+        canonical_tail(trace, &p, &mut s, &armed);
     }
 }
 

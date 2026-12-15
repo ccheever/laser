@@ -404,3 +404,21 @@ sets exact_host_appkit for pointerdown, pointerup and pointermove. This
 uses AppKit admission on the Linux host and exercises event delivery
 without a platform UI. The adapter runs both configurations in the
 same order. The pointer harness does not change general admission.
+
+## Canonical session bytes
+
+Op 58 writes the EXC1 header, clock, state presence, settlement time,
+slot count and the ordered slot records. Supply raw value bytes in the
+key loan and cumulative byte ends in the argument loan, one per slot.
+The message starts with a byte offset, settlement time bits, options
+and one plus the router slot or zero for none. Bits 0–2 request the
+opaque marker, omit slot zero and charge the quadratic rescan. Op 59
+uses the resident modal frames and pairs of timer arm bits and raw
+deadlines. It takes only the byte offset in the message.
+
+Both operations return the full byte length, work increment and opaque
+marker in words 0–2. The remaining words hold the requested page packed
+little-endian, with zeros past the end. A native caller can request
+the entire output in one loan. The adapter supplies the slot value
+encoding from the plan and graph. The route and data sections and the
+scene traversal remain in Rust.

@@ -251,3 +251,29 @@ EDITS.update({
     "payload_reorder": ("and declared-bound>2: take=3", "and declared-bound>3: take=3"),
     "payload_limit": ("kind>255 or declared>0xffffffff", "kind>255 or declared>=0xffffffff"),
 })
+
+EDITS.update({
+    "canonical_header": ("bits: 0x31435845", "bits: 0x31435844"),
+    "canonical_clock": ("bits: s.clock, width: 8", "bits: settled, width: 8"),
+    "canonical_flat": ("msg[0]=cursor+1", "msg[0]=cursor"),
+    "canonical_mount": ("bits: settled, width: 8", "bits: s.clock, width: 8"),
+    "canonical_router": ("if router!=as_u64(i)+1", "if router!=as_u64(i)"),
+    "canonical_omit": ("i!=0 or (flags&2)==0", "i==0 or (flags&2)==0"),
+    "canonical_opaque": ("msg[2]=flags&1", "msg[2]=flags&2"),
+    "canonical_quadratic": ("msg[1]=count+count*count", "msg[1]=count*count"),
+    "canonical_empty": ("if count==0: msg[1]=1", "if count==0: msg[1]=0"),
+    "canonical_offset": ("if at>=skip:", "if at>skip:"),
+    "canonical_row": ("bits: as_u64(stop-start), width: 8", "bits: as_u64(stop), width: 8"),
+    "canonical_bytes": ("bits: as_u64(bytes[j]), width: 1", "bits: as_u64(bytes[start]), width: 1"),
+})
+
+EDITS.update({
+    "tail_pairs": ("msg.len<3 or timers.len%2!=0", "msg.len<3 or timers.len%2==0"),
+    "tail_flag": ("if timers[2*t]>1", "if timers[2*t]>2"),
+    "tail_modals": ("cursor: 0, bits: n, width: 8", "cursor: 0, bits: n+1, width: 8"),
+    "tail_length": ("bits: size, width: 8", "bits: size+1, width: 8"),
+    "tail_word": ("bits: rows.at(at), width:", "bits: rows.at(at-1), width:"),
+    "tail_count": ("bits: as_u64(count), width: 8", "bits: as_u64(count), width: 4"),
+    "tail_armed": ("bits: armed, width: 1", "bits: armed^1, width: 1"),
+    "tail_deadline": ("bits: timers[2*t+1], width: 8", "bits: timers[2*t], width: 8"),
+})

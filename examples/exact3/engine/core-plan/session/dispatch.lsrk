@@ -1,5 +1,11 @@
 fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==59:
+		if not s.ready: return 8
+		return cp_session_canonical_tail(s:, rows:, timers: args, edit msg:)
+	if op==58:
+		if not s.ready: return 8
+		return cp_session_canonical(s:, bytes: key, ends: args, edit msg:)
 	if op==50:
 		if msg.len==0 or not s.ready: return 8
 		return cp_session_journal_words(s:, rows:, edit msg:)

@@ -180,6 +180,16 @@ def adapted_session(work, dest, env, records):
     if not payloads or re.findall(r"^K payload (\d+) kind (\d+) count (\d+)$", log, re.M) != payloads:
         raise RuntimeError("event argument counts differ from Rust")
     item.update(event_payloads=len(payloads))
+    prefixes = [tuple(row[6].split(",")[:3]) for row in
+                (line.split("\t") for line in expected.splitlines())
+                if row[1] == "58" and row[4].startswith("0,")]
+    if not prefixes or re.findall(r"^K canonical (\d+) (\d+) (\d+)$", log, re.M) != prefixes:
+        raise RuntimeError("canonical prefix sizes, work or opaque markers differ from Rust")
+    tails = [row[6].split(",")[0] for row in
+             (line.split("\t") for line in expected.splitlines()) if row[1] == "59" and row[4] == "0"]
+    if not tails or re.findall(r"^K modal-timer bytes (\d+)$", log, re.M) != tails:
+        raise RuntimeError("canonical modal and timer sections differ from Rust")
+    item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails))
     item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []

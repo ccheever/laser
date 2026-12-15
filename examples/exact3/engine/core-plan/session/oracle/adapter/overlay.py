@@ -197,6 +197,7 @@ def install(root):
     install_timers(directory / "timers.rs", handle)
     install_sites(state, hooks)
     install_payload(state)
+    install_canonical(hooks)
     data = directory / "data.rs"
     replace(data, "                    let old_key = state.change_key;", "\n",
             f"                    let old_key = {handle}.change();")
@@ -356,3 +357,17 @@ def install_payload(state):
     replace(state, "            let declared = s.plan.action(action).params.len as usize;", end, """            let take = s.port.payload(1, kind, args.len(), s.plan.action(action).params.len, 2);
             args.extend([payload, input_record].into_iter().take(take));
 """)
+
+
+def install_canonical(hooks):
+    replace(hooks, "        if options.force_opaque_seed {", "                if let (Some(routes), Some(r_slot))", """        self.port.canonical(&self.plan, self.state.as_ref(), options, out, opaque, work_items);
+        let mut visit_map = BTreeMap::new();
+        let mut ticket_map = BTreeMap::new();
+        match self.state.as_ref() {
+            None => (),
+            Some(state) => {
+                let p = &*self.plan;
+                let router_slot = p.router.map(|s| s.0 as usize);
+""")
+    replace(hooks, "                out.extend_from_slice(&(state.open_modals.len()", "\n            }\n        }\n        let reader = self.core.reader();",
+            "                self.port.canonical_tail(&state.timers, out);")

@@ -611,3 +611,24 @@ keeps 60 portable and 45 pointer deliveries separate. The 105 launches
 and deliveries bring the total to 2,117 operations. The 157 traces
 and 24 private tests passed all three arms on 9d7587d8. All eight
 targeted payload mutations were caught. No admission rule was changed.
+
+## Canonical slots, modal frames and timers
+
+At 9d7587d8 the replay compared 2,217 operations in 161 traces against
+the unmodified session. All 187 tests passed on native and wasm32,
+including 26 private cases. The native adapter reproduced the complete
+harvest, SHA-256 84a5ae5e7f86ea0b499a19f4d412571096baa8b38c26c5254f6cc7733c0a8c5c.
+Its 34 header calls and 26 mounted tail calls agree on byte lengths,
+work increments and opaque markers. The eight option combinations
+cover an empty application, a mounted root, mixed values and routing.
+The two additional timer fixtures include an empty modal name, a long
+name with embedded NULs, reordered names and five or six armed timers.
+Private cases cover short spans and raw NaN payloads. All 12 header
+and eight tail mutations were rejected by three-arm replay.
+
+The adapter converts plan values to loaned bytes, then K emits each
+slot in order and omits the router. No fixed output size is required.
+The replay deliberately takes 56 bytes per page. The native bridge
+grows a caller buffer on demand using the returned total. The test
+count for the portable projection comes from launch and bounds
+operations in vectors.tsv, now 199. The earlier 87 was stale.

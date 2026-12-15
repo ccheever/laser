@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,355 production K lines respectively. All twenty
+and session, 1,650 and 1,453 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through 3b5476346. The
 lead answered their notes without changing the shared layout. All
@@ -34,6 +34,7 @@ refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
 writes, evaluate numeric actions and check one candidate derive.
+K serializes the canonical clock and slot prefix, modal names and timer deadlines.
 A commit selects the first occurrence of each UTF-8 journal line.
 The full evaluator, arbitrary values, hooks, admission, mounted graph, resource and
 layout turns still use Rust. See the two group READMEs.
@@ -45,23 +46,23 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 181/181 native and wasm32 | 2,117 operations in 157 traces plus 24 private tests |
-| Session portable subset | Node passed | 87 launch and modal cases |
-| Native session adapter | 2,117/2,117 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Session owner | 187/187 native and wasm32 | 2,217 operations in 161 traces plus 26 private tests |
+| Session portable subset | Node passed | 199 launch and modal cases |
+| Native session adapter | 2,217/2,217 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
 | Joined graph | 10/10 | All ten landed groups and the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,731 references in 271 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 1,344/2,037 on the
-session trace and 4,800/9,524 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 1,428/2,148 on the
+session trace and 4,844/9,595 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
-caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. The 2,117-call mounted harness observed 18
+caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 20 canonical encoding mutations were detected. The 2,217-call mounted harness observed 18
 numeric actions and 31 stores, six nonempty journal batches, 21 journal
 views, 50 geometry
 calls, 557 name lookups including 241 resource, page and mutation queries,
 56 resource visibility decisions, 48 failure target selections, 98 write-position reads, 14 timer snapshots, 45 completions,
-50 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
+34 canonical prefixes, 26 modal and timer sections, 50 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
 six dialog queries, six router checks, ten predicate drains and seven
 named or full drains. See research.md for interim results.
 

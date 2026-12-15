@@ -17,8 +17,18 @@ fn record(
     status: u32,
     output: &[u64],
 ) {
+    record_bytes(trace, op, key.as_bytes(), payload, input, status, output)
+}
+fn record_bytes(
+    trace: &str,
+    op: u32,
+    key: &[u8],
+    payload: &[u64],
+    input: &[u64],
+    status: u32,
+    output: &[u64],
+) {
     let raw = key
-        .as_bytes()
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
@@ -129,6 +139,7 @@ include!("queues.rs");
 include!("turns.rs");
 include!("live.rs");
 include!("site.rs");
+include!("canonical.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -154,6 +165,7 @@ fn main() {
         "/state.contract"
     )))
     .unwrap();
+    canonical_cases(&empty, &stateful);
     journal_turns(&stateful);
     callback_drains(&stateful);
     command_batches();

@@ -942,3 +942,14 @@ twice. The additional core geometry and plan collection sources
 bring the dependency snapshot to 423 K files. All match upstream,
 as do the two mounted regions adapter files. The full combined run
 already started from 5f310b60b uses the preceding dependency set.
+
+## Canonical encoding through owner operations 58 and 59
+
+The unmodified and adapted sessions matched across 2,217 operations.
+Calls to canonical_encode send clocks and slot facts to K, then
+return to K for the stored modal frames and timer deadlines. The
+session notes document the boundaries of each loan. Both native and
+wasm32 passed 187/187 and certified 1,428/2,148 sites. The narrower
+portable projection passed all 199 operations. At 3b5476346 the parent
+accepted the updated paint harness and the common text helpers. All ten
+joined steps passed and Lean certified 4,844/9,595 helper sites.
