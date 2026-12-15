@@ -258,3 +258,35 @@ sites on each target, with 5,127 residual checks. That ledger kept
 children.rs partial because the cold API borrowed a concrete Rust
 set and the lead session used compact flat loans. AUDIT-RESPONSE.md
 details both interfaces and the remaining costs.
+
+## Final audit on compiler 91ed8193
+
+[Observed] The clean archive at 8b2aafc57 contained the layout API and
+published base snapshots. The full check used Rust 1.100.1 on macOS
+arm64. The archive hash was identical before and after. See evidence.json
+for the compiler and source hashes. Native64 and wasm32 each approved
+575 of 1,006 sites with 431 residual checks. All 57 tests passed on
+native O3, native ASan/UBSan, Pilot and Wasm. The extra instrumented
+build entered all 96 production functions. All 55 fixed faults caused
+failed tests and all 34 binding bypasses failed client assertions.
+
+[Observed] The 123-test harvest includes the new restart and retirement
+fixtures. The adapter matched 225 ordered arena operations across 175
+recording vectors, the other 232 transitions and three state dumps.
+Relinking the three reviewer mutations separately reproduced each
+wrong result in restart_vectors. See AUDIT-RESPONSE.md for all 280
+exploratory edits and the per-finding checks.
+
+[Observed] After adding the full-table and malformed overlay assertions,
+the separate archive at 22a884b3a passed the production build, all
+57 replay cases on all four arms, and the 96-function entry check
+with RUST_TREE, EXACT3_BASE, LANE_ROOT and KPORT unset. The production
+sources and the Rust adapter were unchanged. The standalone index
+client matched one million operations and lower bounds.
+
+[Observed] The lead build resolved 2,586 symbols, approved 7,439 of
+12,962 sites on each target and retained 5,523 checks. The joined Wasm
+had zero imports and passed 66,112 product checks. This was the lead
+build command. Only the group ran its full Rust-backed gate. The lead
+uses the wide directory and the remaining borrowed BTreeSet projection
+keeps children.rs partial pending the jobs API change.
