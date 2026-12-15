@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/simple_inline/patch.rs,1368,src,untouched,0,,patch group. Rust owns all behavior.
+layout/grid/src/simple_inline/patch_env.rs,637,src,untouched,0,,patch group. Rust owns all behavior.
+layout/grid/tests/grid_solver/incremental_patch.rs,368,test,untouched,0,,patch group. Rust owns all behavior.

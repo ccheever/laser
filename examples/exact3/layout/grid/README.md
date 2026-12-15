@@ -19,6 +19,7 @@ constructors and bounded tree walk have standalone checks.
 
 The [incremental lanes interface](lane_updates/README.md) describes the cold,
 append and checkpoint paths and the typed API loans they use.
+The [patch interface](patch/README.md) covers dense and sparse repairs.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
 [launcher assignments](GROUPS.tsv) and [results](research.md).
