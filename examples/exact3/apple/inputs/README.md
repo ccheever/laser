@@ -6,8 +6,8 @@ tests and mixed execution. None of these checks establishes full archive parity.
 
 ## Evidence boundaries
 
-Two source modules are complete at rung 3. The 16 cases in worker_tests.rs
-are replayed at rung 3. Five more source files have integrated evidence
+Three source modules are complete at rung 3. The 16 cases in worker_tests.rs
+are replayed at rung 3. Four more source files have integrated evidence
 only for the subsets named in coverage.csv. One partial source has
 portable evidence and eight rows have no rung credit. The mixed run
 matched 34 enabled input and 14 enabled dependent tests. Two ignored
@@ -28,7 +28,9 @@ integration credit. A public entry with only a K-side check stays at rung
 
 ## Current boundary
 
-The build joins the first library in the sequence in `order`. Its exports
+The first library joins the sequence in `order` with the state entries.
+The shared AiRow and AppleIdentifier definitions and the sorted map
+provider compile as separate modules. Its exports
 compute timer leeway, map clock samples, select run and settle operations,
 check captures, classify verdicts, order producer requests, compact live
 module stamps and notices, and choose whether to retain or discard work.
@@ -48,7 +50,7 @@ result. A trap discards unpublished work with unknown charge. Slices are
 limited to u32. The adapter assumes enough addressable memory for those
 loans and uses Rust allocation for callback payloads, boxed tokens and
 temporary rows. Rust still implements archive entry generation, feature
-selection, session loading, error strings, turn retention, lock and thread
+selection, session loading, location refusal details, turn retention, lock and thread
 lifetimes, window and menu operations, engine execution, and unconverted
 carrier calls. It also holds the actual callbacks and the worker's typed
 messages. The typed worker mailbox can use the sibling K port in a separate
@@ -78,6 +80,14 @@ slot, running its destructor on removal or replacement. The native oracle
 compares the same adapter with BTreeMap and the pinned SharedClock and
 arm implementations. Direct WebAssembly calls exercise short and full
 loans including the unchanged bytes on refusal.
+
+The frame adapter lends two AppleIdentifier arrays and separate byte
+buffers. K stores each visited name, compares slots, IDs and UTF-8 spans
+and chooses whether the visible allocation and stamp are reusable. K
+also compacts the engine API's EaCapabilityInfo rows after replacing or
+removing module stamps. The host moves opaque notices and sends them to
+Swift. The carrier uses K-selected work and reply slots and a K abort
+cursor, advancing it before each callback.
 
 ### Publication and callbacks
 
@@ -153,10 +163,10 @@ The following table omits the exact_worker_ prefix on C exports.
 | commands::exact_worker_take_clipboard, take_haptics | ai_commands, ai_progress, ai_woken, ai_batch, ai_next, ai_take, ai_haptics, ai_emit, ai_callback | K selects producers, controls FIFO transfers and chooses callbacks. The host lends byte and string storage. |
 | take_window_intent, text_scale, window_page, shortcut, take_window_updates, set_presented_dialogs, key_needs_wake | ai_window, ai_key | Worker owns pending window effects, keys and acknowledgements |
 | webview_policy, webview_sizes | ai_reader | Visible frame owns document identity and revision interval |
-| font_ref, list_placement_v2, identifiers (also carrier fallback), field_settled, draft_ready | ai_projection, ai_identifiers, ai_field_settled, ai_edit, ai_ready | Projection owns visible frame, pending edits and identifier rows |
+| font_ref, list_placement_v2, identifiers (also carrier fallback), field_settled, draft_ready | ai_store_name, ai_project_names, ai_identifiers, ai_field_settled, ai_pending_edits, ai_ready | Projection owns visible frame, pending edits and identifier rows |
 | mac_calls_pump, native, submit | ai_calls, ai_input | Worker owns leases and reply queue |
 | resize_with_insets, viewport_cover, frame_resized, scroll_clearance, update_owner | ai_window, ai_projection | K checks revision and admission before exposing geometry |
-| app_modules_take, app_modules_live, app_modules_publish, app_modules_reply | ai_modules, ai_answer, ai_module_delivery, ai_module_publication | Worker owns live stamps, FIFO notices and completion transfer |
+| app_modules_take, app_modules_live, app_modules_publish, app_modules_reply | ai_start_module, ai_reply_module, ai_module_delivery, ai_module_publication | Worker owns live stamps, FIFO notices and completion transfer |
 
 ## Reproduce
 
@@ -179,7 +189,7 @@ pass f32 measurements as raw u32 words.
 - `./check.sh seeds` runs kmutate at its default limit for each local
   implementation file, in up to three independent copies. Each copy builds
   the changed module with the declarations its tests need. The unchanged
-  copy must pass first. The replay uses committed vectors and checks all
+  copy must pass first. The replay uses committed vectors and direct mutable loan probes. It checks all
   Wasm test exports that depend on that module.
   `./check.sh` and `./check.sh local` reuse each recorded sweep when
   the SHA-256 of the file, joined tests and dependencies, and replay
@@ -218,8 +228,8 @@ change this trace.
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 837 lines and vendored K contains 4,584.
-The scratch adapter has 1,186 lines and the unchanged worker driver and its tracer
-contain 747 lines. Other oracle files contain 998 Python, 575 Rust, 536 K and 14
-JavaScript lines. The shell entry has seven lines. The four vector
+The local K modules contain 1,073 lines and vendored K contains 4,584.
+The adapter has 1,316 lines. The vendored worker driver and tracer have
+747 lines. Other oracle files contain 1,194 Python, 957 Rust, 560 K and
+294 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.
