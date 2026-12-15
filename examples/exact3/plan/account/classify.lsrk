@@ -1,0 +1,614 @@
+// Plan-level account classification: account_call, the credentialed
+// fetches, needs_account_classification and resource_sources. Each
+// reads a decoded plan: its tables, cells and data, the string spans
+// and the code pool. Strings are compared by content, as Rust compares
+// &str. Every loop sits in its own helper.
+
+// A failure status: an index outside its table or an exhausted arena.
+const PLAN_ACCOUNT_FAILED: u32=4294967294
+
+// Resource source kinds, as semantics numbers ResourceSource.
+const PLAN_SOURCE_ORDINARY: u32=0
+const PLAN_SOURCE_ACCOUNT: u32=2
+const PLAN_SOURCE_CREDENTIALED: u32=3
+const PLAN_SOURCE_DEPENDENT: u32=4
+
+const PLAN_ACCOUNT_OP_LOAD_SLOT: u8=6
+const PLAN_ACCOUNT_OP_LOAD_ITEM: u8=10
+const PLAN_ACCOUNT_OP_LOAD_BOUND: u8=11
+const PLAN_ACCOUNT_OP_SEND: u8=41
+const PLAN_ACCOUNT_OP_REFRESH: u8=42
+const PLAN_ACCOUNT_OP_LOAD_INDEX: u8=47
+const PLAN_ACCOUNT_OP_MORE: u8=54
+const PLAN_ACCOUNT_OP_RETRY: u8=55
+
+// The span of string id, or an empty span past the pool.
+fn plan_account_span(spans: Arena[PlanText], id: u32) -> PlanText:
+	facets no_gc
+	if id>=spans.len: return PlanText(offset: 0, len: 0, lent: true)
+	return spans.at(id)
+
+fn plan_account_same(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	let n=a.len
+	for i in 0..<n:
+		if a[i]!=b[i]: return false
+	return true
+
+fn plan_account_lower(c: u8) -> u8:
+	facets no_gc
+	if c>=65 and c<=90: return c+32
+	return c
+
+// eq_ignore_ascii_case against a lower-case name.
+fn plan_account_named(s, lower: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=lower.len: return false
+	let n=s.len
+	for i in 0..<n:
+		if plan_account_lower(s[i])!=lower[i]: return false
+	return true
+
+fn plan_account_contains(s, pat: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pat.len>s.len: return false
+	let end=s.len-pat.len+1
+	for i in 0..<end:
+		if plan_account_same(a: s.tail(i).take(pat.len), b: pat): return true
+	return false
+
+// The code unit c of the pool, or an empty span when it lies outside.
+fn plan_account_unit(code: Slice[u8], c: PlanCode) -> PlanCode:
+	facets no_gc
+	if c.offset>code.len or c.len>code.len-c.offset: return PlanCode(offset: 0, len: 0)
+	return c
+
+// The first resource whose source names a host account source.
+fn plan_account_resource(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	let n=resources.rows
+	for i in 0..<n:
+		let r=plan_resources_read(t: resources, cells:, data:, id: i)
+		let at=plan_account_span(spans:, id: r.source.index)
+		if plan_is_account_source(data.tail(at.offset).take(at.len)): return r.source.index
+	return PLAN_NONE
+
+fn plan_account_any_string(data: Slice[u8], spans: Arena[PlanText]) -> bool:
+	facets no_gc, fuel
+	let n=spans.len
+	for i in 0..<n:
+		let at=spans.at(i)
+		if plan_is_account_source(data.tail(at.offset).take(at.len)): return true
+	return false
+
+// The source string of the first Send in unit that names an account
+// source. A malformed instruction ends the unit, as Rust's reader does.
+fn plan_account_send(unit: Slice[u8], data: Slice[u8], spans: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while not plan_reader_is_empty(r:, data: unit):
+		let ins=plan_bytecode_decode(edit r:, data: unit)
+		if plan_sticky_failed(r): return PLAN_NONE
+		if ins.op==PLAN_ACCOUNT_OP_SEND:
+			let id=as_u32(ins.arg1)
+			let at=plan_account_span(spans:, id:)
+			if plan_is_account_source(data.tail(at.offset).take(at.len)): return id
+	return PLAN_NONE
+
+fn plan_account_sends(units: Arena[PlanCode], code, data: Slice[u8], spans: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let n=units.len
+	for i in 0..<n:
+		let c=plan_account_unit(code:, c: units.at(i))
+		let found=plan_account_send(unit: code.tail(c.offset).take(c.len), data:, spans:)
+		if found!=PLAN_NONE: return found
+	return PLAN_NONE
+
+// Plan::account_call: the string id of the first host account source a
+// resource or an executable Send reaches, PLAN_NONE for none, or
+// PLAN_ACCOUNT_FAILED. code is the plan's code pool.
+fn plan_account_call(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let found=plan_account_resource(tables:, cells:, data:, spans:)
+	if found!=PLAN_NONE: return found
+	if tables.at(PLAN_TABLE_MUTATIONS).rows==0 or not plan_account_any_string(data:, spans:): return PLAN_NONE
+	var units: Arena[PlanCode]=arena_new(0)
+	if not plan_each_code(tables:, cells:, data:, edit dst: units): return PLAN_ACCOUNT_FAILED
+	return plan_account_sends(units:, code:, data:, spans:)
+
+// Whether one fetch's headers carry credentials.
+fn plan_account_credentials(parts: PlanTable, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], headers: PlanRange) -> bool:
+	facets no_gc, fuel
+	let n=headers.len
+	let start=headers.start
+	for h in 0..<n:
+		let part=plan_fetch_parts_read(t: parts, cells:, data:, id: start+h)
+		let k_at=plan_account_span(spans:, id: part.name.index)
+		let k=data.tail(k_at.offset).take(k_at.len)
+		let v_at=plan_account_span(spans:, id: part.value.index)
+		let v=data.tail(v_at.offset).take(v_at.len)
+		if plan_account_named(s: k, lower: b"authorization") or plan_account_named(s: k, lower: b"cookie") or plan_account_contains(s: v, pat: b"{secret:"): return true
+	return false
+
+// The source name string ids of the credentialed fetches, in fetch order.
+fn plan_account_credentialed(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], edit names: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let parts=tables.at(PLAN_TABLE_FETCH_PARTS)
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	let n=fetches.rows
+	for i in 0..<n:
+		let f=plan_fetches_read(t: fetches, cells:, data:, id: i)
+		if f.headers.start>parts.rows or f.headers.len>parts.rows-f.headers.start or f.source>=sources.rows: return false
+		if plan_account_credentials(parts:, cells:, data:, spans:, headers: f.headers):
+			if not names.push(plan_sources_read(t: sources, cells:, data:, id: f.source).name.index): return false
+	return true
+
+// Whether s equals one of the named strings.
+fn plan_account_in(names: Arena[u32], spans: Arena[PlanText], data, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=names.len
+	for i in 0..<n:
+		let at=plan_account_span(spans:, id: names.at(i))
+		if plan_account_same(a: data.tail(at.offset).take(at.len), b: s): return true
+	return false
+
+// Plan::needs_account_classification. A failure reads as true, so a
+// caller that then classifies sees the failure status.
+fn plan_needs_account_classification(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tables.at(PLAN_TABLE_RESOURCES).rows==0: return false
+	if plan_account_call(tables:, cells:, data:, spans:, code:)!=PLAN_NONE: return true
+	var names: Arena[u32]=arena_new(0)
+	if not plan_account_credentialed(tables:, cells:, data:, spans:, edit names:): return true
+	return names.len>0
+
+// The node layout of the dependency graph: resources, derives, slots,
+// actions, then regions, each a block of its table's rows.
+record PlanAccountGraph:
+	derives: u32
+	slots: u32
+	actions: u32
+	regions: u32
+	nodes: u32
+
+// Plan::resource_sources into dst: empty when no resource needs
+// classification. Returns 0, or PLAN_ACCOUNT_FAILED with dst emptied.
+fn plan_resource_sources(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8], edit dst: Arena[PlanResourceSource]) -> u32:
+	facets no_gc, fuel
+	if dst.len!=0: return PLAN_ACCOUNT_FAILED
+	if not plan_needs_account_classification(tables:, cells:, data:, spans:, code:): return 0
+	var credentialed: Arena[u32]=arena_new(0)
+	var scoped: Arena[u32]=arena_new(0)
+	var edges: Arena[u32]=arena_new(0)
+	if not plan_account_credentialed(tables:, cells:, data:, spans:, edit names: credentialed): return PLAN_ACCOUNT_FAILED
+	let status=plan_account_classify(tables:, cells:, data:, spans:, code:, credentialed:, edit dst:, edit scoped:, edit edges:)
+	if status!=0: dst.clear()
+	return status
+
+fn plan_account_classify(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8], credentialed: Arena[u32], edit dst: Arena[PlanResourceSource], edit scoped: Arena[u32], edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let r=tables.at(PLAN_TABLE_RESOURCES).rows
+	let d=tables.at(PLAN_TABLE_DERIVES).rows
+	let s=tables.at(PLAN_TABLE_SLOTS).rows
+	let a=tables.at(PLAN_TABLE_ACTIONS).rows
+	let g=tables.at(PLAN_TABLE_REGIONS).rows
+	if r>=PLAN_NONE/8 or d>=PLAN_NONE/8 or s>=PLAN_NONE/8 or a>=PLAN_NONE/8 or g>=PLAN_NONE/8: return PLAN_ACCOUNT_FAILED
+	let graph=PlanAccountGraph(derives: r, slots: r+d, actions: r+d+s, regions: r+d+s+a, nodes: r+d+s+a+g)
+	if not plan_account_initial(tables:, cells:, data:, spans:, credentialed:, edit dst:, edit scoped:): return PLAN_ACCOUNT_FAILED
+	var marked: Arena[u8]=arena_new(0)
+	if not marked.fill(graph.nodes-graph.derives, 0): return PLAN_ACCOUNT_FAILED
+	let replies=plan_account_replies(tables:, cells:, data:, spans:, code:, credentialed:, graph:, edit marked:, edit scoped:, edit edges:)
+	if replies!=0: return replies
+	if scoped.len==0:
+		dst.clear()
+		return 0
+	let reads=plan_account_reads(tables:, cells:, data:, code:, graph:, edit edges:)
+	if reads!=0: return reads
+	return plan_account_spread(graph:, edges:, edit dst:, edit marked:, edit scoped:)
+
+// Each resource's unscoped kind, raised to Account or CredentialedFetch
+// by its source's name. The scoped ones seed the walk.
+fn plan_account_initial(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], credentialed: Arena[u32], edit dst: Arena[PlanResourceSource], edit scoped: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	let n=resources.rows
+	for i in 0..<n:
+		let row=plan_resources_read(t: resources, cells:, data:, id: i)
+		let at=plan_account_span(spans:, id: row.source.index)
+		let name=data.tail(at.offset).take(at.len)
+		var source=plan_unscoped(name)
+		if source.kind==PLAN_SOURCE_ORDINARY and plan_is_account_source(name):
+			source=PlanResourceSource(kind: PLAN_SOURCE_ACCOUNT, host_owned: false)
+		else if source.kind==PLAN_SOURCE_ORDINARY and plan_account_in(names: credentialed, spans:, data:, s: name):
+			source=PlanResourceSource(kind: PLAN_SOURCE_CREDENTIALED, host_owned: false)
+		if not dst.push(source): return false
+		if plan_account_scoped(source) and not scoped.push(i): return false
+	return true
+
+// The reply slot node of mutation m, or PLAN_NONE outside its table.
+fn plan_account_reply(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], graph: PlanAccountGraph, m: u32) -> u32:
+	facets no_gc
+	let mutations=tables.at(PLAN_TABLE_MUTATIONS)
+	if m>=mutations.rows: return PLAN_NONE
+	let slot=plan_mutations_read(t: mutations, cells:, data:, id: m).slot
+	if slot>=graph.actions-graph.slots: return PLAN_NONE
+	return graph.slots+slot
+
+fn plan_account_edge(edit edges: Arena[u32], read, dependent: u32) -> bool:
+	facets no_gc
+	return edges.push(read) and edges.push(dependent)
+
+// Each action's Sends: its reply slot depends on the action, and a send
+// to an account or credentialed source makes the reply account data.
+fn plan_account_replies(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8], credentialed: Arena[u32], graph: PlanAccountGraph, edit marked: Arena[u8], edit scoped: Arena[u32], edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let actions=tables.at(PLAN_TABLE_ACTIONS)
+	let n=actions.rows
+	for i in 0..<n:
+		let c=plan_account_unit(code:, c: plan_actions_read(t: actions, cells:, data:, id: i).body)
+		let status=plan_account_action_sends(tables:, cells:, data:, spans:, unit: code.tail(c.offset).take(c.len), credentialed:, graph:, action: graph.actions+i, edit marked:, edit scoped:, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_action_sends(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], unit: Slice[u8], credentialed: Arena[u32], graph: PlanAccountGraph, action: u32, edit marked: Arena[u8], edit scoped: Arena[u32], edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while not plan_reader_is_empty(r:, data: unit):
+		let ins=plan_bytecode_decode(edit r:, data: unit)
+		if plan_sticky_failed(r): return 0
+		if ins.op==PLAN_ACCOUNT_OP_SEND:
+			let slot=plan_account_reply(tables:, cells:, data:, graph:, m: as_u32(ins.arg0))
+			if slot==PLAN_NONE: return PLAN_ACCOUNT_FAILED
+			if not plan_account_edge(edit edges:, read: action, dependent: slot): return PLAN_ACCOUNT_FAILED
+			let at=plan_account_span(spans:, id: as_u32(ins.arg1))
+			let name=data.tail(at.offset).take(at.len)
+			if (plan_is_account_source(name) or plan_account_in(names: credentialed, spans:, data:, s: name)) and marked.at(slot-graph.derives)==0:
+				marked[slot-graph.derives]=1
+				if not scoped.push(slot): return PLAN_ACCOUNT_FAILED
+	return 0
+
+// The region node an item, binding or position depth frames out reads:
+// owner's region's arm, depth times, then that arm's region. PLAN_NONE
+// when the walk leaves every arm.
+fn plan_account_frame(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], owner, depth: u32) -> u32:
+	facets no_gc, fuel
+	let arms=tables.at(PLAN_TABLE_ARMS)
+	let regions=tables.at(PLAN_TABLE_REGIONS)
+	var arm=owner
+	for i in 0..<depth:
+		if arm==PLAN_NONE: return PLAN_NONE
+		if arm>=arms.rows: return PLAN_ACCOUNT_FAILED
+		let region=plan_arms_read(t: arms, cells:, data:, id: arm).region
+		if region>=regions.rows: return PLAN_ACCOUNT_FAILED
+		arm=plan_regions_read(t: regions, cells:, data:, id: region).arm
+	if arm==PLAN_NONE: return PLAN_NONE
+	if arm>=arms.rows: return PLAN_ACCOUNT_FAILED
+	return plan_arms_read(t: arms, cells:, data:, id: arm).region
+
+// The node one instruction reads, PLAN_NONE for none.
+fn plan_account_read(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], graph: PlanAccountGraph, ins: PlanInstruction, owner: u32) -> u32:
+	facets no_gc, fuel
+	let op=ins.op
+	if op==PLAN_ACCOUNT_OP_REFRESH or op==PLAN_ACCOUNT_OP_MORE or op==PLAN_ACCOUNT_OP_RETRY: return PLAN_NONE
+	let base=as_u32(op)*14
+	if base>=PLAN_CODE_LAYOUT.len: return PLAN_ACCOUNT_FAILED
+	let index=as_u32(PLAN_CODE_LAYOUT[base+2])==7 and as_u32(PLAN_CODE_LAYOUT[base])==1
+	let table=as_u32(PLAN_CODE_LAYOUT[base+3])
+	let n=as_u32(ins.arg0)
+	if index and table==PLAN_TABLE_RESOURCES:
+		if n>=graph.derives: return PLAN_ACCOUNT_FAILED
+		return n
+	if index and table==PLAN_TABLE_DERIVES:
+		if n>=graph.slots-graph.derives: return PLAN_ACCOUNT_FAILED
+		return graph.derives+n
+	if op==PLAN_ACCOUNT_OP_LOAD_SLOT:
+		if n>=graph.actions-graph.slots: return PLAN_ACCOUNT_FAILED
+		return graph.slots+n
+	if index and table==PLAN_TABLE_MUTATIONS:
+		let reply=plan_account_reply(tables:, cells:, data:, graph:, m: n)
+		if reply==PLAN_NONE: return PLAN_ACCOUNT_FAILED
+		return reply
+	if op==PLAN_ACCOUNT_OP_LOAD_ITEM or op==PLAN_ACCOUNT_OP_LOAD_BOUND or op==PLAN_ACCOUNT_OP_LOAD_INDEX:
+		let region=plan_account_frame(tables:, cells:, data:, owner:, depth: n)
+		if region==PLAN_NONE or region==PLAN_ACCOUNT_FAILED: return region
+		if region>=graph.nodes-graph.regions: return PLAN_ACCOUNT_FAILED
+		return graph.regions+region
+	return PLAN_NONE
+
+// edges(): each node the unit reads gains dependent.
+fn plan_account_unit_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, dependent: u32, c: PlanCode, owner: u32, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let u=plan_account_unit(code:, c:)
+	let unit=code.tail(u.offset).take(u.len)
+	var r=plan_reader_new()
+	while not plan_reader_is_empty(r:, data: unit):
+		let ins=plan_bytecode_decode(edit r:, data: unit)
+		if plan_sticky_failed(r): return 0
+		let read=plan_account_read(tables:, cells:, data:, graph:, ins:, owner:)
+		if read==PLAN_ACCOUNT_FAILED: return read
+		if read!=PLAN_NONE and not plan_account_edge(edit edges:, read:, dependent:): return PLAN_ACCOUNT_FAILED
+	return 0
+
+// Every unit's reads, in Rust's order. The order of edges does not
+// change the result: a node's kind depends only on whether a scoped
+// node reaches it and on its own unscoped kind.
+fn plan_account_reads(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	var status=plan_account_region_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_resource_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_page_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_derive_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_slot_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_action_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_handler_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_timer_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_sequence_edges(tables:, cells:, data:, code:, graph:, edit edges:)
+	if status==0: status=plan_account_write_edges(tables:, cells:, data:, graph:, edit edges:)
+	if status==0: status=plan_account_then_edges(tables:, cells:, data:, graph:, edit edges:)
+	if status==0: status=plan_account_placeholder_edges(tables:, cells:, data:, graph:, edit edges:)
+	return status
+
+fn plan_account_region_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let regions=tables.at(PLAN_TABLE_REGIONS)
+	let n=regions.rows
+	for i in 0..<n:
+		let row=plan_regions_read(t: regions, cells:, data:, id: i)
+		let status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: graph.regions+i, c: row.subject, owner: row.arm, edit edges:)
+		if status!=0: return status
+	return 0
+
+// Each argument of a range of the args table, read for dependent.
+fn plan_account_arg_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, dependent: u32, args: PlanRange, owner: u32, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let rows=tables.at(PLAN_TABLE_ARGS)
+	if args.start>rows.rows or args.len>rows.rows-args.start: return PLAN_ACCOUNT_FAILED
+	let n=args.len
+	let start=args.start
+	for i in 0..<n:
+		let status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent:, c: plan_args_read(t: rows, cells:, data:, id: start+i).expr, owner:, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_resource_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	let n=resources.rows
+	for i in 0..<n:
+		let row=plan_resources_read(t: resources, cells:, data:, id: i)
+		var status=plan_account_arg_edges(tables:, cells:, data:, code:, graph:, dependent: i, args: row.args, owner: PLAN_NONE, edit edges:)
+		if status==0: status=plan_account_arg_edges(tables:, cells:, data:, code:, graph:, dependent: i, args: row.gate, owner: PLAN_NONE, edit edges:)
+		if status==0: status=plan_account_arg_edges(tables:, cells:, data:, code:, graph:, dependent: i, args: row.each, owner: PLAN_NONE, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_page_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let pages=tables.at(PLAN_TABLE_RESOURCE_PAGES)
+	let n=pages.rows
+	for i in 0..<n:
+		let row=plan_resource_pages_read(t: pages, cells:, data:, id: i)
+		if row.resource>=graph.derives: return PLAN_ACCOUNT_FAILED
+		var status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: row.resource, c: row.query_key_expr, owner: PLAN_NONE, edit edges:)
+		if status==0: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: row.resource, c: row.next_expr, owner: PLAN_NONE, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_derive_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let derives=tables.at(PLAN_TABLE_DERIVES)
+	let n=derives.rows
+	for i in 0..<n:
+		let row=plan_derives_read(t: derives, cells:, data:, id: i)
+		let status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: graph.derives+i, c: row.body, owner: row.owner, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_slot_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let slots=tables.at(PLAN_TABLE_SLOTS)
+	let n=slots.rows
+	for i in 0..<n:
+		let row=plan_slots_read(t: slots, cells:, data:, id: i)
+		let status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: graph.slots+i, c: row.init, owner: row.owner, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_action_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let actions=tables.at(PLAN_TABLE_ACTIONS)
+	let n=actions.rows
+	for i in 0..<n:
+		let row=plan_actions_read(t: actions, cells:, data:, id: i)
+		let status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: graph.actions+i, c: row.body, owner: PLAN_NONE, edit edges:)
+		if status!=0: return status
+	return 0
+
+// A handler's arguments are its action's parameters, read in its node's arm.
+fn plan_account_handler_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let nodes=tables.at(PLAN_TABLE_NODES)
+	let n=nodes.rows
+	for i in 0..<n:
+		let row=plan_nodes_read(t: nodes, cells:, data:, id: i)
+		let status=plan_account_node_handlers(tables:, cells:, data:, code:, graph:, handlers: row.handlers, arm: row.arm, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_node_handlers(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, handlers: PlanRange, arm: u32, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let rows=tables.at(PLAN_TABLE_HANDLERS)
+	if handlers.start>rows.rows or handlers.len>rows.rows-handlers.start: return PLAN_ACCOUNT_FAILED
+	let n=handlers.len
+	let start=handlers.start
+	for i in 0..<n:
+		let h=plan_handlers_read(t: rows, cells:, data:, id: start+i)
+		if h.action>=graph.regions-graph.actions: return PLAN_ACCOUNT_FAILED
+		let status=plan_account_arg_edges(tables:, cells:, data:, code:, graph:, dependent: graph.actions+h.action, args: h.args, owner: arm, edit edges:)
+		if status!=0: return status
+	return 0
+
+// A task's gate and key decide when its action runs.
+fn plan_account_timer_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let timers=tables.at(PLAN_TABLE_TIMERS)
+	let n=timers.rows
+	for i in 0..<n:
+		let row=plan_timers_read(t: timers, cells:, data:, id: i)
+		if row.action>=graph.regions-graph.actions: return PLAN_ACCOUNT_FAILED
+		let action=graph.actions+row.action
+		var status: u32=0
+		if row.gated: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.gate, owner: PLAN_NONE, edit edges:)
+		if status==0 and row.keyed: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.key, owner: PLAN_NONE, edit edges:)
+		if status!=0: return status
+	return 0
+
+// A sequence's gate, key and playback decide when ended runs.
+fn plan_account_sequence_edges(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let sequences=tables.at(PLAN_TABLE_SEQUENCES)
+	let n=sequences.rows
+	for i in 0..<n:
+		let status=plan_account_sequence(tables:, cells:, data:, code:, graph:, row: plan_sequences_read(t: sequences, cells:, data:, id: i), edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_sequence(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], graph: PlanAccountGraph, row: PlanSequencesRow, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	if row.ended==PLAN_NONE: return 0
+	if row.ended>=graph.regions-graph.actions: return PLAN_ACCOUNT_FAILED
+	let action=graph.actions+row.ended
+	var status: u32=0
+	if row.gated: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.gate, owner: PLAN_NONE, edit edges:)
+	if status==0 and row.keyed: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.key, owner: PLAN_NONE, edit edges:)
+	if status==0: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.tracks, owner: PLAN_NONE, edit edges:)
+	if status==0: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.bpm, owner: PLAN_NONE, edit edges:)
+	if status==0: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.from, owner: PLAN_NONE, edit edges:)
+	if status==0: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.count_in, owner: PLAN_NONE, edit edges:)
+	if status==0: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.clock, owner: PLAN_NONE, edit edges:)
+	if status==0: status=plan_account_unit_edges(tables:, cells:, data:, code:, graph:, dependent: action, c: row.clock_out, owner: PLAN_NONE, edit edges:)
+	return status
+
+// An action's writes depend on the action.
+fn plan_account_write_edges(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let actions=tables.at(PLAN_TABLE_ACTIONS)
+	let n=actions.rows
+	for i in 0..<n:
+		let row=plan_actions_read(t: actions, cells:, data:, id: i)
+		let status=plan_account_action_writes(tables:, cells:, data:, graph:, action: graph.actions+i, writes: row.writes, edit edges:)
+		if status!=0: return status
+	return 0
+
+fn plan_account_action_writes(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], graph: PlanAccountGraph, action: u32, writes: PlanRange, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let rows=tables.at(PLAN_TABLE_WRITES)
+	if writes.start>rows.rows or writes.len>rows.rows-writes.start: return PLAN_ACCOUNT_FAILED
+	let n=writes.len
+	let start=writes.start
+	for i in 0..<n:
+		let slot=plan_writes_read(t: rows, cells:, data:, id: start+i).slot
+		if slot>=graph.actions-graph.slots: return PLAN_ACCOUNT_FAILED
+		if not plan_account_edge(edit edges:, read: action, dependent: graph.slots+slot): return PLAN_ACCOUNT_FAILED
+	return 0
+
+// A mutation's then action depends on its reply slot.
+fn plan_account_then_edges(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let mutations=tables.at(PLAN_TABLE_MUTATIONS)
+	let n=mutations.rows
+	for i in 0..<n:
+		let row=plan_mutations_read(t: mutations, cells:, data:, id: i)
+		if row.then!=PLAN_NONE:
+			if row.then>=graph.regions-graph.actions or row.slot>=graph.actions-graph.slots: return PLAN_ACCOUNT_FAILED
+			if not plan_account_edge(edit edges:, read: graph.slots+row.slot, dependent: graph.actions+row.then): return PLAN_ACCOUNT_FAILED
+	return 0
+
+// A resource depends on its placeholder resource.
+fn plan_account_placeholder_edges(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], graph: PlanAccountGraph, edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	let n=resources.rows
+	for i in 0..<n:
+		let p=plan_resources_read(t: resources, cells:, data:, id: i).placeholder
+		if p!=PLAN_NONE:
+			if p>=graph.derives: return PLAN_ACCOUNT_FAILED
+			if not plan_account_edge(edit edges:, read: p, dependent: i): return PLAN_ACCOUNT_FAILED
+	return 0
+
+// The walk: compress the edge pairs by read node, then mark every node
+// a scoped node reaches. A reached resource that is not yet scoped
+// becomes AccountDependent, keeping whether the host owns its answer.
+fn plan_account_spread(graph: PlanAccountGraph, edges: Arena[u32], edit dst: Arena[PlanResourceSource], edit marked: Arena[u8], edit scoped: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	var heads: Arena[u32]=arena_new(0)
+	var adjacent: Arena[u32]=arena_new(0)
+	if not plan_account_compress(nodes: graph.nodes, edges:, edit heads:, edit adjacent:): return PLAN_ACCOUNT_FAILED
+	while scoped.len>0:
+		let row=scoped.at(scoped.len-1)
+		scoped.pop()
+		if not plan_account_visit(graph:, heads:, adjacent:, row:, edit dst:, edit marked:, edit scoped:): return PLAN_ACCOUNT_FAILED
+	return 0
+
+fn plan_account_visit(graph: PlanAccountGraph, heads, adjacent: Arena[u32], row: u32, edit dst: Arena[PlanResourceSource], edit marked: Arena[u8], edit scoped: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let start=heads.at(row)
+	let end=heads.at(row+1)
+	for k in start..<end:
+		let i=adjacent.at(k)
+		if i<graph.derives:
+			let source=dst.at(i)
+			if not plan_account_scoped(source):
+				dst[i]=PlanResourceSource(kind: PLAN_SOURCE_DEPENDENT, host_owned: plan_host_owned(source))
+				if not scoped.push(i): return false
+		else if marked.at(i-graph.derives)==0:
+			marked[i-graph.derives]=1
+			if not scoped.push(i): return false
+	return true
+
+// heads[n]..heads[n+1] index the dependents of node n in adjacent.
+fn plan_account_compress(nodes: u32, edges: Arena[u32], edit heads: Arena[u32], edit adjacent: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let pairs=edges.len/2
+	if not heads.fill(nodes+1, 0) or not adjacent.fill(pairs, 0): return false
+	if not plan_account_count(nodes:, edges:, edit heads:): return false
+	if not plan_account_prefix(edit heads:): return false
+	var next: Arena[u32]=arena_new(0)
+	if not plan_account_copy(heads:, edit next:): return false
+	return plan_account_place(nodes:, edges:, edit next:, edit adjacent:)
+
+fn plan_account_count(nodes: u32, edges: Arena[u32], edit heads: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let pairs=edges.len/2
+	for e in 0..<pairs:
+		let read=edges.at(e*2)
+		if read>=nodes or edges.at(e*2+1)>=nodes: return false
+		heads[read+1]=heads.at(read+1)+1
+	return true
+
+fn plan_account_prefix(edit heads: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let n=heads.len
+	for i in 1..<n:
+		heads[i]=heads.at(i)+heads.at(i-1)
+	return true
+
+fn plan_account_copy(heads: Arena[u32], edit next: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let n=heads.len
+	for i in 0..<n:
+		if not next.push(heads.at(i)): return false
+	return true
+
+fn plan_account_place(nodes: u32, edges: Arena[u32], edit next: Arena[u32], edit adjacent: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let pairs=edges.len/2
+	for e in 0..<pairs:
+		let read=edges.at(e*2)
+		let at=next.at(read)
+		adjacent[at]=edges.at(e*2+1)
+		next[read]=at+1
+	return true

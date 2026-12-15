@@ -1,16 +1,4 @@
 from pathlib import Path as P
-import re
-
-def module_source(web):
-    s=(web/'src/sdui.rs').read_text()
-    s=s[s.index('pub const HOST_CORE'):s.index('/// Compresses')]
-    s=s.replace('include_str!("sdui/',f'include_str!("{web}/src/sdui/')
-    for name in ['webview','stream']:
-        text=(web/f'src/sdui/{name}.rs').read_text()
-        s+=re.search(r'pub const \w+_MJS: .*',text)[0].replace('include_str!("',f'include_str!("{web}/src/sdui/')+'\n'
-    sample=re.search(r'let sample = (.*);',(web/'src/sdui.rs').read_text())[1]
-    return s+'const SAMPLE:&str='+sample+';\n'
-
 def module_tests(lit):
     tests=[]
     for i,row in enumerate(P('oracle/modules.tsv').read_text().splitlines()):

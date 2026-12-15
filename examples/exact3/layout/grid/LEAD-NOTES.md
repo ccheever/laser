@@ -568,3 +568,34 @@ The original repeat and placement paths stay with place. No record
 change is needed. The join order stays fixed. The expanded suite
 checks the original two cancellation schedules and the other sixteen,
 including retirement and release omissions.
+
+## Group evidence ownership after 7ed7c602a
+
+### geometry
+
+The lead accepts the complete geometry tree from the integration
+branch, including its standalone report. The compiler fields in the
+fetched report still name 9d7587d8. Please publish any needed refresh
+from the group lane. The combined check collects its own geometry
+report under the lead's oracle directory.
+
+### sizing
+
+The owner now separates a signed line value from its presence flag.
+The merged adapter passes the build mode to the positioned edge
+calculation. The shared records are unchanged. The combined audit
+checks both sets of 87 edge cases, the ten required calls and
+allocation refusal. The root no longer changes the sizing harness.
+
+The lead reads all 240 seed 5 edits from the group's
+[sample](sizing/oracle/kmutate.tsv). The [follow-up table](oracle/provider-mutation-sample.tsv)
+identifies the ten initial survivors by file, line, column and edit.
+Seven match fixed mutations, one requires the allocator test documented
+in the [sizing response](sizing/AUDIT-RESPONSE.md) and two have
+[equivalence explanations](mutation-survivors.tsv).
+
+### All groups
+
+The combined runner now uses disposable copies for group commands.
+Joined benchmark results stay in the root oracle directory. Group
+sources, vectors, evidence and coverage remain with their owners.

@@ -2,6 +2,17 @@
 // Raw UTF-16 is little endian. Rust as_chunks discards a final odd byte.
 const IBX_MAX: u32=67108864
 
+// The unit and byte checks precede multiplication. Keep them directly
+// testable without constructing 128 MiB values on the Wasm stack.
+fn ibx_input_size(end: u32) -> bool:
+	return end<=IBX_MAX*2
+
+fn ibx_text_size(n: u32) -> bool:
+	return n<=IBX_MAX
+
+fn ibx_bound_fits(bound: u32,left: u64) -> bool:
+	return bound<=IBX_MAX and as_u64(bound+5)<=left
+
 fn ibx_scalar(raw: Slice[u8], i: u32, wide: bool) -> u32:
 	facets no_gc
 	if not wide: return as_u32(raw[i])
@@ -31,13 +42,13 @@ pub fn ibx_measure(raw: Slice[u8], wide: bool) -> u32:
 	certify no_alloc
 	var end=raw.len
 	if wide: end=end&0xfffffffe
-	if end>IBX_MAX*2: return 0
+	if not ibx_input_size(end): return 0
 	var n: u32=0
 	var i: u32=0
 	while i<end:
 		let c=ibx_scalar(raw:, i:, wide:)
 		n+=ibx_width(c)
-		if n>IBX_MAX: return 0
+		if not ibx_text_size(n): return 0
 		i+=ibx_stride(c:, wide:)
 	return n+5
 
@@ -73,15 +84,19 @@ pub fn ibx_reservation(raw: Slice[u8], wide: bool, left: u64) -> u32:
 	certify no_alloc
 	if wide:
 		let units=raw.len/2
-		if units>IBX_MAX: return 0
+		if not ibx_text_size(units): return 0
 		var bound=units*3
 		let count=units/8
 		for j in 0..<count:
 			if ibx_ascii(raw:, at: j*16): bound-=16
-		if bound<=IBX_MAX and as_u64(bound+5)<=left: return bound+5
+		if ibx_bound_fits(bound:,left:): return bound+5
 	let size=ibx_measure(raw:, wide:)
 	if as_u64(size)>left: return 0
 	return size
+
+fn ibx_block(raw: Slice[u8], wide: bool, end, i: u32) -> bool:
+	facets no_gc
+	return wide and end-i>=16 and ibx_ascii(raw:, at: i)
 
 @export_abi
 pub fn ibx_string(raw: Slice[u8], wide: bool, edit dst: Slice[u8], start: u32, limit: u64) -> u32:
@@ -96,7 +111,7 @@ pub fn ibx_string(raw: Slice[u8], wide: bool, edit dst: Slice[u8], start: u32, l
 	var i: u32=0
 	var pos=start+5
 	while i<end:
-		if wide and end-i>=16 and ibx_ascii(raw:, at: i):
+		if ibx_block(raw:, wide:, end:, i:):
 			for j in 0..<8:
 				dst[pos+j]=raw[i+2*j]
 			pos+=8

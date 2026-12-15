@@ -52,7 +52,7 @@ fn at_diagnostics_expect(m: u32, s,want: Slice[u8]) -> bool:
 	var seen: FixedArray[u32,516]=fixed_new()
 	var d: FixedArray[u8,2048]=fixed_new()
 	let n=at_diagnostics(mode: m, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())
-	return n==want.len and d.as_slice().eq_at(0,want)
+	return n==want.len and base_compare(a: d.as_slice().take(want.len), b: want)==0
 
 pub fn test_at_diagnostics_refuse() -> bool:
 	facets fuel
@@ -297,9 +297,9 @@ pub fn test_at_diagnostics_cli_fields() -> bool:
 	let args=b"[\"x\",\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"]"
 	let receipt=b"[[\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"],[\"x\",\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"]]"
 	let n=at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: true, edit d: d.as_mut_slice())
-	if n!=receipt.len or not d.as_slice().eq_at(0,receipt): return false
+	if n!=receipt.len or base_compare(a: d.as_slice().take(receipt.len), b: receipt)!=0: return false
 	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice().take_mut(args.len))!=args.len: return false
-	if not d.as_slice().eq_at(0,args): return false
+	if base_compare(a: d.as_slice().take(args.len), b: args)!=0: return false
 	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice().take_mut(args.len-1))!=OP_BAD: return false
 	ends[3]=7
 	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice())!=0: return false
@@ -333,3 +333,32 @@ pub fn test_at_diagnostics_cli_read() -> bool:
 	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice().take_mut(0))!=OP_BAD: return false
 	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice().take_mut(0), edit d: d.as_mut_slice())!=OP_BAD: return false
 	return at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice().take_mut(1), edit tape: t.as_mut_slice().take_mut(8), edit spans: r.as_mut_slice().take_mut(1), edit d: d.as_mut_slice().take_mut(1))==1 and d[0]==0
+
+pub fn test_at_artifact_credits() -> bool:
+	facets fuel
+	var d: FixedArray[u8,4]=fixed_new()
+	var r: FixedArray[u8,71]=fixed_new()
+	var size: FixedArray[u64,1]=fixed_new()
+	size[0]=99
+	let path=b"/./x//y/\xffz"
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice().take_mut(0))!=OP_BAD: return false
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice().take_mut(70), edit size: size.as_mut_slice())!=OP_BAD: return false
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice().take_mut(3), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=OP_BAD: return false
+	if size[0]!=99: return false
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=4: return false
+	return size[0]==2 and d.as_slice().eq_at(0,b"\xef\xbf\xbdz")
+
+pub fn test_at_command_credits() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,9]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice().take_mut(16), done: done.as_slice().take(0), mac: true)!=1: return false
+	if job[1]!=0 or job[3]!=0: return false
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(1), mac: true)!=3: return false
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(7), mac: true)!=3: return false
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=3: return false
+	if job[1]!=1 or job[3]!=27 or job[6]!=0: return false
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(8), mac: true)!=0: return false
+	return job[1]==2 and job[3]==21 and job[6]==1

@@ -250,6 +250,9 @@ fn term_check_edge(x,y,w,h,c,r: i32,release,checked: u32) -> bool:
 	let rect=plane.as_slice()
 	let empty=rect.take(0)
 	let hit=term_pointer_hit_test(layer: empty,runs: empty,hits: rect,c:,r:)
+	let run=term_pointer_hit_test(layer: empty,runs: rect,hits: rect,c:,r:)
+	if release==0 and run!=0: return false
+	if release==1 and run!=0x40000001: return false
 	if hit!=release or term_pointer_scroller_at(layer: empty,rects: rect,c:,r:)!=release: return false
 	if term_grid_cell_rect_contains(x:,y:,w:,h:,c:,r:)!=(release==1): return false
 	if term_grid_cell_rect_overflows(x:,y:,w:,h:,c:,r:)!=(checked==2): return false

@@ -57,7 +57,9 @@ def live(work,tree,group):
     lines=path.read_text()
     result=re.search('emit calls ([0-9]+)',lines)
     row=dict(command=' '.join(command),exit=rc,answers=int(result[1]) if result else 0)
-    if rc or not result: row['failure']=lines[-2000:]
+    generated=re.search('generated clients ([0-9]+)',lines)
+    row['generated_per_client']=int(generated[1]) if generated else 0
+    if rc or not result or not generated: row['failure']=lines[-2000:]
     if adapted: row['bypasses_refused']=row['answers']
     print(group,'runtime',row)
     return row

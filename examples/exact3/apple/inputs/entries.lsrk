@@ -30,3 +30,18 @@ pub fn ai_interval(present: bool, from_ms, now: f64, edit delta: Slice[u64]) -> 
 	if not (wait>0.0): wait=0.0
 	delta[0]=f64_to_bits(wait)
 	return true
+
+// issue 0 leaves every output unchanged. The other bits publish time,
+// leeway and ownership of the armed token, respectively.
+@export_abi
+pub fn ai_issue(armed, write_time, leeway, token: bool) -> u32:
+	if not armed: return 0
+	var result: u32=8
+	if write_time: result=result|1
+	if leeway: result=result|2
+	if token: result=result|4
+	return result
+
+@export_abi
+pub fn ai_ran(before, recorded: bool) -> bool:
+	return before or recorded

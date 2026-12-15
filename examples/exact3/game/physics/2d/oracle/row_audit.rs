@@ -110,6 +110,22 @@ fn audit_regressions(){
         r.coeff=Some(SoftCoeffs{bias_rate:f32::NAN,..SoftCoeffs::HARD});
         audit_transition(3,r,pair,false);
     }
+    single_mass_cases();
+    sparse_cases();
+}
+
+// Scalar fallback has its own effective mass guard, independent of friction.
+fn single_mass_cases(){
+    for mass in [0.,-0.,f32::from_bits(1),-f32::from_bits(1),1.] {
+        for joint in [false,true] {
+            let (pair,mut r)=audit_pair(0.5,0.25);
+            r.count=1;
+            r.normal.diag.x=mass;
+            r.j.x=0.5;
+            if joint {r.joint=Some(EntityKey::default().to_entity());}
+            for relax in [false,true] { audit_transition(3,r,pair,relax); }
+        }
+    }
 }
 
 // Generated native supplement. Retain the individual edge cases above on
@@ -159,6 +175,52 @@ pub(super) fn audit_matrix(){
                     }
                 }
             }
+        }
+    }
+}
+
+// A sparse loan uses body-array order. Exercise both row orientations,
+// a non-contiguous pair and both endpoints borrowing the same body.
+fn sparse_cases(){
+    let c=PhysicsConfig::default();
+    let h=c.dt/c.substeps as f32;
+    let (pair,base)=audit_pair(0.5,-0.75);
+    for ids in [[0usize,3usize],[3,0],[2,2],[3,1]] {
+        let mut bodies=[Body::default();4];
+        bodies[ids[0]]=pair[0];
+        bodies[ids[1]]=pair[1];
+        let mut r=base;
+        r.ids=ids;
+        r.j=V::new(0.5,0.25);
+        r.t=V::new(0.1,-0.125);
+        r.restitution=0.75;
+        r.approach=[-3.,-2.];
+        r.responded=[true,true];
+        let mut indices=ids;
+        indices.sort();
+        let [lo,hi]=indices;
+        case!("targets",[ids[0] as u32,ids[1] as u32],[lo as u32,hi as u32]);
+        for op in 0..=5u32 {
+            let mut b=bodies;
+            let mut t=r;
+            let [a,z]=ids.map(|i|b[i]);
+            match op {
+                0=>t.refresh(&b,c.slop,true),
+                1=>t.capture(&b,h,c.restitution_threshold),
+                2=>t.warm(&mut b),
+                3=>t.solve_inner(&mut b,c,h,false),
+                4=>t.bounce(&mut b,c),
+                5=>t.apply(&mut b,r.j,r.t),
+                _=>unreachable!(),
+            }
+            let [u,v]=ids.map(|i|b[i]);
+            case!("update",[op,Constraint(r,false),c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,true,
+                a.p,a.rot,Endpoint(a),z.p,z.rot,Endpoint(z)],
+                [Constraint(t,true),u.v,u.spin,v.v,v.spin]);
+            let (l,higher)=(bodies[lo],bodies[hi]);
+            case!("window",[op,Constraint(r,false),c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,true,
+                l.p,l.rot,Endpoint(l),higher.p,higher.rot,Endpoint(higher)],
+                [Constraint(t,true),b[lo].v,b[lo].spin,b[hi].v,b[hi].spin]);
         }
     }
 }

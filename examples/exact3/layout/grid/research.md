@@ -1872,3 +1872,52 @@ All ten integrated medians favored Rust, from +156.31% to +965.42%.
 to removal of the dead guard. The isolated template lookup remains
 faster and the dependent block edit remains unresolved. The integrated
 regressions rule out adoption.
+
+## Geometry and sizing after 7ed7c602a
+
+[observed] The lead and the geometry lane had both published
+geometry/evidence.json. I accepted the integration copy. Group
+commands now run in scratch with their sibling imports. The lead keeps
+the current [geometry run](oracle/geometry-run.json) and [mixed lane
+result](oracle/mixed.json) under oracle. The audit checks the active
+pins separately from the historical group publications. The merged
+geometry vectors include optimized point coordinates and checked
+subtraction cases. The fresh replay covered 10,384 helper comparisons
+and 46,454 full calls.
+
+[observed] Sizing now passes a signed line through an output slice
+and returns its presence separately. The 87 public edge examples
+matched Rust in each build mode. All ten required K calls and the
+finalizer had negative controls. I tested a copy of the owner with
+the assignment to the failure flag inverted at line 86. The clean
+owner refused the retry. The altered one accepted it, failing the
+assertion in refusal.rs at line 24. Seven other initial survivors
+match the fixed tests by source position and replacement. The
+[sample](sizing/oracle/kmutate.tsv) retains the ten initial survivors
+and the [follow-up](oracle/provider-mutation-sample.tsv) identifies
+the two equivalent edits.
+
+[observed] The deployed compiler changed during the combined run.
+I discarded that run. With 335a4d45 the setter, boolean and nested
+record examples in BLOCKERS.md passed on all three test targets.
+The State owner built with an imported record declaration. The signed
+arena loan still failed with LSR0107. The depth picker retains its
+bounded copy. Executable owner helpers still share one entry file.
+The section needs no new language change for the merged interface.
+
+[observed] The [updated comparison](oracle/baselines/merge-7ed7c602a/README.md)
+used the same Rust source, checksums and iteration counts as the
+previous integrated run. All ten binding profiles were unchanged.
+The 16-child solve crossed the generated interface 141,056 times
+over 128 solves. Its median time increased by 693.53% relative to
+shipping Rust, with ranks 4 and 12 at +260.21% and +2,866.87%.
+Peak process RSS at the median was 3,784,704 bytes for Rust and
+4,128,768 for the overlay. The sizing median was +82.61% over
+eleven pairs with ranks 3 and 9 at −34.24% and +115.13%.
+
+[inferred] The shared machine and concurrent checks make the size
+of the slowdown uncertain. Changes in elapsed time across compiler
+versions cannot be attributed to the sizing edits. Rust led all ten
+integrated medians. Keep shipping Rust. An integrated optimization
+pass should measure the cost of batching calls at the same credit
+boundaries and repeat the ownership and cancellation checks.

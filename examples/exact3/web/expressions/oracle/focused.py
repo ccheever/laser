@@ -18,7 +18,7 @@ def stage(work,src,orig):
         if (src/name).is_symlink(): (src/name).unlink()
     for name in implementation: assert not (src/name).is_symlink()
     (src.parent.parent/'target').mkdir(exist_ok=True)
-    live=Path(os.environ['CARGO_TARGET_DIR'])/'webexpressions'
+    live=Path(os.environ['TMPDIR'])
     shutil.copyfile(live/'libexpressions.a',work/'libexpressions.a')
     source=(live/'expressions.rs').read_text()
     def trace(match):
@@ -43,6 +43,6 @@ def verify(d):
     print(out[-500:])
     child.check_returncode()
     passed=int(re.search(r'test result: ok. (\d+) passed',out)[1])
-    assert passed and observed
-    Path('oracle/calls.json').write_text(json.dumps(dict(command='python3 -B oracle/quick.py focused',
+    assert passed and len(observed)==passed
+    Path('oracle/calls-focused.json').write_text(json.dumps(dict(command='python3 -B oracle/quick.py focused',
         passed=passed,observed=observed),indent=2,sort_keys=True)+'\n')

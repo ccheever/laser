@@ -312,6 +312,8 @@ def main():
     evidence["rung2"]["rejected"]=mutations(suite)
     evidence["rung3"]=integration(abi)
     assert not any(evidence["groups"].values()),evidence["groups"]
+    # The standalone geometry report belongs to its provider.
+    shutil.copyfile(work/'cargo-geometry/geometry-results/evidence.json', 'oracle/geometry-run.json')
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

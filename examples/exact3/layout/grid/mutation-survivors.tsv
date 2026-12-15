@@ -1,7 +1,5 @@
 file	line	was	became	reason
 names/query.lsrk	2	>	>=	At 2147483647 the else branch converts that exact value to u32. Both arms return 2147483647 and neither has effects.
-sizing/flex.lsrk	14	<	<=	The changed comparison was d.lo<GD_ONE_FR. Equality matters only when d.hi is zero. The clamped LuWide then has the same high and low limbs as d and both fractions carry the same numerator.
-sizing/spread.lsrk	103	>	>=	When inc equals entry.room the extra assignment copies that same i64 into inc. No other value or side effect changes.
 lanes/intrinsic.lsrk	84	>	>=	The extra assignment runs only when start equals last. It copies last into start without changing the eligibility range or any other state.
 lane_updates/finish.lsrk	13	<	<=	The extra assignment runs only at equality, writing the identical i32 minimum back to the local stack size. No other state changes.
 patch/rows.lsrk	145	>	>=	At equality the extra branch copies the same signed height back to the maximum. The next scan index and child loans are unchanged.
@@ -24,3 +22,5 @@ place/order.lsrk	149	>	>=	Writing a span equal to the current maximum leaves tha
 place/cursors.lsrk	82	>	>=	A lock with equal minor coordinate rewrites the identical value.
 place/repeat.lsrk	40	>	>=	At fixed 4096 the preceding guard has excluded zero tracks. Every positive track count exceeds the remaining room of zero and returns the same limit.
 place/repeat.lsrk	72	<	<=	At gap zero the new assignment writes zero again.
+sizing/axis.lsrk	116	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
+sizing/groups.lsrk	132	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.

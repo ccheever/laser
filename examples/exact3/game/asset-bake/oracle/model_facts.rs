@@ -44,6 +44,11 @@ fn scale(b:&[u8],scale:f32){
 }
 
 pub fn harvest(){
+    let two=models::changed_json(r#""nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}"#,
+        r#""nodes":[{"mesh":0},{"mesh":0,"translation":[3,4,5]}],"scenes":[{"nodes":[0,1]}"#);
+    let pair=bake(&two,"test.glb").unwrap();
+    assert_eq!(baked_model_facts(&pair).unwrap().triangles,2);
+    report(pair.record);
     for node in ["",",\"translation\":[-3,2,5]",",\"scale\":[3,0.75,4]"]{
         let b=bake(&models::triangle("",node),"test.glb").unwrap().record;
         report(b.clone());

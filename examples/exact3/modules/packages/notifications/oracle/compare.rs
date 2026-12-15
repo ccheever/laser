@@ -1,3 +1,6 @@
+use exact_module_door::Binding;
+use exact_module_doubles::{L1Reducer, ReducerInput, StepEnv};
+use exact_module_schema::Target;
 use exact_pkg_notifications as port;
 use rust_ref as stock;
 use serde_json::json;
@@ -8,6 +11,26 @@ fn main() {
     let mut good = 0;
     let schemes = vec!["https".into(), "exact-notes".into()];
     let hosts = vec!["notes.example".into(), "::1".into()];
+    let env = StepEnv {
+        now_ms: 0,
+        target: Target::Ios,
+        provider: "default".into(),
+        grants: Default::default(),
+        binding: Binding::Double,
+    };
+    let state = stock::NotificationsReducer.initial_state();
+    let mut old = stock::NotificationCenterCore::default();
+    let mut new = port::NotificationCenterCore::default();
+    let mut scalars = 0;
+    for ch in (0..=0x10ffff).filter_map(char::from_u32) {
+        let raw = format!("{ch}https://notes.example/x{ch}");
+        let a =
+            stock::native::validate_tap_url(&raw, &schemes, &hosts).map_err(|e| format!("{e:?}"));
+        let b =
+            port::native::validate_tap_url(&raw, &schemes, &hosts).map_err(|e| format!("{e:?}"));
+        assert_eq!(a, b, "scalar={ch:?}");
+        scalars += 1;
+    }
     for i in 0..1_000_000 {
         let mut pick = |parts: &[&str]| {
             seed = seed
@@ -84,8 +107,53 @@ fn main() {
             }};
         }
         assert_eq!(item!(stock), item!(port), "i={i} {raw:?} {data}");
+        let mut payload = json!({"notificationId":host,"actionId":seg,"foreground":true,"data":data,"navigate":raw});
+        match i % 12 {
+            0 => payload["foreground"] = json!(i),
+            1 => payload["navigate"] = json!(false),
+            2 => {
+                payload.as_object_mut().unwrap().remove("data");
+            }
+            3 => {
+                payload.as_object_mut().unwrap().remove("navigate");
+            }
+            4 => payload = json!([host, seg, true, null, data]),
+            5 => payload = json!([host, seg, false, null, data, i]),
+            6 => payload["notificationId"] = json!(null),
+            7 => payload["actionId"] = json!([i]),
+            8 => payload["extra"] = data.clone(),
+            9 => payload = json!(null),
+            _ => {}
+        }
+        let input = ReducerInput::Stimulus {
+            kind: "actions".into(),
+            payload,
+        };
+        assert_eq!(
+            stock::NotificationsReducer.step(&state, &input, &env),
+            port::NotificationsReducer.step(&state, &input, &env),
+            "i={i} {input:?}"
+        );
+        macro_rules! wake {
+            ($m:ident,$core:ident) => {{
+                $core
+                    .receive_remote_push($m::RemotePushPayload {
+                        id: format!("{i}"),
+                        content_available: true,
+                        title: Some(seg.clone()),
+                        navigate: (i % 2 == 0).then(|| raw.clone()),
+                        data: data.clone(),
+                    })
+                    .unwrap();
+                $core.drain_silent_wakes()
+            }};
+        }
+        assert_eq!(wake!(stock, old), wake!(port, new), "i={i} {raw:?} {data}");
         n += 1;
     }
     assert!(good > 0 && good < n);
-    println!("{}", json!({"validate_tap_url":n,"action_stream_item":n}));
+    println!(
+        "{}",
+        json!({"validate_tap_url":n,"unicode_trim":scalars,"action_stream_item":n,"action_stimulus":n,"silent_wake":n})
+    );
 }

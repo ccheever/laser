@@ -1,5 +1,7 @@
 # Session host study
 
+## Earlier checkpoints
+
 [observed] The prefix rollback seed survived the first 25 vectors.
 Adding aé to aê distinguishes the byte boundary after the shared a from
 byte zero. The expanded corpus rejects it. The splice and SHA-256
@@ -177,3 +179,43 @@ overlay produced all 253 answers. A detached native and Wasm build
 with the Rust tree absent had the same source hash. The compiler
 team's updated findings list no real silent defect here. Its nested
 host-engine entry covers a separate crate.
+
+## Update 5
+
+[observed] The earlier checkpoints describe the code at those pins.
+The current join takes the published 006 files unchanged, drops their
+sibling imports and lowers public record declarations for the single
+compilation unit. The build compares all copies with the published
+snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
+regenerates them over every Unicode scalar before accepting a run.
+
+[observed] Stage now reads a typed stream. Unknown values borrow the
+unused output tail as their discard stack. The previous lone surrogate
+and depth failures have regression inputs. Generated tuples exposed two
+column and message differences after the last element. The K visitor
+now reports the first extra element. Launch walks the full manifest with
+Value semantics and keeps the last forma assignment. K reads and writes
+flattened lease records and directs lock acquisition and rename. It
+clears timing columns without sending the BuildRecord through serde.
+Selection tags and source lookup requests are explicit K results.
+
+[limit] Rust still renders the malformed lease diagnostic after a K
+refusal. A Rust success there fails the adapter. The lease generator
+compares accepted fields and refusals. The stage generator compares
+the actual diagnostic string. This does not prove equivalence for every
+malformed ignored value. The public generic serde interfaces, carrier
+callbacks, erased plans and storage of permanent refusal fixes remain
+Rust. Tests use local files and process identities. They do not establish
+race freedom for arbitrary concurrent processes. There is no iOS result.
+Non-finite JSON numbers are transported as serde_json::Value::Null.
+Exact output bytes, including signed zeros, are compared for finite inputs.
+
+## Recorded measurements
+
+[observed] Lean approved 932 sites on native64 with
+987 residual and 932 on wasm32 with
+987 residual. The generated comparisons in the README use
+the same static library as the overlay. Baseline median paired time was
+733,750 ns in Rust and 17,878,125 ns in K. The separate single-sided
+processes peaked at 2,015,232 and 2,015,232 bytes of RSS
+respectively. These microbenchmarks use prepacked inputs on a shared host.

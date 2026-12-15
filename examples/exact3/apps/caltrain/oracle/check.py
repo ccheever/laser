@@ -93,19 +93,23 @@ def native():
     data['rung1']['residual']=data['rung1']['sites']-data['rung1']['approved']
     run('clang','-O3','-ffp-contract=off','-c','app.c','-o','app.o',quiet=True)
 
+def wasm(n):
+    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','app.wasm')
+    count=int(run('node',root/'oracle/wasm.js',quiet=True))
+    assert count==n,(count,n)
+    assert count>0
+    return count
+
 def replay(tests):
     combined=source+'\n'+tests
     (work/'replay.lsrk').write_text(combined)
     if mode==['replay']:
-        run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','app.wasm')
-        assert int(run('node',root/'oracle/wasm.js',quiet=True))==combined.count('pub fn test_')>0
+        wasm(combined.count('pub fn test_'))
         return
     out=run(laser,'test','replay.lsrk')
     n=int(re.search(r'(\d+)/(\d+) passed',out)[1])
     assert n and n==combined.count('pub fn test_')
-    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','app.wasm')
-    count=int(run('node',root/'oracle/wasm.js',quiet=True))
-    assert count==n,(count,n)
+    count=wasm(n)
     data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[])
     for old,new in json.loads(Path('oracle/mutations.json').read_text()):
         assert old in source,old
@@ -123,8 +127,16 @@ if mode!=['replay']:
         assert snapshot.read_bytes()==f.read_bytes(), f'{f} differs from {snapshot}'
         print(f'{f} matches snapshot {latest.name}',flush=True)
         data['base'][str(f)]=latest.name
-if not portable: libs=cargo()
+if not portable:
+    assert data['rustc'].startswith('rustc 1.100.1 '), data['rustc']
+    lock=(tree/'Cargo.lock').read_text()
+    dependents=re.findall(r'(?m)^ "'+re.escape(package)+r'(?: [^"]+)?",$',lock)
+    data['rung3']['dependents']=len(dependents)
+    libs=cargo()
 source='\n'.join(Path(p).read_text() for p in Path('oracle/order').read_text().split())
+declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source)
+assert len(set(declarations))==len(declarations),'duplicate K declarations'
+data['joined_sha256']=hashlib.sha256(source.encode()).hexdigest()
 if mode==['replay']:
     vectors=Path('oracle/vectors.txt').read_text()
     replay(vectors+Path('oracle/test.lsrk').read_text())
@@ -151,6 +163,9 @@ else:
         data['generated'][entry]=list(map(int,counts))
         assert sum(data['generated'][entry])>=1_000_000
     assert data['generated']
+    exec(Path('oracle/controls.py').read_text())
     exec(Path('oracle/cases.py').read_text())
+    entries=set(re.findall(r'k::((?:duo|cal|panel)_\w+)\(', ''.join(f.read_text() for f in Path('oracle/adapter').glob('*.rs'))))
+    assert entries==set(data['bypass']), entries.symmetric_difference(data['bypass'])
 if not bench:
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

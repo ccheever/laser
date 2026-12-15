@@ -141,3 +141,21 @@ pub fn test_lo_process_reap_errors() -> u32:
 			r[5]=5
 			if lo_process_reap(edit s:, edit b:, r:)!=0 or s[15]!=0 or s[21]!=0: return 7
 	return 0
+
+pub fn test_lo_process_record_edges() -> u32:
+	facets no_gc, fuel
+	if lo_process_pid(name: b"+9")!=9 or lo_process_pid(name: b"+:")!=0: return 1
+	if lo_process_identity(ps: b"now \xff tail", token: b"tail", started: b"now")!=2: return 2
+	if lo_process_identity(ps: b"now \xe2\x82", token: b"tail", started: b"now")!=1: return 3
+	for i in 0..<2:
+		var state: FixedArray[u64,48]=fixed_new()
+		var bytes: FixedArray[u8,32]=fixed_new()
+		var r: FixedArray[u64,6]=fixed_new()
+		state[4]=60
+		state[10]=4
+		r[5]=4+as_u64(i)
+		let op=lo_process_reap(edit s: state.as_mut_slice(), edit b: bytes.as_mut_slice(), r: r.as_slice())
+		if op!=0: return 4
+		if i==0 and state[15]!=0: return 5
+		if i==1 and state[15]!=61: return 6
+	return 0

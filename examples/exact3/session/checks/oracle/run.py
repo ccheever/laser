@@ -1,5 +1,4 @@
 """Generate replay from a stock Cargo example, or use the frozen vectors alone."""
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 from collections import Counter
 import json
@@ -138,15 +137,13 @@ def main():
         return
     from adapter import integrated
     # The reference adds a digest, pid and timestamp to the socket basename.
-    with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short, ThreadPoolExecutor(1) as pool:
+    with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short:
         os.environ["TMPDIR"]=short
-        checking=pool.submit(mutations,source,tests)
+        mutations(source,tests)
         phase="stock"
         stock_ok=integrated(run,tree,dest,report.setdefault(phase,{}),stock=True)
         phase="rung3"
         ok=integrated(run,tree,dest,report.setdefault(phase,{}))
-        from counts import normalize
-        normalize(report)
         for package in ("exact-session","exact-session-verify"):
             if package in report[phase] and package in report["stock"]:
                 a=Counter(report["stock"][package]["cases_failed"])
@@ -155,7 +152,6 @@ def main():
                 report[phase][package]["only_in_stock"]=sorted((a-b).elements())
         report[phase]["ok"]=ok
         report["stock"]["ok"]=stock_ok
-        checking.result()
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not ok or not stock_ok:
         raise SystemExit(1)
