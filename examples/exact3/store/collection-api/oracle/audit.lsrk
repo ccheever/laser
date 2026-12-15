@@ -118,3 +118,9 @@ pub fn test_ca_escape_chunk_capacity() -> bool:
 	if dst[0]!=0 or dst[1]!=255 or dst[2]!=0 or dst[3]!=0: return false
 	if ca_escape_chunk(bytes: b"a\x00", last: true, edit dst:)!=CA_NONE: return false
 	return ca_escape_chunk(bytes: b"a\x00", last: false, edit dst:)==3
+
+pub fn test_ca_row_failure_consumes_frame() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	let h=words.as_mut_slice()
+	let v=ca_wire_read(kind: 6, s: b"\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x00\x00\x00\x55", edit h:)
+	return v==0 and h[1]==CA_TRAILING and h[2]==17

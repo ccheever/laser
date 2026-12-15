@@ -38,7 +38,7 @@ with (s/'replay.lsrk').open('w') as f:
         f.write(f'\npub fn test_ca_vectors_{i}() -> bool:\n\treturn ca_vector_test({literal(group)})\n')
 print('Distinct vectors',dict(counts),flush=True)
 (s/'replay.json').write_text(json.dumps(counts))
-extended=body[:body.index('fn ca_word(')]+join(["messages.lsrk","boundary.lsrk","projection.lsrk","forward.lsrk","oracle/forward.lsrk"])+'\n'
+extended=body[:body.index('fn ca_word(')]+join(["messages.lsrk","boundary.lsrk","projection.lsrk","codec.lsrk","forward.lsrk","oracle/forward.lsrk"])+'\n'
 extended+=body[body.index('fn ca_word('):].replace('\t\tif op==56:', '''		if op==61:
 			if not ca_forward_case(x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
 			at=at+13+n+m

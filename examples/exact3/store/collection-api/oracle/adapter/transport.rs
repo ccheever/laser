@@ -235,3 +235,36 @@ product!(Receipt {
     high,
     changes
 });
+
+pub(crate) fn read_typed<T: Raw>(input: &mut &[u8], kind: u32) -> Result<T, Invalid> {
+    let mut h = vec![0; 64];
+    loop {
+        let v = ca_boundary::ffi::ca_wire_read(kind, input, &mut h).unwrap();
+        if h[1] == 13 {
+            h.resize(h.len() * 2, 0);
+            continue;
+        }
+        *input = &input[h[2] as usize..];
+        crate::status(h[1] as u32)?;
+        return Ok(T::lift(&h, v));
+    }
+}
+pub(crate) fn write_typed<T: Raw>(out: &mut Vec<u8>, value: &T, kind: u32) -> Result<(), Invalid> {
+    let mut h = vec![0; 8];
+    let v = value.lower(&mut h);
+    write_words(out, &h, v, kind)
+}
+pub(crate) fn write_words(out: &mut Vec<u8>, h: &[u64], v: u64, kind: u32) -> Result<(), Invalid> {
+    let start = out.len();
+    let mut room = 64;
+    loop {
+        out.resize(start + room, 0);
+        let result = ca_boundary::ffi::ca_wire_write(kind, h, v, &mut out[start..]).unwrap();
+        if result as u32 == 13 {
+            room *= 2;
+            continue;
+        }
+        out.truncate(start + (result >> 32) as usize);
+        return crate::status(result as u32);
+    }
+}

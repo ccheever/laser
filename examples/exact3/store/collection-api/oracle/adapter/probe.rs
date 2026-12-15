@@ -9,7 +9,7 @@ mod source_client {
     pub fn exercise() {
         println!("{:?}", convert_one(Scalar::Signed, "-42e0"));
         println!("{:?}", convert_one(Scalar::Text, "a\0b"));
-        println!("{:?}",convert_one(Scalar::Text,&"\0".repeat(502)));
+        println!("{:?}", convert_one(Scalar::Text, &"\0".repeat(502)));
     }
 }
 #[allow(dead_code, unused_imports)]
@@ -65,6 +65,11 @@ fn main() {
         FormatRange::check_rollback_compatible(r, FormatRange::new(1, 3))
     );
     println!("{}", DurabilityClass::SoleCopyLocal.is_sole_copy());
+    println!(
+        "{} {:?}",
+        Refusal::Busy.remedy(),
+        store_refusal(exact_store_api::Refusal::Full)
+    );
     source_client::exercise();
     ports_client::exercise();
 }

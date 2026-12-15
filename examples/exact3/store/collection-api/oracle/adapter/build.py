@@ -81,6 +81,9 @@ with lib.open('a') as f:f.write('\nmod transport;\n')
 desc=p/'descriptor.rs'
 desc.write_text(desc.read_text().split("impl Descriptor<'_>")[0].replace("use crate::wire::canonical;","")+(here/'descriptor.rs').read_text())
 
+from records import replace_records
+replace_records(p,here)
+
 # Instrument the generated ABI only in the scratch adapter. A selected
 # entry returns a neutral result without touching K or the output lease.
 import re,json
