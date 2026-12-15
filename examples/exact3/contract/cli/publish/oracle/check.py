@@ -1,3 +1,4 @@
+from join import source
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -54,7 +55,10 @@ def harvest():
     orders=re.findall(r'\[("logic/[^\]]+)\]',src)
     assert len(orders)==2
     rows=['vec!['+','.join('('+file+',110,0)' for file in order.split(', '))+',("logic/z.rs",120,0)]' for order in orders]
-    (ex/'mtime.rs').write_text('vec!['+','.join(rows)+']')
+    (ex/'cases').mkdir(exist_ok=True)
+    shutil.copyfile(root/'oracle/surfaces.rs',ex/'cases/surfaces.rs')
+    (ex/'mtime.rs').unlink(missing_ok=True)
+    (ex/'cases/mtime.rs').write_text('vec!['+','.join(rows)+']')
     s=run(2,'harvest',['cargo','run','--quiet','--locked','--offline','-p','contract','--example','harvest'],tree)
     vectors=''.join(line+'\n' for line in s.splitlines() if line.startswith('["'))
     assert vectors
@@ -74,6 +78,24 @@ def replay():
         if kind=='mtime':
             path,sec,ns,best,prior,sub,yes=v
             body=f'return cli_surface_newer_rust_than(path: {lit(path)}, sec: {sec}, ns: {ns}, best: {lit(best)}, prior: {prior}, sub: {sub})=={str(yes).lower()}'
+        elif kind in ('args','keys'):
+            doc,answer=v
+            refusal=kind=='args' and 'Err' in answer
+            want=(answer.get('Ok','') if kind=='args' else answer)
+            size=max(len(doc.encode())*4+32,128)
+            body=f'var tape: FixedArray[u32, {size}]=fixed_new()\n\tvar buf: FixedArray[u8, {size}]=fixed_new()\n\tvar dst: FixedArray[u8, {size}]=fixed_new()\n\t'
+            if kind=='args':
+                body+=f'let n=cli_publish_json(s: {lit(doc)}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())\n\t'
+                if refusal and not answer['Err'].startswith('expected surface'):
+                    msg=answer['Err']
+                    body+=f'if n!=-2: return false\n\tlet m=cli_publish_parse_error(s: {lit(doc)}, code: tape[0], cursor: tape[1], edit dst: dst.as_mut_slice())\n\treturn m=={len(msg.encode())} and dst.as_slice().eq_at(0,{lit(msg)})'
+                else:
+                    body+='if n<0: return false\n\tlet m=cli_surface_arguments(doc: buf.as_slice().take(as_u32(n)), edit dst: dst.as_mut_slice())\n\t'
+                    body+=('return m==-2' if refusal else f'return m=={len(want.encode())} and dst.as_slice().eq_at(0,{lit(want)})')
+            else:
+                body+=f'let m=cli_surface_keys(s: {lit(doc)}, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())\n\t'
+                body+=f'return m=={len(want.encode())} and dst.as_slice().eq_at(0,{lit(want)})'
+                if want=='{}': body+=' or m==0'
         elif kind=='default':
             body=f'var buf: FixedArray[u8, {len(v[0])}]=fixed_new()\n\tif cli_surface_newer_rust(edit dst: buf.as_mut_slice())!={len(v[0])}: return false\n\treturn buf.as_slice().eq_at(0,{lit(v[0])})'
         else: raise ValueError(kind)
@@ -81,7 +103,8 @@ def replay():
     return '\n'.join(tests)
 
 def build():
-    code=(root/'surface.lsrk').read_text()
+    run(1,'snapshot',['python3',root/'../../../base/refresh.py','vendor/base'],root)
+    code=source(root)
     (work/'publisher.lsrk').write_text(code)
     run(1,'native',[laser,'build','publisher.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libpublisher.a'])
     tests=code+'\n'+replay()

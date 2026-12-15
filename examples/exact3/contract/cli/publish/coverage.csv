@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/publication.rs,574,src,untouched,0,,publish
 contract/cli/src/reach.rs,246,src,untouched,0,,publish
-contract/cli/src/surface.rs,183,src,partial,1,surface.lsrk,Timestamp selection and path constant. Other readers and shape pending.
+contract/cli/src/surface.rs,183,src,partial,1,surface.lsrk json_view.lsrk,K selects newer sources and validates maps and shape. Rust walks directories and materializes returned maps.
 contract/cli/tests/it/launch_identity.rs,147,test,untouched,0,,publish
 contract/cli/tests/it/plan_surface.rs,105,test,untouched,0,,publish

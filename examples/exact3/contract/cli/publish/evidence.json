@@ -6,13 +6,19 @@
   "rungs": {
     "1": [
       {
+        "name": "snapshot",
+        "command": "python3 $GROUP/../../../base/refresh.py vendor/base",
+        "cwd": "$GROUP",
+        "exit": 0
+      },
+      {
         "name": "native",
         "command": "$LASER build publisher.lsrk --release --lean --emit-abi abi --static-lib libpublisher.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 10,
-        "total": 17,
-        "residual": 7
+        "approved": 773,
+        "total": 1220,
+        "residual": 447
       }
     ],
     "2": [
@@ -27,21 +33,21 @@
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 77,
-        "tests": 77
+        "passed": 119,
+        "tests": 119
       },
       {
         "name": "reverse_time",
         "command": "$LASER test fault.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 50,
-        "tests": 77,
+        "passed": 92,
+        "tests": 119,
         "refused": true
       }
     ],
     "3": []
   },
   "failed_steps": [],
-  "vectors": 77
+  "vectors": 119
 }

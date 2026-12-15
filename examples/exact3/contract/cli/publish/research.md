@@ -17,3 +17,16 @@ link failed with `ld64.lld: error: could not load TAPI file ... unknown target
 arm64e.x1-macos`. Dropping Clang's override to LLD on Darwin selected the
 installed system linker and passed. [Paired samples](baseline.json)
 measure only the selector under this machine's varying load.
+
+## Surface maps
+
+Base 006 supplies UTF-8, serde-compatible event reading, key sorting,
+number rendering, JSON quoting and SHA-256. The group stages these
+unchanged modules in dependency order. The join only normalizes leading
+indentation and strips imports. Arguments use Value semantics and keys use
+a typed visitor before normalization. A malformed value hidden by a
+duplicate name must still invalidate the warning map. The host lends file
+bytes and materializes returned maps. It still walks directories and
+resolves plan-analysis callbacks. The shape selector consumes those
+callbacks, so this remains partial. The oracle now includes 21 documents
+per reader and compares the parser's diagnostic on syntax failures.

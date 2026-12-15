@@ -35,3 +35,65 @@ pub fn cli_surface_newer_rust(edit dst: Slice[u8]) -> i64:
 	for i in 0..<CLI_SURFACE_ARGUMENTS_FILE.len:
 		dst[i]=CLI_SURFACE_ARGUMENTS_FILE[i]
 	return as_i64(CLI_SURFACE_ARGUMENTS_FILE.len)
+
+// Project a canonical Value into the same ordered map of arrays. Unknown
+// declaration fields are ignored after Value's last-key-wins normalization.
+@export_abi
+pub fn cli_surface_arguments(doc: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not base_accept(doc) or doc[0]!=123: return -2
+	var p=cli_pub_put(edit dst:, pos: 0, text: b"{")
+	var i: u32=1
+	while i<doc.len and doc[i]!=125:
+		if i!=1: p=cli_pub_put(edit dst:, pos: p, text: b",")
+		p=cli_pub_copy(s: doc, at: i, edit dst:, pos: p)
+		i=cli_pub_end(s: doc, at: i)+1
+		if i>=doc.len or doc[i]!=91: return -2
+		p=cli_pub_put(edit dst:, pos: p, text: b":[")
+		i+=1
+		var first=true
+		while i<doc.len and doc[i]!=93:
+			let name=cli_pub_get(s: doc, obj: i, key: b"name")
+			if name>=doc.len or doc[name]!=34: return -2
+			if not first: p=cli_pub_put(edit dst:, pos: p, text: b",")
+			first=false
+			p=cli_pub_copy(s: doc, at: name, edit dst:, pos: p)
+			i=cli_pub_next(s: doc, at: i)
+		p=cli_pub_put(edit dst:, pos: p, text: b"]")
+		i+=1
+		if i<doc.len and doc[i]==44: i+=1
+	p=cli_pub_put(edit dst:, pos: p, text: b"}")
+	if p==0xffffffff: return -1
+	return as_i64(p)
+
+// A typed map rejects even an overwritten malformed value. Visit all
+// entries before base_json sorts and removes duplicates.
+@export_abi
+pub fn cli_surface_keys(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	while true:
+		let ev=base_pull(s:, edit state: st.as_mut_slice())
+		let depth=st[1]
+		if ev==0: return base_json(s:, edit tape:, edit dst:)
+		if ev==3 and (depth==1 or depth==2): continue
+		if ev==4 and depth<2: continue
+		if ev==5 and (depth==1 or depth==2): continue
+		if ev==1 and depth==3: continue
+		if ev==2 and depth==2: continue
+		if ev==6 and depth==3: continue
+		return 0
+	return 0
+
+// Plan analysis supplies the literal and canvas validation completions.
+// Status 0 skips an unrelated resource, 1 needs a literal, 2 a record,
+// 3 carries the analysis error, 4 a missing canvas, 5 admits the row.
+@export_abi
+pub fn cli_surface_shape(source: Slice[u8], literal, shaped, valid, used: bool) -> u32:
+	let perf=cli_pub_eq(a: source,b: b"exactCanvasPerformance")
+	if not perf and not cli_pub_eq(a: source,b: b"exactSurface"): return 0
+	if not literal: return 1
+	if not shaped: return 2
+	if perf and not valid: return 3
+	if not used: return 4
+	return 5
