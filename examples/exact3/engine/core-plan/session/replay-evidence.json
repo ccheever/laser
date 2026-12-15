@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "rungs": {
     "1": [
       {
@@ -20,8 +20,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 4719,
-        "lean_residual": 2868
+        "lean_approved": 4838,
+        "lean_residual": 2939
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -34,8 +34,8 @@
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 4719,
-        "lean_residual": 2868
+        "lean_approved": 4838,
+        "lean_residual": 2939
       }
     ],
     "2": [
@@ -84,10 +84,24 @@
         "command": "./generate",
         "cwd": "$BUILD",
         "exit": 0,
+        "value_bodies": 1000000,
+        "value_pairs": 500000,
+        "emitted_bytes": 10374421,
+        "value_seed": "da7a55c014ff",
+        "regions": 1000000,
+        "reader_hits": 117898,
+        "loans": 1731507,
+        "repeated_clock": 3787,
+        "render": [
+          441230,
+          139400,
+          419370
+        ],
+        "region_seed": "da7a55c014fe",
         "agenda_calls": 3179046,
         "popped": 2393019,
         "duplicates": 552358,
-        "deferred": 3479678,
+        "agenda_deferred": 215079,
         "agenda_seed": "da7a55c014fd",
         "preparations": 1000000,
         "preparation_counts": [
@@ -146,6 +160,7 @@
         "dimension_seed": "da7a55c014f4",
         "boot_partitions": 1000000,
         "mixed": 967339,
+        "deferred": 3479678,
         "boot_seed": "da7a55c014f3",
         "viewport_changes": 740404,
         "viewport_unchanged": 259596,
@@ -179,34 +194,34 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "traces": 250,
-        "operations": 7712,
-        "private": 58,
+        "traces": 272,
+        "operations": 8209,
+        "private": 61,
         "provider_tests": [
           "test_loc_policy"
         ],
-        "passed": 309,
-        "tests": 309
+        "passed": 334,
+        "tests": 334
       },
       {
-        "command": "node wasm.js trace.wasm --suite trace.lsrk 309",
+        "command": "node wasm.js trace.wasm --suite trace.lsrk 334",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "operations": 7712,
-        "traces": 250,
-        "private": 58,
+        "operations": 8209,
+        "traces": 272,
+        "private": 61,
         "provider_tests": [
           "test_loc_policy"
         ],
-        "passed": 309,
-        "tests": 309
+        "passed": 334,
+        "tests": 334
       },
       {
         "command": "node wasm.js portable.wasm test_cp_portable",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 230
+        "vectors": 249
       }
     ],
     "3": []

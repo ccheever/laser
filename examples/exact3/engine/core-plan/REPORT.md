@@ -13,7 +13,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,770 and 2,811 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through 7ed7c602af. The
+Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
 463 vendored K files match upstream. The lead uses base 006. Three
 group dependency files still match older snapshots. See LEAD-NOTES.md.
@@ -42,7 +42,7 @@ The full evaluator, arbitrary values, hooks, admission, mounted graph, resource 
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-The owner replay table below records 91ed8193 through op 108.
+Both owner replays below used 335a4d45 through op 112.
 The schema exchange also passed on 335a4d45. The clock comparison
 and clock faults ran before both compiler changes.
 
@@ -52,14 +52,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 309/309 native and wasm32 | 7,712 operations in 250 traces, 58 private tests and one provider test |
-| Session portable subset | Node passed | 229 launch and modal cases |
+| Session owner | 334/334 native and wasm32 | 8,209 operations in 272 traces, 61 private tests and one provider test |
+| Session portable subset | Node passed | 249 launch and modal cases |
 | Native session adapter | 7,712/7,712 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 13/13 | Eleven groups through op 112 on base 006 with the upstream static site archive |
+| Joined graph | 13/13 | Eleven groups through op 115 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 4,719/7,587 on the
-session trace and 7,581/14,895 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 4,838/7,777 on the
+session trace and 7,589/14,908 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -758,3 +758,11 @@ the active action id into the K session. The standalone owner
 built, the native test passed 335/335 and one million generated
 history calls matched. The frozen full run excludes these last
 three operations.
+
+The 20:12 UTC merge was current at b6a8643bd7. The focused
+session run on 335a4d45 passed 334/334 on both targets. The
+subsequent op 115 join passed all 13 checks. The first isolated
+launch could not locate ../../base. Supplying CP_BASE_DIR to the
+scratch copy resolved the path. I also recovered 971,137,192
+bytes by removing retired probe executables when shared free
+space dropped under 3 GB.
