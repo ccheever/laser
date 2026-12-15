@@ -55,3 +55,10 @@ after_close|if cmd==90 or cmd==122: break|if cmd==90 or cmd==122: cmd=76
 initial_move|if result.segments==0 and v!=77: break|if false: break
 rad_factor|scale=57.2957763671875|scale=57.29578
 fifth_number|if rest.lo!=s.len: return svg_no_box()|if false: return svg_no_box()
+upper_exp|(s[p]==69 or s[p]==101)|(s[p]==101)
+vertical_tab|svg_space(c) or c==11|svg_space(c)
+reset_control|c.ctrl=0|c.ctrl=last
+sum_order|m.a*x+m.c*y+m.e|m.a*x+(m.c*y+m.e)
+curve_family|(v==83 and last==67) or (v==84 and last==81)|last!=0
+nel|s[i+1]==133 or s[i+1]==160|s[i+1]==160
+scale_nan| or x!=x: x=y|: x=y

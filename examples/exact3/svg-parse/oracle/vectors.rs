@@ -235,6 +235,24 @@ fn main() {
         }
     }
     assert_eq!(harvested, 35);
+    for text in include_str!("arcs.txt").lines() {
+        cases.push(path(text, false));
+    }
+    for degrees in [0x7ec5af4f, 0xfec5af4f] {
+        let matrix = r::rotate(f32::from_bits(degrees));
+        cases.push(format!("rotation(degrees: {degrees},data: {})", words(&matrix.map(bits))));
+    }
+    for text in ["M0 0 l1 1E2", "M1 1 Q 2 2 3 3 Z T 4 4",
+                 "M0 0 Q1 1 2 2 S4 4 5 5", "M0 0 C1 1 2 2 3 3 T5 5"] {
+        cases.push(path(text, true));
+    }
+    for c in ['\u{b}', '\u{85}'] {
+        cases.push(transform(&format!("scale(2){c}")));
+    }
+    let matrix = [398.875, 68.75, 387.875, -467.875, -290.625, 289.5];
+    let point = r::Path(vec![r::Seg::Move(1.2, 0.1)]);
+    cases.push(format!("mapped(segs: {},input: {},data: {})", words(&segments(&point)),
+                       words(&matrix.map(bits)), words(&segments(&point.transformed(matrix)))));
     for (x, y, u, v) in [
         (f32::NAN, 0., 1., 1.),
         (0., f32::NAN, 1., 1.),
@@ -250,7 +268,7 @@ fn main() {
             words(&[a, b, w, h].map(bits))
         ));
     }
-    for (width, height) in [(-0., 0.), (0., -0.), (-f32::from_bits(1), 0.)] {
+    for (width, height) in [(-0., 0.), (0., -0.), (-f32::from_bits(1), 0.), (f32::NAN, 24.)] {
         for preserve in [None, Some("xMidYMid slice"), Some("none")] {
             let m = r::view_box_transform(r::parse_view_box("0 0 24 24"), preserve, width, height)
                 .unwrap();

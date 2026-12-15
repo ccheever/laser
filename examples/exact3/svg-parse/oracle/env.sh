@@ -12,27 +12,41 @@ crate=$PWD
 deps="$CARGO_TARGET_DIR/release"
 
 build_reference() {
-    (cd "$R" && cargo build --offline --locked --release -p exact-svg-parse)
+    (cd "$R" && cargo build --offline --locked --release -p exact-svg-parse --message-format=json) >"$D/cargo.json"
+    python3 oracle/reference.py
+    OUT_DIR=$(cat "$D/schema-dir") cargo build --offline --locked --release \
+        --manifest-path "$D/reference/Cargo.toml" --message-format=json >"$D/libm.json"
+    python3 - "$D" <<'PY'
+import json, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+dirs = set()
+for name in ("cargo","libm"):
+    for line in (d/(name+".json")).read_text().splitlines():
+        a = json.loads(line)
+        if a["reason"] != "compiler-artifact": continue
+        for f in a["filenames"]:
+            if f.endswith(".rlib"):
+                dirs.add(str(Path(f).parent))
+                if a["target"]["name"] == "libm":
+                    (d/"libm-rlib").write_text(f)
+(d/"search").write_text("".join(p+"\n" for p in sorted(dirs)))
+PY
 }
 
 compile_driver() {
     local driver=$1 f
     shift
     local search=()
-    for f in "$deps"/build/*/*/out/*.rlib; do
-        search+=(-L "dependency=${f%/*}")
-    done
-    # Select the same rust-toolchain as Cargo.
+    while IFS= read -r f; do search+=(-L "dependency=$f"); done <"$D/search"
     (cd "$R" && rustc --edition 2024 -O -Cpanic=abort -Adead_code -Aunused_imports \
-        "$crate/oracle/$driver.rs" -L "dependency=$deps/deps" "${search[@]}" \
-        --extern "exact_svg_parse=$deps/libexact_svg_parse.rlib" \
-        -L "native=$D/abi" "$@" -o "$D/$driver")
+        "$crate/oracle/$driver.rs" "${search[@]}" \
+        --extern "exact_svg_parse=$deps/libsvg_libm_reference.rlib" \
+        --extern "platform_svg=$deps/libexact_svg_parse.rlib" \
+        --extern "libm=$(cat "$D/libm-rlib")" -L "native=$D/abi" "$@" -o "$D/$driver")
 }
 
 rust_schema() {
-    local f
-    for f in "$deps"/build/exact-svg-parse*/*/out/generated.rs "$deps"/build/exact-svg-parse*/out/generated.rs; do
-        if [[ -f $f ]]; then printf '%s\n' "$f"; return; fi
-    done
-    return 1
+    printf '%s/generated.rs\n' "$(cat "$D/schema-dir")"
 }
+source oracle/tools.sh
