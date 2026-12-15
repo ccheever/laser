@@ -106,6 +106,27 @@ pub fn merges() {
             },
         ]
     }
+    // Keep an unrecognized lookalike in the matrix below. Exercise
+    // both actual metric inputs independently and under a let.
+    for at in [Span::point(135, 1), Span::point(136, 1)] {
+        let metric = Expr::Str("-exact-heading-title-weight".into(), at);
+        let ordinary = Expr::Str("-exact-list-row-inset".into(), at);
+        assert!(crate::states::metric_in(&metric));
+        assert!(!crate::states::metric_in(&ordinary));
+        let nested = Expr::Let {
+            name: "k".into(),
+            value: Box::new(Expr::None(at)),
+            body: Box::new(metric.clone()),
+            span: at,
+        };
+        for value in [metric, nested] {
+            for written in [true, false] {
+                merge_sample("width", value.clone(), ordinary.clone(), written);
+                merge_sample("width", ordinary.clone(), value.clone(), written);
+                merge_sample("width", value.clone(), value.clone(), written);
+            }
+        }
+    }
     for key in [
         "width",
         "backgroundMaterial",

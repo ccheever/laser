@@ -3053,5 +3053,23 @@
     "vectors": {
       "class_index": 112
     }
+  },
+  "metricfix": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "1bb88adc4293ea1bdb5732e975aea9b7b7a1d528d2993f179c33ddaa856b5f7c",
+    "vectors_sha256": "b7a6997f40d71fd3b86a31509c9a890c99915f07f63afb0159a3ef7719dd67d4",
+    "approved": 3375,
+    "residual": 2015,
+    "tests": 149,
+    "vectors": {
+      "class_merge": 1718,
+      "class_index": 112
+    }
   }
 }

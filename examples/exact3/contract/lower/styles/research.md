@@ -667,3 +667,15 @@ omitted row. This isolates publication from inheritance resolution.
 All 41 focused tests passed on three arms with 112 new scenarios.
 The library verified with 3,375 of 5,390 sites approved. This count
 predates the additional metric inputs and covers the index stage.
+
+## Metric flags in paired values
+
+The original class_merge values included a plausible but unrecognized
+metric. Mutations 343 and 344, deleting either guard, survived every
+window. Neither side had its metric bit set in any of the 1,694 cases.
+An additional 24 examples compare a confirmed heading metric to the
+unrecognized name, to itself and under a let. The capture asserts the
+kernel's classification for both names. The new comparison set has
+all eight written and metric flag combinations. The 149 focused tests
+including class_index and private probes passed. The two original
+mutations are unchanged for the next run.
