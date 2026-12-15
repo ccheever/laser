@@ -58,3 +58,4 @@ beside each source shows exact call labels and imports.
 | `gen::Env` | [generator](shared/generator.lsrk) | `DtGenEnv` | `dt_gen_env_` | add, find, set | Store a scoped variable list, clock permission and count of callable functions. |
 | `walk::Inputs` | [walk_rows](shared/walk_rows.lsrk) | `DtWalkInputs` | `dt_walk_inputs_` | add, find, set | Keep authored test inputs distinct from source literals. |
 | `Oracle.stored` | [oracles](shared/oracles.lsrk) | `DtStoredFact` | `dt_stored_fact_` | add, find, set | Keep persisted names and their typed values in plan order. |
+| `leanrun::LeanCase` | [outcomes](shared/outcomes.lsrk) | `DtLeanCase` | `dt_lean_case_row_` | add, find, set | Retain the program, oracle text and ordered event strings for each Lean job. |

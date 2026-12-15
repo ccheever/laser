@@ -87,6 +87,7 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 * For `types.rs`, replace `gen::Size` with `DtSize` via `shared/generator.lsrk`. Use `dt_size_row_` with add, find, set, default. Store the five generator bounds and scheduling flag. Use the original defaults.
 * For `leanrun.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.
 * For `leanrun.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
+* For `leanrun.rs`, replace `leanrun::LeanCase` with `DtLeanCase` via `shared/outcomes.lsrk`. Use `dt_lean_case_row_` with add, find, set. Retain the program, oracle text and ordered event strings for each Lean job.
 
 ### compare
 
@@ -99,6 +100,7 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `lib.rs`, `gate.rs`, replace `compare::Outcome` with `DtOutcome` via `shared/outcomes.lsrk`. Use `dt_outcome_row_` with add, find, set. Pair a case and verdict with optional observation lists.
 * For `lib.rs`, `gate.rs`, replace `compare::Verdict` with `DtVerdict` via `shared/outcomes.lsrk`. Use `dt_verdict_row_` with add, find, set. Preserve the six comparison alternatives and separate raw and projected Lean output.
 * For `lib.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
+* For `lib.rs`, replace `leanrun::LeanCase` with `DtLeanCase` via `shared/outcomes.lsrk`. Use `dt_lean_case_row_` with add, find, set. Retain the program, oracle text and ordered event strings for each Lean job.
 
 ### validation
 
@@ -106,6 +108,7 @@ Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and nex
 * For `lowering.rs`, `expansion.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `lowering.rs`, `expansion.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `lowering.rs`, `expansion.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
+* For `lowering.rs`, replace `leanrun::LeanCase` with `DtLeanCase` via `shared/outcomes.lsrk`. Use `dt_lean_case_row_` with add, find, set. Retain the program, oracle text and ordered event strings for each Lean job.
 
 ### verification
 

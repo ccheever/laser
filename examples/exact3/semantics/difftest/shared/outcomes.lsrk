@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtOutcome, DtVerdict
+from "shared.lsrk" import DtOutcome, DtVerdict, DtLeanCase
 
 // compare::Outcome. Pair a case and verdict with optional observation lists.
 pub fn dt_outcome_row_find(rows: Arena[DtOutcome], case_id: u32, start: u32) -> u32:
@@ -41,5 +41,26 @@ pub fn dt_verdict_row_add(edit rows: Arena[DtVerdict], value: DtVerdict, limit: 
 pub fn dt_verdict_row_set(edit rows: Arena[DtVerdict], id: u32, value: DtVerdict) -> bool:
 	requires id<rows.len
 	if value.tag>=6: return false
+	rows[id]=value
+	return true
+
+// leanrun::LeanCase. Retain the program, oracle text and ordered event strings for each Lean job.
+pub fn dt_lean_case_row_find(rows: Arena[DtLeanCase], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_lean_case_row_add(edit rows: Arena[DtLeanCase], value: DtLeanCase, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_lean_case_row_set(edit rows: Arena[DtLeanCase], id: u32, value: DtLeanCase) -> bool:
+	requires id<rows.len
 	rows[id]=value
 	return true
