@@ -4,10 +4,10 @@
 
 The render group uses base snapshot 002 for UTF-8 scalar decoding,
 validation and decimal output. No local Exact3 stand-in is needed for
-these operations. Vendor contains the available K files at c1d03708
-for contract/syntax, engine/core-eval, filesystem, grants, layout/api,
-layout/grid, modules/schema, num, plan and route. The remaining
-dependencies have no implementation here. The other group writers
+these operations. After merging 4c2a6677 the vendor tree contains the
+available K sources of the 21 direct Exact3 dependencies, with
+unchanged schemas. Several are plans and schemas with no usable
+compiler entry point yet. The other group writers
 can consume these snapshots without changing their shared schemas.
 No upstream test or coverage result transfers to this crate.
 
