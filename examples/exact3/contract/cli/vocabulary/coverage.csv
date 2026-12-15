@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/functions.rs,198,src,untouched,0,,vocabulary
 contract/cli/src/vocab.rs,1491,src,untouched,0,,vocabulary
 contract/cli/src/vocab/card.rs,617,src,untouched,0,,vocabulary
-contract/cli/src/vocab/concepts.rs,81,src,untouched,0,,vocabulary
+contract/cli/src/vocab/concepts.rs,81,src,complete,2,concepts.lsrk writer.lsrk guides.lsrk,Immutable guide table and checked writers
 contract/cli/src/vocab/frames.rs,41,src,complete,2,bytes.lsrk frames.lsrk,All note and command keys plus UTF-8 and short loans
-contract/cli/src/vocab/recipes.rs,151,src,untouched,0,,vocabulary
+contract/cli/src/vocab/recipes.rs,151,src,complete,2,recipes.lsrk writer.lsrk guides.lsrk,Immutable guide table and checked writers
 contract/cli/tests/it/docs.rs,645,test,untouched,0,,vocabulary
 contract/cli/tests/it/vocab.rs,1481,test,untouched,0,,vocabulary
 contract/cli/tests/it/vocab/entries.rs,189,test,untouched,0,,vocabulary

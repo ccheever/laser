@@ -1,4 +1,5 @@
 from pathlib import Path
+import replay
 import json, os, platform, random, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -87,6 +88,20 @@ def check():
     run(1,laser,'build','v.lsrk','--release','--lean','--static-lib','libv.a','--emit-abi','abi')
     cases = frames()
     if bench: return
+    src+='\n'+'\n'.join((root/(name+'.lsrk')).read_text() for name in ['writer','guides','recipes','concepts'])
+    (work/'guides_k.lsrk').write_text(src)
+    run(1,laser,'build','guides_k.lsrk','--release','--lean','--static-lib','libguides.a','--emit-abi','guidesabi')
+    vec=replay.guides(root,work,rust,run,'capture' in sys.argv)
+    report['guides']=len(vec.splitlines())
+    (work/'guide_tests.lsrk').write_text(src+'\n'+replay.replay(vec,lit))
+    run(2,laser,'test','guide_tests.lsrk','--pilot-fuel','200000000')
+    selected='\n'.join(line for line in vec.splitlines() if line.split('\t')[1] in ['sensoryFeedback,','every','tabs','haptics','tests.md'])
+    faults=[('s[i+1]==32','s[i+1]==33'),('b".md"','b".xx"'),('b"Starter: "','b"starter: "'),('b" (a concept): "','b" (concept): "'),('b"```contract"','b"```Contract"')]
+    for old,new in faults:
+        assert src.count(old)==1
+        (work/'guide_fault.lsrk').write_text(src.replace(old,new)+'\n'+replay.replay(selected,lit))
+        run(2,laser,'test','guide_fault.lsrk',mutant=True)
+    src=(work/'v.lsrk').read_text()
     (work/'replay.lsrk').write_text(src+'\n'+cases)
     run(2,laser,'test','replay.lsrk')
     for key in ['partition','reload']:

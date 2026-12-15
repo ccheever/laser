@@ -14,6 +14,12 @@
         "exit": 0,
         "approved": 119,
         "residual": 43
+      },
+      {
+        "command": "$LASER build guides_k.lsrk --release --lean --static-lib libguides.a --emit-abi guidesabi",
+        "exit": 0,
+        "approved": 242,
+        "residual": 121
       }
     ],
     "2": [
@@ -24,6 +30,55 @@
       {
         "command": "./frames",
         "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O guides.rs",
+        "exit": 0
+      },
+      {
+        "command": "./guides",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test guide_tests.lsrk --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 819,
+        "tests": 819
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 12,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 12,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 14,
+        "refused": true
       },
       {
         "command": "$LASER test replay.lsrk",
@@ -48,5 +103,6 @@
     ],
     "3": []
   },
-  "frames": 156
+  "frames": 156,
+  "guides": 819
 }

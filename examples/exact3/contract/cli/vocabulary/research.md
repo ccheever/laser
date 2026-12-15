@@ -27,3 +27,18 @@ remain open. This assessment is the author's. No syntax change proposed.
 [observed] [Raw pairs](oracle/frames-bench.txt) show a regression in
 all six pairs. Both sides wrote 4,339,000 bytes per batch. This loop
 includes key traversal. Neither operation allocates a heap result.
+
+## Guides
+
+[observed] Pattern summary failed the Lean cutpoint gate with a counted
+loop nested inside a line scan. A forward sentence scan built. An early
+three-arm replay reported “FAIL test_cli_concept_396” and 818/819 passed.
+The last haptics alias is literally `sensoryFeedback,`. Using the two
+byte separator retained the comma and passed the previously failing
+case. Keep that spelling. No Rust comparison was edited.
+
+[inferred] Offset tables fit read-only guides better than the long-lived
+owners in directory and layout_graph. K can return the canonical name
+beside the text without pinning caller memory. The K constants hold
+the sections and aliases at the pin. They are a static snapshot, so a
+guide edit requires refreshing the table and rerunning the oracle.
