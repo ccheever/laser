@@ -10,14 +10,14 @@ game/store/src/column_stats.rs,68,src,partial,3,types.lsrk base/column_stats.lsr
 game/store/src/component.rs,116,src,partial,3,types.lsrk base/component.lsrk,K wire display shape id and lookup. Rust owns type witnesses shape fields trait dispatch and list storage.
 game/store/src/dense.rs,350,src,untouched,0,,query group
 game/store/src/guard.rs,159,src,untouched,0,,holds group
-game/store/src/holds.rs,232,src,untouched,0,,holds group
+game/store/src/holds.rs,232,src,partial,3,types.lsrk holds/stack.lsrk holds/owner.lsrk,"K owns the hold stack, conflict detection and ordered probing. Rust supplies row presence, location and pointers."
 game/store/src/indexed.rs,382,src,untouched,0,,index group
 game/store/src/indexed/bands.rs,132,src,untouched,0,,index group
 game/store/src/indexed/bands_test.rs,159,test,untouched,0,,index group
 game/store/src/lending.rs,88,src,untouched,0,,query group
 game/store/src/lib.rs,905,src,untouched,0,,store group
 game/store/src/marks.rs,210,src,untouched,0,,marks group
-game/store/src/page.rs,647,src,untouched,0,,page group
+game/store/src/page.rs,647,src,partial,3,types.lsrk page/slab.lsrk page/owner.lsrk,"K owns slot allocation, reclamation and refcounts. Rust owns aligned blocks, typed row operations, table storage and masks."
 game/store/src/paged.rs,631,src,untouched,0,,paged group
 game/store/src/paged_cursor.rs,82,src,untouched,0,,paged group
 game/store/src/paged_difference.rs,119,src,untouched,0,,paged group
