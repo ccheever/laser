@@ -126,3 +126,15 @@ pub fn test_nt_record_limits() -> bool:
   if nt_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)!=NT_FULL: return false
   if nt_begin(4294967292)!=NT_FULL: return false
   return nt_size(NT_FULL)==-1
+
+pub fn test_nt_port_digits() -> bool:
+  if nt_port(s: b"+9", plus: true)!=9 or nt_port(s: b"+9", plus: false)!=65536: return false
+  if nt_port(s: b"90", plus: true)!=90 or nt_port(s: b"90", plus: false)!=90: return false
+  if nt_port(s: b"1:", plus: true)!=65536 or nt_port(s: b"1/", plus: false)!=65536: return false
+  if nt_port(s: b"65535", plus: true)!=65535 or nt_port(s: b"65537", plus: true)!=65536: return false
+  return nt_port(s: b"", plus: true)==65536 and nt_port(s: b"+", plus: true)==65536
+
+pub fn test_nt_ascii_fields() -> bool:
+  if nt_skip(s: b"\x00\x00\x00\x00\x00\x00\x00\x00", at: 0, count: 1)!=4: return false
+  if nt_eq(a: b"a", b: b"b"): return false
+  return nt_eq(a: b"AZ", b: b"az")
