@@ -47,7 +47,7 @@ for row in rows:
     for source in row['k_paths'].split():
         assert (core / source).is_file()
 base = json.loads(read(core / 'evidence.json'))
-assert base['compiler_pin'] == read('compiler-pin') and base['exact3_pin'] == read('exact3-pin')
+assert base['exact3_pin'] == read('exact3-pin')
 assert sha(core / 'types.lsrk') == base['shared_sha256']
 fixtures = json.loads(read('fixtures.json'))
 traces = fixtures.pop('traces')
@@ -72,7 +72,7 @@ receipt = {
                  node=subprocess.check_output(['node', '--version'], text=True).strip()),
     'join_sha256': sha('gc.lsrk'),
     'base': dict(evidence='../evidence.json', rows=['src/chance.rs', 'src/save/lz.rs', 'tests/roll_at.rs'],
-                 shared_sha256=base['shared_sha256']),
+                 compiler_pin=base['compiler_pin'], shared_sha256=base['shared_sha256']),
     'rungs': {
         '1': dict(commands=[
             'laser verify gc.lsrk --lean --target={native64,wasm32} --json',

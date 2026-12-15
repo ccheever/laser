@@ -4,6 +4,7 @@ export PYTHONDONTWRITEBYTECODE=1
 d=$(cd "$(dirname "$0")" && pwd -P)
 g=$(dirname "$d")
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export LASER="$(command -v "$LASER")" LASER_LEAN_CHECK="$(command -v "$LASER_LEAN_CHECK")"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpath "$LASER_CACHE_DIR")
 out=$(mktemp -d "$CARGO_TARGET_DIR/delivery.XXXXXXXX")
@@ -21,7 +22,7 @@ cd "$out"
 if [[ -f ${KPORT:-.}/compiler-pin ]]; then
     cp "$KPORT/compiler-pin" "$KPORT/exact3-pin" .
 else
-    echo "${COMPILER_PIN:-$(sha256sum "$LASER" | cut -d' ' -f1)}" > compiler-pin
+    echo "${COMPILER_PIN:-${K_PIN:-binary-sha256-$(sha256sum "$LASER" | cut -d' ' -f1)}}" > compiler-pin
     echo "${EXACT3_PIN:-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f}" > exact3-pin
 fi
 (cd "$g"; xargs cat < base/join) > base.lsrk

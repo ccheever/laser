@@ -79,7 +79,10 @@ faults, and debug false suppresses both faults and returns zero steps.
 Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR. Set
 RUST_TREE to the pinned Exact3 root for checks and benchmarks. Use the
 workspace toolchain, offline locked dependencies, Node and the Bun version
-in the root package.json. Run from this directory or invoke the script
+in the root package.json. Outside the coordinator environment, set
+COMPILER_PIN for the commit id or the receipt records the compiler
+binary hash. The shared base records its own compiler pin separately.
+Run from this directory or invoke the script
 by path. All scratch trees are created under CARGO_TARGET_DIR.
 
 * `./check.sh build` builds and verifies the join on native64 and wasm32
@@ -103,6 +106,6 @@ feature settings. No tests or reference files are edited.
 The local K files occupy 527 lines including the 12-line GDReader
 projection. The vendored sources and lead base are excluded from that
 count. The oracle has 985 lines outside the adapter, the adapter 385
-and check.sh 61, excluding generated bindings, CSV data and scratch
+and check.sh 62, excluding generated bindings, CSV data and scratch
 copies. The shared base also supplies its 41-line overlay and 88
 lines of chance and section forwarding. No scaffolding earns coverage.
