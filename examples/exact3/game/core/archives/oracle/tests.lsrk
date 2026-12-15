@@ -279,3 +279,14 @@ pub fn test_gc_archives_small() -> bool:
 	if n!=44 or dst[4]!=1 or dst[9]!=97 or dst[22]!=42 or dst[30]!=1 or dst[38]!=99 or dst[43]!=100: return false
 	let m=gc_archives_small(data: b"abcd", parts: parts.as_slice(), content: false, digest: 42, edit dst: dst.as_mut_slice())
 	return m==39 and dst[4]==0 and dst[17]==42 and dst[25]==1
+
+pub fn test_gc_archives_capacity() -> bool:
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	var tags: FixedArray[u32, 16]=fixed_new()
+	var raw: FixedArray[u8, 2048]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let ok=gc_compact_save(src: GC_AR_TEST_EXPECTED, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if ok.code!=0 or ok.written!=GC_AR_TEST_EXPECTED.len: return false
+	var short: FixedArray[u8, 512]=fixed_new()
+	let r=gc_compact_save(src: GC_AR_TEST_SAVE, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: short.as_mut_slice().take_mut(GC_AR_TEST_COMPACT.len-1))
+	return r.code==8

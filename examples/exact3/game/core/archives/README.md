@@ -61,3 +61,8 @@ Root and delta loans use the layouts documented in format.lsrk. The
 parser returns a validated index tied to its source. Use it only with
 that source and its matching tape. The reader adapter provides the
 durable Store calls, concatenates their responses and lends scratch.
+
+The benchmark compacts Drift at tick 10, with default args, seed 42 and
+default identity. Freeze once, compare both complete outputs, then time
+nine alternating pairs of 1,000 compactions, including buffer allocation
+and disposal. Linux peak RSS covers both implementations in one process.
