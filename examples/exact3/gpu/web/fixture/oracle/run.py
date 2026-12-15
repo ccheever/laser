@@ -221,16 +221,19 @@ def integrate():
     install(Path("oracle/adapter/replies.rs"),crate/"src/bin/replies.rs")
     for f in ("reply-schema.mjs","tests/reply-cases.hex.txt"):
         (crate.parent/f).unlink(missing_ok=True)
+    verified=[]
     run("cargo","run",*cargo,"--bin","replies")
     for f in ("reply-schema.mjs","tests/reply-cases.hex.txt"):
         assert (crate.parent/f).read_bytes()==(reference.parent/f).read_bytes()
-    section["byte_identical_files"]=2
+        verified.append(f)
+    section["byte_identical_files"]=len(verified)
     os.environ["GPU_WEB_RECORD"]=str(work)
     os.environ["XDG_RUNTIME_DIR"]=str(work)
     os.environ["MESA_SHADER_CACHE_DIR"]=str(work/"mesa")
     install(Path("oracle/adapter/client.rs"),crate/"examples/fixture_client.rs")
-    run("cargo","run",*cargo,"--example","fixture_client")
-    section["client_cases"]=12
+    client=run("cargo","run",*cargo,"--example","fixture_client")
+    section["client_cases"]=client.splitlines().count("case passed")
+    assert section["client_cases"]>0
     rust_tests(package)
     section["recordings"]={f:sha((work/f).read_bytes().hex()) for f in ("scene.bin","draw.bin","wrong-clear.bin")}
     try:
@@ -252,5 +255,32 @@ def integrate():
         assert unavailable(baseline)==failed
         section["exact-gpu-wgpu"]={"status":"unavailable","reason":"no adapter",
                                     "failed_on_both":failed}
+
+    # Seed early returns only in the temporary adapter. The same clients that
+    # passed above must observe a missing result for each public entry.
+    lib=crate/"src/lib.rs"
+    writer=crate/"src/bin/replies.rs"
+    originals=[f.read_text() for f in (lib,writer)]
+    rejected=[]
+    try:
+        under_test=originals[0]
+        for entry in ("scene","scene_at","case"):
+            at=under_test.index("{",under_test.index("pub fn "+entry+"("))+1
+            under_test=under_test[:at]+f'\n    if std::env::var("SKIP_FRAME").as_deref()==Ok("{entry}") {{ return frame(|_| Ok(0)); }}'+under_test[at:]
+        lib.write_text(under_test)
+        writer.write_text(originals[1].replace("ffi::wf_file(i as u32, &mut buf).unwrap()", "0u32"))
+        run("cargo","build",*cargo,"--example","fixture_client","--bin","replies")
+        for entry in ("scene","scene_at","case"):
+            os.environ["SKIP_FRAME"]=entry
+            result=run(target/"debug/examples/fixture_client",reject=True)
+            assert "unknown acceptance case" in result,result
+            rejected.append(entry)
+        result=run(target/"debug/replies",reject=True)
+        assert "assertion" in result and "left != right" in result,result
+        rejected.append("wf_file")
+        section["bypass_rejected"]=rejected
+    finally:
+        os.environ.pop("SKIP_FRAME",None)
+        for path,old in zip((lib,writer),originals): path.write_text(old)
 
 main()

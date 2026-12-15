@@ -1,0 +1,279 @@
+// Postcard CodePointTrie<u16> and VarZeroVec of case exceptions.
+fn intl_case_table(data: Slice[u8], validate: bool, edit table: IntlCase) -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	table.high=as_u32(intl_var(src: data, edit c:, narrow: true))
+	let shifted=intl_var(src: data, edit c:, narrow: true)
+	let null_index=intl_var(src: data, edit c:, narrow: true)
+	let null_data=intl_var(src: data, edit c:, narrow: true)
+	let null_value=intl_var(src: data, edit c:, narrow: true)
+	let kind=intl_byte(src: data, edit c:)
+	if shifted>65535 or null_index>65535 or kind>1 or null_value>65535: return false
+	table.fast=4096
+	if kind==0: table.fast=65536
+	table.index=intl_span(src: data, edit c:, text: false)
+	table.index_end=c.at
+	table.values=intl_span(src: data, edit c:, text: false)
+	table.values_end=c.at
+	table.exceptions=intl_span(src: data, edit c:, text: false)
+	table.end=c.at
+	if c.err!=0 or (table.index_end-table.index)%2!=0: return false
+	let fast=table.fast/64
+	let bytes=table.values_end-table.values
+	if bytes<4 or bytes%2!=0 or table.index_end-table.index<fast*2: return false
+	if not validate: return true
+	for i in 0..<fast:
+		if as_u32(data.read_u16_le(table.index+i*2))+63>=bytes/2: return false
+	let ex=data.tail(table.exceptions).take(c.at-table.exceptions)
+	if ex.len==0: return true
+	if ex.len<2: return false
+	let count=as_u32(ex.read_u16_le(0))
+	for i in 0..<count:
+		let row=intl_row(data: ex, i:)
+		let p=as_u32(row)
+		if as_u32(row>>32)-p<2: return false
+		let n=as_u32(row>>32)-p-2
+		if base_validate(ex.tail(p+2).take(n))!=as_u64(n): return false
+	return true
+
+fn intl_property(data: Slice[u8], table: IntlCase, cp: u32) -> u32:
+	let idx=data.tail(table.index).take(table.index_end-table.index)
+	let n=idx.len/2
+	let values=data.tail(table.values).take(table.values_end-table.values)
+	var at=values.len/2-2
+	if cp<table.fast:
+		at=as_u32(idx.read_u16_le((cp>>6)*2))+(cp&63)
+	else:
+		if cp<table.high:
+			var a=(cp>>14)+64
+			if table.fast==65536: a=(cp>>14)+1020
+			if a>=n: return 0
+			let b=as_u32(idx.read_u16_le(a*2))+((cp>>9)&31)
+			if b>=n: return 0
+			let block=as_u32(idx.read_u16_le(b*2))
+			let pos=(cp>>4)&31
+			var c=block+pos
+			var high: u32=0
+			if block>=32768:
+				let base=(block&32767)+9*(pos>>3)
+				if base>=n: return 0
+				high=(as_u32(idx.read_u16_le(base*2))<<(2+2*(pos&7)))&196608
+				c=base+1+(pos&7)
+			if c>=n: return 0
+			at=high+as_u32(idx.read_u16_le(c*2))+(cp&15)
+	if at>=values.len/2: return 0
+	return as_u32(values.read_u16_le(at*2))
+
+fn intl_dot(data: Slice[u8], table: IntlCase, prop: u32) -> u32:
+	if (prop&8)==0: return (prop>>5)&3
+	let row=intl_row(data: data.tail(table.exceptions).take(table.end-table.exceptions), i: prop>>4)
+	if row==0: return 0
+	return (as_u32(data[table.exceptions+as_u32(row)])>>4)&3
+
+fn intl_context(data: Slice[u8], table: IntlCase, text: Slice[u8], mode: u32) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		at=as_u32(next>>32)
+		let cp=as_u32(next)
+		let prop=intl_property(data:, table:, cp:)
+		if mode==0:
+			if (prop&4)!=0: continue
+			return (prop&3)!=0
+		let dot=intl_dot(data:, table:, prop:)
+		if mode==1 and cp==775: return true
+		if dot==3: continue
+		return mode==2 and dot==2
+	return false
+
+fn intl_emit_cp(edit dst: Slice[u8], edit w: IntlCursor, cp: u32) -> bool:
+	if cp>1114111 or (cp>=55296 and cp<=57343): return false
+	let end=base_emit(edit dst:, at: w.at, x: cp)
+	if end==w.at: return false
+	w.at=end
+	return true
+
+fn intl_exception(ex: Slice[u8], cp: u32, upper, relevant: bool, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	if ex.len<2: return false
+	let slots=as_u32(ex[1])
+	var at: u32=2
+	var mapped=cp
+	var delta: u32=0
+	for i in 0..<6:
+		if (slots&(as_u32(1)<<i))==0: continue
+		let value=base_scalar(s: ex, at:)
+		if as_u32(value)==INTL_NONE: return false
+		at=as_u32(value>>32)
+		if (upper and i==2) or (not upper and i==0): mapped=as_u32(value)
+		if i==4: delta=as_u32(value)
+	if (slots&128)!=0:
+		if (slots&64)!=0:
+			let size=base_scalar(s: ex, at:)
+			if as_u32(size)==INTL_NONE: return false
+			at=as_u32(size>>32)+as_u32(size)
+			if at>ex.len: return false
+		var start: u32=0
+		var end: u32=0
+		for j in 0..<3:
+			let offset=base_scalar(s: ex, at:)
+			if as_u32(offset)==INTL_NONE: return false
+			at=as_u32(offset>>32)
+			if upper and j==1: start=as_u32(offset)
+			if (upper and j==2) or (not upper and j==0): end=as_u32(offset)
+		if end>ex.len-at: return false
+		if end>start: return intl_copy(edit dst:, edit w:, data: ex.tail(at+start).take(end-start))
+	if relevant and delta!=0:
+		if delta>=55296: delta-=2048
+		mapped=cp+delta
+		if (ex[0]&4)!=0: mapped=cp-%delta
+	return intl_emit_cp(edit dst:, edit w:, cp: mapped)
+
+fn intl_map(data: Slice[u8], table: IntlCase, cp, prop: u32, upper: bool, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	let kind=prop&3
+	let relevant=(upper and kind==1) or (not upper and kind>=2)
+	if (prop&8)!=0:
+		let ex=data.tail(table.exceptions).take(table.end-table.exceptions)
+		let row=intl_row(data: ex, i: prop>>4)
+		let p=as_u32(row)
+		return intl_exception(ex: ex.tail(p).take(as_u32(row>>32)-p), cp:, upper:, relevant:, edit dst:, edit w:)
+	var mapped=cp
+	if relevant:
+		mapped+=prop>>7
+		if prop>=32768: mapped=mapped-%512
+	return intl_emit_cp(edit dst:, edit w:, cp: mapped)
+
+// Packed vowel and accent properties from ICU4X icu_casemap 2.4.0.
+// See vendor/ICU4X-LICENSE.
+const INTL_GREEK_370: Slice[u8]=b"\x80\x80\x80\x80\x00\x00\x80\x80\x00\x00\x80\x80\x80\x80\x00\x80\x00\x00\x00\x00\x00\x00\x41\x00\x42\x43\x44\x00\x45\x00\x46\x47\x64\x01\x80\x80\x80\x02\x80\x03\x80\x04\x80\x80\x80\x80\x80\x05\x80\x81\x00\x80\x80\x06\x80\x80\x80\x07\x24\x26\x41\x42\x43\x44\x66\x01\x80\x80\x80\x02\x80\x03\x80\x04\x80\x80\x80\x80\x80\x05\x80\x81\x80\x80\x80\x06\x80\x80\x80\x07\x24\x26\x45\x46\x47\x80\x80\x80\x08\x48\x28\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x81\x80\x80\x80\x02\x00\x80\x80\x80\x80\x80\x80\x80\x80\x80"
+const INTL_GREEK_1F00: Slice[u8]=b"\x01\x01\x41\x41\x41\x41\x41\x41\x01\x01\x41\x41\x41\x41\x41\x41\x02\x02\x42\x42\x42\x42\x00\x00\x02\x02\x42\x42\x42\x42\x00\x00\x03\x03\x43\x43\x43\x43\x43\x43\x03\x03\x43\x43\x43\x43\x43\x43\x04\x04\x44\x44\x44\x44\x44\x44\x04\x04\x44\x44\x44\x44\x44\x44\x05\x05\x45\x45\x45\x45\x00\x00\x05\x05\x45\x45\x45\x45\x00\x00\x06\x06\x46\x46\x46\x46\x46\x46\x00\x06\x00\x46\x00\x46\x00\x46\x07\x07\x47\x47\x47\x47\x47\x47\x07\x07\x47\x47\x47\x47\x47\x47\x41\x41\x42\x42\x43\x43\x44\x44\x45\x45\x46\x46\x47\x47\x00\x00\x11\x11\x51\x51\x51\x51\x51\x51\x11\x11\x51\x51\x51\x51\x51\x51\x13\x13\x53\x53\x53\x53\x53\x53\x13\x13\x53\x53\x53\x53\x53\x53\x17\x17\x57\x57\x57\x57\x57\x57\x17\x17\x57\x57\x57\x57\x57\x57\x01\x01\x51\x11\x51\x00\x41\x51\x01\x01\x41\x41\x11\x00\x04\x00\x00\x00\x53\x13\x53\x00\x43\x53\x42\x42\x43\x43\x13\x00\x00\x00\x04\x04\x64\x64\x00\x00\x44\x64\x04\x04\x44\x44\x00\x00\x00\x00\x06\x06\x66\x66\x81\x81\x46\x66\x06\x06\x46\x46\x81\x00\x00\x00\x00\x00\x57\x17\x57\x00\x47\x57\x45\x45\x47\x47\x17"
+
+fn intl_greek(cp: u32) -> u32:
+	if cp>=880 and cp<1024: return as_u32(INTL_GREEK_370[cp-880])
+	if cp>=7936 and cp<8189: return as_u32(INTL_GREEK_1F00[cp-7936])
+	if cp==8486: return 7
+	return 0
+
+fn intl_mark(cp: u32) -> u32:
+	if cp==776: return 32
+	if cp==836: return 96
+	if cp==837: return 16
+	if (cp>=768 and cp<=771) or cp==834 or cp==785: return 64
+	if cp==772 or cp==774 or cp==787 or cp==788 or cp==835: return 256
+	return 0
+
+fn intl_vowel(data: Slice[u8], table: IntlCase, text: Slice[u8], v, previous, accents: u32, before: bool, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var flags=v
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		let mark=intl_mark(cp: as_u32(next))
+		if mark==0: break
+		flags=flags|mark
+		at=as_u32(next>>32)
+	let kind=v&15
+	let vowels: Slice[u8]=b"\x91\x95\x97\x99\x9f\xa5\xa9\xd2"
+	if kind==0 or kind>8: return false
+	var cp=768+as_u32(vowels[kind-1])
+	var combine=(flags&32)!=0
+	var compose=(v&32)!=0
+	if kind==4 or kind==6:
+		if not combine and previous>0 and previous<128 and ((previous|accents)&32)==0 and (accents&16)==0:
+			if (accents&64)!=0:
+				combine=true
+			else:
+				compose=(previous&64)!=0
+		if compose:
+			combine=false
+			cp=938
+			if kind==6: cp=939
+	if kind==3 and (flags&80)==64 and not before and not intl_context(data:, table:, text:, mode: 0):
+		if (v&64)!=0:
+			cp=905
+		else:
+			if not intl_emit_cp(edit dst:, edit w:, cp: 919): return false
+			cp=769
+	if not intl_emit_cp(edit dst:, edit w:, cp:): return false
+	if combine and not intl_emit_cp(edit dst:, edit w:, cp: 776): return false
+	if (v&16)!=0: return intl_emit_cp(edit dst:, edit w:, cp: 921)
+	return true
+
+fn intl_special(data: Slice[u8], table: IntlCase, rest: Slice[u8], lang: u64, cp, prop, prev, prev_dot: u32, upper, before: bool, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	let turkic=lang==0x7274 or lang==0x7a61
+	if upper and cp==105 and turkic: return intl_emit_cp(edit dst:, edit w:, cp: 304)
+	if upper and cp==1415:
+		if not intl_emit_cp(edit dst:, edit w:, cp: 1333): return false
+		if lang==0x7968: return intl_emit_cp(edit dst:, edit w:, cp: 1358)
+		return intl_emit_cp(edit dst:, edit w:, cp: 1362)
+	if lang==0x746c:
+		if upper and cp==775 and prev_dot==1: return true
+		if not upper and (cp==73 or cp==74 or cp==302) and intl_context(data:, table:, text: rest, mode: 2):
+			if not intl_map(data:, table:, cp:, prop:, upper:, edit dst:, edit w:): return false
+			return intl_emit_cp(edit dst:, edit w:, cp: 775)
+		if not upper and (cp==204 or cp==205 or cp==296):
+			if not intl_copy(edit dst:, edit w:, data: b"i\xcc\x87"): return false
+			var accent: u32=768
+			if cp==205: accent=769
+			if cp==296: accent=771
+			return intl_emit_cp(edit dst:, edit w:, cp: accent)
+	if not upper:
+		if cp==304:
+			if turkic: return intl_put(edit dst:, edit w:, byte: 105)
+			return intl_copy(edit dst:, edit w:, data: b"i\xcc\x87")
+		if turkic and cp==775 and prev==73: return true
+		if turkic and cp==73 and not intl_context(data:, table:, text: rest, mode: 1):
+			return intl_emit_cp(edit dst:, edit w:, cp: 305)
+		if cp==931 and before and not intl_context(data:, table:, text: rest, mode: 0):
+			return intl_emit_cp(edit dst:, edit w:, cp: 962)
+	return intl_map(data:, table:, cp:, prop:, upper:, edit dst:, edit w:)
+
+@export_abi
+pub fn intl_case(data, locale, text: Slice[u8], upper: bool, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if locale.len>scratch.len: return -4
+	let n=intl_locale(tag: locale, all_unicode: false, edit key: scratch)
+	if n==0 or base_validate(text)!=as_u64(text.len): return -2
+	let language=intl_tag(scratch.take(as_u32(n)))
+	let lang=language.lang
+	var table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
+	if not intl_case_table(data:, validate: false, edit table:): return -3
+	var before=false
+	var prev: u32=0
+	var prev_dot: u32=0
+	var previous: u32=0
+	var accents: u32=0
+	var at: u32=0
+	var w=IntlCursor(at: 0, err: 0)
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		at=as_u32(next>>32)
+		let cp=as_u32(next)
+		let prop=intl_property(data:, table:, cp:)
+		var handled=false
+		if upper and lang==0x6c65:
+			let mark=intl_mark(cp:)
+			if mark!=0:
+				handled=previous!=0 and mark!=16
+				accents=accents|mark
+			else:
+				let v=intl_greek(cp:)
+				if v!=0 and v<128:
+					if not intl_vowel(data:, table:, text: text.tail(at), v:, previous:, accents:, before:, edit dst:, edit w:): return -1
+					handled=true
+				if v==129:
+					if not intl_emit_cp(edit dst:, edit w:, cp: 929): return -1
+					handled=true
+				previous=v
+				accents=0
+		if not handled:
+			if not intl_special(data:, table:, rest: text.tail(at), lang:, cp:, prop:, prev:, prev_dot:, upper:, before:, edit dst:, edit w:): return -1
+		if (prop&4)==0: before=(prop&3)!=0
+		let dot=intl_dot(data:, table:, prop:)
+		if dot!=3:
+			prev=cp
+			prev_dot=dot
+	return as_i64(w.at)

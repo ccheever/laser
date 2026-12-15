@@ -1,0 +1,22 @@
+// References with no value must differ from a present empty string,
+// including when the beginning of the loan is all zeros. An exact
+// fit for the reason leaves its caller responsible for punctuation.
+@export_abi
+pub fn xcli_fix_probe(g: Slice[u8], i, query: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if query==0:
+		if xcli_f_equal(g:, a: 0, b: 4): return -1
+		if xcli_f_equal(g:, a: 4, b: 0): return -1
+		return 0
+	let item=xcli_f_item(g:, i:)
+	if query==3: return as_i64(xcli_f_id(g:, item:))
+	var p: u32=0
+	if query==1:
+		if not xcli_f_reason(g:, item:, edit d:, edit p:): return -1
+	else:
+		if not xcli_f_q(g:, ref: g.read_u32_le(item+4), edit d:, edit p:): return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_fix_emit(x: u32, edit dst: Slice[u8]) -> u32:
+	return base_emit(edit dst:, at: 0, x:)

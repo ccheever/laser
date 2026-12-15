@@ -49,13 +49,15 @@ pinned Exact3 checkout with its pinned Rust toolchain on PATH.
   independent audit edits and their combined library. The separate
   [audit log](oracle/seeded.json) includes the compiler and test hashes.
   The main gate runs the repository checks, copies the Rust tree to
-  scratch, runs the stock packages, builds the observer with harvesting disabled, runs the test
-  binaries with harvesting enabled, replaces all four Rust modules for
+  scratch, runs the stock packages, builds the observer with harvesting
+  disabled, runs the test binaries with harvesting enabled, replaces
+  all four Rust modules for
   the integration run, checks the census and per-test outcomes, mutates
   all eight K files with 24 samples apiece and compares every harvested
   reply in native K. The check compares the vendored base text against
   the published snapshots and requires the newest match.
-  Cargo uses offline locked builds. A failing upstream test still makes
+  Cargo uses offline locked builds and omits test debug symbols
+  to limit disk use. Test assertions and overflow checks stay enabled. A failing upstream test still makes
   the command fail. Logs, candidate censuses and full traces stay in
   scratch. The main gate writes evidence.json even on failure. Set
   K_PIN or LASER_PIN to the compiler commit. EXACT3_PIN supplies the
@@ -97,8 +99,8 @@ reference formats the keys emitted by the original callbacks. For byte
 sequences outside Rust's string domain, the reference first checks UTF-8
 per string. The K side receives the raw bytes. The counter named negative
 records absent times, invalid vocabulary bytes, false visibility,
-unpublished diagnostics, possible None instructions or absent progress
-or layout kinds as appropriate. For floating-point inputs, height results are
+unpublished diagnostics, possible None instructions or missing
+layout kinds as appropriate. For floating-point inputs, height results are
 integer units or absence. There are no floating-point results to compare
 by NaN class.
 
@@ -119,18 +121,19 @@ A caller can discard a failed request and retry with a larger buffer.
 
 Other groups still supply the Rust plan decoder, region forest, plain
 text style test, promotion candidates, code scanner, expression domains,
-catalogue and theme lookups. The binding layer materializes these views
-eagerly. The benchmark measures clock parsing alone and says nothing
+catalogue and theme lookups. The adapter projects one row or its
+parent chain for ordinary tree queries. It builds the full projection
+for global scans and paths crossing region arms. The benchmark measures clock parsing alone and says nothing
 about the expense of rebuilding those views. The Rust compatibility
 struct exposes Option, cfg-dependent fields and a borrowed string to
 existing callers. K site rows hold indices and no Rust references.
 
 ## File accounting
 
-The eight local production K files total 993 lines, excluding the
-vendor copies. The differential harness has 924 Rust lines, 527 Python
-lines, 263 K test lines and a 14-line JavaScript runner. The adapter has
-659 Rust lines, including 172 lines of projection code shared with the
+The eight local production K files total 995 lines, excluding the
+vendor copies. The differential harness has 1,189 Rust lines, 677 Python
+lines, 644 K test lines and a 14-line JavaScript runner. The adapter has
+781 Rust lines, including 172 lines of projection code shared with the
 observer. Generated bindings are scratch output. None of the scaffolding
 contributes to the Rust line total.
 

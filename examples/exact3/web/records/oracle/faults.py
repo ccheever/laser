@@ -28,3 +28,23 @@ faults += [
     ('is outside the app directory', 'is Outside the app directory','input_error'),
     ('if timed:', 'if not timed:', 'stage_bounds'),
 ]
+faults += [
+    ('c.serial!=r.serial', 'c.serial==r.serial','effects'),
+    ('as_u32(unit_info)-1,at: j','as_u32(unit_info)+1,at: j','leaves'),
+]
+faults += [
+    ('index+=1\n\treturn -1\n\n@export_abi\npub fn web_records_source_message','index+=2\n\treturn -1\n\n@export_abi\npub fn web_records_source_message','sources'),
+]
+faults += [
+    ('if diff<0: break','if diff>0: break','fields_prior'),
+    ('Choose a fresh output in a writable directory','Choose a fresh output in a writeable directory','fields_write'),
+]
+
+# These must run independently. A bounds trap in M9 must not mask M10.
+audit_faults = [
+    ('file.tail(begin).take(limit-begin)', 'file.tail(begin)', 'compiler_edge'),
+    ('found=read_ok and dg_utf(bytes)', 'found=read_ok', 'compiler_edge'),
+    ('s[i]==46 and (i+1==s.len or s[i+1]==47)', 's[i]==46 and s[i+1]==47', 'path'),
+    ('as_u64(p)+as_u64(web_records_zero_based(col))', 'as_u64(p+web_records_zero_based(col))', 'compiler_edge'),
+    ('ae-a!=pe-p', 'ae-a<pe-p', 'path'),
+]

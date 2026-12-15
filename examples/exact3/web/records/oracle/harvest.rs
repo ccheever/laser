@@ -129,6 +129,77 @@ fn web_records_harvest() {
             serde_json::to_string(&d).unwrap()
         ]));
     }
+    // Keep the OS path spelling intact, including a final separator or dot.
+    // The test directory prefix is stripped by the implementation under test.
+    let fixture = app.join("app");
+    std::fs::create_dir_all(fixture.join("sub")).unwrap();
+    std::fs::write(fixture.join("entry"), "ab\n🐦é\nc").unwrap();
+    std::fs::write(fixture.join("bad"), [0xff]).unwrap();
+    std::fs::write(fixture.join("empty"), []).unwrap();
+    for (pass, base, path, line, col, stop) in [
+        ("app", "app", "app/sub/", 2, 3, 7),
+        ("app", "app", "app/sub//", 2, 3, 7),
+        ("app", "app", "app/sub/.", 2, 3, 7),
+        ("app", "app/.", "app/sub/./", 2, 3, 7),
+        ("app", "app/", "app/sub/./f///./", 2, 3, 7),
+        ("app", "app", "app/sub/../", 2, 3, 7),
+        ("app", "app", "app/.", 2, 3, 7),
+        ("app", "app", "app/sub/..//f///", 2, 3, 7),
+        ("app", "", "app/sub/f/", 2, 3, 7),
+        ("app", "", "app/sub/.", 2, 3, 7),
+        ("app", "", "./", 2, 3, 7),
+        ("app", "", "//", 2, 3, 7),
+        ("app", "", "/./", 2, 3, 7),
+        ("app", "other", "app/sub/", 2, 3, 7),
+        ("parse", "app", "app/bad", 2, 3, 7),
+        ("app", "app", "app/bad", 2, 3, 7),
+        ("parse", "app", "app/empty", 2, 3, 7),
+        ("parse", "app", "app/entry", 2, u32::MAX, u32::MAX),
+        ("parse", "app", "app/entry", 2, 1, u32::MAX - 1),
+        (
+            "parse",
+            "app",
+            "app/entry",
+            u32::MAX,
+            u32::MAX - 1,
+            u32::MAX,
+        ),
+        ("parse", "app", "app/entry", 0, 0, 0),
+    ] {
+        let local = base.starts_with("app");
+        let file = if local {
+            app.join(path)
+        } else {
+            Path::new(path).to_owned()
+        };
+        let root = if local {
+            app.join(base)
+        } else {
+            Path::new(base).to_owned()
+        };
+        let read = std::fs::read(&file);
+        let err = contract::CompileError {
+            pass,
+            id: "x".into(),
+            message: "/a: b".into(),
+            span: contract_syntax::Span::at(line, col, stop, 0),
+            file: Some(file.into_boxed_path()),
+            related: Box::new([]),
+        };
+        let d = d::compiler_refusal(err, &entry, &root);
+        cases.push(json!([
+            "compiler_edge",
+            pass,
+            base,
+            path,
+            read.is_ok(),
+            read.unwrap_or_default(),
+            line,
+            col,
+            stop,
+            serde_json::to_string(&d).unwrap()
+        ]));
+    }
     for text in ["", "a\n🐦é\nlast", "a\r\n"] {
         for (line, col, stop) in [
             (0, 0, 1),
@@ -147,6 +218,18 @@ fn web_records_harvest() {
     }
     for (app, file) in [
         ("apps/shop", "apps/shop/views/cart.contract"),
+        ("app", "app/sub/"),
+        ("app", "app/sub/."),
+        ("app", "app/sub///./"),
+        ("app", "app/."),
+        ("app", "app/sub//f/."),
+        ("app", "app/sub/../"),
+        ("app", "ap"),
+        ("app", "exact:foo//"),
+        ("", "/./"),
+        ("", ".//"),
+        ("", "a/."),
+        ("", "./a//b/"),
         ("a", "exact:x"),
         ("a/b", "exact:x"),
         ("a", "a/.x"),
@@ -227,6 +310,9 @@ fn web_records_harvest() {
         ]));
     }
     for data in [
+        r#"[1,"",{}]"#,
+        r#"[1,"",{"x":["a",0,2,1,1]}]"#,
+        r#"{"elements":{"x":{"end":3,"column":1,"file":"a","start":1,"line":1}},"version":1,"inputs_sha256":""}"#,
         r#"{"version":?}"#,
         r#"{"inputs_sha256":"\q"}"#,
         r#"{"version":1e999}"#,
@@ -247,6 +333,7 @@ fn web_records_harvest() {
         };
         cases.push(json!(["why", data, "x", reply]));
     }
+    crate::build_record::web_records_stage_trace::trace();
     projections(&mut cases);
     crate::build_record::web_records_receipt::vectors(&mut cases);
     std::fs::write(

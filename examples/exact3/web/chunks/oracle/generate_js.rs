@@ -11,7 +11,8 @@ fn main() {
         let x = format!("x{i}");
         let stmt =
             ["", "a++", "--z", "a+=z", "a=z", "z=z+1", "a==z", "/*a*/a++"][(seed >> 29) as usize];
-        let session = format!("function s(a){{let z=1,{x}=a;{stmt}}}");
+        let binding = if i % 3 == 0 { r"\u007a" } else { "z" };
+        let session = format!("function s(a){{let {binding}=1,{x}=a;{stmt}}}");
         let (bound, written) = closure::session_names(&session).unwrap();
         let names = format!(
             "{}|{}",
@@ -19,6 +20,7 @@ fn main() {
             written.into_iter().collect::<Vec<_>>().join(",")
         );
         let n = web_session_names(session.as_bytes(), &mut dst).unwrap();
+        assert!(chunks::took("web_session_names"), "skipped K on case {i}");
         assert_eq!(n, names.len() as i64, "{session}");
         assert_eq!(&dst[..n as usize], names.as_bytes(), "{session}");
         let body = [
@@ -55,7 +57,8 @@ fn main() {
             "()=>`${({a})}`",
             "({x:a})=>[a,z]",
         ][(seed as usize >> 20) & 31];
-        let other = format!("()=>[a,z,{x}]");
+        let first = if i % 5 == 0 { r"\u{61}" } else { "a" };
+        let other = format!("()=>[{first},z,{x}]");
         let mut store = format!("{session}{body}{other}");
         let templates = BTreeMap::from([
             ("a".to_owned(), body.to_owned()),
@@ -72,6 +75,7 @@ fn main() {
             &mut ends,
         )
         .unwrap();
+        assert!(chunks::took("web_close_templates"), "skipped K on case {i}");
         match result {
             Ok((modules, ctx)) => {
                 let expected = format!("{}{}{ctx}", modules["a"], modules["b"]);
@@ -98,7 +102,7 @@ fn main() {
                 assert_eq!(&dst[..n as usize], msg.as_bytes(), "{store}");
             }
         }
-        let helper = format!("{body};{x}()");
+        let helper = format!("{body};{x}({first})");
         let b = helper.len() as u32;
         let missing = closure::missing_session_helpers(&helper, &["z", "a", "obj", "a"])
             .unwrap()
@@ -113,6 +117,7 @@ fn main() {
             &mut dst,
         )
         .unwrap();
+        assert!(chunks::took("web_missing_session_helpers"), "skipped K on case {i}");
         assert_eq!(rc, missing.len() as i64, "{body} {missing}");
         assert_eq!(&dst[..rc as usize], missing.as_bytes(), "{body}");
         done += 1;

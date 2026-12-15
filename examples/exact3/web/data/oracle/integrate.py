@@ -17,16 +17,23 @@ def install(work,rust,run):
     web=tree/'web'
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_data_adapter',
         '-L','native='+str(work),'-l','static=webdata',work/'webdata.rs','-o',work/'libweb_data_adapter.rlib')
-    p=web/'build.rs'
-    p.write_text(p.read_text().replace('fn main() {','''fn main() {
+    # Give the adapter build script its own Cargo identity. A stock build
+    # can otherwise reuse the same cached link directives in a shared target.
+    p=web/'Cargo.toml'
+    p.write_text(p.read_text().replace('[package]', '[package]\nbuild = "adapter_build.rs"',1))
+    p=web/'adapter_build.rs'
+    p.write_text((web/'build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libweb_data_adapter.rlib",env!("WEB_LIB_DIR"));'''))
     p=web/'src/lib.rs'
     p.write_text(p.read_text().replace('mod app_data;', 'extern crate web_data_adapter;\nmod app_data;'))
     p=web/'src/app_data.rs'
     s=p.read_text().replace('use exact_data_seam', 'use crate::web_data_adapter::ffi as k;\nuse exact_data_seam')
+    s=s.replace('crate::list_maximum::without_carrier','without_carrier')+'\n'+part('limits')
     s=s.replace('crate::baked_arms::mark(', 'mark(')+'\n'+part('guards')
-    s=replace(s,'impl Count {','pub(crate) fn specialize',part('count'))
+    s=replace(s,'impl Count {','pub(crate) fn specialize',part('count')+part('trace')+part('job')+part('conform'))
+    s=replace(s,'    let Some(name) = names.first()', '        let (plan, digest) = rust::specialize',part('route'))
+    s=replace(s,'            let own = |row:', '            let selected = vec!',part('literals'))
     s=replace(s,'    !exact_plan::host_owned_source','fn reads_page','''    k::web_data_app_source(name.as_bytes(),plan.fetch_named(name).is_some(),plan.module_named(name).is_some()).unwrap()
 }
 
@@ -36,6 +43,7 @@ fn fixed_lifetime(row:&exact_plan::ResourcesRow)->bool{
 
 ''')
     s=replace(s,'    let mut reads = Vec::new();','fn fold(',part('reads'))
+    s=s.replace('if !value.conforms(plan, ty)', 'if !data_conforms(plan,ty,&value)')
     s=replace(s,'    let mut positions = Vec::new();','    for (index, &selected)','')
     s=replace(s,'            positions.push(None);','    let bool_ty', '''        } else { answers.push(None); }
     }
@@ -48,6 +56,11 @@ fn fixed_lifetime(row:&exact_plan::ResourcesRow)->bool{
     s=replace(s,"    pub fn new(plan:",'    pub fn names',part('entry'))
     s=replace(s,'    fn check_carrier(', "struct Evaluation",'}\n'+part('rows'))
     s=replace(s,'fn record_type(', '    if !value.conforms',part('order'))
+    s=s.replace('if !value.conforms(plan, ty)', 'if !super::data_conforms(plan,ty,&value)')
+    s=replace(s,'        if !matches!(target, Target::Resource','            return Err(DataError::Unavailable(format!', '''        let resource=if let Target::Resource(index)=target {Some(index as u64)}else{None};
+        let flags:Vec<u8>=self.known.iter().copied().map(u8::from).collect();
+        if !k::web_data_answer_target(resource.is_some(),resource.unwrap_or_default(),&flags).unwrap() {
+''')
     s=s.replace('answers: BTreeMap::new(),','answers: Vec::new(), cache: Vec::new(),').replace('answers: BTreeMap<Vec<u8>, Value>,','answers: Vec<Value>, cache: Vec<u8>,')
     s=replace(s,'        let request = Value::record','        match (self.call)', '''        let args=Value::list(args.to_vec()).to_bytes();
         let mut request=vec![0;10+name.len()+args.len()];

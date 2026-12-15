@@ -154,7 +154,7 @@ oracle/paired-2f0700f0.csv. Placement medians were 3.631 ms Rust and
 
 ## Archive audit
 
-The default sample now covers 40 faults per production file. Of 200
+The seed 1 sample covers 40 faults per production file. Of 200
 changes, 192 failed initially. The expanded replay rejected the other
 eight, covering the lower ASCII digit, absent staged sibling,
 fixed selector and non-file probes, zero range limit, missing old row
@@ -174,3 +174,47 @@ The adapter checks host-sized key and value lengths before converting
 them for the ABI. If either endpoint exceeds the ABI width, the same
 low-then-high validation order applies. A preceding reserved key still
 wins over a later length error.
+
+## Fourth compiler update
+
+The new name vectors use real Rust directory probes, including a valid
+inner log. In both paths the adjacent characters f and g separate an
+incarnation from an unrelated directory. The old replay accepted both
+under the injected fault. The new one rejects that fault. It checks all
+serial width transitions separately. See AUDIT-RESPONSE.md for the
+remaining findings and the second sample of 200 seeded mutations.
+
+The new caller checks need the numeric results of sq_space and sq_lease.
+Stock and adapted probes independently observe the byte total and the
+lease transitions. Both probes run in the test module where the private
+state is available. The host still owns the live connection, the lease
+descriptor and calls to SQLite. Four more decisions now run in K,
+covering delete draining, scan direction, cell errors and busy checkpoints.
+
+Nine paired placement samples on 9d7587d8 are in oracle/paired-9d7587d8.csv.
+The medians were 4.545 ms for Rust and 5.777 ms for K. Each reported
+zero allocated bytes. These measurements cover cell placement only.
+
+The first Linux archive run on 9d7587d8 passed the five schema laws.
+The matrix stopped at matrix.rs line 812 with OS error 28 while copying
+a database on the shared scratch disk. On the full retry, the test
+temporary directory used a filesystem with more space. All six cases
+passed in 726.00 seconds, including both unchanged warm time assertions.
+Both launches used external CPU affinity 76.
+
+The replay passed 296 cases and rejected 81 explicit faults. Lean
+approved 272 sites and retained 127 runtime checks. The ten generated
+entries each matched one million Rust results. All 34 altered answers
+and all 34 bypasses were detected. The two stock observations passed.
+
+## Fifth compiler update
+
+The nine paired samples in oracle/paired-91ed8193.csv give medians
+of 3.629 ms for Rust and 4.740 ms for K. The placement checksum
+matches the fourth update and both sides still allocate zero bytes.
+
+The full Linux run passed on 91ed8193. Lean approved 273 sites and
+retained 126 runtime checks. All six unchanged schema cases passed
+on CPU 76 in 800.04 seconds. The command list, test counts, ten
+million generated comparisons and both sets of 34 runtime witnesses
+matched the fourth update.

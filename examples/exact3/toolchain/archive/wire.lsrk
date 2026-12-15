@@ -1,0 +1,74 @@
+from "policy.lsrk" import xtc_component_wire
+from "json.lsrk" import base_quote
+
+fn xtc_wire_string(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if at>=as_u64(dst.len): return as_u64(dst.len)+1
+	let wrote=base_quote(s:,edit dst: dst.tail_mut(as_u32(at)))
+	if wrote<0: return as_u64(dst.len)+1
+	return at+as_u64(wrote)
+
+fn xtc_wire_num(edit dst: Slice[u8], at, value: u64) -> u64:
+	facets no_gc, fuel
+	if at>=as_u64(dst.len): return as_u64(dst.len)+1
+	let n=base_digits(bits: value,is_signed: false,edit dst: dst.tail_mut(as_u32(at)))
+	if n<0: return as_u64(dst.len)+1
+	return at+as_u64(n)
+
+// The input is the ordered view of the two maps already held by the
+// caller. Each row holds the two exclusive byte ends, size and mode.
+fn xtc_wire_map(edit dst: Slice[u8], start: u64, data: Slice[u8], rows: Slice[u64], files: bool) -> u64:
+	facets no_gc, fuel
+	var p=start
+	var prev: u32=0
+	for i in 0..<rows.len/4:
+		let mid=rows[i*4]
+		let end=rows[i*4+1]
+		if mid<as_u64(prev) or end<mid or end>as_u64(data.len): return 0
+		if i!=0: p=xtc_put(edit dst:,at: p,s: b",")
+		p=xtc_wire_string(edit dst:,at: p,s: data.tail(prev).take(as_u32(mid)-prev))
+		p=xtc_put(edit dst:,at: p,s: b":{\x22sha256\x22:")
+		p=xtc_wire_string(edit dst:,at: p,s: data.tail(as_u32(mid)).take(as_u32(end-mid)))
+		if files: p=xtc_put(edit dst:,at: p,s: b",\x22bytes\x22:")
+		else: p=xtc_put(edit dst:,at: p,s: b",\x22archive_bytes\x22:")
+		p=xtc_wire_num(edit dst:,at: p,value: rows[i*4+2])
+		let mode=rows[i*4+3]
+		if files:
+			if mode==0: p=xtc_put(edit dst:,at: p,s: b",\x22executable\x22:false")
+			else if mode==1: p=xtc_put(edit dst:,at: p,s: b",\x22executable\x22:true")
+			else: return 0
+		else if mode!=0: return 0
+		p=xtc_put(edit dst:,at: p,s: b"}")
+		prev=as_u32(end)
+	if prev!=data.len: return 0
+	return p
+
+// Empty destination requests a conservative reservation. A zero result
+// rejects the input or the output loan. Publish only the indicated prefix.
+@export_abi
+pub fn xtc_archive_json(version,component: u32, commit,target,keys: Slice[u8], items: Slice[u64], pins: Slice[u8], parts: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if component>=12 or items.len%4!=0 or parts.len%4!=0: return 0
+	if dst.len==0:
+		let bytes=as_u64(commit.len)+as_u64(target.len)+as_u64(keys.len)+as_u64(pins.len)
+		return 160+6*bytes+24*(as_u64(items.len)+as_u64(parts.len))
+	var p=xtc_put(edit dst:,at: 0,s: b"{\x22version\x22:")
+	p=xtc_wire_num(edit dst:,at: p,value: as_u64(version))
+	p=xtc_put(edit dst:,at: p,s: b",\x22commit\x22:")
+	p=xtc_wire_string(edit dst:,at: p,s: commit)
+	p=xtc_put(edit dst:,at: p,s: b",\x22target\x22:")
+	p=xtc_wire_string(edit dst:,at: p,s: target)
+	p=xtc_put(edit dst:,at: p,s: b",\x22files\x22:{")
+	p=xtc_wire_map(edit dst:,start: p,data: keys,rows: items,files: true)
+	if p==0: return 0
+	p=xtc_put(edit dst:,at: p,s: b"},\x22component\x22:\x22")
+	var buf: FixedArray[u8,16]=fixed_new()
+	let n=xtc_component_wire(component:,edit dst: buf.as_mut_slice())
+	if n==0 or n>16: return 0
+	p=xtc_put(edit dst:,at: p,s: buf.as_slice().take(n))
+	p=xtc_put(edit dst:,at: p,s: b"\x22,\x22parts\x22:{")
+	p=xtc_wire_map(edit dst:,start: p,data: pins,rows: parts,files: false)
+	if p==0: return 0
+	p=xtc_put(edit dst:,at: p,s: b"}}")
+	if p>as_u64(dst.len): return 0
+	return p

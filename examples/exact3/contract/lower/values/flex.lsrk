@@ -1,0 +1,98 @@
+// Component return codes 0 keep, 1 number, 2 text, 3 diagnostic.
+// Longhands return 1 and a byte count for a literal, zero for computed.
+fn cl_values_flex_invalid(edit dst: Slice[u8]) -> u64:
+  let msg=b"`flex` expects none, auto, or <grow> [<shrink>] [<basis>]"
+  return cl_values_height_result(tag: 3, n: cl_put(edit dst:, pos: 0, part: msg))
+
+fn cl_values_flex_words(s: Slice[u8], edit factors: Slice[u64], edit dst: Slice[u8]) -> u64:
+  var depth: i64=0
+  var num: u32=0
+  var from=CL_NONE
+  var end: u32=0
+  var gap=false
+  var i: u32=0
+  while i<s.len:
+    if sc_space(s[i]):
+      i+=1
+      continue
+    let start=i
+    while i<s.len:
+      let c=s[i]
+      if c==40: depth+=1
+      if c==41: depth-=1
+      if depth==0 and sc_space(c): break
+      i+=1
+    let word=s.take(i).tail(start)
+    let parsed=num_css_f64(word)
+    if parsed.status==0 and f64_from_bits(parsed.bits)>=0.0:
+      if gap: return cl_values_flex_invalid(edit dst:)
+      if num==2:
+        if f64_from_bits(parsed.bits)!=0.0 or from!=CL_NONE: return cl_values_flex_invalid(edit dst:)
+      else if num>2:
+        return cl_values_flex_invalid(edit dst:)
+      else:
+        factors[num]=parsed.bits
+      num+=1
+    else:
+      if from!=CL_NONE or num>2: return cl_values_flex_invalid(edit dst:)
+      from=start
+      end=i
+      gap=num==1
+  if depth!=0 or (num==0 and from==CL_NONE): return cl_values_flex_invalid(edit dst:)
+  if num==3: return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"0px"))
+  if from==CL_NONE: return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"0%"))
+  return cl_values_edit(cl_put(edit dst:, pos: 0, part: s.take(end).tail(from)))
+
+@export_abi
+pub fn cl_values_flex_longhands(kind: u32, text: Slice[u8], bits: u64, edit factors: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if factors.len<2 or not cl_text(text): return CL_TAGS_BAD
+  factors[0]=bits
+  factors[1]=f64_to_bits(1.0)
+  if kind==4: return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"0%"))
+  if kind!=1: return 0
+  let t=cl_tags_trim(text)
+  let s=text.take(as_u32(t)).tail(as_u32(t>>32))
+  factors[0]=f64_to_bits(1.0)
+  if sc_ci(a: s, b: b"none"):
+    factors[0]=0
+    factors[1]=0
+  else if sc_ci(a: s, b: b"initial") or sc_ci(a: s, b: b"unset"):
+    factors[0]=0
+  else if not sc_ci(a: s, b: b"auto"):
+    return cl_values_flex_words(s:, edit factors:, edit dst:)
+  return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"auto"))
+
+@export_abi
+pub fn cl_values_flex_component(kind: u32, text: Slice[u8], index: u32, edit number: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if kind==0: return 0
+  if number.len==0: return CL_LOCALES_FULL
+  if kind!=1:
+    if index==2: return cl_values_height_result(tag: 2, n: cl_put(edit dst:, pos: 0, part: b"0%"))
+    if index!=1: return 0
+    number[0]=f64_to_bits(1.0)
+    return cl_values_edit(0)
+  var factors: FixedArray[u64,2]=fixed_new()
+  let r=cl_values_flex_longhands(kind:, text:, bits: 0, edit factors: factors.as_mut_slice(), edit dst:)
+  if (r>>32)!=1: return r
+  if index>=2: return cl_values_height_result(tag: 2, n: as_u32(r))
+  number[0]=factors[index]
+  return cl_values_edit(0)
+
+@export_abi
+pub fn cl_values_flex_basis_bounds(text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(text): return false
+  let t=cl_tags_trim(text)
+  let s=text.take(as_u32(t)).tail(as_u32(t>>32))
+  if cl_same(a: s, b: b"auto") or cl_same(a: s, b: b"content") or cl_same(a: s, b: b"min-content") or cl_same(a: s, b: b"max-content") or cl_same(a: s, b: b"fit-content"): return false
+  if s.len==0 or s[s.len-1]!=37: return true
+  let p=cl_tags_trim(s.take(s.len-1))
+  let n=num_css_f64(s.take(as_u32(p)).tail(as_u32(p>>32)))
+  return n.status!=0 or f64_from_bits(n.bits)!=0.0
+
+@export_abi
+pub fn cl_values_flex_bounds(literal: bool, grow: u64, basis: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return not literal or f64_from_bits(grow)>0.0 or cl_values_flex_basis_bounds(basis)
