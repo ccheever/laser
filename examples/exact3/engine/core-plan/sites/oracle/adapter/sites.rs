@@ -118,7 +118,13 @@ impl Site {
     pub fn control<'p>(&self, p: &'p Plan) -> Option<&'p str> {
         let id = k::cp_sites_control_id(self.control.map_or(NONE, |x| x.0), p.strings.len() as u32)
             .unwrap();
-        (id != NONE).then(|| p.str(StrId(id)))
+        // Preserve the plan pool's panic (including the original index)
+        // for a manually constructed Site with a present but invalid id.
+        match (id, self.control) {
+            (NONE, None) => None,
+            (NONE, Some(invalid)) => Some(p.str(invalid)),
+            (id, _) => Some(p.str(StrId(id))),
+        }
     }
 }
 pub(super) fn editor_sizing(p: &Plan, n: &NodesRow, b: &BindingsRow) -> bool {
