@@ -47,8 +47,12 @@ fn attributes(v:&mut String) {
     use crate::{cx::LowerCx,native::*};
     use contract_syntax::{Attr,Expr};
     let cx=LowerCx::default();
+    let mut module=include!("module_inputs.rs").to_vec();
+    module.extend(crate::style_names::STYLE_NAMES.iter().map(|row|row.0));
+    module.sort_unstable();
+    module.dedup();
     for tag in ["ghostty-terminal","exact-fixture","text","input","a-b"] {
-        let inputs:&[&str]=if tag=="a-b" { &include!("module_inputs.rs") } else { &include!("attr_inputs.rs") };
+        let inputs:&[&str]=if tag=="a-b" { &module } else { &include!("attr_inputs.rs") };
         for &name in inputs {
             if tag=="a-b" && crate::tags::attr(name).is_none() {continue;}
             if tag=="text" && name!="appearance" || tag=="input" && name!="value"{continue;}

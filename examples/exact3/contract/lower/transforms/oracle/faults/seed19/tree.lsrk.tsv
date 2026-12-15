@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+tree.lsrk	25	1	>	>=	refused	16	if start%4!=0 or start>attrs.len or tree[at+1]>(attrs.len-start)/4: return false
+tree.lsrk	93	1	==	!=	refused	14	if op==4 or op==8 or op==9 or op==10:
+tree.lsrk	98	1	op==6 or op==13	false	SURVIVED	23	if op==6 or op==13: return cl_put(edit dst:, pos: 0, part: b"__a11y_r")
+tree.lsrk	117	1	==	!=	SURVIVED	13	if op==36: return cl_put(edit dst:, pos: 0, part: b"name")

@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+native_typed.lsrk	36	1	and	or	refused	14	return s.len>=6 and s.eq_at(0,b"enum<") and s[s.len-1]==62
+native_typed.lsrk	106	1	and	or	refused	23	let generic=d.len>=6 and d.eq_at(0,b"list<") and d[d.len-1]==62
+native_typed.lsrk	146	1	==	!=	refused	24	if n==CL_NONE or n!=cl_tx_size(data:, id: right): return false
+native_typed.lsrk	204	1	field[top]<len	false	refused	15	if field[top]<len:

@@ -12,5 +12,10 @@ case "${1:-}" in
     ""|bench|record) export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}" ;;
     *) echo "usage: ./check.sh [k|replay|bench|record]" >&2; exit 2 ;;
 esac
-if [[ ${1:-} == bench ]]; then exec python3 -B "$(dirname "$0")/oracle/bench.py"; fi
+if [[ ${1:-} == bench ]]; then
+    export CARGO_PROFILE_RELEASE_LTO=false
+    exec python3 -B "$(dirname "$0")/oracle/bench.py"
+fi
+# Keep test assertions and avoid writing debug symbols for both scratch copies.
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 exec python3 -B "$(dirname "$0")/oracle/check.py" "$@"

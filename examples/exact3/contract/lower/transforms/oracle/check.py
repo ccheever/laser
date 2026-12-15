@@ -61,7 +61,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*a=line.split('\t')
-        if tag in ('command','admission','attr') and a[-1]=='-': a[-1]=''
+        if tag in ('command','admission','attr','chrome') and a[-1]=='-': a[-1]=''
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
         elif tag in ('chrome','a11y','swipe'):
@@ -164,7 +164,7 @@ def main():
         print('Rust vectors:', work/'vectors.tsv')
         return
     assert actual==raw, 'Rust answers drifted'
-    repo=root.parents[4]
+    repo=(root/'../../../../..').resolve()
     gate='unavailable in staged sources without repository metadata'
     if (repo/'.git').exists() and (repo/'scripts/check.mjs').exists():
         gate='npm run check'

@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+native.lsrk	6	1	false	true	refused	19	var joined=false
+native.lsrk	228	1	count<0	false	SURVIVED	23	if count<0: return CL_NONE
+native.lsrk	274	1	or	and	refused	28	if found or repeated or not cl_tx_match(data:, id: nodes[p], name: tag.take(size)):
+native.lsrk	413	1	code==10	false	refused	16	if code==10: return cl_put(edit dst:, pos:, part: b"not declared by its package as a prop or event")

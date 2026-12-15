@@ -338,3 +338,47 @@ pub fn test_cl_transforms_decode_0() -> bool:
   if cl_tx_command_tag(json:, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice().take_mut(2))!=CL_NONE: return false
   let size=cl_tx_command_tag(json:, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice())
   return size==1 and tag[0]==122
+
+// Compare syntax publication at exact capacity and a one-byte deficit.
+fn cl_tx_atom_is(op: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var b: FixedArray[u8,32]=fixed_new()
+  let n=cl_tx_render(op:, left: b"A", right: b"B", edit dst: b.as_mut_slice().take_mut(expected.len))
+  if n!=expected.len or not b.as_slice().eq_at(0,expected): return false
+  return cl_tx_render(op:, left: b"A", right: b"B", edit dst: b.as_mut_slice().take_mut(n-1))==CL_NONE
+
+pub fn test_cl_transforms_atoms_0() -> bool:
+  facets no_gc, fuel
+  if not cl_tx_atom_is(op: 4, expected: b"A, B"): return false
+  if not cl_tx_atom_is(op: 5, expected: b"__a11y_l"): return false
+  if not cl_tx_atom_is(op: 6, expected: b"__a11y_r"): return false
+  for i in 8..<11:
+    if not cl_tx_atom_is(op: i, expected: b"A, B"): return false
+  if not cl_tx_atom_is(op: 12, expected: b"__a11y_l"): return false
+  if not cl_tx_atom_is(op: 13, expected: b"__a11y_r"): return false
+  if not cl_tx_atom_is(op: 18, expected: b"aria-hidden"): return false
+  if not cl_tx_atom_is(op: 19, expected: b"true"): return false
+  if not cl_tx_atom_is(op: 20, expected: b"aria-label"): return false
+  if not cl_tx_atom_is(op: 24, expected: b"press"): return false
+  if not cl_tx_atom_is(op: 25, expected: b"testId"): return false
+  if not cl_tx_atom_is(op: 26, expected: b"A-delete"): return false
+  if not cl_tx_atom_is(op: 27, expected: b"ua:A"): return false
+  if not cl_tx_atom_is(op: 29, expected: b"swipeContent"): return false
+  if not cl_tx_atom_is(op: 30, expected: b"primary-scroll-"): return false
+  if not cl_tx_atom_is(op: 31, expected: b"navigationScroll"): return false
+  if not cl_tx_atom_is(op: 32, expected: b"head"): return false
+  if not cl_tx_atom_is(op: 33, expected: b"navigationBar"): return false
+  if not cl_tx_atom_is(op: 34, expected: b"top"): return false
+  if not cl_tx_atom_is(op: 35, expected: b"display"): return false
+  if not cl_tx_atom_is(op: 36, expected: b"name"): return false
+  if not cl_tx_atom_is(op: 37, expected: b"id"): return false
+  if not cl_tx_atom_is(op: 38, expected: b"title"): return false
+  if not cl_tx_atom_is(op: 40, expected: b"block"): return false
+  if not cl_tx_atom_is(op: 41, expected: b"flex"): return false
+  if not cl_tx_atom_is(op: 42, expected: b"none"): return false
+  if not cl_tx_atom_is(op: 43, expected: b"text"): return false
+  if not cl_tx_atom_is(op: 44, expected: b"button"): return false
+  if not cl_tx_atom_is(op: 45, expected: b"scroll"): return false
+  if not cl_tx_atom_is(op: 46, expected: b"@exact:id"): return false
+  var b: FixedArray[u8,32]=fixed_new()
+  return cl_tx_render(op: 47, left: b"", right: b"", edit dst: b.as_mut_slice())==CL_NONE
