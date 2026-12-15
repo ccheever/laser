@@ -1023,3 +1023,23 @@ the benchmark and matched the answers. For 9 pairs of
 time was -26.61%. Median peak RSS in bytes was 2,342,912
 for stock and 2,260,992 for the overlay. These measurements
 were taken during a parallel check on the shared host.
+
+[observed] The two production assemblies through calc both hashed
+to 176e3e5cf8b38eeebbf125a1221a7ed37146dab44fe5d9567b868d6fa1a3a28a.
+The native result changed from 3,960 approvals and 1,639 remaining
+checks to 3,958 and 1,641. Comparing the detailed residual list
+against the old diagnostic for the same numeric prefix locates
+one more missing arithmetic certificate on each of the nb and mb
+width expressions in num_exact. Each reads the high limb at the
+used count minus one. The checked operations stay in the unchanged
+numeric provider. The diagnostic predates the last calc writer
+and cannot serve as a comparison for that writer.
+
+[observed] The combined root check on 9d7587d8 compared
+17,303 fixed records and 51,000,000 generated inputs across entries.
+All 708 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 457 seeded changes
+and distinguished all 143 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,958 approved and 1,641 residual
+sites. Wasm had 3,958 approved and 1,641 residual sites.
