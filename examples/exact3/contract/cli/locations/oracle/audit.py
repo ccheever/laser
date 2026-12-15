@@ -25,7 +25,7 @@ if len(sys.argv)>1:
     validate(Path(sys.argv[1]),sys.argv[2],int(sys.argv[3]))
 else:
     work=Path(os.environ['CARGO_TARGET_DIR'])/'locations'
-    files=[Path('digest.lsrk'),*sorted(Path('map').glob('*.lsrk')),*sorted(Path('queries').glob('*.lsrk'))]
+    files=[Path('digest.lsrk'),*sorted(Path('map').glob('*.lsrk')),*sorted(Path('queries').glob('*.lsrk')),Path('support/loc_store.lsrk')]
     outcomes=[]
     for f in files:
         batch=validate(work/(f.stem+'.tsv'),str(f),40 if f.stem=='digest' else 4)

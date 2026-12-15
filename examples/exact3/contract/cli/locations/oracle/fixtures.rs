@@ -25,7 +25,7 @@ fn main() {
         .map(|r| (r.expr.offset as u64) | ((r.expr.len as u64) << 32))
         .collect();
     println!(
-        "hello\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{:?}",
+        "hello\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{:?}\t{}",
         hex(&raw),
         hex(&data),
         hex(&table),
@@ -39,6 +39,10 @@ fn main() {
         costs[0].2,
         p.code.len(),
         rows,
-        codes
+        codes,
+        hex(map
+            .json(&raw)
+            .replace(path.to_str().unwrap(), "app.contract")
+            .as_bytes())
     );
 }

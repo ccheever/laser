@@ -1,7 +1,7 @@
 # Integration
 
 Stage vendor/base/{text,fields,radix,number,pull,json}.lsrk as sibling
-modules and use the imports in oracle/check.py. Join the vendored digest
+modules alongside support/*.lsrk and use the imports in oracle/check.py. Join the vendored digest
 helpers once, then digest.lsrk, map/*.lsrk and queries/*.lsrk in lexical
 order per directory. The lead can deduplicate the base digest on join.
 Private cost and walk records stay with their implementing sources. No

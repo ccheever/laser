@@ -1,0 +1,23 @@
+// The host supplies OsStr extension windows, origin tags and optional
+// home flags. The snapshot decides which texts enter the revision.
+@export_abi
+pub fn cli_loc_snapshot(plan,data: Slice[u8],sources,meta: Slice[u32],sites: Slice[u64],uses,revision: bool,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not revision: return cli_source_map_verification_table(plan:,data:,sources:,sites:,edit dst:)
+	if sources.len!=meta.len or meta.len%4!=0: return -2
+	var files: Arena[u8]=arena_new(0)
+	let count=meta.len/4
+	for i in 0..<count:
+		let at=i*4
+		if meta[at+2]!=0 or meta[at+3]==0: continue
+		if meta[at+1]!=8 or not data.eq_at(meta[at],b"contract"): continue
+		for j in 0..<2:
+			let first=sources[at+2*j]
+			let n=sources[at+2*j+1]
+			if first>data.len or n>data.len-first: return -2
+			for k in 0..<4:
+				if not files.push(as_u8(n>>(8*k))): return -3
+			for k in 0..<n:
+				if not files.push(data[first+k]): return -3
+	let bytes=files.as_slice()
+	return cli_source_map_development_table_with_uses(plan:,data:,sources:,sites:,files: bytes,uses:,edit dst:)

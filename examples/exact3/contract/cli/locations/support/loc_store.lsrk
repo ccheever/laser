@@ -1,0 +1,64 @@
+from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan
+
+const CLI_LOC_NIL: u32=0xffffffff
+
+// Span equality in the syntax crate excludes the expression identifier.
+pub fn cli_loc_span_id(value: CliLocSpan,edit spans: Arena[CliLocSpan]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		let s=spans.at(i)
+		if s.source==value.source and s.line==value.line and s.col==value.col and s.right==value.right: return i
+	let id=spans.len
+	if not spans.push(value): return CLI_LOC_NIL
+	return id
+
+// Intern by rendered fields. Source and component IDs can differ for
+// equal steps. Preserve first occurrence order for both tables.
+pub fn cli_loc_step_id(data: Slice[u8],value: CliLocStep,edit steps: Arena[CliLocStep]) -> u32:
+	facets no_gc, fuel
+	if value.file>data.len or value.size>data.len-value.file: return CLI_LOC_NIL
+	if value.name>data.len or value.width>data.len-value.name: return CLI_LOC_NIL
+	let file=data.tail(value.file).take(value.size)
+	let name=data.tail(value.name).take(value.width)
+	for i in 0..<steps.len:
+		let s=steps.at(i)
+		if s.line!=value.line or s.col!=value.col or s.right!=value.right or s.slot!=value.slot: continue
+		if s.size!=value.size or s.width!=value.width: continue
+		if data.eq_at(s.file,file) and data.eq_at(s.name,name): return i
+	let id=steps.len
+	if not steps.push(value): return CLI_LOC_NIL
+	return id
+
+pub fn cli_loc_walk_id(ids: Slice[u32],edit walks: Arena[CliLocSequence],edit edges: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<walks.len:
+		let w=walks.at(i)
+		if w.count!=ids.len: continue
+		var same=true
+		for j in 0..<ids.len:
+			if edges.at(w.first+j)!=ids[j]:
+				same=false
+				break
+		if same: return i
+	let id=walks.len
+	let first=edges.len
+	for i in 0..<ids.len:
+		if not edges.push(ids[i]): return CLI_LOC_NIL
+	if not walks.push(CliLocSequence(first:,count: ids.len)): return CLI_LOC_NIL
+	return id
+
+pub fn cli_loc_add_part(row,origin: u32,edit rows: Arena[CliLocBinding],edit parts: Arena[CliLocPart]) -> bool:
+	requires row<rows.len
+	facets no_gc, fuel
+	let i=parts.len
+	if not parts.push(CliLocPart(origin:,next: CLI_LOC_NIL)): return false
+	var r=rows.at(row)
+	if r.first==CLI_LOC_NIL: r.first=i
+	else:
+		let j=r.last
+		var prev=parts.at(j)
+		prev.next=i
+		parts[j]=prev
+	r.last=i
+	rows[row]=r
+	return true

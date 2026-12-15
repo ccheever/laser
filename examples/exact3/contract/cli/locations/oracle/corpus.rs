@@ -97,6 +97,11 @@ fn main() {
         let rows = (0..plan.nodes.len())
             .map(|node| map.style_rows(node).map(|r| r as u32).collect::<Vec<_>>())
             .collect::<Vec<_>>();
+        let authored = (0..plan.nodes.len())
+            .flat_map(|node| map.style_rows(node).map(move |style| (node, style)))
+            .map(|(node, style)| map.written_style(node, style).map(|w| (&w.name, w.span)))
+            .collect::<Vec<_>>();
+        frame(&mut out, "authored", format!("{authored:?}").as_bytes());
         frame(&mut out, "styles", format!("{rows:?}").as_bytes());
         let counts = (
             map.captures_callers(),

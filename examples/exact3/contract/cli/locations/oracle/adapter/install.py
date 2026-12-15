@@ -29,16 +29,15 @@ subprocess.run(['rustc','--edition=2024','--crate-name','cli_k','--crate-type','
 digest=hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()
 body=(src/'map.rs').read_text()
 body=body.replace('    #[inline(never)]\n    pub fn read_development_table','    pub fn read_development_table')
-for name in ('bake_error','component_locations','at_file','declarations','declarations_json','write_declarations','quote','plan_digest','contract_revision','contract_revision_label','public_path',
+for name in ('at','written','json','development_location','bake_error','component_locations','at_file','declarations','declarations_json','write_declarations','quote','plan_digest','contract_revision','contract_revision_label','public_path',
              'written_there','steps','caller_record_count','component_costs','source_range','encode_sites','read_development_table'):
     body=remove(body,name)
-a=body.index("        // Each instance's copy")
-b=body.index('        let (mut walk_steps',a)
-body=body[:a]+'        let traversal = LocWalk::new(&self.sites);\n'+body[b:]
-body=body.replace('self.steps(i, &copies)','traversal.steps(i)')
+body=body.replace('entries: std::collections::BTreeMap<(u8, u64), DevelopmentLocation>,','entries: LocEntries,')
+a=body.index("impl DevelopmentTable {")
+body=body[:a]+body[body.index('\n}',a)+2:]
 # Remove dangling doc comments for methods removed at the end of an impl.
 body=re.sub(r'(?:^ *///.*\n)+\s*\n(?=})','',body,flags=re.M)
-(dest/'map.rs').write_text(body+'\n// '+digest+'\n'+(here/'map.rs').read_text()+(here/'bake.rs').read_text())
+(dest/'map.rs').write_text(body+'\n// '+digest+'\n'+''.join((here/f).read_text() for f in ['map.rs','bake.rs','document.rs','table.rs','callers.rs']))
 for name in ('style_sites.rs','component_costs.rs'):
     shutil.copyfile(here/name,dest/name)
 s=(src/'selection_sites.rs').read_text()

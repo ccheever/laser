@@ -126,3 +126,89 @@ pub fn cli_loc_related_note(component: Slice[u8],edit dst: Slice[u8]) -> i64:
 	let first=cli_loc_raw(p: 0,bytes: b"\x60",edit dst:)
 	let name=cli_loc_raw(p: first,bytes: component,edit dst:)
 	return cli_loc_raw(p: name,bytes: b"\x60 is instantiated here",edit dst:)
+
+// Translate file spans once. Paths are indexed by the graph's own IDs.
+// The six cells are first token coordinates, last line and last column.
+// Each inline expansion prefixes its parent ID. An unusable enclosing
+// range invalidates only that optional chain, never its direct use.
+fn cli_loc_file_range(data: Slice[u8],sources,span: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if span.len<6 or dst.len<3: return -1
+	if span[0]>=sources.len/4: return -8
+	let k=span[0]*4
+	let p=sources[k]
+	let n=sources[k+1]
+	let t=sources[k+2]
+	let m=sources[k+3]
+	if p>data.len or n>data.len-p or t>data.len or m>data.len-t: return -9
+	if not cli_public_path(data.tail(p).take(n)): return -8
+	dst[0]=span[0]
+	return cli_source_range(text: data.tail(t).take(m),line: span[1],col: span[2],last: span[4],right: span[5],edit dst: dst.tail_mut(1))
+
+fn cli_loc_span_at(raw: Slice[u32]) -> CliLocSpan:
+	return CliLocSpan(source: raw[0],line: raw[1],col: raw[2],right: raw[3])
+
+fn cli_loc_expand_ranges(data: Slice[u8],sources,instances: Slice[u32],edit spans: Arena[CliLocSpan],edit inst: Arena[u32],edit locs: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	var coord: FixedArray[u32,3]=fixed_new()
+	let n=instances.len/7
+	for i in 0..<n:
+		let at=i*7
+		let span=instances.tail(at+1).take(6)
+		var id=CLI_LOC_NONE
+		if span[0]!=CLI_LOC_NONE:
+			id=cli_loc_span_id(value: cli_loc_span_at(span),edit spans:)
+			if id==CLI_LOC_NONE: return false
+			if id==locs.len/3:
+				if cli_loc_file_range(data:,sources:,span:,edit dst: coord.as_mut_slice())<0: coord[0]=CLI_LOC_NONE
+				for j in 0..<3:
+					if not locs.push(coord[j]): return false
+		if not inst.push(instances[at]) or not inst.push(id): return false
+	return true
+
+@export_abi
+pub fn cli_loc_call_records(data: Slice[u8],sources,instances,uses: Slice[u32],edit calls: Slice[u32],edit chains: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if instances.len%7!=0 or sources.len%4!=0 or uses.len%6!=0: return -9
+	let count=uses.len/6
+	if count==0: return 0
+	if count>calls.len/5: return -1
+	var spans: Arena[CliLocSpan]=arena_new(0)
+	var inst: Arena[u32]=arena_new(0)
+	var locs: Arena[u32]=arena_new(0)
+	if not cli_loc_expand_ranges(data:,sources:,instances:,edit spans:,edit inst:,edit locs:): return -3
+	var pos: u32=0
+	for i in 0..<count:
+		let span=uses.tail(i*6).take(6)
+		let rc=cli_loc_file_range(data:,sources:,span:,edit dst: calls.tail_mut(i*5))
+		if rc<0: return rc
+		let id=cli_loc_span_id(value: cli_loc_span_at(span),edit spans:)
+		if id==CLI_LOC_NONE: return -3
+		let saved=pos
+		calls[5*i+3]=pos
+		calls[5*i+4]=CLI_LOC_NONE
+		var parent=CLI_LOC_NONE
+		var found=false
+		let total=inst.len/2
+		for j in 0..<total:
+			if inst.at(j*2+1)!=id: continue
+			if found:
+				parent=CLI_LOC_NONE
+				break
+			parent=inst.at(j*2)
+			found=true
+		while parent!=CLI_LOC_NONE:
+			if parent>=inst.len/2 or pos-saved>=inst.len/2: return -9
+			let outer=inst.at(2*parent)
+			if outer==CLI_LOC_NONE:
+				calls[5*i+4]=pos-saved
+				break
+			let call=inst.at(2*parent+1)
+			if call>=locs.len/3 or locs.at(3*call)==CLI_LOC_NONE:
+				pos=saved
+				break
+			if pos>=chains.len/3: return -1
+			for j in 0..<3: chains[pos*3+j]=locs.at(call*3+j)
+			pos+=1
+			parent=outer
+	return as_i64(pos)

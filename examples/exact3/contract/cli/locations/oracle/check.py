@@ -68,6 +68,10 @@ def join():
         if f.name!='digest.lsrk': shutil.copyfile(f,work/f.name)
     imports='from "text.lsrk" import base_validate, base_compare, base_scalar, base_whitespace, base_alphanumeric\n'
     imports+='from "json.lsrk" import base_quote\nfrom "number.lsrk" import base_digits\n'
+    for f in Path('support').glob('*.lsrk'):
+        shutil.copyfile(f,work/f.name)
+    imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan\n'
+    imports+='from "loc_store.lsrk" import cli_loc_span_id, cli_loc_step_id, cli_loc_walk_id, cli_loc_add_part\n'
     return imports+'\n'.join(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),f.read_text(),flags=re.M) for f in parts)+'\n'
 
 def test(source, fault=False):
@@ -106,6 +110,7 @@ assert hello[0]=='hello' and hello[13]=='[]' and len(json.loads(hello[14]))==1
 values=[literal(x) for x in hello[1:6]]+hello[6:13]+[str(json.loads(hello[14])[0])]
 labels='plan text expected verified selection line col last right calls bytes pool expr'.split()
 cases+='pub fn test_cli_loc_hello() -> bool:\n\treturn cli_loc_hello('+','.join(k+': '+v for k,v in zip(labels,values))+')\n'
+cases+='pub fn test_cli_loc_document() -> bool:\n\treturn cli_loc_sample(plan: '+literal(hello[1])+',text: '+literal(hello[2])+',expected: '+literal(hello[15])+')\n'
 if mode==['replay']:
     try: test(cases)
     finally: shutil.rmtree(work)
@@ -113,6 +118,9 @@ if mode==['replay']:
 (work/'loc.lsrk').write_text(source)
 run([laser,'build','loc.lsrk','--release','--lean','--static-lib','libloc.a','--emit-abi','abi'],rung=1)
 if mode==['build']: sys.exit()
+if mode!=['bench']:
+    compile_driver('generated',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
+    info['generated']=json.loads(run([work/'generated'],rust))
 if mode==['bench']:
     compile_driver('bench',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
     report=run([work/'bench'],rust)
@@ -138,5 +146,5 @@ for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
     info['rungs']['2'][-1].update(original=a,replacement=b)
-info.update(vectors=len(rows)+1, wasm_vectors=count, mutations=len(faults), snapshot='006')
+info.update(vectors=len(rows)+2, wasm_vectors=count, mutations=len(faults), snapshot='006')
 Path(env.get('LOC_EVIDENCE','evidence.json')).write_text(json.dumps(info,indent=2)+'\n')

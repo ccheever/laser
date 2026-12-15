@@ -720,6 +720,7 @@
       "selection": 182,
       "at": 182,
       "truncated": 182,
+      "authored": 182,
       "styles": 182,
       "counts": 182,
       "calls": 182,
@@ -728,7 +729,7 @@
       "collection": 4
     },
     "mismatches": [],
-    "reference_sha256": "7fef0107fc457437a919dde9d20d7773c11ea3ecce8bed13d74bd32f21ec85a2"
+    "reference_sha256": "f9ec48507f7e47bd7caf914b64c1e4031e6060b281a4e8eae52c837624051e2b"
   },
   "audit": {
     "command": "./check.sh audit",
@@ -751,57 +752,54 @@
     "command": "python3 oracle/reach.py",
     "calls": {
       "map::portable_tests::framed_and_root_writes_at_the_same_offset_have_distinct_authored_sites": [
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
-        "cli_source_map_development_table_with_uses",
-        "cli_source_map_read_development_table",
         "cli_style_sites"
       ],
       "map::portable_tests::portable_every_compiling_input_constructs_a_matching_table": [
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
         "cli_loc_declaration_end",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
-        "cli_source_map_read_development_table",
         "cli_style_sites",
         "cli_token_links"
       ],
       "map::portable_tests::portable_paths_refuse_absolute_parent_and_platform_paths": [
+        "cli_loc_error",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
-        "cli_source_map_read_development_table",
         "cli_style_sites"
       ],
       "map::portable_tests::portable_public_identities_include_builtins_and_linked_packages": [
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
-        "cli_source_map_read_development_table",
         "cli_style_sites"
       ],
       "map::portable_tests::portable_sites_match_maps_and_refuse_seeded_shift_and_wrong_digest": [
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
         "cli_loc_declaration_end",
+        "cli_loc_error",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
-        "cli_source_map_development_table_with_uses",
-        "cli_source_map_read_development_table",
         "cli_style_sites",
         "cli_token_links"
       ],
       "map::portable_tests::seeded_style_writer_without_an_origin_is_refused": [
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
         "cli_loc_declaration_end",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
-        "cli_source_map_development_table_with_uses",
-        "cli_source_map_read_development_table",
         "cli_style_sites",
         "cli_token_links"
       ],
@@ -844,171 +842,87 @@
         "cli_plan_digest"
       ],
       "source_map::a_composed_or_renamed_row_says_nowhere": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::a_conditional_class_part_says_nowhere": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::a_development_compile_inside_a_verification_publish_keeps_its_caller_records": [
         "cli_plan_digest",
         "cli_source_map_caller_record_count"
       ],
       "source_map::a_folded_row_keeps_each_part_of_a_state": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::a_folded_row_says_its_base_and_its_parts": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::a_look_row_beside_a_composed_animation_is_still_its_nodes": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::a_look_row_is_its_rows_part_beside_the_base": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::a_raster_accent_keeps_its_authored_row_address": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::a_rewrite_moves_no_row_across_its_origin": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::a_row_only_a_look_writes_has_no_base": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::a_written_row_says_its_attribute": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::an_active_row_keeps_its_own_location": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::captured_source_paths_relocate_together_without_reading_newer_contents": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::compiled_instances_keep_their_own_use_and_the_shared_declaration": [
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
-        "cli_source_map_development_table_with_uses",
-        "cli_source_map_read_development_table",
         "cli_style_sites"
       ],
       "source_map::each_source_says_its_home": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::grouped_sections_keep_class_origins_on_the_card": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::grouped_sections_keep_class_origins_on_the_section": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::imports_nested_instances_and_slot_fills_keep_their_own_source_files": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::map_cli_writes_a_matching_pair_and_preserves_it_on_compile_failure": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::map_write_failure_is_named_and_does_not_replace_the_previous_plan": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::measured_bake_refusal_names_the_imported_node_and_its_caller": [
         "cli_loc_bake",
@@ -1016,86 +930,53 @@
         "cli_plan_digest"
       ],
       "source_map::resource_locations_include_the_declared_placeholder_owner": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::router_slot_and_lifted_declarations_keep_aligned_locations": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::shared_parent_names_its_shared_child_declaration": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
         "cli_source_map_component_costs",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::shared_parent_preserves_its_two_inlined_child_calls": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
         "cli_source_map_component_costs",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::source_snapshot_and_final_baked_bytes_determine_the_map": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::steps_follow_the_pages_walk_a_slots_host_one_a_render_only_component_none": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "source_map::style_origins_follow_the_winning_expanded_row": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json",
-        "cli_written_there"
+        "cli_source_map_json"
       ],
       "source_map::the_map_says_each_source_and_the_digest_of_its_text_as_compiled": [
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
         "cli_plan_digest",
-        "cli_source_map_declarations_json"
+        "cli_source_map_json"
       ],
       "conditional_attribute_selection::a_new_selection_envelope_costs_only_its_own_source_digest": [
         "cli_loc_attribute_arm",
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_style_sites"
       ],
       "conditional_attribute_selection::arm_capture_leaves_all_other_conditionals_without_records": [
         "cli_loc_attribute_arm",
         "cli_loc_declaration_end",
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_source_range",
         "cli_style_sites",
@@ -1103,98 +984,96 @@
       ],
       "conditional_attribute_selection::component_copies_report_the_guard_in_the_declaring_file": [
         "cli_loc_attribute_arm",
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_style_sites"
       ],
       "conditional_attribute_selection::condition_lists_exactly_its_two_leaves": [
         "cli_loc_attribute_arm",
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_style_sites"
       ],
       "conditional_attribute_selection::condition_range_includes_the_closing_parenthesis": [
         "cli_loc_attribute_arm",
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_style_sites"
       ],
       "conditional_attribute_selection::mapped_class_conditions_keep_the_authored_guard": [
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_source_range",
         "cli_style_sites"
       ],
       "conditional_attribute_selection::style_candidates_keep_byte_offsets_through_unicode_and_crlf": [
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_source_range",
         "cli_style_sites"
       ],
       "conditional_attribute_selection::winner_code_is_fixed_width_and_the_suffix_is_linear": [
         "cli_loc_attribute_arm",
+        "cli_loc_snapshot",
         "cli_plan_digest",
         "cli_public_path",
-        "cli_source_map_development_table_with_uses",
         "cli_source_map_selection_table",
         "cli_style_sites"
       ],
       "corpus::apps/hello/app.contract": [
         "cli_contract_revision",
         "cli_contract_revision_label",
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
-        "cli_loc_at_file",
-        "cli_loc_copies",
-        "cli_loc_quote",
-        "cli_loc_steps",
+        "cli_development_table_node_locations",
+        "cli_development_table_nodes_at",
+        "cli_loc_call_records",
+        "cli_loc_error",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
         "cli_source_map_caller_record_count",
         "cli_source_map_component_code_costs",
         "cli_source_map_component_costs",
         "cli_source_map_declarations_json",
-        "cli_source_map_development_table_with_uses",
+        "cli_source_map_json",
         "cli_source_map_omitted_style_record_count",
-        "cli_source_map_read_development_table",
         "cli_source_map_selection_keys",
         "cli_source_map_selection_table",
         "cli_source_map_style_rows",
-        "cli_source_map_verification_table",
         "cli_style_sites"
       ],
       "corpus::apps/notes/app.contract": [
         "cli_contract_revision",
         "cli_contract_revision_label",
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
-        "cli_loc_at_file",
-        "cli_loc_copies",
+        "cli_development_table_node_locations",
+        "cli_development_table_nodes_at",
+        "cli_loc_call_records",
         "cli_loc_declaration_end",
-        "cli_loc_quote",
-        "cli_loc_steps",
+        "cli_loc_error",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
         "cli_public_path",
         "cli_source_map_caller_record_count",
         "cli_source_map_component_code_costs",
         "cli_source_map_component_costs",
         "cli_source_map_declarations_json",
-        "cli_source_map_development_table_with_uses",
+        "cli_source_map_json",
         "cli_source_map_omitted_style_record_count",
-        "cli_source_map_read_development_table",
         "cli_source_map_selection_keys",
         "cli_source_map_selection_table",
         "cli_source_map_style_rows",
-        "cli_source_map_verification_table",
         "cli_style_sites",
         "cli_token_links",
         "cli_written_there"
@@ -1202,13 +1081,14 @@
       "corpus::apps/forma-starter/app.contract": [
         "cli_contract_revision",
         "cli_contract_revision_label",
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
-        "cli_loc_at_file",
-        "cli_loc_copies",
+        "cli_development_table_node_locations",
+        "cli_development_table_nodes_at",
+        "cli_loc_call_records",
         "cli_loc_declaration_end",
-        "cli_loc_quote",
-        "cli_loc_steps",
+        "cli_loc_error",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_omitted_site",
         "cli_plan_digest",
         "cli_public_path",
@@ -1216,13 +1096,11 @@
         "cli_source_map_component_code_costs",
         "cli_source_map_component_costs",
         "cli_source_map_declarations_json",
-        "cli_source_map_development_table_with_uses",
+        "cli_source_map_json",
         "cli_source_map_omitted_style_record_count",
-        "cli_source_map_read_development_table",
         "cli_source_map_selection_keys",
         "cli_source_map_selection_table",
         "cli_source_map_style_rows",
-        "cli_source_map_verification_table",
         "cli_source_range",
         "cli_style_sites",
         "cli_written_there"
@@ -1230,28 +1108,25 @@
       "corpus::apps/duo-lab/app.contract": [
         "cli_contract_revision",
         "cli_contract_revision_label",
-        "cli_development_table_contract_revision",
-        "cli_development_table_plan_digest",
-        "cli_loc_at_file",
-        "cli_loc_copies",
+        "cli_development_table_node_locations",
+        "cli_development_table_nodes_at",
+        "cli_loc_call_records",
         "cli_loc_declaration_end",
-        "cli_loc_quote",
-        "cli_loc_steps",
+        "cli_loc_error",
+        "cli_loc_rank",
+        "cli_loc_snapshot",
+        "cli_loc_table",
         "cli_plan_digest",
         "cli_public_path",
         "cli_source_map_caller_record_count",
         "cli_source_map_component_code_costs",
         "cli_source_map_component_costs",
-        "cli_source_map_component_locations",
         "cli_source_map_declarations_json",
-        "cli_source_map_development_table_with_uses",
+        "cli_source_map_json",
         "cli_source_map_omitted_style_record_count",
-        "cli_source_map_read_development_table",
         "cli_source_map_selection_keys",
         "cli_source_map_selection_table",
         "cli_source_map_style_rows",
-        "cli_source_map_verification_table",
-        "cli_source_range",
         "cli_style_sites",
         "cli_token_links",
         "cli_written_there"
@@ -1266,32 +1141,30 @@
     "seeded_skips": {
       "cli_contract_revision": "corpus::apps/duo-lab/app.contract",
       "cli_contract_revision_label": "corpus::apps/duo-lab/app.contract",
-      "cli_development_table_contract_revision": "corpus::apps/duo-lab/app.contract",
-      "cli_development_table_plan_digest": "corpus::apps/duo-lab/app.contract",
-      "cli_loc_at_file": "corpus::apps/duo-lab/app.contract",
+      "cli_development_table_node_locations": "corpus::apps/duo-lab/app.contract",
+      "cli_development_table_nodes_at": "corpus::apps/duo-lab/app.contract",
       "cli_loc_attribute_arm": "conditional_attribute_selection::a_new_selection_envelope_costs_only_its_own_source_digest",
       "cli_loc_bake": "source_map::measured_bake_refusal_names_the_imported_node_and_its_caller",
-      "cli_loc_copies": "corpus::apps/duo-lab/app.contract",
+      "cli_loc_call_records": "corpus::apps/duo-lab/app.contract",
       "cli_loc_declaration_end": "corpus::apps/duo-lab/app.contract",
-      "cli_loc_quote": "corpus::apps/duo-lab/app.contract",
+      "cli_loc_error": "corpus::apps/duo-lab/app.contract",
+      "cli_loc_rank": "corpus::apps/duo-lab/app.contract",
       "cli_loc_related_note": "source_map::measured_bake_refusal_names_the_imported_node_and_its_caller",
-      "cli_loc_steps": "corpus::apps/duo-lab/app.contract",
+      "cli_loc_snapshot": "corpus::apps/duo-lab/app.contract",
+      "cli_loc_table": "corpus::apps/duo-lab/app.contract",
       "cli_omitted_site": "corpus::apps/forma-starter/app.contract",
       "cli_plan_digest": "corpus::apps/duo-lab/app.contract",
       "cli_public_path": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_caller_record_count": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_component_code_costs": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_component_costs": "corpus::apps/duo-lab/app.contract",
-      "cli_source_map_component_locations": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_declarations_json": "corpus::apps/duo-lab/app.contract",
-      "cli_source_map_development_table_with_uses": "corpus::apps/duo-lab/app.contract",
+      "cli_source_map_json": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_omitted_style_record_count": "corpus::apps/duo-lab/app.contract",
-      "cli_source_map_read_development_table": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_selection_keys": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_selection_table": "corpus::apps/duo-lab/app.contract",
       "cli_source_map_style_rows": "corpus::apps/duo-lab/app.contract",
-      "cli_source_map_verification_table": "corpus::apps/duo-lab/app.contract",
-      "cli_source_range": "corpus::apps/duo-lab/app.contract",
+      "cli_source_range": "corpus::apps/forma-starter/app.contract",
       "cli_style_sites": "corpus::apps/duo-lab/app.contract",
       "cli_token_links": "corpus::apps/duo-lab/app.contract",
       "cli_written_there": "corpus::apps/duo-lab/app.contract"
