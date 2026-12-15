@@ -110,3 +110,7 @@ nine tests. The walk check passed its one test with 39 observations.
 The isolated tree rerun passed with controls included. All 424 vectors,
 21 parity tests, eight mutations, four Wasm queries and 168 integrated
 cases passed. The aggregate now includes the four integrated tree rows.
+
+The lead's next standalone join includes signatures and literal rows.
+All 39 sources built for both targets, with 1,752 of 2,970 sites
+approved. See cursor/README.md for the child requests and error spans.

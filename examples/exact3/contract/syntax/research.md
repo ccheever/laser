@@ -581,3 +581,10 @@ presence, duplicate locations and the exact diagnostic ID, text and
 span. The replay supplies one-token types, numeric bodies and empty
 action blocks. Production callers still own type parsing, refinements,
 expressions and the statement list.
+
+[observed] All nine signature changes failed the requested family.
+The 39-source aggregate built without a Rust tree for native64 and
+Wasm, certifying 1,752 of 2,970 sites with 1,218 residual. This join
+includes controls.lsrk via the group coverage rule. The long lexical
+checks are still running from the earlier merge snapshots, separately
+from the 39-source builds.
