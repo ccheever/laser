@@ -1,0 +1,77 @@
+// Fingerprint, application hash and session template spans. Each template
+// stage can only remove bytes, so one pair of work buffers suffices.
+@export_abi
+pub fn web_kept_session(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len!=8 or m[0]>1 or m[1]>1: return -3
+	if not web_history_span(m:, at: 2, data:) or not web_history_span(m:, at: 4, data:) or not web_history_span(m:, at: 6, data:): return -2
+	var a: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	for i in 0..<m[7]:
+		if not a.push(0) or not b.push(0): return -1
+	let both=as_u8(m[0]&m[1])
+	let raw=data.tail(m[6])
+	var size: i64=0
+	if true:
+		size=web_routing_select(s: raw.take(m[7]), name: b"kept-prune", selected: both, edit dst: a.as_mut_slice())
+		if size<0: return size
+	if true:
+		let view=a.as_slice()
+		size=web_routing_select(s: view.take(as_u32(size)), name: b"owner-kept", selected: as_u8(m[1]), edit dst: b.as_mut_slice())
+		if size<0: return size
+	var script: Arena[u8]=arena_new(0)
+	let hash=data.tail(m[4])
+	let view=b.as_slice()
+	if not web_history_replace(edit buf: script, s: view.take(as_u32(size)), old: b"/*app.key*/", fresh: hash.take(m[5])): return -1
+	var n=web_history_add(edit dst:, pos: 0, s: b"const scopeKey=\"")
+	n=web_history_text(m:, at: 2, data:, edit dst:, pos: n, mode: 0)
+	n=web_history_add(edit dst:, pos: n, s: b"\";")
+	if n<0: return n
+	let last=web_routing_select(s: script.as_slice(), name: b"kept-work", selected: both, edit dst: dst.tail_mut(as_u32(n)))
+	if last<0: return last
+	return n+last
+
+// Request flags and ordinary state are recomputed on completion. In
+// mode 1 the dictionary is already populated, so only an index is needed.
+@export_abi
+pub fn web_kept_select(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len<2 or data.len!=0: return -3
+	if m[0]==1:
+		if (m.len-2)%2!=0: return -3
+		if dst.len<2: return -1
+		dst[0]=0
+		dst[1]=0
+		if m.len>2: dst[0]=1
+		let count=(m.len-2)/2
+		for i in 0..<count:
+			if m[2+2*i]==m[1]:
+				dst[1]=as_u8(m[3+2*i])
+				break
+		return 2
+	if m.len<9 or m[0]!=0: return -3
+	if dst.len<3: return -1
+	dst[0]=0
+	dst[1]=0
+	dst[2]=0
+	if m[5]==1 and (m[6]==0 or m[7]==0): dst[2]=1
+	if m[1]==0 or m[2]==1: return 3
+	if m[3]==1 or m[4]==1: dst[0]=1
+	var owned: u32=0
+	for i in 9..<m.len:
+		if m[i]!=0: owned+=1
+	if owned!=m[8]: dst[1]=1
+	return 3
+
+@export_abi
+pub fn web_kept_note(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len<4 or data.len!=0: return -3
+	if m[0]==0 or m[1]==0 or m[2]==0: return 0
+	var has_owner=false
+	for i in 4..<m.len:
+		if m[i]!=0: has_owner=true
+	if not has_owner: return 0
+	let n=web_history_add(edit dst:, pos: 0, s: b"Kept values are off for this publication because it contains a sensitive field (LLP 1172.007.000 D1).")
+	if m[3]==0: return n
+	return web_history_add(edit dst:, pos: n, s: b" A focus or scroll path is kept only for the document's life when an enclosing repetition belongs to neither the router's stack nor its tabs.")

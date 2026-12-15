@@ -155,7 +155,7 @@ Run `python3 repro/check.py` from the crate with the check environment.
 It stages the unchanged renderer types in scratch, then builds the K
 files and asks the pinned Rust compiler to project the actual restricted
 fields and to invoke a generated binding in a const function. The
-negative cases are outside the positive check. On 9d7587d8 and rustc
+negative cases are outside the positive check. On 91ed8193 and rustc
 1.100.1, identity.lsrk passed 2/2 and loans.lsrk passed 1/1 in all
 three arms. The former constructs two incompatible payload histories
 with identical public index and length and two different clips in the
@@ -212,7 +212,7 @@ wasm32 clang failed (exit status: 1):
 2 errors generated.
 ~~~
 
-On 9d7587d8 I reran both commands. The borrowed record still fails
+On 9d7587d8 and again on 91ed8193 I reran both commands. The borrowed record still fails
 with "public record fields require a fixed-width integer, f32 or f64".
 The arena command now gives an explicit diagnostic instead of the
 Clang error above.
@@ -226,3 +226,24 @@ The native `--emit-abi abi --static-lib arena.a` run succeeds but the
 generated Rust file says `// C only. No Rust ABI for g2_use.`.
 This is an ergonomic issue for glyph and kerning slices. Independent
 output windows work today and the integrated port uses them.
+
+
+### Compiler and checker transition
+
+During the change to 91ed8193 a previously working Wasm replay
+reported "wasm32 Lean certify gate failed (2343/3427 sites
+Lean-certified)". Both gm_large_angle and g2_anchor use remainder.
+A standalone check of the following file with the updated tool
+paths gave "`laser-lean-check` binary not found" during the update.
+
+~~~text
+@export_abi
+pub fn rem(x: u32) -> u32:
+    let y=x%24
+    return y
+~~~
+
+With the matching checker the standalone file gave LEAN 1/1 and
+the original replay gave LEAN 2408/3427 with no source edit.
+I discarded the interrupted run. The full check now requires the
+same compiler and checker digests at the start and the end.

@@ -1,0 +1,52 @@
+// The immutable columns are base, hypothetical, minimum, maximum,
+// edges, grow, shrink and flags. The five mutable columns are target,
+// frozen, prefix low and high words, and signed violation. A failed
+// automatic minimum check leaves the original rows untouched.
+fn fx_s_long(d: Slice[u32], i: u32) -> i64:
+	return as_i64(as_u64(d[i])|(as_u64(d[i+1])<<32))
+
+fn fx_s_target(d, q: Slice[u32], i: u32) -> FxTarget:
+	let j=3+i*8
+	let k=i*5
+	let max=fx_s_or(x: d[j+3], alt: as_u32(LU_MAX))
+	let high=lu_sub(a: as_i32(max), b: as_i32(d[j+4]))
+	return FxTarget(through: as_u64(fx_s_long(d: q, i: k+2)), sign: as_i32(q[k+4]), base: as_i32(d[j]), low: as_i32(d[j+2]), high:, grow: d[j+5], shrink: d[j+6], size: as_i32(q[k]), frozen: q[k+1])
+
+@export_abi
+fn fx_s_distribute(d: Slice[u32], edit q: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires d.len>=3 and (d.len-3)%8==0 and q.len>=((d.len-3)/8)*5
+	let n=(d.len-3)/8
+	let growing=d[2]!=0
+	if not growing:
+		for i in 0..<n:
+			if (d[10+i*8]&128)!=0 and fx_factor(v: f32_from_bits(d[9+i*8]))>0.0: return false
+	var s=fx_start(capacity: fx_s_long(d:, i: 0), growing:)
+	for i in 0..<n:
+		let j=3+i*8
+		var bits=d[j+6]
+		if growing: bits=d[j+5]
+		let base=as_i32(d[j])
+		let hyp=as_i32(d[j+1])
+		let frozen=fx_factor(v: f32_from_bits(bits))==0.0 or (growing and base>hyp) or (not growing and base<hyp)
+		q[i*5+1]=as_u32(frozen)
+		var size=base
+		if frozen: size=hyp
+		q[i*5]=as_u32(size)
+		s.initial=s.initial-as_i64(size)
+	s.index=n
+	while s.phase!=FX_DONE:
+		if s.index==n:
+			let status=fx_boundary(edit s:, count: n)
+			if status==0: return false
+		else:
+			let i=s.index
+			var t=fx_s_target(d:, q:, i:)
+			let step=fx_advance(edit s:, edit t:, count: n)
+			if step!=1: return false
+			q[i*5]=as_u32(t.size)
+			q[i*5+1]=t.frozen
+			q[i*5+2]=as_u32(t.through)
+			q[i*5+3]=as_u32(t.through>>32)
+			q[i*5+4]=as_u32(t.sign)
+	return true

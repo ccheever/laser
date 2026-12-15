@@ -1,0 +1,56 @@
+// Link once. The static adapter reads the dispatch rows from K when
+// building the library. A settled table never refers to a full handler.
+const MOTION_ENGINE_LINKS_ALL: u32=0
+const MOTION_ENGINE_LINKS_SETTLE: u32=1
+// Entry order follows EngineLinks. 0 delegates to a full method. 1 and
+// 2 select immediate observation and clock advancement. Other results
+// are 3 None, 4 unit, 5 Ok(unit), 6 Ok(now), 7 Ok(None), 8 Ok(false),
+// 9 false. Each ordinal is part of the adapter protocol.
+const MOTION_ENGINE_SETTLED_OPS: Slice[u8]=b"\x01\x02\x03\x04\x05\x05\x03\x03\x05\x03\x06\x04\x04\x04\x04\x04\x04\x04\x03\x04\x07\x08\x07\x08\x03\x09\x08"
+
+@export_abi
+fn motion_engine_links_dispatch(mode,op: u32) -> u32:
+	if op>=MOTION_ENGINE_SETTLED_OPS.len or mode>1: return MOTION_NONE
+	if mode==MOTION_ENGINE_LINKS_ALL: return 0
+	return as_u32(MOTION_ENGINE_SETTLED_OPS[op])
+
+@export_abi
+fn motion_engine_links_fmt(mode: u32, edit dst: Slice[u8]) -> NumWrite:
+	if mode>1: return num_reject(cap: dst.len, at: 0)
+	var p=num_bytes(edit dst:, pos: 0, s: b"EngineLinks::")
+	if mode==MOTION_ENGINE_LINKS_ALL: p=num_bytes(edit dst:, pos: p, s: b"ALL")
+	else: p=num_bytes(edit dst:, pos: p, s: b"SETTLE")
+	return num_finish(cap: dst.len, at: 0, pos: p)
+
+@export_abi
+fn motion_engine_linked(mode: u32) -> MotionEngine:
+	return MotionEngine(now: 0.0, shown: 0.0, start_on_frame: false, pending: 0, transitions: 0, slots: 0, running: 0, played: 0, dirty: 0, animations: 0, animating: 0, lowered: 0, forced: 0, culled: 0, still: false, held: 0, layout: 0, dark: false, node_dark: 0, timelines: 0, clocks: 0, paths: 0, links: mode)
+
+@export_abi
+fn motion_engine_default() -> MotionEngine:
+	return motion_engine_linked(MOTION_ENGINE_LINKS_ALL)
+
+fn motion_engine_check_value(p: u32, v: MotionValue) -> u32:
+	if not motion_value_is_finite(v): return 1
+	if not motion_value_fits(v:, p:): return 2
+	return 0
+
+// 0 leaves the slot and the dirty set alone. 1 and 2 refuse the entire
+// change. 3 replaces target and presentation, 4 publishes a fresh slot.
+// This check uses numeric equality, not the bitwise slot compaction rule.
+@export_abi
+fn motion_engine_settle_observe(p: u32, v,velocity,prior: MotionValue, moving,observed: bool) -> u32:
+	let status=motion_engine_check_value(p:, v:)
+	if status!=0: return status
+	if moving:
+		let error=motion_engine_check_value(p:, v: velocity)
+		if error!=0: return error
+	if not observed: return 4
+	if v.oklab==prior.oklab and v.x==prior.x and v.y==prior.y and v.z==prior.z and v.w==prior.w: return 0
+	return 3
+
+@export_abi
+fn motion_engine_settle_advance(now,next: f64) -> MotionNumber:
+	if not motion_finite(next): return MotionNumber(value: 1.0, present: false)
+	if next<now: return MotionNumber(value: 2.0, present: false)
+	return motion_result(next)

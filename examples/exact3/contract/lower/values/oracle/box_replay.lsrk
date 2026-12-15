@@ -1,0 +1,46 @@
+fn cl_values_test_box(tag: Slice[u8], inside, svg: bool, text, raw, mask: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,256]=fixed_new()
+  let size=raw.len/4
+  for i in 0..<size: rows[i]=raw.read_u32_le(i*4)
+  var dst: FixedArray[u8,2048]=fixed_new()
+  var meta: FixedArray[u32,5]=fixed_new()
+  var plan: FixedArray[u64,512]=fixed_new()
+  let r=cl_box_transform(tag:, inside:, svg:, text:, rows: rows.as_slice().take(size), leftover: mask, edit meta: meta.as_mut_slice(), edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if as_u32(r>>32)!=code: return false
+  if code==0: return r==0
+  if code==2: return as_u32(r)==expected.len and cl_same(a: dst.as_slice().take(expected.len), b: expected)
+  var pos: u32=0
+  let count=meta[1]
+  for i in 0..<count:
+    let row=meta[2+i]
+    if pos>=expected.len or as_u32(expected[pos])!=row: return false
+    pos+=1
+    var stack: FixedArray[u32,64]=fixed_new()
+    stack[0]=0
+    var n: u32=1
+    while n!=0:
+      n-=1
+      let index=stack[n]
+      let p=7*index+1+2*row
+      let op=as_u32(plan[p])
+      let v=plan[p+1]
+      if pos>=expected.len or op!=as_u32(expected[pos]): return false
+      pos+=1
+      if op==1:
+        let len=expected.read_u32_le(pos)
+        pos+=4
+        let s=dst.as_slice().take(as_u32(v)).tail(as_u32(v>>32))
+        if not cl_same(a: s, b: expected.tail(pos).take(len)): return false
+        pos+=len
+      if op==2:
+        if expected.read_u64_le(pos)!=v: return false
+        pos+=8
+      if op==3:
+        stack[n]=as_u32(v)
+        n+=1
+      if op==3 or op==4:
+        stack[n]=index+1
+        n+=1
+  return pos==expected.len
+

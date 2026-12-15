@@ -1,10 +1,33 @@
 0x100000001b3	0x100000001b2
 key[16]=as_u8(c.kind+1)	key[16]=as_u8(c.kind)
 bit%64	bit%63
-if id!=0:	if id==0:
+if held.session==c.session	if held.session!=c.session
 s[SES_AR_LEN]==s[SES_AR_CAP]	s[SES_AR_LEN]>s[SES_AR_CAP]
 s[SES_AR_TRIES]<32	s[SES_AR_TRIES]<=32
 c.count!=r.capacity	c.count>r.capacity
 s[SES_AR_EXACT]==0 or ses_archive_contains	s[SES_AR_EXACT]!=0 or ses_archive_contains
 s[SES_AR_TAG]=1	s[SES_AR_TAG]=3
 c.serial!=r.serial	c.serial==r.serial
+if i==0: return st_field(edit key:, name: b"ticket", child: 3)	if i==0: return st_field(edit key:, name: b"tickEt", child: 3)
+if n<0 and as_u64(dst.len)<half:	if n<0 and as_u64(dst.len)<=half:
+if n!=rows.len: return -2	if n==rows.len: return -2
+if p==s.len or s[p]!=58: return -2	if p==s.len or s[p]==58: return -2
+if n==words.len: return -1	if n!=words.len: return -1
+cap=cap*2	cap=cap+1
+if slot==0: words[n-1]=s[SES_AR_SEQ]	if slot==0: words[n-1]=0
+if total>as_u64(pool.len/64):	if total>=as_u64(pool.len/64):
+text[byte]=as_u8((bits>>(8*j))&255)	text[byte]=as_u8((bits>>(8*j))&127)
+stack.eq_at(0,key.as_slice().take(as_u32(n)))	true
+s[SES_AR_BEST]<=s[SES_AR_LAST_LOST]	s[SES_AR_BEST]<s[SES_AR_LAST_LOST]
+for i in 0..<256:	for i in 0..<255:
+if disk<2: s[SES_AR_DISK]=2	if disk<2: s[SES_AR_DISK]=4
+number[0]>65535	number[0]>65536
+id=as_u32(s[p+6])	id=as_u32(s[p+5])
+value>65535	value>65536
+if end-p>1 and s[p]==48: return -2	// dropped leading-zero refusal
+if as_u64(index)==s[SES_AR_ACTIVE] and s[SES_AR_TAG]!=3:	if true:
+req[4]>1 or req[5]>0xffffffff	req[4]>1 and req[5]>0xffffffff
+not ses_archive_live(s) or dst.len<15	not ses_archive_live(s) and dst.len<15
+words>0xffffffff or bytes>0xffffffff	words>0xffffffff and bytes>0xffffffff
+if pos>=words.len or words[pos]>1: return -2	if pos>words.len or words[pos]>1: return -2
+if pos>=words.len or words[pos]>0xffffffff: return -2	if false: return -2

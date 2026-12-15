@@ -6,17 +6,18 @@ fn la_session_retain_space(edit spaces: Slice[u64], edit exclusions: Slice[u64],
 	facets fuel
 	let saved=la_space_interner_retain(edit a: spaces, id: space)
 	if not saved.ok: return false
-	let ex=saved.value.exclusions
-	let token=saved.value.incoming_break
+	if la_session_retain_edges(edit exclusions:, edit breaks:, ex: saved.value.exclusions, token: saved.value.incoming_break): return true
+	let _=la_space_interner_release(edit a: spaces, id: space)
+	return false
+
+fn la_session_retain_edges(edit exclusions: Slice[u64], edit breaks: Slice[u64], ex,token: LaOptionalId) -> bool:
+	facets fuel
 	if ex.present:
-		if not la_exclusion_space_interner_retain(edit a: exclusions, id: ex.id):
-			let _=la_space_interner_release(edit a: spaces, id: space)
-			return false
+		if not la_exclusion_space_interner_retain(edit a: exclusions, id: ex.id): return false
 	if token.present:
 		if not la_break_interner_retain(edit a: breaks, id: token.id):
 			if ex.present:
 				let _=la_exclusion_space_interner_release(edit a: exclusions, id: ex.id)
-			let _=la_space_interner_release(edit a: spaces, id: space)
 			return false
 	return true
 

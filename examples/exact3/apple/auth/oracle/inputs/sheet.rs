@@ -187,4 +187,22 @@ pub fn pages() {
             false,
         );
     }
+    // Same decoded length, unequal bytes, then the same name twice.
+    for cb in ["x:/?a&%62", "x:/?a&%61", "x:/?a=1&b=2&%61", "x:/?ab&ac"] {
+        let encoded = byte_serialize(cb.as_bytes()).collect::<String>();
+        let url = format!("https://h/?redirect_uri={encoded}");
+        test(cb.as_bytes(), url.as_bytes(), 64, false);
+    }
+    // Multiple failures in one call. Preserve the original C entry's
+    // precedence even when the output is null and has no capacity.
+    test(b"bad", b"\xff", 0, true);
+    test(b"\xff", b"bad", 0, true);
+    test(b"bad", b"not a url", 0, true);
+    test(cb, b"not a url", 0, true);
+    test(cb, b"https://h?redirect_uri=wrong", 0, true);
+    test(cb, base.as_bytes(), 0, true);
+    test(cb, base.as_bytes(), 18, true);
+    for query in ["redirect_uri","redirect_uri=","redirect_uri=x&redirect_uri","redirect_uri=x&%72edirect_uri=y"] {
+        test(cb, format!("https://h/?{query}").as_bytes(), 0, false);
+    }
 }

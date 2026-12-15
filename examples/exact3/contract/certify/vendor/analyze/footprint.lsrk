@@ -77,7 +77,8 @@ fn ca_emit_action(x: Slice[u8], c,a: u32, edit w: Slice[u32], edit d: Slice[u8],
 		p=ca_chain(x:, w:, start: j, cycle: true, edit d:, pos: p)
 		j=w[j]
 	p=ca_byte(edit d:, p:, v: 0)
-	return ca_word(edit d:, p:, v: w[15])
+	p=ca_word(edit d:, p:, v: w[15])
+	return ca_word(edit d:, p:, v: w[21])
 
 fn ca_map(x: Slice[u8], root,tag: u32, edit w: Slice[u32]) -> bool:
 	facets no_gc, fuel

@@ -1,0 +1,89 @@
+fn xtc_unpack_digest(data,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var hash: FixedArray[u8,64]=fixed_new()
+	if expected.len!=64: return false
+	return xtc_archive_digest(s: data,edit dst: hash.as_mut_slice()) and hash.as_slice().eq_at(0,expected)
+
+fn xtc_unpack_tail(n: u64, tail: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if n>536870912 or n<1024 or n%512!=0 or tail.len!=1024: return false
+	for i in 0..<tail.len:
+		if tail[i]!=0: return false
+	return true
+
+fn xtc_unpack_next(edit job: Slice[u64], op: u32) -> u32:
+	job[0]=as_u64(op)
+	job[1]+=1
+	return op
+
+fn xtc_unpack_end(edit job: Slice[u64], tag: u32, edit reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if tag==1: n=xtc_archive_put(edit dst: reason,pos: 0,text: b"archive bytes differ from app.json")
+	if tag==2: n=xtc_archive_put(edit dst: reason,pos: 0,text: b"expected a complete bounded tar archive")
+	if tag==4: n=xtc_archive_put(edit dst: reason,pos: 0,text: b"unexpected mode")
+	if tag==5: n=xtc_archive_put(edit dst: reason,pos: 0,text: b"duplicate or excess entry")
+	if tag==6: n=xtc_archive_put(edit dst: reason,pos: 0,text: b"missing manifest")
+	if tag==7: n=xtc_archive_put(edit dst: reason,pos: 0,text: b"version, commit, target or file set differs")
+	job[0]=0
+	job[2]=as_u64(tag)
+	job[3]=as_u64(n)
+	return 0
+
+// The adapter owns the compressed reader, tar iterator and physical map.
+// Issue a single operation and consume its completion before advancing.
+// An error from a requested codec or read keeps the original diagnostic.
+@export_abi
+pub fn xtc_unpack_step(action: u32, name,data,pin: Slice[u8], edit job: Slice[u64], reply: Slice[u64], edit reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job.len<9 or reason.len<64: return 255
+	if action==0:
+		if job[0]!=0 or job[1]!=0 or job[2]!=0: return 255
+		if not xtc_unpack_digest(data:,expected: pin): return xtc_unpack_end(edit job:,tag: 1,edit reason:)
+		job[5]=0
+		job[7]=0
+		job[8]=536870913
+		return xtc_unpack_next(edit job:,op: 1)
+	let op=job[0]
+	if op==0 or op>9: return 255
+	if action==2: return xtc_unpack_end(edit job:,tag: 99,edit reason:)
+	if action!=1 or reply.len!=6 or reply[0]!=job[1] or reply[1]>1: return 255
+	if reply[1]==0: return xtc_unpack_end(edit job:,tag: 9,edit reason:)
+	if op==1:
+		if data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len),tail: data.tail(data.len-1024)):
+			return xtc_unpack_end(edit job:,tag: 2,edit reason:)
+		return xtc_unpack_next(edit job:,op: 2)
+	if op==2:
+		if reply[2]==0: return xtc_unpack_next(edit job:,op: 6)
+		if reply[2]!=1 or not xtc_archive_safe(name): return xtc_unpack_end(edit job:,tag: 3,edit reason:)
+		return xtc_unpack_next(edit job:,op: 3)
+	if op==3:
+		if reply[2]!=420 and reply[2]!=493: return xtc_unpack_end(edit job:,tag: 4,edit reason:)
+		job[4]=0
+		if reply[2]==493: job[4]=1
+		return xtc_unpack_next(edit job:,op: 4)
+	if op==4:
+		if job[5]>=4096: return xtc_unpack_end(edit job:,tag: 5,edit reason:)
+		return xtc_unpack_next(edit job:,op: 5)
+	if op==5:
+		if reply[2]!=0: return xtc_unpack_end(edit job:,tag: 5,edit reason:)
+		job[5]+=1
+		return xtc_unpack_next(edit job:,op: 2)
+	if op==6:
+		if reply[2]==0: return xtc_unpack_end(edit job:,tag: 6,edit reason:)
+		return xtc_unpack_next(edit job:,op: 7)
+	if op==7:
+		job[6]=reply[2]
+		return xtc_unpack_next(edit job:,op: 8)
+	if op==8:
+		if job[5]==0 or job[6]!=job[5]-1: return xtc_unpack_end(edit job:,tag: 7,edit reason:)
+		if job[6]==0: return xtc_unpack_end(edit job:,tag: 0,edit reason:)
+		return xtc_unpack_next(edit job:,op: 9)
+	if job[7]>=job[6]: return 255
+	if reply[2]==0 or not xtc_archive_safe(name) or (name.len==14 and name.eq_at(0,b".complete.json")):
+		return xtc_unpack_end(edit job:,tag: 8,edit reason:)
+	if reply[3]!=as_u64(data.len) or not xtc_unpack_digest(data:,expected: pin) or reply[4]!=reply[5]:
+		return xtc_unpack_end(edit job:,tag: 8,edit reason:)
+	job[7]+=1
+	if job[7]<job[6]: return xtc_unpack_next(edit job:,op: 9)
+	return xtc_unpack_end(edit job:,tag: 0,edit reason:)

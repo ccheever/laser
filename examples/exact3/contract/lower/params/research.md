@@ -656,3 +656,119 @@ earlier adapter measurements were lower than the control. These
 measurements do not establish a stable difference attributable to K.
 The final gate and paired outcomes are recorded in REPORT.md,
 evidence.json and oracle/cli-current.json.
+
+## Second independent review and further porting on Update 4
+
+The review at 49a000de2 confirmed the earlier three corrections and
+the five partial rows. Two previously surviving mutations now fail
+in both the fixed replay and the generated driver. I also indexed the
+one-shot display and continued the port on the same compiler. See
+AUDIT-RESPONSE.md for the individual G1, G2 and G3 witnesses.
+
+### Review experiments
+
+For A5 and A8 I rebuilt the joined source with only the indicated
+replacement and linked the generated comparison against each altered
+library. The largest finite positive step gained an unexpected
+forma-param-step error under A5. The shared token on b#C.y selected p1
+instead of p0 under A8. The unmodified implementation accepts both
+finite neighbours and resolves through the first token owner. Seeds
+40 and 41 reproduce the faults. Seed 42 changes the index threshold.
+The two scratch buffers and the output are disjoint. A one-shot call
+with multiple markers builds the hash table once per output attempt.
+The index probes candidate lengths in descending order. Many distinct
+lengths, hash conflicts and retries can still increase its cost.
+
+I repeated the reviewer's F-B fault in a scratch copy of names.rs.
+The adapter called K, ignored dst and returned the public Rust
+token_name. The forwarding inventory and ordinary control both passed.
+The new negative control changes the first returned byte after the
+successful ABI receipt. The faulty adapter no longer disagreed with
+the reference, triggering “Adapter ignored the altered token name”.
+The real adapter exposes the changed byte and the assertion fires.
+This specific check covers token_name. The other wrappers have
+inventory, receipt and early-return tests.
+
+### Red replay and kernel dependencies
+
+The local scale_plan.lsrk implements the column substitution and
+length-request portion of kernel style scale. It borrows the base
+names and tenths table from scale.lsrk. The initial replay passed
+136/139. The three failures were test_cl_params_plan_128, _136 and
+_144 on all engines. I had used px for zero terminal radii. The
+pinned column supplies 0ch. Using the terminal unit for all nine
+names passed 139/139. Seed 43 restores the wrong branch.
+
+The fixed requests mark literal segments explicitly, validate them
+with Rust is_length_item and named_in, and use the original substitute,
+fold and fold_lengths for expectations. The generated comparison
+checks the full output without supplying segments. K recognizes calc,
+min, max and clamp case-insensitively, tracks depth and separates
+top-level comma and Unicode whitespace boundaries. It leaves other
+items alone. Shadow fold replies carry raw binary32 bits. K places
+their px spellings in the untouched surrounding text. The actual
+adapter no longer calls scale::evaluate or scale::fold_lengths.
+The remaining Rust operations are listed in BLOCKERS.md.
+
+### Expanded literals and comparison boundaries
+
+literals.lsrk scans expanded reads including quoted occurrences.
+The source word scan has different quote handling. The adapter uses
+the expanded scan for param_words and for both reads feeding unused.
+The fallback name is a borrowed range and respects get(4..) at UTF-8
+boundaries. Motion helpers use K for dispatch and string replacement.
+Rust supplies expression types and spans, clones a template for edits
+and publishes a successful result. The separate template K pass is
+still used. None of these calls performs the checked component walk.
+
+The new five generated groups compare substitution, shadow assembly,
+expanded words, fallback names and motion helpers. The iteration count
+measures comparisons per group, with repetitions. Selection and role
+fixtures keep the limits documented in the earlier sections. A separate
+run of python3 -B oracle/mixed.py on this library passed the 840,000
+resolver queries and 100,000 scale strings drawn with seed
+0x716812da9f133807. Ten additional cases exercise up to 100,000
+shadow lengths, nested parentheses, parameter words and timing words.
+These probes are outside the one-million-iteration gate.
+
+### Mutation sample and verification
+
+I ran oracle/mutations.sh with seed 1245 on all 18 files, in batches
+as the vectors grew. Each unchanged baseline passed with the vectors
+committed at that stage. I repeated the affected samples after adding
+cases. A collision away from the end of the table exposed the reversed
+wrap condition. Short and long math names exposed the missing length
+check. Missing and initial dots distinguish the two helper guards.
+The variable token checks now cover six-word metadata, malformed UTF-8,
+short and exact output, and a nonempty expression marker. A four-byte
+call leaves the same empty range on either side of the surviving guard.
+All 720 sampled lines were checked against the current K sources.
+The tool returned nonzero with 693 refusals, 16 timeouts and 11
+equivalent survivors. See oracle/kmutate.tsv and mutation-survivors.tsv.
+Timeouts remain inconclusive.
+
+The production module retained 950 checks including ten for shown,
+five for the scale plan, two for substitution, nine for reply assembly,
+one for word offsets and eight for call-name ranges. These guard
+arithmetic, bounds, field reads and forward calls. No Lean cutpoint
+failed. The unmodified lead assembly verified and built all 237 files
+including 18 from params, with 12,959 of 21,280 sites certified.
+
+### Final clean run
+
+The clone at 582400a8a ran ./check.sh in 8 minutes 9 seconds with
+both lane variables unset. All 51 targeted mutations failed their
+tests and all 146 Wasm tests passed. The required suites passed
+205 and 25. The extra CLI returned 101 and the check returned 1.
+The matched pinned control described above and this run agreed on
+all reported outcomes, including the 83 failures. Both aborted.
+Notes measured 34,015,230 instructions with the adapter against
+34,478,596 in the control. The budget is 33,762,858. The extra CLI
+traced the scale plan and reply writer, expanded word scanner and
+motion helper. This failing suite gives no additional rung credit.
+
+The final paired bench included the scale and literal modules. Its
+20,000-name medians were 3.336 ms in Rust and 2.298 ms in K. At
+100,000 declarations the one-shot display took 11.32 ms in Rust and
+43.70 ms in K with all bytes equal. The combined peak was 71,408 KiB.
+REPORT.md gives the other counts and baseline.txt the raw samples.

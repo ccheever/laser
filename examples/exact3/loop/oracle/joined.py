@@ -8,6 +8,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import native
+import services
 
 
 def inventory():
@@ -30,6 +32,16 @@ def sources(group):
 def group_source(folder, group, paths):
     # Only fragments that share private names are assembled as one module.
     # An additional record round trip makes each module part of the test graph.
+    if group == 'process':
+        # The units module imports these records and decimal helpers.
+        # Keep one byte-identical module per file in the common graph.
+        for path in paths:
+            if path.name in ('fields.lsrk', 'number.lsrk', 'text.lsrk'):
+                if (folder/path.name).exists():
+                    assert path.read_bytes() == (folder/path.name).read_bytes()
+                else:
+                    shutil.copy(path, folder)
+        paths = [p for p in paths if p.name not in ('fields.lsrk','number.lsrk','text.lsrk')]
     imports = {'types.lsrk': ['LoSpan']}
     body = []
     for path in paths:
@@ -85,6 +97,30 @@ def probe(folder, groups):
     return dict(records=len(rows), fields=fields, group_round_trips=len(groups))
 
 
+def stamp(path):
+    if path.is_file():
+        stat = path.stat()
+        return stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
+
+
+def check_group(directory, env):
+    # Some groups ship an earlier evidence file with the source. Keep it
+    # available to their own check, but never report it as a new run.
+    output = directory/'evidence.json'
+    before = stamp(output)
+    status = subprocess.run(['bash','check.sh'], cwd=directory, env=env)
+    result = dict(command=f'cd {directory.name} && bash check.sh', exit=status.returncode)
+    after = stamp(output)
+    if after is not None and after != before:
+        try:
+            result['evidence'] = json.loads(output.read_text())
+        except (UnicodeError, ValueError) as error:
+            result['error'] = str(error)
+    elif after is not None:
+        result['unchanged_evidence'] = True
+    return result
+
+
 def combined(run, evidence, work, launch=True):
     laser = os.environ['LASER']
     groups = {}
@@ -94,7 +130,8 @@ def combined(run, evidence, work, launch=True):
         folder = Path(temp)
         shutil.copy('types.lsrk', folder)
         if Path('units/diagnostic.lsrk').exists():
-            shutil.copy('vendor/base/text.lsrk', folder)
+            for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
+                shutil.copy(Path('vendor/base')/name, folder)
         hooks = {}
         for row in inventory():
             group = row['group']
@@ -129,13 +166,9 @@ def combined(run, evidence, work, launch=True):
                     if group != 'units':
                         env['CARGO_TARGET_DIR'] = str(work/'group-targets'/group)
                     Path(env['CARGO_TARGET_DIR']).mkdir(parents=True, exist_ok=True)
-                    status = subprocess.run(['bash','check.sh'], cwd=workspace/group, env=env)
-                    result = report['checks'][group] = dict(command=f'cd {group} && bash check.sh',
-                                                            exit=status.returncode)
-                    output = workspace/group/'evidence.json'
-                    if output.exists():
-                        result['evidence'] = json.loads(output.read_text())
-                    if status.returncode:
+                    env.update(K_PIN=evidence['laser'], EXACT3_PIN=evidence['exact3'])
+                    result = report['checks'][group] = check_group(workspace/group, env)
+                    if result['exit'] or 'error' in result:
                         failed.append(group)
             if not paths:
                 failed.append(group)
@@ -144,7 +177,7 @@ def combined(run, evidence, work, launch=True):
             hooks[group] = group_source(folder, group, paths)
         assert 'schedule' in hooks
         report.update(probe(folder, hooks))
-        for kind, args in [('native', ['--static-lib', 'libloop.a']),
+        for kind, args in [('native', ['--static-lib', 'libloop.a','--emit-abi','abi']),
                            ('wasm32', ['--target=wasm32','-o','loop.wasm'])]:
             cmd = [laser, 'build','combined.lsrk','--release','--lean',*args,'--json']
             result = json.loads(run(cmd, cwd=folder))
@@ -163,6 +196,15 @@ def combined(run, evidence, work, launch=True):
             report['unit_observations'] = int(run(['node','units/oracle/wasm.js',folder/'loop.wasm',
                                                    'units/oracle/vectors.jsonl']))
         report['wasm_validation'] = ['node oracle/wasm.js loop.wasm oracle/vectors.jsonl']
+        if 'process' in hooks:
+            report['process'] = int(run(['node','process/oracle/wasm.js',folder/'loop.wasm',
+                                         'process/oracle/vectors.json']))
+            report['wasm_validation'].append('node process/oracle/wasm.js loop.wasm process/oracle/vectors.json')
+            report['process_text'] = int(run(['node','oracle/process.js',folder/'loop.wasm',
+                                              'process/oracle/vectors.json']))
+            report['wasm_validation'].append('node oracle/process.js loop.wasm process/oracle/vectors.json')
+            if Path('process/services').is_file():
+                report['process_services'] = services.check(run, laser, folder, group_source, sources('process'))
         if 'units' in hooks:
             report['wasm_validation'].append('node units/oracle/wasm.js loop.wasm units/oracle/vectors.jsonl')
             report['price_events'] = int(run(['node','units/oracle/budget.js',folder/'loop.wasm',
@@ -178,6 +220,66 @@ def combined(run, evidence, work, launch=True):
                        'units/oracle/triggers.jsonl']
             report['trigger_runs'] = int(run(trigger))
             report['wasm_validation'].append('node units/oracle/triggers.js loop.wasm both units/oracle/triggers.jsonl')
+            report['products'] = int(run(['node','units/oracle/resources.js',folder/'loop.wasm',
+                                           'units/oracle/resources.jsonl']))
+            report['wasm_validation'].append('node units/oracle/resources.js loop.wasm units/oracle/resources.jsonl')
+            report['arguments'] = int(run(['node','units/oracle/flags.js',folder/'loop.wasm',
+                                           'units/oracle/flags.tsv']))
+            report['wasm_validation'].append('node units/oracle/flags.js loop.wasm units/oracle/flags.tsv')
+            report['lookups'] = int(run(['node','units/oracle/lookup.js',folder/'loop.wasm',
+                                         'units/oracle/lookup.jsonl']))
+            report['wasm_validation'].append('node units/oracle/lookup.js loop.wasm units/oracle/lookup.jsonl')
+            report['wide'] = int(run(['node','units/oracle/wide.js',folder/'loop.wasm',
+                                         'units/oracle/wide.jsonl']))
+            report['wasm_validation'].append('node units/oracle/wide.js loop.wasm units/oracle/wide.jsonl')
+            report['grammar'] = int(run(['node','units/oracle/command.js',folder/'loop.wasm',
+                                          'units/oracle/command.jsonl']))
+            report['wasm_validation'].append('node units/oracle/command.js loop.wasm units/oracle/command.jsonl')
+            report['margins'] = int(run(['node','units/oracle/margin.js',folder/'loop.wasm',
+                                          'units/oracle/margin.jsonl']))
+            report['wasm_validation'].append('node units/oracle/margin.js loop.wasm units/oracle/margin.jsonl')
+            report['scope'] = int(run(['node','units/oracle/scope.js',folder/'loop.wasm',
+                                        'units/oracle/scope.jsonl']))
+            report['wasm_validation'].append('node units/oracle/scope.js loop.wasm units/oracle/scope.jsonl')
+            report['review'] = int(run(['node','units/oracle/review.js',folder/'loop.wasm',
+                                         'units/oracle/review.jsonl']))
+            report['wasm_validation'].append('node units/oracle/review.js loop.wasm units/oracle/review.jsonl')
+            report['route'] = int(run(['node','units/oracle/route.js',folder/'loop.wasm',
+                                        'units/oracle/route.jsonl']))
+            report['wasm_validation'].append('node units/oracle/route.js loop.wasm units/oracle/route.jsonl')
+            report['covered'] = int(run(['node','units/oracle/covered.js',folder/'loop.wasm',
+                                        'units/oracle/covered.jsonl']))
+            report['wasm_validation'].append('node units/oracle/covered.js loop.wasm units/oracle/covered.jsonl')
+            report['chain'] = int(run(['node','units/oracle/chain.js',folder/'loop.wasm',
+                                         'units/oracle/chain.jsonl']))
+            report['wasm_validation'].append('node units/oracle/chain.js loop.wasm units/oracle/chain.jsonl')
+            report['membership'] = int(run(['node','units/oracle/membership.js',folder/'loop.wasm',
+                                              'units/oracle/membership.jsonl']))
+            report['wasm_validation'].append('node units/oracle/membership.js loop.wasm units/oracle/membership.jsonl')
+            report['index'] = int(run(['node','units/oracle/index.js',folder/'loop.wasm',
+                                      'units/oracle/index.jsonl']))
+            report['wasm_validation'].append('node units/oracle/index.js loop.wasm units/oracle/index.jsonl')
+            report['endpoints'] = int(run(['node','units/oracle/endpoints.js',folder/'loop.wasm',
+                                          'units/oracle/endpoints.jsonl']))
+            report['wasm_validation'].append('node units/oracle/endpoints.js loop.wasm units/oracle/endpoints.jsonl')
+            report['timing'] = int(run(['node','units/oracle/timing.js',folder/'loop.wasm',
+                                      'units/oracle/timing.jsonl']))
+            report['wasm_validation'].append('node units/oracle/timing.js loop.wasm units/oracle/timing.jsonl')
+            report['workspaces'] = int(run(['node','units/oracle/workspaces.js',folder/'loop.wasm',
+                                      'units/oracle/workspaces.jsonl']))
+            report['wasm_validation'].append('node units/oracle/workspaces.js loop.wasm units/oracle/workspaces.jsonl')
+            report['warning_order'] = int(run(['node','units/oracle/warning_order.js',folder/'loop.wasm',
+                                      'units/oracle/warning_order.jsonl']))
+            report['wasm_validation'].append('node units/oracle/warning_order.js loop.wasm units/oracle/warning_order.jsonl')
+            report['copies'] = int(run(['node','units/oracle/copies.js',folder/'loop.wasm',
+                                      'units/oracle/copies.jsonl']))
+            report['wasm_validation'].append('node units/oracle/copies.js loop.wasm units/oracle/copies.jsonl')
+        if launch and 'units' in hooks and 'units' not in failed:
+            unit = report['checks']['units']['evidence']
+            assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']
+            cases = set(evidence['stock']['cases']+unit['adapter']['cases'])
+            cases.add(evidence['rung3']['contract'])
+            report['adapter'] = native.combined(run, work, folder, cases)
         print('Joined', list(hooks), report['records'], 'records,', report['fields'], 'fields,',
               report['observations'], 'scheduler observations', flush=True)
     if failed:

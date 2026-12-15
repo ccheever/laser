@@ -26,14 +26,18 @@ pub fn ga_resolve(rows: Slice[u64], edit refused: Slice[u64]) -> u32:
 @export_abi
 pub fn ga_fact(rows: Slice[u64], id, bit: u64, edit answer: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	var lo: u32=0
-	var hi=rows.len/6
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		if rows[mid*6]<=id: lo=mid+1
-		else: hi=mid
-	if lo==0: return 802
-	let p=(lo-1)*6
+	// Probe in the order of Rust's slice::binary_search_by: halve the size,
+	// move the base to the midpoint unless its key is greater, then compare
+	// the base. A decoded table can be unsorted (resolve refuses it later),
+	// and then only this order gives Rust's answer.
+	var size=rows.len/6
+	if size==0: return 802
+	var base: u32=0
+	while size>1:
+		let half=size/2
+		if rows[(base+half)*6]<=id: base=base+half
+		size=size-half
+	let p=base*6
 	if rows[p]!=id or (rows[p+1]&bit)==0: return 802
 	if bit==1: answer[0]=as_u32(rows[p+2])
 	else if bit==2:
@@ -223,20 +227,20 @@ pub fn ga_register(edit resource: Slice[u64]) -> u64:
 
 // The native representation of Fact has padding. This continuation asks
 // the host for one row at a time without materializing a second table.
-// range = lower, upper, next row, phase. 1 requests a row. 0 publishes.
+// range = base, size, next row, phase. 1 requests a row. 0 publishes.
+// The probes are ga_fact's, one row lent at a time.
 @export_abi
 pub fn ga_probe(id, bit: u64, row: Slice[u64], edit range: Slice[u32], edit answer: Slice[u32]) -> u32:
 	if range[3]==2: return ga_fact(rows: row, id:, bit:, edit answer:)
 	if range[3]==1:
-		if row[0]<=id: range[0]=range[2]+1
-		else: range[1]=range[2]
-	if range[0]<range[1]:
-		range[2]=range[0]+(range[1]-range[0])/2
-		range[3]=1
-		return 1
-	if range[0]==0: return 802
-	range[2]=range[0]-1
+		if row[0]<=id: range[0]=range[2]
+		range[1]=range[1]-range[1]/2
+	if range[1]==0: return 802
+	range[2]=range[0]
 	range[3]=2
+	if range[1]>1:
+		range[2]=range[0]+range[1]/2
+		range[3]=1
 	return 1
 
 // The five field tags select core scalar, nested or sequence operations.

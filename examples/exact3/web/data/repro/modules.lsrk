@@ -1,0 +1,6 @@
+// The bytes of an identifier do not determine whether it is a reference
+// to an ambient global. A semantic graph must classify the occurrence.
+pub fn web_data_repro_global(date_name: bool, resolved: bool) -> bool:
+	return date_name and not resolved
+pub fn test_web_data_repro_global() -> bool:
+	return web_data_repro_global(date_name: true, resolved: false) and not web_data_repro_global(date_name: true, resolved: true)

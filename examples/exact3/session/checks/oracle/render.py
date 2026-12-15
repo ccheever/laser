@@ -1,4 +1,8 @@
 """Turn stock table transcripts into K calls. All expected results come from Rust."""
+import json
+from pathlib import Path
+
+
 def boolean(v):
     return str(v).lower()
 
@@ -73,3 +77,23 @@ def request(row,i,lit):
         return head+f'\treturn ses_parse_case(text: {lit(text)}, status: {status}, packet: {packet(raw)}, expected: {packet(expected)})\n'
     _,method,url,body,raw,n,verb,target,payload,answer,message=row
     return head+f'\treturn ses_match_case(method: {lit(method)}, url: {lit(url)}, text: {lit(body or "")}, present: {boolean(body is not None)}, packet: {packet(raw)}, count: {n}, verb: {lit(verb)}, target: {lit(target)}, body: {packet(payload)}, answer: {answer}, message: {lit(message)})\n'
+
+
+def literal(s):
+    return 'b"'+''.join(f'\\x{x:02x}' for x in s.encode())+'"'
+
+
+def replay():
+    lines=Path("oracle/replay.lsrk").read_text()
+    rows=Path("oracle/vectors.jsonl").read_text().splitlines()
+    for i,row in enumerate(rows):
+        if json.loads(row)[0] in ("parse","match"):
+            lines+=request(json.loads(row),i,literal)
+            continue
+        if json.loads(row)[0] in ("law","trace"):
+            lines+=table(json.loads(row),i,literal)
+            continue
+        kind,name,variant,message,op,word,times=json.loads(row)
+        lines+=f'\npub fn test_ses_reply_{i}() -> bool:\n'
+        lines+=f'\treturn ses_reply_case(kind: {kind}, name: {literal(name)}, variant: {variant}, expected: {literal(message)}, op: {op}, word: {word}, times: {times})\n'
+    return lines+Path("oracle/table_tests.lsrk").read_text()+Path("oracle/body_tests.lsrk").read_text()

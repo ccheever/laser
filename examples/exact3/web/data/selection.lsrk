@@ -1,0 +1,54 @@
+from "types.lsrk" import WebSpan
+
+
+// ABI stores the starts and lengths of exports before the candidate rows.
+// Validate every range before any membership or first-match decision.
+fn web_data_names(store: Slice[u8], spans: Slice[u32], edit names: Arena[WebSpan]) -> i64:
+	facets no_gc, fuel
+	if spans.len%2!=0: return -3
+	for i in 0..<spans.len/2:
+		let start=spans[2*i]
+		let count=spans[2*i+1]
+		if start>store.len or count>store.len-start: return -3
+		if base_validate(store.tail(start).take(count))!=as_u64(count): return -2
+		if not names.push(WebSpan(start:, count:)): return -1
+	return 0
+
+fn web_data_has_source(store: Slice[u8], names: Arena[WebSpan], exports: u32, name: WebSpan) -> bool:
+	facets no_gc, fuel
+	let text=store.tail(name.start).take(name.count)
+	for i in 0..<exports:
+		let key=names.at(i)
+		if key.count==name.count and store.eq_at(key.start,text): return true
+	return false
+
+fn web_data_resource(store: Slice[u8], names: Arena[WebSpan], exports, index: u32) -> bool:
+	facets no_gc, fuel
+	return exports!=0 and web_data_has_source(store:, names:, exports:, name: names.at(index))
+
+// Publish the ordered row selection. External source-family checks consume
+// it in source order and can stop at the first failing member.
+@export_abi
+pub fn web_data_admit_resources(store: Slice[u8], spans: Slice[u32], exports: u32, edit selected: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var names: Arena[WebSpan]=arena_new(0)
+	let status=web_data_names(store:, spans:, edit names:)
+	if status!=0: return status
+	if exports>names.len: return -3
+	let n=names.len-exports
+	if selected.len<n: return -1
+	for i in 0..<n:
+		selected[i]=0
+		if web_data_resource(store:, names:, exports:, index: exports+i): selected[i]=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_data_page_calls(store: Slice[u8], spans: Slice[u32], exports: u32) -> i64:
+	facets no_gc, fuel
+	var names: Arena[WebSpan]=arena_new(0)
+	let status=web_data_names(store:, spans:, edit names:)
+	if status!=0: return status
+	if exports>names.len: return -3
+	for i in exports..<names.len:
+		if web_data_resource(store:, names:, exports:, index: i): return 1
+	return 0

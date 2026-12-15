@@ -50,9 +50,9 @@ def audit():
                 runs=evidence['runs'],cwd='$WORK/audit',library_sha256=hashlib.sha256(src.encode()).hexdigest())
 
 if __name__=='__main__':
-    path=Path('evidence.json')
+    path=work/'evidence.json'
     main=json.loads(path.read_text())
-    assert main.pop('pass',False)
+    assert main.pop('main_pass',False)
     try:
         extra=audit()
         assert extra['library_sha256']==main['library_sha256']

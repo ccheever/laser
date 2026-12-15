@@ -1,0 +1,65 @@
+file	line	class	was	became	result	seconds	source
+files.lsrk	3	1	>=	>	refused	1	return word.len>=suffix.len and word.eq_at(word.len-suffix.len,suffix)
+files.lsrk	3	1	and	or	refused	1	return word.len>=suffix.len and word.eq_at(word.len-suffix.len,suffix)
+files.lsrk	3	2	-	+	refused	1	return word.len>=suffix.len and word.eq_at(word.len-suffix.len,suffix)
+files.lsrk	7	1	true	false	refused	1	if lo_units_ending(word:, suffix: b".test"): return true
+files.lsrk	7	1	lo_units_ending(word:, suffix: b".test")	true	refused	1	if lo_units_ending(word:, suffix: b".test"): return true
+files.lsrk	7	1	lo_units_ending(word:, suffix: b".test")	false	refused	1	if lo_units_ending(word:, suffix: b".test"): return true
+files.lsrk	8	1	true	false	refused	1	if lo_units_ending(word:, suffix: b"_test"): return true
+files.lsrk	8	1	lo_units_ending(word:, suffix: b"_test")	true	refused	1	if lo_units_ending(word:, suffix: b"_test"): return true
+files.lsrk	8	1	lo_units_ending(word:, suffix: b"_test")	false	refused	1	if lo_units_ending(word:, suffix: b"_test"): return true
+files.lsrk	9	1	true	false	refused	1	if lo_units_ending(word:, suffix: b".spec"): return true
+files.lsrk	9	1	lo_units_ending(word:, suffix: b".spec")	false	refused	1	if lo_units_ending(word:, suffix: b".spec"): return true
+files.lsrk	9	1	lo_units_ending(word:, suffix: b".spec")	true	refused	1	if lo_units_ending(word:, suffix: b".spec"): return true
+files.lsrk	14	3	0	1	refused	1	var name: u32=0
+files.lsrk	15	3	0	1	refused	2	var dot: u32=0
+files.lsrk	16	1	<	<=	refused	0	for i in 0..<word.len:
+files.lsrk	17	1	==	!=	refused	1	if word[i]==47: name=i+1
+files.lsrk	17	1	word[i]==47	true	refused	1	if word[i]==47: name=i+1
+files.lsrk	17	1	word[i]==47	false	refused	2	if word[i]==47: name=i+1
+files.lsrk	17	2	+	-	refused	1	if word[i]==47: name=i+1
+files.lsrk	17	3	47	46	refused	1	if word[i]==47: name=i+1
+files.lsrk	17	3	1	0	refused	1	if word[i]==47: name=i+1
+files.lsrk	17	3	1	2	refused	1	if word[i]==47: name=i+1
+files.lsrk	17	3	47	48	refused	1	if word[i]==47: name=i+1
+files.lsrk	18	1	word[i]==46	true	refused	1	if word[i]==46: dot=i
+files.lsrk	18	1	==	!=	refused	1	if word[i]==46: dot=i
+files.lsrk	18	1	word[i]==46	false	refused	1	if word[i]==46: dot=i
+files.lsrk	18	3	46	47	refused	1	if word[i]==46: dot=i
+files.lsrk	18	3	46	45	refused	1	if word[i]==46: dot=i
+files.lsrk	19	1	==	!=	refused	1	if name==0 or dot<name: return false
+files.lsrk	19	1	<	<=	SURVIVED	1	if name==0 or dot<name: return false
+files.lsrk	19	1	name==0 or dot<name	false	refused	1	if name==0 or dot<name: return false
+files.lsrk	19	1	false	true	refused	1	if name==0 or dot<name: return false
+files.lsrk	19	1	name==0 or dot<name	true	refused	1	if name==0 or dot<name: return false
+files.lsrk	19	1	or	and	refused	1	if name==0 or dot<name: return false
+files.lsrk	19	3	0	1	refused	1	if name==0 or dot<name: return false
+files.lsrk	20	2	+	-	refused	1	let ext=word.tail(dot+1)
+files.lsrk	20	3	1	0	refused	1	let ext=word.tail(dot+1)
+files.lsrk	20	3	1	2	refused	1	let ext=word.tail(dot+1)
+files.lsrk	21	1	not lo_units_test_stem(word: word.tail(name).take(dot-name))	false	refused	1	if not lo_units_test_stem(word: word.tail(name).take(dot-name)): return false
+files.lsrk	21	1	false	true	refused	1	if not lo_units_test_stem(word: word.tail(name).take(dot-name)): return false
+files.lsrk	21	1	not lo_units_test_stem(word: word.tail(name).take(dot-name))	true	refused	1	if not lo_units_test_stem(word: word.tail(name).take(dot-name)): return false
+files.lsrk	21	1	not	(removed)	refused	1	if not lo_units_test_stem(word: word.tail(name).take(dot-name)): return false
+files.lsrk	21	2	-	+	refused	1	if not lo_units_test_stem(word: word.tail(name).take(dot-name)): return false
+files.lsrk	22	1	true	false	refused	1	if lo_units_equal(text: ext, word: b"mjs"): return true
+files.lsrk	22	1	lo_units_equal(text: ext, word: b"mjs")	true	refused	1	if lo_units_equal(text: ext, word: b"mjs"): return true
+files.lsrk	22	1	lo_units_equal(text: ext, word: b"mjs")	false	refused	1	if lo_units_equal(text: ext, word: b"mjs"): return true
+files.lsrk	23	1	lo_units_equal(text: ext, word: b"cjs")	false	refused	1	if lo_units_equal(text: ext, word: b"cjs"): return true
+files.lsrk	23	1	lo_units_equal(text: ext, word: b"cjs")	true	refused	2	if lo_units_equal(text: ext, word: b"cjs"): return true
+files.lsrk	23	1	true	false	refused	1	if lo_units_equal(text: ext, word: b"cjs"): return true
+files.lsrk	24	1	true	false	refused	1	if lo_units_equal(text: ext, word: b"mts"): return true
+files.lsrk	24	1	lo_units_equal(text: ext, word: b"mts")	true	refused	1	if lo_units_equal(text: ext, word: b"mts"): return true
+files.lsrk	24	1	lo_units_equal(text: ext, word: b"mts")	false	refused	1	if lo_units_equal(text: ext, word: b"mts"): return true
+files.lsrk	25	1	true	false	refused	1	if lo_units_equal(text: ext, word: b"cts"): return true
+files.lsrk	25	1	lo_units_equal(text: ext, word: b"cts")	true	refused	1	if lo_units_equal(text: ext, word: b"cts"): return true
+files.lsrk	25	1	lo_units_equal(text: ext, word: b"cts")	false	refused	1	if lo_units_equal(text: ext, word: b"cts"): return true
+files.lsrk	26	1	lo_units_equal(text: ext, word: b"js")	false	refused	1	if lo_units_equal(text: ext, word: b"js"): return true
+files.lsrk	26	1	lo_units_equal(text: ext, word: b"js")	true	refused	1	if lo_units_equal(text: ext, word: b"js"): return true
+files.lsrk	26	1	true	false	refused	1	if lo_units_equal(text: ext, word: b"js"): return true
+files.lsrk	27	1	lo_units_equal(text: ext, word: b"jsx")	false	refused	1	if lo_units_equal(text: ext, word: b"jsx"): return true
+files.lsrk	27	1	lo_units_equal(text: ext, word: b"jsx")	true	refused	1	if lo_units_equal(text: ext, word: b"jsx"): return true
+files.lsrk	27	1	true	false	refused	1	if lo_units_equal(text: ext, word: b"jsx"): return true
+files.lsrk	28	1	lo_units_equal(text: ext, word: b"ts")	true	refused	1	if lo_units_equal(text: ext, word: b"ts"): return true
+files.lsrk	28	1	lo_units_equal(text: ext, word: b"ts")	false	refused	1	if lo_units_equal(text: ext, word: b"ts"): return true
+files.lsrk	28	1	true	false	refused	1	if lo_units_equal(text: ext, word: b"ts"): return true

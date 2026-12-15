@@ -5,6 +5,7 @@ sys.path.insert(0,"oracle")
 from integration import summarize
 group=sys.argv[1]
 sys.path.insert(0,group+"/oracle")
+import project
 from project import install, suites
 
 game=Path(os.environ["RUST_TREE"])/"game"
@@ -26,16 +27,20 @@ flags=f"-Ldependency={build} --extern group_bridge={build}/libgroup_bridge.rlib"
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_PROFILE_DEV_DEBUG="0")
 results={}
 data=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.getenv("K_PIN") or os.environ["LASER_PIN"],
-          adapter={str(p):digest(p) for p in sorted(Path(group+"/oracle/adapter").glob("*.rs"))},
+          adapter={str(p):digest(p) for provider in [group,*getattr(project,"projections",())]
+                   for p in sorted(Path(provider+"/oracle/adapter").glob("*.rs"))},
           bindings=digest(build/("abi/"+group+".rs")),source=digest(build/(group+".lsrk")),
           object=digest(build/"group.o"),results=results)
 for label,pkg,args in suites:
     stock=label.startswith("stock-")
     cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p","exact-game-physics-"+pkg,*args]
     log=build/(group+"-"+label+".log")
+    settings=getattr(project,"suite_env",{}).get(label,{})
     with log.open("w") as out:
-        proc=subprocess.run(cmd,env=None if stock else env,cwd=game if stock else work/"game",stdout=out,stderr=subprocess.STDOUT)
+        proc=subprocess.run(cmd,env=None if stock else {**env,**settings},cwd=game if stock else work/"game",stdout=out,stderr=subprocess.STDOUT)
     results[label]=summarize(log.read_text(),[dict(command=cmd,exit=proc.returncode)])
+    if settings:
+        results[label]["environment"]={k:dict(count=len(v.split(",")),sha256=hashlib.sha256(v.encode()).hexdigest()) for k,v in settings.items()}
     print(label,proc.returncode,results[label]["totals"],flush=True)
     if stock:
         current=results[label.removeprefix("stock-")]

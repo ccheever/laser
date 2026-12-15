@@ -1,0 +1,13 @@
+// Port zero denotes the default document or flexible viewport.
+// Preserve saturation even for a subnormal pitch.
+@export_abi
+pub fn web_window_cold_count(pitch, port: f64, count: u32) -> u32:
+	var height=port
+	if height==0.0: height=960.0
+	let ratio=height/pitch
+	if ratio>=u32_to_f64(count): return count
+	let whole=f64_to_i64_sat(ratio)
+	var visible=as_u32(whole)
+	if ratio>i64_to_f64(whole): visible+=1
+	if visible>=count: return count
+	return visible+1

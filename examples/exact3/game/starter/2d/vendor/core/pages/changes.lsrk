@@ -8,6 +8,98 @@ record GcPagesDelta:
 	visits: u64
 	probes: u64
 
+// A row write need not touch the key directory. Compare the dense
+// roots by physical position first. Skip a shared page even when one
+// root acquired an extra level. Unmatched pages have address zero.
+fn gc_pages_child(p: Slice[u64], node, height, pos: u32) -> u32:
+	if node==0: return 0
+	if p[node+1]<as_u64(height):
+		if pos==0: return node
+		return 0
+	if as_u64(pos)>=p[node+2]: return 0
+	return as_u32(p[node+7+2*pos])
+
+// Keep a small ordered set of keys from both sides of differing slots.
+// A dense change uses the linear directory merge instead. Nothing has
+// been published to the caller when this returns the overflow sentinel.
+fn gc_pages_candidate(edit keys: Slice[u64], n: u32, key: u64) -> u32:
+	facets fuel
+	var i=n
+	while i>0:
+		if keys[i-1]==key: return n
+		if keys[i-1]<key: break
+		i=i-1
+	if n==keys.len: return n+1
+	var j=n
+	while j>i:
+		keys[j]=keys[j-1]
+		j=j-1
+	keys[i]=key
+	return n+1
+
+fn gc_pages_sparse(p: Slice[u64], now, was: GcPagedMap, edit keys: Slice[u64], maximum: u32) -> GcPagesDelta:
+	facets fuel
+	var delta=GcPagesDelta(count: 0, status: 0, visits: 0, probes: 0)
+	var pairs: FixedArray[u32, 21]=fixed_new()
+	var pending: FixedArray[u64, 64]=fixed_new()
+	var n: u32=0
+	let x=as_u32(p[as_u32(now.rows)+3])
+	let y=as_u32(p[as_u32(was.rows)+3])
+	var height=as_u32(p[x+1])
+	if p[y+1]>p[x+1]: height=as_u32(p[y+1])
+	pairs[0]=x
+	pairs[1]=y
+	var d: u32=1
+	while d!=0:
+		let top=3*(d-1)
+		let a=pairs[top]
+		let b=pairs[top+1]
+		let pos=pairs[top+2]
+		if pos==0: delta.visits=delta.visits+1
+		if a==b or pos==32:
+			d=d-1
+			continue
+		pairs[top+2]=pos+1
+		let level=height-(d-1)
+		if level>0:
+			let left=gc_pages_child(p:, node: a, height: level, pos:)
+			let right=gc_pages_child(p:, node: b, height: level, pos:)
+			if left==0 and right==0:
+				d=d-1
+				continue
+			pairs[top+3]=left
+			pairs[top+4]=right
+			pairs[top+5]=0
+			d=d+1
+			continue
+		let has_a=a!=0 and as_u64(pos)<p[a+2]
+		let has_b=b!=0 and as_u64(pos)<p[b+2]
+		if not has_a and not has_b:
+			d=d-1
+			continue
+		delta.probes=delta.probes+1
+		let i=a+6+2*pos
+		let j=b+6+2*pos
+		if has_a and has_b and p[i]==p[j] and p[i+1]==p[j+1]: continue
+		if has_a: n=gc_pages_candidate(edit keys: pending.as_mut_slice(), n:, key: p[i])
+		if has_b and n<=64: n=gc_pages_candidate(edit keys: pending.as_mut_slice(), n:, key: p[j])
+		if n>64:
+			delta.status=4
+			return delta
+	// Relocations produce candidates, but only a logical change emits.
+	for i in 0..<n:
+		if delta.count==maximum: break
+		let key=pending[i]
+		let a=gc_paged_map_get(p:, m: now, key:)
+		let b=gc_paged_map_get(p:, m: was, key:)
+		if a.kind==b.kind and a.slot==b.slot: continue
+		if delta.count==keys.len:
+			delta.status=2
+			return delta
+		keys[delta.count]=key
+		delta.count=delta.count+1
+	return delta
+
 @export_abi
 pub fn gc_paged_map_changes(p: Slice[u64], now, was: GcPagedMap, edit keys: Slice[u64], max_keys: u32) -> GcPagesDelta:
 	facets fuel
@@ -17,11 +109,21 @@ pub fn gc_paged_map_changes(p: Slice[u64], now, was: GcPagedMap, edit keys: Slic
 	if (now.rows==0)!=(was.rows==0) or gc_paged_map_len(p:, h: now.index)>4294967295 or gc_paged_map_len(p:, h: was.index)>4294967295:
 		delta.status=3
 		return delta
+	if max_keys==0: return delta
+	if now.rows!=0:
+		if gc_paged_map_len(p:, h: now.rows)!=gc_paged_map_len(p:, h: now.index) or gc_paged_map_len(p:, h: was.rows)!=gc_paged_map_len(p:, h: was.index):
+			delta.status=3
+			return delta
 	let share=now.rows==0 or gc_pages_same(left: p, right: p, a: now.rows, b: was.rows, shared: true)
 	if gc_pages_same(left: p, right: p, a: now.index, b: was.index, shared: share): return delta
+	if not share:
+		let sparse=gc_pages_sparse(p:, now:, was:, edit keys:, maximum: max_keys)
+		if sparse.status!=4: return sparse
+		delta.visits=sparse.visits
+		delta.probes=sparse.probes
 	let first=gc_paged_map_iter(p:, m: now, edit path: x.as_mut_slice())
 	let other=gc_paged_map_iter(p:, m: was, edit path: y.as_mut_slice())
-	delta.visits=as_u64(first.visits)+as_u64(other.visits)
+	delta.visits=delta.visits+as_u64(first.visits)+as_u64(other.visits)
 	let empty=GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
 	while delta.count<max_keys:
 		let l=gc_pages_head(p:, path: x.as_slice())

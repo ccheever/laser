@@ -1230,3 +1230,191 @@ here for comparison if selected again.
   zero, leaving the result and all words unchanged.
 * When the previous and current pending counts are equal, removing
   zero returns success with no write visible to the caller.
+
+## Calls outside the event queue
+
+[observed] The [method probe](engine/oracle/direct.rs) uses the original
+delivery, resize and deadline methods. It compares 60 standard and 40
+bare calls with the generated bridge and the K requests. The tape
+records the fence call before both kinds of delivery. Recorded resize
+preserves the original verdict even when it is idle. Ordinary resize
+maps idle to accepted. Both arrival extremes and the sign bit of a
+negative zero clock reading cross the bridge unchanged.
+
+[observed] The [retirement probe](engine/oracle/retire.rs) uses the
+original viewport combiner. A session can relinquish its layout
+before the old queue is ready. The queued work is then polled in
+order after the session is dropped. In 128 scenarios the probe
+observed 400 retirement calls. Each scenario includes one more
+call after completion. The Rust closures still supply the underlying
+layout work. The probe compares transfers, callback order and the
+presence of a pending queue at every return.
+
+## Construction with the viewport provider
+
+[observed] At 49a000de2 the viewport group supplied ce_sample.
+This replaces the initial constructor's temporary dimension and font
+checks. The [adapter](oracle/adapter/product.py) uses the returned
+layout units and exact body bits to construct typed values. The
+[comparison](engine/oracle/product.py) uses the scene host sample
+boundary from the pinned viewport.rs and checks all three output
+words, including untouched words on rejection. In addition to
+189 committed samples it scans one million binary32 inputs, changing
+one coordinate at a time from the initial 390 by 844 with a 16-point
+font. The generator starts at 0xc07e125a. The posted sample path
+still uses the windows bounds helper at the viewport group's request.
+
+The native measurement owner now limits a lower-bound query to 32
+halvings. A u32-length interval has at most 2^32 possible insertion
+positions. Each comparison retains at most half of the positions,
+rounded up. The suite probes every prefix length from zero through
+33, with 68 queries per length, and also checks repeated zero and
+the largest revision number.
+
+## Initial style comparison
+
+[observed] The [probe](engine/oracle/initial.rs) reads the original
+measure_style and measure_paragraph declarations and the published
+unnamed control constant from the pin. The [four rows](engine/oracle/initial.jsonl)
+combine the original and changed stretch and clamp. The check uses
+the unchanged schema text and control sources with the two edge
+accessors from enums. It compares all scalar fields, empty feature and
+variation spans, and the original style and paragraph equality results.
+The suite is separate from the integrated runtime graph. The original
+Rust tests still exercise the runtime paths in the engine library.
+
+## Sizing stacking scratch in K
+
+[observed] Only one sibling set uses flags and mask at a time.
+ce_stack_room verifies cumulative offsets before the first edit and
+selects the widest sibling set. Both requests go to the allocator
+alongside a worst case of one output triple per child. This reduces
+the two temporary arrays in all 32 replay trees from 35 to 20 bytes
+of requested payload. The map, output and allocator overhead are
+excluded. A separate generator computed counts before converting
+them into offsets. Across 500,000 trees the two arrays each asked
+for 58,398,323 elements in total for 540,153,537 children. Another
+500,000 malformed tables all returned the failure token. This is a
+loan size comparison, with no inference about process RSS.
+
+[observed] The first test build failed with LSR0010 on shifts in
+two comparisons. Parentheses around the shifts resolved it.
+All 234 stock observations matched, 76 tests passed on each native
+arm and Wasm, and four focused mutations failed. See
+[workspace comparison](oracle/stack-room-comparison.json).
+
+## Host measurement and engine preferences
+
+[observed] The earlier synthetic column identities exercised the
+link choice. The revised fixture also takes Column and column_index
+directly from kernel/schema/src/metrics.rs. All six host columns, all
+six overrides or no override and four routing combinations gave 168
+matching rows. Material and Terminal measure using Web. The selected
+style can still be Material or Terminal. The production join selects
+sc_column_index from the unchanged schema metrics file in vendor.
+This lookup has no metric row dependency. The five projection refusal
+payloads also matched.
+
+[observed] ce_configure edits the four resident flags through a byte
+loan. An existing session must see a sizing update even if the bit
+is unchanged. An open request sees rooted already set and keeps this
+state on refusal. The canvas-disabled product ignores symbol requests.
+The fixture takes the five methods from lib.rs. Its session and open
+callbacks record the effects. All 1,280 traces matched with and without
+canvas in the two products combined. BorderGrid still contains a
+private Rust function pointer. The settings store remains an opaque
+Arc held by the admitted plan. Neither crosses the four-byte loan.
+
+## Settings and stacking sample at 8f437cf65
+
+[observed] The sample refused all forty changes to each file. The
+first audit exited 1 on an obsolete allowance for stacking line 27.
+The old comparison of field >= 65536 against field > 65536 changes
+only a field with ID zero, rejected for both style and property. The
+new sample did not select that line. Removing the obsolete row and
+checking both unchanged TSV files again gave exit zero. The audit
+still requires an exact match to the surviving mutations.
+
+## Saved-image admission
+
+[observed] The lead joins core-data's cd_decode_for_account with the
+plan's reader, value slots, binary decoding and conformance. The plan
+types and reader match the snapshot group's copies. The evaluator's
+width and scalar helpers match the state group. The adapter borrows
+core-data's plan table projection and supplies flags and fetch headers.
+ce_image_room checks the original u64 length before any byte loan.
+A minimum 38 bytes per entry after the eight-byte header bounds the
+private index. K expands the validated rows backwards after checking
+the whole image. The Rust projection now requires no conformance test
+or image parsing. It still needs to materialize the typed values from
+their admitted byte ranges for the pinned session.
+
+[observed] At 91ed8193 the real decoder and the bridge agreed on
+1,000,369 inputs, including 101,961 accepted and 898,408 refused.
+The comparison includes trimmed validators, duplicate names, account
+scope, secret-bearing fetches, nested lists with a maximum, truncations
+and an LCG sample of byte edits. It compares all four entry fields and
+the account on success. The separate 960-case scheduler probe still
+uses a synthetic decoder peer to observe the order of effects.
+
+## Dirty image output
+
+[observed] cd_kept_begin and cd_kept_append write the wire header,
+counts and entries. ce_image_begin and ce_image_reserve size their
+loans using the wide host lengths before passing any field bytes.
+The evaluator writer helpers match the copies used by state.
+The original values remain Rust objects in the live plan. The
+adapter borrows a serialized value from Value::to_bytes and asks
+K for its place in the output. This preserves the ability to omit
+an oversize row and include a later small row in key order.
+
+[observed] The accepted 101,961 images in the decoder probe matched
+on re-encoding. Another 20 constructed images matched at the field
+and value bounds. The probe checks the complete output including
+empty headers, scoped headers and the contents after a skipped row.
+
+## Exactly sized image loans
+
+[observed] At f77a32a63 two sampled faults survived at image.lsrk
+line 29. The comparison changing > to >= loses every image that
+exactly fills the index. The earlier two-entry case had spare space.
+The new cases use eight bytes and no slots, then 56 bytes and exactly
+nine words for one legacy entry. Both are valid and need no validators.
+
+[observed] Changing the disjunction to a conjunction had no effect.
+CD_NONE exceeds every possible row capacity. Every other return from
+cd_decode_for_account counts entries costing at least 38 bytes after
+the header. The preflight reserves nine words per such entry. The
+capacity check now handles the failure token on its own.
+
+## Full saved-image prefix
+
+[observed] At 605467e0d the sampled comparison changing > to >= at
+line 72 treated a cursor at 524,288 bytes as invalid. The new case
+encodes two text entries with one-byte names and no validators.
+Their payloads occupy 262,139 and 262,045 bytes before plan framing.
+The full image has count two. A third entry leaves both the count
+and bytes unchanged. The stock and adapted encoders now agree on
+101,982 outputs including that boundary.
+
+## Saved values at the boot boundary
+
+[observed] The first dirty take borrowed Rust Value::to_bytes.
+The current adapter instead uses the vendored plan transport. The
+Rust bridge visits a typed value in postorder. The plan importer
+builds the slot and cell arenas. The plan writer emits canonical
+bytes, with a second loan when the first is too small. On boot
+the core-data decoder already admitted each value. The plan decoder
+reads that range again to supply typed events and sharing identities
+to the Rust session. Both passes use K. Integrating a K boot store
+could remove the second decode.
+
+[observed] The pinned Rust and K decoders begin caching eligible
+objects at number 64. The first two equal records each have their
+own allocation. Four runs of 70 equal records compare every adjacent
+pair for shared records and shared strings. The texts span the
+inline limit at 14 and the sharing limit at 24 bytes. A separate
+million values at seed a2ea15b0 exercise both directions, including
+signed zero, nonfinite refusal, nested options and repeating rows.
+The adapter matched the stock image checks on 1,000,369 inputs and
+101,982 outputs using these codecs.

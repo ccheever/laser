@@ -38,14 +38,23 @@ fn co_len(v: CoW) -> f64:
 fn co_abs(x: f64) -> f64:
 	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
 
+// Default calibration of the committed corpus. The check supplies the four
+// host Rust sign bits in the scratch join. All comparisons execute in K.
+const CO_TIES: u32=12
+
+fn co_tie(a,b: f64,base,mask: u32) -> f64:
+	if f64_to_bits(a)==f64_to_bits(b): return a
+	let bit=base+as_u32(f64_to_bits(a)>>63)
+	return f64_from_bits(as_u64((mask>>bit)&1)<<63)
+
 fn co_max(a,b: f64) -> f64:
 	if a!=a or b>a: return b
-	if a==0.0 and b==0.0: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	if a==0.0 and b==0.0: return co_tie(a:,b:,base: 0,mask: CO_TIES)
 	return a
 
 fn co_min(a,b: f64) -> f64:
 	if a!=a or b<a: return b
-	if a==0.0 and b==0.0: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	if a==0.0 and b==0.0: return co_tie(a:,b:,base: 2,mask: CO_TIES)
 	return a
 
 fn co_clamp(x,lo,hi: f64) -> f64:

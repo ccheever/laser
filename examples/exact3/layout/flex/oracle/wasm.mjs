@@ -25,6 +25,179 @@ for (const arg of process.argv.slice(2)) {
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
     }
+    if (kind === 'frame' && instance.exports.laser_fx_f_run) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,1024)
+        function call(op,row,want) {
+            d.fill(0)
+            d.set([start+32,Math.max(12,row.length),start+2048,6])
+            d.set(row,8)
+            d.fill(0xfeedbeef,512,519)
+            assert.equal(e.laser_fx_f_run(op,start,start+8),0)
+            assert.deepEqual([...d.slice(512,519)],Array.from({length:6},(_,i)=>want[i]??0).concat(0xfeedbeef))
+        }
+        for (const [n,k] of [[11,6],[12,5]]) {
+            d.set([start+32,n,start+2048,k])
+            assert.equal(e.laser_fx_f_run(1,start,start+8),4)
+        }
+        assert.equal(e.laser_fx_f_open(5,0,start+32),4)
+        assert.equal(e.laser_fx_f_open(0,3,start+32),4)
+        assert.equal(e.laser_fx_f_open(4,2,start+32),0)
+        d.set([start+128,5])
+        assert.equal(e.laser_fx_f_commit(start+32,1,0,start),4)
+        d[1]=6
+        assert.equal(e.laser_fx_f_commit(start+32,1,3,start),4)
+        call(0,[6],[])
+        call(1,[3],[1,0,1])
+        call(2,[2],[1,1,1])
+        for (let tag=0;tag<4;tag++) {
+            call(3,[tag,1],[+(tag===2)])
+            for(let q=0;q<3;q++) call(4,[tag,q,1],tag===1 && q===0?[1,1]:[])
+        }
+        call(7,[0],[4])
+        call(7,[2,0,1],[2,63])
+        call(7,[3,0,0],[3,64])
+        call(8,[64,64,10],[])
+        call(8,[65,64,10],[])
+        call(8,[63,64,0],[0,1])
+        call(8,[63,64,1],[1,1])
+        call(9,[5,1,7,1,0],[])
+        call(9,[5,1,7,0,1],[])
+        call(9,[5,1,7,1,1,...Array(7).fill(0),5,1,1],[1])
+        call(6,[1,2,5,1,7,2],[4])
+        call(6,[1,2,5,1,7,1],[1])
+        call(6,[1,2,5,1,7,0],[3])
+        call(6,[1,1,5,1,7,0],[2,1,1])
+        call(6,[1,2,5,0,7,2],[3])
+        call(6,[1,2,5,1,0,2],[3])
+        call(6,[1,2,0,1,7,2],[3])
+        call(10,[5,1,7,1,1,...Array(7).fill(0),5,1,1],[])
+        const expected = {12:[],13:[]}
+        for (let offset=0;offset<data.length;) {
+            const tag=data.readUInt32LE(offset),n=data.readUInt32LE(offset+4),k=data.readUInt32LE(offset+8)
+            offset+=12
+            if (tag===12 || tag===13) {
+                const base=tag===12 ? data.readUInt32LE(offset) : 0
+                for (let i=0;i<k;i++) expected[tag][base+i]=data.readUInt32LE(offset+(n+i)*4)
+            }
+            offset+=4*(n+k)
+        }
+        for (const [id,fn] of [[12,e.laser_fx_edges_table],[13,e.laser_fx_edges_moved]]) {
+            const bytes=expected[id]
+            const buf=new Uint8Array(memory.buffer,start+32,bytes.length+1)
+            assert.ok(bytes.length)
+            for (const size of [0,bytes.length-1,bytes.length,bytes.length+1]) {
+                buf.fill(201)
+                d.set([start+32,size])
+                assert.equal(fn(start,start+8),0)
+                assert.equal(d[2],bytes.length)
+                for(let i=0;i<buf.length;i++){
+                    const value=size>=bytes.length && i<bytes.length?bytes[i]:201
+                    assert.equal(buf[i],value,'edge output byte '+i)
+                }
+            }
+        }
+        for(const n of [16,17]) {
+            d.set([start+32,0,start+2048,n])
+            assert.equal(e.laser_fx_edges_read(start,0,0,start+8),n===16?4:0)
+        }
+        d.set([start+32,0,start+48,0,start+2048,1])
+        assert.equal(e.laser_fx_edges_differing(start,start+8,1,0,start+16),4)
+    }
+    if (kind === 'simple' && instance.exports.laser_fx_i_gate) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,1024)
+        for (const [fn,n,k] of [['i_gate',8,4],['i_metrics',106,28],['i_child',144,64],['i_natural',119,61],['i_line',117,20],['i_accumulate',73,8],['i_cross',173,61],['i_place',137,16],['i_reuse',4,3],['i_include',68,16],['i_publish',69,24]]) {
+            for (const [a,b] of [[n-1,k],[n,k-1],[n,k]]) {
+                d.fill(0)
+                d.set([start+32,a,start+2048,b])
+                d[512+k] = 0xfeedbeef
+                const args = fn==='i_gate' ? [255,start] : [start]
+                assert.equal(e['laser_fx_'+fn](...args,start+8),a===n && b===k ? 0 : 4,fn+' capacity')
+                assert.equal(d[512+k],0xfeedbeef,fn+' output boundary')
+            }
+        }
+        d.fill(0)
+        d.set([start+32,8,start+2048,4])
+        d.set([0,1,1,0,1],8)
+        assert.equal(e.laser_fx_i_gate(0,start,start+8),0)
+        assert.equal(d[512],0,'provisional answer')
+        d.set([1,8,0,1,1,1,1],8)
+        assert.equal(e.laser_fx_i_gate(4,start,start+8),0)
+        assert.equal(d[514],0,'already validated')
+        d.fill(0)
+        d.set([start+32,106,start+2048,28])
+        d[8+98]=1
+        d[8+105]=1
+        d[512]=123
+        assert.equal(e.laser_fx_i_metrics(start,start+8),0)
+        assert.equal(d[512],0,'missing child style')
+        d[1]=144
+        d[3]=64
+        d[8+101]=2
+        d[512]=123
+        assert.equal(e.laser_fx_i_child(start,start+8),0)
+        assert.equal(d[512],0,'invalid main axis')
+        for (const [fn,n,k,fields] of [
+            ['i_cross',173,61,[[61,2],[40,99]]],
+            ['i_accumulate',73,8,[[60,2],[39,100],[41,10]]],
+            ['i_line',117,20,[[19,11],[108,2]]],
+            ['i_line',117,20,[[19,14],[11,20],[114,1],[115,1]]],
+        ]) {
+            d.fill(0)
+            d.set([start+32,n,start+2048,k])
+            for (const [i,v] of fields) d[8+i]=v
+            assert.equal(e['laser_fx_'+fn](start,start+8),0)
+            assert.ok(d.subarray(512,512+k).every(x=>x===0),fn+' rejects invalid index')
+        }
+        // The ABI accepts signed raw borders. An explicit zero Px
+        // minimum skips resolution even if the original edge is negative.
+        for (const [fn,n,k,slot] of [['i_metrics',106,28,8],['i_child',144,64,17]]) {
+            d.fill(0)
+            d.set([start+32,n,start+2048,k])
+            d[8+2]=1
+            d[8+3]=2
+            d[8+19]=0xffffffff
+            d[8+56]=1
+            d[8+98]=1
+            assert.equal(e['laser_fx_'+fn](start,start+8),0)
+            assert.equal(d[512],1)
+            assert.equal(d[512+slot],0xffffffff,'signed border with zero minimum')
+        }
+        // These private snapshots bypass caller filtering. A static
+        // item can carry an authored inset. A natural baseline may
+        // overflow the new height when the line stretches a leaf.
+        for (const [flags,baseline] of [[5,17],[4,31],[1,31]]) {
+            d.fill(0)
+            d.set([start+32,137,start+2048,16])
+            const row=d.subarray(8)
+            row[18]=row[19]=row[20]=row[21]=row[40]=0x80000000
+            row[25]=flags
+            row[41]=21
+            row[58]=1
+            row[59]=31
+            row[89]=1
+            row[99]=17
+            row[132]=1
+            row[133]=0x3f800000
+            assert.equal(e.laser_fx_i_place(start,start+8),0)
+            assert.equal(d[512],1)
+            assert.equal(d[517],0,'inset on a static child')
+            assert.equal(d[525],baseline,'stretched leaf baseline')
+        }
+        d.fill(0)
+        d.set([start+32,68,start+2048,16])
+        d[8+66]=1
+        d[8+67]=2
+        assert.equal(e.laser_fx_i_include(start,start+8),0)
+        assert.equal(d[526],0,'unproved child invalidates the accumulated proof')
+        d.fill(0)
+        d.set([start+32,69,start+2048,24])
+        d[8+54]=1431655765
+        assert.equal(e.laser_fx_i_publish(start,start+8),0)
+        assert.equal(d[518],0xffffffff,'saturating work charge')
+        assert.equal(d[519],2,'unproved parent')
+    }
     if (kind === 'patch' && instance.exports.laser_fx_p_rule) {
         const e = instance.exports
         const d = new Uint32Array(memory.buffer,start,512)

@@ -24,6 +24,7 @@ fn main() {
     if let Some(op) = std::env::args().nth(1) {
         return entry(&op);
     }
+    round_two();
     for mode in [0, 1, 3] {
         let mut writer = Writer(mode, vec![]);
         let err = send(&mut writer, &true).unwrap_err();
@@ -82,10 +83,135 @@ fn entry(op: &str) {
             send(&mut out, &item).unwrap();
             print!("{}", String::from_utf8(out).unwrap());
         }
+        "send_deep" => emit(&OpenVerdict {
+            result: nested(200),
+            text: "t".into(),
+            findings: vec![],
+        }),
+        "send_value" => emit(&nested(128)),
+        "send_record" => {
+            let item: Noded =
+                serde_json::from_str(r#"["s",1,{"site":0,"keys":[]},null,null,null]"#).unwrap();
+            emit(&item);
+        }
+        "delivery_errors" => delivery_errors(),
         "display" => {
             let input: Input = serde_json::from_str(r#"{"press":{"target":"demo"}}"#).unwrap();
             println!("{input}");
         }
         _ => panic!("unknown probe {op}"),
     }
+}
+
+fn nested(depth: usize) -> serde_json::Value {
+    (0..depth).fold(serde_json::json!(1), |v, _| {
+        serde_json::Value::Array(vec![v])
+    })
+}
+
+fn send_case<T: serde::Serialize>(depth: usize, label: &str, item: &T) {
+    let mut line = Vec::new();
+    let result = send(&mut line, item);
+    println!(
+        "send {depth} {label} {result:?} {:?}",
+        String::from_utf8(line).unwrap()
+    );
+}
+
+fn round_two() {
+    for s in [
+        " {\"verdict\":true}\r\n",
+        "{\"refusal\":\"x\",\"verdict\":1.0}\n",
+        "[\"Qu}eued\"]\n",
+    ] {
+        let mut bytes = s.as_bytes();
+        let err = receive::<DeliveryReport>(&mut bytes).unwrap_err();
+        println!("delivery {:?} {err} {}", err.kind(), bytes.len());
+    }
+    for depth in [126, 127, 128, 129, 200, 512] {
+        let v = nested(depth);
+        send_case(depth, "value", &v);
+        send_case(
+            depth,
+            "open",
+            &OpenVerdict {
+                result: v.clone(),
+                text: "t".into(),
+                findings: vec![],
+            },
+        );
+        send_case(depth, "answer", &Answer::Host(v.clone()));
+        send_case(
+            depth,
+            "op",
+            &Op::Host {
+                host: "h".into(),
+                record: v,
+            },
+        );
+    }
+}
+
+// An interrupted call and short writes force the adapter to use each
+// offset from K. The probe reports the concatenation at the writer.
+#[derive(Default)]
+struct ShortWriter {
+    interrupted: bool,
+    bytes: Vec<u8>,
+    flushed: bool,
+}
+impl Write for ShortWriter {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        if !self.interrupted {
+            self.interrupted = true;
+            return Err(io::ErrorKind::Interrupted.into());
+        }
+        let count = data.len().min(7);
+        self.bytes.extend_from_slice(&data[..count]);
+        Ok(count)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.flushed = true;
+        Ok(())
+    }
+}
+fn emit<T: serde::Serialize>(item: &T) {
+    let mut writer = ShortWriter::default();
+    send(&mut writer, item).unwrap();
+    assert!(writer.flushed);
+    io::stdout().write_all(&writer.bytes).unwrap();
+}
+
+fn delivery_errors() {
+    // This same program runs against the original crate, then the adapter.
+    // The derive on the original bytes supplies a local error oracle.
+    let mut seed = 0x5eed123456789abcu64;
+    let mut count = 0usize;
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let blank = " ".repeat((seed >> 56) as usize % 31);
+        let bad = match (seed >> 32) % 6 {
+            0 => "true".into(),
+            1 => "1.0".into(),
+            2 => r#""Qu}eued""#.into(),
+            3 => "[]".into(),
+            4 => "null".into(),
+            _ => format!(r#""unknown{seed}""#),
+        };
+        let src = match i % 4 {
+            0 => format!(r#"{blank}{{"verdict":{bad}}}"#),
+            1 => format!(r#"{{"refusal":"{seed}","verdict":{blank}{bad}}}"#),
+            2 => format!("[{blank}{bad}]"),
+            _ => format!(r#"{{"\u0076erdict":{blank}{bad},"refusal":null}}"#),
+        };
+        let line = format!("{src}\r\nnext");
+        let mut bytes = line.as_bytes();
+        let err = receive::<DeliveryReport>(&mut bytes).unwrap_err();
+        let expected = io::Error::from(serde_json::from_str::<DeliveryReport>(&src).unwrap_err());
+        assert_eq!(err.kind(), expected.kind(), "{i} {src}");
+        assert_eq!(err.to_string(), expected.to_string(), "{i} {src}");
+        assert_eq!(bytes, b"next", "{i} {src}");
+        count += 1;
+    }
+    println!("{count}");
 }

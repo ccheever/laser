@@ -1,0 +1,67 @@
+from "types.lsrk" import WebSpan
+
+record WebRoutingName:
+	span: WebSpan
+	hash: u32
+	next: u32
+	seen: u32
+
+// Each route ends at ends[r]. The owner supplies an empty span for an
+// excluded row. Return global ordinals for one route or first occurrences
+// for the whole table (route = u32::MAX). Slot zero terminates chains.
+@export_abi
+pub fn web_routing_names(text: Slice[u8], ends: Slice[u32], route: u32, edit spans: Slice[u32], edit comparisons: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if comparisons.len==0: return -1
+	if route!=4294967295 and route>=ends.len: return -3
+	var width: u32=8
+	while width<ends.len and width<1073741824: width=width*2
+	var heads: Arena[u32]=arena_new(0)
+	for j in 0..<width:
+		if not heads.push(0): return -1
+	var names: Arena[WebRoutingName]=arena_new(0)
+	var start: u32=0
+	var n: u32=0
+	var checks: u64=0
+	for r in 0..<ends.len:
+		let end=ends[r]
+		if end<start or end>text.len: return -3
+		if not web_routing_valid(text.tail(start).take(end-start)): return -2
+		var i=start
+		while i<end:
+			let part=i
+			while i<end and text[i]!=47: i+=1
+			let stop=i
+			if i<end: i+=1
+			if part==stop or text[part]!=58: continue
+			let offset=part+1
+			let len=stop-offset
+			var hash: u32=2166136261
+			for j in offset..<stop: hash=(hash^as_u32(text[j]))*%16777619
+			let bucket=hash&(width-1)
+			var p=heads.at(bucket)
+			while p!=0:
+				let row=names.at(p-1)
+				if row.hash==hash and row.span.count==len:
+					checks+=1
+					if text.eq_at(row.span.start,text.tail(offset).take(len)): break
+				p=row.next
+			let fresh=p==0
+			if fresh:
+				let span=WebSpan(start: offset, count: len)
+				if not names.push(WebRoutingName(span:, hash:, next: heads.at(bucket), seen: 0)): return -1
+				p=names.len
+				heads[bucket]=p
+			if (route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0):
+				if spans.len-n<3: return -1
+				spans[n]=offset
+				spans[n+1]=len
+				spans[n+2]=p-1
+				n+=3
+				var named=names.at(p-1)
+				if route==r: named.seen=1
+				names[p-1]=named
+		start=end
+	if start!=text.len: return -3
+	comparisons[0]=checks
+	return as_i64(n/3)

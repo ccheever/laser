@@ -4,6 +4,7 @@ use std::hint::black_box;
 
 mod original {
     use super::*;
+    pub type LayoutRetirement=Box<dyn FnMut()->bool>;
     include!("sample_body.rs");
 }
 include!("abi/viewport.rs");
@@ -29,7 +30,54 @@ fn replay([w,h,f]:[u32;3])->[u32;4] {
     row[0]=ce_sample(w,h,f,&mut row[1..]).unwrap();
     row
 }
+include!("strings.rs");
+include!("observations.rs");
+// Exercise each side of binary32 halfway points, including values
+// for which conversion via binary64 would change the result.
+fn gaps() {
+    let mut count=0;
+    let mut seed=0x5ca1e0fdu32;
+    for shift in 1..=39 {
+        for _ in 0..6000 {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let low=((seed&0x7fffff)|0x800000).min(0xfffffd) as i64;
+            let height=(((low+2)<<shift) as f32)/64.;
+            let halfway=(low<<shift)+(1i64<<(shift-1));
+            for gap in [halfway-1,halfway,halfway+1,halfway-2048,halfway+2048] {
+                let r=(height-gap as f32/64.).max(0.);
+                let k=ce_scroll_terms(1,height.to_bits(),0,false,0,gap).unwrap();
+                assert_eq!(r.to_bits(),k,"gap={gap} height={height}");
+                count+=1;
+            }
+        }
+    }
+    println!("{count}");
+}
+fn insets() {
+    fn units(points:f32, rounded:f64)->u32 {
+        if points<0. || !(0. ..=f64::from(i32::MAX)).contains(&rounded) {u32::MAX}
+        else {rounded as u32}
+    }
+    let edges=[0,0x80000000,1,0x80000001,0x3bffffff,0x3c000000,0x3c000001,
+        0x4bffffff,0x4c000000,0x7f800000,0xff800000,0x7f800001,0x7fc00000];
+    let mut seed=0x65b02f75u32;
+    let mut diff=0;
+    for i in 0..1_000_000 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let bits=edges.get(i).copied().unwrap_or(seed);
+        let points=f32::from_bits(bits);
+        let value=f64::from(points)*64.;
+        let expected=units(points,libm::round(value));
+        assert_eq!(ce_viewport_inset(bits).unwrap(),expected,"points={bits:x}");
+        diff+=usize::from(units(points,value.round())!=expected);
+    }
+    println!("1000000 {diff}");
+}
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("insets"){return insets()}
+    if std::env::args().nth(1).as_deref()==Some("observations"){return observations()}
+    if std::env::args().nth(1).as_deref()==Some("gaps"){return gaps()}
+    if std::env::args().nth(1).as_deref()==Some("strings"){return strings()}
     let mut inputs=Vec::new();
     for x in [-1.0f32,-0.,0.,f32::from_bits(1),0.0078125f32.next_down(),0.0078125,
         1.,17.,23.,25.5,27.99,28.,53.,3355443.,3355443.25,33554430.,33554432.,

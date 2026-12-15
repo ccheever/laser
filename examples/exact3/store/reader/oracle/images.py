@@ -1,12 +1,15 @@
 """Compare public directory outcomes, moving-host request counts and publication."""
 import os,sys,pathlib
 s=pathlib.Path(os.environ['S'])
+stem=sys.argv[2] if len(sys.argv)>2 else 'images'
+prefix='image' if stem=='images' else stem
+limit=int(sys.argv[3]) if len(sys.argv)>3 else None
 def literal(b): return 'b"'+''.join('\\x%02x'%c for c in b)+'"'
 def sizes(f): return list(map(int,f.readline().split()))
-with (s/sys.argv[1]/'images.bin').open('rb') as f, (s/'images.lsrk').open('w') as k:
+with (s/sys.argv[1]/'images.bin').open('rb') as f, (s/(stem+'.lsrk')).open('w') as k:
  k.write((s/'full.lsrk').read_text())
  i=0
- while row:=sizes(f):
+ while (row:=sizes(f)) and (limit is None or i<limit):
   mode,code,calls,n,length,count=row
   selector=f.read(64)
   answer=f.read(n)
@@ -23,7 +26,7 @@ with (s/sys.argv[1]/'images.bin').open('rb') as f, (s/'images.lsrk').open('w') a
    fields.extend([m,z])
   i+=1
   k.write(f'''
-pub fn test_sr_image_{i}() -> bool:
+pub fn test_sr_{prefix}_{i}() -> bool:
 	facets no_gc, fuel
 	var sizes: FixedArray[u32, {len(fields)}]=fixed_new()
 	var dst: FixedArray[u8, {n+1}]=fixed_new()

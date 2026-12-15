@@ -1,0 +1,81 @@
+from "plan.lsrk" import web_plan_children, web_plan_children_index
+
+// The plan owner lends raw (parent, arm) pairs with 0xffffffff for
+// absent keys. Only the first two child tables participate in a window.
+@export_abi
+pub fn web_window_index(pairs: Slice[u32], component: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	if pairs.len%2!=0 or component.len>pairs.len/2: return -1
+	var counts: FixedArray[u32, 4]=fixed_new()
+	counts[0]=pairs.len/2-component.len
+	counts[1]=component.len
+	return web_plan_children_index(pairs:, counts: counts.as_slice(), component:, edit rows:)
+
+// A single keyed region, its only arm and the sole root are candidates.
+// The caller still supplies the key, region kind and root binding rows.
+@export_abi
+pub fn web_window_root(site, arm: u32, rows, regions, arms: Slice[u32], edit ids: Slice[u32], edit result: Slice[u32]) -> i32:
+	facets fuel
+	if result.len<3 or regions.len%5!=0: return -1
+	for phase in 0..<4:
+		var parent=site
+		var owner=arm
+		if phase>=2:
+			parent=0xffffffff
+			owner=result[1]
+		let n=web_plan_children(parent:, arm: owner, kind: phase&1, rows:, regions:, arms:, edit dst: ids)
+		if n<0: return -1
+		if phase==0 or phase==3:
+			if n!=0: return 0
+		else:
+			if n!=1: return 0
+			if phase==1:
+				let index=ids[0]
+				if index>=regions.len/5: return -1
+				if regions[index*5+3]!=1: return 0
+				result[0]=index
+				result[1]=regions[index*5+2]
+				if result[1]>=arms.len or arms[result[1]]!=index: return -1
+			else: result[2]=ids[0]
+	return 1
+
+record WebWindowsVisit:
+	parent: u32
+	arm: u32
+	depth: u32
+
+// Flags reduce with OR over the whole subtree. A queue avoids recursion
+// and records the original site ID and expression depth once per node.
+// Regions introduce one frame. An ordinary child retains its frame.
+@export_abi
+pub fn web_window_walk(root, arm: u32, rows, regions, arms: Slice[u32], edit ids: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if regions.len%5!=0 or rows.len%4!=0 or arm>=arms.len: return -2
+	var queue: Arena[WebWindowsVisit]=arena_new(0)
+	if not queue.push(WebWindowsVisit(parent: root, arm:, depth: 0)): return -3
+	var at: u32=0
+	var used: u32=0
+	while at<queue.len:
+		if as_u64(queue.len)>as_u64(rows.len/4)+as_u64(arms.len)+1: return -2
+		let item=queue.at(at)
+		at+=1
+		for kind in 0..<2:
+			let count=web_plan_children(parent: item.parent, arm: item.arm, kind:, rows:, regions:, arms:, edit dst: ids)
+			if count<0: return -1
+			for j in 0..<as_u32(count):
+				let id=ids[j]
+				if kind==0:
+					if dst.len-used<2: return -1
+					dst[used]=id
+					dst[used+1]=item.depth
+					used+=2
+					if not queue.push(WebWindowsVisit(parent: id, arm: item.arm, depth: item.depth)): return -3
+				else:
+					if id>=regions.len/5: return -2
+					let first=regions[id*5+2]
+					let n=regions[id*5+3]
+					if first>arms.len or n>arms.len-first: return -2
+					for k in 0..<n:
+						if arms[first+k]!=id: return -2
+						if not queue.push(WebWindowsVisit(parent: 0xffffffff, arm: first+k, depth: item.depth+1)): return -3
+	return as_i64(used)

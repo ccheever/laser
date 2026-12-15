@@ -1,0 +1,250 @@
+# Timer emission study
+
+The first slice matches Rust on 36 hook calls in all three execution modes.
+The input and output live in separate caller allocations. A sticky negative
+cursor keeps a short write from later publishing a partial suffix. The
+diagnostic channel separates empty text from failure. The writer needs no
+heap. The local helper specializes the events group's replace_once for
+constant ASCII anchors with no escaped characters. Base 006 supplies UTF-8
+validation and byte search. The reference call uses the original turn_work
+module and the verbatim events helper.
+
+Clock emission matches the Rust plan oracle and counter suite across 230 calls.
+K stages successive replacements in call-local byte arenas. Entry removal can
+make a new hook. Inserting the user key only in the final pass protects hook
+words within that key. The timer template and display-frame extension are
+committed K byte literals. The oracle borrows the plan decoder, active walk,
+mode selection and expression lowerer from the neighboring Rust modules.
+K owns the PerformanceNow predicate, snapshot and policy order, table and
+key composition, deadlines, frame epochs, elapsed sampling and cleanup text.
+The original plan's facts cache stores the returned decision.
+
+## Wall facts
+
+Descriptor words name a resource and its ordinal field alongside UTF-8
+source and name spans. K walks the decoded instruction pairs with one
+lookahead and maintains an ordered list of distinct declaration indices.
+This handles repeated whole-resource reads and the same field on two
+resources. Only admitted fields get numeric tags. K writes defaults and
+validators in declared order, projected reads in lexical order and the
+development lookup from the first declaration. The gate writer specializes
+the mutation group's resource_gate for this row. Raw baked values and
+locale strings reach the common boundary through the existing resource
+owner's value and quote functions. K accepts their completed JS tokens.
+
+The 153 additional vectors include all admission errors, individual and whole
+resource reads, an unknown field, out-of-range field access, two resource
+declarations, both baked enabled states, empty through three gates, a local
+clock and locale fallback. The fixtures use the unmodified web modules in a
+scratch Cargo test with a private test harness. The first 383 vectors passed across
+optimized native, ASan/UBSan and Pilot, then again in WebAssembly.
+
+## Baseline
+
+[Paired samples](baseline.json) measure the hook insertion in mutation.js.
+Each pair checks all bytes of 2,000 fresh results and alternates which arm
+runs first. K validates input and Rust validates the K output for String
+ownership. Rust starts with a borrowed str. Each K result vector reserves
+10,218 bytes and each Rust String ends with capacity 10,638 for 10,200
+bytes of output. Capacity is a lower bound on the memory held by that call.
+It excludes stack, allocator metadata, prior Rust reallocations and process
+RSS. K allocates no internal heap for this writer. The much slower K samples
+do not support replacement. They include scalar UTF-8 validation, scans,
+copying, checks and the ABI. The host was running concurrent builds.
+
+The paired medians were 4.91 ms for Rust and 75.30 ms for K per 2,000
+outputs. The run measures one hook in an existing runtime. It says little
+about whole-page cost, maximum clock arena size or browser scheduling.
+
+## Dependencies and representations
+
+The timers row has no prerequisite group. The adapter consumes decoded
+instruction pairs from exact_plan and the active walk from the web crate,
+including handler actions and continuation roots. These are plan inputs.
+Scope lowering, window selection, resource expression lowering, quoting
+and serialization of baked values remain calls to their existing owners.
+No new Exact3 library implementation is required for this boundary.
+The two local specializations are the fixed-anchor replacement in
+writer.lsrk and the wall resource gate in wall_time.lsrk. Review these
+when the events and mutation owners publish compatible entry points.
+The handoff output uses an ordered decimal list in place of a generic
+serde_json serializer. I replaced a local digit loop with base_digits
+from base 006 and vendored its unchanged number and fields modules
+alongside text. Both targets verified 423 sites in the group with 140
+residual checks. The whole module graph has 630 approved and 322
+residual sites including unused shared number operations.
+
+## Test boundaries
+
+The committed answers cover 36 instrumentation, 201 clock and 153 wall
+cases. The clock fixture, tabs, frame, root repeat and wall contracts
+are compiled in the original crate with a private test harness. The
+counter test compiles the original module with its original replacement
+helper. The vector replay compares complete strings, status and order.
+The WebAssembly run also exercises short destinations, malformed
+descriptors, truncated Unicode and independent start and end splits.
+
+The million native iterations use xorshift starting at 0x1172011.
+Each varies hook prefixes, counts, hook collisions and arbitrary u32
+row offsets. Admission flags and cached field masks repeat. Sampling
+and events draw from 128 masks and modes, and reads draw from a bounded
+set of decoded sequences. This is not a million independent plans.
+Malformed inputs are detected with Rust's UTF-8 check before calling
+the K boundary. Every sixteenth iteration appends one byte from 0x80
+through 0xff in rotation. It checks each turn kind, interval, preflight,
+clock and all five wall operations for the malformed UTF-8 result.
+The generated stream uses an empty clock table. Complex
+frame, keyed and handoff output is tested by the committed cases.
+
+The timer writers are synchronous. Capacity refusal discards scratch
+and the adapter retries, doubling to the u32 limit. The limit and actual
+allocation failure have not been stress tested. The browser scripts are
+compared byte for byte. The tests do not cover arbitrary browser locales
+or every scheduler interleaving. No host completion or cancellation
+protocol is needed for emission.
+
+## Development findings
+
+The first replay used an exclusive shortened slice and tried to inspect
+the parent array. LSR1003 required a temporary whole-array loan for
+the exact sized destination. The Wasm driver retains short-buffer tests.
+An early replay generator recognized only instrumentation, and a Rust
+wildcard import missed Plan. Fixing the entry table and using explicit
+imports made the extended harness executable. The Linux clang driver
+needed its versioned wasm linker name, supplied in scratch from the
+installed Rust toolchain. A Cargo switch between the reference and
+linked workspace lost the rlib search path for a dependent. See
+[first link output](oracle/failures/first-link.txt). The wrapper
+supplies the path and the generated binding crate explicitly.
+
+Initial mutation trials exposed gaps for locale spans, UTF-8 boundary
+splits and an overwritten status on a short write. The new misuse cases
+check each side of a split and require an untouched status on failure.
+A single targeted edit must trigger an assertion after its unchanged
+control passes. The separate kmutate sample uses seed 1172 and a limit
+of 40 per implementation file. Mutant modules include the called base
+definitions verbatim. Full unmutated replay uses actual module imports.
+
+In the first run all 27 targeted changes failed their assertions. Of 150 sampled edits,
+146 were refused and four had equivalent behavior for all reachable
+calls. The repeat run agreed with [the review](mutation-survivors.tsv).
+All 30 instrumentation edits were tried. The sample covered 40 of 642
+clock edits, 40 of 814 wall edits and 40 of 68 writer edits. An earlier
+review table failed after the new import moved three lines and introduced
+the signedness edit. No timeout or unreviewed survival counts as a pass.
+
+## Integration attempts
+
+Both assigned targets passed 11/11 on stock Rust and again with K.
+The single root-repeat case builds through K and drives the matching
+runner trace. The clock file also runs two size helpers and two runner
+traces without a web call. Its fixture plans are in the vector set but
+the whole Rust test row stays at zero.
+
+A preliminary exact-session-web library run had 6 passes and 62 failures
+including denied loopback servers. I stopped the superseded CLI stage
+during its nested builds when switching to the base formatter. See
+[the library output](oracle/failures/session-before-base.txt). After
+switching trees the generated comparison encountered
+[an E0463 for exact_delivery](oracle/failures/delivery-cache.txt).
+A targeted offline Cargo clean for exact-delivery and rebuild passed
+both generated tests, including all 15 bypass checks.
+
+The final dependent is the lead's routes crate. Two tests write reports
+directly under the workspace target directory even when CARGO_TARGET_DIR
+is elsewhere. The [initial run](oracle/failures/routes-before-target.txt)
+failed those two writes. Creating the directory in the scratch workspace
+and retrying the unchanged suite yielded 85 passes, 6 failures and 21
+ignored. The [six failures](oracle/failures/exact-web-routes-check.txt)
+have the same names as [stock](../oracle/failures/stock-exact-web-routes-check.txt).
+The declared split check fails earlier here because Bun cannot resolve
+rolldown/parseAst. The other failures concern missing regional records,
+a keyboard seed, a Bun publication suite and a source line limit.
+
+The web library passed 451 cases, including the five in-module clock
+and instrumentation tests. Four failures report missing esbuild and
+117 cases were ignored. The publication check reports exactly the same
+89 changed paths, including apps/web-fixture/clock/index.html, as the
+lead's stock Rust run. I did not regenerate recorded pages.
+The authored-data script parser fails before parsing any generated
+JavaScript. A [direct import](oracle/failures/stock-import.txt) also failed
+from the untouched Rust web directory with installation disabled.
+
+## Compiler refresh
+
+The package runs started on 9d7587d8. While the 2,701 mechanism cases
+ran, the pin advanced to 91ed8193. I rebuilt the K outputs and reran
+the benchmark and all 383 vectors in all four execution modes. The
+native archive and Wasm module were byte-identical under the two
+compilers. The generated Rust bindings differed only in the initial
+checkout comment. Lean approved and residual counts were unchanged
+for both the group and its dependency graph. The byte comparison
+allows the running package tests to finish against the same K code.
+
+## Earlier package results
+
+The assigned pair runs first, then the routes dependent, then the web
+library, 86 integration targets and the doctest. Linux uses stripped
+test executables. Test names come from Cargo metadata, with batches of
+six so completed binaries can be discarded on a shared filesystem.
+For this recorded run I ran the later batches alongside the long
+mechanism matrix and stopped the original driver before it could start
+the same batches again. All 88 web targets returned libtest summaries.
+The [evidence](evidence.json) combines the stage logs. The aggregate
+exit is Cargo's failure status. No single successful end-to-end invocation
+is claimed. The default check runs all stages in sequence.
+
+The [web package](oracle/failures/exact-static-web.txt) passed 1,033
+tests, failed 51 and ignored 250. The separately reported assigned 11
+are already included. All ten mechanism tests passed, including all
+2,701 single and pair publications. The documentation test passed.
+The [lead's stock output](../oracle/failures/stock-exact-static-web.txt)
+has the other 50 failing tests. The one additional authored-data parser
+failure also reproduced at authored_data.rs line 663 in an independent
+[unchanged Rust run](oracle/failures/stock-browser.txt). The failure set
+includes missing build and browser tools, offline socket denials, retired
+syntax, unsupported format-7 operations, token or length comparisons
+and publication, script and document ratchets. Neither the dependent
+nor the package passed. No rung 3 claim follows from individual timer
+test successes.
+
+I compared each Cargo target's final failure list, excluding nested
+fixture summaries. The 51 web names are the lead's 50 plus the
+authored-data parser. All six routes names match. Both exceptions
+involving the parser, including the earlier failure in
+[declared split](oracle/failures/stock-split.txt), reproduced at the
+same lines in a separate stock copy with a fresh Cargo target. This
+comparison cannot rule out a second problem hidden by an earlier
+failure. Whole-package results still block integration credit.
+
+On the refreshed compiler, the Rust vector harvest matched all 383
+committed outcomes again, including status and order. The million-case
+comparison, bypass probes, targeted mutations and sampled audit all
+repeated with the same counts. The rebuilt Rust binding archive differed
+in lib.rmeta only. Comparing all seven members with ar found identical
+bytes for the six other members, including the native object files.
+
+The final repository gate hit its 60-second limit (60.05 seconds).
+The same subcommands run separately passed the seven budget categories,
+22 cap tests, issue format and the reference check (310 LLPs, 2,089
+references in 47,007 files, zero errors and zero unchecked).
+
+## Hook comparison and fresh audit
+
+The scan found one variable needle passed to eq_at. The current compiler
+supports that call. To remove the dependence on that fix, the replacement
+loop bounds the remaining suffix before comparing exactly the hook length
+with base_compare. The test for a match with zero output remains in the
+Wasm harness. All 383 original answers stayed identical. The seven added
+answers cover same-length near matches, truncation, an exact suffix,
+adjacent removals beside Unicode, every hook kind and a prepare hook
+formed when an entry disappears. One targeted mutation accepts any
+sufficiently long suffix to simulate the earlier faulty comparison.
+
+The joined timer sources have 56 unique top-level declarations. The check
+now rejects duplicates before verification. The two small local arrays
+are 20 and 32 bytes. No exported arena, signed 64-bit slice, floating-point
+arithmetic or unknown callee appeared. All three unchanged base modules
+matched snapshot 006. The Rust harvest removes its previous answers before
+execution. The bypass check counts actual adapter declarations and
+requires a distinct early-return probe for each.

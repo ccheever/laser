@@ -11,6 +11,7 @@ fn main() {
     inputs();
     replies();
     refusals();
+    review_cases();
     // Covers both sides of each modifier and every code used by typing and pointer.
     let mut state = 0x1eaf1234u32;
     for code in (0..=160)
@@ -755,4 +756,131 @@ fn refusals() {
     for (i, refused) in cases.into_iter().enumerate() {
         println!("guard {i} {refused}");
     }
+}
+
+// The public frame permits empty shapes and short backing storage. Run
+// against both trees so the vector includes refusal as well as pixels.
+fn review_cases() {
+    use exact_linux::{
+        frame::{inner, Clip, SQUARE},
+        remote::nearest,
+        Direction, Frame, Picture, Rect,
+    };
+    use std::panic::{catch_unwind, set_hook, take_hook};
+    let hook = take_hook();
+    set_hook(Box::new(|_| {}));
+    for id in 0..=25 {
+        let result = catch_unwind(|| {
+            let mut f = Frame::new(16, 12, 0x10203040);
+            let mut r = Rect {
+                x: 4,
+                y: 4,
+                w: 6,
+                h: 3,
+            };
+            let mut clip = Clip::to(f.bounds());
+            let mut widths = [1; 4];
+            let mut radii = SQUARE;
+            match id {
+                0 | 1 => r.h = -3,
+                2 | 3 => r.w = -3,
+                4..=8 => {
+                    clip.round = Some((Rect { w: -3, ..r }, SQUARE));
+                    if id != 8 {
+                        r.h = 0;
+                    }
+                }
+                9..=10 => {
+                    r = Rect {
+                        x: 0,
+                        y: 0,
+                        w: 10,
+                        h: 10,
+                    };
+                    if id == 9 {
+                        widths = [i32::MAX; 4]
+                    } else {
+                        widths = [i32::MIN, 0, 0, 0];
+                        radii = [(3, 3); 4];
+                    }
+                    inner(r, radii, widths);
+                    return 0;
+                }
+                11..=13 => {
+                    let edge = Rect {
+                        x: i32::MAX,
+                        y: i32::MAX,
+                        w: 1,
+                        h: 1,
+                    };
+                    let one = Rect {
+                        x: 0,
+                        y: 0,
+                        w: 1,
+                        h: 1,
+                    };
+                    let v = match id {
+                        11 => nearest(Direction::Up, edge, [(1, one)]),
+                        12 => nearest(Direction::Up, one, [(1, edge)]),
+                        _ => nearest(
+                            Direction::Right,
+                            one,
+                            [
+                                (1, Rect { x: 3, y: 1, ..one }),
+                                (2, Rect { x: 1, y: 7, ..one }),
+                            ],
+                        ),
+                    };
+                    return v.unwrap_or(0);
+                }
+                14..=18 => r.x = i32::MAX,
+                19 => return exact_linux::font::pixels(f32::from_bits(0x4f400000)),
+                20 => {
+                    f.pixels[0] = 0xff000000;
+                    f.fill(f.bounds(), SQUARE, clip, 0x0100007f);
+                    return f.pixels[0];
+                }
+                21 => radii = [(i32::MAX, 1); 4],
+                22 => {
+                    radii = [(i32::MAX, 1); 4];
+                    r.h = 0;
+                }
+                23 => {
+                    r.w = -3;
+                    r.h = 0;
+                }
+                24 => {
+                    r.y = i32::MIN;
+                    r.h = 0;
+                }
+                // The right edge overflows on a rectangle with no visible row.
+                25 => {
+                    r.x = i32::MAX;
+                    r.y = 100;
+                }
+                _ => unreachable!(),
+            }
+            match id {
+                1 | 3 | 5 | 15 => f.invert(r, radii, clip),
+                6 | 16 | 23 => f.border(r, radii, widths, [255; 4], clip),
+                7 | 17 => f.picture(
+                    &Picture {
+                        width: 1,
+                        height: 1,
+                        pixels: vec![255],
+                    },
+                    r,
+                    clip,
+                ),
+                8 | 18 => f.text("A", r.x, r.y, 1, clip, 255),
+                _ => f.fill(r, radii, clip, 255),
+            }
+            u32::try_from(f.pixels.iter().filter(|&&p| p != 0xff102030).count()).unwrap()
+        });
+        println!(
+            "review {id} {}",
+            result.map(u64::from).unwrap_or(1u64 << 32)
+        );
+    }
+    set_hook(hook);
 }

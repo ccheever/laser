@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -40,15 +40,15 @@
       "exit": 0
     },
     {
-      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
-      "exit": 0
-    },
-    {
       "cmd": "rustc $WORK/probe.rs @flags -L . -lstatic=manual -o probe",
       "exit": 0
     },
     {
       "cmd": "$WORK/probe",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build joined.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
       "exit": 0
     },
     {
@@ -163,13 +163,13 @@
     "vendor/base: 6 files match 006, copied 0"
   ],
   "lean": {
-    "approved": 617,
-    "residual": 448,
+    "approved": 619,
+    "residual": 444,
     "modules": 8
   },
   "tests": {
     "ok": true,
-    "passed": 105,
+    "passed": 108,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -179,12 +179,12 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4545.053
+    "elapsed_ms": 11676.292
   },
   "wasm32": {
-    "approved": 617,
-    "residual": 448,
-    "calls": 267
+    "approved": 619,
+    "residual": 444,
+    "calls": 273
   },
   "adapter_skips_refused": 8,
   "generated": {
@@ -196,6 +196,56 @@
     ],
     "rows": 1000000,
     "seed": "4938004218644201785"
+  },
+  "integrated_lean": {
+    "approved": 3816,
+    "residual": 2277,
+    "sources": [
+      "manual/grammar.lsrk",
+      "manual/words.lsrk",
+      "manual/spec.lsrk",
+      "manual/help.lsrk",
+      "manual/reference.lsrk",
+      "parse/vendor/diag/types.lsrk",
+      "parse/vendor/diag/text.lsrk",
+      "parse/vendor/diag/pool.lsrk",
+      "parse/vendor/diag/parse.lsrk",
+      "parse/vendor/diag/json.lsrk",
+      "parse/vendor/diag/record.lsrk",
+      "parse/line.lsrk",
+      "parse/tokens.lsrk",
+      "parse/output.lsrk",
+      "parse/refusals.lsrk",
+      "parse/parse.lsrk",
+      "catalog/version.lsrk",
+      "catalog/help.lsrk",
+      "catalog/input.lsrk",
+      "catalog/vendor/diag/data.lsrk",
+      "catalog/envelope.lsrk",
+      "catalog/output.lsrk",
+      "catalog/operations.lsrk",
+      "catalog/vendor/diag/apply.lsrk",
+      "catalog/vendor/diag/bridge.lsrk",
+      "catalog/vendor/diag/build.lsrk",
+      "catalog/vendor/diag/catalog.lsrk",
+      "catalog/vendor/diag/emit.lsrk",
+      "catalog/vendor/diag/fixture.lsrk",
+      "catalog/vendor/diag/ingest.lsrk",
+      "catalog/vendor/diag/refusal.lsrk",
+      "catalog/vendor/diag/render.lsrk",
+      "catalog/vendor/diag/revision.lsrk",
+      "catalog/vendor/diag/trees.lsrk",
+      "catalog/vendor/diag/walk.lsrk",
+      "catalog/archive.lsrk",
+      "catalog/explain.lsrk",
+      "catalog/build.lsrk",
+      "catalog/revision.lsrk",
+      "fix/model.lsrk",
+      "fix/findings.lsrk",
+      "fix/replace.lsrk",
+      "fix/file.lsrk"
+    ],
+    "pending": []
   },
   "integration": {
     "stock": {

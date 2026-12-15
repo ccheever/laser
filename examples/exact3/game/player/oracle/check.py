@@ -79,13 +79,15 @@ def rust(source,link=False):
     if link: cmd.extend(['-Clink-arg='+str(s/('joined_audio.o' if source=='generated' else 'port.o'))])
     run(*cmd,cwd=game)
 # Select whole, unchanged definitions from versioned snapshots. The
-# decimal formatter and the Unicode case table are unrelated to playback.
+# float formatter and the Unicode case table are unrelated to playback.
 def module(path):
     source=Path(path).read_text()
     if path=='vendor/base/text.lsrk':
         return source[source.index('@export_abi\npub fn base_scalar'):source.index('// Case data')]
+    if path=='vendor/audio/vendor/base/003/number.lsrk':
+        return source[source.index('@export_abi\npub fn base_digits'):source.index('// Compare numerator plus upper margin')]
     if path=='vendor/data/text.lsrk':
-        return source[source.index('@export_abi\npub fn gd_utf8'):source.index('fn gd_digits')]
+        return source[source.index('const GD_NONE'):source.index('@export_abi\npub fn gd_text')]
     return source
 body='\n'.join(module(p) for p in Path('modules').read_text().split())
 e['audit']=audit(body)
@@ -144,7 +146,14 @@ if sys.argv[1:]!=['bench']:
     run(laser,'build',joint,'--release','--lean','--target=native64','--emit-abi',s/'audioabi',cwd=s)
     run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'audioabi/joined_audio.c','-o',s/'joined_audio.o')
     run(laser,'build',joint,'--release','--lean','--target=wasm32','--wasm-shim',here/'oracle/wasm.c','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'joined_audio.wasm',cwd=s)
-    e['audio_wasm_bytes']=(s/'joined_audio.wasm').stat().st_size
+    # Linker padding and section sizes vary across targets. Check the public surface.
+    module=run('node','-e',"""const fs=require('fs');
+        const m=new WebAssembly.Module(fs.readFileSync(process.argv[1]));
+        if(WebAssembly.Module.imports(m).length) throw Error('unexpected Wasm import');
+        const names=WebAssembly.Module.exports(m).map(e=>e.name).filter(n=>n.startsWith('laser_ply_')).sort();
+        if(!names.length) throw Error('missing player exports');
+        console.log(JSON.stringify(names))""",s/'joined_audio.wasm')
+    e['audio_wasm_exports']=json.loads(module)
 if sys.argv[1:]==['build']:
     run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-shim',here/'oracle/wasm.c','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
     sys.exit()

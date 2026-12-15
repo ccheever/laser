@@ -1,0 +1,28 @@
+pub fn test_at_compile_steps() -> bool:
+	if at_class_step(activity: true,count: 0,state: 0,ok: true)!=1: return false
+	if at_class_step(activity: false,count: 1,state: 0,ok: true)!=2: return false
+	for op in 1..<10:
+		if at_class_step(activity: true,count: 1,state: as_u64(op),ok: false)!=as_u64(op+16): return false
+		if at_class_step(activity: false,count: 1,state: as_u64(op),ok: true)!=as_u64((op+1)%10): return false
+	if at_class_step(activity: true,count: 0,state: 6,ok: true)!=8: return false
+	if at_class_step(activity: false,count: 0,state: 7,ok: true)!=31: return false
+	if at_class_step(activity: false,count: 2,state: 7,ok: true)!=0x100000007: return false
+	if at_class_step(activity: false,count: 2,state: 0x100000007,ok: true)!=8: return false
+	if at_class_step(activity: false,count: 2,state: 0x200000007,ok: true)!=31: return false
+	return at_class_step(activity: true,count: 1,state: 10,ok: true)==31
+
+pub fn test_at_compile_limits() -> bool:
+	var dst: FixedArray[u8,5]=fixed_new()
+	if at_class_name(source: b".java",edit dst: dst.as_mut_slice())!= -1: return false
+	if at_class_name(source: b"123456",edit dst: dst.as_mut_slice())!= -1: return false
+	if at_class_name(source: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if at_class_name(source: b"12345",edit dst: dst.as_mut_slice())!=5: return false
+	if at_strings_xml(label: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if at_strings_xml(label: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	var short: FixedArray[u8,57]=fixed_new()
+	if at_strings_xml(label: b"AB",edit dst: short.as_mut_slice())!= -1: return false
+	if at_class_text(op: 10,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_java_file(b".")!=0x100000000 or at_java_file(b"..")!=0x100000000: return false
+	if at_java_file(b"/")!=0x100000000 or at_java_file(b"")!=0x100000000: return false
+	if at_java_file(b"a/.")!=1 or at_java_file(b"../x//")!=0x300000004: return false
+	return at_java_file(b"\xff/name")==0x200000006 and at_java_file(b"\xff")==0x100000000

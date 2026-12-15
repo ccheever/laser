@@ -1,0 +1,41 @@
+const CLI_LEAN_HEX: Slice[u8]=b"0123456789abcdef"
+
+// UTF-8 continuation bytes never coincide with Lean metacharacters.
+fn cli_lean_escape(c: u8) -> u8:
+	if c==34 or c==92: return c
+	if c==10: return 110
+	if c==9: return 116
+	if c==13: return 114
+	if c<32 or c==127: return 120
+	return 0
+
+@export_abi
+pub fn cli_string(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var size: u64=2
+	for i in 0..<s.len:
+		let code=cli_lean_escape(s[i])
+		if code==120: size+=4
+		else if code!=0: size+=2
+		else: size+=1
+	if size>4294967295: return -3
+	if size>as_u64(dst.len): return -1
+	dst[0]=34
+	var pos: u32=1
+	for i in 0..<s.len:
+		let c=s[i]
+		let code=cli_lean_escape(c)
+		if code==0:
+			dst[pos]=c
+			pos+=1
+		else:
+			dst[pos]=92
+			dst[pos+1]=code
+			pos+=2
+			if code==120:
+				dst[pos]=CLI_LEAN_HEX[as_u32(c)>>4]
+				dst[pos+1]=CLI_LEAN_HEX[as_u32(c)&15]
+				pos+=2
+	dst[pos]=34
+	return as_i64(size)

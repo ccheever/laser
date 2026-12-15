@@ -1,0 +1,23 @@
+// Wire rows in FONT_LONGHANDS order. Box shapes come from values.
+const CL_STYLE_FONT: Slice[u8]=b"\x42\x41\xd8\x40\x45\x43\xd9\xda\xe9"
+
+// The high word identifies how each output expression is obtained.
+// 0 no style, 1 original, 2 request sides, 3 component at index,
+// 4 take the side at index. Service replies 1 and 2 mean no split
+// and a completed split. Failures end the projection immediately.
+@export_abi
+pub fn cl_style_values(name, text: Slice[u8], nodes: Slice[u32], reply: u32, edit rows: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+  let ordinal=cl_tags_attr_valued(name:, text:, nodes:)
+  let kind=cl_tags_kind(ordinal)
+  if kind!=0 and kind!=5: return 0
+  let size=cl_tags_rows(name:, text:, nodes:, edit dst: rows)
+  if size==CL_NONE: return CL_TAGS_BAD
+  if kind==5: return cl_tags_failure(p: 3, size:)
+  if cl_values_four_sided(rows.take(size)):
+    if reply==0: return cl_tags_failure(p: 2, size:)
+    if reply==2:
+      return cl_tags_failure(p: 4, size:)
+    if reply!=1: return CL_TAGS_BAD
+  return cl_tags_failure(p: 1, size:)

@@ -1,0 +1,146 @@
+// Keep the design token and dial masks between kind-inference probes.
+// A line diagnostic removes all declarations claiming that line.
+fn forma_lbad(q: Slice[u8],line: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s: q,field: 0)
+	for i in 0..<n:
+		let d=forma_entry(s: q,field: 0,i:)
+		if q.read_u32_le(d)==line: return true
+	return false
+
+fn forma_lremove(s,q: Slice[u8],row: u32) -> bool:
+	facets no_gc, fuel
+	if forma_lbad(q:,line: s.read_u32_le(row+4)) or forma_lbad(q:,line: s.read_u32_le(row+16)): return true
+	let m=forma_count(s:,field: row+28)
+	for i in 0..<m:
+		let w=forma_entry(s:,field: row+28,i:)
+		if forma_lbad(q:,line: s.read_u32_le(w+12)): return true
+	return false
+
+@export_abi
+pub fn forma_import_thin(s,q: Slice[u8],edit mask: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let d=forma_count(s:,field: 12)
+	let a=forma_count(s:,field: 8)
+	if mask.len<1+d+a: return FORMA_SHORT
+	if q.read_u32_le(8)!=0: return 0
+	mask[0]+=1
+	if mask[0]>=16: return 0
+	var changed: u32=0
+	for i in 0..<d:
+		if mask[i+1]!=0: continue
+		let row=forma_entry(s:,field: 12,i:)
+		if forma_lremove(s:,q:,row:):
+			mask[i+1]=1
+			changed=1
+	for i in 0..<a:
+		if mask[d+i+1]!=0: continue
+		let row=forma_entry(s:,field: 8,i:)
+		if forma_lbad(q:,line: s.read_u32_le(row+4)):
+			mask[d+i+1]=1
+			changed=1
+	return changed
+
+fn forma_lbytes(s: Slice[u8],row: u32) -> u64:
+	facets no_gc, fuel
+	var size=as_u64(forma_count(s:,field: row))+as_u64(forma_count(s:,field: row+12))
+	let n=forma_count(s:,field: row+28)
+	for i in 0..<n:
+		let w=forma_entry(s:,field: row+28,i:)
+		size+=as_u64(forma_count(s:,field: w))
+		let m=forma_count(s:,field: w+20)
+		for j in 0..<m:
+			let c=forma_entry(s:,field: w+20,i: j)
+			size+=as_u64(forma_count(s:,field: c)+forma_count(s:,field: c+4)+2)
+	return size
+
+fn forma_lreason(edit tab: Slice[u32],i,tag,field,arg: u32) -> bool:
+	let k=8+8*i
+	if tab[k]!=0: return false
+	tab[k]=1
+	tab[k+5]=tag
+	tab[k+6]=field
+	tab[k+7]=arg
+	return true
+
+// Index written kinds separately because the last *typed* occurrence
+// wins, even when a later declaration has no kind of its own.
+fn forma_lwritten(s: Slice[u8],start: u32,edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 12)
+	let count=2*n+1
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 12,i:)
+		if s.read_u32_le(row+24)==0: continue
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table: tab,start:,count:)
+		let set=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: row+24)
+	return count
+
+fn forma_lkind(s: Slice[u8],row: u32,kind: Slice[u8]) -> bool:
+	if s.read_u32_le(row+24)==0: return forma_equal(a: kind,b: b"color")
+	return forma_equal(a: kind,b: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+
+fn forma_lcheck(s,q: Slice[u8],start,other: u32,edit tab: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let kinds=forma_xindex(s: q,field: 4,start:,last: true,edit tab:)
+	let written=forma_lwritten(s:,start: other,edit tab:)
+	let n=tab[3]
+	var bytes: u64=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 48,i:)
+		bytes+=forma_lbytes(s:,row:)
+		let id=forma_xlookup(s: q,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start:,count: kinds)
+		if id!=0:
+			let field=forma_entry(s: q,field: 4,i: id-1)+4
+			if not forma_lkind(s:,row:,kind: q.tail(q.read_u32_le(field)+4).take(forma_count(s: q,field:))):
+				let refused=forma_lreason(edit tab:,i:,tag: 3,field:,arg: 0)
+				continue
+		else:
+			let field=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: other,count: written)
+			if field!=0 and not forma_lkind(s:,row:,kind: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+				let refused=forma_lreason(edit tab:,i:,tag: 2,field:,arg: 0)
+				continue
+		let v=forma_xfield(s:,field: 68,i:)
+		if s.read_u32_le(v)!=0:
+			let refused=forma_lreason(edit tab:,i:,tag: 1,field: v,arg: 0)
+	return bytes
+
+// The first eight words and the token rows share the kind-probe
+// result layout. h addresses the traversal cursors. The four maps
+// distinguish first/last occurrences in the design and proposals.
+@export_abi
+pub fn forma_import_initial(s,q: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let d=forma_count(s:,field: 12)
+	let n=forma_count(s:,field: 48)
+	let h=8+8*n
+	let a=h+32
+	let b=a+6*d+3
+	let c=b+6*n+3
+	let e=c+6*d+3
+	let back=e+6*n+3
+	let stack=back+2*n
+	let candidates=stack+n
+	let edges=candidates+n
+	let other=edges+6*forma_count(s: q,field: 4)+3
+	let end=other+6*d+3
+	if tab.len<end: return FORMA_SHORT
+	for i in 0..<end: tab[i]=0
+	tab[1]=h
+	tab[3]=n
+	tab[4]=d
+	tab[5]=a
+	tab[6]=b
+	tab[7]=c
+	tab[h]=e
+	tab[h+1]=back
+	tab[h+2]=stack
+	tab[h+3]=candidates
+	tab[h+4]=edges
+	let one=forma_xindex(s:,field: 12,start: a,last: false,edit tab:)
+	let two=forma_xindex(s:,field: 48,start: b,last: false,edit tab:)
+	let three=forma_xindex(s:,field: 12,start: c,last: true,edit tab:)
+	let four=forma_xindex(s:,field: 48,start: e,last: true,edit tab:)
+	let bytes=forma_lcheck(s:,q:,start: edges,other:,edit tab:)
+	tab[h+6]=as_u32(bytes/16)+d+n+1
+	return n

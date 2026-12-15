@@ -15,8 +15,8 @@ A short loan may contain unpublished bytes. No retry is needed at the
 tested upper bound of max(name length, 8).
 
 [Six raw pairs](bench.json) alternate process order. 470,000 calls per
-sample emitted 3,595,000 bytes. Median Rust and K times were 45.33 ms and
-56.47 ms. Median process peak RSS was 2,932,736 and 2,908,160 bytes.
+sample emitted 3,595,000 bytes. Median Rust and K times were 23.90 ms and
+28.35 ms. Both processes had median peak RSS of 2,883,584 bytes.
 That includes runtime and fixture storage. It cannot isolate allocations.
 K was slower in this run. The samples are noisy, lack a same-language
 control and do not measure a complete build. Keep the shipping path.
@@ -57,9 +57,9 @@ The joined K sources emit the two files from immutable selected-plan facts.
 The projection order lives in oracle/adapter/flags.rs. All 257 native pairs
 matched the linked reference byte for byte, including the all-on and
 all-off plans and a seeded mixture with computed and literal font weights.
-Two representative pairs also replay on every K arm. The compact native
-mutation screen compares lengths and FNV checksums of those same 514
-outputs. The normal oracle always compares full bytes before recording a
+Two representative pairs also replay in full bytes on every K arm.
+All 514 outputs replay by length and FNV-1a over every byte. The native
+mutation screen uses the same compact vectors. The normal oracle always compares full bytes before recording a
 checksum. The random flags stress combinations beyond admitted plans.
 They cannot measure whether plan selection itself is correct.
 
@@ -88,8 +88,11 @@ imports from the joined stream while leaving all vendor files unchanged.
 
 Publication takes a pending operation, a count of completed renames and a
 sticky failed-restore bit. Host replies cannot skip an earlier rollback.
-A failed restore retains staging for recovery. Directory enumeration and
-metadata preflight are still Rust. The disk-image loop projects the result
+A failed restore retains staging for recovery. K now sequences directory enumeration, replacement checks and pack
+inspection. The driver supplies stat results, path facts, handles and
+OS errors. The paired harness compares ten publication states, three
+size queries and five copies. Repeating a source at the end forces
+failure after three successful installs and exercises restoration. The disk-image loop projects the result
 of try_wait and elapsed nanoseconds. K decides sleep, exit or kill and wait.
 The shim uses saturation above u64 nanoseconds. Digest now uses base 006
 SHA-256 and radix. The initial adapter read the entire archive. This regressed peak memory
@@ -100,6 +103,25 @@ consuming the final input. Differential tests split the 13 SHA vectors at
 their midpoint and check repeated EOF, one-block and two-block padding.
 The benchmark does not measure archive throughput or peak memory.
 
+## Prebuilt host packs
+
+The pack controller requests directory creation, reads, copies, record
+construction, comparison and writes in Rust order. Import decodes before
+copying and compares after staging. A failed comparison leaves the copy
+in place. The paired scratch harness compares both the public result and
+the bytes left behind, including malformed manifests and I/O failures.
+
+A Value index merges repeated keys, so K reads raw JSON events instead.
+The visitor accepts the four-element sequence and four-key map. It checks
+each decoded key against the seen mask, requires an unsigned byte and
+three strings, and consumes the closing delimiter and EOF. It keeps
+a format word and three offset-length pairs into a loan no larger than
+the input. The caller discards partial writes on rejection. K compares
+all fields after recomputing the recipe and hashing the copied archive.
+The Rust derive is invoked for diagnostics only after K rejects a packet.
+If that derive accepts the rejected value, the adapter fails. The archive
+recipe provider and the diagnostic text keep this file partial.
+
 ## Manifest and providers
 
 The sorted object tape from base 006 ends at the closing brace. A first
@@ -107,9 +129,9 @@ lookup loop incorrectly treated the document length as the only terminator
 and hung in the optimized test. Checking the token at the next offset fixed
 it. The regression covers escaped names, last-key-wins, precedence of null,
 launch handler ordering, duplicate worlds and trailing junk. K selects
-the offsets of 20 fields and two derived decisions. The adapter still
-uses Rust deserialization for selected subtrees and for original error
-wording. It lends one u32 per source byte. An invocation does not retain
+the offsets of 20 fields and two derived decisions. K now reads dimensions, strings, build numbers,
+protocols, optional fields and both workspace representations. Rust
+still supplies serde error wording and trait implementations. It lends one u32 per source byte. An invocation does not retain
 borrowed input.
 
 Provider selection consumes two length-prefixed lists and a bit per source.
@@ -151,43 +173,86 @@ Each contributes a fragment and an entitlement comparison.
 
 Launch source requests inspect four components without following links,
 open the directory, read a member and request file type only for Swift
-paths. K inserts each accepted path into sorted packed storage. A short
-loan leaves earlier paths unchanged. The shim carries ReadDir and
-DirEntry, supplies capacity and decodes committed paths. Real error
-wording, path handles and iteration over the manifest are still Rust.
-The resource copier has stricter requirements. The shared Linux backend
-cannot provide Darwin descriptor and swap operations here. Neither
-resource collision handling nor Unicode normalization is in this port.
+paths. On a successful file check the shim retains a path handle.
+K merges runs of doubling width by comparing the two paths at the
+current cursors. The driver moves each selected handle once per pass
+and exchanges buffers on request. This also orders the development
+cache input, including non-UTF-8 file names. No packed module buffer
+is needed. Validation uses a local arena of offsets and a max heap.
+Adjacent equal maxima reject duplicates. On allocation failure the
+unindexed suffix is checked against its prefixes without extra storage.
+The first file error and manifest order are unchanged.
+The reader comparison exercised 55 checks including invalid bytes,
+links outside the app, inline content, missing roots and duplicate keys.
+The resource copier retains Rust directory handles and ICU folding.
+K retains destination records in a growing byte loan. Unchanged directory
+prefixes can be shared, while different spellings and file overlap fail.
+The table is scanned linearly per prefix. Large trees can be expensive.
+
+## Compiler refresh and generated comparisons
+
+The release join contained 678 distinct declarations, no repeated
+declarations, no i64 slices, 5 arena constructors and a largest fixed
+array of 350 elements. A source scan and focused equality tests covered
+variable needles and unequal inputs. The pinned compiler also checked
+unresolved calls. The wasm32 run used an 8 MiB stack and compared each
+exported test result and ABI status. All 1,191 cases passed. The module
+was 1,796,506 bytes with 7,488 approved and 1,946 residual checks.
+
+The linked generator in oracle/generated.rs uses seed 0x12520041.
+Each of a million iterations checks the typed manifest result, worlds
+presence, Rust package lookup, launch grammar, bundle identifier, identity,
+store names, recipe serialization, document source, resource component,
+private policy and destination checks, menu and window predicates and
+submission status. The pack comparison uses the unmodified Record derive
+from prebuilt.rs, comparing acceptance, decoded data and record equality.
+The corpus combines escaped and repeated keys,
+workspace maps and sequences, malformed strings, control characters,
+deep nesting, large numbers and mixed literal types. There were 487,097
+manifest refusals. Cycling through every single byte in a quoted string
+also exercised 499,968 invalid UTF-8 inputs. Cases repeat at some
+boundaries. The generator reports the first differing input.
+The separate executable-name generator uses seed 1252.
+
+The manifest comparison shares Rust defaults and final config validation
+with the reference. Rejection wording comes from serde after the K
+decision. Separate comparisons cover the K validators. Resource keys
+come from ICU on both sides. The submission predicate starts after decoding.
+The Apple tool and core-link providers remain mixed. In particular,
+core-link maps emit_appkit to cl_target, then delegates to emit_for.
+The common plan projection does not supply a complete guarded style
+decoder. These results do not establish an independent full compiler,
+signer or serde implementation.
 
 ## Evidence limitations
 
 The unmodified cargo tests run in a disposable tree. Most driver and
 plan code remains upstream Rust. A completed call on a test thread
 shows that some of the case ran through K. It cannot establish full
-ownership of that case. The trace only records selected calls. Empty
+ownership of that case. The trace records successful ABI returns on named test threads. Empty
 cells include ignored cases, the Linux-only path, direct Swift and
 source checks, and missing instrumentation. Sampling does not harvest
 every input of the ignored app and hardware tests. Publication and disk
 polling tests compare K request sequences to explicit expectations.
 There is no full failure and cancellation trace from a stock host.
 
-The 25 local implementation files have individual mutation samples in
+The 27 local implementation files have individual mutation samples in
 oracle. The native link screen uses the recorded hashes. Other focused
-screens use all three K arms. Of 488 changes, 469 were refused and 18
-had equivalent results for reachable inputs. The remaining manifest
-mutation changed a loop guard from conjunction to disjunction. It
-timed out after 65 seconds. It is excluded from the refusals. The
+screens use all three K arms. The latest 666 changes include two pack
+guards repeated from an earlier sample, using oracle/pack_guards.py.
+The checks refused 645 and 21 were equivalent on reachable inputs.
+No change timed out. A poisoned link beyond an object's closing brace
+makes the manifest loop mutation fail before it can cycle. The
 mutation-survivors table gives a reason per equivalent case. The normal
-check repeats two additional executable-name faults. A small sample
-cannot establish coverage of all boundaries.
+check repeats two executable-name faults and the M1 and M9 mutations.
+These samples cannot establish coverage of all boundaries.
 
 An initial Cargo overlap produced E0463 in rustdoc. A nested temporary
 root was too long for Unix sockets. Exclusive Cargo use and the shorter
 scratch directory removed those failures. The original Swift resting
 offset precondition and CLI fixture message disagreement both reproduced
 in targeted tests on the unmodified Rust checkout.
-The failing assertions, counts and reference commands are retained in
-the evidence. Neither the pinned Rust tree nor its tests were edited.
+The latest reference checks passed navigation and reproduced the CLI failure. Neither the pinned Rust tree nor its tests were edited.
 
 ## Native host probes
 
@@ -204,7 +269,7 @@ hashlib supplies independent SHA-256 answers. All 118 combinations of
 input length and read size matched. The largest input was 1,048,577
 bytes. These supplement the Rust digest and three-arm padding cases.
 They do not test a counter carry above four GiB. The benchmark was
-renewed with 9d7587d8 after the compiler update. Both implementations
+renewed with 91ed8193 after the compiler update. Both implementations
 ran on a shared machine under load.
 
 The fifth overlay passed 126 macOS tests and failed two. The extra
@@ -220,22 +285,30 @@ The corrected integration ran all 14 macOS test targets with 128
 passing, zero failing and 77 ignored. The navigation test passed this
 time. Its Swift-only offset assertion is intermittent and was left
 intact. There is no evidence that the adapter affected its outcome.
-The recorded case-level lower bound is 88 of 200, reaching every named
+The recorded case-level lower bound is 89 of 200, reaching every named
 case in six test files. Of these 200 cases one is compiled only on
 Linux. Six inline tests bring the macOS suite to 205. The adapter
 checks 52 dedicated Rust test files across macOS and CLI plus the three
 macOS inline test modules against the reference before Cargo.
 
-The K release build on 9d7587d8 has 2,944 Lean approvals and 1,819
-residual checks. Residuals include the joined providers. The full
-three-arm replay passed 648 cases with no fuel exhaustion. The two
-name faults caused nine and six failures. Reintegrating after changing
-the Rust import reused differential evidence only after checking equal
-K IR, both pins, host and rustc. No rung 3 credit is claimed.
+The K release build on 91ed8193 has 3,313 Lean approvals and 1,938
+residual checks, including the providers. All 1,191 replay cases passed
+native optimized, ASan/UBSan and Pilot with zero fuel exhaustion.
+The two name mutations failed nine and six cases. The other two faults
+each failed the required isolated case.
 
-The final exact-cli overlay passed 166 tests and failed one in 21
-targets. The only failure was every_cli_id_is_produced_by_its_fixture
-for push.evolution-refused. Both the stock and overlay binaries omit
+The fault harness injected a default return before each observed checked
+FFI call. Of 64 observed operations, 44 caused original libtest failures
+and 20 required a supplemental Rust assertion. The check failed any
+bypass detected only by missing completion. It also ran all 21 targeted
+faults in the separate test binary, including path ordering. The original
+tests received no credit for those supplemental assertions. The screen
+covers observed entries and cannot establish complete ownership.
+
+The exact-cli overlay passed 166 tests and failed one in 21 targets.
+The only failure was every_cli_id_is_produced_by_its_fixture for
+push.evolution-refused. Both the stock and overlay binaries omit
 the word persisted-state that the expected record includes. The
-unmodified dependent therefore still returns status 101. The separate
-repository gate passed in 32.13 seconds after earlier budget timeouts.
+unmodified dependent returns status 101. The full check exits 1.
+There is no rung 3 credit. See [integration.json](integration.json)
+and [evidence.json](evidence.json) for the diagnostic and measurements.

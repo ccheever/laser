@@ -1,29 +1,62 @@
 from .session import section
 import re
 
+def body(text,name,stub):
+    """Keep the exported Rust signature and replace everything inside it."""
+    marker='fn '+name+'('
+    assert text.count(marker)==1,name
+    start=text.index('{',text.index(marker))
+    end=start+1
+    depth=1
+    while depth:
+        depth+=(text[end]=='{')-(text[end]=='}')
+        end+=1
+    return text[:start+1]+'\n'+stub+'\n'+text[end-1:]
+
 def calls(site,lib,out):
     path=site/'src/entries.rs'
     text=path.read_text()
-    text=section(text,'            let open = if links','            SelectedSession::build','''            let requested=!links.is_null() && (*links.cast::<exact_apple_session::links::Registry>()).open_at_creation;
-            let open=k::aim_open(!links.is_null(),requested).unwrap();
-''')
+    # Assign each exported constructor a stable input tag. Its previous
+    # factory and carrier selector are discarded from the invocation.
+    text=body(text,'$name','entry_host::construct($factory,(bytes,len),id,Viewport{width,height,font},measure.into(),links)')
+    text=text.replace('$factory:ident','$factory:expr')
+    for i,suffix in enumerate(['','_dialogs','_back_guards']):
+        for j,prefix in enumerate(['create','create_inputs','create_styled','create_styled_inputs']):
+            symbol='"'+prefix+suffix+'"'
+            text,n=re.subn('('+symbol+r', )(?:un)?styled_engine, (Option<Measure>|StyledMeasure)(?:, captured::\w+)?\);',
+                           lambda m:m[1]+str(i*4+j)+', '+m[2]+');',text)
+            assert n==1,symbol
+    for tag,suffix in enumerate(['','_accessible','_paired','_accessible_paired']):
+        text=body(text,'exact_images_take'+suffix,'entry_host::take(raw,'+str(tag)+')')
+    text=body(text,'exact_images_press','input::input(raw,1,*t,*shown,0,0,ptr::null(),0,&mut *queued)')
+    text=body(text,'exact_images_text','input::input(raw,2,*t,*shown,0,0,bytes,len,&mut *queued)')
+    text=body(text,'exact_images_native','input::input(raw,3,*target,*shown,kind,request,value,len,&mut *queued)')
+    text=body(text,'exact_images_acknowledge','entry_host::finish(raw,*ack,1)')
+    text=body(text,'exact_images_refuse','entry_host::finish(raw,*ack,2)')
+    text=body(text,'set_presented_dialogs','''let s=&mut *raw.cast::<ImageSession>();
+            let engine=s.base.engine();
+            let open=match k::aim_presented(engine.is_ok(),count as u64).unwrap(){
+                1=>&[][..],
+                2=>slice::from_raw_parts(nodes,count),
+                _=>panic!("report the dialog stack to a live image session"),
+            };
+            s.images.set_presented_dialogs(&mut engine.unwrap().engine,open);''')
+    text=body(text,'acknowledge_dialogs','entry_host::dialogs(raw,*ack,context,receive)')
+    text=body(text,'exact_images_clock_shown_submit',
+              'entry_host::field(raw,1,*target,*shown,ptr::null(),0,false,&mut *queued)')
+    text=body(text,'exact_images_clock_shown_text_with_capture',
+              'entry_host::field(raw,2,*target,*shown,bytes,len,secure_at_capture,&mut *queued)')
     text=text.replace('if !raw.is_null()', 'if k::aim_release(!raw.is_null()).unwrap()')
-    text=text.replace('Verdict::Accepted =>','v if k::aim_ack(v as u32).unwrap()=>')
     text=text.replace('Ok(Verdict::WrongSession | Verdict::StaleGeneration | Verdict::Dropped) => true',
                       'Ok(v) if k::aim_ignore(v as u32).unwrap()=>true')
-    text=text.replace('s.shown != Some(shown)','!k::aim_post(s.shown==Some(shown),true,false,false).unwrap()')
-    text=text.replace('session.shown != Some(shown) || !session.accepts_shown_target(target)',
-                      '!k::aim_post(session.shown==Some(shown),false,session.shown==Some(shown) && session.accepts_shown_target(target),true).unwrap()')
-    text=text.replace('secure_at_capture || session.shown_field_secure(target)',
-                      'k::aim_secure(true,secure_at_capture,true,session.shown_field_secure(target)).unwrap()')
-    text=text.replace('Ok(Verdict::WrongSession) => {}','Ok(v) if k::aim_submit(v as u32,true).unwrap()==2 => {}')
-    text=section(text,'    if !session\n        .images','    // Reserve space','''    if k::aim_submit(Verdict::WrongSession as u32,session.images.producer.snapshot().field_accepts_submit(target.node)).unwrap()==1 {
-        return true;
-    }
+    text=section(text,'            if s.shown != Some(shown)', '            let event = Event::Native', '''            let same=admission::same(s.shown,shown);
+            if entry_host::flush(s,DISPATCH,true,same,&mut false)?==4 {
+                return Ok(Verdict::Dropped);
+            }
 ''')
-    for handle in ['s','session']:
-        text=text.replace(handle+'.shown==Some(shown)','admission::same('+handle+'.shown,shown)')
-    path.write_text(messages(text))
+    text=text.replace('match s.drain::<0>(DISPATCH, &mut *ran) {','match entry_host::flush(s,DISPATCH,false,false,&mut *ran) {')
+    text=text.replace('Ok(()) => captured::run_wake','Ok(_) => captured::run_wake')
+    path.write_text(text)
     lib=lib.replace('if !raw.is_null() {\n        s.shown', 'if k::aim_capture(!raw.is_null(),s.shown.is_some()).unwrap()==2 {\n        s.shown')
     lib=messages(lib)
     lib+='''

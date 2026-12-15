@@ -78,7 +78,13 @@ def install(package):
                   Path('oracle/adapter/queue.rs').read_text())
     src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
                  Path('oracle/adapter/pairs.rs').read_text().rstrip())
-    src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;')
+    src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;\nmod ce_image;')
+    (path.parent / 'ce_image_transport.rs').write_bytes(
+        Path('vendor/plan/values/oracle/adapter/transport.rs').read_bytes())
+    (path.parent / 'ce_image.rs').write_text(
+        '#[cfg(exact_core_no_std)]\nuse crate::no_std_prelude::*;\n' +
+        Path('oracle/adapter/image.rs').read_text() + '\n' +
+        Path('vendor/engine/core-data/oracle/adapter/tables.rs').read_text())
     src = replace(src, 'queue: VecDeque<QueuedInput>', 'queue: InputQueue')
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',
@@ -87,6 +93,8 @@ def install(package):
                  '    /// A widget can publish', Path('oracle/adapter/enqueue.rs').read_text())
     src = splice(src, '        if self.view.status.in_flight()\n            || self',
                  '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
+    src = splice(src, '    /// Opt-in native button', '    /// Open a session scoped',
+                 Path('oracle/adapter/configure.rs').read_text())
     from . import product
     src = product.install(src, replace, splice)
     src = splice(src, '    fn record_with_arrival(', '\n}\n',
@@ -95,35 +103,21 @@ def install(package):
                  Path('oracle/adapter/forget.rs').read_text() + '\n')
     src = splice(src, '    fn live_clock(', '    fn deadline(',
                  Path('oracle/adapter/live.rs').read_text() + '\n')
-    src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
-    fn retire_step(&mut self) -> bool {
-        let mut prior = 0;
-        let mut ready = false;
-        loop {
-            prior = ce_bindings::ce_retire_step(
-                prior, self.session.is_some(), self.closed.is_some(), ready
-            ).unwrap();
-            match prior {
-                1 => self.retired = true,
-                2 => {
-                    let retired = self.take_layout_retirement();
-                    self.session = None;
-                    self.closed = retired;
-                }
-                3 => ready = self.closed.as_mut().unwrap()(),
-                4 => self.closed = None,
-                5 => return true,
-                6 => return false,
-                other => panic!("bad retirement action {other}"),
-            }
-        }
-    }
-''')
+    src = splice(src, '    pub fn take_layout_retirement(', '    /// A product built with its generated links',
+                 Path('oracle/adapter/layout_take.rs').read_text() + '\n')
+    src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:',
+                 Path('oracle/adapter/retire.rs').read_text().rstrip())
     src = splice(src, '    fn post(&mut self, event: Event)', '    #[cfg(not(exact_core_no_std))]\n    fn post_worker(',
                  Path('oracle/adapter/post.rs').read_text())
     src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
                  Path('oracle/adapter/run.rs').read_text() + '\n' +
                  Path('oracle/adapter/sync.rs').read_text() + '\n')
+    src = splice(src, '    fn deliver(&mut self,', '    fn take_work(',
+                 Path('oracle/adapter/deliver.rs').read_text() + '\n')
+    src = splice(src, '    fn resize(&mut self,', '    fn acknowledge(',
+                 Path('oracle/adapter/resize.rs').read_text() + '\n')
+    src = splice(src, '    fn armed_deadline(', '\n}\n',
+                 Path('oracle/adapter/deadline.rs').read_text().rstrip())
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',
                  Path('oracle/adapter/revision.rs').read_text() + '\n')
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',
@@ -139,7 +133,7 @@ def install(package):
             1 => {
                 let store = self.kept.as_mut().unwrap();
                 store.dirty = dirty[0] != 0;
-                Some(store.image.encode())
+                Some(ce_image::encode(&store.image))
             }
             other => panic!("bad image action {other}"),
         }

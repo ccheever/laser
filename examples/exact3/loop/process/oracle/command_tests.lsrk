@@ -1,0 +1,107 @@
+fn lo_process_test_shell(script, args, log, expected: Slice[u8], ok: bool) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	if lo_process_shell(script:, edit dst: buf.as_mut_slice())!=as_u64(args.len): return false
+	if not buf.as_slice().eq_at(0,args): return false
+	let n=lo_process_capture_text(args:, log:, success: ok, timed: false, edit dst: buf.as_mut_slice())
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+fn lo_process_test_channel(doc, expected: Slice[u8], result: i64) -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,1024]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=lo_process_channel(data: doc, toml: true, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: buf.as_mut_slice())
+	return n==result and buf.as_slice().eq_at(0,expected)
+
+fn lo_process_test_error(msg, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=lo_process_io_error(context: b"open command log", error: msg, emfile: false, available: false, limit: 0, edit dst: buf.as_mut_slice())
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_lo_process_commands() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let b=buf.as_mut_slice()
+	let paths=lo_process_resolve(answer: b" /tool/bin/cargo\x0a", inherited: b"x:y", regular: true, edit dst: b)
+	if (paths>>32)!=13 or as_u32(paths)!=4 or not b.eq_at(0,b"/tool/bin:x:ytool"): return 1
+	if lo_process_resolve(answer: b"bin/cargo", inherited: b"", regular: true, edit dst: b)!=0: return 2
+	if lo_process_resolve(answer: b"/bin/cargo", inherited: b"", regular: true, edit dst: b)!=1: return 3
+	if lo_process_resolve(answer: b"/a:b/bin/cargo", inherited: b"", regular: true, edit dst: b)!=2: return 4
+	let msg=b"machine-limit: open-file limit reached at 10; raise the limit"
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: true, limit: 10, edit dst: b)!=as_u64(msg.len): return 5
+	if not b.eq_at(0,msg): return 6
+	let timed=b"budget-exceeded: a b was stopped with its process group"
+	if lo_process_capture_text(args: b"a\x00b", log: b"", success: false, timed: true, edit dst: b)!=as_u64(timed.len): return 7
+	if not b.eq_at(0,timed): return 8
+	return 0
+
+pub fn test_lo_process_short_command_buffers() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,2]=fixed_new()
+	if lo_process_capture_text(args: b"c", log: b" x ", success: false, timed: false, edit dst: buf.as_mut_slice())!=4: return false
+	var events: FixedArray[u32,1024]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	let n=lo_process_channel(data: b"toolchain.channel='stable'", toml: true, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n!=6 or buf[0]!=0: return false
+	return lo_process_resolve(answer: b"/cargo", inherited: b"", regular: true, edit dst: buf.as_mut_slice())==1
+
+pub fn test_lo_process_variable_needle() -> bool:
+	facets no_gc, fuel
+	let data=b"xbcy"
+	let needle=data.tail(1).take(2)
+	if not lo_process_equal_at(s: b"abc", offset: 1, key: needle): return false
+	if lo_process_equal_at(s: b"abd", offset: 1, key: needle): return false
+	if lo_process_equal_at(s: b"ab", offset: 1, key: needle): return false
+	if lo_process_equal_at(s: b"ab", offset: 3, key: b""): return false
+	return lo_process_equal_at(s: b"ab", offset: 2, key: b"")
+
+pub fn test_lo_process_rejected_argument() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let result=lo_process_shell(script: b"t\x00s", edit dst: buf.as_mut_slice())
+	let bad=b"sh\x00-c\x00<string-with-nul>"
+	return (result>>63)==1 and as_u32(result)==bad.len and buf.as_slice().eq_at(0,bad)
+
+pub fn test_lo_process_path_components() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,32]=fixed_new()
+	let b=bytes.as_mut_slice()
+	let lengths=lo_process_resolve(answer: b"/tool/./bin//cargo", inherited: b"", regular: true, edit dst: b)
+	if (lengths>>32)!=12 or as_u32(lengths)!=4 or not b.eq_at(0,b"/tool/./bin:tool"): return false
+	return lo_process_resolve(answer: b"/a/../bin/cargo", inherited: b"", regular: true, edit dst: b)==1
+
+pub fn test_lo_process_exact_shell_buffer() -> u32:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,7]=fixed_new()
+	var short: FixedArray[u8,6]=fixed_new()
+	let b=bytes.as_mut_slice()
+	if lo_process_shell(script: b"x", edit dst: short.as_mut_slice())!=7 or short[0]!=0: return 1
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: false, limit: 0, edit dst: b)<=7 or b[0]!=0: return 2
+	if lo_process_shell(script: b"x", edit dst: b)!=7 or not b.eq_at(0,b"sh\x00-c\x00x"): return 3
+	return 0
+
+pub fn test_lo_process_entire_suffix() -> bool:
+	return lo_process_suffix(s: b"_RUNNER", key: b"_RUNNER")
+
+pub fn test_lo_process_sized_replies() -> u32:
+	facets no_gc, fuel
+	var bad: FixedArray[u8,23]=fixed_new()
+	var small: FixedArray[u8,22]=fixed_new()
+	let script=b"\x00"
+	if lo_process_shell(script:, edit dst: bad.as_mut_slice())!=0x8000000000000017: return 1
+	if not bad.as_slice().eq_at(0,b"sh\x00-c\x00<string-with-nul>"): return 2
+	if lo_process_shell(script:, edit dst: small.as_mut_slice())!=0x8000000000000017 or small[0]!=0: return 3
+	var path: FixedArray[u8,14]=fixed_new()
+	var short: FixedArray[u8,13]=fixed_new()
+	let answer=b"/tool/bin/cargo"
+	if lo_process_resolve(answer:, inherited: b"", regular: true, edit dst: path.as_mut_slice())!=0x0000000a00000004: return 4
+	if not path.as_slice().eq_at(0,b"/tool/bin:tool"): return 5
+	if lo_process_resolve(answer:, inherited: b"", regular: true, edit dst: short.as_mut_slice())!=3 or short[0]!=0: return 6
+	var msg: FixedArray[u8,55]=fixed_new()
+	var less: FixedArray[u8,54]=fixed_new()
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: false, limit: 0, edit dst: msg.as_mut_slice())!=55: return 7
+	if not msg.as_slice().eq_at(0,b"machine-limit: open-file limit reached; raise the limit"): return 8
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: false, limit: 0, edit dst: less.as_mut_slice())!=55 or less[0]!=0: return 9
+	return 0
