@@ -280,3 +280,8 @@ pub fn test_oa_case_exact() -> bool:
   var dst: FixedArray[u8, 2]=fixed_new()
   if oa_case(edit dst: dst.as_mut_slice(), p: 0, value: b"Az")!=2: return false
   return dst[0]==97 and dst[1]==122
+
+pub fn test_oa_invalid_port_before_scheme() -> bool:
+  if oa_validate_endpoint_origin(url: b"file://idp.example:-1/", grants: b"", lan: false)!=-1: return false
+  if oa_validate_endpoint_origin(url: b"file://idp.example:65536/", grants: b"", lan: false)!=-1: return false
+  return oa_validate_endpoint_origin(url: b"file://idp.example:65535/", grants: b"", lan: false)==-2

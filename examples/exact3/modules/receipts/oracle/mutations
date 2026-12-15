@@ -13,3 +13,4 @@ if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0
 if size<0: return s.len|if size>0: return s.len
 if rc_split_digest(s:, at: schema):|if false:
 if rc_split_digest(s:, at: impl_key):|if false:
+(c<97 or c>102)|(c<96 or c>102)

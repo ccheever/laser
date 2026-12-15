@@ -138,3 +138,8 @@ pub fn test_nt_ascii_fields() -> bool:
   if nt_skip(s: b"\x00\x00\x00\x00\x00\x00\x00\x00", at: 0, count: 1)!=4: return false
   if nt_eq(a: b"a", b: b"b"): return false
   return nt_eq(a: b"AZ", b: b"az")
+
+pub fn test_nt_trim_next_line() -> bool:
+  if not nt_ws(133) or nt_ws(132) or nt_ws(134): return false
+  let span=nt_trim(b"\xc2\x85x\xc2\x85")
+  return as_u32(span)==3 and as_u32(span>>32)==2
