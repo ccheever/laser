@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/termination.rs,1106,src,untouched,0,,term
+contract/lower/src/termination.rs,1106,src,partial,2,limit.lsrk,admission threshold only
 contract/lower/src/termination/code.rs,813,src,untouched,0,,term
 contract/lower/src/termination/coverage.rs,94,src,untouched,0,,term
 contract/lower/src/termination/coverage_tests.rs,56,test,untouched,0,,term
