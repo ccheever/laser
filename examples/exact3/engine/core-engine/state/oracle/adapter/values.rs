@@ -1,6 +1,6 @@
 use exact_plan::Value;
 
-// Borrowed value projection consumed by the evaluator's ce_untyped.
+// Borrowed value projection for the journal and shared evaluator atom writer.
 pub fn encode(value: &Value, bytes: &mut Vec<u8>) {
     match value {
         Value::Number(x) => {

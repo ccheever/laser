@@ -9,6 +9,36 @@ mod original {
 mod mixed {
     include!(concat!(env!("WORK"), "/native-src/json/parse.rs"));
 }
+mod original_bounds {
+    include!(concat!(env!("WORK"), "/actionability.rs"));
+}
+mod mixed_bounds {
+    include!(concat!(env!("WORK"), "/native-src/actionability.rs"));
+}
+
+fn zero_bounds() -> usize {
+    use exact_game_core::{Entity, Owner};
+    use std::rc::Rc;
+    let mut snap: LookSnapshot = include!(concat!(env!("WORK"), "/snapshot.rs"));
+    snap.seen.truncate(2);
+    snap.view_size_px = [100, 100];
+    let owner = Owner::Entity(Entity { index: 1, generation: 1 });
+    let mut checked = 0;
+    for signs in 0u32..256 {
+        for (i, row) in snap.seen.iter_mut().enumerate() {
+            row.owner = owner.clone();
+            for (j, coord) in row.rect_px.iter_mut().enumerate() {
+                *coord = f32::from_bits(((signs >> (4*i+j)) & 1) << 31);
+            }
+        }
+        let a = original_bounds::resolve_owner_actionability(&snap, &owner).unwrap();
+        let b = mixed_bounds::resolve_owner_actionability(&snap, &owner).unwrap();
+        assert_eq!(a.rect_px.map(f32::to_bits), b.rect_px.map(f32::to_bits), "signs={signs}");
+        checked += 1;
+    }
+    checked
+}
+
 mod fixture {
     include!(concat!(env!("WORK"), "/game.rs"));
     fn pair() -> (
@@ -76,7 +106,7 @@ mod fixture {
                 2 => format!("{}{}", self.pick(&["", "-", "0"]), self.0),
                 3 => format!(
                     "\"{}{}\"",
-                    self.pick(&["", "x", "é", "\\\\", "\\u", "\\\""]),
+                    self.pick(&["", "x", "é", "\\", "\\\\", "\\u", "\\\""]),
                     self.n(128) as u8 as char
                 ),
                 4 => format!("{}", self.n(5)),
@@ -278,7 +308,24 @@ mod fixture {
         checked
     }
 
+    pub(super) fn parser_edges() -> usize {
+        let mut n = 0;
+        for size in [65535, 65536, 65537, 1048576] {
+            let text = format!("\"{}\"", "a".repeat(size - 2));
+            let original = original::Parser::parse(&text).unwrap();
+            let parsed = mixed::Parser::parse(&text).unwrap();
+            equal(&original, parsed.root());
+            let (mut a, mut b) = pair();
+            let reply = handle_json_line(&mut a, &text);
+            assert_eq!(reply, ported::handle_json_line(&mut b, &text));
+            n += 1;
+        }
+        n
+    }
+
     pub(super) fn compare() {
+        let zero_pairs = super::zero_bounds();
+        let long_strings = parser_edges();
         let panics = capacity();
         let chunks = chunk_boundaries();
         const SEED: u64 = 0xc0de3ead;
@@ -415,7 +462,7 @@ mod fixture {
                     }
                     (x, y) => assert_eq!(format!("{x:?}"), format!("{y:?}")),
                 }
-                if s.len() <= MAX_JSON_LINE_BYTES {
+                {
                     let v = original::Parser::parse(&s);
                     count!("parse", v.is_err());
                     match (v, mixed::Parser::parse(&s)) {
@@ -444,7 +491,7 @@ mod fixture {
                 std::process::exit(1)
             }
         }
-        println!(r#"{{"seed":{SEED},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#);
+        println!(r#"{{"seed":{SEED},"zero_pairs":{zero_pairs},"long_strings":{long_strings},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#);
     }
 }
 fn main() {

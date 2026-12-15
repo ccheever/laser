@@ -365,3 +365,21 @@ pub fn cli_publish_decode(s: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u
 		if (fields&7)!=7: return -2
 		count+=5
 	return -2
+
+// Insert one sorted (offset, length) row. Storage is lent with one free
+// pair at the end. Negative results denote duplicates, zero a bad loan.
+// Do not edit either loan until all size and ordering checks succeed.
+@export_abi
+pub fn cli_publish_lock_insert(edit data: Slice[u8], edit rows: Slice[u32], path: Slice[u8]) -> i64:
+	if rows.len<2 or path.len>data.len: return 0
+	let end=rows.len-2
+	let offset=data.len-path.len
+	let result=cli_publish_lock_index(data: data.take(offset),rows: rows.take(end),path:)
+	if result<=0: return result
+	let pos=2*(as_u32(result)-1)
+	for i in 0..<end-pos:
+		rows[end+1-i]=rows[end-1-i]
+	rows[pos]=offset
+	rows[pos+1]=path.len
+	for i in 0..<path.len: data[offset+i]=path[i]
+	return result

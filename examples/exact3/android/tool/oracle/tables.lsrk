@@ -1,0 +1,32 @@
+// Table vectors (oracle/zip.rs, oracle/texts.rs, oracle/dex.rs): ASCII-hex
+// records of one input and Rust's answers for it. Shared decoders.
+fn tv_nib(c: u8) -> u32:
+	if c>=97: return as_u32(c)-87
+	return as_u32(c)-48
+
+fn tv_u8(t: Slice[u8], k: u32) -> u32:
+	return (tv_nib(t[2*k])<<4)|tv_nib(t[2*k+1])
+
+fn tv_u16(t: Slice[u8], k: u32) -> u32:
+	return tv_u8(t:,k:)|(tv_u8(t:,k: k+1)<<8)
+
+fn tv_u32(t: Slice[u8], k: u32) -> u32:
+	return tv_u16(t:,k:)|(tv_u16(t:,k: k+2)<<16)
+
+fn tv_u64(t: Slice[u8], k: u32) -> u64:
+	return as_u64(tv_u32(t:,k:))|(as_u64(tv_u32(t:,k: k+4))<<32)
+
+fn tv_insert(s, ins: Slice[u8], pos, idx: u32, edit dst: Slice[u8]) -> u32:
+	var k: u32=0
+	for i in 0..<idx:
+		k+=1+tv_u8(t: ins,k:)
+	let n=tv_u8(t: ins,k:)
+	if pos>s.len or s.len+n>dst.len: return 0xffffffff
+	for i in 0..<pos:
+		dst[i]=s[i]
+	for i in 0..<n:
+		dst[pos+i]=as_u8(tv_u8(t: ins,k: k+1+i))
+	for i in pos..<s.len:
+		dst[i+n]=s[i]
+	return s.len+n
+

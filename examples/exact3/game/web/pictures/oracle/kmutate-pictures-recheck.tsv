@@ -1,0 +1,2 @@
+result	line	was	became	occurrence	mutated
+SURVIVED	19	3	2	#0	if op>=2 and op<=5: return op

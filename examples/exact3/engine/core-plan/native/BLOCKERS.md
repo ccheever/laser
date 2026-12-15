@@ -21,7 +21,7 @@ back zero lines of K logic. Rust alone reproduces it with no K loaded.
 
 ## Friction
 
-* `laser check repro/reader.lsrk` on 2f0700f0 rejects a stored function
+* `laser check repro/reader.lsrk` on 91ed8193 rejects a stored function
   pointer with “K line 2: expected one typed field per line”. A typed
   callable field would simplify the bridge. K uses integer tokens and
   an explicit table instead. Const dispatch is generated from K for
@@ -41,9 +41,14 @@ back zero lines of K logic. Rust alone reproduces it with no K loaded.
   and use indices across calls. No loan escapes.
 * The ABI banner says “git unknown”. Record the pin and tool hashes
   independently. A compiler revision in the banner would aid auditing.
-* The lead and two groups restored the same missing providers in
-  parallel. The result at aa1a78cb3 is “base_Decimal defined in both
-  vendor/base/004/fields.lsrk and links/vendor/base/004/fields.lsrk”.
-  See NOTES.md for the tested deltas to the shared join. A resolver
-  that accepts one definition per identical imported provider would
-  remove the manual deduplication.
+* The previous repeated decimal and layout definitions were resolved
+  by the lead. The current eleven-group join passes without edits.
+* The audits exposed an omitted no-std guard. The original code
+  returned 0 for a pan plus rotation while the adapter returned 128.
+  The adapter now propagates the configuration to K. Explicit
+  configuration inputs and paired harness builds keep this visible.
+* The original single packed command map made the 32-bit slice limit
+  apply to the entire store. The new trie lends individual rows and
+  bounded windows of key bytes. A native 64-bit slice ABI would avoid
+  the chunk protocol. Plan and mounted property projections still
+  use u32 offsets. Out-of-memory behavior was not compared.

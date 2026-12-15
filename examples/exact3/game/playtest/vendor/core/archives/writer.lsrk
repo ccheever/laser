@@ -26,11 +26,42 @@ fn gc_archives_ref(edit dst: Slice[u8], at: u32, attempt: u64, offset, end: u32,
 	let c=gd_len(edit dst:, at: b, size: as_u64(end-offset))
 	return gd_put(edit dst:, at: c, kind: 4, bits: hash)
 
+// A decoded root may have arbitrary span order. Only dirty tables are
+// sorted. Four stable byte passes alternate with the unused output tail,
+// returning the sorted records to their original range.
+fn gc_archives_order(edit dst: Slice[u8], start, count: u32) -> bool:
+	let bytes=count*32
+	if dst.len-start-bytes<bytes: return false
+	var src=start
+	var dest=start+bytes
+	for digit in 0..<4:
+		var bins: FixedArray[u32, 256]=fixed_new()
+		for i in 0..<count:
+			let key=as_u32(dst[src+i*32+digit])
+			bins[key]+=32
+		var cursor=dest
+		for i in 0..<256:
+			let size=bins[i]
+			bins[i]=cursor
+			cursor+=size
+		for i in 0..<count:
+			let p=src+i*32
+			let key=as_u32(dst[p+digit])
+			let to=bins[key]
+			for j in 0..<32: dst[to+j]=dst[p+j]
+			bins[key]+=32
+		let tmp=dest
+		dest=src
+		src=tmp
+	return true
+
 // Keep the nonintersecting rows. Insert after equal starts for stable order.
 fn gc_archives_splice(edit dst: Slice[u8], start, used, first, rows: u32, attempt: u64, offset, end: u32, hash: u64) -> u32:
 	let stop=gc_archives_end(first:, count: rows)
 	var n: u32=0
 	var insert: u32=0
+	var last: u32=0
+	var ordered=true
 	let limit=(used-start)/32
 	for i in 0..<limit:
 		let p=start+i*32
@@ -38,9 +69,12 @@ fn gc_archives_splice(edit dst: Slice[u8], start, used, first, rows: u32, attemp
 		let high=gc_archives_end(first: prev, count: dst.read_u32_le(p+4))
 		if prev<stop and first<high: continue
 		if prev<=first: insert+=1
+		if prev<last: ordered=false
+		last=prev
 		if i!=n:
 			for j in 0..<32: dst[start+n*32+j]=dst[p+j]
 		n+=1
+	if not ordered and not gc_archives_order(edit dst:, start:, count: n): return GD_NONE
 	let pos=start+n*32
 	if offset==end: return pos
 	if dst.len-pos<32: return GD_NONE

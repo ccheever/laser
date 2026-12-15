@@ -146,7 +146,7 @@ def main():
     if sys.argv[1:]==["seeds"]:
         seeds(probes_body)
         return
-    assert sys.argv[1:] in ([],["audit"],["integrated"])
+    assert sys.argv[1:] in ([],["audit"],["integrated"],["verify"])
     (build/"mesh.lsrk").write_text(body)
     result=json.loads(wasm(probes_body))
     print(result,flush=True)
@@ -170,6 +170,10 @@ def main():
     payload=codec_vectors(build,rust,run)
     assert payload==codec.read_text()
     evidence["codec_sha256"]=hashlib.sha256(payload.encode()).hexdigest()
+    if sys.argv[1:]==["verify"]:
+        evidence["mode"]="verify"
+        Path("mesh/verification.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        return
     evidence["rejected"]=seeds(probes_body)
     if sys.argv[1:]==["integrated"]:
         from integrate import execute

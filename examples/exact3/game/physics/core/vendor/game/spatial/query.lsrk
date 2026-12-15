@@ -54,7 +54,7 @@ fn game_space_consider(edit index: SpaceIndex, q: SpaceRequest, row: SpaceRow, e
 			pick.near=reach.near
 			pick.far=reach.far
 		if pick.near>limit: return true
-		if q.kind==5 and not game_space_far(edit far:, value: pick.far, k: q.k): return false
+		if q.kind==5 and not game_space_far(edit far:, value: pick.far, k: q.k, credit: q.k): return false
 	else:
 		let ray=game_space_clip(lo: game_space_point64(v: lo), hi: game_space_point64(v: hi), o: q.origin, d: q.direction, limit: q.maximum, right_ties: false)
 		if ray.face==4: return true

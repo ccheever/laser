@@ -1,41 +1,362 @@
 file	line	class	was	became	result	seconds	source
-keys.lsrk	12	1	false	true	refused	31	var w=HaWriter(pos: 0,failed: false)
-keys.lsrk	19	1	==	!=	refused	13	else if id==4:
-keys.lsrk	26	1	home.len==0	false	refused	20	if home.len==0: return 0
-keys.lsrk	27	1	false	true	refused	20	var w=HaWriter(pos: 0,failed: false)
-keys.lsrk	38	1	a==line.len or line[a]==35	true	refused	31	if a==line.len or line[a]==35: return 0
-keys.lsrk	41	1	eq==line.len	true	refused	13	if eq==line.len: return 0
-keys.lsrk	56	1	base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len)	false	refused	15	if base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len): return 0xffffffff
-keys.lsrk	68	1	p!=0	false	refused	21	if p!=0:
-keys.lsrk	75	1	!=	==	refused	23	if file[z-1]!=34 and file[z-1]!=39: break
-keys.lsrk	75	1	and	or	refused	22	if file[z-1]!=34 and file[z-1]!=39: break
-keys.lsrk	79	1	>	>=	refused	29	if z>a:
-keys.lsrk	90	1	base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)	true	refused	23	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
-keys.lsrk	94	1	<	<=	refused	30	while i<file.len:
-keys.lsrk	97	1	end<file.len and z>i and file[z-1]==13	false	refused	28	if end<file.len and z>i and file[z-1]==13: z-=1
-keys.lsrk	97	1	end<file.len and z>i and file[z-1]==13	true	refused	28	if end<file.len and z>i and file[z-1]==13: z-=1
-keys.lsrk	99	1	==	!=	refused	23	if ha_match(line:, key: name)==0:
-keys.lsrk	102	1	and	or	refused	32	else if not placed and value.len!=0:
-keys.lsrk	129	1	i<s.len	false	refused	21	while i<s.len:
-keys.lsrk	153	1	and	or	refused	19	if order>=0 and not placed and value.len!=0:
-keys.lsrk	157	1	order!=0	false	refused	20	if order!=0:
-keys.lsrk	157	1	order!=0	true	refused	25	if order!=0:
-keys.lsrk	160	1	not placed and value.len!=0	true	refused	13	if not placed and value.len!=0:
-keys.lsrk	163	1	w.failed	true	refused	28	if w.failed: return 0xffffffff
-keys.lsrk	172	1	true	false	refused	23	if ha_eq(s: data.tail(p+5).take(n), t: name): return true
-keys.lsrk	183	1	p<data.len	false	refused	26	while p<data.len:
-keys.lsrk	195	1	w.failed	false	refused	22	if w.failed: return 0
-keys.lsrk	206	1	step>=20	false	refused	24	if step>=20: return as_u64(step)
-keys.lsrk	208	1	step==14 and ok	false	refused	16	if step==14 and ok: return 19
-keys.lsrk	209	1	==	!=	refused	13	if step==15 or step==16: return 19
-keys.lsrk	211	1	==	!=	refused	16	if step==0:
-keys.lsrk	215	1	step==5	true	refused	27	if step==5: return 20
-keys.lsrk	216	1	step==10	true	refused	16	if step==10:
-keys.lsrk	219	1	step==11	false	refused	12	if step==11:
-keys.lsrk	227	1	unix	false	refused	24	if unix: return (as_u64(384)<<32)|15
-keys.lsrk	233	1	not ok	true	refused	29	if not ok: return 18
-keys.lsrk	244	1	==	!=	refused	15	else if status==22:
-keys.lsrk	259	1	>	>=	refused	31	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
-keys.lsrk	259	1	or	and	refused	13	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
-keys.lsrk	270	1	or	and	refused	12	if next==0xffffffff or next>b.len: return 0xffffffff
+keys.lsrk	4	1	base_validate(s)!=as_u64(s.len)	false	refused	8	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+keys.lsrk	4	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+keys.lsrk	4	1	base_validate(s)!=as_u64(s.len)	true	refused	12	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+keys.lsrk	5	1	==	!=	refused	8	if base_compare(a: s, b: b"openrouter")==0: return 1
+keys.lsrk	5	1	base_compare(a: s, b: b"openrouter")==0	true	refused	14	if base_compare(a: s, b: b"openrouter")==0: return 1
+keys.lsrk	5	1	base_compare(a: s, b: b"openrouter")==0	false	refused	9	if base_compare(a: s, b: b"openrouter")==0: return 1
+keys.lsrk	5	3	1	2	refused	8	if base_compare(a: s, b: b"openrouter")==0: return 1
+keys.lsrk	6	1	==	!=	refused	12	if base_compare(a: s, b: b"anthropic")==0: return 2
+keys.lsrk	6	1	base_compare(a: s, b: b"anthropic")==0	true	refused	17	if base_compare(a: s, b: b"anthropic")==0: return 2
+keys.lsrk	6	1	base_compare(a: s, b: b"anthropic")==0	false	refused	10	if base_compare(a: s, b: b"anthropic")==0: return 2
+keys.lsrk	7	1	==	!=	refused	10	if base_compare(a: s, b: b"openai")==0: return 3
+keys.lsrk	7	1	base_compare(a: s, b: b"openai")==0	false	refused	8	if base_compare(a: s, b: b"openai")==0: return 3
+keys.lsrk	7	1	base_compare(a: s, b: b"openai")==0	true	refused	12	if base_compare(a: s, b: b"openai")==0: return 3
+keys.lsrk	12	1	false	true	refused	10	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	13	1	==	!=	refused	10	if id==1:
+keys.lsrk	13	1	id==1	true	refused	17	if id==1:
+keys.lsrk	13	1	id==1	false	refused	13	if id==1:
+keys.lsrk	15	1	id==2	false	refused	10	else if id==2:
+keys.lsrk	15	1	==	!=	refused	13	else if id==2:
+keys.lsrk	15	1	id==2	true	refused	8	else if id==2:
+keys.lsrk	17	1	id==3	false	refused	12	else if id==3:
+keys.lsrk	17	1	==	!=	refused	14	else if id==3:
+keys.lsrk	17	1	id==3	true	refused	8	else if id==3:
+keys.lsrk	19	1	id==4	true	SURVIVED	8	else if id==4:
+keys.lsrk	19	1	id==4	false	refused	12	else if id==4:
+keys.lsrk	19	1	==	!=	refused	7	else if id==4:
+keys.lsrk	21	1	w.failed	true	refused	8	if w.failed: return 0
+keys.lsrk	21	1	w.failed	false	SURVIVED	10	if w.failed: return 0
+keys.lsrk	26	1	==	!=	refused	7	if home.len==0: return 0
+keys.lsrk	26	1	home.len==0	false	refused	9	if home.len==0: return 0
+keys.lsrk	26	1	home.len==0	true	refused	11	if home.len==0: return 0
+keys.lsrk	27	1	false	true	refused	12	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	29	1	home[home.len-1]!=47	false	refused	13	if home[home.len-1]!=47:
+keys.lsrk	29	1	!=	==	refused	8	if home[home.len-1]!=47:
+keys.lsrk	29	1	home[home.len-1]!=47	true	refused	12	if home[home.len-1]!=47:
+keys.lsrk	29	2	-	+	refused	13	if home[home.len-1]!=47:
+keys.lsrk	32	1	w.failed	false	SURVIVED	16	if w.failed: return 0
+keys.lsrk	32	1	w.failed	true	refused	8	if w.failed: return 0
+keys.lsrk	37	3	0	1	refused	7	var a=ha_left(s: line, start: 0, end: line.len)
+keys.lsrk	38	1	a==line.len or line[a]==35	true	refused	16	if a==line.len or line[a]==35: return 0
+keys.lsrk	38	1	==	!=	refused	14	if a==line.len or line[a]==35: return 0
+keys.lsrk	38	1	==	!=	refused	19	if a==line.len or line[a]==35: return 0
+keys.lsrk	38	1	a==line.len or line[a]==35	false	refused	15	if a==line.len or line[a]==35: return 0
+keys.lsrk	38	1	or	and	refused	11	if a==line.len or line[a]==35: return 0
+keys.lsrk	39	1	ha_starts(s: line, a:, z: line.len, t: b"export ")	false	refused	10	if ha_starts(s: line, a:, z: line.len, t: b"export "): a+=7
+keys.lsrk	39	1	ha_starts(s: line, a:, z: line.len, t: b"export ")	true	refused	10	if ha_starts(s: line, a:, z: line.len, t: b"export "): a+=7
+keys.lsrk	41	1	eq==line.len	false	SURVIVED	8	if eq==line.len: return 0
+keys.lsrk	41	1	eq==line.len	true	refused	15	if eq==line.len: return 0
+keys.lsrk	41	1	==	!=	refused	11	if eq==line.len: return 0
+keys.lsrk	44	1	ha_eq(s: line.tail(a).take(z-a), t: key)	true	refused	14	if ha_eq(s: line.tail(a).take(z-a), t: key): return eq+1
+keys.lsrk	44	1	ha_eq(s: line.tail(a).take(z-a), t: key)	false	refused	9	if ha_eq(s: line.tail(a).take(z-a), t: key): return eq+1
+keys.lsrk	44	2	+	-	refused	10	if ha_eq(s: line.tail(a).take(z-a), t: key): return eq+1
+keys.lsrk	44	2	-	+	refused	12	if ha_eq(s: line.tail(a).take(z-a), t: key): return eq+1
+keys.lsrk	51	2	<<	>>	refused	9	return (as_u64(a)<<32)|as_u64(ha_right(s:, start: a, end: s.len))
+keys.lsrk	51	2	|	&	refused	12	return (as_u64(a)<<32)|as_u64(ha_right(s:, start: a, end: s.len))
+keys.lsrk	56	1	base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len)	false	refused	16	if base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len): return 0xffffffff
+keys.lsrk	56	1	!=	==	refused	11	if base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len): return 0xffffffff
+keys.lsrk	56	1	or	and	refused	10	if base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len): return 0xffffffff
+keys.lsrk	56	1	!=	==	refused	13	if base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len): return 0xffffffff
+keys.lsrk	56	1	base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len)	true	refused	9	if base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len): return 0xffffffff
+keys.lsrk	57	1	false	true	refused	16	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	59	1	as_u32(range>>32)<as_u32(range)	false	refused	17	if as_u32(range>>32)<as_u32(range):
+keys.lsrk	59	1	<	<=	refused	13	if as_u32(range>>32)<as_u32(range):
+keys.lsrk	59	1	as_u32(range>>32)<as_u32(range)	true	refused	15	if as_u32(range>>32)<as_u32(range):
+keys.lsrk	59	2	>>	<<	refused	13	if as_u32(range>>32)<as_u32(range):
+keys.lsrk	60	2	-	+	refused	13	let _=ha_raw(edit b:, edit w:, s: env.tail(as_u32(range>>32)).take(as_u32(range)-as_u32(range>>32)))
+keys.lsrk	60	2	>>	<<	refused	8	let _=ha_raw(edit b:, edit w:, s: env.tail(as_u32(range>>32)).take(as_u32(range)-as_u32(range>>32)))
+keys.lsrk	60	2	>>	<<	refused	10	let _=ha_raw(edit b:, edit w:, s: env.tail(as_u32(range>>32)).take(as_u32(range)-as_u32(range>>32)))
+keys.lsrk	60	3	32	31	refused	8	let _=ha_raw(edit b:, edit w:, s: env.tail(as_u32(range>>32)).take(as_u32(range)-as_u32(range>>32)))
+keys.lsrk	60	3	32	33	refused	8	let _=ha_raw(edit b:, edit w:, s: env.tail(as_u32(range>>32)).take(as_u32(range)-as_u32(range>>32)))
+keys.lsrk	65	1	i<file.len	false	refused	16	while i<file.len:
+keys.lsrk	65	1	<	<=	SURVIVED	10	while i<file.len:
+keys.lsrk	67	2	-	+	refused	8	let p=ha_match(line: file.tail(i).take(end-i), key: name)
+keys.lsrk	68	1	!=	==	refused	9	if p!=0:
+keys.lsrk	68	1	p!=0	true	refused	8	if p!=0:
+keys.lsrk	68	1	p!=0	false	refused	11	if p!=0:
+keys.lsrk	69	2	+	-	refused	8	var a=ha_left(s: file, start: i+p, end:)
+keys.lsrk	71	1	a<z	false	refused	18	while a<z:
+keys.lsrk	71	1	<	<=	refused	7	while a<z:
+keys.lsrk	72	1	!=	==	refused	14	if file[a]!=34 and file[a]!=39: break
+keys.lsrk	72	1	file[a]!=34 and file[a]!=39	true	refused	9	if file[a]!=34 and file[a]!=39: break
+keys.lsrk	72	1	!=	==	refused	17	if file[a]!=34 and file[a]!=39: break
+keys.lsrk	72	1	file[a]!=34 and file[a]!=39	false	refused	8	if file[a]!=34 and file[a]!=39: break
+keys.lsrk	72	1	and	or	refused	8	if file[a]!=34 and file[a]!=39: break
+keys.lsrk	72	3	34	35	refused	9	if file[a]!=34 and file[a]!=39: break
+keys.lsrk	74	1	>	>=	SURVIVED	8	while z>a:
+keys.lsrk	74	1	z>a	false	refused	9	while z>a:
+keys.lsrk	75	1	!=	==	refused	14	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	75	1	and	or	refused	16	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	75	1	!=	==	refused	13	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	75	1	file[z-1]!=34 and file[z-1]!=39	true	refused	7	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	75	1	file[z-1]!=34 and file[z-1]!=39	false	refused	9	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	75	2	-	+	refused	12	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	75	2	-	+	refused	11	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	75	3	39	40	SURVIVED	7	if file[z-1]!=34 and file[z-1]!=39: break
+keys.lsrk	76	3	1	0	refused	22	z-=1
+keys.lsrk	79	1	>	>=	refused	8	if z>a:
+keys.lsrk	79	1	z>a	true	refused	8	if z>a:
+keys.lsrk	79	1	z>a	false	refused	10	if z>a:
+keys.lsrk	82	2	+	-	refused	27	i=end+1
+keys.lsrk	82	3	1	2	refused	9	i=end+1
+keys.lsrk	83	2	-	+	refused	12	let _=ha_raw(edit b:, edit w:, s: file.tail(left).take(right-left))
+keys.lsrk	84	1	w.failed	false	SURVIVED	14	if w.failed: return 0xffffffff
+keys.lsrk	84	1	w.failed	true	refused	8	if w.failed: return 0xffffffff
+keys.lsrk	90	1	base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)	true	refused	12	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	90	1	base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)	false	SURVIVED	13	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	90	1	or	and	SURVIVED	13	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	90	1	!=	==	refused	9	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	90	1	or	and	SURVIVED	13	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	90	1	!=	==	refused	16	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	90	1	!=	==	refused	13	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	91	1	false	true	refused	9	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	92	1	false	true	refused	8	var placed=false
+keys.lsrk	94	1	<	<=	refused	8	while i<file.len:
+keys.lsrk	94	1	i<file.len	false	refused	16	while i<file.len:
+keys.lsrk	97	1	and	or	refused	18	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	1	>	>=	refused	12	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	1	end<file.len and z>i and file[z-1]==13	false	refused	15	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	1	==	!=	refused	13	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	1	end<file.len and z>i and file[z-1]==13	true	refused	16	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	1	<	<=	SURVIVED	8	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	1	and	or	refused	8	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	2	-	+	refused	15	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	97	3	1	0	refused	8	if end<file.len and z>i and file[z-1]==13: z-=1
+keys.lsrk	98	2	-	+	refused	12	let line=file.tail(i).take(z-i)
+keys.lsrk	99	1	==	!=	refused	16	if ha_match(line:, key: name)==0:
+keys.lsrk	99	1	ha_match(line:, key: name)==0	false	refused	9	if ha_match(line:, key: name)==0:
+keys.lsrk	99	1	ha_match(line:, key: name)==0	true	refused	9	if ha_match(line:, key: name)==0:
+keys.lsrk	101	3	10	9	refused	8	let _=ha_tag(edit b:, edit w:, v: 10)
+keys.lsrk	102	1	not placed and value.len!=0	true	refused	13	else if not placed and value.len!=0:
+keys.lsrk	102	1	not placed and value.len!=0	false	refused	9	else if not placed and value.len!=0:
+keys.lsrk	102	1	not	(removed)	refused	8	else if not placed and value.len!=0:
+keys.lsrk	102	1	and	or	refused	8	else if not placed and value.len!=0:
+keys.lsrk	102	1	!=	==	refused	10	else if not placed and value.len!=0:
+keys.lsrk	107	1	true	false	refused	15	placed=true
+keys.lsrk	108	2	+	-	refused	25	i=end+1
+keys.lsrk	109	1	not	(removed)	refused	12	if not placed and value.len>0:
+keys.lsrk	109	1	>	>=	refused	8	if not placed and value.len>0:
+keys.lsrk	109	1	not placed and value.len>0	true	refused	10	if not placed and value.len>0:
+keys.lsrk	109	1	and	or	refused	8	if not placed and value.len>0:
+keys.lsrk	109	1	not placed and value.len>0	false	refused	8	if not placed and value.len>0:
+keys.lsrk	109	3	0	1	SURVIVED	7	if not placed and value.len>0:
+keys.lsrk	114	1	w.failed	true	refused	8	if w.failed: return 0xffffffff
+keys.lsrk	114	1	w.failed	false	SURVIVED	10	if w.failed: return 0xffffffff
+keys.lsrk	114	3	0xffffffff	0xfffffffe	SURVIVED	7	if w.failed: return 0xffffffff
+keys.lsrk	115	1	w.pos==1	true	refused	8	if w.pos==1: return 0
+keys.lsrk	115	1	==	!=	refused	15	if w.pos==1: return 0
+keys.lsrk	115	1	w.pos==1	false	refused	13	if w.pos==1: return 0
+keys.lsrk	115	3	0	1	refused	7	if w.pos==1: return 0
+keys.lsrk	121	1	>=	>	refused	14	return value.len>=6 and not ha_eq(s: key, t: b"OLLAMA_HOST")
+keys.lsrk	121	1	and	or	refused	13	return value.len>=6 and not ha_eq(s: key, t: b"OLLAMA_HOST")
+keys.lsrk	121	1	not	(removed)	refused	15	return value.len>=6 and not ha_eq(s: key, t: b"OLLAMA_HOST")
+keys.lsrk	126	1	or	and	SURVIVED	14	if base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len): return 0xffffffff
+keys.lsrk	126	1	base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len)	true	refused	8	if base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len): return 0xffffffff
+keys.lsrk	126	1	!=	==	refused	12	if base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len): return 0xffffffff
+keys.lsrk	126	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len): return 0xffffffff
+keys.lsrk	126	1	base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len)	false	SURVIVED	8	if base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len): return 0xffffffff
+keys.lsrk	127	1	false	true	refused	11	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	129	1	i<s.len	false	refused	16	while i<s.len:
+keys.lsrk	129	1	<	<=	refused	13	while i<s.len:
+keys.lsrk	130	1	secret.len!=0 and ha_starts(s:, a: i, z: s.len, t: secret)	true	refused	10	if secret.len!=0 and ha_starts(s:, a: i, z: s.len, t: secret):
+keys.lsrk	130	1	secret.len!=0 and ha_starts(s:, a: i, z: s.len, t: secret)	false	refused	13	if secret.len!=0 and ha_starts(s:, a: i, z: s.len, t: secret):
+keys.lsrk	130	1	and	or	refused	8	if secret.len!=0 and ha_starts(s:, a: i, z: s.len, t: secret):
+keys.lsrk	130	1	!=	==	refused	8	if secret.len!=0 and ha_starts(s:, a: i, z: s.len, t: secret):
+keys.lsrk	136	1	w.failed	false	SURVIVED	14	if w.failed: return 0xffffffff
+keys.lsrk	136	1	w.failed	true	refused	10	if w.failed: return 0xffffffff
+keys.lsrk	144	1	or	and	SURVIVED	19	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	144	1	base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)	true	refused	15	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	144	1	!=	==	refused	9	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	144	1	base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)	false	SURVIVED	16	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	144	1	!=	==	refused	9	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+keys.lsrk	145	1	false	true	refused	18	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	147	1	false	true	refused	15	var placed=false
+keys.lsrk	148	1	p<data.len	false	refused	12	while p<data.len:
+keys.lsrk	148	1	<	<=	refused	11	while p<data.len:
+keys.lsrk	149	2	+	-	refused	11	let n=data.read_u32_le(p+1)
+keys.lsrk	150	2	+	-	refused	14	let v=p+5+n
+keys.lsrk	150	2	+	-	refused	12	let v=p+5+n
+keys.lsrk	151	2	+	-	refused	14	let end=v+5+data.read_u32_le(v+1)
+keys.lsrk	151	2	+	-	refused	12	let end=v+5+data.read_u32_le(v+1)
+keys.lsrk	151	2	+	-	refused	11	let end=v+5+data.read_u32_le(v+1)
+keys.lsrk	151	3	1	2	refused	9	let end=v+5+data.read_u32_le(v+1)
+keys.lsrk	152	2	+	-	refused	7	let order=base_compare(a: data.tail(p+5).take(n),b: name)
+keys.lsrk	153	1	>=	>	SURVIVED	15	if order>=0 and not placed and value.len!=0:
+keys.lsrk	153	1	!=	==	SURVIVED	15	if order>=0 and not placed and value.len!=0:
+keys.lsrk	153	1	order>=0 and not placed and value.len!=0	false	SURVIVED	8	if order>=0 and not placed and value.len!=0:
+keys.lsrk	153	1	not	(removed)	SURVIVED	8	if order>=0 and not placed and value.len!=0:
+keys.lsrk	153	1	order>=0 and not placed and value.len!=0	true	refused	14	if order>=0 and not placed and value.len!=0:
+keys.lsrk	153	1	and	or	refused	11	if order>=0 and not placed and value.len!=0:
+keys.lsrk	153	1	and	or	refused	15	if order>=0 and not placed and value.len!=0:
+keys.lsrk	156	1	true	false	refused	10	placed=true
+keys.lsrk	157	1	!=	==	refused	12	if order!=0:
+keys.lsrk	157	1	order!=0	false	refused	9	if order!=0:
+keys.lsrk	157	1	order!=0	true	refused	8	if order!=0:
+keys.lsrk	158	2	-	+	refused	8	let _=ha_raw(edit b:, edit w:, s: data.tail(p).take(end-p))
+keys.lsrk	160	1	not placed and value.len!=0	false	refused	8	if not placed and value.len!=0:
+keys.lsrk	160	1	!=	==	refused	8	if not placed and value.len!=0:
+keys.lsrk	160	1	and	or	refused	11	if not placed and value.len!=0:
+keys.lsrk	160	1	not	(removed)	refused	16	if not placed and value.len!=0:
+keys.lsrk	160	1	not placed and value.len!=0	true	refused	16	if not placed and value.len!=0:
+keys.lsrk	163	1	w.failed	true	refused	7	if w.failed: return 0xffffffff
+keys.lsrk	163	1	w.failed	false	SURVIVED	7	if w.failed: return 0xffffffff
+keys.lsrk	163	3	0xffffffff	0x100000000	refused	1	if w.failed: return 0xffffffff
+keys.lsrk	170	1	p<data.len	false	refused	8	while p<data.len:
+keys.lsrk	170	1	<	<=	refused	16	while p<data.len:
+keys.lsrk	171	2	+	-	refused	10	let n=data.read_u32_le(p+1)
+keys.lsrk	172	1	true	false	refused	14	if ha_eq(s: data.tail(p+5).take(n), t: name): return true
+keys.lsrk	172	1	ha_eq(s: data.tail(p+5).take(n), t: name)	false	refused	8	if ha_eq(s: data.tail(p+5).take(n), t: name): return true
+keys.lsrk	172	1	ha_eq(s: data.tail(p+5).take(n), t: name)	true	refused	14	if ha_eq(s: data.tail(p+5).take(n), t: name): return true
+keys.lsrk	172	2	+	-	refused	6	if ha_eq(s: data.tail(p+5).take(n), t: name): return true
+keys.lsrk	173	2	+	-	refused	8	let v=p+5+n
+keys.lsrk	173	2	+	-	refused	10	let v=p+5+n
+keys.lsrk	174	2	+	-	refused	11	p=v+5+data.read_u32_le(v+1)
+keys.lsrk	174	2	+	-	refused	8	p=v+5+data.read_u32_le(v+1)
+keys.lsrk	174	2	+	-	refused	12	p=v+5+data.read_u32_le(v+1)
+keys.lsrk	175	1	false	true	refused	12	return false
+keys.lsrk	180	1	false	true	refused	16	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	181	3	0	1	refused	8	var p: u32=0
+keys.lsrk	183	1	<	<=	refused	17	while p<data.len:
+keys.lsrk	183	1	p<data.len	false	refused	8	while p<data.len:
+keys.lsrk	184	2	+	-	refused	7	let n=data.read_u32_le(p+1)
+keys.lsrk	184	3	1	2	refused	8	let n=data.read_u32_le(p+1)
+keys.lsrk	185	2	+	-	refused	7	let key=data.tail(p+5).take(n)
+keys.lsrk	186	2	+	-	refused	10	let v=p+5+n
+keys.lsrk	186	2	+	-	refused	12	let v=p+5+n
+keys.lsrk	186	3	5	6	refused	8	let v=p+5+n
+keys.lsrk	187	2	+	-	refused	11	let size=data.read_u32_le(v+1)
+keys.lsrk	187	3	1	0	refused	7	let size=data.read_u32_le(v+1)
+keys.lsrk	188	2	+	-	refused	7	let value=data.tail(v+5).take(size)
+keys.lsrk	189	1	names	false	SURVIVED	17	if names:
+keys.lsrk	189	1	names	true	refused	7	if names:
+keys.lsrk	191	1	ha_secret(key:, value:)	true	refused	8	else if ha_secret(key:, value:):
+keys.lsrk	191	1	ha_secret(key:, value:)	false	refused	12	else if ha_secret(key:, value:):
+keys.lsrk	193	2	+	-	refused	8	p=v+5+size
+keys.lsrk	193	2	+	-	refused	13	p=v+5+size
+keys.lsrk	195	1	w.failed	true	refused	15	if w.failed: return 0
+keys.lsrk	195	1	w.failed	false	refused	9	if w.failed: return 0
+keys.lsrk	206	1	step>=20	true	refused	13	if step>=20: return as_u64(step)
+keys.lsrk	206	1	>=	>	refused	13	if step>=20: return as_u64(step)
+keys.lsrk	206	1	step>=20	false	refused	14	if step>=20: return as_u64(step)
+keys.lsrk	206	3	20	19	refused	9	if step>=20: return as_u64(step)
+keys.lsrk	207	1	cancel	true	refused	11	if cancel:
+keys.lsrk	207	1	cancel	false	refused	8	if cancel:
+keys.lsrk	208	1	step==14 and ok	false	refused	14	if step==14 and ok: return 19
+keys.lsrk	208	1	step==14 and ok	true	refused	15	if step==14 and ok: return 19
+keys.lsrk	208	1	and	or	refused	11	if step==14 and ok: return 19
+keys.lsrk	208	1	==	!=	refused	10	if step==14 and ok: return 19
+keys.lsrk	209	1	step==15 or step==16	false	refused	11	if step==15 or step==16: return 19
+keys.lsrk	209	1	step==15 or step==16	true	refused	12	if step==15 or step==16: return 19
+keys.lsrk	209	1	==	!=	refused	9	if step==15 or step==16: return 19
+keys.lsrk	209	1	or	and	refused	14	if step==15 or step==16: return 19
+keys.lsrk	209	1	==	!=	refused	11	if step==15 or step==16: return 19
+keys.lsrk	211	1	==	!=	refused	15	if step==0:
+keys.lsrk	211	1	step==0	false	refused	8	if step==0:
+keys.lsrk	211	1	step==0	true	refused	8	if step==0:
+keys.lsrk	212	1	disk	false	refused	7	if disk: return 1
+keys.lsrk	212	1	disk	true	refused	12	if disk: return 1
+keys.lsrk	214	1	<	<=	refused	13	if step>=1 and step<5: return as_u64(step+1)
+keys.lsrk	214	1	and	or	refused	15	if step>=1 and step<5: return as_u64(step+1)
+keys.lsrk	214	1	>=	>	refused	8	if step>=1 and step<5: return as_u64(step+1)
+keys.lsrk	214	1	step>=1 and step<5	false	refused	13	if step>=1 and step<5: return as_u64(step+1)
+keys.lsrk	214	1	step>=1 and step<5	true	refused	14	if step>=1 and step<5: return as_u64(step+1)
+keys.lsrk	214	2	+	-	refused	12	if step>=1 and step<5: return as_u64(step+1)
+keys.lsrk	215	1	step==5	true	refused	15	if step==5: return 20
+keys.lsrk	215	1	step==5	false	refused	12	if step==5: return 20
+keys.lsrk	215	1	==	!=	refused	13	if step==5: return 20
+keys.lsrk	216	1	step==10	true	refused	7	if step==10:
+keys.lsrk	216	1	step==10	false	refused	14	if step==10:
+keys.lsrk	216	1	==	!=	refused	14	if step==10:
+keys.lsrk	216	3	10	11	refused	8	if step==10:
+keys.lsrk	216	3	10	9	refused	8	if step==10:
+keys.lsrk	217	1	disk	true	refused	8	if disk: return 11
+keys.lsrk	217	1	disk	false	refused	8	if disk: return 11
+keys.lsrk	219	1	==	!=	refused	16	if step==11:
+keys.lsrk	219	1	step==11	true	refused	9	if step==11:
+keys.lsrk	219	1	step==11	false	refused	8	if step==11:
+keys.lsrk	220	1	not ok	true	refused	16	if not ok: return 21
+keys.lsrk	220	1	not	(removed)	refused	8	if not ok: return 21
+keys.lsrk	220	1	not ok	false	refused	10	if not ok: return 21
+keys.lsrk	221	1	unix	true	refused	15	if unix: return (as_u64(448)<<32)|12
+keys.lsrk	221	1	unix	false	refused	14	if unix: return (as_u64(448)<<32)|12
+keys.lsrk	221	2	<<	>>	refused	12	if unix: return (as_u64(448)<<32)|12
+keys.lsrk	221	2	|	&	refused	10	if unix: return (as_u64(448)<<32)|12
+keys.lsrk	221	3	12	13	refused	8	if unix: return (as_u64(448)<<32)|12
+keys.lsrk	221	3	32	31	refused	7	if unix: return (as_u64(448)<<32)|12
+keys.lsrk	223	1	step==12	false	refused	15	if step==12: return 13
+keys.lsrk	223	1	==	!=	refused	13	if step==12: return 13
+keys.lsrk	223	1	step==12	true	refused	12	if step==12: return 13
+keys.lsrk	223	3	12	13	refused	10	if step==12: return 13
+keys.lsrk	224	1	==	!=	refused	8	if step==13: return (as_u64(384)<<32)|14
+keys.lsrk	224	1	step==13	false	refused	16	if step==13: return (as_u64(384)<<32)|14
+keys.lsrk	224	1	step==13	true	refused	8	if step==13: return (as_u64(384)<<32)|14
+keys.lsrk	224	2	<<	>>	refused	10	if step==13: return (as_u64(384)<<32)|14
+keys.lsrk	224	2	|	&	refused	13	if step==13: return (as_u64(384)<<32)|14
+keys.lsrk	224	3	14	15	refused	8	if step==13: return (as_u64(384)<<32)|14
+keys.lsrk	224	3	32	31	refused	9	if step==13: return (as_u64(384)<<32)|14
+keys.lsrk	225	1	==	!=	refused	9	if step==14:
+keys.lsrk	225	1	step==14	true	refused	14	if step==14:
+keys.lsrk	225	1	step==14	false	refused	12	if step==14:
+keys.lsrk	226	1	not ok	true	refused	15	if not ok: return 22
+keys.lsrk	226	1	not ok	false	refused	14	if not ok: return 22
+keys.lsrk	226	1	not	(removed)	refused	10	if not ok: return 22
+keys.lsrk	227	1	unix	true	refused	9	if unix: return (as_u64(384)<<32)|15
+keys.lsrk	227	1	unix	false	refused	10	if unix: return (as_u64(384)<<32)|15
+keys.lsrk	227	2	|	&	refused	10	if unix: return (as_u64(384)<<32)|15
+keys.lsrk	227	2	<<	>>	refused	10	if unix: return (as_u64(384)<<32)|15
+keys.lsrk	227	3	32	31	refused	8	if unix: return (as_u64(384)<<32)|15
+keys.lsrk	229	1	==	!=	refused	9	if step==15:
+keys.lsrk	229	1	step==15	false	refused	11	if step==15:
+keys.lsrk	229	1	step==15	true	refused	9	if step==15:
+keys.lsrk	229	3	15	16	refused	9	if step==15:
+keys.lsrk	230	1	not	(removed)	refused	14	if not ok: return 18
+keys.lsrk	230	1	not ok	true	refused	18	if not ok: return 18
+keys.lsrk	230	1	not ok	false	refused	8	if not ok: return 18
+keys.lsrk	232	1	==	!=	refused	11	if step==16:
+keys.lsrk	232	1	step==16	false	refused	8	if step==16:
+keys.lsrk	232	1	step==16	true	refused	7	if step==16:
+keys.lsrk	233	1	not	(removed)	refused	17	if not ok: return 18
+keys.lsrk	233	1	not ok	true	refused	18	if not ok: return 18
+keys.lsrk	233	1	not ok	false	refused	8	if not ok: return 18
+keys.lsrk	235	1	==	!=	refused	14	if step==17: return 20
+keys.lsrk	235	1	step==17	false	refused	15	if step==17: return 20
+keys.lsrk	235	1	step==17	true	refused	9	if step==17: return 20
+keys.lsrk	235	3	20	19	refused	7	if step==17: return 20
+keys.lsrk	236	1	step==18	false	refused	13	if step==18: return 22
+keys.lsrk	236	1	step==18	true	refused	8	if step==18: return 22
+keys.lsrk	236	1	==	!=	refused	12	if step==18: return 22
+keys.lsrk	241	1	false	true	refused	8	var w=HaWriter(pos: 0,failed: false)
+keys.lsrk	242	1	status==21	false	refused	8	if status==21:
+keys.lsrk	242	1	status==21	true	refused	12	if status==21:
+keys.lsrk	242	1	==	!=	refused	7	if status==21:
+keys.lsrk	244	1	status==22	false	refused	9	else if status==22:
+keys.lsrk	244	1	==	!=	refused	8	else if status==22:
+keys.lsrk	244	1	status==22	true	SURVIVED	7	else if status==22:
+keys.lsrk	250	1	w.failed	false	SURVIVED	12	if w.failed: return 0
+keys.lsrk	250	1	w.failed	true	refused	8	if w.failed: return 0
+keys.lsrk	259	1	or	and	refused	17	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
+keys.lsrk	259	1	!=	==	refused	13	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
+keys.lsrk	259	1	>	>=	refused	13	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
+keys.lsrk	259	1	base_validate(s)!=as_u64(s.len) or s.len>b.len	false	refused	17	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
+keys.lsrk	259	1	base_validate(s)!=as_u64(s.len) or s.len>b.len	true	refused	8	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
+keys.lsrk	261	1	<	<=	refused	0	for i in 0..<s.len:
+keys.lsrk	264	1	<	<=	refused	14	while p<keys.len:
+keys.lsrk	264	1	p<keys.len	false	refused	12	while p<keys.len:
+keys.lsrk	265	1	or	and	refused	9	if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+keys.lsrk	265	1	keys.len-p<5 or keys[p]!=1	false	refused	15	if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+keys.lsrk	265	1	<	<=	SURVIVED	14	if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+keys.lsrk	265	1	!=	==	refused	9	if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+keys.lsrk	265	1	keys.len-p<5 or keys[p]!=1	true	refused	8	if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+keys.lsrk	265	2	-	+	SURVIVED	7	if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+keys.lsrk	266	2	+	-	refused	10	let len=keys.read_u32_le(p+1)
+keys.lsrk	268	1	len>keys.len-p	true	refused	7	if len>keys.len-p: return 0xffffffff
+keys.lsrk	268	1	len>keys.len-p	false	refused	11	if len>keys.len-p: return 0xffffffff
+keys.lsrk	268	1	>	>=	refused	8	if len>keys.len-p: return 0xffffffff
+keys.lsrk	268	2	-	+	refused	8	if len>keys.len-p: return 0xffffffff
+keys.lsrk	270	1	==	!=	refused	7	if next==0xffffffff or next>b.len: return 0xffffffff
+keys.lsrk	270	1	or	and	refused	8	if next==0xffffffff or next>b.len: return 0xffffffff
+keys.lsrk	270	1	next==0xffffffff or next>b.len	false	refused	16	if next==0xffffffff or next>b.len: return 0xffffffff
+keys.lsrk	270	1	>	>=	SURVIVED	14	if next==0xffffffff or next>b.len: return 0xffffffff
+keys.lsrk	270	1	next==0xffffffff or next>b.len	true	refused	9	if next==0xffffffff or next>b.len: return 0xffffffff
 keys.lsrk	272	1	<	<=	refused	1	for i in 0..<next:

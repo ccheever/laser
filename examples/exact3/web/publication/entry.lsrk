@@ -1,0 +1,193 @@
+from "types.lsrk" import WebBuild, WebDevSession, WebPrepared, WebCensus, WebEmbedBuild
+
+// A single owner keeps the options and the draft through the sibling
+// calls. Terminal jobs cannot accept another prepare or output completion.
+record WebPublication:
+	options: WebBuild
+	recording: u32
+	compiler: u32
+	generation: u32
+	assets: u32
+	embed: u32
+	cold: u32
+	transport: u32
+	measure: u32
+	observe: bool
+	check_only: bool
+	reason: u32
+	phase: u32
+	inputs: u32
+	wasm: u32
+
+const WEB_PUBLICATION_PREPARE: u32=1
+const WEB_PUBLICATION_OUTPUT: u32=2
+const WEB_PUBLICATION_DONE: u32=3
+const WEB_PUBLICATION_REFUSED: u32=4
+const WEB_PUBLICATION_CANCELLED: u32=5
+
+pub fn web_build_for(options: WebBuild, recording, cold, transport, measure: u32) -> WebPublication:
+	var job=WebPublication(options:, recording:, compiler: 0, generation: 0, assets: 0, embed: 0, cold:, transport:, measure:, observe: false, check_only: false, reason: 0, phase: WEB_PUBLICATION_PREPARE, inputs: 0, wasm: 0)
+	if options.app==0 or options.development>1 or cold>2 or transport>1 or measure>1:
+		job.phase=WEB_PUBLICATION_REFUSED
+	return job
+
+pub fn web_build_recorded_with_measure(options: WebBuild, recording, measure: u32) -> WebPublication:
+	return web_build_for(options:, recording:, cold: 0, transport: 0, measure:)
+
+pub fn web_build_recorded(options: WebBuild, recording: u32) -> WebPublication:
+	return web_build_recorded_with_measure(options:, recording:, measure: 0)
+
+pub fn web_build(options: WebBuild) -> WebPublication:
+	return web_build_recorded(options:, recording: 0)
+
+pub fn web_check(options: WebBuild) -> WebPublication:
+	var job=web_build(options)
+	job.check_only=true
+	return job
+
+pub fn web_build_unmeasured(options: WebBuild) -> WebPublication:
+	return web_build_recorded_with_measure(options:, recording: 0, measure: 1)
+
+pub fn web_build_with_cold_entries(options: WebBuild, cold: u32) -> WebPublication:
+	return web_build_for(options:, recording: 0, cold:, transport: 0, measure: 0)
+
+pub fn web_build_with_page_drawer_for_lab(options: WebBuild) -> WebPublication:
+	return web_build_for(options:, recording: 0, cold: 0, transport: 1, measure: 0)
+
+pub fn web_build_recorded_embed(options: WebBuild, embed: WebEmbedBuild, handle, recording: u32, tag: Slice[u8]) -> WebPublication:
+	facets no_gc, fuel
+	var job=web_build_for(options:, recording:, cold: 1, transport: 0, measure: 0)
+	if options.fragment!=0 or handle==0 or embed.history>2 or (embed.custom_element!=0 and not web_valid_custom_element_tag(tag)):
+		job.phase=WEB_PUBLICATION_REFUSED
+	else:
+		job.embed=handle
+	return job
+
+pub fn web_build_embed(options: WebBuild, embed: WebEmbedBuild, handle: u32, tag: Slice[u8]) -> WebPublication:
+	facets no_gc, fuel
+	return web_build_recorded_embed(options:, embed:, handle:, recording: 0, tag:)
+
+pub fn web_dev_session(compiler: u32) -> WebDevSession:
+	return WebDevSession(compiler:, assets: 0, generation: 0)
+
+pub fn web_build_in_session(options: WebBuild, compiler, measure: u32) -> WebPublication:
+	var job=web_build_recorded_with_measure(options:, recording: 0, measure:)
+	if compiler==0: job.phase=WEB_PUBLICATION_REFUSED
+	job.compiler=compiler
+	return job
+
+pub fn web_build_dev(options: WebBuild, edit dev: WebDevSession) -> WebPublication:
+	var job=web_build_in_session(options:, compiler: dev.compiler, measure: 1)
+	if dev.generation==4294967295: job.phase=WEB_PUBLICATION_REFUSED
+	if job.phase==WEB_PUBLICATION_PREPARE:
+		dev.generation+=1
+		job.generation=dev.generation
+		job.assets=dev.assets
+		dev.assets=0
+	return job
+
+pub fn web_build_observed(options: WebBuild, edit dev: WebDevSession) -> WebPublication:
+	var job=web_build_dev(options:, edit dev:)
+	job.observe=true
+	return job
+
+// Lookup observations belong to the compiler, even on refusal. The taken
+// asset cache is only restored following successful publication.
+pub fn web_publication_close(edit job: WebPublication, edit dev: WebDevSession) -> bool:
+	if job.phase<WEB_PUBLICATION_DONE or job.generation==0: return false
+	if job.generation!=dev.generation or job.compiler!=dev.compiler: return false
+	if job.phase==WEB_PUBLICATION_DONE: dev.assets=job.assets
+	job.assets=0
+	job.generation=0
+	return true
+
+// The first ordered refusal outranks the attempt error and then absence
+// of activation. A retry starts from an empty census except reused owners.
+@export_abi
+pub fn web_publication_fallback(literal, failed, regions, refused: bool) -> u32:
+	if not literal: return 0
+	if refused: return 1
+	if failed: return 2
+	if not regions: return 3
+	return 0
+
+fn web_publication_retry(c: WebCensus) -> WebCensus:
+	return WebCensus(compile_session: c.compile_session, refusals: 0, additional_refusals: 0, expected: 0, emitted: 0, document_handlers: 0, emitted_handlers: 0, sites: 0, selections: 0, styles: 0, regions: 0, embed: 0, asset_cache: c.asset_cache, activation_cache: 0, publication_work: c.publication_work, bindings: 0, controls: 0, routes: 0, paint: 0, scripts: 0, feature_flags: 0)
+
+// Consume exactly one completed synchronous preparation. Zero means
+// refusal of the transition, 1 retry full, 2 issue output, 3 check done,
+// 4 return diagnostics. Retain the router cache with the parent.
+pub fn web_publication_finish(edit job: WebPublication, edit census: WebCensus, draft: WebPrepared, literal, failed: bool) -> u32:
+	if job.phase!=WEB_PUBLICATION_PREPARE: return 0
+	if literal and job.cold!=0: return 0
+	let reason=web_publication_fallback(literal:, failed:, regions: census.regions!=0, refused: census.refusals!=0)
+	if reason!=0:
+		job.cold=1
+		job.reason=reason
+		let fresh=web_publication_retry(census)
+		census=fresh
+		return 1
+	if failed or census.refusals!=0:
+		job.phase=WEB_PUBLICATION_REFUSED
+		job.assets=0
+		return 4
+	if job.check_only:
+		job.phase=WEB_PUBLICATION_DONE
+		return 3
+	if draft.inputs_sha256==0 or draft.files==0 or job.options.destination==0: return 0
+	job.inputs=draft.inputs_sha256
+	job.assets=draft.assets
+	job.wasm=draft.app_data_wasm_sha256
+	job.phase=WEB_PUBLICATION_OUTPUT
+	return 2
+
+pub fn web_publication_publish(edit job: WebPublication, success: bool) -> bool:
+	if job.phase!=WEB_PUBLICATION_OUTPUT: return false
+	if success:
+		job.phase=WEB_PUBLICATION_DONE
+	else:
+		// Output refusal keeps the input identity and drops the wasm digest.
+		job.phase=WEB_PUBLICATION_REFUSED
+		job.assets=0
+		job.wasm=0
+	return true
+
+pub fn web_publication_cancel(edit job: WebPublication) -> bool:
+	if job.phase!=WEB_PUBLICATION_PREPARE: return false
+	job.phase=WEB_PUBLICATION_CANCELLED
+	job.assets=0
+	return true
+
+// The Rust adapter owns the typed handles. One-based tags represent their
+// presence during this synchronous decision. It may only dispatch an
+// accepted request, and must use the selected policies verbatim.
+@export_abi
+pub fn web_publication_embed_policy(development, fragment, present, recorded: bool, mode: u32, tag: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dev: u8=0
+	var root: u32=0
+	var element: u32=0
+	var rec: u32=0
+	if development: dev=1
+	if fragment: root=1
+	if present: element=1
+	if recorded: rec=1
+	let options=WebBuild(app: 1, destination: 1, development: dev, fragment: root)
+	let embed=WebEmbedBuild(history: mode, custom_element: element)
+	let job=web_build_recorded_embed(options:, embed:, handle: 1, recording: rec, tag:)
+	if job.phase!=WEB_PUBLICATION_PREPARE: return 0xffffffff
+	return job.cold|(job.measure<<8)|(job.transport<<16)
+
+// The accepted attempt transfers its embed handle to a fresh census.
+// A refusal leaves the caller's previous census intact. The Rust bridge
+// holds the typed objects indexed by these handles for just this call.
+@export_abi
+pub fn web_publication_embed_start(options: WebBuild, embed: WebEmbedBuild, handle, recording: u32, tag: Slice[u8], edit census: WebCensus) -> WebPublication:
+	facets no_gc, fuel
+	var job=web_build_embed(options:, embed:, handle:, tag:)
+	if recording!=0:
+		job=web_build_recorded_embed(options:, embed:, handle:, recording:, tag:)
+	if job.phase==WEB_PUBLICATION_PREPARE:
+		census=WebCensus(compile_session: 0, refusals: 0, additional_refusals: 0, expected: 0, emitted: 0, document_handlers: 0, emitted_handlers: 0, sites: 0, selections: 0, styles: 0, regions: 0, embed: job.embed, asset_cache: 0, activation_cache: 0, publication_work: 0, bindings: 0, controls: 0, routes: 0, paint: 0, scripts: 0, feature_flags: 0)
+		job.embed=0
+	return job

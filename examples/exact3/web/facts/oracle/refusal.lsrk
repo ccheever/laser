@@ -239,3 +239,66 @@ pub fn test_web_facts_hint_unscrolled_words() -> bool:
 	if web_hint_unscrolled(s: b"\x76\x69\x73\x20\x69\x62\x6c\x65"): return false
 	if web_hint_unscrolled(s: b"\xc2\x85\x68\x69\x64\x64\x65\x6e"): return false
 	return true
+
+// Every node with and without anchor against the oracle's answers, then
+// one node past the table, which K refuses where Rust would panic.
+fn web_nav_test_all(want: Slice[u32], router: u32, nodes, handlers, bindings, args, actions, inputs: Slice[u32], code: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=nodes.len/4
+	if want.len!=n*2: return false
+	for i in 0..<n:
+		let plain=web_snapshot_navigation(site: i, anchor: false, router:, nodes:, handlers:, bindings:, args:, actions:, route_inputs: inputs, code:)
+		if plain!=as_i64(want[i*2]): return false
+		let anchored=web_snapshot_navigation(site: i, anchor: true, router:, nodes:, handlers:, bindings:, args:, actions:, route_inputs: inputs, code:)
+		if anchored!=as_i64(want[i*2+1]): return false
+	return web_snapshot_navigation(site: n, anchor: true, router:, nodes:, handlers:, bindings:, args:, actions:, route_inputs: inputs, code:)==-1
+
+fn web_addr_test_carries(want: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=want.len
+	for i in 0..<n:
+		if web_address_carries(function: i)!=as_i64(want[i]): return false
+	return web_address_carries(function: n)==-1 and web_address_carries(function: PLAN_NONE)==-1
+
+// Leak words: property, a, b, c and file spans, line, column, located,
+// label span, labelled, field site (16 words).
+fn web_addr_test_message(i: u32, leaks, words: Slice[u32], text: Slice[u8], edit field: Slice[u8], edit sink: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let w=i*16
+	if w+16>words.len or i*4+4>leaks.len: return -1
+	// The a, b, c and file spans.
+	for k in 0..<4:
+		let o=words[w+1+as_u32(k)*2]
+		let l=words[w+2+as_u32(k)*2]
+		if o>text.len or l>text.len-o: return -1
+	let ll=words[w+13]
+	let lo=words[w+12]
+	if lo>text.len or ll>text.len-lo: return -1
+	let a=text.tail(words[w+1]).take(words[w+2])
+	let b=text.tail(words[w+3]).take(words[w+4])
+	let c=text.tail(words[w+5]).take(words[w+6])
+	let file=text.tail(words[w+7]).take(words[w+8])
+	let f=web_address_field(file:, line: words[w+9], column: words[w+10], located: words[w+11]==1, label: text.tail(lo).take(ll), labelled: words[w+14]==1, site: words[w+15], edit dst: field)
+	if f<0: return -1
+	let s=web_address_sink(kind: leaks[i*4+1], property: words[w], a:, b:, c:, edit dst: sink)
+	if s<0: return -1
+	return web_address_message(field: field.take(as_u32(f)), sink: sink.take(as_u32(s)), edit dst:)
+
+// K attach requests are (tag, site, binding or region, action, parameter);
+// the oracle's are (tag, site, code offset or region, code length or 0,
+// action, parameter), since Rust's connect sees the binding's code.
+fn web_pay_test_requests(got, want, bindings: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=want.len/6
+	if got.len!=n*5: return false
+	for i in 0..<n:
+		let g=i*5
+		let w=i*6
+		if got[g]!=want[w] or got[g+1]!=want[w+1] or got[g+3]!=want[w+4] or got[g+4]!=want[w+5]: return false
+		if got[g]==0:
+			let b=got[g+2]
+			if b>=bindings.len/4: return false
+			if bindings[b*4+2]!=want[w+2] or bindings[b*4+3]!=want[w+3]: return false
+		else:
+			if got[g+2]!=want[w+2] or want[w+3]!=0: return false
+	return true

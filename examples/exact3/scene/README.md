@@ -1,8 +1,8 @@
 # Scene in Laser K
 
 This is the interface plan for the pinned exact-scene package, including
-the image catalogue. Of 46 reference files, 15 have complete counterparts,
-five test files are replayed, eight are partial and 18 are untouched.
+the image catalogue. Of 46 reference files, six have complete counterparts,
+five test files are replayed, 17 are partial and 18 are untouched.
 No file has passed integration. Check [coverage.csv](coverage.csv) for implemented
 parts. Rust remains the shipping owner for all 33 dependants. The Rust
 oracle under oracle/ is test scaffolding only.
@@ -143,13 +143,16 @@ full reader have no complete integrated bypass. The original test bodies stay
 in place. The join avoids hash collisions by comparing shapes directly.
 The indexed path replays earlier decisions on each completion and can
 cost more than Rust. It never issues the same request twice on resume.
-The harness checks visit counts for the two sorted-window fixtures.
+Each catalogue has five measured fixtures. The matcher caches the
+preorder shape of each leaving row in the adapter's scratch space.
+Linear candidate searches, sparse ID lookups and shifts in the sorted
+entry relations can still take quadratic work. Those rows are partial.
 The const mask entry point remains Rust.
 
-The scaffold is excluded from coverage. There are 3,721 lines directly
+The scaffold is excluded from coverage. There are 4,038 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
-765 under oracle/adapter/ and 14 in check.sh. The vendored base files
-are unchanged from snapshot 003, recorded in vendor/base/SNAPSHOT. The exact-schema
+914 under oracle/adapter/ and 15 in check.sh. The vendored base files
+are unchanged from snapshot 006, recorded in vendor/base/SNAPSHOT. The exact-schema
 payload declarations are pinned in vendor/schema/SNAPSHOT.
 The original pixel tests remain as additional checks. All three original
 Rust fixtures now feed the three-arm replay via oracle/placements.rs.
@@ -220,14 +223,22 @@ forms. The portable build reserves a MiB for the stack.
 The seeded native comparison covers at least a million samples per raw
 and base64 EXGL, motion and shadow decoder. It includes truncation,
 insertion, arbitrary tag bytes, control characters, UTF-8 damage and
-padding changes. The role tests cover both catalogues and every Unicode
-scalar's whitespace classification. Computed NaNs compare by class in
+padding changes. One million typed motion inputs also compare raw and
+base64 encoding, including concurrent validation errors. Role tests
+cover both catalogues. Whitespace, case mappings and Rust string Debug
+escape classification are checked for every Unicode scalar. Computed NaNs compare by class in
 the frame comparison. Other frame values, including signed zeros, and
 wire payloads compare bit for bit. The codecs preserve transmitted bits.
-The generated Rust binding probes return early from each of the 19 calls
-in the direct comparison, one at a time. The comparison must fail after
-the skipped call. This probes the direct ABI. The Cargo tests exercise
-the separate integration adapter.
+The skip runner mutates every exported scene binding one at a time.
+Nineteen bindings have direct differential probes. The other 31 have
+a clean control and targeted ABI checks including source bytes from
+Rust, successful calls and refusals. Each skipped call must be reached
+and fail a check. The Cargo overlay separately checks the reviewed
+forwarding files against oracle/adapter/forwarders.json and records
+successful foreign calls in the build scripts, test processes and a
+supplementary Cargo example. That example calls the forwarded input
+counter and image-style constructor, which the stock tests leave idle.
+See [the audit response](AUDIT-RESPONSE.md) for limitations.
 
 To repeat a sampled mutation run from this directory, set TMPDIR to a
 writable build directory and use a module name from oracle/fault.py.
@@ -243,7 +254,8 @@ transitive K declarations. The sample is separate from the fixed mutants
 in check.sh. The sample does not exhaust the possible mutations.
 See mutation-survivors.tsv for equivalent changes.
 
-The combined sample in mutation-sample.tsv records the former and
+The latest sample is in mutation-audit.tsv. The earlier combined
+sample in mutation-sample.tsv records the former and
 replacement tokens and the source at the sampled revision. It covers
 28 authored implementation modules. The record-only declarations,
 test modules and unmodified vendor snapshots are outside this sample.

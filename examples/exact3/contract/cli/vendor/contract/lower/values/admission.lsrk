@@ -217,4 +217,3 @@ pub fn cl_values_check_prop_value(name: Slice[u8], prop, kind: u32, text: Slice[
     return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"`\x01` takes a whole number in the signed 64-bit range; given \x02", a: name, b: buf.as_slice().take(n), c: b""))
   if k==4 and id<18 and ty==2: return 0
   return cl_values_prop_type(name:, prop:, ty:, type_name:, edit dst:)
-

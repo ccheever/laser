@@ -32,7 +32,7 @@ def integrated():
         Path('oracle/adapter/children.rs').read_text())
     shutil.copyfile('oracle/adapter/compare.rs',src/'state/compare.rs')
     (src/'state.rs').write_text(Path('oracle/adapter/state.rs').read_text()+Path('oracle/adapter/render.rs').read_text()+
-        'impl LayoutJob { pub fn state_text(&self)->String {Dump::input(self).render()} }\n')
+        'impl LayoutJob { pub fn state_text(&self)->String {Dump::render(self)} }\n')
     flags=bindings()
     env={'CARGO_ENCODED_RUSTFLAGS':'\x1f'.join(flags),'CARGO_ENCODED_RUSTDOCFLAGS':'\x1f'.join(flags)}
     suites=[suite(work,name,env) for name in ['exact-layout','exact-layout-grid']]

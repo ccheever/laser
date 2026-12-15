@@ -1,0 +1,62 @@
+// Fixture tags follow the native examples. Start lends values from
+// dependencies (Drift seed and Wharf picture). The plan holds seed,
+// width, height and moth count. Text is the title for this game.
+fn gn_label(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<text.len: return 0
+	for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn gn_fixture(game: u32, drift: u64, width,height: u32, edit plan: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if plan.len<4 or dst.len<13 or game>2: return 0
+	plan[3]=0
+	if game==0:
+		plan[0]=drift
+		plan[1]=544
+		plan[2]=544
+		return gn_label(text: b"Drift",edit dst:)
+	if game==1:
+		plan[0]=1
+		plan[1]=as_u64(width)
+		plan[2]=as_u64(height)
+		return gn_label(text: b"Wharf",edit dst:)
+	plan[0]=0x1a173f13
+	plan[1]=960
+	plan[2]=640
+	plan[3]=200
+	return gn_label(text: b"Lantern Field",edit dst:)
+
+// Each callback asks for one registration. 1 sprites, 2 meshes,
+// 3 the external Wharf registry. Zero ends the callback.
+@export_abi
+pub fn gn_register(game,index: u32) -> u32:
+	if index==0:
+		if game==1: return 3
+		return 1
+	if index==1 and game==0: return 2
+	return 0
+
+// 1 create the configured start, 2 ask for optional bundle,
+// 3 admit it, 4 attach, 5 run with bindings, 6 print error and fail.
+// Read reply 0 missing, 1 present, 2 error. Admission uses 1 or 2.
+@export_abi
+pub fn gn_fixture_next(game: u32, baked: bool, previous,reply: u32, edit name: Slice[u8]) -> u32:
+	if previous==0: return 1
+	if previous==1:
+		if not baked: return 5
+		if name.len<13: return 0
+		if game==0:
+			let _=gn_label(text: b"drift.shaders",edit dst: name)
+		else:
+			let _=gn_label(text: b"wharf.shaders",edit dst: name)
+		return 2
+	if previous==2:
+		if reply==0: return 5
+		if reply==2: return 6
+		if game==1: return 3
+		return 4
+	if previous==3:
+		if reply==2: return 6
+		return 4
+	if previous==4: return 5
+	return 0

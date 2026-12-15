@@ -3,3 +3,6 @@ pub fn test_gn_release_flags() -> bool:
 	if gn_flag(flag: b"--seed", debug: false)!=0: return false
 	if gn_flag(flag: b"--reload-stdio", debug: false)!=0: return false
 	return gn_flag(flag: b"--held", debug: false)==1
+
+pub fn test_gn_command_mismatch() -> bool:
+	return not gn_equal(word: b"--hash",other: b"--hast")

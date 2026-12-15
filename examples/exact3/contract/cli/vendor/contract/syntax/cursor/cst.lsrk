@@ -42,7 +42,7 @@ fn cs_cst_node_node_at(nodes: Slice[u32], id, offset: u32) -> u32:
       i=nodes[i*9+7]
   return found
 
-fn cs_cst_node_is_balanced(src: Slice[u8], nodes: Slice[u32], id: u32) -> bool:
+fn cs_cst_node_is_balanced(src: Slice[u8], raw, nodes: Slice[u32], id: u32) -> bool:
   facets no_gc, fuel
   let end=nodes[id*9+7]
   for i in id..<end:
@@ -55,7 +55,14 @@ fn cs_cst_node_is_balanced(src: Slice[u8], nodes: Slice[u32], id: u32) -> bool:
     if expected!=0:
       let lo=nodes[j+3]
       let hi=nodes[j+4]
-      if hi<=lo or cs_cst_open(src[lo])!=expected or cs_cst_closed(src[hi-1])!=expected: return false
+      // A comment or unterminated string may end in a delimiter byte.
+      // Only a whole, one-byte leaf can delimit a group.
+      let first=nodes[j+1]
+      let limit=nodes[j+2]
+      if first>=limit or limit>raw.len/5: return false
+      if hi<=lo or hi>src.len: return false
+      if raw[first*5+2]!=lo+1 or raw[limit*5-4]!=hi-1: return false
+      if cs_cst_open(src[lo])!=expected or cs_cst_closed(src[hi-1])!=expected: return false
       var child=i+1
       while child<nodes[j+7]:
         if nodes[child*9+3]==lo or nodes[child*9+4]==hi: return false
@@ -143,9 +150,9 @@ fn cs_parse_cst(src: Slice[u8], events: Slice[u32], edit raw: Slice[u32], edit s
 // Every published tree covers a validated contiguous source partition.
 // The result of parsing the slipped source comes from the grammar.
 @export_abi
-pub fn cs_measure_edit_geometry(src, wrapped: Slice[u8], nodes: Slice[u32], slip_ok: bool) -> CsEditGeometryReport:
+pub fn cs_measure_edit_geometry(src, wrapped: Slice[u8], raw, nodes: Slice[u32], slip_ok: bool) -> CsEditGeometryReport:
   let range=cs_cst_node_text(src:, nodes:, id: 0)
-  let exact=range.start==0 and range.end==src.len and cs_cst_node_is_balanced(src:, nodes:, id: 0)
+  let exact=range.start==0 and range.end==src.len and cs_cst_node_is_balanced(src:, raw:, nodes:, id: 0)
   let diff=cs_wrap_diff_lines(before: src, after: wrapped)
   return CsEditGeometryReport(wrap_diff_lines: diff, silent_reparent_on_slip: slip_ok, cst_roundtrip_exact: exact)
 

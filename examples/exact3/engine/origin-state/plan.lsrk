@@ -1,0 +1,81 @@
+// Adapt already admitted Plan columns to the Plan owner's selector. Include
+// only the cells the selector reads. Preserve field ids and resource order.
+fn os_span_text(h:Arena[u32], p:u32, edit text:Arena[u8]) -> PlanText:
+	let offset=text.len
+	for i in 0..<h[p]:
+		if not text.push(as_u8(h[h[p+1]+i])): return PlanText(offset:h[h.len],len:0,lent:false)
+	return PlanText(offset:,len:h[p],lent:true)
+
+fn os_order_field(h:Arena[u32],order,authority:u32) -> u32:
+	var bytes:Arena[u8]=arena_new(0)
+	let span=os_span_text(h:,p:order,edit text:bytes)
+	var d=plan_collection_empty()
+	d.authority=as_u8(authority)
+	d.order=PlanBytes(offset:0,len:span.len)
+	let parsed=plan_declaration_projected_order(d:,data:bytes.as_slice())
+	if (parsed>>32)!=1: return OS_NONE
+	return as_u32(parsed)
+
+fn os_padding(edit cells:Arena[u64], width:u32, value:u64) -> bool:
+	for j in 0..<width:
+		var cell:u64=0
+		if j==1: cell=value
+		if not cells.push(cell): return false
+	return true
+
+fn os_tables(h:Arena[u32],fields,resources:u32,edit text:Arena[u8],edit spans:Arena[PlanText],edit tables:Arena[PlanTable],edit cells:Arena[u64]) -> bool:
+	facets fuel
+	var types=plan_rows_new(PLAN_LAYOUT_TYPES)
+	types.rows=h[fields]
+	for i in 0..<types.rows:
+		let field=h[h[fields+1]+i]
+		if not cells.push(as_u64(h[field+1])): return false
+		if not os_padding(edit cells:,width:types.width-1,value:0): return false
+	var names=plan_rows_new(PLAN_LAYOUT_FIELDS)
+	names.first=cells.len
+	names.rows=types.rows
+	for i in 0..<names.rows:
+		let field=h[h[fields+1]+i]
+		let label=os_span_text(h:,p:h[field],edit text:)
+		if not spans.push(label): return false
+		if not cells.push(as_u64(i)) or not cells.push(as_u64(i)): return false
+	var rows=plan_rows_new(PLAN_LAYOUT_RESOURCES)
+	rows.first=cells.len
+	rows.rows=h[resources]
+	for i in 0..<rows.rows:
+		let label=os_span_text(h:,p:h[h[resources+1]+i],edit text:)
+		let id=spans.len
+		if not spans.push(label): return false
+		if not os_padding(edit cells:,width:rows.width,value:as_u64(id)): return false
+	for i in 0..<PLAN_TABLE_RESOURCES+1:
+		var table=rows
+		if i==PLAN_TABLE_TYPES: table=types
+		if i==PLAN_TABLE_FIELDS: table=names
+		if not tables.push(table): return false
+	return true
+
+fn os_notebook(h:Arena[u32], app,name,fields,ops,view:u32) -> bool:
+	facets fuel
+	var text:Arena[u8]=arena_new(0)
+	let app_id=os_span_text(h:,p:app,edit text:)
+	let empty=plan_collection_empty_text()
+	let header=PlanHeader(kernel_schema_digest:0,compiler_identity:0,app_id:,router:0,locale:0,format:0,snapshot_entry:empty,surface:empty,snapshot_refresh:0)
+	var d=plan_collection_empty()
+	d.name=os_span_text(h:,p:name,edit text:)
+	d.authority=as_u8(h[view+1])
+	let span=os_span_text(h:,p:h[view],edit text:)
+	d.order=PlanBytes(offset:span.offset,len:span.len)
+	let resources=h[view+2]
+	var sites:Arena[PlanWriteSite]=arena_new(0)
+	for i in 0..<h[ops]:
+		let op=h[h[ops+1]+i]
+		let site=PlanWriteSite(action:0,statement_offset:0,operation:as_u8(op-1),argument:PlanCode(offset:0,len:0),result:0,pending:0)
+		if not sites.push(site): return h[h.len]==0
+	d.sites=PlanWriteSites(rows:PlanRange(start:0,len:sites.len),work:PLAN_NONE)
+	var tables:Arena[PlanTable]=arena_new(0)
+	var cells:Arena[u64]=arena_new(0)
+	var spans:Arena[PlanText]=arena_new(0)
+	if not os_tables(h:,fields:,resources:,edit text:,edit spans:,edit tables:,edit cells:): return h[h.len]==0
+	var work:Arena[u64]=arena_new(0)
+	let bytes=text.as_slice()
+	return plan_collection_notebook_write_stamps(tables:,cells:,data:b"",header:,spans:,text:bytes,source:bytes,d:,sites:,edit work:)

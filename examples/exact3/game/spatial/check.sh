@@ -57,6 +57,7 @@ bash -eu -o pipefail oracle/graph_store.sh
 bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
 bash -eu -o pipefail oracle/fallback.sh
+bash -eu -o pipefail oracle/selection.sh
 source oracle/swarm.sh
 bash -eu -o pipefail oracle/runs.sh
 bash -eu -o pipefail oracle/run_native.sh
@@ -86,7 +87,7 @@ wait "$supplement" || status=1
 if [[ $status != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/turn.sh spatial
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
-python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check policy_check swarm_check exact_check meter_check
+python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check policy_check swarm_check exact_check meter_check selection_check
 source oracle/layer_cases.sh
 bash -eu -o pipefail oracle/sqrt.sh
 cat "$dir/base.lsrk" $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"

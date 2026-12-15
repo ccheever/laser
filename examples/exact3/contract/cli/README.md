@@ -67,10 +67,14 @@ the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [render/evidence.json](render/evidence.json).
 The root [evidence.json](evidence.json) indexes group checks and their exits.
 Render, paths, agent and grants share a single integration build.
-When CARGO_BUILD_JOBS is 1 or 2, the root runs up to two group
-drivers concurrently in their separate scratch directories. It then
-runs their shared integration and each independent group in sequence.
-The index rejects missing, stale or differently pinned group results.
+The root stages each of these four libraries and its Rust comparisons.
+Each driver waits at the audit boundary for the root to schedule its
+remaining checks. The combined suite runs as soon as the four libraries
+are ready, and the mutation runs use isolated copies. CARGO_BUILD_JOBS
+of 1 or 2 allows up to two active drivers, including the suite. Other
+groups run serially. Missing or stale evidence, mismatched pins and a
+failure in any stage all fail the root check. Standalone group checks
+run the same stages without pausing.
 A failure in an independent group still fails the root check. It leaves
 the shared integration runnable so the report retains both results. Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
@@ -90,6 +94,16 @@ after a failed integration. Logs stay under
 a sibling `contract-fixtures` directory. It overwrites its own scratch
 copy and leaves the reference tree intact.
 
+A clean scratch directory runs every mutation. Following the compiler
+update 6 guidance, later checks may reuse a complete kmutate table
+from the same scratch directory. The cache key covers the actual K
+source, generated replay, imported modules, vector transcripts, command
+and kmutate executable. The check verifies the raw table and log hashes,
+compares each surviving edit with the current ledger and records the
+original compiler pin in audit_pin. Set CLI_FRESH_MUTATIONS=1 for a
+fresh sweep. Builds, generated inputs, bypass probes and integration
+always run on the active compiler.
+
 For a native K-only build, stage shared.lsrk, render/*.lsrk and
 vendor/base/{fields,number,text}.lsrk as siblings. Run
 `"$LASER" build diff.lsrk --release --lean --static-lib libdiff.a`
@@ -100,7 +114,7 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,564 | 231 |
+| Root and render | 1,681 | 231 |
 | Paths | 4,379 | 1,691 |
 | Agent | 2,160 | 792 |
 | Grants | 2,246 | 522 |

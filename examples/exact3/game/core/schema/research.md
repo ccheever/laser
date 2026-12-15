@@ -129,7 +129,7 @@ failure, trap, missing test or disagreement between arms fails this gate.
 
 ## Costs and dependencies
 
-The final raw [samples](oracle/bench.csv) have median times of
+The Update 4 [samples](oracle/bench-update4.csv) have median times of
 1,819,152 ns for Rust and 5,907,039 ns for K per 128,000 lookups.
 The median paired K/Rust ratio was 3.25. This is a shared-host measurement. Each checksum was 688,000.
 The 960 bytes are 30 descriptors of four u64 words. This is a working
@@ -506,3 +506,117 @@ output. Both million-line saved-run logs have SHA-256
 The core ledger accepted 166 unique paths. The six group rows are
 unique across the port. The Python scripts parsed with 3.9 grammar
 on a Linux host running 3.12. I did not run macOS.
+
+## Capacity and store checks on 91ed8193
+
+The review of 513a16a27 found a boundary the replay missed. I applied
+N2 to the old replay before adding cases. The mutant passed 186/186
+under O3, sanitizers and Pilot. The [new Rust test](oracle/values.rs)
+uses the empty string, the maximum Unicode scalar, a sequence of
+zero-width units and one of bytes. The eleven new vectors add
+under-limit, exact and excessive lengths where possible. The original
+K passed 199/199 and the same N2 substitution passed 195/199. The
+four false results were rows 140, 143, 147 and 148 on each arm.
+
+The suspected equivalent N3 substitution drops the extra call to
+gd_schema_node when the node table is exactly full. That call reads
+the next shape tag before checking workspace. For Option of u8 with
+one slot the original returns code 8 at 1 with position 2. A missing
+child returns end at 1. The mutant falls through at position 1 with
+code 8 and offset 0. This distinguishes both the allocation error
+and the malformed input. N6 changes a large saturation value after
+which neither comparison can change. The new private test covers
+lengths just below, at and above u32::MAX with a small count and a
+count already refused by the generation limit.
+
+A second possible blind spot is the Camp sample comparison. A loop
+now checks all bytes up to the encoded length. Same-length negatives
+flip the first and last byte separately. Mutations omit the comparison
+and change one label byte without changing row length.
+
+### Toolchain and joined builds
+
+The explicit pins now take priority over a moving shared pin file.
+The Rust-free release build passed with a deliberately stale compiler
+file. The whole run checks the executable hashes again at publication.
+A scratch test simulated successful lld, a failing link followed by a
+successful SDK link, and two failed links. It confirmed the retry
+resolves the selected linker and propagates a second failure. This
+Linux run cannot validate the macOS SDK itself.
+
+Lean approved 595 of 1,002 sites on each target, leaving 407. The
+two newly approved arithmetic sites in gc_schema_run_budget compute
+the page count and ratio budget. In gc_lz_emit the same arithmetic
+site changed reason from LEAN_NONLINEAR_OR_WRAP to LEAN_CERT_MISSING.
+No additional site became residual. The full joined core build at
+513a16a27 passed on both targets with 6,727 of 12,230 sites approved,
+5,503 residual and an 801,003-byte Wasm binary. This includes the
+World rename from 06c95271d.
+
+The [paired lookup samples](oracle/bench.csv) have median times of
+6,760,037 ns for Rust and 8,959,509 ns for K per 128,000 lookups.
+The median of the nine paired K/Rust ratios was 1.49. Every checksum
+was 688,000. The lookup loops had zero heap scratch and used the
+same 960 bytes of K descriptors. Shared-host variation was substantial.
+
+### Independent checks and integrated decisions
+
+I ran kmutate once per source file on Update 5. All six unchanged
+copies passed. The [240 rows](oracle/kmutate.tsv) have the same sites
+and results as the earlier default sample. Only elapsed seconds
+differ. The engine, builder, registry and diagnostics runs rejected
+40 each, layouts 37 and rows 38. Nothing timed out. The five
+survivors match [the written equivalence arguments](mutation-survivors.tsv).
+I also ran a focused batch of the nine new review substitutions.
+All returned false across the three native arms, including the N3
+short-workspace result. A separate batch refused all eight Camp edits.
+
+I exercised the real public registry path with a deliberately
+undercharged K plan. The table shows each return before the Rust
+store runs. The last column stayed identical with both plans.
+
+| Rows | Input bytes | Normal K | K given zero multirow payload | Final result |
+|---:|---:|---|---|---|
+| 64 | 512 | 12 header bytes | 12 header bytes | Ok(512) |
+| 65 | 520 | budget error at 12 | 12 header bytes | budget error at 12 |
+| 16,448 | 16,842,752 | budget error at 12 | 12 header bytes | budget error at 12 |
+| 1 | 65 | 12 header bytes | 12 header bytes | Ok(65) |
+
+An integrated refusal on its own cannot show which layer caught it.
+The new check requires both the ordinary K results and the two
+masked differences. All one million generated saved runs in the
+normal path matched the stock program, including destination bytes.
+Both logs had 92,121,489 bytes and digest
+`cc70301895d49f5c9c6cf90f737e4481a4cbba5eded2d9ae0fab089bf7c87091`.
+
+The live supplied_ids adapter passes all initializer tags and IDs
+in declaration order. It retains the temporary descriptors for the
+lifetime of the iterator and advances the cursor after each index
+K returns. The test game selects Next and Source across Calculated.
+The result fault changes those two IDs to an empty sequence. This
+selection previously ran only in the private tests. Open game types
+and actual initializer execution are still Rust responsibilities.
+
+### Clean checkout results
+
+The whole check ran from a source export of 018eb99c2 with KPORT
+and LANE_ROOT unset. The export included the shared core, data and
+base snapshot trees. I compared the runner and K sources with the
+final tree, rerendered the replay, checked the five artifact hashes
+and both binary hashes, and verified the test totals against the logs.
+The [evidence](evidence.json) records 170 Rust vectors, 29 private
+tests and a separate Camp replay. All passed on the three native
+modes and Wasm. All 160 main edits and eight Camp edits failed the
+mutated tests as expected. All seven million generated comparisons
+agreed. The stock harvest passed 20 tests with one ignored.
+
+The original core tests passed 887 cases with 19 ignored and Drift
+passed 16. The unmodified content initializer test for eightfold
+sizes called gc_registration_supplied_ids. Skips and altered returns
+were detected across all 19 bindings. The alternate data and
+derive_names runs passed six cases and one case respectively, with
+eight accepted and eight refused calls. Their Rust-only controls
+passed with zero calls. The forced warning failed at declarations.rs
+line 348 with left "core/src/warn.rs" and right "core/tests/declarations.rs".
+The ordinary run retains its upstream ignore. The ledger passed for
+166 paths, with each of the six assigned paths counted exactly once.

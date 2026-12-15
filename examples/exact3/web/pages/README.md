@@ -1,41 +1,106 @@
 # Static web pages
 
-This group follows [the web plan](../PLAN.md). The table is the interface
-target. [Coverage](coverage.csv) records what actually runs. All public
-production items here have crate visibility. Rust integration tests and
-their helpers stay in Rust.
+This is the pages group of the [web plan](../PLAN.md). All three
+production rows are partial. The linked experiment replaces selected
+Rust bodies with live K calls. See [coverage](coverage.csv) for the
+evidence level of each file and [research](research.md) for limits.
 
-| Rust item | K counterpart | State owner |
+## Interface and ownership
+
+All public production items have crate visibility. K names in the table
+omit the common `web_pages_` prefix unless they start with `web_` or
+`WEB_`. The tables describe the linked implementation.
+
+| Rust item in static_pages | K operation | State and outstanding work |
 |---|---|---|
-| static_pages::valid_root | web_pages_valid_root | Borrowed fragment id, no retained state |
-| literal_escape_redirect_row | web_pages_redirect | Pages writes escaped pattern and redirect fields into draft |
-| parse_exact_paths | web_pages_host | Manifest owner lends capability, pages selects mode or refusal |
-| is_scalar_session, live_route_arms | web_pages_scalar, web_pages_arms | Pages decides eligibility, regions supplies selected guards |
-| project_node_markup, live_node_markup | web_pages_markup | Pages selects operation, markup supplies content and census retains deferred refusal |
-| is_static_pages_route, has_static_pages | web_pages_static, web_pages_any | Pages reads plan rows without decoding page arguments |
-| expand_route_documents, push_static_documents | web_static_pages_read, web_pages_push | Pages builds ordered URL and file pairs, rejects duplicates before appending each row |
-| enumerated_urls | web_pages_enumerate | Pages sorts and deduplicates URL indexes, publication takes receipt |
-| check_url_continuity, refuse_external_pages | web_pages_continuity, web_pages_external | Pages owns dropped URL count, first cause and remedy |
-| head::field, enabled | web_pages_field, web_pages_enabled | Plan lends node and property tags |
-| helper, patch_end, simple_patch | web_head_emit, web_pages_patch_end, web_pages_patch | Pages owns script and single hook replacement, projection takes bytes |
-| DEFAULT_LIMIT, MAX_LIMIT, parse_closure_limit | WEB_PAGES_DEFAULT, WEB_PAGES_MAX, web_pages_limit | Pages checks manifest integer before narrowing |
-| KnownUrls, new, with_limit | web_pages_known | Pages owns seen set, ceiling and concrete count per build |
-| populate_cold_urls, entry_documents, cold_documents | web_pages_populate, web_pages_entry, web_pages_cold | Pages owns worklist and ordered row insertions, engine supplies settled nodes |
-| apply_statuses | web_pages_statuses | Pages assigns statuses to document rows, output owns files |
-| native_route::Proof (Static, NotCandidate, Refused), is_static | WebRouteRecord.proof, web_pages_is_static | Proof tag plus reason handle retained with document |
-| NodeLocation (node, file, line, column), SlotReason (Owner, Persist), LinkEffect (Request, Command) | web_pages_location and declaration-order tags | Source map lends location, pages holds offsets into names |
-| Reason (Resource, Mutation, Slot, Timer, PendingRequest, StateBinding, UrlInputBinding, Handler, LinkEffect, LinkSlotWrite, LinkFailed, BootFailed, UnmappedNode, MissingOwner, Unproved) | WebRouteRecord.reason and web_native_route_prove | Pages chooses first refusal and payload, publication retains result |
-| SplitOutcome (shells, stripped, scripted, verified_template_modules) | web_pages_split | Regions supplies immutable file and shell facts |
-| RouteRecord, new | WebRouteRecord and web_pages_record | Pages owns skip and script flags until settlement |
-| prove, settle_reasons | web_native_route_prove, web_pages_settle | Pages owns slot closure, traversal, probe and reason map, engine lends snapshot |
+| valid_root | valid_root | Borrowed fragment id, no retained state |
+| literal_escape_redirect_row | redirect, row | K writes escaped pattern and complete 308 object. Rust converts it to Value. |
+| parse_exact_paths | host | Rust lends the manifest field. K chooses the capability or refusal. |
+| is_scalar_session, live_route_arms | scalar, arms | K selects eligibility. Regions evaluates guards. |
+| project_node_markup, live_node_markup | markup | K selects content, deferred refusal or omission. Rust calls markup and census. |
+| is_static_pages_route, has_static_pages | static, any | Rust supplies route rows without decoding arguments. K tests the flags. |
+| expand_route_documents | segments, request, route_run, answer, web_static_pages_read | K validates the list of string arguments, encodes path requests, runs the vendored router and decodes its replies. Rust serializes exact_route::Table, iterates spans and owns the output vector. |
+| push_static_documents | push, row | K owns the sort tables, locates the first collision and writes JSON. Rust commits the accepted prefix. |
+| enumerated_urls | enumerate | K sorts and deduplicates. Rust takes ownership of the selected strings. |
+| check_url_continuity | literal, continuity, removed | K selects literal routes, matches redirects, counts dropped URLs and writes both messages. Rust packs the tables and selects the fallback name. |
+| refuse_external_pages | external, web_records_refusal | K emits the reason and records builds the diagnostic. Rust transports the typed value. |
 
-A synchronous writer borrows validated UTF-8, u32 indexes and output
-capacity for one call. Return the i64 prefix length on success, -1 for
-capacity, -2 for invalid text and -3 for invalid tags. Discard scratch on
-failure or trap. No reference crosses a build generation.
+| Rust item in head | K operation | State and outstanding work |
+|---|---|---|
+| field, enabled | field, enabled | K selects the head property tag or presence over immutable plan facts. |
+| helper, patch_end, simple_patch | web_head_emit, patch_end, patch | K holds the helper bytes, chooses the patch and requires one hook. Rust supplies the resource-quoted title and maps the static patch string. |
+| DEFAULT_LIMIT, MAX_LIMIT, parse_closure_limit | WEB_PAGES_DEFAULT, WEB_PAGES_MAX, limit | K validates and narrows. Rust retains constants for the crate interface. |
+| KnownUrls, new, with_limit | known, entry, admit, overflow | Rust allocates bytes and offsets and supplies initial exclusion flags. K checks membership and credit and commits the bytes, sentinel and concrete count together. |
+| populate_cold_urls, entry_documents, cold_documents | populate, query_free, frontier, cold, enumerate, admit, file, path_head, row, prepend | K schedules boots and admissions, checks dependencies, strips fragments, orders targets and writes the reverse prefix directly from URL spans. Rust performs boots, traverses views, validates addresses and owns typed documents. |
+| apply_statuses | statuses, status_map | K matches file keys to status indexes, skips redirects and selects the 404 entry. Rust edits and serializes serde_json::Value rows. |
 
-Run `./check.sh` with RUST_TREE, EXACT3_PIN, LASER, K_PIN, LASER_LEAN_CHECK,
-LASER_CACHE_DIR and CARGO_TARGET_DIR set. The planned `./check.sh bench`
-workload is fragment mount validation. Compare alternating optimized Rust
-and K elapsed times for identical root strings and checksums. Record raw
-pairs and memory. This is a leaf baseline with no shipping decision.
+| Rust item in native_route | K operation | State and outstanding work |
+|---|---|---|
+| Proof (Static, NotCandidate, Refused), is_static | candidate, is_static, settle | Rust holds the enum. K consumes declaration-order tags, with 3 for absent. |
+| NodeLocation (node, file, line, column) | name and the location-presence input of web_native_route_prove | Source-map lookup, location construction and serialization remain Rust. |
+| SlotReason (Owner, Persist), LinkEffect (Request, Command) | web_native_route_prove, probe | K distinguishes the causes. Rust attaches typed payloads. |
+| Reason (Resource, Mutation, Slot, Timer, PendingRequest, StateBinding, UrlInputBinding, Handler, LinkEffect, LinkSlotWrite, LinkFailed, BootFailed, UnmappedNode, MissingOwner, Unproved) | web_native_route_prove, timer, pending, affected, handler, probe, settle | K selects expression and effect stops. Rust sequences phases, handles boot, unmapped views and missing owners, and serializes Reason, SlotReason, LinkEffect and NodeLocation. |
+| SplitOutcome (shells, stripped, scripted, verified_template_modules) | split | K determines script retention. Regions owns the collections and template verification. |
+| RouteRecord, new | record | K calculates skip and script bits. Rust holds the URL, file, proof and flags. |
+| prove, settle_reasons | closure, written, visible, web_native_route_prove, navigate, probe, destinations, settle, winners | K owns the proof stack and cycle flags, orders navigation probes, propagates effects, walks initializers and selects the last assignment per filename. Rust walks views, evaluates actions in Scope and stores the reason map. |
+
+[Integration notes](NOTES.md) specify the packed inputs. Each call borrows
+UTF-8 and fixed-width slices for its duration. Writers return the written
+prefix size or a negative status, typically -1 for capacity, -2 for text
+and -3 for a bad tag or shape. Only publish on success. Discard all
+scratch after a trap. The cold owner keeps its committed prefix across
+a rejected admission. No K loan survives a call.
+
+## Checks
+
+Source the lane environment and run `./check.sh` here. In other checkouts
+supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN, RUST_TREE and the pinned Rust toolchain. The harness needs
+Python 3, Cargo, Node and kmutate. It uses Cargo’s JSON artifact stream
+to link the pinned exact-plan and serde_json. Build products go under
+scratch.
+On macOS the Laser test linker uses the installed SDK 26 if SDKROOT is
+unset. Full Cargo runs disable networking, including loopback.
+
+* `./check.sh` verifies and builds native and Wasm, compares Rust vectors,
+  runs one fault per export and five kmutate seeds per production file,
+  then runs the reference and linked crate and dependent. The mutation
+  gate keeps the literal SURVIVED status for equivalent changes listed in
+  [the ledger](mutation-survivors.tsv). Other survivors fail the check.
+  It writes [evidence.json](evidence.json) even on failure. The integration
+  gate currently exits nonzero. Failure excerpts are in [oracle/failures](oracle/failures).
+* `./check.sh k` uses committed vectors without the Exact3 tree.
+  `./check.sh differential` also checks the extracted Rust leaves, generated
+  cases and file mutations, writing pages-tmp/differential.json under
+  CARGO_TARGET_DIR. The full check additionally recaptures the test inputs.
+* `./check.sh bench` prints paired optimized fragment validation timings,
+  checksums and process peak memory. [Raw sample](oracle/baseline.txt).
+* For split runs only, `oracle.results.reference()` with oracle on
+  PYTHONPATH and TMPDIR set to the same pages-tmp directory prepares the
+  stock logs. `./check.sh compare` reuses those logs. Use the default
+  command for a clean audit.
+
+## Scaffolding
+
+The six top-level K files total 975 lines. Excluded from that total are
+the vendored modules, generated bindings, fixtures, vectors, logs and
+all of the following handwritten test and bridge code.
+
+| Location | Lines |
+|---|---:|
+| oracle/adapter Rust | 1,157 |
+| oracle/adapter installer and embedded templates | 148 |
+| oracle Rust drivers and observer fragments | 483 |
+| oracle Python drivers | 920 |
+| oracle private K tests | 432 |
+| Node Wasm runner | 15 |
+| check.sh and mutation script | 19 |
+| repro K and Python | 29 and 14 |
+
+The assembled scratch head, native_route, static_pages and pages_bridge
+files contain 1,871 Rust lines including 285 original module-test lines.
+That count overlaps the adapter above and includes retained source
+intervals named in the installer. The records and routespec bridges add 288
+and 166 lines respectively. The isolated location experiment uses the
+location owner’s adapter, outside these counts. None of this Rust counts
+as ported.

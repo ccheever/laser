@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-links.lsrk	5	1	a.len!=3 or e.len!=3 or a[2]>2	false	refused	4	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	!=	==	refused	4	if a.len!=3 or e.len!=3 or a[2]>2: return -3
 links.lsrk	5	1	>	>=	refused	6	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	or	and	refused	2	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	or	and	refused	3	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	!=	==	refused	3	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	a.len!=3 or e.len!=3 or a[2]>2	true	refused	3	if a.len!=3 or e.len!=3 or a[2]>2: return -3
+links.lsrk	5	1	a.len!=3 or e.len!=3 or a[2]>2	false	refused	2	if a.len!=3 or e.len!=3 or a[2]>2: return -3
+links.lsrk	5	1	a.len!=3 or e.len!=3 or a[2]>2	true	refused	2	if a.len!=3 or e.len!=3 or a[2]>2: return -3
+links.lsrk	5	1	!=	==	refused	4	if a.len!=3 or e.len!=3 or a[2]>2: return -3
+links.lsrk	5	1	or	and	refused	5	if a.len!=3 or e.len!=3 or a[2]>2: return -3
+links.lsrk	7	1	!=	==	refused	2	if a[0]!=0:
 links.lsrk	7	1	a[0]!=0	true	refused	3	if a[0]!=0:
-links.lsrk	7	1	a[0]!=0	false	refused	3	if a[0]!=0:
-links.lsrk	7	1	!=	==	refused	3	if a[0]!=0:
-links.lsrk	13	1	i<e[1]	false	refused	7	while i<e[1]:
-links.lsrk	13	1	<	<=	refused	12	while i<e[1]:
-links.lsrk	16	1	not base_whitespace(x: as_u32(point&0xffffffff))	true	refused	1	if not base_whitespace(x: as_u32(point&0xffffffff)):
-links.lsrk	16	1	not	(removed)	refused	4	if not base_whitespace(x: as_u32(point&0xffffffff)):
-links.lsrk	16	1	not base_whitespace(x: as_u32(point&0xffffffff))	false	refused	0	if not base_whitespace(x: as_u32(point&0xffffffff)):
-links.lsrk	17	1	i<start	true	refused	6	if i<start: start=i
-links.lsrk	17	1	<	<=	SURVIVED	5	if i<start: start=i
-links.lsrk	17	1	i<start	false	refused	3	if i<start: start=i
-links.lsrk	20	1	==	!=	refused	2	if a[1]==0 or end==0:
-links.lsrk	20	1	a[1]==0 or end==0	true	refused	2	if a[1]==0 or end==0:
-links.lsrk	20	1	==	!=	refused	4	if a[1]==0 or end==0:
-links.lsrk	20	1	a[1]==0 or end==0	false	refused	4	if a[1]==0 or end==0:
-links.lsrk	20	1	or	and	refused	3	if a[1]==0 or end==0:
-links.lsrk	23	1	==	!=	refused	4	if a[2]==0:
-links.lsrk	23	1	a[2]==0	true	refused	3	if a[2]==0:
-links.lsrk	23	1	a[2]==0	false	refused	4	if a[2]==0:
-links.lsrk	28	1	or	and	refused	6	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	28	1	==	!=	refused	2	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	28	1	==	!=	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	28	1	and	or	refused	4	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
+links.lsrk	13	1	<	<=	refused	3	while i<e[1]:
+links.lsrk	16	1	not base_whitespace(x: as_u32(point&0xffffffff))	true	refused	2	if not base_whitespace(x: as_u32(point&0xffffffff)):
+links.lsrk	17	1	i<start	true	refused	8	if i<start: start=i
+links.lsrk	20	1	a[1]==0 or end==0	true	refused	4	if a[1]==0 or end==0:
+links.lsrk	20	1	or	and	refused	7	if a[1]==0 or end==0:
+links.lsrk	23	1	a[2]==0	false	refused	3	if a[2]==0:
+links.lsrk	23	1	a[2]==0	true	refused	4	if a[2]==0:
+links.lsrk	23	1	==	!=	refused	3	if a[2]==0:
+links.lsrk	28	1	or	and	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
 links.lsrk	28	1	and	or	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	29	1	and	or	refused	12	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
+links.lsrk	28	1	==	!=	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
+links.lsrk	28	1	==	!=	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
 links.lsrk	29	1	==	!=	refused	3	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	29	1	==	!=	refused	2	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	29	1	or	and	refused	4	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	29	1	and	or	refused	3	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	30	1	==	!=	refused	6	if a[2]==2 and (web or contact):
-links.lsrk	30	1	a[2]==2 and (web or contact)	true	refused	3	if a[2]==2 and (web or contact):
-links.lsrk	30	1	and	or	refused	2	if a[2]==2 and (web or contact):
-links.lsrk	30	1	a[2]==2 and (web or contact)	false	refused	3	if a[2]==2 and (web or contact):
+links.lsrk	29	1	or	and	refused	3	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
+links.lsrk	29	1	==	!=	refused	4	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
+links.lsrk	29	1	and	or	refused	4	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
+links.lsrk	30	1	or	and	refused	6	if a[2]==2 and (web or contact):
+links.lsrk	30	1	a[2]==2 and (web or contact)	false	refused	2	if a[2]==2 and (web or contact):
+links.lsrk	30	1	and	or	refused	3	if a[2]==2 and (web or contact):
+links.lsrk	30	1	a[2]==2 and (web or contact)	true	refused	4	if a[2]==2 and (web or contact):
+links.lsrk	30	1	==	!=	refused	3	if a[2]==2 and (web or contact):
+links.lsrk	41	1	e.len!=2	false	refused	3	if e.len!=2: return -3
+links.lsrk	41	1	!=	==	refused	4	if e.len!=2: return -3
+links.lsrk	41	1	e.len!=2	true	refused	5	if e.len!=2: return -3
+links.lsrk	43	1	>	>=	refused	4	var local=t.len>0
+links.lsrk	44	1	and	or	refused	2	if t.len>=2 and t.eq_at(0,b"//"): local=false
+links.lsrk	46	1	t[i]<=32 or t[i]==92 or t[i]==58	false	refused	3	if t[i]<=32 or t[i]==92 or t[i]==58:
+links.lsrk	46	1	==	!=	refused	6	if t[i]<=32 or t[i]==92 or t[i]==58:
+links.lsrk	46	1	or	and	refused	3	if t[i]<=32 or t[i]==92 or t[i]==58:
+links.lsrk	46	1	or	and	refused	4	if t[i]<=32 or t[i]==92 or t[i]==58:
+links.lsrk	46	1	t[i]<=32 or t[i]==92 or t[i]==58	true	refused	7	if t[i]<=32 or t[i]==92 or t[i]==58:
+links.lsrk	47	1	false	true	refused	3	local=false
+links.lsrk	49	1	local	true	refused	4	if local:

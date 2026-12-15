@@ -14,3 +14,10 @@ for p in sorted(root.glob('*.lsrk')):
     check=subprocess.run([os.environ['LASER'],'check',p],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     assert check.returncode and 'LSR0102' in check.stdout and name in check.stdout,check.stdout
     print(p.name, next(line.strip() for line in check.stdout.splitlines() if 'LSR0102' in line))
+
+# These two earlier reductions now name private operations over the
+# history provider's GcSim. Revisit their use when a public bridge lands.
+for file, name in [('sim', 'gc_sim_lifetime'), ('checkpoints', 'gc_sim_checkpoint')]:
+    src = (core/'history'/(file+'.lsrk')).read_text()
+    assert re.search(r'(?m)^fn '+name+r'\([^\n]*s: GcSim\)', src), name
+    print(name, 'private operation over GcSim')

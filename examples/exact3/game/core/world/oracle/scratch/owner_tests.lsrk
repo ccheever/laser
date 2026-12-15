@@ -1,0 +1,54 @@
+pub fn test_gc_loan_edges() -> bool:
+	facets no_gc, fuel
+	var table: GcScratchLoans=GcScratchLoans()
+	var meta: FixedArray[u64, 10]=fixed_new()
+	var lease: FixedArray[u64, 3]=fixed_new()
+	var text: FixedArray[u8, 24]=fixed_new()
+	let loan=lease.as_mut_slice()
+	let slots=meta.as_mut_slice()
+	if table.snapshot(edit slots: slots.take_mut(4)): return false
+	if table.take(slot: 0, repeated: false, fresh: true, edit loan:)!=2: return false
+	if table.begin(edit text: text.as_mut_slice())!=4294967295: return false
+	if not table.start(at: 0): return false
+	if table.start(at: 12): return false
+	if table.snapshot(edit slots:): return false
+	if not table.snapshot(edit slots: slots.take_mut(4)): return false
+	if slots[0]!=0 or slots[1]!=0 or slots[2]!=0 or slots[3]!=0: return false
+	if table.take(slot: 1, repeated: false, fresh: true, edit loan:)!=2: return false
+	if table.take(slot: 0, repeated: false, fresh: true, edit loan: loan.take_mut(2))!=2: return false
+	if table.take(slot: 0, repeated: false, fresh: false, edit loan:)!=0: return false
+	if loan[0]!=1 or loan[1]!=1 or loan[2]!=0: return false
+	if table.begin(edit text: text.as_mut_slice())!=4294967295: return false
+	if table.take(slot: 0, repeated: true, fresh: true, edit loan:)!=1: return false
+	if table.give(slot: 1, ticket: 1, success: true): return false
+	if table.give(slot: 0, ticket: 2, success: true): return false
+	for i in 0..<10:
+		slots[i]=987
+	if not table.snapshot(edit slots:): return false
+	if slots[0]!=0 or slots[1]!=1 or slots[2]!=1 or slots[3]!=1: return false
+	if slots[4]!=0 or slots[5]!=18446744073709551615 or slots[6]!=1: return false
+	if slots[7]!=0 or slots[8]!=0 or slots[9]!=0: return false
+	if not table.give(slot: 0, ticket: 1, success: true): return false
+	if table.give(slot: 0, ticket: 0, success: true): return false
+	if table.give(slot: 0, ticket: 1, success: false): return false
+	if table.take(slot: 0, repeated: false, fresh: true, edit loan:)!=0: return false
+	if loan[0]!=2 or loan[1]!=0 or loan[2]!=0: return false
+	if not table.give(slot: 0, ticket: 2, success: true): return false
+	if table.take(slot: 0, repeated: true, fresh: true, edit loan:)!=0: return false
+	if loan[0]!=3 or loan[1]!=1 or loan[2]!=1: return false
+	if not table.give(slot: 0, ticket: 3, success: false): return false
+	if table.take(slot: 0, repeated: false, fresh: false, edit loan:)!=0: return false
+	if loan[0]!=4 or loan[1]!=1 or loan[2]!=0: return false
+	return table.give(slot: 0, ticket: 4, success: true)
+
+pub fn test_gc_loan_exhaustion() -> bool:
+	facets no_gc, fuel
+	var table: GcScratchLoans=GcScratchLoans()
+	var text: FixedArray[u8, 24]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	if not table.start(at: 18446744073709551614): return false
+	if table.begin(edit text: text.as_mut_slice())!=0: return false
+	if table.begin(edit text: text.as_mut_slice())!=24: return false
+	if not gd_match(src: text.as_slice(), pat: b"scratch epochs exhausted", at: 0): return false
+	if not table.snapshot(edit slots: meta.as_mut_slice()): return false
+	return meta[0]==18446744073709551615

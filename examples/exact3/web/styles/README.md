@@ -64,7 +64,9 @@ For each node the adapter commits K's requested census effects and
 packs successful declarations with their destinations and end offsets.
 K produces both output strings, including deferred gaps. The font
 writer checks asset availability before emitting any rules. It returns
-only the first error if a later family has a missing asset.
+only the first error if a later family has a missing asset. Missing
+stack handles arrive as unsigned integers. K prints their decimal
+digits and the diagnostic.
 
 The original Rust css_sheet GROUPS constant needs a const lookup.
 The installer scopes a generated table to that single constant's helper
@@ -83,6 +85,12 @@ replays all seven snapshots in K. The original binaries stay unchanged.
 
 Run in this directory with the port environment, RUST_TREE pointing at
 the Rust pin, K_PIN and EXACT3_PIN set and a writable CARGO_TARGET_DIR.
+When omitted, the Rust tree defaults to EXACT3_BASE and the build cache
+to a private temporary directory. The K and Wasm replay modes use only
+the committed sources and vectors. The optional STYLE_SHELL_INIT points
+to an environment script sourced by each mutation shell. Set
+STYLE_MUTATION_JOBS=1 to run the same sample with one worker while
+other builds are active. The default is two workers.
 The command `./check.sh` builds, verifies, checks Rust vectors, tests the
 three K builds, tests Wasm, runs seeded mutations and links both suites.
 The integrated run writes evidence and returns failure if a suite fails.
@@ -95,7 +103,8 @@ cache. None of the test programs or fixtures are edited.
 
 | Command | Scope |
 |---|---|
-| `./check.sh k` | K-only replay from committed vectors |
+| `./check.sh k` | K-only replay from committed vectors on all four arms |
+| `./check.sh wasm` | Wasm replay and targeted mutation checks without a native linker |
 | `./check.sh harvest` | Refresh committed vectors and browser fixture digest from Rust |
 | `./check.sh vectors` | Rebuild and compare, write evidence through rung 2 before the per-file audits |
 | `./check.sh mutations` | Rerun kmutate and record each outcome under oracle/mutations |
@@ -103,7 +112,7 @@ cache. None of the test programs or fixtures are edited.
 | `./check.sh integrate` | Relink scoped, crate and dependent tests after vectors |
 | `./check.sh bench` | Seven timed pairs for the HTML attribute workload and peak RSS |
 
-The harness counts 2,886 lines of Python, Rust, JavaScript and K under
+The harness counts 3,247 lines of Python, Rust, JavaScript and K under
 oracle, plus 784 Rust lines in oracle/adapter. The integration driver
 retains the Rust type declarations and literal root constants in scratch.
 Scaffolding and dependencies are excluded from source coverage.

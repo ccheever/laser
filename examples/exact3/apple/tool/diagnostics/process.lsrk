@@ -94,26 +94,34 @@ fn at_terminate(b: Slice[u8], t: Slice[u32], pid: u32, edit d: Slice[u8]) -> u32
 	p=op_emit(edit dst: d, p:, b:, t:, a: pid)
 	return op_write(edit dst: d, p:, s: b"\"]]")
 
-fn at_sdk_tool(sdk: bool, edit d: Slice[u8]) -> u32:
-	if sdk: return op_write(edit dst: d, p: 0, s: b"[3,\"")
-	return op_write(edit dst: d, p: 0, s: b"[4,\"")
+// Rank and opening of a refusal reply. Rank 5 is terminate's refusal,
+// which at_gone settles after the host scans the whole message.
+fn at_sdk_tool(mode: u32, edit d: Slice[u8]) -> u32:
+	if mode==41: return op_write(edit dst: d, p: 0, s: b"[3,[\"")
+	if mode==42: return op_write(edit dst: d, p: 0, s: b"[5,[\"")
+	return op_write(edit dst: d, p: 0, s: b"[4,[\"")
 
-// [program, argv, status display, stdout, stderr, launch error or null, success]
+// [program, argv, status display, launch error or null, success]
+// Reply [rank, segments]. A segment is literal text or a stream number:
+// 1 stdout, 2 stderr, 3 stdout without surrounding whitespace. Streams
+// never enter this loan: the host decodes them with at_lossy_cut and
+// at_lossy, trims stream 3 with at_trim_count and copies each segment in
+// order. Rank 5 asks the host to scan the message with at_gone_step.
 fn at_run(b: Slice[u8], t: Slice[u32], program,args,mode: u32, edit d: Slice[u8]) -> u32:
 	facets fuel
-	let err=op_nth(t:, a: 4, i: 5)
-	let stdout=op_nth(t:, a: 4, i: 3)
-	if err==0 or stdout==0: return 0
+	let err=op_nth(t:, a: 4, i: 3)
+	let ok=op_nth(t:, a: 4, i: 4)
+	if err==0 or ok==0: return 0
 	if b[t[err]]==34:
-		var p=op_write(edit dst: d, p: 0, s: b"[3,\"cannot start ")
+		var p=op_write(edit dst: d, p: 0, s: b"[3,[\"cannot start ")
 		p=at_diagnostics_inner(b:, t:, a: program, p:, edit d:)
 		p=op_write(edit dst: d, p:, s: b": ")
 		p=at_diagnostics_inner(b:, t:, a: err, p:, edit d:)
-		return op_write(edit dst: d, p:, s: b"; install the pinned toolchain and the Xcode SDK\"]")
-	if op_is(b:, t:, a: op_nth(t:, a: 4, i: 6), key: b"true"):
-		if mode==42: return op_write(edit dst: d, p: 0, s: b"[0,\"\"]")
-		return at_diagnostics_trim(b:, t:, a: stdout, edit d:)
-	var p=at_sdk_tool(sdk: mode==41, edit d:)
+		return op_write(edit dst: d, p:, s: b"; install the pinned toolchain and the Xcode SDK\"]]")
+	if op_is(b:, t:, a: ok, key: b"true"):
+		if mode==42: return op_write(edit dst: d, p: 0, s: b"[0,[]]")
+		return op_write(edit dst: d, p: 0, s: b"[0,[3]]")
+	var p=at_sdk_tool(mode:, edit d:)
 	p=at_diagnostics_inner(b:, t:, a: program, p:, edit d:)
 	p=op_write(edit dst: d, p:, s: b" ")
 	var j=args+4
@@ -123,16 +131,66 @@ fn at_run(b: Slice[u8], t: Slice[u32], program,args,mode: u32, edit d: Slice[u8]
 		j=t[j+2]
 	p=op_write(edit dst: d, p:, s: b" refused (")
 	p=at_diagnostics_inner(b:, t:, a: op_nth(t:, a: 4, i: 2), p:, edit d:)
-	p=op_write(edit dst: d, p:, s: b"):\\n")
-	p=at_diagnostics_inner(b:, t:, a: stdout, p:, edit d:)
-	p=op_write(edit dst: d, p:, s: b"\\n")
-	p=at_diagnostics_inner(b:, t:, a: op_nth(t:, a: 4, i: 4), p:, edit d:)
-	var gone=false
-	if mode==42 and p!=OP_BAD:
-		let msg=d.take(p)
-		gone=base_find(s: msg, needle: b"No such process", start: 0)>=0
-	if gone: return op_write(edit dst: d, p: 0, s: b"[0,\"\"]")
-	return op_write(edit dst: d, p:, s: b"\"]")
+	return op_write(edit dst: d, p:, s: b"):\\n\",1,\"\\n\",2]]")
+
+// A cut that splits a byte stream into pieces that decode independently.
+// It falls before a byte that is not a continuation byte, or after three
+// continuation bytes: a sequence or maximal invalid prefix spans at most
+// four bytes and begins with a non-continuation byte, so none crosses it.
+// The final window is whole. An open window shorter than four is refused.
+@export_abi
+pub fn at_lossy_cut(raw: Slice[u8], end: bool) -> u32:
+	if end: return raw.len
+	if raw.len<4: return OP_BAD
+	for k in 1..<4:
+		let q=raw.len-k
+		if (raw[q]&192)!=128: return q
+	return raw.len
+
+// Whitespace bytes before the first other scalar (back false) or after
+// the last one (back true) of one valid UTF-8 piece; the whole length
+// when the piece is all whitespace.
+@export_abi
+pub fn at_trim_count(s: Slice[u8], back: bool) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return OP_BAD
+	var first=s.len
+	var last: u32=0
+	var j: u32=0
+	while j<s.len:
+		let i=j
+		let pair=base_scalar(s:, at: i)
+		j=as_u32(pair>>32)
+		if base_whitespace(as_u32(pair)): continue
+		if first==s.len: first=i
+		last=j
+	if first==s.len: return s.len
+	if back: return s.len-last
+	return first
+
+const AT_GONE: Slice[u8]=b"No such process"
+
+// Streaming search for kill(1)'s refusal of a reaped process across the
+// pieces of a message. The state is the matched prefix length. Its first
+// byte occurs once in the needle, so no matched prefix has a border and a
+// mismatch restarts at the current byte. A whole match stays found.
+@export_abi
+pub fn at_gone_step(state: u32, s: Slice[u8]) -> u32:
+	if state>AT_GONE.len: return OP_BAD
+	var k=state
+	for i in 0..<s.len:
+		if k==AT_GONE.len: return k
+		if AT_GONE[k]==s[i]: k+=1
+		else if AT_GONE[0]==s[i]: k=1
+		else: k=0
+	return k
+
+// terminate treats a vanished process as stopped and any other refusal
+// as an internal failure.
+@export_abi
+pub fn at_gone(state: u32) -> u32:
+	if state==AT_GONE.len: return 0
+	return 4
 
 // Unix Path components retain a leading root or current directory.
 // Interior separators and single dots do not participate in matching.
@@ -183,3 +241,18 @@ pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revi
 	let n=at_lossy(raw: rest, edit d: display)
 	if n!=OP_BAD: size[0]=as_u64(data.len)
 	return n
+
+// The digest takes one u32-sized loan. Check metadata before reading,
+// then check the actual count in case the file grew during the read.
+@export_abi
+pub fn at_artifact_credit(size: u64, edit d: Slice[u8]) -> u32:
+	if size<=4294967295: return 1
+	return op_write(edit dst: d, p: 0, s: b"artifact exceeds the 4294967295-byte digest limit")
+
+// The envelope decoder and the tuple reader take four u32 tape cells per
+// input byte plus four in one loan, so a document fits up to 1073741822
+// bytes. A longer one is refused instead of trapping.
+@export_abi
+pub fn at_decode_credit(size: u64, edit d: Slice[u8]) -> u32:
+	if size<=1073741822: return 1
+	return op_write(edit dst: d, p: 0, s: b"qualification envelope exceeds the 1073741822-byte decode limit")

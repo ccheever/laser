@@ -68,4 +68,45 @@ export function boundaries(call,assert){
     d('disjoint',[4,u(1,2),u(0,3,4)],1)
     d('disjoint',[4,u(1,4),u()],0)
     d('disjoint',[4,u(1,2),u(2)],0)
+    const union=[Buffer.from([0,1,0,1]),u(3,1,3,2,4),u(0,1,2,3)]
+    const pos=call('derives_leaf_reads',union,8,'words')
+    assert.equal(pos.n,2)
+    assert.deepEqual(pos.data,Buffer.from(u(1,3).buffer))
+    assert.equal(call('derives_leaf_reads',union,4,'words').n,-1)
+    assert.equal(call('derives_leaf_reads',[union[0],union[1],u(0,1,2)],8,'words').n,-3)
+    const pending=(op,slots,offset,length,capacity)=>call('derives_pending',[op,slots,offset,length],capacity*4,'words')
+    assert.equal(pending(0,1,0,0,7).n,-1)
+    assert.equal(pending(0,1,0,0,8).n,0)
+    assert.equal(pending(0,2,0,0,8).n,-3)
+    const site=u(3,8,0,0,0, 1,2,0,0,0, 1,2,0,0,1, 1,1,0,0,2, 0,47,0,0,0)
+    const mark=Buffer.from([1,1,0])
+    const keys=call('derives_sinks',[site,mark],12,'words')
+    assert.equal(keys.n,3)
+    assert.equal(keys.data.readUInt32LE(0),4)
+    assert.equal(keys.data.readUInt32LE(8),0)
+    assert.equal(call('derives_sinks',[site,mark],8,'words').n,-1)
+    const roots=call('derives_seeds',[u(0,0),u(2,4,0,2),u(0,0)],4)
+    assert.equal(roots.n,3)
+    assert.deepEqual(roots.data,Buffer.from([1,0,1,1]))
+    assert.equal(call('derives_seeds',[u(0),u(2,4,0,3),u(0,0)],4).n,-3)
+    d('shape_code',[u(6,9,33,4,40,0)],11)
+    d('shape_code',[u(6,9,33,4,0,0)],0)
+    d('standalone',[0],1)
+    d('validates',[256],1)
+    d('transaction',[1,0,1,1,0,0,1],1)
+    d('length',[1,0,33,2],1)
+    d('length',[1,1,33,2],0)
+    for(const [name,args,expected] of [
+        ['view',[3,4294967295],'pageView(resources[3],-1)'],
+        ['resource',[8,2,1],'resources[2].version'],
+        ['parameter',[4],'$p[4]']
+    ]){
+        const r=call('derives_'+name,args,expected.length)
+        assert.equal(r.n,expected.length)
+        assert.equal(r.data.toString(),expected)
+        assert.equal(call('derives_'+name,args,expected.length-1).n,-1)
+    }
+    const batch=call('derives_first_sensitive',[Buffer.from([1,1]),u(1,0,0,8),b('passWOrd'),0],2)
+    assert.equal(batch.n,1)
+    assert.deepEqual(batch.data,Buffer.from([0,1]))
 }
