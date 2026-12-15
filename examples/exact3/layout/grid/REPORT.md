@@ -56,7 +56,11 @@ compiler as the current run.
 The first repository check timed out at 60 seconds with
 `spawnSync python3 ETIMEDOUT`. The standalone reference validator
 passed with 310 LLP documents and 2,120 references in 49,088 files,
-zero errors and zero unchecked references.
+zero errors and zero unchecked references. After the compiler merge
+at 83f508660, the unchanged repository check passed in 54.45 seconds.
+It passed all 22 validation tests, checked issue format and found
+no errors or unchecked references across 328 LLP documents and
+2,169 references in 49,115 files.
 
 Each of the optimized native, sanitizer and Pilot runs passed 4,179
 tests. All 556 fixed mutations were rejected. Wasm counts describe
