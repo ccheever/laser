@@ -49,8 +49,8 @@ the Cargo target directory. Use fresh scratch when changing reference pins.
 The 865 implementation lines exclude 3,236 shared K lines. The oracle
 contains 597 adapter lines, 569 harness and driver lines, 446 K helper
 and test lines, 266 generated vector lines and 102 mutation definitions.
-The four-line wrapper and supplemental recheck.py also stay outside the
-implementation count. The latter checks the second occurrence of three
+The seven-line wrapper and 29 lines of supplemental recheck.py also stay
+outside the implementation count. The latter checks the second occurrence of three
 operators that the discovery report printed without column numbers.
 
 The [discovery runs](oracle/km) retain the initial results of kmutate.

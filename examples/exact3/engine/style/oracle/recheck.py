@@ -5,6 +5,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve().parent / "port_style"
+scratch.mkdir(exist_ok=True)
+os.environ["TMPDIR"]=str(scratch)
 parts=Path("order").read_text().split()+["oracle/replay.lsrk","oracle/vectors.lsrk"]
 src="\n".join(line for part in parts for line in Path(part).read_text().splitlines()
               if not line.startswith("from "))
