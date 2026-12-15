@@ -126,33 +126,39 @@ pub fn read_bounded_file(
     let mut state = [0; 4];
     let mut event = 0;
     let mut dst = Vec::new();
+    let mut failure = None;
     loop {
-        let (kind, n) = match event {
-            0 => (0, 0),
-            1 => {
-                let m = file.metadata()?;
-                (kind(&m), m.len())
-            }
-            2 => (0, cancel() as u64),
+        let reply: io::Result<(u32, u64)> = match event {
+            0 => Ok((0, 0)),
+            1 => file.metadata().map(|m| (kind(&m), m.len())),
+            2 => Ok((0, cancel() as u64)),
             3 => {
                 let pos = state[1] as usize;
                 dst.resize(pos + state[2] as usize, 0);
-                (0, file.read(&mut dst[pos..])? as u64)
+                file.read(&mut dst[pos..]).map(|n| (0, n as u64))
             }
             4 => {
                 dst.truncate(state[1] as usize);
                 return Ok(dst);
             }
             5 => {
-                return Err(match state[3] {
+                return Err(failure.unwrap_or_else(|| match state[3] {
                     12 => io::Error::other(RESULT_LIMIT),
                     13 => io::Error::new(io::ErrorKind::Interrupted, "read abandoned"),
                     _ => io::Error::other("read needs a regular file"),
-                })
+                }))
             }
             _ => unreachable!(),
         };
-        event = efs_read(&mut state, cap, event, 0, kind, n).unwrap();
+        let (kind, n, err) = match reply {
+            Ok((k, n)) => (k, n, 0),
+            Err(e) => {
+                let status = efs_io_error(code(&e)).unwrap();
+                failure = Some(e);
+                (0, 0, status)
+            }
+        };
+        event = efs_read(&mut state, cap, event, err, kind, n).unwrap();
     }
 }
 pub fn digest(mut f: File, alg: &str) -> Result<String, String> {

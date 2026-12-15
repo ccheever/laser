@@ -14,8 +14,8 @@
       "$LASER verify $TMPDIR/efs.lsrk --target=native64 --lean --json",
       "$LASER build $TMPDIR/efs.lsrk --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libefs.a"
     ],
-    "approved": 1395,
-    "residual": 657
+    "approved": 1463,
+    "residual": 694
   },
   "rung2": {
     "commands": [
@@ -27,8 +27,8 @@
       "rustc --edition=2021 -O ./oracle/private.rs -Ldependency=$TMPDIR/deps --extern exact_grants=$CARGO_TARGET_DIR/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$CARGO_TARGET_DIR/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib --extern libc=$CARGO_TARGET_DIR/release/build/libc/c1c6729465d976ec/out/liblibc-c1c6729465d976ec.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out/libsha2-8b9561639e0dfe9e.rlib --extern getrandom=$CARGO_TARGET_DIR/release/build/getrandom/1b2c92d33ed21fd6/out/libgetrandom-1b2c92d33ed21fd6.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/74e86bc5c6beee97/out/libserde_json-74e86bc5c6beee97.rlib -o $TMPDIR/private_stock",
       "$TMPDIR/private_stock",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/mutant0.lsrk --json",
       "$LASER test $TMPDIR/mutant1.lsrk --json",
+      "$LASER test $TMPDIR/mutant0.lsrk --json",
       "$LASER test $TMPDIR/mutant2.lsrk --json",
       "$LASER test $TMPDIR/mutant3.lsrk --json",
       "$LASER test $TMPDIR/mutant4.lsrk --json",
@@ -116,14 +116,17 @@
       "$LASER test $TMPDIR/mutant86.lsrk --json",
       "$LASER test $TMPDIR/mutant87.lsrk --json",
       "$LASER test $TMPDIR/mutant88.lsrk --json",
-      "$LASER test $TMPDIR/mutant89.lsrk --json"
+      "$LASER test $TMPDIR/mutant89.lsrk --json",
+      "$LASER test $TMPDIR/mutant90.lsrk --json",
+      "$LASER test $TMPDIR/mutant91.lsrk --json",
+      "$LASER test $TMPDIR/mutant92.lsrk --json"
     ],
     "observed_calls": 27,
     "private_module_vectors": 27,
     "vectors": 529,
     "audit": {
-      "symbols": 795,
-      "max_local_array_bytes": 1024,
+      "symbols": 803,
+      "max_local_array_bytes": 4096,
       "unresolved": 0,
       "duplicates": 0
     },
@@ -132,7 +135,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 534,
+    "passed": 536,
     "refused": [
       "operation mask",
       "second operand",
@@ -223,19 +226,22 @@
       "link count",
       "known route",
       "readonly destination",
-      "doc pair"
+      "doc pair",
+      "read failure",
+      "directory collision",
+      "document atomic"
     ]
   },
   "wasm": {
     "commands": [
       "$LASER verify $TMPDIR/efs.lsrk --target=wasm32 --lean --json",
       "rustc --print sysroot",
-      "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --lean --release --wasm-ld-arg /home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-6f232df4797f588d.rlib --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $TMPDIR/efs.wasm",
+      "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --lean --release --wasm-ld-arg $RUST_SYSROOT/lib/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-6f232df4797f588d.rlib --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $TMPDIR/efs.wasm",
       "node oracle/wasm.js $TMPDIR/efs.wasm"
     ],
-    "approved": 1395,
-    "residual": 657,
-    "passed": 534
+    "approved": 1463,
+    "residual": 694,
+    "passed": 536
   },
   "integration": {
     "commands": [
@@ -280,10 +286,10 @@
     "extra_observations": 58,
     "private_creates": 9
   },
-  "source_sha256": "307b341b7b65a59e34f676e4ed6d375f919b941b0737769098836e66a0d25977",
+  "source_sha256": "b8e55806b5105d0bab58d7469f398e77ac19af656724da0e64c553f5b3245898",
   "audit": {
-    "symbols": 252,
-    "max_local_array_bytes": 1024,
+    "symbols": 258,
+    "max_local_array_bytes": 4096,
     "unresolved": 0,
     "duplicates": 0
   }

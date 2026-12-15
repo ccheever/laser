@@ -234,3 +234,25 @@ pub fn test_efs_private_link() -> bool:
 	state[0]=0
 	if efs_link_step(edit state: state.as_mut_slice(),target: b"y",rest: b"",notdir: false,regular: false,refused: false)!=2: return false
 	return efs_link_step(edit state: state.as_mut_slice(),target: b"",rest: b"",notdir: true,regular: true,refused: false)==5
+
+pub fn test_efs_private_read_fault() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var event: u32=0
+	for i in 0..<6:
+		var err: u32=0
+		var count: u64=0
+		if event==3: count=2
+		if i==5: err=9
+		event=efs_read(edit state: state.as_mut_slice(),cap: 8,event:,err:,kind: 1,count:)
+	return event==5 and state[1]==2 and state[2]==0 and state[3]==9
+
+pub fn test_efs_private_open() -> bool:
+	facets no_gc, fuel
+	if efs_directory_step(event: 0,err: 0,create: false)!=2: return false
+	if efs_directory_step(event: 1,err: 9,create: true)!=2: return false
+	if efs_directory_step(event: 1,err: 3,create: true)!=3: return false
+	if efs_directory_step(event: 2,err: 9,create: true)!=3: return false
+	if efs_doc_atomic(kind: 3,err: 0)!=109: return false
+	if efs_doc_atomic(kind: 1,err: 0)!=0: return false
+	return efs_doc_atomic(kind: 0,err: 1)==0
