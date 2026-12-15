@@ -80,3 +80,9 @@ pub fn test_cl_turn_guards() -> bool:
 	if cl_leaf_sizing(kind: 5, position: 0, content_sized: true, ratio_auto: true, has_ratio: false)!=1: return false
 	if cl_leaf_sizing(kind: 12, position: 0, content_sized: false, ratio_auto: false, has_ratio: true)!=2: return false
 	return cl_overflow(kind: 6, x: 2, y: 4, explicit_y: true)==66
+
+pub fn test_cl_extreme_offset() -> bool:
+	let low=as_i64(as_u64(1)<<63)
+	let high=as_i64((as_u64(1)<<63)-1)
+	if cl_keyboard_depth(height: 2147483647, y: low, box_height: 0, units: 10)!=0: return false
+	return cl_keyboard_depth(height: -2147483647, y: high, box_height: 100, units: 10)==10

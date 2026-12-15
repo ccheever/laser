@@ -3,8 +3,7 @@ use exact_core_layout::math::{eval_font_ops, MathOp, ViewportAxis};
 fn fonts() {
     use MathOp::*;
     use ViewportAxis::{Height, Width};
-    let eval = |ops: &[MathOp], root: u16| {
-        let viewport = [321.5, 753.25];
+    let measure = |ops: &[MathOp], root: u16, viewport: [f32; 2]| {
         let src = font_words(ops, root, viewport, 17.25, 19.);
         let dst = eval_font_ops(ops, root, viewport, 17.25, 19.).map_or([0; 3], |f| {
             [
@@ -17,6 +16,28 @@ fn fonts() {
         });
         emit(8, &src, &dst);
     };
+    let eval = |ops: &[MathOp], root: u16| measure(ops, root, [321.5, 753.25]);
+    for a in [ViewportAxis::Min, ViewportAxis::Max] {
+        for vp in [
+            [-0.0, 0.0],
+            [0.0, -0.0],
+            [-0.0, -0.0],
+            [0.0, 0.0],
+            [f32::NAN, 2.],
+            [3., f32::NAN],
+        ] {
+            for op in [Viewport(a, 100.), Container(a, 100.), ViewportF64(a, 100.)] {
+                measure(&[Invert(1), op], 0, vp);
+            }
+        }
+    }
+    for op in [Min(2, 2), Max(2, 2)] {
+        eval(&[Invert(1), op, Px(-0.0), Px(0.0)], 0);
+        eval(&[Invert(1), op, Px(0.0), Px(-0.0)], 0);
+    }
+    for v in [33554428., 33554430., 33554431., 33554432., 33554433.] {
+        eval(&[Px(v)], 0);
+    }
     for v in [
         Auto,
         InputPx,
