@@ -60,7 +60,7 @@ statuses and assertion text matched after removing thread IDs.
    5143, expected 5544. Byte 882 is 2 versus 0.
 3. Whole-crate K ownership needs the convex, mesh, geometry, bodies,
    broad, terrain, packs, search, drift, solver, commit and step
-   groups. The 291 vendored K files include ten physics-sources files.
+   groups. The 294 vendored K files include ten physics-sources files.
    Neither rotation nor mesh uses a provider stand-in.
 
 For both assertions the pin's compact_save on the original fixture
