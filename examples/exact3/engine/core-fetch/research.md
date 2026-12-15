@@ -198,23 +198,40 @@ per arm. Rust took 12.77–13.38 ms and allocated 1,045,000 bytes. K took
 3.73–3.81 ms and allocated 713,500 bytes. This predates wider escaping.
 
 The current workload in oracle/bench-wide.csv adds numeric addresses,
-IPv6, escaped text and international names for 30,500 operations.
-Median elapsed time was 20.82 ms in Rust and 6.97 ms in K. The larger
-K output reservation increased cumulative allocation to 2,921,000 bytes
-versus 1,493,000 in Rust. This is a memory regression. The workload
-exercises a restricted URL subset on a shared machine and says little
-about projection or overall runtime speed.
+IPv6, escaped text and international names. Each round visits 95 inputs
+500 times for 47,500 normalizations per arm. Median elapsed time was
+49.94 ms in Rust and 59.06 ms in K. The lender allocates scratch
+for preprocessing and IDNA even on plain ASCII. Total allocation rose
+to 11,613,500 bytes in the K path versus 2,219,500 in Rust. This is a
+memory regression. The earlier version at 68a3854b9 used 4,124,500
+bytes on the K path, with fixed-size stack buffers that could reject
+valid long inputs. This run used the bench entry in oracle/run.py
+with a separate temporary directory so the evidence run could proceed
+concurrently. Both jobs compiled identical joined K. Timing varied
+substantially on the shared machine. This workload says little about
+projection or overall runtime speed.
 
 ## Authoring
 
-Joining in a fixed order is necessary for helpers with record arguments.
-The current record importer supports scalar declarations only. The reader
-needs mutable records and boolean fields. Repeating edit before each
-slice avoids inferring a read-only parameter. A nonzero-start for loop
-following edits to its lower bound failed the Lean cutpoint check. A
-fresh while cursor passed. Earlier compilers accepted a duplicate
-name until C emission. The current pin rejects duplicate functions at
-the declaration. The generator also checks all top-level names.
+The port retains a deterministic join for mutable reader state and
+the dependency graph. This predates multi-file record calls in the
+current compiler. Repeating edit before each slice avoids inferring
+a read-only parameter. A nonzero-start for loop following edits to
+its lower bound failed the Lean cutpoint check. A fresh while cursor
+passed. Earlier compilers accepted a duplicate name until C emission.
+The current pin rejects duplicate functions at the declaration.
+The generator also checks all top-level names.
+
+The separate kmutate sweep samples 40 changes in each of 11 modules.
+The final reports record 431 refusals and nine equivalent changes.
+The selector sweep after the charge-order repair first missed six
+changes. A held optional string and a cursor with an empty pointer
+exercised the missing paths. URL and Link probes cover authority
+spelling, first-byte hyphens, absent rel values, percent digits and
+termination. Each remaining equivalent change has an argument in
+mutation-survivors.tsv. The recorded reports span the 378c10b8 and
+2f0700f0 toolchains. The full gate reruns every private probe and
+all 40 targeted changes on 2f0700f0.
 
 ## Reproduction notes
 
