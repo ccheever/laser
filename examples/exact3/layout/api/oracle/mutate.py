@@ -1,4 +1,5 @@
 """Refuse each executable mutant with a mismatch against a Rust answer."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
@@ -86,7 +87,38 @@ directory = [
     ("sparse retirement threshold", "return (la_pg_sparse_entries(meta)+255)>>8", "return (la_pg_sparse_entries(meta)+511)>>8"),
     ("dense retirement threshold", "return ((meta[LA_PG_END]+255)>>8)-meta[LA_PG_BASE]", "return 0"),
 ]
+maps = [
+    ("map probe", "if head==0: return 0", "if true: return 0"),
+    ("collision resume", "if next==0: return 0", "if true: return 0"),
+    ("key equality", "if equal!=0: return LA_MAP_FOUND", "if true: return LA_MAP_FOUND"),
+    ("map length", "return as_u32(meta[0])", "return 0"),
+    ("map empty", "if la_map_len(meta)==0: return 1", "if la_map_len(meta)==0: return 0"),
+    ("map enumeration", "if la_map_live(meta:, id:): return id", "if false: return id"),
+    ("map rebuild", "if meta[at+1]==LA_MAP_FOUND:", "if false:"),
+    ("map removal", "if not la_map_live(meta:, id:): return 0", "if true: return 0"),
+    ("map head promotion", "if next==0: op=2", "if true: op=2"),
+]
 private = [
+    ("reserve count", "let total=as_u64(la_map_len(meta))+additional", "let total=additional"),
+    ("reserve exact fit", "if as_u64(cap)>=total: return 0", "if as_u64(cap)>total: return 0"),
+    ("reserve overflow", "if additional>0x20000000: return LA_MAP_BAD", "if additional>0x20000000: return 0"),
+    ("reserve total limit", "if total>0x20000000: return LA_MAP_BAD", "if total>0x20000000: return 0"),
+    ("descriptor doubling limit", "if grown>0xffffffff: return as_u64(minimum)", "if false: return as_u64(minimum)"),
+    ("directory reply size", "reply.len<7: return 1", "reply.len<7: return 0"),
+    ("retirement reply size", "reply.len<4: return 1", "reply.len<4: return 0"),
+    ("release mode", "if mode>2: return LA_PAGE_LIMIT", "if mode>2: return 0"),
+    ("cursor reply size", "reply.len<3: return LA_PAGE_LIMIT", "reply.len<3: return 0"),
+    ("token reply size", "reply.len<2: return 4", "reply.len<2: return 0"),
+    ("invalid change", "if op!=26: return 4", "if op!=26: return 0"),
+    ("token limit", "if handle==0xffffffff: return 4", "if handle==0xffffffff: return 0"),
+    ("idle partial chunk", "meta[LA_PG_TOP]=257", "meta[LA_PG_TOP]=1"),
+    ("idle sparse pool", "if dense==0: return LA_PAGE_SOME", "if dense==0: return 0"),
+    ("idle active table", "meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]!=0: return 0", "meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]>1: return 0"),
+    ("stale map key", "or meta[id*3]!=hash", "or false"),
+    ("map reuse", "meta[2]=as_u64(id)", "meta[2]=0"),
+    ("map storage limit", "capacity>=0x20000000", "capacity>0x20000000"),
+    ("map doubling", "as_u64(capacity<<1)", "as_u64(capacity)"),
+    ("map malformed", "meta.len<3 or meta.len%3!=0 or buckets.len%4!=0: return 1", "meta.len<3 or buckets.len%4!=0: return 1"),
     ("page descriptor refusal", "if next>as_u64(meta.len):", "if next>=as_u64(meta.len):"),
     ("pool refusal", "if end>as_u64(pool.len):", "if end>=as_u64(pool.len):"),
     ("payload reserve", "if handle>=spare.len:", "if handle+1>=spare.len:"),
@@ -109,12 +141,22 @@ def reader(folder):
 
 
 def mutations(wire):
-    folder=OUT/"mutant"
+    all_cases=seeds+directory+maps+private
+    assert len({name for name,_,_ in all_cases})==len(all_cases)
+    # Independent compiler and linker outputs. Cargo and group checks
+    # run outside this phase. Keep at most two mutations in flight.
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        lanes=[workers.submit(check_cases,wire,all_cases[i::2],OUT/f"mutant-{i}") for i in range(2)]
+        answers={name:v for lane in lanes for name,v in lane.result().items()}
+    return {name:answers[name] for name,_,_ in all_cases}
+
+
+def check_cases(wire, cases, folder):
     folder.mkdir(exist_ok=True)
     path=folder/"layout.lsrk"
     result={}
-    for name,old,new in seeds+directory+private:
-        source=join(["core/tests.lsrk"] if (name,old,new) in private else ["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk"])
+    for name,old,new in cases:
+        source=join(["core/tests.lsrk"] if (name,old,new) in private else ["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk","oracle/storage/maps.lsrk"])
         assert source.count(old)==1,(name,source.count(old))
         path.write_text(source.replace(old,new))
         if (name,old,new) in private:
@@ -126,6 +168,8 @@ def mutations(wire):
             build(path,"native64",["--static-lib",folder/"liblayout.a"])
             reader(folder)
             extra=[OUT/"pages.bin"] if (name,old,new) in directory else []
+            if (name,old,new) in maps:
+                extra=[OUT/"pages.bin",OUT/"maps.bin"]
             p=subprocess.run([folder/"read",wire,OUT/"marks.bin",*extra],capture_output=True,text=True,timeout=60)
             mismatch=re.search(r"failed: case (\d+) input",p.stderr)
             if name=="retire tail":
@@ -136,9 +180,13 @@ def mutations(wire):
                 continue
             assert p.returncode and mismatch,(name,p.stderr[:600])
             label="first_mark_batch" if "input marks" in p.stderr else "first_mismatch"
-            result[name]={"first_page_batch" if extra else label:int(mismatch[1])}
-            if extra:
+            if len(extra)==2:
+                assert "input maps" in p.stderr,name
+                label="first_map_batch"
+            elif extra:
                 assert "input pages" in p.stderr,name
+                label="first_page_batch"
+            result[name]={label:int(mismatch[1])}
         print("rejected",name,result[name],flush=True)
     return result
 

@@ -40,8 +40,11 @@ buffers and honor return codes as described in LEAD-NOTES.md. Pages uses a calle
 page and radix entries, publishes handles only after successful reservation,
 tracks free lists, compacts the directory, and walks retirement from the
 last page. The Rust adapter supplies typed V storage and the arena queue.
-The contiguous pool and handle capacity can survive a drain. Hashbrown's
-public exports still use Rust.
+A drain releases handle storage and retains at most one partial dense
+chunk of the pool. The K-backed map adapter covers operations used here
+and by block layout. Generic key hashing and equality are callbacks.
+DefaultHasher uses K. Hashbrown's broader API and exact bucket order
+remain outside this partial claim.
 Declarations alone earn no port credit. See [the gate](#reproduction) and
 [the evidence](evidence.json) for the distinction between an implemented
 operation and a passing test in an otherwise Rust subsystem.
@@ -1120,13 +1123,13 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 | Files | Lines |
 |---|---:|
 | check.sh | 18 |
-| oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 973 |
-| oracle/*.py excluding bench.py | 781 |
-| oracle/probe.lsrk, replay.lsrk, check.mjs | 462 |
-| oracle/adapter sources | 1061 |
+| oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 993 |
+| oracle/*.py excluding bench.py | 839 |
+| oracle/probe.lsrk, replay.lsrk, check.mjs | 483 |
+| oracle/adapter sources | 1098 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 980 |
-| core/tests.lsrk | 147 |
+| oracle/storage sources | 1039 |
+| core/tests.lsrk | 227 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements

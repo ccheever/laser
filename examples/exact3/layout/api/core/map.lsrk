@@ -123,3 +123,21 @@ fn la_map_remove(edit buckets: Slice[u64], edit meta: Slice[u64], id: u32) -> u3
 	meta[2]=as_u64(id)
 	meta[0]=meta[0]-1
 	return 1
+
+// Reserve room for additional absent pairs. Never ask the caller to
+// resize an existing loan downward. A no-op preserves slot identities.
+@export_abi
+fn la_map_reserve(meta: Slice[u64], additional: u64) -> u64:
+	facets no_gc, fuel
+	if meta.len!=0 and (meta.len<3 or meta.len%3!=0): return LA_MAP_BAD
+	if additional>0x20000000: return LA_MAP_BAD
+	let total=as_u64(la_map_len(meta))+additional
+	if total>0x20000000: return LA_MAP_BAD
+	var cap: u32=0
+	if meta.len!=0: cap=meta.len/3-1
+	if as_u64(cap)>=total: return 0
+	while as_u64(cap)<total:
+		let next=la_map_more(cap)
+		if next==LA_MAP_BAD: return LA_MAP_BAD
+		cap=as_u32(next)
+	return LA_MAP_GROW|as_u64(cap)

@@ -60,6 +60,22 @@ impl<K, V, S> HashMap<K, V, S> {
         self.iter().map(|(_, v)| v)
     }
 
+    pub fn reserve(&mut self, additional: usize) {
+        let reply = layout_k::la_map_reserve(&self.meta, additional as u64).unwrap();
+        if reply != 0 {
+            assert_eq!(reply >> 32, 3, "K map storage limit");
+            self.grow(reply as u32 as usize);
+        }
+    }
+
+    fn grow(&mut self, n: usize) {
+        let mut fresh = alloc::vec![0;4*n];
+        self.meta.resize(3 * (n + 1), 0);
+        self.entries.resize_with(n + 1, || None);
+        assert_eq!(layout_k::la_map_rebuild(&mut fresh, &self.meta).unwrap(), 0);
+        *self.buckets.get_mut() = fresh;
+    }
+
     fn publish(&mut self, hash: u64) -> usize {
         loop {
             let code =
@@ -67,13 +83,7 @@ impl<K, V, S> HashMap<K, V, S> {
             let n = code as u32 as usize;
             match code >> 32 {
                 1 => return n,
-                3 => {
-                    let mut fresh = alloc::vec![0;4*n];
-                    self.meta.resize(3 * (n + 1), 0);
-                    self.entries.resize_with(n + 1, || None);
-                    assert_eq!(layout_k::la_map_rebuild(&mut fresh, &self.meta).unwrap(), 0);
-                    *self.buckets.get_mut() = fresh;
-                }
+                3 => self.grow(n),
                 _ => panic!("K map storage limit"),
             }
         }
@@ -178,6 +188,10 @@ impl<'a, K, V, S> Entry<'a, K, V, S> {
         };
         &mut table.entries[id].as_mut().unwrap().1
     }
+    pub fn or_insert(self, value: V) -> &'a mut V {
+        self.or_insert_with(|| value)
+    }
+
     pub fn or_default(self) -> &'a mut V
     where
         V: Default,
@@ -241,5 +255,13 @@ impl<K: Hash + Eq> HashSet<K> {
     }
     pub fn len(&self) -> usize {
         self.0.len()
+    }
+}
+
+impl<K: Hash + Eq, V, S: BuildHasher> Extend<(K, V)> for HashMap<K, V, S> {
+    fn extend<T: IntoIterator<Item = (K, V)>>(&mut self, values: T) {
+        for (key, value) in values {
+            self.insert(key, value);
+        }
     }
 }
