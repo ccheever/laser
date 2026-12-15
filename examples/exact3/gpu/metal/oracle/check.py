@@ -1,4 +1,6 @@
 """Build K without Rust, refresh private Rust observations, then compare both."""
+import csv
+import hashlib
 import json
 import os
 import platform
@@ -29,6 +31,9 @@ def run(args, log, *, expected_failure=False, **kwargs):
 
 
 def workspace(name):
+    # Cargo keys build scripts by package. Keep distinct overlays in
+    # distinct targets so an older set of native link flags cannot leak.
+    os.environ["CARGO_TARGET_DIR"] = str(S / ("target_" + name))
     tree = S / name
     src = Path(os.environ["RUST_TREE"]).resolve() / "gpu"
     if tree.exists():
@@ -49,12 +54,54 @@ def cargo(tree, *args):
             "-p", "exact-gpu-metal", *args]
 
 
+def inventory():
+    root = Path(os.environ["RUST_TREE"])
+    rows = list(csv.DictReader(Path("GROUPS.tsv").read_text().splitlines(), delimiter="\t"))
+    assigned = {}
+    groups = set()
+    for row in rows:
+        if row["needs"] != "-":
+            assert set(row["needs"].split(",")) <= groups
+        owner = row["group"]
+        assert owner not in groups
+        groups.add(owner)
+        for file in row["paths"].split(","):
+            assert file not in assigned, file
+            assigned[file] = owner
+    found = {str(p.relative_to(root)) for p in (root/"gpu/metal").rglob("*.rs")}
+    assert set(assigned) == found, set(assigned)^found
+    lead = list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
+    assert sorted(r["rust_path"] for r in lead) == sorted(p for p,g in assigned.items() if g=="reports")
+    lines = {f:len((root/f).read_bytes().splitlines()) for f in found}
+    for row in lead:
+        assert int(row["rust_lines"]) == lines[row["rust_path"]]
+        for file in row["k_paths"].split():
+            assert Path(file).is_file(), file
+    return dict(groups=len(groups), files=len(found), physical_lines=sum(lines.values()), lead_files=len(lead))
+
+
+def check_vendor():
+    entries = list(csv.DictReader(Path("vendor-revisions.tsv").read_text().splitlines(), delimiter="\t"))
+    for row in entries:
+        relative = row["source"].removeprefix("gpu/").replace("base/snapshot/", "base/")
+        data = Path("vendor", relative).read_bytes()
+        digest = hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
+        assert digest == row["git_blob"], relative
+    return len(entries)
+
+
 def harvest():
     tree = workspace("oracle")
     add_module(tree, "gm_oracle", "oracle/harvest.rs")
     add_module(tree, "gm_oracle_sampling", "oracle/sampling.rs")
     src = tree / "metal/src"
     (src / "gm_reference.rs").write_text((src / "timestamps.rs").read_text() + Path("oracle/observe.rs").read_text())
+    add_module(tree, "gm_oracle_counter", "oracle/counter.rs")
+    host = (src / "ffi/timestamps.rs").read_text()
+    begin = host.index("pub(crate) fn resolve_timestamps(")
+    (src / "gm_resolve.rs").write_text("use super::*;\n"+host[begin:])
+    from integration import link
+    link(tree, ["counter"])
     add_module(tree, "gm_oracle_memory", "oracle/memory.rs")
     shutil.copyfile("oracle/feedback.rs", tree / "metal/src/gm_feedback.rs")
     with (tree / "metal/src/gm_oracle.rs").open("a") as f:
@@ -67,11 +114,13 @@ def harvest():
     lock.write_text(prefix + 'name = "exact-gpu-metal"' + suffix.replace(' "objc2",', ' "libm",\n "objc2",', 1))
     result = run(cargo(tree, "--lib", "gm_oracle", "--", "--nocapture"), "harvest.log")
     assert "test gm_oracle::ticks ... ok" in result
-    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv", "memory.tsv", "sampling.tsv", "reuse.tsv"]:
+    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv", "memory.tsv", "sampling.tsv", "reuse.tsv", "counter.tsv"]:
         if mode in ("record","harvest"):
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
     return dict(tests=int(re.search(r"test result: ok. (\d+) passed", result)[1]),
+                counter_inputs=int(re.search(r"counter inputs (\d+)", result)[1]),
+                counter_valid=int(re.search(r"counter inputs \d+ valid (\d+)", result)[1]),
                 platform_round_differences=int(re.search(r"platform round differences (\d+)",result)[1]))
 
 
@@ -85,7 +134,8 @@ def stage():
 
 def build(files):
     result = {}
-    for name in ("sampling","feedback","memory"):
+    for name in ("sampling","feedback","memory","counter"):
+        assert name+".lsrk" in files
         text = run([laser, "build", S / (name+".lsrk"), "--release", "--lean", "--emit-abi", S / "abi",
                     "--static-lib", S / f"libgm_{name}.a"], name+"-lean.log")
         print(text.splitlines()[0], file=sys.stderr)
@@ -117,6 +167,10 @@ def mutations():
         ("ticks", "now.cpu<=base.cpu", "now.cpu<base.cpu"),
         ("ticks", "end-start", "end-%start+%1"),
         ("ticks", "nanos>=18446744073709551616.0", "nanos>=9223372036854775808.0"),
+        ("counter", "count!=0", "count==0"),
+        ("counter", "count<=available", "count<available"),
+        ("counter", "count)*8", "count)*7"),
+        ("counter", "read_u64_le(i*8)", "read_u64_le(0)"),
         ("sampling", "needed<cap*2", "needed<=cap*2"),
         ("sampling", "slot>=2048", "slot>2048"),
         ("sampling", "if n==3", "if n==2"),
@@ -148,6 +202,7 @@ if mode == "replay":
     replay_source()
     test()
     sys.exit()
+vendors = check_vendor()
 lean = build(files)
 if mode in ("smoke", "integrate"):
     from integration import integrate
@@ -174,7 +229,7 @@ if mac:
     integration = integrate(tree, lean, cargo, run)
     integration["bypass_rejected"] = bypass(tree, cargo, run)
     print(integration)
-evidence = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
+evidence = dict(inventory=inventory(), vendor_blobs=vendors, compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                 rustc=run(["rustc", "--version"], "rustc.log").strip(),
                 host=[platform.system(),platform.machine()], commands=commands, rung1=lean,
                 rung2=dict(oracle=oracle, vectors=counts, **replay, refused=refused), rung3=integration)

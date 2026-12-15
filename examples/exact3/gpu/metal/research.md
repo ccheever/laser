@@ -74,3 +74,19 @@ in this profile. The custom window pacing binary does no work by
 default. No claim covers that opt-in display session or other Apple OSes.
 The adapter uses a u32-indexed loan for one frame, including its header.
 The device and upstream resource collections remain in Rust.
+
+## Native counter payloads
+
+The fourth library decides whether to ask the SDK for the count and
+range, validates the byte count before allocation and decodes native
+little-endian u64 samples. Its adapter replaces only resolve_timestamps.
+The other operations on descriptors, device clock, sets and render
+attachments are platform bindings. The differential builds the original
+function with a request recorder in place of the Metal protocol object.
+One million generated inputs matched in the native comparison, including
+366,586 successful results. The first 96 also run on all three K builds.
+With this library linked, 247 Metal and 60 painter tests passed. Skipping
+range resolution caused the original indexed indirect test to fail with
+"render pass must report real GPU timestamp nanos". The earlier overlay
+reuse produced an undefined _laser_gm_counter_decode symbol. Keeping a
+separate Cargo target for each build script fixed stale native link flags.

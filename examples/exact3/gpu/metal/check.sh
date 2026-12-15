@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export GM_WORK="$(cd "$CARGO_TARGET_DIR" && pwd)/metal_reports"

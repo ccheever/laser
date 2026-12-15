@@ -1,4 +1,11 @@
 {
+  "inventory": {
+    "groups": 11,
+    "files": 62,
+    "physical_lines": 25119,
+    "lead_files": 6
+  },
+  "vendor_blobs": 41,
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -20,12 +27,32 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $GM_WORK/counter.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_counter.a",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/oracle/Cargo.toml -p exact-gpu-metal --lib gm_oracle -- --nocapture",
       "exit": 0
     },
     {
       "command": "$LASER test $GM_WORK/replay.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $GM_WORK/replay.lsrk --json",
@@ -100,6 +127,10 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -116,11 +147,17 @@
     "memory": {
       "approved": 6,
       "residual": 14
+    },
+    "counter": {
+      "approved": 2,
+      "residual": 3
     }
   },
   "rung2": {
     "oracle": {
-      "tests": 6,
+      "tests": 7,
+      "counter_inputs": 1000000,
+      "counter_valid": 366586,
       "platform_round_differences": 0
     },
     "vectors": {
@@ -130,9 +167,10 @@
       "feedback_events": 3129,
       "memory": 40,
       "pool_events": 153,
-      "passes": 2105
+      "passes": 2105,
+      "counter": 96
     },
-    "tests": 104,
+    "tests": 112,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -142,6 +180,10 @@
       "ticks: now.cpu<=base.cpu -> now.cpu<base.cpu": 1,
       "ticks: end-start -> end-%start+%1": 1,
       "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13,
+      "counter: count!=0 -> count==0": 8,
+      "counter: count<=available -> count<available": 8,
+      "counter: count)*8 -> count)*7": 8,
+      "counter: read_u64_le(i*8) -> read_u64_le(0)": 8,
       "sampling: needed<cap*2 -> needed<=cap*2": 1,
       "sampling: slot>=2048 -> slot>2048": 1,
       "sampling: if n==3 -> if n==2": 1,
@@ -171,7 +213,8 @@
       "late_handlers_keep_arrival_order_and_cannot_answer_twice",
       "steady_indexed_indirect_frames_make_zero_allocations",
       "timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration",
-      "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery"
+      "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
+      "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder"
     ]
   }
 }

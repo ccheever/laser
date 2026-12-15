@@ -13,3 +13,4 @@ reports/duration.lsrk	17	0	1	Every continuing branch assigns half before use.
 reports/duration.lsrk	20	-	+	The shift amounts differ by 128. K masks u64 shifts to six bits, and neither arithmetic expression overflows.
 reports/duration.lsrk	24	0	1	The product low limb is divisible by 512 and cannot be one.
 reports/duration.lsrk	33	1	2	The changed mask clears only bit zero. The low product is always even.
+reports/feedback.lsrk	130	<	<=	At equality the elapsed time is zero and still below GM_WAIT. Both expressions keep the receipt pending.

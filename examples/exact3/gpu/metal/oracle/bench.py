@@ -4,20 +4,13 @@ import re
 import shutil
 
 
-def link(tree, work):
-    with (tree / "metal/build.rs").open("r+") as f:
-        src = f.read()
-        f.seek(0)
-        f.write(src.replace('fn main() {', '''fn main() {
-    println!("cargo:rustc-link-search=native={}", env!("GM_WORK"));
-    println!("cargo:rustc-link-lib=static=gm_sampling");
-    println!("cargo:rerun-if-changed={}/libgm_sampling.a", env!("GM_WORK"));'''))
+from integration import link
 
 
 def benchmark(s, tree, cargo, run, add_module):
     add_module(tree, "gm_bench", "oracle/bench.rs")
     shutil.copyfile("oracle/ticks.tsv", s / "ticks.tsv")
-    link(tree, s)
+    link(tree, ["sampling"])
     build = run(cargo(tree, "--lib", "--release", "--no-run", "--message-format=json"), "bench-build.log")
     exe = next(obj["executable"] for obj in map(json.loads, (l for l in build.splitlines() if l.startswith("{")))
                if obj.get("executable") and obj["target"]["name"] == "exact_gpu_metal")

@@ -8,11 +8,18 @@ def overlay(tree, modules):
     metal = tree / "metal"
     for path in Path("oracle/adapter").glob("*.rs"):
         dst = metal / "src" / path.name
-        if path.name == "memory.rs":
+        if path.name == "resolve.rs":
+            dst = metal / "src/ffi/timestamps.rs"
+            dst.write_text(dst.read_text().split("pub(crate) fn resolve_timestamps(")[0] + path.read_text())
+        elif path.name == "memory.rs":
             dst.write_text(dst.read_text().split("fn object(")[0] + path.read_text())
         else:
             shutil.copyfile(path, dst)
-    script = metal / "build.rs"
+    link(tree,modules)
+
+
+def link(tree, modules):
+    script = tree / "metal/build.rs"
     links = ['    println!("cargo:rustc-link-search=native={}", env!("GM_WORK"));']
     for name in modules:
         links += [f'    println!("cargo:rustc-link-lib=static=gm_{name}");',
@@ -68,7 +75,21 @@ def bypass(tree, cargo, run):
                   "bypass.log", expected_failure=True)
         for name in names:
             assert name+" ... FAILED" in log, name
-        return names
     finally:
         for p,text in original.items():
             p.write_text(text)
+    # Run this control separately so that a broken finish cannot mask a
+    # skipped counter-range decode on the same submission.
+    host = base / "ffi/timestamps.rs"
+    src = host.read_text()
+    anchor = "if !k::gm_counter_range"
+    assert src.count(anchor) == 1
+    name = "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder"
+    try:
+        host.write_text(src.replace(anchor, "return None; " + anchor))
+        log = run(cargo(tree, "--test", "indexed_indirect", name), "bypass-counter.log",
+                  expected_failure=True)
+        assert name+" ... FAILED" in log and "render pass must report real GPU timestamp nanos" in log
+        return names + [name]
+    finally:
+        host.write_text(src)

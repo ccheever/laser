@@ -76,6 +76,16 @@ def generate(target, focus):
                 counts["passes"] += row[4]
                 body += [f"pub fn test_gm_samples_{i}() -> bool:", "\tfacets fuel",
                          f"\treturn gm_sample_trace({packed(row)})"]
+    if focus in ("", "counter"):
+        prelude = Path("oracle/counter_replay.lsrk").read_text().splitlines()
+        imports.append(prelude[0])
+        body.extend(prelude[1:])
+        rows = cases("counter")
+        for i in range(0,len(rows),12):
+            v = packed(x for row in rows[i:i+12] for x in row)
+            body += [f"pub fn test_gm_counter_{i}() -> bool:", "\tfacets fuel",
+                     f"\treturn gm_counter_trace({v})"]
+        counts["counter"] = len(rows)
     assert counts
     target.write_text("\n".join(imports + body) + "\n")
     return counts
