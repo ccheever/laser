@@ -307,3 +307,10 @@ native.function 182 failed Lean cutpoint check
 native.function 208 failed Lean cutpoint check
 native.function 216 failed Lean cutpoint check
 ```
+
+At 09:59 Pacific the installed checker changed to SHA-256
+`adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2`.
+The same repro verified with `LEAN CHECKED (401.92 ms, 1/2 sites Lean-certified, fail-closed mask applied)`.
+The joined library then passed verification and both builds, with
+1,081 approved sites and 626 remaining. The update 5 cutpoint failure
+is resolved. No K source or checker files were edited to achieve it.

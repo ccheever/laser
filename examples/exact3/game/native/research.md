@@ -292,3 +292,11 @@ starting in base_scale10. The two installed checker files compared
 equal by SHA-256 even though the compiler announcement calls for
 a changed checker. The remainder-loop reproducer is in repro/rem.lsrk.
 The measurements for 9d7587d8 remain attributed to that pin.
+
+At 09:59 Pacific the installed checker digest changed. The original
+seven-line reproducer then verified. The unchanged 21-module join
+built for native and wasm32 with 1,081 approvals and 626 residual
+sites. A standalone three-arm replay passed all 2,358 tests.
+The [update 5 benchmark](oracle/bench_update5.csv) had 11 matching
+pairs. Median time in milliseconds per batch was 234.8 Rust,
+1,556.5 K and 242.6 in the second Rust timing.
