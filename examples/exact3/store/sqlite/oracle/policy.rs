@@ -18,6 +18,13 @@ fn literal(b: &[u8]) -> String {
     format!("b\"{hex}\"")
 }
 pub fn vectors() {
+    for (id, sql) in [CREATE_KEYS, CREATE_BODIES, KEY_GET, BODY_GET, PUT, PUT_INLINE,
+        OLD_ID, DELETE, BODY_INSERT, BODY_UPDATE, BODY_DELETE, PASSIVE, TRUNCATE,
+        GET, "", "", RANGE_SQL[0], RANGE_SQL[1]].into_iter().enumerate() {
+        if !sql.is_empty() {
+            println!("policy sq_query_test(id: {id}, expected: {})",literal(sql.as_bytes()));
+        }
+    }
     use exact_store_api::Operation;
     use rusqlite::trace::{TraceEvent, TraceEventCodes};
     use std::sync::{Arc, Mutex};

@@ -24,4 +24,8 @@ if command -v llvm-ar >/dev/null; then ln -sf "$(command -v llvm-ar)" "$S/bin/ar
 export PATH="$S/bin:$PATH"
 if [[ -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk ]]; then export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk; fi
 if [[ "${1:-}" == audit ]]; then shift; exec python3 oracle/audit.py "$@"; fi
+if [[ "${1:-}" == extended ]]; then
+    python3 oracle/check.py
+    exec python3 oracle/extended.py
+fi
 python3 oracle/check.py "$@"

@@ -1,0 +1,101 @@
+// One checked boundary for the projected plan. The caller publishes dst only
+// after success. Scalar predicates occupy its first word.
+@export_abi
+pub fn cp_sites_query(p: Slice[u32], code: Slice[u8], op,id,a,b: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if not cp_sites_valid(p:,bytes:code.len): return 1
+	if dst.len==0: return 2
+	if op==1:
+		dst[0]=cp_native_bar(p)
+		return 0
+	if op==2:
+		dst[0]=cp_tabs(p)
+		return 0
+	if op==3:
+		dst[0]=cp_sites_deferred(p)
+		return 0
+	if op==7: return cp_ancestor_nodes(p:,start:id,first:a,edit dst:)
+	if op==8: return cp_bound_overflows(p:,edit dst:)
+	if op==9: return cp_sites_horizontal_ports(p:,code:,lists:a==1,edit dst:)
+	if op==10:
+		dst[0]=cp_sites_bit(cp_needs_conditional_descriptions(p))
+		return 0
+	if id>=p[0]: return 1
+	let n=cp_sites_node(p:,id:)
+	if op==4:
+		dst[0]=cp_sites_bit(cp_hidden_label(p:,n:))
+		return 0
+	if op==5:
+		dst[0]=cp_sites_bit(cp_visibility_at(p:,n:))
+		return 0
+	if op==6:
+		dst[0]=cp_sites_bit(cp_visibility_carried(p:,n:,key:a))
+		return 0
+	if op==11:
+		dst[0]=cp_sites_enclosing_row(p:,n:)
+		return 0
+	if op==12:
+		dst[0]=cp_sites_literal_prop(p:,n:,key:a)
+		return 0
+	if op==13:
+		dst[0]=cp_sites_bit(cp_button_box(p:,n:))
+		return 0
+	if op==14:
+		dst[0]=cp_sites_bit(cp_sites_dialog_block(p:,n:))
+		return 0
+	if op==15:
+		dst[0]=cp_sites_bit(cp_sites_popover_block(p:,n:))
+		return 0
+	if op==16:
+		dst[0]=cp_sites_table_part(p:,n:)
+		return 0
+	if op==17:
+		dst[0]=cp_sites_form_control(p:,n:)
+		return 0
+	if op==18:
+		dst[0]=cp_sites_bit(cp_sites_button(p:,n:))
+		return 0
+	if op==19:
+		dst[0]=cp_sites_progress(p:,code:,n:)
+		return 0
+	if op==20:
+		dst[0]=cp_sites_bit(cp_needs_clips(p:,n:))
+		return 0
+	if op==21:
+		dst[0]=cp_sites_clip_axes(p:,n:)
+		return 0
+	if op==22:
+		dst[0]=cp_sites_bit(cp_sites_editor_sizing(p:,n:,word:a))
+		return 0
+	if op==23:
+		dst[0]=cp_sites_bit(cp_site_section_header(p:,n:))
+		return 0
+	if op==24:
+		dst[0]=cp_sites_bit(cp_sites_foreground_text(p:,n:))
+		return 0
+	if op==25:
+		dst[0]=cp_sites_placeholder(p:,n:)
+		return 0
+	if op==26:
+		dst[0]=cp_sites_bit(cp_sites_conditional_scope(p:,n:,w:a))
+		return 0
+	if op==27:
+		dst[0]=cp_sites_next_tag(p:,n:,start:a)
+		return 0
+	if op==28:
+		dst[0]=cp_sites_inspect(p:,n:,w:a,flags:b)
+		return 0
+	if op==29:
+		dst[0]=cp_sites_selected_layout_kind(p:,code:,n:,flags:a,rows:b)
+		return 0
+	if op==30:
+		dst[0]=cp_sites_frame_height(p:,n:,port:a==1)
+		return 0
+	if op==31:
+		dst[0]=cp_sites_bit(cp_sites_scrolls_right(p:,start:n))
+		return 0
+	if op==32: return cp_sites_native_paragraph(p:,id:,edit dst:)
+	if op==33: return cp_site_with_styles(p:,id:,axes:a,colour:b,edit dst:)
+	if op==34: return cp_sites_timed_progress(p:,n:,edit dst:)
+	if op==35: return cp_sites_defaults(p:,n:,order:a,regional:b==1,edit dst:)
+	return 1

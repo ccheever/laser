@@ -1,0 +1,64 @@
+// The fixtures are trusted vectors. Counts delimit word slices, individual
+// words use byte tags for NONE (254) and an uncompressed u32 (255).
+fn cs_view_read_words(data: Slice[u8], edit pos: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  let count=data.read_u32_le(pos)
+  pos+=4
+  for i in 0..<count:
+    let b=data[pos]
+    pos+=1
+    if b==255:
+      dst[i]=data.read_u32_le(pos)
+      pos+=4
+    else if b==254:
+      dst[i]=CS_NONE
+    else:
+      dst[i]=as_u32(b)
+  return count
+
+fn cs_view_check_words(data: Slice[u8], edit pos: u32, got: Slice[u32]) -> bool:
+  facets fuel
+  var expected: FixedArray[u32, 320]=fixed_new()
+  let n=cs_view_read_words(data:, edit pos:, edit dst: expected.as_mut_slice())
+  if n!=got.len: return false
+  for i in 0..<n:
+    if got[i]!=expected[i]: return false
+  return true
+
+fn cs_view_request(data: Slice[u8]) -> bool:
+  facets fuel
+  var ts: FixedArray[u32, 528]=fixed_new()
+  var rows: FixedArray[u32, 320]=fixed_new()
+  var f: FixedArray[u32, 32]=fixed_new()
+  var keys: FixedArray[u32, 16]=fixed_new()
+  var dst: FixedArray[u8, 512]=fixed_new()
+  var events: FixedArray[u32, 64]=fixed_new()
+  let op=data.read_u32_le(0)
+  let cursor=data.read_u32_le(4)
+  var pos: u32=8
+  let nt=cs_view_read_words(data:, edit pos:, edit dst: ts.as_mut_slice())
+  let tn=data.read_u32_le(pos)
+  let text=data.tail(pos+4)
+  pos+=4+tn
+  let nf=cs_view_read_words(data:, edit pos:, edit dst: f.as_mut_slice())
+  let nr=cs_view_read_words(data:, edit pos:, edit dst: rows.as_mut_slice())
+  let nk=cs_view_read_words(data:, edit pos:, edit dst: keys.as_mut_slice())
+  let nn=data.read_u32_le(pos)
+  let names=data.tail(pos+4)
+  pos+=4+nn
+  let nc=data.read_u32_le(pos)
+  let context=data.tail(pos+4)
+  pos+=4+nc
+  let r=cs_view_step(op:, pos: cursor, tokens: ts.as_slice().take(nt), text: text.take(tn), edit f: f.as_mut_slice().take_mut(nf), edit rows: rows.as_mut_slice().take_mut(nr), keys: keys.as_slice().take(nk), names: names.take(nn), context: context.take(nc), edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if r.status!=data.read_u32_le(pos) or r.value!=data.read_u32_le(pos+4): return false
+  pos+=8
+  if not cs_view_check_words(data:, edit pos:, got: f.as_slice()): return false
+  if not cs_view_check_words(data:, edit pos:, got: rows.as_slice().take(nr)): return false
+  if f[3]!=data.read_u32_le(pos): return false
+  pos+=4
+  for i in 0..<f[3]:
+    if dst[i]!=data[pos+i]: return false
+  pos+=f[3]
+  var n: u32=0
+  if f[6]!=CS_NONE: n=f[6]*4
+  return cs_view_check_words(data:, edit pos:, got: events.as_slice().take(n))

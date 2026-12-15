@@ -15,6 +15,7 @@ else
     fi
 fi
 if [[ -n ${RUST_TREE:-} ]]; then RUST_TREE=$(cd "$RUST_TREE" && pwd -P); export RUST_TREE; fi
+export compiler_sha256=$(python3 -c 'import hashlib,os,shutil; print(hashlib.sha256(open(shutil.which(os.environ["LASER"]), "rb").read()).hexdigest())')
 cd "$here"
 cat ../vendor/game/data/text.lsrk vendor/math/{types,shader_fns,shaders/expand}.lsrk oracle/expand.lsrk > "$TMPDIR/expand.lsrk"
 (cd "$TMPDIR"
@@ -41,16 +42,15 @@ source "$here/oracle/record.sh"
 python3 "$here/oracle/audit.py" compare
 python3 "$here/oracle/bells.py" > bells.log 2>&1 &
 bells=$!
-python3 "$here/oracle/phase.py" > phases.log 2>&1 &
-phases=$!
 failed=0
+python3 "$here/oracle/phase.py" > phases.log 2>&1 || failed=1
+cat phases.log
 python3 "$here/oracle/replay.py" | tee replay.log || failed=1
 node "$here/oracle/wasm.mjs" | tee wasm.log || failed=1
 python3 "$here/oracle/mutate.py" | tee mutations.log || failed=1
-wait "$phases" || failed=1
-cat phases.log
 wait "$bells" || failed=1
 cat bells.log
+python3 "$here/oracle/audit.py" structure | tee structure.log || failed=1
 python3 "$here/oracle/edges.py" | tee edges.log || failed=1
 bash "$here/oracle/adapter/test.sh"
 (( failed == 0 )) || exit 1

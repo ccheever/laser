@@ -28,6 +28,6 @@ pub fn graphql_error(json: &Json) -> Option<(String,String)> {
     let result=seam_k::seam_fetch_template_lookup(raw.as_bytes(),&[],true,&mut dst).unwrap();
     if result==u64::MAX{return None}
     let n=(result>>32) as usize;
-    let end=result as u32 as usize;
+    let end=(result & 0xffff_ffff) as usize;
     Some((String::from_utf8(dst[..n].into()).unwrap(),String::from_utf8(dst[n..end].into()).unwrap()))
 }

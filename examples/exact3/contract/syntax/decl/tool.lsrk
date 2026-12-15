@@ -9,6 +9,11 @@ fn cs_p_tool(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slic
   let name_result=cs_p_ident(edit p:, tokens:, text:)
   if name_result.status!=CS_OK: return name_result
   let name=name_result.value
+  let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if name_mark==CS_NONE: return cs_decl_full()
+  a[name_mark+3]=start
+  a[name_mark+4]=name
+  let link10=cs_decl_append(edit a:, head: 0+11, item: name_mark)
   let word=p.pos
   let consequence=cs_decl_index(tokens:, text:, id: word, table: CS_CONSEQUENCES)
   if consequence==CS_NONE:
@@ -34,8 +39,8 @@ fn cs_p_tool(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slic
     return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-tool-description|a tool's description is a string a caller reads, like `tool %x %y \x22What it does.\x22 = action`", x: name, y: word)
   a[root+8]=p.pos
   let description=cs_p_next(edit p:, tokens:)
-  let check27=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
-  if check27.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
+  let check30=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
+  if check30.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
   let action_result=cs_p_ident(edit p:, tokens:, text:)
   if action_result.status!=CS_OK: return action_result
   let action=action_result.value
@@ -50,8 +55,8 @@ fn cs_p_tool(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slic
       let clause=p.pos
       let keyword=cs_p_next(edit p:, tokens:)
       if i!=0:
-        let check40=cs_p_expect_word(edit p:, tokens:, text:, word: b"when")
-        if check40.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `when`, found %d", x: CS_NONE, y: CS_NONE)
+        let check43=cs_p_expect_word(edit p:, tokens:, text:, word: b"when")
+        if check43.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `when`, found %d", x: CS_NONE, y: CS_NONE)
       let expr_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
       if expr_result.status!=CS_OK: return expr_result
       let expr=expr_result.value
@@ -62,11 +67,11 @@ fn cs_p_tool(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slic
       a[binding+4]=expr
       a[binding+5]=start
       a[binding+6]=clause
-      let link45=cs_decl_append(edit a:, head: root+14, item: binding)
+      let link48=cs_decl_append(edit a:, head: root+14, item: binding)
   if cs_decl_index(tokens:, text:, id: p.pos, table: CS_DECL_TOOL_CLAUSES)!=CS_NONE:
     return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|`%x` is out of place: a tool's clauses go `returns \xe2\x80\xa6`, then `fails when \xe2\x80\xa6`, then `available when \xe2\x80\xa6`, each at most once", x: p.pos, y: CS_NONE)
-  let res48=cs_p_newline(edit p:, tokens:)
-  if res48.status!=CS_OK: return res48
+  let res51=cs_p_newline(edit p:, tokens:)
+  if res51.status!=CS_OK: return res51
   if cont.opened and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
     if cs_p_peek_kind(p:, tokens:)!=CS_T_DEDENT:
       return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|a tool's continued lines hold `returns \xe2\x80\xa6`, `fails when \xe2\x80\xa6` and `available when \xe2\x80\xa6`, in that order; found %d", x: CS_NONE, y: CS_NONE)

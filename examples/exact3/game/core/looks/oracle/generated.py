@@ -1,0 +1,20 @@
+import os, subprocess
+from pathlib import Path
+
+def check(game, work, rlib, deps):
+    here=Path(__file__).parent
+    original=(game/'core/src/publish.rs').read_text()
+    start=original.index('fn publication_limit(')
+    stop=original.index('#[derive(Clone, Debug, PartialEq, Eq)]\npub(crate) struct Published',start)
+    (work/'original_limit.rs').write_text(original[start:stop])
+    (work/'adapter_limit.rs').write_bytes((here/'adapter/limit.rs').read_bytes())
+    subprocess.run(['rustc','--edition=2021','-O','-Coverflow-checks=yes',here/'generated.rs',
+        '--extern',f'exact_game_core={rlib}',*deps,'-Lnative='+str(work),'-lstatic=looks','-o',work/'generated'],
+        check=True,cwd=game,env=dict(os.environ,LOOKS_ABI=str(work/'abi/looks.rs'),LOOKS_WORK=str(work)))
+    n,accepted=map(int,subprocess.check_output([work/'generated'],text=True).split())
+    assert n>=1_000_000 and 0<accepted<n
+    result=dict(seed=3861,per_entry=n,entries=['gc_publish_limit','gc_owner_ordered_ordinal',
+        'gc_publish_names_insert','gc_publish_names_get','gc_publish_names_remove','gc_looks_name_op (invalid UTF-8)'],
+        accepted_payloads=accepted,refused_payloads=n-accepted)
+    print(result,flush=True)
+    return result

@@ -1,0 +1,79 @@
+// Temporary non-colour branch of edits::role_hint. A word followed
+// immediately by an opening parenthesis names a function.
+fn cl_styles_bare_color(word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let rows=sc_group(b"colors")
+  let count=sc_len(rows)
+  for i in 0..<count:
+    let field=sc_child(p: sc_child(p: rows, i:), i: 0)
+    if sc_len(field)!=word.len: continue
+    let name=SC_ROM.tail(field+5).take(word.len)
+    if name.len==0 or (name[0]>=65 and name[0]<=90): continue
+    if sc_ci(a: name, b: word): return field
+  return 0
+
+fn cl_styles_decor_hint(text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var start=CL_NONE
+  while true:
+    var c: u32=32
+    var next=i
+    if i<text.len:
+      let scalar=base_scalar(s: text, at: i)
+      c=as_u32(scalar)
+      next=as_u32(scalar>>32)
+    if base_whitespace(c) or c==44 or c==40 or c==41:
+      if start!=CL_NONE and c!=40:
+        let token=text.take(i).tail(start)
+        let field=cl_styles_bare_color(token)
+        if field!=0:
+          var n=cl_put(edit dst:, pos:, part: b"; write `-exact-")
+          n=cl_put(edit dst:, pos: n, part: SC_ROM.tail(field+5).take(token.len))
+          n=cl_put(edit dst:, pos: n, part: b"` for `")
+          n=cl_put(edit dst:, pos: n, part: token)
+          return cl_put(edit dst:, pos: n, part: b"` (LLP 1081)")
+      start=CL_NONE
+    else if start==CL_NONE:
+      start=i
+    if i==text.len: break
+    i=next
+  return pos
+
+fn cl_styles_decor_error(word: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00")
+  if word.len==0:
+    n=cl_put(edit dst:, pos: n, part: b"text-decoration needs a CSS component")
+  else if sc_ci(a: word, b: b"underline-line-through"):
+    n=cl_put(edit dst:, pos: n, part: b"`underline-line-through` is spelled `underline line-through`, CSS's two keywords (LLP 1081)")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"CSS text-decoration component `")
+    n=cl_put(edit dst:, pos: n, part: word)
+    n=cl_put(edit dst:, pos: n, part: b"` is not implemented; native text painters support underline and line-through with solid currentcolor at the platform's default thickness")
+    n=cl_styles_decor_hint(text: word, pos: n, edit dst:)
+  return cl_tags_failure(p: 1, size: n)
+
+@export_abi
+pub fn cl_styles_decoration(text: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let count=cl_styles_words(text:, atom: false, edit dst: offsets)
+  if count==CL_NONE: return CL_TAGS_BAD
+  if count==0: return cl_styles_decor_error(word: b"", edit dst:)
+  var flags: u32=0
+  for i in 0..<count:
+    let word=text.take(offsets[2*i+1]).tail(offsets[2*i])
+    if sc_ci(a: word, b: b"none") and flags==0:
+      flags=4
+    else if sc_ci(a: word, b: b"underline") and (flags&5)==0:
+      flags=flags|1
+    else if sc_ci(a: word, b: b"line-through") and (flags&6)==0:
+      flags=flags|2
+    else if not sc_ci(a: word, b: b"solid") and not sc_ci(a: word, b: b"currentcolor") and not sc_ci(a: word, b: b"auto"):
+      return cl_styles_decor_error(word:, edit dst:)
+  var n: u32=0
+  if flags==3: n=cl_put(edit dst:, pos: 0, part: b"underline line-through")
+  else if flags==2: n=cl_put(edit dst:, pos: 0, part: b"line-through")
+  else if flags==1: n=cl_put(edit dst:, pos: 0, part: b"underline")
+  else: n=cl_put(edit dst:, pos: 0, part: b"none")
+  return cl_tags_failure(p: 0, size: n)

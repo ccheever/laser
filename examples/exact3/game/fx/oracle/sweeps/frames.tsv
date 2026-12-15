@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+frames.lsrk	5	1	<	<=	refused	5	return tag!=0 or cell<cells
+frames.lsrk	5	1	!=	==	refused	5	return tag!=0 or cell<cells
+frames.lsrk	5	1	or	and	refused	6	return tag!=0 or cell<cells
+frames.lsrk	9	1	or	and	refused	4	if row>records/4 or base>payload.len or payload.len-base<48 or frames==0: return 0
+frames.lsrk	9	1	>	>=	SURVIVED	6	if row>records/4 or base>payload.len or payload.len-base<48 or frames==0: return 0
+frames.lsrk	9	1	row>records/4 or base>payload.len or payload.len-base<48 or frames==0	false	refused	10	if row>records/4 or base>payload.len or payload.len-base<48 or frames==0: return 0
+frames.lsrk	9	1	>	>=	SURVIVED	5	if row>records/4 or base>payload.len or payload.len-base<48 or frames==0: return 0
+frames.lsrk	11	1	offset<4	true	refused	6	if offset<4: return 0
+frames.lsrk	12	1	<	<=	refused	1	for i in 0..<4:
+frames.lsrk	19	1	kinds[i]==2	true	refused	5	if kinds[i]==2: return true
+frames.lsrk	19	1	true	false	refused	5	if kinds[i]==2: return true
+frames.lsrk	19	1	kinds[i]==2	false	refused	8	if kinds[i]==2: return true
+frames.lsrk	20	1	false	true	refused	7	return false
+frames.lsrk	27	1	<=	<	refused	5	return count!=0 and count<=0xffffffff
+frames.lsrk	32	1	not fx_run_valid(as_u64(tags.len))	true	refused	6	if not fx_run_valid(as_u64(tags.len)): return false
+frames.lsrk	35	1	not	(removed)	refused	3	if not fx_frame_valid(tag:, cell: tags[i]&65535, cells:): return false
+frames.lsrk	35	1	not fx_frame_valid(tag:, cell: tags[i]&65535, cells:)	true	refused	10	if not fx_frame_valid(tag:, cell: tags[i]&65535, cells:): return false
+frames.lsrk	36	1	true	false	refused	7	return true
+frames.lsrk	43	1	cursor[2]!=0	true	refused	6	if cursor[2]!=0: return 99
+frames.lsrk	45	1	<	<=	refused	1	for row in start..<runs.len:
+frames.lsrk	47	1	<	<=	refused	4	if cursor[1]<count:
+frames.lsrk	47	1	cursor[1]<count	true	refused	7	if cursor[1]<count:
+frames.lsrk	47	1	cursor[1]<count	false	refused	7	if cursor[1]<count:
+frames.lsrk	48	1	==	!=	refused	5	if cursor[1]==0:
+frames.lsrk	48	1	cursor[1]==0	false	refused	8	if cursor[1]==0:
+frames.lsrk	49	1	records/4<runs.len	true	refused	4	if records/4<runs.len: return 99
+frames.lsrk	49	1	<	<=	refused	8	if records/4<runs.len: return 99
+frames.lsrk	51	1	==	!=	refused	6	if fx_region(row:, records:, frames: count, base:, edit payload: payloads)==0: return 99
+frames.lsrk	51	1	fx_region(row:, records:, frames: count, base:, edit payload: payloads)==0	true	refused	7	if fx_region(row:, records:, frames: count, base:, edit payload: payloads)==0: return 99
+frames.lsrk	60	1	==	!=	refused	4	if cursor[2]==0 or cursor[2]!=records: return false
+frames.lsrk	60	1	or	and	refused	5	if cursor[2]==0 or cursor[2]!=records: return false
+frames.lsrk	60	1	false	true	refused	6	if cursor[2]==0 or cursor[2]!=records: return false
+frames.lsrk	60	1	cursor[2]==0 or cursor[2]!=records	true	refused	5	if cursor[2]==0 or cursor[2]!=records: return false
+frames.lsrk	60	1	cursor[2]==0 or cursor[2]!=records	false	refused	9	if cursor[2]==0 or cursor[2]!=records: return false
+frames.lsrk	61	1	false	true	refused	4	if source.len!=48 or dst.len!=48: return false
+frames.lsrk	61	1	!=	==	refused	8	if source.len!=48 or dst.len!=48: return false
+frames.lsrk	61	1	source.len!=48 or dst.len!=48	true	refused	4	if source.len!=48 or dst.len!=48: return false
+frames.lsrk	61	1	!=	==	refused	6	if source.len!=48 or dst.len!=48: return false
+frames.lsrk	62	1	<	<=	refused	1	for i in 0..<48:
+frames.lsrk	66	1	true	false	refused	5	return true

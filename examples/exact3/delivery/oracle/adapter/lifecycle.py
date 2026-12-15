@@ -38,3 +38,19 @@ def install_lifecycle(body,here,read,write):
         if fields[2]==0{self.pending=None;}
         if fields[3]==0{self.failed_recovery=None;}
         Ok(())'''))
+    r=body(read("record"),"    pub fn targets_floor(",'''
+        delivery_k::record::del_record_floor(self.targets_floor,self.active.map_or(0,|r|r.id.sequence)).unwrap()''')
+    r=body(r,"    pub fn selection(",'''
+        if delivery_k::record::del_record_selection(self.active.is_some(),false).unwrap(){
+            ActiveRelease::Staged(self.active.unwrap().id)
+        }else{ActiveRelease::Embedded}''')
+    write("record",r)
+    b=body(read("boot"),"fn pending(",'''
+    let p=boot.pending.as_mut();
+    if delivery_k::record::del_read_attempt(p.is_some(),p.as_ref().map_or(0,|a|a.id.0),id.0).unwrap(){
+        Ok(p.unwrap())
+    }else{Err(Error::StaleBoot)}''')
+    b=body(b,"    fn marker_crashed(",'''
+        let stamp=self.marker(id)?.flatten();
+        Ok(delivery_k::boot::del_abnormal(2,false,false,false,true,stamp.is_some(),first_pixel_ms,stamp.unwrap_or_default()).unwrap()==1)''')
+    write("boot",b)

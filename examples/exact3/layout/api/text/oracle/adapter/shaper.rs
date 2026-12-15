@@ -128,7 +128,9 @@ fn compare(a: &ShapeInput, b: &ShapeInput, op: u32) -> core::cmp::Ordering {
 fn shape_run(em: f32, r: &ShapeRequest<'_>) -> ShapedRun {
     let mut v = encode(8, r);
     v.push(em.to_bits());
-    let mut words = vec![0; r.paragraph.len() * 5 + 3];
+    let capacity = r.paragraph.len() * 5 + 3;
+    index(capacity);
+    let mut words = vec![0; capacity];
     let mut flags = vec![0; r.paragraph.len() * 2];
     let n =
         text_k::la_text_call(&v, r.paragraph.as_bytes(), &mut words, &mut flags).unwrap() as usize;
@@ -169,6 +171,7 @@ fn append(p: &mut ShapeParagraph, ch: char) {
     let count = p.len();
     let mut store = p.as_bytes().to_vec();
     let shared = alloc::rc::Rc::strong_count(&p.0) > 1;
+    index(count * 2 + 4);
     store.resize(count * 2 + 4, 0);
     let mut dst = [0; 5];
     assert!(
