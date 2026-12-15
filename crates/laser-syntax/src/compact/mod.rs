@@ -247,6 +247,7 @@ fn byte_literal(word: &str) -> bool {
 fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, map: &mut SourceMap) -> Result<Lowered> {
     let mut level = 0;
     let mut pending = false;
+    let mut loop_clauses = None;
     let mut header = false;
     let mut public_fields = None;
     let mut record = false;
@@ -263,6 +264,14 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             return Err(fail(
                 "expected a single indent after a block opener and no other increase",
             ));
+        }
+        // @ref LLP 0041#invariants-on-dynamic-loops — only a consecutive
+        // prefix belongs to a loop. Never emit a clause as a call.
+        if t[0] == "invariant" && !record && !sum && loop_clauses != Some(n) {
+            return Err(fail("place invariants at the start of a loop body"));
+        }
+        if t[0] != "invariant" {
+            loop_clauses = None;
         }
         if pending {
             level += 1;
@@ -405,11 +414,22 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             emit.match_header(t).map_err(|s| fail(&s))?
         } else {
             // An else belongs to the whole condition, even across comments.
-            let has_else = t[0] == "if" && rows[index + 1..].iter()
-                .find(|next| next.depth <= n)
-                .is_some_and(|next| next.depth == n && next.tokens[0] == "else");
-            let block = emit.statement(t, has_else).map_err(|s| fail(&s))?;
+            let has_else = t[0] == "if"
+                && rows[index + 1..]
+                    .iter()
+                    .find(|next| next.depth <= n)
+                    .is_some_and(|next| next.depth == n && next.tokens[0] == "else");
+            let contracted = t[0] == "while"
+                && rows
+                    .get(index + 1)
+                    .is_some_and(|next| next.depth == n + 1 && next.tokens[0] == "invariant");
+            let block = emit
+                .statement(t, has_else, contracted)
+                .map_err(|s| fail(&s))?;
             if block {
+                if matches!(t[0], "for" | "while") {
+                    loop_clauses = Some(n + 1);
+                }
                 extra_guards.extend(std::iter::repeat_n(n, emit.extra_blocks));
             }
             block

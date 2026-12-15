@@ -187,12 +187,16 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
         }
         IrStmt::While {
             cond,
+            guard_len,
             invariants,
             decreases,
             body,
             ..
         } => {
             out.push_str("while(");
+            if *guard_len != 0 {
+                let _ = write!(out, "guard={guard_len},");
+            }
             hash_pure_canonical(cond, out);
             out.push_str(",inv[");
             for inv in invariants {

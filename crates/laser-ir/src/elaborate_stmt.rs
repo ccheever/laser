@@ -379,7 +379,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 );
                 let invs = invariants
                     .iter()
-                    .map(|ie| self.lower_contract_expr(ie, false))
+                    .map(|ie| self.lower_predicate(ie, false))
                     .collect();
                 let mut lbody = Vec::new();
                 for bs in &body.stmts {
@@ -418,10 +418,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let mut c = self.lower_condition(cond, &mut prelude);
                 let invs = invariants
                     .iter()
-                    .map(|ie| self.lower_contract_expr(ie, false))
+                    .map(|ie| self.lower_predicate(ie, false))
                     .collect();
                 let dec = decreases.as_ref().map(|d| self.lower_contract_expr(d, false));
                 let mut lbody = self.lower_block(body);
+                let mut guard_len = 0;
                 if !prelude.is_empty() {
                     // @ref LLP 0034.007#short-circuit-guards — evaluate the
                     // guard on every visit, including after continue.
@@ -432,12 +433,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         else_body: vec![IrStmt::Break(site)],
                         span: site,
                     });
+                    if !invariants.is_empty() {
+                        guard_len = prelude.len();
+                    }
                     prelude.append(&mut lbody);
                     lbody = prelude;
                     c = PureExpr::Bool(true, site);
                 }
                 out.push(IrStmt::While {
                     cond: c,
+                    guard_len,
                     invariants: invs,
                     decreases: dec,
                     body: lbody,

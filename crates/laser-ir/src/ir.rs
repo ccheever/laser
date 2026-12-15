@@ -458,6 +458,9 @@ pub enum IrStmt {
     },
     While {
         cond: PureExpr,
+        /// For a lowered condition, the body prefix through the exit
+        /// branch. Pilot checks invariants only when this guard passes.
+        guard_len: usize,
         invariants: Vec<PureExpr>,
         decreases: Option<PureExpr>,
         body: Vec<IrStmt>,

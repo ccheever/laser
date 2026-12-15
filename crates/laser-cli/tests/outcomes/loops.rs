@@ -279,3 +279,73 @@ pub fn walk(edit tokens: Arena[u32]) -> u32:
         assert!(!msg.contains("Try binding let"));
     }
 }
+
+// @ref LLP 0041#invariants-on-dynamic-loops
+const GUARDED: &str = r#"fn available(i,n: u32) -> bool:
+  return i<n
+
+pub fn scan(a: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i:u32=0
+  while available(i:, n:a.len) and a[i]==0:
+    // Both clauses belong to the loop even after a comment.
+    invariant i<=a.len
+    invariant i<2
+    i+=1
+    continue
+  return i
+
+pub fn test_loop() -> bool:
+  return scan(b"")==0 and scan(b"\0\0")==2 and scan(b"\0\0x")==2
+"#;
+
+#[test]
+fn indexed_while_checks_each_entered_iteration_after_its_guard() {
+    let t = Trial::new("loop-clauses");
+    t.write("app.lsrk", GUARDED);
+    let good = t.run(LASER, &["test", "app.lsrk", "--json"], true);
+    assert!(good.contains("\"passed\":1"), "{good}");
+    let bad = GUARDED.replace("i<2", "i<1");
+    t.write("app.lsrk", &bad);
+    let failed = t.run(LASER, &["test", "app.lsrk"], false);
+    assert!(failed.contains("invariant"), "{failed}");
+    let bad_entry = GUARDED.replace("i<2", "i>0");
+    t.write("app.lsrk", &bad_entry);
+    let log = t.run(LASER, &["verify", "app.lsrk", "--lean"], true);
+    assert!(log.contains("loop invariant not proved on entry"), "{log}");
+    t.write(
+        "app.lsrk",
+        &bad_entry.replace("available(i:, n:a.len) and a[i]==0", "a[i]==0"),
+    );
+    let log = t.run(LASER, &["verify", "app.lsrk", "--lean"], true);
+    assert!(log.contains("loop invariant not proved on entry"), "{log}");
+}
+
+#[test]
+fn misplaced_and_ill_typed_clauses_are_diagnosed() {
+    let t = Trial::new("invalid-clauses");
+    for (body, reason) in [
+        ("invariant depht<12", "LSR0102"),
+        ("invariant i", "LSR0105"),
+        ("invariant not i", "LSR0105"),
+        ("invariant true and i", "LSR0105"),
+        ("i+=1\n    invariant i<2", "start of a loop"),
+    ] {
+        t.write("app.lsrk", &GUARDED.replace("invariant i<2", body));
+        let log = t.run(LASER, &["check", "app.lsrk"], false);
+        assert!(log.contains(reason), "{body}: {log}");
+    }
+    for (clause, reason) in [
+        ("requires n", "LSR0105"),
+        ("requires nn>1", "LSR0102"),
+        ("ensures results>=0", "LSR0102"),
+        ("ensures result", "LSR0105"),
+    ] {
+        t.write(
+            "app.lsrk",
+            &format!("pub fn f(n:u32) -> u32:\n  {clause}\n  return n\n"),
+        );
+        let log = t.run(LASER, &["check", "app.lsrk"], false);
+        assert!(log.contains(reason), "{clause}: {log}");
+    }
+}

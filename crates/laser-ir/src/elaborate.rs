@@ -884,6 +884,7 @@ impl<'a> Elaborator<'a> {
             ret_ty,
             tmp_counter: 0,
             in_contract: false,
+            quantified: Vec::new(),
         };
 
         let mut param_ids = Vec::new();
@@ -915,12 +916,12 @@ impl<'a> Elaborator<'a> {
         let requires: Vec<PureExpr> = f
             .requires
             .iter()
-            .map(|e| fctx.lower_contract_expr(e, false))
+            .map(|e| fctx.lower_predicate(e, false))
             .collect();
         let ensures: Vec<PureExpr> = f
             .ensures
             .iter()
-            .map(|e| fctx.lower_contract_expr(e, true))
+            .map(|e| fctx.lower_predicate(e, true))
             .collect();
 
         let body = fctx.lower_block(&f.body);
@@ -971,5 +972,6 @@ pub(crate) struct FnElab<'a, 'b> {
     pub(crate) ret_ty: Ty,
     pub(crate) tmp_counter: u32,
     pub(crate) in_contract: bool,
+    pub(crate) quantified: Vec<String>,
 }
 
