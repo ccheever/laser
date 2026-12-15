@@ -127,3 +127,37 @@ pub fn sc_target(tag,first,second,offset,length: u32, data: Slice[u8], edit dst:
 @export_abi
 pub fn sc_action(tag: u32) -> bool:
 	return tag<=2
+
+// Authored order is independent of allocation order in the two payload
+// stores. Each row names one retained Step or Expect, never a Rust pointer.
+// State words count all lines, steps, expectations and recorder requests.
+record ScLine:
+	tag: u32
+	index: u32
+
+@export_abi
+pub fn sc_add_line(edit state: Slice[u32], edit rows: Slice[u32], tag: u32) -> u32:
+	if state.len!=4 or tag>18: return SC_NONE
+	let n=state[0]
+	if n>=rows.len/2 or state[1]>n or state[2]!=n-state[1]: return SC_NONE
+	var slot: u32=1
+	if tag>=12: slot=2
+	let line=ScLine(tag:,index: state[slot])
+	rows[2*n]=line.tag
+	rows[2*n+1]=line.index
+	state[slot]=line.index+1
+	state[0]=n+1
+	if tag==11: state[3]=state[3]+1
+	return line.index
+
+@export_abi
+pub fn sc_line_at(state,rows: Slice[u32], at: u32, edit result: Slice[u32]) -> bool:
+	if state.len!=4 or result.len!=2 or at>=state[0] or at>=rows.len/2: return false
+	let line=ScLine(tag: rows[2*at],index: rows[2*at+1])
+	if line.tag>18: return false
+	var store: u32=0
+	if line.tag>=12: store=1
+	if line.index>=state[store+1]: return false
+	result[0]=store
+	result[1]=line.index
+	return true

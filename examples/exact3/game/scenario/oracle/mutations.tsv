@@ -145,3 +145,5 @@ wire	pin[1]=src.read_u64_le(at+8)	pin[1]=src.read_u64_le(at)
 decode	if count>left: return 3	if count>left: return 2
 decode	if state[1]!=src.len: return 4	if state[1]!=src.len: return 2
 protocol	if end<=state[1] or end>src.len	if end<state[1] or end>src.len
+protocol	if tag>=12: slot=2	if tag>12: slot=2
+protocol	if line.tag>=12: store=1	if line.tag>12: store=1

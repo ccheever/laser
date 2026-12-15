@@ -1,5 +1,5 @@
         let mut state=[0;2];
-        for line in &self.lines {
+        for line in self.lines.iter() {
             let (tag,ticks,inputs)=match line {
                 Line::Expect(Expect::Pin(_))=>(13,0,&[][..]),
                 Line::Expect(_)=>(14,0,&[][..]),

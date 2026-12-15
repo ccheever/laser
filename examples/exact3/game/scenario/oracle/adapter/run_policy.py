@@ -47,4 +47,5 @@ def policy(code,body):
     ]:
         assert old in code,old
         code=code.replace(old,new)
-    return (here/'run_text.rs').read_text()+code
+    code=code.replace('pub(crate) lines: Vec<Line>', 'pub(crate) lines: Lines').replace('lines: Vec::new()', 'lines: Lines::default()')
+    return (here/'run_text.rs').read_text()+code+(here/'lines.rs').read_text()
