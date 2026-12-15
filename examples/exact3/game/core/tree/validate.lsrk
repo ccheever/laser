@@ -196,6 +196,13 @@ pub fn gc_tree_check(rows: Slice[u64], edit seen: Slice[u32], faults, pages: u64
 		r.rule=6
 		return r
 	if (faults&256)!=0: return r
+	// Store admission normally guarantees a live owner. Rust collects
+	// every owner before validating even the first link.
+	for i in 0..<n:
+		if rows[i*7]==none:
+			r.rule=7
+			r.checked=2*(as_u64(i)+1)
+			return r
 	r.checked=4*as_u64(n)
 	if (faults&0x4000000)!=0:
 		r.checked=pages+2*as_u64(n)

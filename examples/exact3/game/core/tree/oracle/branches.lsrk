@@ -245,3 +245,22 @@ pub fn test_gc_tree_refusal_order() -> bool:
 	if nan.code!=5: return false
 	let root=gc_world_set_parent_keep_world(child: 9, parent: absent, invertible: false, inverse_finite: false, local_finite: false, unchecked_root: true, unchecked: false)
 	return root.code==0
+
+pub fn test_gc_tree_load_limits() -> bool:
+	var a: FixedArray[u64, 14]=fixed_new()
+	var seen: FixedArray[u32, 2]=fixed_new()
+	a[0]=0
+	a[1]=5
+	a[6]=1
+	a[7]=GC_TREE_NONE
+	let r=gc_tree_check(rows: a.as_slice(), edit seen: seen.as_mut_slice(), faults: 0, pages: 0)
+	if r.rule!=7 or r.checked!=4: return false
+	let bypass=gc_tree_check(rows: a.as_slice(), edit seen: seen.as_mut_slice(), faults: 256, pages: 0)
+	if bypass.rule!=0 or bypass.checked!=0: return false
+	a[7]=1
+	let live=gc_tree_check(rows: a.as_slice(), edit seen: seen.as_mut_slice(), faults: 0, pages: 0)
+	if live.rule!=1 or live.dead!=5: return false
+	seen[0]=123
+	let headers=b"\x02\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00"
+	let full=gc_tree_relation(bytes: headers, edit indices: seen.as_mut_slice())
+	return full.status==1 and full.code==3 and full.offset==12 and seen[0]==123
