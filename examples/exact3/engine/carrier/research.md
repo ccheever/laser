@@ -106,8 +106,8 @@ carrier Cargo output fixed the rerun, including doctests. A binding
 named out failed Beam lowering. Explicit edit arguments and a local
 named expected resolved the graph test compilation issues.
 
-The [nine alternating pairs](oracle/timing.txt) cover 50,000 empty-list
-echoes. The Rust median was 2.25 ms and the linked K adapter median
-was 3.18 ms. Checksums matched. Combined process peak RSS was 2,211,840
-bytes from macOS time -l. This includes the app and the native bridge.
-It cannot isolate per-arm memory, process startup or drawing throughput.
+The [nine alternating pairs](oracle/timing.txt) cover 50,000
+empty-list Adapter echoes. Median elapsed time was 2.59 ms for Rust and
+3.41 ms for the linked K adapter. Checksums matched. Combined peak RSS
+was 2,211,840 bytes in macOS time -l. Both implementations ran
+in one process, so the measurement cannot separate per-arm memory.
