@@ -1,4 +1,4 @@
-import struct, hashlib, json, os, platform, shlex, subprocess, sys
+import gzip, re, struct, hashlib, json, os, platform, shlex, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -65,6 +65,7 @@ def build(name,body):
 
 def replay(name,body,vectors):
     blob=Path(name+'.bin').read_bytes()
+    assert gzip.decompress((src/'oracle'/(name+'.bin.gz')).read_bytes())==blob
     receipt.setdefault('vectors',{})[name]=dict(count=vectors,sha256=hashlib.sha256(blob).hexdigest())
     data=''.join(f'\\x{x:02x}' for x in blob)
     test=body+join('oracle/'+name)+f'\npub fn test_plan_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_values_{name}s(b"{data}")\n'
@@ -94,6 +95,7 @@ def batches(name,body,runner):
     assert i==len(data)
     path=Path(name+'_test.lsrk')
     path.write_text(test)
+    assert gzip.decompress((src/'oracle'/(name+'.bin.gz')).read_bytes())==data
     receipt['vectors'][name]=dict(count=count,sha256=hashlib.sha256(data).hexdigest())
     print(name,count,flush=True)
     run(2,laser,'test',path,'--json')
@@ -113,15 +115,23 @@ def integrate(name):
     Path('integrated.log').write_text(log)
     totals=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
     assert totals and 'state_schema_is_deterministic_on_empty_plan' in log
+    for test in ['page_bridge','shape_bridge','shared_bridge']:
+        assert 'test '+test+' ... ok' in log
+    receipt['rungs']['3'][-1].update(bridge=3, unmodified=sum(int(p) for p,_ in totals)-3)
     receipt['rungs']['3'][-1].update(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals))
 
 def main():
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust_tree)
-    page=join('../types','../entry','../reader','scalar','page')
-    Path('slots.lsrk').write_text((src/'slots.lsrk').read_text())
-    core='from "slots.lsrk" import PlanValuesSlot\n'+join('../types','../entry','../reader','../writer','../debug','../pool','scalar','page','shared','text','value','encode')
-    num=['vendor/num/'+n for n in 'records decimal writer lib date digits text utf8 js piece'.split()]
-    full=core+join('shape',*num,'format','mismatch','page_debug','bridge')
+    base=['../types','../entry','../vendor/base/text','../reader']
+    page=join(*base,'scalar','page','fields')
+    order=[p.removesuffix('.lsrk') for p in (src/'order').read_text().split()]
+    assert set(order)=={p.stem for p in src.glob('*.lsrk')}
+    lead=base+['../writer','../debug','../pool']
+    core=join(*lead,*order[:order.index('shape')])
+    full=join(*lead,*order)
+    declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum) (\w+)',full)
+    assert len(declarations)==len(set(declarations))
+    assert not set(re.findall(r'\b((?:plan_|num_|base_)\w+)\(',full))-set(declarations)
     if sys.argv[1:]==['bench']:
         build('page',page)
         env['PLAN_BINDINGS']=str(work/'pageabi/page.rs')
@@ -140,6 +150,7 @@ def main():
     run(1,laser,'verify','page.lsrk','--target=wasm32','--lean','--json')
     run(1,laser,'build','page.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
     assert int(run(2,'node',src/'oracle/page.js'))==290
+    receipt['rungs']['2'][-1]['matched']=290
     build('wire',core)
     rust('codec')
     rust('texts')
@@ -151,7 +162,25 @@ def main():
     mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
     mutate('values',tests,[('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
     build('values',full)
+    run(1,'python3',src.parent/'oracle/records.py',work/'values.lsrk')
+    info=json.loads(Path('imports.json').read_text())
+    assert info['page']==0 and {'PlanPage','PlanValue'}<=set(info['used'])
+    receipt['imports']=info['used']
+    imported=Path('imported.lsrk').read_text()
+    slot=join('slots')
+    assert imported.count(slot)==1
+    with open('fields.lsrk','a') as f:
+        f.write('\n'+slot)
+    imported=imported.replace(slot,'').replace('import Plan','import PlanValuesSlot, Plan',1)
+    build('imported',imported)
     rust('shapes')
+    controls=full+join('oracle/codec','oracle/controls')
+    Path('controls.lsrk').write_text(controls)
+    run(2,laser,'test','controls.lsrk','--json')
+    mutate('values',controls,[
+        ('inline_output','dst[i]=plan_values_byte(v:, i:)\n\treturn plan_value_str_identity(v)','dst[i]=0\n\treturn plan_value_str_identity(v)'),
+        ('cancel','let dropped=plan_value_release(edit slots:, cells:, v: stack.at(i))','let dropped=true'),
+        ('status','status[1]=99','status[1]=0')])
     typed=full+join('oracle/codec','oracle/shape')
     shape=batches('shape',typed,'plan_values_shapes')
     display=batches('display',typed,'plan_values_displays')
@@ -170,7 +199,7 @@ def main():
         ('json_zero','if (bits<<1)==0: return dst.push(48)','if (bits<<1)==0: return dst.push(49)'),
         ('pretty','s: b"    "): return false','s: b"   "): return false'),
         ('escape','if cp==9: return dst.push(116)','if cp==9: return dst.push(110)')])
-    integrate('values')
+    integrate('imported')
     receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':3,'plan/src/value.rs':3,'plan/src/mismatch.rs':3}
     receipt['ok']=True
 

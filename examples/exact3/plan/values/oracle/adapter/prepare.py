@@ -34,11 +34,10 @@ fn page_bridge() {
     # constructors and borrowed projections for Rust clients.
     (src/'tx.rs').write_text(Path(__file__).with_name('transport.rs').read_text().replace('use exact_plan::','use crate::'))
     path.write_text(
-        original[:original.index('/// The derived text')]
+        original[:original.index('/// The derived text')].replace('FieldsRange, ', '').replace('TypeKind, ', '')
         +'#[path="tx.rs"] mod tx;\n'
-        +between('impl From<&str> for Value','    /// Check a value against')+'}\n'
-        +between('/// One FxHash step.', '/// Identical short strings')
-        +between('fn text_hash(', '/// Equal records and short lists')
+        +between('impl From<&str> for Value','    /// Check a value against').replace(
+            'text_hash(s.as_str()) | 1', 'k::plan_values_inline_abi(s.as_str().as_bytes(), &mut [0;14]).unwrap()')+'}\n'
         +Path(__file__).with_name('value.rs').read_text()
         +between('#[cfg(test)]\nmod debug_tests', '/// Format a finite number')
         +original[original.index('#[test]\nfn a_value_is_sixteen_bytes'):])
@@ -76,7 +75,18 @@ fn shape_bridge() {
     s=s.replace('fmt::Debug::fmt(self.as_slice(), f)', 'crate::value::shared_debug(&Value::List(self.clone()),false,f)')
     for name in ['self.as_str()', 'self.0.as_str()']:
         s=s.replace(f'fmt::Debug::fmt({name}, f)', f'crate::value::shared_debug(&Value::str({name}),true,f)')
+    a=s.index('        if b.len() > Self::CAP')
+    b=s.index('        Some(InlineStr {',a)
+    s=s[:a]+"""        let mut bytes = [0u8; Self::CAP];
+        if plan_values_k::plan_values_inline_abi(b, &mut bytes).unwrap()==0 {return None;}
+"""+s[b:]
     shared.write_text(s)
+    for marker in ['debug_tests', 'decode_tests', 'text_tests']:
+        start=original.index('#[cfg(test)]\nmod '+marker)
+        end=original.index('\n}',start)+2
+        assert original[start:end] in path.read_text()
+    assert original[original.index('#[test]\nfn a_value_is_sixteen_bytes'):] in path.read_text()
+    assert s.split('#[cfg(test)]',1)[1] == (rust/'plan/src/shared.rs').read_text().split('#[cfg(test)]',1)[1]
     with (dest/'plan/tests/values_bridge.rs').open('a') as f:
         f.write("""
 #[test]
