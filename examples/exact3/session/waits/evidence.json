@@ -4,8 +4,8 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 215,
-    "residual": 144
+    "approved": 1569,
+    "residual": 917
   },
   "tests": {
     "arms": [

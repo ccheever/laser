@@ -28,6 +28,7 @@ def join():
         s=Path(path).read_text()
         if path.startswith('vendor/'):
             s=s.replace('@export_abi\n','')
+            s=re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),s,flags=re.M)
         parts.append(re.sub('^from .*\n','',s,flags=re.M))
     return '\n'.join(parts)
 
