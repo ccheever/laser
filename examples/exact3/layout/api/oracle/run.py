@@ -50,6 +50,10 @@ def run(*args, capture=False, cwd=API, env=None):
 
 
 def rust(work=RUST, *opts, env=None, library='exact_layout', edition=2024):
+    # Only the rlibs linked directly with rustc need standalone objects.
+    # Cargo's own release examples must retain the workspace LTO profile.
+    env = dict(os.environ if env is None else env)
+    env.setdefault("CARGO_PROFILE_RELEASE_LTO", "false")
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                     "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True, env=env)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())

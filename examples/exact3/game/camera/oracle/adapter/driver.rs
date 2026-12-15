@@ -64,6 +64,11 @@ impl Machine {
         Self::new(&[&[kind][..], &lens(l)].concat())
     }
     pub fn set(&mut self, op: u32, params: &[u32]) -> u32 {
+        self.set_from(op, params).0
+    }
+    /// Also returns the state the command started from, after any pull of
+    /// shared test motion, as Rust's builders read it.
+    pub fn set_from(&mut self, op: u32, params: &[u32]) -> (u32, Words) {
         let mut a = [0; 50];
         a[..params.len()].copy_from_slice(params);
         a[49] = op;
@@ -83,7 +88,7 @@ impl Machine {
         if req == 23 {
             self.shared = Some(Arc::new(Mutex::new(next)))
         }
-        req
+        (req, prior)
     }
     pub fn run(
         &self,

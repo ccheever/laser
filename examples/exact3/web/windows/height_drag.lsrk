@@ -172,3 +172,16 @@ pub fn web_height_parse_error(code: u32, text: Slice[u8], edit dst: Slice[u8]) -
 	if code==13: message=motion_parse_error_fmt(code: 6, text:, fun: b"-exact-spring", edit dst:)
 	if message.status!=0: return -1
 	return as_i64(message.end)
+
+// A projection can borrow the cached drag table repeatedly. Snapshot
+// diagnostics name the first selected target in site order.
+@export_abi
+pub fn web_height_selection(table: Slice[u32], snapshot: bool) -> i64:
+	if table.len%2!=0: return -3
+	let n=table.len/2
+	for i in 0..<n:
+		if table[2*i]==0: continue
+		if table[2*i]!=i+1: return -3
+		if snapshot: return web_windows_height_error(site: i, code: 12)
+		return 1
+	return 0

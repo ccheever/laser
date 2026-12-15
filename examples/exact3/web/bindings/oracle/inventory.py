@@ -1,7 +1,7 @@
 """Audit the actual assembled K and vendored snapshots on every build."""
 from collections import Counter
 from pathlib import Path
-import hashlib, re
+import hashlib, json, re
 
 def audit(body):
     root=Path('../../base/snapshot')
@@ -15,10 +15,13 @@ def audit(body):
         if not choices or choices[-1]!=newest or rel.parts[0]!=newest:
             raise ValueError(f'{p} must equal snapshot {newest}')
         snapshots[str(p)]=newest
-    for p in Path('vendor').rglob('*.lsrk'):
-        if 'base' in p.parts: continue
-        ref=Path('../..')/p.relative_to('vendor')
-        if not ref.exists() or p.read_bytes()!=ref.read_bytes(): raise ValueError(f'drift: {p}')
+    # Compare to the exact checkout used for this vendor import. Other
+    # groups can move independently between a full run and its review.
+    pin=json.loads(Path('oracle/vendor.json').read_text())
+    actual={str(p):hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in Path('vendor').rglob('*.lsrk') if 'base' not in p.parts}
+    if actual!=pin['sha256']:
+        raise ValueError('vendor drift: '+str(set(actual.items())^set(pin['sha256'].items())))
     names=Counter(re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)',body))
     duplicates=sorted(n for n,k in names.items() if k>1)
     if duplicates: raise ValueError('duplicates '+repr(duplicates))

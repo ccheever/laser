@@ -7,14 +7,14 @@ the interface before implementation, including crate-private callers.
 | Rust item | K entry | State and release |
 | --- | --- | --- |
 | publication::publish_plan | cli_publish_plan | The publisher appends the plan after the supplied outputs. Caller retains the bytes until settlement. |
-| publication::publish_plan_output | cli_publish_plan_output | The cursor sequences effects through commit or recovery. Rust canonicalizes destinations, manages the lock set and walks the prior journal. An absent plan preserves the primary. The host holds file handles and executes each request. |
+| publication::publish_plan_output | cli_publish_plan_output | The cursor sequences effects through commit or recovery. K decodes journal rows, selects each lock position and validates the entire rollback list before restoring in reverse order. An absent plan preserves the primary. The host holds file handles and executes each request. |
 | surface::SURFACE_ARGUMENTS_FILE | CLI_SURFACE_ARGUMENTS_FILE | Immutable UTF-8 path in the module. |
-| surface::arguments | cli_surface_arguments | The reader owns the declaration result until it publishes a complete sorted map or a diagnostic. |
-| surface::keys | cli_surface_keys | The reader discards the entire warning map after any unreadable entry. |
+| surface::arguments | cli_surface_read and cli_surface_arguments | The reader owns the declaration result until it publishes a complete sorted map or a diagnostic. |
+| surface::keys | cli_surface_read and cli_surface_keys | The reader discards the entire warning map after any unreadable entry. |
 | surface::newer_rust | cli_surface_newer_rust and cli_surface_scan | Reads the default declaration path and starts the same traversal. |
 | surface::newer_rust_than | cli_surface_scan and cli_surface_newer_rust_than | The cursor owns the cutoff, depth, selection and cleanup. The host holds open iterators and retains the selected OS path on request. |
-| surface::shape | cli_surface_shape | K decides one row at a time. The caller supplies rows in plan order and stops on the first lint. |
-| reach::from_manifest | cli_from_manifest | K checks identity, navigation, catalogs and tool faces and emits module substitutes. Rust still sequences the callbacks and commits the plan. |
+| surface::shape | cli_surface_plan and cli_surface_resource | K walks the projected Plan, resolves literals and validates record types and canvas use. |
+| reach::from_manifest | cli_reach_next and cli_from_manifest | K orders callbacks and updates, checks identity, navigation, catalogs and tool faces and emits module substitutes. Rust projects tool rows and commits the plan. |
 
 The two integration files exercise the driver, lowering, code generation,
 command and plan decoder. They stay Rust. Their status depends on which
@@ -38,7 +38,7 @@ Only a scratch copy under the target directory receives an adapter.
 
 For a K-only source, run `python3 oracle/join.py` here and redirect stdout
 to a scratch file with the .lsrk extension. The join stages the unchanged
-base 006 files first. Then it stages json_view, surface, publication, reach
+base 006 files and the Plan analysis dependencies first. It stages json_view, surface, publication, reach
 and scan. It removes repeated imports and normalizes leading indentation.
 Run `laser test` on the generated replay through `./check.sh`. The check
 returns nonzero on a failed Cargo suite even when the stock and adapted
@@ -47,22 +47,28 @@ full stdout and stderr logs remain under `$CARGO_TARGET_DIR/cli-publish`.
 
 ## Ownership today
 
-* The caller lends canonical documents, editable output and scratch.
-  K owns offsets, validation, table insertion, ordering, output lengths
-  and refusal status. Discard all scratch after the call. A short written
-  prefix is never a result. The callers still materialize native Rust
-  maps and tool faces from the returned JSON. The surface adapter still
-  performs file reads, plan lookups and diagnostic formatting.
-* The host holds paths, iterators, locks and file descriptors until the
-  corresponding release. K selects install, rollback and cleanup steps
-  and checks identities, slot spellings and stage ownership. Rust still
-  decodes the Artifact journal, chooses the canonical lock set, opens
-  slots and runs the recovery walk. The adapter targets Unix.
-* The isolated integration run retains other groups' Rust callbacks. A
-  second focused run links the agent group's K signatures and digests.
-  Authentication, native hatches, the full plan view, plan analysis and
-  the compiler driver still require their original implementations.
-  The group cannot supply complete compiler replay on this branch.
+* K requests the surface file, handles missing files and read errors, and
+  decodes strings into a byte loan with tagged offset and length triples.
+  The shim fills the required Rust BTreeMap return types. K reads resource
+  and canvas IDs from the same projection as the bake group, with surface
+  names appended. The adapter does no Plan analysis or JSON parsing.
+* K selects lock positions in a sorted table of byte ranges. The host
+  canonicalizes paths, holds descriptors, locks files, handles OS errors
+  and supplies entropy. The journal decoder returns five words per
+  Artifact. Valid records come only from K. On rejection the shim uses
+  serde to obtain the typed reader diagnostic. It cannot accept or
+  publish a Rust-decoded value. Descriptor checks and portions of the
+  recovery walk still run in Rust. The adapter targets Unix.
+* The manifest cursor selects auth, hatches, navigation, substitutions,
+  catalog reading, faces and the final ID change. The shim retains the
+  foreign Plan, Manifest, File and Sources objects. It locates tools by
+  name, projects signatures and applies results. K expands door tags and
+  formats catalog and tool errors. The isolated run retains other groups'
+  callbacks. A second focused run links K tool signatures and digests.
+* The unmodified test runs are separate from the eight early-return
+  controls on the handwritten adapter. The controls use an additional
+  scratch test first run against stock Rust. The generated bindings
+  have independent skip probes. No control changes a checked-in Rust test.
 
 ## Scaffolding
 
@@ -71,13 +77,13 @@ data. No scaffolding contributes to the port totals.
 
 | Local files | Lines |
 | --- | ---: |
-| Rust observation, generation, controls and timing programs | 592 |
-| Python harness outside the adapter | 413 |
+| Rust observation, generation, controls and timing programs | 775 |
+| Python harness outside the adapter | 482 |
 | JavaScript Wasm runner and shell entry | 25 |
-| Private K protocol tests | 264 |
-| Rust adapter including constant writer | 748 |
-| Python adapter assembly and suite runner | 172 |
-| Additional host fragment assembled from publication.rs, including replacements | 319 |
+| Private K protocol tests | 423 |
+| Rust adapter including constant writer, Plan transport and skip probe | 976 |
+| Python adapter assembly and suite runner | 214 |
+| Additional host fragment assembled from publication.rs, including replacements | 277 |
 
 The separate agent join borrows its adapters directly from the agent
 group. Its code and the vendored base files are excluded here.

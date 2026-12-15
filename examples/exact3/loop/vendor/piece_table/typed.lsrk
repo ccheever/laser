@@ -1,0 +1,32 @@
+// One four-word descriptor per child of the supplied table. Parent
+// ordinal zero names the implicit root. Spans address the borrowed bytes.
+fn pt_typed_span(b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(a)
+	if start>b.len or pt_len(a)>b.len-start: return false
+	let tail=b.tail(start)
+	return pt_utf(tail.take(pt_len(a)))
+
+@export_abi
+pub fn pt_typed(fields: Slice[u64], b: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not pt_init(edit t:) or fields.len%4!=0: return ~0
+	var p=pt_state()
+	var w=pt_writer()
+	let root=pt_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
+	if root==0: return ~0
+	var i: u32=0
+	while i<fields.len:
+		let parent=fields[i]
+		let key=fields[i+1]
+		let kind=fields[i+2]
+		let val=fields[i+3]
+		if parent>as_u64(i/4) or not pt_typed_span(b:, a: key): return ~0
+		if kind==1 and not pt_typed_span(b:, a: val): return ~0
+		let n=pt_add(edit p:, edit t:, parent: root+as_u32(parent)*16, key:, kind:, val:)
+		if n==0: return ~0
+		i+=4
+	let good=pt_total(edit t:, b:, root:, edit w:, edit dst:)
+	if w.full: return ~0
+	if good: return as_u64(w.pos)
+	return as_u64(w.pos)+4294967296

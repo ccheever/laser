@@ -1,0 +1,44 @@
+{
+  "reach": {
+    "raw": 27076,
+    "brotli": 8119,
+    "probes": [
+      [
+        27077,
+        0,
+        true
+      ],
+      [
+        0,
+        8120,
+        true
+      ],
+      [
+        0,
+        0,
+        false
+      ]
+    ]
+  },
+  "reach_helper": {
+    "raw": 952,
+    "brotli": 453,
+    "probes": [
+      [
+        953,
+        0,
+        true
+      ],
+      [
+        0,
+        454,
+        true
+      ],
+      [
+        0,
+        0,
+        false
+      ]
+    ]
+  }
+}

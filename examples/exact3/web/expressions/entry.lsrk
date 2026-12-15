@@ -1,0 +1,55 @@
+// The same value tags as web_dataset_text. A JS literal preserves the
+// number sign and admits NUL in text. -4 denotes a nonliteral value.
+@export_abi
+pub fn web_expr_literal(tag: u32, wrapped: bool, bits: u64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag>7: return -3
+	if base_validate(text)!=as_u64(text.len): return -2
+	if tag==1: return web_dataset_text(tag:, wrapped:, bits:, text:, edit dst:)
+	if tag==2:
+		let n=plan_bytecode_js_number_literal(bits:, edit dst:)
+		if n==-2: return -4
+		return n
+	if tag==3: return web_expressions_quote(edit dst:, pos: 0, data: false, s: text)
+	if tag==6 and not wrapped: return web_expressions_put(edit dst:, pos: 0, text: b"null")
+	return -4
+
+fn web_expressions_assign(edit dst: Slice[u8], pos: i64, prefix: Slice[u8], index: u32, value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=web_expressions_put(edit dst:, pos:, text: b"var ")
+	p=web_expressions_put(edit dst:, pos: p, text: prefix)
+	p=web_expressions_number(edit dst:, p:, value: as_u64(index))
+	p=web_expressions_put(edit dst:, pos: p, text: b"=")
+	p=web_expressions_put(edit dst:, pos: p, text: value)
+	return web_expressions_put(edit dst:, pos: p, text: b";")
+
+// Merge one pair of stack or local entries. Each source is the binding if
+// present, otherwise the entry's JS. Bits 0..2 are scalar, option, projection.
+// Bit 3 tells the owner to replace the entry and discard branch-local state.
+// Offsets delimit the replacement JS and the yes and no assignment suffixes.
+@export_abi
+pub fn web_expr_merge(test, yes, no, prefix: Slice[u8], index, left, right: u32, arms: bool, edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if left>7 or right>7: return -3
+	if meta.len<3: return -1
+	if base_validate(test)!=as_u64(test.len) or base_validate(yes)!=as_u64(yes.len) or base_validate(no)!=as_u64(no.len) or base_validate(prefix)!=as_u64(prefix.len): return -2
+	meta[1]=0
+	meta[2]=0
+	if yes.len==no.len and yes.eq_at(0,no):
+		meta[0]=right|(left&4)
+		return 0
+	meta[0]=8|(left&right&1)|((left|right)&6)
+	if not arms:
+		let n=web_expr_conditional(condition: test, yes:, no:, edit dst:)
+		if n<0: return n
+		meta[1]=as_u32(n)
+		meta[2]=as_u32(n)
+		return n
+	var p=web_expressions_put(edit dst:, pos: 0, text: prefix)
+	p=web_expressions_number(edit dst:, p:, value: as_u64(index))
+	if p<0: return -1
+	meta[1]=as_u32(p)
+	p=web_expressions_assign(edit dst:, pos: p, prefix:, index:, value: yes)
+	if p<0: return -1
+	meta[2]=as_u32(p)
+	return web_expressions_assign(edit dst:, pos: p, prefix:, index:, value: no)

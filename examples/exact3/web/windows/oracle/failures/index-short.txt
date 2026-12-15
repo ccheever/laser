@@ -1,0 +1,2 @@
+    if bool(p.returncode)!=reject: raise RuntimeError(p.stdout[-2000:]+p.stderr[-3000:])
+RuntimeError: replay.lsrk: K line 16332: [LSR0105] argument `dst` of `web_window_walk`: expected `MutSlice[u32]`, found `Slice[u32]`

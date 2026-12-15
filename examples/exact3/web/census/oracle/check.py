@@ -116,6 +116,7 @@ def replay():
     stage.update(passed=data['passed'], arms=data['arms'], vectors=len(vectors.read_text().splitlines()))
     wasm = work/'replay.wasm'
     run(laser, 'build', src, '--target=wasm32', '--release', '--lean', '-o', wasm)
+    stage['facts_view_fixtures'] = tail.count('pub fn test_web_census_claims_')
     stage['wasm'] = json.loads(run('node', 'oracle/wasm.mjs', wasm, str(data['passed'])))
     from seeds import faults
     stage['refused'] = faults(program,tail,work,run,laser)
