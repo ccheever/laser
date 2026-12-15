@@ -15,3 +15,4 @@ contract_op.lsrk	33	>	>=	When first equals cells.len the preceding field check r
 provenance.lsrk	38	end==path.len	false	At the byte limit cli_segment returns the empty range [len,len). The next break therefore exits at the same end without reading another component.
 at_rows.lsrk	33	>	>=	The column comparison runs only for equal lines. Equal columns on the same line are duplicates rejected before sorting. The test with four distinct columns rejects the corresponding change to the line comparison.
 param_lines.lsrk	35	>	>=	The preceding equality check returns false for duplicate keys. Both comparisons therefore select the same insertion point.
+with_context.lsrk	34	>=	>	At equality active.len minus policy is zero. The following test requires exactly one row and rejects it. A larger index still exits before subtraction.

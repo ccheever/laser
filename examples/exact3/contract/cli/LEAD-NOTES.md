@@ -309,6 +309,13 @@ original order. Keep warning and fatal lists separate when calling
 
 ## session
 
+For src/session.rs import `shared/with_context.lsrk`. Use
+`cli_call_new` to allocate a call, `cli_call_open` for the
+with_cx entry and `cli_call_resume` for its return. The staged session
+callbacks come from session/callbacks.lsrk. In a combined join keep a
+single copy of cli_session_resume. Do not separately copy the design
+overlay on return. The active row stays live across graph continuation.
+
 For src/cx.rs and src/session.rs use `cli_policy_find` from
 `shared/policy_config.lsrk` to resolve a verified root and both
 limits to the policy ID expected by `cli_session_policy`. Pass
@@ -527,6 +534,11 @@ raw keys. Keep the table in the same store as the session.
 
 ## forma_emit
 
+For src/forma_import_css.rs create the session's op 34 request for a
+staged overlay check. Use `cli_call_open` and `cli_call_resume` from
+`shared/with_context.lsrk` for each attempt, including a refusal. Cache
+and observation updates use the same arena leases until the call closes.
+
 For src/forma_gen.rs use `cli_app_params_set` and
 `cli_app_params_find` from `shared/app_params.lsrk` for params_of
 publication and lookup. Keep the packages lease for the missing-design
@@ -688,4 +700,7 @@ The `policy_config.lsrk` join on 335a4d45 passed 69 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `param_lines.lsrk` join on 335a4d45 passed 71 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `with_context.lsrk` join on 335a4d45 passed 74 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

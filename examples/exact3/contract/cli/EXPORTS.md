@@ -484,3 +484,15 @@ and `CliParamAttributes` (first, count).
 | `cli_param_word` | Require an ASCII letter or underscore first, then letters, digits, underscores or hyphens. |
 | `cli_attributes_new`, `cli_attribute_insert` | Build a new suffix in syntax ATTRIBUTES order. Reject unknown, absent and duplicate fields. Supply the syntax ordinal and the Contract literal ID. |
 | `cli_param_line_add`, `cli_param_line_find` | Check the supplied name and kind spellings before storing, then search by component and name IDs. |
+
+## Calls with a session context
+
+[with_context.lsrk](shared/with_context.lsrk) defines `CliSessionCall`
+with CliRequest request, CliCompileCx context, u32 active_first and
+bool open. Stage session_callbacks.lsrk with shared/oracle/stage_session.py
+to import the session owner's request and resume bodies unchanged.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_call_new`, `cli_call_open` | Bind one session request in the 21–34 range to a fresh context. Keep the optional active policy until the final result. |
+| `cli_call_resume` | Validate a reply through the session owner's cli_session_resume. Keep tail requests live. Publish the design overlay after success or refusal, discard it on cancellation and release only this call's active policy. |
