@@ -193,12 +193,27 @@ impl Layer {
         self.chunks.seed = true
     }
     pub fn changes(&self, b: &Self, mut visit: impl FnMut([i32; 2])) {
-        // The engine charges page and row probes during this visit.
-        self.chunk_map().changes(b.chunk_map(), |[x, y]| {
-            if k::gt_changed(self.rows(), b.rows(), x, y).unwrap() {
-                visit([x, y])
-            }
-        });
+        let (now, before) = (self.chunk_map(), b.chunk_map());
+        let span = now.tile_span() as usize;
+        let (mut current, mut old, mut keys) = (Vec::new(), Vec::new(), Vec::new());
+        for at in (0..self.chunks().max(b.chunks())).step_by(span) {
+            let at = u32::try_from(at).unwrap();
+            if now.tile_shared(before, at) { continue; }
+            now.tile_keys(at, &mut current);
+            before.tile_keys(at, &mut old);
+            let start = keys.len();
+            keys.resize(start + current.len() + old.len(), 0);
+            let written = k::gt_page(self.rows(), b.rows(), &current, &old, &mut keys[start..]).unwrap();
+            keys.truncate(start + usize::try_from(written).unwrap());
+            #[cfg(debug_assertions)]
+            now.tile_probes((current.len().max(old.len()) / 2) as u64);
+        }
+        let result = k::gt_resolve(self.rows(), b.rows(), &mut keys).unwrap();
+        #[cfg(debug_assertions)]
+        now.tile_probes(result >> 32);
+        for pair in keys[..result as u32 as usize].chunks_exact(2) {
+            visit([pair[0],pair[1]]);
+        }
     }
     pub fn get(&self, [x, y]: [i32; 2]) -> Cell {
         Cell::unpack(k::gt_get(self.rows(), x, y).unwrap())

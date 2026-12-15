@@ -30,7 +30,7 @@ def capture(s,game,adapter):
         if adapter and target in ['Running tests/suite.rs','Running tests/tiles.rs','Running tests/allocations.rs']:
             binary=head.split(' (')[1].rstrip(')')
             symbols=subprocess.check_output(['nm',binary],text=True)
-            for fn in ['gt_set','gt_query','gt_plan','gt_changed','gt_payload','gt_bind','gt_scope','gt_digest','gt_sync']:
+            for fn in ['gt_set','gt_query','gt_plan','gt_page','gt_resolve','gt_payload','gt_bind','gt_scope','gt_digest','gt_sync']:
                 assert re.search(r'(?m) T _?laser_'+fn+r'$',symbols), (target,fn)
             linked.append(target)
     if not counts or (adapter and len(linked)!=3):
