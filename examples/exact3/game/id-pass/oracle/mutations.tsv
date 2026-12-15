@@ -16,3 +16,6 @@ if id==0: return 0x100000000	if id==1: return 0x100000000
 if pixel!=0	if pixel==0
 raw>idp_max_object_id	raw>=idp_max_object_id
 e.b=e.a>>24	e.b=e.a>>23
+first=previous.slot+1	first=previous.slot
+if not accepted: return t	if accepted: return t
+if r.total==0: r.tag=1	if r.total!=0: r.tag=1

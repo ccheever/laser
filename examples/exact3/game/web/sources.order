@@ -9,3 +9,8 @@ bytes.lsrk
 session.lsrk
 bridge.lsrk
 panic.lsrk
+devices.lsrk
+reload.lsrk
+schema.lsrk
+names.lsrk
+canvas.lsrk

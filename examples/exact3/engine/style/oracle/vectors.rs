@@ -92,8 +92,29 @@ fn more() {
     let payload: Value = serde_json::from_slice(&bytes[start..bytes.len() - 32]).unwrap();
     let row = payload["omitted"][key.to_string()].clone();
     for (i, change) in [
-        "ok", "alias", "owner", "colour", "kind", "value", "token", "dial", "empty", "range",
-        "refused", "bad", "key", "table", "refusal", "null", "miss",
+        "ok",
+        "alias",
+        "owner",
+        "colour",
+        "kind",
+        "value",
+        "token",
+        "dial",
+        "empty",
+        "range",
+        "refused",
+        "bad",
+        "key",
+        "table",
+        "refusal",
+        "null",
+        "miss",
+        "-token",
+        "-applying",
+        "-dial",
+        "-declaration",
+        "-kind",
+        "-value",
     ]
     .into_iter()
     .enumerate()
@@ -102,6 +123,9 @@ fn more() {
         match change {
             "alias" => {
                 v.as_object_mut().unwrap().remove("alias");
+            }
+            name if name.starts_with('-') => {
+                v.as_object_mut().unwrap().remove(&name[1..]);
             }
             "owner" | "colour" | "kind" | "value" => v[change] = json!("platform"),
             "token" | "dial" => v[change] = json!(""),
@@ -135,7 +159,14 @@ fn more() {
                 Ok(None) => 6,
                 Err(e) if e == "refused" => 1,
                 Err(e) if e.contains("missing field `alias`") => 3,
-                Err(e) if e.contains("unknown field") => 4,
+                Err(e) if e.contains("unknown field") => 20,
+                Err(e) if e.contains("missing field") => {
+                    let fields = ["token", "applying", "dial", "declaration", "kind", "value"];
+                    4 + fields
+                        .iter()
+                        .position(|name| e.contains(&format!("missing field `{name}`")))
+                        .unwrap()
+                }
                 Err(_) => 2,
             },
         };

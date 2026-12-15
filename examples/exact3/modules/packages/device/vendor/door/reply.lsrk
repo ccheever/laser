@@ -1,0 +1,40 @@
+// Invalid type leaves the call retryable. A relational refusal consumes
+// it, wakes successors and never advances the mutation epoch.
+fn door_resolve(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let reset=door_clear(edit r:,t: 59)
+	let req=x[0]
+	if door_first(r:,t: 114,a: req)!=0: return 1
+	let p=door_first(r:,t: 92,a: req)
+	if door_first(r:,t: 58,a: req)!=0:
+		if p!=0: r[p].t=0
+		return 2
+	if p==0: return 1
+	let call=r.at(p)
+	if call.d==0: return 3
+	var failed: u64=0
+	if x[2]!=0:
+		let schema=r.at(as_u32(call.b))
+		let invalid=door_validate(edit r:,ty: schema.f,value: x[2],field: x[3])
+		if invalid!=0: return 100+invalid
+		// x[4] resumes at the predicate evaluated by the schema K module.
+		// A non-admission predicate cannot consume a resolution.
+		for i in 1..<r.len:
+			let pred=r.at(i)
+			if pred.t!=112 or pred.a!=call.g or pred.b!=call.h or pred.d==0: continue
+			if as_u64(i)<x[4]: continue
+			if as_u64(i)==x[4]:
+				if x[5]!=1:
+					failed=pred.c
+					break
+				continue
+			r[0]=door_row(t: 0,a: as_u64(i),b: pred.e)
+			return 5
+	r[p].t=114
+	let woken=door_wake(edit r:,lease: call.d,mutated: (x[1]!=0 or x[2]!=0) and failed==0)
+	if failed!=0:
+		r[0]=door_row(t: 0,a: failed,b: 0)
+		let refused=door_event(edit r:,kind: 2,id: req,pkg: call.g,name: call.h,detail: failed)
+		return 4
+	let done=door_event(edit r:,kind: 3,id: req,pkg: call.g,name: call.h,detail: 0)
+	return 0

@@ -122,27 +122,34 @@ fn ca_sends(x: Slice[u8], c: u32, both: bool, edit w: Slice[u32], edit d: Slice[
 			while m!=0:
 				w[m]=0
 				m=ca_next(x:, i: m)
+			if not ca_begin(x:, edit w:): return CA_FULL
+			var mode: u32=0
+			if both: mode=2
 			var j=ca_start(x:, i: a)
 			while j<ca_end(x:, i: a):
+				if not ca_branch(x:, edit w:, node: j, mode:): return CA_FULL
 				let t=ca_tag(x:, i: j)
-				if t==CA_SEND or (both and t==CA_ASSIGN):
+				if t==CA_SEND or t==CA_ASSIGN:
 					m=ca_find(x:, root: c, tag: CA_MUTATION, key: j)
 					let newest=ca_first(x:, root: m, tag: CA_QUEUE)==0 and ca_first(x:, root: m, tag: CA_PARALLEL)==0
-					if newest and (not both or (m!=0 and w[m]==0)):
-						var i=ca_start(x:, i: a)
-						while i<j:
-							let s=ca_tag(x:, i:)
-							if (s==CA_SEND or s==CA_ASSIGN) and ((t!=s)==both) and ca_same(x:, a: i, b: j) and not ca_siblings(x:, a: i, b: j):
-								if not ca_exclusive(x:, c:, left: i, right: j, last: j, mode: 2):
+					let h=w[x.len+1]
+					if newest and ((both and m!=0) or (not both and t==CA_SEND)):
+						var entry=w[h+1]
+						while entry!=0:
+							let i=w[entry]
+							if ((t!=ca_tag(x:, i:))==both) and ca_same(x:, a: i, b: j) and not ca_excludes(x:, w:, left: w[entry+1], right: w[h], mode:):
+								if not both or w[m]==0:
 									if both: w[m]=1
 									if not ca_seen(d:, start:, limit: p, at: ca_span(x:, i: j), related: CA_FULL):
 										if both:
 											p=ca_both(x:, a:, i:, j:, edit d:, pos: p)
 										else:
 											p=ca_twice(x:, a:, m:, i:, j:, edit d:, pos: p)
-									break
-							i=ca_start(x:, i:)
+								break
+							entry=w[entry+2]
+						if not ca_append_history(x:, edit w:, h:, node: j, guard: w[h]): return CA_FULL
+					if both or newest or t==CA_ASSIGN:
+						let forgotten=ca_forget(x:, edit w:, c:, target: j, mode:)
 				j=ca_start(x:, i: j)
 		a=ca_next(x:, i: a)
 	return p
-

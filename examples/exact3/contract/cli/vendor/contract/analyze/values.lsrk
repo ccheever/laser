@@ -1,0 +1,190 @@
+// Abstract values are bottom, unknown, whole, finite, text (0..4)
+// or immutable vectors in the loan above x.len. Length 33 denotes a list.
+// The high bit on a literal reference negates its numeric sign. Boolean
+// constants 5 and 6 avoid requiring synthetic syntax rows.
+fn ca_alloc(edit w: Slice[u32], n: u32) -> u32:
+	let a=w[23]
+	if n>w.len-a:
+		w[24]=1
+		return 0
+	w[23]=a+n
+	return a
+
+fn ca_literal_value(edit w: Slice[u32], item: u32) -> u32:
+	let a=ca_alloc(edit w:, n: 2)
+	if a==0: return 1
+	w[a]=1
+	w[a+1]=item
+	return a
+
+fn ca_booleans(edit w: Slice[u32]) -> u32:
+	let a=ca_alloc(edit w:, n: 3)
+	if a==0: return 1
+	w[a]=2
+	w[a+1]=5
+	w[a+2]=6
+	return a
+
+fn ca_list_value(edit w: Slice[u32], v: u32) -> u32:
+	let a=ca_alloc(edit w:, n: 2)
+	if a==0: return 1
+	w[a]=33
+	w[a+1]=v
+	return a
+
+fn ca_typed(x: Slice[u8], edit w: Slice[u32], v,ty: u32) -> u32:
+	facets no_gc, fuel
+	if v!=1 or ty==0: return v
+	if ca_is(x:, a: ty, s: b"string"): return 4
+	if ca_len(x:, i: ty)>0 and x[ca_start(x:, i: ty)-1]==93: return ca_list_value(edit w:, v: 1)
+	return v
+
+fn ca_lit(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if ca_tag(x:, i:)==CA_BOOL:
+		if ca_is(x:, a: i, s: b"true"): return 6
+		return 5
+	return i
+
+fn ca_same_lit(x: Slice[u8], a,b: u32) -> bool:
+	facets no_gc, fuel
+	if a==b: return true
+	if a<7 or b<7: return false
+	let i=a&0x7fffffff
+	let j=b&0x7fffffff
+	let t=ca_tag(x:, i:)
+	if t==CA_NUMBER and ca_tag(x:, i: j)==CA_NUMBER:
+		if (a>>31)==(b>>31): return ca_same(x:, a: i, b: j)
+		var neg=i
+		var pos=j
+		if ca_len(x:, i: j)>ca_len(x:, i:):
+			neg=j
+			pos=i
+		if ca_len(x:, i: neg)!=ca_len(x:, i: pos)+1 or x[neg+25]!=45: return false
+		let n=ca_len(x:, i: pos)
+		for k in 0..<n:
+			if x[neg+26+k]!=x[pos+25+k]: return false
+		return true
+	if t!=ca_tag(x:, i: j) and t!=CA_VALUE and ca_tag(x:, i: j)!=CA_VALUE: return false
+	if t==CA_STR or ca_tag(x:, i: j)==CA_STR: return t==ca_tag(x:, i: j) and ca_same(x:, a: i, b: j)
+	return ca_same(x:, a: i, b: j)
+
+fn ca_integer(x: Slice[u8], lit: u32) -> bool:
+	facets no_gc, fuel
+	if lit<7: return false
+	let i=lit&0x7fffffff
+	if ca_tag(x:, i:)!=CA_NUMBER: return false
+	let n=ca_len(x:, i:)
+	for j in 0..<n:
+		if x[i+25+j]==46: return false
+	return true
+
+fn ca_class(x: Slice[u8], w: Slice[u32], v: u32) -> u32:
+	facets no_gc, fuel
+	if v<5: return v
+	let n=w[v]
+	if n==33: return 5
+	var kind: u32=0
+	for j in 0..<n:
+		let lit=w[v+1+j]
+		if lit<7: return 1
+		let t=ca_tag(x:, i: lit&0x7fffffff)
+		if t==CA_STR:
+			if kind!=0 and kind!=4: return 1
+			kind=4
+		else:
+			if t!=CA_NUMBER or kind==4: return 1
+			if kind==0: kind=2
+			if not ca_integer(x:, lit:): kind=3
+	return kind
+
+fn ca_equal_value(x: Slice[u8], w: Slice[u32], left,right: u32) -> bool:
+	facets no_gc, fuel
+	var a=left
+	var b=right
+	while a!=b:
+		if a<5 or b<5 or w[a]!=w[b]: return false
+		let n=w[a]
+		if n!=33:
+			for j in 0..<n:
+				if not ca_same_lit(x:, a: w[a+1+j], b: w[b+1+j]): return false
+			return true
+		a=w[a+1]
+		b=w[b+1]
+	return true
+
+fn ca_merge_values(x: Slice[u8], edit w: Slice[u32], a,b: u32) -> u32:
+	facets no_gc, fuel
+	if a==0: return b
+	if b==0 or ca_equal_value(x:, w:, left: a, right: b): return a
+	if a>=5 and b>=5 and w[a]<33 and w[b]<33:
+		let m=w[a]
+		let n=w[b]
+		let result=ca_alloc(edit w:, n: 1+m+n)
+		if result==0: return 1
+		for i in 0..<m:
+			w[result+1+i]=w[a+1+i]
+		var size=m
+		for i in 0..<n:
+			let lit=w[b+1+i]
+			var found=false
+			let limit=size
+			for j in 0..<limit:
+				if ca_same_lit(x:, a: w[result+1+j], b: lit): found=true
+			if not found:
+				w[result+1+size]=lit
+				size+=1
+		if size<=32:
+			w[result]=size
+			return result
+	let u=ca_class(x:, w:, v: a)
+	let v=ca_class(x:, w:, v: b)
+	if u==2 and v==2: return 2
+	if (u==2 or u==3) and (v==2 or v==3): return 3
+	if u==4 and v==4: return 4
+	return 1
+
+fn ca_join_value(x: Slice[u8], edit w: Slice[u32], left,right: u32) -> u32:
+	facets no_gc, fuel
+	var a=left
+	var b=right
+	var depth: u32=0
+	while a>=5 and b>=5 and w[a]==33 and w[b]==33:
+		depth+=1
+		a=w[a+1]
+		b=w[b+1]
+	var v=ca_merge_values(x:, edit w:, a:, b:)
+	for j in 0..<depth:
+		v=ca_list_value(edit w:, v:)
+	return v
+
+fn ca_negate(x: Slice[u8], edit w: Slice[u32], v: u32) -> u32:
+	facets no_gc, fuel
+	if v<4: return v
+	let k=ca_class(x:, w:, v:)
+	if k!=2 and k!=3: return 1
+	let n=w[v]
+	let result=ca_alloc(edit w:, n: n+1)
+	if result==0: return 1
+	w[result]=n
+	for j in 0..<n:
+		w[result+1+j]=w[v+1+j]^0x80000000
+	return result
+
+fn ca_fits_lit(x: Slice[u8], lit,test: u32) -> bool:
+	facets no_gc, fuel
+	if ca_tag(x:, i: test)==CA_WHOLE: return ca_integer(x:, lit:)
+	var i=ca_child(x:, i: test)
+	while i!=0:
+		if ca_same_lit(x:, a: lit, b: ca_lit(x:, i:)): return true
+		i=ca_next(x:, i:)
+	return false
+
+fn ca_fits(x: Slice[u8], w: Slice[u32], v,test: u32) -> bool:
+	facets no_gc, fuel
+	if v<5: return v==2 and ca_tag(x:, i: test)==CA_WHOLE
+	let n=w[v]
+	if n==33: return false
+	for i in 0..<n:
+		if not ca_fits_lit(x:, lit: w[v+i+1], test:): return false
+	return n!=0

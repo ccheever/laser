@@ -11,3 +11,11 @@ drop	s.stop==GD_DROP	s.stop==GD_PARENT_DIRECTORY_FLUSH
 reopen	r.seed=s.seed	r.seed=0
 order	if order>0: break	if order<0: break
 names	dst[n]=as_u8(size)	dst[n]=0
+name-backtick	c>=97 and c<=122	c>=96 and c<=122
+name-colon	c>=48 and c<=57	c>=48 and c<=58
+name-64	as_u64(name.len)>GD_MAX_NAME	as_u64(name.len)>=GD_MAX_NAME
+uncertain-untargeted	uncertain=active and s.seed	uncertain=s.seed
+page-honors-done-seed	if active and s.stop==GD_TRANSACTION_COMPLETE: return GD_FAULT	if s.seed==GD_DONE_AT_WRITE: return 0\n\t\tif active and s.stop==GD_TRANSACTION_COMPLETE: return GD_FAULT
+decimal-19	for i in 0..<20:	for i in 0..<19:
+capacity	bytes>4294967295: return GD_QUOTA	bytes>=4294967295: return GD_QUOTA
+header	bytes+=6+x+y	bytes+=5+x+y

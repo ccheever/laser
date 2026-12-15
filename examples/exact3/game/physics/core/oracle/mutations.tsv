@@ -90,3 +90,13 @@ if order==2: break	if order==0: break	profile_test
 if r.quota==0: r.action=4	if r.quota==1: r.action=4	cold_test
 if columns+%1<c.columns:	if columns+%2<c.columns:	cold_test
 if pending:	if not pending:	cold_test
+let k=m-%1-%rev	let k=rev	component_test
+if (flags[root]&1)!=0:	if (flags[root]&1)==0:	component_test
+if partner!=id or used>=3	if partner==id or used>=3	release_test
+inv_b*impulse	inv_a*impulse	fast_test
+if coordinate>PC_SWEEP_MAX_COORDINATE	if coordinate>=PC_SWEEP_MAX_COORDINATE	count_test
+if r.splits<31	if r.splits<3	cells_test
+if endpoint<=0.0 and c.lo	if endpoint<0.0 and c.lo	cells_test
+if c.action==2 and room<c.error	if c.action==2 and room>c.error	terminal_test
+if r.room>=c.error	if r.room>0.0	terminal_test
+include_sensors: true, has_except: false	include_sensors: false, has_except: false	all_test
