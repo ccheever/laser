@@ -97,6 +97,13 @@ def hourly(folder,work):
         out[key]=meta
         errors.append(faults)
     left,right=errors
+    # Keep the failure list from the original libtest output, including
+    # failures that occurred before a hostless report could be generated.
+    with Path('oracle/integration-output.txt').open('a') as output:
+        for label,parent in [('hourly',folder),('stock-hourly',work)]:
+            text=(parent/(label+'.log')).read_text()
+            if 'panicked at web/tests/saves.rs:' in text:
+                output.write('\n'+label+'\n'+text[text.rindex('panicked at web/tests/saves.rs:'):])
     out['same_ordered_reports']=out['rust']['sha256']==out['adapter']['sha256']
     out['only_linked']=sorted(left.keys()-right.keys())
     out['only_rust']=sorted(right.keys()-left.keys())

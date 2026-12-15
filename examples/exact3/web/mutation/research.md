@@ -124,3 +124,17 @@ with the full template. The replay now provisions the input length too.
 The original status parser expected a multi-module Lean summary and was
 updated for both formats. These were harness or authoring issues. The
 compiler was left unchanged.
+
+## Hourly saves comparison
+
+Both versions ran the ignored engine product from the pinned tests.
+Of 30,130 schedules, 20,431 reached the hostless executor in 320 batches.
+The product skips schedules for programs with declared refusals. The
+executor checked 400,077 checkpoints and reported 2,916 failed schedules
+across 74 failing batches. Both runs failed at web/tests/saves.rs line
+209. Their ordered reports have the same SHA-256 after removing elapsed
+time and canonicalizing JSON object keys. No failure names or details
+differed. The first mismatch is a local assignment at frame 4. A GET
+remains pending while the engine expects no release. A separate stock
+rerun of this single schedule produced the same frame. Agreement on a
+failed product leaves the integration gate open.
