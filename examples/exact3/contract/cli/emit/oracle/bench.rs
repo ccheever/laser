@@ -11,20 +11,38 @@ fn main(){
     let src=tests.split("r#\"").nth(1).unwrap().split("\"#;").next().unwrap();
     let p=contract::compile(src).unwrap();
     let names=Default::default();
-    let expected=contract::rust(&p,&names).unwrap();
+    let module=std::env::args().nth(1).as_deref()==Some("module");
+    let p=if module {
+        let plan=contract::compile(r#"type Upload = {
+  myKey: string,
+  kind: enum<"on", "off">,
+  old: option<enum<"a", "b">>,
+}
+component App
+  view
+    text "ok"
+"#).unwrap();
+        let ty=exact_plan::TypesId(plan.types.iter().position(|t|plan.str(t.name)=="Upload").unwrap() as u32);
+        let mut b=exact_plan::builder::PlanBuilder::from_plan(plan);
+        let source=b.source("myCall",&[ty],ty);
+        b.module(source,("example","@fixture/example"),"call",true,false,"never","",r#"{"owner":"mine","json":{"options":["myKey"],"answers":true}}"#);
+        b.finish().unwrap()
+    }else{p};
+    let oracle=|p| if module {contract::module_rust(p)}else{contract::rust(p,&names)};
+    let expected=oracle(&p).unwrap();
     let rows=view::view(&p,&[],None);
     let render=|b:&[u8]|{
         let mut dst=vec![0;expected.len()+1];
-        let n=k::cli_rust(b,&mut dst).unwrap();
+        let n=if module{k::cli_module_rust(b,&mut dst)}else{k::cli_rust(b,&mut dst)}.unwrap();
         assert_eq!(n,dst.len() as i64);
         assert_eq!(dst[0],0);
         dst.remove(0);
         String::from_utf8(dst).unwrap()
     };
-    let stock=||{assert_eq!(contract::rust(black_box(&p),&names).unwrap(),expected);};
+    let stock=||{assert_eq!(oracle(black_box(&p)).unwrap(),expected);};
     let section=||{assert_eq!(render(black_box(&rows)),expected);};
     let full=||{
-        black_box(&p).redecode().unwrap();
+        if !module {black_box(&p).redecode().unwrap();}
         assert_eq!(render(&view::view(&p,&[],None)),expected);
     };
     stock();section();full();

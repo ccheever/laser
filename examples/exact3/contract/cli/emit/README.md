@@ -34,3 +34,7 @@ the rust_shapes Post and Author plan. Compare elapsed time per complete
 call in alternating pairs after warmup, keep both raw times and a Rust
 repeat, and require the paired interval entirely below zero to claim a win.
 Include ownership and boundary costs and retain shipping Rust on uncertainty.
+
+For module bindings compare an Upload option record with enum and optional
+enum fields, owner metadata and whole JSON keys. Use the same sampling
+rule and include the projection, with no redecode on either side.

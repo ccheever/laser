@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/module_rust.rs,299,src,untouched,0,,emit
+contract/cli/src/module_rust.rs,299,src,partial,1,module_rust.lsrk substitute.lsrk reach.lsrk,Owns extension and request binding output. Mutation audit pending
 contract/cli/src/rust.rs,602,src,partial,1,names.lsrk reach.lsrk rust.lsrk,Driver and plan redecode remain Rust
 contract/cli/src/typescript.rs,752,src,untouched,0,,emit
 contract/cli/tests/it/rust_shapes.rs,294,test,untouched,0,,emit

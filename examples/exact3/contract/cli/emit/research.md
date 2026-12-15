@@ -23,3 +23,22 @@ diagnostic. All 26 bindings and errors now match with exact space and
 refuse with one byte less across three arms. The split type walk
 builds with Lean. The sorted list and name comparisons allocate temporary
 arenas. The experiment measures these costs inside the K call.
+
+[observed] The first paired baseline is in baseline.csv. The shared
+process peak was 8,290,304 bytes, with a 599-byte projection and a
+5,411-byte destination. This does not isolate heap costs per arm.
+K took more time and includes a fresh scratch allocation for every
+pair of names. Keep Rust. Cache each normalized key once in a later
+optimization pass. No language change needed for this comparison.
+
+## Native modules
+
+[observed] The eight additional bindings include two extensions with
+colliding local spellings, an owner, send and live names, whole JSON
+options and enum and optional enum checks. The 34 combined vectors passed
+all three arms. module.csv records paired times for Upload. The shared
+process peak was 8,355,840 bytes, with a 597-byte view and a 3,176-byte
+destination. Repeated JSON scans and key comparisons remain in the K
+path. Keep Rust. Before considering syntax changes try one parsed index
+per substitute and one normalization per name. Neither requires relaxing
+the synchronous loan.

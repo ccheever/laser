@@ -1,0 +1,100 @@
+// Use the last matching key, as in serde_json::Value. Reject a malformed
+// suffix even after finding a matching value.
+record CliEmitSpan:
+	start: u32
+	end: u32
+	tag: u32
+
+fn cli_emit_empty() -> CliEmitSpan:
+	return CliEmitSpan(start: 0, end: 0, tag: 0)
+
+fn cli_emit_member(s, key: Slice[u8]) -> CliEmitSpan:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var result=cli_emit_empty()
+	var pending=false
+	var active=false
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag>=16: return cli_emit_empty()
+		if tag==0: return result
+		if pending:
+			pending=false
+			result=CliEmitSpan(start: state[3], end: state[4], tag:)
+			active=tag==1 or tag==3
+			continue
+		if active and state[1]==1:
+			result.end=state[4]
+			active=false
+		if tag==5 and state[1]==1:
+			var decoded: FixedArray[u8,16]=fixed_new()
+			var next: FixedArray[u32,1]=fixed_new()
+			let n=base_unquote(s:, start: state[3], edit next: next.as_mut_slice(), edit dst: decoded.as_mut_slice())
+			pending=n==as_i64(key.len) and decoded.as_slice().eq_at(0,key)
+	return result
+
+fn cli_emit_has_owner(p: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	let span=cli_emit_str(p:, i: m.substitute)
+	let owner=cli_emit_member(s: p.tail(p.read_u32_le(96)+span.offset).take(span.size), key: b"owner")
+	return owner.tag==6
+
+fn cli_emit_owner(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	let span=cli_emit_str(p:, i: m.substitute)
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	let owner=cli_emit_member(s:, key: b"owner")
+	var scratch: Arena[u8]=arena_new(0)
+	let size=owner.end-owner.start
+	for i in 0..<size:
+		if not scratch.push(0):
+			w.status=-3
+			return false
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start: owner.start, edit next: next.as_mut_slice(), edit dst: scratch.as_mut_slice())
+	if n<0:
+		w.status=n
+		return false
+	return cli_emit_debug(edit w:, edit dst:, s: scratch.as_slice().take(as_u32(n)))
+
+fn cli_emit_has_key(s, key: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var decoded: Arena[u8]=arena_new(0)
+	for i in 0..<key.len:
+		if not decoded.push(0): return false
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag==0 or tag>=16: break
+		if tag==6 and state[1]==1:
+			var next: FixedArray[u32,1]=fixed_new()
+			let n=base_unquote(s:, start: state[3], edit next: next.as_mut_slice(), edit dst: decoded.as_mut_slice())
+			if n==as_i64(key.len) and decoded.as_slice().eq_at(0,key): return true
+	return false
+
+fn cli_emit_whole(p: Slice[u8], m: CliEmitModule, id: u32, answer: bool) -> bool:
+	facets fuel
+	let span=cli_emit_str(p:, i: m.substitute)
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	let json=cli_emit_member(s:, key: b"json")
+	if json.tag!=3: return false
+	let data=s.tail(json.start).take(json.end-json.start)
+	if answer:
+		let result=cli_emit_member(s: data, key: b"answers")
+		return result.tag==8
+	let options=cli_emit_member(s: data, key: b"options")
+	if options.tag!=1: return false
+	let name=cli_emit_str(p:, i: id)
+	return cli_emit_has_key(s: data.tail(options.start).take(options.end-options.start), key: p.tail(p.read_u32_le(96)+name.offset).take(name.size))
+
+fn cli_emit_dictionary(p: Slice[u8], extension, shape, id: u32) -> bool:
+	facets fuel
+	let moduleCount=p.read_u32_le(44)
+	for i in 0..<moduleCount:
+		let m=cli_emit_module(p:, i: i)
+		if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
+		let r=cli_emit_source(p:, i: m.source)
+		for j in 0..<r.size:
+			let t=cli_emit_type(p:, i: cli_emit_param(p:, i: r.start+j))
+			if cli_emit_order(p:, a: shape, b: t.name, field: false)==0 and cli_emit_whole(p:, m:, id:, answer: false): return true
+	return false

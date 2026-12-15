@@ -1,0 +1,270 @@
+fn cli_emit_members(p: Slice[u8], id: u32) -> u32:
+	facets fuel
+	var ty=id
+	let t=cli_emit_type(p:, i: id)
+	if t.kind==4: ty=t.elem
+	if ty==CLI_EMIT_NONE: return ty
+	let inner=cli_emit_type(p:, i: ty)
+	if inner.kind==2 and cli_emit_equals(p:, id: inner.name, value: b"enum"): return ty
+	return CLI_EMIT_NONE
+
+fn cli_emit_module_record(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], extension: u32, t: CliEmitType) -> bool:
+	facets fuel
+	if not cli_emit_fields(p:, edit w:, edit dst:, t:): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\n    /// `")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"`.\n    #[derive(Debug, Clone, PartialEq, Default)]\n    pub struct ")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+	let _=cli_emit_put(edit w:, edit dst:, s: b" {\n")
+	var checks=false
+	for i in 0..<t.size:
+		let f=cli_emit_field(p:, i: t.start+i)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"        /// `")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"`.\n        pub ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": ")
+		if cli_emit_dictionary(p:, extension:, shape: t.name, id: f.name):
+			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: f.ty, mode: 2)
+		else:
+			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: f.ty, mode: 1)
+		if w.status!=0: return false
+		let _=cli_emit_put(edit w:, edit dst:, s: b",\n")
+		if cli_emit_members(p:, id: f.ty)!=CLI_EMIT_NONE: checks=true
+	let _=cli_emit_put(edit w:, edit dst:, s: b"    }\n    impl ")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+	let _=cli_emit_put(edit w:, edit dst:, s: b" {\n        fn check(")
+	if checks:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"v")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"_")
+	let _=cli_emit_put(edit w:, edit dst:, s: b": &Self) -> ::core::result::Result<(), ::std::string::String> {\n")
+	for i in 0..<t.size:
+		let f=cli_emit_field(p:, i: t.start+i)
+		let id=cli_emit_members(p:, id: f.ty)
+		if id==CLI_EMIT_NONE: continue
+		let inner=cli_emit_type(p:, i: id)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"        if let Some(x) = ")
+		if id==f.ty:
+			let _=cli_emit_put(edit w:, edit dst:, s: b"Some(&v.")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+			let _=cli_emit_put(edit w:, edit dst:, s: b")")
+		else:
+			let _=cli_emit_put(edit w:, edit dst:, s: b"v.")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+			let _=cli_emit_put(edit w:, edit dst:, s: b".as_ref()")
+		let _=cli_emit_put(edit w:, edit dst:, s: b" { ::exact_data::modules::member(x, &[")
+		for j in 0..<inner.size:
+			if j>0:
+				let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+			let member=cli_emit_field(p:, i: inner.start+j)
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: member.name, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"]).map_err(|e| format!(\"")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": {e}\"))?; }\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: b"        Ok(())\n        }\n    }\n    impl ::exact_data::modules::ModuleValue for ")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+	let _=cli_emit_put(edit w:, edit dst:, s: b" {\n        fn encode(&self) -> ::core::result::Result<::core::option::Option<::exact_data::modules::serde_json::Value>, ::std::string::String> {\n            Self::check(self)?;\n            let mut o = ::exact_data::modules::serde_json::Map::new();\n")
+	for i in 0..<t.size:
+		let f=cli_emit_field(p:, i: t.start+i)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"            ::exact_data::modules::put(&mut o, ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", &self.")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b")?;\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: b"            Ok(Some(::exact_data::modules::serde_json::Value::Object(o)))\n        }\n        fn decode(json: &::exact_data::modules::serde_json::Value) -> ::core::result::Result<Self, ::std::string::String> {\n            if !json.is_object() { return Err(format!(\"{json} is not a record\")); }\n            let v = Self {\n")
+	for i in 0..<t.size:
+		let f=cli_emit_field(p:, i: t.start+i)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"                ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": ::exact_data::modules::take(json, ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b")?,\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: b"            };\n            Self::check(&v)?;\n            Ok(v)\n        }\n    }\n")
+	return w.status==0
+
+fn cli_emit_kind(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	if m.send==1: return cli_emit_put(edit w:, edit dst:, s: b"a send")
+	if m.live==1: return cli_emit_put(edit w:, edit dst:, s: b"a live source")
+	let _=cli_emit_put(edit w:, edit dst:, s: b"a source")
+	return true
+
+fn cli_emit_verb(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	if m.send==1:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\"send\"")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\"source\"")
+	return true
+
+fn cli_emit_args(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	let r=cli_emit_source(p:, i: m.source)
+	if r.size==0:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::exact_data::modules::serde_json::json!({})")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"args.unwrap_or_default()")
+	return true
+
+fn cli_emit_request(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	if cli_emit_has_owner(p:, m:):
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::exact_data_seam::Request::native(::exact_data::modules::serde_json::json!({\"extension\": ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.extension, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", \"owner\": ")
+		let _=cli_emit_owner(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+		let _=cli_emit_verb(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.declared, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", \"args\": ")
+		let _=cli_emit_args(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"}).to_string().into_bytes())")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::exact_data::modules::request(")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.extension, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+		let _=cli_emit_verb(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.declared, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+		let _=cli_emit_args(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b")")
+	return w.status==0
+
+fn cli_emit_at(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	let x=cli_emit_str(p:, i: m.extension)
+	let y=cli_emit_str(p:, i: m.declared)
+	var scratch: Arena[u8]=arena_new(0)
+	for i in 0..<x.size:
+		if not scratch.push(p[p.read_u32_le(96)+x.offset+i]):
+			w.status=-3
+			return false
+	if not scratch.push(46):
+		w.status=-3
+		return false
+	for i in 0..<y.size:
+		if not scratch.push(p[p.read_u32_le(96)+y.offset+i]):
+			w.status=-3
+			return false
+	return cli_emit_debug(edit w:, edit dst:, s: scratch.as_slice())
+
+fn cli_emit_answer(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
+	facets fuel
+	let r=cli_emit_source(p:, i: m.source)
+	if cli_emit_whole(p:, m:, id: 0, answer: true):
+		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 2)
+	else:
+		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 1)
+	return w.status==0
+
+fn cli_emit_call(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule, owned: bool) -> bool:
+	facets fuel
+	let r=cli_emit_source(p:, i: m.source)
+	var local=m.declared
+	if owned: local=r.name
+	if r.size>0:
+		let arg=cli_emit_param(p:, i: r.start)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\n    /// `")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.declared, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"` (")
+		let _=cli_emit_kind(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"): its request, with the keyword arguments `options` writes; an omitted one\n    /// stays the platform's. `TypeError` for a value an option cannot take.\n    pub fn ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: local, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"(options: &")
+		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: arg, mode: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::result::Result<::exact_data_seam::Request, ::exact_data::modules::ModuleError> {\n        let args = ::exact_data::modules::ModuleValue::encode(options).map_err(|e| ::exact_data::modules::ModuleError::new(\"TypeError\", format!(\"")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.extension, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b".")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.declared, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": {e}\")))?;\n        Ok(")
+		let _=cli_emit_request(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b")\n    }\n")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\n    /// `")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: m.declared, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"` (")
+		let _=cli_emit_kind(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"): its request.\n    pub fn ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: local, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"() -> ::exact_data_seam::Request {\n        ")
+		let _=cli_emit_request(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\n    }\n")
+	let t=cli_emit_type(p:, i: r.ty)
+	if t.kind==3:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"    /// The reply to [`")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: local, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"`]'s request: done, or the module's error.\n    pub fn ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: local, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"_reply(outcome: &::exact_data_seam::Outcome) -> ::core::result::Result<(), ::exact_data::modules::ModuleError> {\n        ::exact_data::modules::reply(")
+		let _=cli_emit_at(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", outcome).map(|_| ())\n    }\n")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"    /// The reply to [`")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: local, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"`]'s request: its value, or the module's error.\n    pub fn ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: local, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"_reply(outcome: &::exact_data_seam::Outcome) -> ::core::result::Result<")
+		let _=cli_emit_answer(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", ::exact_data::modules::ModuleError> {\n        let json = ::exact_data::modules::reply(")
+		let _=cli_emit_at(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", outcome)?;\n        <")
+		let _=cli_emit_answer(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" as ::exact_data::modules::ModuleValue>::decode(&json).map_err(|e| ::exact_data::modules::malformed(")
+		let _=cli_emit_at(p:, edit w:, edit dst:, m:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", e))\n    }\n")
+	return w.status==0
+
+fn cli_emit_extension(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], extension: u32) -> bool:
+	facets fuel
+	let moduleCount=p.read_u32_le(44)
+	var named: Arena[u32]=arena_new(0)
+	var owned=false
+	for i in 0..<moduleCount:
+		let m=cli_emit_module(p:, i: i)
+		if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
+		let r=cli_emit_source(p:, i: m.source)
+		if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: r.ty): return false
+		for j in 0..<r.size:
+			if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: cli_emit_param(p:, i: r.start+j)): return false
+		if cli_emit_has_owner(p:, m:): owned=true
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// `")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: extension, style: 0)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"`'s names (LLP 1133 \xc2\xa75).\npub mod ")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: extension, style: 1)
+	let _=cli_emit_put(edit w:, edit dst:, s: b" {\n    #![allow(clippy::all, dead_code)]\n")
+	for j in 0..<named.len:
+		if not cli_emit_module_record(p:, edit w:, edit dst:, extension:, t: cli_emit_type(p:, i: named.at(j))): return false
+	for i in 0..<moduleCount:
+		let m=cli_emit_module(p:, i: i)
+		if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
+		if not cli_emit_call(p:, edit w:, edit dst:, m:, owned:): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: b"}\n")
+	return w.status==0
+
+fn cli_emit_modules(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let moduleCount=p.read_u32_le(44)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"// @generated by `contract::module_rust` from the plan's modules; do not edit.\n")
+	var last=CLI_EMIT_NONE
+	for step in 0..<moduleCount:
+		var best=CLI_EMIT_NONE
+		for i in 0..<moduleCount:
+			let m=cli_emit_module(p:, i: i)
+			if last!=CLI_EMIT_NONE and cli_emit_compare(p:, a: m.extension, b: last)<=0: continue
+			if best==CLI_EMIT_NONE or cli_emit_compare(p:, a: m.extension, b: best)<0: best=m.extension
+		if best==CLI_EMIT_NONE: break
+		if not cli_emit_extension(p:, edit w:, edit dst:, extension: best): return false
+		last=best
+	return true
+
+@export_abi
+pub fn cli_module_rust(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len==0: return -1
+	if not cli_emit_valid(p): return -2
+	var w=CliEmitWriter(pos: 1, status: 0)
+	let _=cli_emit_modules(p:, edit w:, edit dst:)
+	return cli_emit_finish(w:, edit dst:)

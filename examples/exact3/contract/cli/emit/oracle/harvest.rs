@@ -11,8 +11,10 @@ fn capture(
     result: Answer,
 ) -> Answer {
     use std::io::Write;
+    let mut mode=mode;
     let bytes = if mode != 16 && p.redecode().is_err() {
         // No table lookups before the dependency's refusal.
+        mode=21;
         format!("{:?}", p.redecode().unwrap_err()).into_bytes()
     } else {
         view::view(p, extra, exports)
@@ -103,5 +105,26 @@ fn combinations() {
             .unwrap();
             module_rust(&p).unwrap();
         }
+    }
+}
+
+#[test]
+fn module_options() {
+    use exact_plan::{builder::PlanBuilder,TypesId};
+    let src = "type Upload = {\n  myKey: string,\n  kind: enum<\"on\", \"off\">,\n  old: option<enum<\"a\", \"b\">>,\n}\ncomponent App\n  view\n    text \"ok\"\n";
+    let p=compile(src).unwrap();
+    let ty=TypesId(p.types.iter().position(|t|p.str(t.name)=="Upload").unwrap() as u32);
+    for (i,sub) in [
+        r#"{"owner":"mine","json":{"options":["myKey"],"answers":true},"toolInputs":[{"z":1,"a":[true]}, {"a":[true],"z":1}]}"#,
+        r#"{"owner":"a\"b","json":{"options":["kind"]}}"#,
+        r#"{"json":{"options":["none"]}}"#,
+        "null",
+    ].iter().enumerate() {
+        let mut b=PlanBuilder::from_plan(p.clone());
+        let source=b.source("myCall",&[ty],ty);
+        b.module(source,("example","@fixture/example"),"call",i==0,i==1,"never","",sub);
+        let app=b.finish().unwrap();
+        module_rust(&app).unwrap();
+        typescript(&app).unwrap();
     }
 }

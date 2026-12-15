@@ -12,6 +12,7 @@ fn main() {
         cursor = &cursor[12+n..];
         let mut dst = vec![0;size];
         let result = match mode {
+            16 => lib::cli_module_rust(p,&mut dst),
             18 => lib::cli_rust(p,&mut dst),
             19 => lib::cli_rust_json(p,&mut dst),
             _ => lib::cli_rust_with_options(p,mode,&mut dst)

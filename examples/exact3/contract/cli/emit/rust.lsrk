@@ -200,8 +200,6 @@ fn cli_rust_options_default() -> CliRustOptions:
 
 fn cli_emit_rust(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], opts: CliRustOptions) -> bool:
 	facets fuel
-	let sourceCount=p.read_u32_le(28)
-	let typeCount=p.read_u32_le(12)
 	let plan=opts.value_crate==1
 	if opts.emit_sources==1 and opts.emit_value==0:
 		let _=cli_emit_refuse(edit w:)
@@ -210,6 +208,8 @@ fn cli_emit_rust(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], opts:
 	if not cli_emit_valid(p):
 		w.status=-2
 		return false
+	let sourceCount=p.read_u32_le(28)
+	let typeCount=p.read_u32_le(12)
 	var named: Arena[u32]=arena_new(0)
 	var sources: Arena[u32]=arena_new(0)
 	for i in 0..<typeCount:

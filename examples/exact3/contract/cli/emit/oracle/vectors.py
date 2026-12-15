@@ -24,4 +24,4 @@ if __name__=='__main__':
     import sys
     w=Path(sys.argv[1])
     cases=read((w/'emit/cases.jsonl').read_bytes())
-    (w/'replay.lsrk').write_text((w/'all.lsrk').read_text()+''.join(tests([c for c in cases if c[1]<16 or c[1] in (18,19)])))
+    (w/'replay.lsrk').write_text((w/'all.lsrk').read_text()+''.join(tests([c for c in cases if c[1]<17 or c[1] in (18,19)])))
