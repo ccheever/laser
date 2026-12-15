@@ -16,4 +16,4 @@ for name in sys.argv[2:]:
     if os.environ.get("LANE_ROOT"):
         command='source "$LANE_ROOT/lane-env.sh" && '+command
     subprocess.run(["kmutate",folder/(name+".lsrk"),"--root",folder,"--seed","1","--jobs","1",
-        "--timeout","90","--max",sys.argv[1],"--out",base/"results.tsv","--run",command],check=True)
+        "--timeout","420","--max",sys.argv[1],"--out",base/"results.tsv","--run",command],check=True)

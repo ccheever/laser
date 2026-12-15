@@ -17,3 +17,8 @@ shared/levels.lsrk	9	1	and	or	refused	2
 shared/levels.lsrk	14	1	level>126 and level!=255	true	refused	2
 shared/levels.lsrk	14	1	>	>=	refused	2
 shared/levels.lsrk	21	1	rows.len==0	true	refused	3
+shared/prepared_refs.lsrk	15	1	or	and	refused	57
+shared/prepared_refs.lsrk	26	1	r.closed!=0	false	refused	209
+shared/prepared_refs.lsrk	26	1	r.closed!=0	true	refused	3
+shared/prepared_refs.lsrk	28	1	and	or	refused	4
+shared/prepared_refs.lsrk	31	1	r.refs==0	true	refused	188

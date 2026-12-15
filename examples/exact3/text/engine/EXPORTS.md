@@ -43,3 +43,13 @@ Use te_column_push to store complete cell ranges and styles, te_column_find for 
 `te_level_add`, `te_level_resolve`, `te_level_get`
 
 Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
+
+## PreparedCore / PreparedRef
+
+[shared/prepared_refs.lsrk](shared/prepared_refs.lsrk)
+
+`TeCoreLease` (core: u32, refs: u32, closed: u32)
+
+`te_core_publish`, `te_core_acquire`, `te_core_drop`
+
+Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity, borrowing and the sole final release. Each borrower must drop exactly once. The caller owns the core data.
