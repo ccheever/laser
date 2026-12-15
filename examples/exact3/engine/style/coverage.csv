@@ -3,5 +3,5 @@ engine/style/src/core_tests.rs,99,test,replayed,3,oracle/adapter/lib.rs,Two fixt
 engine/style/src/lib.rs,276,src,partial,3,property.lsrk trace.lsrk,Schema search and trace decisions in K. Rust still traverses theme links and constructs the trace.
 engine/style/src/omitted.rs,80,src,partial,3,omitted.lsrk,Installation and indexed lookup in K. Rust projects typed records and diagnostics.
 engine/style/src/omitted_tests.rs,118,test,replayed,3,oracle/adapter/table.rs,All five cases including seeded scan and corruption
-engine/style/src/selection.rs,81,src,partial,1,selection.lsrk,K guard and input continuation tested privately. No conditional declaration in integration fixtures.
+engine/style/src/selection.rs,81,src,partial,3,selection.lsrk,Guard and input continuation. Rust projects typed candidates and invokes eval_at.
 engine/style/src/table.rs,119,src,partial,3,table.lsrk selection.lsrk,K verifies envelope and selects fields. Contract location decoder and Plan instruction iterator remain Rust.

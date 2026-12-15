@@ -40,37 +40,46 @@ fn main() {
     }
 }
 
-use exact_style::{SelectionTable, style_property};
 use exact_kernel_style::StyleId;
-use sha2::{Digest,Sha256};
-use serde_json::{Value,json};
+use exact_style::{style_property, SelectionTable};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::fs;
-include!(concat!(env!("K_ABI"),"/fixture.rs"));
+include!(concat!(env!("K_ABI"), "/fixture.rs"));
 
-fn literal(s:&[u8])->String{
-    let mut text=String::from("b\"");
-    for &c in s{
-        if (32..127).contains(&c) && ![34,92].contains(&c){text.push(c as char)}
-        else{text.push_str(&format!("\\x{c:02x}"))}
+fn literal(s: &[u8]) -> String {
+    let mut text = String::from("b\"");
+    for &c in s {
+        if (32..127).contains(&c) && ![34, 92].contains(&c) {
+            text.push(c as char)
+        } else {
+            text.push_str(&format!("\\x{c:02x}"))
+        }
     }
     text.push('"');
     text
 }
-fn more(){
-    let mut seed=123u32;
-    let mut words=vec!["opacity","text_color","tEST-ID","opac","z","","#"];
+fn more() {
+    let mut seed = 123u32;
+    let mut words = vec!["opacity", "text_color", "tEST-ID", "opac", "z", "", "#"];
     for _ in 0..6 {
-        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-        words.push(StyleId::ALL[seed as usize%StyleId::ALL.len()].name());
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        words.push(StyleId::ALL[seed as usize % StyleId::ALL.len()].name());
     }
-    for (i,word) in words.into_iter().enumerate(){
-        let mut near=[0;3];
-        let id=match style_property(word){
-            Ok(id)=>id as u32,
-            Err(msg) if msg.contains("is a property")=>256,
-            Err(msg)=>{
-                for (j,w) in msg.split("near names: ").nth(1).unwrap().split(", ").enumerate(){
-                    near[j]=style_property(w).unwrap() as u32;
+    for (i, word) in words.into_iter().enumerate() {
+        let mut near = [0; 3];
+        let id = match style_property(word) {
+            Ok(id) => id as u32,
+            Err(msg) if msg.contains("is a property") => 256,
+            Err(msg) => {
+                for (j, w) in msg
+                    .split("near names: ")
+                    .nth(1)
+                    .unwrap()
+                    .split(", ")
+                    .enumerate()
+                {
+                    near[j] = style_property(w).unwrap() as u32;
                 }
                 257
             }
@@ -78,61 +87,78 @@ fn more(){
         println!("pub fn test_es_property_{i}() -> bool:\n\treturn es_name(s: {}, id: {id}, a: {}, b: {}, c: {})",literal(word.as_bytes()),near[0],near[1],near[2]);
     }
 
-    let (mut bytes,plan,key)=encoded(8,0);
-    let start=40+u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
-    let payload:Value=serde_json::from_slice(&bytes[start..bytes.len()-32]).unwrap();
-    let row=payload["omitted"][key.to_string()].clone();
-    for (i,change) in ["ok","alias","owner","colour","kind","value","token","dial","empty","range","refused","bad","key","table","refusal","null","miss"].into_iter().enumerate(){
-        let mut v=row.clone();
-        match change{
-            "alias"=>{v.as_object_mut().unwrap().remove("alias");},
-            "owner"|"colour"|"kind"|"value"=>v[change]=json!("platform"),
-            "token"|"dial"=>v[change]=json!(""),
-            "empty"=>v["alias"]["file"]=json!(""),
-            "range"=>v["applying"]["end"]=json!(0),
-            "refused"=>v=json!({"refused":"refused"}),
-            "bad"=>v=Value::Null,
-            "refusal"=>v=json!({"refused":0}),
-            _=>()
+    let (mut bytes, plan, key) = encoded(8, 0);
+    let start = 40 + u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
+    let payload: Value = serde_json::from_slice(&bytes[start..bytes.len() - 32]).unwrap();
+    let row = payload["omitted"][key.to_string()].clone();
+    for (i, change) in [
+        "ok", "alias", "owner", "colour", "kind", "value", "token", "dial", "empty", "range",
+        "refused", "bad", "key", "table", "refusal", "null", "miss",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut v = row.clone();
+        match change {
+            "alias" => {
+                v.as_object_mut().unwrap().remove("alias");
+            }
+            "owner" | "colour" | "kind" | "value" => v[change] = json!("platform"),
+            "token" | "dial" => v[change] = json!(""),
+            "empty" => v["alias"]["file"] = json!(""),
+            "range" => v["applying"]["end"] = json!(0),
+            "refused" => v = json!({"refused":"refused"}),
+            "bad" => v = Value::Null,
+            "refusal" => v = json!({"refused":0}),
+            _ => (),
         }
-        let value=match change{
-            "key"=>json!({"omitted":{"-1":v}}),
-            "table"=>json!({"omitted":false}),
-            "null"=>Value::Null,
-            "miss"=>json!({}),
-            _=>json!({"omitted":{key.to_string():v}})
+        let value = match change {
+            "key" => json!({"omitted":{"-1":v}}),
+            "table" => json!({"omitted":false}),
+            "null" => Value::Null,
+            "miss" => json!({}),
+            _ => json!({"omitted":{key.to_string():v}}),
         };
         bytes.truncate(start);
-        let input=serde_json::to_vec(&value).unwrap();
+        let input = serde_json::to_vec(&value).unwrap();
         bytes.extend_from_slice(&input);
         bytes.extend_from_slice(&Sha256::digest(&bytes));
-        let mut visits=0;
-        let status=match SelectionTable::read(&bytes,&plan){
-            Err(e) if e.starts_with("invalid selection")=>11,
-            Err(e) if e.starts_with("invalid omitted table")=>12,
-            Err(e) if e.starts_with("invalid omitted key")=>13,
-            Err(e) if e.starts_with("invalid omitted refusal")=>14,
-            Err(e)=>panic!("{e}"),
-            Ok(table)=>match table.omitted_counted(key,&mut visits){
-                Ok(Some(_))=>0,
-                Ok(None)=>6,
-                Err(e) if e=="refused"=>1,
-                Err(e) if e.contains("missing field `alias`")=>3,
-                Err(e) if e.contains("unknown field")=>4,
-                Err(_)=>2
-            }
+        let mut visits = 0;
+        let status = match SelectionTable::read(&bytes, &plan) {
+            Err(e) if e.starts_with("invalid selection") => 11,
+            Err(e) if e.starts_with("invalid omitted table") => 12,
+            Err(e) if e.starts_with("invalid omitted key") => 13,
+            Err(e) if e.starts_with("invalid omitted refusal") => 14,
+            Err(e) => panic!("{e}"),
+            Ok(table) => match table.omitted_counted(key, &mut visits) {
+                Ok(Some(_)) => 0,
+                Ok(None) => 6,
+                Err(e) if e == "refused" => 1,
+                Err(e) if e.contains("missing field `alias`") => 3,
+                Err(e) if e.contains("unknown field") => 4,
+                Err(_) => 2,
+            },
         };
         println!("pub fn test_es_omit_{i}() -> bool:\n\treturn es_record(s: {}, key: {key}, expect: {status}, visits: {visits})",literal(&input));
     }
-    let mut wire=b"XST\x02".to_vec();
-    wire.extend_from_slice(&[0;36]);
+    let mut wire = b"XST\x02".to_vec();
+    wire.extend_from_slice(&[0; 36]);
     wire.extend_from_slice(b"{}");
     wire.extend_from_slice(&Sha256::digest(&wire));
-    for i in 0..4{
-        let mut v=wire.clone();
-        match i{1=>v[40]^=1,2=>v.truncate(71),3=>{v[36]=3;v.truncate(42);v.extend_from_slice(&Sha256::digest(&v))},_=>()}
-        let err=SelectionTable::read(&v,&plan).err().unwrap();
-        let offset=if err.contains("corrupt table"){0}else{40};
+    for i in 0..4 {
+        let mut v = wire.clone();
+        match i {
+            1 => v[40] ^= 1,
+            2 => v.truncate(71),
+            3 => {
+                v[36] = 3;
+                v.truncate(42);
+                v.extend_from_slice(&Sha256::digest(&v))
+            }
+            _ => (),
+        }
+        let err = SelectionTable::read(&v, &plan).err().unwrap();
+        let offset = if err.contains("corrupt table") { 0 } else { 40 };
         println!("pub fn test_es_wire_{i}() -> bool:\n\tvar dst: FixedArray[u8, 80]=fixed_new()\n\treturn es_install(s: {}, edit catalogue: dst.as_mut_slice())=={offset}",literal(&v));
     }
 }

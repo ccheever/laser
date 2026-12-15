@@ -19,3 +19,11 @@ snapshot, mapped compilation, location catalogue, row_json, Plan decode,
 instruction iteration and eval_at are dependency calls in the adapter.
 Selection code, guards, input order and read path ordering use K. No
 conditional declaration was reached by the integrated fixtures.
+
+The supplemental mounted harness now exercises the missing conditional
+path, a folded state and a theme mode on both revisions of the session
+fixture. All six complete serialized traces match the unmodified reader.
+The baseline in oracle/timing.txt includes the process high-water RSS
+for both arms combined. The median for 50,000 valid schema hits is
+4.19 ms for Rust versus 25.43 ms for K. The K run includes the generated
+ABI call and UTF-8 check. The experiment does not isolate either cost.

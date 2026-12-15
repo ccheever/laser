@@ -103,7 +103,9 @@ def replay():
 def integrate():
     adapter = oracle/'adapter'
     suites = {}
-    shutil.copy(adapter/'link.rs',crate/'build.rs')
+    reference=example('mounted')
+    (work/'mounted.jsonl').write_text(reference)
+    shutil.copy(adapter/'link.rs' ,crate/'build.rs')
     try:
         for path in adapter.glob('*.rs'):
             if path.name!='link.rs':
@@ -120,6 +122,10 @@ def integrate():
             suites[label] = dict(command=' '.join(args),passed=sum(int(row[0]) for row in results),ignored=sum(int(row[2]) for row in results))
             (work/(label+'.log')).write_text(log)
         test('suite',[pkg,dep])
+        actual=example('mounted')
+        (work/'linked.jsonl').write_text(actual)
+        assert reference==actual and len(reference.splitlines())==6, 'mounted selections differ'
+        suites["selection"]=dict(command="cargo run --offline --locked -p exact-style --example k_style_mounted", matched_traces=6)
         if name=='carrier':
             test('cold',[pkg],['--test','built','--','--ignored','--test-threads=1'])
             test('drawing',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--test','drawing'])
