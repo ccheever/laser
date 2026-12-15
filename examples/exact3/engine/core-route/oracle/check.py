@@ -56,6 +56,18 @@ def join():
     for stem in Path('order').read_text().split():
         code=Path(stem+'.lsrk').read_text()
         if stem.startswith('vendor/'):
+            # Keep the imported snapshot byte-for-byte. On this compiler
+            # the original guards would precede the invariant in lowering.
+            loops={
+                'vendor/route/codec': ('h[5]==0','depth<=128','h[5]!=0'),
+                'vendor/route/index': ('rtLen(a: todo, h: h)>=2 and h[5]==0','best>=0','rtLen(a: todo, h: h)<2 or h[5]!=0'),
+                'vendor/route/table': ('h[5]==0','row>=0','h[5]!=0'),
+            }
+            if stem in loops:
+                guard,bound,stop=loops[stem]
+                old=f'while {guard}:\n    invariant {bound}'
+                assert code.count(old)==1
+                code=code.replace(old,f'while true:\n    invariant {bound}\n    if {stop}: break')
             code=re.sub('^(from .*|@export_abi)$','',code,flags=re.M)
         parts.append(code)
     return '\n'.join(parts)
