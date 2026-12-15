@@ -432,3 +432,28 @@ The final run refused 507 changes out of 519. All twelve surviving
 changes have [specific equivalence arguments](mutation-survivors.tsv).
 There were no timeouts. That file also retains explanations from
 earlier samples. A sampled mutation pass leaves untested alternatives.
+
+### Remaining costs and coverage
+
+The release allocation checks passed seven cases per tier on each
+build. The harness timings in seconds on this host were as follows.
+
+| Compiler | Planar stock | Planar adapter | Spatial stock | Spatial adapter |
+|---|---:|---:|---:|---:|
+| 378c10b8 | 2.72 | 25.91 | 12.30 | 159.37 |
+| 2f0700f0 | 1.92 | 20.43 | 9.75 | 125.07 |
+
+These single runs include solver and temporary projection work. The
+shared machine had variable load. These measurements do not identify
+the cost of individual bindings. Repeated row serialization and dense
+scratch remain candidates for further measurement.
+
+The [ledger](coverage.csv) retains separate credit for each of 87 files.
+Twelve source files have complete implementations. Ten have integrated
+K operations with remaining Rust ownership. The two const interfaces
+need a constant-capable binding. The state and boundary files need
+persistent ordered pairs, manifolds and typed marks. The capability
+reset needs the live tier cache. The five tier includes still require
+private body transactions, prescription integration, proxy traversal,
+placed supports and carried flight samples. None of these mixed rows
+establishes a complete Rust-free solver.
