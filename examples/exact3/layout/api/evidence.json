@@ -59,6 +59,7 @@
       "core/accepted.lsrk",
       "core/counters.lsrk",
       "core/map.lsrk",
+      "core/owners.lsrk",
       "lengths/vendor/base/005/libm/selection.lsrk",
       "lengths/vendor/base/005/libm/integral.lsrk",
       "lengths/vendor/base/005/libm/fused.lsrk",
@@ -158,14 +159,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7540,
-        "total": 13119,
-        "residual": 5579
+        "approved": 7554,
+        "total": 13143,
+        "residual": 5589
       },
       "wasm32": {
-        "approved": 7540,
-        "total": 13119,
-        "residual": 5579
+        "approved": 7554,
+        "total": 13143,
+        "residual": 5589
       }
     },
     "base": {
@@ -506,8 +507,8 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2625,
-    "sha256": "9096117aa675346f3ded77c22d5973cb5281dcadf43269d99f97c70e2db2b919",
+    "symbols": 2627,
+    "sha256": "e276e361d2367e76d1de96870ef9da3bf5949c5c6fb25dd71bb6ff5b0fd7a89e",
     "record_module": {
       "path": "fields.lsrk",
       "records": 130,
@@ -524,16 +525,17 @@
     "accepted_roots": {
       "calls": 29,
       "row_bytes": 12,
-      "counter_calls": 10,
-      "stock_rows": 1620,
-      "sha256": "5ce1662ebd42a5a4f6aec096867cbf89167498d5418cdc0188d6310da035f764"
+      "counter_calls": 14,
+      "stock_rows": 1914,
+      "owner_rows": 294,
+      "sha256": "645058da35087609948f1ee3f43ff47b4f3e49089496a78c703a24e5b1d68891"
     },
     "unit_product": "core/product.lsrk",
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 308,
-      "bytes": 367488,
+      "exports": 310,
+      "bytes": 368803,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -553,7 +555,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "d3ece698711f166ba2ed9fcf91a02c19dc4c716e",
+  "source_revision": "597d769896ee7e689d04fcab819e71a271cb143d",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
