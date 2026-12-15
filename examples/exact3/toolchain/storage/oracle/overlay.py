@@ -105,4 +105,12 @@ def install(base):
         let age=elapsed.map(|v|v.as_secs()).unwrap_or_default();
         if crate::xtc::xtc_cache_stale(name.as_bytes(),age,elapsed.is_some()).unwrap() {
 '''+s[end:]
+    s=s.replace('serde_json::to_vec(&complete).map_err(io)?','marker_encode(&complete)')
+    s=s.replace('serde_json::to_vec(&marker).map_err(io)?','marker_encode(&marker)')
+    s=s.replace('serde_json::from_slice(&bytes).ok()', 'marker_decode(&bytes)')
+    s=s.replace('serde_json::from_slice(&read).map_err(|_| refuse(', 'marker_decode(&read).ok_or_else(|| refuse(')
+    s=s.replace('digest(&files[','cache_digest(&files[').replace('digest(&bytes)','cache_digest(&bytes)')
+    s=s.replace('#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]','#[derive(Debug, PartialEq, Eq)]')
+    s=s.replace('#[derive(Serialize, Deserialize)]','').replace('#[serde(default)]','')
+    s+='\n'+Path(__file__).with_name('marker.rs').read_text()
     (src/'cache.rs').write_text(s)

@@ -245,3 +245,34 @@ changes after adding missing edge cases. The sole equivalent boundary
 change is in mutation-survivors.tsv. The cache marker serde operations,
 verification of the manifest and file hashes, and collection of metadata
 still run in Rust. There is no Windows execution claim.
+
+## Directory identities and completion markers
+
+A traversal of the written path and a traversal of its canonical
+ancestors serve different purposes. The former follows one link at a
+time, checking every lookup directory. The latter determines nesting.
+The K jobs matched 982 stock comparisons, including the complete order
+of device and inode pairs. A generated million no-link paths also
+matched every successive metadata and link-read argument.
+
+The marker reader takes JSON events directly, accepts map and sequence
+forms and skips discarded fields without going through a Value tree.
+It refuses duplicate struct fields but keeps the last occurrence of a
+file name. SHA-256 is from the unmodified base module. The Rust harness
+uses the original derives for independent answers. The disposable cache
+adapter uses K for both directions. The separate archive Manifest type
+still runs through the original Rust decoder.
+
+The seven storage generators now include a million markers, with
+accepted records compared in both directions and malformed bytes
+compared for refusal. The first 214 fixed cases passed three arms,
+Wasm and 40 targeted edits. The first Wasm build of the test itself
+hit the Lean cutpoint limit. Moving row packing to a separate helper
+with an order-slice loop resolved it. Two more fixed cases for empty
+unknown keys and negative timestamp fractions brought the replay to
+216. Of 60 sampled edits to the ten storage modules, the two equivalent
+boundary edits are explained in mutation-survivors.tsv.
+
+The direct marker overlay passed all 96 toolchain tests and exercised
+all 30 K entries. Its CLI run passed 166 and failed only the previously
+reproduced diagnostic fixture. The stock disagreement remains blocking.

@@ -29,5 +29,14 @@
  ["if reply[1]==0 and not parent:", "if reply[1]==0 and parent:"],
  ["if pass!=1 and j[3]!=0:", "if pass!=2 and j[3]!=0:"],
  ["and j[10]==0: j[10]=j[1]", "and j[10]!=0: j[10]=j[1]"],
- ["base_compare(a: resolved, b: existing)==0", "base_compare(a: resolved, b: existing)!=0"]
+ ["base_compare(a: resolved, b: existing)==0", "base_compare(a: resolved, b: existing)!=0"],
+ ["b>>4, upper: false", "b>>4, upper: true"],
+ ["value: row[2], signed: true", "value: row[2], signed: false"],
+ ["if present:\n\t\tat=xtc_marker_text", "if not present:\n\t\tat=xtc_marker_text"],
+ ["if field==1 and value>0xffffffff", "if field==1 and value>0x1ffffffff"],
+ ["if tag!=10 and tag!=9:", "if tag!=10 or tag!=9:"],
+ ["return mask==63", "return mask==31"],
+ ["cmp==0 and a<b", "cmp==0 and a>b"],
+ ["if (mask&7)!=7 or", "if (mask&7)==7 or"],
+ ["if event==7 and field==3:", "if event==7 and field==2:"]
 ]

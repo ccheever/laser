@@ -1,5 +1,6 @@
 mod extra;
 mod generated;
+mod markers;
 mod resolver;
 use exact_toolchain::{local, Refusal, Result};
 use serde_json::json;
@@ -24,6 +25,11 @@ fn main() {
         println!("{}", extra::resolve_pairs());
         return;
     }
+    if std::env::args().nth(1).as_deref() == Some("marker") {
+        markers::generated();
+        return;
+    }
+    markers::emit();
     extra::emit();
     extra::records();
     let dir = Path::new("read-tree");

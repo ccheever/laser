@@ -10,6 +10,7 @@ diagnostic host_kind keep_name keep_step local_checked local_confirm
 local_located local_overlap local_reason local_record local_record_bound
 local_require_origin payload payload_step storage_step
 apart_step place_step resolve_step entered_step resolve_reason
+marker_slots marker_bound marker_encode marker_decode cache_digest
 """.split()}
 
 def instrument(bindings,src):

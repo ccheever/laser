@@ -47,3 +47,15 @@ storage/places.lsrk	34	1	action!=1 or reply.len!=2 or reply[0]!=j[1]	true	refuse
 storage/places.lsrk	36	1	reply[1]!=0	true	refused	1	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 8)
 storage/places.lsrk	55	1	action==0	false	refused	1	if action==0:
 storage/places.lsrk	74	1	j[3]==j[4]	false	refused	1	if j[3]==j[4]: return xtc_resolve_request(edit j:, op: 8)
+storage/marker.lsrk	10	1	base_sha256(s: input, edit dst: raw.as_mut_slice())!=32	true	refused	0	if base_sha256(s: input, edit dst: raw.as_mut_slice())!=32: return false
+storage/marker.lsrk	14	1	false	true	refused	1	dst[2*i+1]=base_hex_digit(n: b&15, upper: false)
+storage/marker.lsrk	20	1	<	<=	SURVIVED	1	if count<0: return as_u64(dst.len)+1
+storage/marker.lsrk	40	1	true	false	refused	1	at=xtc_marker_number(edit dst:, at:, value: row[3], signed: true)
+storage/marker.lsrk	58	1	!=	==	refused	1	if rows.len%8!=0: return 0
+storage/marker.lsrk	74	1	present	true	refused	1	if present:
+storage/marker_read.lsrk	18	1	<	<=	refused	2	if n<0 or next[0]!=st[4]: return 255
+storage/marker_read.lsrk	19	1	stamp	false	refused	1	if stamp:
+storage/marker_read.lsrk	51	1	==	!=	refused	1	if event==start+1: return mask==63
+storage/marker_read.lsrk	53	1	start==1	false	refused	2	if start==1:
+storage/marker_read.lsrk	67	1	field==2 or field==3	false	refused	2	if field==2 or field==3:
+storage/marker_read.lsrk	185	1	not xtc_marker_files(s:, edit st: st.as_mut_slice(), edit scratch:, edit buf:, edit meta:, edit rows:)	false	refused	1	if not xtc_marker_files(s:, edit st: st.as_mut_slice(), edit scratch:, edit buf:, edit meta:, edit rows:): return false

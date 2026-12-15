@@ -35,18 +35,20 @@ Missing optional files do not publish. The root is never closed by K.
 
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
-against the pinned library and replays 181 vectors plus a cleanup test
+against the pinned library and replays 216 vectors plus a cleanup test
 with three K builds and Wasm. The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
 trace. It does not provide an independent oracle for the syscall order.
-The other vectors cover 15 schemes, 49 ordered sets of cache names and
-11 conversions of Windows timestamps plus 28 JSON path pairs and 20 Unix component sequences. The latter two use the exact
-private function bodies extracted from the reference into scratch.
-The harness also seeds changes in the K implementation and requires Wasm comparisons to fail.
+The other vectors cover 15 schemes, 49 ordered sets of cache names,
+11 conversions of Windows timestamps, 28 JSON path pairs, 20 Unix
+component sequences and 35 completion markers. The native comparisons
+use unchanged private bodies and derives extracted from the reference
+into scratch. The harness also seeds changes in the K implementation
+and requires Wasm comparisons to fail.
 
 The native overlay runs only on Unix. Windows handles,
-marker coding, hashing and installation still need K bodies. The two
+Windows file transport and full manifest admission still need K bodies. The two
 Windows test files and their junction helper have no execution credit.
 
 ## Publication of checked paths
@@ -78,9 +80,8 @@ after rename, race classification and first-error selection. Publication
 is sticky even on a subsequent directory sync failure. See install.lsrk
 for request numbers. Cancellation applies to an unissued request.
 
-The driver still gets Rust's encoded completion marker. The serializer,
-marker reader, manifest admission, directory enumeration and hashing are
-outstanding. Unix tests compare exclusive staging, duplicate writes,
+K encodes completion markers and computes SHA-256 over the bytes
+provided by the host. Manifest admission and enumeration are outstanding. Unix tests compare exclusive staging, duplicate writes,
 modes and rename races with the original functions in scratch. The K
 test also injects failures at both syncs and cancellation during a write.
 
@@ -103,3 +104,17 @@ missing suffixes, absolute and relative link targets, a loop, nested
 exceptions, warm launches and directory origins. The component generator
 also compares a million sequences of raw metadata and readlink paths to
 Rust's iterator, with a synthetic missing response at each call.
+
+## Completion markers
+
+The read side uses the shared pull reader and unquoter, preserves source
+order for struct fields and rejects duplicate known fields. Unknown
+fields go through the shared ignored-value reader. The visitor accepts
+the map and sequence forms of Complete and Stamp, signed timestamp pairs
+and an optional manifest digest. File keys are sorted by decoded UTF-8
+then input index. K selects the last value per equal key. The host
+translates the resulting ten-word rows into the original public map.
+The writer uses declaration order for the structs and key order for
+the file map. The generated comparison uses the original two derives
+only on the reference side. The disposable cache overlay strips them.
+It still uses Rust for the separate Manifest type owned by archive.

@@ -1109,6 +1109,7 @@ version = "0.1.0"
 dependencies = [
  "exact-toolchain",
  "rustix",
+ "serde",
  "serde_json",
 ]
 
