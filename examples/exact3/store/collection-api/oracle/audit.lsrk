@@ -357,3 +357,11 @@ pub fn test_ca_streamed_parts() -> bool:
 	if ca_digest_part(finalize: false, length: as_u64(first.len), part: first, edit state: h)!=0 or h[0]!=63: return false
 	if ca_digest_part(finalize: false, length: as_u64(last.len), part: last, edit state: h)!=0 or h[0]!=73: return false
 	return ca_digest_part(finalize: true, length: 0, part: b"", edit state: h)==ca_collection_id(app: first, name: last)
+
+pub fn test_ca_debug_four_byte_limit() -> bool:
+	var a: FixedArray[u8, 8]=fixed_new()
+	let dst=a.as_mut_slice()
+	if ca_debug_scalar(s: b"\xf0\x9f\x8c\x8d", edit dst:)!=6: return false
+	if not dst.eq_at(0, b"\x22\xf0\x9f\x8c\x8d\x22"): return false
+	if ca_debug_scalar(s: b"\xf0\x9f\x8c\x8d!", edit dst:)!=0: return false
+	return ca_debug_scalar(s: b"\xf0\x9f\x8c", edit dst:)==0
