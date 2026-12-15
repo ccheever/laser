@@ -1,0 +1,3 @@
+file	line	was	became	reason
+draw_resources.lsrk	103	<	<=	The only extra write assigns block=name when the two are already equal. Both are local u32 values and the result cannot change.
+inputs.lsrk	57	>	>=	The extra copy at j==pos is overwritten by order[pos]=i immediately after the loop. The index is at least one, so the extra read and decrement are in bounds.

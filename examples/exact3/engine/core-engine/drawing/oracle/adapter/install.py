@@ -64,7 +64,7 @@ def install(rust,work,abi):
     shutil.copyfile(here/"resources.rs",dst/"draw_resources.rs")
     code=(orig/"drawing.rs").read_text()
     code=body(code,"requires_draws",(here/"select.rs").read_text(),"")
-    code=code.replace("std::mem::take(&mut self.resources.ready)", "self.resources.drain().into_iter().collect()")
+    code=code.replace("std::mem::take(&mut self.resources.ready)", "self.resources.drain()")
     a=code.index("        if core.view.scene.session()")
     b=code.index("        #[cfg(exact_app_calls)]",a)
     code=code[:a]+(here/"new.rs").read_text()+code[b:]

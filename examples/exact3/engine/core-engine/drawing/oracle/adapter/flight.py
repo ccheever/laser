@@ -46,6 +46,19 @@ def apply(code):
     }
 
 """)
+    code=replace(code,"        let (x, y, width, height)", "        let p3 = self", """        let px=|n|f32::from_bits(dk::ce_drawing_coordinate(n).unwrap());
+        let content=DrawBox{x:px(layout.rect.x),y:px(layout.rect.y),
+            width:px(layout.rect.width),height:px(layout.rect.height)};
+        let ink=dk::ce_drawing_ink(layout.text.paired_ink(),layout.text.colour(),
+            self.core.platform_dark(),layout.color,layout.dark).unwrap();
+        let colour=ink.checked_sub(1<<32).map(|n|(n as u32).to_be_bytes());
+""")
+    code=replace(code,"                    if b.kind !=", "                })\n            });", """                    let code=self.core.plan.read_code(self.core.plan.code(b.expr)).0;
+                    let sid=dk::ce_drawing_space(b.kind==exact_plan::BindingKind::Prop,
+                        u32::from(b.id),exact_core_plan::vocab::PropId::ColorSpace as u32,code).unwrap();
+                    sid.checked_sub(1).is_some_and(|id|dk::ce_drawing_p3(
+                        self.core.plan.str(exact_plan::StrId(id as u32)).as_bytes()).unwrap())
+""")
     code=replace(code,"        if identity.session !=", "        let key = (identity.node", """        let status=dk::ce_core_drawing_deliver(true,self.core.view.scene.session(),identity.session,
                 identity.incarnation==*self.incarnation.stamp()).unwrap();
         if status!=0 {return self.core.record_external_delivery(ticket,Verdict::ALL[status as usize])}

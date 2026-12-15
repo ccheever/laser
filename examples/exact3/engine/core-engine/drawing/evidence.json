@@ -8,8 +8,8 @@
       "harvest": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --no-run --offline --locked -p exact-core-engine --features canvas-draw,development --lib --test motion_press_keyframes --message-format=json",
       "vectors": 127,
       "command": "laser test replay.lsrk",
-      "passed": 67,
-      "wasm": 67,
+      "passed": 75,
+      "wasm": 75,
       "refused": [
         [
           "surfaces[i]==drawers[j]",
@@ -82,8 +82,54 @@
         [
           "if not current: return 6",
           "if not current: return 5"
+        ],
+        [
+          "if paired and dark:",
+          "if paired or dark:"
+        ],
+        [
+          "if size<word.len:",
+          "if size<=word.len:"
+        ],
+        [
+          "name.len==10",
+          "name.len==9"
+        ],
+        [
+          "0x42800000",
+          "0x42000000"
         ]
-      ]
+      ],
+      "motion": {
+        "passed": 7,
+        "refused": [
+          "if id==65748: return cp_press_opacity_active(raw)",
+          "if word==65647 or word==65678:"
+        ],
+        "command": "laser test motion.lsrk"
+      },
+      "saved_sweeps": {
+        "command": "./oracle/mutate.sh draw_resources draw_records drawing inputs",
+        "seed": 1,
+        "results": {
+          "inputs.lsrk": {
+            "sample": 40,
+            "refused": 39
+          },
+          "draw_resources.lsrk": {
+            "sample": 40,
+            "refused": 39
+          },
+          "draw_records.lsrk": {
+            "sample": 40,
+            "refused": 40
+          },
+          "drawing.lsrk": {
+            "sample": 40,
+            "refused": 40
+          }
+        }
+      }
     },
     "1": {
       "native64": {
@@ -91,20 +137,20 @@
           "laser verify drawing.lsrk --json --lean --target=native64",
           "laser build drawing.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libdrawing.a"
         ],
-        "approved": 247,
-        "residual": 195
+        "approved": 285,
+        "residual": 210
       },
       "wasm32": {
         "commands": [
           "laser verify drawing.lsrk --json --lean --target=wasm32",
           "laser build drawing.lsrk --release --lean --target=wasm32 -o drawing.wasm"
         ],
-        "approved": 247,
-        "residual": 195
+        "approved": 285,
+        "residual": 210
       }
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
-  "source": "222357293e7ee6976ffe5670feb8894401df2df2ea35e826f5e279cf6fda67a7"
+  "source": "c0c89e605c642a444bb06a16518809dfe6803472684109b9b554edb2504a7532"
 }

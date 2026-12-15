@@ -13,17 +13,39 @@ component App
       canvas surface=chart(a.value, b.value, k) width=120 height=80
       canvas surface=other(c.value) width=120 height=80
 "#;
-    let plan=contract::compile(source).unwrap();
-    let mut owner=draw_resources::Resources::new(&plan,&["chart"]);
-    for (op,t) in [(0,0),(1,0),(3,3),(2,9),(1,8),(0,0),(0,8),(0,9),
-        (0,9),(1,10),(2,10),(0,10),(1,u64::MAX),(0,u64::MAX)] {
-        if op==0 { owner.settled(t); }
-        else { owner.issued(t,["","a","b","c"][op]); }
-        let (stamp,block)=owner.status("chart");
-        let index = match block {None=>0,Some("a")=>1,Some("b")=>2,_=>panic!()};
-        let ready=std::mem::take(&mut owner.ready);
-        let mask=u32::from(ready.contains("a"))+2*u32::from(ready.contains("b"));
-        assert_eq!(owner.status("other"),(0,None));
+    let plan = contract::compile(source).unwrap();
+    let mut owner = draw_resources::Resources::new(&plan, &["chart"]);
+    for (op, t) in [
+        (0, 0),
+        (1, 0),
+        (3, 3),
+        (2, 9),
+        (1, 8),
+        (0, 0),
+        (0, 8),
+        (0, 9),
+        (0, 9),
+        (1, 10),
+        (2, 10),
+        (0, 10),
+        (1, u64::MAX),
+        (0, u64::MAX),
+    ] {
+        if op == 0 {
+            owner.settled(t);
+        } else {
+            owner.issued(t, ["", "a", "b", "c"][op]);
+        }
+        let (stamp, block) = owner.status("chart");
+        let index = match block {
+            None => 0,
+            Some("a") => 1,
+            Some("b") => 2,
+            _ => panic!(),
+        };
+        let ready = std::mem::take(&mut owner.ready);
+        let mask = u32::from(ready.contains("a")) + 2 * u32::from(ready.contains("b"));
+        assert_eq!(owner.status("other"), (0, None));
         println!("resource {op} {t} {stamp} {index} {mask}");
     }
 }
