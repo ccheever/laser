@@ -95,6 +95,10 @@ if 'anchor_hashes' in proof['2']:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' oracle/anchors/replay.lsrk oracle/stage_frames/digest.lsrk',
         notes.replace('Sim hashes and save codecs remain in Rust.', 'K compares Anchor hashes after writes, reuse and restore. Drift hashes and save codecs remain in Rust.'))
+if 'drift_checkpoint' in proof['2']:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' oracle/drift/digest.lsrk oracle/drift/frame.lsrk',
+        notes.replace('Drift hashes and save codecs remain in Rust.', 'K compares the twelve Drift hash pairs and writes the uncompressed checkpoint. The wide load still copies rows directly.'))
 if 'map_snapshots' not in proof['2']:
     changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
         'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')

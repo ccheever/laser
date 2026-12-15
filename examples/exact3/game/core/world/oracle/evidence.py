@@ -109,7 +109,18 @@ drift_rows = Path('drift/drift.bin').stat().st_size // 4816 * 150
 assert drift_rows == 1800
 drift_edits = [line.split()[1] for line in Path('drift/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
-assert len(set(drift_edits)) == len(drift_edits) == 22
+assert len(set(drift_edits)) == len(drift_edits) == 30
+assert Path('drift/expected.bin').stat().st_size == 12 * (4816 + 16)
+assert '1/1 passed' in Path('drift/frame-tests.log').read_text()
+assert 'Drift frame result 0' in Path('drift/frame-wasm.log').read_text()
+narrow = Path('drift/narrow.save').read_bytes()
+assert len(narrow) == 4227
+assert digest('drift/narrow.save') == (root/'oracle/drift/frame.sha256').read_text().split()[0]
+assert narrow[614:635] == Path('drift/args.bin').read_bytes()
+assert narrow[4032:4191] == Path('drift/script.bin').read_bytes()
+frame_edits = [line.split()[1] for line in Path('drift/frame-mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(frame_edits)) == len(frame_edits) == 8
 notes = Path('notes')
 notes_hashes = (notes/'notes.hashes').read_text().split()
 assert len(notes_hashes) == 2 and notes_hashes == (root/'oracle/notes/notes.hashes').read_text().split()
@@ -387,6 +398,7 @@ mutations += [f'difference_{name}' for name in diff_edits]
 mutations += [f'transform_{name}' for name in transform_edits]
 mutations += [f'fallback_{name}' for name in fallback_edits]
 mutations += [f'change_{name}' for name in change_edits]
+mutations += [f'drift_frame_{name}' for name in frame_edits]
 mutations += [f'drift_{name}' for name in drift_edits]
 mutations += [f'notes_{name}' for name in notes_edits]
 mutations += [f'wide_{name}' for name in wide_edits]
@@ -421,7 +433,7 @@ assert tests and tests[1] == tests[2]
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'resource_text/tests', 'order/tests',
-             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'anchors/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
+             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'anchors/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
@@ -473,6 +485,9 @@ evidence = {
               'fallback_rows': fallback_rows, 'fallback_sha256': digest('fallback/fallback.bin'),
               'fallback_costs': fallback_costs, 'fallback_costs_sha256': digest('fallback/cost.bin'),
               'guarded_transforms': change_rows, 'changes_sha256': digest('transform_guard/changes.bin'),
+              'drift_checkpoint': {'bytes': len(narrow), 'sha256': digest('drift/narrow.save'),
+                                   'hash_pairs': 12, 'hashes_sha256': digest('drift/hashes.txt'),
+                                   'mutations_wasm': len(frame_edits)},
               'drift_bodies': drift_rows, 'drift_seeded': 150, 'drift_sha256': digest('drift/drift.bin'),
               'notes_frame': {'hashes': len(notes_hashes), 'bytes': notes_size, 'sha256': digest('notes/notes.save')},
               'map_snapshots': wide_rows, 'map_traces_sha256': digest('entities/ergonomics.txt'),
@@ -518,7 +533,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + 12 + 1 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -571,7 +586,10 @@ evidence = {
                            'bash oracle/transform_guard/check.sh $out', 'laser test changes_tests.lsrk --target=native64',
                            'laser build changes_driver.lsrk --lean --release --target=wasm32 -o changes.wasm',
                            'node oracle/transform_guard/wasm.mjs', 'python3 oracle/mutate.py transform_guard',
-                           'bash oracle/drift/check.sh $out', 'laser test drift_test.lsrk --target=native64',
+                           'bash oracle/drift/check.sh $out', 'bash oracle/drift/frame.sh $out',
+                           'laser test narrow_tests.lsrk --target=native64',
+                           'laser build frame_driver.lsrk --lean --release --target=wasm32 -o frame.wasm',
+                           'python3 oracle/drift/frame_mutate.py', 'laser test drift_test.lsrk --target=native64',
                            'laser build drift_driver.lsrk --lean --release --target=wasm32 -o drift.wasm',
                            'node oracle/drift/wasm.mjs', 'python3 oracle/drift/mutate.py',
                            'bash oracle/owned/check.sh $out', 'laser test owned_test.lsrk --target=native64',

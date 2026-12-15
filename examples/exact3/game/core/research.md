@@ -1057,3 +1057,21 @@ mismatches at the specified sites on a clean rerun.
 targets approved 6,551 of 11,866 sites with 5,315 residual.
 The release Wasm file was 777,825 bytes. Neither the independent
 build nor a partial combined run earns a new combined receipt.
+
+## Drift checkpoint replay
+
+[observed] The Narrow specialization now generates the initial
+positions, rolls and phases from the seed. It compares all 1,800
+Body observations. The same schedule compares 12 pairs of cached
+and uncached Sim digests at setup, edits, steps, forks, restoration
+and the 512-row load. Two tests passed on three arms, Wasm matched
+and 30 mutations were refused. The fixed script's seven pending
+events include one axis event. No gust has fired by these ticks.
+
+[observed] The uncompressed checkpoint at tick two matched all
+4,227 bytes in a separate three-arm test and Wasm replay. The
+argument and input parts include the same 21 and 159 bytes produced
+by the public Data implementations. Eight Wasm mutations mismatched
+inside the expected sections. This fixture uses the ordinary Rust
+test runner. The uncompressed comparison alone does not establish
+loading or migration coverage.

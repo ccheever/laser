@@ -18,6 +18,10 @@ fn gc_drift_compare(roots, data, phases: Slice[u32], input: Slice[u8], root, tag
 		if input.read_u32_le(src+12)!=phases[i]: return src+13
 		for j in 0..<4:
 			if input.read_u32_le(src+16+4*j)!=data[at+j]: return src+17+4*j
+	let digest=gc_drift_digest(roots:, data:, phases:, root:, tick:)
+	let pair=GC_DRIFT_FRAME*12+16*tag
+	if digest!=input.read_u64_le(pair): return pair+1
+	if digest!=input.read_u64_le(pair+8): return pair+9
 	return 0
 
 fn gc_drift_schedule(edit roots, edit data: Slice[u32], input: Slice[u8]) -> u32:
@@ -82,7 +86,7 @@ fn gc_drift_schedule(edit roots, edit data: Slice[u32], input: Slice[u8]) -> u32
 @export_abi
 pub fn gc_drift_replay(input: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if input.len!=GC_DRIFT_FRAME*12: return 60000
+	if input.len!=GC_DRIFT_FRAME*12+192: return 60000
 	var roots: FixedArray[u32, 12]=fixed_new()
 	var data: FixedArray[u32, 3672]=fixed_new()
 	return gc_drift_schedule(edit roots: roots.as_mut_slice(), edit data: data.as_mut_slice(), input:)

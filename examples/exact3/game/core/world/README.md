@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 11,788 lines of oracle code include the Rust observers, K replay driver,
+Its 12,130 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -469,8 +469,14 @@ live rows into independent contiguous storage in one page.
 The observer adds twelve snapshots to the first miri.rs test. It
 keeps the original assertions about hashes, load and fork lifetime.
 The K comparison includes all four raw Body words per entity, tick,
-entity generation and optional Drifter phase. Rust retains
-save encoding, hash, presentation and other columns. The K step only
+entity generation and optional Drifter phase. The [hash](oracle/drift/digest.lsrk)
+folds the allocator, registered arguments, Wind, pending input and
+both saved columns. Each snapshot compares cached and uncached Rust
+hashes. The [frame writer](oracle/drift/frame.lsrk) uses Saves to
+serialize the checkpoint at tick two. It compares all 4,227 bytes of
+the uncompressed frame, including the 25 separate Drifter runs.
+The wide replay still transfers live rows directly. Rust executes
+the full load, presentation and derived cache updates. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.
 
@@ -692,4 +698,4 @@ together. Each comparison checks the full game digest against both
 the cached and uncached Rust results. Loose and Fragile are derived
 and absent from this fold. The owning-row replay checks their
 contents, allocation identities and release separately. The Drift
-case still needs the complete game digest and save comparison.
+case above exercises the same digest functions for a different game.
