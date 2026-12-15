@@ -153,11 +153,29 @@ The adapter rebuilds the Rust containers on edits. It exercises runtime
 calls and does not provide Rust const evaluation. Other groups' Rust
 bodies remain in these suites. The Rust checkout is read-only throughout.
 
-Scaffolding outside production totals 843 lines of Rust probes and timing
-code, 538 Rust adapter and observation lines, 163 Python overlay lines,
-381 K probe, replay, private and timing lines, plus 320 lines for the Python gate,
-mutation and timing drivers and the Node Wasm reader. None counts as
-ported source. The root oracle supplies the scratch workspace helpers.
+The scaffolding consists of 1,011 lines of Rust probes and timing code,
+540 lines of Rust adapter and observation code, 177 lines of Python
+overlay code, 537 lines of K probes, private tests, replay and timing
+code, and 426 lines of Python and Node drivers. These counts exclude
+the lead's workspace helpers and generated bindings. None counts toward
+ported source.
+
+The default gate checks 87 targeted mutations. To repeat the additional
+exploratory sweep, set TMPDIR to a scratch directory and run from here
+with the lane's kmutate tool on PATH. Each trial tests an isolated copy
+against the committed vectors and private cases.
+
+```sh
+cd ..
+for f in calculation percentage positioned resolve style_forms
+do
+    kmutate "lengths/$f.lsrk" --root . \
+        --run 'cd lengths && python3 -B oracle/fault.py' --out "$TMPDIR/$f.tsv"
+done
+```
+
+[Trial results](oracle/kmutate.tsv) and [survivor analysis](mutation-survivors.tsv)
+cover the five local implementation files. The vendor files are unchanged.
 
 ## Result
 

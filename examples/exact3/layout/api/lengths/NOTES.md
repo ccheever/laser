@@ -30,3 +30,13 @@ The lengths manifest includes snapshot 005 of base/libm for powers and
 floating selection. Join these vendored files once. The Rust probe driver
 needs `-Clto=thin` when Apple's linker cannot read rustc's LLVM bitcode.
 The check writes evidence both alongside this file and under CARGO_TARGET_DIR.
+
+## Coverage for the lead
+
+At integration d45a2a5d3, all five lengths rows agree with
+`oracle/scope.tsv`. The root build stops in `coverage_summary` on
+`layout/api/src/child_list.rs` (885 in lists, 886 in the inventory).
+A read-only comparison found line count differences in lists (3), leaf
+(2), observe (5), jobs (7) and txn (9). The inventory includes the empty
+segment after the last newline. Please reconcile these counts with the
+respective writers. No changes to their manifests are needed for lengths.
