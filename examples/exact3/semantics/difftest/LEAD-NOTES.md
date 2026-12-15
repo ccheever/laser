@@ -127,6 +127,7 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 * For `leanrun.rs`, replace `Oracle.facts` with `DtHostFact` via `shared/oracles.lsrk`. Use `dt_host_fact_` with add, find, set. Keep ordered source names and typed boot answers separate from stored values.
 * For `types.rs`, replace `types::Item` with `DtTypeItem` via `shared/semantic_rows.lsrk`. Use `dt_type_item_` with add, find, set. Keep mutation description, optional Rust failure and generated program together.
 * For `types.rs`, replace `types::Kind` with `DtKind` via `shared/semantic_rows.lsrk`. Use `dt_type_kind_` with add, find, set. Select Literal, Field, ArgDrop, ArgAdd, ArgType, Eq or Cond in original order.
+* For `types.rs`, replace `types::Role` with `DtTypeRole` via `shared/semantic_rows.lsrk`. Use `dt_type_role_` with add, find, set. Preserve Plain, Cond and HostArg contexts for the visitor.
 
 ### compare
 

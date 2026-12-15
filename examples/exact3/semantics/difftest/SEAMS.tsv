@@ -73,7 +73,7 @@ lowering::Report	payload	semantics/difftest/src/lowering.rs	691	published
 lowering::categories	map	semantics/difftest/src/lowering.rs	691	published
 types::Item	payload	semantics/difftest/src/types.rs	679	published
 types::Kind	payload	semantics/difftest/src/types.rs	679	published
-types::Role	payload	semantics/difftest/src/types.rs	679	open
+types::Role	payload	semantics/difftest/src/types.rs	679	published
 types::walk_expr.visitor	callback	semantics/difftest/src/types.rs	679	open
 property::ObsVal	payload	semantics/difftest/src/property.rs	672	open
 arith::Case	payload	semantics/difftest/src/arith.rs	608	open

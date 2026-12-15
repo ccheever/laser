@@ -113,3 +113,4 @@ beside each source shows exact call labels and imports.
 | `lowering::categories` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerCategory` | `dt_lower_category_` | put, find | Maintain category counts and examples in name order. |
 | `types::Item` | [semantic_rows](shared/semantic_rows.lsrk) | `DtTypeItem` | `dt_type_item_` | add, find, set | Keep mutation description, optional Rust failure and generated program together. |
 | `types::Kind` | [semantic_rows](shared/semantic_rows.lsrk) | `DtKind` | `dt_type_kind_` | add, find, set | Select Literal, Field, ArgDrop, ArgAdd, ArgType, Eq or Cond in original order. |
+| `types::Role` | [semantic_rows](shared/semantic_rows.lsrk) | `DtTypeRole` | `dt_type_role_` | add, find, set | Preserve Plain, Cond and HostArg contexts for the visitor. |

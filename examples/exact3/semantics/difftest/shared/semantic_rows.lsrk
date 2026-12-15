@@ -50,3 +50,29 @@ pub fn dt_type_kind_set(edit rows: Arena[DtKind], id: u32, value: DtKind) -> boo
 	if value.tag>=7: return false
 	rows[id]=value
 	return true
+
+// types::Role. Preserve Plain, Cond and HostArg contexts for the visitor.
+pub record DtTypeRole:
+	tag: u32
+
+pub fn dt_type_role_find(rows: Arena[DtTypeRole], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_type_role_add(edit rows: Arena[DtTypeRole], value: DtTypeRole, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=3: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_type_role_set(edit rows: Arena[DtTypeRole], id: u32, value: DtTypeRole) -> bool:
+	requires id<rows.len
+	if value.tag>=3: return false
+	rows[id]=value
+	return true
