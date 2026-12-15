@@ -119,7 +119,7 @@ impl Port {
         msg[0] as usize
     }
 
-    fn payload(&self, id: u32) -> super::Value {
+    fn pending_payload(&self, id: u32) -> super::Value {
         let mut words=vec![0u64;10];
         loop {
             words[0]=id.into();
@@ -159,7 +159,7 @@ impl Port {
                 2 => Value::Bool(row[1] != 0),
                 3 => Value::Unit,
                 4 => Value::Option(None),
-                5 => self.payload(row[0] as u32),
+                5 => self.pending_payload(row[0] as u32),
                 _ => unreachable!(),
             };
             merged.push((SlotsId(row[0] as u32), v));
@@ -252,9 +252,11 @@ pub(super) fn value_action(
     let mut stores=[0;768];
     let mut output=[0;2310];
     let mut left=2304;
+    let mut sources:[Option<&Value>;32]=[None;32];
     for attempt in 0..=32 {
-        let mut msg=[id.0 as u64,plan.actions.len() as u64,row.params.len as u64,
-                     params.len() as u64,plan.slots.len() as u64,row.writes.len as u64];
+        let mut msg=[0;262];
+        msg[..6].copy_from_slice(&[id.0 as u64,plan.actions.len() as u64,row.params.len as u64,
+                     params.len() as u64,plan.slots.len() as u64,row.writes.len as u64]);
         let status=native::ffi::cp_session_values(code,&input,&keys[..used],&mut msg,&mut stores,&mut output).unwrap();
         if status==15 && attempt<32 {
             let key=msg[0];
@@ -277,11 +279,14 @@ pub(super) fn value_action(
                 6=>{
                     let Some(slot)=state.graph.slots.get(index as usize) else {return false};
                     if slot.cell.is_none() {return false;}
-                    state.session_port.as_ref().unwrap()
-                        .direct(SlotsId(index),&state.pending_direct_slots).unwrap_or(&slot.value)
+                    let v=state.session_port.as_ref().unwrap()
+                        .direct(SlotsId(index),&state.pending_direct_slots).unwrap_or(&slot.value);
+                    sources[attempt]=Some(v);
+                    v
                 }
                 9=>{
                     let Some(param)=params.get(index as usize) else {return false};
+                    sources[attempt]=Some(param);
                     param
                 }
                 _=>return false,
@@ -299,7 +304,15 @@ pub(super) fn value_action(
         let mut staged=Vec::new();
         for entry in stores[..3*msg[0] as usize].chunks_exact(3) {
             let end=entry[1] as usize;
-            let Ok(value)=Value::from_bytes(&output[begin..end]) else {return false};
+            let origin=msg[6+staged.len()];
+            let original=origin.checked_sub(1).and_then(|i|sources[i as usize]);
+            let value=if let Some(source)=original {
+                // Keep the original Rc children and their row identities.
+                source.clone()
+            } else {
+                let Ok(value)=Value::from_bytes(&output[begin..end]) else {return false};
+                value
+            };
             staged.push((SlotsId(entry[0] as u32),value,entry[2] as u32));
             begin=end;
         }

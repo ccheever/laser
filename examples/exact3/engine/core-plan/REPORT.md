@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,950 production K lines respectively. All twenty
+and session, 1,770 and 2,966 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -814,3 +814,21 @@ at state/list/work_tests.rs:577. The exact assertion was
 action adapter decoded a directly stored parameter, losing its
 row sharing. I am testing a repair with K reporting the source
 of each unchanged loan.
+
+K now reports the original request position when an action stores
+a loan unchanged. On the repaired adapter, the unmodified
+a_replacement_in_the_kept_order_changes_its_rows_in_place passed
+1/1 for both 100 and 10,000 rows. The new session replay passed
+346/346 in native three-arm testing and wasm32. The latter certified
+5,118/8,265 sites. Both million-body comparisons checked the
+source of each unchanged loan. The private test reverses distinct
+inputs with identical bytes. Reusing an old scratch Rust target
+first gave E0463 for exact_core_regions. Rebuilding the regions
+crate with its current ABI exposed E0592 and E0034 for a duplicate
+payload method. The pending value reader is now pending_payload.
+
+Stock and overlay through op 112 both passed 25 cost tests with six
+ignored. Overlay held 153,880 and 81,681,964 bytes. The first
+mounted run matched all 8,209 operations. The isolated stock and
+overlay Cargo profiles in this run disabled incremental compilation
+and debug symbols for disk space. Debug assertions remained on.

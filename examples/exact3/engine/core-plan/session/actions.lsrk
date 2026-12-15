@@ -59,6 +59,9 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 	// most one new number (9 bytes) per step plus the six initial bytes.
 	// Larger values may exhaust this workspace and request a fallback.
 	var steps: FixedArray[u64,512]=fixed_new()
+	// Record each loan's first heap byte. Identical bytes can belong
+	// to distinct rows, so compare offsets and never search by value.
+	var sources: FixedArray[u32,256]=fixed_new()
 	let lowered=ce_lower(s: code, edit steps: steps.as_mut_slice())
 	if as_u32(lowered>>32)==CE_SPACE: return 6
 	if lowered>256: return 8
@@ -126,6 +129,9 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 				let size=end-at
 				if size>output.len-used or written>=intents.len/3: return 6
 				if cp_session_return_value(bytes: heap.as_slice().tail(at).take(size), edit dst: output.tail_mut(used))!=0: return 8
+				if 6+written<msg.len:
+					let replies=(cursor-as_u32(msg[5]))/2
+					msg[6+written]=cp_session_origin(sources: sources.as_slice().take(replies), at:)
 				used+=size
 				intents[3*written]=arg
 				intents[3*written+1]=as_u64(used)
@@ -176,6 +182,7 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			let end=as_u32(args[cursor+1])
 			if end<=offset: return 8
 			let start=writer.pos
+			sources[(cursor-as_u32(msg[5]))/2]=start
 			let size=end-offset
 			if not ce_put(edit dst: heap.as_mut_slice(), edit w: writer, s: tags.tail(offset).take(size)): return 6
 			if cp_session_retag(edit value: heap.as_mut_slice().tail_mut(start).take_mut(size))!=0: return 8
@@ -258,3 +265,12 @@ fn cp_session_arguments(args: Slice[u64], count: u32, edit msg: Slice[u64]) -> b
 			msg[0]=as_u64(i)
 			return false
 	return true
+
+// Zero is a computed result. Read indices include width requests.
+// The evaluator reserves offsets zero through five before the body.
+fn cp_session_origin(sources: Slice[u32], at: u32) -> u64:
+	facets no_gc, fuel
+	if at<6: return 0
+	for i in 0..<sources.len:
+		if sources[i]==at: return as_u64(i)+1
+	return 0

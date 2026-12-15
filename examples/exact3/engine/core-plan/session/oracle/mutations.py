@@ -724,3 +724,15 @@ EDITS.update({
     'record_fields': ('let width=as_u32(args[cursor+1])','let width=as_u32(args[cursor])'),
     'record_value': ('count: width, t: 13)', 'count: width, t: 14)'),
 })
+
+EDITS.update({
+    'loan_origin': ('if sources[i]==at: return as_u64(i)+1','if sources[i]==at: return as_u64(i)'),
+    'loan_alias': ('if sources[i]==at:', 'if sources[i]<=at:'),
+    'loan_made': ('msg[6+written]=cp_session_origin', 'msg[6+written]=1+cp_session_origin'),
+    'pool_kind': ('msg[at]=0x500000000|as_u64(row.id)','msg[at]=0x400000000|as_u64(row.id)'),
+    'pool_words': ('msg[i+1]=packed','msg[i+1]=packed>>8'),
+    'pool_short': ('if words>=msg.len: return 0','if words>msg.len+16: return 0'),
+    'pool_reject': ('if tag==255: return 12','if tag==255: return 8'),
+    'pool_erase': ('if not plan_value_release(edit slots:, cells:, v: old): return 8','if not plan_value_release(edit slots:, cells:, v: plan_value_unit()): return 8'),
+    'pool_undo': ('let released=plan_value_release(edit slots:, cells:, v: value)','let released=plan_value_release(edit slots:, cells:, v: plan_value_unit())'),
+})

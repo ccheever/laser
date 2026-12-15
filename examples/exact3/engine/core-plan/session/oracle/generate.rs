@@ -1107,9 +1107,10 @@ fn differential_values() {
             let (slot,value,pc)=scope.stored.unwrap();
             let mut stores=[0;3];
             let mut output=[0;2310];
-            let mut msg=[7,8,1,1,2,1];
+            let mut msg=[7,8,1,1,2,1,77];
             let status=ffi::cp_session_values(&code,&input,&keys,&mut msg,&mut stores,&mut output).unwrap();
             assert_eq!(status,0,"values mode {kind} trial {trial}");
+            assert_eq!(msg[6],u64::from(kind==0),"origin mode {kind} trial {trial}");
             let expected=value.to_bytes();
             assert_eq!(&msg[..2],&[1,expected.len() as u64]);
             assert_eq!(stores,[slot.0 as u64,msg[1],(7u64<<32)|pc as u64]);
@@ -1156,13 +1157,14 @@ component App:
             let (slot,value,pc)=scope.stored.unwrap();
             let mut stores=[0;3];
             let mut output=[0;2310];
-            let mut msg=[7,8,1,1,2,1];
+            let mut msg=[7,8,1,1,2,1,77];
             assert_eq!(ffi::cp_session_values(&code,&input,&keys,&mut msg,&mut stores,&mut output).unwrap(),0,
                        "record nested {nested} trial {trial}");
             let expected=value.to_bytes();
             assert_eq!(&msg[..2],&[1,expected.len() as u64]);
             assert_eq!(stores,[slot.0 as u64,msg[1],(7u64<<32)|pc as u64]);
             assert_eq!(&output[..expected.len()],&expected,"record nested {nested} trial {trial}");
+            assert_eq!(msg[6],0);
             wire+=expected.len();
             constructed+=1+usize::from(nested);
             count+=1;

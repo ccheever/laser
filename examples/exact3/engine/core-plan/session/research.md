@@ -1363,3 +1363,14 @@ reads, with 41,786 clears, 51,663 refused imports, 520,080 overwrites,
 386,471 insertions, 48,604 reads needing more than nine data words
 and 23,949,600 canonical bytes. The view still carries exceptional
 loans and supplies borrowed references to the public reader.
+
+## Identity of action results
+
+The direct parameter assignment in the original 100-row replacement
+case fits the canonical heap. Decoding the bytes again creates
+different records even when their contents match. The mounted list
+then considers too many keys. Each input now has an offset in the
+evaluator heap. Report its request number when an unchanged input
+is stored. Two distinct parameters with identical list bytes are
+stored in reverse order in the private test. The million-case value
+and record comparisons also check the source position.

@@ -1342,7 +1342,7 @@ pub fn test_cp_region_loan() -> bool:
 
 pub fn test_cp_value_input() -> bool:
 	facets no_gc, fuel
-	var msg: FixedArray[u64,6]=fixed_new()
+	var msg: FixedArray[u64,7]=fixed_new()
 	var rows: FixedArray[u64,3]=fixed_new()
 	var dest: FixedArray[u8,32]=fixed_new()
 	var stores: FixedArray[u64,3]=fixed_new()
@@ -1358,7 +1358,7 @@ pub fn test_cp_value_input() -> bool:
 	if cp_session_values(code:, loans: b"\x05", rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=8: return false
 	rows[2]=as_u64(item.len)
 	if cp_session_values(code:, loans: item, rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=0: return false
-	return msg[0]==1 and msg[1]==13 and stores[1]==13 and stores[2]==3 and dest.as_slice().eq_at(0,item)
+	return msg[0]==1 and msg[1]==13 and msg[6]==1 and stores[1]==13 and stores[2]==3 and dest.as_slice().eq_at(0,item)
 
 pub fn test_cp_value_expressions() -> bool:
 	facets no_gc, fuel
@@ -1429,13 +1429,14 @@ pub fn test_cp_session_prefix_order() -> bool:
 pub fn test_cp_record_requests() -> bool:
 	facets no_gc, fuel
 	let code=b"\x04\x0d\x07\x00\x00\x00\x22\x00\x00\x00\x00\x28"
-	var msg: FixedArray[u64,6]=fixed_new()
+	var msg: FixedArray[u64,7]=fixed_new()
 	var args: FixedArray[u64,3]=fixed_new()
 	var audit: FixedArray[u64,3]=fixed_new()
 	var dst: FixedArray[u8,16]=fixed_new()
 	msg[1]=1
 	msg[4]=1
 	msg[5]=1
+	msg[6]=77
 	for i in 0..<4:
 		args[1]=0xd00000007
 		args[2]=1
@@ -1448,7 +1449,7 @@ pub fn test_cp_record_requests() -> bool:
 		if i==3: expected=0
 		let status=cp_session_values(code:, loans: b"", rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: audit.as_mut_slice(), edit output: dst.as_mut_slice())
 		if status!=expected: return false
-	return msg[0]==1 and msg[1]==6 and dst.as_slice().eq_at(0,b"\x07\x01\x00\x00\x00\x03")
+	return msg[0]==1 and msg[6]==0 and msg[1]==6 and dst.as_slice().eq_at(0,b"\x07\x01\x00\x00\x00\x03")
 
 pub fn test_cp_value_pool() -> bool:
 	facets no_gc, fuel
@@ -1478,3 +1479,20 @@ pub fn test_cp_value_pool() -> bool:
 	msg[0]=5
 	if cp_session_set_payload(edit roots: empty, edit slots:, edit cells:, op: 118, key: wire, edit msg: msg.as_mut_slice())!=6: return false
 	return empty.len==0 and slots.at(1).refs==0 and slots.at(2).refs==0
+
+pub fn test_cp_value_identity() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,8]=fixed_new()
+	var args: FixedArray[u64,6]=fixed_new()
+	var audit: FixedArray[u64,6]=fixed_new()
+	var dest: FixedArray[u8,16]=fixed_new()
+	for i in 1..<6: msg[i]=2
+	args[1]=1
+	args[2]=0x900000000
+	args[3]=5
+	args[4]=0x900000001
+	args[5]=10
+	let code=b"\x09\x00\x00\x09\x01\x00\x22\x01\x00\x00\x00\x22\x00\x00\x00\x00\x28"
+	let loans=b"\x06\x00\x00\x00\x00\x06\x00\x00\x00\x00"
+	if cp_session_values(code:, loans:, rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: audit.as_mut_slice(), edit output: dest.as_mut_slice())!=0: return false
+	return msg[0]==2 and msg[6]==2 and msg[7]==1

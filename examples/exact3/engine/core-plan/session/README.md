@@ -861,3 +861,9 @@ the prefix release the corresponding references.
 The adapter lends at most 65,536 bytes and 32 levels per call.
 Unrepresentable values, including nonfinite children, keep an opaque
 loan. The host still needs a borrowed public view for slot().
+
+Callers of cp_session_values can extend the six-word header by one
+word per store. On success each extra word gives zero for a
+computed result or the one-based request position of a stored
+input. Positions include record-width requests. The adapter can
+reuse the original root or parameter, preserving shared rows.

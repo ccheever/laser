@@ -1500,3 +1500,8 @@ CpSession now retains plan value slots and cells for direct writes.
 The reader, writer and release operations come from unchanged
 vendor/plan definitions. Aggregate values outside the wire and
 depth bounds still require opaque loans. K owns the loan indices.
+
+The original retained-order list test exposes a distinction between
+equal bytes and shared row identity. Op 112 now reports exactly
+which request supplied each unmodified input, allowing the host
+view to preserve the original shared children.
