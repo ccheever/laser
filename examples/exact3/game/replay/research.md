@@ -805,3 +805,44 @@ The offline repository check passed 22 caps tests, issue format and
 1,637 references in 271 LLP documents. The six provider reductions
 were checked again at 9a723f226. The next integration work depends
 on the missing simulator operations described above.
+
+## Response to the two audits of 334ed4384
+
+Both reviews identified the same refusal ordering problem. A pending
+buffer can start with a perfectly valid development message, then end
+with extra bytes or another event missing a field. The Rust decoder has
+to finish the whole list first. A reserved prefix is insufficient to
+select the delivery error. The stale copy of core stopped at the prefix.
+
+I added stock answers for the three reproductions, their delivery variants,
+valid reserved and empty lists, and four radix inputs. With the previous
+providers, test_gr_pending_0 and test_gr_radix_0 failed in the three-arm
+run. They passed after replacing the published files byte for byte. The
+provider check compares the actual join list against the checkout before
+either build mode runs. Base 006, input_recording and log came from the
+integration branch. The source files and test inputs stay local to the
+crate or its output directory.
+
+A matching error string did not establish who selected it. Previously
+Rust's UTF-8 conversion could repair a missing K check. The K token now
+carries the decoded prefix length and error length. Direct comparisons
+use the original private helpers in a separately compiled copy. Four
+negative runs stand in the Rust answer for one helper at a time. The
+counter covers only the invocation in question. Separately, a manifest
+records all calls by enclosing Rust function, and early-return controls
+exercise observed ABI entries through the unchanged tests and example.
+
+A second problem with aggregate traces was scope. A Rust FrameData decode
+projects real owned InputEvent variants in three bridges. I reduced the
+codec, history and text claims accordingly. A gr_frame_data vector protects
+the standalone frame scanner, while the integrated reader calls
+gr_frame_open and then uses InputEvent::decode. The Vec sink now receives
+one bounded loan at a time. A generated comparison crosses both sides
+of the loan boundary and checks the untouched suffix of the destination.
+
+The performance observations also reproduced in the old source. Each
+new enum scanned all preceding enum ids. A balanced tree now stores the
+encountered ids. After an existing id, the cursor skips its nested nodes.
+The independent fingerprint lookup takes triples in sorted order and
+halves the remaining interval at every step. The integrated schema path
+uses the pinned fingerprints separately.

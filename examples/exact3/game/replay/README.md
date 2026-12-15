@@ -4,6 +4,7 @@ This experimental port of exact-game-replay still needs game/core to
 construct a playable world. [Coverage](coverage.csv) tracks the 34 files
 at the Exact3 pin. [Evidence](evidence.json) records the actual compiler,
 Rust toolchain, vector counts, negative controls and integration scope.
+[Audit response](AUDIT-RESPONSE.md) covers both independent reports.
 
 ## Interface and ownership
 
@@ -83,7 +84,9 @@ copy. No mode writes to tracked files.
   reviewed. See [research](research.md) for limitations and earlier runs.
 
 [Generated inputs](oracle/generated.rs) exercise Capsule::decode and
-Capsule::from_text a million times each. The harness compares serialised
+Capsule::from_text a million times each. The same driver checks a
+million inputs apiece to unhex, unname and the pending-input gate. Each
+pending list runs with delivery enabled and disabled. The harness compares serialised
 bytes and the full debug representation of accepted capsules. For errors
 it compares both displayed text and the complete Fragment, including
 nested arguments. It also probes a capsule at the binary limit and one
@@ -93,6 +96,9 @@ byte over it. The seed is fixed and the first mismatch reports the input.
 the example with one binding returning an error before calling K. Each
 run must fail with the injected error. The required list prevents a
 missing call from disappearing from both the trace and the controls.
+The overlay also has a manifest of calls by Rust function. Each private
+text helper must reach its K function during the specific invocation
+under test. Returning the stock answer in that invocation must fail.
 
 The integration trace records successful entry points once per test
 thread. Neither the fault switch nor generic width conversion counts
@@ -106,27 +112,32 @@ For the independent mutation sample, run from this directory. For example,
 after sourcing the lane environment, run the following for history.
 
 ```sh
-kmutate history.lsrk --root . --timeout 45 --run '. "$LANE_ROOT/lane-env.sh" && python3 oracle/probe.py history.lsrk --run'
+kmutate history.lsrk --root . --timeout 120 --run '. "$LANE_ROOT/lane-env.sh" && python3 oracle/probe.py history.lsrk --run'
 ```
 
 The probe joins the copy under test and runs the reachable committed
 vector batches using the native entry point. The [results](oracle/independent.tsv)
 cover 40 mutations per implementation file, including partial files.
 [Equivalent changes](mutation-survivors.tsv) also include earlier samples.
-The separate 120 targeted controls in check.sh
+The separate 138 targeted controls in check.sh
 require a failed assertion in the named three-arm batch.
 
 ## Portability and scope
 
-The base files are unchanged copies from snapshot 005. The example
+The base files are unchanged copies from snapshot 006. Every mode
+checks them against the published snapshots in the checkout and the
+other vendors against game/core and game/data. Use the enclosing
+repository checkout so the original providers are available. The example
 driver compares base_whitespace with the running Rust toolchain for
 all 1,112,064 Unicode scalars. Replay does not use the case tables or
 platform math. Parsed NaNs compare by class. All other parsed float
 bits must agree, including signed zeros. Emitted wire bytes and rendered
 text must match exactly. Cargo supplies its own artifact paths as JSON.
 
-The differential harness has 4,185 lines (2,175 Rust, 1,350 K tests,
-529 Python, 11 JavaScript and 120 mutation specifications). The adapter
-has 2,609 lines (1,873 Rust and 736 Python). check.sh adds 31 lines.
-The 1,643 vector rows, mutation outcomes, generated bindings, overlay
-and all harness code are excluded from the port count.
+The differential harness has 4,531 lines (2,388 Rust, 1,427 K tests,
+555 Python, 12 C, 11 JavaScript and 138 mutation specifications). The
+adapter has 2,705 lines (1,906 Rust and 799 Python). check.sh adds 31
+lines. The 1,657 vector rows, call manifests, mutation outcomes,
+generated bindings, overlay and harness are excluded from the port
+count. Only the 3,324 lines of replay K at this directory level are
+included. The provider files are shared.
