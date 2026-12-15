@@ -142,6 +142,10 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('groups','if not gn_group_less(bytes:,rows:,a: x,b: ids[j]): break','if false: break'),
+     ('groups','if r.start>r.mid','if r.start>=r.mid'),
+     ('groups','or r.mid>r.end','or r.mid>=r.end'),
+     ('groups','or r.end>bytes.len','or r.end>=bytes.len'),
      ('keys','if suspend:', 'if not suspend:'),
      ('groups','if order!=0: return order<0','if order!=0: return order>0'),
      ('groups','keys[used-1]==k','keys[used-1]!=k'),

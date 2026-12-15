@@ -33,3 +33,16 @@ pub fn test_gn_palette() -> bool:
 	if k[0]!=0x30313133 or k[1]!=0x30313232 or k[2]!=0x30313233 or k[3]!=0xffffffff: return false
 	if c[0]!=2 or c[1]!=1 or c[2]!=2 or c[3]!=1: return false
 	return gn_palette(picture: b"",edit keys: k.as_mut_slice().take_mut(0),edit counts: c.as_mut_slice().take_mut(0))==0
+
+// Descending input must stop sifting at a larger parent. Both halves
+// may be empty, including a zero length pair at the end of the loan.
+pub fn test_gn_descending_groups() -> bool:
+	var rows: FixedArray[GnGroup, 3]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var ranks: FixedArray[u32, 3]=fixed_new()
+	var counts: FixedArray[u32, 3]=fixed_new()
+	rows[0]=GnGroup(start: 0,mid: 1,end: 1)
+	rows[1]=GnGroup(start: 1,mid: 1,end: 2)
+	rows[2]=GnGroup(start: 2,mid: 2,end: 2)
+	if gn_groups(bytes: b"ab",rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice())!=3: return false
+	return ids[0]==2 and ids[1]==1 and ids[2]==0
