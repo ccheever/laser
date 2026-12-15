@@ -328,3 +328,63 @@ when the terminal event was ignored. A test process was stopped and
 that survey was discarded. The parser now bounds the scan by input
 length plus one event. A second mutation changed the boundary at
 the unused empty list tag. See mutation-survivors.tsv.
+
+## Field transfer and latest measurements
+
+K now owns the JSON writer and the scalar reader at the typed
+boundary. The scratch adapter lends fields in declaration order.
+Canonical JSON from the original Rust implementation remains the
+reference. The K reader reconstructs floating-point bits from the
+known writer output. Reapplying the raw JSON parser here could round
+a second time. The adapter keeps public Rust enum and struct storage,
+performs OS operations and invokes child owners. It does not call
+serde for conversion. The independent probe uses serde to compare
+the public return values and serialized bytes.
+
+A first portable test exceeded the 65,536-byte frame limit with a
+150,880-byte workspace. The replay now allocates by the observed
+token and nesting maxima. Production receives caller windows. The
+first wire mutation sample accepted a stray tag, two roots and
+unconsumed text. The tests now isolate these from other invalid
+conditions. All three substitutions failed on the next run.
+The survey runs its matching assertions on freestanding Wasm. The
+clean native run still checks all arms. Cache keys cover the actual
+test source, K source, compiler pin, order and survey driver.
+
+The independent cold build used an empty compiler cache, an empty
+target, a nonexistent RUST_TREE and no lane variable. Lean approved
+1,831 of 2,778 sites with 947 residual. The lead's four-group graph
+built all 131 sources with 4,996 of 7,815 sites approved. The plain
+record imports use the unchanged shared file. Private functions and
+base declarations still require the normalized join. The seven base
+files matched 006. Five op sources and the diag revision writer matched
+their owners byte for byte.
+
+The latest classification baseline used the same 1,048,576 calls per
+arm. The eight paired rows in oracle/pairs.csv supersede the initial
+observations. Median times were 840,354.5 ns in Rust, 1,263,812.5 ns
+through K and 840,417 ns in the repeat Rust control. Every checksum
+was 2,604,800. Combined peak RSS was 4,915,200 bytes. The ABI call
+cost is included. This does not measure decoding or child operations.
+
+## Final differential additions
+
+The new tests isolate the record and selection boundaries. Four
+Rust loans use the detailed nested fixture, each class, both severities,
+both action kinds, all three applicability values, a Next and an
+Artifact. Their expected bytes come from serde on the original types.
+These tests and the framing case brought the diagnostics replay to
+864 assertions. Eight additional substitutions failed named tests.
+They changed syntax, position, missing field, unknown variant, class,
+action, record key order and string escaping.
+
+The six plans are extracted from lib_tests.rs. The Rust test's
+per-app and stamped results agree before the harness lends the plan
+rows and records the expected requests and stamp answers. All six
+passed on the three native arms. Changing the carried style decision
+failed three cases. When switching from the standalone archive, a
+cached Cargo search path produced “Undefined symbols for architecture
+arm64” for six selection calls. The scratch build script now declares
+DIAG_ROOT and DIAG_BINDINGS as build inputs. The original test passed
+again with six successful returns per call. All 19 individual early
+returns broke the public API probe.

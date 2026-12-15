@@ -117,8 +117,8 @@ def optimized(name):
     return binary
 
 def main():
-    if mode not in ([],["build"],["generated"],["bench"],["replay"]):
-        raise SystemExit("usage: ./check.sh [build|generated|bench|replay]")
+    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"]):
+        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration]")
     if not mode:
         verify.published()
     source = joined()
@@ -130,6 +130,10 @@ def main():
     if mode == ["build"]:
         return
     workspace()
+    if mode==["integration"]:
+        import integration as extra
+        extra.run()
+        return
     command = ["cargo","run","--offline","--locked","-p","exact-apple-tool","--example","diagnostic_reference"]
     if mode in (["bench"],["generated"]):
         name = mode[0]
@@ -161,6 +165,11 @@ def main():
     tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()+probes()
     tests+="\n"+replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()
     import wire
+    import label_cases
+    if label_cases.harvest(tree,run)!=Path("oracle/labels.jsonl").read_text():
+        raise ValueError("Label inputs or rulings changed")
+    if wire.harvest(tree,run,decoder)!=Path("oracle/loans.jsonl").read_text():
+        raise ValueError("Typed record projections changed")
     tests+="\n"+wire.cases(rows,literal)
     (work/"assertions.txt").write_text(tests)
     (work/"tests.lsrk").write_text(source+"\n"+tests)
@@ -189,10 +198,13 @@ def main():
         if refusal:
             result["refusal"]=refusal[0]
     labels_result=labels.check()
+    label_replay=label_cases.replay(work,native,run)
     probe=bypass.check()
     print("Adapter early returns refused",len(probe["refused"]),flush=True)
     import original as controls
     seeds = controls.run()
+    import codec_controls
+    codec=codec_controls.check(source,replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()+"\n"+wire.typed(literal),work,native)
     survey = verify.survey()
     skips=["Windows build host enforcement (cfg windows)","ignored simulator qualification (requires a live simulator)"]
     if sys.platform!="darwin":
@@ -201,7 +213,9 @@ def main():
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
                     rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",
-                               vectors=len(rows)+len(decoder),passed=passed,arms=["optimized","sanitizer","Pilot"],
+                               vectors=len(rows)+len(decoder)+4,passed=passed,
+                               records="cargo run --offline --locked -p exact-apple-tool --example diagnostic_loans",
+                               labels=label_replay,codec_mutations=codec,arms=["optimized","sanitizer","Pilot"],
                                unicode="rustc --edition 2021 -O oracle/unicode.rs and byte comparison",
                                generated=dict(command="./check.sh generated",matched=generated),
                                wasm=portable,mutations=seeds,

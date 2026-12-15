@@ -11,6 +11,8 @@ reference = Path(os.environ["RUST_TREE"])/"apple/tool/src"
 def install():
     src = tool/"src"
     (tool/"build.rs").write_text('''fn main() {
+        println!("cargo:rerun-if-env-changed=DIAG_ROOT");
+        println!("cargo:rerun-if-env-changed=DIAG_BINDINGS");
         println!("cargo:rustc-link-search=native={}",std::env::var("DIAG_ROOT").unwrap());
         println!("cargo:rerun-if-changed={}/libdiag.a",std::env::var("DIAG_ROOT").unwrap());
     }''')
