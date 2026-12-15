@@ -23,6 +23,13 @@ def inventory(rust=None):
             groups.append(name)
             files.extend(row['paths'].split(','))
     assert len(files) == len(set(files)) == 22
+    with open('coverage.csv') as f:
+        assert sorted(files)==sorted(row['rust_path'] for row in csv.DictReader(f))
+    # oracle and vendor are shared build inputs, not solver groups.
+    extra = sorted(d.name for d in Path('.').iterdir()
+                   if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
+                   and ((d/'check.sh').exists() or (d/'SOURCES').exists() or any(d.glob('*.lsrk'))))
+    assert not extra, 'missing GROUPS.tsv rows: '+', '.join(extra)
     if rust:
         assert sorted(files) == sorted(str(p.relative_to(rust)) for p in (rust/'layout/grid').rglob('*.rs'))
     return [Path(g) for g in groups if g != 'names' and Path(g).is_dir()]
@@ -63,7 +70,20 @@ def sources(groups):
                     files.append(file)
         else:
             files.extend(sorted(group.glob('*.lsrk')))
+    assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
     return files
+
+def audit_join(text):
+    # The pinned compiler can silently return zero for missing calls.
+    # Strip comments and byte strings before collecting grid and dependency calls.
+    code=re.sub(r'//[^\n]*|b?"(?:\\.|[^"\\])*"', '', text)
+    declarations=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",code))
+    duplicates=sorted(name for name,n in declarations.items() if n>1)
+    assert not duplicates, 'duplicate declarations in grid join: '+', '.join(duplicates)
+    calls=set(re.findall(r'\b((?:gd|la|lu|base)_\w+)\s*\(',code))
+    functions=set(re.findall(r'\bfn\s+(\w+)\s*\(',code))
+    missing=sorted(calls-functions)
+    assert not missing, 'unresolved calls in grid join: '+', '.join(missing)
 
 def production(groups, names, distribution=True):
     files = [Path("vendor/layout/api/shared.lsrk")]
@@ -75,9 +95,7 @@ def production(groups, names, distribution=True):
     text = "\n".join(f.read_text() for f in files)+"\n"+names
     for file in sources(groups):
         text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
-    declared = Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)", text))
-    duplicates = [name for name,n in declared.items() if n!=1]
-    assert not duplicates, 'duplicate declarations in grid join: '+', '.join(duplicates)
+    audit_join(text)
     return text
 
 def joined(run, laser, work, groups, names):
