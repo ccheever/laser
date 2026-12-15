@@ -101,3 +101,10 @@ member is discarded by canonicalization. The loan tests try every
 short capacity for the minimal declaration and the fixed test cases
 of its field families. A served-pointer allocation failure rewinds to
 a nonzero offset. A failed site stops before a second complete site.
+
+The private layout check removes each of ten required fields from a
+compact eight-table projection. The positive control uses the same
+kernel and header with all ten fields present. Additional checks
+stop the header on the opening constant and on an optional-field
+separator. Unknown widths and missing table and field sentinels are
+checked directly, before the public generator discards the result.

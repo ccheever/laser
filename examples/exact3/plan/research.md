@@ -476,3 +476,16 @@ The first error was `rust-lld: error: duplicate symbol: laser_base_compare`.
 The scratch row reader now has private text helpers. The generator
 keeps its exports. The targeted integration check passed 164 tests
 in exact-plan with three ignored and three in exact-plan-observe.
+
+## Mutation probes on 378c10b8
+
+The Unicode boundary search in debug.lsrk had 23 possible mutations.
+Seventeen were refused and four failed to terminate within 15 seconds.
+These changed the loop condition, pivot expression or low-bound update.
+The two equivalent changes are documented in mutation-survivors.tsv.
+The low bound may skip the first boundary because the only caller
+handles U+0000 first. The ternary pivot still computes the upper bound.
+The account generator refused all 40 sampled changes after the partial
+output tests were added. A sampled projection sweep originally let
+eight changes through. The new direct tests check the return values
+even when a later generator would independently refuse the input.
