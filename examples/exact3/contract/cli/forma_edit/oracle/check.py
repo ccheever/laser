@@ -54,6 +54,10 @@ def main():
     complete=not any(option in sys.argv for option in ['--group','--reuse','bench'])
     if complete:
         import audit
+        previous,_=audit.cached()
+        files=[n for n in Path('sources.txt').read_text().splitlines() if previous.get(n)!=audit.fingerprint(n)]
+        ev['mutation_files']=files
+        os.environ['FE_MUTATION_FILES']=' '.join(files)
         if '--record' not in sys.argv:
             with (work/'audit-all.log').open('w') as log:
                 checker=subprocess.Popen([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)

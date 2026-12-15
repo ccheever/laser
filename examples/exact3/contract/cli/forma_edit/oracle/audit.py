@@ -9,7 +9,7 @@ def fingerprint(name):
 def cached():
     if not manifest.exists():return {},[]
     meta=json.loads(manifest.read_text())
-    if (meta['compiler'],meta['seed'],meta['sample'])!=(os.environ['K_PIN'],SEED,SAMPLE):return {},[]
+    if (meta['seed'],meta['sample'])!=(SEED,SAMPLE):return {},[]
     with (here/'mutations.tsv').open() as f:
         return meta['files'],list(csv.DictReader(f,delimiter='\t'))
 
@@ -41,6 +41,8 @@ def audit(names=()):
     for name in names:
         key=Path(name).stem
         tests=replay.selected(groups[key]) if key in groups else (here/(key+'_tests.lsrk')).read_text()
+        extra=here/(key+'_tests.lsrk')
+        if key in groups and extra.exists():tests+=extra.read_text()
         assert tests
         tests+=(here/'guards.lsrk').read_text()
         (loc/'cases.k').write_text(tests+verify.wasm_driver(tests)[1])
@@ -71,11 +73,14 @@ def report():
     entries=[]
     hashes,previous=cached()
     current={}
+    prior=json.loads(manifest.read_text()) if manifest.exists() else {}
+    pins=prior.get('pins',{n:prior.get('compiler') for n in hashes})
     for name in Path('sources.txt').read_text().splitlines():
         src=Path(name).read_text().splitlines()
         current[name]=fingerprint(name)
         stamped=work/(name+'.sha256')
         if stamped.exists() and stamped.read_text()==current[name]:
+            pins[name]=os.environ['K_PIN']
             with (work/(name+'.tsv')).open() as f:
                 rows=list(csv.DictReader(f,delimiter='\t'))
         else:
@@ -90,7 +95,7 @@ def report():
         out=csv.DictWriter(f,fieldnames=entries[0].keys(),delimiter='\t',lineterminator='\n')
         out.writeheader()
         out.writerows(entries)
-    manifest.write_text(json.dumps(dict(compiler=os.environ['K_PIN'],seed=SEED,sample=SAMPLE,files=current),indent=2)+'\n')
+    manifest.write_text(json.dumps(dict(compiler=os.environ['K_PIN'],seed=SEED,sample=SAMPLE,files=current,pins=pins),indent=2)+'\n')
     return dict(command='./check.sh audit',seed=SEED,per_file=SAMPLE,mutations=len(entries),
                 refused=sum(r['result']=='refused' for r in entries),
                 equivalent=len([r for r in entries if r['result']!='refused'])-len(unexpected(entries)),

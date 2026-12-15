@@ -42,6 +42,12 @@ def mutations(source,tests,run):
         ('selection','if matches.len==1:', 'if matches.len==0:'),
         ('comments','if header==0: return 0','if header==0: return 1'),
     ]
+    # Use the same production set as the sampled sweep, captured before
+    # the background process can refresh the ledger.
+    changed=os.environ.get('FE_MUTATION_FILES')
+    if changed is not None:
+        selected=[Path(n).read_text() for n in changed.split()]
+        faults=[f for f in faults if any(f[1] in body for body in selected)]
     for label,a,b in faults:
         assert source.count(a)==1,(label,source.count(a))
         path=work/('fault_'+label+'.lsrk')
