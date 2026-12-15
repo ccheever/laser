@@ -1,0 +1,116 @@
+fn ks_grid_space(s: Slice[u8],start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len:
+		if ks_space(s[i]):
+			i+=1
+			continue
+		if s[i]!=47 or s.len-i<2 or s[i+1]!=42: break
+		i+=2
+		while s.len-i>=2 and (s[i]!=42 or s[i+1]!=47):
+			i+=1
+		if s.len-i<2: return s.len
+		i+=2
+	return i
+
+fn ks_grid_hex(c: u8) -> u32:
+	let v=as_u32(c)
+	if v>=48 and v<=57: return v-48
+	let lower=v|32
+	if lower>=97 and lower<=102: return lower-87
+	return 16
+
+fn ks_grid_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn ks_grid_lead(c: u8) -> bool:
+	return c>=128 or c==0 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn ks_grid_escape(s: Slice[u8],at: u32) -> bool:
+	if at>=s.len or s[at]!=92: return false
+	if s.len-at==1: return true
+	let c=s[at+1]
+	return c!=10 and c!=12 and c!=13
+
+fn ks_grid_starts(s: Slice[u8],at: u32) -> bool:
+	if at==s.len: return false
+	if s[at]!=45: return ks_grid_lead(s[at]) or ks_grid_escape(s:,at:)
+	if s.len-at==1: return false
+	return s[at+1]==45 or ks_grid_lead(s[at+1]) or ks_grid_escape(s:,at: at+1)
+
+fn ks_grid_decode(s: Slice[u8],start: u32) -> u64:
+	facets fuel
+	var i=start
+	var cp: u32=0
+	while i<s.len and i-start<6:
+		let h=ks_grid_hex(s[i])
+		if h==16: break
+		cp=16*cp+h
+		i+=1
+	if i==start:
+		if i<s.len:
+			let pair=base_scalar(s:,at: i)
+			i=as_u32(pair>>32)
+			cp=as_u32(pair)
+	else if i<s.len and ks_space(s[i]):
+		if s[i]==13 and s.len-i>=2 and s[i+1]==10: i+=1
+		i+=1
+	if cp==0 or not num_scalar_valid(cp): cp=65533
+	return (as_u64(i)<<32)|as_u64(cp)
+
+// Start at the first byte of a CSS identifier. The return value
+// packs the end of its source and the next available output offset.
+fn ks_grid_name(s: Slice[u8],start,offset: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not ks_grid_starts(s:,at: start): return 0
+	var p=as_u64(offset)
+	var i=start
+	while i<s.len:
+		let c=s[i]
+		if ks_grid_escape(s:,at: i):
+			let pair=ks_grid_decode(s:,start: i+1)
+			i=as_u32(pair>>32)
+			p=num_char(edit dst:,pos: p,c: as_u32(pair))
+		else if c==0:
+			p=num_char(edit dst:,pos: p,c: 65533)
+			i+=1
+		else if ks_grid_lead(c) or ks_grid_digit(c) or c==45:
+			p=num_byte(edit dst:,pos: p,c: as_u32(c))
+			i+=1
+		else: break
+	if p>as_u64(dst.len): return 0
+	return (as_u64(i)<<32)|p
+
+fn ks_grid_eq(s,word: Slice[u8]) -> bool:
+	return ks_word(text: s,first: 0,end: s.len,pattern: word)
+
+@export_abi
+fn ks_grid_ident(name: Slice[u8]) -> bool:
+	if not num_utf8(name): return false
+	if ks_grid_eq(s: name,word: b"auto") or ks_grid_eq(s: name,word: b"span"): return false
+	if ks_grid_eq(s: name,word: b"inherit") or ks_grid_eq(s: name,word: b"default"): return false
+	if ks_grid_eq(s: name,word: b"initial") or ks_grid_eq(s: name,word: b"unset"): return false
+	return not ks_grid_eq(s: name,word: b"revert") and not ks_grid_eq(s: name,word: b"revert-layer")
+
+fn ks_grid_encoded(name: Slice[u8],pos: u64,edit dst: Slice[u8]) -> u64:
+	var p=pos
+	let hex=b"0123456789abcdef"
+	for i in 0..<name.len:
+		let c=name[i]
+		let v=as_u32(c)
+		let leading=i==0 or (i==1 and name[0]==45)
+		if c==0: p=num_char(edit dst:,pos: p,c: 65533)
+		else if c<32 or c==127 or (leading and ks_grid_digit(c)):
+			p=num_byte(edit dst:,pos: p,c: 92)
+			if c>15: p=num_byte(edit dst:,pos: p,c: as_u32(hex[v>>4]))
+			p=num_byte(edit dst:,pos: p,c: as_u32(hex[v&15]))
+			p=num_byte(edit dst:,pos: p,c: 32)
+		else:
+			if not ks_grid_lead(c) and not ks_grid_digit(c) and (c!=45 or name.len==1):
+				p=num_byte(edit dst:,pos: p,c: 92)
+			p=num_byte(edit dst:,pos: p,c: v)
+	return p
+
+@export_abi
+fn ks_grid_identifier(name: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ks_grid_encoded(name:,pos: 0,edit dst:)
