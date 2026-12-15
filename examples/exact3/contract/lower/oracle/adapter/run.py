@@ -59,6 +59,7 @@ collection_modules=group_projections.collections(lower)
 group_projections.termination(lower)
 group_projections.transforms(lower)
 group_projections.assets(lower,overlay,work)
+group_projections.graphics(lower)
 layout_probe=group_projections.warnings_layout(lower)
 # The standalone values projection constructs the Rust Literal enum.
 # With locales installed, Literal holds the packed K tag and payload.
@@ -249,6 +250,7 @@ with (lower/"lib.rs").open("a") as lib:
     for group in ("tags","styles"):
         lib.write("\n"+(adapter.parents[1]/group/"oracle/adapter/probe.rs").read_text())
     lib.write((adapter/"media_probe.inc").read_text())
+    lib.write((adapter/"graphics_probe.inc").read_text())
 group_projections.collection_probes(lower,collection_modules)
 with (lower/"warnings/forward.rs").open("a") as forward:
     forward.write(layout_probe)
@@ -306,6 +308,12 @@ checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
 assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow","computed_link","computed_reuse","computed_grow"} <= set(checks["limits"]["tag_traces"])
 checks["media"]=suite("media","lower_adapter_media_probe",binary=binary)
 assert checks["media"] and {"cl_media_literal","cl_values_prop_syntax"} <= set(checks["media"]["bindings_called"])
+graphics_inputs=adapter.parents[1]/"graphics/oracle/tags.tsv"
+env["CL_GRAPHICS_INPUT"]=str(graphics_inputs)
+checks["graphics"]=suite("graphics","lower_adapter_graphics_probe",binary=binary)
+assert checks["graphics"] and {"cl_svg_in_svg","cl_svg_is_element","cl_svg_is_length_prop",
+                               "cl_svg_content"} <= set(checks["graphics"]["bindings_called"])
+checks["graphics"]["vectors_sha256"]=hashlib.sha256(graphics_inputs.read_bytes()).hexdigest()
 layout_inputs=adapter.parents[1]/"warnings_layout/oracle/vectors.tsv"
 env["WL_INPUT"]=str(layout_inputs)
 checks["layout"]=suite("layout","warnings::forward::layout_abi",binary=binary)

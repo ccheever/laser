@@ -734,3 +734,12 @@ service dependencies in [values/NOTES.md](values/NOTES.md). Use
 cl_values_grouped before cl_values_metric_assert in debug builds,
 pass the exact spelling and reject CL_NONE. Release callers retain
 the spelling without debug assertions.
+
+### Graphics adapter
+
+The parent now calls cl_svg_is_element, cl_svg_in_svg,
+cl_svg_is_length_prop and cl_svg_content from its scratch copy of
+svg.rs. The supplemental probe reads the 440 inputs in tags.tsv
+and checks refusal precedence, absent parents and empty parent
+names separately. Please preserve the numeric replies or flag the
+new interface on your next merge. The group ledger remains yours.

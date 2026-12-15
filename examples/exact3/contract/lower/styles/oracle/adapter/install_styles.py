@@ -53,7 +53,12 @@ def install_styles(lower, tag_data):
     assert 'omitted_styles' not in text
     nodes.write_text(text)
     for source in [lib,lower/'asserts.rs']:
-        text=source.read_text().replace('styles: BTreeMap::new(),\n        omitted_styles: BTreeMap::new(),','styles: Default::default(),')
+        # The expressions adapter also constructs a temporary lowerer.
+        # Its two default maps collapse into the same empty K registry.
+        text=source.read_text()
+        for init in ('BTreeMap::new()', 'Default::default()'):
+            pair=f'        styles: {init},\n        omitted_styles: {init},'
+            text=text.replace(pair,'        styles: Default::default(),')
         assert 'omitted_styles' not in text
         source.write_text(text)
         source.write_text(source.read_text().replace("decorations: BTreeMap::new(),", "decorations: Default::default(),").replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
