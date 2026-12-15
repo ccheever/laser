@@ -35,7 +35,7 @@ fn fs_leaf(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsN
 // parent, return index, descriptor, prefix, count, then sorted offsets.
 // Only the current leaf is retried when the next effect completes.
 fn fs_idle() -> FsWalk:
-	return FsWalk(top: 0, pos: 0, err: 0, frame: 0, at: 0, first: 0, last: 0, total: 0, left: 0)
+	return FsWalk(hash_pos: 0, hashed: 0, top: 0, pos: 0, err: 0, frame: 0, at: 0, first: 0, last: 0, total: 0, left: 0)
 
 fn fs_store(edit b: Slice[u8], at, value: u32) -> bool:
 	b[at]=as_u8(value)
@@ -72,19 +72,24 @@ fn fs_enter(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], parent, back, chi
 // to the final invocation and never has to survive a host call.
 fn fs_capture(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit w: FsWalk, mode, dir, leaf, path: u32) -> bool:
 	facets no_gc, fuel
-	var body: u32=0
-	var n: u64=0
-	if mode!=0 and w.left!=0:
-		let bytes=fs_read(edit io:, log:, edit b:, dir:, leaf:, maximum: FS_MAX)
-		if io.err!=0: return false
-		n=as_u64(fs_len(b:, p: bytes))
-		if mode==2:
-			body=fs_sha(edit io:, edit b:, p: bytes)
-		else:
-			body=fs_encode(edit io:, edit b:, p: bytes)
-			w.left=fs_page(left: w.left, size: n)
 	let r=fs_alloc(edit io:, cap: b.len, n: 20)
 	if r==0: return false
+	var body: u32=0
+	var n: u64=0
+	if mode==2:
+		body=fs_inventory(edit io:, log:, edit b:, dir:, leaf:)
+		if io.err!=0: return false
+		let complete=io.walk
+		n=complete.hashed
+		w.hash_pos=0
+		w.hashed=0
+	else:
+		if mode!=0 and w.left!=0:
+			let bytes=fs_read(edit io:, log:, edit b:, dir:, leaf:, maximum: FS_MAX)
+			if io.err!=0: return false
+			n=as_u64(fs_len(b:, p: bytes))
+			body=fs_encode(edit io:, edit b:, p: bytes)
+			w.left=fs_page(left: w.left, size: n)
 	let end=fs_store(edit b:, at: r, value: 0)
 	let key=fs_store(edit b:, at: r+4, value: path)
 	let data=fs_store(edit b:, at: r+8, value: body)

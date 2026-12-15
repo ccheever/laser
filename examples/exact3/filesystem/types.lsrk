@@ -1,4 +1,6 @@
 record FsWalk:
+	hash_pos: u32
+	hashed: u64
 	top: u32
 	pos: u32
 	err: u32

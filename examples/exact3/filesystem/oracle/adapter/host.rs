@@ -141,7 +141,9 @@ pub fn run(
         }
         let row = effect(&mut stream, q, bytes, callback);
         if let Some(t) = trace.as_mut() {
-            t.write_all(&[q.op as u8]).unwrap();
+            // Mark reads into the reusable inventory window for replay.
+            let tag = if q.op == 8 && q.c == 1 { 24 } else { q.op as u8 };
+            t.write_all(&[tag]).unwrap();
             for x in row {
                 t.write_all(&x.to_le_bytes()).unwrap();
             }

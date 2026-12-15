@@ -95,7 +95,8 @@ def run(case, tmp):
             n = struct.unpack_from("<Q", data, pos)[0]
             rows.extend(data[pos:pos+48])
             pos += 48
-            if op in (8, 12, 18):
+            if op in (8, 12, 18, 24):
+                inputs.extend(struct.pack("<I", len(rows)//8 - 6 if op == 24 else 0))
                 inputs.extend(data[pos:pos+4])
                 pos += 4
                 inputs.extend(pack(data[pos:pos+n]))
