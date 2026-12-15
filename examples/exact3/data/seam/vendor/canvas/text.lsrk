@@ -1,0 +1,33 @@
+// dst[0] is measured width. The remaining words are FillText or
+// StrokeText operands. A no-op draw still allows measurement.
+@export_abi
+fn canvas_text_run(s: Slice[u8],size,letter,word,x,y,max_width: f64,limited,rtl: bool,align,baseline: u32,edit dst: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if dst.len<5: return 0
+	var at=0
+	var n=0
+	var spaces=0
+	while at<s.len:
+		let scalar=base_scalar(s:,at:)
+		let cp=canvas_prepare(as_u32(scalar))
+		if cp==0xffffffff or n>=dst.len-5: return 0
+		at=as_u32(scalar>>32)
+		dst[5+n]=u32_to_f64(cp)
+		n+=1
+		if cp==32: spaces+=1
+	var raw: FixedArray[f64,11]=fixed_new()
+	let _=canvas_estimate(chars: n,spaces:,size:,letter:,word:,edit raw: raw.as_mut_slice())
+	dst[0]=raw[0]
+	if not canvas_finite(x) or not canvas_finite(y): return 1
+	if limited and (not canvas_finite(max_width) or max_width<=0.0): return 1
+	var width=raw[0]
+	var scale=1.0
+	if limited and max_width<width:
+		scale=max_width/width
+		width=max_width
+	dst[1]=x-width*canvas_align_fraction(align:,rtl:)
+	dst[2]=y+canvas_baseline_shift(raw: raw.as_slice(),baseline:)
+	dst[3]=scale
+	dst[4]=0.0
+	if rtl: dst[4]=1.0
+	return 5+n

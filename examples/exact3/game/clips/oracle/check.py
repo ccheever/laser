@@ -45,7 +45,8 @@ build = run("cargo","build","--offline","--locked","--release","--message-format
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
-source = "\n".join((here/name).read_text() for name in (here/"modules").read_text().split())
+exec((here/"oracle/prepare.py").read_text())
+source = "\n".join(((out if name=="definitions.lsrk" else here)/name).read_text() for name in (here/"modules").read_text().split())
 k = out / (prefix+".lsrk")
 k.write_text(source)
 run(laser,"build",k,"--release","--lean","--target=native64","--emit-abi","abi")

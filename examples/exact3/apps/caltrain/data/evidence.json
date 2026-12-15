@@ -1,0 +1,69 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify app.lsrk --lean --json",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib libapp.a",
+        "exit": 0,
+        "counts": []
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --no-run --message-format=json -p caltrain-data -p caltrain -p exact-vim -p llp-terminal -p harness-terminal",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern caltrain_data=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/caltrain-data/f8688aa4a942d4bc/out/libcaltrain_data-f8688aa4a942d4bc.rlib --extern exact_data_seam=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./reference",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "laser test tests.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test tests.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser build tests.lsrk --release --lean --target=wasm32 --wasm-export laser_test_vectors",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "node ./oracle/wasm.js",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      }
+    ],
+    "3": []
+  },
+  "lean": {
+    "approved": 42,
+    "residual": 30,
+    "functions": 5
+  },
+  "vectors": 20,
+  "mutations": 1
+}

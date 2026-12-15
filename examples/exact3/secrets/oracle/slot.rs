@@ -3,6 +3,7 @@ use exact_secrets::desktop::JournaledFileFallback;
 use std::fs;
 
 pub fn emit() {
+    events();
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("slots");
     let fb = JournaledFileFallback::open(dir.clone()).unwrap();
@@ -74,6 +75,7 @@ pub fn emit() {
         prior.replace("\"seq\":7", "\"seq\":6"),
         prior.replace("\"a\":\"\"", "\"a\":\"wrong\""),
         "{torn-json".to_owned(),
+        prior.replacen('{', r#"{"ignored":{"a":[null,false]},"#, 1),
         prior.replace("\"seq\":7", "\"seq\":07"),
         prior.replace("\"a\":\"\"", "\"\\u0061\":\"\""),
     ]
@@ -92,5 +94,48 @@ pub fn emit() {
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var res: FixedArray[u64,2]=fixed_new()
 	return sec_slot(s: {},key: b\"\",value: b\"\",op: 0,edit buf: buf.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice())=={status}",bytes(s));
+    }
+}
+
+pub fn events() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("events");
+    let fb = JournaledFileFallback::open(dir.clone()).unwrap();
+    let path = dir.join("fallback.journal.jsonl");
+    for (i, line) in [
+        r#"[1,"event","target"]"#,
+        r#"{"seq":1,"extra":[true,{"a":1.2e3}],"event":"ok","target_hash":"xx"}"#,
+        r#"{"seq":1,"event":"a","event":"b","target_hash":"x"}"#,
+        " \n{\"seq\":18446744073709551615,\"event\":\"a\\u0022b\",\"target_hash\":\"xyz\"}\r\n",
+        "{\"event\":\"ok\",\"target_hash\":\"\",\"seq\":9}",
+        "{\"event\":\"ok\",\"seq\":1}",
+        "{torn-json",
+        " \t\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        fs::write(&path, line).unwrap();
+        println!("pub fn test_sec_journal_{i}() -> bool:\n\tfacets no_gc, fuel
+	var name: FixedArray[u8,128]=fixed_new()
+	var hash: FixedArray[u8,128]=fixed_new()
+	var res: FixedArray[u64,3]=fixed_new()
+	let n=sec_next(text: {},start: 0,edit event: name.as_mut_slice(),edit hash: hash.as_mut_slice(),edit result: res.as_mut_slice())",bytes(line));
+        match fb.read_journal() {
+            Err(SecretStoreError::Corrupted { .. }) => println!("\treturn n==4294967295"),
+            Ok(v) if v.is_empty() => println!("\treturn n==0"),
+            Ok(v) => {
+                let e = &v[0];
+                println!(
+                    "\tif n!={} or res[0]!={} or res[1]!={} or res[2]!={}: return false",
+                    line.len(),
+                    e.seq,
+                    e.event.len(),
+                    e.target_hash.len()
+                );
+                println!("\treturn gr_eq(a: name.as_slice().take({}),b: {}) and gr_eq(a: hash.as_slice().take({}),b: {})",e.event.len(),bytes(&e.event),e.target_hash.len(),bytes(&e.target_hash));
+            }
+            _ => panic!(),
+        }
     }
 }

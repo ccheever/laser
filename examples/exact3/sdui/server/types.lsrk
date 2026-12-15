@@ -1,0 +1,7 @@
+record SsScene:
+	used: u32
+	labels: u32
+	fill: u32
+	dark: u32
+	stroke: u32
+	night: u32

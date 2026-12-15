@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/api/src/handles.rs,24,src,untouched,,,Interface planned
+session/api/src/lib.rs,433,src,partial,2,frame.lsrk,Chunk admission only
+session/api/src/record.rs,529,src,untouched,,,Interface planned
+session/api/tests/reply_limits.rs,26,test,partial,2,frame.lsrk,Replays lengths and suffix only
