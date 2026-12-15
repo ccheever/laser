@@ -13,6 +13,8 @@ def run(*cmd, cwd=root, expect=0):
     result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     msg = result.stdout
     command = ' '.join(map(str,cmd)).replace(str(scratch),'$S').replace(laser,'$LASER')
+    command=command.replace(str(env.get('CARGO_TARGET_DIR')),'$CARGO_TARGET_DIR')
+    if 'WG_BYPASS' in env: command='WG_BYPASS='+env['WG_BYPASS']+' '+command
     log.append(dict(command=command, status=result.returncode))
     (scratch/f'run{len(log)}.log').write_text(msg)
     if expect is not None and (result.returncode==0) != (expect==0):
@@ -154,6 +156,8 @@ all_targets=['--all-targets','--no-fail-fast']
 full=cargo+all_targets+['--','--include-ignored','--test-threads=1']
 fresh()
 stock=suite('stock',cargo+all_targets)
+from gates import followthrough, bypasses
+followthrough(gpu,run,cargo,suite,'stock',scratch)
 instrument(src)
 observed=suite('observed',full+['--nocapture'])
 spans,n=batches(observed)
@@ -169,7 +173,7 @@ web.write_text(clean.read_text().replace('pub fn test_wg_','@export_abi\npub fn 
 run(laser,'build',web,'--release','--lean','--target=wasm32','-o',scratch/'test.wasm')
 run('node','oracle/wasm.js',scratch/'test.wasm',str(passed))
 diff=data['rung2']
-diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
+diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
             committed_ranges=len(kept),total_replayed=len(lines),three_arm_tests=passed,
             wasm_tests=passed,arms=['native -O3','ASan/UBSan','Pilot'])
 save()
@@ -255,7 +259,11 @@ def watched(name,cmd):
     Path('oracle/'+name+'.tsv').write_text('test\tcompleted_calls\n'+''.join(
         key+'\t'+' '.join(sorted(calls.get(key,('-',))))+'\n' for key in sorted(cases)))
     save()
-watched('adapter',full)
+    return calls,output
+calls,output=watched('adapter',full)
+suites['supplement_k_calls']=followthrough(gpu,run,cargo,suite,'adapter',scratch)
+suites['refused_early_returns']=bypasses(gpu,run,cargo,calls,output)
+save()
 watched('bake',['cargo','test','--offline','--locked','-p','exact-gpu-bake']+all_targets+['--','--test-threads=1'])
 shutil.copy('oracle/fixture.rs',src.parent/'examples')
 for name in ['fixture','matched_wgpu']:
@@ -271,6 +279,6 @@ try:
 finally:
     p.write_text(original)
 suites['capability_bypass_refused']=True
-data['suites_passed']=all(suites[name]['status']==0 for name in ['stock','observed','adapter','bake'])
+data['suites_passed']=all(suites[name]['status']==0 for name in ['stock','observed','adapter','bake','stock_supplement','adapter_supplement'])
 save()
 sys.exit(0 if data['suites_passed'] else 1)

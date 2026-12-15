@@ -27,5 +27,5 @@ gpu/wgpu/tests/packed_upload.rs,543,test,replayed,2,upload.lsrk submit.lsrk,Exec
 gpu/wgpu/tests/refusals.rs,42,test,replayed,2,lib.lsrk submit.lsrk,Executed 1 Rust cases. Full corpus through K admission and the Rust device validator.
 gpu/wgpu/tests/render_modes.rs,203,test,replayed,2,convert.lsrk submit.lsrk oracle/render.lsrk,Executed 13 Rust cases. Eight direct executor cases plus ten validator refusals from five tests.
 gpu/wgpu/tests/resources.rs,321,test,replayed,2,directory.lsrk submit.lsrk,Executed 3 Rust cases. Resource lifecycle and limit cases.
-gpu/wgpu/tests/timestamps.rs,268,test,partial,2,submit.lsrk execute.lsrk,Three cases reached K. Stock and adapter fail the first hardware pair before the split and empty frames.
+gpu/wgpu/tests/timestamps.rs,268,test,replayed,2,submit.lsrk execute.lsrk,All inputs reached K with supplemental verbatim split and empty blocks. Missing render nanos in batched and split.
 gpu/wgpu/tests/transaction.rs,347,test,replayed,2,lib.lsrk submit.lsrk directory.lsrk,Executed 9 Rust cases. Refusal rollback retry and publication.
