@@ -83,3 +83,28 @@ fn ex_compare_error(edit dst: Slice[u8], issue: u32, expected: Slice[u8]) -> boo
 	for i in 0..<expected.len:
 		if dst[i]!=expected[i]: return false
 	return true
+
+pub fn test_alphabet_space() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 6]=fixed_new()
+	if explore_simple(edit dst: dst.as_mut_slice(), pos: 1, tag: 5, a: 1, b: 2, c: 3)!=7 or dst[1]!=0: return false
+	if explore_simple(edit dst: dst.as_mut_slice(), pos: 0, tag: 5, a: 1, b: 2, c: 3)!=6 or dst[1]!=1: return false
+	if explore_simple(edit dst: dst.as_mut_slice(), pos: 6, tag: 5, a: 1, b: 2, c: 3)!=12: return false
+	return explore_simple(edit dst: dst.as_mut_slice(), pos: 12, tag: 5, a: 1, b: 2, c: 3)==18
+
+pub fn test_alphabet_retired() -> bool:
+	facets no_gc, fuel
+	var obs: FixedArray[u64, 28]=fixed_new()
+	obs[6]=8
+	obs[7]=27
+	obs[8]=3
+	obs[9]=77
+	obs[12]=1
+	obs[15]=88
+	obs[18]=2
+	obs[21]=99
+	obs[24]=1
+	obs[26]=4
+	var dst: FixedArray[u64, 120]=fixed_new()
+	let n=explore_alphabet(obs: obs.as_slice(), base: 0, app: 1, edit dst: dst.as_mut_slice())
+	return n==120 and dst[55]==77 and dst[97]==77 and dst[103]==88
