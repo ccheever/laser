@@ -860,7 +860,7 @@ checks at the revisions listed there. The eighth combined check
 crossed a compiler change and its members fixture failed to compile.
 The isolated cursor check began after the switch. The corrected
 members fixture passed the ninth check. The root evidence file
-remains the last successful lexer run with its own pins and scope.
+records the latest combined run with each group's own report.
 
 The seventeenth merge at d3b9ae7f4 used compiler 9d7587d8. Both
 build forms on both targets approved 6,734 of 10,636 sites. All
@@ -905,14 +905,25 @@ These two entries in lead-evidence.json give the scope of each run.
 ## Combined evidence on base 006
 
 [evidence.json](evidence.json) records the successful combined run
-at 39a698bc3 on compiler 9d7587d8. Its coverage predates the three
-expression audit restorations. That snapshot had 43 complete files
-at rung 3, three complete at rung 2, seven partial and 40 untouched.
-All seven group commands and the root lexer passed. The lexer
-regenerated all 52 corpus shards and reused their matching parity
-logs. Both ABIs matched 17,332 vectors and all 168 integration
-tests passed. The tree comparison includes the same three failing
-CLI assertions on the stock and adapted builds.
+at 1f1d42eb45 on compiler 335a4d45 and Exact3 fa6a2bcc. All seven
+group commands and the root lexer passed. The two build forms agreed
+on native64 and wasm32. Lean certified 7,014 of 11,068 sites. The
+remaining 4,054 retain runtime checks. The record readers passed
+123 tests. The joint checks passed 18 tests, 115 traces and 59
+mutations. Both lexer targets matched 17,332 vectors. All 52
+corpus shards ran independently on this same compiler, then the
+root check verified matching inputs and reused those parity logs.
+
+The ledger covers 93 files and 41,181 lines. Of those, 46 files
+are complete at rung 3, three complete at rung 2, four partial and
+40 untouched. All 12 test files remain untouched. Rust integration
+tests and generated comparisons are evidence for the implementation
+rows. They do not constitute ports of the Rust test files.
+
+The tree CLI comparison has 28 passes and the same three failing
+assertions on stock and adapted builds. The view group reports 18
+inputs on which Rust stalled and K returned a diagnostic. Those
+are distinct outcomes. See research.md for details.
 
 The [cursor report](cursor/evidence.json) at 1f1d42eb45 on compiler
 335a4d45 covers 88 parity tests, 122 trees, 434 rejected mutations,
