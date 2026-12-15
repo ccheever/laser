@@ -90,18 +90,74 @@ def replay(name, text, cases, changes, quick=False):
     print(name, total, 'per arm, mutations rejected',len(changes),flush=True)
     return dict(tests_per_arm=total, wasm=total, rejected=list(changes))
 
+def literal(data):
+    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
+
+def words(data):
+    return literal(b''.join(x.to_bytes(8,'little') for x in data))
+
+def images_tests():
+    text=P('oracle/images_test.lsrk').read_text()
+    for i,(data,pool,answer,actual) in enumerate(rows('image')):
+        assert len(data)<=80
+        text+=test('image_'+str(i),f'\treturn ce_projection_check_batch(raw: {words(data)}, pool: {literal(pool)}, expected: {words(actual)}, verdict: {answer})\n')
+    return text
+
+def flag_tests():
+    text=P('oracle/flags_test.lsrk').read_text()
+    seen=set()
+    for i,(facts,answer) in enumerate(rows('flags')):
+        row=tuple(facts),answer
+        if row in seen: continue
+        seen.add(row)
+        text+=test('flag_'+str(i),array('f',facts)+f'\treturn ce_projection_flags(f.as_slice())=={answer}\n')
+    return text
+
+def suites():
+    yield 'order',P('order.lsrk').read_text(),order_tests(),{
+        'tie':('w>best.weight','w>=best.weight'),'weight':('q.weight+%weights[i]','weights[i]')}
+    yield 'publication',P('publication.lsrk').read_text(),flag_tests(),{
+        'editor':('flags=flags|facts[2]','flags=flags|facts[1]')}
+    yield 'intrinsics',P('intrinsics.lsrk').read_text(),P('oracle/intrinsics_test.lsrk').read_text(),{
+        'retire':('if op==2:', 'if op==3:')}
+    yield 'image_sizes',P('vendor/base/006/text.lsrk').read_text()+'\n'+P('image_sizes.lsrk').read_text(),images_tests(),{
+        'future':('row[1]>header[2]','row[1]>=header[2]'),
+        'caption':('row[13]==0','row[13]!=0'),
+        'source':('if not ce_projection_same(pool:, a: name','if ce_projection_same(pool:, a: name'),
+        'finite':('bits<0x7f800000','bits<=0x7f800000')}
+
 def main():
-    quick = 'quick' in sys.argv
+    quick='quick' in sys.argv
+    k_only='k' in sys.argv
+    base=P('vendor/base/006/text.lsrk')
+    if not quick:
+        newest=sorted(P('../../../base/snapshot').iterdir())[-1]
+        assert base.read_bytes()==(newest/'text.lsrk').read_bytes()
+        print('base text',newest.name,flush=True)
+    if quick:
+        for name,impl,cases,_ in suites():
+            if len(sys.argv)==2 or name in sys.argv: replay(name,impl,cases,{},True)
+        return
     report = dict(compiler=os.environ['LASER_PIN'],exact3=os.environ['EXACT3_PIN'],
                   host=platform.platform(),rustc=run('rustc','--version').strip(),commands=commands,
                   rungs={1:{},2:{},3:{}})
-    if not quick:
+    if not k_only:
+        from harvest import trace
         harvest()
-        build(source(),report['rungs'][1])
-    report['rungs'][2]['order'] = replay('order',P('order.lsrk').read_text(),order_tests(),
-        {'tie':('w>best.weight','w>=best.weight'),'weight':('q.weight+%weights[i]','weights[i]')},quick)
-    if not quick:
+        results=trace()
+        assert all(not r['exit'] and r['passed'] for r in results), results
+        report['harvest']=results
+        for name in ['image','flags']:
+            check_vector(name,(work/name).read_text())
+    build(source(),report['rungs'][1])
+    report['vectors']={name:len(rows(name)) for name in ['order','flags','image']}
+    for name,impl,cases,mutations in suites():
+        report['rungs'][2][name]=replay(name,impl,cases,mutations)
+    if not k_only:
+        import integrate
+        report['rungs'][3]=integrate.run()
         P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        if any(x['exit'] for x in report['rungs'][3]['results'].values()): sys.exit(1)
 
 if __name__=='__main__':
     main()

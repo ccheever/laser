@@ -1,0 +1,15 @@
+// Inputs are the site facts at the current reader epoch. Native event
+// annotations and carried columns are applied to this result afterwards.
+@export_abi
+pub fn ce_projection_flags(facts: Slice[u32]) -> u32:
+	if facts.len!=15: return 0
+	var flags=facts[0]|facts[1]
+	if facts[4]!=0: flags=flags|facts[2]
+	if (facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0: flags=flags|262144
+	if facts[7]==1: flags=flags|16777216
+	if facts[7]==2: flags=flags|8388608
+	if facts[8]!=0 and facts[9]!=0 and facts[10]==0:
+		if facts[11]!=0: flags=flags|33554432
+		if facts[12]!=0: flags=flags|67108864
+	if facts[13]!=0 and facts[14]!=0: flags=flags|2147483648
+	return flags
