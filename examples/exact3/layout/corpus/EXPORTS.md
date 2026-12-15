@@ -53,3 +53,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_reading_first(edit rows: Arena[LcReading], tag: u32) -> u32`
 * `pub fn lc_seed_default() -> LcSeeds`
 * `pub fn lc_seed_origin(edit f: LcFrame, seed: LcSeeds) -> bool`
+
+## Capture and Expected batches
+
+[shared/captures.lsrk](shared/captures.lsrk) Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key.
+
+* `from "shared.lsrk" import LcCapture`
+* `pub fn lc_capture_put(edit rows: Arena[LcCapture], seed: u64, mode, first, count, limit: u32) -> bool`
+* `pub fn lc_capture_find(edit rows: Arena[LcCapture], seed: u64) -> u32`
+* `pub fn lc_capture_relocate(edit rows: Arena[LcCapture], seed: u64, first, limit: u32) -> bool`
