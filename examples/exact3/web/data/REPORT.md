@@ -14,7 +14,10 @@ All 432 list-limit diagnostics matched, all 58 early returns before K
 were detected and four dedicated Count faults were rejected. K now
 owns the selected source registry and storage of wire answers.
 
-The refreshed mutation and integration runs are in progress.
+The 14-file sample rejected 110 of 112 mutations, with two equivalent
+comparisons explained in mutation-survivors.tsv and no open survivors.
+The 12 original publication tests ran with recorded calls to K.
+The wider integration run is still in progress.
 The linked app-data filter passed 13 and failed one for missing esbuild.
 See BLOCKERS.md for the remaining ownership gaps and repro files.
 
