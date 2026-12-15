@@ -307,6 +307,10 @@ for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
     native_tests[path] = int(total)
+generated_rows = json.loads(Path('generated/counts.json').read_text())
+assert len(generated_rows['counts']) == 5 and min(generated_rows['counts']) > 0
+assert sum(generated_rows['counts']) >= 1_000_000
+assert generated_rows['committed'] >= generated_rows['transforms'] == generated_rows['counts'][0]
 bypasses = json.loads(Path('bypass/refused.json').read_text())
 assert bypasses and all(v for v in bypasses.values())
 evidence = {
@@ -372,12 +376,13 @@ evidence = {
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
               'events_per_arm': change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
+              'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
               'native_tests': sum(native_tests.values()), 'native_tests_by_suite': native_tests,
               'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
-              'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out', 'bash oracle/readers/check.sh $out', 'bash oracle/checkpoints/check.sh $out',
+              'commands': ['bash oracle/record.sh $out', 'bash oracle/generated/check.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out', 'bash oracle/readers/check.sh $out', 'bash oracle/checkpoints/check.sh $out',
                            'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
                            'laser test callback_tests.lsrk --target=native64',
                            'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',

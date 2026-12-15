@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 8,496 lines of oracle code include the Rust observers, K replay driver,
+Its 8,638 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -528,3 +528,16 @@ ends. It rewinds at tick 450 and compares fifty repeated hashes to
 the first pass and the ordinary Rust simulation. The shorter fixture
 rewinds at tick six. K runs through the save tick with its state
 intact. Rust still owns the wire round trip in this comparison.
+
+## Generated staging inputs
+
+The [native comparison](oracle/generated/rows.rs) seeds 16,384
+batches of 32 slots. Each batch tries 64 byte strings against
+the unmodified Rust staging owner and the K status and staging
+operations. Unknown columns, short values, trailing input and
+duplicate entries are distinct. On commit it checks all 32 handles
+and compares every present Transform as ten stored bit patterns.
+The input carries the original bits including any NaN payload.
+No floating-point calculation creates the compared NaNs. Each
+batch despawns the entities and releases the K pose breaks.
+These native checks are separate from the three-arm counts.

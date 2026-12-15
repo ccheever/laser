@@ -770,3 +770,10 @@ The current World and joined archives both export that operation.
 [observed] After the new Transform guard control, the second
 automatic sweep refused all 124 edits with no timeout. The first
 sweep had 20 survivors among those 124.
+
+[observed] The [generated World staging comparison](world/oracle/generated/rows.rs)
+calls both status and staging on 1,048,576 inputs each. Both
+matched the unmodified Rust game. The accepted 336,227 values
+and 524,288 entity slots matched after commit and before reuse.
+This covers the built-in Transform and the four returned errors.
+The separate staging replay retains the out-of-batch panic.

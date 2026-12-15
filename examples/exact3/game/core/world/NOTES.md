@@ -626,3 +626,11 @@ edits to transform_guard.lsrk. No timeouts and no survivors. The
 new standalone World archive and the 175-source production join
 each rejected 37 adapter skips. The unmodified controls in this
 separate test executable passed 23 with one upstream ignore.
+
+[observed] The generated native staging comparison on seed
+0xa92e84325a8744fc matched 1,048,576 calls per entry. There were
+336,227 accepted values, 210,121 column errors, 209,092 short
+reads, 125,092 trailing values and 168,044 duplicates. K and the
+Rust game committed the same 524,288 handles and 336,227 Transform
+rows. The staging build approved 76 of 214 sites. Seed and counts
+come from the executable in generated/counts.json.
