@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Resolve relative overrides before changing directories or entering Cargo.
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+# kmutate copies this whole directory. Keep a default target outside it.
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
 for key in CARGO_TARGET_DIR LASER_CACHE_DIR RUST_TREE; do
@@ -42,9 +43,11 @@ node oracle/wasm.js "$EC_DIR/test.wasm" | tee -a "$EC_DIR/wasm-test.log"
     "$LASER" test "$EC_DIR/replay.lsrk" 2>&1 | tee "$EC_DIR/test.log"
     ./oracle/km.sh *.lsrk > "$EC_DIR/automatic.log" 2>&1 &
     km_pid=$!
-    python3 -u oracle/mutate.py | tee "$EC_DIR/mutations.log"
+    targeted=0
+    python3 -u oracle/mutate.py | tee "$EC_DIR/mutations.log" || targeted=$?
     wait "$km_pid" || { tail -20 "$EC_DIR/automatic.log"; exit 1; }
-    tail -10 "$EC_DIR/automatic.log"
+    tail -12 "$EC_DIR/automatic.log"
+    if [[ $targeted -ne 0 ]]; then exit "$targeted"; fi
 )
 
 # Record both sides even when the pinned suite itself fails. Each Cargo
@@ -71,5 +74,8 @@ observe reference
 source oracle/adapter/stage.sh
 observe adapter
 suite dependent --no-fail-fast -p exact-core-cost -- --test-threads=1
+export EC_WORK="$EC_DIR/challenge"
+python3 oracle/workspace.py
+python3 oracle/challenge.py
 python3 oracle/evidence.py
 exit "$failed"
