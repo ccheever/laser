@@ -1,4 +1,4 @@
-import os,sys,subprocess,re,json,shutil,hashlib,platform
+import csv,os,sys,subprocess,re,json,shutil,hashlib,platform
 from pathlib import Path
 here=Path(__file__).resolve().parent
 root=here.parent
@@ -41,6 +41,10 @@ def run(cmd,tag,cwd=work):
 
 def stage():
     tree=Path(env['RUST_TREE']).resolve()
+    with (root/'coverage.csv').open() as f:
+        for row in csv.DictReader(f):
+            assert (tree/row['rust_path']).read_bytes().count(b'\n')==int(row['rust_lines']),row
+            assert row['kind']=='src' or row['status']!='complete',row
     ref=work/'rust'
     if ref.exists(): shutil.rmtree(ref)
     shutil.copytree(tree,ref,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -62,8 +66,15 @@ if mode=="integration":
     run(build,'build')
     integrate.test(work,run,stage);sys.exit()
 
+generated=work/'generated.txt'
 def harvest():
     ref,src,w=stage()
+    if mode=='':
+        integrate.link(work,ref,src,w,forward=False)
+        shutil.copyfile(here/'generated.rs',w/'generated.rs')
+        with (w/'projection.rs').open('a') as f:f.write('\n#[cfg(test)] include!("generated.rs");\n')
+        generated.unlink(missing_ok=True)
+        env['WL_GENERATED']=str(generated)
     shutil.copyfile(here/'harvest.rs',w/'harvest.rs')
     inputs=re.findall(r'edit\("([0-9.]+)"\)',(src/'edits.rs').read_text())
     assert inputs
@@ -88,11 +99,17 @@ def harvest():
     print(len(out.read_text().splitlines()),'calls',len(raw.splitlines()),'distinct',flush=True)
     return raw
 
+if mode=='':
+    native=run(build,'build')
 vectors=here/'vectors.tsv'
 if mode not in ('k','replay','faults','sample'):
     raw=harvest()
     if mode=='record': sys.exit()
     assert raw==vectors.read_text(),'Reference drift'
+    seed,visits,refused,decimals,invalid=map(int,generated.read_text().split())
+    assert min(visits,refused,decimals)>=1_000_000 and 0<invalid<decimals
+    cases=dict(seed=seed,layout=visits,malformed=refused,decimals=decimals,decimal_errors=invalid)
+    print('generated',cases,flush=True)
 else: raw=vectors.read_text()
 
 def lit(s):return 'b"'+''.join(f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
@@ -132,7 +149,7 @@ print(log[-300:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert passed==total>0 and '3-arm parity' in log
 if mode in ('replay','sample'):sys.exit()
-native=run(build,'build')
+if mode=='k':native=run(build,'build')
 approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
 wasmtests=tests.replace('pub fn test_', '@export_abi\npub fn test_')
 (work/'wasm.lsrk').write_text(source+'\n'+wasmtests)
@@ -147,7 +164,7 @@ evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platf
     source=digest(source.encode()),vectors=digest(raw.encode()),types=digest((work/'types.lsrk').read_bytes()),
     rung1=dict(commands=[' '.join(['laser']+c[1:]) for c in (build,wasm)],approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
     rung2=dict(commands=[' '.join(cargo),' '.join(['laser']+test[1:]),'node oracle/wasm.js '+str(total)],vectors=counts,tests=total,wasm=total))
-evidence['rung2'].update(calls=len((work/'capture.tsv').read_text().splitlines()),distinct=len(raw.splitlines()))
+evidence['rung2'].update(generated=cases,calls=len((work/'capture.tsv').read_text().splitlines()),distinct=len(raw.splitlines()))
 evidence['rung2']['commands'].append('laser test faults.lsrk --pilot-fuel 200000000')
 import faults
 evidence['rung2']['refused']=faults.refuse(work,laser,source,raw,suite)
