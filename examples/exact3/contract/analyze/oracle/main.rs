@@ -1,4 +1,5 @@
 mod generated;
+mod regressions;
 mod passes;
 mod audit;
 mod extra;
@@ -365,6 +366,7 @@ fn main() {
             ca::check_all(&checked).err().unwrap_or_default(),
         )
     }
+    regressions::cases();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";

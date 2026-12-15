@@ -14,3 +14,12 @@ faults=[
     ('index: 2-j)', 'index: 1+j)'),
     ('n: ca_line(x:, i: frame)', 'n: ca_col(x:, i: frame)'),
 ]
+
+# Round 2 n07, n08, n10 and n12. Round 3 repeated the same edits.
+faults.extend([
+    ('share|wakelock|window','share|window'),
+    ('exitPictureInPicture|openDevTools','exitPictureInPicture'),
+    ('owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM','owner==0'),
+    ('if ca_is(x:, a: src, s: b"exactTime"): w[12]=w[12]|8',
+     'if ca_is(x:, a: src, s: b"exactTime"): w[12]=w[12]|0'),
+])
