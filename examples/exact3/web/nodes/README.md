@@ -57,7 +57,9 @@ compares it with committed vectors, builds with Lean on both targets,
 runs all 1,175 wasm rows and exercises all three native test arms.
 Use ./check.sh mutate for a separate kmutate pass on each top-level file.
 WEB_NODES_MUTATIONS controls the per-file sample size (default one).
-A small sample cannot establish mutation completeness.
+A small sample cannot establish mutation completeness. Set
+WEB_NODES_CHANGED to a space-separated list of top-level filenames for
+an incremental sweep. Leave it unset to sweep every implementation.
 
 Use ./check.sh stock for the additional test-only module that calls
 the actual crate tables, attribute printer, ID edges, URLs and link helpers. Use ./check.sh linked
@@ -65,7 +67,7 @@ for the scratch adapter and dependent. Use ./check.sh full for both
 and the full web suite. The adapter uses a separate rlib with the compiler-generated bindings.
 It forwards table lookup, style filtering, headings, element selection,
 binding lookup, symbol lookup, inline runs, control and page flags,
-input and option attributes, live flags, data names, preloads, activation,
+input and option attributes, live flags, data names, viewport metadata, preloads, activation,
 scalar attribute, URL, link, ID edge, concatenation, parent-arm,
 component-copy, keyed-template, scope visibility, declaration matching
 and scoped instance operations. Its
@@ -88,7 +90,7 @@ detail and output only when the operation succeeds, except for a stated
 error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
-The oracle code outside the adapter has 1,243 lines including the K
-replay checks. Adapter sources have 764 lines including 107 lines of
+The oracle code outside the adapter has 1,248 lines including the K
+replay checks. Adapter sources have 862 lines including 147 lines of
 Python for scratch assembly and test execution. The two vector files
 hold 1,175 rows. None of these counts toward production coverage.

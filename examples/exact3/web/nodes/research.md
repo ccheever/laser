@@ -208,3 +208,25 @@ build of serde_json than Cargo chose. It emitted 56 E0308, three E0277
 and two E0631 type mismatches, starting with "expected
 serde_json::value::Value, found serde_json::Value" in auth.rs. The
 Cargo runs use the lockfile and choose dependencies themselves.
+
+## Linked group results and mutation audit
+
+All 22 directed mutations, including the earlier seven survivors and
+both iframe conjunctions, were refused. The first and second per-file
+sample drivers were built on ff39e6de and 6b47d69e respectively. The
+mutation command sources the lane environment again on each invocation.
+After the second sample the production changes were in elements, idref,
+metadata and props. Rerun those files plus registry with the current
+test corpus.
+
+The first linked group selected 78 cases, all passed with no ignores.
+The trace logged 38 node, 8 control and 326 property rows on first use
+and 93 runtime calls. This filter also selected acceptance submodules
+included by nodes_tests.rs. Only 14 cases are direct tests in that file.
+There are 21 wprops cases, 24 direct regressions, one property reservation
+test and 18 other included cases. A separate fresh-process rerun of all
+59 direct nodes, wprops and regression tests passed. The first trace
+counted only row lookup and activation. In particular, viewport metadata
+was still using Rust. Added the K viewport writer to the harness, plus
+detail markers and separate per-test execution to distinguish tests that
+stop before reaching the port.

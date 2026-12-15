@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -8,15 +8,15 @@
       "$LASER build $TMPDIR/webnodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/nodes.wasm"
     ],
     "native": {
-      "approved": 1311,
-      "residual": 732
+      "approved": 2256,
+      "residual": 1038
     },
     "wasm32": {
-      "approved": 1311,
-      "residual": 732
+      "approved": 2256,
+      "residual": 1038
     }
   },
-  "source_sha256": "ccaee5534aad43dab92996f95b99a693473423c2dae9a1d09da3d8e9e7c0c0e5",
+  "source_sha256": "54d772a0a6cbe27adb07c9d4530295ce8b8d23eac40f605b46e7af78e22e8901",
   "rung2": {
     "commands": [
       "rustc --version",
@@ -25,7 +25,8 @@
       "node oracle/wasm.mjs $TMPDIR/nodes.wasm",
       "rustc --edition=2021 $TMPDIR/tables.rs -o $TMPDIR/tables",
       "$TMPDIR/tables",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
+      "node oracle/tables.mjs $TMPDIR/nodes.wasm"
     ],
     "links": 116,
     "wasm": 116,
@@ -37,7 +38,7 @@
     },
     "replay": {
       "ok": true,
-      "passed": 15,
+      "passed": 35,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -47,7 +48,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 460051.707
+      "elapsed_ms": 648415.537
     },
     "refused": [
       {
@@ -92,10 +93,65 @@
       },
       {
         "mutation": "escape",
-        "detected": "web_nodes_case_values"
+        "detected": "web_nodes_case_scalars"
+      },
+      {
+        "mutation": "editable",
+        "detected": "web_nodes_case_page"
+      },
+      {
+        "mutation": "drag",
+        "detected": "web_nodes_case_input_fields"
+      },
+      {
+        "mutation": "placement",
+        "detected": "web_nodes_case_placement"
+      },
+      {
+        "mutation": "printer",
+        "detected": "web_nodes_case_placement"
+      },
+      {
+        "mutation": "loading",
+        "detected": "web_nodes_case_loading_binding"
+      },
+      {
+        "mutation": "copies",
+        "detected": "web_nodes_case_copies"
+      },
+      {
+        "mutation": "keyed",
+        "detected": "web_nodes_case_proofs"
+      },
+      {
+        "mutation": "frame namespace",
+        "detected": "web_nodes_case_scalar_errors"
+      },
+      {
+        "mutation": "frame property",
+        "detected": "web_nodes_case_frame_refusals"
+      },
+      {
+        "mutation": "semantic binding",
+        "detected": "web_nodes_case_semantic_binding"
+      },
+      {
+        "mutation": "finite",
+        "detected": "web_nodes_case_scalars"
       }
     ],
-    "mutation_run": "oracle/audit.py, release --lean static library and cc -O3 -ffp-contract=off driver"
+    "mutation_run": "oracle/audit.py, release --lean static library and cc -O3 -ffp-contract=off driver",
+    "wasm_tables": 1059
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "initial_integration": {
+    "group": {
+      "passed": 78,
+      "failed": 0,
+      "ignored": 0,
+      "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
+      "exit": 0,
+      "calls": 465
+    }
+  }
 }

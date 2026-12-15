@@ -58,6 +58,7 @@ pub(crate) fn dataset(binding:&exact_plan::BindingsRow)->bool{k_binding(binding)
 fn k_url(source:&str,sink:crate::sanitize::UrlSink)->Result<(),String>{
     let why=crate::nodes_adapter::bytes(200+2*source.len(),|b|
         crate::webnodes_k::ffi::web_nodes_url_error(source.as_bytes(),sink as u32,b));
+    crate::nodes_adapter::detail("url");
     if why.is_empty(){Ok(())}else{Err(why)}
 }
 pub(crate) fn image_url(source:&str)->Result<(),String>{k_url(source,crate::sanitize::UrlSink::ImageSrc)}
@@ -115,6 +116,7 @@ pub(crate) fn symbol(plan:&exact_plan::Plan,source:&str)->Result<(String,String)
         let mut buf=vec![0;512+source.len()];
         loop {
             let n=crate::webnodes_k::ffi::web_nodes_art(source.as_bytes(),op,&mut buf).unwrap();
+            crate::nodes_adapter::detail("symbol");
             if n==-1 {
                 buf.resize(buf.len().checked_mul(2).unwrap(),0);
                 continue;

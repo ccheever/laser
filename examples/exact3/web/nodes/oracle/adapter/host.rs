@@ -10,6 +10,9 @@ mod nodes_adapter {
             file.write_all(format!("{name}\n").as_bytes()).unwrap();
         }
     }
+    pub fn detail(name:&str){
+        if std::env::var_os("NODES_DETAIL").is_some(){called(name)}
+    }
     pub fn bytes(size: usize, f: impl FnOnce(&mut [u8])->Result<i64,ffi::LaserError>) -> String {
         let mut buf=vec![0;size];
         let n=usize::try_from(f(&mut buf).unwrap()).unwrap();

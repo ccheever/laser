@@ -18,7 +18,12 @@ if __name__=='__main__':
         copy=work/'frozen'
         shutil.copytree(root,copy,dirs_exist_ok=True)
         failed=[]
-        for path in sorted(root.glob('*.lsrk')):
+        paths=sorted(root.glob('*.lsrk'))
+        subset=os.getenv('WEB_NODES_CHANGED','').split()
+        if subset:
+            assert set(subset) <= {p.name for p in paths}
+            paths=[p for p in paths if p.name in subset]
+        for path in paths:
             report=work/(path.stem+'.tsv')
             cmd=['kmutate',path.name,*args,'--out',str(report)]
             print(' '.join(cmd),flush=True)

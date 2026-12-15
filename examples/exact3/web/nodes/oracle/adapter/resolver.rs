@@ -56,6 +56,7 @@ fn k_resolve(plan:&Plan,from:Option<usize>,name:&str,constant:bool)->Result<usiz
     rows.truncate(n.try_into().unwrap());
     let source=from.map_or(0,|i|u32::try_from(i+1).unwrap());
     let read=|s:&[u32],d:&[u32]|ffi::web_idref_read(name.as_bytes(),source,if constant{2}else{0},s,&paths,d,store.as_bytes()).unwrap();
+    crate::nodes_adapter::detail("resolve");
     let answer=read(&sites,&rows);
     let show_sites=|visible:bool|{
         let mut copy=sites.clone();

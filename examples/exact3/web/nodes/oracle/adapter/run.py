@@ -54,6 +54,7 @@ def patch():
                       ('/// Shared default','/// Record up to 2'),
                       ('/// Maps internal','pub(crate) fn has_prop')]:
         text=text[:text.index(start)]+text[text.index(end):]
+    text=text[:text.index('pub(crate) fn viewport_meta(')]+read('viewport')+text[text.index('pub(crate) fn attribute_at('):]
     start=text.index("    if matches!(\n        disposition(id)",text.index("fn attribute_with_plan("))
     text=text[:start]+read('attribute')+text[text.index('/// A live row uses native',start):]
     props.write_text(text+'\n'+read('props'))
@@ -79,6 +80,7 @@ def suites():
            ('nodes',['exact-static-web','--test','nodes','--test','wprops','--','--include-ignored']),
            ('dependent',['exact-session-web'])]
     if 'full' in sys.argv: cases.append(('web',['exact-static-web']))
+    if 'observe' in sys.argv: cases=cases[:1]
     for name,args in cases:
         calls=work/(name+'.trace')
         calls.write_bytes(b'')
@@ -96,10 +98,15 @@ def suites():
             stats['error']=text[-2400:].replace(str(work),'$TMPDIR')
         result[name]=stats
         print(stats,flush=True)
-        Path('integration.json').write_text(json.dumps(result,indent=2)+'\n')
+        if name=='group' and not code:
+            from cases import observe
+            executable=re.search(r'Running unittests src/lib.rs \((.+)\)',text).group(1)
+            stats['individual']=observe((root/executable).resolve(),work)
+        Path('individual.json' if 'observe' in sys.argv else 'integration.json').write_text(json.dumps(result,indent=2)+'\n')
     return any('error' in s for s in result.values())
 
 if __name__=='__main__':
+    if 'observe' in sys.argv: sys.exit(suites())
     if 'refresh' in sys.argv:
         patch()
     else:

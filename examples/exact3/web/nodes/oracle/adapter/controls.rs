@@ -26,6 +26,7 @@ fn site_flags(plan:&crate::plan::Plan,node:&NodesRow,tag:&str,changes:bool,desce
     }
     let flags=node_k::web_nodes_control_flags(node.node_type.into(),tag.as_bytes(),&bindings,events,
         changes,descendants,turning,!plan.resources.is_empty(),controlled).unwrap();
+    crate::nodes_adapter::detail("control facts");
     assert_ne!(flags,u32::MAX);
     flags
 }

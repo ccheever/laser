@@ -16,6 +16,7 @@
     let published=plan.and_then(|p|p.facts.asset_urls.get(key)).map(|s|s.as_bytes()).unwrap_or(&[]);
     let mut buf=vec![0;6*(text.len()+published.len())+512];
     let n=ffi::web_nodes_scalar(id as u32,ns,ty,bits,tag.as_bytes(),text.as_bytes(),&names,&ends,published,&mut buf).unwrap();
+    crate::nodes_adapter::detail("scalar");
     if n==-3 {
         let why=crate::nodes_adapter::bytes(512+6*(text.len()+tag.len()),|b|
             ffi::web_nodes_scalar_error(id as u32,ns,ty,bits,tag.as_bytes(),text.as_bytes(),&names,&ends,b));

@@ -63,6 +63,7 @@ pub(crate) fn element<'a>(
             source.as_bytes(),semantic.unwrap_or_default().as_bytes(),
             props.contains(PropId::Value)||props.contains(PropId::Start),props.contains(PropId::Editable),
             props.str(PropId::Href).is_some(),semantic.is_some(),&mut detail,b));
+    crate::nodes_adapter::detail("element");
     if detail[0]==2{return Err(result)}
     if detail[2]!=0{super::props::symbol(plan,source)?;}
     let ns=[HTML,SVG][detail[0] as usize];
