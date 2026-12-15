@@ -3,7 +3,8 @@
 Experimental work against Exact3 fa6a2bcc. Keep shipping Rust. The table maps the intended API. The implemented boundary below
 distinguishes the current K operations from remaining host calls. [Coverage](coverage.csv) identifies implemented portions.
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
-and RUST_TREE set. Use `./check.sh bench` for optimized paired samples.
+and EXACT3_PIN set. Set K_PIN or LASER_PIN, and set RUST_TREE for Rust
+comparisons. Use `./check.sh bench` for optimized paired sort samples.
 
 ## Interface and ownership
 
@@ -81,24 +82,30 @@ adapter maps them to the original Rust failure surface.
 
 Run at this directory with the compiler, checker and cache variables
 described above. RUST_TREE names the Exact3 root containing game.
-The normal command selects the existing pinned Bun when available.
+Use the pinned rustc toolchain, Node, Python 3.9 or later, and the
+Bun version required by the reference workspace. Set BUN to its executable
+when it is not the default on PATH.
 The runner creates a fresh workspace beneath CARGO_TARGET_DIR and
 prints the directory containing numbered command logs. It verifies
 the Rust inventory and keeps all overlay changes in that directory.
+The command leaves the checkout untouched. Its fresh evidence.json,
+vectors.txt, visits.tsv, captured.txt and mutations.tsv are in that
+directory. The corresponding files here are snapshots of a verified run.
 
 - `./check.sh build` builds and checks K on native and Wasm without
   reading Rust sources. It also compiles the generated Rust binding.
 - `./check.sh quick` adds Rust fixture harvesting, direct three-arm
-  tests, generated text and record comparisons, exact WGSL byte checks
+  tests, generated text, report and pixel comparisons, exact WGSL byte checks
   and execution of the Wasm tests.
 - `./check.sh` also refuses seeded mutants, exercises both Cargo
   packages and the two ignored timing fixtures. It runs the original picture
   arrival example and the K sequence on the native host with and
   without the waiting configuration. Each run also tests five other
-  page paths. The checker replays sampled calls with the original
-  encoder and checks that skipping the binding calls loses the
-  native observations. Only the full command writes
-  [evidence](evidence.json). The negative runs intentionally return a
+  page paths, all HUD slots, and atlas pixel and panic cases. The
+  checker replays sampled calls with the original encoder, rejects
+  each individually bypassed binding, and checks the post-call trace
+  against coverage.csv and [mixed-suite witnesses](oracle/adapter/required.tsv).
+  Only the full command writes [evidence](evidence.json). The negative runs intentionally return a
   failing test status. Every seed must make its own Pilot test return
   false, with the three-arm runner reporting failure.
 - `./oracle/sweep.sh` runs the independent kmutate sample on every
@@ -111,8 +118,14 @@ the Rust inventory and keeps all overlay changes in that directory.
   [Equivalent edits](mutation-survivors.tsv) have an argument for each
   exemption. A column is specified when the argument is local to just
   one comparison. Treat timeouts as unresolved outcomes.
-- `./check.sh bench` updates the raw paired sort samples. Keep the
-  [first pairs](oracle/order-first.csv) as a baseline.
+- `./check.sh bench` writes paired.csv under the printed directory.
+  See the [first pairs](oracle/order-first.csv) for a baseline.
+- `python3 oracle/frames.py WORK` uses the full run's work directory
+  to stage optimized shipping and mixed builds. It removes the observer
+  from the measured binding, times warm CPU frames, checks output bytes
+  and writes frames.csv to a separate scratch directory. RSS is the
+  process peak in bytes including setup and encoding. The timed loops
+  exclude encoding, device submission and setup.
 
 For private methods the harness builds a scratch copy of the original
 modules and adds probes. See [research](research.md) for the cases
@@ -126,9 +139,9 @@ of a test's meaningful inputs entered K.
 
 ## Scaffolding
 
-There are 2,568 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 4,537 lines, check.sh 18
-and the adapter 3,003, including Rust, Python and the binding trace.
+There are 2,596 lines of local implementation K across 21 modules.
+The oracle, replay checks and drivers take 4,787 lines, check.sh 22
+and the adapter 3,115, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
