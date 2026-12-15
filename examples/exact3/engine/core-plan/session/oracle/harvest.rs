@@ -144,6 +144,13 @@ include!("live.rs");
 include!("site.rs");
 include!("canonical.rs");
 include!("components.rs");
+include!("visits.rs");
+include!("order.rs");
+include!("pages.rs");
+include!("parameters.rs");
+include!("gates.rs");
+include!("intents.rs");
+include!("reads.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -180,6 +187,22 @@ fn main() {
     component_cases();
     component_failures();
     visible_reads();
+    component_arguments();
+    visible_subject();
+    design_walks();
+    canvas_walks();
+    canvas_constants();
+    canvas_booleans();
+    window_pages();
+    terminal_refreshes();
+    parameter_cases();
+    candidate_turns();
+    fold_cases();
+    spend_cases();
+    gate_cases();
+    callback_cases();
+    source_cases();
+    scalar_intents();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

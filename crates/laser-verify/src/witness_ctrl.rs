@@ -153,6 +153,21 @@ impl<'a> FnWitnessBuilder<'a> {
             }
         }
         head_invs.retain(|inv| prove_entry.prove(inv).is_some());
+        // @ref LLP 0043.015.001#narrow-the-search — a tighter octagon
+        // bound may itself fail on entry. Preserve the ceiling for a later
+        // loop only as an ordinary candidate, still checked on every edge.
+        for (&id, &v) in &self.vmap.len_var {
+            let bounds = |h: &LinIneq| {
+                h.coeffs.len() == 1 && h.coeffs.get(&v) == Some(&1) && h.rhs <= i128::from(u32::MAX)
+            };
+            if matches!(self.f.locals[id.0 as usize].ty, Ty::Slice { .. })
+                && !loop_oct.is_bottom()
+                && entry_hyps.iter().any(bounds)
+                && !head_invs.iter().any(bounds)
+            {
+                head_invs.push(LinIneq::from_terms([(v, 1)], i128::from(u32::MAX)));
+            }
+        }
         if !dropped_user_invs.is_empty() {
             self.record_fn_note(
                 span,

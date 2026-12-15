@@ -1,0 +1,65 @@
+record CoreTicketPreimage:
+	slot: u32
+	existed: bool
+	old: CoreTicket
+	free: u32
+	next: u32
+	timers: u32
+
+fn core_door_before(d: CoreCompletionDoor, tickets: Arena[CoreTicket], pool: CorePool, edit cells: Arena[CorePoolCell], j: CoreTxnJournal, edit records: Arena[CoreUndo], edit images: Arena[CoreTicketPreimage], slot: u32) -> bool:
+	facets no_gc, fuel
+	var old=core_door_empty()
+	if slot<tickets.len: old=tickets.at(slot)
+	let image=CoreTicketPreimage(slot:, existed: slot<tickets.len, old:, free: d.free, next: d.next, timers: d.timers)
+	let row=core_undo(tag: CORE_UNDO_TICKET, key: as_u64(slot), image: images.len)
+	if not core_journal_push(j:, edit records:, undo: row): return false
+	if not images.push(image):
+		records.pop()
+		return false
+	if old.live and not core_handle_retain(pool:, edit cells:, h: old.status):
+		images.pop()
+		records.pop()
+		return false
+	return true
+
+fn core_door_issue_ui(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], retired: Arena[u64], j: CoreTxnJournal, edit records: Arena[CoreUndo], edit images: Arena[CoreTicketPreimage], class: CoreCapabilityClass) -> CoreIssuedTicket:
+	facets no_gc, fuel
+	let slot=core_door_slot(d)
+	if not core_door_before(d:, tickets:, pool:, edit cells:, j:, edit records:, edit images:, slot:):
+		return CoreIssuedTicket(error: CORE_ALLOCATION_REFUSED, cap: core_empty_capability())
+	let had_page=slot<tickets.len
+	let scope=core_scope_ui(d.ui)
+	let issued=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope:, class:)
+	if issued.error!=0 and (had_page or slot>=tickets.len):
+		images.pop()
+		records.pop()
+	return issued
+
+fn core_door_cancel_in_turn(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], j: CoreTxnJournal, edit records: Arena[CoreUndo], edit images: Arena[CoreTicketPreimage], cap: CoreCapabilityRecord) -> u32:
+	facets no_gc, fuel
+	if not core_door_current(d:, tickets:, cap:): return CORE_STALE_SCOPE
+	if not core_door_before(d:, tickets:, pool:, edit cells:, j:, edit records:, edit images:, slot: cap.ticket_slot): return CORE_ALLOCATION_REFUSED
+	let closed=core_door_close(edit d:, edit tickets:, edit pool:, edit cells:, slot: cap.ticket_slot)
+	return CORE_OK
+
+fn core_door_settle(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], edit images: Arena[CoreTicketPreimage], index: u32, rollback: bool) -> u32:
+	facets no_gc, fuel
+	if index>=images.len or index!=images.len-1: return CORE_INVALID_PLAN
+	let image=images.at(index)
+	images.pop()
+	if not rollback:
+		if image.old.live:
+			let release=core_door_release(edit pool:, edit cells:, status: image.old.status)
+		return CORE_OK
+	if image.slot>=tickets.len: return CORE_OUT_OF_BOUNDS
+	let current=tickets.at(image.slot)
+	if current.live:
+		let release=core_door_release(edit pool:, edit cells:, status: current.status)
+	if image.existed: tickets[image.slot]=image.old
+	else:
+		while tickets.len>image.slot:
+			tickets.pop()
+	d.free=image.free
+	d.next=image.next
+	d.timers=image.timers
+	return CORE_OK

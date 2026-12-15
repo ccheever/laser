@@ -9,17 +9,13 @@ if 'CARGO_TARGET_DIR' not in env:
 env.setdefault('LASER_CACHE_DIR',str(Path(env['CARGO_TARGET_DIR'])/'laser-cache'))
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'auth_door'
 work.mkdir(exist_ok=True, parents=True)
-env.update(TMPDIR=str(work), RUST_TEST_THREADS='2')
+env.update(TMPDIR=str(work), CARGO_TARGET_DIR=str(work.parent), RUST_TEST_THREADS='2')
 laser = env['LASER']
 mode = sys.argv[1:]
 assert mode in ([],['build'],['bench'],['record'],['integrate'],['generate'],['replay'],['mutate'])
 from snapshots import verify_base
 snapshots = verify_base(root)
 print('Build outputs',work,flush=True)
-if mode==['mutate']:
-    from audit import audit
-    audit(work)
-    sys.exit()
 tree = work / 'tree'
 door = tree / 'auth/door'
 evidence = dict(base_snapshots=snapshots,compiler=env['K_PIN'], reference=env['EXACT3_PIN'], host=platform.platform(),
@@ -29,7 +25,7 @@ def save():
     if not mode:
         (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
-def run(*args, cwd=work, reject=False):
+def run(*args, cwd=work, reject=False, sample=False):
     args = list(map(str,args))
     label = ' '.join(args).replace(str(work.parent/'debug/examples'),'$CARGO_TARGET_DIR/debug/examples').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'.')
     print(label, flush=True)
@@ -40,11 +36,20 @@ def run(*args, cwd=work, reject=False):
     log = p.stdout+p.stderr
     (work/'latest.log').write_text(log)
     evidence['commands'].append(dict(command=label,exit=p.returncode))
-    if (p.returncode!=0) != reject:
+    if p.returncode not in ((0,1) if sample else (int(reject),)):
         evidence['failure']=log[-2000:].replace(str(work),'$WORK')
         save()
         sys.exit(log[-2500:] or 'mutation survived')
-    return p.stdout
+    return log if sample else p.stdout
+
+def mutations():
+    from audit import audit
+    evidence['mutations']=audit(work,run)
+    save()
+
+if mode==['mutate']:
+    mutations()
+    sys.exit()
 
 def overlay():
     location=env.get('RUST_TREE') or env.get('EXACT3_BASE')
@@ -161,10 +166,35 @@ def integrate():
     from skip import reject_skips
     evidence['skips_refused']=reject_skips(run,tree,work,exports,reached)
     save()
+def counter_profiles():
+    env['AD_ABI']=str(abi)
+    src=door/'src'
+    assert 'self.attempts += 1;' in (src/'sign_in.rs').read_text()
+    refresh=(src/'refresh.rs').read_text()
+    assert 'self.refresh.attempts += 1;' in refresh
+    assert '#[cfg(debug_assertions)]\n        {\n            self.visits += 1;' in refresh
+    counts={}
+    for debug,checks in [('yes','yes'),('no','no'),('no','yes'),('yes','no')]:
+        exe=work/'counter_profiles'
+        run('rustc','--edition=2021',root/'oracle/counters.rs','-C','debug-assertions='+debug,
+            '-C','overflow-checks='+checks,'-C','opt-level='+('0' if debug=='yes' else '3'),
+            '-L',abi,'-lstatic=door','-o',exe)
+        counts['debug='+debug+',overflow='+checks]=int(run(exe))
+    assert min(counts.values())>0
+    evidence['counter_comparisons']=counts
+    save()
+
 def generated():
+    counter_profiles()
     env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
+    shutil.copy('oracle/wide-header.tsv',door/'examples/wide-header.tsv')
     shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
     run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',abi,'-lstatic=door',cwd=tree)
+    length=int(run(work.parent/'debug/examples/door_generate','wide-header'))
+    assert length==int(Path('oracle/wide-header.tsv').read_text().splitlines()[1].split('\t')[2])
+    evidence['wide_header_bytes']=length
+    evidence['packet_and_window_cases']=int(run(work.parent/'debug/examples/door_generate','wide-packets'))
+    assert evidence['packet_and_window_cases']>0
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))
     assert len(counts)==10 and min(counts)>=1000000
     evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused'],counts))
@@ -204,3 +234,4 @@ save()
 if not mode:
     generated()
     integrate()
+    mutations()

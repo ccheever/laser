@@ -1,4 +1,5 @@
 from pathlib import Path
+import stock_tests
 def boolean(n):
     return str(bool(n)).lower()
 
@@ -22,7 +23,21 @@ fn ce_fields_equal(data, want: Slice[u8]) -> bool:
 pub fn test_ce_fields_keyed() -> bool:
 	var rows: FixedArray[u64,13]=fixed_new()
 '''
+    before={}
+    test+='\tvar patch: FixedArray[u64,4]=fixed_new()\n'
     for _,op,n,k,o,back,held,*state in (r for r in rows if r[0]=='key'):
+        after={parts[0]:list(map(int,parts[1:])) for parts in (v.split(',') for v in state)}
+        old,prev,out=before.get(n,(0,0,0))
+        flags,key,slot=after.get(n,(0,0,0))
+        members=sum(1 for bits,value,_ in before.values() if bits&2 and value==prev)
+        test+=f'\tif ce_fields_keyed_patch(node:{n},walked:{boolean(int(op)>=2)},back:{back},was_back:{boolean(old&1)},was_keyed:{boolean(old&2)},previous:{prev},old_outlet:{out},members:{members},has_key:{boolean(op not in ("1","4"))},key:{k},has_outlet:{boolean(op not in ("1","3"))},outlet:{o},edit result:patch.as_mut_slice())!=0: return false\n'
+        test+=f'\tif ce_fields_keyed_present(node:{n},keyed:{boolean(flags&2)},back:{boolean(flags&1)})!={held}: return false\n'
+        mask=int(bool(flags&1) and not (old&1))
+        if op in ('0','1','2'):
+            if old&2: mask|=2|(4 if members==1 else 0)
+            if flags&2: mask|=8
+        test+=f'\tif patch[0]!={mask} or patch[1]!={prev} or ((patch[0]&8)!=0 and (patch[2]!={key} or patch[3]!={slot})): return false\n'
+        before=after
         if int(op)<2:
             call=f'ce_keyed_put(edit rows:rows.as_mut_slice(),node:{n},present:{boolean(op=="0")},key:{k},outlet:{o})'
         else:
@@ -84,6 +99,10 @@ pub fn test_ce_fields_sort() -> bool:
         t,k=pair.split(',')
         test+=f'\tif tables[{i}]!={t} or keys[{i}]!={k}: return false\n'
     _,item,size,count,nbytes=next(r for r in rows if r[0]=='extent')
+    extra=''
+    for tag,*row in rows:
+        if tag=='sitefacts':
+            extra+='\n@export_abi\npub fn test_ce_fields_stock_site() -> bool:\n'+stock_tests.test(tag,row)+'\treturn true\n'
     return test+f'''	return true
 
 @export_abi
@@ -97,4 +116,4 @@ pub fn test_ce_fields_extent() -> bool:
 	if totals[0]!={count} or totals[1]!={nbytes}: return false
 	if ce_extent(debug:false,item_size:{item},children:c.as_slice(),sizes:s.as_slice(),lengths:c.as_slice(),edit totals:totals.as_mut_slice())!=0: return false
 	return totals[0]==0 and totals[1]==0
-'''+Path("oracle/publication_test.lsrk").read_text()
+'''+Path("oracle/publication_test.lsrk").read_text()+extra

@@ -9,7 +9,19 @@ def check_data():
     here = Path(__file__).resolve().parent
     work = Path.cwd()
     game = Path(os.environ["RUST_TREE"])/"game"
-    env = dict(os.environ, SCHEMA_ABI=str(work/"abi/schema.rs"), CARGO_PKG_NAME="exact-game-core")
+    # Corrupt a successful typed return in the generated binding. The
+    # alternate entry must actually propagate it to the caller.
+    abi = (work/"abi/schema.rs").read_text()
+    i = abi.index("Ok(out_ret)",abi.index("pub fn gc_registration_read_rows("))
+    altered = work/"typed.rs"
+    altered.write_text(abi[:i]+"""
+    if std::env::var_os("SCHEMA_ALTER_DATA").is_some() {
+        out_ret.code = 1;
+        out_ret.at = 37;
+    }
+    """+abi[i:])
+    env = dict(os.environ, SCHEMA_ABI=str(altered), CARGO_PKG_NAME="exact-game-core")
+    env.pop("SCHEMA_ALTER_DATA",None)
     libs = [Path(f) for line in Path("cargo.log").read_text().splitlines() if line.startswith("{")
             for f in json.loads(line).get("filenames", [])]
     core = next(p for p in libs if p.name == "libexact_game_core.rlib")
@@ -49,6 +61,11 @@ def check_data():
     assert run.stdout==Path("stock.log").read_text()
     assert "schema row code 0" in run.stderr
     stats["depth65_returns"]=run.stderr.count("schema row code 0")
+    fault = subprocess.run([binary],env=dict(env,SCHEMA_ALTER_DATA="1"),text=True,
+                           stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    Path("typed-fault.log").write_text(fault.stdout+fault.stderr)
+    assert fault.returncode and "schema row code 1" in fault.stderr and "End { at: 37 }" in fault.stderr
+    stats["altered_error"]=re.search(r"End \{ at: \d+ \}",fault.stderr)[0]
     return stats
 
 if __name__ == "__main__":

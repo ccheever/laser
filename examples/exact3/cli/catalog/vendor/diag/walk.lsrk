@@ -1,0 +1,53 @@
+// A directory reply starts with 0 (entries), 1 (unreadable directory),
+// or 2 (failed entry). Each entry is a kind byte and a name frame.
+// Return the next READ (1) and LIST (2) requests with relative paths.
+fn dg_walk(s, prefix: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return false
+	if s[0]==1: return s.len==1
+	if s[0]!=0: return false
+	var r=dg_reader()
+	r.i=1
+	while r.i<s.len:
+		let kind=s[r.i]
+		if kind!=1 and kind!=2: return false
+		r.i+=1
+		let name=dg_part(s:, edit r:)
+		if r.bad or dg_len(name)==0: return false
+		let tail=s.tail(as_u32(name))
+		let path=tail.take(dg_len(name))
+		if not dg_utf(path): return false
+		if not dg_byte(edit w:, edit dst:, x: kind): return false
+		let pos=w.pos
+		if not dg_size(edit w:, edit dst:, n: 0): return false
+		if prefix.len!=0:
+			if not dg_put(edit w:, edit dst:, v: prefix): return false
+			if not dg_byte(edit w:, edit dst:, x: 47): return false
+		if not dg_put(edit w:, edit dst:, v: path): return false
+		if not dg_patch(edit w:, edit dst:, pos:): return false
+	return true
+
+// Full fixture roots and files are issued in table order. The host
+// forwards each completed tree through dg_files before framing it.
+fn dg_schedule(t: Slice[u64], b: Slice[u8], list: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var row=dg_first(t:, n: list)
+	while row!=0:
+		let id=t[row+7]
+		if not dg_frame(edit w:, edit dst:, b:, a: id): return false
+		for i in 0..<3:
+			var kind: u8=2
+			if i==1: kind=1
+			if not dg_byte(edit w:, edit dst:, x: kind): return false
+			let pos=w.pos
+			if not dg_size(edit w:, edit dst:, n: 0): return false
+			if not dg_write(edit w:, edit dst:, b:, a: id): return false
+			if i==0:
+				if not dg_put(edit w:, edit dst:, v: b"/input"): return false
+			else if i==1:
+				if not dg_put(edit w:, edit dst:, v: b"/record.json"): return false
+			else:
+				if not dg_put(edit w:, edit dst:, v: b"/repaired"): return false
+			if not dg_patch(edit w:, edit dst:, pos:): return false
+		row=dg_next(t:, n: row)
+	return true

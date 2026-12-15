@@ -19,6 +19,10 @@ impl Rig for Counter {
             true,
         )
     }
+    fn reframe(&self, _: &Read, _: &RigTick) -> Option<Camera> {
+        REFRAMES.set(REFRAMES.get() + 1);
+        None
+    }
     fn cut(&mut self) {
         self.0 = 0;
     }
@@ -55,7 +59,71 @@ impl Game for Scene {
     }
 }
 
+struct Paged;
+impl Game for Paged {
+    type Args = ();
+    fn registration() -> Registration {
+        Registration::new().list(list())
+    }
+    fn setup(_: &mut World, _: &()) {}
+    fn tick(_: &mut World, _: &Input, _: &()) {}
+    fn view(_: &Read, v: &mut ViewTick) {
+        for id in [0, 255, 256, 511, 512] {
+            assert_eq!(v.anchor(&format!("entry{id}")).unwrap().x, id as f32);
+        }
+        let prefix = "a".repeat(65535);
+        assert!(v.anchor(&prefix).is_none());
+        assert_eq!(v.anchor(&(prefix.clone() + "b")).unwrap().x, 7.);
+        assert_eq!(v.anchor(&(prefix.clone() + "bc")).unwrap().x, 8.);
+        let long = prefix + "🦕" + &"界".repeat(22000);
+        assert!(v.anchor(&(long.clone() + "x")).is_none());
+        assert_eq!(v.anchor(&long).unwrap().x, 9.);
+        let nan = v.anchor("").unwrap();
+        assert!(nan.x.is_nan() && nan.y.is_nan());
+        assert_eq!(nan.width.to_bits(), (-0.0f32).to_bits());
+        assert_eq!(nan.height, f32::INFINITY);
+    }
+}
+fn pages() {
+    let sim = Sim::new::<Paged>((), 7, Identity::default()).unwrap();
+    let mut view = View::new(
+        ViewId(2),
+        Size {
+            width: 1.,
+            height: 1.,
+        },
+        1.,
+    );
+    let rect = |x| Rect {
+        x,
+        ..Rect::default()
+    };
+    for id in 0..513 {
+        view = view.with_anchor(&format!("entry{id}"), rect(id as f32));
+    }
+    let prefix = "a".repeat(65535);
+    let long = prefix.clone() + "🦕" + &"界".repeat(22000);
+    view = view
+        .with_anchor("entry0", rect(12.))
+        .with_anchor(&(prefix.clone() + "b"), rect(7.))
+        .with_anchor(&(prefix + "bc"), rect(8.))
+        .with_anchor(&long, rect(9.))
+        .with_anchor(&long, rect(10.))
+        .with_anchor(
+            "",
+            Rect {
+                x: f32::from_bits(0xffffffff),
+                y: f32::from_bits(0x7f800001),
+                width: -0.,
+                height: f32::INFINITY,
+            },
+        );
+    sim.view(&mut view, &Settings::default());
+}
+
+thread_local! { static REFRAMES:std::cell::Cell<u32>=const{std::cell::Cell::new(0)}; }
 fn probe() {
+    pages();
     let mut sim = Sim::new::<Scene>((), 1, Identity::default()).unwrap();
     let mut v = View::new(
         ViewId(7),
@@ -96,6 +164,20 @@ fn probe() {
         .collect::<Vec<_>>();
     tokens.sort_unstable();
     assert_eq!(tokens, [1, 2]);
+    #[cfg(not(reference))]
+    assert_ne!(kv::presented(&sim), 0);
+    sim.view(&mut v, &settings);
+    let n = REFRAMES.get();
+    sim.view(&mut v, &settings);
+    assert_eq!(REFRAMES.get(), n);
+    sim.view(
+        &mut v,
+        &Settings {
+            dark: true,
+            ..settings
+        },
+    );
+    assert_eq!(REFRAMES.get(), n + 1);
     let saved = v.keep();
     let mut other = View::new(
         ViewId(1),
@@ -186,18 +268,21 @@ fn decisions() {
 
 #[cfg(not(reference))]
 fn main() {
-    let count = include_str!(concat!(env!("TMPDIR"), "/entry-names"))
-        .lines()
-        .count();
+    let sites = include_str!(concat!(env!("TMPDIR"), "/call-sites"));
     let mask: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     kv::start(mask);
     let result = std::panic::catch_unwind(|| {
         probe();
         // This is a separate baseline gate. No coverage flag participates
         // in the outcome of any seeded bypass or counts a direct call.
-        if mask == 0 && kv::observed_calls() != (1 << count) - 1 {
-            eprintln!("incomplete integrated call coverage");
-            std::process::exit(43);
+        if mask == 0 {
+            for (i, label) in sites.lines().enumerate() {
+                if kv::observed_sites() & (1 << i) == 0 {
+                    eprintln!("missing native return from {label}");
+                    std::process::exit(43);
+                }
+                println!("{label}");
+            }
         }
         decisions();
     });

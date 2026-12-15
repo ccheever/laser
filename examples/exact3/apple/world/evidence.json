@@ -3,7 +3,7 @@
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
-  "source_sha256": "6d97518bac117558f7b9a137ef48303f60d80db0db3537ba60f772e89c816cf7",
+  "source_sha256": "6cec1325836e0b5154c43bf7ec294f73a26f47e819bf70b427571b7147620844",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     "cargo run --offline --locked --quiet -p exact-apple-world --bin vectors",
@@ -11,8 +11,8 @@
     "$LASER test suite.lsrk",
     "$LASER verify world.lsrk --lean --json",
     "$LASER build world.lsrk --release --lean --emit-abi abi --static-lib libworld.a",
-    "$LASER build suite.lsrk --lean --target=wasm32 --release --wasm-ld-arg -zstack-size=4194304 --wasm-export laser_test_aw_events --wasm-export laser_test_aw_probes_0 --wasm-export laser_test_aw_probes_24 --wasm-export laser_test_aw_probes_48 --wasm-export laser_test_aw_probes_72 --wasm-export laser_test_aw_probes_96 --wasm-export laser_test_aw_probes_120 --wasm-export laser_test_aw_probes_144 --wasm-export laser_test_aw_probes_168 --wasm-export laser_test_aw_probes_192 --wasm-export laser_test_aw_probes_216 --wasm-export laser_test_aw_probes_240 --wasm-export laser_test_aw_probes_264 --wasm-export laser_test_aw_probes_288 --wasm-export laser_test_aw_probes_312 --wasm-export laser_test_aw_probes_336 --wasm-export laser_test_aw_probes_360 --wasm-export laser_test_aw_probes_384 --wasm-export laser_test_aw_readings --wasm-export laser_test_aw_tiny_exponents --wasm-export laser_test_aw_view_state --wasm-export laser_test_aw_latest --wasm-export laser_test_aw_startup_orders --wasm-export laser_test_aw_session_messages --wasm-export laser_test_aw_admission --wasm-export laser_test_aw_audio_loans --wasm-export laser_test_aw_ffi_continuations --wasm-export laser_test_aw_mount_diagnostics --wasm-export laser_test_aw_mount_completion --wasm-export laser_test_aw_fixture_counter --wasm-export laser_test_aw_held_dispatch --wasm-export laser_test_aw_pacer --wasm-export laser_test_aw_host_outputs --wasm-export laser_test_aw_refusals --wasm-export laser_test_aw_layer_order --wasm-export laser_test_aw_host_requests --wasm-export laser_test_aw_pacing_queue --wasm-export laser_test_aw_executor_order --wasm-export laser_test_aw_damaged --wasm-export laser_test_aw_batch_boundaries --wasm-export laser_test_aw_wire_boundaries --wasm-export laser_test_aw_projection_guards --wasm-export laser_test_aw_forced_on_time --wasm-export laser_test_aw_publication --wasm-export laser_test_aw_sides --wasm-export laser_test_aw_projection_order --wasm-export laser_test_aw_anchor_equality --wasm-export laser_test_aw_render_messages --wasm-export laser_test_aw_scene --wasm-export laser_test_aw_input --wasm-export laser_test_aw_recovery --wasm-export laser_test_aw_commands --wasm-export laser_test_aw_session_admission --wasm-export laser_test_aw_store_progress --wasm-export laser_test_aw_store_writes --wasm-export laser_test_aw_store_finished --wasm-export laser_test_aw_dynamic_needle --wasm-export laser_test_aw_stream_store --wasm-export laser_test_aw_transaction -o world.wasm",
-    "node run.mjs 59",
+    "$LASER build suite.lsrk --lean --target=wasm32 --release --wasm-export laser_test_aw_events --wasm-export laser_test_aw_probes_0 --wasm-export laser_test_aw_probes_24 --wasm-export laser_test_aw_probes_48 --wasm-export laser_test_aw_probes_72 --wasm-export laser_test_aw_probes_96 --wasm-export laser_test_aw_probes_120 --wasm-export laser_test_aw_probes_144 --wasm-export laser_test_aw_probes_168 --wasm-export laser_test_aw_probes_192 --wasm-export laser_test_aw_probes_216 --wasm-export laser_test_aw_probes_240 --wasm-export laser_test_aw_probes_264 --wasm-export laser_test_aw_probes_288 --wasm-export laser_test_aw_probes_312 --wasm-export laser_test_aw_probes_336 --wasm-export laser_test_aw_probes_360 --wasm-export laser_test_aw_probes_384 --wasm-export laser_test_aw_readings --wasm-export laser_test_aw_tiny_exponents --wasm-export laser_test_aw_view_state --wasm-export laser_test_aw_latest --wasm-export laser_test_aw_startup_orders --wasm-export laser_test_aw_session_messages --wasm-export laser_test_aw_admission --wasm-export laser_test_aw_audio_loans --wasm-export laser_test_aw_ffi_continuations --wasm-export laser_test_aw_mount_diagnostics --wasm-export laser_test_aw_mount_completion --wasm-export laser_test_aw_mount_loans --wasm-export laser_test_aw_fixture_counter --wasm-export laser_test_aw_held_dispatch --wasm-export laser_test_aw_pacer --wasm-export laser_test_aw_host_outputs --wasm-export laser_test_aw_refusals --wasm-export laser_test_aw_layer_order --wasm-export laser_test_aw_host_requests --wasm-export laser_test_aw_pacing_queue --wasm-export laser_test_aw_executor_order --wasm-export laser_test_aw_damaged --wasm-export laser_test_aw_batch_boundaries --wasm-export laser_test_aw_wire_boundaries --wasm-export laser_test_aw_projection_guards --wasm-export laser_test_aw_forced_on_time --wasm-export laser_test_aw_wide_wire --wasm-export laser_test_aw_publication --wasm-export laser_test_aw_sides --wasm-export laser_test_aw_projection_order --wasm-export laser_test_aw_anchor_equality --wasm-export laser_test_aw_render_messages --wasm-export laser_test_aw_scene --wasm-export laser_test_aw_input --wasm-export laser_test_aw_recovery --wasm-export laser_test_aw_commands --wasm-export laser_test_aw_session_admission --wasm-export laser_test_aw_store_progress --wasm-export laser_test_aw_store_writes --wasm-export laser_test_aw_store_finished --wasm-export laser_test_aw_dynamic_needle --wasm-export laser_test_aw_stream_store --wasm-export laser_test_aw_transaction -o world.wasm",
+    "node run.mjs 61",
     "cargo build --offline --locked -p libm@0.2.16 --message-format=json",
     "rustc --edition=2021 -O math.rs --extern libm=liblibm.rlib -L . -l static=world -o math",
     "./math",
@@ -22,6 +22,9 @@
     "./bypass return-early",
     "cargo test --offline --locked -p exact-apple-world --lib aw_capture_generated -- --nocapture",
     "cargo test --offline --locked -p exact-apple-world --no-fail-fast -- --test-threads=1",
+    "$LASER build world.lsrk --release --lean --emit-abi abi --static-lib libworld.a",
+    "cargo test --offline --locked -p exact-apple-world --lib aw_result_ -- --test-threads=1",
+    "cargo test --offline --locked -p exact-apple-world --lib aw_result_ -- --test-threads=1",
     "cargo test --offline --locked -p chronobounce --no-fail-fast -- --test-threads=1",
     "cargo test --offline --locked -p exact-apple-world --no-fail-fast -- --test-threads=1",
     "rustc --version",
@@ -30,13 +33,13 @@
   ],
   "ok": false,
   "vendor": {
-    "files": 297,
+    "files": 300,
     "base": "006",
-    "sha256": "597fbbdfa8ac05132c9d216474e6b4a6ff953faaa974168d38bf75aa3a4757ac"
+    "sha256": "96bda1353d22b8e7e7572df80e4a29a8f14c0d83257a2b85f2ba725932f95bc8"
   },
   "bypass": {
-    "successful": 119,
-    "early_returns_rejected": 119,
+    "successful": 123,
+    "early_returns_rejected": 123,
     "symbols": [
       "aw_absence",
       "aw_absent_ms",
@@ -78,6 +81,7 @@
       "aw_fixture_message",
       "aw_fixture_record",
       "aw_fixture_sum",
+      "aw_head",
       "aw_hid",
       "aw_host_message",
       "aw_hz",
@@ -92,10 +96,12 @@
       "aw_level",
       "aw_lookup",
       "aw_map_device",
+      "aw_metadata",
       "aw_monotonic",
       "aw_mount_diagnostic",
       "aw_mount_match",
       "aw_mount_next",
+      "aw_mount_text",
       "aw_next",
       "aw_notify",
       "aw_null",
@@ -144,6 +150,7 @@
       "aw_submit",
       "aw_suffix",
       "aw_suspend",
+      "aw_tail",
       "aw_take",
       "aw_ticks",
       "aw_transaction",
@@ -160,13 +167,13 @@
     ]
   },
   "rung1": {
-    "approved": 266,
-    "total": 355,
+    "approved": 273,
+    "total": 362,
     "residual": 89
   },
   "differential": {
     "vectors": 584,
-    "tests": 59,
+    "tests": 61,
     "arms": [
       "optimized",
       "sanitizers",
@@ -178,6 +185,9 @@
       "entries": [
         "write",
         "read",
+        "head",
+        "tail",
+        "metadata",
         "valid",
         "origin",
         "stem",
@@ -210,8 +220,8 @@
       "bit_vectors": 128
     },
     "wasm": {
-      "passed": 59,
-      "bytes": 98106
+      "passed": 61,
+      "bytes": 100296
     }
   },
   "mutations": {
@@ -299,8 +309,8 @@
         "$WORK/ffi.tsv"
       ],
       "seeded": 40,
-      "refused": 40,
-      "equivalent": 0,
+      "refused": 39,
+      "equivalent": 1,
       "unresolved": []
     },
     "fixture.lsrk": {
@@ -489,7 +499,7 @@
       "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend"
     ],
     "diagnostics": [
-      "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (195921785) panicked at $RUST_TREE/apple/world/tests/d33_and_m3_m4.rs:259:5:",
+      "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (198001657) panicked at $RUST_TREE/apple/world/tests/d33_and_m3_m4.rs:259:5:",
       "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)",
       "error: test failed, to rerun pass `-p exact-apple-world --test d33_and_m3_m4`",
       "error: 1 target failed:"
@@ -743,6 +753,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_run",
@@ -764,6 +775,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_run",
@@ -784,6 +796,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_resize",
@@ -810,6 +823,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_pressure",
@@ -836,6 +850,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_phase",
@@ -874,6 +889,7 @@
           "aw_fifo",
           "aw_lookup",
           "aw_mount_diagnostic",
+          "aw_mount_text",
           "aw_prefix",
           "aw_take",
           "aw_utf8_part"
@@ -892,6 +908,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_prefix",
@@ -913,6 +930,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_run",
@@ -933,6 +951,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_run",
@@ -1076,20 +1095,21 @@
           "aw_draw",
           "aw_extent",
           "aw_fits",
+          "aw_head",
           "aw_identity",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
           "aw_position",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
           "aw_state",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::a_refused_envelope_is_set_aside_beside_a_fresh_world": [
           "aw_absent_ms",
@@ -1098,17 +1118,18 @@
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_head",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::a_restored_save_tells_the_absence_it_carried": [
           "aw_absence",
@@ -1118,19 +1139,20 @@
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_head",
           "aw_identity",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
           "aw_state",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::a_sample_is_placed_against_when_the_update_was_taken": [
           "aw_absent_ms",
@@ -1159,19 +1181,20 @@
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_head",
           "aw_identity",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
           "aw_post",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::a_skipped_present_redraws_the_owed_picture_without_ticking": [
           "aw_absent_ms",
@@ -1198,20 +1221,21 @@
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_head",
           "aw_identity",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
           "aw_post",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
           "aw_state",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::an_overlapping_absence_is_told_once_on_the_next_tick": [
           "aw_absence",
@@ -1281,19 +1305,20 @@
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_head",
           "aw_identity",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
           "aw_state",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::seeded_a_save_loaded_whatever_its_identity_is_refused": [
           "aw_absence",
@@ -1303,19 +1328,20 @@
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_head",
           "aw_identity",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
           "aw_post",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::seeded_an_absence_ended_uncounted_is_refused": [
           "aw_absence",
@@ -1363,20 +1389,21 @@
           "aw_draw",
           "aw_extent",
           "aw_fits",
+          "aw_head",
           "aw_identity",
+          "aw_metadata",
           "aw_next",
           "aw_object",
           "aw_origin",
           "aw_owes",
           "aw_position",
-          "aw_read",
           "aw_release",
           "aw_republish",
           "aw_restore",
           "aw_scene",
           "aw_state",
-          "aw_ticks",
-          "aw_write"
+          "aw_tail",
+          "aw_ticks"
         ],
         "hosted::tests::seeded_one_tick_a_frame_is_refused": [
           "aw_absent_ms",
@@ -1607,6 +1634,7 @@
           "aw_mount_diagnostic",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_planar",
@@ -1629,6 +1657,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_run",
@@ -1651,6 +1680,7 @@
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
+          "aw_mount_text",
           "aw_observe_view",
           "aw_open",
           "aw_planar",
@@ -1721,11 +1751,44 @@
         ]
       },
       "diagnostics": [
-        "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (195985679) panicked at $WORK/integrated/apple/world/tests/d33_and_m3_m4.rs:259:5:",
+        "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (198111926) panicked at $WORK/integrated/apple/world/tests/d33_and_m3_m4.rs:259:5:",
         "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)",
         "error: test failed, to rerun pass `-p exact-apple-world --test d33_and_m3_m4`",
         "error: 1 target failed:"
       ],
+      "adapter_results": {
+        "probes": {
+          "store": "aw_equal",
+          "clocks": "aw_event",
+          "host": "aw_output",
+          "rendered": "aw_anchor_equal",
+          "ffi": "aw_hid",
+          "hosted": "aw_origin",
+          "lib": "aw_view"
+        },
+        "observed": {
+          "normal": [
+            "clocks",
+            "ffi",
+            "host",
+            "hosted",
+            "lib",
+            "rendered",
+            "store"
+          ],
+          "changed": [
+            "clocks",
+            "ffi",
+            "host",
+            "hosted",
+            "lib",
+            "rendered",
+            "store"
+          ]
+        },
+        "failed": [],
+        "ok": true
+      },
       "unexpected_untraced": []
     }
   },
@@ -1753,7 +1816,7 @@
       "integrated": 3
     },
     "passed": {
-      "stock": 0,
+      "stock": 2,
       "integrated": 0
     }
   },

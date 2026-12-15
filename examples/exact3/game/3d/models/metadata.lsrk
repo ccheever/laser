@@ -1,0 +1,100 @@
+from "types.lsrk" import G3Progress, G3Request
+
+// Node rows are the checked asset layout: name, parent, mesh and 16 words.
+// Original socket matrices are column-major and include the last row.
+fn g3_socket_parent(nodes: Slice[u8], p: u32, edit matrix: Slice[u32]) -> bool:
+	var next: FixedArray[u32,16]=fixed_new()
+	for j in 0..<16:
+		var x: f32=-0.0
+		for k in 0..<4:
+			let a=f32_from_bits(nodes.read_u32_le(p+16+(4*k+j%4)*4))
+			x=x+a*f32_from_bits(matrix[(j/4)*4+k])
+		next[j]=f32_to_bits(x)
+	for j in 0..<16: matrix[j]=next[j]
+	return true
+
+@export_abi
+pub fn g3_model_assets_socket(nodes, name: Slice[u8], ready: bool, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if not ready or dst.len<16 or nodes.len%80!=0: return false
+	let hash=gd_fnv1a(name)
+	for i in 0..<(nodes.len/80):
+		let p=i*80
+		if nodes.read_u64_le(p)!=hash: continue
+		for j in 0..<16: dst[j]=nodes.read_u32_le(p+16+j*4)
+		var current=i
+		while current!=0xffffffff:
+			let parent=nodes.read_u32_le(current*80+8)
+			if parent==0xffffffff: return true
+			if parent>=current: return false
+			let _=g3_socket_parent(nodes:, p: parent*80, edit matrix: dst)
+			current=parent
+	return false
+
+@export_abi
+pub fn g3_model_assets_work(batches, visits, amount: u64, debug: bool) -> G3Progress:
+	if debug: return G3Progress(status: 0, detail: 0, completed: batches, remaining: visits+amount)
+	return G3Progress(status: 0, detail: 0, completed: batches, remaining: visits)
+
+@export_abi
+pub fn g3_model_assets_entries(cat: Slice[u8], plan: Slice[u32], edit entries: Slice[u64]) -> G3Progress:
+	if plan.len<14 or plan[13]>(plan.len-14)/3: return g3_model_refuse(1)
+	let n=plan[13]
+	if entries.len/2<n: return G3Progress(status: 2, detail: n, completed: 0, remaining: as_u64(n)*2)
+	var count: u64=0
+	for i in 0..<n:
+		let idx=plan[14+3*i]
+		if as_u64(idx)*64+92>as_u64(cat.len): return g3_model_refuse(1)
+		let p=28+idx*64
+		entries[2*i]=cat.read_u64_le(p)
+		let size=as_u64(cat.read_u32_le(p+48))
+		entries[2*i+1]=size
+		count+=size
+	if count>0xffffffff: return g3_model_refuse(1)
+	return G3Progress(status: 0, detail: n, completed: count, remaining: 0)
+
+@export_abi
+pub fn g3_solids_anisotropy(registered: bool, maximum: u32) -> G3Progress:
+	if registered: return g3_model_refuse(1)
+	if maximum<1 or maximum>16: return g3_model_refuse(2)
+	return G3Progress(status: 0, detail: maximum, completed: 0, remaining: 0)
+
+@export_abi
+pub fn g3_solids_models(registered, attached, animated: bool) -> G3Progress:
+	if registered: return g3_model_refuse(1)
+	if attached: return g3_model_refuse(2)
+	var hooks: u32=0
+	if animated: hooks=1
+	return G3Progress(status: 0, detail: hooks, completed: 6, remaining: 1)
+
+@export_abi
+pub fn g3_model_patch_mip_bias(src: Slice[u8], second: bool, edit dst: Slice[u8]) -> u32:
+	if second: return gd_replace(edit dst:, src:, pat: b", i32((word >> 4u) & 255u), dx, dy);", to: b", i32((word >> 4u) & 255u), sdx, sdy);")
+	return gd_replace(edit dst:, src:, pat: b"let pool = word >> 12u;\n", to: b"let pool = word >> 12u;\nlet mip_s = lit_payloads[LIT_LIGHTS].v[7].y;\nlet mip = select(1.0, mip_s, mip_s > 0.0);\nlet sdx = dx * mip;\nlet sdy = dy * mip;\n")
+
+@export_abi
+pub fn g3_model_bounds(plan: Slice[u32], index,part: u32, arrival: bool) -> G3Request:
+	if plan.len<14 or index>=plan[13] or index>=(plan.len-14)/3 or part>=plan[16+index*3]:
+		return G3Request(serial: 0, generation: 0, op: 0, target: 0, offset: 0, first: 0, count: 0)
+	let slot=plan[15+index*3]+part
+	if arrival: return G3Request(serial: 0, generation: 0, op: 2, target: slot, offset: 0, first: part, count: 1)
+	return G3Request(serial: 0, generation: 0, op: 1, target: slot, offset: 0, first: 0xbf000000, count: 0x3f000000)
+
+@export_abi
+pub fn g3_model_group_id(name: Slice[u8]) -> u64:
+	return gd_fnv1a(name)
+
+@export_abi
+pub fn g3_model_seeded(faults: u64, bit: u32, debug: bool) -> bool:
+	if not debug or bit>=64: return false
+	return (faults&(as_u64(1)<<bit))!=0
+
+// Registration binds the six model pools at slots 2..7.
+@export_abi
+pub fn g3_model_layer(binding, layer: u32) -> G3Progress:
+	if binding<2 or binding>=8 or layer>=256: return g3_model_refuse(1)
+	return G3Progress(status: 0, detail: binding-2, completed: as_u64(layer), remaining: 0)
+
+@export_abi
+pub fn g3_model_motion(attached, moving: bool) -> bool:
+	return attached and moving

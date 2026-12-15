@@ -1,0 +1,31 @@
+Blocking waiting for file lock on build directory
+   Compiling exact-core v0.1.0 ($TMPDIR/linked/engine/core)
+   Compiling exact-svg-parse v0.1.0 ($TMPDIR/linked/svg-parse)
+   Compiling exact-kernel-style v0.1.0 ($TMPDIR/linked/kernel/style)
+   Compiling exact-core-eval v0.1.0 ($TMPDIR/linked/engine/core-eval)
+   Compiling contract-lower v0.1.0 ($TMPDIR/linked/contract/lower)
+   Compiling exact-svg-file v0.1.0 ($TMPDIR/linked/host/svg-file)
+   Compiling exact-core-data v0.1.0 ($TMPDIR/linked/engine/core-data)
+   Compiling exact-core-regions v0.1.0 ($TMPDIR/linked/engine/core-regions)
+   Compiling exact-core-http v0.1.0 ($TMPDIR/linked/engine/core-http)
+   Compiling exact-diag v0.1.0 ($TMPDIR/linked/diag)
+   Compiling exact-core-layout v0.1.0 ($TMPDIR/linked/engine/core-layout)
+   Compiling exact-core-fetch v0.1.0 ($TMPDIR/linked/engine/core-fetch)
+   Compiling exact-core-plan v0.1.0 ($TMPDIR/linked/engine/core-plan)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($TMPDIR/linked/plan/kernel-helpers)
+   Compiling contract v0.1.0 ($TMPDIR/linked/contract/cli)
+   Compiling exact-core-link v0.1.0 ($TMPDIR/linked/engine/core-link)
+   Compiling exact-session-host v0.1.0 ($TMPDIR/linked/session/host)
+   Compiling exact-op v0.1.0 ($TMPDIR/linked/cli/op)
+   Compiling exact-core-engine v0.1.0 ($TMPDIR/linked/engine/core-engine)
+   Compiling exact-style v0.1.0 ($TMPDIR/linked/engine/style)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+error[E0463]: can't find crate for `draw_ffi`
+  --> web/src/lib.rs:43:1
+   |
+43 | extern crate draw_ffi;
+   | ^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

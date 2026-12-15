@@ -1,0 +1,45 @@
+@export_abi
+pub fn test_ce_viewport_host() -> bool:
+	var a:FixedArray[u32,3]=fixed_new()
+	if ce_set_text_scale(current:0,next:0x7f800000,opened:true)!=16: return false
+	if ce_set_text_scale(current:0,next:0,opened:true)!=16: return false
+	if ce_set_text_scale(current:0,next:0xbf800000,opened:true)!=16: return false
+	if ce_set_text_scale(current:1,next:1,opened:false)!=2: return false
+	if ce_set_text_scale(current:0,next:1,opened:false)!=0: return false
+	if ce_set_text_scale(current:0,next:1,opened:true)!=32: return false
+	if ce_viewport_remeasure(success:true,previous:7,next:9,edit scale:a.as_mut_slice().take_mut(0))!=34: return false
+	if ce_viewport_remeasure(success:true,previous:7,next:9,edit scale:a.as_mut_slice().take_mut(1))!=0 or a[0]!=9: return false
+	if ce_viewport_remeasure(success:false,previous:7,next:9,edit scale:a.as_mut_slice())!=15 or a[0]!=7: return false
+	if ce_table_work(false)!=0 or ce_table_work(true)!=8 or ce_work(false)!=0 or ce_work(true)!=7: return false
+	if ce_viewport_layout_pass(opened:false,epoch:5)!=0 or ce_viewport_layout_pass(opened:true,epoch:5)!=5: return false
+	if ce_set_layout_env_revision(opened:true,tier2:false)!=1 or ce_set_layout_env_revision(opened:true,tier2:true)!=3: return false
+	if ce_set_layout_env_revision(opened:false,tier2:true)!=0: return false
+	if ce_viewport_apply(a.as_slice())!=0: return false
+	if ce_set_tier2_layout_factory(driver:9,handle:5,edit host:a.as_mut_slice().take_mut(2)): return false
+	if not ce_set_tier2_layout_factory(driver:9,handle:5,edit host:a.as_mut_slice()): return false
+	if ce_viewport_apply(a.as_slice())!=1 or ce_tier2_host_handle(a.as_slice())!=5 or a[1]!=9: return false
+	if ce_set_tier2_shaper_attach(driver:0,handle:6,edit host:a.as_mut_slice()): return false
+	if ce_set_tier2_shaper_attach(driver:8,handle:0,edit host:a.as_mut_slice()): return false
+	if ce_viewport_apply(a.as_slice())!=1 or ce_tier2_host_handle(a.as_slice())!=5: return false
+	if not ce_set_tier2_shaper_attach(driver:8,handle:6,edit host:a.as_mut_slice()): return false
+	if ce_viewport_apply(a.as_slice())!=2 or ce_tier2_host_handle(a.as_slice())!=6 or a[1]!=8: return false
+	a[0]=2
+	if ce_viewport_apply(a.as_slice())!=0 or ce_tier2_host_handle(a.as_slice().take(2))!=0: return false
+	a[0]=0
+	if ce_viewport_apply(a.as_slice().take(2))!=0: return false
+	a[1]=0
+	return ce_viewport_apply(a.as_slice())==0
+
+@export_abi
+pub fn test_ce_viewport_release() -> bool:
+	for i in 0..<4:
+		if ce_viewport_after(first:(i&1)!=0,second:(i&2)!=0)!=i: return false
+	if ce_viewport_poll(false)!=0 or ce_viewport_poll(true)!=2: return false
+	if ce_layout_refusal(key:0,name:b"layout.grid-track-limit")!=1 or ce_layout_refusal(key:13,name:b"layout.font-range")!=2: return false
+	if ce_layout_refusal(key:1,name:b"layout.writing-mode")!=0 or ce_layout_refusal(key:14,name:b"")!=34: return false
+	if ce_layout_refusal(key:0,name:b"layout.font-range")!=34: return false
+	if ce_release_room(length:0,capacity:16)!=0 or ce_release_room(length:3,capacity:17)!=4: return false
+	if ce_release_room(length:4,capacity:17)!=4 or ce_release_room(length:5,capacity:20)!=0: return false
+	if ce_release_room(length:5,capacity:21)!=4: return false
+	if ce_release_room(length:4611686018427387903,capacity:18446744073709551615)!=4: return false
+	return ce_release_room(length:4611686018427387904,capacity:18446744073709551615)==0

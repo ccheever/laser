@@ -1,0 +1,190 @@
+fn ct_calls_words(raw: Slice[u8], edit p: Slice[u32]) -> u32:
+	let n=raw.len/4
+	for i in 0..<n:
+		let j=i*4
+		p[i]=as_u32(raw[j])|(as_u32(raw[j+1])<<8)|(as_u32(raw[j+2])<<16)|(as_u32(raw[j+3])<<24)
+	return n
+
+fn ct_calls_same(got: u64, code: u32, expected, dst: Slice[u8]) -> bool:
+	if got!=((as_u64(code)<<32)|as_u64(expected.len)): return false
+	return ct_ag_eq(a: expected, b: dst.take(expected.len))
+
+pub fn test_ct_calls_selector() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ct_ca_selector(n: 1,k: 17,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_ca_selector(n: 0xffffffff,k: 22,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_ca_selector(n: 0,k: 0xffeeddcc,edit dst: dst.as_mut_slice())!=4: return false
+	return ct_ag_eq(a: dst.as_slice(),b: b"\xcc\xdd\xee\xff")
+
+pub fn test_ct_calls_request_space() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	p[2]=1
+	if ct_calls_request(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return ct_calls_request(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+pub fn test_ct_calls_post_space() -> bool:
+	var p: FixedArray[u32,18]=fixed_new()
+	var h: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	p[1]=3
+	p[3]=1
+	p[4]=1
+	p[5]=1
+	p[6]=1
+	p[7]=1
+	if ct_calls_posts(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_calls_posts(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0xffffffffffffffff: return false
+	if ct_calls_posts(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[9]=11
+	return ct_calls_posts(p: p.as_slice(),a: b"postMessage",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_ct_calls_name_space() -> bool:
+	var p: FixedArray[u32,3]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	return ct_calls_unknown(p: p.as_slice(),a: b"exactTime",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_ct_calls_pending_providers() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	p[3]=0xffffffff
+	p[4]=0xffffffff
+	p[5]=1
+	p[6]=11
+	if ct_calls_invoke(p: p.as_slice(),a: b"go",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xe00000000: return false
+	p[3]=0
+	if ct_calls_invoke(p: p.as_slice(),a: b"go",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xf00000000: return false
+	if ct_calls_spec(p: p.as_slice(),a: b"toFixed",b: b"0..=100",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x10200000004: return false
+	p[0]=3
+	p[1]=1
+	p[2]=1
+	let x=ct_calls_error(p: p.as_slice(),a: b"go",b: b"bool",c: b"number",d: b"AB",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return ct_calls_same(got: x,code: 2,expected: b"`go` expects `bool`, given `number`AB",dst: dst.as_slice())
+
+fn ct_ca_phase(p: Slice[u32],op,arg,param,n: u32) -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	var words: FixedArray[u32,3]=fixed_new()
+	let r=ct_calls_bind(p:,a: b"f",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if op==0: return r==0
+	if r!=((as_u64(op)<<32)|12): return false
+	let count=ct_calls_words(raw: dst.as_slice(),edit p: words.as_mut_slice())
+	return count==3 and words[0]==arg and words[1]==param and words[2]==n
+
+pub fn test_ct_calls_windows() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	p[4]=1
+	p[6]=2
+	p[7]=2
+	p[9]=2
+	p[10]=1
+	if not ct_ca_phase(p: p.as_slice(),op: 3,arg: 0,param: 0,n: 2): return false
+	p[12]=3
+	if not ct_ca_phase(p: p.as_slice(),op: 4,arg: 0,param: 0,n: 2): return false
+	p[12]=4
+	if not ct_ca_phase(p: p.as_slice(),op: 5,arg: 0,param: 0,n: 2): return false
+	p[0]=1
+	p[5]=1
+	p[6]=5
+	p[8]=2
+	p[9]=5
+	p[12]=0
+	if not ct_ca_phase(p: p.as_slice(),op: 3,arg: 3,param: 0,n: 2): return false
+	p[12]=3
+	if not ct_ca_phase(p: p.as_slice(),op: 5,arg: 3,param: 3,n: 2): return false
+	p[12]=5
+	if not ct_ca_phase(p: p.as_slice(),op: 7,arg: 1,param: 1,n: 2): return false
+	p[9]=2
+	if not ct_ca_phase(p: p.as_slice(),op: 7,arg: 1,param: 1,n: 1): return false
+	p[9]=0
+	if not ct_ca_phase(p: p.as_slice(),op: 0,arg: 0,param: 0,n: 0): return false
+	p[1]=1
+	p[6]=3
+	p[8]=0
+	p[9]=3
+	p[11]=1
+	p[12]=0
+	if not ct_ca_phase(p: p.as_slice(),op: 6,arg: 1,param: 1,n: 1): return false
+	p[12]=6
+	return ct_ca_phase(p: p.as_slice(),op: 0,arg: 0,param: 0,n: 0)
+
+pub fn test_ct_calls_value_reply() -> bool:
+	var p: FixedArray[u32,12]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	p[3]=1
+	p[11]=0xffffffff
+	if ct_calls_value(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x8000000000000000: return false
+	p[4]=1
+	p[5]=2
+	p[6]=11
+	return ct_calls_value(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_ct_calls_frame_limits() -> bool:
+	var p: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,24]=fixed_new()
+	p[0]=2
+	p[1]=2
+	p[2]=4
+	p[6]=3
+	p[9]=1
+	if ct_calls_flow(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x100000018: return false
+	if dst[12]!=3 or dst[16]!=1: return false
+	p[1]=4
+	if ct_calls_refine(p: p.as_slice().take(2),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[2]=1
+	return ct_calls_refine(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_ct_calls_publication() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,5]=fixed_new()
+	var short: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,20]=fixed_new()
+	p[0]=2
+	p[3]=1
+	p[6]=1
+	p[7]=1
+	if ct_calls_index(p: p.as_slice(),a: b"ab",b: b"",c: b"",d: b"",edit h: short.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_calls_index(p: p.as_slice(),a: b"ab",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
+	var q: FixedArray[u32,15]=fixed_new()
+	for i in 0..<10: q[i]=p[i]
+	q[1]=1
+	for j in 0..<5: q[10+j]=as_u32(dst[4*j])
+	if ct_calls_index(p: q.as_slice(),a: b"ab",b: b"b",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x200000000: return false
+	p[0]=1
+	p[1]=3
+	p[2]=1
+	if ct_calls_block(p: p.as_slice(),a: b"#",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x100000010: return false
+	return dst[12]==14 and dst[8]==3
+
+pub fn test_ct_calls_unresolved() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	p[0]=2
+	if ct_calls_bind(p: p.as_slice(),a: b"name",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[0]=1
+	if ct_calls_bind(p: p.as_slice(),a: b"@call:",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[1]=1
+	p[4]=1
+	p[5]=0xffffffff
+	if ct_calls_recheck(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x200000000: return false
+	p[5]=1
+	p[6]=3
+	p[7]=2
+	p[9]=3
+	p[11]=3
+	return ct_ca_phase(p: p.as_slice(),op: 6,arg: 1,param: 1,n: 2)
+
+pub fn test_ct_calls_tied_positions() -> bool:
+	var p: FixedArray[u32,8]=fixed_new()
+	p[1]=8
+	p[5]=7
+	if not ct_ca_latest(p: p.as_slice(),i: 0,j: 4): return false
+	if ct_ca_latest(p: p.as_slice(),i: 4,j: 0): return false
+	p[5]=8
+	return ct_ca_latest(p: p.as_slice(),i: 4,j: 0)

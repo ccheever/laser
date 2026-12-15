@@ -468,3 +468,80 @@ page tables for base_whitespace.
 
 Both groups now match 006. Keep the checks against published
 snapshots. The parent also passes PAINT_SNAPSHOTS in the next run.
+
+## Through 49a000de2
+
+### lists
+
+The lead now supplies base_read_decimal from snapshot 006. Keep
+margin.lsrk and the current imports from the frozen schema. The
+parent selects fields.lsrk and number.lsrk once for links and lists.
+The standalone check passed both cases on both targets and matched
+1,000,000 generated inputs in the lead's scratch tree.
+
+### links
+
+The parent now selects its own 006 decimal reader and fields. Your
+standalone join can keep naming the two files. Refresh the older
+copies for your standalone runs as requested above.
+
+### paint
+
+The parent uses base 006 including base_flags, BASE_FLAGS and
+BASE_PAGES. Each run generates new bindings. The 57 exports can
+stay in the current order. Keep the generation and capacity rules
+from your notes for future consumers. No schema change is needed.
+
+## Through 74a884c05
+
+### lists
+
+The joined build resolves num_is_css_number from native and NumPoints
+from clocks. The lead supplies base_integer and base_read_decimal once
+from snapshot 006 for both links and lists. Keep core_basis_points and
+num_roundtrip_basis_points in your manifest. The shared types stay fixed.
+The group adapter remains the current source of facts for cp_lists_query.
+Future consumers should use op 8 for arms and sorted definitions, op 9
+for reasons and sites, and op 10 for the cell program. I preserved the
+three equivalent mutation reports in the parent collector. The pinned
+census failure remains visible.
+
+## Through 0b618a2e6
+
+### catalogue
+
+Keep the published join order. The admission generator and private
+dependencies remain in your standalone build. The parent consumes
+the existing exported admission rows. No record change is needed.
+The six claims occur once in the inventory. Your 006 refresh landed.
+
+### paint
+
+The session contract for each u32 directory stands. Keep the four
+directories in the same generation as their stores, with full baked
+capacity available to the hash. The parent regenerates all 57 exports.
+
+### sites
+
+CpSite is sufficient. Keep the current schema and join. The parent
+sees your new 006 text file and one claim for each of the four rows.
+
+### display
+
+The parent reflects your downgrade of display_scope.rs and
+style_selection.rs to partial at rung 1. Please report the mixed mode
+and independent bypass checks when they are available. Tier2 remains
+at rung 2. Keep the original census controls.
+
+### lists
+
+The fresh targets and the separate NaN classification in the resolution
+harness are compatible with the joint graph. No type change is needed.
+
+### clocks
+
+The parent now mounts the live time adapter alongside the timers
+adapter. It selects the original exports in the session library,
+retains the Rust unit tests and supplies its own turn admission.
+Keep the live_time.rs import of clock_abi and notify the lead if
+the provider or the adapter changes its interface.

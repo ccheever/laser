@@ -1,0 +1,49 @@
+// Read expanded parameter tokens, including quoted words. Unlike the
+// authoring scan every complete word starting with param. is significant.
+@export_abi
+pub fn cl_params_words(text: Slice[u8], edit ranges: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text): return CL_NONE
+  var at: u32=0
+  var n: u32=0
+  while at<text.len:
+    if not cl_params_word(text[at]):
+      at=at+1
+      continue
+    let start=at
+    while at<text.len and cl_params_word(text[at]): at=at+1
+    if at-start<6 or not text.eq_at(start, CL_PARAMS_PREFIX): continue
+    if ranges.len-n<2: return CL_NONE
+    ranges[n]=start
+    ranges[n+1]=at
+    n=n+2
+  return n/2
+
+// A helper returns a string (1), a template (2), or a nonliteral (0).
+// The template action uses the existing template pass for text and holes.
+// A changed string carries a site count and byte length as in motion_text.
+@export_abi
+pub fn cl_motion_helper_literal(kind: u32, value, tokens: Slice[u8], edit dst: Slice[u8], edit site: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if tokens.len==0 or kind==0: return 0
+  if kind>2 or not cl_text(value) or not cl_params_table(tokens): return 0xffffffffffffffff
+  if kind==2: return 1
+  if base_find(s: value, needle: b".", start: 0)<0: return 0
+  return cl_motion_text(text: value, tokens:, flags: 0, edit dst:, edit site:)
+
+// Return a borrowed range, start in the low word and end in the high.
+// Rust get(4..) yields empty text if byte four splits a scalar.
+@export_abi
+pub fn cl_var_tokens_call_name(call: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(call): return 0xffffffffffffffff
+  var start=call.len
+  if call.len>=4:
+    if call.len==4 or (call[4]&192)!=128: start=cl_params_skip(s: call, pos: 4)
+  if call.len-start>=2 and call.eq_at(start, b"--"): start=start+2
+  var end=start
+  while end<call.len and call[end]!=44 and call[end]!=41: end=end+1
+  let inner=call.tail(start).take(end-start)
+  let r=cl_params_trim(inner)
+  let pos=start+r.start
+  return (as_u64(pos+r.length)<<32)|as_u64(pos)

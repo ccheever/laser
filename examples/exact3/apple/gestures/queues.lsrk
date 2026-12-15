@@ -1,0 +1,87 @@
+// The two FIFO stores hold node IDs. The same indices address typed
+// payload loans in the motion facade. A batch publishes the new lengths
+// only after the caller has reserved space for both stores.
+@export_abi
+pub fn apple_gesture_session_create(edit h: Slice[u64], engine,runtime: u64) -> bool:
+	if h.len<5 or engine==0 or runtime==0: return false
+	h[0]=engine
+	h[1]=runtime
+	for i in 2..<5: h[i]=0
+	return true
+
+@export_abi
+pub fn apple_gesture_session_free(edit h: Slice[u64]) -> bool:
+	if h.len<5 or h[0]==0: return false
+	for i in 0..<5: h[i]=0
+	return true
+
+fn apple_gesture_view(h: Slice[u64]) -> AppleGesture:
+	return AppleGesture(engine: h[0], runtime: h[1], events: as_u32(h[2]), haptics: as_u32(h[3]), commits: as_u32(h[4]))
+
+@export_abi
+pub fn apple_gesture_last_events(h: Slice[u64]) -> u32:
+	let g=apple_gesture_view(h)
+	return g.events
+
+// A reservation is a count of rows, including the prior live prefix.
+@export_abi
+pub fn apple_gesture_space(tags: Slice[u32], nodes: Slice[u64], kind: u32, detach: bool, node: u64) -> u64:
+	var size: u64=0
+	for i in 0..<nodes.len:
+		if not detach or nodes[i]!=node: size+=1
+	for i in 0..<tags.len:
+		if tags[i]==kind: size+=1
+	return size
+
+// A low index transfers an existing row. Bit 32 selects a row in
+// the incoming batch. Compact before appending cancellation events.
+fn apple_gesture_plan(tags: Slice[u32], batch: Slice[u64], kind: u32, detach: bool, node: u64, old: u32, edit rows: Slice[u64], edit ops: Slice[u64]) -> u32:
+	var n: u32=0
+	for i in 0..<old:
+		if detach and rows[i]==node: continue
+		rows[n]=rows[i]
+		ops[n]=as_u64(i)
+		n+=1
+	for i in 0..<tags.len:
+		if tags[i]!=kind: continue
+		rows[n]=batch[i]
+		ops[n]=0x100000000+as_u64(i)
+		n+=1
+	return n
+
+@export_abi
+pub fn apple_gesture_record(edit h: Slice[u64], edit cues: Slice[u64], edit commits: Slice[u64], edit cue_ops: Slice[u64], edit commit_ops: Slice[u64], tags: Slice[u32], batch: Slice[u64], detach: bool, node: u64) -> i32:
+	let g=apple_gesture_view(h)
+	if g.engine==0 or tags.len!=batch.len or cues.len<g.haptics or commits.len<g.commits: return -1
+	let a=apple_gesture_space(tags:, nodes: cues.take(g.haptics), kind: 5, detach:, node:)
+	let b=apple_gesture_space(tags:, nodes: commits.take(g.commits), kind: 6, detach:, node:)
+	if a>as_u64(cues.len) or b>as_u64(commits.len): return -2
+	if a>as_u64(cue_ops.len) or b>as_u64(commit_ops.len): return -2
+	let nc=apple_gesture_plan(tags:, batch:, kind: 5, detach:, node:, old: g.haptics, edit rows: cues, edit ops: cue_ops)
+	let nm=apple_gesture_plan(tags:, batch:, kind: 6, detach:, node:, old: g.commits, edit rows: commits, edit ops: commit_ops)
+	h[2]=as_u64(tags.len)
+	h[3]=as_u64(nc)
+	h[4]=as_u64(nm)
+	return as_i32(apple_gesture_state(tags))
+
+@export_abi
+pub fn apple_gesture_take_haptics(edit h: Slice[u64], edit cues: Slice[u64], cap: u32) -> u32:
+	let g=apple_gesture_view(h)
+	var n=g.haptics
+	if cap<n: n=cap
+	if n==0: return 0
+	for i in n..<g.haptics: cues[i-n]=cues[i]
+	h[3]=as_u64(g.haptics-n)
+	return n
+
+@export_abi
+pub fn apple_gesture_take_commits(edit h: Slice[u64]) -> u32:
+	let g=apple_gesture_view(h)
+	h[4]=0
+	return g.commits
+
+// Motion formats the wire payload, including Rust Display's shortest
+// decimal and reorder JSON escaping. The Apple callback alone has a cap.
+@export_abi
+pub fn apple_gesture_commit(wire: u32, bytes: u64) -> bool:
+	return wire!=17 or bytes<=1024

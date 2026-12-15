@@ -1,0 +1,106 @@
+# Static history port findings
+
+## What changed in the second pass
+
+Variable byte comparisons in bytes, route_instances and web_keep now
+check offset and remaining length before a byte loop. A suffix that differs
+only at its last byte, a short suffix, an empty match at the end and an
+offset past the end have distinct tests. The earlier compiler accepted
+some of these even on a mismatch. The compiler used for this run checks
+unresolved calls and duplicate definitions. The history sources use no
+float literals in f32 arithmetic or Slice[i64]. The wasm32 build fits
+the default stack. The sibling routing helper retains its own bounded
+eq_at comparisons and is exercised by the generated session differential.
+
+Shared types come from the lead's types.lsrk. Internal joins and source
+records are private to history. The helper and consumer functions share
+one translation unit, since a function taking an arena or internal
+record cannot cross this ABI. The public boundary uses u32 words,
+byte spans and indices. Base snapshot 006 provides JSON quoting, decimal
+parsing and rendering, Unicode, SHA-256, radix and ASCII operations.
+The sanitizer owns fragment wrapping. The routing group owns the template
+selector in vendor/web/routing_bytes.lsrk. The plan owner still decodes
+the bytecode. The current routespec pattern splitter does not produce
+the plan, action access sets or mounted view.
+
+## Data flow
+
+* Fragment tracing builds a union graph. At each branch K merges saved
+  stack and local origins. It traces only the returned value or requested
+  destination. The branch condition contributes no characters. The
+  action table now includes the sibling's transitive StoreSlot accesses.
+  The plan-wide Rust write cache is unnecessary for correctness. The
+  isolated adapter repacks accesses on every query.
+* The instance schedule is a stream of tagged operations. A host owns
+  the in-progress census and supplies the output of a view, expression,
+  hook, template or binding operation. K picks the sequence, including
+  reverse slot edits and the cold stop. The token scan uses Rust-compatible
+  Unicode identifier boundaries and skips quoted strings with escapes.
+  The reference harness records decisions and separately compares strings.
+  The end-to-end test remains the check for interaction across requests.
+* Kept slots use explicit component paths and arm indices. Guards restrict
+  the sorted set of possible routes. The type walker caches raw SHA-256
+  values by index before applying the 64-level limit, just as Rust does.
+  Child digests are serialized as decimal JSON arrays. A second ordered
+  tuple pass removes ambiguous declarations and preserves disjoint ones.
+  K builds the scope document and emits the leading sixteen hex digits.
+  The order of template choices matters when one branch contains another.
+* Split activation consumes the complete plan binding table. The cold
+  path returns tab indices into a live snapshot. Witness requests pass
+  completed observations back to K in document order. That lets K stop
+  before a later boot that could fail. Width parsing compares the bits of
+  finite positive values and treats NaN, infinities and signed zeros as
+  absent, matching the Rust filter. Visit id parsing also covers the
+  largest u64, a leading plus, overflow and invalid text.
+* The scroll code follows arm parents, resolves lexical frame indices and
+  distinguishes a tab region used by a stack from an unrelated repetition.
+  The tab helper requests constant evaluation only for unselected When
+  regions with an accessibility role binding. It consumes finite labels
+  and event names from the sibling projection and admission APIs.
+* The settings decoder receives a tagged Value tree. It walks fields in
+  the input order and defers missing-field errors until a struct ends.
+  Positional struct inputs, nonzero u32 values, missing namespace fallback,
+  rejection of unknown fields and nested Legacy paths are explicit K
+  decisions. A fixed validation stack is bounded by the schema. Invalid
+  deeper values stop at their first wrong tag. The host transfers the
+  input tree iteratively. No serde derive or from_value runs in the
+  adapter. Rust's escaped diagnostic spelling uses a committed range table
+  regenerated over all Unicode scalars during the check.
+
+## Evidence and limitations
+
+The control builds the original pin. A separate scratch tree adds private
+probes and reads the original fixtures. The linked tree replaces bodies
+and leaves all Rust tests in place. The three Cargo targets are separate
+because a restored archive timestamp previously caused a stale probe
+binary to be reused. The application digest tests need a git index of
+the supplied apps. A scratch index supplies those paths without changing
+the archive. No pinned fixture, expected diagnostic or ratchet is updated.
+
+The native differential generates one million cases per entry. The
+script grammar combines anchors, quote delimiters, escapes, line breaks,
+control bytes, non-ASCII identifiers and adjacent tokens. Width and id
+inputs include extreme exponent and digit runs. The settings generator
+builds typed trees with valid and invalid sequences, objects, numbers,
+missing members, empty keys and nested paths. It compares normalized
+typed results or full diagnostics. The reference is Rust's original
+types, compiled only in the oracle. For invalid UTF-8 at a Rust str
+boundary the reference is from_utf8 rejection.
+
+The bypass check compiles the same forwarding loop with an early return
+before the K call. The unmodified forwarding path must match every
+committed answer. Skipping each distinct writer in turn must produce a
+specific byte mismatch. Closure mutation tests select the writer's full
+transitive set of K helpers and matching committed cases. Every unchanged
+closure must pass. See mutation-results.tsv and mutation-survivors.tsv for
+the sampled sites and the rationale for equivalent edits. These samples
+do not exhaust all source mutations. A passing replay cannot establish
+browser behavior or make a failing Rust suite green.
+
+The expensive operations are repeated plan packing, retained source
+snapshots, per-call scratch, repeated linear scans and calls into sibling
+Rust APIs. The linked diagnostic trace also charges file I/O to this
+harness. It is unsuitable for benchmarking. The paired first-acceptance
+workload starts with a valid Rust String. K checks UTF-8 and crosses an
+ABI at each insertion. Use the raw pairs and process RSS for this one
+workload only. There is no whole-application performance claim.

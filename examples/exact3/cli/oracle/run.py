@@ -32,12 +32,20 @@ def run(*args, cwd=work, reject=False):
 
 
 def link(source, binary, *extra):
+    # One scratch directory belongs to one oracle invocation and one Rust pin.
+    # All helpers link the same release artifacts. Do not reacquire Cargo's
+    # workspace lock between each pair of helpers.
+    if (work/'flags').exists():
+        run('rustc', oracle / source, '@flags', *extra, '-o', binary)
+        return
     raw = run('cargo', 'build', '--offline', '--locked', '--release', '-p', 'exact-cli',
               '--lib', '--message-format=json', cwd=tree)
     libs = {}
     paths = set()
     for a in map(json.loads, raw.splitlines()):
         if a['reason'] == 'compiler-artifact':
+            if a['target']['kind']==['custom-build'] and Path(a['target']['src_path'])==tree/'cli/build.rs':
+                (work/'rust-builder').write_text(a['filenames'][0])
             for name in a['filenames']:
                 if name.endswith(('.rlib', '.so', '.dylib')):
                     paths.add(Path(name).parent)
@@ -45,7 +53,7 @@ def link(source, binary, *extra):
     flags = ['--edition=2021', '-O', '-Cpanic=abort']
     for path in sorted(paths):
         flags.extend(['-L', str(path)])
-    for crate in ('exact_cli', 'serde_json'):
+    for crate in ('exact_cli', 'serde_json', 'exact_diag', 'exact_op'):
         flags.extend(['--extern', crate + '=' + libs[crate]])
     (work / 'flags').write_text('\n'.join(flags) + '\n')
     run('rustc', oracle / source, '@flags', *extra, '-o', binary)
@@ -180,7 +188,17 @@ def main():
         print('adapter entry bypasses refused:', report['adapter_skips_refused'])
         return
     if mode == 'all':
-        report['integration'] = integration(oracle, work, tree)
+        from join import stitch,groups
+        combined = work/'combined'
+        combined.mkdir()
+        paths, pending = stitch(combined, groups())
+        command = [laser, 'build', 'joined.lsrk', '--release', '--lean', '--emit-abi',
+                   'abi', '--static-lib', 'libmanual.a', '--json']
+        linked = json.loads(run(*command, cwd=combined))
+        assert linked['ok'] and linked['verification_mode']=='lean4'
+        report['integrated_lean'] = dict(approved=linked['lean_approved'],
+            residual=linked['lean_total']-linked['lean_approved'],sources=paths,pending=pending)
+        report['integration'] = integration(oracle, combined, tree)
     mutations(body)
     print('refused', len(report['mutations']), flush=True)
     (root / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')

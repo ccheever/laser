@@ -20,3 +20,10 @@ The 18 cases in `oracle/nonprogress.json` do not return stock parser
 answers under bounded execution. The group guard checks before requesting
 an indented literal line. Keep that guard when linking the final cursor.
 The group harness checks the K diagnostic separately from equality counts.
+
+### Vendored base snapshot (R13)
+
+The lead refreshed `contract/syntax/vendor/base` to snapshot `006` in
+39a698bc3. `view/oracle/stage.py` runs `base/refresh.py` on that checkout
+copy without `--write`: the check prints each file's snapshot and fails
+when a file is edited or older than the newest published snapshot.

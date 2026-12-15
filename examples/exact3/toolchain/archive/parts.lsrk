@@ -1,0 +1,41 @@
+// Use and Component occupy their frozen toolchain API ordinals.
+// The same membership test serves transport and installation.
+fn xtc_parts_wants(usage, component: u32) -> bool:
+	if usage==2: return component==3
+	if usage==3: return component==10 or component==4
+	if usage==4: return component==1 or component==2
+	if usage==5: return component==6
+	if usage==6: return component==7
+	return false
+
+@export_abi
+pub fn xtc_parts_for(usage: u32, edit ids: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if usage>6 or ids.len<2: return 255
+	// A bake installs the managed compiler before its consumer.
+	let order: Slice[u8]=b"\x0a\x01\x02\x03\x04\x05\x06\x07"
+	var n: u32=0
+	for i in 0..<order.len:
+		if xtc_parts_wants(usage:,component: as_u32(order[i])):
+			if n==2: return 255
+			ids[n]=order[i]
+			n+=1
+	return n
+
+// Requests 1 and 2 inspect the directory and its marker. The host
+// distinguishes only NotFound at step 1 and is_file at step 2.
+// Zero excludes a name. Three publishes the cache directory.
+@export_abi
+pub fn xtc_parts_directory(name: Slice[u8], op: u32, observed: bool) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		if name.len==10 and name.eq_at(0,b"web-motion"): return 0
+		if name.len==8 and name.eq_at(0,b"web-bake"): return 0
+		return 1
+	if op==1:
+		if observed: return 3
+		return 2
+	if op==2:
+		if observed: return 3
+		return 0
+	return 255

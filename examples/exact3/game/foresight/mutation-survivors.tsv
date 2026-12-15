@@ -1,8 +1,10 @@
 file	line	was	became	equivalence
 hitstop.lsrk	22	>	>=	At equality gain already has the unique binary32 encoding of +1.0, exactly the bits written by the additional assignment. NaNs compare false both ways.
-moment.lsrk	130	>	>=	At equality the stored-block cap assigns 65535 to a length that is already 65535.
+moment.lsrk	106	>	>=	At equality the stored-block cap assigns 65535 to a length that is already 65535.
 carry.lsrk	19	count==0	false	The preceding guard requires positive capacity. A zero count therefore enters the append branch and returns before this check.
 lib.lsrk	32	>	>=	On equality the unsaturated sum is exactly u64::MAX, which is also the value returned by the saturation branch.
 lib.lsrk	89	<	<=	The sampled comparison is keys[j]<key. The duplicate scan returns count before insertion if any key equals the incoming key, so equality cannot reach this comparison.
 lib.lsrk	13	<	<=	At equality the thread count fits in u32 and assigning it to workers leaves workers unchanged.
 lib.lsrk	30	<=	<	At equality delta is zero. The overflow check is false and prior + 0 is prior.
+stream.lsrk	88	<=	<	At equality n already contains 65535. Reassigning it from left gives the same block length.
+observations.lsrk	39	n==0xffffffff	false	Once n is u32::MAX, fs_remember cannot write another row. Its count guard, duplicate return or full-capacity guard always returns the same sentinel. Continuing the loop only repeats the refusal.

@@ -1,0 +1,60 @@
+pub fn test_ea_names_event() -> bool:
+	facets no_gc, fuel
+	var offsets: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u8,321]=fixed_new()
+	let n=ea_census(prefix: b"exact_engine_api::Event", names: b"Native\x00Press\x00Text\x00Back\x00DismissModal\x00Scroll\x00Clock\x00Observed\x00Shown\x00Submit\x00", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==321 and base_compare(a: dst.as_slice(), b: b"exact_engine_api::Event::Back\x00exact_engine_api::Event::Clock\x00exact_engine_api::Event::DismissModal\x00exact_engine_api::Event::Native\x00exact_engine_api::Event::Observed\x00exact_engine_api::Event::Press\x00exact_engine_api::Event::Scroll\x00exact_engine_api::Event::Shown\x00exact_engine_api::Event::Submit\x00exact_engine_api::Event::Text\x00")==0
+
+pub fn test_ea_names_reply() -> bool:
+	facets no_gc, fuel
+	var offsets: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,162]=fixed_new()
+	let n=ea_census(prefix: b"exact_engine_api::Reply", names: b"Response\x00Failed\x00Called\x00Durable\x00Drawn\x00", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==162 and base_compare(a: dst.as_slice(), b: b"exact_engine_api::Reply::Called\x00exact_engine_api::Reply::Drawn\x00exact_engine_api::Reply::Durable\x00exact_engine_api::Reply::Failed\x00exact_engine_api::Reply::Response\x00")==0
+
+pub fn test_ea_names_observed() -> bool:
+	facets no_gc, fuel
+	var offsets: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,157]=fixed_new()
+	let n=ea_census(prefix: b"exact_scene::Observed", names: b"Focus\x00Composition\x00Navigation\x00Scroll\x00Value\x00", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==157 and base_compare(a: dst.as_slice(), b: b"exact_scene::Observed::Composition\x00exact_scene::Observed::Focus\x00exact_scene::Observed::Navigation\x00exact_scene::Observed::Scroll\x00exact_scene::Observed::Value\x00")==0
+
+pub fn test_ea_names_native() -> bool:
+	facets no_gc, fuel
+	var offsets: FixedArray[u32,40]=fixed_new()
+	var dst: FixedArray[u8,1460]=fixed_new()
+	let n=ea_census(prefix: b"exact_scene::NativeEvent", names: b"Activate\x00Close\x00RequestClose\x00Navigate\x00Focus\x00Blur\x00Key\x00HoverEnter\x00HoverLeave\x00SwipeRight\x00SwipeLeft\x00DetentRelease\x00HeightRelease\x00TransformRelease\x00DoubleTap\x00LongPress\x00PanRelease\x00ReorderDrop\x00Contextmenu\x00ControlInput\x00ControlChange\x00Load\x00Message\x00Submit\x00TransformGeometry\x00PointerDown\x00PointerMove\x00PointerUp\x00Refresh\x00Pan\x00DragStart\x00DragEnd\x00LocalDrop\x00LocalEnter\x00LocalOver\x00LocalLeave\x00LocalDropPreviewed\x00PanCancel\x00ImageError\x00IntrinsicSize\x00", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==1460 and base_compare(a: dst.as_slice(), b: b"exact_scene::NativeEvent::Activate\x00exact_scene::NativeEvent::Blur\x00exact_scene::NativeEvent::Close\x00exact_scene::NativeEvent::Contextmenu\x00exact_scene::NativeEvent::ControlChange\x00exact_scene::NativeEvent::ControlInput\x00exact_scene::NativeEvent::DetentRelease\x00exact_scene::NativeEvent::DoubleTap\x00exact_scene::NativeEvent::DragEnd\x00exact_scene::NativeEvent::DragStart\x00exact_scene::NativeEvent::Focus\x00exact_scene::NativeEvent::HeightRelease\x00exact_scene::NativeEvent::HoverEnter\x00exact_scene::NativeEvent::HoverLeave\x00exact_scene::NativeEvent::ImageError\x00exact_scene::NativeEvent::IntrinsicSize\x00exact_scene::NativeEvent::Key\x00exact_scene::NativeEvent::Load\x00exact_scene::NativeEvent::LocalDrop\x00exact_scene::NativeEvent::LocalDropPreviewed\x00exact_scene::NativeEvent::LocalEnter\x00exact_scene::NativeEvent::LocalLeave\x00exact_scene::NativeEvent::LocalOver\x00exact_scene::NativeEvent::LongPress\x00exact_scene::NativeEvent::Message\x00exact_scene::NativeEvent::Navigate\x00exact_scene::NativeEvent::Pan\x00exact_scene::NativeEvent::PanCancel\x00exact_scene::NativeEvent::PanRelease\x00exact_scene::NativeEvent::PointerDown\x00exact_scene::NativeEvent::PointerMove\x00exact_scene::NativeEvent::PointerUp\x00exact_scene::NativeEvent::Refresh\x00exact_scene::NativeEvent::ReorderDrop\x00exact_scene::NativeEvent::RequestClose\x00exact_scene::NativeEvent::Submit\x00exact_scene::NativeEvent::SwipeLeft\x00exact_scene::NativeEvent::SwipeRight\x00exact_scene::NativeEvent::TransformGeometry\x00exact_scene::NativeEvent::TransformRelease\x00")==0
+
+pub fn test_ea_configuration_0() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 0, name: b"default")
+
+pub fn test_ea_configuration_1() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 1, name: b"exact_typography")
+
+pub fn test_ea_configuration_2() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 2, name: b"exact_native")
+
+pub fn test_ea_configuration_3() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 3, name: b"exact_typography+exact_native")
+
+pub fn test_ea_configuration_4() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 4, name: b"exact_canvas_draw")
+
+pub fn test_ea_configuration_5() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 5, name: b"exact_typography+exact_canvas_draw")
+
+pub fn test_ea_configuration_6() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 6, name: b"exact_native+exact_canvas_draw")
+
+pub fn test_ea_configuration_7() -> bool:
+	facets no_gc, fuel
+	return ea_configuration(flags: 7, name: b"exact_typography+exact_native+exact_canvas_draw")
+

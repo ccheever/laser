@@ -3,11 +3,18 @@ import re
 
 # Only join reachable declarations. In particular, UTF-8 validation does
 # not need the large case tables. Preserve each declaration byte for byte.
-def joined(validate=False,plan=False):
+def joined(validate=False,plan=False,registry=False):
     declarations={}
     vendor=Path("vendor")
     plan_files=list(map(Path,Path("design/order").read_text().splitlines()))
-    paths=plan_files if plan else sorted(p for p in vendor.rglob("*.lsrk") if p.relative_to(vendor).parts[0]!="plan")
+    # These providers have their own link order, not the local ABI.
+    providers=set(map(Path,Path("oracle/providers").read_text().splitlines()))
+    if validate and not plan and not registry:
+        for p in sorted(providers):
+            actual=Path("../..")/p.relative_to(vendor)
+            assert p.read_bytes()==actual.read_bytes(),p
+    paths=plan_files if plan else sorted(p for p in vendor.rglob("*.lsrk")
+        if p.relative_to(vendor).parts[0]!="plan" and p not in providers)
     for p in paths:
         if validate:
             rel=p.relative_to(vendor)
@@ -24,6 +31,7 @@ def joined(validate=False,plan=False):
             declarations[m[1]]=body[m.start():end]
     own="\n".join(p.read_text() for p in sorted(Path.cwd().glob("*.lsrk")))+"\n"
     if plan: own=Path("design/plan.lsrk").read_text()+"\n"
+    if registry: own=Path("registry/registry.lsrk").read_text()+Path("registry/launch.lsrk").read_text()+"\n"
     names=set()
     todo=[own]
     while todo:

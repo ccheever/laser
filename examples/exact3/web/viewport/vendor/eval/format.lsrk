@@ -1,0 +1,304 @@
+const CE_CODES: Slice[u8]=b"USDEURGBPJPYCNYINRCADAUDNZDHKDSGDCHFSEKNOKDKKPLNMXNBRLKRWZARTWDILSPHPVND"
+
+fn ce_currency(args: Slice[u8], at: u32) -> u32:
+	if at>=args.len or args[at]!=2 or args.read_u32_le(at+1)!=3: return CE_BAD
+	for i in 0..<24:
+		let j=i*3
+		if args[at+5]==CE_CODES[j] and args[at+6]==CE_CODES[j+1] and args[at+7]==CE_CODES[j+2]: return i
+	return CE_BAD
+
+fn ce_group_size(s: Slice[u8], span: CeSpan, i: u32) -> u32:
+	if i>=span.z-span.a: return 3
+	let c=as_u32(s[span.a+i])
+	if c<48 or c>57: return 3
+	return c-48
+
+fn ce_body(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], digits, decimal, group, sizes: CeSpan, ds: FixedArray[u8, 800], d: CeDigits, places, least: u32) -> bool:
+	let primary=ce_group_size(s:, span: sizes, i: 0)
+	let secondary=ce_group_size(s:, span: sizes, i: 1)
+	let threshold=ce_group_size(s:, span: sizes, i: 2)
+	var n: u32=1
+	if d.point>0: n=as_u32(d.point)
+	let grouped=n>=primary+least and n>=primary+threshold and secondary!=0
+	for i in 0..<n:
+		let left=n-i
+		if i>0 and grouped and left>=primary and (left-primary)%secondary==0:
+			if not ce_piece(edit dst:, edit w:, s:, span: group): return false
+		let b=ce_digit(ds:, d:, i: d.point-as_i64(left))
+		if not ce_local_digit(edit dst:, edit w:, s:, digits:, b:): return false
+	if places>0 and not ce_piece(edit dst:, edit w:, s:, span: decimal): return false
+	for i in 0..<places:
+		let b=ce_digit(ds:, d:, i: d.point+as_i64(i))
+		if not ce_local_digit(edit dst:, edit w:, s:, digits:, b:): return false
+	return true
+
+fn ce_category(s: Slice[u8], tables: CeSpan, ds: FixedArray[u8, 800], d: CeDigits, places: u32) -> u32:
+	var value: u32=0
+	for j in 0..<3:
+		value=value*10+(ce_digit(ds:, d:, i: d.point-3+as_i64(j))-48)
+	var table=ce_part(s:, span: tables, sep: 31, n: 0)
+	if places>0:
+		table=ce_part(s:, span: tables, sep: 31, n: 1)
+		value=(value%10)*10+(ce_digit(ds:, d:, i: d.point)-48)
+		if value<10: return 120
+		value-=10
+	else:
+		if d.point>3 or value>=200: value=100+value%100
+	if value>=table.z-table.a: return 120
+	return as_u32(s[table.a+value])
+
+fn ce_pattern(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], span, symbol: CeSpan, body: Slice[u8], n: u32) -> bool:
+	if span.a==span.z: return ce_copy(edit dst:, edit w:, s: body, a: 0, z: n)
+	var skip: u32=0
+	let begin=span.a
+	let stop=span.z
+	for i in begin..<stop:
+		if i<skip: continue
+		if ce_match(s:, t: b"{#}", i:):
+			if not ce_copy(edit dst:, edit w:, s: body, a: 0, z: n): return false
+			skip=i+3
+			continue
+		if ce_match(s:, t: b"{\xc2\xa4}", i:):
+			if not ce_piece(edit dst:, edit w:, s:, span: symbol): return false
+			skip=i+4
+			continue
+		if not ce_byte(edit dst:, edit w:, b: as_u32(s[i])): return false
+	return true
+
+fn ce_styled(s: Slice[u8], index: FixedArray[u32, 39], raw: u64, style, extra: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let bits=raw&CE_ABS
+	if bits>=CE_INF: return 0
+	var sign: u32=0
+	if bits!=raw: sign=1
+	var decimal=ce_field(index:, f: 1)
+	var group=ce_field(index:, f: 2)
+	var sizes=ce_field(index:, f: 3)
+	let pair=ce_field(index:, f: 4)
+	var template=ce_part(s:, span: pair, sep: 31, n: sign)
+	var symbol=CeSpan(a: 0, z: 0)
+	var ds: FixedArray[u8, 800]=fixed_new()
+	var d=ce_shortest(bits:, even: style!=3, edit ds:)
+	var places: u32=0
+	var least: u32=1
+	if style==3:
+		least=2
+		let entries=ce_field(index:, f: 8)
+		var magnitude: u32=0
+		let begin=entries.a
+		let stop=entries.z
+		for i in begin..<stop:
+			if d.point<=as_i64(magnitude)+1: break
+			if s[i]==31: magnitude+=1
+		let item=ce_part(s:, span: entries, sep: 31, n: magnitude)
+		let shown=ce_parse_uint(s:, span: ce_part(s:, span: item, sep: 29, n: 0))
+		if shown<magnitude+1: d.point=d.point-as_i64(magnitude+1-shown)
+		if d.point<=0: places=as_u32(2-d.point)
+		if d.point==1: places=1
+		while places>0 and ce_digit(ds:, d:, i: d.point+as_i64(places)-1)==48:
+			places-=1
+		template=CeSpan(a: 0, z: 0)
+		if shown!=CE_BAD:
+			template=ce_part(s:, span: item, sep: 29, n: 1)
+			let category=ce_category(s:, tables: ce_field(index:, f: 9), ds:, d:, places:)
+			let begin=2
+			let stop=item.z-item.a
+			for i in begin..<stop:
+				let option=ce_part(s:, span: item, sep: 29, n: i)
+				if option.a==option.z: break
+				if as_u32(s[option.a])==category:
+					template=CeSpan(a: option.a+1, z: option.z)
+					break
+	else:
+		var minimum: u32=0
+		places=3
+		if style==0 and extra!=CE_BAD:
+			minimum=extra
+			places=extra
+		if style==1:
+			let pc=ce_field(index:, f: 5)
+			template=ce_part(s:, span: pc, sep: 31, n: sign)
+			decimal=ce_part(s:, span: pc, sep: 31, n: 2)
+			group=ce_part(s:, span: pc, sep: 31, n: 3)
+			sizes=ce_part(s:, span: pc, sep: 31, n: 4)
+			if sizes.a==sizes.z: return CE_BAD
+			places=0
+			if bits!=0: d.point=d.point+2
+		if style==2:
+			let item=ce_part(s:, span: ce_field(index:, f: 7), sep: 31, n: extra)
+			let id=ce_parse_uint(s:, span: ce_part(s:, span: item, sep: 29, n: 0))
+			if id==CE_BAD: return CE_BAD
+			let patterns=ce_part(s:, span: ce_field(index:, f: 6), sep: 31, n: id)
+			template=ce_part(s:, span: patterns, sep: 29, n: sign)
+			symbol=ce_part(s:, span: item, sep: 29, n: 1)
+			decimal=ce_part(s:, span: item, sep: 29, n: 2)
+			group=ce_part(s:, span: item, sep: 29, n: 3)
+			sizes=ce_part(s:, span: item, sep: 29, n: 4)
+			if sizes.a==sizes.z: return CE_BAD
+			places=2
+			if extra==3 or extra==18 or extra==23: places=0
+			minimum=places
+		let cut=d.point+as_i64(places)
+		let up=ce_digit(ds:, d:, i: cut)>=53
+		d=ce_round_digits(edit ds:, d:, cut:, up:)
+		while places>minimum and ce_digit(ds:, d:, i: d.point+as_i64(places)-1)==48:
+			places-=1
+	var body: FixedArray[u8, 4096]=fixed_new()
+	var bw=ce_writer(4294967295)
+	if not ce_body(edit dst: body.as_mut_slice(), edit w: bw, s:, digits: ce_field(index:, f: 0), decimal:, group:, sizes:, ds:, d:, places:, least:): return bw.err
+	var w=ce_writer(4294967295)
+	if style==3 and sign==1 and bits!=0:
+		var inner: FixedArray[u8, 4096]=fixed_new()
+		var iw=ce_writer(4294967295)
+		if not ce_pattern(edit dst: inner.as_mut_slice(), edit w: iw, s:, span: template, symbol:, body: body.as_slice(), n: bw.pos): return iw.err
+		let negative=ce_part(s:, span: pair, sep: 31, n: 1)
+		if not ce_pattern(edit dst:, edit w:, s:, span: negative, symbol:, body: inner.as_slice(), n: iw.pos): return w.err
+		return w.pos
+	if not ce_pattern(edit dst:, edit w:, s:, span: template, symbol:, body: body.as_slice(), n: bw.pos): return w.err
+	return w.pos
+
+fn ce_digits(x: f64, max: u32) -> u32:
+	let i=f64_to_i64_sat(x)
+	if i<0 or i>as_i64(max) or i64_to_f64(i)!=x: return CE_BAD
+	return as_u32(i)
+
+fn ce_format_indexed(f: u32, args, s: Slice[u8], index: FixedArray[u32, 39], edit dst: Slice[u8]) -> u32:
+	if not ce_valid_value(args) or args[0]!=14: return CE_BAD
+	let n=args.read_u32_le(1)
+	if n<2: return CE_BAD
+	let a: u32=5
+	let b=ce_end(s: args, at: a)
+	let c=ce_end(s: args, at: b)
+	if f==49 or f==50:
+		if args[a]!=0 or args[b]!=0: return CE_BAD
+		let places=ce_digits(x: f64_from_bits(args.read_u64_le(b+1)), max: 100)
+		return ce_numeric(raw: args.read_u64_le(a+1), mode: f-47, places:, edit dst:)
+	if f==30:
+		if args[a]!=0: return CE_BAD
+		var style=CE_BAD
+		var extra=CE_BAD
+		if ce_is(s: args, p: b, word: b"decimal"):
+			style=0
+			if c<args.len and args[c]==0:
+				extra=ce_digits(x: f64_from_bits(args.read_u64_le(c+1)), max: 100)
+				if extra==CE_BAD: return CE_BAD
+		if ce_is(s: args, p: b, word: b"percent"): style=1
+		if ce_is(s: args, p: b, word: b"currency"):
+			style=2
+			extra=ce_currency(args:, at: c)
+			if extra==CE_BAD: return CE_BAD
+		if ce_is(s: args, p: b, word: b"compact"): style=3
+		if style==CE_BAD: return CE_BAD
+		return ce_styled(s:, index:, raw: args.read_u64_le(a+1), style:, extra:, edit dst:)
+	if n<3 or args[b]!=0: return CE_BAD
+	let d=ce_end(s: args, at: c)
+	var offset=f64_from_bits(args.read_u64_le(b+1))
+	var locale=d
+	if f==51:
+		if n<4 or args[c]!=0: return CE_BAD
+		offset=f64_from_bits(args.read_u64_le(c+1))
+		locale=ce_end(s: args, at: d)
+	let time=17+ce_cycle(s: args, at: locale)
+	var wall=f64_from_bits(CE_NAN)
+	if args[a]==0:
+		wall=ce_wall(x: f64_from_bits(args.read_u64_le(a+1)), offset:)
+	else:
+		if f!=29: return CE_BAD
+		if args[a]==2 and offset>=-1080.0 and offset<=1080.0:
+			let days=ce_iso(s: args, p: a)
+			if days!= -99999999: wall=i64_to_f64(days)*86400000.0
+	var w=ce_writer(4294967295)
+	if f==51:
+		var mode=CE_BAD
+		if ce_is(s: args, p: d, word: b"day"): mode=0
+		if ce_is(s: args, p: d, word: b"day-time"): mode=1
+		if ce_is(s: args, p: d, word: b"list"): mode=2
+		if ce_is(s: args, p: d, word: b"section"): mode=3
+		if mode==CE_BAD: return CE_BAD
+		let today=ce_wall(x: f64_from_bits(args.read_u64_le(b+1)), offset:)
+		if wall!=wall or today!=today: return 0
+		if not ce_day(edit dst:, edit w:, s:, index:, date: ce_date(wall), today: ce_date(today), mode:, time:): return w.err
+		return w.pos
+	var field=CE_BAD
+	if f==1:
+		if ce_is(s: args, p: c, word: b"short"): field=time
+		if ce_is(s: args, p: c, word: b"2-digit"): field=time+15
+	if f==29:
+		if ce_is(s: args, p: c, word: b"medium"): field=10
+		if ce_is(s: args, p: c, word: b"month-year"): field=12
+		if ce_is(s: args, p: c, word: b"month-day"): field=30
+		if ce_is(s: args, p: c, word: b"iso"): field=0
+	if field==CE_BAD: return CE_BAD
+	if wall!=wall: return 0
+	let date=ce_date(wall)
+	if field==0:
+		if not ce_uint(edit dst:, edit w:, value: as_u64(date.y), width: 4): return w.err
+		if not ce_byte(edit dst:, edit w:, b: 45): return w.err
+		if not ce_uint(edit dst:, edit w:, value: as_u64(date.m), width: 2): return w.err
+		if not ce_byte(edit dst:, edit w:, b: 45): return w.err
+		if not ce_uint(edit dst:, edit w:, value: as_u64(date.d), width: 2): return w.err
+	else:
+		if not ce_fill(edit dst:, edit w:, s:, index:, f: field, date:): return w.err
+	return w.pos
+
+pub fn ce_format(f: u32, args, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not ce_valid_value(args) or args[0]!=14: return CE_BAD
+	let locale=ce_locale_arg(f:, args:)
+	if locale<args.len and args[locale]!=2: return CE_BAD
+	if data.len==0 and locale<args.len and args.read_u32_le(locale+1)!=0: return CE_BAD
+	var index: FixedArray[u32, 39]=fixed_new()
+	if data.len==0:
+		if not ce_fields(s: CE_EN, edit index:): return CE_BAD
+		return ce_format_indexed(f:, args:, s: CE_EN, index:, edit dst:)
+	if not ce_fields(s: data, edit index:): return CE_BAD
+	return ce_format_indexed(f:, args:, s: data, index:, edit dst:)
+
+fn ce_locale_arg(f: u32, args: Slice[u8]) -> u32:
+	let n=args.read_u32_le(1)
+	var last: u32=3
+	if f==51: last=4
+	if n<=last or f==49 or f==50: return args.len
+	var p: u32=5
+	for i in 0..<last:
+		p=ce_end(s: args, at: p)
+	return p
+
+// Table is a sequence of counted UTF-8 name and format record pairs.
+// The external caller supplies a Plan projection, with no fallback for
+// a missing runtime table.
+pub fn ce_format_plan(f: u32, args, tables: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not ce_valid_value(args) or args[0]!=14: return CE_BAD
+	let p=ce_locale_arg(f:, args:)
+	if p==args.len or ce_is(s: args, p:, word: b""):
+		if f==1: return CE_BAD
+		return ce_format(f:, args:, data: b"", edit dst:)
+	if args[p]!=2: return CE_BAD
+	let a=p+5
+	let z=a+args.read_u32_le(p+1)
+	var count=z-a
+	for i in a..<z:
+		if args[i]==32:
+			count=i-a
+			break
+	var pos: u32=0
+	while pos<tables.len:
+		if tables.len-pos<4: return CE_BAD
+		let n=tables.read_u32_le(pos)
+		pos+=4
+		if n>tables.len-pos: return CE_BAD
+		let span=tables.tail(pos)
+		let name=span.take(n)
+		if not ce_valid(name): return CE_BAD
+		pos+=n
+		if tables.len-pos<4: return CE_BAD
+		let size=tables.read_u32_le(pos)
+		pos+=4
+		if size>tables.len-pos: return CE_BAD
+		if n==count and ce_match(s: args, t: name, i: a):
+			if size==0: return CE_BAD
+			let tail=tables.tail(pos)
+			let data=tail.take(size)
+			return ce_format(f:, args:, data:, edit dst:)
+		pos+=size
+	return CE_BAD
