@@ -11,6 +11,15 @@ def prepare(work,src,run):
     run('rustc','--crate-name','sw_abi','--crate-type=rlib','--edition=2021','-O',overlay/'abi.rs','-L',work,'-o',work/'libsw_abi.rlib')
     for name in ('build_tests.rs','lookup_tests.rs'):
         shutil.copyfile(src/name,overlay/name)
+    import runpy
+    here=Path.cwd()
+    try:
+        os.chdir('vendor/sources')
+        hooks=runpy.run_path('oracle/adapter/install.py')
+        source=hooks['authored']((src.parents[1]/'src/authored.rs').read_text())
+    finally:
+        os.chdir(here)
+    (overlay/'sw_authored.rs').write_text(source.replace('use ses_bindings as k;', 'use crate::k;'))
     code=install((src/'lib.rs').read_text())
     (overlay/'lib.rs').write_text(code)
     return overlay,code

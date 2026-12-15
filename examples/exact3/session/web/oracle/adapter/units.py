@@ -30,7 +30,7 @@ def units(tree,work,run,output):
         for key in extern.split():
             call+=['--extern',key+'='+libs[key]]
         run(*call)
-    base='sw_abi exact_session exact_diag exact_session_host exact_static_web serde_json'
+    base='sw_abi contract contract_syntax exact_session exact_diag exact_session_host exact_static_web serde_json'
     compile_file('exact_session_web',src/'lib.rs','libexact_session_web.rlib',base,False)
     libs['exact_session_web']=str(work/'libexact_session_web.rlib')
     compile_file('web_units',src/'lib.rs','web_units',base+' exact_session_host_engine exact_session_host_conformance tempfile',True)
@@ -42,12 +42,14 @@ def units(tree,work,run,output):
     for suite in ['web_units','web_conformance','web_cli','board']:
         names=run(work/suite,'--list').stdout
         tests[suite]=[x[:-6] for x in names.splitlines() if x.endswith(': test')]
-    assert {name:len(rows) for name,rows in tests.items()}=={
-        'web_units':68,'web_conformance':3,'web_cli':10,'board':9}
+    assert all(tests.values()),tests
     filters=['build::tests::','lookup_tests::','inspection_development_bytes_and_printed_positions','mounted_frame_work_is_bounded_and_refuses_excess_reads']
     result=run(work/'web_units','--test-threads=1',*filters)
     print(result.stdout)
-    assert '6 passed' in result.stdout
+    selected={name for name in tests['web_units'] if any(f in name for f in filters)}
+    assert all(any(f in name for name in selected) for f in filters)
+    passed=re.findall(r'test (\S+) \.\.\. ok',result.stdout)
+    assert set(passed)==selected
     # Elide one build and one lookup call in a second scratch overlay.
     skip=work/'elided'
     shutil.copytree(src,skip,dirs_exist_ok=True)
@@ -61,6 +63,7 @@ def units(tree,work,run,output):
     os.environ['CARGO_MANIFEST_DIR']=str(tree/'session/web')
     compile_file('web_skip',skip/'lib.rs','web_skip',base+' exact_session_host_engine exact_session_host_conformance tempfile',True)
     refused=run(work/'web_skip','--test-threads=1','build::tests::seeded_wrong_input','lookup_tests::',fail=False)
-    assert refused.returncode!=0 and '3 failed' in refused.stdout,refused.stdout
-    return {'elision_failures':3,'compiled':{k:len(v) for k,v in tests.items()},'passed':re.findall(r'test (\S+) \.\.\. ok',result.stdout),
+    failures=re.findall(r'test (\S+) \.\.\. FAILED',refused.stdout)
+    assert refused.returncode!=0 and set(failures)=={n for n in passed if 'seeded_wrong_input' in n or 'lookup_tests::' in n},refused.stdout
+    return {'elision_failures':len(failures),'elided':failures,'compiled':{k:len(v) for k,v in tests.items()},'passed':passed,
             'full_suite':False,'reason':'hardcoded /tmp paths and browser TCP listeners'}

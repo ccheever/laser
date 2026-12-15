@@ -15,6 +15,7 @@ def install(src):
         begin=src.index('{',src.index('fn '+name+'('))+1
         end=src.index('\n    }',begin)
         change(src[begin:end],'\n        '+repl)
+    change('use exact_session::authored::{Shift, Sources};','mod sw_authored;\nuse sw_authored::{Shift, Sources};')
     change('mod build;', 'extern crate sw_abi as k;\nmod build;')
     span('fn helper_at(', '#[cfg(test)]\nmod lookup_tests;', (here/'lookup.rs').read_text())
     src+='\n'+(here/'carrier.rs').read_text()

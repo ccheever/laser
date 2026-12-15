@@ -1,6 +1,6 @@
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
-from deps import join
+from deps import join, verify_sources, inspect_join
 from audit import audit
 from mutations import mutations
 from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases,receive_cases,restart_cases
@@ -67,7 +67,7 @@ def rust(output):
     shutil.copyfile('oracle/keys.rs',work/'keys.rs')
     run(*args,work/'keys.rs','-o',work/'reference')
     result=run(work/'reference').stdout
-    for lib in ('exact_session','exact_diag','exact_static_web','sha2'):
+    for lib in ('exact_session','exact_diag','exact_static_web','sha2','contract','contract_syntax'):
         args.extend(['--extern',lib+'='+link[lib]])
     src=tree/'session/web/src'
     env['CARGO_MANIFEST_DIR']=str(src.parent)
@@ -103,11 +103,14 @@ def test(src, tests, path):
 def main():
     global phase
     base=run('python3','-B','../../base/refresh.py','vendor/base')
-    report[phase]['vendor_base']=base.stdout.splitlines()[-1].split(': ')[-1]
+    report[phase]['vendor_base']={Path(line.split('\t')[0]).name:line.split('\t')[1] for line in base.stdout.splitlines() if '\t' in line}
+    print('Verified base snapshots',report[phase]['vendor_base'],flush=True)
     for f in Path('vendor/host').glob('*.lsrk'):
         source=Path('../host')/('vendor/diag/sha.lsrk' if f.name=='sha.lsrk' else f.name)
         assert source.read_bytes()==f.read_bytes(),f
+    verify_sources()
     src=join('\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk'))))
+    report[phase]['source_scan']=inspect_join(src)
     path=work/'sw.lsrk'
     path.write_text(src)
     report['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
