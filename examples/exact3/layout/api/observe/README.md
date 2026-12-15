@@ -42,7 +42,7 @@ the Rust scheduler.
 
 The seven production files total 1,313 K lines. Scaffolding is separate.
 The ten adapter sources in oracle/adapter total 734 lines including the
-installer. The remaining 33 direct source files in oracle total 2,121
+installer. The remaining 33 direct source files in oracle total 2,124
 lines, plus twelve lines in check.sh. Counts exclude vectors, sweep logs,
 generated bindings and build output.
 
