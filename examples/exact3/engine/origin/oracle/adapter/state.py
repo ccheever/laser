@@ -51,8 +51,6 @@ def source(body):
             0=>Ok(()),code=>Err(Door::verdict(code as u32)),
         }
 ''')
-    replace('served','served.asked = Some((capability.ticket, Asked::Answered));','k::eo_source(&mut served.flight,6,0,false).unwrap();')
-    replace('served','served.rows = Some(rows);','k::eo_source(&mut served.flight,7,0,false).unwrap();\n                    served.rows = Some(rows);')
     replace('served','        self.counts.replaces += 1;\n        self.counts.replaced_rows += rows.len();','''        assert_eq!(k::eo_source(&mut self.flight,8,rows.len() as u64,false).unwrap(),1);
         self.counts.replaces=self.flight[7] as usize;
         self.counts.replaced_rows=self.flight[8] as usize;''')
@@ -62,6 +60,49 @@ def source(body):
 
     replace('served','            self.rows = Some(Vec::new());','''            k::eo_source(&mut self.flight,7,0,false).unwrap();
             self.rows = Some(Vec::new());''')
+
+    body('served','pub(crate) fn deliver_served(',Path('oracle/adapter/response.rs').read_text())
+    replace('served','pub(super) type DecodeMapped =','''impl ServedCounts {
+    pub(crate) fn account(&mut self,bytes:u64,numbers:u64,reread:u64,converted:usize){
+        let mut totals=[self.bytes,self.numbers,self.reread,self.converted as u64];
+        assert!(k::eo_account(&mut totals,bytes,numbers,reread,converted as u64).unwrap());
+        [self.bytes,self.numbers,self.reread]=[totals[0],totals[1],totals[2]];
+        self.converted=totals[3] as usize;
+    }
+}
+pub(super) type DecodeMapped =''')
+    replace('served','let is_key = slot.is_some_and(|slot| slot == self.key || Some(slot) == self.second_key);',
+            'let is_key=k::eo_key_error(why.field.unwrap_or(0),self.key as u32,self.second_key.map_or(u32::MAX,|n|n as u32)).unwrap();')
+    replace('served','let value = match self.decode_mapped {\n            Some(decode) => {','''let route=k::eo_decode(0,self.decode_mapped.is_some(),false,false,false,false).unwrap();
+        let value = match route {
+            1 => {
+                let decode=self.decode_mapped.unwrap();''')
+    replace('served','            None => {\n                let (value, why, counts)', '            _ => {\n                let (value, why, counts)')
+    p=src/'served.rs'
+    s=p.read_text()
+    cost='self.counts.bytes += counts.bytes;\n                self.counts.numbers += counts.numbers;'
+    assert s.count(cost)==2
+    p.write_text(s.replace(cost,'self.counts.account(counts.bytes,counts.numbers,0,0);'))
+    span('served','        let Some(value) = value else {','        #[cfg(all(test, debug_assertions))]','''        let conversion=k::eo_decode(route,false,value.is_some(),false,false,self.convert_ranked.is_some()).unwrap();
+        if conversion==3 {
+            self.counts.account(0,0,response.body.len() as u64,0);
+            let fallback=ordinary(Outcome::Response(response));
+            let action=k::eo_decode(3,false,false,field_failure.is_some(),fallback.code=="shape",false).unwrap();
+            return Err(match action {
+                4=>self.field_refusal(field_failure.unwrap(),""),
+                5=>fallback,
+                _=>unreachable!(),
+            });
+        }
+        let value=value.unwrap();
+''')
+    span('served','        let rows = match self.convert_ranked {','        let rows = rows.map_err','''        let rows=match conversion {
+            6=>(self.convert_ranked.unwrap())(&self.convert,decoded),
+            7=>self.convert.convert_flat(decoded),
+            _=>unreachable!(),
+        };
+''')
+    replace('served','self.counts.converted += rows.len();','self.counts.account(0,0,0,rows.len());')
 
 def page():
     span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<[u64;13]>,\n')

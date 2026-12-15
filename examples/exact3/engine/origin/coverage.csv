@@ -9,7 +9,7 @@ engine/origin/src/measure_tests.rs,112,test,replayed,2,rows.lsrk,"Mixed suite, a
 engine/origin/src/paged.rs,515,src,partial,2,paged.lsrk session.lsrk served.lsrk,"Cursor log, page ledger, acknowledgements and counters. Rust owns URL resolution, requests, errors and row payloads"
 engine/origin/src/paged_tests.rs,94,test,replayed,2,paged.lsrk session.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/src/reply_tests.rs,406,test,replayed,2,session.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
-engine/origin/src/served.rs,703,src,partial,2,served.lsrk opening.lsrk,"Ask, cancel, staged and outstanding state, source guards, key and HTTP bounds. Rust owns decoding, conversions, diagnostics and payloads"
+engine/origin/src/served.rs,703,src,partial,2,served.lsrk opening.lsrk,"K source flights, reply routing, failed decoder fallback, staged rows, counters, key and HTTP guards. Rust owns bound fetch, typed conversion, request and diagnostic payloads"
 engine/origin/src/served_outcome_tests.rs,895,test,replayed,2,served.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/src/served_tests.rs,421,test,replayed,2,served.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/src/set_places_tests.rs,75,test,replayed,2,lib.lsrk,All four distinct/shared site inputs replayed. Rust negative control unchanged
