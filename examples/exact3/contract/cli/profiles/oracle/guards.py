@@ -155,6 +155,8 @@ pub fn test_cli_profiles_share_limits() -> bool:
 	if cli_picker_share(s: routes, m: slash, edit h: h.as_mut_slice().take_mut(required-1), edit dst: dst.as_mut_slice(), p: 0)!=CLI_PR_FULL: return false
 	let at=cli_picker_share(s: routes, m: slash, edit h: h.as_mut_slice(), edit dst: dst.as_mut_slice(), p: 0)
 	if at==CLI_PR_FULL or at==0: return false
+	if cli_picker_share(s: routes, m: slash, edit h: h.as_mut_slice(), edit dst: dst.as_mut_slice(), p: at)!=at*2: return false
+	if cli_share_match(s: routes, action: b"/file", edit h: h.as_mut_slice().take_mut(16))!=2: return false
 	if not rtInit(edit h: h.as_mut_slice()): return false
 	let pattern=rtStr(s: b"/:name/end", edit h: h.as_mut_slice())
 	let path=rtStr(s: b"//end", edit h: h.as_mut_slice())
