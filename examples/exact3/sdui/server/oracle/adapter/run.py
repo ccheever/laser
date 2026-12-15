@@ -66,6 +66,63 @@ assert refused==required and refused
 baseline=sum(int(n) for n in re.findall(r"test result: ok. (\d+) passed",control.stdout))
 assert baseline>0
 expected,_=probe(True)
+# Exercise the example's actual directory traversal and policy publication
+# without a network listener or a web build. Only the disposable copy
+# gets this extra, separately counted libtest.
+def site_probe(control):
+    target=copy/"sdui/server/examples/sdui_demo_server.rs"
+    raw=target.read_text()
+    extra=r'''
+#[test]
+fn ss_directory_probe() {
+    let dir=tempfile::tempdir().unwrap();
+    let out_dir=dir.path();
+    std::fs::create_dir(out_dir.join("nested")).unwrap();
+    std::fs::write(out_dir.join("nested/index.html"),b"<head></head></head>").unwrap();
+    std::fs::write(out_dir.join("a"),b"\xff</head>").unwrap();
+    std::fs::write(out_dir.join("b"),b"</head>").unwrap();
+    std::fs::write(out_dir.join("sdui-csp.json"),br#"{"policies":{"nested/index.html":"x","a":"y","b":false,"no-file":"z"}}"#).unwrap();
+    let demo_js_sri="sha256-test".to_owned();
+'''
+    if control:
+        extra+=raw[raw.index("    let mut site_files ="):raw.index("    let demo_css =")]
+        extra+=raw[raw.index("    let csp_json:"):raw.index("    let artifact_html = Arc::new")]
+        policy="csp_policies.get(k).map(String::as_bytes)"
+    else:
+        extra+="""
+    let mut site_files=SiteTable::new();
+    let mut csp_policies=SiteTable::new();
+    collect_files(&out_dir,&out_dir,&mut site_files);
+    policy_table(&mut site_files,&demo_js_sri,&mut csp_policies).unwrap();
+"""
+        policy="csp_policies.get(k)"
+    extra+="""
+    for k in ["nested/index.html","a","b","no-file","missing"] {
+        println!("SITE {:?} {:?}",site_files.get(k),"""+policy+""");
+    }
+}
+"""
+    log=abi/("site.control" if control else "site.actual")
+    log.write_text("")
+    try:
+        target.write_text(raw+extra)
+        p=subprocess.run(cargo+["--example","sdui_demo_server","--","--nocapture","--test-threads=1"],
+                         cwd=copy,env=dict(os.environ,SS_CALL_TRACE=str(log)),capture_output=True,text=True)
+    finally:
+        target.write_text(raw)
+    if p.returncode:
+        raise RuntimeError(p.stdout[-1000:]+p.stderr[-2400:])
+    result=re.findall(r"SITE (.*)",p.stdout)
+    assert len(result)==5
+    calls=collections.Counter(line.split()[1] for line in log.read_text().splitlines())
+    if control:
+        assert not calls
+    else:
+        assert calls["ss_site_store"]==4 and calls["ss_site_lookup"]==11,calls
+        assert calls["ss_site_policies"]==calls["ss_site_apply"]==1,calls
+    return result,calls
+site_expected,_=site_probe(True)
+
 def ref(m):
     return (reference/"sdui/server/src"/(m+".rs")).read_text()
 def replace(m,a,b):
@@ -182,10 +239,12 @@ os.environ.update(SS_BINDINGS=str(lib),RUSTC_WORKSPACE_WRAPPER=str(base/"rustc.p
 subprocess.run(cargo,cwd=copy,check=True)
 absent=missing(trace.read_text().splitlines())
 assert not absent,sorted(absent)
+site_actual,site_calls=site_probe(False)
+assert site_actual==site_expected,(site_actual,site_expected)
 actual,probe_calls=probe(False)
 assert actual==expected,[(a[:240],b[:240]) for a,b in zip(actual,expected) if a!=b][:3]
 (abi/"bypass.json").write_text(json.dumps(dict(reference_tests=baseline,missing_calls=sorted(refused),
-    probes=probe_calls,comparisons=len(actual),rejected=True),sort_keys=True))
+    site_calls=site_calls,site_comparisons=len(site_actual),probes=probe_calls,comparisons=len(actual),rejected=True),sort_keys=True))
 
 calls=collections.defaultdict(collections.Counter)
 for line in trace.read_text().splitlines():
