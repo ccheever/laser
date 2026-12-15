@@ -819,3 +819,12 @@ zero, the unit extrema and 256 seeded offers per mode. Additional frames
 pair a containing block and an uncontained static box with a line and
 range, including a zero shift. The regular suite alone supplied only
 child and completion transitions.
+
+Of 5,855 observed records, 5,166 were distinct. All passed three-arm
+replay and both Wasm configurations. The native block and parity runs
+passed 192 and 161 tests. Both bypasses failed as required and the 23
+named changes were rejected. The separate mutation sweep rejected 115 of
+120 seeds. At zero free space the alternative branch divides zero by
+one or two. The other four mutations change visits, ratio basis, writing
+mode or sizing. Neither shift nor finish reads those fields, as the
+caller already supplies the physical axes, size and four bounds.
