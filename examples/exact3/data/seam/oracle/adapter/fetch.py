@@ -93,49 +93,75 @@ def install(replace):
             if flags&2==0{q.headers.push(("Content-Type".into(),"application/json".into()))}
         }
         Ok(q)''')
-    replace("request_preload","fill",'''let mut secrets=BTreeMap::new();
+    replace('request_preload','new','''let mut slot=[0;2];
+        let stored=crate::wire::text(name.len(),|b|seam_k::seam_request_preload_launch(name.as_bytes(),1,&mut slot,b));
+        let mut functions=[None,Some(Arc::new(run) as Arc<LaunchFunction>)];
+        assert_eq!(stored,name);
+        Self{name,run:functions[slot[0] as usize].take().unwrap()}''','impl Launch {')
+    replace('request_preload','new','''let name=name.into();
+        let mut slot=[0;2];
+        let name=crate::wire::text(name.len(),|b|seam_k::seam_request_preload_launch(name.as_bytes(),1,&mut slot,b));
+        Self{name,request,when:[PreloadWhen::Start,PreloadWhen::Foreground][slot[1] as usize]}''','impl LaunchRequest {')
+    replace("request_preload","fill",'''let mut names=Vec::new();
+        let mut values=Vec::new();
+        let mut ends=Vec::new();
+        let render=|parts:&[PreloadPart],safe:bool,keys:&[u8],answers:&[u8],indices:&[u32]|->Result<(String,u32),PreloadFillError>{
+            let mut dst=Vec::new();
+            let mut cursor=[0;2];
+            for part in parts{
+                let (tag,key,build)=match *part{
+                    PreloadPart::Literal(s)=>(0,s,""),
+                    PreloadPart::Secret(k)=>(1,k,""),
+                    PreloadPart::Env(k,d)=>(2,k,d)
+                };
+                let mut reply=None::<String>;
+                let mut read=false;
+                loop{
+                    let env=reply.as_deref().unwrap_or_default();
+                    dst.resize(cursor[0] as usize+key.len()+build.len()+6+env.len()+answers.len(),0);
+                    match seam_k::seam_request_preload_part(tag,key.as_bytes(),build.as_bytes(),safe,read,reply.is_some(),env.as_bytes(),keys,answers,indices,&mut cursor,&mut dst).unwrap(){
+                        0=>break,
+                        2=>{reply=crate::launch_env::value(key);read=true;}
+                        5=>return Err(PreloadFillError::MissingSecret(key)),
+                        _=>unreachable!()
+                    }
+                }
+            }
+            dst.truncate(cursor[0] as usize);
+            Ok((String::from_utf8(dst).unwrap(),cursor[1]))
+        };
+        let (safe,first)=render(self.url,true,&[],&[],&[])?;
         let mut state=[0;2];
         let mut ok=true;
-        let mut safe=String::new();
-        let mut first=None;
-        for part in self.url {
-            match part {
-                PreloadPart::Literal(s)=>safe.push_str(s),
-                PreloadPart::Secret(_)=>{first.get_or_insert(safe.len());safe.push_str("secret");},
-                PreloadPart::Env(k,d)=>safe.push_str(crate::launch_env::value(k).as_deref().unwrap_or(d))
-            }
-        }
         loop{
-            let action=seam_k::seam_request_preload_step(&mut state,self.secrets.len() as u32,first.is_some(),ok).unwrap();
-            match action {
+            match seam_k::seam_request_preload_step(&mut state,self.secrets.len() as u32,first!=0,ok).unwrap(){
                 0=>break,
                 1=>ok=parse_url(&safe).is_some(),
-                2=>ok=!secret_in_origin(&safe,&safe[..first.unwrap()],&parse_url),
+                2=>ok=!secret_in_origin(&safe,&safe[..first as usize-1],&parse_url),
                 3=>{
                     let key=self.secrets[state[1] as usize];
                     let reply=lookup(key);
                     ok=reply.is_some();
-                    if let Some(v)=reply{secrets.insert(key,v);}
+                    if let Some(v)=reply{
+                        names.extend_from_slice(key.as_bytes());
+                        values.extend_from_slice(v.as_bytes());
+                        ends.extend([names.len() as u32,values.len() as u32]);
+                    }
                 }
                 4=>return Err(PreloadFillError::InvalidUrl),
                 5=>return Err(PreloadFillError::MissingSecret(self.secrets[state[1] as usize])),
                 _=>unreachable!()
             }
         }
-        let fill=|parts:&[PreloadPart]|->Result<String,PreloadFillError>{
-            let mut text=String::new();
-            for part in parts{
-                match part{
-                    PreloadPart::Literal(s)=>text.push_str(s),
-                    PreloadPart::Secret(k)=>text.push_str(secrets.get(k).ok_or(PreloadFillError::MissingSecret(k))?),
-                    PreloadPart::Env(k,d)=>text.push_str(crate::launch_env::value(k).as_deref().unwrap_or(d))
-                }
+        let fill=|parts:&[PreloadPart]|render(parts,false,&names,&values,&ends).map(|p|p.0);
+        let mut q=None::<Request>;
+        for i in 0u32..{
+            match seam_k::seam_request_preload_field(i,self.headers.len() as u32,self.body.is_some()).unwrap(){
+                0=>return Ok(q.unwrap()),
+                1=>q=Some(Request{method:self.method.into(),timeout_ms:self.timeout_ms,..Request::get(&fill(self.url)?)}),
+                2=>{let (k,v)=self.headers[i as usize-1];q.as_mut().unwrap().headers.push((k.into(),fill(v)?));}
+                3=>q.as_mut().unwrap().body=fill(self.body.unwrap())?.into_bytes(),
+                _=>unreachable!()
             }
-            Ok(text)
-        };
-        let mut request=Request::get(&fill(self.url)?);
-        request.method=self.method.into();
-        for (k,v) in self.headers{request.headers.push(((*k).into(),fill(v)?));}
-        request.body=self.body.map(fill).transpose()?.unwrap_or_default().into_bytes();
-        request.timeout_ms=self.timeout_ms;
-        Ok(request)''')
+        }
+        unreachable!()''')

@@ -224,3 +224,215 @@ fn seam_guard_listener() -> bool:
 	if seam_listen_view(ticket: 1,reply: 1,found: true,address: b"x",rows: rows.as_slice().take(2),edit dst: dst.as_mut_slice(),edit counts: result.as_mut_slice())!=0: return false
 	if seam_listen_view(ticket: 1,reply: 1,found: true,address: b"xx",rows: rows.as_slice(),edit dst: dst.as_mut_slice(),edit counts: result.as_mut_slice())!=0: return false
 	return seam_listen_view(ticket: 1,reply: 1,found: true,address: b"x",rows: rows.as_slice(),edit dst: dst.as_mut_slice(),edit counts: result.as_mut_slice())==4294967298
+
+fn seam_guard_preload_context() -> bool:
+	facets no_gc, fuel
+	var slot: FixedArray[u64,3]=fixed_new()
+	if seam_request_preload_context(edit slot: slot.as_mut_slice(),op: 0,data: 1,success: true)!=SEAM_NONE: return false
+	if seam_request_preload_context(edit slot: slot.as_mut_slice(),op: 6,data: 1,success: true)!=SEAM_NONE: return false
+	for op in 1..<6:
+		if seam_request_preload_context(edit slot: slot.as_mut_slice(),op:,data: 9,success: false)!=op: return false
+		if slot[0]!=as_u64(op) or slot[1]!=9 or slot[2]!=0: return false
+		if seam_request_preload_context(edit slot: slot.as_mut_slice(),op:,data: 2,success: true)!=SEAM_NONE: return false
+		if seam_request_preload_context(edit slot: slot.as_mut_slice(),op: 0,data: 11,success: op==2)!=0: return false
+		if slot[0]!=0 or slot[1]!=11 or (slot[2]!=0)!=(op==2): return false
+	return true
+
+fn seam_guard_preload_parts() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,1]=fixed_new()
+	var slot: FixedArray[u64,2]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if seam_request_preload_marker(target: b"test\xff",prefix: b"t",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_request_preload_step(edit state: state.as_mut_slice(),count: 1,has_secret: true,ok: true)!=SEAM_NONE: return false
+	if seam_request_preload_launch(name: b"123456789012345678901234567890123",handle: 4,edit slot: slot.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE or slot[0]!=0: return false
+	if not seam_test_parts(safe: false,found: true,missing: false,expected: b"https://x.test/x+YZ",first: 0,status: 0): return false
+	var cursor: FixedArray[u32,2]=fixed_new()
+	if seam_request_preload_part(tag: 2,key: b"K",build: b"",safe: false,read: false,found: false,env: b"",names: b"",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if seam_request_preload_part(tag: 1,key: b"",build: b"",safe: false,read: true,found: false,env: b"",names: b"",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	var desc: FixedArray[u32,4]=fixed_new()
+	desc[0]=1
+	desc[1]=1
+	if seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"x",ends: desc.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	desc[2]=1
+	if seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"x",ends: desc.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	ends[1]=1
+	if seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	ends[1]=0
+	ends[0]=2
+	return seam_request_preload_part(tag: 1,key: b"K",build: b"",safe: false,read: true,found: false,env: b"",names: b"K",values: b"",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())==SEAM_NONE
+
+fn seam_guard_canvas() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u8,8]=fixed_new()
+	var lim: FixedArray[u64,2]=fixed_new()
+	if seam_canvas_limits(physical: 4,ios: true,web: true,edit fields: lim.as_mut_slice()): return false
+	if seam_canvas_draw(canvas: 0,generation: 0,seq: 0,surface: b"",args: b"[]",frame: lim.as_slice(),color: lim.as_slice(),p3: false,rtl: false,edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	ends[0]=1
+	ends[1]=2
+	if seam_canvas_arguments(names: b"ab",name_ends: ends.as_slice().take(1),values: b"ab",ends: ends.as_slice(),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_arguments(names: b"ab",name_ends: ends.as_slice(),values: b"ab",ends: ends.as_slice(),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_arguments(names: b"",name_ends: ends.as_slice().take(0),values: b"a",ends: ends.as_slice(),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	ends[0]=0
+	if seam_canvas_arguments(names: b"",name_ends: ends.as_slice().take(1),values: b"a",ends: ends.as_slice().take(1),edit dst: b.as_mut_slice())!=SEAM_NONE: return false
+	return seam_canvas_arguments(names: b"",name_ends: ends.as_slice().take(1),values: b"a",ends: ends.as_slice().tail(1),edit dst: b.as_mut_slice())==SEAM_NONE
+
+fn seam_guard_draw_buffers() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var wire: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,43]=fixed_new()
+	var small: FixedArray[u8,2]=fixed_new()
+	if seam_canvas_reply(s: b"!",edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit dst: dst.as_mut_slice())!=43: return false
+	if seam_canvas_reply(s: b"!",edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit dst: small.as_mut_slice())!=SEAM_NONE or small[0]!=0: return false
+	if seam_canvas_reply(s: b"{}",edit tmp: tmp.as_mut_slice(),edit wire: small.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	let empty=ends.as_slice().take(0)
+	if seam_canvas_arguments(names: b"",name_ends: empty,values: b"",ends: empty,edit dst: small.as_mut_slice())!=2: return false
+	if seam_canvas_arguments(names: b"",name_ends: empty,values: b"z",ends: empty,edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_arguments(names: b"",name_ends: empty,values: b"z",ends: ends.as_slice().take(1),edit dst: small.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_arguments(names: b"",name_ends: keys.as_slice(),values: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=14: return false
+	keys[0]=1
+	if seam_canvas_arguments(names: b"x",name_ends: keys.as_slice(),values: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_arguments(names: b"",name_ends: keys.as_slice(),values: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	var frame: FixedArray[u64,8]=fixed_new()
+	var target: FixedArray[u8,512]=fixed_new()
+	let n=seam_canvas_draw(canvas: 0,generation: 0,seq: 0,surface: b"\xe2\x80\xa8",args: b"[]",frame: frame.as_slice(),color: frame.as_slice().take(0),p3: false,rtl: false,edit dst: target.as_mut_slice())
+	return n<512 and seam_find(s: target.as_slice().take(n),key: b"\xe2\x80\xa8")<n
+
+fn seam_guard_socket_rows() -> bool:
+	facets no_gc, fuel
+	var call: FixedArray[u64,5]=fixed_new()
+	var small: FixedArray[u64,3]=fixed_new()
+	var exact: FixedArray[u64,4]=fixed_new()
+	var staged: FixedArray[u64,6]=fixed_new()
+	var pairs: FixedArray[u64,2]=fixed_new()
+	var opened: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	pairs[0]=3
+	pairs[1]=9
+	if not seam_store_socket_set(pairs: pairs.as_slice(),edit dst: opened.as_mut_slice()): return false
+	if seam_store_socket_end(edit call: small.as_mut_slice(),result: 1)!=10: return false
+	if seam_store_socket_end(edit call: exact.as_mut_slice(),result: 1)!=1: return false
+	if seam_store_socket_payload(row: pairs.as_slice(),code: 0,payload: b"",edit header: small.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	call[0]=1
+	call[4]=1
+	staged[0]=4
+	staged[1]=2
+	staged[2]=10
+	if seam_store_socket_amount(opened: opened.as_slice(),transport: pairs.as_slice().take(0),staged: staged.as_slice(),resource: 3,ticket: 9)!=0: return false
+	if seam_store_socket_send(opened: opened.as_slice(),transport: pairs.as_slice().take(0),edit staged: staged.as_mut_slice(),edit call: call.as_mut_slice(),resource: 3,ticket: 9,kind: 2,code: 1000,size: 0)!=0: return false
+	return seam_store_socket_send(opened: opened.as_slice(),transport: pairs.as_slice().take(0),edit staged: staged.as_mut_slice(),edit call: call.as_mut_slice(),resource: 3,ticket: 9,kind: 0,code: 0,size: 1)==6
+
+fn seam_guard_marker() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=5
+	if seam_store_presence_select(mode: 0,name: b"token",names: b"token",ends: ends.as_slice())!=0: return false
+	if seam_store_presence_select(mode: 1,name: b"token",names: b"token",ends: ends.as_slice())!=0: return false
+	if seam_store_presence_select(mode: 2,name: b"absent",names: b"token",ends: ends.as_slice())!=1: return false
+	if seam_store_presence_change(action: 1,occ: 1,capable: false)!=SEAM_NONE: return false
+	if seam_store_presence_change(action: 1,occ: 1,capable: true)!=28: return false
+	if seam_store_presence_change(action: 1,occ: 4,capable: true)!=24: return false
+	if seam_store_presence_change(action: 2,occ: 1,capable: true)!=2: return false
+	if seam_store_presence_change(action: 2,occ: 2,capable: true)!=0: return false
+	if seam_store_presence_change(action: 3,occ: 4,capable: false)!=1: return false
+	if seam_store_presence_change(action: 3,occ: 0,capable: false)!=0: return false
+	return not seam_store_presence_capable(b"10") and not seam_store_presence_locked(granted: false,occ: 4)
+
+fn seam_guard_presence_adopt() -> bool:
+	facets no_gc, fuel
+	if seam_store_presence_settle(policy: 1,said: 1,bytes: true)!=1: return false
+	if not seam_store_presence_has(admitted: true,bytes: false,occ: 4): return false
+	if seam_store_presence_has(admitted: false,bytes: true,occ: 2): return false
+	if seam_store_presence_has(admitted: true,bytes: false,occ: 0): return false
+	if seam_store_presence_adopt(before: 0,after: 1,bytes: true)!=0: return false
+	if seam_store_presence_adopt(before: 2,after: 2,bytes: false)!=5: return false
+	if seam_store_presence_adopt(before: 2,after: 2,bytes: true)!=0: return false
+	if seam_store_presence_adopt(before: 3,after: 3,bytes: false)!=0: return false
+	if seam_store_presence_adopt(before: 3,after: 1,bytes: false)!=11: return false
+	if seam_store_presence_adopt(before: 1,after: 4,bytes: false)!=3: return false
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=5
+	return seam_store_presence_select(mode: 0,name: b"other",names: b"token",ends: ends.as_slice())==SEAM_NONE
+
+fn seam_guard_auth_variables() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,18]=fixed_new()
+	if seam_auth_variable(agent: true,edit dst: text.as_mut_slice())!=11 or not gr_eq(a: text.as_slice().take(11),b: b"EXACT_AGENT"): return false
+	if seam_auth_variable(agent: false,edit dst: text.as_mut_slice())!=18 or not gr_eq(a: text.as_slice(),b: b"EXACT_AUTH_FIXTURE"): return false
+	return true
+
+fn seam_guard_auth_lossy() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	var scratch: FixedArray[u8,9]=fixed_new()
+	if seam_auth_decode(s: b"%F0%90%80",edit tmp: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	return seam_auth_decode(s: b"%20",edit tmp: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())==1 and dst[0]==32
+
+fn seam_guard_auth_capacity() -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var a: FixedArray[u8,2]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	var c: FixedArray[u8,2]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	var f: FixedArray[u32,4]=fixed_new()
+	if seam_auth_decode(s: b"abc",edit tmp: a.as_mut_slice(),edit dst: scratch.as_mut_slice())!=SEAM_NONE: return false
+	if seam_auth_load(s: b"{}",edit url: a.as_mut_slice(),edit cb: b.as_mut_slice(),edit state: c.as_mut_slice(),edit message: d.as_mut_slice(),edit fields: f.as_mut_slice(),edit dst: scratch.as_mut_slice())!=SEAM_NONE: return false
+	let first=seam_auth_carrier(spec: b"auth.callback https://app.test/cb",web: b"",browser: false,edit dst: scratch.as_mut_slice())
+	if first!=19 or not gr_eq(a: scratch.as_slice().take(first),b: b"https://app.test/cb"): return false
+	let web=seam_auth_carrier(spec: b"",web: b"///",browser: true,edit dst: scratch.as_mut_slice())
+	return web==SEAM_WEB_CALLBACK.len and gr_eq(a: scratch.as_slice().take(web),b: SEAM_WEB_CALLBACK)
+
+fn seam_guard_auth_progress() -> bool:
+	facets no_gc, fuel
+	var pos: FixedArray[u32,1]=fixed_new()
+	var k: FixedArray[u8,4]=fixed_new()
+	var v: FixedArray[u8,4]=fixed_new()
+	var tmp: FixedArray[u8,4]=fixed_new()
+	let n=seam_auth_next(query: b"a&",edit cursor: pos.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit key: k.as_mut_slice(),edit value: v.as_mut_slice())
+	return n==4294967296 and pos[0]==2
+
+fn seam_guard_auth_policy() -> bool:
+	facets no_gc, fuel
+	if seam_auth_parse(b"app:relative").colon!=0: return false
+	var tmp: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if seam_auth_decode(s: b"a+b",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if not seam_auth_bent(b"http:\\x") or not seam_auth_bent(b"https://x\t"): return false
+	if not seam_auth_bent(b"https:\ny") or not seam_auth_bent(b"HTTP:\rz"): return false
+	if seam_auth_loopback(s: b"https://127.0.0.1:9000/x",fixture: false,agent: false)!=0: return false
+	if seam_auth_loopback(s: b"http://127.0.0.1:9000/x?y",fixture: false,agent: false)!=0: return false
+	if seam_auth_loopback(s: b"http://127.0.0.1:9000/",fixture: false,agent: false)!=0: return false
+	if seam_auth_loopback(s: b"http://127.0.0.1/x",fixture: false,agent: false)!=0: return false
+	let grant=b"auth.session https://x.test"
+	let n=seam_test_auth(op: 3,s: b"https://x.test/sign",b: b"https://other.test/.exact/auth/callback",c: grant,d: grant,e: b"https://other.test",x: false,y: true,edit dst: dst.as_mut_slice())
+	return n>0 and n<256 and gr_starts(s: dst.as_slice().take(n),p: b"outside the app's grants (auth.callback")
+
+fn seam_guard_encoding_edge() -> bool:
+	facets no_gc, fuel
+	var one: FixedArray[u8,1]=fixed_new()
+	var six: FixedArray[u8,6]=fixed_new()
+	var a: FixedArray[u8,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	if seam_quote(s: b"x",js: false,edit dst: one.as_mut_slice(),at: 0)!=SEAM_NONE: return false
+	if seam_quote(s: b"\xe2\x80\xa8",js: true,edit dst: six.as_mut_slice(),at: 0)!=SEAM_NONE: return false
+	if seam_quote(s: b"\x01",js: false,edit dst: six.as_mut_slice(),at: 0)!=SEAM_NONE: return false
+	if not seam_encoding_duplicate(s: b"{\x22z\x22:[],\x22a\x22:1,\x22a\x22:2}",edit a: a.as_mut_slice(),edit b: b.as_mut_slice()): return false
+	if seam_encoding_str(s: b"{\x22a\x22:\x22\\uD800\\uE000\x22}",key: b"a",edit dst: a.as_mut_slice())!=SEAM_NONE: return false
+	if seam_encoding_str(s: b"{\x22a\x22:\x22\\uD800\\u0000\x22}",key: b"a",edit dst: a.as_mut_slice())!=SEAM_NONE: return false
+	return seam_encoding_str(s: b"{\x22a\x22:\x22xy\x22}",key: b"a",edit dst: one.as_mut_slice())==SEAM_NONE
+
+fn seam_guard_encoding_end() -> bool:
+	facets no_gc, fuel
+	var bits: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if not seam_numeric(s: b"1",edit bits: bits.as_mut_slice()) or bits[0]!=f64_to_bits(1.0): return false
+	let k=seam_encoding_str(s: b"{\x22a\x22:\x22\\f\x22}",key: b"a",edit dst: dst.as_mut_slice())
+	return k==1 and dst[0]==12
