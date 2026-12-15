@@ -1,0 +1,43 @@
+// Validation reaches this header only after a full, well-typed value walk.
+// The linked tests also carry the actual large string through the ABI.
+pub fn test_ce_validation_limit() -> bool:
+	let below=b"\x02\xff\xff\xff\x03"
+	let at=b"\x02\x00\x00\x00\x04"
+	let past=b"\x02\x01\x00\x00\x04"
+	if ce_checked_length(s: below, capture: false)!=0 or ce_checked_length(s: at, capture: false)!=0: return false
+	if ce_checked_length(s: past, capture: false)!=3: return false
+	return ce_checked_length(s: past, capture: true)==0
+
+pub fn test_ce_schema_controls() -> bool:
+	var input: FixedArray[u8, 3]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	input[0]=34
+	input[2]=34
+	for i in 0..<33:
+		input[1]=as_u8(i)
+		for mode in 0..<2:
+			var w=ce_writer(8)
+			let n=ce_json_str(s: input.as_slice(), at: 0, edit dst: dst.as_mut_slice(), edit w:, decode: mode!=0)
+			if i<32 and n!=CE_BAD: return false
+			if i==32 and n!=3: return false
+	var w=ce_writer(8)
+	if ce_json_str(s: b"\x22\\u001f\x22", at: 0, edit dst: dst.as_mut_slice(), edit w:, decode: true)!=8: return false
+	return w.pos==1 and dst[0]==31
+
+pub fn test_ce_iso_months() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let nov=b"\x0e\x03\x00\x00\x00\x02\x0a\x00\x00\x002023-11-30\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x03\x00\x00\x00iso"
+	let bad=b"\x0e\x03\x00\x00\x00\x02\x0a\x00\x00\x002023-11-31\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x03\x00\x00\x00iso"
+	if ce_format(f: 29, args: nov, data: b"", edit dst: dst.as_mut_slice())!=10: return false
+	if not ce_match(s: dst.as_slice(), t: b"2023-11-30", i: 0): return false
+	if ce_format(f: 29, args: bad, data: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002023-04-31", p: 0)!= -99999999: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002023-06-31", p: 0)!= -99999999: return false
+	return ce_iso(s: b"\x02\x0a\x00\x00\x002023-09-31", p: 0)== -99999999
+
+pub fn test_ce_quadratic_storage() -> bool:
+	// n=2 gives a triangular bound of 3. At equality the first suffix
+	// reaches the short loan. Below it the precheck rejects before writing.
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if ce_replace_all(s: b"ab", t: b"", repl: b"$'", limit: 3, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
+	return ce_replace_all(s: b"ab", t: b"", repl: b"$'", limit: 2, edit dst: dst.as_mut_slice())==CE_LONG

@@ -372,6 +372,8 @@ fn props() {
             4 => r"\udfff".into(),
             5 => "".into(),
             6 => "α".into(),
+            7 => "\u{1f}".into(),
+            8 => " ".into(),
             _ => format!("k{r}"),
         };
         let mut json = match i % 13 {
