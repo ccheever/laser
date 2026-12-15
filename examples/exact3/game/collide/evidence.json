@@ -64,24 +64,40 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "5bfd81b013469f1a18992cc8e4102e02f5704b202e4f2fe86dc7eb4ffe82ae1f",
+  "source_sha256": "7057a69261e9f784400e722a98c5212cd86825fc56f1bbc83aa71f86f9e42abc",
   "native64": {
-    "lean_approved_sites": 0,
-    "lean_total_sites": 0,
-    "residual": 0
+    "lean_approved_sites": 429,
+    "lean_total_sites": 460,
+    "residual": 31
   },
   "wasm32": {
-    "lean_approved_sites": 0,
-    "lean_total_sites": 0,
-    "residual": 0
+    "lean_approved_sites": 429,
+    "lean_total_sites": 460,
+    "residual": 31
   },
-  "vectors": 44,
-  "three_arm_passed": 44,
-  "wasm_passed": 44,
+  "vectors": 105,
+  "three_arm_passed": 105,
+  "wasm_passed": 105,
   "mutations": [
     [
       "x^0x80000000",
@@ -102,6 +118,26 @@
       "as_u32(bits)",
       "as_u32(bits)^1",
       3
+    ],
+    [
+      "n.d<=x.radius+y.radius",
+      "n.d<x.radius+y.radius",
+      6
+    ],
+    [
+      "state: u32=2",
+      "state: u32=1",
+      9
+    ],
+    [
+      "d.x*s.x",
+      "d.x*s.x*2.0",
+      30
+    ],
+    [
+      "return raw-1",
+      "return raw-2",
+      2
     ]
   ],
   "integration": {
