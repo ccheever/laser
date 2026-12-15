@@ -23,7 +23,7 @@ paragraph 10,000 times including backing allocation, after one warm-up pair.
 Rust from &str reserves 352 bytes plus Rc and String metadata. K receives
 352 zeroed bytes and uses three u32 directory words plus local temporaries.
 Both paths check the same accumulated hash. The Rust control repeats the
-Rust side after each pair. The median was 9.74 ms Rust and 15.32 ms K.
+Rust side after each pair. The medians were 23.06 ms Rust, 28.75 ms K and 24.22 ms Rust control.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
 
@@ -197,3 +197,25 @@ large combined text, Debug or glyph buffers may reach that limit
 before the original paragraph does. This rules out claiming complete
 source ownership or unrestricted parity. The new width cases concern
 indices, without requiring equally large initialized buffers.
+
+## Final archive
+
+The group check ran from a fresh archive of revision 421055b54 on
+Linux-6.8.0-149-generic-x86_64-with-glibc2.39 with LANE_ROOT and KPORT unset, compiler
+91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25). It used a fresh Cargo
+target and checked that every API path and file digest remained
+unchanged. The next build unset RUST_TREE as well. Native64 and
+Wasm32 each had 1,235 of 2,298 Lean sites approved and
+1,063 residual checks. Both release builds passed.
+
+Optimized native, ASan/UBSan and Pilot each passed 571 text tests
+and 1 graph handoff. The gate rejected 50 seeded changes and
+69 targeted changes. Wasm and the adapted release executable
+matched 498 stock vectors. Both Rust workspaces passed
+115 layout tests, 12 typesetter tests and 5 additional
+refusal and workload tests. The wide driver compared 49 outcomes
+and the trace check rejected 64 stock-only substitutions.
+The generated comparison covered 1,112,064 scalar values,
+2,048 surrogates, 1,200,000 generated valid inputs and
+1,200,000 malformed strings. See [evidence.json](evidence.json)
+for both pins, commands, digests and per-entry results.
