@@ -50,6 +50,8 @@ Ordinary checks require them to match the pinned reference.
 
 The K-only build stages [sources.txt](sources.txt) using
 [oracle/join.py](oracle/join.py) and imports two unchanged modules.
+The projection also links the [K dependency queries](oracle/queries.py)
+for command arguments, event handlers and runner-owned sources.
 The checked writer takes a private view of a borrowed document. Its
 first four bytes locate the root. Each row carries a one-byte tag,
 a little-endian u32 count, then text bytes or u32 fields. A nonzero
@@ -77,10 +79,10 @@ map, OS operations, backing storage and conversions to public
 Rust results. The Rust harness and adapter are scaffolding.
 
 The implementation has 1,192 lines across 13 K files, excluding
-vendors and tests. The harness has 1,082 lines including check.sh,
+vendors and tests. The harness has 1,108 lines including check.sh,
 the K refusal tests and the files directly in oracle with source
-extensions. The adapter directory has 1,146 lines, including 1,033
-lines of Rust and 113 of Python for building and running the suites.
+extensions. The adapter directory has 1,216 lines, including 1,102
+lines of Rust and 114 of Python for building and running the suites.
 These counts exclude data, logs and generated bindings. Only the K
 implementation contributes to the port. See [research.md](research.md)
 for measurements, failure cases and limits.

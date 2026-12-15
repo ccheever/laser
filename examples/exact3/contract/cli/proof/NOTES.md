@@ -31,3 +31,12 @@ source inputs are in the differential run, but a runner replay needs the
 driver and runtime lanes. Keep their test row at rung zero until then.
 Run ./proof/check.sh from the CLI directory. Its final exit includes
 the failures in the stock and adapted suites.
+
+The adapter links the query groups separately in [queries.py](oracle/queries.py).
+Their original source files are under vendor/lower, vendor/syntax,
+vendor/plan and vendor/base. Reuse the joined dependencies when present.
+The scratch library stages imports at the top and inlines base text with
+its ABI annotations omitted so the proof archive exports those symbols
+once. Inlining lets the Lean checker see the no-allocation callees.
+The query module's generated bindings provide cl_expr_command_args,
+cl_tags_attr_valued, cl_tags_entry and plan_runner_owned_source.

@@ -18,8 +18,13 @@ only the returned successful prefix may be observed.
 The directory and layout graph examples informed the ownership design.
 No source came from those examples. [Snapshot 006](vendor/base/text.lsrk)
 provides byte ordering, UTF-8 validation and scalar decoding. The paths
-group's [root module](vendor/paths/root.lsrk) supplies cli_parent. Both
-are unchanged. K uses local code for decimal and raw-bit hexadecimal
+group's [root module](vendor/paths/root.lsrk) supplies cli_parent. These copies are unchanged. The separate native query
+library stages unchanged source from the lower group, its syntax
+dependencies, plan types, plan source predicates and base 006.
+It resolves argument slots, attribute targets and runner-owned sources.
+Its build approved 585 sites with 362 residuals. The 172 packets and
+reference answers remained byte-identical when those Rust calls moved
+to the K library. K uses local code for decimal and raw-bit hexadecimal
 printing, format substitutions, list separators, framed pairs, lossy path
 display, shape traversal and ordered insertion. No platform floating-point
 calculation is involved.
@@ -39,7 +44,7 @@ and private state in one compilation unit, so the source join remains.
 
 Rust supplies checked AST and expansion rows, span associations, prop and
 field type queries, the standard library signatures, format records,
-command argument positions, and the semantics of the compiler callbacks.
+and the semantics of the compiler callbacks.
 These operations use contract-syntax, contract-types, contract-lower,
 exact-plan and the CLI driver. Their full K interfaces are not joined
 here. The projection is large and visits more input than some writers
@@ -74,7 +79,10 @@ For two more documents the plain and component source entries refused
 before emission, twice for an app-relative sound and twice for a missing
 design axis. These four calls do not count as successful comparisons.
 The public probe separately tests the driver path and compares successes
-and errors together. The compiler-suite failures are recorded separately
+and errors together. It exercises eight APIs on 324 inputs plus four
+missing-path calls. The last run before linking the three dependency
+queries matched 2,494 successes and 102 errors. The updated comparison
+is recorded in the evidence. The compiler-suite failures are recorded separately
 from the emitter comparisons.
 
 The first mutation sample exposed untested conditions in type row
