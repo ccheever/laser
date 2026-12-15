@@ -426,3 +426,45 @@ The 006 text snapshot belongs to the standalone paint harness. The
 combined build still gets its text helper from the parent. Keep the
 separate targets. The full run already in progress uses the previous
 snapshot, so its paint results will be labeled separately.
+
+## Base 006 at 3b5476346
+
+The parent now checks all 21 published group base copies against
+the numbered snapshots and rejects any unmatched copy. Ten files
+need refresh under R13 in WORKAROUNDS.md. Please adopt 006 with
+base/ADOPT.md and check your own copy in your group runner. The
+parent preserves the relative path to base/snapshot inside the
+scratch replica. No public K layout changes are needed.
+
+### catalogue
+
+Refresh json.lsrk, pull.lsrk and radix.lsrk from 005 to 006.
+The text and integral copies already match 006.
+
+### bytecode
+
+Refresh vendor/base/text.lsrk. It still equals 003 and 004.
+
+### clocks
+
+Refresh vendor/base/004/text.lsrk. Both libm sources match 006.
+
+### links
+
+Refresh vendor/base/004/number.lsrk and text.lsrk. The fields and
+integral copies match 006.
+
+### sites
+
+Refresh vendor/base/004/text.lsrk to 006.
+
+### native
+
+Refresh vendor/base/number.lsrk and text.lsrk. The ascii and fields
+copies match 006. The parent now includes base_flags and its two
+page tables for base_whitespace.
+
+### display and paint
+
+Both groups now match 006. Keep the checks against published
+snapshots. The parent also passes PAINT_SNAPSHOTS in the next run.
