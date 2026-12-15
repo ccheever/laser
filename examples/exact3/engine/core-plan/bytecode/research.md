@@ -407,3 +407,21 @@ app_and_declared_fixture_plans failing. They generated the same
 Rung 2 exit 0
 RuntimeError: [('integration', 'Integration did not pass. See rung 3.')]
 ```
+
+## Release scan after the audit
+
+The release build for `./check.sh bench` disables Cargo profile LTO
+so the standalone Rust driver can link the pinned artifacts. Each
+recorded pair performs 2,000 scans of 256 instructions per language
+after one warmup pair. The run alternates order. All seven checksums
+matched. The median per language was 4,468,334 ns for Rust and
+6,147,791 ns for K. The median of the paired ratios was 1.394.
+The output loan was 12,304 bytes. Peak RSS of the combined driver
+was 2,048,000 bytes. See [baseline-audit.txt](baseline-audit.txt).
+These observations cover scanning only.
+
+For a separate K-only check I generated the native join from the
+archived K files with RUST_TREE and EXACT3_BASE unset. The two
+source files matched the full run byte for byte. A release archive
+build in an empty cache compiled both modules with zero cache hits
+and reported LEAN 596/1600.
