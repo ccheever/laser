@@ -1,4 +1,4 @@
-"""Reach the unimplemented dependency calls and reproduce the current URL mismatch."""
+"""Reach the unimplemented dependency calls and guard the normalized URL key."""
 import json, os, subprocess, sys
 from pathlib import Path
 
