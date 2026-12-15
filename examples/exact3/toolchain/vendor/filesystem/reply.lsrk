@@ -167,6 +167,9 @@ fn fs_emit(edit io: FsIo, edit b: Slice[u8], js: Arena[FsNode], root: u32) -> bo
 fn fs_response(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], js: Arena[FsNode], value: u32, missing: bool) -> u32:
 	facets no_gc, fuel
 	if io.err==FS_MORE: return 0
+	if io.err==0 and value!=0:
+		let item=js.at(value)
+		if item.tag==7: return fs_get_reply(edit io:, edit b:, p: item.val)
 	let code=io.err
 	io.err=0
 	var message: u32=0
