@@ -1,0 +1,70 @@
+// A short command window cannot publish either a cursor or a complete
+// name/arity pair. A malformed instruction must never report a match.
+@export_abi
+pub fn test_cp_bytecode_command_capacity() -> bool:
+	var p: FixedArray[u32, 68]=fixed_new()
+	var one: FixedArray[u64, 1]=fixed_new()
+	var three: FixedArray[u64, 3]=fixed_new()
+	var four: FixedArray[u64, 4]=fixed_new()
+	p[26]=64
+	p[27]=66
+	p[65]=8
+	let body=b"\x23\x00\x00\x00\x00\x07\x00\x28"
+	if cp_any_command(p: p.as_slice(), text: b"", pool: body, kind: 0, cursor: 0, edit dst: one.as_mut_slice()): return false
+	if cp_any_command(p: p.as_slice(), text: b"", pool: body, kind: 0, cursor: 0, edit dst: three.as_mut_slice()): return false
+	if cp_any_command(p: p.as_slice(), text: b"", pool: body, kind: 0, cursor: 1, edit dst: four.as_mut_slice()): return false
+	if not cp_any_command(p: p.as_slice(), text: b"", pool: body, kind: 0, cursor: 0, edit dst: four.as_mut_slice()): return false
+	if four[0]!=3 or four[1]!=1 or four[2]!=0 or four[3]!=7: return false
+	p[65]=1
+	four[0]=0
+	if cp_any_command(p: p.as_slice(), text: b"", pool: b"\xff", kind: 0, cursor: 0, edit dst: four.as_mut_slice()): return false
+	p[27]=64
+	p[6]=64
+	p[7]=68
+	return not cp_never_wakes(p: p.as_slice(), text: b"", pool: b"\xff", edit dst: four.as_mut_slice())
+
+@export_abi
+pub fn test_cp_bytecode_surface_limits() -> bool:
+	var p: FixedArray[u32, 78]=fixed_new()
+	var w: FixedArray[u32, 78]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	p[0]=64
+	p[1]=66
+	p[2]=66
+	p[65]=1
+	p[8]=66
+	p[9]=75
+	p[27]=76
+	p[77]=6
+	let body=b"\x08\x00\x00\x00\x00\x28"
+	if cp_surface_resource_reads(p: p.as_slice(), text: b"a", pool: body, edit w: w.as_mut_slice(), edit dst: empty.as_mut_slice()): return false
+	p[70]=1
+	if not cp_surface_resource_reads(p: p.as_slice(), text: b"a", pool: body, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1: return false
+	p[70]=2
+	dst[0]=0
+	if not cp_surface_resource_reads(p: p.as_slice(), text: b"a", pool: body, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0
+
+// A MIDI handler immediately after this node's range belongs elsewhere.
+@export_abi
+pub fn test_cp_bytecode_midi_end() -> bool:
+	var p: FixedArray[u32, 71]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	p[12]=64
+	p[13]=69
+	p[70]=67
+	if not cp_never_wakes(p: p.as_slice(), text: b"", pool: b"", edit dst: dst.as_mut_slice()): return false
+	p[68]=1
+	return not cp_never_wakes(p: p.as_slice(), text: b"", pool: b"", edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_cp_bytecode_back_binding_end() -> bool:
+	var p: FixedArray[u32, 69]=fixed_new()
+	p[5]=64
+	p[6]=64
+	p[65]=52
+	if cp_back_guards_required(p: p.as_slice(), pool: b""): return false
+	p[6]=69
+	return cp_back_guards_required(p: p.as_slice(), pool: b"")

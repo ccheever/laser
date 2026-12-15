@@ -687,6 +687,7 @@ fn boundaries() {
         &std::fs::read_to_string(fixtures.join("declared-source.contract")).unwrap(),
     )
     .unwrap();
+    query_boundaries(&q);
     let read = body(&mut q, &[8, 0, 0, 0, 0, 40]);
     let empty = body(&mut q, &[40]);
     let start = q.args.len() as u32;
@@ -734,5 +735,134 @@ fn clipboard_variants(p: &Plan) {
         predicate(1, api::clipboard_module(&q, &q.modules[0]));
         predicate(2, api::clipboard_command(&q, "alias"));
         predicate(3, api::clipboard_writer_required(&q));
+    }
+}
+
+fn wake_case(p: &Plan) {
+    start(&Tables::new(p), p);
+    predicate(27, api::never_wakes(p));
+    let ids = api::app_source_names(p)
+        .map(|s| sid(p, s))
+        .collect::<Vec<_>>();
+    result(26, 0, 0, true, &ids);
+    result(26, 0, 1, api::has_app_sources(p), &[]);
+}
+
+fn query_boundaries(sample: &Plan) {
+    let mut p = Plan::default();
+    p.types.push(TypesRow {
+        kind: TypeKind::Unit,
+        name: StrId(0),
+        elem: None,
+        fields: FieldsRange::default(),
+    });
+    p.strings.extend(
+        [
+            "ordinary",
+            "startActivity",
+            "endActivity",
+            "updateActivity",
+            "updateActivitY",
+            "exactTime",
+            "exactMIDI",
+            "exactAccount",
+            "exactViewport",
+        ]
+        .into_iter()
+        .map(String::from),
+    );
+    for i in 0..p.strings.len() {
+        let mut q = p.clone();
+        q.sources.push(SourcesRow {
+            name: StrId(i as u32),
+            ty: TypesId(0),
+            params: SourceParamsRange::default(),
+        });
+        wake_case(&q);
+        q.fetches.push(FetchesRow {
+            source: SourcesId(0),
+            method: StrId(0),
+            url: StrId(0),
+            origin: StrId(0),
+            params: FetchPartsRange::default(),
+            headers: FetchPartsRange::default(),
+            body: StrId(0),
+            document: StrId(0),
+            pointer: StrId(0),
+        });
+        wake_case(&q);
+        let mut q = p.clone();
+        action(&mut q, &[41, 0, 0, 0, 0, i as u8, 0, 0, 0, 0, 0, 40]);
+        wake_case(&q);
+        let mut q = p.clone();
+        let mut r = sample.resources[0].clone();
+        r.name = StrId(0);
+        r.source = StrId(i as u32);
+        r.args = ArgsRange::default();
+        r.each = ArgsRange::default();
+        r.gate = ArgsRange::default();
+        r.reader = false;
+        q.resources.push(r);
+        wake_case(&q);
+        q.resources[0].reader = true;
+        wake_case(&q);
+    }
+    for mode in [
+        MutationMode::Newest,
+        MutationMode::Parallel,
+        MutationMode::Queue,
+    ] {
+        let mut q = p.clone();
+        action(&mut q, &[40]);
+        q.mutations.push(MutationsRow {
+            name: StrId(0),
+            slot: SlotsId(0),
+            ty: TypesId(0),
+            refreshes: MutationRefreshesRange::default(),
+            then: None,
+            mode,
+        });
+        wake_case(&q);
+        q.mutations[0].then = Some(ActionsId(0));
+        wake_case(&q);
+    }
+    for id in [75, 76, 77, 110, 111, 112] {
+        let mut q = p.clone();
+        let expr = body(&mut q, &[1, 0, 40]);
+        q.bindings.to_mut().push(BindingsRow {
+            kind: BindingKind::Style,
+            id,
+            expr,
+            written: false,
+        });
+        wake_case(&q);
+    }
+    for names in [["z", "a"], ["a", "z"], ["x", "x"], ["é", "a"]] {
+        let mut q = sample.clone();
+        for (i, name) in names.into_iter().enumerate() {
+            q.resources[i].name = StrId(q.strings.len() as u32);
+            q.strings.push(format!("audit-{name}!"));
+        }
+        let both = body(&mut q, &[8, 0, 0, 0, 0, 8, 1, 0, 0, 0, 40]);
+        let pending = body(&mut q, &[43, 0, 0, 0, 0, 40]);
+        let current = body(&mut q, &[53, 1, 0, 0, 0, 40]);
+        for codes in [
+            vec![both],
+            vec![pending, both],
+            vec![both, current],
+            vec![both, both],
+        ] {
+            let mut t = Tables::new(&q);
+            t.codes(codes.iter().copied());
+            start(&t, &q);
+            let reads = api::surface_resource_reads(&q, codes.into_iter());
+            result(
+                28,
+                0,
+                0,
+                true,
+                &reads.iter().map(|s| sid(&q, s)).collect::<Vec<_>>(),
+            );
+        }
     }
 }
